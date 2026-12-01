@@ -1,0 +1,108 @@
+/* IT-0055. Vehicle Report popup: the approved prototype's later report rules (iterations/IT-0055/prototype/in-shell.html,
+ * final values, last rule wins): filter card in two rows (Vehicle | Report type | Date | period pills, then the note with
+ * Reset and Generate report), the searchable report type dropdown with icons, the date calendar popover, the Generate
+ * report button, the Distance per day / Time split per day cards and 8px between sections. Everything is scoped to
+ * .pp-scrim.pp--report so the other popups and pages are not touched. */
+
+/* ---- filter card: row 1 ---- */
+.pp-scrim.pp--report .rf-row{display:grid;grid-template-columns:180px 220px 236px minmax(0,1fr);gap:12px;align-items:end}
+.pp-scrim.pp--report .rf-row .pp-dd{height:36px}
+.pp-scrim.pp--report .rf-row .pp-lbl{margin-bottom:6px}
+.pp-scrim.pp--report .rf-datewrap{position:relative}
+.pp-scrim.pp--report .rf-date{width:100%;cursor:pointer;font:inherit;font-weight:600;font-size:13px;color:inherit;text-align:left;background:#fff}
+.pp-scrim.pp--report .rf-date .rf-dtxt{flex:1;min-width:0;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-scrim.pp--report .rf-date.open{box-shadow:0 0 0 3px rgba(3,173,134,.18);border-color:#92DBCB}
+.pp-scrim.pp--report .rf-presets{margin:0!important;padding:0!important;background:none!important;display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-height:36px;overflow:hidden}
+.pp-scrim.pp--report .rf-presets button{height:30px;padding:0 10px;font-size:12px;white-space:nowrap;flex:none}
+
+/* ---- filter card: row 2 ---- */
+.pp-scrim.pp--report .rf-foot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #EEF0F2}
+.pp-scrim.pp--report .rf-foot .pp-reset{margin-left:auto}
+.pp-scrim.pp--report .pp-btn.pp-gen{background:linear-gradient(90deg,#009863 0%,#005965 100%)!important;box-shadow:inset 0 0 0 1.5px #83E4B2,0 2px 8px rgba(0,152,99,.25)!important;border:0!important;color:#fff!important;text-shadow:0 1px 2px rgba(1,29,50,.25)}
+.pp-scrim.pp--report .pp-btn.pp-gen svg{filter:drop-shadow(0 1px 2px rgba(1,29,50,.3))}
+.pp-scrim.pp--report .pp-btn.pp-gen:hover{filter:brightness(1.05)}
+
+/* ---- report type: searchable dropdown with icons ---- */
+.pp-scrim.pp--report .rf-typewrap{position:relative}
+.pp-scrim.pp--report .pp-rdd{position:relative;cursor:pointer;outline:0}
+.pp-scrim.pp--report .pp-rdd:focus-visible,.pp-scrim.pp--report .pp-rdd.is-open{box-shadow:0 0 0 3px rgba(3,173,134,.18);border-color:#92DBCB}
+.pp-scrim.pp--report .pp-rdd .pp-tic{display:grid;place-items:center;color:#0E7F5E}
+.pp-scrim.pp--report .pp-rdd .pp-tsel{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-scrim.pp--report .pp-rmenu{position:absolute;z-index:60;left:0;right:0;top:auto;margin-top:6px;padding:6px;border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(1,29,50,.18),0 0 0 1px #E3E6EA;animation:ppRmIn .14s ease}
+@keyframes ppRmIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.pp-scrim.pp--report .pp-rsearch{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:9px;box-shadow:inset 0 0 0 1.5px #03AD86;color:#6B7685}
+.pp-scrim.pp--report .pp-rsearch input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:14px;color:#0B1B2B}
+.pp-scrim.pp--report .pp-rlist{max-height:340px;overflow-y:auto;margin-top:6px;scrollbar-width:thin}
+.pp-scrim.pp--report .pp-rlist button{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:none;font:inherit;font-size:14px;font-weight:400;color:#0B1B2B;text-align:left;cursor:pointer}
+.pp-scrim.pp--report .pp-rlist button svg{flex:none;color:#3D4A5C}
+.pp-scrim.pp--report .pp-rlist button span{flex:1}
+.pp-scrim.pp--report .pp-rlist button.act{background:#F4F6F8}
+.pp-scrim.pp--report .pp-rlist button.sel{background:#E9F7F0;font-weight:700}
+.pp-scrim.pp--report .pp-rlist button.sel svg{color:#0E7F5E}
+.pp-scrim.pp--report .pp-rnone{padding:16px;text-align:center;color:#6B7685}
+
+/* ---- date: calendar popover (From Date / To Date, Monday-first month, 7-day limit, Clear / Done) ---- */
+.pp-scrim.pp--report .hf-pop.rf-cal{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:320px;box-sizing:border-box;padding:10px;font-size:12.5px;border-radius:10px;background:#fff;box-shadow:0 12px 32px rgba(1,29,50,.2),0 0 0 1px #E3E6EA;color:#0B1B2B}
+.pp-scrim.pp--report .rf-cal .hf-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.pp-scrim.pp--report .rf-cal .hf-row label{display:flex;flex-direction:column;gap:2px;cursor:pointer;min-width:0}
+.pp-scrim.pp--report .rf-cal .hf-row label > span{font-size:11.5px;font-weight:700;color:#3D4A5C}
+.pp-scrim.pp--report .rf-cal .hf-row label > b{display:flex;align-items:center;gap:4px;height:32px;padding:0 9px;border-radius:6px;box-shadow:inset 0 0 0 1px #DDE2E7;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pp-scrim.pp--report .rf-cal .hf-row svg{width:12px;height:12px;color:#3D4A5C}
+.pp-scrim.pp--report .rf-cal .hf-row label.on > b{box-shadow:inset 0 0 0 1.5px #03AD86}
+.pp-scrim.pp--report .rf-cal .hf-cal{border-top:1px solid #EEF0F2;padding-top:8px}
+.pp-scrim.pp--report .rf-cal .hf-mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.pp-scrim.pp--report .rf-cal .hf-mh b{font-size:13.5px}
+.pp-scrim.pp--report .rf-cal .hf-nav{width:26px;height:26px;border:0;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 1px #E3E6EA;display:grid;place-items:center;cursor:pointer;color:#0B1B2B;padding:0}
+.pp-scrim.pp--report .rf-cal .hf-nav svg{width:12px;height:12px}
+.pp-scrim.pp--report .rf-cal .hf-wk,.pp-scrim.pp--report .rf-cal .hf-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.pp-scrim.pp--report .rf-cal .hf-days{gap:3px}
+.pp-scrim.pp--report .rf-cal .hf-wk span{font-size:11.5px;font-weight:700;color:#6B7685;padding:4px 0}
+.pp-scrim.pp--report .rf-cal .hf-days button{height:32px;border:0;border-radius:8px;background:none;font:inherit;font-size:13px;font-weight:600;color:#0B1B2B;cursor:pointer;padding:0}
+.pp-scrim.pp--report .rf-cal .hf-days button:hover:not(:disabled){background:#F2FAF6}
+.pp-scrim.pp--report .rf-cal .hf-days button.in{background:#EAF7F1;border-radius:0}
+.pp-scrim.pp--report .rf-cal .hf-days button.now{box-shadow:inset 0 0 0 1px #9ED8BF}
+.pp-scrim.pp--report .rf-cal .hf-days button.sel{background:linear-gradient(135deg,#009863 0%,#005965 100%);color:#fff;box-shadow:none}
+.pp-scrim.pp--report .rf-cal .hf-days button:disabled{color:#C3CAD3;cursor:default}
+.pp-scrim.pp--report .rf-cal .hf-foot{display:flex;align-items:center;gap:5px;border-top:1px solid #EEF0F2;margin-top:10px;padding-top:10px}
+.pp-scrim.pp--report .rf-cal .hf-foot small{flex:1;font-size:10.5px;color:#6B7685;line-height:1.3}
+.pp-scrim.pp--report .rf-cal .hf-clear,.pp-scrim.pp--report .rf-cal .hf-done{height:30px;padding:0 14px;border:0;border-radius:6px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.pp-scrim.pp--report .rf-cal .hf-clear{background:#F1F3F5;color:#0B1B2B}
+.pp-scrim.pp--report .rf-cal .hf-done{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff;box-shadow:0 2px 8px rgba(3,173,134,.35)}
+
+/* ---- Distance per day + Time split per day (Dashboard card look, the theme's gradients) ---- */
+.pp-scrim.pp--report .rc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pp-scrim.pp--report .rc-card{display:flex;flex-direction:column;min-width:0;box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+.pp-scrim.pp--report .rc-badge--purple{background:linear-gradient(90deg,#8E2DE2 0%,#B57BFF 100%)!important;box-shadow:inset 0 0 0 1.5px #D9BCFF!important;color:#fff!important}
+.pp-scrim.pp--report .rc-badge--blue{background:linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)!important;box-shadow:inset 0 0 0 1.5px #A9C8FF!important;color:#fff!important}
+.pp-scrim.pp--report .rc-body{padding:12px 14px 12px 10px;display:flex;flex-direction:column;gap:10px}
+.pp-scrim.pp--report .rc-plot{position:relative;height:230px;margin-left:34px;margin-top:14px}
+.pp-scrim.pp--report .rc-grid{position:absolute;inset:0 0 22px 0}
+.pp-scrim.pp--report .rc-gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed #E3E6EA}
+.pp-scrim.pp--report .rc-gl:first-child{border-top:1px solid #D5DADF}
+.pp-scrim.pp--report .rc-gl span{position:absolute;right:calc(100% + 8px);top:-7px;font-size:11px;line-height:14px;color:#6B7685;font-variant-numeric:tabular-nums}
+.pp-scrim.pp--report .rc-cols{position:absolute;inset:0;display:flex}
+.pp-scrim.pp--report .rc-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.pp-scrim.pp--report .rc-bars{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:0 6px;margin-bottom:0;height:calc(100% - 22px)}
+.pp-scrim.pp--report .rc-bw{position:relative;flex:1;max-width:30px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.pp-scrim.pp--report .rc-bw b{font-size:10.5px;line-height:13px;font-weight:700;color:#0B1B2B;margin-bottom:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pp-scrim.pp--report .rc-bw i{display:block;width:100%;min-height:2px;border-radius:6px 6px 3px 3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);cursor:default;transition:filter .15s}
+.pp-scrim.pp--report .rc-bw i:hover{filter:brightness(1.08)}
+.pp-scrim.pp--report .rc-day{height:22px;line-height:22px;font-size:12px;font-weight:600;color:#0B1B2B}
+.pp-scrim.pp--report .rc-legend{display:flex;justify-content:center;gap:16px;font-size:12px;color:#0B1B2B;font-weight:500}
+.pp-scrim.pp--report .rc-legend span{display:inline-flex;align-items:center;gap:6px}
+.pp-scrim.pp--report .rc-legend i{width:10px;height:10px;border-radius:3px}
+.pp-scrim.pp--report .rc-dist{background:linear-gradient(180deg,#0363FF 0%,#74AAFF 100%)}
+.pp-scrim.pp--report .rc-run{background:linear-gradient(180deg,#009863 0%,#005965 100%)}
+.pp-scrim.pp--report .rc-idle{background:linear-gradient(180deg,#0363FF 0%,#74AAFF 100%)}
+.pp-scrim.pp--report .rc-stop{background:linear-gradient(180deg,#F90507 0%,#FF8887 100%)}
+.pp-scrim.pp--report .rc-bw i.rc-dist{box-shadow:inset 0 0 0 1px #A9C8FF}
+.pp-scrim.pp--report .rc-bw i.rc-run{box-shadow:inset 0 0 0 1px #83E4B2}
+.pp-scrim.pp--report .rc-bw i.rc-idle{box-shadow:inset 0 0 0 1px #A9C8FF}
+.pp-scrim.pp--report .rc-bw i.rc-stop{box-shadow:inset 0 0 0 1px #FFB3B3}
+
+/* ---- 8px between sections (edges stay 10px); html prefix so popups.css (10px) cannot win ---- */
+html .pp-scrim.pp--report .pp-kpis{gap:8px!important;margin-top:8px!important}
+html .pp-scrim.pp--report .st-dash.pp-dash{margin-top:8px!important}
+html .pp-scrim.pp--report .pp-body > * + *:not(.dt-tip){margin-top:8px!important}
+html .pp-scrim.pp--report .rg-wrap,html .pp-scrim.pp--report .st-dash.pp-dash.rg-tl + .rg-wrap{margin-top:8px!important}
+html .pp-scrim.pp--report .rc-wrap + .st-dash.pp-dash.rg-tl{margin-top:8px!important}

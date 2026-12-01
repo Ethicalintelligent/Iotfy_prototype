@@ -11,6 +11,7 @@ import { ActionIcon, type PopupKind } from './popups/Frame';
 export interface CardAction {
   label: string;
   icon: IconName;
+  /** the popup (tab) to open; 'history' = the vehicle popup on its Track History tab */
   kind: PopupKind;
   danger?: boolean;
 }
@@ -18,6 +19,8 @@ export function actionsOf(v: GridVehicle): CardAction[] {
   const list: CardAction[] = [
     { label: 'Vehicle details', icon: 'details', kind: 'details' },
     { label: 'Live Monitor', icon: 'live', kind: 'live' },
+    // IT-0055 (30 Nov): Track History has its own card icon, right after Live Monitor
+    { label: 'Track History', icon: 'history', kind: 'history' },
     { label: 'Nearby Vehicles', icon: 'nearby', kind: 'nearby' },
     { label: 'Vehicle Report', icon: 'report', kind: 'report' },
   ];
@@ -355,7 +358,8 @@ function CardFront({
           padding: '0 10px 0 0',
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
+          // IT-0055: 3px (was 6px) so the seven action icons and Sensors fit the row
+          gap: 3,
         }}
       >
         <DateTab look={look} inRow />

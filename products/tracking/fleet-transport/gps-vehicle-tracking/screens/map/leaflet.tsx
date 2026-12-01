@@ -347,24 +347,11 @@ export interface VehicleMarker {
   /** The status in words, shown in the selected vehicle's label (e.g. "Overspeed"). */
   statusLabel?: string;
   /**
-   * IT-0055 (Heeba's approved prototype, Map View pins): no static halo, every pin the same small
-   * size, and the selected one shows a subtle water ripple in its status colour.
+   * IT-0055 (Heeba's approved prototype, Map View pins): no static halo and every pin the same small
+   * size. (The selected pin's ripple was removed on 30 Nov: only the Nearby popup's selected pin ripples.)
    */
-  ripple?: boolean;
+  plain?: boolean;
 }
-
-/** IT-0055: the ripple's rings repeat every 3 s, one ring a second (map.fix.css, .vh-pin-rp). */
-const RIPPLE_MS = 3000;
-const ripples = (colour: string) => {
-  // a re-drawn icon keeps the rings' phase, so the ripple runs on smoothly while the map updates
-  const phase = Date.now() % RIPPLE_MS;
-  return [0, 1, 2]
-    .map(
-      (i) =>
-        `<span class="vh-pin-rp" style="--rp:${colour};animation-delay:${i * 1000 - phase}ms"></span>`,
-    )
-    .join('');
-};
 
 /** The original's vehicle marker: plate label, halo and a round badge with the vehicle image. */
 export function vehicleMarkerElement(v: VehicleMarker) {
@@ -372,8 +359,8 @@ export function vehicleMarkerElement(v: VehicleMarker) {
   const colour = MARKER_COLOURS[key];
   const speed = SHOWS_SPEED.has(key) ? Math.max(0, Math.round(Number(v.speed) || 0)) : 0;
   const sel = !!v.selected;
-  const rip = !!v.ripple;
-  // IT-0055: with the ripple look the selected pin keeps the others' size (34 px)
+  const rip = !!v.plain;
+  // IT-0055: with the plain look the selected pin keeps the others' size (34 px)
   const half = sel && !rip ? 22 : 17;
   // its label stays where the larger pin had it
   const labelBottom = (sel ? 22 : 17) + 9;
@@ -391,9 +378,7 @@ export function vehicleMarkerElement(v: VehicleMarker) {
     ? `<img src="${esc(v.img)}" alt="${esc(v.plate)}" style="width:${imgW}px;height:${sel ? 24 : 20}px;object-fit:contain;display:block;pointer-events:none">`
     : `<span style="width:${dotW}px;height:${dotW}px;border-radius:50%;background:${colour};color:#fff;display:grid;place-items:center;text-shadow:0 1px 2px rgba(1,29,50,.35)">${TRUCK_SVG}</span>`;
   const halo = rip
-    ? sel
-      ? ripples(colour ?? '#009863')
-      : ''
+    ? ''
     : sel
       ? `<div class="vh-mapview__sel-pulse" style="position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;background:${colour}38;box-shadow:0 0 0 2px ${colour}"></div>`
       : `<div style="position:absolute;left:-25px;top:-25px;width:50px;height:50px;border-radius:50%;background:${colour}2E"></div>`;

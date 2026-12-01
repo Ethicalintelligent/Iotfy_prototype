@@ -502,7 +502,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
         label: true,
         selected: selected === r.id,
         statusLabel: r.status.label,
-        ripple: true,
+        plain: true,
       },
     };
   });

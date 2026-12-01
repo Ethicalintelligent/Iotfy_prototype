@@ -1,8 +1,12 @@
-// IT-0055. Vehicle Details popup (prototype openDetails): Vehicle Info | Live Location | Alerts
-// (330px | 1fr | 330px), Device & Health + Sensors, then the Dashboard's chart cards. Name, plate,
-// status, operator, odometer, location and picture are the vehicle's; the rest is seeded demo data.
-import { useMemo } from 'react';
-import { dashActivity, dashAlerts, dashDrivers, dashOdo, dashSpeed } from './dash';
+// IT-0055. Vehicle Details popup (prototype openDetails, final state): Vehicle Info | Live Location |
+// Alerts (340px | rest | 302px, 368px tall), Device & Health + Sensors, then the charts (Activity
+// Timeline | Odometer overview, Speedometer Summary | Alert Summary, Operator Performance half width).
+// Name, plate, status, operator, odometer, location and picture are the vehicle's; the rest is seeded
+// demo data (labelled).
+import L from 'leaflet';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Indicator, type IndicatorIcon } from '../icons';
+import { ActivityTimeline, DriversCard, OdoOverview, dashAlerts, dashSpeed, vtKm } from './dash';
 import { Frame, type PopupKind } from './Frame';
 import {
   I,
@@ -10,7 +14,6 @@ import {
   IcoDetails,
   Pic,
   PopupMap,
-  Row,
   SectionHead,
   TintChip,
   clock12,
@@ -20,12 +23,15 @@ import {
   lastUpdateText,
   modelOf,
   opId,
-  pinMarker,
+  pad,
   rng,
+  st,
+  trimmed,
   typeOf,
   type PV,
   type Rnd,
 } from './kit';
+import './popups-details.css';
 
 const ATYPES = [
   { n: 'Device Offline', ic: IC.offline, bg: '#1F2328', d: 'No data for 30 min (limit 30 min)' },
@@ -44,18 +50,51 @@ function todayAlerts(v: PV) {
   return out;
 }
 
-function deviceHealth(v: PV, r: Rnd) {
+/* ================================================================ Device & Health */
+type Tone = 'ok' | 'bad' | 'warn' | 'off' | 'na';
+/** no data / not configured = Not available; engine Off = Off; door Open and GSM Weak = Warning;
+ *  seat belt Unfastened, GSM No signal, battery low, disconnected = Issue. */
+function healthTone(k: string, val: string): Tone {
+  val = val || '—';
+  if (/not configured|no data|^—$/i.test(val)) return 'na';
+  if (k === 'engine') return /^on/i.test(val) ? 'ok' : /^off/i.test(val) ? 'off' : 'na';
+  if (k === 'door' && /^open/i.test(val)) return 'warn';
+  if (k === 'gsm' && /weak/i.test(val)) return 'warn';
+  if (/not available|no signal|disconnected|low|unfastened/i.test(val)) return 'bad';
+  if (/off/i.test(val)) return 'off';
+  return 'ok';
+}
+/** The Grid card's indicator icon for each health row (key = the card's indicator title, lower case). */
+const DH_ICON: Record<string, [string, IndicatorIcon]> = {
+  GPS: ['gps', { line: 'gps' }],
+  GSM: ['gsm', { filled: 'gsm' }],
+  'Internal Battery': ['internal battery', { filled: 'battery' }],
+  'External Battery': ['external power', { filled: 'power' }],
+  Engine: ['ignition', { line: 'key' }],
+  AC: ['ac', { line: 'ac' }],
+  Seatbelt: ['seat belt', { line: 'belt' }],
+  'Front Door': ['front door', { filled: 'front' }],
+  'Back Door': ['back door', { filled: 'back' }],
+};
+const DH_GROUPS: [string, string, string[]][] = [
+  [
+    'Connectivity',
+    '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>',
+    ['GPS', 'GSM'],
+  ],
+  ['Power', '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>', ['Internal Battery', 'External Battery', 'Engine']],
+  [
+    'Cabin & Doors',
+    '<path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/>',
+    ['AC', 'Seatbelt', 'Front Door', 'Back Door'],
+  ],
+];
+const DEV_CHIP = '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>';
+const cap = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
+
+function DeviceHealth({ v }: { v: PV }) {
   const ind = v.ind;
   const sat = ((ind.gps || '').match(/(\d+)\s*satellite/) || [0, '—'])[1];
-  const tone = (k: string, val: string) => {
-    val = val || '—';
-    if (/not configured|^—$/i.test(val)) return 'na';
-    if (k === 'engine') return /^on/i.test(val) ? 'ok' : 'bad';
-    if (/not available|no signal|disconnected|low|unfastened|open/i.test(val))
-      return k === 'seatbelt' || k === 'door' ? 'off' : 'bad';
-    if (/off/i.test(val)) return 'off';
-    return 'ok';
-  };
   const find = (re: RegExp) => {
     const k = Object.keys(ind).find((x) => re.test(x));
     return k ? ind[k]! : '—';
@@ -71,11 +110,17 @@ function deviceHealth(v: PV, r: Rnd) {
     ['Back Door', IC.door, find(/back door/), 'door'],
     ['Engine', IC.key, find(/ignition/), 'engine'],
   ];
-  const imei = '3584' + String(Math.floor(r() * 1e11)).padStart(11, '0');
+  const by =Object.fromEntries(items.map((x) => [x[0], x]));
+  const cnt: Record<Tone, number> = { ok: 0, bad: 0, warn: 0, off: 0, na: 0 };
+  items.forEach((x) => cnt[healthTone(x[3], x[2])]++);
+  const info: [string, string, string][] = [
+    [DEV_CHIP, 'Model · protocol', 'FMB920 · TELTONIKA_FMB'],
+    [IC.radar, 'Satellites', String(sat ?? '—')],
+  ];
   return (
     <div className="pp-card dt-dev">
       <SectionHead
-        icon={<I d={IC.chip} />}
+        icon={<I d={IC.chip} size={16} />}
         tone="teal"
         title="Device & Health"
         sub={'Reported ' + (v.last && v.last !== '—' ? v.last.replace('Last report ', '') : 'just now')}
@@ -86,40 +131,135 @@ function deviceHealth(v: PV, r: Rnd) {
           </span>
         }
       />
-      <div className="pp-rows">
-        <Row ic={IC.barcode} label="IMEI" value={imei} />
-        <Row ic={IC.chipS} label="Model · protocol" value="FMB920 · TELTONIKA_FMB" />
-        <Row ic={IC.radar} label="Satellites" value={sat ?? '—'} />
+      <div className="dh-top">
+        <div className="dh-info" aria-label="Device information">
+          {info.map((p, i) => (
+            <FragmentSep key={p[1]} sep={i > 0}>
+              <div className="dh-i" title={p[1] + ': ' + p[2]}>
+                <I d={p[0]} size={15} />
+                <span>
+                  <small>{p[1]}</small>
+                  <b>{p[2]}</b>
+                </span>
+              </div>
+            </FragmentSep>
+          ))}
+        </div>
+        <div className="dh-sum" aria-label="Health summary">
+          {(
+            [
+              ['ok', 'OK'],
+              ['bad', 'Issue'],
+              ['warn', 'Warning'],
+              ['off', 'Off'],
+              ['na', 'Not available'],
+            ] as [Tone, string][]
+          )
+            .filter((k) => cnt[k[0]])
+            .map((k) => (
+              <span key={k[0]} className={'dh-c dh-c--' + k[0]}>
+                <i />
+                <b>{cnt[k[0]]}</b>
+                {k[1] + ((k[0] === 'bad' || k[0] === 'warn') && cnt[k[0]] > 1 ? 's' : '')}
+              </span>
+            ))}
+        </div>
       </div>
-      <div className="dt-hgrid">
-        {items.map((x) => (
-          <div key={x[0]} className={`dt-h ${tone(x[3], x[2])}`} title={`${x[0]}: ${x[2]}`}>
-            <I d={x[1]} />
-            <div>
-              <small>{x[0]}</small>
-              <b>{x[2].replace(/^./, (c) => c.toUpperCase())}</b>
-            </div>
-          </div>
+      <div className="dh-groups">
+        {DH_GROUPS.map((g) => (
+          <section key={g[0]} className="dh-g" aria-label={g[0]}>
+            <h4>
+              <I d={g[1]} size={13} />
+              {g[0]}
+            </h4>
+            {g[2].map((n) => {
+              const x = by[n];
+              if (!x) return null;
+              const t = healthTone(x[3], x[2]);
+              const card = DH_ICON[x[0]];
+              const colour = card ? v.indColor[card[0]] : undefined;
+              return (
+                <div key={n} className={'dh-r dh-r--' + t} title={x[0] + ': ' + x[2]}>
+                  {card && colour ? (
+                    <span className="ic ic--card">
+                      <span style={{ color: colour, display: 'grid', placeItems: 'center' }}>
+                        <Indicator icon={card[1]} />
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="ic">
+                      <I d={x[1]} size={14} />
+                    </span>
+                  )}
+                  <span className="lb">{x[0]}</span>
+                  <span className="vl">
+                    <i />
+                    {cap(x[2])}
+                  </span>
+                </div>
+              );
+            })}
+          </section>
         ))}
       </div>
     </div>
   );
 }
+function FragmentSep({ sep, children }: { sep: boolean; children: ReactNode }) {
+  return (
+    <>
+      {sep && <i className="dh-sep" aria-hidden="true" />}
+      {children}
+    </>
+  );
+}
 
-function sensors(v: PV, r: Rnd) {
-  const list = [
-    ['Temp 1', 'Temperature', '-10 – 40 °C', '°C'],
-    ['Temp 2', 'Temperature', '-10 – 40 °C', '°C'],
-    ['Temp 3', 'Temperature', '-10 – 40 °C', '°C'],
-    ['Temp 4', 'Temperature', '-10 – 40 °C', '°C'],
-    ['Fuel 1', 'Fuel level', '0 – 100 %', '%'],
-    ['Load 1', 'Load weight', '0 – 5000 kg', 'kg'],
-    ['Humidity 1', 'Humidity', '20 – 80 %', '%'],
-    ['Door 1', 'Cargo door', 'Open / Closed', ''],
-    ['Pressure 1', 'Tyre pressure', '28 – 36 psi', 'psi'],
-  ];
+/* ================================================================ Sensors */
+const SENS_T: Record<string, [string, string]> = {
+  Temperature: ['temp', '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>'],
+  'Fuel level': [
+    'fuel',
+    '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2 2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+  ],
+  'Load weight': [
+    'load',
+    '<circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.9 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.93-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/>',
+  ],
+  Humidity: [
+    'hum',
+    '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  ],
+  'Cargo door': [
+    'door',
+    '<path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/>',
+  ],
+  'Tyre pressure': ['press', '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>'],
+};
+/** Filled sensor icons (constant markup from the prototype). */
+const SENS_IC: Record<string, string> = {
+  temp: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block"><path d="M7 5.5a3.5 3.5 0 0 1 7 0v7.6a5 5 0 1 1-7 0Z" fill="currentColor"/><path d="M10.5 7.5v8" stroke="#fff" stroke-opacity=".92" stroke-width="2.2" stroke-linecap="round"/><circle cx="10.5" cy="17" r="2.4" fill="#fff" fill-opacity=".92"/><path d="M16.8 5.5h2.7M16.8 9h2.7M16.8 12.5h2.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  fuel: '<svg viewBox="0 0 12 12" width="15" height="15" aria-hidden="true" style="display:block"><path d="M1 5V2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3ZM0 10h8v1H0Z" fill="currentColor"/><rect x="1" y="5" width="6" height="5" fill="currentColor"/><rect x="2" y="2" width="4" height="2" fill="#fff" fill-opacity=".85"/><path d="M7 7.5h2.5a1 1 0 0 0 1-1V3.5L9 2" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  door: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block"><path d="M2 22V10.2c0-.5.2-1 .5-1.3L8.4 2.6c.4-.4.9-.6 1.4-.6H20a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2Z" fill="currentColor"/><path d="M6 9.5 9.6 5.5H19v4Z" fill="#fff" fill-opacity=".85"/></svg>',
+  load: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block"><path d="M6.5 8h11a2 2 0 0 1 1.94 1.5l2.4 9A2 2 0 0 1 19.9 21H4.1a2 2 0 0 1-1.94-2.5l2.4-9A2 2 0 0 1 6.5 8Z" fill="currentColor"/><circle cx="12" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 15h6" stroke="#fff" stroke-opacity=".85" stroke-width="2" stroke-linecap="round"/></svg>',
+  hum: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7Z" fill="currentColor"/><path d="M9 15a3 3 0 0 0 3 3" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2" stroke-linecap="round"/></svg>',
+  press:
+    '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block"><path d="M12 3a10 10 0 0 0-8.66 15h17.32A10 10 0 0 0 12 3Z" fill="currentColor"/><path d="m12 14 4-4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="14" r="1.6" fill="#fff"/></svg>',
+};
+
+const SENSORS = [
+  ['Temp 1', 'Temperature', '-10 – 40 °C', '°C'],
+  ['Temp 2', 'Temperature', '-10 – 40 °C', '°C'],
+  ['Temp 3', 'Temperature', '-10 – 40 °C', '°C'],
+  ['Temp 4', 'Temperature', '-10 – 40 °C', '°C'],
+  ['Fuel 1', 'Fuel level', '0 – 100 %', '%'],
+  ['Load 1', 'Load weight', '0 – 5000 kg', 'kg'],
+  ['Humidity 1', 'Humidity', '20 – 80 %', '%'],
+  ['Door 1', 'Cargo door', 'Open / Closed', ''],
+  ['Pressure 1', 'Tyre pressure', '28 – 36 psi', 'psi'],
+] as const;
+function sensorValues(v: PV, r: Rnd) {
   const live = ['Running', 'Idle', 'Stopped', 'Overspeed'].includes(v.status);
-  const vals = list.map((s) =>
+  return SENSORS.map((s) =>
     !live || r() < 0.3
       ? '—'
       : s[3] === '°C'
@@ -134,27 +274,299 @@ function sensors(v: PV, r: Rnd) {
                 ? 'Closed'
                 : 'Open',
   );
+}
+function Sensors({ vals }: { vals: string[] }) {
+  const list = SENSORS;
   return (
     <div className="pp-card dt-sens">
-      <SectionHead icon={<I d={IC.thermo} />} tone="orange" title="Sensors" sub={list.length + ' readings'} />
+      <SectionHead
+        icon={<I d='<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>' size={16} />}
+        tone="orange"
+        title="Sensors"
+        sub={list.length + ' readings'}
+      />
       <div className="dt-slist">
-        {list.map((s, i) => (
-          <div key={s[0]} className="dt-s">
-            <span className="ic">
-              <I d={IC.thermo} size={14} />
-            </span>
-            <div>
-              <small>
-                {s[0]} · {s[1]}
-              </small>
-              <b>{vals[i]}</b>
-              <em>Range {s[2]}</em>
+        {list.map((s, i) => {
+          const sk = SENS_T[s[1]] ?? SENS_T.Temperature!;
+          const filled = SENS_IC[sk[0]];
+          return (
+            <div key={s[0]} className={'dt-s dt-s--' + sk[0]}>
+              {filled ? (
+                <span className="ic" dangerouslySetInnerHTML={{ __html: filled }} />
+              ) : (
+                <span className="ic">
+                  <I d={sk[1]} size={14} />
+                </span>
+              )}
+              <div>
+                <small>
+                  {s[0]} · {s[1]}
+                </small>
+                <b>{vals[i]}</b>
+                <em>Range {s[2]}</em>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
+}
+
+/* ================================================================ Vehicle Info card */
+const PLACES = [
+  'Olaya St, Al Olaya',
+  'King Fahd Rd, Al Muruj',
+  'Industrial Area 2',
+  'Al Malaz',
+  'Exit 18, Eastern Ring Rd',
+  'Al Sulay Depot',
+  'Takhassusi St',
+  'King Abdullah Rd',
+  'Al Naseem',
+  'Riyadh Dry Port',
+];
+const VI = {
+  truck:
+    '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 8.38A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+  shield:
+    '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><circle cx="12" cy="10" r="2.5"/><path d="M8 16.5a5 5 0 0 1 8 0"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+};
+const clockS = (min: number, sec: number) => clock12(min).replace(/ (AM|PM)$/, ':' + pad(sec) + ' $1');
+const inRiyadh = (p: string) => (/riyadh/i.test(p) ? p : p + ', Riyadh');
+const yearOf = (v: PV) => 2019 + Math.floor(rng(v.plate + 'yr')() * 6);
+
+function ViRow({ l, val }: { l: string; val: string | number }) {
+  return (
+    <div className="vi-row">
+      <span>{l}</span>
+      <b title={String(val)}>{val}</b>
+    </div>
+  );
+}
+function ViAddr({ t }: { t: string }) {
+  return (
+    <div className="vi-addr">
+      <I d={IC.pin} size={14} />
+      <span>{t}</span>
+    </div>
+  );
+}
+type AccKey = 'trip' | 'op' | 'veh';
+
+function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number]; colour: string }) {
+  const moved = ['Running', 'Idle', 'Overspeed', 'Stopped'].includes(v.status);
+  const d = useMemo(() => {
+    const tr = rng(v.plate + 'trip');
+    const quiet = !moved;
+    const f0 = 6 * 60 + 40 + Math.floor(tr() * 60);
+    const l0 = 16 * 60 + Math.floor(tr() * 90);
+    const first = quiet ? null : clockS(f0, Math.floor(tr() * 60));
+    const last = quiet || v.status === 'Running' ? null : clockS(l0, Math.floor(tr() * 60));
+    const km = quiet ? 0 : (vtKm(v, 0) ?? 0);
+    const mx = quiet ? 0 : 55 + Math.floor(tr() * 50);
+    const a1 = quiet ? 'No trip yet today' : inRiyadh(PLACES[Math.floor(tr() * PLACES.length)]!);
+    const a2 = last
+      ? inRiyadh(v.location !== '—' ? v.location : PLACES[Math.floor(tr() * PLACES.length)]!)
+      : '—';
+    return { first, last, km, mx, a1, a2 };
+  }, [v, moved]);
+  const mk = modelOf(v);
+  const [open, setOpen] = useState<AccKey | null>('trip');
+  const card = useRef<HTMLDivElement>(null);
+  // the card is fixed at the height of its tallest section, so switching sections never changes the
+  // height of the row (measured once, with each section open in turn)
+  useLayoutEffect(() => {
+    const vc = card.current;
+    if (!vc) return;
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
+        if (!vc.isConnected) return;
+        const accs = [...vc.querySelectorAll<HTMLElement>('.vi-acc')];
+        const keep = accs.map((a) => a.classList.contains('open'));
+        let h = 0;
+        vc.style.removeProperty('height');
+        accs.forEach((a) => {
+          accs.forEach((b) => b.classList.toggle('open', a === b));
+          h = Math.max(h, vc.scrollHeight);
+        });
+        accs.forEach((a, i) => a.classList.toggle('open', keep[i]!));
+        vc.style.setProperty('height', Math.ceil(h) + 'px', 'important');
+        vc.style.setProperty('overflow', 'auto', 'important');
+      });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [v]);
+  const acc = (key: AccKey, icon: string, title: string, body: ReactNode) => {
+    const isOpen = open === key;
+    return (
+      <section className={'vi-acc' + (isOpen ? ' open' : '')} data-k={key}>
+        <button
+          type="button"
+          className="vi-ah"
+          aria-expanded={isOpen}
+          onClick={() => setOpen(isOpen ? null : key)}
+        >
+          <span className="vi-tile">
+            <I d={icon} size={16} />
+          </span>
+          <b>{title}</b>
+          <span className="vi-chev">
+            <I d={VI.chev} size={16} />
+          </span>
+        </button>
+        <div className="vi-ab">{body}</div>
+      </section>
+    );
+  };
+  return (
+    <div ref={card} className="pp-card vi-card">
+      <div className="vi-head">
+        <span className="vi-tile">
+          <I d={VI.truck} size={16} />
+        </span>
+        <b>Vehicle Info</b>
+        <span className="vi-upd" title="Last update">
+          <I d={IC.clock} size={13} />
+          <span>Updated {lastUpdateText(v)}</span>
+        </span>
+      </div>
+      <div className="vi-veh">
+        {v.img && <Pic src={v.img} />}
+        <div className="vi-id">
+          <b>{v.plate}</b>
+          <span>
+            {mk}
+            <small> · {typeOf(v.name)}</small>
+          </span>
+        </div>
+      </div>
+      <div className="vi-loc">
+        <I d={IC.pin} size={15} />
+        <span>{v.location !== '—' ? v.location : c[0].toFixed(5) + ', ' + c[1].toFixed(5)}</span>
+      </div>
+      <div className="vi-odo">
+        <span className="vi-odo-pill">
+          Total Odometer: <b>{String(v.odometer).replace(/,/g, '')}</b>
+        </span>
+      </div>
+      {acc(
+        'trip',
+        VI.clip,
+        'Trip Summary',
+        <>
+          <div className="vi-stats">
+            <div className="vi-stat">
+              <span className="vi-sic vi-sic--g">
+                <I d={VI.route} size={15} />
+              </span>
+              <span>
+                <small>Today's Distance</small>
+                <b>{Math.round(d.km * 10) / 10} km</b>
+              </span>
+            </div>
+            <i />
+            <div className="vi-stat">
+              <span className="vi-sic vi-sic--o">
+                <I d={VI.gauge} size={15} />
+              </span>
+              <span>
+                <small>Max Speed</small>
+                <b>{d.mx} km/h</b>
+              </span>
+            </div>
+          </div>
+          <div className="vi-trip">
+            <div>
+              <span className="vi-chip">
+                <b>First Start:</b> {d.first || '—'}
+              </span>
+              <ViAddr t={d.a1} />
+            </div>
+            <i />
+            <div>
+              <span className="vi-chip">
+                <b>Last Stop:</b> {d.last || '—'}
+              </span>
+              <ViAddr t={d.a2} />
+            </div>
+          </div>
+        </>,
+      )}
+      {acc(
+        'op',
+        VI.shield,
+        'Operator Info',
+        <>
+          <ViRow l="Operator" val={hasDriver(v) ? v.operator : 'Not Assigned'} />
+          <ViRow l="Operator ID" val={opId(v)} />
+          <ViRow l="Contact No." val={contactOf(v)} />
+        </>,
+      )}
+      {acc(
+        'veh',
+        VI.truck,
+        'Vehicle Details',
+        <>
+          <ViRow l="Colour" val={colour} />
+          <ViRow l="Make" val={mk.split(' ')[0]!} />
+          <ViRow l="Model" val={mk.split(' ').slice(1).join(' ') || '—'} />
+          <ViRow l="Year" val={yearOf(v)} />
+          <ViRow l="Fuel Type" val="Diesel" />
+        </>,
+      )}
+    </div>
+  );
+}
+
+/** Device & Health + Sensors, then the charts. One seeded source (plate + 'dx') drawn in the
+ *  prototype's order: the device line, the sensor readings, Speedometer, Alert Summary. */
+function Extras({ v }: { v: PV }) {
+  const x = useMemo(() => {
+    const r = rng(v.plate + 'dx');
+    r(); // the prototype's draw for the (no longer shown) IMEI line
+    const sens = sensorValues(v, r);
+    const speed = dashSpeed(v, r);
+    const alerts = dashAlerts(v, r);
+    return { sens, speed, alerts };
+  }, [v]);
+  return (
+    <>
+      <div className="dt-row2">
+        <DeviceHealth v={v} />
+        <Sensors vals={x.sens} />
+      </div>
+      <div className="st-dash pp-dash">
+        <div className="pp-dash-grid">
+          <ActivityTimeline v={v} />
+          <OdoOverview v={v} />
+          {x.speed}
+          {x.alerts}
+          <div className="pp-dash-wide">
+            <DriversCard v={v} />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** The Tracking pin (34px white, 2.5px status ring inside, picture 26x20), as in the prototype's tkPin. */
+function tkPin(v: PV, img = v.img) {
+  const col = st(v.status).dot;
+  return L.divIcon({
+    className: '',
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+    html:
+      `<div class="nb-pin nb-pin--tk" style="--ring:${col};--rp:${col}">` +
+      '<span class="rp"></span><span class="rp"></span><span class="rp"></span>' +
+      `<div class="core">${img ? `<img src="${img}" alt="">` : ''}</div></div>`,
+  });
 }
 
 export function DetailsPopup({
@@ -167,28 +579,15 @@ export function DetailsPopup({
   onClose: () => void;
 }) {
   const c = home(v);
-  const top = useMemo(() => {
+  const colour = useMemo(() => {
+    // the prototype's draws from plate + 'd' (first start, last stop) before the colour
     const r = rng(v.plate + 'd');
     const moved = ['Running', 'Idle', 'Overspeed', 'Stopped'].includes(v.status);
-    const first = moved ? clock12(6 * 60 + 40 + Math.floor(r() * 60)) : null;
-    const lastStop = moved && v.status !== 'Running' ? clock12(9 * 60 + Math.floor(r() * 40)) : null;
-    const year = 2019 + Math.floor(r() * 6);
-    const colour = ['White', 'Silver', 'Blue'][Math.floor(r() * 3)]!;
-    return { first, lastStop, year, colour };
+    if (moved) r();
+    if (moved && v.status !== 'Running') r();
+    return ['White', 'Silver', 'Blue'][Math.floor(r() * 3)]!;
   }, [v.plate, v.status]);
-  const extras = useMemo(() => {
-    const r = rng(v.plate + 'dx');
-    const device = deviceHealth(v, r);
-    const sens = sensors(v, r);
-    const act = dashActivity(v, r);
-    const alerts = dashAlerts(v, r);
-    const odo = dashOdo(v, r);
-    const speed = dashSpeed(v, r);
-    const drivers = dashDrivers(v, r);
-    return { device, sensors: sens, act, alerts, odo, speed, drivers };
-  }, [v]);
   const al = todayAlerts(v);
-  const spd = parseInt(v.speed, 10) || 0;
   return (
     <Frame
       kind="details"
@@ -200,69 +599,11 @@ export function DetailsPopup({
       onClose={onClose}
     >
       <div className="dt-top">
-        <div className="pp-card" style={{ overflow: 'auto' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 16,
-              padding: '6px 4px 12px',
-              borderBottom: '1px solid #EEF0F2',
-            }}
-          >
-            {v.img && <Pic src={v.img} style={{ width: 66, height: 46, objectFit: 'contain' }} />}
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 700 }}>{v.name}</div>
-              <div style={{ fontWeight: 600, marginTop: 2 }}>{modelOf(v)}</div>
-              <div style={{ color: '#6B7685', marginTop: 2 }}>{typeOf(v.name)}</div>
-            </div>
-          </div>
-          <div className="pp-rows">
-            <Row ic={IC.hash} label="Vehicle No" value={v.plate} />
-            <Row ic={IC.tag} label="Name" value={v.name} />
-            <Row ic={IC.box} label="Type" value={typeOf(v.name)} />
-            <Row ic={IC.fuel} label="Fuel type" value="Diesel" />
-            <Row ic={IC.cal} label="Model year" value={top.year} />
-            <Row ic={IC.palette} label="Colour" value={top.colour} />
-            <Row ic={IC.sign} label="Total odometer" value={v.odometer} />
-            <Row ic={IC.user} label="Operator" value={hasDriver(v) ? v.operator : '—'} />
-            <Row ic={IC.idcard} label="Operator ID" value={opId(v)} />
-            <Row ic={IC.phone} label="Contact No." value={contactOf(v)} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1px 1fr', gap: 14, marginTop: 12 }}>
-            <div>
-              <span className="pp-chipg">First Start: {top.first || '—'}</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 8 }}>
-                <I d={IC.pin} size={13} />
-                {top.first ? (v.location !== '—' ? v.location : 'Depot') : 'No trip yet today'}
-              </div>
-            </div>
-            <span style={{ background: '#EEF0F2' }} />
-            <div>
-              <span className="pp-chipg">Last Stop: {top.lastStop || '—'}</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 8, color: '#0E7F5E' }}>
-                <I d={IC.pin} size={13} />
-                <span style={{ color: '#0B1B2B' }}>{top.lastStop ? v.location : '—'}</span>
-              </div>
-            </div>
-          </div>
-          <div className="dt-tiles">
-            <div className="dt-t grey">
-              <span className="ic">
-                <I d={IC.gauge} />
-              </span>
-              <div>
-                <small>Speed</small>
-                <b>{spd} km/h</b>
-                <em>Limit 100 km/h</em>
-              </div>
-            </div>
-          </div>
-        </div>
+        <VehInfoCard v={v} c={c} colour={colour} />
         <div className="pp-card" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="pp-ch">
             <span className="pp-ctile green">
-              <I d={IC.pin} />
+              <I d={IC.pin} size={16} />
             </span>
             <div>
               <b>Live Location</b>
@@ -276,13 +617,18 @@ export function DetailsPopup({
             center={c}
             zoom={17}
             style={{ flex: 1, minHeight: 300 }}
-            onMap={(m) => m && pinMarker(c, v, true).addTo(m)}
+            onMap={(m) => {
+              if (!m) return;
+              const mk = L.marker(c, { icon: tkPin(v) }).addTo(m);
+              // the picture with its blank border cut away, as every popup pin
+              if (v.img) trimmed(v.img, (u) => mk.setIcon(tkPin(v, u)));
+            }}
           />
         </div>
         <div className="pp-card" style={{ overflow: 'auto' }}>
           <div className="pp-ch">
             <span className="pp-ctile red">
-              <I d={IC.bell} />
+              <I d={IC.bell} size={16} />
             </span>
             <div>
               <b>Alerts</b>
@@ -327,19 +673,7 @@ export function DetailsPopup({
           )}
         </div>
       </div>
-      <div className="dt-row2">
-        {extras.device}
-        {extras.sensors}
-      </div>
-      <div className="st-dash pp-dash">
-        <div className="pp-dash-grid">
-          {extras.act}
-          {extras.alerts}
-          {extras.odo}
-          {extras.speed}
-          <div className="pp-dash-wide">{extras.drivers}</div>
-        </div>
-      </div>
+      <Extras v={v} key={v.plate} />
       <div className="dt-demo">Charts, device readings and sensors: demo data</div>
       {/* the prototype's (empty) chart tooltip box: it adds the same space at the end of the body */}
       <div className="dt-tip" role="tooltip" />

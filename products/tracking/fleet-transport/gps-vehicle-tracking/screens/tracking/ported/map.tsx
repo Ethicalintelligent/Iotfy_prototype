@@ -1334,7 +1334,7 @@ export function VehicleMarkerElement({ plate, status, speed, img, label = false 
   return s;
 }
 
-export function VehicleMarker({ plate, status, speed, img, ripple = false }: any) {
+export function VehicleMarker({ plate, status, speed, img, plain = false }: any) {
   const i = useRef<any>(null);
   useEffect(() => {
     var s: any;
@@ -1345,24 +1345,16 @@ export function VehicleMarker({ plate, status, speed, img, ripple = false }: any
         speed,
         img,
       });
-      // IT-0055: no static halo; water-ripple rings in the pin's status colour (the ring colour),
-      // the same size as the pin (styles: .td-rp in tracking.fix.css).
-      if (ripple) {
-        const look = markerLook({ plate, status, speed, img });
+      // IT-0055: no static halo, the pin stays 34px. No ripple rings (30 Nov: only the Nearby
+      // popup's selected pin ripples; no other pin on any map animates).
+      if (plain) {
         [...el.children].forEach((c: any) => {
           if (c.style.width === '50px') c.style.display = 'none';
         });
-        el.style.setProperty('--pin', '34px');
-        for (let k = 0; k < 3; k++) {
-          const r = document.createElement('span');
-          r.className = 'td-rp';
-          r.style.setProperty('--rp', look.color);
-          el.insertBefore(r, el.firstChild);
-        }
       }
       s.replaceChildren(el);
     }
-  }, [plate, status, speed, img, ripple]);
+  }, [plate, status, speed, img, plain]);
   return <span ref={i} className="td-vmarker" aria-hidden="true" />;
 }
 

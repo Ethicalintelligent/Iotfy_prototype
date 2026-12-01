@@ -1,0 +1,125 @@
+/* IT-0055. Nearby Vehicles and Vehicle Immobilizer popups: the final approved state of the prototype
+ * (iterations/IT-0055/prototype/in-shell.html), loaded after popups.css. The prototype puts the Nearby
+ * header in .pp-head--hist; here the same rules are scoped to .pp--nearby .pp-head (the shared frame is
+ * unchanged). Values are the prototype's own (Customer Application UI, root CLAUDE.md §3a). */
+
+/* ---------------------------------------------------------------- pins: ripple only on the selected Nearby vehicle */
+@keyframes ppRip21{0%{transform:scale(1);opacity:.6}60%{opacity:.25}100%{transform:scale(2.4);opacity:0}}
+.nb-pin .rp{animation-name:ppRip21!important}
+.pp-scrim .nb-pin .rp{display:none!important}
+html .pp-scrim.pp--nearby .nb-pin .rp{display:block!important}
+/* Immobilizer pin = the Tracking pin: 34px white, 2.5px status ring inside, picture 26x20 */
+.nb-pin.nb-pin--tk,.nb-pin.nb-pin--tk .core{width:34px!important;height:34px!important}
+.nb-pin.nb-pin--tk .core{box-shadow:inset 0 0 0 2.5px var(--ring),0 2px 8px rgba(1,29,50,.35)!important}
+.nb-pin.nb-pin--tk .core img{width:26px!important;height:20px!important}
+
+/* ---------------------------------------------------------------- status pills in the headers (capsule) */
+.pp-scrim:is(.pp--nearby,.pp--immob) .pp-head .pp-hchip,.pp-scrim.pp--immob .im4-vhead .pp-hchip{display:inline-flex;align-items:center;flex:none}
+.pp-scrim:is(.pp--nearby,.pp--immob) .nb-tchip{border-radius:999px!important;padding:0 8px!important}
+html .pp-scrim:is(.pp--nearby,.pp--immob) .pp-head .nb-tchip{height:22px!important;padding:0 10px 0 9px!important;gap:6px;font-size:12px;line-height:1}
+
+/* ---------------------------------------------------------------- Nearby: header with the Radius bar (History Timeline look) */
+.pp-scrim.pp--nearby .pp-head{gap:9px;padding-top:8px!important;padding-bottom:8px!important}
+.pp-scrim.pp--nearby .pp-head .nb-htitle{display:block!important;flex:none}
+.pp-scrim.pp--nearby .pp-head .pp-nav{flex:none}
+.pp-scrim.pp--nearby .pp-head .pp-hplay{flex:1;min-width:0;display:flex;margin-left:3px}
+.pp-scrim.pp--nearby .nb-hrad .pp-tl{flex:1;min-width:0;height:30px;gap:7px;align-items:center;padding:0 3px 0 12px!important;border-radius:9px;background:#F5F7F9;box-shadow:inset 0 0 0 1px #EEF0F2!important}
+.pp-scrim.pp--nearby .nb-hrad .pp-tl-now{font-size:12px}
+.nb-hrad .nb-radic{display:grid;place-items:center;color:#0E7F5E;flex:none}
+.nb-hrad .nb-radlb{font-size:12px;font-weight:600;color:#6B7685;white-space:nowrap}
+.pp-scrim.pp--nearby .nb-hrad .nb-km{min-width:46px}
+/* the numbers sit along the slider, under each stop */
+.pp-scrim.pp--nearby .nb-hrad .nb-rtrack{min-width:60px;height:26px!important;align-self:center!important;margin:0 14px 0 6px!important;position:relative;display:block}
+.pp-scrim.pp--nearby .nb-hrad .nb-rtrack::before{top:5px!important}
+.pp-scrim.pp--nearby .nb-hrad .nb-rtrack .pp-tl-fill{top:5px!important}
+.pp-scrim.pp--nearby .nb-hrad .nb-rtrack .pp-tl-thumb{top:2px!important}
+.pp-scrim.pp--nearby .nb-hrad .nb-rtrack input{inset:0 0 auto 0;height:16px;z-index:1}
+.pp-scrim.pp--nearby .nb-hrad .nb-rtick{position:absolute;top:4px!important;width:2px;height:6px;margin-left:-1px;border-radius:1px;background:#C9CFD6;pointer-events:none}
+.pp-scrim.pp--nearby .nb-hrad .nb-steps{position:absolute;left:0;right:0;top:13px!important;height:12px!important;margin:0!important;padding:0!important;display:block!important;gap:0!important}
+.pp-scrim.pp--nearby .nb-hrad .nb-steps button{position:absolute;top:0;transform:translateX(-50%);height:12px!important;line-height:12px!important;padding:0 2px;margin:0!important;min-width:0!important;width:auto!important;border:0;border-radius:0!important;box-shadow:none!important;background:none!important;font:inherit;font-size:10.5px;font-weight:600;color:#6B7685;cursor:pointer;white-space:nowrap}
+.pp-scrim.pp--nearby .nb-hrad .nb-steps button:first-child{transform:none}
+.pp-scrim.pp--nearby .nb-hrad .nb-steps button:last-child{transform:translateX(-100%)}
+.pp-scrim.pp--nearby .nb-hrad .nb-steps button:hover{color:#0B1B2B}
+.pp-scrim.pp--nearby .nb-hrad .nb-steps button.on{color:#0E7F5E;font-weight:700}
+
+/* ---------------------------------------------------------------- Nearby: right panel = Nearby Vehicles + toggle + list */
+html .pp-scrim.pp--nearby .pp-body{gap:8px!important}
+.pp-scrim.pp--nearby .pp-body > .nb-ov{margin-top:0!important;align-self:stretch}
+.pp-scrim.pp--nearby .nb-ncard > .nb-row1:first-child{gap:6px;min-width:0}
+.pp-scrim.pp--nearby .nb-ncard > .nb-row1:first-child b{white-space:nowrap}
+.pp-scrim.pp--nearby .nb-ncard .nb-hd2{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.25}
+.pp-scrim.pp--nearby .nb-ncard .nb-cnt{font-size:11.5px;color:#8A94A6;font-weight:500;white-space:nowrap}
+/* no outline around the panel's inner section */
+html .pp-scrim .nb-ov .nb-card.nb-ncard{box-shadow:none!important;border:0!important;background:transparent!important;padding:2px 2px 0!important}
+
+/* ---------------------------------------------------------------- Immobilizer */
+html .pp-scrim.pp--immob .pp-head .nb-htile{background:#FDECEC!important;color:#E0161B!important;box-shadow:inset 0 0 0 1px #F5C9C9!important}
+html .pp-scrim.pp--immob .pp-head .nb-htile svg{filter:none!important}
+html .pp-scrim.pp--immob .pp-body{display:block!important;overflow:hidden}
+.pp-scrim.pp--immob .im4{height:100%;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:10px;min-height:0}
+.pp-scrim.pp--immob .im4-left,.pp-scrim.pp--immob .im4-right{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+html .pp-scrim.pp--immob .im4 .pp-card{margin:0!important;box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+/* information card: the vehicle picture block is its header, then seven rows (labels 140px, values beside them) */
+.pp-scrim.pp--immob .im4-info{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.pp-scrim.pp--immob .vi-veh{display:flex;align-items:center;gap:14px}
+.pp-scrim.pp--immob .vi-id{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pp-scrim.pp--immob .vi-id b{font-size:16px;line-height:20px;font-weight:800;color:#0B1B2B;white-space:nowrap}
+.pp-scrim.pp--immob .vi-id span{font-size:13.5px;line-height:17px;font-weight:700;color:#0B1B2B}
+.pp-scrim.pp--immob .vi-id span small{font-size:12.5px;line-height:16px;font-weight:500;color:#6B7685}
+.pp-scrim.pp--immob .im4-vhead{margin:0 0 6px!important;padding-bottom:10px;border-bottom:1px solid #EEF0F2}
+.pp-scrim.pp--immob .im4-vhead .pp-hchip{margin-left:auto}
+html .pp-scrim.pp--immob .im4-vhead img{width:104px!important;height:62px!important;object-fit:contain;flex:none}
+.pp-scrim.pp--immob .im4-vhead .vi-id b{font-size:18px;line-height:23px}
+.pp-scrim.pp--immob .im4-vhead .vi-id span{font-size:13.5px}
+.pp-scrim.pp--immob .im4-rows{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start}
+html .pp-scrim.pp--immob .im4-rows .vi-row{flex:1 1 0;min-height:30px;max-height:44px;display:grid;grid-template-columns:140px minmax(0,1fr);justify-content:start;align-items:center;gap:12px;border-top:1px solid #F3F4F6;font-size:12.5px}
+html .pp-scrim.pp--immob .im4-rows .vi-row:first-child{border-top:0}
+.pp-scrim.pp--immob .im4-rows .vi-row span{color:#6B7685;white-space:nowrap}
+html .pp-scrim.pp--immob .im4-rows .vi-row b{max-width:none;text-align:left;font-weight:600;color:#0B1B2B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* status card (no heading): title + subtitle, large OFF/ON switch */
+.pp-scrim.pp--immob .im4-st{flex:none}
+html .pp-scrim.pp--immob .im4 .im4-stbox.pp-ictl{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;text-align:left!important;gap:12px!important;padding:0!important;background:none!important;box-shadow:none!important}
+.pp-scrim.pp--immob .im4-stt{display:flex;flex-direction:column;min-width:0}
+.pp-scrim.pp--immob .im4-stt b{font-size:14px;line-height:18px;font-weight:700;color:#0B1B2B}
+.pp-scrim.pp--immob .im4-stt span{font-size:12px;line-height:15px;color:#6B7685}
+.im2-sw{position:relative;display:block;flex:none;width:174px;height:40px;margin-top:14px;padding:0;border:0;border-radius:999px;background:#EEF0F2;cursor:pointer;font:inherit;overflow:hidden}
+.im2-sw::before{content:"";position:absolute;inset:0 40% 0 0;border-radius:999px;background:linear-gradient(90deg,#009863 0%,#005965 100%);transition:inset .25s ease,background .25s ease}
+.im2-sw .knob{position:absolute;z-index:3;top:4px;left:4px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(1,29,50,.25);transition:left .25s ease}
+.im2-sw .lb-off,.im2-sw .lb-on{position:absolute;z-index:2;top:0;bottom:0;display:flex;align-items:center;font-size:15px;font-weight:700;letter-spacing:.02em;transition:color .2s ease,left .25s ease,right .25s ease}
+.im2-sw .lb-off{left:50px;color:#fff}
+.im2-sw .lb-on{right:24px;color:#6B7685}
+.im2-sw.on::before{inset:0 0 0 40%;background:linear-gradient(90deg,#F90507 0%,#FF8887 100%)}
+.im2-sw.on .knob{left:calc(100% - 36px)}
+.im2-sw.on .lb-off{left:24px;color:#6B7685}
+.im2-sw.on .lb-on{right:50px;color:#fff}
+@media (max-height:820px){.im2-sw{margin-top:10px}}
+@media (max-height:700px){.im2-sw{height:34px;width:150px}.im2-sw .knob{width:26px;height:26px}}
+/* Important note: red gradient, light red outline, white icon and text */
+html .pp-scrim.pp--immob .im4 .im4-warn{flex:none;margin:0!important}
+html .pp-scrim.pp--immob .pp-imp{background:linear-gradient(90deg,#F90507 0%,#FF8887 100%)!important;box-shadow:inset 0 0 0 1.5px #FFB3B3,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(249,5,7,.18)!important;color:#fff!important;text-shadow:0 1px 2px rgba(1,29,50,.25)}
+html .pp-scrim.pp--immob .pp-imp svg{color:#fff!important;stroke:#fff!important;filter:drop-shadow(0 1px 2px rgba(1,29,50,.35))}
+html .pp-scrim.pp--immob .pp-imp b,html .pp-scrim.pp--immob .pp-imp span{color:#fff!important}
+@keyframes immWarn{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.85}}
+html .pp-scrim.pp--immob .pp-imp > svg{animation:immWarn 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){html .pp-scrim.pp--immob .pp-imp > svg{animation:none!important}}
+/* map card (no header): map fills it; full-screen control under the map controls */
+html .pp-scrim.pp--immob .im4-map{flex:1 1 55%;min-height:200px;position:relative;padding:0!important;overflow:hidden;border-radius:16px}
+html .pp-scrim.pp--immob .im4-map > .pp-map{position:absolute!important;inset:0;height:auto!important;min-height:0!important;border-radius:16px}
+.pp-scrim.pp--immob .im4-map .pp-mctl.im4-fsctl{top:158px}
+.im4-map:fullscreen{border-radius:0}
+.pp-scrim.pp--immob .im4-pop{display:flex;align-items:center;margin:0;gap:10px}
+html .pp-scrim.pp--immob .im4-pop img{width:64px!important;height:38px!important;object-fit:contain;flex:none}
+/* Command history: rows scroll inside, sticky header */
+.pp-scrim.pp--immob .im4-hist{flex:1 1 50%;min-height:140px;display:flex;flex-direction:column}
+.pp-scrim.pp--immob .im4-hist .pp-ch{flex:none}
+html .pp-scrim.pp--immob .im4-all{margin-left:auto;height:28px!important}
+.pp-scrim.pp--immob .im4-hist .pp-hist{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.pp-scrim.pp--immob .im4-hist .pp-hist thead th{position:sticky;top:0;z-index:1}
+
+/* ---------------------------------------------------------------- confirm: icon tile and action button in the gradient (red = turn on, green = turn off) */
+.pp-cf-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;color:#fff}
+.pp-cf-ic svg{filter:drop-shadow(0 1px 2px rgba(1,29,50,.35))}
+.pp-cf--red{background:linear-gradient(90deg,#F90507 0%,#FF8887 100%)!important;box-shadow:inset 0 0 0 1.5px #FFB3B3!important}
+.pp-cf--green{background:linear-gradient(90deg,#009863 0%,#005965 100%)!important;box-shadow:inset 0 0 0 1.5px #83E4B2!important}
+.pp-confirm .pp-cf-go{border:0!important;color:#fff!important;font-weight:700;text-shadow:0 1px 2px rgba(1,29,50,.3);padding:0 16px}
+.pp-confirm .pp-cf-go:hover{filter:brightness(1.05)}

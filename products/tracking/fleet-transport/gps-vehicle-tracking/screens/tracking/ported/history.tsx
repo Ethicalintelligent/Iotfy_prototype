@@ -1166,7 +1166,7 @@ export function TrackHistory({
                 status={st}
                 speed={xe.speed}
                 img={marker.img}
-                ripple={!!head?.bare}
+                plain={!!head?.bare}
               />
             ) : xe.moving ? (
               <Icon
