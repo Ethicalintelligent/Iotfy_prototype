@@ -230,6 +230,177 @@
 .ak-tr__meta {
   margin-left: auto;
 }
+/* Tree panel controls: status filter beside the Catalog | Package switch, then the legend. */
+.ak-treepanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ak-treepanel .ak-tree {
+  max-height: none;
+  overflow: visible;
+}
+.ak-treebar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ak-treebar > .ui-field {
+  flex: 1;
+  min-width: 0;
+}
+.ak-treebar > .ui-field .ui-field__top {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.ak-treeview {
+  flex: 1.4;
+  display: flex;
+}
+.ak-treeview > .ui-tabs {
+  flex: 1;
+  display: flex;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: var(--ring-control);
+  border-radius: var(--radius-sm);
+}
+.ak-treeview .ui-tab {
+  flex: 1;
+  border-radius: 0;
+}
+.ak-treelegend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+.ak-treelegend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ak-tr__group {
+  font-weight: var(--weight-medium);
+}
+.ak-tr--off .ak-tr__group {
+  color: var(--muted);
+}
+.ak-tr--line {
+  cursor: default;
+}
+.ak-tr--line:hover {
+  background: none;
+}
+.ak-tr__inc {
+  font-style: italic;
+  font-size: var(--text-base);
+  color: var(--eit-teal-deep);
+}
+.ak-tr__inc .ui-muted {
+  font-style: italic;
+}
+.ak-tr__opt {
+  font-style: italic;
+  font-size: var(--text-base);
+  color: var(--ink-soft);
+}
+.ak-sq--opt {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px dashed var(--muted);
+  background: none;
+}
+.ak-tr .ui-icon {
+  flex: none;
+}
+
+/* Product / group card head: path, big name, chips */
+.ak-nodehead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-weight: var(--weight-regular);
+}
+.ak-nodehead__path {
+  font-size: var(--text-base);
+  color: var(--muted);
+}
+.ak-nodehead__name {
+  font-size: var(--text-kpi);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.ak-nodehead__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ak-nodecard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ak-nodecard > .ui-card__head {
+  align-items: center;
+}
+/* Fields three-plus across, as many as fit (product: 5, group: 4). */
+.ak-grid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-4);
+}
+.ak-grid3 > .ui-fieldgrid {
+  display: contents;
+}
+.ak-grid3--notes {
+  align-items: stretch;
+}
+.ak-checkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+.ak-plancard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-shadow: var(--ring-control);
+}
+.ak-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--sub);
+}
+.ak-preview > .ui-field {
+  flex: 1 1 120px;
+}
+.ak-preview__price {
+  flex: 2 1 200px;
+}
+.ak-preview__amount {
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+}
+.ak-whereused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-7);
+  font-size: var(--text-base);
+}
 .ak-tr__link {
   font-style: italic;
   font-weight: 500;

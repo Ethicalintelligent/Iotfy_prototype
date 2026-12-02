@@ -174,6 +174,9 @@ export function useRecordEdit<R extends object>(
     setError(null);
     setEditing(false);
   }, []);
+  // Latest options without making `save` change on every render (callers pass a new object).
+  const optsRef = useRef(opts);
+  optsRef.current = opts;
   const save = useCallback(async () => {
     if (!row) return false;
     if (!dirty) {
@@ -185,7 +188,7 @@ export function useRecordEdit<R extends object>(
     try {
       const withKeys = { ...changed } as Partial<R>;
       keys.forEach((k) => (withKeys[k] = row[k]));
-      await opts.onSave(withKeys);
+      await optsRef.current.onSave(withKeys);
       setDraft({});
       setEditing(false);
       return true;
@@ -195,7 +198,7 @@ export function useRecordEdit<R extends object>(
     } finally {
       setSaving(false);
     }
-  }, [row, dirty, changed, keys, opts, discard]);
+  }, [row, dirty, changed, keys, discard]);
 
   // Tell the shell (EditBar reminder, leave guard) while editing.
   const optsLabel = opts.label;
