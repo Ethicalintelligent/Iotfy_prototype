@@ -88,7 +88,7 @@ screens → hooks (useAssets, useSubscriptions, useSaveRecord…) → repositori
 ## Applications and routes
 | App | Routes | Roles |
 |---|---|---|
-| admin-console | `/` sign-in · `/tree`, `/features`, `/hardware`, `/pricing`, `/dealers`, … | platform |
+| admin-console | `/` sign-in · `/tree`, `/features`, `/hardware`, `/pricing`, `/partners` (old `/dealers` links redirect), … | platform |
 | partner-portal | `/` sign-in · `/companies`, `/quotes`, `/stock`, `/settings`, … | dealer |
 | customer-apps | `/` sign-in + "My apps" · `/app/:product/*` · white-label `/d/:dealer/app/:product/*` · `/support/:sessionId` | company, fleet |
 

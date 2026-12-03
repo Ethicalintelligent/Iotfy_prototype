@@ -2,8 +2,8 @@
 // list + search + "+ Add" beside it, the record on a card (Edit → Save / Cancel, Delete in Edit
 // mode), and child lists. Ports legacy pFeatures, listPage, pHardware, pPricing, pRoles,
 // pLookups (legacy/src/app.js ~1257–1360).
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Tabs } from '@iotify/ui';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Button, Tabs } from '@iotify/ui';
 import type {
   AssetTypesRow,
   DataPointsRow,
@@ -17,28 +17,56 @@ import type {
   SensorModelsRow,
 } from '@iotify/data';
 import { TablePage, enumOptions, type ChildConfig, type TablePageConfig } from '@iotify/app-kit';
+import { ProductHardware } from './hardware/ProductHardware';
+import { DeviceModelConfig } from './hardware/DeviceModelConfig';
 
 const name = (r: Record<string, unknown>) => String(r.name ?? r.id);
 /** core.device_model has no value lists for these (the old core table had them). */
 const PLACEMENTS = ['On asset', 'Site infrastructure'].map((v) => ({ value: v, label: v }));
-const MODEL_STATUSES = ['Active', 'Deferred', 'Inactive'].map((v) => ({ value: v, label: v }));
+const MODEL_STATUSES = ['Draft', 'Active', 'Deferred', 'Inactive'].map((v) => ({
+  value: v,
+  label: v,
+}));
 const modelName = (r: Record<string, unknown>) =>
   `${r.maker ?? ''} ${r.model ?? ''}`.trim() || String(r.id);
 
 // ------------------------------------------------------------------ App features
+const PRIORITY_RANK = (p: string | null | undefined) =>
+  p === 'High' ? 0 : p === 'Medium' ? 1 : p === 'Low' ? 2 : 3;
 export const FEATURES: TablePageConfig<'features'> = {
   table: 'features',
   noun: 'App feature',
   idPrefix: 'F',
   path: '/features',
   label: (r: FeaturesRow) => r.name ?? r.id,
-  columns: ['name', 'feature_group', 'type', 'status'],
-  addFields: ['name', 'feature_group', 'type'],
-  defaults: { status: 'Active', is_command: false },
+  columns: ['name', 'feature_group', 'type', 'priority', 'release_stage', 'status'],
+  addFields: ['name', 'feature_group', 'type', 'priority', 'release_stage'],
+  defaults: { status: 'Active', is_command: false, release_stage: 'Current' },
+  // Current before Future, then High → Medium → Low, then group and name.
+  sort: (a, b) =>
+    (a.release_stage === 'Future' ? 1 : 0) - (b.release_stage === 'Future' ? 1 : 0) ||
+    PRIORITY_RANK(a.priority) - PRIORITY_RANK(b.priority) ||
+    (a.feature_group ?? '').localeCompare(b.feature_group ?? '') ||
+    (a.name ?? '').localeCompare(b.name ?? ''),
   fields: [
     { key: 'name', label: 'Name', required: true },
     { key: 'feature_group', label: 'Group', type: 'select', options: { lookup: 'Feature Group' } },
     { key: 'type', label: 'Type', type: 'select', options: { lookup: 'Feature Type' } },
+    {
+      key: 'priority',
+      label: 'Priority',
+      type: 'select',
+      options: enumOptions('features', 'priority'),
+      required: true,
+    },
+    {
+      key: 'release_stage',
+      label: 'Release',
+      type: 'select',
+      options: enumOptions('features', 'release_stage'),
+      placeholder: null,
+      hint: 'Current = in the application today; Future = a planned enhancement',
+    },
     {
       key: 'status',
       label: 'Status',
@@ -84,17 +112,18 @@ export const DATA_POINTS: TablePageConfig<'data_points'> = {
   table: 'data_points',
   noun: 'Data point',
   idPrefix: 'DP',
-  path: '/datapoints',
+  path: '/config/datapoints',
   label: (r: DataPointsRow) => r.name ?? r.id,
   fields: [
     { key: 'name', label: 'Name', required: true },
-    { key: 'unit', label: 'Unit' },
+    { key: 'unit', label: 'Unit', required: true },
     {
       key: 'direction',
       label: 'Direction',
       type: 'select',
       options: enumOptions('data_points', 'direction'),
       hint: 'In = a reading, Out = a command',
+      required: true,
     },
   ],
   ownRows: [
@@ -108,7 +137,7 @@ export const INTERFACES: TablePageConfig<'interfaces'> = {
   table: 'interfaces',
   noun: 'Interface',
   idPrefix: 'I',
-  path: '/interfaces',
+  path: '/config/interfaces',
   label: (r: InterfacesRow) => r.name ?? r.id,
   fields: [
     { key: 'name', label: 'Name', required: true },
@@ -117,14 +146,20 @@ export const INTERFACES: TablePageConfig<'interfaces'> = {
       label: 'Direction',
       type: 'select',
       options: enumOptions('interfaces', 'direction'),
+      required: true,
     },
     {
       key: 'medium',
       label: 'Medium',
       type: 'select',
       options: enumOptions('interfaces', 'medium'),
+      required: true,
     },
-    { key: 'description', label: 'Description' },
+    {
+      key: 'description',
+      label: 'Description',
+      hint: 'Channel counts and ports are set per device model',
+    },
   ],
 };
 
@@ -132,10 +167,10 @@ export const NETWORKS: TablePageConfig<'networks'> = {
   table: 'networks',
   noun: 'Network',
   idPrefix: 'NW',
-  path: '/networks',
+  path: '/config/networks',
   label: (r: NetworksRow) => r.name ?? r.id,
   columns: ['name', 'category', 'downlink', 'status'],
-  addFields: ['name', 'category'],
+  addFields: ['name', 'category', 'downlink', 'status'],
   defaults: { status: 'Active' },
   fields: [
     { key: 'name', label: 'Name', required: true },
@@ -144,6 +179,7 @@ export const NETWORKS: TablePageConfig<'networks'> = {
       label: 'Category',
       type: 'select',
       options: enumOptions('networks', 'category'),
+      required: true,
     },
     { key: 'needs', label: 'Needs', type: 'select', options: enumOptions('networks', 'needs') },
     {
@@ -151,6 +187,7 @@ export const NETWORKS: TablePageConfig<'networks'> = {
       label: 'Downlink (commands)',
       type: 'select',
       options: enumOptions('networks', 'downlink'),
+      required: true,
     },
     { key: 'real_time', label: 'Real-time', type: 'yesno' },
     { key: 'typical_interval_seconds', label: 'Typical report interval (s)', type: 'number' },
@@ -168,6 +205,7 @@ export const NETWORKS: TablePageConfig<'networks'> = {
       type: 'select',
       options: enumOptions('networks', 'status'),
       placeholder: null,
+      required: true,
     },
     { key: 'notes', label: 'Notes' },
   ],
@@ -177,7 +215,7 @@ export const ASSET_TYPES: TablePageConfig<'asset_types'> = {
   table: 'asset_types',
   noun: 'Asset type',
   idPrefix: 'AT',
-  path: '/assettypes',
+  path: '/config/assettypes',
   label: (r: AssetTypesRow) => r.name ?? r.id,
   fields: [
     { key: 'name', label: 'Name', required: true },
@@ -190,6 +228,41 @@ export const ASSET_TYPES: TablePageConfig<'asset_types'> = {
   ],
   ownRows: [['product_asset_types', 'asset_type_id']],
 };
+
+// ------------------------------------------------------------------ Configuration Management
+const CONFIG_TABS = [
+  { key: 'datapoints', label: 'Data Points' },
+  { key: 'interfaces', label: 'Interfaces' },
+  { key: 'networks', label: 'Networks' },
+  { key: 'assettypes', label: 'Asset Types' },
+] as const;
+type ConfigTab = (typeof CONFIG_TABS)[number]['key'];
+
+/**
+ * Configuration Management: one page, four tabs (Data Points, Interfaces, Networks, Asset Types).
+ * Each tab is the full master list with search, + Add, and the record card (View → Edit → Save /
+ * Cancel, Delete). The address keeps the tab and the open record: /config/<tab>/<id>.
+ */
+export function ConfigurationPage() {
+  const { tab: raw } = useParams();
+  const navigate = useNavigate();
+  const tab = CONFIG_TABS.find((t) => t.key === raw)?.key;
+  if (!tab) return <Navigate to="/config/datapoints" replace />;
+  return (
+    <>
+      <Tabs
+        label="Configuration Management"
+        value={tab}
+        onChange={(t: ConfigTab) => navigate(`/config/${t}`)}
+        tabs={[...CONFIG_TABS]}
+      />
+      {tab === 'datapoints' && <TablePage key={tab} config={DATA_POINTS} />}
+      {tab === 'interfaces' && <TablePage key={tab} config={INTERFACES} />}
+      {tab === 'networks' && <TablePage key={tab} config={NETWORKS} />}
+      {tab === 'assettypes' && <TablePage key={tab} config={ASSET_TYPES} />}
+    </>
+  );
+}
 
 // ------------------------------------------------------------------ Hardware
 const hardwarePrices = (kind: 'Device' | 'Sensor') =>
@@ -228,7 +301,7 @@ export const DEVICE_MODELS: TablePageConfig<'device_model'> = {
   table: 'device_model',
   noun: 'Device model',
   idPrefix: 'D',
-  path: '/hardware',
+  path: '/hardware/models',
   label: (r: DeviceModelRow) => r.name || String(r.id),
   search: (r) => `${r.name} ${r.device_type ?? ''}`,
   columns: ['manufacturer_id', 'name', 'device_type', 'placement', 'status'],
@@ -248,7 +321,13 @@ export const DEVICE_MODELS: TablePageConfig<'device_model'> = {
       required: true,
     },
     { key: 'name', label: 'Model', required: true },
-    { key: 'device_type', label: 'Type', type: 'select', options: { lookup: 'Device Type' } },
+    {
+      key: 'device_type',
+      label: 'Type',
+      type: 'select',
+      options: { lookup: 'Device Type' },
+      required: true,
+    },
     {
       key: 'network',
       label: 'Network',
@@ -260,6 +339,7 @@ export const DEVICE_MODELS: TablePageConfig<'device_model'> = {
       label: 'Placement',
       type: 'select',
       options: PLACEMENTS,
+      required: true,
     },
     { key: 'certifications', label: 'Certifications', hint: 'Comma-separated, e.g. AIS 140' },
     {
@@ -273,6 +353,12 @@ export const DEVICE_MODELS: TablePageConfig<'device_model'> = {
     { key: 'server_configured', label: 'Server configured', type: 'yesno' },
   ],
   ownRows: [
+    ['device_model_details', 'device_model_id'],
+    ['device_model_asset_types', 'device_model_id'],
+    ['device_model_networks', 'device_model_id'],
+    ['device_sensor_compatibility', 'device_model_id'],
+    ['device_channels', 'device_model_id'],
+    ['device_model_specs', 'device_model_id'],
     ['device_interfaces', 'device_model_id'],
     ['device_data_points', 'device_model_id'],
     ['hardware_prices', 'model_id'],
@@ -328,6 +414,15 @@ export const SENSOR_MODELS: TablePageConfig<'sensor_models'> = {
     { key: 'maker', label: 'Maker', required: true },
     { key: 'model', label: 'Model', required: true },
     {
+      key: 'category',
+      label: 'Sensor Category',
+      type: 'select',
+      options: { lookup: 'Sensor Category' },
+    },
+    { key: 'range_min', label: 'Measurement range: min', type: 'number' },
+    { key: 'range_max', label: 'Measurement range: max', type: 'number' },
+    { key: 'description', label: 'Description' },
+    {
       key: 'status',
       label: 'Status',
       type: 'select',
@@ -378,29 +473,33 @@ export const SENSOR_MODELS: TablePageConfig<'sensor_models'> = {
   ],
 };
 
-/** Hardware: device models and sensor models, as two tabs (the address keeps the tab). */
+/**
+ * Hardware Catalogue: one page. The product picker is on it, preselected, and the chosen product's
+ * device models, configuration and sensors show below (ProductHardware). The full device model and
+ * sensor model lists are master lists reached from small links on that page, each with a link back;
+ * old /hardware/<id> links open the device model.
+ */
 export function HardwarePage() {
   const { pathname } = useLocation();
+  const { id } = useParams();
   const navigate = useNavigate();
-  const tab = pathname.startsWith('/hardware/sensors') ? 'sensors' : 'devices';
-  const setTab = (t: 'devices' | 'sensors') =>
-    navigate(t === 'sensors' ? '/hardware/sensors' : '/hardware');
+  const view = pathname.startsWith('/hardware/sensors')
+    ? 'sensors'
+    : pathname.startsWith('/hardware/models')
+      ? 'models'
+      : 'product';
+  if (view === 'product' && id) return <Navigate to={`/hardware/models/${id}`} replace />;
+  if (view === 'product') return <ProductHardware />;
   return (
     <>
-      <Tabs
-        label="Hardware"
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { key: 'devices', label: 'Device models' },
-          { key: 'sensors', label: 'Sensor models' },
-        ]}
-      />
-      {tab === 'devices' ? (
-        <TablePage config={DEVICE_MODELS} />
-      ) : (
-        <TablePage config={SENSOR_MODELS} />
-      )}
+      <div>
+        <Button size="sm" variant="ghost" icon="back" onClick={() => navigate('/hardware')}>
+          Hardware Catalogue
+        </Button>
+      </div>
+      {view === 'models' &&
+        (id ? <DeviceModelConfig key={id} id={id} /> : <TablePage config={DEVICE_MODELS} />)}
+      {view === 'sensors' && <TablePage config={SENSOR_MODELS} />}
     </>
   );
 }

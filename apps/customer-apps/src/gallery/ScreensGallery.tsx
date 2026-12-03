@@ -1,5 +1,5 @@
 // /ui/screens: every shared screen from @iotify/app-kit inside the full AppShell, with
-// Sample Company A's real records from Neon and demo activity. View-only: Edit works, but Save
+// the first company's real records from Neon and demo activity. View-only: Edit works, but Save
 // is refused, so the gallery never changes the database.
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -15,8 +15,6 @@ import {
 } from '@iotify/app-kit';
 import { SAMPLE_SPEC } from './sampleSpec';
 
-/** Sample Company A: its old id C1 is kept in core.company.legacy_id (IT-0040). */
-const SAMPLE_COMPANY = 'C1';
 const PRODUCT = 'N004';
 
 export function ScreensGallery() {
@@ -24,12 +22,14 @@ export function ScreensGallery() {
   const [params, setParams] = useSearchParams();
   const screen = params.get('screen') || 'dash';
   const companies = useCompany();
-  const sample = companies.data?.find((c) => c.legacy_id === SAMPLE_COMPANY);
+  // The first company in Neon (the demo data was replaced by migration 018; the first company is
+  // Al Qimma Logistics, the customer of the dealer Al Noor Telematics).
+  const sample = [...(companies.data ?? [])].sort((a, b) => Number(a.id) - Number(b.id))[0];
   const COMPANY = sample ? String(sample.id) : '';
   const assets = useFleetAssets(COMPANY);
   const assetTypes = useAssetTypes();
   const { rules } = useCoreRules();
-  const companyName = sample?.name ?? 'Sample Company A';
+  const companyName = sample?.name ?? 'No company yet';
   const types = useMemo(() => rules?.productAssetTypes(PRODUCT) ?? new Set<string>(), [rules]);
   const demoAssets = useMemo(
     () =>
