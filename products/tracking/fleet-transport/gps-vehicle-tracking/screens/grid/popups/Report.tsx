@@ -1,41 +1,81 @@
-// IT-0055. Vehicle Report popup (prototype openReport): vehicle, report type (with description),
-// From / To, presets with the 7-day limit, Reset, Generate; the result: Activity summary head, seven
-// KPI cards, the Dashboard's Activity Timeline card (full width, the report's days), then the data
-// grid. Figures are the prototype's seeded demo data (labelled).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+// IT-0055. Vehicle Report popup (prototype openReport): no open filters; a green Filters button at the
+// right end of the report heading (a small bar with summary chips while no report is drawn) opens the
+// "Report Filters" drawer from the right inside the popup body (Vehicle | Report type: searchable
+// dropdown of the 23 reports with icons | Date range: quick ranges, then one field with a calendar
+// popover, 7-day limit; the audit note; Reset | Generate report). Esc closes the calendar, then the
+// type menu, then the drawer, and only then the popup. The result: report
+// head, seven KPI cards, Distance per day + Time split per day, the Dashboard's Activity Timeline card
+// (full width, the report's days), then the data grid. Figures are the prototype's seeded demo data
+// (labelled). Each report type uses the nearest demo table kind (prototype RLIST).
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { dashActivity } from './dash';
 import { DataGrid, type GridRow } from './DataGrid';
 import { Frame, type PopupKind } from './Frame';
-import { I, IC, addDays, clock12, fmtDay, fmtLong, hm, iso, rng, useToast, type PV } from './kit';
+import { I, IC, addDays, clock12, fmtDay, fmtLong, hm, iso, pad, rng, type PV } from './kit';
+import './popups-report.css';
 
-type RType = 'activity' | 'trips' | 'stops' | 'overspeed' | 'idle';
-const RTYPES: Record<RType, { n: string; d: string; cols: string[] }> = {
-  activity: {
-    n: 'Activity summary',
-    d: 'Trips, distance, running, idle and stop time per day, from the position history',
-    cols: ['Date', 'Trips', 'Distance', 'Running', 'Idle', 'Stopped', 'Max speed'],
-  },
-  trips: {
-    n: 'Trip report',
-    d: 'Every trip with start and end time, places, distance and duration',
-    cols: ['Date', 'Start', 'End', 'From', 'To', 'Distance', 'Duration'],
-  },
-  stops: {
-    n: 'Stoppage report',
-    d: 'Every stop longer than 5 minutes with place and duration',
-    cols: ['Date', 'Stopped at', 'Resumed at', 'Duration', 'Location'],
-  },
-  overspeed: {
-    n: 'Overspeed report',
-    d: 'Every time the vehicle went over the speed limit',
-    cols: ['Date', 'Time', 'Speed', 'Limit', 'Location'],
-  },
-  idle: {
-    n: 'Idle report',
-    d: 'Engine on without moving, with place and duration',
-    cols: ['Date', 'Idle from', 'Idle to', 'Duration', 'Location'],
-  },
+type RKind = 'activity' | 'trips' | 'stops' | 'overspeed' | 'idle';
+/** The five demo tables (columns of each kind). */
+const KINDS: Record<RKind, string[]> = {
+  activity: ['Date', 'Trips', 'Distance', 'Running', 'Idle', 'Stopped', 'Max speed'],
+  trips: ['Date', 'Start', 'End', 'From', 'To', 'Distance', 'Duration'],
+  stops: ['Date', 'Stopped at', 'Resumed at', 'Duration', 'Location'],
+  overspeed: ['Date', 'Time', 'Speed', 'Limit', 'Location'],
+  idle: ['Date', 'Idle from', 'Idle to', 'Duration', 'Location'],
 };
+/** The report type icons (prototype RI). */
+const RI = {
+  clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+  clipok: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  xcirc: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+  siren: '<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1z"/><path d="M21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.93 4.93l.71.71M12 12v6"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  bars: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-3M13 17V9M18 17V5"/>',
+  wifioff: '<path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.39"/><path d="M2 8.82a15 15 0 0 1 4.18-2.65"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  timer: '<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  hex: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+  way: '<circle cx="12" cy="4.5" r="2.5"/><path d="m10.2 6.3-3.9 3.9"/><circle cx="4.5" cy="12" r="2.5"/><path d="M7 12h10"/><circle cx="19.5" cy="12" r="2.5"/><path d="m13.8 17.7 3.9-3.9"/><circle cx="12" cy="19.5" r="2.5"/>',
+  idcard: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h4M14 14h4"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  pie: '<path d="M21 12c.55 0 1.01-.45.95-1a10 10 0 0 0-8.95-8.95c-.55-.06-1 .4-1 .95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>',
+  fuel: '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2 2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+  temp: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
+};
+/** The 23 report types in the prototype's order (RLIST): id, name, demo table kind, icon. */
+const RLIST: [string, string, RKind, string][] = [
+  ['activity', 'Activity summary', 'activity', IC.activity],
+  ['executive', 'Executive Summary Report', 'activity', RI.clip],
+  ['status', 'Status Summary Report', 'activity', RI.clip],
+  ['ovsdur', 'Overspeed Duration Report', 'overspeed', RI.warn],
+  ['speed', 'Speed Report', 'overspeed', RI.gauge],
+  ['stop', 'Stop Report', 'stops', RI.xcirc],
+  ['alert', 'Alert Report', 'stops', RI.siren],
+  ['movement', 'Vehicle Movement Report', 'trips', RI.route],
+  ['actcons', 'Vehicle Activity Consolidate Report', 'activity', RI.bars],
+  ['notrans', 'No Transmission Report', 'stops', RI.wifioff],
+  ['idlev', 'Idle Violation Report', 'idle', RI.pause],
+  ['fleet', 'Fleet Summary Report', 'activity', RI.grid],
+  ['cons', 'Consolidate Summary Report', 'activity', RI.clipok],
+  ['engine', 'Engine Hours Summary Report', 'activity', RI.timer],
+  ['driver', 'Driver Behaviour Report', 'overspeed', RI.shield],
+  ['fence', 'Fence Report', 'stops', RI.hex],
+  ['daily', 'Daily Movement Report', 'activity', RI.cal],
+  ['trips', 'Trip Report', 'trips', RI.way],
+  ['operator', 'Operator Report', 'trips', RI.idcard],
+  ['alertmail', 'Alert Mail Report', 'stops', RI.mail],
+  ['util', 'Utilization Report', 'activity', RI.pie],
+  ['fuel', 'Fuel Report', 'activity', RI.fuel],
+  ['tempr', 'Temperature Report', 'activity', RI.temp],
+];
+const RTYPES: Record<string, { n: string; k: RKind; ic: string }> = Object.fromEntries(
+  RLIST.map(([id, n, k, ic]) => [id, { n, k, ic }]),
+);
 const PLACES = [
   'Olaya St, Al Olaya',
   'King Fahd Rd, Al Muruj',
@@ -48,17 +88,19 @@ const PLACES = [
   'Al Naseem',
   'Riyadh Dry Port',
 ];
-const PRESETS: [string, string, boolean?][] = [
+const PRESETS: [string, string][] = [
   ['today', 'Today'],
   ['yest', 'Yesterday'],
   ['l7', 'Last 7 days'],
   ['tw', 'This week'],
   ['lw', 'Last week'],
-  ['tm', 'This month', true],
-  ['lm', 'Last month', true],
-  ['l30', 'Last 30 days', true],
   ['custom', 'Custom'],
 ];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+const FUNNEL = '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>';
+const fd = (d: Date) => pad(d.getDate()) + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
 const hmShort = (m: number) => {
   m = Math.round(m);
   const h = Math.floor(m / 60);
@@ -66,19 +108,158 @@ const hmShort = (m: number) => {
 };
 const dayOnly = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
+interface Day {
+  d: Date;
+  km: number;
+  run: number;
+  idle: number;
+  stop: number;
+  trips: number;
+  max: number;
+}
 interface Result {
   v: PV;
-  type: RType;
+  type: string;
   from: Date;
   to: Date;
   body: ReactNode;
   grid: { cols: string[]; rows: GridRow[] };
 }
 
-function build(v: PV, type: RType, from: Date, to: Date): Result {
+/* Distance per day + Time split per day (prototype rcCharts): Dashboard card look, the report's own day figures */
+function rcNice(mx: number) {
+  mx = Math.max(mx, 1);
+  const p = Math.pow(10, Math.floor(Math.log10(mx / 4)));
+  const st = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 10].map((k) => k * p).filter((k) => k * 4 >= mx)[0] ?? 10 * p;
+  return { max: st * 4, step: st };
+}
+const rcFmt = (n: number) => (n === 0 ? '0' : (Math.round(n * 10) / 10).toString());
+type Series = [string, (x: Day) => number, string];
+function RcPlot({ days, series, unit }: { days: Day[]; series: Series[]; unit: string }) {
+  const mx = Math.max(...days.map((x) => Math.max(...series.map((s) => s[1](x)))));
+  const ax = rcNice(mx);
+  return (
+    <div className="rc-plot">
+      <div className="rc-grid">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="rc-gl" style={{ bottom: i * 25 + '%' }}>
+            <span>{rcFmt(ax.step * i)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="rc-cols">
+        {days.map((x) => {
+          const full = fmtDay(x.d);
+          return (
+            <div key={iso(x.d)} className="rc-col">
+              <div className="rc-bars">
+                {series.map(([cls, val, label]) => {
+                  const n = val(x);
+                  return (
+                    <div key={cls} className="rc-bw">
+                      <b>{rcFmt(n)}</b>
+                      <i
+                        className={'rc-' + cls}
+                        style={{ height: (n / ax.max) * 100 + '%' }}
+                        title={`${full} · ${label}: ${rcFmt(n)} ${unit}`}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              <span className="rc-day">{x.d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+function RcCard({
+  tone,
+  icon,
+  title,
+  sub,
+  legend,
+  children,
+}: {
+  tone: string;
+  icon: string;
+  title: string;
+  sub: string;
+  legend: [string, string][];
+  children: ReactNode;
+}) {
+  return (
+    <section className="td-card rc-card">
+      <header className="td-card__head">
+        <span className={`td-badge td-badge--solid tone-${tone} rc-badge rc-badge--${tone}`}>
+          <I d={icon} size={16} />
+        </span>
+        <div className="td-card__titles">
+          <h2 className="td-card__title">{title}</h2>
+          <p className="td-card__sub">{sub}</p>
+        </div>
+      </header>
+      <div className="rc-body">
+        {children}
+        <div className="rc-legend">
+          {legend.map(([c, l]) => (
+            <span key={c}>
+              <i className={'rc-' + c} />
+              {l}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+function rcCharts(days: Day[]) {
+  const h = (m: number) => Math.round(m / 6) / 10;
+  return (
+    <div className="st-dash pp-dash rc-wrap">
+      <div className="rc-grid2">
+        <RcCard
+          tone="blue"
+          icon='<path d="M12 13v8M12 3v3"/><path d="M4 6a1 1 0 0 0-.7 1.7l1.3 1.3a1 1 0 0 0 .7.3H18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"/>'
+          title="Distance per day"
+          sub="Kilometres driven each day"
+          legend={[['dist', 'Distance (km)']]}
+        >
+          <RcPlot days={days} series={[['dist', (x) => Math.round(x.km * 10) / 10, 'Distance']]} unit="km" />
+        </RcCard>
+        <RcCard
+          tone="purple"
+          icon='<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'
+          title="Time split per day"
+          sub="Hours running, idling and stopped"
+          legend={[
+            ['run', 'Running (h)'],
+            ['idle', 'Idle (h)'],
+            ['stop', 'Stopped (h)'],
+          ]}
+        >
+          <RcPlot
+            days={days}
+            series={[
+              ['run', (x) => h(x.run), 'Running'],
+              ['idle', (x) => h(x.idle), 'Idle'],
+              ['stop', (x) => h(x.stop), 'Stopped'],
+            ]}
+            unit="h"
+          />
+        </RcCard>
+      </div>
+    </div>
+  );
+}
+
+function build(v: PV, typeId: string, from: Date, to: Date): Result {
+  const type = RTYPES[typeId]!.k;
   const r = rng(v.plate + type + iso(from) + iso(to));
   const quiet = v.status === 'Yet to Transmit';
-  const days: { d: Date; km: number; run: number; idle: number; stop: number; trips: number; max: number }[] = [];
+  const days: Day[] = [];
   for (let dd = from; dd <= to; dd = addDays(dd, 1)) {
     const run = quiet ? 0 : 60 + r() * 300;
     const idle = quiet ? 0 : 10 + r() * 50;
@@ -138,7 +319,7 @@ function build(v: PV, type: RType, from: Date, to: Date): Result {
       }
     }
     grid = {
-      cols: RTYPES[type].cols,
+      cols: KINDS[type],
       rows: rows.map((rw) => ({
         ...rw,
         k: rw.t.map((x) => {
@@ -166,6 +347,7 @@ function build(v: PV, type: RType, from: Date, to: Date): Result {
         {kpi('Max speed', tot.max + ' km/h')}
         {kpi('Active days', days.filter((x) => x.trips > 0).length + ' / ' + days.length)}
       </div>
+      {rcCharts(days)}
       <div className="st-dash pp-dash rg-tl">
         {dashActivity(v, rng(v.plate + 'rtl' + iso(from) + iso(to)), {
           days: days.map((x) => x.d).reverse(),
@@ -176,7 +358,242 @@ function build(v: PV, type: RType, from: Date, to: Date): Result {
       </div>
     </>
   );
-  return { v, type, from, to, body, grid };
+  return { v, type: typeId, from, to, body, grid };
+}
+
+/** Report type: searchable dropdown with icons (opens under the field, same width; ↑↓ Enter Esc; click outside closes). */
+function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [act, setAct] = useState(0);
+  const dd = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const inp = useRef<HTMLInputElement>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const list = RLIST.filter((x) => !q || x[1].toLowerCase().includes(q.toLowerCase()));
+  const a = Math.max(0, Math.min(act, list.length - 1));
+  const close = () => {
+    setOpen(false);
+    dd.current?.focus();
+  };
+  const toggle = () => {
+    if (open) return setOpen(false);
+    setQ('');
+    setAct(RLIST.findIndex((x) => x[0] === type));
+    setOpen(true);
+  };
+  const pick = (k: string) => {
+    onPick(k);
+    close();
+  };
+  // Esc closes only the menu: registered before the popup frame's own Esc handler (layout effect, once)
+  useLayoutEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !openRef.current) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setOpen(false);
+      dd.current?.focus();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    inp.current?.focus();
+    menu.current?.querySelector('.pp-rlist .sel')?.scrollIntoView({ block: 'nearest' });
+    const off = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!menu.current?.contains(t) && !dd.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener('mousedown', off);
+    return () => document.removeEventListener('mousedown', off);
+  }, [open]);
+  useEffect(() => {
+    if (open) menu.current?.querySelector('.pp-rlist .act')?.scrollIntoView({ block: 'nearest' });
+  }, [a, open]);
+  const cur = RTYPES[type]!;
+  return (
+    <div className="rf-typewrap">
+      <div
+        ref={dd}
+        className={'pp-dd pp-rdd' + (open ? ' is-open' : '')}
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        tabIndex={0}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (e.target !== dd.current) return;
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!open) toggle();
+          }
+        }}
+      >
+        <span className="pp-tic">
+          <I d={cur.ic} size={16} />
+        </span>
+        <span className="pp-tsel">{cur.n}</span>
+        <span className="ch">
+          <I d={IC.chev} size={15} />
+        </span>
+      </div>
+      {open && (
+        <div ref={menu} className="pp-rmenu" role="listbox">
+          <label className="pp-rsearch">
+            <I d={IC.search} size={16} />
+            <input
+              ref={inp}
+              type="text"
+              placeholder="Search..."
+              aria-label="Search reports"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setAct(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  if (list.length) setAct((a + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length);
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (list[a]) pick(list[a][0]);
+                }
+              }}
+            />
+          </label>
+          <div className="pp-rlist">
+            {list.length ? (
+              list.map((x, i) => (
+                <button
+                  key={x[0]}
+                  type="button"
+                  role="option"
+                  aria-selected={x[0] === type}
+                  className={(x[0] === type ? 'sel ' : '') + (i === a ? 'act' : '')}
+                  onMouseEnter={() => setAct(i)}
+                  onClick={() => pick(x[0])}
+                >
+                  <I d={x[3]} size={18} />
+                  <span>{x[1]}</span>
+                  {x[0] === type && <I d={CHECK} size={16} sw={2.4} />}
+                </button>
+              ))
+            ) : (
+              <div className="pp-rnone">No report matches</div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Date: the calendar popover (From Date / To Date, Monday-first month, up to 7 days, Clear / Done). */
+function RangeCal({
+  from,
+  to,
+  today,
+  onDone,
+}: {
+  from: Date;
+  to: Date;
+  today: Date;
+  onDone: (f: Date, t: Date) => void;
+}) {
+  const [s, setS] = useState(() => ({ from, to, view: new Date(to.getFullYear(), to.getMonth(), 1), picks: 0 }));
+  const y = s.view.getFullYear();
+  const mo = s.view.getMonth();
+  const lead = (new Date(y, mo, 1).getDay() + 6) % 7;
+  const n = new Date(y, mo + 1, 0).getDate();
+  const maxTo = s.picks === 1 ? addDays(s.from, 6) : null;
+  const cells: ReactNode[] = [];
+  for (let i = 0; i < lead; i++) cells.push(<span key={'e' + i} />);
+  for (let dd = 1; dd <= n; dd++) {
+    const dt = new Date(y, mo, dd);
+    const id = iso(dt);
+    const off = dt > today || (maxTo != null && (dt > maxTo || dt < addDays(s.from, -6)));
+    cells.push(
+      <button
+        key={id}
+        type="button"
+        data-d={id}
+        disabled={off}
+        className={
+          (id === iso(s.from) || id === iso(s.to) ? 'sel ' : '') + (dt > s.from && dt < s.to ? 'in ' : '') + (id === iso(today) ? 'now ' : '')
+        }
+        onClick={() =>
+          setS((p) =>
+            p.picks === 0
+              ? { ...p, from: dt, to: dt, picks: 1 }
+              : dt < p.from
+                ? { ...p, from: dt, to: p.from, picks: 0 }
+                : { ...p, to: dt, picks: 0 },
+          )
+        }
+      >
+        {dd}
+      </button>,
+    );
+  }
+  const nav = (step: number) => setS((p) => ({ ...p, view: new Date(y, mo + step, 1) }));
+  return (
+    <div className="hf-pop rf-cal" role="dialog" aria-label="Choose dates">
+      <div className="hf-row">
+        <label className="on">
+          <span>From Date</span>
+          <b>
+            <I d={IC.cal2} size={14} />
+            {fd(s.from)}
+          </b>
+        </label>
+        <label>
+          <span>To Date</span>
+          <b>
+            <I d={IC.cal2} size={14} />
+            {fd(s.to)}
+          </b>
+        </label>
+      </div>
+      <div className="hf-cal">
+        <div className="hf-mh">
+          <button type="button" className="hf-nav" aria-label="Previous month" onClick={() => nav(-1)}>
+            <I d={IC.chevL} size={14} />
+          </button>
+          <b>
+            {MONL[mo]} {y}
+          </b>
+          <button type="button" className="hf-nav" aria-label="Next month" onClick={() => nav(1)}>
+            <I d={IC.chevR} size={14} />
+          </button>
+        </div>
+        <div className="hf-wk">
+          {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((w) => (
+            <span key={w}>{w}</span>
+          ))}
+        </div>
+        <div className="hf-days">{cells}</div>
+      </div>
+      <div className="hf-foot">
+        <small>
+          {s.picks === 1 ? 'Pick the end date (up to 7 days)' : Math.round((+s.to - +s.from) / 864e5) + 1 + ' day(s) selected'}
+        </small>
+        <button
+          type="button"
+          className="hf-clear"
+          onClick={() => setS({ from: today, to: today, picks: 0, view: new Date(today.getFullYear(), today.getMonth(), 1) })}
+        >
+          Clear
+        </button>
+        <button type="button" className="hf-done" onClick={() => onDone(s.from, s.to)}>
+          Done
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function ReportPopup({
@@ -190,17 +607,53 @@ export function ReportPopup({
   onNav: (k: PopupKind, v: PV) => void;
   onClose: () => void;
 }) {
-  const toast = useToast();
   const today = dayOnly(new Date());
   const [v, setV] = useState(start);
-  const [type, setType] = useState<RType>('activity');
+  const [type, setType] = useState('activity');
   const [from, setFrom] = useState(() => addDays(today, -6));
   const [to, setTo] = useState(today);
   const [preset, setPreset] = useState('l7');
+  const [cal, setCal] = useState(false);
   const [out, setOut] = useState<null | 'loading' | Result>(null);
   const [shown, setShown] = useState<Result | null>(null);
-  const fromRef = useRef<HTMLInputElement>(null);
+  const [drawer, setDrawer] = useState(false);
   const timer = useRef(0);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const fbtnRef = useRef<HTMLButtonElement>(null);
+  const xRef = useRef<HTMLButtonElement>(null);
+  const calRef = useRef(cal);
+  calRef.current = cal;
+
+  const openDrawer = (on: boolean) => {
+    setDrawer(on);
+    setCal(false);
+    // the drawer covers the visible body: start at the top, the body does not scroll behind it
+    if (on && bodyRef.current) bodyRef.current.scrollTop = 0;
+  };
+  // focus: the drawer's X when it opens, the Filters button when it closes (not on the first render)
+  const drawerSeen = useRef(false);
+  useEffect(() => {
+    if (drawer) {
+      drawerSeen.current = true;
+      xRef.current?.focus();
+    } else if (drawerSeen.current) fbtnRef.current?.focus();
+  }, [drawer]);
+  // Esc while the drawer is open: the calendar first, then the report type menu (TypeSelect closes it
+  // itself), then the drawer. The frame leaves Esc alone while [data-pp-esc] is on screen.
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('.pp-confirm')) return;
+      if (document.querySelector('.rp-drawer .pp-rmenu')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (calRef.current) setCal(false);
+      else setDrawer(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [drawer]);
 
   const generate = (gv = v, gt = type, gf = from, gto = to) => {
     window.clearTimeout(timer.current);
@@ -214,6 +667,16 @@ export function ReportPopup({
     // generate once on open, as the prototype
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // a mousedown outside the calendar and its field closes it
+  useEffect(() => {
+    if (!cal) return;
+    const off = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (!t.closest('.rf-cal') && !t.closest('.rf-date')) setCal(false);
+    };
+    document.addEventListener('mousedown', off);
+    return () => document.removeEventListener('mousedown', off);
+  }, [cal]);
 
   const pick = (p: string) => {
     setPreset(p);
@@ -234,36 +697,37 @@ export function ReportPopup({
     } else if (p === 'lw') {
       setFrom(addDays(d, -dow - 7));
       setTo(addDays(d, -dow - 1));
-    } else if (p === 'custom') fromRef.current?.focus();
+    } else if (p === 'custom') setCal((c) => !c);
   };
-  const onDate = (fv: string, tv: string) => {
-    const f = new Date(fv + 'T00:00');
-    let t = new Date(tv + 'T00:00');
-    if (isNaN(+f) || isNaN(+t)) return;
-    if ((+t - +f) / 864e5 > 6) {
-      t = addDays(f, 6);
-      toast('Up to 7 days per report');
-    }
-    if (t < f) t = f;
-    setFrom(f);
-    setTo(t);
-    setPreset('custom');
-  };
-  const n = Math.round((+to - +from) / 864e5) + 1;
   const res = out && out !== 'loading' ? out : shown;
+  const dateTxt = iso(from) === iso(to) ? fd(from) : fd(from) + ' – ' + fd(to);
+  const fbtn = (
+    <button
+      ref={fbtnRef}
+      type="button"
+      className={'rp-fbtn' + (drawer ? ' on' : '')}
+      aria-label="Filters"
+      title="Filters"
+      aria-expanded={drawer}
+      onClick={() => openDrawer(!drawer)}
+    >
+      <I d={FUNNEL} size={16} />
+    </button>
+  );
   const head = res && (
     <div className="pp-rhead">
       <span style={{ color: '#0E7F5E' }}>
-        <I d={IC.activity} size={28} />
+        <I d={RTYPES[res.type]!.ic} size={28} />
       </span>
       <div>
-        <b>{RTYPES[res.type].n}</b>
+        <b>{RTYPES[res.type]!.n}</b>
         <small>{res.v.plate}</small>
       </div>
       <span className="pp-dpill">
         <I d={IC.cal2} size={15} />
         {fmtLong(res.from) + (iso(res.from) === iso(res.to) ? '' : ' – ' + fmtLong(res.to))}
       </span>
+      {fbtn}
     </div>
   );
 
@@ -276,108 +740,30 @@ export function ReportPopup({
       title="Vehicle Report"
       onNav={onNav}
       onClose={onClose}
+      bodyRef={bodyRef}
+      bodyClass={drawer ? 'rp-lock' : undefined}
     >
-      <div className="pp-card" style={{ padding: '16px 18px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 300px', gap: 18 }}>
-          <div>
-            <span className="pp-lbl">
-              Vehicle <i>*</i>
+      {!head && (
+        <div className="pp-card rp-bar">
+          {fbtn}
+          <div className="rp-sum" aria-label="Current report filters">
+            <span className="rp-chip">
+              <I d={IC.truck} size={14} />
+              <b>{v.plate}</b>
             </span>
-            <div className="pp-dd">
-              <I d={IC.truck} />
-              <span className="pp-vsel">{v.plate}</span>
-              <span className="ch">
-                <I d={IC.chev} size={15} />
-              </span>
-              <select
-                className="pp-vselect"
-                value={v.plate}
-                onChange={(e) => setV(all.find((x) => x.plate === e.target.value) ?? v)}
-              >
-                {all.map((x) => (
-                  <option key={x.id} value={x.plate}>
-                    {x.name} · {x.plate}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <span className="pp-lbl">
-              Report type <i>*</i>
+            <span className="rp-chip">
+              <I d={IC.activity} size={14} />
+              <b>{RTYPES[type]!.n}</b>
             </span>
-            <div className="pp-dd">
-              <I d={IC.activity} />
-              <span className="pp-tsel">{RTYPES[type].n}</span>
-              <span className="ch">
-                <I d={IC.chev} size={15} />
-              </span>
-              <select className="pp-tselect" value={type} onChange={(e) => setType(e.target.value as RType)}>
-                {(Object.keys(RTYPES) as RType[]).map((k) => (
-                  <option key={k} value={k}>
-                    {RTYPES[k].n}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="pp-tdesc" style={{ color: '#4E5A6B', marginTop: 8, lineHeight: 1.45 }}>
-              {RTYPES[type].d}
-            </div>
+            <span className="rp-chip">
+              <I d={IC.cal2} size={14} />
+              <b>{dateTxt}</b>
+            </span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div>
-              <span className="pp-lbl">From</span>
-              <input ref={fromRef} className="pp-date pp-from" type="date" value={iso(from)} onChange={(e) => onDate(e.target.value, iso(to))} />
-            </div>
-            <div>
-              <span className="pp-lbl">To</span>
-              <input className="pp-date pp-to" type="date" value={iso(to)} onChange={(e) => onDate(iso(from), e.target.value)} />
-            </div>
-          </div>
+          <span className="rp-note">Reports are logged for audit each time they run.</span>
         </div>
-        <div className="pp-presets">
-          <I d={IC.cal2} />
-          {PRESETS.map(([k, l, off]) => (
-            <button
-              key={k}
-              type="button"
-              data-p={k}
-              className={k === preset ? 'on' : ''}
-              disabled={off}
-              title={off ? 'Longer than the 7-day limit' : undefined}
-              onClick={() => pick(k)}
-            >
-              {l}
-            </button>
-          ))}
-          <span className="pp-days">
-            {n} day{n > 1 ? 's' : ''} · max 7
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid #EEF0F2', marginTop: 16, paddingTop: 16 }}>
-          <span style={{ color: '#4E5A6B' }}>Reports are logged for audit each time they run.</span>
-          <button
-            type="button"
-            className="pp-btn out pp-reset"
-            style={{ marginLeft: 'auto' }}
-            onClick={() => {
-              setType('activity');
-              pick('l7');
-              window.clearTimeout(timer.current);
-              setOut(null);
-              setShown(null);
-            }}
-          >
-            <I d={IC.reset} />
-            Reset
-          </button>
-          <button type="button" className="pp-btn dark pp-gen" onClick={() => generate()}>
-            <I d={IC.search} />
-            Generate report
-          </button>
-        </div>
-      </div>
-      <div className="pp-out" style={{ marginTop: 6 }}>
+      )}
+      <div className="pp-out">
         {out === 'loading' && (
           <>
             {head}
@@ -393,10 +779,125 @@ export function ReportPopup({
           <>
             {head}
             {out.body}
-            <DataGrid key={out.type + iso(out.from) + iso(out.to) + out.v.plate} title={RTYPES[out.type].n} cols={out.grid.cols} rows={out.grid.rows} />
+            <DataGrid key={out.type + iso(out.from) + iso(out.to) + out.v.plate} title={RTYPES[out.type]!.n} cols={out.grid.cols} rows={out.grid.rows} />
           </>
         )}
       </div>
+      {drawer && (
+        <div className="rp-drawer" data-pp-esc="">
+          <div className="rp-scrim" onClick={() => openDrawer(false)} />
+          <aside className="rp-panel" role="dialog" aria-modal="true" aria-label="Report Filters">
+            <header className="rp-head">
+              <span className="rp-hic">
+                <I d={FUNNEL} size={18} />
+              </span>
+              <div>
+                <h2>Report Filters</h2>
+                <p>{RTYPES[type]!.n}</p>
+              </div>
+              <button ref={xRef} type="button" className="rp-x" aria-label="Close" onClick={() => openDrawer(false)}>
+                <I d={IC.close} size={16} />
+              </button>
+            </header>
+            <div className="rp-pbody">
+              <section className="rp-sec">
+                <h3>Vehicle</h3>
+                <div className="pp-dd">
+                  <I d={IC.truck} />
+                  <span className="pp-vsel">{v.plate}</span>
+                  <span className="ch">
+                    <I d={IC.chev} size={15} />
+                  </span>
+                  <select
+                    className="pp-vselect"
+                    aria-label="Vehicle"
+                    value={v.plate}
+                    onChange={(e) => setV(all.find((x) => x.plate === e.target.value) ?? v)}
+                  >
+                    {all.map((x) => (
+                      <option key={x.id} value={x.plate}>
+                        {x.name} · {x.plate}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </section>
+              <section className="rp-sec">
+                <h3>Report type</h3>
+                <TypeSelect type={type} onPick={setType} />
+              </section>
+              <section className="rp-sec">
+                <h3>Date range</h3>
+                <span className="pp-lbl">Quick range</span>
+                <div className="pp-presets rf-presets">
+                  {PRESETS.map(([k, l]) => (
+                    <button key={k} type="button" data-p={k} className={k === preset ? 'on' : ''} onClick={() => pick(k)}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                <div className="rf-datewrap">
+                  <button
+                    type="button"
+                    className={'pp-dd rf-date' + (cal ? ' open' : '')}
+                    aria-haspopup="dialog"
+                    aria-label="Choose dates"
+                    onClick={() => setCal((c) => !c)}
+                  >
+                    <I d={IC.cal2} size={16} />
+                    <span className="rf-dtxt">{dateTxt}</span>
+                    <span className="ch">
+                      <I d={IC.chev} size={15} />
+                    </span>
+                  </button>
+                  {cal && (
+                    <RangeCal
+                      from={from}
+                      to={to}
+                      today={today}
+                      onDone={(f, t) => {
+                        setFrom(f);
+                        setTo(t);
+                        setPreset('custom');
+                        setCal(false);
+                      }}
+                    />
+                  )}
+                </div>
+              </section>
+              <p className="rp-audit">Reports are logged for audit each time they run.</p>
+            </div>
+            <footer className="rp-foot">
+              <button
+                type="button"
+                className="pp-btn out pp-reset"
+                onClick={() => {
+                  setType('activity');
+                  pick('l7');
+                  setCal(false);
+                  window.clearTimeout(timer.current);
+                  setOut(null);
+                  setShown(null);
+                }}
+              >
+                <I d={IC.reset} />
+                Reset
+              </button>
+              <button
+                type="button"
+                className="pp-btn dark pp-gen"
+                onClick={() => {
+                  openDrawer(false);
+                  generate();
+                }}
+              >
+                <I d={IC.search} />
+                Generate report
+              </button>
+            </footer>
+          </aside>
+        </div>
+      )}
     </Frame>
   );
 }

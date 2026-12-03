@@ -1,28 +1,14 @@
-// IT-0055. Nearby Vehicles popup (prototype openNearby, Vehicle Overview design): light Esri street
-// map with the vehicle's info card, and the 300px Vehicle Overview panel: selected vehicle with ‹ ›,
-// Search Radius slider (5 / 10 / 20 / 50 / 100 km), Nearby Vehicles list (selected card outlined),
-// "Show nearby vehicles on map" toggle; the panel collapses to a round button. Distances are demo.
+// IT-0055. Nearby Vehicles popup (prototype openNearby, final approved state): header with the
+// vehicle's status pill and the Radius bar (History Timeline look: radar icon, "Radius", km value,
+// slider with tick marks and 5 · 10 · 20 · 50 · 100 under each stop); light Esri street map with the
+// vehicle's info card; right panel = "Nearby Vehicles" (count on a second line), the "Show nearby
+// vehicles on map" toggle and the list. Only the selected vehicle's pin ripples. Distances are demo.
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel } from './VehPanel';
-import {
-  I,
-  IC,
-  IcoDetails,
-  IcoNearby,
-  Pic,
-  PopupMap,
-  TintChip,
-  fmtDay,
-  hasDriver,
-  home,
-  pinMarker,
-  rng,
-  st,
-  useToast,
-  type PV,
-} from './kit';
+import { I, IC, IcoNearby, Pic, PopupMap, TintChip, fmtDay, hasDriver, home, pinMarker, rng, st, useToast, type PV } from './kit';
+import './popups-nearby-immob.css';
 
 const NB_STEPS = [5, 10, 20, 50, 100];
 let MINI = false;
@@ -51,11 +37,10 @@ export function NearbyPopup({
   onClose: () => void;
 }) {
   const toast = useToast();
-  const [idx, setIdx] = useState(() => Math.max(0, all.findIndex((x) => x.plate === v.plate)));
+  const idx = Math.max(0, all.findIndex((x) => x.plate === v.plate));
   const [stepI, setStepI] = useState(1);
   const [show, setShow] = useState(false);
   const [selNear, setSelNear] = useState<string | null>(null);
-  const [open, setOpen] = useState(true);
   const [map, setMap] = useState<L.Map | null>(null);
   const [mini, setMini] = useState(MINI);
   const sel = all[idx] ?? v;
@@ -70,7 +55,6 @@ export function NearbyPopup({
   const markers = useRef<Map<string, L.Marker>>(new Map());
   const pending = useRef<{ plate: string; ll: [number, number] } | null>(null);
   const listBox = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
   const now = useMemo(() => new Date(), []);
 
   useEffect(() => {
@@ -78,6 +62,7 @@ export function NearbyPopup({
     const layers: L.Layer[] = [];
     markers.current = new Map();
     const c = home(sel);
+    // the selected vehicle: the only pin that ripples
     const me = pinMarker(c, sel, true, { zIndexOffset: 1000 })
       .addTo(map)
       .bindTooltip(`<span class="nb-lab"><i style="background:${st(sel.status).dot}"></i>${sel.plate}</span>`, {
@@ -124,13 +109,6 @@ export function NearbyPopup({
     };
   }, [map, sel, km, show, list]);
 
-  useEffect(() => {
-    if (map) {
-      const t = window.setTimeout(() => map.invalidateSize(), 220);
-      return () => window.clearTimeout(t);
-    }
-  }, [open, map]);
-
   const pick = (p: (typeof list)[number]) => {
     setSelNear(p.v.plate);
     if (!show) {
@@ -142,15 +120,49 @@ export function NearbyPopup({
     }
   };
   const setStep = (i: number) => setStepI(Math.max(0, Math.min(4, i)));
-  const fromX = (x: number) => {
-    const rc = track.current!.getBoundingClientRect();
-    return Math.round(((x - rc.left) / rc.width) * 4);
-  };
-  const step = (d: number) => {
-    setIdx((i) => (i + d + all.length) % all.length);
-    setSelNear(null);
-  };
   const pct = (stepI / 4) * 100 + '%';
+
+  const radius = (
+    <div className="pp-hplay nb-hrad">
+      <div className="pp-tl" role="group" aria-label="Search radius">
+        <span className="nb-radic" aria-hidden="true">
+          <I d={IC.radar} size={14} />
+        </span>
+        <span className="nb-radlb">Radius</span>
+        <b className="pp-tl-now nb-km">{km} km</b>
+        <div className="pp-tl-track nb-rtrack">
+          <i className="pp-tl-fill" style={{ width: pct }} />
+          {NB_STEPS.map((s, i) => (
+            <span key={s} className="nb-rtick" style={{ left: (i / 4) * 100 + '%' }} />
+          ))}
+          <span className="pp-tl-thumb" style={{ left: pct }} />
+          <input
+            type="range"
+            min={0}
+            max={4}
+            step={1}
+            value={stepI}
+            aria-label="Search radius"
+            onChange={(e) => setStep(+e.target.value)}
+          />
+          <div className="nb-steps">
+            {NB_STEPS.map((s, i) => (
+              <button
+                key={s}
+                type="button"
+                data-i={i}
+                className={i === stepI ? 'on' : ''}
+                style={{ left: (i / 4) * 100 + '%' }}
+                onClick={() => setStep(i)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <Frame
@@ -159,9 +171,16 @@ export function NearbyPopup({
       navV={sel}
       icon={<IcoNearby size={16} tone="white" />}
       title="Nearby Vehicles"
+      extra={
+        <>
+          <span className="pp-hchip">
+            <TintChip s={v.status} />
+          </span>
+          {radius}
+        </>
+      }
       onNav={onNav}
       onClose={onClose}
-      bodyClass={open ? undefined : 'nb-collapsed'}
     >
       <PopupMap
         className="pp-map nb-map"
@@ -186,102 +205,19 @@ export function NearbyPopup({
           }}
         />
       </PopupMap>
-      <aside className={'nb-ov' + (open ? '' : ' hide')}>
-        <div className="nb-ovh">
-          <span className="nb-tile">
-            <IcoDetails size={24} tone="white" />
-          </span>
-          <div>
-            <b>Vehicle Overview</b>
-            <small>Nearby vehicles and details</small>
-          </div>
-          <button type="button" className="nb-min" title="Minimise" onClick={() => setOpen(false)}>
-            <I d={IC.minus} size={12} />
-          </button>
-        </div>
+      <aside className="nb-ov">
         <div className="nb-scroll">
-          <div className="nb-card nb-veh">
-            <button type="button" className="nb-arr" data-d="-1" aria-label="Previous vehicle" onClick={() => step(-1)}>
-              <I d={IC.chevL} />
-            </button>
-            {sel.img && <Pic src={sel.img} />}
-            <div className="nb-pl">
-              <b className="nb-plate" title={sel.name}>
-                {sel.plate}
-              </b>
-              <span
-                className="nb-gpill"
-                style={{
-                  background: st(sel.status).grad,
-                  boxShadow: `inset 0 0 0 1px ${st(sel.status).ring},0 3px 8px rgba(1,29,50,.15)`,
-                }}
-              >
-                <i />
-                {sel.status}
-              </span>
-            </div>
-            <button type="button" className="nb-arr" data-d="1" aria-label="Next vehicle" onClick={() => step(1)}>
-              <I d={IC.chevR} />
-            </button>
-          </div>
-          <div className="nb-card">
-            <div className="nb-row1">
-              <span className="nb-ic">
-                <I d={IC.radar} size={18} />
-              </span>
-              <b>Search Radius</b>
-              <b className="nb-km" style={{ marginLeft: 'auto' }}>
-                {km} km
-              </b>
-            </div>
-            <div className="nb-slider">
-              <div
-                className="nb-track"
-                ref={track}
-                onPointerDown={(e) => {
-                  setStep(fromX(e.clientX));
-                  const mv = (ev: PointerEvent) => setStep(fromX(ev.clientX));
-                  const up = () => {
-                    document.removeEventListener('pointermove', mv);
-                    document.removeEventListener('pointerup', up);
-                  };
-                  document.addEventListener('pointermove', mv);
-                  document.addEventListener('pointerup', up);
-                }}
-              >
-                <i className="nb-fill" style={{ width: pct }} />
-                {NB_STEPS.map((s, i) => (
-                  <span key={s} className="nb-tick" style={{ left: (i / 4) * 100 + '%' }} />
-                ))}
-                <button
-                  type="button"
-                  className="nb-thumb"
-                  aria-label="Search radius"
-                  style={{ left: pct }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'ArrowRight') setStep(stepI + 1);
-                    if (e.key === 'ArrowLeft') setStep(stepI - 1);
-                  }}
-                />
-              </div>
-              <div className="nb-steps">
-                {NB_STEPS.map((s, i) => (
-                  <button key={s} type="button" data-i={i} className={i === stepI ? 'on' : ''} onClick={() => setStep(i)}>
-                    {s + (i === 4 ? ' km' : '')}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
           <div className="nb-card nb-ncard">
             <div className="nb-row1">
               <span className="nb-ic">
                 <IcoNearby size={18} tone="green" />
               </span>
-              <b>Nearby Vehicles</b>
-              <small className="nb-cnt" style={{ marginLeft: 'auto' }}>
-                {list.length} vehicle{list.length === 1 ? '' : 's'} within {km} km
-              </small>
+              <div className="nb-hd2">
+                <b>Nearby Vehicles</b>
+                <small className="nb-cnt">
+                  {list.length} vehicle{list.length === 1 ? '' : 's'} within {km} km
+                </small>
+              </div>
             </div>
             <div className="nb-row1" style={{ margin: '10px 0 4px' }}>
               <span style={{ color: '#3A4654' }}>Show nearby vehicles on map</span>
@@ -334,9 +270,6 @@ export function NearbyPopup({
           </div>
         </div>
       </aside>
-      <button type="button" className={'nb-fab' + (open ? ' on' : '')} title="Vehicle Overview" onClick={() => setOpen(!open)}>
-        <I d={IC.truck} size={18} />
-      </button>
     </Frame>
   );
 }

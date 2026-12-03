@@ -1,7 +1,12 @@
-// IT-0055. Grid View vehicle card popups (Heeba's approved prototype IT-0055): the six card actions
-// open these popups on the Grid View page instead of other pages. Vehicle name, plate, status,
-// operator, odometer, location and picture come from the Grid View's vehicles (Neon + the page's
-// demo activity); alerts, trips, report figures, distances, commands and sensors are seeded demo data.
+// IT-0055. Grid View vehicle card popups (Heeba's approved prototype IT-0055): the seven card actions
+// open these popups on the Grid View page instead of other pages. The popup header icons are tabs:
+// switching keeps the same popup container (PopupShell) and vehicle, only the content changes.
+// Vehicle name, plate, status, operator, odometer, location and picture come from the Grid View's
+// vehicles (Neon + the page's demo activity); alerts, trips, report figures, distances, commands and
+// sensors are seeded demo data.
+//
+// Opening: onOpen({ kind, id }) with kind one of PopupKind (details, live, history, nearby, report,
+// immob, settings). { kind: 'live', mode: 'history' } still opens Track History (older callers).
 import 'leaflet/dist/leaflet.css';
 import './popups.css';
 import '../../dash/dash.css';
@@ -9,7 +14,7 @@ import '../../dash/dash.fix.css';
 import { useCallback, useMemo } from 'react';
 import type { GridVehicle } from '../model';
 import { DetailsPopup } from './Details';
-import type { PopupKind } from './Frame';
+import { PopupShell, type PopupKind } from './Frame';
 import { ImmobPopup } from './Immob';
 import { LivePopup, type LiveMode } from './Live';
 import { NearbyPopup } from './Nearby';
@@ -18,11 +23,16 @@ import { SettingsPopup } from './Settings';
 import { ToastHost, toPV, type PV } from './kit';
 
 export type { PopupKind } from './Frame';
+export { NAV as POPUP_ACTIONS, ActionIcon as PopupActionIcon } from './Frame';
 export interface OpenPopup {
   kind: PopupKind;
   id: string;
+  /** @deprecated use kind 'history'; kept so { kind: 'live', mode: 'history' } still works */
   mode?: LiveMode;
 }
+
+/** The tab an OpenPopup shows ('live' + mode 'history' = 'history'). */
+const tabOf = (o: OpenPopup): PopupKind => (o.kind === 'live' && o.mode === 'history' ? 'history' : o.kind);
 
 export function VehiclePopups({
   open,
@@ -38,20 +48,23 @@ export function VehiclePopups({
 }) {
   const all = useMemo(() => vehicles.map(toPV), [vehicles]);
   const nav = useCallback(
-    (kind: PopupKind, v: PV, mode?: LiveMode) => onOpen({ kind, id: v.id, mode }),
+    (kind: PopupKind, v: PV, mode?: LiveMode) =>
+      onOpen({ kind: kind === 'live' && mode === 'history' ? 'history' : kind, id: v.id }),
     [onOpen],
   );
   if (!open) return null;
   const v = all.find((x) => x.id === open.id);
   if (!v) return null;
-  const key = open.kind + ':' + v.id + ':' + (open.mode ?? '');
+  const tab = tabOf(open);
+  const key = tab + ':' + v.id;
   let popup;
-  switch (open.kind) {
+  switch (tab) {
     case 'details':
       popup = <DetailsPopup key={key} v={v} onNav={nav} onClose={onClose} />;
       break;
     case 'live':
-      popup = <LivePopup key={key} v={v} all={all} mode={open.mode ?? 'live'} onNav={nav} onClose={onClose} />;
+    case 'history':
+      popup = <LivePopup key={key} v={v} mode={tab} onNav={nav} onClose={onClose} />;
       break;
     case 'nearby':
       popup = <NearbyPopup key={key} v={v} all={all} onNav={nav} onClose={onClose} />;
@@ -66,5 +79,11 @@ export function VehiclePopups({
       popup = <SettingsPopup key={key} v={v} onNav={nav} onClose={onClose} />;
       break;
   }
-  return <ToastHost>{popup}</ToastHost>;
+  return (
+    <ToastHost>
+      <PopupShell tab={tab} tabKey={key} onClose={onClose}>
+        {popup}
+      </PopupShell>
+    </ToastHost>
+  );
 }

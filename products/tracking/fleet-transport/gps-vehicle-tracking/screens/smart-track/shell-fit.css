@@ -43,3 +43,15 @@
   flex: 1 1 auto;
   min-height: 0;
 }
+
+/* IT-0055 (2 Dec 2026, Heeba's approved prototype): in every filter with check boxes, on every
+   GPS page, a ticked option row has no light green fill; only the check box shows it is ticked.
+   The grey hover tint stays; Select all rows (.is-all, .td-msel__all) keep their own look.
+   One more [data-st] than above so it outweighs every page's own checked-row rule. */
+[data-st][data-st][data-st][data-st] .td-check:not(.is-all):not(.td-msel__all):has(> input:checked) {
+  background: transparent;
+}
+[data-st][data-st][data-st][data-st]
+  .td-check:not(.is-all):not(.td-msel__all):has(> input:checked):hover {
+  background: var(--hover-tint, #f2f4f6);
+}

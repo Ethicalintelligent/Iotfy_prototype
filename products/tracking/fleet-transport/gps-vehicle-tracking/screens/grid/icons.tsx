@@ -1,7 +1,5 @@
 // Grid View icons: the approved design's own SVG paths (Vehicle-Grid-View-standalone.html), unchanged.
 // The path strings are constants written here, so injecting them as SVG markup is safe.
-import operatorPicture from './pictures/operator.png';
-
 const PATHS = {
   chevDown: '<path d="m6 9 6 6 6-6"/>',
   chevL: '<path d="m15 18-6-6 6-6"/>',
@@ -20,6 +18,8 @@ const PATHS = {
   flip: '<path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/><path d="M16 16h5v5"/>',
   details:
     '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 8.38A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  /* IT-0055: the card's Track History action (after Live Monitor) */
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
   live: '<path d="M17 9c0 4.2-5 10-5 10s-5-5.8-5-10a5 5 0 0 1 10 0Z"/><circle cx="12" cy="9" r="1.8"/><path d="M4.8 7.6a7 7 0 0 0 0 6.8"/><path d="M19.2 7.6a7 7 0 0 1 0 6.8"/>',
   nearby:
     '<path d="M16 11c0 2.4-2.6 4.8-3.3 5.4a1 1 0 0 1-1.4 0C10.6 15.8 8 13.4 8 11a4 4 0 0 1 8 0Z"/><circle cx="12" cy="11" r="1"/><circle cx="12" cy="12" r="10" stroke-dasharray="2 3"/>',
@@ -107,21 +107,23 @@ export function indicatorSvg(icon: IndicatorIcon): string {
     : `<svg viewBox="0 0 24 24" width="12" height="12" style="display:block">${FILLED[icon.filled]}</svg>`;
 }
 
-/** The design's operator badge (a picture used as a mask, coloured green). */
+/** IT-0055: the operator is a plain person outline (was a masked badge picture), same green and size. */
 export function OperatorIcon() {
-  const mask = `url(${operatorPicture}) center / contain no-repeat`;
   return (
-    <span
+    <svg
       aria-hidden="true"
-      style={{
-        display: 'block',
-        width: 12,
-        height: 12,
-        flexShrink: 0,
-        background: '#12955F',
-        WebkitMask: mask,
-        mask,
-      }}
-    />
+      viewBox="0 0 24 24"
+      width={12}
+      height={12}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ display: 'block', flexShrink: 0, color: '#12955F' }}
+    >
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
   );
 }

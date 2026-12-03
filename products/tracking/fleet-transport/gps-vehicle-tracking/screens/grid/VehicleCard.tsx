@@ -1,16 +1,19 @@
 // Grid View card (approved design): front (picture, name · plate, status, operator, 10 indicators,
-// Speed / Odometer / Location, date tab, actions, Sensors button) and back (sensor readings, device
-// status, input chips, flip-back button). Sizes and colours are the design's own, inline.
-import type { CSSProperties } from 'react';
+// Speed / Odometer / Location, date tab, actions, Sensors button) and back (IT-0055: the vehicle's
+// eligible sensors as tiles by category, flip-back button). Sizes and colours are the design's own, inline.
+import type { CSSProperties, ReactNode } from 'react';
 import { Icon, Indicator, OperatorIcon, type IconName } from './icons';
 import { cardLook, type CardLook } from './cardLook';
 import type { GridVehicle } from './model';
 import { ActionIcon, type PopupKind } from './popups/Frame';
+import { BACK_CATEGORIES, backTiles, type BackCategory } from './cardBack';
+import './card-back.css';
 
 /** Card actions: each opens its popup on the Grid View page (IT-0055; was: the matching page). */
 export interface CardAction {
   label: string;
   icon: IconName;
+  /** the popup (tab) to open; 'history' = the vehicle popup on its Track History tab */
   kind: PopupKind;
   danger?: boolean;
 }
@@ -18,6 +21,8 @@ export function actionsOf(v: GridVehicle): CardAction[] {
   const list: CardAction[] = [
     { label: 'Vehicle details', icon: 'details', kind: 'details' },
     { label: 'Live Monitor', icon: 'live', kind: 'live' },
+    // IT-0055 (30 Nov): Track History has its own card icon, right after Live Monitor
+    { label: 'Track History', icon: 'history', kind: 'history' },
     { label: 'Nearby Vehicles', icon: 'nearby', kind: 'nearby' },
     { label: 'Vehicle Report', icon: 'report', kind: 'report' },
   ];
@@ -355,7 +360,8 @@ function CardFront({
           padding: '0 10px 0 0',
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
+          // IT-0055: 3px (was 6px) so the seven action icons and Sensors fit the row
+          gap: 3,
         }}
       >
         <DateTab look={look} inRow />
@@ -411,6 +417,73 @@ function CardFront({
         </button>
       </div>
     </>
+  );
+}
+
+const CATEGORY_NAME = Object.fromEntries(BACK_CATEGORIES) as Record<BackCategory, string>;
+const CATEGORY_ICON: Record<BackCategory, ReactNode> = {
+  temp: <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />,
+  bt: <path d="m7 7 10 10-5 5V2l5 5L7 17" />,
+  hum: (
+    <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
+  ),
+  load: (
+    <>
+      <circle cx="12" cy="5" r="3" />
+      <path d="M6.5 8a2 2 0 0 0-1.9 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.93-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" />
+    </>
+  ),
+  other: (
+    <>
+      <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+      <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+      <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
+    </>
+  ),
+};
+
+/** IT-0055 (2 Dec 2026): the back's sensor panel (styles in card-back.css). */
+function SensorTiles({ vehicle }: { vehicle: GridVehicle }) {
+  const tiles = backTiles(vehicle);
+  return (
+    <div className="fs-back" aria-label="Sensors">
+      {tiles.length ? (
+        tiles.map((t, i) => (
+          <div key={i} className={`fs-t fs-t--${t.tone}`} title={t.title}>
+            <div className="fs-h">
+              <span className={`fs-ic fs-ic--${t.category}`}>
+                <svg
+                  viewBox="0 0 24 24"
+                  width={12}
+                  height={12}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ display: 'block', flex: 'none' }}
+                >
+                  {CATEGORY_ICON[t.category]}
+                </svg>
+              </span>
+              <span className="fs-cat">{CATEGORY_NAME[t.category]}</span>
+              <span className="fs-src">{t.label}</span>
+            </div>
+            <div className="fs-v">
+              <b>{t.value}</b>
+              <span className="fs-st">
+                <i />
+                {t.status}
+              </span>
+            </div>
+          </div>
+        ))
+      ) : (
+        <div className="fs-none">No sensors are installed on this vehicle.</div>
+      )}
+    </div>
   );
 }
 
@@ -470,173 +543,7 @@ function CardBack({
         </span>
         <StatusPill look={look} style={{ flexShrink: 0 }} />
       </div>
-      {look.sensors.length ? (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-            gap: 8,
-            flexShrink: 0,
-          }}
-        >
-          {look.sensors.map((s, i) => (
-            <div
-              key={i}
-              className="vgv-met"
-              title={`${s.name} · ${s.source} · ${s.range}`}
-              style={{
-                minWidth: 0,
-                height: 26,
-                boxSizing: 'border-box',
-                padding: '0 9px',
-                borderRadius: 8,
-                background: s.bg,
-                boxShadow: `inset 0 0 0 1px ${s.line}`,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                gap: 4,
-              }}
-            >
-              <span
-                className="vgv-met-row"
-                style={{ height: 15, display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}
-              >
-                <span
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    fontSize: 10.5,
-                    lineHeight: '15px',
-                    color: '#6B7685',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {s.name}
-                </span>
-                <span
-                  style={{
-                    fontSize: 12,
-                    lineHeight: '15px',
-                    fontWeight: 600,
-                    color: s.fg,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {s.value}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div
-          style={{
-            height: 26,
-            flexShrink: 0,
-            boxSizing: 'border-box',
-            borderRadius: 8,
-            background: '#F5F7F9',
-            boxShadow: 'inset 0 0 0 1px #EDF0F3',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 11.5,
-            color: '#6B7685',
-          }}
-        >
-          No sensors configured
-        </div>
-      )}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: 10,
-          minHeight: 0,
-          flex: 1,
-          marginBottom: 8,
-        }}
-      >
-        <div
-          className="vgv-dev"
-          aria-label="Device status"
-          style={{ width: '44%', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 6 }}
-        >
-          {look.device.map((k) => (
-            <div
-              key={k.label}
-              title={`${k.label}: ${k.value}`}
-              style={{ minWidth: 0, height: 12, display: 'flex', alignItems: 'center', gap: 6 }}
-            >
-              <span
-                style={{ display: 'block', width: 12, height: 12, flexShrink: 0, color: k.color }}
-              >
-                <Indicator icon={k.icon} />
-              </span>
-              <span
-                style={{
-                  minWidth: 0,
-                  fontSize: 11,
-                  lineHeight: '12px',
-                  fontWeight: 600,
-                  color: '#0B1B2B',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {k.value}
-              </span>
-            </div>
-          ))}
-        </div>
-        <span
-          aria-hidden="true"
-          style={{ width: 1, height: 66, background: '#E9ECEF', flexShrink: 0 }}
-        />
-        <div
-          aria-label="Inputs"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            height: 66,
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignContent: 'flex-start',
-            gap: 4,
-          }}
-        >
-          {look.inputs.map((p) => (
-            <span
-              key={p.label}
-              className="vgv-pill"
-              title={`${p.label}: ${p.value}`}
-              style={{
-                height: 20,
-                boxSizing: 'border-box',
-                padding: '0 7px',
-                borderRadius: 999,
-                background: p.bg,
-                color: p.fg,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: 10.5,
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span style={{ width: 5, height: 5, borderRadius: '50%', background: p.dot }} />
-              <span>{p.short}</span>
-              <span>·</span>
-              <span>{p.shortValue}</span>
-            </span>
-          ))}
-        </div>
-      </div>
+      <SensorTiles vehicle={v} />
       <button
         type="button"
         className="h-sens"

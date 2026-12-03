@@ -6,6 +6,7 @@ import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { Icon } from '../icon';
 import { MOVING_KMH, formatLatLng, localIso } from './format';
 import { GAUGE_COLORS, GAUGE_STATUS_LABEL, Speedometer, gaugeColor, gaugeStatus } from './speedometer';
+import { useThemedTooltips } from '../../grid/useThemedTooltips';
 
 export const PANEL_WIDTH = 716;
 
@@ -354,6 +355,8 @@ export const VALUE: any = {
 };
 
 export function PlaybackPanel(e?: any) {
+  // IT-0055: the Vehicle Sensors icons show Grid View's dark tooltip (hover look: .td-sensors in it0055.css)
+  useThemedTooltips('.td-sensors');
   const t = gaugeStatus(e.status),
     n = t === 'notrans' || t === 'ytt',
     r = (e.historyDates?.length ?? 0) > 1,
@@ -724,6 +727,8 @@ Status: ${v.name}`,
                     {
                       display: 'block',
                       flexShrink: 0,
+                      // IT-0055: pulled left so the pin's glyph lines up with the text above
+                      marginLeft: -1.5,
                     } as any
                   }
                   aria-hidden="true"
@@ -1098,6 +1103,7 @@ Status: ${v.name}`,
               Vehicle Sensors:
             </span>
             <div
+              className="td-sensors"
               style={
                 {
                   display: 'flex',
@@ -1318,6 +1324,8 @@ Status: ${v.name}`,
             {
               display: 'flex',
               gap: 8,
+              // IT-0055: the Running / Stopped / Idle pills share the full row (single and multiple dates)
+              width: '100%',
             } as any
           }
         >
@@ -1329,7 +1337,6 @@ Status: ${v.name}`,
                 {
                   flex: '1 1 0',
                   minWidth: f.cardMin,
-                  maxWidth: 66,
                   height: 30,
                   boxSizing: 'border-box',
                   borderRadius: 9,
@@ -1437,9 +1444,10 @@ export function Kpis({ items }: any) {
   );
 }
 
-export function EmptyState({ icon, title, text, children }: any) {
+export function EmptyState({ icon, title, text, lead, children }: any) {
   return (
     <div className="td-trk__empty">
+      {lead}
       <span className="td-badge td-badge--xl">
         <Icon name={icon} size={22} />
       </span>

@@ -1,5 +1,5 @@
 /* IT-0055 (Heeba's approved prototype iterations/IT-0055/prototype/in-shell.html): the Tracking
-   page's redesigned info card, map chips, pin ripple, Track History timeline, History Filter date
+   page's redesigned info card, map chips, Track History timeline, History Filter date
    field, filter panel position and the Track History side panels. Values are the prototype's. */
 
 /* ---------------------------------------------------------------- map summary chips */
@@ -34,54 +34,6 @@
 .st-tracking .td-mchips b {
   font-weight: 700;
   color: #0b1b2b;
-}
-
-/* ---------------------------------------------------------------- vehicle pin: ripple rings */
-.st-tracking .td-rp {
-  position: absolute;
-  left: calc(var(--pin, 34px) / -2);
-  top: calc(var(--pin, 34px) / -2);
-  width: var(--pin, 34px);
-  height: var(--pin, 34px);
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 2px solid var(--rp);
-  background: color-mix(in srgb, var(--rp) 22%, transparent);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.55),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
-  opacity: 0;
-  pointer-events: none;
-  animation: tdRipple 3s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
-}
-.st-tracking .td-rp:nth-child(2) {
-  animation-delay: 1s;
-}
-.st-tracking .td-rp:nth-child(3) {
-  animation-delay: 2s;
-}
-@keyframes tdRipple {
-  0% {
-    transform: scale(1);
-    opacity: 0.95;
-  }
-  60% {
-    opacity: 0.4;
-  }
-  100% {
-    transform: scale(3);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .st-tracking .td-rp {
-    animation: none;
-    opacity: 0.35;
-    transform: scale(1.4);
-  }
-  .st-tracking .td-rp:nth-child(n + 2) {
-    display: none;
-  }
 }
 
 /* ---------------------------------------------------------------- Track History timeline (header) */
@@ -550,4 +502,48 @@
 .st-tracking .td-hp__ribbon :is(strong, span),
 .st-tracking .td-hp__alert time {
   text-shadow: 0 1px 2px rgba(1, 21, 44, 0.32);
+}
+
+/* ---------------------------------------------------------------- info card: Vehicle Sensors hover */
+/* Each sensor icon lifts with a soft ring on hover (its tooltip: Grid View's dark one, useThemedTooltips). */
+.st-tracking .td-sensors > span {
+  position: relative;
+  cursor: default;
+  border-radius: 5px;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease;
+}
+.st-tracking .td-sensors > span:hover {
+  transform: translateY(-1px) scale(1.15);
+  box-shadow: 0 0 0 4px #eef2f6;
+}
+
+/* ---------------------------------------------------------------- 2 Dec 2026: vehicle bar with
+   the ‹ › vehicle arrows on Track History's "No trips on this day" screen */
+.st-tracking .td-trk__empty .hp-ebar {
+  width: min(360px, 90%);
+  box-sizing: border-box;
+  margin: 0 auto 16px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px #e3e6ea,
+    0 2px 8px rgba(1, 29, 50, 0.06);
+}
+.st-tracking .td-trk__empty .hp-ebar .td-hp__who {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+}
+.st-tracking .td-trk__empty .hp-ebar .td-hp__who strong {
+  font-size: 14px;
+}
+.st-tracking .td-trk__empty .hp-ebar .hp-plate {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7685;
 }

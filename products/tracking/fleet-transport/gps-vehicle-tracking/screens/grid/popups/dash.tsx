@@ -1,12 +1,15 @@
 // IT-0055. Vehicle Details / Vehicle Report charts: the Dashboard's own cards (markup, classes,
 // sizes and stylesheet from screens/dash, wrapped in .st-dash), filled with the selected vehicle's
-// seeded demo data, as in the approved prototype (dashActivity, dashAlerts, dashOdo, dashSpeed,
-// dashDrivers). Each function draws from the shared random source in the prototype's order.
+// seeded demo data, as in the approved prototype (dashActivity, dashAlerts, dashSpeed, dashDrivers).
+// Each function draws from the shared random source in the prototype's order. Vehicle Details also
+// has the prototype's Activity Timeline and Odometer overview (ActivityTimeline, OdoOverview; the
+// earlier Vehicle Details build's own panels, `.pp-vt`) and the Operator Performance day dropdown.
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import rank1 from '../../dash/assets/rank/rank_1.png';
 import rank2 from '../../dash/assets/rank/rank_2.png';
 import rank3 from '../../dash/assets/rank/rank_3.png';
 import { DASH } from './dashIcons';
-import { IC, I, hasDriver, iso, last7, opId, pad, short, type PV, type Rnd } from './kit';
+import { IC, I, clock12, fmtDay, hasDriver, iso, last7, opId, pad, rng, short, type PV, type Rnd } from './kit';
 
 const MEDALS = [rank1, rank2, rank3];
 const LEGEND = [
@@ -28,12 +31,15 @@ function DashHead({
   title,
   sub,
   period,
+  right,
 }: {
   k: keyof typeof DASH.head;
   tone: string;
   title: string;
   sub: string;
   period?: string;
+  /** replaces the period chip (Operator Performance: the day dropdown) */
+  right?: ReactNode;
 }) {
   return (
     <header className="td-card__head">
@@ -51,6 +57,7 @@ function DashHead({
           />
         </div>
       )}
+      {right}
     </header>
   );
 }
@@ -232,87 +239,7 @@ export function dashActivity(
   );
 }
 
-/* Odometer Summary: same KPI strip and bar chart; bars are this vehicle's km per day */
-export function dashOdo(v: PV, r: Rnd) {
-  const days = last7();
-  const quiet = v.status === 'Yet to Transmit';
-  const km = days.map(() => (quiet ? 0 : Math.round(20 + r() * 160)));
-  const odo = parseInt(String(v.odometer).replace(/\D/g, ''), 10) || 0;
-  const total = km.reduce((a, b) => a + b, 0);
-  const lo = Math.min(...km);
-  const hi = Math.max(...km);
-  const nice = Math.max(10, Math.ceil((hi * 1.4) / 20) * 20);
-  const W = 590;
-  const n = km.length;
-  const slot = W / n;
-  const base = 202;
-  const area = 166;
-  const kpi: [string | number, string, string][] = [
-    [odo ? odo.toLocaleString('en') : '—', 'Km', 'Total Odometer'],
-    [Math.round(total / 7).toLocaleString('en'), 'Km', 'Avg. per Day (km)'],
-    [lo, 'Km', 'Lowest Day'],
-    [hi, 'Km', 'Highest Day'],
-  ];
-  return (
-    <section className="td-card td-card--fixed  vs-odo" style={{ height: 400 }}>
-      <DashHead k="odo" tone="brand" title="Odometer Summary" sub="Distance driven per day by this vehicle" period="Last 7 days" />
-      <div className="td-card__body ">
-        <div className="td-kpistrip">
-          {kpi.map((k, i) => (
-            <div key={i}>
-              <span className="td-badge td-badge--round tone-green" dangerouslySetInnerHTML={html(DASH.kpi[i]!)} />
-              <span>
-                <strong>
-                  {k[0]}
-                  <em>{k[1]}</em>
-                </strong>
-                <small>{k[2]}</small>
-              </span>
-            </div>
-          ))}
-        </div>
-        <div className="td-chart">
-          <svg width="100%" height="244" viewBox={`0 0 ${W} 244`} preserveAspectRatio="none" role="img" aria-label="Odometer Summary">
-            {km.map((x, i) => {
-              const h = Math.max(14, (x / nice) * area);
-              const top = base - h;
-              const x0 = slot * i + 3;
-              const x1 = slot * (i + 1) - 3;
-              const cx = slot * i + slot / 2;
-              const op = (0.45 + 0.55 * (hi ? x / hi : 0)).toFixed(2);
-              return (
-                <g key={i}>
-                  <rect x={slot * i} y="36" width={slot} height="166" className="c-hit " />
-                  <g>
-                    <title>{`${short(days[i]!)}: ${x} km`}</title>
-                    <path
-                      d={`M${x0},${base}V${top + 6}Q${x0},${top} ${x0 + 6},${top}H${x1 - 6}Q${x1},${top} ${x1},${top + 6}V${base}Z`}
-                      className="c-bar tone-green"
-                      opacity={op}
-                    />
-                    <circle cx={cx} cy="202" r="4.25" className="c-basedot" fill="none" />
-                    <circle cx={cx} cy="202" r="1.5" className="c-basedot__pip" fill="none" />
-                    <text x={cx} y={top - 22} textAnchor="middle" className="c-val">
-                      {x}
-                    </text>
-                    <g transform={`translate(${cx - 7.5} ${top - 19})`} className="c-marker" dangerouslySetInnerHTML={html(DASH.marker)} />
-                  </g>
-                  <text x={cx} y="219" textAnchor="middle" className="c-cat">
-                    {i === n - 1 ? 'Today' : short(days[i]!)}
-                  </text>
-                </g>
-              );
-            })}
-            <line x1="0" x2={W} y1="202" y2="202" className="c-axis" />
-          </svg>
-        </div>
-        <p className="td-chart__xtitle">Distance per Day (km) · {total.toLocaleString('en')} km this week</p>
-      </div>
-    </section>
-  );
-}
-
-/* Speedometer Summary: same ranges bar list; counts are this vehicle's trips by top speed */
+/* Speedometer Summary: same ranges bar list; counts are this vehicle's trips by top speed (no period chip) */
 export function dashSpeed(v: PV, r: Rnd) {
   const ranges = ['0-20', '20-40', '40-60', '60-80', '80-100', '100-120', '120+'];
   const quiet = v.status === 'Yet to Transmit';
@@ -320,7 +247,7 @@ export function dashSpeed(v: PV, r: Rnd) {
   const mx = Math.max(...n, 1);
   return (
     <section className="td-card td-card--fixed  vs-speed" style={{ height: 400 }}>
-      <DashHead k="speed" tone="orange" title="Speedometer Summary" sub="Trips of this vehicle by speed ranges" period="Last 7 days" />
+      <DashHead k="speed" tone="orange" title="Speedometer Summary" sub="Trips of this vehicle by speed ranges" />
       <div className="td-card__body ">
         <h3 className="td-subhead td-subhead--lg">Trips by Highest Recorded Speed (km/h)</h3>
         <div className="td-hbars">
@@ -347,8 +274,20 @@ export function dashSpeed(v: PV, r: Rnd) {
   );
 }
 
-/* Top Drivers: same ranking table; the operators who drove this vehicle */
-export function dashDrivers(v: PV, r: Rnd) {
+/* Top Drivers: same ranking table; the operators who drove this vehicle on the picked day
+   (Today, Yesterday or the five days before; each day seeded with plate + 'drv' + days back) */
+export function DriversCard({ v }: { v: PV }) {
+  const [back, setBack] = useState(0);
+  // a fresh seeded source on every render: the same rows for the same day
+  return dashDrivers(
+    v,
+    rng(v.plate + 'drv' + back),
+    <div className="td-card__right pp-vt vt-right vt-drv">
+      <DayPick back={back} onPick={setBack} label="Operator performance day" />
+    </div>,
+  );
+}
+function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
   const pool = ['Shiju V', 'Yousef Saleh', 'Omar Haddad', 'Murugan S', 'Prakash P', 'Bilal Rahman', 'Mohammed Farook'];
   const names: string[] = [];
   if (hasDriver(v)) names.push(v.operator);
@@ -377,7 +316,7 @@ export function dashDrivers(v: PV, r: Rnd) {
         tone="blue"
         title="Operator Performance"
         sub={`Operators who drove ${v.plate}, ranked by safety score`}
-        period="Last 7 days"
+        right={right}
       />
       <div className="td-card__body ">
         <div className="td-table-wrap td-rank-scroll">
@@ -438,6 +377,379 @@ export function dashDrivers(v: PV, r: Rnd) {
           </table>
         </div>
       </div>
+    </section>
+  );
+}
+
+/* ================================================================ Vehicle Details: Activity Timeline and
+   Odometer overview (Heeba's screenshot; demo activity), and the day dropdown they share */
+const CAL =
+  '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>';
+const CHEV = '<path d="m6 9 6 6 6-6"/>';
+const INFO = '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
+const CLOCK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';
+const GAUGE_ICON = '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>';
+const dayLabel = (b: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - b);
+  return b === 0 ? 'Today' : b === 1 ? 'Yesterday' : fmtDay(d);
+};
+
+/** The day dropdown: Today, Yesterday and the five days before; closes on a click outside. */
+function DayPick({ back, onPick, label }: { back: number; onPick: (b: number) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const doc = btn.current?.ownerDocument ?? document;
+    const down = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!menu.current?.contains(t) && !btn.current?.contains(t)) setOpen(false);
+    };
+    doc.addEventListener('mousedown', down);
+    return () => doc.removeEventListener('mousedown', down);
+  }, [open]);
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        className={'vd-pick' + (open ? ' is-open' : '')}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+      >
+        <span className="td-ddl__icon">
+          <I d={CAL} size={13} />
+        </span>
+        <span className="vt-lbl">{dayLabel(back)}</span>
+        <span className="td-ddl__chev">
+          <I d={CHEV} size={12} />
+        </span>
+      </button>
+      {open && (
+        <ul ref={menu} className="vt-menu" role="listbox">
+          {[0, 1, 2, 3, 4, 5, 6].map((b) => (
+            <li key={b}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={b === back}
+                className={b === back ? 'on' : ''}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                  onPick(b);
+                }}
+              >
+                {dayLabel(b)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+type VtKey = 'running' | 'stopped' | 'idle' | 'notrans' | 'overspeed' | 'towed';
+const VT_ST: Record<VtKey, [string, string]> = {
+  running: ['Running', '<polygon points="6 3 20 12 6 21 6 3"/>'],
+  stopped: ['Stopped', '<rect x="5" y="5" width="14" height="14" rx="2"/>'],
+  idle: ['Idle', CLOCK],
+  notrans: [
+    'No Transmit',
+    '<path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.39"/><path d="M2 8.82a15 15 0 0 1 4.18-2.65"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/>',
+  ],
+  overspeed: ['Overspeed', GAUGE_ICON],
+  towed: [
+    'Towed',
+    '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 8.38A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  ],
+};
+const VT_ORDER: VtKey[] = ['running', 'stopped', 'idle', 'notrans', 'overspeed', 'towed'];
+const vtDur = (m: number) => {
+  m = Math.round(m);
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  return h ? h + 'h ' + pad(mm) + 'm' : mm + 'm';
+};
+const vtDur2 = (m: number) => {
+  m = Math.round(m);
+  return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm';
+};
+const vtPct = (m: number, L: number) => {
+  if (!m) return '0%';
+  const p = Math.round((m / L) * 1000) / 10;
+  return (p % 1 ? p.toFixed(1) : p.toFixed(0)) + '%';
+};
+const vtNowMin = () => {
+  const n = new Date();
+  return n.getHours() * 60 + n.getMinutes();
+};
+type VtSpan = [number, number, VtKey];
+/** One day's demo activity (`back` days ago): spans [start, end, status] in minutes from midnight. */
+export function vtDay(v: PV, back: number) {
+  if (v.status === 'Yet to Transmit') return null;
+  const r = rng(v.plate + 'vt' + back);
+  const L = back ? 1440 : Math.max(60, vtNowMin());
+  let t = 0;
+  const spans: VtSpan[] = [];
+  const nt = !back && v.status === 'No Transmit' ? L - Math.round(L * (0.3 + r() * 0.1)) : L;
+  while (t < nt - 5) {
+    const x = r();
+    let stt: VtKey = x < 0.42 ? 'stopped' : x < 0.72 ? 'running' : x < 0.9 ? 'idle' : x < 0.97 ? 'overspeed' : 'towed';
+    if (t < 6 * 60 && r() < 0.8) stt = 'stopped';
+    if ((stt === 'overspeed' || stt === 'idle') && (!spans.length || spans[spans.length - 1]![2] === 'stopped'))
+      stt = 'running';
+    const d =
+      stt === 'stopped'
+        ? 40 + r() * 140
+        : stt === 'running'
+          ? 25 + r() * 80
+          : stt === 'idle'
+            ? 5 + r() * 25
+            : stt === 'overspeed'
+              ? 3 + r() * 10
+              : 10 + r() * 20;
+    const e = Math.min(nt, t + Math.round(d));
+    const lastSp = spans[spans.length - 1];
+    if (lastSp && lastSp[2] === stt) lastSp[1] = e;
+    else spans.push([t, e, stt]);
+    t = e;
+    if (r() < 0.12) t += Math.round(3 + r() * 12);
+  }
+  if (nt < L) spans.push([Math.min(t, nt), L, 'notrans']);
+  const tot = Object.fromEntries(VT_ORDER.map((k) => [k, 0])) as Record<VtKey, number>;
+  let rec = 0;
+  spans.forEach((sp) => {
+    tot[sp[2]] += sp[1] - sp[0];
+    rec += sp[1] - sp[0];
+  });
+  return { L, spans, tot, rec };
+}
+/** Distance driven `back` days ago (demo, from that day's activity). */
+export function vtKm(v: PV, back: number) {
+  const dd = vtDay(v, back);
+  if (!dd) return null;
+  const k = dd.tot.running * 0.62 + dd.tot.overspeed * 1.3 + dd.tot.towed * 0.4;
+  return Math.round(k * 10) / 10;
+}
+
+/** One day's cards and 24-hour bar; hovering a part shows its times, a click keeps them shown. */
+function VtActBody({ v, back }: { v: PV; back: number }) {
+  const dd = useMemo(() => vtDay(v, back), [v, back]);
+  const [hover, setHover] = useState<number | null>(null);
+  const [on, setOn] = useState<number | null>(null);
+  const day = new Date();
+  day.setDate(day.getDate() - back);
+  if (!dd)
+    return (
+      <p className="vd-note">
+        <I d={INFO} size={14} />
+        No positions recorded on {back ? fmtDay(day) : 'today'}.
+      </p>
+    );
+  const tipAt = on ?? hover;
+  const tipSp = tipAt != null ? dd.spans[tipAt] : undefined;
+  return (
+    <>
+      <ul className="vd-act__cards">
+        {VT_ORDER.map((k) => (
+          <li key={k} className={'vd-act__card is-' + k} title={VT_ST[k][0] + ': ' + vtDur(dd.tot[k])}>
+            <span className="vd-act__tile">
+              <I d={VT_ST[k][1]} size={16} />
+            </span>
+            <span className="vd-act__text">
+              <small>{VT_ST[k][0]}</small>
+              <b>{vtDur(dd.tot[k])}</b>
+              <em>
+                {vtPct(dd.tot[k], dd.L)} of {back ? 'the day' : 'today'}
+              </em>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="vd-act__axis">
+        <div className="vd-act__hours" aria-hidden="true">
+          {Array.from({ length: 13 }, (_, i) => {
+            const h = i * 2;
+            return (
+              <span key={i} style={{ left: (i / 12) * 100 + '%' }}>
+                {pad(h % 12 || 12)} {h < 12 || h === 24 ? 'AM' : 'PM'}
+              </span>
+            );
+          })}
+        </div>
+        <div className="vd-act__bar">
+          {Array.from({ length: 13 }, (_, i) => (
+            <i key={i} className="vd-act__grid" style={{ left: (i / 12) * 100 + '%' }} aria-hidden="true" />
+          ))}
+          <div
+            className="vd-act__track"
+            role="img"
+            aria-label={
+              '24-hour activity: ' +
+              VT_ORDER.filter((k) => dd.tot[k])
+                .map((k) => VT_ST[k][0] + ' ' + vtDur(dd.tot[k]))
+                .join(', ')
+            }
+          >
+            {dd.spans.map((sp, i) => (
+              <span
+                key={i}
+                className={
+                  'vd-act__seg is-' +
+                  sp[2] +
+                  (sp[0] <= 0 ? ' is-first' : '') +
+                  (sp[1] >= 1440 ? ' is-last' : '') +
+                  (i === tipAt ? ' is-on' : '')
+                }
+                style={{ left: (sp[0] / 1440) * 100 + '%', width: ((sp[1] - sp[0]) / 1440) * 100 + '%' }}
+                title={VT_ST[sp[2]][0] + ' · ' + vtDur(sp[1] - sp[0])}
+                onMouseEnter={() => setHover(i)}
+                onMouseLeave={() => setHover(null)}
+                onClick={() => setOn((o) => (o === i ? null : i))}
+              />
+            ))}
+          </div>
+          {tipSp && (
+            <div
+              className="vd-act__tip"
+              style={{ left: Math.min(84, Math.max(16, ((tipSp[0] + tipSp[1]) / 2 / 1440) * 100)) + '%' }}
+            >
+              <span>
+                <i className={'is-' + tipSp[2]} />
+                <b>{VT_ST[tipSp[2]][0]}</b>
+                <em className={'is-' + tipSp[2]}>{vtDur(tipSp[1] - tipSp[0])}</em>
+              </span>
+              <small>
+                {clock12(tipSp[0])} – {clock12(tipSp[1])}
+              </small>
+            </div>
+          )}
+        </div>
+        <div className="vd-act__foot">
+          <span>
+            {back ? 'Day' : 'Day so far'}: {vtDur2(dd.L)}
+          </span>
+          <i aria-hidden="true" />
+          <span>Recorded: {vtDur2(dd.rec)}</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Activity Timeline: six status cards and the 24-hour bar of the picked day. */
+export function ActivityTimeline({ v }: { v: PV }) {
+  const [back, setBack] = useState(0);
+  return (
+    <section className="pp-vt vx-panel vd-act" aria-label="Activity Timeline" data-plate={v.plate}>
+      <header className="vx-panel__head">
+        <span className="vt-badge tone-brand">
+          <I d={CLOCK} size={16} />
+        </span>
+        <div className="vt-titles">
+          <h3 className="vt-title">Activity Timeline</h3>
+          <p className="vt-sub">Detailed overview of vehicle activity throughout the day</p>
+        </div>
+        <div className="vt-right">
+          <DayPick back={back} onPick={setBack} label="Activity day" />
+        </div>
+      </header>
+      <div className="vd-act__body">
+        {/* keyed by day: a new day starts without a pinned part */}
+        <VtActBody key={back} v={v} back={back} />
+      </div>
+    </section>
+  );
+}
+
+function VtGauge({ id, f }: { id: string; f: number }) {
+  const d = 'M12.68 38 A20 20 0 1 1 47.32 38';
+  return (
+    <svg viewBox="7 5 46 36" width="42" height="33" className="vd-odo__gauge" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" className="vd-odo__s1" />
+          <stop offset="0.25" className="vd-odo__s2" />
+          <stop offset="0.5" className="vd-odo__s3" />
+          <stop offset="0.75" className="vd-odo__s4" />
+          <stop offset="1" className="vd-odo__s5" />
+        </linearGradient>
+      </defs>
+      <path d={d} className="vd-odo__track" />
+      <path
+        d={d}
+        className="vd-odo__arc"
+        stroke={`url(#${id})`}
+        pathLength={100}
+        strokeDasharray={`${Math.max(0.5, f * 100)} 100`}
+      />
+      <g className="vd-odo__ticks">
+        <path d="M18 28H15" />
+        <path d="M21.5 19.5l-2.1-2.1" />
+        <path d="M30 16v-3" />
+        <path d="M38.5 19.5l2.1-2.1" />
+        <path d="M42 28h3" />
+      </g>
+      <g transform={`rotate(${Math.round(240 * f - 210)} 30 28)`}>
+        <path d="M30 26.2 L43 28 L30 29.8 Z" className="vd-odo__needle" />
+      </g>
+      <circle cx="30" cy="28" r="3.2" className="vd-odo__needle" />
+    </svg>
+  );
+}
+
+/** Odometer overview: today's distance so far, then one gauge card per day for the last six days. */
+export function OdoOverview({ v }: { v: PV }) {
+  const uid = 'vtg' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const { today, days, mx } = useMemo(() => {
+    const days = [1, 2, 3, 4, 5, 6].map((b) => {
+      const d = new Date();
+      d.setDate(d.getDate() - b);
+      return { d, km: vtKm(v, b) };
+    });
+    return { today: vtKm(v, 0), days, mx: Math.max(1, ...days.map((x) => x.km || 0)) };
+  }, [v]);
+  const km = (x: number) => (Math.round(x * 10) / 10).toLocaleString('en-IN') + ' km';
+  return (
+    <section className="pp-vt vx-panel vd-odo" aria-label="Odometer overview">
+      <header className="vx-panel__head">
+        <span className="vt-badge tone-teal">
+          <I d={GAUGE_ICON} size={16} />
+        </span>
+        <div className="vt-titles">
+          <h3 className="vt-title">Odometer overview</h3>
+          <p className="vt-sub">Odometer History (Last 6 Days)</p>
+        </div>
+        <div className="vt-right">
+          <div className="vd-odo__today" title="Distance today so far">
+            <b>{today == null ? '—' : km(today)}</b>
+            <small>{fmtDay(new Date())} (Today)</small>
+          </div>
+        </div>
+      </header>
+      <ul className="vd-odo__cards">
+        {days.map((x, i) => (
+          <li
+            key={i}
+            className={'vd-odo__card' + (x.km == null ? ' is-empty' : '')}
+            title={fmtDay(x.d) + ' · ' + (x.km == null ? 'no summary for this day' : km(x.km))}
+          >
+            <span className="vd-odo__date">{fmtDay(x.d)}</span>
+            <VtGauge id={uid + i} f={x.km == null ? 0 : Math.min(1, x.km / mx)} />
+            <b>{x.km == null ? '—' : km(x.km)}</b>
+            <small>{x.km == null ? 'No data' : 'Distance'}</small>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

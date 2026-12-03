@@ -9,6 +9,7 @@ import {
   NEUTRAL,
   RED,
 } from '../model';
+import { useThemedTooltips } from '../useThemedTooltips';
 import { I, IC, Pic, stopMap, gaugeOf, hasDriver, hm, opId, rng, st, type PV } from './kit';
 
 export interface DateItem {
@@ -60,40 +61,40 @@ function Sensors({ v }: { v: PV }) {
   const ac = val('ac');
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-      <span title={`GPS: ${val('gps')}`} style={{ ...SENS_BOX, color: col('gps') === GREEN ? 'rgb(18, 149, 95)' : col('gps') }}>
+      <span className="pp-sens" title={`GPS: ${val('gps')}`} style={{ ...SENS_BOX, color: col('gps') === GREEN ? 'rgb(18, 149, 95)' : col('gps') }}>
         {svg('<circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5" fill="currentColor"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>')}
       </span>
-      <span
-        title={`Battery: ${val('internal battery')}`}
-        style={{ display: 'block', width: 12, height: 12, background: fillOf(col('internal battery')), WebkitMask: BATT_MASK, mask: BATT_MASK }}
-      />
-      <span title={`Vehicle battery: ${val('external power')}`} style={{ ...SENS_BOX, color: col('external power') }}>
+      <span className="pp-sens" title={`Battery: ${val('internal battery')}`} style={SENS_BOX}>
+        <span
+          style={{ display: 'block', width: 12, height: 12, background: fillOf(col('internal battery')), WebkitMask: BATT_MASK, mask: BATT_MASK }}
+        />
+      </span>
+      <span className="pp-sens" title={`Vehicle battery: ${val('external power')}`} style={{ ...SENS_BOX, color: col('external power') }}>
         {svg(
           '<rect x="2" y="7" width="20" height="13" rx="2" fill="currentColor"></rect><path d="M6 7V5h3v2M15 7V5h3v2" stroke="currentColor" stroke-width="2" fill="none"></path><path d="M5.5 13.5h4M16 11.5v4M14 13.5h4" stroke="#fff" stroke-width="2" stroke-linecap="round"></path>',
           true,
         )}
       </span>
-      <span
-        title={`GSM Signal: ${val('gsm')}`}
-        style={{ display: 'block', width: 12, height: 12, background: fillOf(col('gsm')), WebkitMask: GSM_MASK, mask: GSM_MASK }}
-      />
-      <span title={`Ignition: ${val('ignition')}`} style={{ ...SENS_BOX, color: col('ignition') === GREEN ? 'rgb(18, 149, 95)' : col('ignition') }}>
+      <span className="pp-sens" title={`GSM Signal: ${val('gsm')}`} style={SENS_BOX}>
+        <span style={{ display: 'block', width: 12, height: 12, background: fillOf(col('gsm')), WebkitMask: GSM_MASK, mask: GSM_MASK }} />
+      </span>
+      <span className="pp-sens" title={`Ignition: ${val('ignition')}`} style={{ ...SENS_BOX, color: col('ignition') === GREEN ? 'rgb(18, 149, 95)' : col('ignition') }}>
         {svg('<circle cx="7.5" cy="15.5" r="4.5"></circle><path d="m10.7 12.3 9.3-9.3M17 6l3 3M15 8l2 2"></path>')}
       </span>
-      <span title={`AC: ${ac}`} style={{ ...SENS_BOX, color: ac === 'On' ? 'rgb(30, 136, 229)' : 'rgb(179, 185, 192)' }}>
+      <span className="pp-sens" title={`AC: ${ac}`} style={{ ...SENS_BOX, color: ac === 'On' ? 'rgb(30, 136, 229)' : 'rgb(179, 185, 192)' }}>
         {svg('<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"></path>')}
       </span>
-      <span title="Fuel: Not configured" style={{ ...SENS_BOX, color: 'rgb(179, 185, 192)' }}>
+      <span className="pp-sens" title="Fuel: Not configured" style={{ ...SENS_BOX, color: 'rgb(179, 185, 192)' }}>
         {svg(
           '<path d="M1 5V2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3ZM0 10h8v1H0Z" fill="currentColor"></path><rect x="1" y="5" width="6" height="5" fill="currentColor" fill-opacity="1"></rect><rect x="2" y="2" width="4" height="2" fill="#fff" fill-opacity=".85"></rect><path d="M7 7.5h2.5a1 1 0 0 0 1-1V3.5L9 2" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path>',
           false,
           '0 0 12 12',
         )}
       </span>
-      <span title={`Front door: ${val('front door')}`} style={{ ...SENS_BOX, color: col('front door') }}>
+      <span className="pp-sens" title={`Front door: ${val('front door')}`} style={{ ...SENS_BOX, color: col('front door') }}>
         {doorSvg(`<g>${DOOR}</g>`)}
       </span>
-      <span title={`Back door: ${val('back door')}`} style={{ ...SENS_BOX, color: col('back door') }}>
+      <span className="pp-sens" title={`Back door: ${val('back door')}`} style={{ ...SENS_BOX, color: col('back door') }}>
         {doorSvg(`<g transform="matrix(-1 0 0 1 24 0)">${DOOR}</g>`)}
       </span>
     </div>
@@ -211,7 +212,7 @@ function Speedo({ s, status }: { s: number; status: string }) {
 const TILE = {
   flex: '1 1 0px',
   minWidth: 56,
-  maxWidth: 66,
+  maxWidth: 'none',
   height: 30,
   boxSizing: 'border-box',
   borderRadius: 9,
@@ -256,6 +257,8 @@ export function VehPanel({
   const op = hasDriver(v) ? v.operator : '—';
   const ll = loc[0].toFixed(5) + ', ' + loc[1].toFixed(5);
   const list = useRef<HTMLDivElement>(null);
+  // Vehicle Sensors icons: Grid View's dark tooltip instead of the browser's
+  useThemedTooltips('.pp-livecard .pp-sens');
   // keep the active date in view
   useEffect(() => {
     const l = list.current;
@@ -386,7 +389,7 @@ export function VehPanel({
               marginTop: 7,
             }}
           >
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#6B7685" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#6B7685" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', flexShrink: 0, marginLeft: -1.5 }}>
               <path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0" />
               <circle cx="12" cy="10" r="3" />
             </svg>
@@ -432,7 +435,7 @@ export function VehPanel({
               <Sensors v={v} />
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, width: '100%' }}>
             {(
               [
                 ['Running', run, 'var(--eit-active-gradient)', 'rgb(3, 173, 134)'],

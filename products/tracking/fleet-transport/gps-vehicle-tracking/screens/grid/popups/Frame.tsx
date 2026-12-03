@@ -1,26 +1,106 @@
-// IT-0055. The popup frame (prototype frame() + slimHead() + addNav()): scrim, modal at the Live
-// Monitor size, slim header (icon tile, title · name (plate), extra chips), the six card actions as
-// navigation with the current one active, close button; the body below.
-import { useEffect, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+// IT-0055. The popup frame (prototype frame() + slimHead() + addNav() + markNav()): scrim, modal at
+// the Live Monitor size, slim header (icon tile, title · name (plate), extra chips, optional playback
+// slot), the seven card actions as TABS with the current one active, close button; the body below.
+// `PopupShell` (index.tsx) keeps the scrim and modal mounted while the tabs switch: only the header's
+// title part and the body change, with a short fade / slide (ppBodyIn, ppHeadIn; popups-frame.css).
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../icons';
-import { IcoDetails, IcoNearby, useTextShadows, type PV } from './kit';
+import { I, IC, IcoDetails, IcoNearby, useTextShadows, type PV } from './kit';
+import './popups-frame.css';
 
-export type PopupKind = 'details' | 'live' | 'nearby' | 'report' | 'immob' | 'settings';
+export type PopupKind = 'details' | 'live' | 'history' | 'nearby' | 'report' | 'immob' | 'settings';
 export const NAV: [PopupKind, string][] = [
   ['details', 'Vehicle details'],
   ['live', 'Live Monitor'],
+  ['history', 'Track History'],
   ['nearby', 'Nearby Vehicles'],
   ['report', 'Vehicle Report'],
   ['immob', 'Immobilizer'],
   ['settings', 'Settings'],
 ];
-/** The card action icons (same as the Grid View card buttons). */
+/** The card action icons (same as the Grid View card buttons; Track History = the history clock). */
 export function ActionIcon({ kind, size = 15 }: { kind: PopupKind; size?: number }) {
   if (kind === 'details') return <IcoDetails size={size} tone="dark" />;
   if (kind === 'nearby') return <IcoNearby size={size} tone="dark" />;
+  if (kind === 'history') return <I d={IC.history} size={size} />;
   const name = ({ live: 'live', report: 'report', immob: 'immob', settings: 'settings' } as const)[kind];
   return <Icon name={name} size={size} />;
+}
+
+/** The scrim class of a tab: Track History is the Live Monitor popup in history mode (pp--live). */
+export const scrimKind = (k: PopupKind) => (k === 'history' ? 'live' : k);
+
+interface ShellCtx {
+  /** the tab shown (marked in the navigation) */
+  tab: PopupKind;
+  /** true once the popup switched tab at least once: the new content fades in */
+  switched: boolean;
+  setLabel: (t: string) => void;
+}
+const Shell = createContext<ShellCtx | null>(null);
+
+/**
+ * The popup container that stays open while the header tabs switch (prototype: the same scrim, modal
+ * and header; only the content is replaced). Esc and a click on the scrim close it.
+ */
+export function PopupShell({
+  tab,
+  tabKey,
+  onClose,
+  children,
+}: {
+  tab: PopupKind;
+  /** changes whenever the content changes (tab or vehicle) */
+  tabKey: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const scrim = useRef<HTMLDivElement>(null);
+  const [label, setLabel] = useState('');
+  useTextShadows(scrim);
+  // the first content does not animate (the popup's own open animation runs); every later one does
+  const first = useRef(tabKey);
+  const switched = useRef(false);
+  if (first.current !== tabKey) switched.current = true;
+  useEscClose(onClose);
+  return createPortal(
+    <div
+      ref={scrim}
+      className={`pp-scrim pp--${scrimKind(tab)}`}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="pp-modal" role="dialog" aria-modal="true" aria-label={label || undefined}>
+        <Shell.Provider value={{ tab, switched: switched.current, setLabel }}>{children}</Shell.Provider>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function useEscClose(onClose: () => void, on = true) {
+  useEffect(() => {
+    if (!on) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // an open confirm box, History Filter or calendar handles Esc itself first; so does any open
+      // layer marked [data-pp-esc] (Vehicle Report's filter drawer: calendar, type menu, then drawer)
+      if (document.querySelector('.pp-confirm, .pp-scrim [data-pp-esc]')) return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose, on]);
 }
 
 export interface FrameProps {
@@ -31,8 +111,14 @@ export interface FrameProps {
   navV?: PV;
   icon: ReactNode;
   title: string;
-  /** shown after the title (status chip, mode switch…) */
+  /** shown right after the title (status pill `<span className="pp-hchip">`, chips…) */
   extra?: ReactNode;
+  /** a bar in the header between the title and the tabs (Track History playback, Nearby radius) */
+  play?: ReactNode;
+  /** extra class for the `.pp-hplay` slot (e.g. 'nb-hrad') */
+  playClass?: string;
+  /** extra class for the header (e.g. 'pp-head--hist' for a header holding a bar) */
+  headClass?: string;
   onNav: (kind: PopupKind, v: PV) => void;
   onClose: () => void;
   bodyClass?: string;
@@ -42,13 +128,47 @@ export interface FrameProps {
   children: ReactNode;
 }
 
-export function Frame({
-  kind,
+export function Frame(p: FrameProps) {
+  const shell = useContext(Shell);
+  if (shell) return <FrameInShell {...p} shell={shell} />;
+  return <FrameAlone {...p} />;
+}
+
+/** Inside PopupShell: header + body only (the scrim and modal belong to the shell). */
+function FrameInShell({ shell, ...p }: FrameProps & { shell: ShellCtx }) {
+  const { setLabel } = shell;
+  useEffect(() => setLabel(p.title), [p.title, setLabel]);
+  return <FrameContent {...p} tab={shell.tab} anim={shell.switched} />;
+}
+
+/** Without a shell (not used by VehiclePopups): the frame makes its own scrim and modal. */
+function FrameAlone(p: FrameProps) {
+  const scrim = useRef<HTMLDivElement>(null);
+  useTextShadows(scrim);
+  useEscClose(p.onClose);
+  return createPortal(
+    <div
+      ref={scrim}
+      className={`pp-scrim pp--${scrimKind(p.kind)}`}
+      onMouseDown={(e) => e.target === e.currentTarget && p.onClose()}
+    >
+      <div className="pp-modal" role="dialog" aria-modal="true" aria-label={p.title}>
+        <FrameContent {...p} tab={p.kind} anim={false} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function FrameContent({
   head,
   navV,
   icon,
   title,
   extra,
+  play,
+  playClass,
+  headClass,
   onNav,
   onClose,
   bodyClass,
@@ -56,73 +176,67 @@ export function Frame({
   bodyRef,
   closeStyle,
   children,
-}: FrameProps) {
-  const scrim = useRef<HTMLDivElement>(null);
-  useTextShadows(scrim);
+  tab,
+  anim,
+}: FrameProps & { tab: PopupKind; anim: boolean }) {
   const v = navV ?? head;
-  // Esc closes the popup (an open confirm box first: it handles Esc itself)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (document.querySelector('.pp-confirm')) return;
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
-  return createPortal(
-    <div
-      ref={scrim}
-      className={`pp-scrim pp--${kind}`}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="pp-modal" role="dialog" aria-modal="true" aria-label={title}>
-        <header className="pp-head">
-          <span className="nb-htile">{icon}</span>
-          <div className="nb-htitle">
-            <span className="pp-htxt">{title}</span>{' '}
-            <span className="nb-hsub">
-              · {v.name} ({v.plate})
-            </span>
-          </div>
-          {extra}
-          <div className="pp-nav" role="toolbar" aria-label="Vehicle actions">
-            {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                title={label}
-                aria-label={label}
-                aria-current={k === kind ? 'true' : undefined}
-                className={'pp-navb' + (k === 'immob' ? ' is-danger' : '') + (k === kind ? ' on' : '')}
-                onClick={() => k !== kind && onNav(k, v)}
-              >
-                <ActionIcon kind={k} />
-              </button>
-            ))}
-          </div>
-          <button type="button" className="pp-x" aria-label="Close" onClick={onClose} style={closeStyle}>
-            <svg
-              viewBox="0 0 24 24"
-              width={16}
-              height={16}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ display: 'block', flex: 'none' }}
-            >
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </header>
-        <div ref={bodyRef} className={'pp-body' + (bodyClass ? ' ' + bodyClass : '')} style={bodyStyle}>
-          {children}
+  // the switch animation runs once; the class is dropped when it ends (prototype pp-bin / pp-hin)
+  const [bin, setBin] = useState(anim);
+  const hin = anim ? ' pp-hin' : '';
+  return (
+    <>
+      <header className={'pp-head' + (headClass ? ' ' + headClass : '')}>
+        <span className={'nb-htile' + hin}>{icon}</span>
+        <div className={'nb-htitle' + hin}>
+          <span className="pp-htxt">{title}</span>{' '}
+          <span className="nb-hsub">
+            · {v.name} ({v.plate})
+          </span>
         </div>
+        {extra}
+        {play && <div className={'pp-hplay' + (playClass ? ' ' + playClass : '') + hin}>{play}</div>}
+        <div className="pp-nav" role="tablist" aria-label="Vehicle actions">
+          {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              title={label}
+              aria-label={label}
+              aria-selected={k === tab}
+              aria-current={k === tab ? 'true' : undefined}
+              data-k={k}
+              className={'pp-navb' + (k === 'immob' ? ' is-danger' : '') + (k === tab ? ' on' : '')}
+              onClick={() => k !== tab && onNav(k, v)}
+            >
+              <ActionIcon kind={k} />
+            </button>
+          ))}
+        </div>
+        <button type="button" className="pp-x" aria-label="Close" onClick={onClose} style={closeStyle}>
+          <svg
+            viewBox="0 0 24 24"
+            width={14}
+            height={14}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ display: 'block', flex: 'none' }}
+          >
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+      <div
+        ref={bodyRef}
+        className={'pp-body' + (bin ? ' pp-bin' : '') + (bodyClass ? ' ' + bodyClass : '')}
+        style={bodyStyle}
+        onAnimationEnd={(e) => e.target === e.currentTarget && setBin(false)}
+      >
+        {children}
       </div>
-    </div>,
-    document.body,
+    </>
   );
 }

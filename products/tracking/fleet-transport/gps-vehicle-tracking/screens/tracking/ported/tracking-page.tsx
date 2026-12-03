@@ -119,7 +119,7 @@ export function TrackerHead({ kind, row, tab, onTab, renderMedia, children }: an
   );
 }
 
-export function TrackBody({ kind, row, tab, date, head }: any) {
+export function TrackBody({ kind, row, tab, date, head, panel, step }: any) {
   const s = profileFor(kind.profile, row.id),
     a = kind.marker?.(row.id),
     l = kind.vehicleInfo?.(row.id),
@@ -137,6 +137,8 @@ export function TrackBody({ kind, row, tab, date, head }: any) {
       head={head}
       operators={c}
       operatorLog={kind.operatorLog}
+      initialPanel={panel ?? null}
+      vehicleStep={step}
     />
   ) : (
     <LiveTrack
@@ -167,6 +169,8 @@ export function TrackingPage({
     [p, h] = useState<any>('all'),
     [A, v] = useState<any>({}),
     [y, g] = useState<any>(false),
+    // IT-0055 (2 Dec 2026): the Track History panel to reopen after the ‹ › vehicle arrows
+    [carry, setCarry] = useState<any>(null),
     E = useRef<any>(null),
     b = useMemo<any>(() => filterFieldsOf(kind.filters), [kind.filters]),
     w = useListFilterFields(
@@ -377,12 +381,13 @@ export function TrackingPage({
               kind={kind}
               row={R}
               active={R.id === z.id}
-              onSelect={() =>
+              onSelect={() => {
+                setCarry(null);
                 C({
                   asset: R.id,
                   date: null,
-                })
-              }
+                });
+              }}
               renderMedia={renderMedia}
               now={s}
             />
@@ -397,7 +402,22 @@ export function TrackingPage({
         )}
       </ul>
     ),
-    filterOn = S.open || S.count + xCount > 0;
+    filterOn = S.open || S.count + xCount > 0,
+    // IT-0055 (2 Dec 2026): Track History's ‹ › arrows step through the visible vehicle list,
+    // keeping the open panel (Distance & Duration / Alerts) and the shown day.
+    visible = te ? [te, ...shown] : shown,
+    at = visible.findIndex((R?: any) => R.id === z.id),
+    vehicleStep = {
+      prev: at > 0 ? visible[at - 1] : null,
+      next: at >= 0 ? (visible[at + 1] ?? null) : null,
+      go: (dir?: any, keep?: any) => {
+        const to = at >= 0 ? visible[at + dir] : null;
+        if (!to) return;
+        setCarry(keep?.panel ? { asset: to.id, panel: keep.panel } : null);
+        C({ asset: to.id, date: keep?.date ?? null });
+      },
+    },
+    carryPanel = carry && carry.asset === z.id ? carry.panel : null;
   return (
     <div className="td-tpage">
       {headerControls && (
@@ -530,6 +550,8 @@ export function TrackingPage({
               row={z}
               tab={W}
               date={O}
+              panel={carryPanel}
+              step={vehicleStep}
               head={{
                 media: rowMedia(kind, z, 30, renderMedia),
                 title: kind.code?.(z) ?? z.name,
@@ -564,7 +586,7 @@ export function TrackingPage({
             renderMedia={renderMedia}
           />
           <div className="td-tpage__body">
-            <TrackBody kind={kind} row={z} tab={W} date={O} />
+            <TrackBody kind={kind} row={z} tab={W} date={O} panel={carryPanel} step={vehicleStep} />
           </div>
         </section>
       )}
