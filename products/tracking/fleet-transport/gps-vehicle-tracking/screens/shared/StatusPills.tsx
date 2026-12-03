@@ -7,7 +7,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
 export type PillKey = 'all' | 'running' | 'stopped' | 'idle' | 'notrans' | 'over' | 'towed' | 'ytt';
-export type PillPage = 'grid' | 'map' | 'tracking';
+/** IT-0069: Centralized Tracking uses the pills too, with its own size step (its longer title would
+ *  otherwise shrink the pills on the other three pages); it is not part of the shared room. */
+export type PillPage = 'grid' | 'map' | 'tracking' | 'central';
 
 export const PILL_ORDER: PillKey[] = ['all', 'running', 'stopped', 'idle', 'notrans', 'over', 'towed', 'ytt'];
 
@@ -39,7 +41,7 @@ const TIERS = [
 /* Header room each page's controls take: pills' left edge + the width between the header search and
    the bell. Measured on each visit and remembered; these defaults are the measured values. */
 const EXTENT_KEY = 'iotify.vt.pill-extent';
-const DEFAULT_EXTENT: Record<PillPage, number> = { grid: 368, map: 189, tracking: 280 };
+const DEFAULT_EXTENT: Record<PillPage, number> = { grid: 368, map: 189, tracking: 280, central: 0 };
 function readExtents(): Record<PillPage, number> {
   try {
     return { ...DEFAULT_EXTENT, ...JSON.parse(localStorage.getItem(EXTENT_KEY) || '{}') };
@@ -93,7 +95,11 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
       /* private mode: keep the defaults */
     }
     const reserve = Math.max(0, Math.max(ext.grid, ext.map, ext.tracking) - mine);
-    const limit = Math.min(sr.left - 8, lead.getBoundingClientRect().right) - reserve;
+    // Centralized Tracking keeps its title and pills on one line (central.fix.css), so its pills may
+    // use the room up to 8px before the header search.
+    const limit =
+      (page === 'central' ? sr.left - 8 : Math.min(sr.left - 8, lead.getBoundingClientRect().right)) -
+      reserve;
     const wrapped = title ? gr.top >= title.getBoundingClientRect().bottom - 1 : false;
     if (gr.right > limit || wrapped) {
       if (tier < TIERS.length - 1) setTier(tier + 1);

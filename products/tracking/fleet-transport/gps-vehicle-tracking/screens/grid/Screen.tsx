@@ -2,7 +2,7 @@
 // Vehicle-Grid-View-standalone.html + PDF): status pills (IT-0053, was a dropdown), vehicle search,
 // filter, sort and grid/list in the IoTIFY
 // header row (HeaderSlot, the recorded exception in this product's CLAUDE.md), compact vehicle cards
-// that flip to their sensors, list view, Vehicle Filters drawer, 12 per page.
+// that flip to their sensors, list view, Vehicle Filters (since IT-0069 Tracking's panel), 12 per page.
 // Vehicles, operators, people, groups and geofences come from Neon through @iotify/data; status,
 // speed, location, indicators, sensors, alerts and last update are the design's demo activity
 // applied to those vehicles (demo.ts), labelled "Demo data" (root CLAUDE.md §8).
@@ -11,7 +11,13 @@ import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
 import { ViewControls, type Menu } from './Controls';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
 import { withDemoActivity } from './demo';
-import { FilterPanel, type Choice, type FilterOptions } from './FilterPanel';
+import {
+  NO_TRACKING_FILTER,
+  passesTrackingFilter,
+  TrackingFilter,
+  trackingFilterCount,
+  type TrackingFilterState,
+} from './TrackingFilter';
 import { Pagination } from './Pagination';
 import { useFleetData } from './useFleetData';
 import { useThemedTooltips } from './useThemedTooltips';
@@ -20,13 +26,8 @@ import { VehicleList } from './VehicleList';
 import { PAGE_TEXT, PageFrame } from './PageFrame';
 import { VehiclePopups, type OpenPopup } from './popups';
 import {
-  activeCountOf,
-  DEFAULT_FILTERS,
-  matches,
   PAGE_SIZE,
-  sameFilters,
   SORTERS,
-  type Filters,
   type SortKey,
   type GridVehicle,
   type StatusChoice,
@@ -53,16 +54,6 @@ const PILL_KEYS = Object.keys(PILL_STATUS) as PillKey[];
 /** IT-0053: the header vehicle search looks in number, plate, operator, location, type and group. */
 const searchText = (v: GridVehicle) =>
   [v.name, v.plate, v.operator, v.location, v.typeLabel, v.group].join(' ').toLowerCase();
-
-const distinct = (xs: string[]) =>
-  [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-function counted(values: string[]): Choice[] {
-  return distinct(values).map((v) => ({
-    value: v,
-    label: v,
-    count: values.filter((x) => x === v).length,
-  }));
-}
 
 const MESSAGE = {
   padding: '48px 16px',
@@ -94,8 +85,9 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   const [sort, setSort] = useState<SortKey>('no');
   const [page, setPage] = useState(0);
   const [menu, setMenu] = useState<Menu>(null);
-  const [applied, setApplied] = useState<Filters>(DEFAULT_FILTERS);
-  const [draft, setDraft] = useState<Filters>(DEFAULT_FILTERS);
+  // IT-0069: the filter is Tracking's Vehicle Filters panel (TrackingFilter.tsx)
+  const [applied, setApplied] = useState<TrackingFilterState>(NO_TRACKING_FILTER);
+  const filterAnchor = useRef<HTMLElement>(null);
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const [justFlipped, setJustFlipped] = useState<string | null>(null);
   const [toast, setToast] = useState('');
@@ -121,7 +113,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
 
   const base = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return vehicles.filter((v) => matches(v, applied) && (!q || searchText(v).includes(q)));
+    return vehicles.filter((v) => passesTrackingFilter(v, applied) && (!q || searchText(v).includes(q)));
   }, [vehicles, applied, query]);
   const counts = useMemo(() => {
     const c: Partial<Record<StatusChoice, number>> = {};
@@ -138,7 +130,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const shownPage = Math.min(page, pageCount - 1);
   const rows = list.slice(shownPage * PAGE_SIZE, shownPage * PAGE_SIZE + PAGE_SIZE);
-  const activeCount = activeCountOf(applied);
+  const activeCount = trackingFilterCount(applied);
 
   // Status, sort and page changes start the grid at the top.
   useEffect(() => {
@@ -146,25 +138,9 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
     toTop.current = false;
   });
 
-  const options: FilterOptions = useMemo(
-    () => ({
-      managers: distinct(vehicles.map((v) => v.fleetManager)),
-      supervisors: distinct(vehicles.map((v) => v.supervisor)),
-      operators: distinct(vehicles.map((v) => v.operator).filter((o) => o !== 'Not Assigned')),
-      geofences: data.fences.map((f) => ({ value: f.id, label: f.name })),
-      vehicleTypes: counted(vehicles.map((v) => v.typeLabel)),
-      groups: counted(vehicles.map((v) => v.group)),
-      fleets: distinct(vehicles.map((v) => v.group)).map((name) => ({
-        name,
-        plates: vehicles.filter((v) => v.group === name).map((v) => v.plate),
-      })).concat(
-        // vehicles in no group: listed after the fleets, without a fleet row
-        vehicles.some((v) => !v.group)
-          ? [{ name: '', plates: vehicles.filter((v) => !v.group).map((v) => v.plate) }]
-          : [],
-      ),
-    }),
-    [vehicles, data.fences],
+  const geofences = useMemo<[string, string][]>(
+    () => [['any', 'Any geofence'], ...data.fences.map((f): [string, string] => [f.id, f.name])],
+    [data.fences],
   );
 
   const jumpTo = (apply: () => void) => {
@@ -175,8 +151,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   const clearAll = () => {
     setStatus('all');
     setQuery('');
-    setApplied(DEFAULT_FILTERS);
-    setDraft(DEFAULT_FILTERS);
+    setApplied(NO_TRACKING_FILTER);
     setPage(0);
   };
   // IT-0055: the card actions open their popups on this page (they used to open other pages)
@@ -272,6 +247,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
       </HeaderSlot>
       <HeaderSlot side="right">
         <section
+          ref={filterAnchor}
           aria-label="View controls"
           {...headerScope}
           style={{ ...headerBox, display: 'flex', gap: 8 }}
@@ -359,21 +335,28 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
               )}
             </section>
             {menu === 'filter' && (
-              <FilterPanel
-                draft={draft}
-                applied={applied}
-                options={options}
-                onDraft={(patch) => setDraft({ ...draft, ...patch })}
-                onReset={() => {
-                  setDraft(DEFAULT_FILTERS);
-                  setApplied(DEFAULT_FILTERS);
-                  setPage(0);
-                }}
-                onSubmit={() => {
-                  if (sameFilters(draft, applied)) return;
-                  setApplied(draft);
-                  setPage(0);
-                }}
+              <TrackingFilter
+                vehicles={vehicles}
+                geofences={geofences}
+                state={applied}
+                status={status}
+                anchor={filterAnchor}
+                onApply={(next, st) =>
+                  jumpTo(() => {
+                    setApplied(next);
+                    setStatus(st);
+                    setPage(0);
+                    setMenu(null);
+                  })
+                }
+                onReset={() =>
+                  jumpTo(() => {
+                    setApplied(NO_TRACKING_FILTER);
+                    setStatus('all');
+                    setPage(0);
+                    setMenu(null);
+                  })
+                }
                 onClose={() => setMenu(null)}
               />
             )}

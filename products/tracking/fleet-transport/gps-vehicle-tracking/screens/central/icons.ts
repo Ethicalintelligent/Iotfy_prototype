@@ -192,6 +192,11 @@ registerIcons({
     ['path', { d: 'M3.34 19a10 10 0 1 1 17.32 0' }],
   ],
   Navigation: [['polygon', { points: '3 11 22 2 13 21 11 13 3 11' }]],
+  // IT-0069: the replay tiles' max-speed figure.
+  TrendingUp: [
+    ['path', { d: 'M16 7h6v6' }],
+    ['path', { d: 'm22 7-8.5 8.5-5-5L2 17' }],
+  ],
   ArrowLeftRight: [
     ['path', { d: 'M8 3 4 7l4 4' }],
     ['path', { d: 'M4 7h16' }],

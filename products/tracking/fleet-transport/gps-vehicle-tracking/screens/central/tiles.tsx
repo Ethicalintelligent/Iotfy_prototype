@@ -5,7 +5,6 @@ import { Icon } from '../smart-track/kit';
 import {
   analyse,
   clock12,
-  clock24,
   hm,
   isoDay,
   longDay,
@@ -40,7 +39,19 @@ export interface Item {
 export interface TileActions {
   onExpand?: (id: string) => void;
   onRemove: (id: string) => void;
+  /** IT-0069: History tiles open this vehicle's Distance & Duration or Alerts drawer. */
+  onDrawer?: (id: string, kind: DrawerKind) => void;
+  /** The drawer that is open, and for which vehicle (its tile button shows the active look). */
+  drawer?: { id: string | null; kind: DrawerKind | null };
 }
+export type DrawerKind = 'distance' | 'alerts';
+
+/** IT-0069: "03 Dec, 17:39", a report's date and time in the tiles' figures row. */
+const shortStamp = (ms: number) => {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}, ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 
 export const TONES = ['blue', 'red', 'green', 'purple', 'orange', 'teal'];
 /** At most this many vehicles are picked (one per grid tile). */
@@ -100,10 +111,29 @@ export function Slot({
   );
 }
 
-function Stat({ label, value, warn }: { label: string; value: ReactNode; warn?: boolean }) {
+/** IT-0069: a figure in the tile's one-line row: a small icon instead of the label (label kept for
+ *  screen readers and as the hover title). */
+function Stat({
+  label,
+  icon,
+  value,
+  warn,
+}: {
+  label: string;
+  icon?: string;
+  value: ReactNode;
+  warn?: boolean;
+}) {
   return (
-    <div>
-      <dt>{label}</dt>
+    <div title={label}>
+      {icon ? (
+        <dt className="mt-stat__ic">
+          <Icon name={icon} size={13} />
+          <span className="td-sr">{label}</span>
+        </dt>
+      ) : (
+        <dt>{label}</dt>
+      )}
       <dd className={warn ? 'is-warn' : ''}>{value}</dd>
     </div>
   );
@@ -123,15 +153,33 @@ function Tile({
   actions,
   toolbar,
   stats,
+  drawers,
   children,
 }: {
   item: Item;
   actions: TileActions;
   toolbar?: ReactNode;
   stats?: ReactNode;
+  /** IT-0069: show this vehicle's Distance & Duration and Alerts buttons (History tiles). */
+  drawers?: boolean;
   children: ReactNode;
 }) {
   const { row, tone, code, image } = item;
+  const drawerBtn = (kind: DrawerKind, icon: string, label: string) => {
+    const on = actions.drawer?.id === row.id && actions.drawer?.kind === kind;
+    return (
+      <button
+        type="button"
+        className={`td-icon-btn td-icon-btn--sm mt-tile__dbtn ${on ? 'is-on' : ''}`}
+        aria-pressed={on}
+        onClick={() => actions.onDrawer?.(row.id, kind)}
+        aria-label={`${label} · ${row.name}`}
+        title={`${label} · ${code || row.name}`}
+      >
+        <Icon name={icon} size={13} />
+      </button>
+    );
+  };
   return (
     <article
       className={`mt-tile tone-${tone}`}
@@ -156,6 +204,12 @@ function Tile({
           <small>{code}</small>
         </span>
         <Pill tone={row.status.tone}>{row.status.label}</Pill>
+        {drawers && actions.onDrawer && (
+          <>
+            {drawerBtn('distance', 'Timer', 'Distance & Duration')}
+            {drawerBtn('alerts', 'Bell', 'Alerts')}
+          </>
+        )}
         {actions.onExpand && (
           <button
             type="button"
@@ -256,12 +310,24 @@ export function LiveTile({
       actions={actions}
       stats={
         <>
-          <Stat label="Today" value={`${day.summary.distanceKm} km`} />
+          {/* IT-0069 (Heeba's approved prototype): one line with icons; Ignition removed, the speed
+              moves here from the map corner, Updated shows the date and time. */}
+          <Stat label="Today" icon="Route" value={`${day.summary.distanceKm} km`} />
           {/* IT-0056 (bug sheet 16-11-2026, MultiTrack #56 and Live track #69): Running Hr instead of
               Trips (trips are not used in live tracking). */}
-          <Stat label="Running Hr" value={hm(day.summary.runningMin)} />
-          <Stat label="Ignition" value={p.ignition == null ? '—' : p.ignition ? 'On' : 'Off'} />
-          <Stat label="Updated" value={clock24(Date.parse(p.ts))} warn={stale} />
+          <Stat label="Running Hr" icon="Clock" value={hm(day.summary.runningMin)} />
+          <Stat
+            label="Speed"
+            icon="Gauge"
+            value={`${kmh} km/h`}
+            warn={kmh > profile.overspeedKmh}
+          />
+          <Stat
+            label="Updated"
+            icon="CalendarClock"
+            value={shortStamp(Date.parse(p.ts))}
+            warn={stale}
+          />
         </>
       }
     >
@@ -289,7 +355,6 @@ export function LiveTile({
               {stale || !live ? <Icon name="WifiOff" size={14} /> : <i className="td-live-dot" />}
               <span>{stale ? 'Last known position' : live ? 'Live' : 'Reconnecting…'}</span>
             </div>
-            <Speed kmh={kmh} over={kmh > profile.overspeedKmh} tone={st.tone} />
           </>
         }
       />
@@ -518,16 +583,25 @@ export function HistoryTile({
       item={item}
       actions={actions}
       toolbar={play && <PlaybackBar play={play} name={name} />}
+      drawers
       stats={
         <>
-          <Stat label="Distance" value={`${s.distanceKm} km`} />
-          <Stat label="Trips" value={s.trips} />
+          {/* IT-0069: one line with icons; the replay speed moves here from the map corner. */}
+          <Stat label="Distance" icon="Route" value={`${s.distanceKm} km`} />
+          <Stat label="Trips" icon="Flag" value={s.trips} />
+          <Stat
+            label="Speed"
+            icon="Gauge"
+            value={`${at.moving ? at.speed : 0} km/h`}
+            warn={at.speed > profile.overspeedKmh}
+          />
           <Stat
             label="Max speed"
+            icon="TrendingUp"
             value={`${s.maxSpeed} km/h`}
             warn={s.maxSpeed > profile.overspeedKmh}
           />
-          <Stat label="Running" value={hm(s.runningMin)} />
+          <Stat label="Running" icon="Clock" value={hm(s.runningMin)} />
         </>
       }
     >
@@ -552,7 +626,6 @@ export function HistoryTile({
             <div className="td-trk__chip">
               <span>{label}</span>
             </div>
-            <Speed kmh={at.moving ? at.speed : 0} over={at.speed > profile.overspeedKmh} />
           </>
         }
       />

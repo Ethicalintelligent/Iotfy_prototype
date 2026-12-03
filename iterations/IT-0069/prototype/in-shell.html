@@ -1,0 +1,595 @@
+<!doctype html>
+<!--
+  IT-0069 · Centralized Tracking landing screen, header like Tracking · PROTOTYPE ONLY
+  (no project code changed). Opens the real customer app's Centralized Tracking and, for the preview
+  only, restyles its LANDING screen (no vehicles picked yet):
+    - the status pills (All, Running, Stopped, Idle, No Trans, Overspeed, Towed, YTT) move into the
+      IoTIFY header row after the title, in Tracking's exact pill style (Live only, as Tracking);
+    - the Live / History switch moves between the header search and the bell, in Tracking's style
+      (labels stay "Live" and "History"; the shorter switch leaves room for the pills at Tracking's size);
+    - the separate toolbar row is gone; Layout, Filter and Clear float on the map's top-right corner,
+      so the map takes the freed height.
+  Filter result screen (vehicles picked): the same header (pills + Live / History) and spacing; under it
+  a slim bar with only the picked-vehicle chips on the left and Layout, Filter, Clear on the right
+  (same corner as on the landing screen); the maps below are as today.
+  Filters, same content style everywhere (Tracking / Map View / Track History are the standard):
+    - Centralized Tracking keeps its own options and 722 x 299 panel, contents in Tracking's style;
+    - Grid View's filter button opens Tracking's whole Vehicle Filters panel ("All" wording), copied
+      live from the Tracking page; vehicles and All / On / Off choices filter Grid View's cards.
+  Every control still drives the real page (the header copies click the page's own buttons).
+  Open:  /@fs/<repo>/iterations/IT-0069/prototype/in-shell.html            (Centralized Tracking)
+         /@fs/<repo>/iterations/IT-0069/prototype/in-shell.html?page=grid  (Grid View)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IT-0069 prototype · Centralized Tracking landing</title>
+<style>html,body{margin:0;height:100%}#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}</style>
+</head>
+<body>
+<iframe id="app" title="IoTIFY customer app"></iframe>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  /* ?page=grid opens Grid View (its filter is Tracking's panel); default: Centralized Tracking */
+  app.src = '/app/N004/' + ({ grid: 'grid', tracking: 'tracking', map: 'map' }[new URLSearchParams(location.search).get('page')] || 'central');
+
+  /* ---------------------------------------------------------------- Tracking's pill look (shared/StatusPills.tsx) */
+  var ORDER = ['all', 'running', 'stopped', 'idle', 'notrans', 'over', 'towed', 'ytt'];
+  var LOOK = {
+    all: { label: 'All', dot: '#6B7685', fg: '#0B1B2B', grad: 'linear-gradient(135deg,#4E5A6B 0%,#94A0AF 100%)', ring: 'rgba(255,255,255,.35)' },
+    running: { label: 'Running', dot: '#009863', fg: '#009863', grad: 'linear-gradient(90deg,#005965 0%,#009863 100%)', ring: '#03AD86' },
+    stopped: { label: 'Stopped', dot: '#F90507', fg: '#F90507', grad: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)', ring: '#FF8A8A' },
+    idle: { label: 'Idle', dot: '#0363FF', fg: '#0363FF', grad: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)', ring: '#8BB8FF' },
+    notrans: { label: 'No Trans', dot: '#1F2328', fg: '#111827', grad: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)', ring: '#6B7280' },
+    over: { label: 'Overspeed', dot: '#FF6B2C', fg: '#FF5A1F', grad: 'linear-gradient(90deg,#FF5A14 0%,#FF6F2A 55%,#FF9447 100%)', ring: '#FFA36B' },
+    towed: { label: 'Towed', dot: '#4BA9B5', fg: '#11636A', grad: 'linear-gradient(90deg,#2B98A5 0%,#4FB3BE 55%,#86D0D6 100%)', ring: '#6FE0E0' },
+    ytt: { label: 'YTT', dot: '#9AA3B2', fg: '#8A94A6', grad: 'linear-gradient(90deg,#7C8798 0%,#9AA3B2 55%,#C3C9D2 100%)', ring: '#C3C9D2' },
+  };
+  var BOX = 'line-height:normal;font-size:16px;font-weight:400;position:relative;height:auto;overflow:visible;background:transparent;align-items:center;z-index:20;display:flex;';
+
+  /* Tracking's size steps (largest first, all 26px tall): the pills shrink until they fit beside the title */
+  var TIERS = [
+    { fs: 11.5, dot: 7, ph: 18, pfs: 11, pad: '0 4px 0 8px', ppad: '0 7px', gap: 6 },
+    { fs: 11, dot: 6, ph: 17, pfs: 10, pad: '0 3px 0 7px', ppad: '0 6px', gap: 5 },
+    { fs: 10.5, dot: 6, ph: 16, pfs: 9.5, pad: '0 3px 0 6px', ppad: '0 5px', gap: 4 },
+    { fs: 10, dot: 5, ph: 15, pfs: 9, pad: '0 3px 0 6px', ppad: '0 4px', gap: 4 },
+    { fs: 9.5, dot: 5, ph: 14, pfs: 8.5, pad: '0 2px 0 5px', ppad: '0 3px', gap: 3 },
+    { fs: 9, dot: 4, ph: 13, pfs: 8, pad: '0 2px 0 4px', ppad: '0 3px', gap: 3 },
+  ];
+  function pill(k, n, on, T) {
+    var L = LOOK[k];
+    var btn = 'flex:0 0 auto;height:26px;box-sizing:border-box;padding:' + T.pad + ';border:none;border-radius:8px;display:flex;align-items:center;gap:' + T.gap + 'px;cursor:pointer;font-family:inherit;font-size:' + T.fs + 'px;line-height:1;white-space:nowrap;' +
+      (on ? 'background:' + L.grad + ';box-shadow:inset 0 0 0 1px ' + L.ring + ',0 1px 4px rgba(10,79,85,.24);font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(1,29,50,.35);'
+          : 'background:#fff;box-shadow:inset 0 0 0 1px #D5DADF;font-weight:500;color:#4B5563;text-shadow:none;');
+    var dot = 'width:' + T.dot + 'px;height:' + T.dot + 'px;border-radius:50%;flex-shrink:0;background:' + (on ? '#fff' : L.dot) + ';';
+    var cnt = 'margin-left:auto;height:' + T.ph + 'px;line-height:' + T.ph + 'px;min-width:' + T.ph + 'px;box-sizing:border-box;padding:' + T.ppad + ';border-radius:999px;text-align:center;font-size:' + T.pfs + 'px;font-weight:700;' +
+      (on ? 'background:rgba(255,255,255,.22);box-shadow:none;color:#fff;' : 'background:#fff;box-shadow:inset 0 0 0 1px #D5DADF;color:' + L.fg + ';');
+    return '<button type="button" data-k="' + k + '" aria-pressed="' + on + '" title="' + L.label + ': ' + n + '" style="' + btn + '"><span style="' + dot + '"></span>' + L.label + '<span style="' + cnt + '">' + n + '</span></button>';
+  }
+
+  var IC_LIVE = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>';
+  var IC_HIST = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>';
+  function tab(i, label, icon, on) {
+    return '<button type="button" data-i="' + i + '" aria-pressed="' + on + '" title="' + label + '" style="height:22px;border:none;border-radius:6px;padding:0 8px;display:flex;align-items:center;gap:5px;cursor:pointer;font-family:inherit;font-size:11px;line-height:normal;white-space:nowrap;' +
+      (on ? 'font-weight:700;background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff;' : 'font-weight:600;background:transparent;color:#3D4A5C;') + '">' + icon + label + '</button>';
+  }
+
+  /* ---------------------------------------------------------------- page styles (preview only) */
+  var CSS = [
+    /* ===== both screens (html.pp-ct): Tracking header and page spacing ===== */
+    /* title, info and pills stay on one line (the pills fill the row to the pixel at desktop width) */
+    /* Grid View: while the prototype hands the choices to Grid View's own drawer, that drawer stays hidden */
+    'html.pp-gapply aside:has(.h-close){visibility:hidden !important}',
+    /* Grid View's filter button while Tracking's panel is open: its own open look (brand gradient,
+       white icon, 1.5px mint ring and the soft mint glow) */
+    'button[aria-label="Vehicle filters"][data-pp-open]{background:linear-gradient(90deg,#009863 0%,#005965 100%) !important;box-shadow:0 0 0 1.5px #03AD86,0 0 10px rgba(3,173,134,.45) !important;color:#fff !important}',
+    'html.pp-ct .ui-ph__lead{flex-wrap:nowrap}',
+    'html.pp-ct .ui-ph__lead > .ui-ph__title, html.pp-ct .ui-ph__lead > .ui-ph__info{flex-shrink:0}',
+    /* Tracking header: the search is 26px tall (shared/header-26.css), smaller icon and Ctrl K badge */
+    'html.pp-ct .ui-hsearch{height:26px}',
+    'html.pp-ct .ui-hsearch svg{width:13px;height:13px}',
+    'html.pp-ct .ui-hsearch kbd{box-sizing:border-box;height:14px;padding:1px 4px;font-size:9.5px;line-height:12px}',
+    /* Tracking page spacing (tracking.fix.css): the page starts 3px under the header row, 8px inset at
+       the sides and bottom, and fills the page area (gaps hold at every window size and zoom fit) */
+    'html.pp-ct .st-central .td-content{padding-top:0;margin-top:calc(-3px * var(--st-unzoom, 1))}',
+    /* the page frame must not clip the cards' top shadow (Tracking: tracking.fix.css IT-0053), so it
+       does not scroll itself; everything fits, lists and filters scroll inside */
+    'html.pp-ct .st-central[data-st][data-st][data-st][data-fit]{overflow:visible}',
+    'html.pp-ct .st-central[data-fit] .td-content > *{flex:1 1 auto;min-height:0}',
+    'html.pp-ct .st-central .vh-multitrack.mt-page{position:relative;height:auto;flex:1 1 0;min-height:0;gap:8px}',
+    /* the old toolbar keeps only what the header does not show: Live/History and status chips move up */
+    'html.pp-ct .st-central .mt-bar > .mt-bar__tabs, html.pp-ct .st-central .mt-bar > .mt-stchips{display:none}',
+    /* tools: 32px white buttons with 9px corners and the map-control shadow (Tracking map controls) */
+    'html.pp-ct .st-central .mt-bar__tools{margin:0 0 0 auto;gap:8px;flex:none}',
+    'html.pp-ct .st-central .mt-bar__tools .mt-tool-btn{width:32px;min-width:32px;height:32px;padding:0;border-radius:9px}',
+    /* filter button: a rectangle at Grid View's filter-button width (44px), same 32px height as its row */
+    'html.pp-ct .st-central .mt-bar__tools .mt-filter-btn{width:44px;min-width:44px}',
+    'html.pp-ct .st-central .mt-bar__tools .mt-filter-btn:has(em){width:auto;min-width:44px;padding:0 8px}',
+    'html.pp-ct .st-central .mt-bar__tools .mt-tool-btn:not(.is-on), html.pp-ct .st-central .mt-bar__tools .mt-clear{background:#fff;box-shadow:0 3px 10px rgba(2,27,58,.18),0 1px 3px rgba(2,27,58,.12),inset 0 0 0 1px #DCE5E1;color:#021B3A}',
+    /* active (green) tools: the brand gradient and ring stay, the outer glow is removed */
+    'html.pp-ct .st-central .mt-bar__tools .mt-tool-btn.is-on{box-shadow:var(--ring-brand)}',
+    /* Clear: no shadow, only its thin 1px outline */
+    'html.pp-ct .st-central .mt-bar__tools .mt-clear{height:32px;min-height:32px;border-radius:9px;padding:0 12px;box-shadow:inset 0 0 0 1px #DCE5E1}',
+    'html.pp-ct .st-central .mt-bar__tools .mt-tool-btn:not(.is-on):hover, html.pp-ct .st-central .mt-bar__tools .mt-clear:hover{background:#F5F7F9}',
+
+    /* ===== Vehicle Filters panel: sizes measured from the developer's design (EIT Track - Full Prototype
+       (standalone) (3).html, #multitrack): 722 x 299, 14px corners, two columns 345 / 335 ===== */
+    /* anchored to the tools group, so its right edge lines up with Clear; 12px under the buttons */
+    'html.pp-ct .st-central .mt-bar__tools{position:relative}',
+    'html.pp-ct .st-central .mt-bar__tools .mt-hf-anchor{position:static}',
+    'html.pp-ct .st-central .mt-vf{top:calc(100% + 12px);right:0;width:min(722px, calc(100vw - 24px));max-height:none;gap:14px;padding:13px 11px 12px;border-radius:14px;box-shadow:0 14px 40px rgba(1,29,50,.18),inset 0 0 0 1px #F2F4F6}',
+    'html.pp-ct .st-central .mt-vf__head{height:26px}',
+    'html.pp-ct .st-central .mt-vf__head h3{font-size:14px;font-weight:700;color:#0B1B2B}',
+    'html.pp-ct .st-central .mt-vf__close{width:26px;height:26px;border-radius:8px;box-shadow:0 1px 2px rgba(1,29,50,.06),0 3px 10px rgba(1,29,50,.1);color:#4B5563}',
+    'html.pp-ct .st-central .mt-vf__close svg{width:12px;height:12px}',
+    'html.pp-ct .st-central .mt-vf__body{grid-template-columns:345px 335px;grid-template-rows:minmax(0,1fr) auto;gap:8px 20px;height:234px}',
+    /* left: four 29px rows, 9px apart: 28px icon tile, 112px label, 185px dropdown */
+    'html.pp-ct .st-central .mt-vf__fields{gap:9px}',
+    'html.pp-ct .st-central .mt-vf__row{grid-template-columns:28px 112px 185px;gap:10px;height:29px}',
+    'html.pp-ct .st-central .mt-vf__icon{width:28px;height:28px;border-radius:8px;background:#E6F5EF;color:#0B9467}',
+    'html.pp-ct .st-central .mt-vf__icon svg{width:15px;height:15px}',
+    'html.pp-ct .st-central .mt-vf__row > label{font-size:12px;font-weight:700;color:#0B1B2B;white-space:nowrap}',
+    'html.pp-ct .st-central .mt-vf__row .td-ddl{height:29px;min-height:29px;padding:0 10px 0 11px;border-radius:8px;font-size:12px;font-weight:400;box-shadow:inset 0 0 0 1px #E3E6EA}',
+    'html.pp-ct .st-central .mt-vf__row .td-ddl svg{width:11px;height:11px}',
+    'html.pp-ct .st-central .mt-vf__foot{gap:6px}',
+    'html.pp-ct .st-central .mt-vf__note{font-size:11px}',
+    /* Reset / Submit: 33px, 8px apart, 12.5px bold, 8px corners */
+    'html.pp-ct .st-central .mt-vf__actions{gap:8px}',
+    'html.pp-ct .st-central .mt-vf__actions .td-btn{height:33px;min-height:33px;padding:1px 6px;border-radius:8px;font-size:12.5px;font-weight:700}',
+    /* right: 30px search, then the list box (6px padding, 10px corners) with 28px / 26px rows, 18px boxes */
+    'html.pp-ct .st-central .mt-vf__tree{display:flex;flex-direction:column;gap:8px;min-height:0}',
+    'html.pp-ct .st-central .mt-vf__tree .td-gv__search{height:30px;min-height:30px;margin:0;padding:0 10px;gap:8px;border-radius:8px;background:#F9F9FB;box-shadow:inset 0 0 0 1px #D7D8DB;font-size:12px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-gv__search svg{width:14px;height:14px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-gv__search input{font-size:12px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-afilter__list{flex:1 1 0;min-height:0;padding:6px;border-radius:10px;gap:2px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-check{min-height:26px;height:26px;padding:0 8px 0 4px;gap:8px;border-radius:6px;font-size:12px;font-weight:500}',
+    'html.pp-ct .st-central .mt-vf__tree .td-check.is-all{height:28px;min-height:28px;font-weight:700;background:#F2F4F6}',
+    'html.pp-ct .st-central .mt-vf__tree .td-check.is-leaf{padding-left:56px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-check input{width:18px;height:18px;border-radius:6px}',
+    /* ---- contents in Tracking's filter style (Tracking / Map View / Track History: td-trkf), measured ---- */
+    'html.pp-ct .st-central .mt-vf{box-shadow:0 14px 36px rgba(1,29,50,.18),0 2px 6px rgba(1,29,50,.06),inset 0 0 0 1px #E9ECEF}',
+    /* title: green funnel icon + 12.5px bold, 8px gap, 4px in */
+    'html.pp-ct .st-central .mt-vf__head h3{display:flex;align-items:center;gap:8px;padding-left:4px;font-size:12.5px;font-weight:700;color:#0B1B2B}',
+    'html.pp-ct .st-central .mt-vf__head h3::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23009863%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z%27/%3E%3C/svg%3E") center/16px no-repeat}',
+    'html.pp-ct .st-central .mt-vf__close{box-shadow:0 2px 6px rgba(1,29,50,.16),inset 0 0 0 1px #EEF0F2;color:#3D4A5C}',
+    'html.pp-ct .st-central .mt-vf__close svg{width:13px;height:13px}',
+    /* dropdowns: light grey fill, grey outline, 12px semi-bold grey text */
+    'html.pp-ct .st-central .mt-vf__row .td-ddl{padding:0 28px 0 11px;background:#F9F9FB;box-shadow:inset 0 0 0 1px #D7D8DB;font-weight:600;color:#6B7685}',
+    'html.pp-ct .st-central .mt-vf__row .td-ddl *{font-weight:600}',
+    /* search: regular 12px text */
+    'html.pp-ct .st-central .mt-vf__tree .td-gv__search input{font-weight:400;color:#0B1B2B}',
+    /* vehicle list: 1px grey border, white */
+    'html.pp-ct .st-central .mt-vf__tree .td-afilter__list{background:#fff;box-shadow:none;border:1px solid #D7D8DB}',
+    /* tick boxes: white with 1.5px grey ring; ticked = brand gradient with a white tick */
+    'html.pp-ct .st-central .mt-vf__tree .td-check input{appearance:none;-webkit-appearance:none;margin:0;flex:none;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px #D7D8DB;cursor:pointer}',
+    'html.pp-ct .st-central .mt-vf__tree .td-check input:checked{box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M20 6 9 17l-5-5%27/%3E%3C/svg%3E") center/12px no-repeat,linear-gradient(90deg,#009863 0%,#005965 100%)}',
+    'html.pp-ct .st-central .mt-vf__tree .td-check input:indeterminate{box-shadow:none;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(90deg,#009863 0%,#005965 100%) border-box;border:1.5px solid transparent}',
+    /* partly ticked (Select all / a group): brand gradient with a white minus, as Tracking */
+    'html.pp-ct .st-central .mt-vf__tree .td-check input[data-part]{box-shadow:none;border:0;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%273%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M6 12h12%27/%3E%3C/svg%3E") center/12px no-repeat,linear-gradient(90deg,#009863 0%,#005965 100%)}',
+    /* names in the list: dark ink, 12px medium */
+    'html.pp-ct .st-central .mt-vf__tree .td-check{color:#0B1B2B}',
+    /* counts "x / y": 11px regular grey (Select all and each group); numbers set by the script */
+    'html.pp-ct .st-central .mt-vf__tree .td-check.is-all{position:relative}',
+    'html.pp-ct .st-central .mt-vf__tree .td-check.is-all[data-c]::after{content:attr(data-c);position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:400;color:#8A94A3}',
+    'html.pp-ct .st-central .mt-vf__tree .td-afilter__group-head small[data-c]{font-size:0;padding-right:8px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-afilter__group-head small[data-c]::after{content:attr(data-c);font-size:11px;font-weight:400;color:#8A94A3}',
+    /* Reset / Submit as Tracking: grey-ink Reset with a light outline; Submit green to dark teal */
+    'html.pp-ct .st-central .mt-vf__actions .td-btn--ghost{box-shadow:inset 0 0 0 1px #E3E6EA;color:#3D4A5C}',
+    'html.pp-ct .st-central .mt-vf__actions .td-btn--primary{background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:inset 0 0 0 1.5px #03AD86}',
+    /* list rows line up as in the design: Select all and group boxes 30px in (room for the group chevron) */
+    'html.pp-ct .st-central .mt-vf__tree .td-check.is-all{padding-left:30px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-afilter__group-head{min-height:28px;gap:4px;padding-left:4px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-afilter__group-head > button{width:18px;height:18px}',
+    'html.pp-ct .st-central .mt-vf__tree .td-afilter__group-head b{font-size:12px;font-weight:500}',
+
+    /* ===== landing (no vehicles picked): tools float on the map top-right ===== */
+    /* Tracking map frame: 8px inside the card, 10px corners, 1px #DCE5E1 border */
+    'html.pp-land .st-central .mt-work.is-single{padding:8px;border-radius:14px}',
+    'html.pp-land .st-central .mt-work.is-single .mt-fleet{border:1px solid #DCE5E1;border-radius:10px;overflow:hidden;box-sizing:border-box}',
+    /* mirrors the map controls on the left: 9px from the map edge */
+    'html.pp-land .st-central .vh-multitrack > .mt-bar{position:absolute;top:17px;right:17px;z-index:1000;padding:0;margin:0;background:transparent;box-shadow:none;border:0;width:auto;min-height:0;flex-wrap:nowrap}',
+    'html.pp-land .st-central .mt-bar > .mt-chips{display:none}',
+
+    /* ===== filter result (vehicles picked): a slim bar with the picked-vehicle chips and the tools ===== */
+    /* 48px tall: 8px padding around the 32px tools; same card look and corners as the work area */
+    'html.pp-res .st-central .vh-multitrack > .mt-bar{flex:none;flex-wrap:nowrap;gap:8px;padding:8px;min-height:0;border-radius:14px}',
+    /* the chips stay on the bar line (never pushed to a row of their own), scrolling sideways if many */
+    'html.pp-res .st-central .mt-bar .mt-chips, html.pp-res .st-central .is-live .mt-bar .mt-chips:has(> .mt-chip + .mt-chip){order:0;flex:1 1 auto;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:0;gap:6px;min-width:0;scrollbar-width:none}',
+    /* chips at the header pills height (26px), 8px corners, 11px text */
+    'html.pp-res .st-central .mt-bar .mt-chip{height:26px;padding:0 3px 0 9px;gap:5px;border-radius:8px;font-size:11px}',
+    'html.pp-res .st-central .mt-bar .mt-chip .mt-swatch{width:7px;height:7px}',
+    'html.pp-res .st-central .mt-bar .mt-chip__pick{font-size:11px;font-weight:600}',
+    'html.pp-res .st-central .mt-bar .mt-chip__name{height:26px;line-height:26px}',
+    'html.pp-res .st-central .mt-bar .mt-chip > button:last-child{width:20px;height:20px;border-radius:6px}',
+    /* Tracking section style on the result screen: the vehicle cards sit straight on the page (no extra
+       white card around them, 8px apart), each card as Tracking's: white, 14px corners, soft shadow and
+       1px outline */
+    'html.pp-res .st-central .mt-work{background:transparent;box-shadow:none;padding:0;border-radius:0}',
+    'html.pp-res .st-central .mt-tile{border-radius:14px;box-shadow:0 2px 10px rgba(1,29,50,.06),inset 0 0 0 1px #E9ECEF}',
+    /* the card's thin outline is drawn on top, so the full-width header and map do not hide it */
+    'html.pp-res .st-central .mt-tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #E9ECEF;pointer-events:none;z-index:900}',
+    'html.pp-res .st-central .mt-tile:hover::after{box-shadow:none}',
+    /* the card's own hover effect stays: a soft lift and an outline in the vehicle's status colour */
+    'html.pp-res .st-central .mt-tile:hover{box-shadow:0 10px 24px -12px color-mix(in srgb, var(--st, var(--brand)) 55%, transparent),0 0 0 1px color-mix(in srgb, var(--st, var(--brand)) 30%, var(--line))}',
+    /* mini maps use all the space (developer's reference): a full-width mint header band across the top
+       (Top Performing Vehicles colour #BDE4D6, 1px #92DBCB line under it), then the map edge to edge,
+       no inset, no frame; the card's 14px corners round the band and the map. No coloured top strip. */
+    'html.pp-res .st-central .mt-tile__status{display:none}',
+    /* header band: filled with the Top Performing Vehicles mint (#BDE4D6), 1px #92DBCB line under it */
+    'html.pp-res .st-central .mt-tile__head, html.pp-res .st-central .mt-tile:hover .mt-tile__head{margin:0;border-radius:0;border-bottom:0;background:#BDE4D6;box-shadow:inset 0 -1px 0 #92DBCB}',
+    /* Mini maps (Live and History), figures row: one line with small icons instead of labels; the speed
+       moves here from the map corner. Live: distance today, running time, speed, updated date + time
+       (Ignition removed). History: distance, trips, speed, max speed, running time. */
+    'html.pp-res .st-central .mt-tile__stats{display:flex;flex-wrap:nowrap;align-items:center;gap:14px;overflow:hidden}',
+    'html.pp-res .st-central .mt-tile__stats > div{display:flex;align-items:center;gap:5px;flex:none;margin:0}',
+    'html.pp-res .st-central .mt-tile__stats > div[data-pp-hide]{display:none}',
+    'html.pp-res .st-central .mt-tile__stats dd{white-space:nowrap;margin:0}',
+    'html.pp-res .st-central .mt-tile__stats dt[data-ic]{font-size:0;width:13px;height:13px;flex:none;background:center/13px no-repeat}',
+    'html.pp-res .st-central .mt-tile__stats dt[data-ic="route"]{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7685%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Ccircle cx=%276%27 cy=%2719%27 r=%273%27/%3E%3Cpath d=%27M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15%27/%3E%3Ccircle cx=%2718%27 cy=%275%27 r=%273%27/%3E%3C/svg%3E")}',
+    'html.pp-res .st-central .mt-tile__stats dt[data-ic="clock"]{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7685%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%2710%27/%3E%3Cpath d=%27M12 6v6l4 2%27/%3E%3C/svg%3E")}',
+    'html.pp-res .st-central .mt-tile__stats dt[data-ic="gauge"]{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7685%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m12 14 4-4%27/%3E%3Cpath d=%27M3.34 19a10 10 0 1 1 17.32 0%27/%3E%3C/svg%3E")}',
+    'html.pp-res .st-central .mt-tile__stats dt[data-ic="cal"]{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7685%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5%27/%3E%3Cpath d=%27M16 2v4M8 2v4M3 10h5%27/%3E%3Cpath d=%27M17.5 17.5 16 16.3V14%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27/%3E%3C/svg%3E")}',
+    'html.pp-res .st-central .mt-tile__stats dt[data-ic="flag"]{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7685%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528%27/%3E%3C/svg%3E")}',
+    'html.pp-res .st-central .mt-tile__stats dt[data-ic="max"]{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236B7685%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M16 7h6v6%27/%3E%3Cpath d=%27m22 7-8.5 8.5-5-5L2 17%27/%3E%3C/svg%3E")}',
+    /* History: Distance & Duration and Alerts for each mini map, in its header before expand (the shared
+       pair in the date bar is replaced by these) */
+    'html.pp-res .st-central .is-history .mt-play__tools > .mt-tool-btn[aria-label="Distance and duration"], html.pp-res .st-central .is-history .mt-play__tools > .mt-tool-btn[aria-label="Alerts"]{display:none}',
+    'html.pp-res .st-central .mt-tile__head .pp-tbtn.is-on{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff;box-shadow:0 0 0 1.5px #03AD86}',
+    /* updated: the date + time text replaces the time-only text (set by the script) */
+    'html.pp-res .st-central .mt-tile__stats dd[data-v]{font-size:0}',
+    'html.pp-res .st-central .mt-tile__stats dd[data-v]::after{content:attr(data-v);font-size:var(--pp-fs,12px)}',
+    'html.pp-res .st-central .mt-tile__stats .pp-speed dd.is-over{color:#F90507}',
+    /* the speed badge leaves the map corner */
+    'html.pp-res .st-central .mt-tile .mt-speed{display:none}',
+    'html.pp-res .st-central .mt-tile__map{margin:0;border:0;border-radius:0;overflow:hidden}',
+    'html.pp-res .st-central .mt-tile__stats{border-top:1px solid #E9ECEF;padding:6px 10px}',
+    /* the "Demo data" label (root CLAUDE.md §8) moves into the slim bar, left of the tools, so it never
+       covers a vehicle card's figures; its exact right offset is set from the tools' width (script) */
+    'html.pp-res .st-central .mt-work{position:static}',
+    'html.pp-res .st-central .mt-work .mt-demo-note{top:14px;bottom:auto;background:transparent;padding:2px 0}',
+
+  ].join('\n');
+
+  var built = { L: null, R: null, sigL: '', sigR: '' };
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function clear(d) {
+    if (built.L && built.L.parentNode) built.L.remove();
+    if (built.R && built.R.parentNode) built.R.remove();
+    built.L = built.R = null; built.sigL = built.sigR = '';
+    d.documentElement.classList.remove('pp-ct', 'pp-land', 'pp-res');
+  }
+
+  function tick() {
+    var d = app.contentDocument; if (!d || !d.documentElement) return;
+    if (!d.getElementById('pp-it0069')) {
+      var s = d.createElement('style'); s.id = 'pp-it0069'; s.textContent = CSS; (d.head || d.documentElement).appendChild(s);
+    }
+    gridTick(d);
+    var page = d.querySelector('.vh-multitrack');
+    var slotL = d.getElementById('ui-header-slot-left'), slotR = d.getElementById('ui-header-slot-right');
+    if (!page || !slotL || !slotR) { clear(d); return; }
+    /* landing = no vehicles picked; result = a filter picked vehicles. The header is the same on both. */
+    var landing = !page.querySelector('.mt-chips > li');
+    var root = d.documentElement.classList;
+    root.add('pp-ct'); root.toggle('pp-land', landing); root.toggle('pp-res', !landing);
+    var history = page.classList.contains('is-history');
+
+    /* filter panel: "x / y" counts as on Tracking (ticked / total), for Select all and each group */
+    var vf = page.querySelector('.mt-vf');
+    if (vf) {
+      var leaves = vf.querySelectorAll('.td-check.is-leaf input');
+      var all = vf.querySelector('.td-check.is-all');
+      var on = Array.prototype.filter.call(leaves, function (i) { return i.checked; }).length;
+      if (all) all.setAttribute('data-c', on + ' / ' + leaves.length);
+      var part = function (inp, n, total) { if (!inp) return; if (n > 0 && n < total) inp.setAttribute('data-part', ''); else inp.removeAttribute('data-part'); };
+      if (all) part(all.querySelector('input'), on, leaves.length);
+      Array.prototype.forEach.call(vf.querySelectorAll('.td-afilter__group-head small'), function (sm) {
+        var grp = sm.closest('.td-afilter__group') || sm.parentElement.parentElement;
+        var gl = grp.querySelectorAll('.td-check.is-leaf input');
+        var gon = Array.prototype.filter.call(gl, function (i) { return i.checked; }).length;
+        sm.setAttribute('data-c', gon + ' / ' + gl.length);
+        part(sm.parentElement.querySelector('.td-check input'), gon, gl.length);
+      });
+    }
+
+    /* Mini maps (Live and History): icons for the figures, speed moved into the row; Live: Ignition
+       hidden, updated date + time; History: Distance & Duration and Alerts buttons in each header */
+    var rowOf = function (el) {
+      var fk = Object.keys(el).find(function (k) { return k.indexOf('__reactFiber$') === 0; });
+      for (var fb = fk && el[fk], hop = 0; fb && hop < 14; fb = fb.return, hop++) {
+        var pr = fb.memoizedProps; if (pr && pr.item && pr.item.row) return pr.item.row;
+      }
+      return null;
+    };
+    if (!landing) Array.prototype.forEach.call(page.querySelectorAll('.mt-tile'), function (tile) {
+      var dl = tile.querySelector('.mt-tile__stats');
+      var items = dl ? Array.prototype.filter.call(dl.children, function (c) { return !c.classList.contains('pp-speed'); }) : [];
+      if (items.length >= 4) {
+        /* Live: Today, Running Hr, (Ignition), Updated · History: Distance, Trips, Max speed, Running */
+        var ic = history ? ['route', 'flag', 'max', 'clock'] : ['route', 'clock', null, 'cal'];
+        items.forEach(function (it, i) {
+          var dt = it.querySelector('dt'); if (ic[i] && dt && dt.getAttribute('data-ic') !== ic[i]) dt.setAttribute('data-ic', ic[i]);
+          if (!history && i === 2) { if (!it.hasAttribute('data-pp-hide')) it.setAttribute('data-pp-hide', ''); }
+          else if (it.hasAttribute('data-pp-hide')) it.removeAttribute('data-pp-hide');
+        });
+        /* speed: from the map badge into the row (Live: before Updated · History: before Max speed) */
+        var before = history ? items[2] : items[3];
+        var badge = tile.querySelector('.mt-speed');
+        var sp = dl.querySelector('.pp-speed');
+        if (!sp) { sp = d.createElement('div'); sp.className = 'pp-speed'; sp.innerHTML = '<dt data-ic="gauge">Speed</dt><dd></dd>'; }
+        if (sp.nextElementSibling !== before) dl.insertBefore(sp, before);
+        if (badge) {
+          var b = badge.querySelector('b'), txt = (b ? b.textContent : '0') + ' km/h', dd = sp.querySelector('dd');
+          if (dd.textContent !== txt) dd.textContent = txt;
+          dd.classList.toggle('is-over', badge.classList.contains('is-over'));
+        }
+        /* Live, updated: real report date + time from the tile's vehicle (short form, e.g. 03 Dec, 17:39) */
+        if (!history) {
+          var ud = items[3].querySelector('dd'), row = rowOf(tile), ts = row && row.position && row.position.ts;
+          if (ud && ts) {
+            var dt0 = new Date(ts);
+            var v = dt0.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ', ' + pad(dt0.getHours()) + ':' + pad(dt0.getMinutes());
+            if (ud.getAttribute('data-v') !== v) {
+              if (!ud.style.getPropertyValue('--pp-fs')) ud.style.setProperty('--pp-fs', getComputedStyle(ud).fontSize);
+              ud.setAttribute('data-v', v);
+            }
+          }
+        }
+      }
+
+      /* History: this vehicle's Distance & Duration and Alerts, in the header before expand */
+      var head = tile.querySelector('.mt-tile__head');
+      var mine = head ? head.querySelectorAll('.pp-tbtn') : [];
+      if (!history) { Array.prototype.forEach.call(mine, function (x) { x.remove(); }); return; }
+      if (!head) return;
+      var row2 = rowOf(tile); if (!row2) return;
+      if (!mine.length) {
+        var exp = head.querySelector('.td-icon-btn');
+        [['distance', 'Distance and duration', 'Distance & Duration', '<path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/>'],
+         ['alerts', 'Alerts', 'Alerts', '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>']
+        ].forEach(function (spec) {
+          var btn = d.createElement('button');
+          btn.type = 'button'; btn.className = 'td-icon-btn td-icon-btn--sm pp-tbtn'; btn.setAttribute('data-kind', spec[0]);
+          btn.setAttribute('aria-label', spec[2] + ' · ' + row2.name); btn.title = spec[2] + ' · ' + row2.name;
+          btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block">' + spec[3] + '</svg>';
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var id = (rowOf(tile) || {}).id;
+            /* select this vehicle (its chip in the bar), then open the drawer for it */
+            var chip = Array.prototype.find.call(page.querySelectorAll('.mt-chips > li'), function (li) {
+              var k = Object.keys(li).find(function (x) { return x.indexOf('__reactFiber$') === 0; });
+              return k && li[k].key === id;
+            });
+            var pick = chip && chip.querySelector('.mt-chip__pick');
+            if (pick && !chip.classList.contains('is-focus')) pick.click();
+            setTimeout(function () {
+              var g = page.querySelector('.mt-play__tools > .mt-tool-btn[aria-label="' + spec[1] + '"]');
+              if (g && !g.disabled) g.click();
+            }, 80);
+          });
+          head.insertBefore(btn, exp || null);
+        });
+        mine = head.querySelectorAll('.pp-tbtn');
+      }
+      /* the open drawer's button for the selected vehicle shows its active look */
+      var focusChip = page.querySelector('.mt-chips > li.is-focus');
+      var fkey = focusChip && Object.keys(focusChip).find(function (x) { return x.indexOf('__reactFiber$') === 0; });
+      var focusId = fkey ? focusChip[fkey].key : null;
+      Array.prototype.forEach.call(mine, function (x) {
+        var g = page.querySelector('.mt-play__tools > .mt-tool-btn[aria-label="' + (x.getAttribute('data-kind') === 'distance' ? 'Distance and duration' : 'Alerts') + '"]');
+        x.classList.toggle('is-on', !!(g && g.classList.contains('is-on') && focusId === row2.id));
+      });
+    });
+
+    /* result screen: "Demo data" sits in the slim bar, 12px left of the tools */
+    var note = page.querySelector('.mt-demo-note'), tools = page.querySelector('.mt-bar__tools');
+    if (note) {
+      if (!landing && tools) note.style.right = Math.round(page.getBoundingClientRect().right - tools.getBoundingClientRect().left + 12) + 'px';
+      else note.style.right = '';
+    }
+
+    /* left: status pills (Live only, as on Tracking) */
+    var chips = page.querySelectorAll('.mt-stchips > .mt-stchip');
+    var sigL = history ? 'h' : Array.prototype.map.call(chips, function (c) { return (c.classList.contains('is-on') ? 1 : 0) + ':' + ((c.querySelector('b') || {}).textContent || ''); }).join('|');
+    if (!built.L || !built.L.isConnected) { built.L = d.createElement('section'); built.L.setAttribute('aria-label', 'Status filter'); built.L.setAttribute('style', BOX); slotL.appendChild(built.L); built.sigL = ''; }
+    sigL += '|' + app.clientWidth + '|' + (built.R && built.R.isConnected ? 1 : 0);
+    if (sigL !== built.sigL) {
+      built.sigL = sigL;
+      /* start at Tracking's own size (the step it shows at desktop width); smaller only on narrow windows */
+      for (var t = 1; t < TIERS.length; t++) {
+        built.L.innerHTML = history ? '' : '<div role="group" aria-label="Vehicle status" style="display:flex;align-items:center;gap:5px;flex-shrink:0">' +
+          Array.prototype.map.call(chips, function (c, i) { return pill(ORDER[i] || 'all', ((c.querySelector('b') || {}).textContent || '0').trim(), c.classList.contains('is-on'), TIERS[t]); }).join('') + '</div>';
+        var lead = d.querySelector('.ui-ph__lead'), grp = built.L.firstChild;
+        if (history || !lead || !grp || grp.getBoundingClientRect().right <= lead.getBoundingClientRect().right + 5) break; /* may use the 6px gap before the search */
+      }
+      Array.prototype.forEach.call(built.L.querySelectorAll('button'), function (b, i) { b.onclick = function () { var c = page.querySelectorAll('.mt-stchips > .mt-stchip')[i]; if (c) c.click(); }; });
+    }
+
+    /* right: Live / History switch, Tracking's look */
+    var sigR = history ? 'h' : 'l';
+    if (!built.R || !built.R.isConnected) { built.R = d.createElement('section'); built.R.setAttribute('aria-label', 'Tracking mode'); built.R.setAttribute('style', BOX + 'margin:0 6px 0 0;'); slotR.appendChild(built.R); built.sigR = ''; }
+    if (sigR !== built.sigR) {
+      built.sigR = sigR;
+      built.R.innerHTML = '<div role="group" aria-label="Tracking mode" style="flex-shrink:0;height:26px;box-sizing:border-box;display:flex;gap:2px;padding:2px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1.5px #E3E6EA">' +
+        tab(0, 'Live', IC_LIVE, !history) + tab(1, 'History', IC_HIST, history) + '</div>';
+      Array.prototype.forEach.call(built.R.querySelectorAll('button'), function (b) { b.onclick = function () { var t = d.querySelectorAll('.vh-multitrack .mt-bar__tabs .td-seg__btn')[+b.dataset.i]; if (t) t.click(); }; });
+    }
+  }
+  /* ================================================================ Grid View: Tracking's filter panel
+     Grid View's filter button opens Tracking's own Vehicle Filters panel (same options, look and "All"
+     wording as Tracking / Map View). The panel is copied live from the Tracking page (loaded unseen in
+     the background, with its stylesheets). Ticking vehicles and the All / On / Off choices are handed to
+     Grid View's existing filter on Submit, so the cards still filter. Dropdowns are shown only. */
+  var TRK = null, trkLoading = false, trkWait = [];
+  function loadTrk(cb) {
+    if (TRK) { cb(TRK); return; }
+    trkWait.push(cb); if (trkLoading) return; trkLoading = true;
+    var fr = document.createElement('iframe');
+    fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+    fr.style.cssText = 'position:fixed;left:-20000px;top:0;width:1440px;height:900px;border:0;visibility:hidden';
+    fr.src = '/app/N004/tracking';
+    document.body.appendChild(fr);
+    var tries = 0, clicked = false;
+    var iv = setInterval(function () {
+      if (++tries > 200) { clearInterval(iv); trkLoading = false; fr.remove(); return; }
+      var d = fr.contentDocument; if (!d) return;
+      if (!clicked) { var b = d.querySelector('.td-tpage__fbtn'); if (b) { b.click(); clicked = true; } return; }
+      var p = d.querySelector('.td-trkf'); if (!p) return;
+      clearInterval(iv);
+      var css = Array.prototype.filter.call(d.querySelectorAll('style[data-vite-dev-id]'), function (s) { return /\/screens\/tracking\//.test(s.getAttribute('data-vite-dev-id')); })
+        .map(function (s) { return s.textContent; }).join('\n');
+      TRK = { html: p.outerHTML, css: css };
+      fr.remove();
+      trkWait.splice(0).forEach(function (f) { f(TRK); });
+    }, 150);
+  }
+
+  var G = { wrap: null, panel: null, open: false, allow: false, btn: null };
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function gridTick(d) {
+    var btn = d.querySelector('button[aria-label="Vehicle filters"]');
+    if (!btn) { if (G.wrap) G.wrap.remove(); G.wrap = G.panel = null; G.open = false; return; }
+    loadTrk(function () {});
+    G.btn = btn;
+    if (!btn.__ppGrid) {
+      btn.__ppGrid = true;
+      btn.addEventListener('click', function (e) {
+        if (G.allow) return;
+        e.preventDefault(); e.stopPropagation();
+        loadTrk(function () { G.open ? closeGrid() : openGrid(d); });
+      }, true);
+    }
+    if (G.open && G.panel) placeGrid(d);
+    if (G.open !== btn.hasAttribute('data-pp-open')) markBtn();
+  }
+
+  function buildGrid(d) {
+    if (!d.getElementById('pp-trk-css')) { var s = d.createElement('style'); s.id = 'pp-trk-css'; s.textContent = TRK.css; d.head.appendChild(s); }
+    if (G.wrap) G.wrap.remove();
+    var w = d.createElement('div');
+    w.className = 'st-tracking st-portal'; w.setAttribute('data-st', ''); w.setAttribute('data-theme', 'light');
+    w.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;min-height:0;overflow:visible;z-index:1000;background:transparent';
+    w.innerHTML = TRK.html;
+    d.body.appendChild(w);
+    G.wrap = w; G.panel = w.firstElementChild;
+    wireGrid(d);
+    syncCounts(G.panel);
+  }
+  function placeGrid(d) {
+    var p = G.panel, win = d.defaultView;
+    p.style.position = 'fixed'; p.style.zIndex = '1200'; p.style.left = 'auto';
+    p.style.top = '55px'; p.style.right = '16px';
+    p.style.height = Math.min(833, win.innerHeight - 63) + 'px';
+  }
+  function markBtn() { if (!G.btn) return; if (G.open) { G.btn.setAttribute('data-pp-open', ''); G.btn.setAttribute('aria-expanded', 'true'); } else { G.btn.removeAttribute('data-pp-open'); G.btn.setAttribute('aria-expanded', 'false'); } }
+  function openGrid(d) { if (!G.panel) buildGrid(d); G.panel.style.display = ''; placeGrid(d); G.open = true; markBtn(); }
+  function closeGrid() { if (G.panel) G.panel.style.display = 'none'; G.open = false; markBtn(); }
+
+  function syncCounts(p) {
+    var leaves = p.querySelectorAll('.td-check.is-leaf input');
+    var on = Array.prototype.filter.call(leaves, function (i) { return i.checked; }).length;
+    var all = p.querySelector('.td-check.is-all');
+    if (all) { var ai = all.querySelector('input'); ai.checked = on === leaves.length; ai.indeterminate = on > 0 && on < leaves.length; var sm = all.querySelector('small'); if (sm) sm.textContent = on + ' / ' + leaves.length; }
+    Array.prototype.forEach.call(p.querySelectorAll('.td-afilter__group'), function (g) {
+      var gl = g.querySelectorAll('.td-check.is-leaf input');
+      var gon = Array.prototype.filter.call(gl, function (i) { return i.checked; }).length;
+      var gi = g.querySelector('.td-afilter__group-head input');
+      if (gi) { gi.checked = gon === gl.length; gi.indeterminate = gon > 0 && gon < gl.length; }
+      var gs = g.querySelector('.td-afilter__group-head small'); if (gs) gs.textContent = gon + ' / ' + gl.length;
+    });
+  }
+
+  function wireGrid(d) {
+    var p = G.panel;
+    p.addEventListener('submit', function (e) { e.preventDefault(); });
+    p.addEventListener('click', function (e) {
+      var t = e.target;
+      var seg = t.closest('.td-trkf__seg > button');
+      if (seg) { Array.prototype.forEach.call(seg.parentElement.children, function (b) { var on = b === seg; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); }); return; }
+      var tw = t.closest('.td-afilter__twist');
+      if (tw) {
+        var open = tw.getAttribute('aria-expanded') !== 'false';
+        tw.setAttribute('aria-expanded', String(!open));
+        Array.prototype.forEach.call(tw.closest('.td-afilter__group').querySelectorAll(':scope > .td-check.is-leaf'), function (l) { l.style.display = open ? 'none' : ''; });
+        return;
+      }
+      if (t.closest('.td-trkf__head button')) { closeGrid(); return; }
+      var act = t.closest('.td-trkf__actions button');
+      if (act) { e.preventDefault(); if (act.classList.contains('td-btn--primary')) applyGrid(d); else { buildGrid(d); openGrid(d); } }
+    });
+    p.addEventListener('change', function (e) {
+      var i = e.target; if (i.type !== 'checkbox') return;
+      var lab = i.closest('label');
+      if (lab.classList.contains('is-all')) p.querySelectorAll('.td-check.is-leaf input').forEach(function (x) { x.checked = i.checked; });
+      else if (lab.parentElement.classList.contains('td-afilter__group-head')) lab.closest('.td-afilter__group').querySelectorAll('.td-check.is-leaf input').forEach(function (x) { x.checked = i.checked; });
+      syncCounts(p);
+    });
+    var q = p.querySelector('.td-gv__search input');
+    if (q) q.addEventListener('input', function () {
+      var v = q.value.trim().toLowerCase();
+      p.querySelectorAll('.td-check.is-leaf').forEach(function (l) { l.style.display = !v || l.textContent.toLowerCase().indexOf(v) >= 0 ? '' : 'none'; });
+    });
+  }
+
+  /* hand the choices to Grid View's own (hidden) drawer and press its Submit */
+  async function applyGrid(d) {
+    var p = G.panel;
+    var leaves = Array.prototype.slice.call(p.querySelectorAll('.td-check.is-leaf'));
+    var want = leaves.filter(function (l) { return l.querySelector('input').checked; }).map(function (l) { return l.textContent.trim(); });
+    var everyone = want.length === leaves.length;
+    var toggles = Array.prototype.map.call(p.querySelectorAll('.td-trkf__toggle'), function (t) {
+      return { label: t.querySelector('.td-trkf__tlabel').textContent.trim(), val: ((t.querySelector('.td-trkf__seg .is-on') || {}).textContent || '').trim() };
+    });
+    closeGrid();
+    var root = d.documentElement.classList; root.add('pp-gapply');
+    var findAside = function () { return Array.prototype.find.call(d.querySelectorAll('aside'), function (a) { return a.querySelector('.h-close'); }); };
+    if (!findAside()) { G.allow = true; G.btn.click(); G.allow = false; }
+    var aside = null;
+    for (var n = 0; n < 30 && !(aside = findAside()); n++) await sleep(100);
+    if (!aside) { root.remove('pp-gapply'); return; }
+    var isOn = function (b) { var s = b && b.querySelector('span'); return !!s && getComputedStyle(s).backgroundImage.indexOf('gradient') >= 0; };
+    var opts = function () { return Array.prototype.slice.call(aside.querySelectorAll('button.h-opt')); };
+    var selAll = function () { return opts().find(function (b) { return /^select all/i.test(b.textContent.trim()); }); };
+    var leafBtns = function () { return opts().filter(function (b) { return getComputedStyle(b.parentElement).paddingLeft === '32px'; }); };
+    var nameOf = function (b) { return b.textContent.trim(); };
+    if (everyone) {
+      for (var k = 0; k < 3 && !leafBtns().every(isOn); k++) { selAll().click(); await sleep(80); }
+    } else {
+      for (var k2 = 0; k2 < 3 && leafBtns().some(isOn); k2++) { selAll().click(); await sleep(80); }
+      for (var w = 0; w < want.length; w++) {
+        var b = leafBtns().find(function (x) { return nameOf(x).indexOf(want[w]) === 0 || nameOf(x) === want[w]; });
+        if (b && !isOn(b)) { b.click(); await sleep(40); }
+      }
+    }
+    /* All / On / Off choices: same labels in Grid View, whose first choice is called "Any" */
+    for (var t = 0; t < toggles.length; t++) {
+      var tg = toggles[t];
+      var lab = Array.prototype.find.call(aside.querySelectorAll('span,b,label'), function (e) { return e.childElementCount === 0 && e.textContent.trim() === tg.label; });
+      if (!lab) continue;
+      var blk = lab; for (var up = 0; up < 4 && blk && !blk.querySelector('button'); up++) blk = blk.parentElement;
+      if (!blk) continue;
+      var target = tg.val === 'All' ? 'Any' : tg.val;
+      var tb = Array.prototype.find.call(blk.querySelectorAll('button'), function (x) { return x.textContent.trim() === target; });
+      if (tb) { tb.click(); await sleep(30); continue; }
+      var sw = blk.querySelector('button');
+      if (sw && !sw.textContent.trim()) {
+        var cur = sw.getAttribute('aria-checked') === 'true' || sw.getAttribute('aria-pressed') === 'true';
+        if (cur !== (tg.val === 'On')) { sw.click(); await sleep(30); }
+      }
+    }
+    var submit = Array.prototype.find.call(aside.querySelectorAll('button'), function (x) { return x.textContent.trim() === 'Submit'; });
+    if (submit && !submit.disabled) submit.click();
+    await sleep(250);
+    var still = findAside(); if (still) { var x = still.querySelector('.h-close'); if (x) x.click(); }
+    await sleep(150);
+    root.remove('pp-gapply');
+  }
+
+  setInterval(tick, 200);
+})();
+</script>
+</body>
+</html>

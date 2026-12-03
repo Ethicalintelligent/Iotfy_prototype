@@ -1,0 +1,158 @@
+// IT-0069 (Heeba's approved prototype iterations/IT-0069, ?page=grid): Grid View's filter button opens
+// Tracking's own Vehicle Filters panel (the panel Map View and Tracking use: same look, layout, options
+// and "All" wording) instead of Grid View's drawer. It is Map View's `FilterPanel`, rendered with Map
+// View's stylesheet scope (`ScopeAs`, as Centralized Tracking reuses Map View's Nearby dialog), fed
+// with Grid View's vehicles. Matching: Map View's `passes` on each vehicle's Grid View values, and the
+// added options (Unassigned operator, Installed sensors, Out-of-range, Device, Location) with Grid
+// View's own rule (`passesExtras`).
+import type { RefObject } from 'react';
+import { ScopeAs } from '../smart-track/kit';
+import {
+  FilterPanel,
+  NO_FILTER,
+  passes,
+  STATUS_FIELD,
+  type Applied,
+  type FilterField,
+  type FilterSection,
+} from '../map/FilterPanel';
+import { extrasCount, NO_EXTRAS, passesExtras, type Extras } from '../shared/gridExtras';
+import type { GridVehicle, StatusChoice } from './model';
+import '../map/map.css';
+import '../map/map.fix.css';
+import '../map/icons';
+
+export interface TrackingFilterState {
+  applied: Applied;
+  extras: Extras;
+}
+export const NO_TRACKING_FILTER: TrackingFilterState = { applied: NO_FILTER, extras: NO_EXTRAS };
+
+/** Map View's sections (People, Vehicle, Sensors), the same order as on Tracking. */
+const SECTIONS: FilterSection[] = [
+  { title: 'People', fields: ['manager', 'supervisor', 'operator'] },
+  { title: 'Vehicle', fields: ['type', STATUS_FIELD] },
+  { title: 'Sensors', fields: ['ac', 'ignition', 'seatbelt', 'door'], toggles: true },
+];
+const NONE_YET = 'None assigned yet';
+const STATUS_ORDER: Exclude<StatusChoice, 'all'>[] = [
+  'Running',
+  'Stopped',
+  'Idle',
+  'No Transmit',
+  'Overspeed',
+  'Towed',
+  'Yet to Transmit',
+];
+
+const sortedUnique = (values: string[]) =>
+  [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+const operatorOf = (v: GridVehicle) => (v.operator === 'Not Assigned' ? '' : v.operator);
+const doorOf = (v: GridVehicle) =>
+  v.frontDoor === 'Open' || v.backDoor === 'Open'
+    ? 'Open'
+    : v.frontDoor === 'Closed' || v.backDoor === 'Closed'
+      ? 'Closed'
+      : '';
+
+/** A vehicle's values for the panel's fields (Map View's field ids). */
+function attrsOf(v: GridVehicle): Record<string, string> {
+  return {
+    manager: v.fleetManager,
+    supervisor: v.supervisor,
+    operator: operatorOf(v),
+    type: v.typeLabel,
+    ac: v.ac,
+    seatbelt: v.seatbelt,
+    door: doorOf(v),
+    ignition: v.engine === 'On' || v.engine === 'Off' ? v.engine : 'Not reported',
+  };
+}
+
+/** Does a vehicle pass the panel's filters? */
+export function passesTrackingFilter(v: GridVehicle, s: TrackingFilterState): boolean {
+  return (
+    passes({ id: v.id, name: v.name, code: v.plate, attrs: attrsOf(v), status: v.status }, s.applied) &&
+    passesExtras(v, s.extras)
+  );
+}
+
+/** How many filters are set (for the filter button's count, as Map View). */
+export const trackingFilterCount = (s: TrackingFilterState) =>
+  (s.applied.statuses?.length ? 1 : 0) +
+  Object.values(s.applied.fields).filter((v) => v.length > 0).length +
+  (s.applied.picked !== null ? 1 : 0) +
+  extrasCount(s.extras);
+
+export function TrackingFilter({
+  vehicles,
+  geofences,
+  state,
+  status,
+  anchor,
+  onApply,
+  onReset,
+  onClose,
+}: {
+  vehicles: GridVehicle[];
+  /** The company's geofences as [id, name]. */
+  geofences: [string, string][];
+  state: TrackingFilterState;
+  /** The header pill's status (a single status chosen in the panel goes back to the pills). */
+  status: StatusChoice;
+  anchor: RefObject<HTMLElement>;
+  onApply: (s: TrackingFilterState, status: StatusChoice) => void;
+  onReset: () => void;
+  onClose: () => void;
+}) {
+  const person = (id: string, label: string, icon: string, values: string[], placeholder: string): FilterField => ({
+    id,
+    label,
+    icon,
+    options: values,
+    placeholder: values.length ? placeholder : NONE_YET,
+  });
+  const fields: FilterField[] = [
+    person('manager', 'Fleet Manager', 'Network', sortedUnique(vehicles.map((v) => v.fleetManager)), 'Select Fleet Manager'),
+    person('supervisor', 'Supervisor', 'Users', sortedUnique(vehicles.map((v) => v.supervisor)), 'Select Supervisor'),
+    person('operator', 'Vehicle Operator', 'UserRound', sortedUnique(vehicles.map(operatorOf)), 'Select vehicle Operator'),
+    { id: 'type', label: 'Vehicle Type', icon: 'Box', options: sortedUnique(vehicles.map((v) => v.typeLabel)) },
+    { id: 'ac', label: 'AC', icon: 'Snowflake', options: ['On', 'Off'] },
+    { id: 'seatbelt', label: 'Seat Belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
+    { id: 'door', label: 'Door', icon: 'DoorOpen', options: ['Open', 'Closed'] },
+    { id: 'ignition', label: 'Ignition', icon: 'KeyRound', options: ['On', 'Off', 'Not reported'] },
+  ];
+  const statuses = STATUS_ORDER.map((id) => ({
+    id,
+    label: `${id} (${vehicles.filter((v) => v.status === id).length.toLocaleString()})`,
+  }));
+  // Tracking's place: the panel's top 8px inside the cards area, its right edge 16px from the window's
+  // right edge, down to 8px above the window's bottom (at most Tracking's 833px).
+  const placeAt = () => {
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    return { right: vw - 16, top: 55, height: Math.min(833, vh - 63) };
+  };
+  return (
+    <ScopeAs scope="st-map">
+      <FilterPanel
+        id="vgv-trkf"
+        title="Vehicle Filters"
+        entity="Vehicle"
+        fields={fields}
+        statuses={statuses}
+        markers={vehicles.map((v) => ({ id: v.id, name: v.name, code: v.plate, group: v.group || undefined }))}
+        applied={state.applied}
+        status={status}
+        sections={SECTIONS}
+        anchor={anchor}
+        section={() => anchor.current}
+        placeAt={placeAt}
+        extras={{ applied: state.extras, geofences }}
+        onApply={(f, s, x) => onApply({ applied: f, extras: x }, s as StatusChoice)}
+        onReset={onReset}
+        onClose={onClose}
+      />
+    </ScopeAs>
+  );
+}
