@@ -8,7 +8,7 @@
   "branch": "dev/aravind",
   "status": "Pending",
   "started_at": "2026-12-03T10:28:38.047Z",
-  "finished_at": null,
+  "finished_at": "2026-12-03T12:22:34.915Z",
   "segments": [
     {
       "phase": "understanding",
@@ -28,7 +28,7 @@
     {
       "phase": "testing",
       "from": "2026-12-03T12:20:25.944Z",
-      "to": null
+      "to": "2026-12-03T12:22:34.915Z"
     }
   ],
   "rounds": [
@@ -109,6 +109,8 @@
     }
   ],
   "manual_estimate_hours": null,
-  "commits": [],
+  "commits": [
+    "f42b5e6"
+  ],
   "start_commit": "c7d69c5"
 }
