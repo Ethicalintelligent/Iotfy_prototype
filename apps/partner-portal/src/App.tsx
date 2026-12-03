@@ -8,6 +8,9 @@ import { CompaniesPage } from './pages/CompaniesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AssetsPage } from './pages/AssetsPage';
 import { QuotesPage } from './pages/QuotesPage';
+import MvtsDashboard from './pages/mvts/DashboardScreen';
+import MvtsFleet from './pages/mvts/FleetScreen';
+import MvtsCustomers from './pages/mvts/CustomersScreen';
 import {
   CertificatesPage,
   SitesPage,
@@ -17,29 +20,14 @@ import {
 } from './pages/business';
 
 const SECTIONS = [
+  // Only the MVTS menus are in the side menu (the developer's choice; other pages stay reachable by link).
+  // MVTS - Configuration (28), Partner view: one menu per design screen, converted one by one.
   {
-    heading: 'My business',
+    heading: 'Vehicle Tracking (MVTS)',
     items: [
-      { key: 'companies', label: 'Companies', icon: 'companies' as const },
-      { key: 'quotes', label: 'Quotes', icon: 'quotes' as const },
-      { key: 'subs', label: 'Subscriptions', icon: 'subs' as const },
-    ],
-  },
-  {
-    heading: 'Operations',
-    items: [
-      { key: 'stock', label: 'Stock', icon: 'stock' as const },
-      { key: 'assets', label: 'Assets & Installation', icon: 'assets' as const },
-      { key: 'sites', label: 'Sites & Zones', icon: 'sites' as const },
-      { key: 'certs', label: 'Certificates', icon: 'certs' as const },
-      { key: 'users', label: 'Users', icon: 'users' as const },
-    ],
-  },
-  {
-    heading: 'Tools',
-    items: [
-      { key: 'compat', label: 'Compatibility', icon: 'compat' as const },
-      { key: 'settings', label: 'Settings', icon: 'roles' as const },
+      { key: 'mvts-dashboard', label: 'Dashboard', icon: 'dashboard' as const },
+      { key: 'mvts-fleet', label: 'Fleet', icon: 'vehicles' as const },
+      { key: 'mvts-customers', label: 'Customers', icon: 'companies' as const },
     ],
   },
 ];
@@ -78,6 +66,15 @@ const TITLES: Record<string, [string, string]> = {
     'Pick products: follows Product → Feature → Data point → Sensor → Interface → Device and shows what hardware works.',
   ],
   settings: ['Settings', 'Your brand (white-label resellers) and EIT support access.'],
+  'mvts-dashboard': ['Dashboard', 'Vehicle Tracking across your customer companies (demo data).'],
+  'mvts-fleet': [
+    'Fleet',
+    'Vehicles, devices and SIMs of all your companies in one list (demo data).',
+  ],
+  'mvts-customers': [
+    'Customers',
+    'Your customer companies: onboard, open and manage them (demo data).',
+  ],
 };
 
 export function App() {
@@ -88,7 +85,7 @@ export function App() {
   if (pathname.startsWith('/support/'))
     return (
       <Routes>
-        <Route path="/support/:id" element={<SupportRoute onOpened={() => '/companies'} />} />
+        <Route path="/support/:id" element={<SupportRoute onOpened={() => '/mvts-dashboard'} />} />
       </Routes>
     );
 
@@ -113,12 +110,12 @@ export function App() {
             ]}
           />
         }
-        onSignedIn={() => navigate('/companies')}
+        onSignedIn={() => navigate('/mvts-dashboard')}
       />
     );
 
-  const active = pathname.split('/')[1] || 'companies';
-  const [title, description] = TITLES[active] ?? TITLES.companies!;
+  const active = pathname.split('/')[1] || 'mvts-dashboard';
+  const [title, description] = TITLES[active] ?? TITLES['mvts-dashboard']!;
   const dealerName = auth.directory?.dealers.find((d) => d.id === auth.account)?.name;
   const roleName =
     auth.directory?.roles.find((r) => r.id === auth.user?.role_id)?.name ?? 'Dealer Admin';
@@ -150,7 +147,10 @@ export function App() {
           element={<CompatibilityScreen products={auth.rules?.dealerProducts(auth.account)} />}
         />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/companies" replace />} />
+        <Route path="/mvts-dashboard" element={<MvtsDashboard />} />
+        <Route path="/mvts-fleet" element={<MvtsFleet />} />
+        <Route path="/mvts-customers/:id?" element={<MvtsCustomers />} />
+        <Route path="*" element={<Navigate to="/mvts-dashboard" replace />} />
       </Routes>
     </AppShell>
   );
