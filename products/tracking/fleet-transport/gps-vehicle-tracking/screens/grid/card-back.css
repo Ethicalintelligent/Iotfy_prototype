@@ -1,0 +1,145 @@
+/* Back of the Grid View card (IT-0055, 2 Dec 2026, Heeba's approved prototype): the vehicle's eligible
+   sensors as compact tiles by category, 3 columns. The panel stops above the flip button and date tab
+   (26px) and scrolls if a vehicle ever has more than two rows, so nothing is clipped. */
+.st-grid .fs-back {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 2px 0 26px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.st-grid .fs-t {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--t1) 0%, var(--t2) 100%);
+  box-shadow: inset 0 0 0 1px var(--tl);
+}
+.st-grid .fs-t--ok {
+  --t1: #f5fcf8;
+  --t2: #e8f6ef;
+  --tl: #d3ede0;
+  --sc: #0e7f5e;
+  --sd: #009863;
+}
+.st-grid .fs-t--bad {
+  --t1: #fff6f6;
+  --t2: #fce7e7;
+  --tl: #f6caca;
+  --sc: #b42318;
+  --sd: #f90507;
+}
+.st-grid .fs-t--off {
+  --t1: #f9fafb;
+  --t2: #eef1f4;
+  --tl: #e0e4e9;
+  --sc: #4e5a6b;
+  --sd: #6b7685;
+}
+.st-grid .fs-t--na {
+  --t1: #fcfcfd;
+  --t2: #f3f5f7;
+  --tl: #e7eaee;
+  --sc: #8a94a6;
+  --sd: #c3cad3;
+}
+.st-grid .fs-h {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 10px;
+  line-height: 13px;
+  color: #6b7685;
+}
+.st-grid .fs-ic {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e3e7eb;
+  color: #4e5a6b;
+}
+.st-grid .fs-ic--temp {
+  color: #f76c09;
+}
+.st-grid .fs-ic--bt {
+  color: #0363ff;
+}
+.st-grid .fs-ic--hum {
+  color: #0891b2;
+}
+.st-grid .fs-ic--load {
+  color: #7c3aed;
+}
+.st-grid .fs-ic--other {
+  color: #0e7f5e;
+}
+.st-grid .fs-cat {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.st-grid .fs-src {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-grid .fs-src::before {
+  content: '· ';
+}
+.st-grid .fs-v {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 6px;
+  row-gap: 0;
+  min-width: 0;
+}
+.st-grid .fs-v b {
+  font-size: 12.5px;
+  line-height: 16px;
+  font-weight: 700;
+  color: #0b1b2b;
+  white-space: nowrap;
+}
+.st-grid .fs-st {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--sc);
+  white-space: nowrap;
+}
+.st-grid .fs-st i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sd);
+}
+.st-grid .fs-none {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  border-radius: 9px;
+  background: #fafbfc;
+  box-shadow: inset 0 0 0 1px #eef0f2;
+  font-size: 12px;
+  color: #6b7685;
+}

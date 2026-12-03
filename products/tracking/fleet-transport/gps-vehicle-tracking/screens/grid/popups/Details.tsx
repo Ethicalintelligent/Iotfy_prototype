@@ -1,5 +1,6 @@
 // IT-0055. Vehicle Details popup (prototype openDetails, final state): Vehicle Info | Live Location |
-// Alerts (340px | rest | 302px, 368px tall), Device & Health + Sensors, then the charts (Activity
+// Alerts (302px | rest | 302px, as tall as Vehicle Info with Trip Summary open), Device & Health
+// (masked IMEI / SIM number, nine equal tiles) + Sensors (installed only), then the charts (Activity
 // Timeline | Odometer overview, Speedometer Summary | Alert Summary, Operator Performance half width).
 // Name, plate, status, operator, odometer, location and picture are the vehicle's; the rest is seeded
 // demo data (labelled).
@@ -29,7 +30,6 @@ import {
   trimmed,
   typeOf,
   type PV,
-  type Rnd,
 } from './kit';
 import './popups-details.css';
 
@@ -76,21 +76,54 @@ const DH_ICON: Record<string, [string, IndicatorIcon]> = {
   'Front Door': ['front door', { filled: 'front' }],
   'Back Door': ['back door', { filled: 'back' }],
 };
-const DH_GROUPS: [string, string, string[]][] = [
-  [
-    'Connectivity',
-    '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>',
-    ['GPS', 'GSM'],
-  ],
-  ['Power', '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>', ['Internal Battery', 'External Battery', 'Engine']],
-  [
-    'Cabin & Doors',
-    '<path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/>',
-    ['AC', 'Seatbelt', 'Front Door', 'Back Door'],
-  ],
-];
+/** The health tiles, left to right (Connectivity, Power, then Cabin & Doors; no group boxes or headings). */
+const DH_ORDER = ['GPS', 'GSM', 'Internal Battery', 'External Battery', 'Engine', 'AC', 'Seatbelt', 'Front Door', 'Back Door'];
 const DEV_CHIP = '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>';
+const BARCODE = '<path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/>';
+const PHONE = '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>';
+const EYE =
+  '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+const EYE_OFF =
+  '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>';
 const cap = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
+/** Demo IMEI and SIM number (seeded per plate; the SIM in the Saudi mobile format). */
+const imeiOf = (v: PV) => '3584' + String(Math.floor(rng(v.plate + 'imei')() * 1e11)).padStart(11, '0');
+function simOf(v: PV) {
+  const d = String(Math.floor(rng(v.plate + 'sim')() * 1e8)).padStart(8, '0');
+  return '+966 5' + d.slice(0, 1) + ' ' + d.slice(1, 4) + ' ' + d.slice(4);
+}
+/** "Available · 6 satellites" → "Available" + "6 satellites"; "No signal (0/5)" → "No signal" + "0/5". */
+function dhSplit(val: string): [string, string] {
+  const m = /^(.*?)\s*·\s*(.+)$/.exec(val) || /^(.*?)\s*\((.+)\)$/.exec(val);
+  return m ? [m[1]!, m[2]!] : [val, ''];
+}
+
+/** A fully masked number (every non-space character is •) with its own eye button at the end of its
+ *  section: crossed-out eye while hidden, open eye while shown. The value box is as wide as the full
+ *  number, so showing it moves nothing. Every popup opens hidden. */
+function Secret({ icon, label, value }: { icon: string; label: string; value: string }) {
+  const [shown, setShown] = useState(false);
+  const say = (shown ? 'Hide ' : 'Show ') + label;
+  return (
+    <div className="dh-i dh-i--secret">
+      <I d={icon} size={15} />
+      <span>
+        <small>{label}</small>
+        <b style={{ minWidth: value.length + 'ch' }}>{shown ? value : value.replace(/\S/g, '•')}</b>
+      </span>
+      <button
+        type="button"
+        className="dh-eye"
+        aria-label={say}
+        aria-pressed={shown}
+        title={say}
+        onClick={() => setShown((s) => !s)}
+      >
+        <I d={shown ? EYE : EYE_OFF} size={15} />
+      </button>
+    </div>
+  );
+}
 
 function DeviceHealth({ v }: { v: PV }) {
   const ind = v.ind;
@@ -110,7 +143,7 @@ function DeviceHealth({ v }: { v: PV }) {
     ['Back Door', IC.door, find(/back door/), 'door'],
     ['Engine', IC.key, find(/ignition/), 'engine'],
   ];
-  const by =Object.fromEntries(items.map((x) => [x[0], x]));
+  const by = Object.fromEntries(items.map((x) => [x[0], x]));
   const cnt: Record<Tone, number> = { ok: 0, bad: 0, warn: 0, off: 0, na: 0 };
   items.forEach((x) => cnt[healthTone(x[3], x[2])]++);
   const info: [string, string, string][] = [
@@ -133,8 +166,11 @@ function DeviceHealth({ v }: { v: PV }) {
       />
       <div className="dh-top">
         <div className="dh-info" aria-label="Device information">
-          {info.map((p, i) => (
-            <FragmentSep key={p[1]} sep={i > 0}>
+          <Secret icon={BARCODE} label="IMEI" value={imeiOf(v)} />
+          <i className="dh-sep" aria-hidden="true" />
+          <Secret icon={PHONE} label="SIM number" value={simOf(v)} />
+          {info.map((p) => (
+            <FragmentSep key={p[1]} sep>
               <div className="dh-i" title={p[1] + ': ' + p[2]}>
                 <I d={p[0]} size={15} />
                 <span>
@@ -165,42 +201,36 @@ function DeviceHealth({ v }: { v: PV }) {
             ))}
         </div>
       </div>
-      <div className="dh-groups">
-        {DH_GROUPS.map((g) => (
-          <section key={g[0]} className="dh-g" aria-label={g[0]}>
-            <h4>
-              <I d={g[1]} size={13} />
-              {g[0]}
-            </h4>
-            {g[2].map((n) => {
-              const x = by[n];
-              if (!x) return null;
-              const t = healthTone(x[3], x[2]);
-              const card = DH_ICON[x[0]];
-              const colour = card ? v.indColor[card[0]] : undefined;
-              return (
-                <div key={n} className={'dh-r dh-r--' + t} title={x[0] + ': ' + x[2]}>
-                  {card && colour ? (
-                    <span className="ic ic--card">
-                      <span style={{ color: colour, display: 'grid', placeItems: 'center' }}>
-                        <Indicator icon={card[1]} />
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="ic">
-                      <I d={x[1]} size={14} />
-                    </span>
-                  )}
-                  <span className="lb">{x[0]}</span>
-                  <span className="vl">
-                    <i />
-                    {cap(x[2])}
+      <div className="dh-groups" aria-label="Device health">
+        {DH_ORDER.map((n) => {
+          const x = by[n];
+          if (!x) return null;
+          const t = healthTone(x[3], x[2]);
+          const card = DH_ICON[x[0]];
+          const colour = card ? v.indColor[card[0]] : undefined;
+          const [main, detail] = dhSplit(cap(x[2]));
+          return (
+            <div key={n} className={'dh-r dh-r--' + t} title={x[0] + ': ' + x[2]}>
+              {card && colour ? (
+                <span className="ic ic--card">
+                  <span style={{ color: colour, display: 'grid', placeItems: 'center' }}>
+                    <Indicator icon={card[1]} />
                   </span>
-                </div>
-              );
-            })}
-          </section>
-        ))}
+                </span>
+              ) : (
+                <span className="ic">
+                  <I d={x[1]} size={14} />
+                </span>
+              )}
+              <span className="lb">{x[0]}</span>
+              <span className="vl">
+                <i />
+                {main}
+              </span>
+              {detail && <span className="vd">{detail}</span>}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -246,69 +276,62 @@ const SENS_IC: Record<string, string> = {
     '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block"><path d="M12 3a10 10 0 0 0-8.66 15h17.32A10 10 0 0 0 12 3Z" fill="currentColor"/><path d="m12 14 4-4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="14" r="1.6" fill="#fff"/></svg>',
 };
 
-const SENSORS = [
-  ['Temp 1', 'Temperature', '-10 – 40 °C', '°C'],
-  ['Temp 2', 'Temperature', '-10 – 40 °C', '°C'],
-  ['Temp 3', 'Temperature', '-10 – 40 °C', '°C'],
-  ['Temp 4', 'Temperature', '-10 – 40 °C', '°C'],
-  ['Fuel 1', 'Fuel level', '0 – 100 %', '%'],
-  ['Load 1', 'Load weight', '0 – 5000 kg', 'kg'],
-  ['Humidity 1', 'Humidity', '20 – 80 %', '%'],
-  ['Door 1', 'Cargo door', 'Open / Closed', ''],
-  ['Pressure 1', 'Tyre pressure', '28 – 36 psi', 'psi'],
-] as const;
-function sensorValues(v: PV, r: Rnd) {
-  const live = ['Running', 'Idle', 'Stopped', 'Overspeed'].includes(v.status);
-  return SENSORS.map((s) =>
-    !live || r() < 0.3
-      ? '—'
-      : s[3] === '°C'
-        ? (2 + r() * 30).toFixed(1) + ' °C'
-        : s[3] === '%'
-          ? Math.round(20 + r() * 70) + ' %'
-          : s[3] === 'kg'
-            ? Math.round(r() * 4000) + ' kg'
-            : s[3] === 'psi'
-              ? (29 + r() * 6).toFixed(1) + ' psi'
-              : r() > 0.5
-                ? 'Closed'
-                : 'Open',
-  );
-}
-function Sensors({ vals }: { vals: string[] }) {
-  const list = SENSORS;
+/** The sensor type from its name (its colour and icon). */
+const sensorKind = (n: string) =>
+  /temp/i.test(n)
+    ? 'Temperature'
+    : /humid/i.test(n)
+      ? 'Humidity'
+      : /load/i.test(n)
+        ? 'Load weight'
+        : /fuel/i.test(n)
+          ? 'Fuel level'
+          : /door/i.test(n)
+            ? 'Cargo door'
+            : /press/i.test(n)
+              ? 'Tyre pressure'
+              : 'Temperature';
+/** Only the sensors installed on this vehicle (its Grid View record, the same values as the back of its
+ *  card). The card is as tall as Device & Health beside it; the list scrolls inside when longer. */
+function Sensors({ v }: { v: PV }) {
+  const list = v.sensors ?? [];
   return (
     <div className="pp-card dt-sens">
       <SectionHead
         icon={<I d='<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>' size={16} />}
         tone="orange"
         title="Sensors"
-        sub={list.length + ' readings'}
+        sub={list.length ? list.length + ' installed' : 'None installed'}
       />
-      <div className="dt-slist">
-        {list.map((s, i) => {
-          const sk = SENS_T[s[1]] ?? SENS_T.Temperature!;
-          const filled = SENS_IC[sk[0]];
-          return (
-            <div key={s[0]} className={'dt-s dt-s--' + sk[0]}>
-              {filled ? (
-                <span className="ic" dangerouslySetInnerHTML={{ __html: filled }} />
-              ) : (
-                <span className="ic">
-                  <I d={sk[1]} size={14} />
-                </span>
-              )}
-              <div>
-                <small>
-                  {s[0]} · {s[1]}
-                </small>
-                <b>{vals[i]}</b>
-                <em>Range {s[2]}</em>
+      {list.length ? (
+        <div className="dt-slist">
+          {list.map((s, i) => {
+            const sk = SENS_T[sensorKind(s.name)] ?? SENS_T.Temperature!;
+            const filled = SENS_IC[sk[0]];
+            const range = s.range == null ? '' : String(s.range).replace(/^Range\s*/, '');
+            return (
+              <div key={i} className={'dt-s dt-s--' + sk[0]}>
+                {filled ? (
+                  <span className="ic" dangerouslySetInnerHTML={{ __html: filled }} />
+                ) : (
+                  <span className="ic">
+                    <I d={sk[1]} size={14} />
+                  </span>
+                )}
+                <div>
+                  <small>
+                    {s.source} · {s.name}
+                  </small>
+                  <b>{s.value || '—'}</b>
+                  {range && <em>Range {range}</em>}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="dt-snone">No sensors are installed on this vehicle.</div>
+      )}
     </div>
   );
 }
@@ -378,28 +401,32 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number]; colour: str
   const mk = modelOf(v);
   const [open, setOpen] = useState<AccKey | null>('trip');
   const card = useRef<HTMLDivElement>(null);
-  // the card is fixed at the height of its tallest section, so switching sections never changes the
-  // height of the row (measured once, with each section open in turn)
+  // The card (and so the whole top row: Live Location and Alerts take its height) is fixed at its
+  // height with only Trip Summary open, so opening another section never grows or shrinks the row.
+  // Measured with Trip Summary forced open (whatever the user has open), again once fonts and the
+  // picture have loaded. The height goes to --vi-h (popups-details.css).
   useLayoutEffect(() => {
     const vc = card.current;
     if (!vc) return;
-    let raf = requestAnimationFrame(() => {
-      raf = requestAnimationFrame(() => {
-        if (!vc.isConnected) return;
-        const accs = [...vc.querySelectorAll<HTMLElement>('.vi-acc')];
-        const keep = accs.map((a) => a.classList.contains('open'));
-        let h = 0;
-        vc.style.removeProperty('height');
-        accs.forEach((a) => {
-          accs.forEach((b) => b.classList.toggle('open', a === b));
-          h = Math.max(h, vc.scrollHeight);
-        });
-        accs.forEach((a, i) => a.classList.toggle('open', keep[i]!));
-        vc.style.setProperty('height', Math.ceil(h) + 'px', 'important');
-        vc.style.setProperty('overflow', 'auto', 'important');
-      });
-    });
-    return () => cancelAnimationFrame(raf);
+    const fix = () => {
+      if (!vc.isConnected) return;
+      const accs = [...vc.querySelectorAll<HTMLElement>('.vi-acc')];
+      const keep = accs.map((a) => a.classList.contains('open'));
+      vc.style.removeProperty('--vi-h');
+      accs.forEach((a) => a.classList.toggle('open', a.dataset.k === 'trip'));
+      const h = vc.scrollHeight;
+      accs.forEach((a, i) => a.classList.toggle('open', keep[i]!));
+      vc.style.setProperty('--vi-h', Math.ceil(h) + 'px');
+    };
+    fix();
+    const raf = requestAnimationFrame(fix);
+    void document.fonts?.ready.then(fix);
+    const imgs = [...vc.querySelectorAll('img')].filter((im) => !im.complete);
+    imgs.forEach((im) => im.addEventListener('load', fix, { once: true }));
+    return () => {
+      cancelAnimationFrame(raf);
+      imgs.forEach((im) => im.removeEventListener('load', fix));
+    };
   }, [v]);
   const acc = (key: AccKey, icon: string, title: string, body: ReactNode) => {
     const isOpen = open === key;
@@ -524,21 +551,20 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number]; colour: str
 }
 
 /** Device & Health + Sensors, then the charts. One seeded source (plate + 'dx') drawn in the
- *  prototype's order: the device line, the sensor readings, Speedometer, Alert Summary. */
+ *  prototype's order: the device line, Speedometer, Alert Summary. */
 function Extras({ v }: { v: PV }) {
   const x = useMemo(() => {
     const r = rng(v.plate + 'dx');
-    r(); // the prototype's draw for the (no longer shown) IMEI line
-    const sens = sensorValues(v, r);
+    r(); // the prototype's draw for the device line
     const speed = dashSpeed(v, r);
     const alerts = dashAlerts(v, r);
-    return { sens, speed, alerts };
+    return { speed, alerts };
   }, [v]);
   return (
     <>
       <div className="dt-row2">
         <DeviceHealth v={v} />
-        <Sensors vals={x.sens} />
+        <Sensors v={v} />
       </div>
       <div className="st-dash pp-dash">
         <div className="pp-dash-grid">

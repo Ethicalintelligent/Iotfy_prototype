@@ -464,6 +464,42 @@
 .dt-h.bad{background:#FDECEC;color:#F90507}.dt-h.bad b{color:#0B1B2B}
 .dt-sens{display:flex;flex-direction:column}
 .dt-slist{flex:1 1 0;min-height:0;max-height:none;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px;scrollbar-width:thin}
+/* 2 Dec 2026: no scrolling: every reading shows, in two compact columns (one column in a narrow card) */
+html body .pp-scrim .dt-slist{flex:none;overflow:visible!important;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding-right:0}
+html body .pp-scrim .dt-slist .dt-s{min-width:0;align-items:flex-start;padding:6px 8px;gap:7px}
+html body .pp-scrim .dt-slist .dt-s .ic{width:24px;height:24px}
+html body .pp-scrim .dt-slist .dt-s small,html body .pp-scrim .dt-slist .dt-s b,html body .pp-scrim .dt-slist .dt-s em{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+/* 2 Dec 2026 (owner): Sensors shows only installed sensors; the card takes Device & Health's height and its list scrolls if there are more */
+html body .pp-scrim .dt-row2 > .dt-sens{align-self:stretch!important;height:0!important;min-height:100%!important;display:flex;flex-direction:column}
+html body .pp-scrim .dt-row2 > .dt-sens .dt-slist{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;align-content:start;scrollbar-width:thin;padding-right:2px}
+/* 2 Dec 2026: vehicle bar with arrows on Track History's "No trips on this day" screen */
+.st-tracking .td-trk__empty .hp-ebar{width:min(360px,90%);box-sizing:border-box;margin:0 auto 16px;padding:6px 8px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #E3E6EA,0 2px 8px rgba(1,29,50,.06)}
+.st-tracking .td-trk__empty .hp-ebar .td-hp__who{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.st-tracking .td-trk__empty .hp-ebar .td-hp__who strong{font-size:14px}
+.st-tracking .td-trk__empty .hp-ebar .hp-plate{font-size:12px;font-weight:600;color:#6B7685}
+/* 2 Dec 2026 (owner): in every filter with check boxes, a ticked option has no light green fill: only the check box shows it (the grey hover tint stays). Select all rows keep their own look. */
+html body :is(.st-tracking,.st-map,.st-central,.st-alerts,.st-reports,.st-groups,.st-manage,.st-dash,.st-tickets,.st-grid) .td-check:not(.is-all):not(.td-msel__all):has(> input:checked){background:transparent!important}
+html body :is(.st-tracking,.st-map,.st-central,.st-alerts,.st-reports,.st-groups,.st-manage,.st-dash,.st-tickets,.st-grid) .td-check:not(.is-all):not(.td-msel__all):has(> input:checked):hover{background:var(--hover-tint,#F2F4F6)!important}
+/* 2 Dec 2026: back of the Grid View card: only the vehicle's eligible sensors, as compact tiles by category */
+.st-grid article[data-fs] [data-fs-hide]{display:none!important}
+.st-grid .fs-back{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;min-height:0;flex:1 1 auto;margin-top:2px}
+.st-grid .fs-t{min-width:0;display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:9px;background:linear-gradient(135deg,var(--t1) 0%,var(--t2) 100%);box-shadow:inset 0 0 0 1px var(--tl)}
+.st-grid .fs-t--ok{--t1:#F5FCF8;--t2:#E8F6EF;--tl:#D3EDE0;--sc:#0E7F5E;--sd:#009863}
+.st-grid .fs-t--bad{--t1:#FFF6F6;--t2:#FCE7E7;--tl:#F6CACA;--sc:#B42318;--sd:#F90507}
+.st-grid .fs-t--off{--t1:#F9FAFB;--t2:#EEF1F4;--tl:#E0E4E9;--sc:#4E5A6B;--sd:#6B7685}
+.st-grid .fs-t--na{--t1:#FCFCFD;--t2:#F3F5F7;--tl:#E7EAEE;--sc:#8A94A6;--sd:#C3CAD3}
+.st-grid .fs-h{display:flex;align-items:center;gap:5px;min-width:0;font-size:10px;line-height:13px;color:#6B7685}
+.st-grid .fs-ic{flex:none;width:16px;height:16px;border-radius:5px;display:grid;place-items:center;background:#fff;box-shadow:inset 0 0 0 1px #E3E7EB;color:#4E5A6B}
+.st-grid .fs-ic--temp{color:#F76C09}.st-grid .fs-ic--bt{color:#0363FF}.st-grid .fs-ic--hum{color:#0891B2}.st-grid .fs-ic--load{color:#7C3AED}.st-grid .fs-ic--other{color:#0E7F5E}
+.st-grid .fs-cat{font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.st-grid .fs-src{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-grid .fs-src::before{content:'· '}
+.st-grid .fs-v{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:6px;row-gap:0;min-width:0}
+.st-grid .fs-v b{font-size:12.5px;line-height:16px;font-weight:700;color:#0B1B2B;white-space:nowrap}
+.st-grid .fs-st{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--sc);white-space:nowrap}
+.st-grid .fs-st i{width:6px;height:6px;border-radius:50%;background:var(--sd)}
+.st-grid .fs-none{grid-column:1 / -1;display:grid;place-items:center;min-height:56px;border-radius:9px;background:#FAFBFC;box-shadow:inset 0 0 0 1px #EEF0F2;font-size:12px;color:#6B7685}
+html body .pp-scrim .dt-snone{flex:1;display:grid;place-items:center;padding:16px;text-align:center;font-size:12px;color:#6B7685;border-radius:10px;background:#FAFBFC;box-shadow:inset 0 0 0 1px #EEF0F2}
 .dt-s{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#F1F3F5}
 .dt-s .ic{width:26px;height:26px;border-radius:7px;background:#fff;display:grid;place-items:center;color:#6B7685;flex:none}
 .dt-s small{display:block;font-size:12.5px;color:#4E5A6B}.dt-s b{display:block;font-size:13px}.dt-s em{display:block;font-style:normal;font-size:12px;color:#4E5A6B}
@@ -1337,6 +1373,13 @@ html .pp-scrim .dt-s em{font-size:11px;line-height:14px;color:#6B7685}
 .dh-i small{font-size:10.5px;line-height:13px;color:#4A6491}
 .dh-i b{font-size:12.5px;line-height:16px;font-weight:700;color:#0B1B2B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .dh-sep{flex:none;width:1px;align-self:stretch;margin:2px 0;background:#CFE0FF}
+/* 2 Dec 2026: fully masked IMEI / SIM number; each has its eye button at the end of its own space (closed = hidden) */
+/* each section as wide as its full number plus the eye (no stretching) */
+.dh-i--secret{flex:0 0 auto}
+.dh-i--secret b{display:inline-block;letter-spacing:.02em}
+.dh-eye{flex:none;width:26px;height:26px;margin-left:auto;border:0;border-radius:8px;padding:0;display:grid;place-items:center;background:transparent;color:#0363FF;cursor:pointer}
+.dh-eye:hover,.dh-eye[aria-pressed=true]{background:#DCE8FF}
+.dh-eye:focus-visible{outline:2px solid #0363FF;outline-offset:1px}
 .dh-sum{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 10px;border-radius:12px;background:#FAFBFC;box-shadow:inset 0 0 0 1px #EEF0F2}
 .dh-sum{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:5px}
 .dh-c{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;font-size:11.5px;font-weight:600;color:#3D4A5C;white-space:nowrap}
@@ -1401,6 +1444,54 @@ html .pp-scrim .dh-r .ic.ic--card > *{background:none!important;box-shadow:none!
 html .pp-scrim .dh-r .ic.ic--card svg{width:14px!important;height:14px!important}
 .dh-c--warn{background:#FFF0E5}.dh-c--warn i{background:#F76C09}
 .dh-r--warn .ic{background:#FFE6D3;color:#F76C09;box-shadow:inset 0 0 0 1px #FBCFAE}.dh-r--warn .vl i{background:#F76C09}.dh-r--warn .vl{color:#D85A04}
+/* 2 Dec 2026: every health value is its own tile with a soft gradient tint, and its icon box uses the
+   same gradient a step stronger: green = OK, red = issue, orange = warning, grey = off / not available.
+   No coloured strip on the left. (html body … beats the app's own popup styles, which load after these) */
+html body .pp-scrim .dh-g{padding:6px 8px 8px}
+html body .pp-scrim .dh-g h4{margin:2px 2px 6px}
+html body .pp-scrim .dh-r{min-height:36px;margin-top:6px;padding:0 10px 0 6px;border:0;border-radius:10px;background:linear-gradient(135deg,var(--t1) 0%,var(--t2) 100%);box-shadow:inset 0 0 0 1px var(--tl)}
+html body .pp-scrim .dh-r:first-of-type{margin-top:0}
+/* 2 Dec 2026 (Heeba): no group boxes or headings: all nine values as equal tiles, listed left to right in rows */
+html body .pp-scrim .dh-groups{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:8px!important;align-items:stretch!important}
+html body .pp-scrim .dh-g{display:contents!important}
+html body .pp-scrim .dh-g > h4{display:none!important}
+html body .pp-scrim .dh-groups .dh-r{margin:0!important;min-height:40px;height:100%;box-sizing:border-box;gap:7px!important;padding:0 9px 0 6px!important}
+/* names and values each on one line in the narrower tiles (slightly smaller text, nothing shortened) */
+html body .pp-scrim .dh-groups .dh-r .lb,html body .pp-scrim .dh-groups .dh-r .vl{font-size:11.5px!important;white-space:nowrap!important}
+html body .pp-scrim .dh-groups .dh-r .vl{flex:0 1 auto!important;gap:4px!important;padding:0!important}
+@container (max-width:560px){html body .pp-scrim .dh-groups{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+/* 2 Dec 2026 (Heeba): sensor name on one line, its value on the next; four tiles per row where the card is wide enough */
+html body .pp-scrim .dh-groups{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html body .pp-scrim .dh-groups .dh-r{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic lb" "ic vl";align-items:center;column-gap:9px!important;row-gap:1px;min-height:50px;padding:7px 10px 7px 8px!important}
+html body .pp-scrim .dh-groups .dh-r .ic{grid-area:ic}
+html body .pp-scrim .dh-groups .dh-r .lb{grid-area:lb;align-self:end;font-size:11.5px!important;line-height:15px;color:#4E5A6B}
+html body .pp-scrim .dh-groups .dh-r .vl{grid-area:vl;align-self:start;justify-content:flex-start!important;text-align:left!important;font-size:12px!important;line-height:16px;max-width:100%!important}
+@container (max-width:700px){html body .pp-scrim .dh-groups{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+/* five per row: name / main value / detail on three lines; every tile the same height (rows share the tallest) */
+html body .pp-scrim .dh-groups{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html body .pp-scrim .dh-groups .dh-r{grid-template-areas:"ic lb" "ic vl" "ic vd"!important;grid-template-rows:auto auto 1fr;align-content:center}
+html body .pp-scrim .dh-groups .dh-r .vd{grid-area:vd;align-self:start;font-size:11px;line-height:14px;font-weight:600;color:#6B7685;white-space:nowrap;padding-left:12px}
+html body .pp-scrim .dh-groups .dh-r .vl{align-self:center!important}
+@container (max-width:760px){html body .pp-scrim .dh-groups{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@container (max-width:600px){html body .pp-scrim .dh-groups{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@container (max-width:440px){html body .pp-scrim .dh-groups{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@container (max-width:480px){html body .pp-scrim .dh-groups{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+html body .pp-scrim .dh-r .ic{background:linear-gradient(135deg,var(--i1) 0%,var(--i2) 100%);box-shadow:inset 0 0 0 1px var(--il);color:var(--ic)}
+html body .pp-scrim .dh-r--ok{--t1:#F5FCF8;--t2:#E5F5ED;--tl:#D3EDE0;--i1:#E6F6EE;--i2:#C9EBDA;--il:#B9E2CD;--ic:#0E7F5E}
+html body .pp-scrim .dh-r--bad{--t1:#FFF6F6;--t2:#FCE4E4;--tl:#F6CACA;--i1:#FDE6E6;--i2:#F9CACA;--il:#F2B5B5;--ic:#E0161B}
+html body .pp-scrim .dh-r--warn{--t1:#FFF9F4;--t2:#FFEBDD;--tl:#FAD6BC;--i1:#FFEDE0;--i2:#FDD5B8;--il:#F8C49E;--ic:#F76C09}
+html body .pp-scrim .dh-r--off{--t1:#F9FAFB;--t2:#EEF1F4;--tl:#E0E4E9;--i1:#F2F4F6;--i2:#E2E6EB;--il:#D6DBE1;--ic:#4E5A6B}
+html body .pp-scrim .dh-r--na{--t1:#FCFCFD;--t2:#F3F5F7;--tl:#E7EAEE;--i1:#F6F7F9;--i2:#ECEFF2;--il:#E1E5EA;--ic:#A5AEBB}
+/* the same gradient on the Sensors readings next to it (their own colours kept) */
+html body .pp-scrim .dt-s{background-image:linear-gradient(135deg,rgba(255,255,255,.65) 0%,rgba(255,255,255,0) 100%)}
+html body .pp-scrim .dt-s .ic{background-image:linear-gradient(135deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 100%)}
+/* 2 Dec 2026: Device & Health ends where its content ends (it no longer stretches to the taller Sensors card) */
+html body .pp-scrim .dt-row2{align-items:start!important}
+html body .pp-scrim .dt-row2 > .dt-dev{align-self:start!important;height:auto!important;min-height:0!important}
+/* names are never shortened ("Back Do…"); a long value wraps onto a second line instead */
+html body .pp-scrim .dh-r .lb{flex:none;overflow:visible;text-overflow:clip}
+html body .pp-scrim .dh-r .vl{flex:1 1 auto;min-width:0;max-width:none;justify-content:flex-end;text-align:right;white-space:normal;overflow:visible;line-height:15px;padding:4px 0}
+html body .pp-scrim .dh-r .vl i{align-self:center}
 /* Immobilizer: three columns — vehicle details | control + warning | map — then the command history */
 .im-cols{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 html .pp-scrim.pp--immob .im-cols .pp-card{box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
@@ -1447,6 +1538,13 @@ html .pp-scrim.pp--immob .pp-ictl.pp-ictl--off{background:linear-gradient(180deg
 .pp-ictl--na .pp-tog button[data-s="on"],.pp-ictl--off .pp-tog button[data-s="on"]{animation:immBtn 1.8s ease-in-out infinite;color:#C8101A}
 .pp-ictl--na .pp-tog button[data-s="on"]:hover,.pp-ictl--off .pp-tog button[data-s="on"]:hover{background:#FDECEC}
 html .pp-scrim.pp--immob .pp-imp > svg{animation:immWarn 1.6s ease-in-out infinite}
+/* 2 Dec 2026 (Heeba's screenshot): Important note: soft red fill with a thin light-red outline, a plain red
+   warning icon (no base) and the title and text in red; no shadow, no pulse */
+html body .pp-scrim.pp--immob .pp-imp{background:#FDE7E7!important;box-shadow:inset 0 0 0 1px #F8C5C5!important;text-shadow:none!important;gap:18px!important;padding:12px 20px!important;border-radius:12px!important}
+html body .pp-scrim.pp--immob .pp-imp b{color:#E0161B!important;font-size:14px!important;line-height:19px}
+html body .pp-scrim.pp--immob .pp-imp span{color:#E0161B!important;font-weight:500!important}
+html body .pp-scrim.pp--immob .pp-imp .pp-imp-ic{flex:none;width:auto;height:auto;display:grid;place-items:center;background:none;box-shadow:none;animation:none!important}
+html body .pp-scrim.pp--immob .pp-imp .pp-imp-ic svg{width:28px!important;height:28px!important;color:#F90507!important;stroke:#F90507!important;filter:none!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){.pp-ictl .pp-shield::before,.pp-ictl .pp-shield,.pp-ictl .pp-shield div,.pp-ictl .pp-tog button,html .pp-scrim.pp--immob .pp-imp > svg{animation:none!important}}
 /* Immobilizer: no scroll in the vehicle section — the top row is as tall as its full content (all tiles), the map and control match it, and the command history starts below and takes the rest */
 html .pp-scrim.pp--immob .im-cols{flex:none!important}
@@ -1471,6 +1569,12 @@ html .pp-scrim .dh-info{flex:0 0 auto}
 html .pp-scrim .dh-sum{flex:1 1 0;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:4px;padding:6px 8px}
 html .pp-scrim .dh-sum .dh-c{flex:none;height:22px;padding:0 7px 0 6px;gap:4px;font-size:11px}
 html .pp-scrim .dh-sum .dh-c i{width:7px;height:7px}
+/* 2 Dec 2026: with IMEI and SIM number the device strip needs the full width, so the health summary moves to its own line under it (it overlapped Satellites) */
+html body .pp-scrim .dh-top{flex-wrap:wrap}
+html body .pp-scrim .dh-info{flex:1 1 100%;justify-content:space-between}
+html body .pp-scrim .dh-sum{flex:1 1 100%;justify-content:flex-start}
+/* 2 Dec 2026: in a narrow card (small windows) the device strip wraps onto two lines instead of sticking out; dividers hide then */
+@container (max-width:780px){html body .pp-scrim .dh-info{flex-wrap:wrap;justify-content:flex-start;column-gap:28px;row-gap:8px}html body .pp-scrim .dh-sep{display:none}}
 /* Vehicle Details first section: speed limit as a pill at the right end (status colours of the section), shorter Speed tile and fact tiles */
 html .pp-scrim .dt-t.dt-t--green{padding:7px 10px 7px 8px!important}
 html .pp-scrim .dt-t.dt-t--green .ic{width:28px;height:28px}
@@ -1599,8 +1703,13 @@ html .pp-scrim.pp--immob .pp-body > .im-hist{margin-top:16px!important;flex:1 1 
 html .pp-scrim .vi-veh img{width:64px!important;height:38px!important}
 /* Vehicle Details sizes from the reference (EIT Track standalone › Detailed View; content 1254px there, 1220px here):
    top row Vehicle Info 284 | Live Location rest | Alerts 302, 368px tall; Activity Timeline + Odometer 320px (Speedometer, Alert Summary and Operator Performance keep their earlier sizes) */
-html .pp-scrim.pp--details .dt-top{grid-template-columns:340px minmax(0,1fr) 302px!important;height:368px!important;align-items:stretch!important}
-html .pp-scrim.pp--details .dt-top > *{height:368px!important;min-height:0!important;max-height:368px!important}
+/* 2 Dec 2026 (Heeba): Vehicle Info as wide as Alerts (302px); Live Location takes the rest */
+html body .pp-scrim.pp--details .dt-top{grid-template-columns:302px minmax(0,1fr) 302px!important;height:auto!important;min-height:0!important;align-items:stretch!important}
+/* 2 Dec 2026: 368px is the minimum, not a fixed height: the row grows when Vehicle Info needs more, so nothing scrolls or spills (Live Location and Alerts stretch with it) */
+html body .pp-scrim.pp--details .dt-top > *{height:auto!important;min-height:0!important;max-height:none!important}
+/* Vehicle Details rows in two columns, so the section fits in the fixed row height without scrolling */
+html body .pp-scrim.pp--details .vi-acc.open[data-k="veh"] .vi-ab{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
+html body .pp-scrim.pp--details .vi-acc[data-k="veh"] .vi-ab .vi-row{min-width:0}
 html .pp-scrim.pp--details .dt-top .pp-map{min-height:0!important}
 html .pp-scrim.pp--details .pp-dash .vx-panel.vd-act,html .pp-scrim.pp--details .pp-dash .vx-panel.vd-odo{height:320px!important;min-height:0!important}
 /* Vehicle Info at 368px: the reference card's denser type and spacing */
@@ -1692,6 +1801,164 @@ html .pp-scrim.pp--immob .im4 .im4-left > .im4-warn{margin-top:0!important}
 /* Immobilizer details: values in a column next to the labels (no gap across the middle) */
 html .pp-scrim.pp--immob .im4-rows .vi-row{display:grid;grid-template-columns:140px minmax(0,1fr);justify-content:start;gap:12px}
 html .pp-scrim.pp--immob .im4-rows .vi-row b{max-width:none;text-align:left}
+/* 2 Dec 2026: Immobilizer layout from Heeba's reference (information rows | vehicle with lock + switch | Important below) */
+/* Heeba: the Immobilizer popup's two columns (note + details | map + command history) share the width 50/50 */
+html body .pp-scrim.pp--immob .im4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+html body .pp-scrim.pp--immob .im5{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:14px!important;align-items:stretch}
+/* the reference gives the layout only; the look is the popups' own (white card, grey dividers, icon tiles) */
+html body .pp-scrim.pp--immob .im5-info{display:flex;flex-direction:column;justify-content:space-evenly;padding:4px 4px;min-width:0}
+html body .pp-scrim.pp--immob .im5-row{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 0;border-top:1px solid #EEF0F2}
+html body .pp-scrim.pp--immob .im5-row:first-child{border-top:0}
+html body .pp-scrim.pp--immob .im5-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#0E7F5E;background:#F4F6F8;box-shadow:inset 0 0 0 1px #E3E7EB}
+html body .pp-scrim.pp--immob .im5-ic svg{width:17px!important;height:17px!important}
+html body .pp-scrim.pp--immob .im5-row > div{display:flex;flex-direction:column;min-width:0}
+html body .pp-scrim.pp--immob .im5-row small{font-size:12.5px;line-height:16px;color:#6B7685}
+html body .pp-scrim.pp--immob .im5-row b{font-size:14px;line-height:19px;font-weight:700;color:#0B1B2B;overflow-wrap:anywhere}
+html body .pp-scrim.pp--immob .im5-row b .pp-tchip,html body .pp-scrim.pp--immob .im5-row b span{vertical-align:2px}
+html body .pp-scrim.pp--immob .im5-row em{font-style:normal;font-size:12px;line-height:16px;color:#6B7685;overflow-wrap:anywhere}
+html body .pp-scrim.pp--immob .im5-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;text-align:center}
+html body .pp-scrim.pp--immob .im5-art{position:relative;width:230px;height:210px;display:grid;place-items:center;flex:none}
+html body .pp-scrim.pp--immob .im5-ring{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+html body .pp-scrim.pp--immob .im5-ring.r1{width:176px;height:176px;background:radial-gradient(circle,#E3F5EC 0%,#D5EFE2 100%)}
+html body .pp-scrim.pp--immob .im5-ring.r2{width:202px;height:202px;box-shadow:inset 0 0 0 1.5px #DDF1E7}
+html body .pp-scrim.pp--immob .im5-ring.r3{width:228px;height:228px;box-shadow:inset 0 0 0 1px #EAF6F0}
+html body .pp-scrim.pp--immob .im5-art img{position:relative;width:190px!important;height:auto!important;max-height:130px;object-fit:contain;margin-top:34px;filter:drop-shadow(0 6px 8px rgba(1,29,50,.15))}
+html body .pp-scrim.pp--immob .im5-lock{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#009863 0%,#005965 100%);box-shadow:0 0 0 6px rgba(0,152,99,.14),0 4px 10px rgba(0,89,101,.25)}
+html body .pp-scrim.pp--immob .im5-art[data-k=on] .im5-lock{background:linear-gradient(135deg,#F90507 0%,#FF8887 100%);box-shadow:0 0 0 6px rgba(249,5,7,.14),0 4px 10px rgba(249,5,7,.25)}
+html body .pp-scrim.pp--immob .im5-art[data-k=on] .im5-ring.r1{background:radial-gradient(circle,#FDECEC 0%,#FBDCDC 100%)}
+html body .pp-scrim.pp--immob .im4 .im5-ctl.pp-ictl{flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:0!important}
+html body .pp-scrim.pp--immob .im5-ctl .im4-stt b{font-size:18px;line-height:24px}
+html body .pp-scrim.pp--immob .im5-ctl .im4-stt span{font-size:14px;line-height:19px;margin-top:2px}
+html body .pp-scrim.pp--immob .im5-ctl .im2-sw{margin-top:12px}
+@container (max-width:520px){html body .pp-scrim.pp--immob .im5{grid-template-columns:1fr}}
+/* 2 Dec 2026: Immobilizer refinement (Heeba's brief) */
+/* details: gradient icon containers, clear label / value hierarchy, key values larger, subtle separators */
+html body .pp-scrim.pp--immob .im5-info{justify-content:center!important;padding:6px 6px!important}
+/* the card runs from the top of the column; the Important note is its header row, across both halves */
+html body .pp-scrim.pp--immob .im4-left > .im5{flex:1 1 auto!important;min-height:0;grid-template-rows:auto minmax(0,1fr)!important;align-content:stretch}
+html body .pp-scrim.pp--immob .im5 > .im4-warn{grid-column:1 / -1;align-self:start;margin:0!important}
+html body .pp-scrim.pp--immob .im5-row{padding:14px 0!important;gap:14px!important;border-top:1px solid #F0F2F4!important}
+html body .pp-scrim.pp--immob .im5-row:first-child{border-top:0!important}
+html body .pp-scrim.pp--immob .im5-ic{width:38px!important;height:38px!important;border-radius:11px!important;background:linear-gradient(135deg,#F2FAF6 0%,#DCF1E6 100%)!important;box-shadow:inset 0 0 0 1px #CDEBDD!important;color:#0E7F5E!important}
+html body .pp-scrim.pp--immob .im5-row small{font-size:11px!important;line-height:14px!important;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#8A94A6!important;margin-bottom:2px}
+html body .pp-scrim.pp--immob .im5-row b{font-size:14px!important;line-height:19px!important;color:#0B1B2B!important}
+html body .pp-scrim.pp--immob .im5-row--key b{font-size:16.5px!important;line-height:22px!important;font-weight:800!important}
+html body .pp-scrim.pp--immob .im5-row em{font-size:12px!important;line-height:16px!important;color:#6B7685!important;margin-top:1px}
+/* vehicle image: a little smaller, centred on one soft gradient disc with room around it */
+html body .pp-scrim.pp--immob .im5-side{gap:12px!important;padding:6px 0}
+html body .pp-scrim.pp--immob .im5-art{width:210px!important;height:190px!important}
+html body .pp-scrim.pp--immob .im5-ring.r3{display:none}
+html body .pp-scrim.pp--immob .im5-ring.r2{width:190px!important;height:190px!important;box-shadow:inset 0 0 0 1px #E3F2EA!important;background:none!important}
+html body .pp-scrim.pp--immob .im5-ring.r1{width:164px!important;height:164px!important;background:radial-gradient(circle at 50% 40%,#F4FBF7 0%,#E3F4EB 70%,#D6EEE2 100%)!important}
+html body .pp-scrim.pp--immob .im5-art[data-k=on] .im5-ring.r1{background:radial-gradient(circle at 50% 40%,#FFF6F6 0%,#FDE7E7 70%,#FAD9D9 100%)!important}
+html body .pp-scrim.pp--immob .im5-art[data-k=on] .im5-ring.r2{box-shadow:inset 0 0 0 1px #F8DCDC!important}
+html body .pp-scrim.pp--immob .im5-art img{width:160px!important;max-height:110px!important;margin-top:30px!important;margin-left:auto;margin-right:auto}
+html body .pp-scrim.pp--immob .im5-lock{width:42px!important;height:42px!important;top:6px!important}
+/* controls: the current state as a pill, coloured by status; the switch with clear states and focus */
+html body .pp-scrim.pp--immob .im6-state{display:inline-flex;align-items:center;gap:7px;margin-top:10px;height:28px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+html body .pp-scrim.pp--immob .im6-state i{flex:none;width:8px;height:8px;border-radius:50%}
+/* in a narrow column the pill wraps instead of sticking out */
+html body .pp-scrim.pp--immob .im6-state{max-width:100%;box-sizing:border-box;white-space:normal!important;height:auto!important;min-height:28px;padding:4px 12px!important;line-height:16px;text-align:left}
+html body .pp-scrim.pp--immob .im5-ctl{max-width:100%;min-width:0}
+html body .pp-scrim.pp--immob .im6-state--off{background:linear-gradient(135deg,#F2FAF6 0%,#E1F4EA 100%);box-shadow:inset 0 0 0 1px #CDEBDD;color:#0E7F5E}
+html body .pp-scrim.pp--immob .im6-state--off i{background:#009863}
+html body .pp-scrim.pp--immob .im6-state--on{background:linear-gradient(135deg,#FFF5F5 0%,#FDE6E6 100%);box-shadow:inset 0 0 0 1px #F6CACA;color:#B42318}
+html body .pp-scrim.pp--immob .im6-state--on i{background:#F90507;box-shadow:0 0 0 3px rgba(249,5,7,.15)}
+html body .pp-scrim.pp--immob .im6-state--na{background:linear-gradient(135deg,#F8F9FA 0%,#EEF1F4 100%);box-shadow:inset 0 0 0 1px #E0E4E9;color:#4E5A6B}
+html body .pp-scrim.pp--immob .im6-state--na i{background:#94A0AF}
+html body .pp-scrim.pp--immob .im5-ctl .im2-sw{margin-top:12px!important;box-shadow:inset 0 0 0 1px #E0E4E9}
+html body .pp-scrim.pp--immob .im5-ctl .im2-sw:focus-visible{outline:2px solid #03AD86;outline-offset:3px}
+html body .pp-scrim.pp--immob .im5-ctl .im2-sw:hover{filter:brightness(1.03)}
+/* confirmation before ON: the stationary / safe-location reminder in a soft red box */
+.im6-cfwarn{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;padding:9px 11px;border-radius:10px;background:linear-gradient(135deg,#FFF6F6 0%,#FDE9E9 100%);box-shadow:inset 0 0 0 1px #F6CACA;color:#7A1616;font-size:13px;line-height:1.45}
+.im6-cfwarn svg{flex:none;color:#E0161B;margin-top:1px}
+/* command history: readable rows, light header, subtle badges */
+html body .pp-scrim.pp--immob .im4-hist .pp-tbl{border-collapse:separate;border-spacing:0;width:100%}
+html body .pp-scrim.pp--immob .im4-hist .pp-tbl thead th{background:#F6F8FA!important;color:#6B7685!important;font-size:11.5px!important;font-weight:700!important;letter-spacing:.04em;text-transform:uppercase;height:34px;padding:0 12px!important;border:0!important}
+html body .pp-scrim.pp--immob .im4-hist .pp-tbl thead th:first-child{border-radius:8px 0 0 8px}
+html body .pp-scrim.pp--immob .im4-hist .pp-tbl thead th:last-child{border-radius:0 8px 8px 0}
+html body .pp-scrim.pp--immob .im4-hist .pp-tbl td{padding:8px 12px!important;border-bottom:1px solid #F0F2F4!important;font-size:13px;color:#3D4A5C;vertical-align:middle}
+html body .pp-scrim.pp--immob .im4-hist .pp-tbl tr:last-child td{border-bottom:0!important}
+html body .pp-scrim.pp--immob .im6-cmd{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;white-space:nowrap}
+html body .pp-scrim.pp--immob .im6-cic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
+html body .pp-scrim.pp--immob .im6-cmd--on{color:#B42318}
+html body .pp-scrim.pp--immob .im6-cmd--on .im6-cic{background:linear-gradient(135deg,#FFF5F5 0%,#FDE3E3 100%);box-shadow:inset 0 0 0 1px #F6CACA;color:#E0161B}
+html body .pp-scrim.pp--immob .im6-cmd--off{color:#0E7F5E}
+html body .pp-scrim.pp--immob .im6-cmd--off .im6-cic{background:linear-gradient(135deg,#F2FAF6 0%,#DCF1E6 100%);box-shadow:inset 0 0 0 1px #CDEBDD;color:#0E7F5E}
+html body .pp-scrim.pp--immob .im6-when{display:flex;flex-direction:column;line-height:1.25}
+html body .pp-scrim.pp--immob .im6-when b{font-size:13px;font-weight:600;color:#0B1B2B}
+html body .pp-scrim.pp--immob .im6-when small{font-size:12px;color:#6B7685}
+html body .pp-scrim.pp--immob .im6-by{color:#3D4A5C;font-weight:500}
+html body .pp-scrim.pp--immob .im6-badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+html body .pp-scrim.pp--immob .im6-badge i{width:7px;height:7px;border-radius:50%}
+html body .pp-scrim.pp--immob .im6-badge--ok{background:linear-gradient(135deg,#F2FAF6 0%,#E1F4EA 100%);box-shadow:inset 0 0 0 1px #CDEBDD;color:#0E7F5E}
+html body .pp-scrim.pp--immob .im6-badge--ok i{background:#009863}
+html body .pp-scrim.pp--immob .im6-badge--warn{background:linear-gradient(135deg,#FFF9F2 0%,#FFEEDD 100%);box-shadow:inset 0 0 0 1px #FAD7B5;color:#B54708}
+html body .pp-scrim.pp--immob .im6-badge--warn i{background:#F76C09}
+html body .pp-scrim.pp--immob .im6-badge--bad{background:linear-gradient(135deg,#FFF5F5 0%,#FDE6E6 100%);box-shadow:inset 0 0 0 1px #F6CACA;color:#B42318}
+html body .pp-scrim.pp--immob .im6-badge--bad i{background:#F90507}
+html body .pp-scrim.pp--immob .im4-all{flex:none}
+/* safety banner: soft red gradient, thin border, icon in a pink gradient box, dark red heading, grey text */
+html body .pp-scrim.pp--immob .pp-imp{background:linear-gradient(135deg,#FFF7F7 0%,#FDEAEA 100%)!important;box-shadow:inset 0 0 0 1px #F6CFCF!important;border-radius:13px!important;padding:10px 14px!important;gap:12px!important;align-items:center!important}
+html body .pp-scrim.pp--immob .pp-imp .pp-imp-ic{width:36px!important;height:36px!important;border-radius:10px!important;background:linear-gradient(135deg,#FFEDED 0%,#FBD5D5 100%)!important;box-shadow:inset 0 0 0 1px #F6C4C4!important}
+html body .pp-scrim.pp--immob .pp-imp .pp-imp-ic svg{width:20px!important;height:20px!important;color:#E0161B!important;stroke:#E0161B!important}
+/* no shadow on the Immobilizer map card or on Vehicle Report's filter card (the top card with Vehicle, Report type, Date): thin outline only (Heeba) */
+html body .pp-scrim.pp--immob .im4 .pp-card.im4-map{box-shadow:inset 0 0 0 1px #E8EBEE!important}
+/* Vehicle Report popup only (Heeba): every section (filter card, report heading, figure tiles, charts, timeline,
+   table card) has the table card's mild shadow */
+html body .pp-scrim.pp--report .pp-body :is(.pp-card,.pp-rhead,.pp-kpi,.td-card){box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+/* no text shadow anywhere in the note (Heeba) */
+html body .pp-scrim.pp--immob .pp-imp,html body .pp-scrim.pp--immob .pp-imp *{text-shadow:none!important}
+html body .pp-scrim.pp--immob .pp-imp b{color:#9F1D1D!important;font-weight:600!important;font-size:13.5px!important;line-height:18px!important}
+html body .pp-scrim.pp--immob .pp-imp.im4-warn > div > span,html body .pp-scrim.pp--immob .pp-imp span:not(.pp-imp-ic){color:#3D4A5C!important;font-weight:500!important;font-size:12.5px!important;line-height:17px!important}
+/* 2 Dec 2026: Vehicle Settings: Odometer | Hours side by side, then Watch Mode, then Eco Driving (a Push per event) */
+html body .pp-scrim .ps2-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+html body .pp-scrim .ps2-top .pp-card,html body .pp-scrim .ps2-watch,html body .pp-scrim .ps2-eco{margin:0!important}
+html body .pp-scrim .ps2-val .pp-ch,html body .pp-scrim .ps2-eco .pp-ch{margin-bottom:8px}
+html body .pp-scrim .ps2-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px;align-items:stretch}
+html body .pp-scrim .ps2-row > .pp-card{margin:0!important}
+/* the same section shadow as the other popups' cards (Vehicle details, Immobilizer) */
+html body .pp-scrim .ps2-top > .pp-card,html body .pp-scrim .ps2-row > .pp-card{box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+html body .pp-scrim .ps2-eco td:last-child{padding-left:10px;white-space:nowrap}
+html body .pp-scrim .ps2-eco td .pp-btn{height:30px}
+/* 2 Dec 2026: Vehicle Report filters in the Reports page's design (toolbar Filters button + Report Filters panel) */
+html body .pp-scrim.pp--report .pp-body{position:relative}
+html body .pp-scrim.pp--report .pp-body.rp-lock{overflow:hidden!important}
+html body .pp-scrim.pp--report .rp-bar{display:flex;align-items:center;gap:10px;padding:8px 12px!important;flex-wrap:wrap}
+.rp-fbtn{flex:none;width:44px;height:34px;border:0;border-radius:9px;display:grid;place-items:center;cursor:pointer;background:#E8F5EF;box-shadow:inset 0 0 0 1.5px #A9D8C3;color:#12955F}
+.rp-fbtn:hover,.rp-fbtn.on{background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:0 0 0 1.5px #03AD86,0 0 10px rgba(3,173,134,.45);color:#fff}
+.rp-fbtn:focus-visible{outline:2px solid #03AD86;outline-offset:2px}
+html body .pp-scrim.pp--report .rp-bar[hidden]{display:none!important}
+html body .pp-scrim.pp--report .pp-rhead > .rp-fbtn{margin-left:10px;flex:none}
+.rp-sum{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.rp-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:#F6F8FA;box-shadow:inset 0 0 0 1px #E3E7EB;color:#4E5A6B;font-size:12.5px;white-space:nowrap}
+.rp-chip svg{color:#0E7F5E}
+.rp-chip b{font-weight:600;color:#0B1B2B}
+.rp-note{margin-left:auto;color:#6B7685;font-size:12px}
+.rp-drawer{position:absolute;inset:0;z-index:40}
+/* the popup's section spacing must not push the panel down: it starts right under the popup header */
+html body .pp-scrim.pp--report .pp-body > .rp-drawer{margin:0!important}
+.rp-drawer[hidden]{display:none}
+.rp-scrim{position:absolute;inset:0;background:rgba(1,21,44,.28);backdrop-filter:blur(2px)}
+.rp-panel{position:absolute;top:0;right:0;bottom:0;width:min(440px,92%);display:flex;flex-direction:column;background:#fff;box-shadow:-12px 0 32px rgba(1,29,50,.18);animation:rpIn .18s ease-out}
+@keyframes rpIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+.rp-head{flex:none;display:flex;align-items:center;gap:12px;padding:14px 16px;background:#F6F8FA;border-bottom:1px solid #EEF0F2}
+.rp-hic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(90deg,#009863 0%,#005965 100%)}
+.rp-head h2{margin:0;font-size:16px;line-height:20px;color:#0B1B2B}
+.rp-head p{margin:0;font-size:12.5px;color:#6B7685}
+.rp-x{margin-left:auto;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#3D4A5C;display:grid;place-items:center;cursor:pointer}
+.rp-x:hover{background:#EEF0F2}
+.rp-pbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
+.rp-sec h3{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#8A94A6}
+.rp-sec > div > .pp-lbl{display:none}
+.rp-sec .pp-dd{width:100%;box-sizing:border-box}
+.rp-sec .rf-presets{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin:4px 0 10px!important;overflow:visible!important;width:auto!important;max-width:100%}
+.rp-sec .rf-presets button{flex:none!important}
+.rp-sec .rf-presets .pp-days{flex-basis:100%;margin:2px 0 0!important}
+.rp-sec .rf-datewrap{position:relative}
+.rp-audit{margin:0;color:#6B7685;font-size:12px}
+.rp-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px;border-top:1px solid #EEF0F2}
+.rp-foot .pp-btn{height:40px;justify-content:center}
 /* Vehicle Report: report type dropdown with search and icons (Heeba's screenshot) */
 .pp-rdd{position:relative;cursor:pointer;outline:0}
 .pp-rdd:focus-visible,.pp-rdd.is-open{box-shadow:0 0 0 3px rgba(3,173,134,.18);border-color:#92DBCB}
@@ -1870,6 +2137,8 @@ html .pp-scrim .rf-cal .hf-clear,html .pp-scrim .rf-cal .hf-done{height:30px!imp
     var bell = card.querySelector('[aria-label="Vehicle indicators"] > span[title*="alert" i]');
     var img = card.querySelector('img');
     var v = { name: label.replace(plate, '').trim(), plate: plate || label, status: t('Status:'), operator: t('Operator:'), speed: t('Speed:'), odometer: t('Odometer:'), location: t('Location:'), last: t('Last update ·'), alerts: bell ? parseInt(bell.getAttribute('title'), 10) || 0 : 0, img: img ? img.src : '', immob: !!card.querySelector('button.h-act[title="Immobilizer"]') };
+    /* 2 Dec 2026: the sensors installed on this vehicle, as listed on the back of its Grid View card (same values) */
+    v.sens = gridSensors(card);
     v.ind = {}; card.querySelectorAll('[aria-label="Vehicle indicators"] [title]').forEach(function (e) { var m = (e.getAttribute('title') || '').match(/^([^:]+):\s*(.+)$/); if (m) v.ind[m[1].trim().toLowerCase()] = m[2].trim(); });
     /* the card's own indicator icons, reused in Vehicle Details › Device & Health */
     v.indIcon = {}; card.querySelectorAll('[aria-label="Vehicle indicators"] [title]').forEach(function (e) { var m = (e.getAttribute('title') || '').match(/^([^:]+):/); if (!m) return; var cl = e.cloneNode(true); cl.removeAttribute('title'); cl.querySelectorAll('[title]').forEach(function (x) { x.removeAttribute('title'); }); v.indIcon[m[1].trim().toLowerCase()] = cl.outerHTML; });
@@ -1994,7 +2263,7 @@ html .pp-scrim .rf-cal .hf-clear,html .pp-scrim .rf-cal .hf-done{height:30px!imp
       ['AC', IC.snow, find(/^ac$/), 'ac'], ['Seatbelt', IC.seat, find(/seat/), 'seatbelt'], ['Front Door', IC.door, find(/front door/), 'door'], ['Back Door', IC.door, find(/back door/), 'door'], ['Engine', IC.key, find(/ignition/), 'engine']];
     var imei = imeiOf(v); r();
     return '<div class="pp-card dt-dev">' + dtHead(I('<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>', 16), 'teal', 'Device &amp; Health', 'Reported ' + (v.last && v.last !== '—' ? v.last.replace('Last report ', '') : 'just now'), '<span class="pp-gchip" style="margin-left:auto"><i></i>Not set from the platform</span>') +
-      dhBody(imei, sat, items, tone, v.indIcon || {}) + '</div>';
+      dhBody(imei, sat, items, tone, v.indIcon || {}, simOf(v)) + '</div>';
   }
   function dhOld(imei, sat, items, tone) {
     return '<div class="dt-devbody"><div class="dt-pills" aria-label="Device information">' + [['<path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/>', 'IMEI', imei], ['<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>', 'Model · protocol', 'FMB920 · TELTONIKA_FMB'], [IC.radar, 'Satellites', sat]].map(function (p) { return '<div class="dt-pill" title="' + p[1] + ': ' + p[2] + '">' + I(p[0], 14) + '<span>' + p[1] + '</span><b>' + p[2] + '</b></div>'; }).join('') + '</div>' +
@@ -2010,7 +2279,39 @@ html .pp-scrim .rf-cal .hf-clear,html .pp-scrim .rf-cal .hf-done{height:30px!imp
     'Tyre pressure': ['press', '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>']
   };
   var DH_ICON = { 'GPS': 'gps', 'GSM': 'gsm', 'Internal Battery': 'internal battery', 'External Battery': 'external power', 'Engine': 'ignition', 'AC': 'ac', 'Seatbelt': 'seat belt', 'Front Door': 'front door', 'Back Door': 'back door' };
-  function dhBody(imei, sat, items, tone, icons) {
+  /* 2 Dec 2026: IMEI and SIM number in the device strip, fully masked. Each has its own eye button at
+     the end of its own space (just before the divider); it shows or hides that number only. The eye
+     is closed while the number is hidden and open while it shows, and it never moves. Every popup
+     opens hidden. */
+  function dhMask(v) { return v.replace(/\S/g, '•'); }
+  var EYE = '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+  var EYE_OFF = '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>';
+  function dhSecret(icon, label, value) {
+    var m = dhMask(value);
+    /* the value box is as wide as the full number, so showing it moves nothing */
+    return '<div class="dh-i dh-i--secret" data-label="' + label + '">' + I(icon, 15) +
+      '<span><small>' + label + '</small><b data-v="' + value + '" data-m="' + m + '" style="min-width:' + value.length + 'ch">' + m + '</b></span>' +
+      '<button type="button" class="dh-eye" aria-label="Show ' + label + '" aria-pressed="false" title="Show ' + label + '">' + I(EYE_OFF, 15) + '</button></div>';
+  }
+  /* one click handler per popup document: each eye shows or hides its own number */
+  function dhEyeWire(doc) {
+    if (!doc || doc.__dhEye) return; doc.__dhEye = true;
+    doc.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.dh-eye'); if (!b) return;
+      var r = b.closest('.dh-i'), t = r.querySelector('b'), on = b.getAttribute('aria-pressed') !== 'true', l = r.getAttribute('data-label');
+      t.textContent = t.getAttribute(on ? 'data-v' : 'data-m');
+      b.setAttribute('aria-pressed', String(on)); b.innerHTML = I(on ? EYE : EYE_OFF, 15);
+      b.title = (on ? 'Hide ' : 'Show ') + l; b.setAttribute('aria-label', b.title);
+    });
+  }
+  /* 2 Dec 2026 (Heeba): five tiles per row: the main value stays on its line and the extra detail moves to a
+     small line under it ("Available · 6 satellites" -> "Available" + "6 satellites", "No signal (0/5)" -> "No signal" + "0/5") */
+  function dhSplit(v) {
+    var m = /^(.*?)\s*·\s*(.+)$/.exec(v) || /^(.*?)\s*\((.+)\)$/.exec(v);
+    var main = m ? m[1] : v, det = m ? m[2] : '';
+    return '<span class="vl"><i></i>' + main + '</span>' + (det ? '<span class="vd">' + det + '</span>' : '');
+  }
+  function dhBody(imei, sat, items, tone, icons, sim) {
     var by = {}; items.forEach(function (x) { by[x[0]] = x; });
     var groups = [['Connectivity', '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>', ['GPS', 'GSM']],
       ['Power', '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>', ['Internal Battery', 'External Battery', 'Engine']],
@@ -2018,6 +2319,8 @@ html .pp-scrim .rf-cal .hf-clear,html .pp-scrim .rf-cal .hf-done{height:30px!imp
     var cnt = { ok: 0, bad: 0, warn: 0, off: 0, na: 0 }; items.forEach(function (x) { cnt[tone(x[3], x[2])]++; });
     var cap = function (t) { return t.replace(/^./, function (c) { return c.toUpperCase(); }); };
     return '<div class="dh-top"><div class="dh-info" aria-label="Device information">' +
+        dhSecret('<path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/>', 'IMEI', imei) + '<i class="dh-sep" aria-hidden="true"></i>' +
+        dhSecret('<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>', 'SIM number', sim) + '<i class="dh-sep" aria-hidden="true"></i>' +
         [['<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>', 'Model · protocol', 'FMB920 · TELTONIKA_FMB'], [IC.radar, 'Satellites', sat]].map(function (p) { return '<div class="dh-i" title="' + p[1] + ': ' + p[2] + '">' + I(p[0], 15) + '<span><small>' + p[1] + '</small><b>' + p[2] + '</b></span></div>'; }).join('<i class="dh-sep" aria-hidden="true"></i>') +
       '</div><div class="dh-sum" aria-label="Health summary">' +
         [['ok', 'OK'], ['bad', 'Issue'], ['warn', 'Warning'], ['off', 'Off'], ['na', 'Not available']].filter(function (k) { return cnt[k[0]]; }).map(function (k) { return '<span class="dh-c dh-c--' + k[0] + '"><i></i><b>' + cnt[k[0]] + '</b>' + k[1] + ((k[0] === 'bad' || k[0] === 'warn') && cnt[k[0]] > 1 ? 's' : '') + '</span>'; }).join('') +
@@ -2025,7 +2328,7 @@ html .pp-scrim .rf-cal .hf-clear,html .pp-scrim .rf-cal .hf-done{height:30px!imp
       '<div class="dh-groups">' + groups.map(function (g) {
         return '<section class="dh-g" aria-label="' + g[0] + '"><h4>' + I(g[1], 13) + g[0] + '</h4>' + g[2].map(function (n) {
           var x = by[n]; if (!x) return ''; var t = tone(x[3], x[2]);
-          return '<div class="dh-r dh-r--' + t + '" title="' + x[0] + ': ' + x[2] + '"><span class="ic' + (icons[DH_ICON[x[0]]] ? ' ic--card' : '') + '">' + (icons[DH_ICON[x[0]]] || I(x[1], 14)) + '</span><span class="lb">' + x[0] + '</span><span class="vl"><i></i>' + cap(x[2]) + '</span></div>';
+          return '<div class="dh-r dh-r--' + t + '" title="' + x[0] + ': ' + x[2] + '"><span class="ic' + (icons[DH_ICON[x[0]]] ? ' ic--card' : '') + '">' + (icons[DH_ICON[x[0]]] || I(x[1], 14)) + '</span><span class="lb">' + x[0] + '</span>' + dhSplit(cap(x[2])) + '</div>';
         }).join('') + '</section>';
       }).join('') + '</div>';
   }
@@ -2037,16 +2340,32 @@ html .pp-scrim .rf-cal .hf-clear,html .pp-scrim .rf-cal .hf-done{height:30px!imp
     hum: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7Z" fill="currentColor"/><path d="M9 15a3 3 0 0 0 3 3" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2" stroke-linecap="round"/></svg>',
     press: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="display:block"><path d="M12 3a10 10 0 0 0-8.66 15h17.32A10 10 0 0 0 12 3Z" fill="currentColor"/><path d="m12 14 4-4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="14" r="1.6" fill="#fff"/></svg>'
   };
+  /* 2 Dec 2026: only the sensors installed on this vehicle (from its setup, as on its Grid View card), with
+     their values and ranges; no fixed list. The card is as tall as Device & Health beside it and scrolls
+     inside when a vehicle has more sensors than fit. */
+  /* the vehicle record behind a Grid View card (its React props): sensors with name, source, value, range */
+  function gridSensors(card) {
+    var k = Object.keys(card).find(function (x) { return x.indexOf('__reactFiber') === 0; }), fb = k && card[k];
+    for (var i = 0; fb && i < 30; i++, fb = fb.return) {
+      var pr = fb.memoizedProps || {}, rec = null;
+      Object.keys(pr).some(function (n) {
+        var x = pr[n];
+        if (x && typeof x === 'object' && Array.isArray(x.sensors) && 'plate' in x) { rec = x; return true; }
+        if (x && x.vehicle && Array.isArray(x.vehicle.sensors)) { rec = x.vehicle; return true; }
+        return false;
+      });
+      if (rec) return rec.sensors.map(function (x) { return { name: String(x.name || ''), source: String(x.source || ''), value: x.value == null ? '—' : String(x.value), range: x.range == null ? '' : String(x.range).replace(/^Range\s*/, '') }; });
+    }
+    return [];
+  }
   function dtSensors(v, r) {
-    var list = [['Temp 1', 'Temperature', '-10 – 40 °C', '°C'], ['Temp 2', 'Temperature', '-10 – 40 °C', '°C'], ['Temp 3', 'Temperature', '-10 – 40 °C', '°C'], ['Temp 4', 'Temperature', '-10 – 40 °C', '°C'],
-      ['Fuel 1', 'Fuel level', '0 – 100 %', '%'], ['Load 1', 'Load weight', '0 – 5000 kg', 'kg'], ['Humidity 1', 'Humidity', '20 – 80 %', '%'], ['Door 1', 'Cargo door', 'Open / Closed', ''], ['Pressure 1', 'Tyre pressure', '28 – 36 psi', 'psi']];
-    var live = v.status === 'Running' || v.status === 'Idle' || v.status === 'Stopped' || v.status === 'Overspeed';
-    return '<div class="pp-card dt-sens">' + dtHead(I('<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>', 16), 'orange', 'Sensors', list.length + ' readings') +
-      '<div class="dt-slist">' + list.map(function (s, i) {
-        var val = !live || r() < 0.3 ? '—' : s[3] === '°C' ? (2 + r() * 30).toFixed(1) + ' °C' : s[3] === '%' ? Math.round(20 + r() * 70) + ' %' : s[3] === 'kg' ? Math.round(r() * 4000) + ' kg' : s[3] === 'psi' ? (29 + r() * 6).toFixed(1) + ' psi' : (r() > 0.5 ? 'Closed' : 'Open');
-        var sk = SENS_T[s[1]] || SENS_T.Temperature;
-        return '<div class="dt-s dt-s--' + sk[0] + '"><span class="ic">' + (SENS_IC[sk[0]] || I(sk[1], 14)) + '</span><div><small>' + s[0] + ' · ' + s[1] + '</small><b>' + val + '</b><em>Range ' + s[2] + '</em></div></div>';
-      }).join('') + '</div></div>';
+    var kind = function (n) { return /temp/i.test(n) ? 'Temperature' : /humid/i.test(n) ? 'Humidity' : /load/i.test(n) ? 'Load weight' : /fuel/i.test(n) ? 'Fuel level' : /door/i.test(n) ? 'Cargo door' : /press/i.test(n) ? 'Tyre pressure' : 'Temperature'; };
+    var list = v.sens || [];
+    return '<div class="pp-card dt-sens">' + dtHead(I('<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>', 16), 'orange', 'Sensors', list.length ? list.length + ' installed' : 'None installed') +
+      (list.length ? '<div class="dt-slist">' + list.map(function (x) {
+        var sk = SENS_T[kind(x.name)] || SENS_T.Temperature;
+        return '<div class="dt-s dt-s--' + sk[0] + '"><span class="ic">' + (SENS_IC[sk[0]] || I(sk[1], 14)) + '</span><div><small>' + x.source + ' · ' + x.name + '</small><b>' + (x.value || '—') + '</b>' + (x.range ? '<em>Range ' + x.range + '</em>' : '') + '</div></div>';
+      }).join('') + '</div>' : '<div class="dt-snone">No sensors are installed on this vehicle.</div>') + '</div>';
   }
 
   /* -------- charts (demo data, seeded per vehicle) -------- */
@@ -2355,6 +2674,8 @@ html .pp-scrim .rf-cal .hf-clear,html .pp-scrim .rf-cal .hf-done{height:30px!imp
   }
   /* ---------- Vehicle Info card (Vehicle Details, first section; Heeba's screenshot) ---------- */
   function yearOf(v) { return 2019 + Math.floor(rng(v.plate + 'yr')() * 6); }
+  /* 2 Dec 2026: demo SIM number for the Device & Health strip (Saudi mobile format) */
+  function simOf(v) { var d = String(Math.floor(rng(v.plate + 'sim')() * 1e8)).padStart(8, '0'); return '+966 5' + d.slice(0, 1) + ' ' + d.slice(1, 4) + ' ' + d.slice(4); }
   function imeiOf(v) { return '3584' + String(Math.floor(rng(v.plate + 'imei')() * 1e11)).padStart(11, '0'); }
   function clockS(min, sec) { var t = clock12(min); return t.replace(/ (AM|PM)$/, ':' + pad(sec) + ' $1'); }
   function vehInfoCard(v, c, r, moved) {
@@ -2386,12 +2707,12 @@ html .pp-scrim .rf-cal .hf-clear,html .pp-scrim .rf-cal .hf-done{height:30px!imp
           '<div class="vi-stat"><span class="vi-sic vi-sic--o">' + I(ico.gauge, 15) + '</span><span><small>Max Speed</small><b>' + mx + ' km/h</b></span></div></div>' +
         '<div class="vi-trip"><div><span class="vi-chip"><b>First Start:</b> ' + (first || '—') + '</span>' + addr(a1) + '</div><i></i><div><span class="vi-chip"><b>Last Stop:</b> ' + (last || '—') + '</span>' + addr(a2) + '</div></div>', true) +
       acc('op', ico.shield, 'Operator Info', row('Operator', hasDriver(v) ? v.operator : 'Not Assigned') + row('Operator ID', opId(v)) + row('Contact No.', contactOf(v))) +
-      acc('veh', ico.truck, 'Vehicle Details', row('Colour', ['White', 'Silver', 'Blue'][Math.floor(r() * 3)]) + row('Make', mk.split(' ')[0]) + row('Model', mk.split(' ').slice(1).join(' ') || '—') + row('Year', yearOf(v)), r() + row('Fuel Type', 'Diesel')) +
+      acc('veh', ico.truck, 'Vehicle Details', row('Colour', ['White', 'Silver', 'Blue'][Math.floor(r() * 3)]) + row('Make', mk.split(' ')[0]) + row('Model', mk.split(' ').slice(1).join(' ') || '—') + row('Year', yearOf(v)) + row('Fuel Type', 'Diesel') + (r(), '')) +   /* 2 Dec 2026: Fuel Type is a row (it was passed as the "open" flag, which kept this section open and hid the row); only Trip Summary opens by default */
     '</div>';
   }
   function viWire(root, c) {
     /* Trip Summary opens by default; the card is fixed at the height of its tallest section, so switching sections never changes the height of the row */
-    var vc = root.querySelector('.vi-card'); if (vc) { var fix = function () { if (!vc.isConnected) return; var accs = [].slice.call(vc.querySelectorAll('.vi-acc')), keep = accs.map(function (a) { return a.classList.contains('open'); }), h = 0; vc.style.removeProperty('height'); accs.forEach(function (a, i) { accs.forEach(function (b) { b.classList.toggle('open', a === b); }); h = Math.max(h, vc.scrollHeight); }); accs.forEach(function (a, i) { a.classList.toggle('open', keep[i]); }); vc.style.setProperty('height', Math.ceil(h) + 'px', 'important'); vc.style.setProperty('overflow', 'auto', 'important'); }; requestAnimationFrame(function () { requestAnimationFrame(fix); }); }
+    var vc = root.querySelector('.vi-card'); if (vc) { var fix = function () { if (!vc.isConnected) return; var accs = [].slice.call(vc.querySelectorAll('.vi-acc')), keep = accs.map(function (a) { return a.classList.contains('open'); }), h = 0; vc.style.removeProperty('height'); accs.forEach(function (a, i) { accs.forEach(function (b) { b.classList.toggle('open', a === b); }); h = Math.max(h, vc.scrollHeight); }); accs.forEach(function (a, i) { a.classList.toggle('open', keep[i]); }); /* 2 Dec 2026: minimum height instead of a fixed height, and no scrolling: the card always shows all of its content */ vc.style.removeProperty('min-height'); /* (Heeba) the row is fixed at the card's height with Trip Summary open (no empty space); opening another section never grows or shrinks it */ vc.style.setProperty('height', 'auto', 'important'); vc.style.setProperty('height', Math.ceil(vc.getBoundingClientRect().height) + 'px', 'important'); vc.style.setProperty('overflow', 'visible', 'important'); }; requestAnimationFrame(function () { requestAnimationFrame(fix); }); vc.querySelectorAll('img').forEach(function (im) { if (!im.complete) im.addEventListener('load', fix, { once: true }); }); }
     root.querySelectorAll('.vi-card .vi-acc:not(.vi-static) .vi-ah').forEach(function (h) {
       h.onclick = function () {
         var sec = h.parentNode, card = sec.parentNode, open = !sec.classList.contains('open');
@@ -2935,22 +3256,67 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     var today = new Date(), type = 'activity', from = addDays(today, -6), to = today, preset = 'l7';
     var body = frame('report', slimHead(I(IC.filechart, 14), 'Vehicle Report', v));
     var vs = allVehicles();
+    /* 2 Dec 2026 (Heeba): the open filter options move into the Reports page's filter design: a toolbar with the
+       green Filters button and the current choices, opening a "Report Filters" panel from the right with the same
+       options (Vehicle, Report type, Date and its quick ranges), the audit note, Reset and Generate report */
     body.innerHTML =
-      '<div class="pp-card" style="padding:16px 18px">' +
-        '<div class="rf-row">' +
+      '<div class="pp-card rp-bar">' +
+        '<button type="button" class="rp-fbtn" aria-label="Filters" title="Filters" aria-expanded="false">' + I('<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>', 16) + '</button>' +
+        '<div class="rp-sum" aria-label="Current report filters"><span class="rp-chip">' + I(IC.truck, 14) + '<b class="rp-s-veh"></b></span><span class="rp-chip">' + I(IC.activity, 14) + '<b class="rp-s-type"></b></span><span class="rp-chip">' + I(IC.cal2, 14) + '<b class="rp-s-date"></b></span></div>' +
+        '<span class="rp-note">Reports are logged for audit each time they run.</span>' +
+      '</div>' +
+      '<div class="rp-drawer" hidden><div class="rp-scrim"></div>' +
+        '<aside class="rp-panel" role="dialog" aria-modal="true" aria-label="Report Filters">' +
+          '<header class="rp-head"><span class="rp-hic">' + I('<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>', 18) + '</span><div><h2>Report Filters</h2><p class="rp-s-type2"></p></div><button type="button" class="rp-x" aria-label="Close">' + I(IC.close, 16) + '</button></header>' +
+          '<div class="rp-pbody">' +
+            '<section class="rp-sec"><h3>Vehicle</h3>' +
           '<div><span class="pp-lbl">Vehicle <i>*</i></span><div class="pp-dd">' + I(IC.truck, 16) + '<span class="pp-vsel">' + v.plate + '</span>' + '<span class="ch">' + I(IC.chev, 15) + '</span><select class="pp-vselect">' + vs.map(function (x) { return '<option value="' + x.plate + '"' + (x.plate === v.plate ? ' selected' : '') + '>' + x.name + ' · ' + x.plate + '</option>'; }).join('') + '</select></div></div>' +
+            '</section>' +
+            '<section class="rp-sec"><h3>Report type</h3>' +
           '<div><span class="pp-lbl">Report type <i>*</i></span><div class="pp-dd pp-rdd" role="combobox" aria-haspopup="listbox" aria-expanded="false" tabindex="0"><span class="pp-tic">' + I(RTYPES[type].ic || IC.activity, 16) + '</span><span class="pp-tsel">' + RTYPES[type].n + '</span><span class="ch">' + I(IC.chev, 15) + '</span></div><div class="pp-tdesc" style="color:#4E5A6B;margin-top:8px;line-height:1.45">' + RTYPES[type].d + '</div></div>' +
-          '<div class="rf-datewrap"><span class="pp-lbl">Date</span><button type="button" class="pp-dd rf-date" aria-haspopup="dialog" aria-label="Choose dates">' + I(IC.cal2, 16) + '<span class="rf-dtxt"></span><span class="ch">' + I(IC.chev, 15) + '</span></button><input class="pp-date pp-from" type="date" hidden><input class="pp-date pp-to" type="date" hidden></div>' +
+            '</section>' +
+            '<section class="rp-sec"><h3>Date range</h3><span class="pp-lbl">Quick range</span>' +
           '<div class="rf-pwrap"><span class="pp-lbl">&nbsp;</span><div class="pp-presets rf-presets">' +
           [['today', 'Today'], ['yest', 'Yesterday'], ['l7', 'Last 7 days'], ['tw', 'This week'], ['lw', 'Last week'], ['custom', 'Custom']]
             .map(function (p) { return '<button type="button" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
           '<span class="pp-days"></span></div></div>' +
-        '</div>' +
-        '<div class="rf-foot"><span style="color:#4E5A6B">Reports are logged for audit each time they run.</span>' +
-          '<button type="button" class="pp-btn out pp-reset" style="margin-left:auto">' + I(IC.reset, 16) + 'Reset</button><button type="button" class="pp-btn dark pp-gen">' + I(IC.search, 16) + 'Generate report</button></div>' +
+          '<div class="rf-datewrap"><span class="pp-lbl">Date</span><button type="button" class="pp-dd rf-date" aria-haspopup="dialog" aria-label="Choose dates">' + I(IC.cal2, 16) + '<span class="rf-dtxt"></span><span class="ch">' + I(IC.chev, 15) + '</span></button><input class="pp-date pp-from" type="date" hidden><input class="pp-date pp-to" type="date" hidden></div>' +
+            '</section>' +
+            '<p class="rp-audit">Reports are logged for audit each time they run.</p>' +
+          '</div>' +
+          '<footer class="rp-foot"><button type="button" class="pp-btn out pp-reset">' + I(IC.reset, 16) + 'Reset</button><button type="button" class="pp-btn dark pp-gen">' + I(IC.search, 16) + 'Generate report</button></footer>' +
+        '</aside>' +
       '</div>' +
       '<div class="pp-out" style="margin-top:6px"></div>';
     var fromI = body.querySelector('.pp-from'), toI = body.querySelector('.pp-to');
+    var rpDrawer = body.querySelector('.rp-drawer'), rpBtn = body.querySelector('.rp-fbtn');
+    function rpSum() {
+      var t = function (q) { var e = body.querySelector(q); return e ? e.textContent.trim() : ''; };
+      /* write only when a value changed (the panel is watched for changes, so an unchanged write would loop) */
+      var put = function (q, v) { var e = body.querySelector(q); if (e && e.textContent !== v) e.textContent = v; };
+      put('.rp-s-veh', t('.pp-vsel')); put('.rp-s-type', t('.pp-tsel')); put('.rp-s-type2', t('.pp-tsel')); put('.rp-s-date', t('.rf-dtxt'));
+    }
+    function rpOpen(on) {
+      rpSum();
+      if (on) { body.scrollTop = 0; body.classList.add('rp-lock'); rpDrawer.hidden = false; rpBtn.setAttribute('aria-expanded', 'true'); rpBtn.classList.add('on'); setTimeout(function () { var x = rpDrawer.querySelector('.rp-x'); if (x) x.focus(); }, 30); }
+      else { rpDrawer.hidden = true; body.classList.remove('rp-lock'); rpBtn.setAttribute('aria-expanded', 'false'); rpBtn.classList.remove('on'); rpBtn.focus(); }
+    }
+    rpBtn.onclick = function () { rpOpen(rpDrawer.hidden); };
+    rpDrawer.querySelector('.rp-scrim').onclick = function () { rpOpen(false); };
+    rpDrawer.querySelector('.rp-x').onclick = function () { rpOpen(false); };
+    rpDrawer.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !body.querySelector('.rf-cal, .pp-rmenu')) { e.stopPropagation(); rpOpen(false); } });
+    rpDrawer.querySelector('.pp-gen').addEventListener('click', function () { setTimeout(function () { rpOpen(false); }, 0); });
+    new MutationObserver(rpSum).observe(rpDrawer.querySelector('.rp-pbody'), { subtree: true, childList: true, characterData: true });
+    /* (Heeba) no toolbar row: the Filters button sits at the right end of the report heading (re-placed each time a report is drawn);
+       the toolbar only shows when there is no report heading yet */
+    var rpBar = body.querySelector('.rp-bar'), rpOut = body.querySelector('.pp-out');
+    function rpPlace() {
+      var head = rpOut.querySelector('.pp-rhead');
+      if (head) { if (rpBtn.parentNode !== head) head.appendChild(rpBtn); rpBar.hidden = true; }
+      else { if (rpBtn.parentNode !== rpBar) rpBar.insertBefore(rpBtn, rpBar.firstChild); rpBar.hidden = false; }
+    }
+    new MutationObserver(rpPlace).observe(rpOut, { childList: true, subtree: true });
+    rpPlace();
     function sync() {
       fromI.value = iso(from); toI.value = iso(to);
       var fd = function (d) { return pad(d.getDate()) + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }; body.querySelector('.rf-dtxt').textContent = iso(from) === iso(to) ? fd(from) : fd(from) + ' – ' + fd(to);
@@ -3094,16 +3460,27 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     var ago = lastUpdateText(v), when = (function () { var m = /(\d+)\s*(d|h|min|m|s)/i.exec(ago), t = new Date(); if (m) { var n = +m[1], u = m[2].toLowerCase(); t = new Date(t - n * (u === 'd' ? 864e5 : u === 'h' ? 36e5 : u === 's' ? 1e3 : 6e4)); } return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + clock12(t.getHours() * 60 + t.getMinutes()); })();
     var yr = yearOf(v), stc = st(v.status);
     function irow(l, val) { return '<div class="vi-row"><span>' + l + '</span><b title="' + val + '">' + val + '</b></div>'; }
+    function irow5(ic, l, val, sub, extra, key) { return '<div class="im5-row' + (key ? ' im5-row--key' : '') + '"><span class="im5-ic">' + I(ic, 21) + '</span><div><small>' + l + '</small><b title="' + val + '">' + val + (extra ? ' ' + extra : '') + '</b><em>' + sub + '</em></div></div>'; }
     /* Heeba's reference layout, built only from existing components (pp-card + pp-ch headings, vi-row lists, pp-tog, pp-imp, pp-tbl, pp-btn) */
     body.innerHTML =
       '<div class="im4">' +
         '<div class="im4-left">' +
-          '<div class="pp-card im4-info"><div class="vi-veh im4-vhead">' + (v.img ? '<img src="' + v.img + '" alt="">' : '') + '<div class="vi-id"><b>' + v.plate + '</b><span>' + modelOf(v) + '<small> · ' + yr + ' · Diesel</small></span></div><span class="pp-hchip">' + tintChip(v.status) + '</span></div><div class="im4-rows">' +
-            irow('Vehicle Number', v.plate) + irow('Operator', hasDriver(v) ? v.operator : 'Not Assigned') + irow('Operator ID', opId(v)) + irow('Contact Number', contactOf(v)) +
-            irow('Last Location', loc) + irow('Coordinates', c[0].toFixed(4) + ', ' + c[1].toFixed(4)) + irow('Last Update', when) +
-          '</div></div>' +
-          '<div class="pp-card im4-st"><div class="im4-stbox pp-ictl"></div></div>' +
-          '<div class="pp-imp im4-warn">' + I(IC.warn, 22) + '<div><b>Important</b><span>Ensure the vehicle is in a safe location before immobilizing to avoid any risk or hazard.</span></div></div>' +
+          /* 2 Dec 2026 (Heeba's reference, layout only): information rows with icons beside the vehicle picture
+             with its lock and the Immobilization Status switch; nothing from the old list is dropped.
+             The card fills the column from the top, with the Important note inside it as its header. */
+          '<div class="pp-card im5">' +
+            '<div class="pp-imp im4-warn"><span class="pp-imp-ic" aria-hidden="true">' + I(IC.warn, 20) + '</span><div><b>Important</b><span>Ensure the vehicle is in a safe location before immobilizing to avoid any risk or hazard.</span></div></div>' +
+            '<div class="im5-info">' +
+              irow5(IC.truck, 'Vehicle Number', v.plate, modelOf(v) + ' · ' + yr + ' · Diesel', tintChip(v.status), true) +
+              irow5(IC.user, 'Operator', hasDriver(v) ? v.operator : 'Not Assigned', contactOf(v) + ' · ID ' + opId(v), '', true) +
+              irow5(IC.pin, 'Last Location', loc, 'Lat ' + c[0].toFixed(4) + ', Long ' + c[1].toFixed(4)) +
+              irow5(IC.clock, 'Last Update', when, ago) +
+            '</div>' +
+            '<div class="im5-side">' +
+              '<div class="im5-art"><span class="im5-ring r3"></span><span class="im5-ring r2"></span><span class="im5-ring r1"></span>' + (v.img ? '<img src="' + v.img + '" alt="">' : '') + '<span class="im5-lock">' + I(IC.lock, 22) + '</span></div>' +
+              '<div class="im4-stbox pp-ictl im5-ctl"></div>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
         '<div class="im4-right">' +
           '<div class="pp-card im4-map im2-map"><div class="pp-map"></div></div>' +
@@ -3115,8 +3492,11 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
       var k = state === null ? 'na' : dis ? 'off' : 'on';
       var title = state === null ? 'Not set from the platform' : dis ? 'Engine Disabled' : 'Engine Enabled';
       var sub = state === null ? 'No command confirmed for this device yet' : dis ? 'Vehicle cannot be started' : 'Vehicle can be started and operated';
-      box.className = 'im4-stbox pp-ictl';
-      box.innerHTML = '<div class="im4-stt"><b>' + title + '</b><span>' + sub + '</span></div>' +
+      box.className = 'im4-stbox pp-ictl im5-ctl';
+      title = 'Immobilization Status'; sub = state === null ? 'Remotely engine disable' : dis ? 'Engine disabled · vehicle cannot be started' : 'Engine enabled · vehicle can be started';
+      var art = body.querySelector('.im5-art'); if (art) art.setAttribute('data-k', dis ? 'on' : 'off');
+      var pill = state === null ? ['na', 'Not set · no command confirmed'] : dis ? ['on', 'Immobilizer ON · engine disabled'] : ['off', 'Immobilizer OFF · engine enabled'];
+      box.innerHTML = '<div class="im4-stt"><b>' + title + '</b><span>' + sub + '</span></div>' + '<span class="im6-state im6-state--' + pill[0] + '" role="status"><i></i>' + pill[1] + '</span>' +
         '<button type="button" class="im2-sw' + (dis ? ' on' : '') + '" role="switch" aria-checked="' + dis + '" aria-label="Immobilizer"><span class="knob"></span><span class="lb-off">OFF</span><span class="lb-on">ON</span></button>';
       box.querySelector('.im2-sw').onclick = function () { confirmCmd(dis ? 'off' : 'on'); };
       var chip = cur.node.querySelector('.pp-istate');
@@ -3126,7 +3506,7 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     function confirmCmd(s) {
       var on = s === 'on';
       var dlg = el('<div class="pp-confirm"><div><div style="display:flex;align-items:center;gap:10px"><span class="pp-cf-ic pp-cf--' + (on ? 'red' : 'green') + '">' + I(on ? IC.lock : IC.unlock, 18) + '</span><b style="font-size:15px">' + (on ? 'Turn on the immobilizer?' : 'Turn off the immobilizer?') + '</b></div>' +
-        '<p style="color:#4E5A6B;line-height:1.5;margin:12px 0 16px">' + (on ? 'The engine of <b>' + v.name + ' (' + v.plate + ')</b> will be disabled through its tracking device. Make sure the vehicle is in a safe location.' : 'The engine of <b>' + v.name + ' (' + v.plate + ')</b> will be enabled again.') + '</p>' +
+        '<p style="color:#4E5A6B;line-height:1.5;margin:12px 0 16px">' + (on ? '<span class="im6-cfwarn">' + I(IC.warn, 16) + '<span>Make sure the vehicle is <b>stationary</b> and in a <b>safe location</b> before you continue.</span></span>The engine of <b>' + v.name + ' (' + v.plate + ')</b> will be disabled through its tracking device.' : 'The engine of <b>' + v.name + ' (' + v.plate + ')</b> will be enabled again.') + '</p>' +
         '<div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="pp-btn out" style="height:32px">Cancel</button><button type="button" class="pp-btn pp-cf-go pp-cf--' + (on ? 'red' : 'green') + '" style="height:32px">' + (on ? 'Turn on' : 'Turn off') + '</button></div></div></div>');
       D().body.appendChild(dlg);
       var bs = dlg.querySelectorAll('button');
@@ -3145,8 +3525,11 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
       var past = [{ s: 'off', t: ago(d1, 0), st: 'Confirmed', by: 'Company A admin' }, { s: 'on', t: ago(d1, m1), st: 'Confirmed', by: 'Company A admin' }, { s: 'off', t: ago(d2, 0), st: 'Confirmed', by: 'Fleet supervisor' }, { s: 'on', t: ago(d2, m2), st: 'Confirmed', by: 'Fleet supervisor' }];
       var list = hist.map(function (x) { return { s: x.s, t: x.t, st: x.st, by: 'You' }; }).concat(past);
       h.innerHTML = list.length ? '<table class="pp-tbl"><thead><tr><th>Command</th><th>Sent</th><th>Sent by</th><th>Status</th></tr></thead><tbody>' + list.map(function (x) {
-        return '<tr><td><span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:' + (x.s === 'on' ? '#E0161B' : '#0E7F5E') + '">' + I(x.s === 'on' ? IC.lock : IC.unlock, 14) + 'Immobilizer ' + (x.s === 'on' ? 'on' : 'off') + '</span></td><td>' + fmtDay(x.t) + ', ' + x.t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + '</td><td>' + x.by + '</td>' +
-          '<td><span class="pp-lchip" style="height:22px;font-size:12px"><i style="background:' + (x.st === 'Confirmed' ? '#009863' : '#F5A70A') + '"></i>' + x.st + '</span></td></tr>';
+        /* 2 Dec 2026: clearer rows: command with its icon tile, date over time, subtle badges (Confirmed green, Pending orange, Failed red) */
+        var stt = x.st === 'Sent' ? 'Pending' : x.st, bk = stt === 'Confirmed' ? 'ok' : stt === 'Failed' ? 'bad' : 'warn';
+        return '<tr><td><span class="im6-cmd im6-cmd--' + (x.s === 'on' ? 'on' : 'off') + '"><span class="im6-cic">' + I(x.s === 'on' ? IC.lock : IC.unlock, 14) + '</span>Immobilizer ' + (x.s === 'on' ? 'on' : 'off') + '</span></td>' +
+          '<td><span class="im6-when"><b>' + fmtDay(x.t) + '</b><small>' + x.t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + '</small></span></td><td class="im6-by">' + x.by + '</td>' +
+          '<td><span class="im6-badge im6-badge--' + bk + '"><i></i>' + stt + '</span></td></tr>';
       }).join('') + '</tbody></table>' : '<div style="text-align:center;color:#6B7685;padding:22px">No immobilizer commands for this device yet.</div>';
     }
     body.querySelector('.im4-all').onclick = function () { toast('Full command log opens in Reports (demo)'); };
@@ -3154,8 +3537,8 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     ensureLeaflet(function () {
       var m = makeMap(body.querySelector('.pp-map'), c, 17);
       var mk = W().L.marker(c, { icon: tkPin(v) }).addTo(m);
-      mk.bindPopup('<div class="vi-veh im4-pop">' + (v.img ? '<img src="' + v.img + '" alt="">' : '') + '<div class="vi-id"><b>' + v.plate + '</b><span>' + loc + '<small> · ' + c[0].toFixed(4) + ', ' + c[1].toFixed(4) + '</small></span></div></div>', { offset: [0, -14], closeButton: true, autoPan: false, className: 'im4-popwrap' }).openPopup();
-      m.setView([c[0] + 0.0012, c[1]], 17);
+      /* 2 Dec 2026: no vehicle pop-up on this map (unnecessary, the owner's request); the map centres on the vehicle */
+      m.setView(c, 17);
       var ctlBox = body.querySelector('.im2-map .pp-mctl');
       if (ctlBox) { var fsb = el('<button type="button" title="Full screen">' + I('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 16) + '</button>'); ctlBox.appendChild(fsb); fsb.onclick = function () { var bx = body.querySelector('.im2-map'), d0 = bx.ownerDocument; if (d0.fullscreenElement) d0.exitFullscreen(); else if (bx.requestFullscreen) bx.requestFullscreen(); setTimeout(function () { m.invalidateSize(); }, 250); }; }
       cur.clean.push(function () { m.remove(); });
@@ -3166,24 +3549,40 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
   function openSettings(v) {
     var body = frame('settings', slimHead(I(IC.sliders, 14), 'Vehicle Settings', v));
     var odo = (parseInt(String(v.odometer).replace(/\D/g, ''), 10) || 10);
+    /* 2 Dec 2026 (Heeba): Odometer and Hours open side by side, each with its own Push; Watch Mode under them;
+       Eco Driving under that, with a Push for each event */
+    var head = function (ic, t) { return '<div class="pp-ch"><span style="color:#0E7F5E">' + I(ic, 16) + '</span><b style="font-size:13.5px">' + t + '</b></div>'; };
+    var valCard = function (k, ic, t, unit, val) {
+      return '<div class="pp-card ps2-val">' + head(ic, t) +
+        '<span class="pp-lbl" style="font-weight:600;color:#8A94A6">Value (' + unit + ')</span>' +
+        '<div style="display:flex;gap:10px"><input class="pp-in" type="number" min="0" value="' + val + '" data-k="' + k + '" aria-label="' + t + ' value (' + unit + ')" style="flex:1;height:30px"><button type="button" class="pp-btn pri" data-push="' + k + '">Push</button></div></div>';
+    };
     body.innerHTML =
-      '<div class="pp-sgrid">' +
-        '<div class="pp-card"><div class="pp-tabs2"><button type="button" class="on" data-t="odo">' + I(IC.gaugeS, 14) + 'Odometer</button><button type="button" data-t="hrs">' + I(IC.hours, 14) + 'Hours</button></div>' +
-          '<span class="pp-lbl pp-vlab" style="font-weight:600;color:#8A94A6">Value (km)</span><div style="display:flex;gap:10px"><input class="pp-in pp-val" type="number" min="0" value="' + odo + '" style="flex:1;height:30px"><button type="button" class="pp-btn pri pp-push1">Push</button></div></div>' +
-        '<div class="pp-card"><div class="pp-swrow" style="border-bottom:1px solid #EEF0F2;padding-bottom:6px;margin-bottom:4px"><b style="display:flex;align-items:center;gap:8px;font-size:13.5px"><span style="color:#0E7F5E">' + I(IC.eye, 16) + '</span>Watch Mode</b><button type="button" class="pp-sw on pp-watch" aria-label="Watch Mode"></button></div>' +
-          '<div class="pp-watchrows">' + ['Power Cut', 'Engine Turned On', 'SOS'].map(function (n) { return '<div class="pp-swrow"><span>' + n + '</span><button type="button" class="pp-sw" aria-label="' + n + '"></button></div>'; }).join('') + '</div></div>' +
-      '</div>' +
-      '<div class="pp-card" style="margin-top:6px"><div class="pp-ch"><span style="color:#0E7F5E">' + I(IC.sliders, 16) + '</span><b style="font-size:13.5px">Eco Driving Configuration</b></div>' +
-        '<table class="pp-eco" style="width:100%;border-collapse:collapse"><thead><tr><th style="border-radius:8px 0 0 8px">Event</th><th style="border-radius:0 8px 8px 0;width:58%">Level (0–10)</th></tr></thead><tbody>' +
-          ['Harsh Acceleration', 'Harsh Braking', 'Harsh Cornering'].map(function (n) { return '<tr><td style="font-weight:600">' + n + '</td><td><input type="number" step="0.1" min="0" max="10" value="0.0"></td></tr>'; }).join('') +
-        '</tbody></table><div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="pp-btn pri pp-push2">Push</button></div></div>' +
+      '<div class="ps2-top">' + valCard('odo', IC.gaugeS, 'Odometer', 'km', odo) + valCard('hrs', IC.hours, 'Hours', 'hours', 0) + '</div>' +
+      /* Watch Mode in the left half, Eco Driving in the right half (Heeba, 2 Dec 2026) */
+      '<div class="ps2-row"><div class="pp-card ps2-watch"><div class="pp-swrow" style="border-bottom:1px solid #EEF0F2;padding-bottom:6px;margin-bottom:4px"><b style="display:flex;align-items:center;gap:8px;font-size:13.5px"><span style="color:#0E7F5E">' + I(IC.eye, 16) + '</span>Watch Mode</b><button type="button" class="pp-sw on pp-watch" aria-label="Watch Mode"></button></div>' +
+        '<div class="pp-watchrows">' + ['Power Cut', 'Engine Turned On', 'SOS'].map(function (n) { return '<div class="pp-swrow"><span>' + n + '</span><button type="button" class="pp-sw" aria-label="' + n + '"></button></div>'; }).join('') + '</div></div>' +
+      '<div class="pp-card ps2-eco">' + head(IC.sliders, 'Eco Driving Configuration') +
+        '<table class="pp-eco" style="width:100%;border-collapse:collapse"><thead><tr><th style="border-radius:8px 0 0 8px">Event</th><th style="width:58%">Level (0–10)</th><th style="border-radius:0 8px 8px 0;width:1%"></th></tr></thead><tbody>' +
+          ['Harsh Acceleration', 'Harsh Braking', 'Harsh Cornering'].map(function (n) { return '<tr><td style="font-weight:600">' + n + '</td><td><input type="number" step="0.1" min="0" max="10" value="0.0" aria-label="' + n + ' level"></td><td><button type="button" class="pp-btn pri" data-eco="' + n + '">Push</button></td></tr>'; }).join('') +
+        '</tbody></table></div></div>' +
       '<div style="color:#6B7685;margin-top:6px;padding:0 4px">Digital and analog I/O and temperature sensors are set in the vehicle form: Manage → Vehicle → Tracking Options.</div>';
-    var tab = 'odo';
-    body.querySelectorAll('.pp-tabs2 button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; body.querySelectorAll('.pp-tabs2 button').forEach(function (x) { x.classList.toggle('on', x === b); }); body.querySelector('.pp-vlab').textContent = tab === 'odo' ? 'Value (km)' : 'Value (hours)'; body.querySelector('.pp-val').value = tab === 'odo' ? odo : 0; }; });
-    body.querySelector('.pp-push1').onclick = function () { var x = body.querySelector('.pp-val').value; if (x === '' || +x < 0) return toast('Enter a value of 0 or more'); toast((tab === 'odo' ? 'Odometer ' + x + ' km' : 'Engine hours ' + x + ' h') + ' sent to the device'); };
-    body.querySelectorAll('.pp-sw').forEach(function (s) { s.onclick = function () { s.classList.toggle('on'); if (s.classList.contains('pp-watch')) body.querySelector('.pp-watchrows').style.opacity = s.classList.contains('on') ? 1 : .45; toast(s.getAttribute('aria-label') + (s.classList.contains('on') ? ' on' : ' off')); }; });
+    body.querySelectorAll('[data-push]').forEach(function (btn) {
+      btn.onclick = function () {
+        var k = btn.getAttribute('data-push'), x = body.querySelector('input[data-k="' + k + '"]').value;
+        if (x === '' || +x < 0) return toast('Enter a value of 0 or more');
+        toast((k === 'odo' ? 'Odometer ' + x + ' km' : 'Engine hours ' + x + ' h') + ' sent to the device');
+      };
+    });
+    body.querySelectorAll('.pp-sw').forEach(function (sw) { sw.onclick = function () { sw.classList.toggle('on'); if (sw.classList.contains('pp-watch')) body.querySelector('.pp-watchrows').style.opacity = sw.classList.contains('on') ? 1 : .45; toast(sw.getAttribute('aria-label') + (sw.classList.contains('on') ? ' on' : ' off')); }; });
     body.querySelectorAll('.pp-eco input').forEach(function (i) { i.oninput = function () { i.classList.toggle('bad', i.value === '' || +i.value < 0 || +i.value > 10); }; });
-    body.querySelector('.pp-push2').onclick = function () { if (body.querySelector('.pp-eco input.bad')) return toast('Levels must be between 0 and 10'); toast('Eco driving levels sent to the device'); };
+    body.querySelectorAll('[data-eco]').forEach(function (btn) {
+      btn.onclick = function () {
+        var n = btn.getAttribute('data-eco'), i = btn.closest('tr').querySelector('input');
+        if (i.classList.contains('bad') || i.value === '') return toast(n + ': the level must be between 0 and 10');
+        toast(n + ' level ' + (+i.value).toFixed(1) + ' sent to the device');
+      };
+    });
   }
 
   /* ================================================================ hook the card actions */
@@ -3195,7 +3594,21 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
     fn(readCard(btn.closest('.vgv-card')));
   }
-  function onKey(e) { if (e.key === 'Escape' && cur) { var c = D().querySelector('.pp-confirm'); if (c) c.remove(); else close(); e.stopPropagation(); } }
+  function onKey(e) {
+    if (e.key === 'Escape' && cur) {
+      var c = D().querySelector('.pp-confirm');
+      /* an open Report Filters panel closes first (its calendar / type menu close themselves) */
+      var rp = D().querySelector('.rp-drawer:not([hidden])');
+      if (c) c.remove();
+      else if (rp) {
+        if (rp.querySelector('.rf-cal')) rp.querySelector('.rf-date').click();        /* the date calendar closes */
+        else if (rp.querySelector('.pp-rmenu')) rp.querySelector('.pp-rdd').click();   /* the report type menu closes */
+        else rp.querySelector('.rp-x').click();                                         /* then the panel */
+      }
+      else close();
+      e.stopPropagation();
+    }
+  }
 
 
   /* ================================================================ Tracking and Map View pages (same design as the popups)
@@ -3511,8 +3924,80 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     return { name: name && name !== '—' ? name : 'Not Assigned', id: id || '—' };
   }
   var HP_ALERT = { 'woke up': 'teal', 'power cut': 'red', 'drift': 'orange', 'overspeed': 'orange', 'sos': 'red', 'towed': 'teal' };
+  /* 2 Dec 2026: in Track History's Distance & Duration and Alerts panels, the arrows beside the vehicle
+     move to the previous / next vehicle in the vehicle list (they used to change the day; the date stays in
+     its own date button). The page's own vehicle selection is used, so the history reloads for that vehicle. */
+  function hpVehicles(d) {
+    return [].filter.call(d.querySelectorAll('.st-tracking:not(.st-portal) .td-tpage__items .td-tpage__item'), function (x) { return x.getBoundingClientRect().height > 0; });
+  }
+  function hpCurrent(d, list) {
+    var who = d.querySelector('.td-hp__who strong'), nm = who ? who.textContent.trim() : '';
+    var i = list.findIndex(function (x) { var st = x.querySelector('strong'); return st && st.textContent.trim() === nm; });
+    if (i < 0) i = list.findIndex(function (x) { return x.getAttribute('aria-pressed') === 'true' || x.classList.contains('is-active'); });
+    return i;
+  }
+  function hpStepWire(d) {
+    if (d.__hpStep) return; d.__hpStep = true;
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.td-hp__step'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var list = hpVehicles(d), i = hpCurrent(d, list), j = i + (b.getAttribute('data-hp-dir') === 'prev' ? -1 : 1);
+      if (i < 0 || j < 0 || j >= list.length) return;
+      /* picking a vehicle closes the panel: reopen the same panel for it, on the same date */
+      var kind = d.querySelector('.td-hp') ? (d.querySelector('.td-hp__kpis') ? 'Distance & Duration' : 'Alerts') : (d.__hpKind || '');
+      var inp = d.querySelector('.td-hp__period input[type=date]'), day = inp ? inp.value : (d.__hpDay || '');
+      d.__hpKind = kind; d.__hpDay = day;
+      list[j].click();
+      var tries = 0, t = setInterval(function () {
+        if (++tries > 40) { clearInterval(t); return; }
+        if (!d.querySelector('.td-hp')) { if (!kind) { clearInterval(t); return; } var pb = d.querySelector('.st-tracking button[aria-label="' + kind + '"]') || d.querySelector('.st-tracking button[title="' + kind + '"]'); /* only the Tracking page's own button (the side menu has an Alerts button too) */ if (pb) pb.click(); return; }
+        var ni = d.querySelector('.td-hp__period input[type=date]');
+        if (day && ni && ni.value !== day) {
+          var setter = Object.getOwnPropertyDescriptor(d.defaultView.HTMLInputElement.prototype, 'value').set;
+          setter.call(ni, day); ni.dispatchEvent(new d.defaultView.Event('input', { bubbles: true })); ni.dispatchEvent(new d.defaultView.Event('change', { bubbles: true }));
+          return;
+        }
+        clearInterval(t);
+      }, 100);
+    }, true);
+  }
+  function hpSteps(d) {
+    hpStepWire(d);
+    var steps = d.querySelectorAll('.td-hp__asset .td-hp__step'); if (steps.length < 2) return;
+    var list = hpVehicles(d), i = hpCurrent(d, list), name = function (k) { var st = list[k] && list[k].querySelector('strong'); return st ? st.textContent.trim() : ''; };
+    [['prev', -1, 'Previous vehicle'], ['next', 1, 'Next vehicle']].forEach(function (c, n) {
+      var b = steps[n], k = i + c[1], has = i >= 0 && k >= 0 && k < list.length, t = has ? c[2] + ': ' + name(k) : c[2];
+      if (b.getAttribute('data-hp-dir') !== c[0]) b.setAttribute('data-hp-dir', c[0]);
+      if (b.getAttribute('aria-label') !== t) { b.setAttribute('aria-label', t); b.title = t; }
+      if (b.disabled === has) b.disabled = !has;
+    });
+  }
+  /* 2 Dec 2026 (owner): on the "No trips on this day" screen the vehicle and its arrows stay, so you can
+     step on to the next vehicle or back (same arrows as in the panels) */
+  function hpEmptyBar(d) {
+    var hist = !!d.querySelector('button[title="Track History"][aria-pressed="true"], button[aria-label="Track History"][aria-pressed="true"]');
+    var empty = d.querySelector('.st-tracking:not(.st-portal) .td-trk__empty'), title = empty && empty.querySelector(':scope > strong');
+    var bar = d.querySelector('.hp-ebar');
+    if (!hist || !empty || !title || !/^No trips/.test(title.textContent.trim())) { if (bar) bar.remove(); return; }
+    var list = hpVehicles(d), sel = list.find(function (x) { return x.getAttribute('aria-pressed') === 'true' || x.classList.contains('is-active'); });
+    var nm = sel && sel.querySelector('strong') ? sel.querySelector('strong').textContent.trim() : '', pl = PLATES[nm] || '';
+    if (!nm) { if (bar) bar.remove(); return; }
+    if (!bar || bar.parentNode !== empty) {
+      if (bar) bar.remove();
+      bar = el('<div class="td-hp__asset hp-ebar"><button type="button" class="td-icon-btn td-icon-btn--sm td-hp__step">' + I('<path d="m15 18-6-6 6-6"/>', 14) + '</button>' +
+        '<span class="td-hp__who"><strong></strong><b class="hp-plate"></b></span>' +
+        '<button type="button" class="td-icon-btn td-icon-btn--sm td-hp__step">' + I('<path d="m9 18 6-6-6-6"/>', 14) + '</button></div>');
+      empty.insertBefore(bar, empty.firstChild);
+    }
+    var st = bar.querySelector('strong'), pe = bar.querySelector('.hp-plate');
+    if (st.textContent !== nm) st.textContent = nm;
+    if (pe.textContent !== pl) pe.textContent = pl;
+  }
   function historyPanels(d) {
+    hpEmptyBar(d);
+    if (d.querySelector('.hp-ebar')) hpSteps(d);
     if (!d.querySelector('.td-hp')) return;
+    hpSteps(d);
     /* date as a "27 Nov 2026 v" pill that opens the page's own date input */
     d.querySelectorAll('.td-hp__period label.td-dd').forEach(function (l) {
       var inp = l.querySelector('input'); if (!inp) return;
@@ -3572,6 +4057,8 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     if (/\/grid$/.test(path)) rememberPlates(d);
     if (/\/tracking$/.test(path)) {
       d.documentElement.classList.add('pp-tk');
+      /* the vehicle arrows on the "No trips" screen first, on their own, so nothing below can stop them */
+      try { hpEmptyBar(d); if (d.querySelector('.hp-ebar')) hpSteps(d); } catch (e) { if (window.console) console.warn('hpEmptyBar', e); }
       var hist = !!d.querySelector('button[title="Track History"][aria-pressed="true"]');
       var info = trackingCard(d);
       trackingChips(d, info, hist);
@@ -3617,6 +4104,8 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     d.querySelectorAll('.vgv-card button.h-act[title]').forEach(function (bt) { var t = bt.getAttribute('title'); if (t && bt.dataset.ppAct !== t) bt.dataset.ppAct = t; });
     d.querySelectorAll('.vgv-actrow').forEach(function (row) {
       var mine = row.querySelectorAll('[data-pp-hist]');
+      /* 2 Dec 2026: the app now has its own Track History icon (IT-0055 built): no second one */
+      if (row.querySelector('button.h-act[aria-label^="Track History"]:not([data-pp-hist])')) { mine.forEach(function (m) { m.remove(); }); return; }
       for (var k = 1; k < mine.length; k++) mine[k].remove();
       var live = row.querySelector('button.h-act[data-pp-act="Live Monitor"]');
       if (!live) return;
@@ -3658,6 +4147,68 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     });
   }
   /* Vehicle Sensors icons in every info card: mark them, and one dark tooltip per page for their titles */
+  /* 2 Dec 2026 (Heeba): the back of a Grid View card shows only that vehicle's own eligible sensors, grouped:
+     Temperature (max 4), Bluetooth (max 4), Humidity, Load, Other. Never GPS, GSM, internal / external battery,
+     AC, front or back door (they stay everywhere else). Readings come from the card's own vehicle record (the
+     same one its front and the Sensors popup use); Engine and Seatbelt come from the card's own inputs. */
+  var FS_IC = {
+    temp: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
+    bt: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',
+    hum: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+    load: '<circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.9 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.93-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/>',
+    other: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
+  };
+  var FS_EXCLUDE = /^(gps|gsm|gms|internal battery|external (battery|power)|ac|front door|back door)$/i;
+  function fsStatus(value, range) {
+    var v = parseFloat(String(value).replace(/,/g, '')), m = /(-?[\d.,]+)\s*[–-]\s*(-?[\d.,]+)/.exec(String(range || '').replace(/,/g, ''));
+    if (!/\d/.test(String(value))) return ['na', 'No reading'];
+    if (!m || isNaN(v)) return ['ok', 'Reporting'];
+    var lo = parseFloat(m[1]), hi = parseFloat(m[2]);
+    return v < lo || v > hi ? ['bad', 'Out of range'] : ['ok', 'In range'];
+  }
+  function fsGroups(card) {
+    var list = gridSensors(card).filter(function (x) { return !FS_EXCLUDE.test(x.name.trim()); });
+    var g = { temp: [], bt: [], hum: [], load: [], other: [] };
+    list.forEach(function (x) {
+      var n = x.name.toLowerCase(), src = x.source || '';
+      var k = /^bt\s*\d/i.test(src) && /temp/.test(n) ? 'bt' : /temp/.test(n) ? 'temp' : /humid/.test(n) ? 'hum' : /load/.test(n) ? 'load' : 'other';
+      g[k].push({ label: src && src.toLowerCase() !== n ? src : x.name, name: x.name, value: x.value || '—', status: fsStatus(x.value, x.range), title: x.name + (src ? ' · ' + src : '') + (x.range ? ' · Range ' + x.range : '') });
+    });
+    g.temp = g.temp.slice(0, 4); g.bt = g.bt.slice(0, 4);
+    /* other inputs on this card that are not excluded: Engine (ignition) and Seatbelt */
+    card.querySelectorAll('[aria-label="Inputs"] [title]').forEach(function (e) {
+      var t = e.getAttribute('title') || '', m = /^([^:]+):\s*(.+)$/.exec(t); if (!m) return;
+      var key = m[1].trim().toLowerCase(), val = m[2].trim();
+      if (FS_EXCLUDE.test(key) || /door|^ac$/.test(key)) return;
+      var label = key === 'ignition' ? 'Engine' : key === 'seat belt' ? 'Seatbelt' : m[1].trim();
+      var st = /not configured|n\/c|no data/i.test(val) ? ['na', 'No data'] : /unfastened/i.test(val) ? ['bad', 'Alert'] : /^off$/i.test(val) ? ['off', 'Off'] : ['ok', 'OK'];
+      g.other.push({ label: label, name: label, value: val, status: st, title: label + ': ' + val, input: true });
+    });
+    return g;
+  }
+  var FS_CAT = [['temp', 'Temperature'], ['bt', 'Bluetooth'], ['hum', 'Humidity'], ['load', 'Load'], ['other', 'Other']];
+  function flipBacks(d) {
+    d.querySelectorAll('.st-grid article.vgv-card').forEach(function (card) {
+      var back = card.querySelector('[aria-label="Device status"]') || card.querySelector('button[aria-label="Vehicle info: back to the card"]');
+      var host = card.firstElementChild;
+      if (!back || !host) { if (card.hasAttribute('data-fs')) { card.removeAttribute('data-fs'); var o = card.querySelector('.fs-back'); if (o) o.remove(); } return; }
+      card.setAttribute('data-fs', '1');
+      /* hide the back face's own sensor row and its device / inputs block (header, flip button and date tab stay) */
+      [].forEach.call(host.children, function (ch) { var keep = ch === host.firstElementChild || ch.classList.contains('fs-back') || ch.tagName === 'BUTTON' || /^Last update/.test(ch.getAttribute('title') || ''); if (keep) ch.removeAttribute('data-fs-hide'); else if (!ch.hasAttribute('data-fs-hide')) ch.setAttribute('data-fs-hide', '1'); });
+      var g = fsGroups(card), tiles = [];
+      FS_CAT.forEach(function (c) { g[c[0]].forEach(function (x) { tiles.push([c, x]); }); });
+      var sig = JSON.stringify(tiles.map(function (t) { return [t[0][0], t[1].label, t[1].value, t[1].status[0]]; }));
+      var panel = host.querySelector(':scope > .fs-back');
+      if (panel && panel.getAttribute('data-sig') === sig) return;
+      if (!panel) { panel = D().createElement('div'); panel.className = 'fs-back'; var head = host.firstElementChild; head.after(panel); }
+      panel.setAttribute('data-sig', sig);
+      panel.innerHTML = tiles.length ? tiles.map(function (t) {
+        var c = t[0], x = t[1];
+        return '<div class="fs-t fs-t--' + x.status[0] + '" title="' + x.title.replace(/"/g, '&quot;') + '"><div class="fs-h"><span class="fs-ic fs-ic--' + c[0] + '">' + I(FS_IC[c[0]], 12) + '</span><span class="fs-cat">' + c[1] + '</span><span class="fs-src">' + x.label + '</span></div>' +
+          '<div class="fs-v"><b>' + x.value + '</b><span class="fs-st"><i></i>' + x.status[1] + '</span></div></div>';
+      }).join('') : '<div class="fs-none">No sensors are installed on this vehicle.</div>';
+    });
+  }
   function sensorTips(d) {
     d.querySelectorAll('.td-live__panel span').forEach(function (l) {
       var pn = l.closest('.td-live__panel'); if (pn && pn.style.visibility === 'hidden') return;
@@ -3772,12 +4323,12 @@ Status: Not Available" style="display: block; width: 12px; height: 12px; backgro
     });
   }
   /* each step guarded on its own, so one failing step cannot stop the others */
-  setInterval(function () { var d; try { d = D(); } catch (e) { return; } if (!d) return; [trimPictures, cardIcons, cardHistory, sensorTips, globalSearch, chipNames, operatorIcons].forEach(function (fn) { try { fn(d); } catch (e) { if (!fn.__warned) { fn.__warned = 1; console.warn('prototype step failed: ' + fn.name, e); } } }); }, 150);
+  setInterval(function () { var d; try { d = D(); } catch (e) { return; } if (!d) return; [trimPictures, cardIcons, cardHistory, sensorTips, globalSearch, chipNames, operatorIcons, flipBacks].forEach(function (fn) { try { fn(d); } catch (e) { if (!fn.__warned) { fn.__warned = 1; console.warn('prototype step failed: ' + fn.name, e); } } }); }, 150);
   setInterval(function () {
     var d; try { d = D(); } catch (e) { return; }
     if (!d || !d.head) return;
     if (!d.getElementById('pp-css')) {
-      var s = d.createElement('style'); s.id = 'pp-css'; s.textContent = CSS; d.head.appendChild(s);
+      var s = d.createElement('style'); s.id = 'pp-css'; s.textContent = CSS; d.head.appendChild(s); dhEyeWire(d);
       d.addEventListener('click', onClick, true); d.addEventListener('keydown', onKey, true); cur = null;
     }
     if (autoOpen && OPEN[autoOpen]) {

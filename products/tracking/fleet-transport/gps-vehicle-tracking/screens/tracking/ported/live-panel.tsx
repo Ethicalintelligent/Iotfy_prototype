@@ -1444,9 +1444,10 @@ export function Kpis({ items }: any) {
   );
 }
 
-export function EmptyState({ icon, title, text, children }: any) {
+export function EmptyState({ icon, title, text, lead, children }: any) {
   return (
     <div className="td-trk__empty">
+      {lead}
       <span className="td-badge td-badge--xl">
         <Icon name={icon} size={22} />
       </span>

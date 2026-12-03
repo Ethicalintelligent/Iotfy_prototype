@@ -1,6 +1,9 @@
-// IT-0055. Vehicle Report popup (prototype openReport): the filter card in two rows (Vehicle | Report
-// type: searchable dropdown of the 23 reports with icons | Date: one field with a calendar popover,
-// 7-day limit | period pills; then the audit note with Reset and Generate report); the result: report
+// IT-0055. Vehicle Report popup (prototype openReport): no open filters; a green Filters button at the
+// right end of the report heading (a small bar with summary chips while no report is drawn) opens the
+// "Report Filters" drawer from the right inside the popup body (Vehicle | Report type: searchable
+// dropdown of the 23 reports with icons | Date range: quick ranges, then one field with a calendar
+// popover, 7-day limit; the audit note; Reset | Generate report). Esc closes the calendar, then the
+// type menu, then the drawer, and only then the popup. The result: report
 // head, seven KPI cards, Distance per day + Time split per day, the Dashboard's Activity Timeline card
 // (full width, the report's days), then the data grid. Figures are the prototype's seeded demo data
 // (labelled). Each report type uses the nearest demo table kind (prototype RLIST).
@@ -96,6 +99,7 @@ const PRESETS: [string, string][] = [
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+const FUNNEL = '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>';
 const fd = (d: Date) => pad(d.getDate()) + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
 const hmShort = (m: number) => {
   m = Math.round(m);
@@ -412,9 +416,6 @@ function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => voi
   const cur = RTYPES[type]!;
   return (
     <div className="rf-typewrap">
-      <span className="pp-lbl">
-        Report type <i>*</i>
-      </span>
       <div
         ref={dd}
         className={'pp-dd pp-rdd' + (open ? ' is-open' : '')}
@@ -615,7 +616,44 @@ export function ReportPopup({
   const [cal, setCal] = useState(false);
   const [out, setOut] = useState<null | 'loading' | Result>(null);
   const [shown, setShown] = useState<Result | null>(null);
+  const [drawer, setDrawer] = useState(false);
   const timer = useRef(0);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const fbtnRef = useRef<HTMLButtonElement>(null);
+  const xRef = useRef<HTMLButtonElement>(null);
+  const calRef = useRef(cal);
+  calRef.current = cal;
+
+  const openDrawer = (on: boolean) => {
+    setDrawer(on);
+    setCal(false);
+    // the drawer covers the visible body: start at the top, the body does not scroll behind it
+    if (on && bodyRef.current) bodyRef.current.scrollTop = 0;
+  };
+  // focus: the drawer's X when it opens, the Filters button when it closes (not on the first render)
+  const drawerSeen = useRef(false);
+  useEffect(() => {
+    if (drawer) {
+      drawerSeen.current = true;
+      xRef.current?.focus();
+    } else if (drawerSeen.current) fbtnRef.current?.focus();
+  }, [drawer]);
+  // Esc while the drawer is open: the calendar first, then the report type menu (TypeSelect closes it
+  // itself), then the drawer. The frame leaves Esc alone while [data-pp-esc] is on screen.
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('.pp-confirm')) return;
+      if (document.querySelector('.rp-drawer .pp-rmenu')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (calRef.current) setCal(false);
+      else setDrawer(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [drawer]);
 
   const generate = (gv = v, gt = type, gf = from, gto = to) => {
     window.clearTimeout(timer.current);
@@ -662,6 +700,20 @@ export function ReportPopup({
     } else if (p === 'custom') setCal((c) => !c);
   };
   const res = out && out !== 'loading' ? out : shown;
+  const dateTxt = iso(from) === iso(to) ? fd(from) : fd(from) + ' – ' + fd(to);
+  const fbtn = (
+    <button
+      ref={fbtnRef}
+      type="button"
+      className={'rp-fbtn' + (drawer ? ' on' : '')}
+      aria-label="Filters"
+      title="Filters"
+      aria-expanded={drawer}
+      onClick={() => openDrawer(!drawer)}
+    >
+      <I d={FUNNEL} size={16} />
+    </button>
+  );
   const head = res && (
     <div className="pp-rhead">
       <span style={{ color: '#0E7F5E' }}>
@@ -675,6 +727,7 @@ export function ReportPopup({
         <I d={IC.cal2} size={15} />
         {fmtLong(res.from) + (iso(res.from) === iso(res.to) ? '' : ' – ' + fmtLong(res.to))}
       </span>
+      {fbtn}
     </div>
   );
 
@@ -687,97 +740,30 @@ export function ReportPopup({
       title="Vehicle Report"
       onNav={onNav}
       onClose={onClose}
+      bodyRef={bodyRef}
+      bodyClass={drawer ? 'rp-lock' : undefined}
     >
-      <div className="pp-card" style={{ padding: '16px 18px' }}>
-        <div className="rf-row">
-          <div>
-            <span className="pp-lbl">
-              Vehicle <i>*</i>
+      {!head && (
+        <div className="pp-card rp-bar">
+          {fbtn}
+          <div className="rp-sum" aria-label="Current report filters">
+            <span className="rp-chip">
+              <I d={IC.truck} size={14} />
+              <b>{v.plate}</b>
             </span>
-            <div className="pp-dd">
-              <I d={IC.truck} />
-              <span className="pp-vsel">{v.plate}</span>
-              <span className="ch">
-                <I d={IC.chev} size={15} />
-              </span>
-              <select
-                className="pp-vselect"
-                value={v.plate}
-                onChange={(e) => setV(all.find((x) => x.plate === e.target.value) ?? v)}
-              >
-                {all.map((x) => (
-                  <option key={x.id} value={x.plate}>
-                    {x.name} · {x.plate}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <span className="rp-chip">
+              <I d={IC.activity} size={14} />
+              <b>{RTYPES[type]!.n}</b>
+            </span>
+            <span className="rp-chip">
+              <I d={IC.cal2} size={14} />
+              <b>{dateTxt}</b>
+            </span>
           </div>
-          <TypeSelect type={type} onPick={setType} />
-          <div className="rf-datewrap">
-            <span className="pp-lbl">Date</span>
-            <button
-              type="button"
-              className={'pp-dd rf-date' + (cal ? ' open' : '')}
-              aria-haspopup="dialog"
-              aria-label="Choose dates"
-              onClick={() => setCal((c) => !c)}
-            >
-              <I d={IC.cal2} size={16} />
-              <span className="rf-dtxt">{iso(from) === iso(to) ? fd(from) : fd(from) + ' – ' + fd(to)}</span>
-              <span className="ch">
-                <I d={IC.chev} size={15} />
-              </span>
-            </button>
-            {cal && (
-              <RangeCal
-                from={from}
-                to={to}
-                today={today}
-                onDone={(f, t) => {
-                  setFrom(f);
-                  setTo(t);
-                  setPreset('custom');
-                  setCal(false);
-                }}
-              />
-            )}
-          </div>
-          <div className="rf-pwrap">
-            <span className="pp-lbl">&nbsp;</span>
-            <div className="pp-presets rf-presets">
-              {PRESETS.map(([k, l]) => (
-                <button key={k} type="button" data-p={k} className={k === preset ? 'on' : ''} onClick={() => pick(k)}>
-                  {l}
-                </button>
-              ))}
-            </div>
-          </div>
+          <span className="rp-note">Reports are logged for audit each time they run.</span>
         </div>
-        <div className="rf-foot">
-          <span style={{ color: '#4E5A6B' }}>Reports are logged for audit each time they run.</span>
-          <button
-            type="button"
-            className="pp-btn out pp-reset"
-            onClick={() => {
-              setType('activity');
-              pick('l7');
-              setCal(false);
-              window.clearTimeout(timer.current);
-              setOut(null);
-              setShown(null);
-            }}
-          >
-            <I d={IC.reset} />
-            Reset
-          </button>
-          <button type="button" className="pp-btn dark pp-gen" onClick={() => generate()}>
-            <I d={IC.search} />
-            Generate report
-          </button>
-        </div>
-      </div>
-      <div className="pp-out" style={{ marginTop: 6 }}>
+      )}
+      <div className="pp-out">
         {out === 'loading' && (
           <>
             {head}
@@ -797,6 +783,121 @@ export function ReportPopup({
           </>
         )}
       </div>
+      {drawer && (
+        <div className="rp-drawer" data-pp-esc="">
+          <div className="rp-scrim" onClick={() => openDrawer(false)} />
+          <aside className="rp-panel" role="dialog" aria-modal="true" aria-label="Report Filters">
+            <header className="rp-head">
+              <span className="rp-hic">
+                <I d={FUNNEL} size={18} />
+              </span>
+              <div>
+                <h2>Report Filters</h2>
+                <p>{RTYPES[type]!.n}</p>
+              </div>
+              <button ref={xRef} type="button" className="rp-x" aria-label="Close" onClick={() => openDrawer(false)}>
+                <I d={IC.close} size={16} />
+              </button>
+            </header>
+            <div className="rp-pbody">
+              <section className="rp-sec">
+                <h3>Vehicle</h3>
+                <div className="pp-dd">
+                  <I d={IC.truck} />
+                  <span className="pp-vsel">{v.plate}</span>
+                  <span className="ch">
+                    <I d={IC.chev} size={15} />
+                  </span>
+                  <select
+                    className="pp-vselect"
+                    aria-label="Vehicle"
+                    value={v.plate}
+                    onChange={(e) => setV(all.find((x) => x.plate === e.target.value) ?? v)}
+                  >
+                    {all.map((x) => (
+                      <option key={x.id} value={x.plate}>
+                        {x.name} · {x.plate}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </section>
+              <section className="rp-sec">
+                <h3>Report type</h3>
+                <TypeSelect type={type} onPick={setType} />
+              </section>
+              <section className="rp-sec">
+                <h3>Date range</h3>
+                <span className="pp-lbl">Quick range</span>
+                <div className="pp-presets rf-presets">
+                  {PRESETS.map(([k, l]) => (
+                    <button key={k} type="button" data-p={k} className={k === preset ? 'on' : ''} onClick={() => pick(k)}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                <div className="rf-datewrap">
+                  <button
+                    type="button"
+                    className={'pp-dd rf-date' + (cal ? ' open' : '')}
+                    aria-haspopup="dialog"
+                    aria-label="Choose dates"
+                    onClick={() => setCal((c) => !c)}
+                  >
+                    <I d={IC.cal2} size={16} />
+                    <span className="rf-dtxt">{dateTxt}</span>
+                    <span className="ch">
+                      <I d={IC.chev} size={15} />
+                    </span>
+                  </button>
+                  {cal && (
+                    <RangeCal
+                      from={from}
+                      to={to}
+                      today={today}
+                      onDone={(f, t) => {
+                        setFrom(f);
+                        setTo(t);
+                        setPreset('custom');
+                        setCal(false);
+                      }}
+                    />
+                  )}
+                </div>
+              </section>
+              <p className="rp-audit">Reports are logged for audit each time they run.</p>
+            </div>
+            <footer className="rp-foot">
+              <button
+                type="button"
+                className="pp-btn out pp-reset"
+                onClick={() => {
+                  setType('activity');
+                  pick('l7');
+                  setCal(false);
+                  window.clearTimeout(timer.current);
+                  setOut(null);
+                  setShown(null);
+                }}
+              >
+                <I d={IC.reset} />
+                Reset
+              </button>
+              <button
+                type="button"
+                className="pp-btn dark pp-gen"
+                onClick={() => {
+                  openDrawer(false);
+                  generate();
+                }}
+              >
+                <I d={IC.search} />
+                Generate report
+              </button>
+            </footer>
+          </aside>
+        </div>
+      )}
     </Frame>
   );
 }

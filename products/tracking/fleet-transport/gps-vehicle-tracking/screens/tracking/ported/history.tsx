@@ -192,7 +192,31 @@ export function SegmentEnds({ start, end, from, to: r, tone, same }: any) {
   );
 }
 
-export function HistoryCard({ row, profile, image, date, today, onDate, plate, children }: any) {
+/**
+ * IT-0055 (2 Dec 2026, Heeba's approved prototype): the ‹ › arrows beside the vehicle move to the
+ * previous / next vehicle in the page's visible vehicle list (they used to change the day; the date
+ * keeps its own button). Disabled at the ends of the list. `step` comes from the Tracking page.
+ */
+export function VehicleStepButton({ step, dir }: any) {
+  const prev = dir < 0,
+    to = prev ? step?.prev : step?.next,
+    word = prev ? 'Previous vehicle' : 'Next vehicle',
+    label = to ? `${word}: ${to.name}` : word;
+  return (
+    <button
+      type="button"
+      className="td-icon-btn td-icon-btn--sm td-hp__step"
+      aria-label={label}
+      title={label}
+      disabled={!to}
+      onClick={() => to && step.go(dir)}
+    >
+      <Icon name={prev ? 'ChevronLeft' : 'ChevronRight'} size={14} />
+    </button>
+  );
+}
+
+export function HistoryCard({ row, profile, image, date, today, onDate, plate, step, children }: any) {
   return (
     <section className="td-hp__card td-hp__head">
       <header className="td-hp__period">
@@ -224,14 +248,7 @@ export function HistoryCard({ row, profile, image, date, today, onDate, plate, c
         </label>
       </header>
       <div className="td-hp__asset">
-        <button
-          type="button"
-          className="td-icon-btn td-icon-btn--sm td-hp__step"
-          aria-label="Previous day"
-          onClick={() => onDate(addDays(date, -1))}
-        >
-          <Icon name="ChevronLeft" size={14} />
-        </button>
+        <VehicleStepButton step={step} dir={-1} />
         <span className="td-hp__who" title={row.name}>
           <EntityMedia
             row={{
@@ -246,15 +263,7 @@ export function HistoryCard({ row, profile, image, date, today, onDate, plate, c
           {/* IT-0055: the plate number instead of the vehicle name */}
           <b className="hp-plate">{plate ?? row.name}</b>
         </span>
-        <button
-          type="button"
-          className="td-icon-btn td-icon-btn--sm td-hp__step"
-          aria-label="Next day"
-          disabled={date >= today}
-          onClick={() => onDate(addDays(date, 1))}
-        >
-          <Icon name="ChevronRight" size={14} />
-        </button>
+        <VehicleStepButton step={step} dir={1} />
       </div>
       {children}
     </section>
@@ -755,6 +764,8 @@ export function TrackHistory({
   head,
   operators,
   operatorLog,
+  initialPanel = null,
+  vehicleStep,
 }: any) {
   var vl: any;
   const h = dayKey(new Date()),
@@ -767,7 +778,7 @@ export function TrackHistory({
     }),
     [y, g] = useState<any>(null),
     [E, b] = useState<any>(false),
-    [w, x] = useState<any>(null),
+    [w, x] = useState<any>(initialPanel),
     [S, W] = useState<any>(DEFAULT_FILTER),
     [O, C] = useState<any>([]),
     [k, z] = useState<any>(false),
@@ -974,6 +985,12 @@ export function TrackHistory({
       },
     ],
     // IT-0055: the header timeline (Tracking with header controls) drives the playback.
+    // IT-0055 (2 Dec 2026): switching vehicle keeps the open panel and the shown day.
+    step = vehicleStep && {
+      prev: vehicleStep.prev,
+      next: vehicleStep.next,
+      go: (dir?: any) => vehicleStep.go(dir, { panel: w, date: R }),
+    },
     tlReady = !$.isPending && !$.isError && !!se && lt.length > 0 && Qe > _t,
     tlEl = head?.bare && (
       <HistoryTimeline
@@ -1020,6 +1037,19 @@ export function TrackHistory({
       <>
         <EmptyState
           icon="Route"
+          lead={
+            // IT-0055 (2 Dec 2026): the vehicle and its arrows stay on the "No trips" screen
+            step && (
+              <div className="td-hp__asset hp-ebar">
+                <VehicleStepButton step={step} dir={-1} />
+                <span className="td-hp__who" title={row.name}>
+                  <strong>{row.name}</strong>
+                  {marker?.plate && <b className="hp-plate">{marker.plate}</b>}
+                </span>
+                <VehicleStepButton step={step} dir={1} />
+              </div>
+            )
+          }
           title={
             ve
               ? 'No trips by the selected operators'
@@ -1400,6 +1430,7 @@ export function TrackHistory({
           date={R}
           today={h}
           onDate={bt}
+          step={step}
           onClose={() => x(null)}
         />
       )}
@@ -1422,6 +1453,7 @@ export function TrackHistory({
           date={R}
           today={h}
           onDate={bt}
+          step={step}
           onClose={() => x(null)}
         />
       )}

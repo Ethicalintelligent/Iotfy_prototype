@@ -1,10 +1,11 @@
-// IT-0055. Vehicle Immobilizer popup (prototype openImmob, final approved layout): two columns.
-// Left: one information card (vehicle picture, plate, model · year · Diesel, status chip as its header,
-// then seven label/value rows), the status card (title, subtitle, large OFF/ON switch that opens the
-// confirmation) and the red Important note. Right: map (info popup on the marker, full-screen control)
-// and the Command history (demo data). Commands are demo: nothing is sent to a device.
+// IT-0055. Vehicle Immobilizer popup (prototype openImmob, final approved layout, 2 Dec 2026): two columns 50/50.
+// Left: one white card whose header row is the Important safety note; below it the information rows
+// (Vehicle Number with status chip, Operator, Last Location, Last Update) beside the vehicle picture on a
+// gradient disc with the lock badge (green OFF / red ON) and the Immobilization Status control (state
+// pill + OFF/ON switch that opens the confirmation). Right: map (no marker popup, centred on the vehicle,
+// full-screen control) and the Command history (demo data). Commands are demo: nothing is sent to a device.
 import L from 'leaflet';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Frame, type PopupKind } from './Frame';
 import {
@@ -31,7 +32,7 @@ import {
 } from './kit';
 import './popups-nearby-immob.css';
 
-type Cmd = { s: 'on' | 'off'; t: Date; st: 'Sent' | 'Confirmed'; by: string };
+type Cmd = { s: 'on' | 'off'; t: Date; st: 'Sent' | 'Confirmed' | 'Failed'; by: string };
 
 const FULLSCREEN = '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>';
 /** prototype yearOf: the vehicle's model year (demo, seeded per plate) */
@@ -60,7 +61,6 @@ function whenOf(v: PV) {
   }
   return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + clock12(t.getHours() * 60 + t.getMinutes());
 }
-const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 
 export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind, v: PV) => void; onClose: () => void }) {
   const toast = useToast();
@@ -78,7 +78,6 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
     };
   }, []);
   const loc = v.location !== '—' ? v.location : c[0].toFixed(5) + ', ' + c[1].toFixed(5);
-  const coords = c[0].toFixed(4) + ', ' + c[1].toFixed(4);
   const when = useMemo(() => whenOf(v), [v]);
   // demo command history for every vehicle (labelled demo): two on/off pairs
   const past = useMemo<Cmd[]>(() => {
@@ -96,9 +95,14 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
     ];
   }, [v]);
   const dis = state === 'on';
-  const title = state === null ? 'Not set from the platform' : dis ? 'Engine Disabled' : 'Engine Enabled';
   const sub =
-    state === null ? 'No command confirmed for this device yet' : dis ? 'Vehicle cannot be started' : 'Vehicle can be started and operated';
+    state === null ? 'Remotely engine disable' : dis ? 'Engine disabled · vehicle cannot be started' : 'Engine enabled · vehicle can be started';
+  const pill: [string, string] =
+    state === null
+      ? ['na', 'Not set · no command confirmed']
+      : dis
+        ? ['on', 'Immobilizer ON · engine disabled']
+        : ['off', 'Immobilizer OFF · engine enabled'];
   const send = (s: 'on' | 'off') => {
     setAsk(null);
     const item: Cmd = { s, t: new Date(), st: 'Sent', by: 'You' };
@@ -125,19 +129,14 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
   const onMap = (m: L.Map | null) => {
     mapRef.current = m;
     if (!m) return;
-    const pop = (img: string) =>
-      '<div class="vi-veh im4-pop">' +
-      (img ? `<img src="${esc(img)}" alt="">` : '') +
-      `<div class="vi-id"><b>${esc(v.plate)}</b><span>${esc(loc)}<small> · ${coords}</small></span></div></div>`;
+    // no vehicle popup on this map (the owner's request, 2 Dec 2026); the map centres on the vehicle
     const mk = L.marker(c, { icon: tkIcon(v, '') }).addTo(m);
-    mk.bindPopup(pop(''), { offset: [0, -14], closeButton: true, autoPan: false, className: 'im4-popwrap' }).openPopup();
-    // the pin and popup pictures with their blank border cut away (as the prototype)
+    // the pin picture with its blank border cut away (as the prototype)
     trimmed(v.img, (u) => {
       if (mapRef.current !== m) return;
       mk.setIcon(tkIcon(v, u));
-      mk.setPopupContent(pop(u));
     });
-    m.setView([c[0] + 0.0012, c[1]], 17);
+    m.setView(c, 17);
   };
   const fullScreen = () => {
     const bx = mapCard.current;
@@ -148,10 +147,19 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
     window.setTimeout(() => mapRef.current?.invalidateSize(), 250);
   };
   const list = [...hist, ...past];
-  const row = (l: string, val: string) => (
-    <div className="vi-row">
-      <span>{l}</span>
-      <b title={val}>{val}</b>
+  const row = (ic: string, l: string, val: string, subLine: string, key = false, extra?: ReactNode) => (
+    <div className={'im5-row' + (key ? ' im5-row--key' : '')}>
+      <span className="im5-ic">
+        <I d={ic} size={21} />
+      </span>
+      <div>
+        <small>{l}</small>
+        <b title={val}>
+          {val}
+          {extra}
+        </b>
+        <em>{subLine}</em>
+      </div>
     </div>
   );
   return (
@@ -171,55 +179,53 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
     >
       <div className="im4">
         <div className="im4-left">
-          <div className="pp-card im4-info">
-            <div className="vi-veh im4-vhead">
-              {v.img && <Pic src={v.img} />}
-              <div className="vi-id">
-                <b>{v.plate}</b>
-                <span>
-                  {modelOf(v)}
-                  <small> · {yearOf(v)} · Diesel</small>
+          <div className="pp-card im5">
+            <div className="im5-note">
+              <span className="im5-note-ic" aria-hidden="true">
+                <I d={IC.warn} size={20} />
+              </span>
+              <div>
+                <b>Important</b>
+                <p>Ensure the vehicle is in a safe location before immobilizing to avoid any risk or hazard.</p>
+              </div>
+            </div>
+            <div className="im5-info">
+              {row(IC.truck, 'Vehicle Number', v.plate, `${modelOf(v)} · ${yearOf(v)} · Diesel`, true, <TintChip s={v.status} />)}
+              {row(IC.user, 'Operator', hasDriver(v) ? v.operator : 'Not Assigned', `${contactOf(v)} · ID ${opId(v)}`, true)}
+              {row(IC.pin, 'Last Location', loc, `Lat ${c[0].toFixed(4)}, Long ${c[1].toFixed(4)}`)}
+              {row(IC.clock, 'Last Update', when, lastUpdateText(v))}
+            </div>
+            <div className="im5-side">
+              <div className="im5-art" data-k={dis ? 'on' : 'off'}>
+                <span className="im5-ring r2" />
+                <span className="im5-ring r1" />
+                {v.img && <Pic src={v.img} />}
+                <span className="im5-lock">
+                  <I d={IC.lock} size={22} />
                 </span>
               </div>
-              <span className="pp-hchip">
-                <TintChip s={v.status} />
-              </span>
-            </div>
-            <div className="im4-rows">
-              {row('Vehicle Number', v.plate)}
-              {row('Operator', hasDriver(v) ? v.operator : 'Not Assigned')}
-              {row('Operator ID', opId(v))}
-              {row('Contact Number', contactOf(v))}
-              {row('Last Location', loc)}
-              {row('Coordinates', coords)}
-              {row('Last Update', when)}
-            </div>
-          </div>
-          <div className="pp-card im4-st">
-            <div className="im4-stbox pp-ictl">
-              <div className="im4-stt">
-                <b>{title}</b>
-                <span>{sub}</span>
+              <div className="im4-stbox im5-ctl">
+                <div className="im4-stt">
+                  <b>Immobilization Status</b>
+                  <span>{sub}</span>
+                </div>
+                <span className={'im6-state im6-state--' + pill[0]} role="status">
+                  <i />
+                  {pill[1]}
+                </span>
+                <button
+                  type="button"
+                  className={'im2-sw' + (dis ? ' on' : '')}
+                  role="switch"
+                  aria-checked={dis}
+                  aria-label="Immobilizer"
+                  onClick={() => setAsk(dis ? 'off' : 'on')}
+                >
+                  <span className="knob" />
+                  <span className="lb-off">OFF</span>
+                  <span className="lb-on">ON</span>
+                </button>
               </div>
-              <button
-                type="button"
-                className={'im2-sw' + (dis ? ' on' : '')}
-                role="switch"
-                aria-checked={dis}
-                aria-label="Immobilizer"
-                onClick={() => setAsk(dis ? 'off' : 'on')}
-              >
-                <span className="knob" />
-                <span className="lb-off">OFF</span>
-                <span className="lb-on">ON</span>
-              </button>
-            </div>
-          </div>
-          <div className="pp-imp im4-warn">
-            <I d={IC.warn} size={22} />
-            <div>
-              <b>Important</b>
-              <span>Ensure the vehicle is in a safe location before immobilizing to avoid any risk or hazard.</span>
             </div>
           </div>
         </div>
@@ -257,34 +263,36 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                   </tr>
                 </thead>
                 <tbody>
-                  {list.map((x, i) => (
-                    <tr key={i}>
-                      <td>
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            fontWeight: 700,
-                            color: x.s === 'on' ? '#E0161B' : '#0E7F5E',
-                          }}
-                        >
-                          <I d={x.s === 'on' ? IC.lock : IC.unlock} size={14} />
-                          Immobilizer {x.s === 'on' ? 'on' : 'off'}
-                        </span>
-                      </td>
-                      <td>
-                        {fmtDay(x.t)}, {x.t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                      </td>
-                      <td>{x.by}</td>
-                      <td>
-                        <span className="pp-lchip" style={{ height: 22, fontSize: 12 }}>
-                          <i style={{ background: x.st === 'Confirmed' ? '#009863' : '#F5A70A' }} />
-                          {x.st}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {list.map((x, i) => {
+                    // "Sent" shows as Pending; Confirmed green, Pending orange, Failed red
+                    const stt = x.st === 'Sent' ? 'Pending' : x.st;
+                    const bk = stt === 'Confirmed' ? 'ok' : stt === 'Failed' ? 'bad' : 'warn';
+                    return (
+                      <tr key={i}>
+                        <td>
+                          <span className={'im6-cmd im6-cmd--' + x.s}>
+                            <span className="im6-cic">
+                              <I d={x.s === 'on' ? IC.lock : IC.unlock} size={14} />
+                            </span>
+                            Immobilizer {x.s}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="im6-when">
+                            <b>{fmtDay(x.t)}</b>
+                            <small>{x.t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small>
+                          </span>
+                        </td>
+                        <td className="im6-by">{x.by}</td>
+                        <td>
+                          <span className={'im6-badge im6-badge--' + bk}>
+                            <i />
+                            {stt}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -301,15 +309,21 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                 </span>
                 <b style={{ fontSize: 15 }}>{ask === 'on' ? 'Turn on the immobilizer?' : 'Turn off the immobilizer?'}</b>
               </div>
-              <p style={{ color: '#4E5A6B', lineHeight: 1.5, margin: '12px 0 16px' }}>
+              <div style={{ color: '#4E5A6B', lineHeight: 1.5, margin: '12px 0 16px' }}>
+                {ask === 'on' && (
+                  <div className="im6-cfwarn">
+                    <I d={IC.warn} size={16} />
+                    <span>
+                      Make sure the vehicle is <b>stationary</b> and in a <b>safe location</b> before you continue.
+                    </span>
+                  </div>
+                )}
                 The engine of{' '}
                 <b>
                   {v.name} ({v.plate})
                 </b>{' '}
-                {ask === 'on'
-                  ? 'will be disabled through its tracking device. Make sure the vehicle is in a safe location.'
-                  : 'will be enabled again.'}
-              </p>
+                {ask === 'on' ? 'will be disabled through its tracking device.' : 'will be enabled again.'}
+              </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                 <button type="button" className="pp-btn out" style={{ height: 32 }} onClick={() => setAsk(null)}>
                   Cancel

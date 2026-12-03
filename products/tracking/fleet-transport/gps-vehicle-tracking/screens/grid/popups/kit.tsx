@@ -260,6 +260,8 @@ export interface PV {
   ind: Record<string, string>;
   /** indicator colours, same keys */
   indColor: Record<string, string>;
+  /** the sensors installed on the vehicle (its Grid View record: name, source, value, range) */
+  sensors?: GridVehicle['sensors'];
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -286,6 +288,7 @@ export function toPV(v: GridVehicle): PV {
     immob: v.immobilizer,
     ind,
     indColor,
+    sensors: v.sensors,
   };
 }
 

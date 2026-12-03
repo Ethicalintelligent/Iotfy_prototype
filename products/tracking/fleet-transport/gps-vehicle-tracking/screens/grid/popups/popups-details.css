@@ -133,56 +133,72 @@ html .pp-scrim .dt-s.dt-s--load{background:linear-gradient(180deg,#FCFAFF 0%,#F4
 html .pp-scrim .dt-s.dt-s--hum{background:linear-gradient(180deg,#FBFCFF 0%,#EFF5FF 100%);box-shadow:inset 0 0 0 1px #D6E4FF}html .pp-scrim .dt-s.dt-s--hum .ic{background:#E3EDFF;box-shadow:inset 0 0 0 1px #C9DBFF;color:#0363FF;border-radius:8px}html .pp-scrim .dt-s.dt-s--hum small{color:#0363FF;font-weight:600}
 html .pp-scrim .dt-s.dt-s--door{background:linear-gradient(180deg,#FAFEFE 0%,#ECF8F8 100%);box-shadow:inset 0 0 0 1px #CDEDEE}html .pp-scrim .dt-s.dt-s--door .ic{background:#DDF4F4;box-shadow:inset 0 0 0 1px #BFE7E8;color:#07979A;border-radius:8px}html .pp-scrim .dt-s.dt-s--door small{color:#07979A;font-weight:600}
 html .pp-scrim .dt-s.dt-s--press{background:linear-gradient(180deg,#FFFDF7 0%,#FFF6E3 100%);box-shadow:inset 0 0 0 1px #F4E0B5}html .pp-scrim .dt-s.dt-s--press .ic{background:#FCEECF;box-shadow:inset 0 0 0 1px #F2DCA8;color:#C77F08;border-radius:8px}html .pp-scrim .dt-s.dt-s--press small{color:#C77F08;font-weight:600}
-html .pp-scrim .dt-s{gap:9px;padding:7px 9px;border-radius:12px}
-html .pp-scrim .dt-s .ic{width:28px;height:28px}
+/* Sensors: only the installed sensors, compact tiles in two columns (one in a narrow card); nothing is shortened */
+html .pp-scrim .dt-s{min-width:0;align-items:flex-start;gap:7px;padding:6px 8px;border-radius:12px}
+html .pp-scrim .dt-s .ic{width:24px;height:24px}
 html .pp-scrim .dt-s small{font-size:11px;line-height:14px}
 html .pp-scrim .dt-s b{font-size:13px;line-height:17px;color:#0B1B2B}
 html .pp-scrim .dt-s em{font-size:11px;line-height:14px;color:#6B7685}
-/* Device & Health: info strip + summary, then Connectivity / Power / Cabin & Doors */
-.dh-top{display:flex;align-items:stretch;gap:8px;margin-top:10px}
-.dh-info{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:8px 14px;border-radius:12px;background:linear-gradient(180deg,#F7FAFF 0%,#EDF3FF 100%);box-shadow:inset 0 0 0 1px #CFE0FF}
+html .pp-scrim .dt-s :is(small,b,em){white-space:normal;overflow:visible;overflow-wrap:anywhere}
+html .pp-scrim .dt-slist{flex:1 1 0;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start;padding-right:2px;scrollbar-width:thin}
+.dt-snone{flex:1;display:grid;place-items:center;padding:16px;text-align:center;font-size:12px;color:#6B7685;border-radius:10px;background:#FAFBFC;box-shadow:inset 0 0 0 1px #EEF0F2}
+/* Device & Health ends where its content ends; Sensors takes its height (it never sets the row height) and its list scrolls inside */
+html .pp-scrim .dt-row2{align-items:start}
+html .pp-scrim .dt-row2 > .dt-dev{align-self:start}
+html .pp-scrim .dt-row2 > .dt-sens{align-self:stretch;height:0;min-height:100%}
+/* Device & Health: the device strip (IMEI, SIM number, model, satellites) across the full width, the health
+   summary chips on their own line under it, then the nine health values as equal tiles */
+.dh-top{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:10px}
+.dh-info{flex:1 1 100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 14px;border-radius:12px;background:linear-gradient(180deg,#F7FAFF 0%,#EDF3FF 100%);box-shadow:inset 0 0 0 1px #CFE0FF}
 .dh-i{display:flex;align-items:center;gap:9px;min-width:0}
 .dh-i svg{flex:none;color:#0363FF}
 .dh-i span{display:flex;flex-direction:column;min-width:0}
 .dh-i small{font-size:10.5px;line-height:13px;color:#4A6491}
 .dh-i b{font-size:12.5px;line-height:16px;font-weight:700;color:#0B1B2B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .dh-sep{flex:none;width:1px;align-self:stretch;margin:2px 0;background:#CFE0FF}
-.dh-sum{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 10px;border-radius:12px;background:#FAFBFC;box-shadow:inset 0 0 0 1px #EEF0F2}
-.dh-sum{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:5px}
-.dh-c{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;font-size:11.5px;font-weight:600;color:#3D4A5C;white-space:nowrap}
+/* IMEI / SIM number: fully masked; each section is as wide as its full number plus its eye button */
+.dh-i--secret{flex:0 0 auto}
+.dh-i--secret b{display:inline-block;letter-spacing:.02em}
+.dh-eye{flex:none;width:26px;height:26px;margin-left:auto;border:0;border-radius:8px;padding:0;display:grid;place-items:center;background:transparent;color:#0363FF;cursor:pointer}
+.dh-eye:hover,.dh-eye[aria-pressed=true]{background:#DCE8FF}
+.dh-eye:focus-visible{outline:2px solid #0363FF;outline-offset:1px}
+.dh-sum{flex:1 1 100%;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:4px;padding:6px 8px;border-radius:12px;background:#FAFBFC;box-shadow:inset 0 0 0 1px #EEF0F2}
+.dh-c{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px 0 6px;border-radius:999px;font-size:11px;font-weight:600;color:#3D4A5C;white-space:nowrap}
 .dh-c b{font-weight:800;color:#0B1B2B}
-.dh-c i{width:8px;height:8px;border-radius:50%}
+.dh-c i{width:7px;height:7px;border-radius:50%}
 .dh-c--ok{background:#E9F7F0}.dh-c--ok i{background:#009863}
 .dh-c--bad{background:#FDECEC}.dh-c--bad i{background:#F90507}
+.dh-c--warn{background:#FFF0E5}.dh-c--warn i{background:#F76C09}
 .dh-c--off{background:#EEF0F3}.dh-c--off i{background:#6B7685}
 .dh-c--na{background:#F5F6F8}.dh-c--na i{background:#C3CAD3}
-.dh-groups{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.15fr) minmax(0,.85fr);gap:8px;margin-top:8px;align-items:start}
-.dh-g{padding:6px 10px 4px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #EEF0F2}
-.dh-g h4{display:flex;align-items:center;gap:6px;margin:2px 0 4px;font-size:10.5px;line-height:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6B7685}
-.dh-g h4 svg{color:#94A0AF}
-.dh-r{display:flex;align-items:center;gap:8px;min-height:34px;border-top:1px solid #F1F3F5}
-.dh-r:first-of-type{border-top:0}
-.dh-r .ic{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:7px}
-.dh-r .lb{flex:1;min-width:0;font-size:12px;color:#3D4A5C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dh-r .vl{flex:none;max-width:62%;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#0B1B2B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* in a narrow card the device strip wraps onto two lines instead of sticking out; the dividers hide */
+@container (max-width:780px){.dh-info{flex-wrap:wrap;justify-content:flex-start;column-gap:28px;row-gap:8px}.dh-sep{display:none}}
+@container (max-width:480px){.dh-info{flex-direction:column;align-items:flex-start}}
+/* health tiles: five per row (4 / 3 / 2 in narrower cards), every tile the same height; icon box on the left,
+   then name / main value with its status dot / optional detail. Tile and icon box tinted by tone. */
+.dh-groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:1fr;gap:8px;margin-top:8px;align-items:stretch}
+@container (max-width:760px){.dh-groups{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:600px){.dh-groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (max-width:480px){.dh-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dh-r{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic lb" "ic vl" "ic vd";grid-template-rows:auto auto 1fr;align-items:center;column-gap:9px;row-gap:1px;min-height:50px;height:100%;box-sizing:border-box;padding:7px 10px 7px 8px;border-radius:10px;background:linear-gradient(135deg,var(--t1) 0%,var(--t2) 100%);box-shadow:inset 0 0 0 1px var(--tl)}
+.dh-r .ic{grid-area:ic;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--i1) 0%,var(--i2) 100%);box-shadow:inset 0 0 0 1px var(--il);color:var(--ic)}
+.dh-r .lb{grid-area:lb;align-self:end;font-size:11.5px;line-height:15px;color:#4E5A6B;white-space:nowrap}
+.dh-r .vl{grid-area:vl;display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:12px;line-height:16px;font-weight:700;color:#0B1B2B;white-space:nowrap}
 .dh-r .vl i{flex:none;width:7px;height:7px;border-radius:50%}
-.dh-r--ok .ic{background:#E3F5EC;color:#0E7F5E;box-shadow:inset 0 0 0 1px #CDEBDD}.dh-r--ok .vl i{background:#009863}.dh-r--ok .vl{color:#0E7F5E}
-.dh-r--bad .ic{background:#FCD9D9;color:#E0161B;box-shadow:inset 0 0 0 1px #F4BABA}.dh-r--bad .vl i{background:#F90507}.dh-r--bad .vl{color:#E0161B}
-.dh-r--off .ic{background:#ECEFF2;color:#4E5A6B;box-shadow:inset 0 0 0 1px #DDE2E7}.dh-r--off .vl i{background:#6B7685}.dh-r--off .vl{color:#3D4A5C}
-.dh-r--na .ic{background:#F3F4F6;color:#A5AEBB;box-shadow:inset 0 0 0 1px #E8EBEE}.dh-r--na .vl i{background:#C3CAD3}.dh-r--na .vl,.dh-r--na .lb{color:#9AA3B2;font-weight:600}
-@container (max-width:760px){.dh-top{flex-direction:column}.dh-sum{max-width:none}.dh-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container (max-width:480px){.dh-info{flex-direction:column;align-items:flex-start}.dh-sep{display:none}.dh-groups{grid-template-columns:1fr}}
-/* Device & Health rows use the Grid card's own indicator icons (same shapes and status colours) */
-/* only the glyph from the card (no card chip): it sits in the rows' existing tinted icon base */
+.dh-r .vd{grid-area:vd;align-self:start;padding-left:12px;font-size:11px;line-height:14px;font-weight:600;color:#6B7685;white-space:nowrap}
+.dh-r--ok{--t1:#F5FCF8;--t2:#E5F5ED;--tl:#D3EDE0;--i1:#E6F6EE;--i2:#C9EBDA;--il:#B9E2CD;--ic:#0E7F5E}
+.dh-r--bad{--t1:#FFF6F6;--t2:#FCE4E4;--tl:#F6CACA;--i1:#FDE6E6;--i2:#F9CACA;--il:#F2B5B5;--ic:#E0161B}
+.dh-r--warn{--t1:#FFF9F4;--t2:#FFEBDD;--tl:#FAD6BC;--i1:#FFEDE0;--i2:#FDD5B8;--il:#F8C49E;--ic:#F76C09}
+.dh-r--off{--t1:#F9FAFB;--t2:#EEF1F4;--tl:#E0E4E9;--i1:#F2F4F6;--i2:#E2E6EB;--il:#D6DBE1;--ic:#4E5A6B}
+.dh-r--na{--t1:#FCFCFD;--t2:#F3F5F7;--tl:#E7EAEE;--i1:#F6F7F9;--i2:#ECEFF2;--il:#E1E5EA;--ic:#A5AEBB}
+.dh-r--ok .vl{color:#0E7F5E}.dh-r--ok .vl i{background:#009863}
+.dh-r--bad .vl{color:#E0161B}.dh-r--bad .vl i{background:#F90507}
+.dh-r--warn .vl{color:#D85A04}.dh-r--warn .vl i{background:#F76C09}
+.dh-r--off .vl{color:#3D4A5C}.dh-r--off .vl i{background:#6B7685}
+.dh-r--na .vl{color:#9AA3B2;font-weight:600}.dh-r--na .vl i{background:#C3CAD3}.dh-r--na .lb{font-weight:600}
+/* the Grid card's own indicator icons: only the glyph (no card chip), in the tile's tinted icon box (the icon sets inline sizes, so !important) */
 html .pp-scrim .dh-r .ic.ic--card > *{background:none!important;box-shadow:none!important;border:0!important;width:auto!important;height:auto!important;padding:0!important;transform:none}
 html .pp-scrim .dh-r .ic.ic--card svg{width:14px!important;height:14px!important}
-.dh-c--warn{background:#FFF0E5}.dh-c--warn i{background:#F76C09}
-.dh-r--warn .ic{background:#FFE6D3;color:#F76C09;box-shadow:inset 0 0 0 1px #FBCFAE}.dh-r--warn .vl i{background:#F76C09}.dh-r--warn .vl{color:#D85A04}
-/* Device & Health: the device info strip never truncates; the health summary wraps instead */
-html .pp-scrim .dh-info{flex:0 0 auto}
-html .pp-scrim .dh-sum{flex:1 1 0;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:4px;padding:6px 8px}
-html .pp-scrim .dh-sum .dh-c{flex:none;height:22px;padding:0 7px 0 6px;gap:4px;font-size:11px}
-html .pp-scrim .dh-sum .dh-c i{width:7px;height:7px}
 /* Vehicle Details: one heading style for every section — 30px icon tile 12px from the card's top-left, 10px gap, title 14px bold, subtitle 12px regular grey, no divider, 10px to the content */
 html .pp-scrim.pp--details .pp-ch,html .pp-scrim.pp--details .vx-panel__head,html .pp-scrim.pp--details .pp-dash .td-card__head{gap:10px!important;align-items:center!important;box-shadow:none!important;border-bottom:0!important}
 html .pp-scrim.pp--details .pp-ch b,html .pp-scrim.pp--details .vx-panel__head .vt-title,html .pp-scrim.pp--details .pp-dash .td-card__head .td-card__title{font-size:14px!important;line-height:18px!important;font-weight:700!important;color:#0B1B2B!important;margin:0!important}
@@ -254,10 +270,18 @@ html .pp-scrim.pp--details .pp-dash .td-card__body{padding-left:12px!important;p
 /* Vehicle Info: smaller vehicle picture */
 html .pp-scrim .vi-veh img{width:64px!important;height:38px!important}
 /* Vehicle Details sizes from the reference (EIT Track standalone › Detailed View; content 1254px there, 1220px here):
-   top row Vehicle Info 284 | Live Location rest | Alerts 302, 368px tall; Activity Timeline + Odometer 320px (Speedometer, Alert Summary and Operator Performance keep their earlier sizes) */
-html .pp-scrim.pp--details .dt-top{grid-template-columns:340px minmax(0,1fr) 302px!important;height:368px!important;align-items:stretch!important}
-html .pp-scrim.pp--details .dt-top > *{height:368px!important;min-height:0!important;max-height:368px!important}
+   Activity Timeline + Odometer 320px (Speedometer, Alert Summary and Operator Performance keep their earlier sizes).
+   Top row (Heeba, 2 Dec 2026): Vehicle Info 302 | Live Location rest | Alerts 302. The row is as tall as Vehicle Info
+   with only Trip Summary open (--vi-h, measured in Details.tsx; !important because popups.css sets the first card's
+   height to auto with !important); Live Location and Alerts take that height and never grow the row, so opening
+   another section never changes it and nothing spills or scrolls in Vehicle Info. */
+html .pp-scrim.pp--details .dt-top{grid-template-columns:302px minmax(0,1fr) 302px;align-items:stretch}
+html .pp-scrim.pp--details .dt-top > .vi-card{height:var(--vi-h,auto)!important;overflow:visible!important}
+html .pp-scrim.pp--details .dt-top > .pp-card:not(.vi-card){height:0;min-height:100%}
 html .pp-scrim.pp--details .dt-top .pp-map{min-height:0!important}
+/* the open Vehicle Details section shows its rows in two columns (it fits the fixed row height) */
+html .pp-scrim.pp--details .vi-acc.open[data-k="veh"] .vi-ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
+html .pp-scrim.pp--details .vi-acc[data-k="veh"] .vi-row{min-width:0}
 html .pp-scrim.pp--details .pp-dash .vx-panel.vd-act,html .pp-scrim.pp--details .pp-dash .vx-panel.vd-odo{height:320px!important;min-height:0!important}
 /* Vehicle Info at 368px: the reference card's denser type and spacing */
 html .pp-scrim.pp--details .vi-card{padding:10px 12px!important}

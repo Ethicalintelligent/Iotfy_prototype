@@ -92,8 +92,9 @@ function useEscClose(onClose: () => void, on = true) {
     if (!on) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      // an open confirm box, History Filter or calendar handles Esc itself first
-      if (document.querySelector('.pp-confirm')) return;
+      // an open confirm box, History Filter or calendar handles Esc itself first; so does any open
+      // layer marked [data-pp-esc] (Vehicle Report's filter drawer: calendar, type menu, then drawer)
+      if (document.querySelector('.pp-confirm, .pp-scrim [data-pp-esc]')) return;
       e.stopPropagation();
       onClose();
     };
