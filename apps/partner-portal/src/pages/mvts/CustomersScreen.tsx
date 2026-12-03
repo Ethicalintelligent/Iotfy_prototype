@@ -281,7 +281,10 @@ type Lc = 'activate' | 'suspend' | 'reactivate' | 'deactivate' | null;
 
 function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBack: () => void }) {
   const { s, co, toast } = p;
-  const [tab, setTab] = useState('overview');
+  // ?tab=subs opens Plan and solutions (Subscriptions › Open, as in the design)
+  const [params] = useSearchParams();
+  const t0 = params.get('tab') || '';
+  const [tab, setTab] = useState(WS.some((w) => w[0] === t0) ? t0 : 'overview');
   const [lc, setLc] = useState<Lc>(null);
   const [why, setWhy] = useState('');
   const [ok, setOk] = useState(false);

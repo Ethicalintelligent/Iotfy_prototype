@@ -96,6 +96,8 @@ export default function DashboardScreen() {
   const navigate = useNavigate();
   // Links to the other Partner menus come with their screens (converted one by one).
   const go = undefined;
+  /** Opens Subscriptions (the design's dsubs links). */
+  const subsGo = () => navigate('/mvts-subs');
   /** Opens Customers with a filter (the design's cust: links; the company filter becomes the search). */
   const cust =
     (more: Record<string, string> = {}) =>
@@ -393,7 +395,7 @@ export default function DashboardScreen() {
                     subs.filter((x) => x === 'Active' || x === 'Ending soon').length,
                     'green',
                     'check',
-                    go,
+                    subsGo,
                   ],
                   [
                     'Ending in 30 days',
@@ -425,7 +427,7 @@ export default function DashboardScreen() {
                     .filter((x) => x.m > 0)
                     .sort((a, b) => b.m - a.m)
                     .slice(0, 6)
-                    .map((x) => [x.c.n, Math.round(x.m * 100), '% of plan limit', go])}
+                    .map((x) => [x.c.n, Math.round(x.m * 100), '% of plan limit', subsGo])}
                 />
               ) : (
                 <div className="hint">No selected company has a plan with limits.</div>
@@ -475,7 +477,13 @@ export default function DashboardScreen() {
                                 ? cust({ flag: 'ending' })
                                 : l.startsWith('Settings to review')
                                   ? cust()
-                                  : undefined
+                                  : l === 'Support tickets past their SLA'
+                                    ? () => navigate('/mvts-help?tab=sup&breach=1')
+                                    : l === 'Alert requests awaiting a decision'
+                                      ? () => navigate('/mvts-help?tab=req')
+                                      : l.startsWith('Customers at 80%')
+                                        ? subsGo
+                                        : undefined
                       }
                     >
                       <span>{l}</span>

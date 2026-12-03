@@ -11,6 +11,8 @@ import { QuotesPage } from './pages/QuotesPage';
 import MvtsDashboard from './pages/mvts/DashboardScreen';
 import MvtsFleet from './pages/mvts/FleetScreen';
 import MvtsCustomers from './pages/mvts/CustomersScreen';
+import MvtsSubs from './pages/mvts/SubscriptionsScreen';
+import MvtsHelp from './pages/mvts/HelpScreen';
 import {
   CertificatesPage,
   SitesPage,
@@ -28,6 +30,8 @@ const SECTIONS = [
       { key: 'mvts-dashboard', label: 'Dashboard', icon: 'dashboard' as const },
       { key: 'mvts-fleet', label: 'Fleet', icon: 'vehicles' as const },
       { key: 'mvts-customers', label: 'Customers', icon: 'companies' as const },
+      { key: 'mvts-subs', label: 'Subscriptions', icon: 'subs' as const },
+      { key: 'mvts-help', label: 'Requests and support', icon: 'support' as const },
     ],
   },
 ];
@@ -71,6 +75,11 @@ const TITLES: Record<string, [string, string]> = {
     'Fleet',
     'Vehicles, devices and SIMs of all your companies in one list (demo data).',
   ],
+  'mvts-help': [
+    'Requests and support',
+    'Alert requests and support tickets from your customers (demo data).',
+  ],
+  'mvts-subs': ['Subscriptions', 'Plans and subscriptions of your customer companies (demo data).'],
   'mvts-customers': [
     'Customers',
     'Your customer companies: onboard, open and manage them (demo data).',
@@ -150,6 +159,8 @@ export function App() {
         <Route path="/mvts-dashboard" element={<MvtsDashboard />} />
         <Route path="/mvts-fleet" element={<MvtsFleet />} />
         <Route path="/mvts-customers/:id?" element={<MvtsCustomers />} />
+        <Route path="/mvts-subs" element={<MvtsSubs />} />
+        <Route path="/mvts-help" element={<MvtsHelp />} />
         <Route path="*" element={<Navigate to="/mvts-dashboard" replace />} />
       </Routes>
     </AppShell>
