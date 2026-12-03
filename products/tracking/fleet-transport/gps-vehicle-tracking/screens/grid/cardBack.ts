@@ -35,8 +35,8 @@ export function fsStatus(value: string, range: string | null): [BackTone, string
   const v = parseFloat(text.replace(/,/g, ''));
   const m = /(-?[\d.,]+)\s*[–-]\s*(-?[\d.,]+)/.exec(String(range ?? '').replace(/,/g, ''));
   if (!m || Number.isNaN(v)) return ['ok', 'Reporting'];
-  const lo = parseFloat(m[1]);
-  const hi = parseFloat(m[2]);
+  const lo = parseFloat(m[1] ?? '');
+  const hi = parseFloat(m[2] ?? '');
   return v < lo || v > hi ? ['bad', 'Out of range'] : ['ok', 'In range'];
 }
 
