@@ -6,7 +6,7 @@
 // Onboard customer and Continue setup: Wizard.tsx.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   COMPANY_STATUS_TONE,
   CTY,
@@ -36,7 +36,9 @@ import {
   type State,
 } from './data/store';
 import { Ic, MvtsRoot, PhSelect, fmtT, useToast } from './ui';
+import { CtxPick } from './CtxPick';
 import { SettingsTab } from './SettingsTab';
+import { startVac } from './data/customer';
 import { PlanTab } from './PlanTab';
 import { Wizard, continueWiz, newWiz, type WizState } from './Wizard';
 
@@ -56,6 +58,13 @@ export default function CustomersScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [toast, showToast] = useToast();
+  // the message on return from View as Customer ("Back in the Partner portal")
+  const loc = useLocation();
+  useEffect(() => {
+    const m = (loc.state as any)?.toast;
+    if (m) showToast(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc.key]);
   // timed changes (scheduled suspension, expiry) are applied while the screen is open
   useEffect(() => {
     const run = () => {
@@ -70,7 +79,7 @@ export default function CustomersScreen() {
   const co = id ? scope(s).find((c) => c.id === id) : undefined;
   const [wiz, setWiz] = useState<WizState | null>(null);
   return (
-    <MvtsRoot toast={toast}>
+    <MvtsRoot toast={toast} top={<CtxPick />}>
       {wiz ? (
         <Wizard
           s={s}
@@ -281,6 +290,7 @@ type Lc = 'activate' | 'suspend' | 'reactivate' | 'deactivate' | null;
 
 function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBack: () => void }) {
   const { s, co, toast } = p;
+  const navigate = useNavigate();
   // ?tab=subs opens Plan and solutions (Subscriptions › Open, as in the design)
   const [params] = useSearchParams();
   const t0 = params.get('tab') || '';
@@ -384,7 +394,11 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
   const acts = (
     <>
       {co.status !== 'Draft' ? (
-        <button type="button" className="btn2">
+        <button
+          type="button"
+          className="btn2"
+          onClick={() => navigate('/mvts-co/' + co.id + '/vehicle')}
+        >
           <Ic n="truck" s={13} />
           Manage company
         </button>
@@ -424,6 +438,22 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
           type="button"
           className="btn2"
           title="Open this company's platform as its Company Admin. No password is used; every action is recorded under your name."
+          onClick={() => {
+            let ok = false;
+            update(
+              (st) =>
+                (ok = startVac(
+                  st,
+                  co.id,
+                  '/mvts-customers/' + co.id + (tab !== 'overview' ? '?tab=' + tab : ''),
+                )),
+            );
+            if (ok)
+              navigate('/mvts-vac/' + co.id + '/cdash', {
+                state: { toast: 'Viewing ' + co.n + ' as its Company Admin' },
+              });
+            else toast('View as Customer is only for your own active companies');
+          }}
         >
           <Ic n="eye" s={13} />
           View as Customer

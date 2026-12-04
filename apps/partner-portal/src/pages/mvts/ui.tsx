@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ICONS } from './icons';
 import './mvts.css';
 import './mvts-root.css';
+import './mvts-cal.css';
 
 export function Ic({ n, s = 15 }: { n: string; s?: number }) {
   return (
@@ -24,13 +25,40 @@ export function Ic({ n, s = 15 }: { n: string; s?: number }) {
 }
 
 /** The design's page root: its stylesheet only applies inside this element. */
-export function MvtsRoot({ children, toast }: { children: ReactNode; toast?: string }) {
+export function MvtsRoot({
+  children,
+  toast,
+  workClass,
+  rootClass,
+  bare,
+  top,
+}: {
+  /** shown at the top right of the page (the design's header company picker, CtxPick.tsx) */
+  top?: ReactNode;
+  children: ReactNode;
+  /** extra class on the root (e.g. "cpapp" inside the customer's application, the design's body class) */
+  rootClass?: string;
+  /** children go straight into the work area, without the design's scroll box (the customer's application) */
+  bare?: boolean;
+  toast?: string;
+  /** extra class on the design's work area (e.g. "cmro" for a read-only company) */
+  workClass?: string;
+}) {
   return (
-    <div data-mvts28="" className="mvts28-root">
-      <section className="work">
-        <div className="sx" id="cmx">
-          {children}
-        </div>
+    <div data-mvts28="" className={'mvts28-root' + (rootClass ? ' ' + rootClass : '')}>
+      <section className={'work' + (workClass ? ' ' + workClass : '')}>
+        {bare ? (
+          children
+        ) : (
+          <div className="sx" id="cmx">
+            {top ? (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+                {top}
+              </div>
+            ) : null}
+            {children}
+          </div>
+        )}
       </section>
       {toast ? (
         <div className="toast" role="status">
@@ -65,19 +93,33 @@ export function PhSelect(p: {
   onChange: (v: string) => void;
   empty: string;
   opts: [value: string, label: string][];
+  /** default "cmin"; the Manage forms use none (styled by .f select) */
+  className?: string;
+  id?: string;
+  style?: React.CSSProperties;
+  ariaLabel?: string;
 }) {
   const all = /^All /.test(p.empty);
-  const ph = all
-    ? p.empty
-    : 'Select ' +
-      p.empty
-        .replace(/\.$/, '')
-        .split(' ')
-        .map((w) => (/[0-9]|^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase()))
-        .join(' ') +
-      '...';
+  // an empty choice already starting with "Select " keeps its text (the design's selPH rule)
+  const ph =
+    all || /^Select /.test(p.empty)
+      ? p.empty
+      : 'Select ' +
+        p.empty
+          .replace(/\.$/, '')
+          .split(' ')
+          .map((w) => (/[0-9]|^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase()))
+          .join(' ') +
+        '...';
   return (
-    <select className="cmin" value={p.value} onChange={(e) => p.onChange(e.target.value)}>
+    <select
+      className={p.className ?? 'cmin'}
+      id={p.id}
+      style={p.style}
+      aria-label={p.ariaLabel}
+      value={p.value}
+      onChange={(e) => p.onChange(e.target.value)}
+    >
       <option value="" hidden={!all}>
         {ph}
       </option>

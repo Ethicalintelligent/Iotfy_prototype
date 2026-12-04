@@ -49,6 +49,22 @@ export interface State {
   alertCfg: Record<string, number[]>;
   /** The alert catalogue (id, name, category, default severity, fields). */
   alerts: { id: number; n: string; [k: string]: any }[];
+  /** Fuel columns of the Vehicles grid as the design shows them, by plate. */
+  fuel: Record<string, string[]>;
+  /** Saved Add / Edit form values per company › module › record key (the design's FORMS). */
+  forms: Record<string, Record<string, Record<string, any>>>;
+  /** Each company's alert configuration store (the design's AC): cfg by alert id, sv (saved summary), ext (external contacts). */
+  acStore: Record<string, { cfg: Record<string, any>; sv: Record<string, any>; ext: any[] }>;
+  /** The open View as Customer session (the design's CMR.imp): company, actor, token, expiry and where to return. */
+  vac?: {
+    co: string;
+    by: string;
+    at: number;
+    tok: { id: string; exp: number };
+    back: string;
+  } | null;
+  /** Alerts the customer resolved, by company › event id (the design's CM.cpres). */
+  cpres?: Record<string, Record<string, { by: string; at: number }>>;
 }
 
 const KEY = 'iotify-mvts28-v1';
@@ -66,15 +82,36 @@ function shift(v: any, by: number): any {
   return v;
 }
 
+/** Moves the subscription dates (ISO days) forward by whole days, as the design computes them from today. */
+function shiftSubs(CM: any, by: number) {
+  const n = Math.round(by / D_MS);
+  if (!n) return CM;
+  const mv = (iso: string) =>
+    iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)
+      ? new Date(Date.parse(iso + 'T00:00:00Z') + n * D_MS).toISOString().slice(0, 10)
+      : iso;
+  (CM.cos || []).forEach((c: any) =>
+    Object.values(c.subs || {}).forEach((x: any) => {
+      x.start = mv(x.start);
+      x.end = mv(x.end);
+      x.trial = mv(x.trial);
+    }),
+  );
+  return CM;
+}
+
 function fresh(): State {
   const s = seedJson as any;
   const by = Date.now() - s.capturedAt;
   return {
-    CM: shift(s.CM, by),
+    CM: shiftSubs(shift(s.CM, by), by),
     rows: JSON.parse(JSON.stringify(s.rows)),
     jobs: [],
     alertCfg: JSON.parse(JSON.stringify(s.alertCfg)),
     alerts: s.alerts,
+    fuel: s.fuel || {},
+    forms: {},
+    acStore: JSON.parse(JSON.stringify(s.acStore || {})),
   };
 }
 
@@ -84,7 +121,13 @@ function load(): State {
     if (raw) {
       const s = JSON.parse(raw);
       // fields added in later rounds come from the seed
-      if (s && s.CM && s.rows) return { ...fresh(), ...s, alerts: (seedJson as any).alerts };
+      if (s && s.CM && s.rows)
+        return {
+          ...fresh(),
+          ...s,
+          alerts: (seedJson as any).alerts,
+          fuel: (seedJson as any).fuel || {},
+        };
     }
   } catch {
     /* ignore */
@@ -158,7 +201,44 @@ export const CAT = catalogue as unknown as {
   sect: [string, number[]][];
   sev: Record<string, [string, string]>;
   tiles: Record<string, string>;
+  /** The design's Manage modules: id, label, Add button, grid columns, form sections and fields. */
+  mods: ModDef[];
+  fuelCols: string[];
+  /** Fuel readings by plate (the design's EIT_FUEL(plate), vehicles with a sensor and data). */
+  fuelD: Record<string, FuelD>;
+  /** The design's demo fleet (EIT_FLEET): plate, status key, driver, model. */
+  fleetK: [string, string, string, string][];
 };
+export interface FuelD {
+  levelText: string;
+  levelPct: number;
+  threshold: number;
+  consumed: number;
+  refuel: number;
+  theft: number;
+  leak: number;
+  distToday: number;
+  idleL: number;
+  kmpl: number | null;
+  lastRefuel: { time: string; litres: number };
+}
+export interface FieldDef {
+  n: string;
+  t: string;
+  r: boolean;
+  o: string;
+  g: boolean;
+  id?: string;
+  [k: string]: any;
+}
+export interface ModDef {
+  id: string;
+  label: string;
+  add?: string;
+  grid: string[];
+  sections: { name: string; fields: FieldDef[]; [k: string]: any }[];
+  [k: string]: any;
+}
 export function sDef(s: State, k: string): SetDef | null {
   const D = CAT.setdef.find((x) => x.k === k);
   return D ? { ...D, ...((s.CM.sdefo || {})[k] || {}) } : null;
@@ -259,7 +339,7 @@ export function limit(s: State, co: Company, k: string): number | null {
   const p = plan(s, co);
   return p && p.lim && p.lim[k] != null && p.lim[k] !== '' ? +p.lim[k] : null;
 }
-export function useWarn(s: State, co: Company): string[] {
+export function planWarn(s: State, co: Company): string[] {
   const u = usage(s, co);
   const out: string[] = [];
   LIMITS.forEach(([k, lab]) => {

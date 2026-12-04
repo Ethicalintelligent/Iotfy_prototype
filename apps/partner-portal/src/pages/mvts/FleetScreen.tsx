@@ -2,7 +2,7 @@
 // One cross-company list of vehicles, devices and SIMs. Read-only; rows open inside the company.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   coById,
   devices,
@@ -14,6 +14,7 @@ import {
   type State,
 } from './data/store';
 import { Ic, Kpis, MvtsRoot, PhSelect, downloadCsv, fmtT, useToast } from './ui';
+import { CtxPick } from './CtxPick';
 
 type Tab = 'veh' | 'dev' | 'sim';
 type MonTab = 'dev' | 'nt' | 'df';
@@ -45,6 +46,7 @@ export default function FleetScreen() {
   const [mf, setMf] = useState<Mf>({ co: p0('co'), sol: '', make: '', st: '', conn: '' });
   const [devSel, setDevSel] = useState<string | null>(null);
   const [toast, showToast] = useToast();
+  const navigate = useNavigate();
 
   const cos = scope(s).filter((c) => c.status !== 'Draft');
   const devs = devices(s);
@@ -88,7 +90,7 @@ export default function FleetScreen() {
 
   if (tab === 'dev')
     return (
-      <MvtsRoot toast={toast}>
+      <MvtsRoot toast={toast} top={<CtxPick />}>
         {head}
         <Monitor
           s={s}
@@ -169,7 +171,7 @@ export default function FleetScreen() {
   if (tab === 'veh') {
     const list = vrows.filter(keep);
     return (
-      <MvtsRoot toast={toast}>
+      <MvtsRoot toast={toast} top={<CtxPick />}>
         {head}
         {flt}
         <div className="card">
@@ -212,7 +214,11 @@ export default function FleetScreen() {
                         </span>
                       </td>
                       <td>
-                        <button type="button" className="btn2">
+                        <button
+                          type="button"
+                          className="btn2"
+                          onClick={() => navigate('/mvts-co/' + x.c.id + '/vehicle')}
+                        >
                           Open in company
                         </button>
                       </td>
@@ -235,7 +241,7 @@ export default function FleetScreen() {
 
   const list = srows.filter(keep);
   return (
-    <MvtsRoot toast={toast}>
+    <MvtsRoot toast={toast} top={<CtxPick />}>
       {head}
       {flt}
       <div className="card">
@@ -265,7 +271,11 @@ export default function FleetScreen() {
                       <span className={'pill ' + (x.st === 'Active' ? 'ok' : 'neu')}>{x.st}</span>
                     </td>
                     <td>
-                      <button type="button" className="btn2">
+                      <button
+                        type="button"
+                        className="btn2"
+                        onClick={() => navigate('/mvts-co/' + x.c.id + '/sim')}
+                      >
                         Open in company
                       </button>
                     </td>
@@ -551,6 +561,7 @@ function DevTable(p: {
 
 /** Read-only device detail (same screen the customer uses). */
 function DevDetail({ s, d }: { s: State; d: Device }) {
+  const navigate = useNavigate();
   const co = coById(s, d.co);
   const f = (k: keyof Device, l: string) => (
     <label className="cmf">
@@ -565,7 +576,11 @@ function DevDetail({ s, d }: { s: State; d: Device }) {
         {d.name} · {d.imei}
         <span className="sp" />
         {co && co.status !== 'Draft' ? (
-          <button type="button" className="btn2">
+          <button
+            type="button"
+            className="btn2"
+            onClick={() => navigate('/mvts-co/' + d.co + '/device')}
+          >
             Manage in {co.n}
           </button>
         ) : null}

@@ -18,7 +18,7 @@ import {
   subSt,
   usage,
   useMvts,
-  useWarn,
+  planWarn,
   vehicles,
   type Company,
   type Device,
@@ -75,7 +75,7 @@ function attention(s: State, all: Company[], cos: Company[], devs: Device[]) {
     ['Alert requests awaiting a decision', reqs.length],
     ['Devices not transmitting', ntd.length],
     ['Delivery failures in 24 hours', fails.length],
-    ['Customers at 80% or more of a plan limit', cos.filter((c) => useWarn(s, c).length).length],
+    ['Customers at 80% or more of a plan limit', cos.filter((c) => planWarn(s, c).length).length],
     [
       'Subscription requests waiting for the platform',
       s.CM.sreq.filter((r: any) => r.status === 'Pending' && all.some((c) => c.id === r.co)).length,
@@ -94,8 +94,8 @@ export default function DashboardScreen() {
   const [fs, setFs] = useState(''); // solution filter
   const [rs, setRs] = useState<'v' | 'pct' | 'al' | 'm'>('v');
   const navigate = useNavigate();
-  // Links to the other Partner menus come with their screens (converted one by one).
-  const go = undefined;
+  /** Opens the company context on a menu (the design's data-cdctxgo). */
+  const coGo = (cid: string, m: string) => () => navigate('/mvts-co/' + cid + '/' + m);
   /** Opens Subscriptions (the design's dsubs links). */
   const subsGo = () => navigate('/mvts-subs');
   /** Opens Customers with a filter (the design's cust: links; the company filter becomes the search). */
@@ -310,7 +310,7 @@ export default function DashboardScreen() {
                 rows={cos.map((c) => [
                   c.n,
                   VT_VK.map(([k]) => veh.filter((x) => x.c.id === c.id && x.st === k).length),
-                  go,
+                  coGo(c.id, 'vehicle'),
                 ])}
                 keys={VT_VK}
                 max={Math.max(1, ...cos.map((c) => veh.filter((x) => x.c.id === c.id).length))}
@@ -379,10 +379,10 @@ export default function DashboardScreen() {
               <VtSevGrid
                 label="Company"
                 rows={cos
-                  .map((c): [string, number[], undefined] => [
+                  .map((c): [string, number[], () => void] => [
                     c.n,
                     sev(today.filter((x) => x.co === c.id)),
-                    go,
+                    coGo(c.id, 'alertconfig'),
                   ])
                   .filter((r) => r[1].some(Boolean))}
               />
@@ -553,7 +553,7 @@ export default function DashboardScreen() {
                         <td>{x.al}</td>
                         <td>{x.m ? Math.round(x.m * 100) + '%' : '—'}</td>
                         <td>
-                          <button type="button" className="btn2">
+                          <button type="button" className="btn2" onClick={coGo(x.c.id, 'vehicle')}>
                             Manage
                           </button>
                         </td>

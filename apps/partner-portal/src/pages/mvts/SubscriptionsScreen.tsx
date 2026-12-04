@@ -20,6 +20,7 @@ import {
 } from './data/store';
 import { limTxt, planName } from './data/company';
 import { Ic, MvtsRoot } from './ui';
+import { CtxPick } from './CtxPick';
 
 export default function SubscriptionsScreen() {
   const s = useMvts();
@@ -29,7 +30,7 @@ export default function SubscriptionsScreen() {
   const planNm = (id: string) => (s.CM.plans.find((x: any) => x.id === id) || {}).n || '—';
 
   return (
-    <MvtsRoot>
+    <MvtsRoot top={<CtxPick />}>
       <div className="note">
         <Ic n="info" s={14} />
         <span>You act for the platform: you assign platform plans to direct customers.</span>
