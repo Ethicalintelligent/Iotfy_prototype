@@ -744,7 +744,8 @@ export function FilterPanel({
       .map(([g, items]) => ({
         id: g,
         label: g,
-        items: items.map((i) => ({ id: i.id, label: i.code || i.name })),
+        // plate and name, so the search finds either (bug sheet 4 Dec 2026, #36)
+        items: items.map((i) => ({ id: i.id, label: i.code ? `${i.code} · ${i.name}` : i.name })),
       }));
   }, [markers, plural]);
   const allIds = useMemo(() => markers.map((m) => m.id), [markers]);

@@ -1,0 +1,52 @@
+{
+  "id": "IT-0073",
+  "type": "Functional",
+  "module": "GPS Vehicle Tracking",
+  "requirement": "Bug sheet 4 Dec 2026 (Irfan sheet), bugs 42 and 43: Grid View popups show 'No position reported yet' in the middle of a world map for a vehicle that has never reported (no made-up demo position), and the map leaves the previous vehicle's place",
+  "tool": "Claude Code",
+  "developer": "Irfan",
+  "branch": "dev/irfan",
+  "status": "Completed",
+  "started_at": "2026-12-04T12:18:57.981Z",
+  "finished_at": "2026-12-04T12:50:59.613Z",
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-04T12:18:57.981Z",
+      "to": "2026-12-04T12:19:05.127Z"
+    },
+    {
+      "phase": "testing",
+      "from": "2026-12-04T12:19:05.127Z",
+      "to": "2026-12-04T12:20:43.054Z"
+    },
+    {
+      "phase": "waiting",
+      "from": "2026-12-04T12:20:43.054Z",
+      "to": "2026-12-04T12:50:59.613Z"
+    }
+  ],
+  "rounds": [],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [
+    "home() returns null for never-reported vehicles (updatedAt null); PopupMap shows WORLD zoom 2 + 'No position reported yet'; Nearby/Details/Live/Immob/VehPanel handle null. Checked in the running app for KSA 8504 (YTT): note in all four popups, no pin, '—' location, 0 nearby; a reporting vehicle (KSA 1303) still shows its pin and 8 nearby vehicles, YTT vehicles left out; no page errors. Prototype Nearby has no ‹ › arrows (IT-0055 redesign), so 43 is covered defensively (world view when the vehicle changes to one without a position). Known limit: Live Monitor's Track History still plays a demo route for a YTT vehicle. Type check, lint, 1247 tests passed."
+  ],
+  "screenshots": [
+    {
+      "when": "after",
+      "file": "after-1.png",
+      "app": "customer",
+      "path": "/app/N004/grid",
+      "as": "4",
+      "steps": "click:YTT; click:Nearby Vehicles",
+      "label": "after: Nearby for a Yet to Transmit vehicle",
+      "at": "2026-12-04T12:19:16.136Z"
+    }
+  ],
+  "manual_estimate_hours": null,
+  "commits": [
+    "77beb7f"
+  ],
+  "start_commit": "abded64"
+}

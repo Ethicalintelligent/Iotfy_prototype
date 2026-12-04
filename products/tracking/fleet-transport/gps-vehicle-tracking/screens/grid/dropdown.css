@@ -1,0 +1,229 @@
+/* Styled dropdowns in Grid View and its card popups (bug sheet 4 Dec 2026, #10: the lists were the browser's own).
+   The look of Tracking's and Map View's dropdowns (tracking.css .td-ddl / .td-pop) with their values written out,
+   because Grid's stylesheets have no design variables. Hand-written, not generated. The menus open in
+   #st-grid-portal (Grid's Screen sets the scope). */
+
+/* ---------------------------------------------------------------- the field (Grid's filter panel) */
+.st-grid .td-ddl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: #fff;
+  color: #011d32;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+.st-grid .td-ddl__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-grid .td-ddl__chev {
+  flex: none;
+  color: #6b7685;
+  transition: transform 0.15s ease;
+}
+.st-grid .td-ddl.is-open .td-ddl__chev {
+  transform: rotate(180deg);
+}
+.st-grid .td-ddl--block {
+  display: flex;
+  width: 100%;
+}
+.st-grid .td-ddl:focus-visible,
+.st-grid .td-ddl.is-open {
+  outline: 0;
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+
+/* Grid's filter panel select (its earlier inline look: 34 px, light grey, thin line, chevron at the right). */
+.st-grid .td-ddl.gf-ddl {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #f9f9fb;
+  box-shadow: inset 0 0 0 1px #d7d8db;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0b1b2b;
+}
+.st-grid .td-ddl.gf-ddl:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px #92dbcb;
+}
+.st-grid .td-ddl.gf-ddl:focus-visible,
+.st-grid .td-ddl.gf-ddl.is-open {
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+.st-grid .td-ddl.gf-ddl.is-default {
+  font-weight: 500;
+  color: #6b7685;
+}
+.st-grid .td-ddl.gf-ddl:disabled {
+  font-weight: 500;
+  color: #94a0af;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- over a styled box (the popups) */
+/* The box keeps its designed look (value, icon, chevron); the invisible button over it, where the browser's
+   select used to sit, opens the styled list. */
+:is(.st-grid, .pp-scrim) .td-ddl.td-ddl--ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- the list */
+/* The portal element itself carries .st-grid: none of the page's own size, background or clipping. */
+.st-grid.st-portal {
+  height: 0;
+  overflow: visible;
+  background: none;
+}
+.st-grid.st-portal .td-pop__menu {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 0;
+  border-radius: 12px;
+  box-shadow:
+    0 12px 32px rgba(1, 29, 50, 0.18),
+    inset 0 0 0 1px #e9ecef;
+  font-family:
+    'Instrument Sans',
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  box-sizing: border-box;
+}
+/* Above Grid's card popups (their layers go up to 2400). */
+.st-grid.st-portal .td-pop__menu--float {
+  position: fixed;
+  z-index: 6000;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+}
+.st-grid.st-portal .td-pop__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-grid.st-portal .td-pop__menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #011d32;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.st-grid.st-portal .td-pop__menu button > svg {
+  flex: none;
+  color: #4b5563;
+}
+.st-grid.st-portal .td-pop__menu button:hover:not(:disabled) {
+  background: #f9f9fb;
+}
+.st-grid.st-portal .td-pop__menu button:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+.st-grid.st-portal .td-pop__menu button.is-active {
+  background: #e7f8ef;
+  font-weight: 700;
+}
+.st-grid.st-portal .td-pop__menu button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.st-grid.st-portal .td-pop__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-grid.st-portal .td-pop__check {
+  margin-left: auto;
+  color: #009863;
+}
+.st-grid.st-portal .td-pop__menu button.is-active > svg {
+  color: #009863;
+}
+.st-grid.st-portal .td-pop__search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #f9f9fb;
+  box-shadow: inset 0 0 0 1px #d7d8db;
+  color: #748093;
+  cursor: text;
+}
+.st-grid.st-portal .td-pop__search:focus-within {
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+.st-grid.st-portal .td-pop__search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #011d32;
+}
+.st-grid.st-portal .td-pop__search input::placeholder {
+  color: #748093;
+}
+.st-grid.st-portal .td-pop__menu.has-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+.st-grid.st-portal .td-pop__menu.has-search > .td-pop__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.st-grid.st-portal .td-pop__none {
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #748093;
+}

@@ -25,6 +25,7 @@ import { VehicleCard, type CardAction } from './VehicleCard';
 import { VehicleList } from './VehicleList';
 import { PAGE_TEXT, PageFrame } from './PageFrame';
 import { VehiclePopups, type OpenPopup } from './popups';
+import { ScopeAs } from '../smart-track/kit';
 import {
   PAGE_SIZE,
   SORTERS,
@@ -35,6 +36,7 @@ import {
 import './grid-font.css';
 import './grid.css';
 import '../shared/header-26.css';
+import './dropdown.css';
 
 const SCOPE = 'st-grid';
 
@@ -51,9 +53,13 @@ const PILL_STATUS: Record<PillKey, StatusChoice> = {
 };
 const PILL_KEYS = Object.keys(PILL_STATUS) as PillKey[];
 
-/** IT-0053: the header vehicle search looks in number, plate, operator, location, type and group. */
+/**
+ * The header vehicle search looks in number, plate, operator, type and group (IT-0053 also searched the location; it
+ * was dropped because the location is often coordinates that change with every live update, so a search for a plate
+ * such as "4979" later matched another vehicle at "24.74979, …").
+ */
 const searchText = (v: GridVehicle) =>
-  [v.name, v.plate, v.operator, v.location, v.typeLabel, v.group].join(' ').toLowerCase();
+  [v.name, v.plate, v.operator, v.typeLabel, v.group].join(' ').toLowerCase();
 
 const MESSAGE = {
   padding: '48px 16px',
@@ -221,7 +227,9 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
     );
   else content = <VehicleList vehicles={rows} />;
 
+  // The styled dropdowns open their lists in Grid's own portal (bug sheet 4 Dec 2026, #10; dropdown.css).
   return (
+    <ScopeAs scope={SCOPE}>
     <PageFrame scope={SCOPE}>
       <HeaderSlot side="left">
         <section
@@ -363,7 +371,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
           </div>
         </div>
       </div>
-      <VehiclePopups open={popup} vehicles={list} onOpen={setPopup} onClose={() => setPopup(null)} />
+      <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={() => setPopup(null)} />
       {toast && (
         <div
           role="status"
@@ -387,5 +395,6 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
         </div>
       )}
     </PageFrame>
+    </ScopeAs>
   );
 }

@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { zoned } from '../../shared/time';
 import { cardLook } from '../cardLook';
 import type { GridVehicle, Status } from '../model';
 
@@ -262,6 +263,8 @@ export interface PV {
   indColor: Record<string, string>;
   /** the sensors installed on the vehicle (its Grid View record: name, source, value, range) */
   sensors?: GridVehicle['sensors'];
+  /** time of the vehicle's last update (ms); null when it has never reported */
+  updatedAt: number | null;
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -289,6 +292,7 @@ export function toPV(v: GridVehicle): PV {
     ind,
     indColor,
     sensors: v.sensors,
+    updatedAt: v.updatedAt,
   };
 }
 
@@ -319,7 +323,15 @@ export function hm(min: number) {
   min = Math.max(0, Math.round(min));
   return Math.floor(min / 60) + ' h ' + pad(min % 60) + ' m';
 }
-export function home(v: { plate: string }): [number, number] {
+/**
+ * The vehicle's demo position (seeded by its plate), or null when it has never reported (Yet to Transmit): no pin,
+ * and its map shows the world with "No position reported yet" (bug sheet 4 Dec 2026, #42, #43; as the main app).
+ */
+export function home(v: Pick<PV, 'plate' | 'updatedAt'>): [number, number] | null {
+  return v.updatedAt == null ? null : demoBase(v);
+}
+/** The seeded demo point of a vehicle, also for one without a position (Track History's demo route starts here). */
+export function demoBase(v: Pick<PV, 'plate'>): [number, number] {
   const r = rng(v.plate + 'h');
   return [24.64 + r() * 0.14, 46.6 + r() * 0.16];
 }
@@ -362,6 +374,17 @@ export function opId(v: PV) {
 }
 export const lastUpdateText = (v: PV) =>
   v.last && v.last !== '—' ? v.last.replace('Last report ', '') : 'No update';
+/**
+ * The info card's date tab: the vehicle's last update ("01 Dec 2026" · "03:01:20 AM") in company time, as on the
+ * Grid View card; "No update" when it has never reported (bug sheet 4 Dec 2026, #40: it showed the time the popup opened).
+ */
+export const updateStamp = (v: Pick<PV, 'updatedAt'>): { d: string; t: string } =>
+  v.updatedAt == null
+    ? { d: 'No update', t: '' }
+    : {
+        d: zoned('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(v.updatedAt),
+        t: zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(v.updatedAt),
+      };
 
 /* ================================================================ toast */
 type ToastFn = (msg: string) => void;
@@ -530,12 +553,15 @@ const LIGHT = {
   attribution: 'Tiles © Esri',
 };
 const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+/** The map view for a vehicle without a position (no pin), as the main app. */
+export const WORLD: [number, number] = [20, 0];
+export const WORLD_ZOOM = 2;
 
 export interface MapOpts {
   light?: boolean;
   share?: boolean;
-  /** where "Centre on vehicle" goes (defaults to the start centre) */
-  center?: () => [number, number];
+  /** where "Centre on vehicle" goes (defaults to the start centre); null: nowhere (no position) */
+  center?: () => [number, number] | null;
 }
 /**
  * The popup map: a Leaflet map filling `.pp-map`, with the app's control column (zoom in/out,
@@ -550,7 +576,8 @@ export function PopupMap({
   onMap,
   children,
 }: {
-  center: [number, number];
+  /** null: the vehicle has not reported; the map shows the world with a note */
+  center: [number, number] | null;
   zoom?: number;
   opts?: MapOpts;
   className?: string;
@@ -566,7 +593,7 @@ export function PopupMap({
   optsRef.current = opts;
   useEffect(() => {
     if (!box.current) return;
-    const m = L.map(box.current, { zoomControl: false }).setView(center, zoom);
+    const m = L.map(box.current, { zoomControl: false }).setView(center ?? WORLD, center ? zoom : WORLD_ZOOM);
     const base = opts.light ? LIGHT : STREET;
     const street = L.tileLayer(base.url, { maxZoom: 19, attribution: base.attribution }).addTo(m);
     const sat = L.tileLayer(SAT, { maxZoom: 19, attribution: 'Esri' });
@@ -601,7 +628,8 @@ export function PopupMap({
             title="Centre on vehicle"
             onClick={() => {
               const m = map.current;
-              if (m) m.setView(optsRef.current.center ? optsRef.current.center() : center, Math.max(m.getZoom(), zoom));
+              const to = optsRef.current.center ? optsRef.current.center() : center;
+              if (m && to) m.setView(to, Math.max(m.getZoom(), zoom));
             }}
           >
             <I d={IC.locate} />
@@ -631,6 +659,7 @@ export function PopupMap({
             </button>
           )}
         </div>
+        {!center && <div className="pp-nopos">No position reported yet</div>}
         {children}
       </div>
     </div>

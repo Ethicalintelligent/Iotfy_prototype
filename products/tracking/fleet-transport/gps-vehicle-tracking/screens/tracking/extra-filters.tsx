@@ -2,8 +2,10 @@
 // "Vehicle Filters" panel lacked, drawn in the panel's own style (toggle bars, dropdown rows).
 // Values and matching come from screens/shared/gridExtras.ts (Grid View's own rule).
 import type { ReactNode } from 'react';
+import { Dropdown } from '../smart-track/kit';
 import {
   EXTBAT_CHOICES,
+  GEOFENCE_WHERE_CHOICES,
   GPS_CHOICES,
   GSM_CHOICES,
   INSTALLED_CHOICES,
@@ -179,7 +181,8 @@ function Toggle({
   );
 }
 
-/** A dropdown row (the panel's td-trkf__row with a native select in the td-ddl look). */
+/** A dropdown row (the panel's td-trkf__row) in the page's own dropdown (bug sheet 4 Dec 2026, #10: it was a
+ *  browser select in the td-ddl look). */
 function Select({
   id,
   k,
@@ -203,41 +206,15 @@ function Select({
         {icon}
       </span>
       <label htmlFor={htmlId}>{label}</label>
-      <span style={{ position: 'relative', display: 'block', minWidth: 0 }}>
-        <select
-          id={htmlId}
-          className={`td-ddl td-ddl--block ${v === NO_EXTRAS[k] ? 'is-placeholder' : ''}`}
-          aria-label={label}
-          value={v}
-          onChange={(e) => d.set({ ...d.value, [k]: e.target.value })}
-          style={{
-            width: '100%',
-            appearance: 'none',
-            WebkitAppearance: 'none',
-            paddingRight: 28,
-            cursor: 'pointer',
-          }}
-        >
-          {options.map(([val, text]) => (
-            <option key={val} value={val}>
-              {text}
-            </option>
-          ))}
-        </select>
-        <span
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            right: 9,
-            top: '50%',
-            transform: 'translateY(-50%)',
-            pointerEvents: 'none',
-            color: '#6B7685',
-          }}
-        >
-          {ICON.chevron}
-        </span>
-      </span>
+      <Dropdown
+        id={htmlId}
+        block
+        className={v === NO_EXTRAS[k] ? 'is-placeholder' : ''}
+        aria-label={label}
+        value={v}
+        onChange={(val) => d.set({ ...d.value, [k]: val })}
+        options={options.map(([val, text]) => ({ value: val, label: text }))}
+      />
     </div>
   );
 }
@@ -280,6 +257,12 @@ export function DeviceLocationExtras({ id, d }: { id: string; d: ExtrasDraft }) 
       <section className="td-trkf__sec" aria-label="Location">
         <h4 className="td-trkf__sechead">Location</h4>
         <Select id={id} k="geofence" label="Geofence" icon={ICON.fence} options={d.geofences} d={d} />
+        {/* Bug sheet 4 Dec 2026, #20: assigned to the geofence, or inside / outside it now. */}
+        {d.value.geofence !== NO_EXTRAS.geofence && (
+          <div className="td-trkf__toggles">
+            <Toggle id={id} k="geofenceWhere" label="Geofence match" icon={ICON.fence} options={GEOFENCE_WHERE_CHOICES} full d={d} />
+          </div>
+        )}
       </section>
     </>
   );
@@ -297,6 +280,9 @@ export function extrasValues(x: Extras, geofences: [string, string][]): string[]
   if (x.watch !== NO_EXTRAS.watch) out.push(`Watch Mode ${label(WATCH_CHOICES, x.watch)}`);
   if (x.gsm !== NO_EXTRAS.gsm) out.push(`GSM ${label(GSM_CHOICES, x.gsm)}`);
   if (x.intBat !== NO_EXTRAS.intBat) out.push(`Internal Battery ${label(INTBAT_CHOICES, x.intBat)}`);
-  if (x.geofence !== NO_EXTRAS.geofence) out.push(label(geofences, x.geofence));
+  if (x.geofence !== NO_EXTRAS.geofence) {
+    const name = label(geofences, x.geofence);
+    out.push(x.geofenceWhere === 'inside' ? `Inside ${name}` : x.geofenceWhere === 'outside' ? `Outside ${name}` : name);
+  }
   return out;
 }

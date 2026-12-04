@@ -2,6 +2,7 @@
 // vehicle track card, ported from the original page (BH, uc, GH, XH, fC, FH, AC).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../smart-track/kit';
+import { zoned } from '../shared/time';
 import {
   analyse,
   clock12,
@@ -46,12 +47,12 @@ export interface TileActions {
 }
 export type DrawerKind = 'distance' | 'alerts';
 
-/** IT-0069: "03 Dec, 17:39", a report's date and time in the tiles' figures row. */
-const shortStamp = (ms: number) => {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}, ${p(d.getHours())}:${p(d.getMinutes())}`;
-};
+/** IT-0069: "03 Dec, 17:39", a report's date and time in the tiles' figures row, in company time (IT-0073, bug sheet
+ *  4 Dec 2026: the demo company's zone, not the browser's; see `../shared/time.ts`). */
+const shortStamp = (ms: number) =>
+  Number.isFinite(ms)
+    ? `${zoned('en-GB', { day: '2-digit', month: 'short' }).format(ms)}, ${zoned('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms)}`
+    : '—';
 
 export const TONES = ['blue', 'red', 'green', 'purple', 'orange', 'teal'];
 /** At most this many vehicles are picked (one per grid tile). */
@@ -199,9 +200,10 @@ function Tile({
             </span>
           }
         />
-        <span className="td-gv-card__who">
-          <strong>{row.name}</strong>
-          <small>{code}</small>
+        {/* The same label as the vehicle's chip (plate, else name; bug sheet 4 Dec 2026, #23); both on hover. */}
+        <span className="td-gv-card__who" title={code ? `${code} · ${row.name}` : row.name}>
+          <strong>{code || row.name}</strong>
+          <small>{code ? row.name : null}</small>
         </span>
         <Pill tone={row.status.tone}>{row.status.label}</Pill>
         {drawers && actions.onDrawer && (

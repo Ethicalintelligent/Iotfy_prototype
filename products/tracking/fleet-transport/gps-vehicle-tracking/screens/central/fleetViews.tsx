@@ -28,8 +28,20 @@ const cardTime = (ms: number) =>
 const cardDay = (ms: number) =>
   new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
+/** The live map's message when the picked status chip has no vehicle (bug sheet 4 Dec 2026, #24). */
+const NO_VEHICLE_IN: Record<string, string> = {
+  moving: 'No vehicle is running right now.',
+  stopped: 'No vehicle is stopped right now.',
+  idle: 'No vehicle is idle right now.',
+  overspeed: 'No vehicle is overspeeding right now.',
+  towed: 'No vehicle is being towed right now.',
+  offline: 'No vehicle is in No Transmit right now.',
+  never: 'Every vehicle has sent a position.',
+};
+
 export function LiveFleet({
   rows,
+  chip = 'all',
   focusId,
   onFocus,
   fitKey,
@@ -37,6 +49,8 @@ export function LiveFleet({
   onOverview,
 }: {
   rows: Row[];
+  /** The status chip the rows were picked by ("all": none). */
+  chip?: string;
   focusId: string | null;
   onFocus: (id: string | null) => void;
   fitKey: string;
@@ -95,11 +109,19 @@ export function LiveFleet({
   if (!placed.length)
     return (
       <div className="mt-fleet">
-        <Empty
-          icon="MapPinOff"
-          title="No vehicle on the map"
-          text="None of the vehicles in view has reported a position yet."
-        />
+        {!rows.length && chip !== 'all' ? (
+          <Empty
+            icon="MapPinOff"
+            title="No vehicle in this status"
+            text={NO_VEHICLE_IN[chip] ?? 'No vehicle is in this status right now.'}
+          />
+        ) : (
+          <Empty
+            icon="MapPinOff"
+            title="No vehicle on the map"
+            text="None of the vehicles in view has reported a position yet."
+          />
+        )}
       </div>
     );
   return (

@@ -35,6 +35,9 @@ export interface Zone {
   shape: ZoneShape;
 }
 
+/** Street level, above the zoom where vehicles are clustered (leaflet.tsx CLUSTER_BELOW_ZOOM). */
+const SELECTED_ZOOM = 17;
+
 /** The live map: vehicles (clustered when close), geofences, controls and an overlay on top. */
 export function LiveMap({
   markers,
@@ -46,10 +49,13 @@ export function LiveMap({
   overlay,
   clusterTitle,
   share,
+  onMapClick,
 }: {
   markers: MapMarker[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** A click on the map itself (not on a vehicle or cluster). */
+  onMapClick?: () => void;
   height: string;
   label: string;
   zones: Zone[];
@@ -66,6 +72,8 @@ export function LiveMap({
   const fitted = useRef(false);
   const select = useRef(onSelect);
   select.current = onSelect;
+  const mapClick = useRef(onMapClick);
+  mapClick.current = onMapClick;
   const recluster = useRef(() => {});
   recluster.current = () => {
     if (map.current && clusters.current)
@@ -92,9 +100,13 @@ export function LiveMap({
     if (!ready || !m) return;
     clusters.current = L.layerGroup().addTo(m);
     const onZoom = () => recluster.current();
+    // Vehicle and cluster markers don't pass their clicks on to the map, so this is a click on the map itself.
+    const onClick = () => mapClick.current?.();
     m.on('zoomend', onZoom);
+    m.on('click', onClick);
     return () => {
       m.off('zoomend', onZoom);
+      m.off('click', onClick);
       clusters.current?.remove();
       clusters.current = null;
     };
@@ -156,9 +168,12 @@ export function LiveMap({
     recluster.current();
   }, [markers, selectedId, ready, map]);
 
+  // A picked vehicle: zoom in to street level on it (closer if the user is already closer), so the vehicles parked
+  // around it are no longer hidden in a cluster or at country level (bug sheet 4 Dec 2026, #37; it only panned).
   useEffect(() => {
     const mk = selectedId ? placed.current.get(selectedId) : undefined;
-    if (mk && map.current) map.current.panTo(mk.getLatLng());
+    const m = map.current;
+    if (mk && m) m.setView(mk.getLatLng(), Math.max(m.getZoom(), SELECTED_ZOOM));
   }, [selectedId, map]);
 
   const recenter = () => {

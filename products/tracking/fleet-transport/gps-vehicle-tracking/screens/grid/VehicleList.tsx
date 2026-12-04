@@ -51,8 +51,9 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                       style={{ width: 40, height: 28, objectFit: v.imageFit }}
                     />
                     <span style={{ display: 'flex', flexDirection: 'column', lineHeight: '15px' }}>
-                      <b style={{ fontWeight: 700 }}>{v.name}</b>
-                      <span style={{ fontSize: 11.5, color: '#6B7685' }}>{v.plate}</span>
+                      {/* The plate dark and bold, the name (call sign) light; no plate: the name leads. */}
+                      <b style={{ fontWeight: 700 }}>{v.plate !== '—' ? v.plate : v.name}</b>
+                      <span style={{ fontSize: 11.5, color: '#6B7685' }}>{v.plate !== '—' ? v.name : '—'}</span>
                     </span>
                   </div>
                 </td>

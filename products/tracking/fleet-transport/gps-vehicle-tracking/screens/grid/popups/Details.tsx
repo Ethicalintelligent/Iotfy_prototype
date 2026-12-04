@@ -381,7 +381,7 @@ function ViAddr({ t }: { t: string }) {
 }
 type AccKey = 'trip' | 'op' | 'veh';
 
-function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number]; colour: string }) {
+function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colour: string }) {
   const moved = ['Running', 'Idle', 'Overspeed', 'Stopped'].includes(v.status);
   const d = useMemo(() => {
     const tr = rng(v.plate + 'trip');
@@ -474,7 +474,7 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number]; colour: str
       </div>
       <div className="vi-loc">
         <I d={IC.pin} size={15} />
-        <span>{v.location !== '—' ? v.location : c[0].toFixed(5) + ', ' + c[1].toFixed(5)}</span>
+        <span>{v.location !== '—' ? v.location : c ? c[0].toFixed(5) + ', ' + c[1].toFixed(5) : '—'}</span>
       </div>
       <div className="vi-odo">
         <span className="vi-odo-pill">
@@ -636,7 +636,7 @@ export function DetailsPopup({
               <small>Updated {lastUpdateText(v)}</small>
             </div>
             <span style={{ marginLeft: 'auto', fontWeight: 700, color: '#4E5A6B', fontSize: 13 }}>
-              {c[0].toFixed(5)}, {c[1].toFixed(5)}
+              {c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : '—'}
             </span>
           </div>
           <PopupMap
@@ -644,7 +644,7 @@ export function DetailsPopup({
             zoom={17}
             style={{ flex: 1, minHeight: 300 }}
             onMap={(m) => {
-              if (!m) return;
+              if (!m || !c) return; // no position: the map shows the world with its note, no pin
               const mk = L.marker(c, { icon: tkPin(v) }).addTo(m);
               // the picture with its blank border cut away, as every popup pin
               if (v.img) trimmed(v.img, (u) => mk.setIcon(tkPin(v, u)));

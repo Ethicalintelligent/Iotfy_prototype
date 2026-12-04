@@ -13,7 +13,7 @@ import '../shared/header-26.css';
 import './icons';
 import { analyse, daysBetween, isoDay, longDay, replayWindow, type Day } from './analysis';
 import { historyPoints, PROFILE } from './demo';
-import { AlertsDrawer, DistanceDrawer } from './drawers';
+import { AlertsDrawer, DistanceDrawer, type VehicleStep } from './drawers';
 import { useFleetRows } from './fleet';
 import { CentralHeader, CHIP_OF, PILL_OF } from './header-controls';
 import type { PillKey } from '../shared/StatusPills';
@@ -181,7 +181,22 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const focusHist = v.focus && shownIds.includes(v.focus) ? v.focus : (shownIds[0] ?? null);
   const focusedItem = items.find((i) => i.row.id === focusHist) ?? null;
   const focusedDay = focusHist ? (histDays.get(focusHist) ?? null) : null;
-  const canClear = picked.length > 0 || v.chip !== 'all' || !!v.focus || v.from !== null;
+  // The drawers' ‹ ›: the previous / next shown vehicle, keeping the date and the open drawer (bug sheet 4 Dec 2026, #22).
+  const at = focusedItem ? items.indexOf(focusedItem) : -1;
+  const labelOf = (i: Item | undefined) => (i ? i.code || i.row.name : null);
+  const step: VehicleStep | undefined =
+    items.length > 1 && at >= 0
+      ? {
+          prev: labelOf(items[at - 1]),
+          next: labelOf(items[at + 1]),
+          go: (dir) => {
+            const to = items[at + dir];
+            if (to) set({ focus: to.row.id });
+          },
+        }
+      : undefined;
+  const canClear =
+    picked.length > 0 || v.chip !== 'all' || !!v.focus || v.from !== null || v.layout !== START.layout;
   const overviewRow = overview ? rowsById.get(overview) : undefined;
   const tileActions = {
     onExpand: setOverview,
@@ -225,10 +240,13 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         : 'History filter reset',
     );
   };
+  // Back to the default view: one map with every vehicle (bug sheet 4 Dec 2026, #27: the 4 / 6-map layout stayed, with
+  // empty "Add vehicle" boxes).
   const clearAll = () => {
     setFields({});
     set({
       ids: [],
+      layout: START.layout,
       chip: 'all',
       focus: null,
       from: null,
@@ -278,7 +296,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 <button
                   type="button"
                   onClick={() => {
-                    set({ ids: [] });
+                    set({ ids: [], layout: START.layout });
                     setFields({});
                   }}
                   aria-label="Show every vehicle"
@@ -460,6 +478,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
             mode === 'live' ? (
               <LiveFleet
                 rows={byChip}
+                chip={v.chip}
                 focusId={focusLive}
                 onFocus={(id) => set({ focus: id })}
                 fitKey={`fleet:${v.chip}:${picked.join(',')}`}
@@ -543,6 +562,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   date={date}
                   today={today}
                   onDate={pickDate}
+                  step={step}
                   onClose={() => setDrawer(null)}
                 />
               )}
@@ -556,6 +576,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   date={date}
                   today={today}
                   onDate={pickDate}
+                  step={step}
                   onClose={() => setDrawer(null)}
                 />
               )}
