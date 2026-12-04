@@ -107,6 +107,19 @@ describe('suspended dealers', () => {
       error: 'Sample Dealer is suspended, so its people can’t sign in. Ask EIT to reactivate it.',
     });
   });
+  it('Inactive partners are blocked the same way', () => {
+    const inactive = dir([
+      { id: 'DL1', name: 'EIT Direct' },
+      { id: 'DL2', name: 'Sample Dealer', status: 'Inactive' } as never,
+    ]);
+    expect(loginUsers(inactive, { app: 'partner' }).map((u) => u.id)).toEqual([2]);
+    expect(
+      checkSignIn(inactive, { app: 'partner' }, 'sample.dealer.admin@iotify.demo', 'x'),
+    ).toEqual({
+      ok: false,
+      error: 'Sample Dealer is inactive, so its people can’t sign in. Ask EIT to reactivate it.',
+    });
+  });
 });
 
 describe('sign-in', () => {

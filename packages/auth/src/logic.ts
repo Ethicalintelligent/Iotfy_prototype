@@ -79,8 +79,12 @@ export function sessionFor(u: AppUserRow, roles: RolesRow[]): { role: Role; acco
 export const companyOfUser = (u: AppUserRow | undefined) =>
   !!u && levelOf(u) === 'Company' ? accountOf(u) : '';
 
-/** A suspended dealer's people can't sign in (EIT reactivates the dealer in the Admin Console). */
-export const dealerSuspended = (d: DealersRow | undefined | null) => d?.status === 'Suspended';
+/**
+ * An Inactive or Suspended partner's people can't sign in (EIT reactivates the partner in the
+ * Admin Console › Partners). Inactive blocks too: developer's decision, 3 Dec 2026.
+ */
+export const dealerSuspended = (d: DealersRow | undefined | null) =>
+  d?.status === 'Suspended' || d?.status === 'Inactive';
 
 export const isWhiteLabel = (d: DealersRow | undefined | null) =>
   d?.reseller_type === 'White-label reseller';
@@ -202,7 +206,7 @@ export function checkSignIn(
     if (dealerSuspended(d))
       return {
         ok: false,
-        error: `${d?.name ?? accountOf(any)} is suspended, so its people can’t sign in. Ask EIT to reactivate it.`,
+        error: `${d?.name ?? accountOf(any)} is ${(d?.status ?? 'Suspended').toLowerCase()}, so its people can’t sign in. Ask EIT to reactivate it.`,
       };
   }
   if (entry.product) {

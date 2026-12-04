@@ -27,6 +27,8 @@ export interface TableProps<Row> {
   bare?: boolean;
   /** Rows per page at first (10 / 25 / 50 / 100, default 25). The pager shows only when there is more than one page. */
   pageSize?: PageSize;
+  /** Marks a row as the selected one (highlighted, with a green bar at its start). */
+  isSelected?: (row: Row) => boolean;
 }
 
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
@@ -41,6 +43,7 @@ export function Table<Row>({
   label,
   bare,
   pageSize = 25,
+  isSelected,
 }: TableProps<Row>) {
   const [size, setSize] = useState<PageSize>(pageSize);
   const [page, setPage] = useState(1);
@@ -86,7 +89,8 @@ export function Table<Row>({
           shown.map((r, i) => (
             <tr
               key={keyOf(r, i)}
-              className={cx(onRowClick && 'ui-click')}
+              className={cx(onRowClick && 'ui-click', isSelected?.(r) && 'ui-row--on')}
+              aria-selected={isSelected ? isSelected(r) : undefined}
               tabIndex={onRowClick ? 0 : undefined}
               onClick={onRowClick ? () => onRowClick(r) : undefined}
               onKeyDown={onRowClick ? (e) => onKey(e, r) : undefined}
@@ -141,7 +145,14 @@ export interface PaginationProps {
   total?: number;
 }
 /** Pager under a table: rows-per-page 10 / 25 / 50 / 100, page numbers, previous / next. */
-export function Pagination({ page, pageCount, onPage, pageSize, onPageSize, total }: PaginationProps) {
+export function Pagination({
+  page,
+  pageCount,
+  onPage,
+  pageSize,
+  onPageSize,
+  total,
+}: PaginationProps) {
   // first, last, and the pages around the current one
   const nums = [...new Set([1, page - 1, page, page + 1, pageCount])]
     .filter((n) => n >= 1 && n <= pageCount)
@@ -173,7 +184,8 @@ export function Pagination({ page, pageCount, onPage, pageSize, onPageSize, tota
         )}
         {total != null && pageSize && (
           <span>
-            {Math.min((page - 1) * pageSize + 1, total)}–{Math.min(page * pageSize, total)} of {total}
+            {Math.min((page - 1) * pageSize + 1, total)}–{Math.min(page * pageSize, total)} of{' '}
+            {total}
           </span>
         )}
       </span>

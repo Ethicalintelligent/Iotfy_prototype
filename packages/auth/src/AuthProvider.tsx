@@ -288,12 +288,26 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
       if (!directory) return 'Still loading accounts from Neon. Try again in a moment.';
       const r = checkSignIn(directory, entry, email, password);
       if (!r.ok) return r.error;
+      // A partner's sign-in goes to its activity log (Admin Console › Partners › Activity
+      // History, Last Login). Never blocks the sign-in: a failed log write is ignored.
+      const s = sessionFor(r.user, directory.roles);
+      if (s.role === 'dealer')
+        save.mutate('partner_activity', {
+          id: `PA-${crypto.randomUUID()}`,
+          dealer_id: s.account,
+          action: 'Partner login',
+          description: `${r.user.name} signed in to the ${APPS.partner.name}`,
+          ref_table: 'app_user',
+          ref_id: String(r.user.id),
+          user_id: r.user.id ?? null,
+          user_name: r.user.name,
+        });
       persistSupport(null);
       persist({ userId: String(r.user.id), home: homePath, remember });
       setNotice(null);
       return null;
     },
-    [directory, persist, persistSupport],
+    [directory, persist, persistSupport, save],
   );
 
   const signOut = useCallback(() => {

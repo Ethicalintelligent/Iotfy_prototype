@@ -167,7 +167,15 @@ export function FieldInputs<R>({
       {fields.map((f) => {
         const ro = readOnly || !!f.readOnly;
         const v = get(f.key);
-        const common = { key: f.key, label: f.label, hint: f.hint, readOnly: ro, name: f.key };
+        // Required fields show their red * while they can be filled in (not on read-only cards).
+        const common = {
+          key: f.key,
+          label: f.label,
+          hint: f.hint,
+          readOnly: ro,
+          name: f.key,
+          required: !ro && !!f.required,
+        };
         switch (f.type ?? 'text') {
           case 'number':
             return (
@@ -271,7 +279,16 @@ export function TableRecordCard<T extends TableName>({
   const e = useRecordEdit<RowOf<T>>(row, {
     label: `${config.noun} ${name}`,
     readOnly,
-    onSave: (changes) => update.mutateAsync(config.table, changes),
+    onSave: (changes) => {
+      // A required field can't be emptied in Edit (the Add form already asks for it).
+      const ch = changes as Record<string, unknown>;
+      const cleared = config.fields.filter(
+        (f) => f.required && f.key in ch && (ch[f.key] == null || ch[f.key] === ''),
+      );
+      if (cleared.length)
+        return Promise.reject(new Error(`Fill in: ${cleared.map((f) => f.label).join(', ')}.`));
+      return update.mutateAsync(config.table, changes);
+    },
   });
   return (
     <RecordCard
