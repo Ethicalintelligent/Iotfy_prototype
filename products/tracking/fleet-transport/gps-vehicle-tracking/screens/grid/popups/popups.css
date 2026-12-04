@@ -595,3 +595,22 @@
   .pp-modal{width:100vw!important;max-height:100vh;height:auto!important;border-radius:0}
   .pp-scrim{padding:0}
 }
+
+/* A vehicle without a reported position (Yet to Transmit): a note in the middle of the map instead of a pin
+   (bug sheet 4 Dec 2026, #42; the main app's look). */
+.pp-nopos {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 500;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #3d4a5c;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(16, 24, 40, 0.15);
+  pointer-events: none;
+}

@@ -7,13 +7,36 @@ import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel } from './VehPanel';
-import { I, IC, IcoNearby, Pic, PopupMap, TintChip, contactOf, hasDriver, home, pinMarker, rng, st, updateStamp, useToast, type PV } from './kit';
+import {
+  I,
+  IC,
+  IcoNearby,
+  Pic,
+  PopupMap,
+  TintChip,
+  WORLD,
+  WORLD_ZOOM,
+  contactOf,
+  hasDriver,
+  home,
+  pinMarker,
+  rng,
+  st,
+  updateStamp,
+  useToast,
+  type PV,
+} from './kit';
 import { NEARBY_START, NEARBY_STEPS as NB_STEPS, nearbyDistance as fmtD } from '../../shared/nearby';
 import './popups-nearby-immob.css';
 
 let MINI = false;
+/**
+ * The other vehicles with a demo distance (km) from the selected one. A vehicle that has not reported a position
+ * (Yet to Transmit) has no neighbours and is nobody's neighbour (bug sheet 4 Dec 2026, #42, #43; as the main app).
+ */
 function pool(all: PV[], sel: PV) {
   const c = home(sel);
+  if (!c) return [];
   const r = rng(sel.plate + 'n');
   return all
     .filter((x) => x.id !== sel.id)
@@ -21,7 +44,8 @@ function pool(all: PV[], sel: PV) {
       const d = Math.pow(r(), 1.5) * 14;
       const a = r() * 6.28;
       return { v: x, d, ll: [c[0] + (Math.cos(a) * d) / 111, c[1] + (Math.sin(a) * d) / 101] as [number, number] };
-    });
+    })
+    .filter((p) => home(p.v)); // drawn for every vehicle first, so the others keep their demo distances
 }
 
 /**
@@ -98,6 +122,12 @@ export function NearbyPopup({
     const layers: L.Layer[] = [];
     markers.current = new Map();
     const c = home(sel);
+    // No position (e.g. reached with ‹ ›): no pins, and the previous vehicle's place is left for the world view, so
+    // the centred "No position reported yet" note is not misread (bug sheet 4 Dec 2026, #43).
+    if (!c) {
+      map.setView(WORLD, WORLD_ZOOM);
+      return;
+    }
     // the selected vehicle: the only pin that ripples
     const me = pinMarker(c, sel, true, { zIndexOffset: 1000 })
       .addTo(map)

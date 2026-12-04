@@ -242,7 +242,8 @@ export function VehPanel({
   /** the status shown (playback status in Track History) */
   status: string;
   stamp: { d: string; t: string };
-  loc: [number, number];
+  /** null: the vehicle has not reported a position ("—", no map link) */
+  loc: [number, number] | null;
   mini: boolean;
   onMini: (mini: boolean) => void;
   dates?: DateItem[];
@@ -255,7 +256,7 @@ export function VehPanel({
   const stp = 20 + r() * 300;
   const idl = v.status === 'Idle' ? 20 + r() * 60 : r() * 20;
   const op = hasDriver(v) ? v.operator : '—';
-  const ll = loc[0].toFixed(5) + ', ' + loc[1].toFixed(5);
+  const ll = loc ? loc[0].toFixed(5) + ', ' + loc[1].toFixed(5) : '—';
   const list = useRef<HTMLDivElement>(null);
   // Vehicle Sensors icons: Grid View's dark tooltip instead of the browser's
   useThemedTooltips('.pp-livecard .pp-sens');
@@ -371,7 +372,7 @@ export function VehPanel({
             </span>
           </span>
           <a
-            href={`https://www.google.com/maps?q=${loc[0]},${loc[1]}`}
+            href={loc ? `https://www.google.com/maps?q=${loc[0]},${loc[1]}` : undefined}
             target="_blank"
             rel="noopener noreferrer"
             title={`Location: ${ll}`}
