@@ -487,6 +487,10 @@ export function CheckTree({
             onChange={(v) => set(shownIds, v)}
           >
             <b>Select All</b>
+            {/* IT-0069: ticked / total, as Tracking's filter */}
+            <small>
+              {shownOn} / {shownIds.length}
+            </small>
           </Check>
         )}
         {shown.map((g) => {
@@ -522,7 +526,9 @@ export function CheckTree({
                 <Check checked={on === ids.length} mixed={on > 0} onChange={(v) => set(ids, v)}>
                   <b>{g.label}</b>
                 </Check>
-                <small>{g.items.length}</small>
+                <small>
+                  {on} / {ids.length}
+                </small>
               </div>
               {leaves}
             </div>

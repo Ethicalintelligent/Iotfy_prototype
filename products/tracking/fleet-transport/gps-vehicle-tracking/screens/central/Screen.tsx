@@ -9,11 +9,14 @@ import type { ScreenContext } from '@iotify/app-kit';
 import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
 import './central.css';
 import './central.fix.css';
+import '../shared/header-26.css';
 import './icons';
 import { analyse, daysBetween, isoDay, longDay, replayWindow, type Day } from './analysis';
 import { historyPoints, PROFILE } from './demo';
 import { AlertsDrawer, DistanceDrawer } from './drawers';
-import { useFleetRows, type Row } from './fleet';
+import { useFleetRows } from './fleet';
+import { CentralHeader, CHIP_OF, PILL_OF } from './header-controls';
+import type { PillKey } from '../shared/StatusPills';
 import { HistoryFleet, LiveFleet } from './fleetViews';
 import {
   DEFAULT_STATUSES,
@@ -24,7 +27,7 @@ import {
   type HistoryValue,
 } from './filters';
 import { Overview } from './overview';
-import { Confirm, Seg, Share, useToast } from './parts';
+import { Confirm, Share, useToast } from './parts';
 import {
   HistoryTile,
   LiveTile,
@@ -32,6 +35,7 @@ import {
   Slot,
   TONES,
   usePlayback,
+  type DrawerKind,
   type Item,
   type Span,
 } from './tiles';
@@ -39,8 +43,6 @@ import {
 type Mode = 'live' | 'history';
 type Layout = '1' | '2' | '4' | '6';
 
-const STATUS_CHIPS = ['moving', 'stopped', 'idle', 'offline', 'overspeed', 'towed', 'never'];
-const CHIP_LABEL: Record<string, string> = { offline: 'No Trans', never: 'YTT' };
 const LAYOUTS: { id: Layout; label: string; sub: string; cols: number; rows: number }[] = [
   { id: '1', label: '1 Map', sub: 'Every vehicle on one map', cols: 1, rows: 1 },
   { id: '2', label: '2 Maps', sub: '2 columns', cols: 2, rows: 1 },
@@ -184,6 +186,25 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const tileActions = {
     onExpand: setOverview,
     onRemove: (id: string) => set({ ids: picked.filter((x) => x !== id) }),
+    // IT-0069: each History tile opens its own vehicle's Distance & Duration / Alerts drawer.
+    onDrawer: (id: string, kind: DrawerKind) => {
+      if (drawer === kind && focusHist === id) return setDrawer(null);
+      set({ focus: id });
+      setDrawer(kind);
+    },
+    drawer: { id: drawer ? focusHist : null, kind: drawer },
+  };
+  // IT-0069: header status pills (counts of the vehicles in view) and the Live / History switch.
+  const pillCounts: Partial<Record<PillKey, number>> = { all: inView.length };
+  inView.forEach((r) => {
+    const k = PILL_OF[r.status.id];
+    if (k) pillCounts[k] = (pillCounts[k] ?? 0) + 1;
+  });
+  const switchMode = (t: Mode) => {
+    set({ tab: t, focus: null });
+    setDrawer(null);
+    setHistFilter(false);
+    setLiveFilter(false);
   };
 
   const applyHistory = (h: HistoryValue) => {
@@ -230,32 +251,23 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
 
   return (
     <SmartTrackPage scope="st-central">
-      <div className={`mt-page vh-multitrack is-${mode} is-layout-${v.layout}`}>
+      {/* IT-0069: status pills and the Live / History switch in the IoTIFY header row, as Tracking */}
+      <CentralHeader
+        mode={mode}
+        active={v.chip === 'all' ? 'all' : (PILL_OF[v.chip] ?? 'all')}
+        counts={pillCounts}
+        onPick={(k) => {
+          const c = CHIP_OF[k];
+          set({ chip: c === v.chip && c !== 'all' ? 'all' : c, focus: null });
+        }}
+        onMode={switchMode}
+      />
+      {/* IT-0069: landing (no vehicle picked): the tools float on the map's top-right; once a filter
+          picks vehicles, a slim bar holds only the picked-vehicle chips and the tools. */}
+      <div
+        className={`mt-page vh-multitrack is-${mode} is-layout-${v.layout} ${picked.length ? 'is-picked' : 'is-landing'}`}
+      >
         <div className="td-card mt-bar">
-          <span className="mt-bar__tabs">
-            <Seg
-              label="Tracking mode"
-              size="sm"
-              value={mode}
-              onChange={(t) => {
-                set({ tab: t, focus: null });
-                setDrawer(null);
-                setHistFilter(false);
-                setLiveFilter(false);
-              }}
-              options={[
-                { id: 'live', label: 'Live' },
-                { id: 'history', label: 'History' },
-              ]}
-            />
-          </span>
-          {mode === 'live' && (
-            <StatusChips
-              rows={inView}
-              value={v.chip}
-              onChange={(c) => set({ chip: c === 'all' ? 'all' : c, focus: null })}
-            />
-          )}
           <ul className="mt-chips" aria-label="Picked vehicles">
             {picked.length > MAX_PICKED ? (
               <li className="mt-chip mt-chip--sum">
@@ -304,6 +316,9 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
               })
             )}
           </ul>
+          {/* IT-0069: with picked vehicles the "Demo data" label (root CLAUDE.md §8) sits in the slim
+              bar, so it never covers a tile's figures */}
+          {picked.length > 0 && <span className="mt-demo-note mt-demo-note--bar">Demo data</span>}
           <span className="mt-bar__tools">
             <LayoutPicker value={v.layout} onChange={(l) => set({ layout: l })} />
             <span className="mt-hf-anchor">
@@ -384,39 +399,45 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
               </span>
             )}
             <span className="mt-play__tools">
-              <button
-                type="button"
-                className={`mt-tool-btn ${drawer === 'distance' ? 'is-on' : ''}`}
-                disabled={!focusedDay}
-                onClick={() => setDrawer('distance')}
-                aria-label="Distance and duration"
-                title={
-                  focusedItem
-                    ? `Distance & Duration · ${focusedItem.code || focusedItem.row.name}`
-                    : 'Distance & Duration'
-                }
-              >
-                <Icon name="Timer" size={15} />
-              </button>
-              <button
-                type="button"
-                className={`mt-tool-btn ${drawer === 'alerts' ? 'is-on' : ''}`}
-                disabled={!focusedItem}
-                onClick={() => setDrawer('alerts')}
-                aria-label="Alerts"
-                title={
-                  focusedItem ? `Alerts · ${focusedItem.code || focusedItem.row.name}` : 'Alerts'
-                }
-              >
-                <Icon name="Bell" size={15} />
-              </button>
+              {/* IT-0069: Distance & Duration and Alerts moved to each History tile's header; with one
+                  map (no tiles) they stay here for the selected vehicle. */}
+              {v.layout === '1' && (
+                <>
+                  <button
+                    type="button"
+                    className={`mt-tool-btn ${drawer === 'distance' ? 'is-on' : ''}`}
+                    disabled={!focusedDay}
+                    onClick={() => setDrawer('distance')}
+                    aria-label="Distance and duration"
+                    title={
+                      focusedItem
+                        ? `Distance & Duration · ${focusedItem.code || focusedItem.row.name}`
+                        : 'Distance & Duration'
+                    }
+                  >
+                    <Icon name="Timer" size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`mt-tool-btn ${drawer === 'alerts' ? 'is-on' : ''}`}
+                    disabled={!focusedItem}
+                    onClick={() => setDrawer('alerts')}
+                    aria-label="Alerts"
+                    title={
+                      focusedItem ? `Alerts · ${focusedItem.code || focusedItem.row.name}` : 'Alerts'
+                    }
+                  >
+                    <Icon name="Bell" size={15} />
+                  </button>
+                </>
+              )}
               {focusedItem && !focusedPlay?.playing && share(focusedItem)}
             </span>
           </div>
         )}
 
         <div className={`mt-work td-card ${v.layout === '1' ? 'is-single' : ''}`}>
-          <span className="mt-demo-note">Demo data</span>
+          {!picked.length && <span className="mt-demo-note">Demo data</span>}
           {mode === 'history' && !shownIds.length ? (
             <div className="mt-empty">
               <span className="mt-slot__art" aria-hidden="true">
@@ -568,58 +589,6 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         {toast.node}
       </div>
     </SmartTrackPage>
-  );
-}
-
-function StatusChips({
-  rows,
-  value,
-  onChange,
-}: {
-  rows: Row[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const counts = new Map<string, number>();
-  rows.forEach((r) => counts.set(r.status.id, (counts.get(r.status.id) ?? 0) + 1));
-  const STATUS_INFO: Record<string, { label: string; tone: string }> = {
-    moving: { label: 'Running', tone: 'green' },
-    stopped: { label: 'Stopped', tone: 'red' },
-    idle: { label: 'Idle', tone: 'blue' },
-    overspeed: { label: 'Overspeed', tone: 'orange' },
-    towed: { label: 'Towed', tone: 'teal' },
-    offline: { label: 'No Transmit', tone: 'dark' },
-    never: { label: 'Yet to Transmit', tone: 'gray' },
-  };
-  const chips = [
-    { id: 'all', label: 'All', tone: 'gray', n: rows.length },
-    ...STATUS_CHIPS.filter((s) => PROFILE.order.includes(s as never)).map((s) => ({
-      id: s,
-      label: CHIP_LABEL[s] ?? STATUS_INFO[s]!.label,
-      tone: STATUS_INFO[s]!.tone,
-      n: counts.get(s) ?? 0,
-    })),
-  ];
-  return (
-    <div className="mt-stchips" role="group" aria-label="Vehicle status">
-      {chips.map((c) => {
-        const on = value === c.id;
-        return (
-          <button
-            key={c.id}
-            type="button"
-            className={`mt-stchip tone-${c.tone} ${on ? 'is-on' : ''} ${c.id === 'all' ? 'is-all' : ''}`}
-            aria-pressed={on}
-            onClick={() => onChange(on && c.id !== 'all' ? 'all' : c.id)}
-            title={`${c.label}: ${c.n.toLocaleString()}`}
-          >
-            {c.id !== 'all' && <i className="td-dot" aria-hidden="true" />}
-            <span>{c.label}</span>
-            <b>{c.n.toLocaleString()}</b>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
