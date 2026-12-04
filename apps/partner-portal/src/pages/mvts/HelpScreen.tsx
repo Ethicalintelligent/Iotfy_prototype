@@ -22,6 +22,7 @@ import {
 import { solIds } from './data/company';
 import { auditLine } from './data/alerts';
 import { Ic, MvtsRoot, PhSelect, fmtT, useToast } from './ui';
+import { CtxPick } from './CtxPick';
 
 const PRI = ['Critical', 'High', 'Medium', 'Low'];
 const REQ_TONE: Record<string, string> = {
@@ -42,7 +43,7 @@ export default function HelpScreen() {
   const [tab, setTab] = useState(params.get('tab') === 'sup' ? 'sup' : 'req');
   const [toast, showToast] = useToast();
   return (
-    <MvtsRoot toast={toast}>
+    <MvtsRoot toast={toast} top={<CtxPick />}>
       <div className="tabs">
         {(
           [

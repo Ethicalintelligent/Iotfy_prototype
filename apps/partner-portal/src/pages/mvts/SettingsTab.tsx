@@ -26,12 +26,16 @@ export function SettingsTab(p: {
   gs: string[];
   hideD?: boolean;
   intro?: string;
+  /** the customer's own Company settings (View as Customer): only settings marked "Customer can change" are editable */
+  ca?: boolean;
   toast: (m: string) => void;
 }) {
   const { s, co, gs } = p;
   const defs = sDefs(co, gs).filter((D) => !(p.hideD && D.hideD));
   const secs = [...new Set(defs.map((D) => D.sec))];
-  const ed = sEd(co);
+  const edCo = sEd(co);
+  const edOf = (D: SetDef) => edCo && (!p.ca || D.ca === 1);
+  const ed = defs.some(edOf);
   const rev: any[] = gs.includes('ops') ? s.CM.srev[co.id] || [] : [];
   const ntr = gs.includes('ops') && s.CM.ntrev[co.id];
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -64,7 +68,7 @@ export function SettingsTab(p: {
     ) : o.role === 'system' ? (
       <span className="cdsrc sys">Migrated</span>
     ) : (
-      <span className="cdsrc own">Set by you</span>
+      <span className="cdsrc own">{p.ca ? 'Set by your provider' : 'Set by you'}</span>
     );
   const setD = (k: string, v: string) => setDraft({ ...draft, [k]: v });
 
@@ -72,7 +76,7 @@ export function SettingsTab(p: {
     const o = sOwn(s, co, D.k);
     const cls = 'cmin' + (o ? '' : ' inh');
     if (D.t === 'tz')
-      return ed ? (
+      return edOf(D) ? (
         <Combo
           opts={CAT.tzs.map((z): [string, string] => [z, tzLabel(z)])}
           value={valOf(D)}
@@ -87,7 +91,7 @@ export function SettingsTab(p: {
         <select
           className={cls}
           value={valOf(D)}
-          disabled={!ed}
+          disabled={!edOf(D)}
           onChange={(e) => setD(D.k, e.target.value)}
         >
           {(D.o || []).map((x) => (
@@ -103,7 +107,7 @@ export function SettingsTab(p: {
         max={D.t === 'num' ? D.max : undefined}
         step={D.t === 'num' ? 1 : undefined}
         value={valOf(D)}
-        disabled={!ed}
+        disabled={!edOf(D)}
         aria-label={D.n}
         onChange={(e) => setD(D.k, e.target.value)}
       />
@@ -113,7 +117,7 @@ export function SettingsTab(p: {
   const reset = (k: string) => {
     const D = sDef(s, k)!;
     if (D.st && !why.trim() && sOwn(s, co, k)) return setErr('Add a reason to reset ' + D.n + '.');
-    editCo((st, c) => sApply(st, c, k, null, why.trim() || 'Reset to the platform default'));
+    editCo((st, c) => sApply(st, c, k, null, why.trim() || 'Reset to the platform default', p.ca));
     setDraft({});
     setGen(gen + 1);
     p.toast(D.n + ' now follows the platform default');
@@ -123,7 +127,7 @@ export function SettingsTab(p: {
     const w = why.trim();
     const chg: [SetDef, any][] = [];
     for (const D of defs) {
-      if (!ed || !(D.k in draft)) continue;
+      if (!edOf(D) || !(D.k in draft)) continue;
       let v: any = draft[D.k]!.trim();
       if (D.t === 'tz' && v && !CAT.tzs.includes(v))
         return setErr('Choose a time zone from the list.');
@@ -143,7 +147,7 @@ export function SettingsTab(p: {
     if (chg.some(([D]) => D.st) && !w)
       return setErr('Add a reason: this changes how statuses or connectivity are calculated.');
     editCo((st, c) => {
-      chg.forEach(([D, v]) => sApply(st, c, D.k, v, w));
+      chg.forEach(([D, v]) => sApply(st, c, D.k, v, w, p.ca));
       if (chg.some(([D]) => D.k === 'nt')) delete st.CM.ntrev[c.id];
     });
     setDraft({});
@@ -169,30 +173,34 @@ export function SettingsTab(p: {
               This company keeps {sFmt(D, sVal(s, co, r.k))}.
             </span>
             <span className="sp" />
-            <button
-              type="button"
-              className="btn2"
-              onClick={() =>
-                editCo((st, c) => {
-                  st.CM.srev[c.id] = (st.CM.srev[c.id] || []).filter((x: any) => x.k !== r.k);
-                  audit(
-                    st,
-                    c.n,
-                    'Company settings',
-                    'Kept the company value after a platform default change',
-                  );
-                })
-              }
-            >
-              Keep company value
-            </button>
-            <button type="button" className="btn2" onClick={() => reset(r.k)}>
-              Follow the default
-            </button>
+            {p.ca ? null : (
+              <>
+                <button
+                  type="button"
+                  className="btn2"
+                  onClick={() =>
+                    editCo((st, c) => {
+                      st.CM.srev[c.id] = (st.CM.srev[c.id] || []).filter((x: any) => x.k !== r.k);
+                      audit(
+                        st,
+                        c.n,
+                        'Company settings',
+                        'Kept the company value after a platform default change',
+                      );
+                    })
+                  }
+                >
+                  Keep company value
+                </button>
+                <button type="button" className="btn2" onClick={() => reset(r.k)}>
+                  Follow the default
+                </button>
+              </>
+            )}
           </div>
         );
       })}
-      {ntr ? (
+      {ntr && !p.ca ? (
         <div className="note warn">
           <Ic n="info" s={14} />
           <span>
@@ -273,7 +281,7 @@ export function SettingsTab(p: {
                   <div className="cdsc">
                     {ctl(D)}
                     {D.u && D.t === 'num' ? <span className="hint">{D.u}</span> : null}
-                    {o && ed ? (
+                    {o && edOf(D) ? (
                       <button
                         type="button"
                         className="btn2"
@@ -348,14 +356,14 @@ export function SettingsTab(p: {
                       <td>{sFmt(D, h.to)}</td>
                       <td>{h.by}</td>
                       <td>{h.why || '—'}</td>
-                      {ed ? (
+                      {ed && edOf(D) ? (
                         <td>
                           <button
                             type="button"
                             className="btn2"
                             onClick={() => {
                               editCo((st, c) =>
-                                sApply(st, c, h.k, h.from, 'Restored an earlier value'),
+                                sApply(st, c, h.k, h.from, 'Restored an earlier value', p.ca),
                               );
                               p.toast('Restored');
                             }}

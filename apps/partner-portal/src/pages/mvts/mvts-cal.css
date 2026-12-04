@@ -1,0 +1,51 @@
+/* MVTS - Configuration (28): the fuel calibration matrix stylesheet from the end of the design file, scoped to [data-mvts28] (generated; do not edit by hand). */
+
+[data-mvts28] .cmx{margin-top:16px;padding:14px;border-radius:10px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(1,29,50,.08)}
+[data-mvts28] .cmx-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+[data-mvts28] .cmx-h b{font-size:12px;color:#011D32}
+[data-mvts28] .cmx-h .cmx-st{margin-left:auto;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:4px;border:1px solid}
+[data-mvts28] .cmx-st.ok{color:#0DB154;border-color:#0DB154;background:#E5F5EB}
+[data-mvts28] .cmx-st.bad{color:#F97300;border-color:#F97300;background:#FCF1DF}
+[data-mvts28] .cmx-sub{font-size:10.5px;color:#5B6B7A;margin:0 0 12px;line-height:1.45}
+[data-mvts28] .cmx-body{max-width:640px}
+[data-mvts28] .cmx table{width:100%;border-collapse:collapse;font-size:11px}
+[data-mvts28] .cmx th{font-size:10.5px;font-weight:600;color:#5B6B7A;text-align:left;padding:0 6px 6px}
+[data-mvts28] .cmx td{padding:3px 6px}
+[data-mvts28] .cmx td.n{width:22px;color:#8592A0;font-weight:600;text-align:center}
+[data-mvts28] .cmx td.x{width:28px}
+[data-mvts28] .cmx td .in{height:30px}
+[data-mvts28] .cmx td .in.err{box-shadow:inset 0 0 0 1.5px #F42C24}
+[data-mvts28] .cmx-del{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:#8592A0;cursor:pointer;font-size:15px;line-height:1}
+[data-mvts28] .cmx-del:hover{background:#FBE9E9;color:#F42C24}
+[data-mvts28] .cmx-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+[data-mvts28] .cmx-btn{height:28px;padding:0 12px;border-radius:7px;border:0;font:inherit;font-size:11px;font-weight:600;cursor:pointer;background:#fff;color:#011D32;box-shadow:inset 0 0 0 1px rgba(1,29,50,.14)}
+[data-mvts28] .cmx-btn.pri{background:linear-gradient(90deg,#009863,#005965);color:#fff;box-shadow:none}
+[data-mvts28] .cmx-msg{margin-top:8px;font-size:10.5px;color:#F42C24;line-height:1.5}
+[data-mvts28] .cmx-msg:empty{display:none}
+[data-mvts28] .cmx-chart{background:#fff;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(1,29,50,.08);padding:8px}
+[data-mvts28] .cmx-chart .t{font-size:10.5px;font-weight:600;color:#5B6B7A;margin-bottom:4px}
+[data-mvts28] .cmx-chart svg{display:block;width:100%;height:auto}
+[data-mvts28] .cmx-gen{display:none;gap:8px;align-items:end;flex-wrap:wrap;margin-top:10px;padding:10px;border-radius:8px;background:#F1F4F6}
+[data-mvts28] .cmx-gen.on{display:flex}
+[data-mvts28] .cmx-gen .f{display:flex;flex-direction:column;gap:4px;width:110px}
+[data-mvts28] .cmx-gen label{padding:0}
+[data-mvts28] .cmx-f[hidden]{display:none!important}
+[data-mvts28] .cmx-sum{display:flex;align-items:center;gap:8px;height:32px}
+[data-mvts28] .cmx-sum b{font-size:12px;color:#011D32}
+[data-mvts28] .cmx-sum .cmx-st{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:4px;border:1px solid;white-space:nowrap}
+[data-mvts28] .cmx-sum .cmx-btn{height:26px;padding:0 10px;white-space:nowrap}
+[data-mvts28] .cmx-sum .switch{cursor:pointer}
+[data-mvts28] .cmx-ferr{margin-top:5px;font-size:10.5px;line-height:1.4;color:#F42C24;font-weight:500}
+[data-mvts28] select.cmx-bad{box-shadow:inset 0 0 0 1.5px #F42C24 !important}
+[data-mvts28] .cmx-ov{position:fixed;inset:0;z-index:60;background:rgba(1,21,44,.45);display:none;align-items:center;justify-content:center;padding:16px}
+[data-mvts28] .cmx-ov.on{display:flex}
+[data-mvts28] .cmx-dlg{width:min(620px,100%);max-height:calc(100% - 32px);display:flex;flex-direction:column;background:#F7F8FA;border-radius:14px;box-shadow:0 20px 50px rgba(1,29,50,.3);overflow:hidden}
+[data-mvts28] .cmx-dh{display:flex;align-items:center;gap:10px;padding:14px 18px;background:#fff;border-bottom:1px solid rgba(1,29,50,.08)}
+[data-mvts28] .cmx-dh b{font-size:14px;color:#011D32}
+[data-mvts28] .cmx-dh .cmx-st{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:4px;border:1px solid}
+[data-mvts28] .cmx-x{margin-left:auto;width:30px;height:30px;border:0;border-radius:8px;background:transparent;font-size:18px;color:#5B6B7A;cursor:pointer}
+[data-mvts28] .cmx-x:hover{background:#F1F4F6}
+[data-mvts28] .cmx-db{padding:14px 18px;overflow:auto}
+[data-mvts28] .cmx-df{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;background:#fff;border-top:1px solid rgba(1,29,50,.08)}
+[data-mvts28] .cmx-df .cmx-btn{height:34px;padding:0 22px}
+[data-mvts28] .cmx-dlg .cmx{margin:0;padding:0;background:none;box-shadow:none}

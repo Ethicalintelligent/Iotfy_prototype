@@ -1,0 +1,68 @@
+{
+  "id": "IT-0071",
+  "type": "Major",
+  "module": "Partner Portal / MVTS company context and View as Customer",
+  "requirement": "Manage company must open the company's Manage screens (vehicle, device, SIM ...) and View as Customer must open the company's end-to-end application, as in MVTS - Configuration (28); analyse the whole HTML and miss nothing",
+  "tool": "Claude Code",
+  "developer": "Aravinth",
+  "branch": "dev/aravind",
+  "status": "Pending",
+  "started_at": "2026-12-04T09:03:23.431Z",
+  "finished_at": null,
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-04T09:03:23.431Z",
+      "to": null
+    }
+  ],
+  "rounds": [
+    {
+      "text": "Company context: Add / Edit forms (Vehicle, Device, SIM, Operator, User)",
+      "at": "2026-12-04T09:17:54.776Z"
+    },
+    {
+      "text": "Vehicle form: Tracking Options block",
+      "at": "2026-12-04T09:27:18.016Z"
+    },
+    {
+      "text": "Company context: grid toolbar buttons, Geozones, Geozone mapping",
+      "at": "2026-12-04T09:44:34.645Z"
+    },
+    {
+      "text": "Company context: Alert Configuration",
+      "at": "2026-12-04T09:51:43.245Z"
+    },
+    {
+      "text": "View as Customer: banner, session, and the customer's application pages",
+      "at": "2026-12-04T10:12:41.611Z"
+    },
+    {
+      "text": "View as Customer: Tracking, Centralized Tracking, Alerts and Groups",
+      "at": "2026-12-04T10:35:37.065Z"
+    },
+    {
+      "text": "View as Customer: Reports, All my apps and Fuel",
+      "at": "2026-12-04T10:44:20.820Z"
+    },
+    {
+      "text": "View as Customer: Manage (customer modules, requests, support, subscription, settings)",
+      "at": "2026-12-04T10:53:03.181Z"
+    },
+    {
+      "text": "Partner menus: Reports, Audit log, Setup",
+      "at": "2026-12-04T11:53:02.290Z"
+    },
+    {
+      "text": "Header company picker (All companies) in the page content",
+      "at": "2026-12-04T12:03:24.786Z"
+    }
+  ],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [],
+  "screenshots": [],
+  "manual_estimate_hours": null,
+  "commits": [],
+  "start_commit": "378a29b"
+}

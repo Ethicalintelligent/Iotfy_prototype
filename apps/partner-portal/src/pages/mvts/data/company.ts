@@ -38,7 +38,8 @@ export const sDefs = (co: Company, gs: string[]) =>
 /** The Partner may change every setting unless the company is suspended or deactivated. */
 export const sEd = (co: Company) => !['Suspended', 'Deactivated'].includes(co.status);
 /** Sets (v = null removes) a company value, with history, audit entry and customer message. */
-export function sApply(s: State, co: Company, k: string, v: any, why: string) {
+/** ca: changed inside the customer's application (View as Customer): recorded with the company name, no message to the customer. */
+export function sApply(s: State, co: Company, k: string, v: any, why: string, ca?: boolean) {
   const D = sDef(s, k)!;
   const o = sOwn(s, co, k);
   const from = sVal(s, co, k);
@@ -48,8 +49,8 @@ export function sApply(s: State, co: Company, k: string, v: any, why: string) {
   else
     s.CM.sets[co.id][k] = {
       v,
-      by: ROLE_NAME,
-      role: 'sa',
+      by: ROLE_NAME + (ca ? ' (' + co.n + ')' : ''),
+      role: ca ? 'ca' : 'sa',
       at: Date.now(),
       ver: ((o || {}).ver || 0) + 1,
     };
@@ -66,7 +67,7 @@ export function sApply(s: State, co: Company, k: string, v: any, why: string) {
     sFmt(D, to),
     why || '',
   );
-  if (D.st) notify(s, co, `${brandName(s, co)} changed ${D.n} to ${sFmt(D, to)}.`);
+  if (!ca && D.st) notify(s, co, `${brandName(s, co)} changed ${D.n} to ${sFmt(D, to)}.`);
   s.CM.srev[co.id] = (s.CM.srev[co.id] || []).filter((r: any) => r.k !== k);
 }
 

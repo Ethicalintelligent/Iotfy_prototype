@@ -21,7 +21,7 @@ import {
   subSt,
   update,
   usage,
-  useWarn,
+  planWarn,
   type Company,
   type State,
 } from './data/store';
@@ -78,7 +78,7 @@ export function PlanTab({ s, co, toast }: { s: State; co: Company; toast: (m: st
   const A = modelA(s, co.ptn || '');
   const pend = s.CM.sreq.filter((r: any) => r.co === co.id && r.status === 'Pending');
   const nx = co.planNext && s.CM.plans.find((x: any) => x.id === co.planNext);
-  const w = useWarn(s, co);
+  const w = planWarn(s, co);
   const opts = plansFor(s, co).filter((x: any) => x.id !== co.plan);
   const usageCell = (k: string) => {
     const u = usage(s, co)[k]!;
