@@ -128,14 +128,15 @@ export function timeline(e?: any, t?: any) {
       to: n.points[n.points.length - 1].at,
     })),
     ...overspeedRuns(e.points, t),
+    // Stopped / Idle: the stop's place for Start and End; without one, the last known place before each time.
     ...e.stops.flatMap((n?: any) =>
       stopParts(e, n).map((p?: any, i?: any) => ({
         id: `${n.id}:${i}`,
         kind: p.kind,
         start: p.start,
         end: p.end,
-        from: n.at,
-        to: n.at,
+        from: n.at ?? positionAt(e, p.start).at,
+        to: n.at ?? positionAt(e, p.end).at,
       })),
     ),
   ].sort((n?: any, r?: any) => n.start - r.start);
@@ -166,10 +167,10 @@ const HP_ALERT: any = {
   towed: 'teal',
 };
 
-export function SegmentEnds({ start, end, from, to: r, tone, same }: any) {
+export function SegmentEnds({ start, end, from, to: r, tone }: any) {
   return (
-    // IT-0055: `same` (Stopped / Idle at one place): the place is shown once across the card.
-    <div className={`td-hp__ends tone-${tone} ${same && from === r ? 'hp-same' : ''}`}>
+    // Every card shows both places, Stopped / Idle too (bug sheet 4 Dec 2026, #14; IT-0055 showed a stop's place once).
+    <div className={`td-hp__ends tone-${tone}`}>
       <div>
         <span className="td-hp__chip">
           <b>Start:</b> {start}
@@ -352,7 +353,6 @@ export function DaySummaryPanel({ day, ...t }: any) {
                   end={formatClock(s.end)}
                   from={latLngText(s.from)}
                   to={latLngText(s.to)}
-                  same={s.kind === 'stopped' || s.kind === 'idle'}
                 />
               </section>
             );
@@ -959,7 +959,9 @@ export function TrackHistory({
       </span>
     ),
     we = se?.summary,
-    be = se ? se.stops.filter((ve?: any) => j(ve.start, ve.end)) : [],
+    // The History Filter's Stop limit: only stops at least that long are counted and pinned (bug sheet 4 Dec 2026,
+    // #16: the Stops count ignored it).
+    be = se ? se.stops.filter((ve?: any) => j(ve.start, ve.end) && ve.durationMin >= S.stopLimit) : [],
     Pe = [
       {
         label: 'Distance',
@@ -1107,7 +1109,6 @@ export function TrackHistory({
       // red Stopped (engine off), blue Idle (engine on, the longer part decides; with only one of
       // the two picked in the History Filter, that one), teal Towed at the start of a towed trip.
       ...be.flatMap((ve?: any) => {
-        if (ve.durationMin < S.stopLimit) return [];
         const showStop = (_ || S.statuses.includes('Stopped')) && ve.durationMin > ve.idleMin,
           showIdle = (_ || S.statuses.includes('Idle')) && ve.idleMin > 0;
         if (!showStop && !showIdle) return [];

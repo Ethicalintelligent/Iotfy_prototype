@@ -1,4 +1,5 @@
 // IT-0036. Trip analysis and formatting, ported from the original page (fu, xh, x2 and the date helpers).
+import { clockSec, companyDay, zoned } from '../shared/time';
 import { GAP_MS, MOVING_KMH, PROFILE, type Profile, type TrackPoint } from './demo';
 
 export type LatLng = [number, number];
@@ -356,11 +357,14 @@ export function clock12(ms: number) {
   const h = d.getHours();
   return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`;
 }
-/** 09:05:12 */
-export const clock24 = (ms: number) => {
-  const d = new Date(ms);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-};
+/** A vehicle's last update, in company time: "15:05:12" today, "01 Dec 15:05" on an earlier day, so an old
+ *  position no longer looks current (bug sheet 4 Dec 2026, #26; it showed the browser's clock with no date). */
+export function updatedText(ms: number) {
+  if (!Number.isFinite(ms)) return '—';
+  const time = clockSec(ms);
+  if (companyDay(ms) === companyDay(Date.now())) return time;
+  return `${zoned('en-GB', { day: '2-digit', month: 'short' }).format(ms)} ${time.slice(0, 5)}`;
+}
 /** 25 November 2026 */
 export const longDay = (day: string) => {
   const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);

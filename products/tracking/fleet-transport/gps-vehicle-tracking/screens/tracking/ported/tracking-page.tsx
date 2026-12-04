@@ -46,7 +46,7 @@ export const TRACK_TABS: any = [
   },
 ];
 
-export const driverLabel = (e?: any) => (e.name ? `${e.name} (ID: ${e.id || '—'})` : 'Unassigned');
+export const driverLabel = (e?: any) => (e.name ? `${e.name} (ID: ${e.id || '—'})` : 'Not Assigned');
 
 export const mediaRow = (e?: any, t?: any) => {
   return {

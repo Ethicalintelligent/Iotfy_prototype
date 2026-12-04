@@ -7,7 +7,7 @@ import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel } from './VehPanel';
-import { I, IC, IcoNearby, Pic, PopupMap, TintChip, fmtDay, hasDriver, home, pinMarker, rng, st, useToast, type PV } from './kit';
+import { I, IC, IcoNearby, Pic, PopupMap, TintChip, contactOf, hasDriver, home, pinMarker, rng, st, updateStamp, useToast, type PV } from './kit';
 import './popups-nearby-immob.css';
 
 const NB_STEPS = [5, 10, 20, 50, 100];
@@ -23,6 +23,44 @@ function pool(all: PV[], sel: PV) {
       const a = r() * 6.28;
       return { v: x, d, ll: [c[0] + (Math.cos(a) * d) / 111, c[1] + (Math.sin(a) * d) / 101] as [number, number] };
     });
+}
+
+/**
+ * The phone button of a nearby vehicle (bug sheet 4 Dec 2026, #41: it only said "Calling the operator"): the operator's
+ * number, shown on click and dialled through the phone link, or "No operator assigned", as Map View's Nearby list.
+ * The numbers are demo (`contactOf`).
+ */
+function CallOperator({ v, toast }: { v: PV; toast: (msg: string) => void }) {
+  const phone = hasDriver(v) ? contactOf(v) : '—';
+  if (phone !== '—')
+    return (
+      <a
+        className="nb-call"
+        href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+        title={`Call ${v.operator} · ${phone}`}
+        aria-label={`Call ${v.operator}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          toast(`Calling ${v.operator} · ${phone} (demo)`);
+        }}
+      >
+        <I d={IC.phone} size={14} />
+      </a>
+    );
+  return (
+    <button
+      type="button"
+      className="nb-call"
+      title="No operator assigned"
+      aria-label="No operator assigned"
+      onClick={(e) => {
+        e.stopPropagation();
+        toast('No operator assigned');
+      }}
+    >
+      <I d={IC.phone} size={14} />
+    </button>
+  );
 }
 
 export function NearbyPopup({
@@ -55,7 +93,6 @@ export function NearbyPopup({
   const markers = useRef<Map<string, L.Marker>>(new Map());
   const pending = useRef<{ plate: string; ll: [number, number] } | null>(null);
   const listBox = useRef<HTMLDivElement>(null);
-  const now = useMemo(() => new Date(), []);
 
   useEffect(() => {
     if (!map) return;
@@ -193,10 +230,7 @@ export function NearbyPopup({
           v={sel}
           speed={parseInt(sel.speed, 10) || 0}
           status={sel.status}
-          stamp={{
-            d: fmtDay(now),
-            t: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-          }}
+          stamp={updateStamp(sel)}
           loc={home(sel)}
           mini={mini}
           onMini={(m) => {
@@ -243,23 +277,13 @@ export function NearbyPopup({
                       <b>{p.v.plate}</b>
                       <small>
                         <I d={IC.shield} size={12} />
-                        {hasDriver(p.v) ? p.v.operator : 'Unassigned'}
+                        {hasDriver(p.v) ? p.v.operator : 'Not Assigned'}
                       </small>
                       <TintChip s={p.v.status} />
                     </div>
                     <div className="r">
                       <span>{fmtD(p.d)} away</span>
-                      <button
-                        type="button"
-                        className="nb-call"
-                        title="Call operator"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toast('Calling the operator (demo)');
-                        }}
-                      >
-                        <I d={IC.phone} size={14} />
-                      </button>
+                      <CallOperator v={p.v} toast={toast} />
                     </div>
                   </div>
                 ))

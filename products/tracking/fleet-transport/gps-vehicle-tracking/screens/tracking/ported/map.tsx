@@ -1334,7 +1334,12 @@ export function VehicleMarkerElement({ plate, status, speed, img, label = false 
   return s;
 }
 
-export function VehicleMarker({ plate, status, speed, img, plain = false }: any) {
+/**
+ * The vehicle's pin. It shows no speed (no label, and its title is removed), so `speed` is not used: the pin is rebuilt
+ * only when its plate, status colour, picture or look change. Rebuilding it for every speed change (each Track History
+ * playback frame) reloaded its picture many times a second, so the icon blinked (bug sheet 4 Dec 2026, #13).
+ */
+export function VehicleMarker({ plate, status, img, plain = false }: any) {
   const i = useRef<any>(null);
   useEffect(() => {
     var s: any;
@@ -1342,7 +1347,6 @@ export function VehicleMarker({ plate, status, speed, img, plain = false }: any)
       const el = VehicleMarkerElement({
         plate,
         status,
-        speed,
         img,
       });
       // IT-0055: no static halo, the pin stays 34px. No ripple rings (30 Nov: only the Nearby
@@ -1354,7 +1358,7 @@ export function VehicleMarker({ plate, status, speed, img, plain = false }: any)
       }
       s.replaceChildren(el);
     }
-  }, [plate, status, speed, img, plain]);
+  }, [plate, status, img, plain]);
   return <span ref={i} className="td-vmarker" aria-hidden="true" />;
 }
 

@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { zoned } from '../../shared/time';
 import { cardLook } from '../cardLook';
 import type { GridVehicle, Status } from '../model';
 
@@ -262,6 +263,8 @@ export interface PV {
   indColor: Record<string, string>;
   /** the sensors installed on the vehicle (its Grid View record: name, source, value, range) */
   sensors?: GridVehicle['sensors'];
+  /** time of the vehicle's last update (ms); null when it has never reported */
+  updatedAt: number | null;
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -289,6 +292,7 @@ export function toPV(v: GridVehicle): PV {
     ind,
     indColor,
     sensors: v.sensors,
+    updatedAt: v.updatedAt,
   };
 }
 
@@ -362,6 +366,17 @@ export function opId(v: PV) {
 }
 export const lastUpdateText = (v: PV) =>
   v.last && v.last !== '—' ? v.last.replace('Last report ', '') : 'No update';
+/**
+ * The info card's date tab: the vehicle's last update ("01 Dec 2026" · "03:01:20 AM") in company time, as on the
+ * Grid View card; "No update" when it has never reported (bug sheet 4 Dec 2026, #40: it showed the time the popup opened).
+ */
+export const updateStamp = (v: Pick<PV, 'updatedAt'>): { d: string; t: string } =>
+  v.updatedAt == null
+    ? { d: 'No update', t: '' }
+    : {
+        d: zoned('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(v.updatedAt),
+        t: zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(v.updatedAt),
+      };
 
 /* ================================================================ toast */
 type ToastFn = (msg: string) => void;

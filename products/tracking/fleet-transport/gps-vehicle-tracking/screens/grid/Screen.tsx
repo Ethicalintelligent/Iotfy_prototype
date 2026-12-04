@@ -50,9 +50,13 @@ const PILL_STATUS: Record<PillKey, StatusChoice> = {
 };
 const PILL_KEYS = Object.keys(PILL_STATUS) as PillKey[];
 
-/** IT-0053: the header vehicle search looks in number, plate, operator, location, type and group. */
+/**
+ * The header vehicle search looks in number, plate, operator, type and group (IT-0053 also searched the location; it
+ * was dropped because the location is often coordinates that change with every live update, so a search for a plate
+ * such as "4979" later matched another vehicle at "24.74979, …").
+ */
 const searchText = (v: GridVehicle) =>
-  [v.name, v.plate, v.operator, v.location, v.typeLabel, v.group].join(' ').toLowerCase();
+  [v.name, v.plate, v.operator, v.typeLabel, v.group].join(' ').toLowerCase();
 
 const distinct = (xs: string[]) =>
   [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));

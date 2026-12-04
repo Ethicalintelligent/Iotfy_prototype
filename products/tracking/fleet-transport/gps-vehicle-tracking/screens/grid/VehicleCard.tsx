@@ -31,6 +31,22 @@ export function actionsOf(v: GridVehicle): CardAction[] {
   return list;
 }
 
+const LIGHT: CSSProperties = { fontWeight: 500, color: '#6B7685' };
+
+/** The plate first, dark and bold; the name (call sign) after it, light. A vehicle without a plate leads with its name. */
+export function NamePlate({ v }: { v: Pick<GridVehicle, 'name' | 'plate'> }) {
+  const hasPlate = !!v.plate && v.plate !== '—';
+  return hasPlate ? (
+    <>
+      {v.plate} <span style={LIGHT}>· {v.name}</span>
+    </>
+  ) : (
+    <>
+      {v.name} <span style={LIGHT}>· —</span>
+    </>
+  );
+}
+
 const FLIP_BUTTON: CSSProperties = {
   border: 'none',
   borderRadius: 8,
@@ -215,7 +231,7 @@ function CardFront({
               textOverflow: 'ellipsis',
             }}
           >
-            {v.name} <span style={{ fontWeight: 500, color: '#6B7685' }}>· {v.plate}</span>
+            <NamePlate v={v} />
           </span>
           <span
             title={`Operator: ${v.operator}`}
@@ -539,7 +555,7 @@ function CardBack({
             textOverflow: 'ellipsis',
           }}
         >
-          {v.name} <span style={{ fontWeight: 500, color: '#6B7685' }}>· {v.plate}</span>
+          <NamePlate v={v} />
         </span>
         <StatusPill look={look} style={{ flexShrink: 0 }} />
       </div>

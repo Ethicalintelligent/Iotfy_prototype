@@ -75,8 +75,8 @@ function Option({
 }
 
 /** IT-0053 (approved prototype IT-0046): a 26px search icon right before Filter. It opens a
- *  "Search vehicles…" field under it; typing filters the vehicles (number, plate, operator, location,
- *  type, group) everywhere: cards, list, pill counts and pages. × clears; Escape or a click outside
+ *  "Search vehicles…" field under it; typing filters the vehicles (number, plate, operator, type,
+ *  group; not the location, which changes with live updates) everywhere: cards, list, pill counts and pages. × clears; Escape or a click outside
  *  closes the field and keeps the search (the icon stays green while a search is on). */
 function VehicleSearch({
   open,

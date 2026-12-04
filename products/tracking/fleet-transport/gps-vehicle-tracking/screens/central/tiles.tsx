@@ -5,7 +5,7 @@ import { Icon } from '../smart-track/kit';
 import {
   analyse,
   clock12,
-  clock24,
+  updatedText,
   hm,
   isoDay,
   longDay,
@@ -151,9 +151,10 @@ function Tile({
             </span>
           }
         />
-        <span className="td-gv-card__who">
-          <strong>{row.name}</strong>
-          <small>{code}</small>
+        {/* The same label as the vehicle's chip (plate, else name; bug sheet 4 Dec 2026, #23); both on hover. */}
+        <span className="td-gv-card__who" title={code ? `${code} · ${row.name}` : row.name}>
+          <strong>{code || row.name}</strong>
+          <small>{code ? row.name : null}</small>
         </span>
         <Pill tone={row.status.tone}>{row.status.label}</Pill>
         {actions.onExpand && (
@@ -261,7 +262,7 @@ export function LiveTile({
               Trips (trips are not used in live tracking). */}
           <Stat label="Running Hr" value={hm(day.summary.runningMin)} />
           <Stat label="Ignition" value={p.ignition == null ? '—' : p.ignition ? 'On' : 'Off'} />
-          <Stat label="Updated" value={clock24(Date.parse(p.ts))} warn={stale} />
+          <Stat label="Updated" value={updatedText(Date.parse(p.ts))} warn={stale} />
         </>
       }
     >

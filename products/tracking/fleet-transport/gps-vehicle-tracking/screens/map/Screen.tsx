@@ -8,7 +8,7 @@
 // status tiles, map left and vehicle list right, the list's heading row replaced by a search row
 // with the filter button, Tracking-style AC / Belt tags on the cards, and Grid View's extra filter
 // options in the filter panel.
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
 import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
 import './map.css';
@@ -396,6 +396,25 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const shown = matching
     .filter((r) => !statusFilter || r.status.id === statusFilter)
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  // The picked vehicle (bug sheet 4 Dec 2026, #38): clicking it again, × on its chip, a click on the map or Escape
+  // unselect it, and it is unselected when the search, a filter or a status pill takes it out of the list, so the chip
+  // and Share never keep a vehicle that is no longer shown.
+  const pickedShown = !!selected && shown.some((r) => r.id === selected);
+  useEffect(() => {
+    if (selected && !pickedShown && !live.loading) setSelected(null);
+  }, [selected, pickedShown, live.loading]);
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      // A dialog (Nearby) or the filter panel on top closes first.
+      if (e.key !== 'Escape' || e.defaultPrevented || filterOpen || document.querySelector('.td-modal')) return;
+      setSelected(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected, filterOpen]);
+  const toggleSelected = (id: string) => setSelected((s) => (s === id ? null : id));
+
   const counts = { moving: 0, stopped: 0, idle: 0, overspeed: 0, towed: 0, offline: 0 } as Record<
     string,
     number
@@ -507,7 +526,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     };
   });
 
-  const picked = selected ? rowById.get(selected) : undefined;
+  const picked = selected && pickedShown ? rowById.get(selected) : undefined;
   let share: ShareInfo | null = null;
   if (picked?.position) {
     const p = picked.position;
@@ -638,7 +657,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                         driver={driverText(driverOf(r.id))}
                         record={live.records.get(r.id)}
                         active={selected === r.id}
-                        onSelect={() => setSelected(r.id)}
+                        onSelect={() => toggleSelected(r.id)}
                         now={now}
                       />
                     </li>
@@ -657,7 +676,8 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
               <LiveMap
                 markers={markers}
                 selectedId={selected}
-                onSelect={setSelected}
+                onSelect={toggleSelected}
+                onMapClick={() => setSelected(null)}
                 height="calc(100dvh - 300px)"
                 label="Live vehicles map"
                 share={share}
@@ -666,7 +686,14 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                 overlay={
                   <div className="td-live__top">
                     {picked && (
-                      <NearbyChip key={picked.id} kind={kind} row={picked} rows={rows} now={now} />
+                      <NearbyChip
+                        key={picked.id}
+                        kind={kind}
+                        row={picked}
+                        rows={rows}
+                        now={now}
+                        onClear={() => setSelected(null)}
+                      />
                     )}
                     <div
                       className="td-trk__chip"

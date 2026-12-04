@@ -430,7 +430,7 @@ Status: ${v.name}`,
       stop: e.stoppedMin,
       idle: e.idleMin,
     },
-    S = e.operator && e.operator.trim() ? e.operator : 'Unassigned',
+    S = e.operator && e.operator.trim() ? e.operator : 'Not Assigned',
     W = e.location ? formatLatLng(e.location[0], e.location[1]) : null,
     O = (J?: any) => (
       <div
