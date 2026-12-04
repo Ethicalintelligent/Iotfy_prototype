@@ -1,0 +1,52 @@
+{
+  "id": "IT-0074",
+  "type": "UI/CSS",
+  "module": "GPS Vehicle Tracking",
+  "requirement": "Bug sheet 4 Dec 2026 (Irfan sheet), bug 33: remove Voyager, Light and Dark from Map View's Map Layer popup (CARTO shows API KEY REQUIRED); a saved removed layer opens as Street",
+  "tool": "Claude Code",
+  "developer": "Irfan",
+  "branch": "dev/irfan",
+  "status": "Completed",
+  "started_at": "2026-12-04T12:18:58.698Z",
+  "finished_at": "2026-12-04T12:50:59.989Z",
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-04T12:18:58.698Z",
+      "to": "2026-12-04T12:19:05.970Z"
+    },
+    {
+      "phase": "testing",
+      "from": "2026-12-04T12:19:05.970Z",
+      "to": "2026-12-04T12:20:43.728Z"
+    },
+    {
+      "phase": "waiting",
+      "from": "2026-12-04T12:20:43.728Z",
+      "to": "2026-12-04T12:50:59.989Z"
+    }
+  ],
+  "rounds": [],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [
+    "Removed voyager/light/dark from LAYERS in screens/map/leaflet.tsx (and the unused CARTO credit). Checked in the running app: Map View's Map Layer popup has Street, Satellite, Hybrid, Humanitarian, Cycle, Topographic, Esri x3, National Geographic, Google x5. Also used by Centralized Tracking's borrowed Nearby dialog. Saved removed layer -> Street via layerById() fallback (code check)."
+  ],
+  "screenshots": [
+    {
+      "when": "after",
+      "file": "after-1.png",
+      "app": "customer",
+      "path": "/app/N004/map",
+      "as": "4",
+      "steps": "click:Map layers",
+      "label": "after: Map View map layers",
+      "at": "2026-12-04T12:19:25.679Z"
+    }
+  ],
+  "manual_estimate_hours": null,
+  "commits": [
+    "77beb7f"
+  ],
+  "start_commit": "abded64"
+}
