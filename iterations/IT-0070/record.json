@@ -1,0 +1,89 @@
+{
+  "id": "IT-0070",
+  "type": "Major",
+  "module": "Partner Portal / MVTS Subscriptions",
+  "requirement": "Build the next Partner screen of MVTS - Configuration (28), Subscriptions, as React in the Partner Portal, exactly as the design",
+  "tool": "Claude Code",
+  "developer": "Aravinth",
+  "branch": "dev/aravind",
+  "status": "Completed",
+  "started_at": "2026-12-03T12:24:39.223Z",
+  "finished_at": "2026-12-03T12:43:57.237Z",
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-03T12:24:39.223Z",
+      "to": "2026-12-03T12:24:53.103Z"
+    },
+    {
+      "phase": "implementing",
+      "from": "2026-12-03T12:24:53.103Z",
+      "to": "2026-12-03T12:42:30.631Z"
+    },
+    {
+      "phase": "testing",
+      "from": "2026-12-03T12:42:30.631Z",
+      "to": "2026-12-03T12:43:57.237Z"
+    }
+  ],
+  "rounds": [
+    {
+      "text": "Next Partner screen: Requests and support",
+      "at": "2026-12-03T12:28:36.220Z"
+    },
+    {
+      "text": "Remove the space between the side menu and the page on the MVTS screens",
+      "at": "2026-12-03T12:39:55.485Z"
+    }
+  ],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [],
+  "screenshots": [
+    {
+      "when": "before",
+      "file": "before-1.png",
+      "app": "partner",
+      "path": "/mvts-dashboard",
+      "as": "2",
+      "steps": null,
+      "label": "partner /mvts-dashboard",
+      "at": "2026-12-03T12:24:52.988Z"
+    },
+    {
+      "when": "after",
+      "file": "after-1.png",
+      "app": "partner",
+      "path": "/mvts-dashboard",
+      "as": "2",
+      "steps": null,
+      "label": "partner /mvts-dashboard",
+      "at": "2026-12-03T12:43:22.123Z"
+    },
+    {
+      "when": "after",
+      "file": "after-2.png",
+      "app": "partner",
+      "path": "/mvts-subs",
+      "as": "2",
+      "steps": null,
+      "label": "partner /mvts-subs",
+      "at": "2026-12-03T12:43:30.778Z"
+    },
+    {
+      "when": "after",
+      "file": "after-3.png",
+      "app": "partner",
+      "path": "/mvts-help",
+      "as": "2",
+      "steps": null,
+      "label": "partner /mvts-help",
+      "at": "2026-12-03T12:43:39.379Z"
+    }
+  ],
+  "manual_estimate_hours": null,
+  "commits": [
+    "0660b07"
+  ],
+  "start_commit": "ef51cf2"
+}

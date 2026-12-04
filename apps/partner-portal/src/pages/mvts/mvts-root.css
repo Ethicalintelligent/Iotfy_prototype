@@ -1,0 +1,31 @@
+/* The design's page frame around its screens (its #slot and html zoom), inside the IoTIFY shell. */
+[data-mvts28].mvts28-root {
+  zoom: 0.9;
+  height: auto;
+  min-height: 100%;
+  /* no space between the side menu and the page (developer's request, IT-0070): no left padding
+     here, and the portal page's own 16 px left padding is cancelled (16 / 0.9 zoom) */
+  padding: 0 18px 0 0;
+  margin-left: -17.78px;
+  background: #f7f8fa;
+  color: #011d32;
+  font-family:
+    'Instrument Sans',
+    Inter,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+/* The design's Dashboard is 4 px wider than its scroll area (margin -4px), which showed a
+   sideways scrollbar; wide tables keep their own scroll (.gridwrap). */
+[data-mvts28].mvts28-root .work {
+  padding-left: 0;
+}
+[data-mvts28].mvts28-root .vtdash {
+  margin-left: 0;
+}
+[data-mvts28].mvts28-root .sx {
+  /* the portal page scrolls, not this box, so sticky parts (settings footer) stay on screen as in the design */
+  overflow: visible;
+  overflow-x: clip;
+}
