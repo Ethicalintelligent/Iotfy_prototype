@@ -9,6 +9,7 @@
 // demo activity (labelled).
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Dropdown } from '../../smart-track/kit';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel, type DateItem } from './VehPanel';
 import {
@@ -131,13 +132,14 @@ function TimeSelect({ value, onChange, cls }: { value: string; onChange: (v: str
     <div className="hf-sel">
       <I d={IC.clock} size={14} />
       <span className="hf-tv">{hf12(value)}</span>
-      <select className={cls} value={value} onChange={(e) => onChange(e.target.value)}>
-        {opts.map((o) => (
-          <option key={o} value={o}>
-            {hf12(o)}
-          </option>
-        ))}
-      </select>
+      {/* The styled list over the box, not the browser's own (bug sheet 4 Dec 2026, #10). */}
+      <Dropdown
+        className={'td-ddl--ghost ' + cls}
+        aria-label={cls === 'hf-tt' ? 'To Time' : 'From Time'}
+        value={value}
+        onChange={onChange}
+        options={opts.map((o) => ({ value: o, label: hf12(o) }))}
+      />
       <I d={IC.chev} size={13} />
     </div>
   );
@@ -351,12 +353,14 @@ function HistoryFilter({
             <label className="ph-sel">
               <span className={F.op ? '' : 'ph-ph'}>{F.op || 'Select Operator'}</span>
               <I d={IC.chev} size={13} />
-              <select className="ph-op" value={F.op} onChange={(e) => setF({ ...F, op: e.target.value })}>
-                <option value="">Select Operator</option>
-                {ops.map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
+              <Dropdown
+                className="td-ddl--ghost ph-op"
+                aria-label="Operator"
+                placeholder="Select Operator"
+                value={F.op}
+                onChange={(op) => setF({ ...F, op })}
+                options={ops.map((o) => ({ value: o, label: o }))}
+              />
             </label>
           </PhRow>
           <PhRow icon={IC.cal2} label="Date" />
@@ -414,13 +418,14 @@ function HistoryFilter({
               <b>{F.stop}</b>
               <em>min</em>
               <I d={IC.chev} size={13} />
-              <select className="ph-st" value={F.stop} onChange={(e) => setF({ ...F, stop: +e.target.value })}>
-                {[1, 2, 3, 5, 10, 15, 30].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
+              <Dropdown
+                className="td-ddl--ghost ph-st"
+                aria-label="Stop limit"
+                searchable={false}
+                value={String(F.stop)}
+                onChange={(n) => setF({ ...F, stop: +n })}
+                options={[1, 2, 3, 5, 10, 15, 30].map((n) => ({ value: String(n), label: `${n} min` }))}
+              />
             </label>
           </PhRow>
           <PhRow icon={IC.activity} label="Vehicle Status" />

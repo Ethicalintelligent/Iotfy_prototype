@@ -13,10 +13,6 @@ export function zoned(locale: string | string[], opts: Intl.DateTimeFormatOption
   return f;
 }
 
-/** "2026-12-04": the company-time day of an instant. */
-export const companyDay = (ms: number) =>
-  zoned('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
-
 /** "15:05:12" in company time. */
 export const clockSec = (ms: number) =>
   zoned('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(ms);

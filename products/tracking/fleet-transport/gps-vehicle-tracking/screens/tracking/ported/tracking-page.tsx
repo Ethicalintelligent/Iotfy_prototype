@@ -4,6 +4,8 @@
 /* eslint-disable */
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { passesExtras, extrasCount, NO_EXTRAS } from '../../shared/gridExtras';
+
+const NO_SHAPES = new Map();
 import { extrasValues } from '../extra-filters';
 import { PILL_OF, TrackingHeader } from '../header-controls';
 import { Loading } from '../../smart-track/kit';
@@ -69,7 +71,12 @@ export const subtitleOf = (e?: any, t?: any) => {
   return e.driverOf ? driverLabel(e.driverOf(t.id)) : e.code?.(t);
 };
 
+/** The vehicle's name after its plate, lighter (as Grid View's cards). */
+const NAME_LOOK: any = { fontWeight: 500, color: '#6B7685' };
+
 export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: any) {
+  // The plate first, then the name (bug sheet 4 Dec 2026, #3: the list showed only the name, the details card the plate).
+  const plate = kind.code?.(row);
   const a = subtitleOf(kind, row),
     l = row.position,
     c =
@@ -84,7 +91,15 @@ export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: a
     >
       {rowMedia(kind, row, 30, renderMedia)}
       <span className="td-gv-card__who">
-        <strong>{row.name}</strong>
+        <strong title={plate ? `${plate} · ${row.name}` : row.name}>
+          {plate ? (
+            <>
+              {plate} <span style={NAME_LOOK}>· {row.name}</span>
+            </>
+          ) : (
+            row.name
+          )}
+        </strong>
         <small title={a}>{a}</small>
       </span>
       <span className="td-tpage__state" title={c || undefined}>
@@ -267,7 +282,11 @@ export function TrackingPage({
       return (
         (centralFilter
           ? S.keeps(R) &&
-            (!headerControls || passesExtras(gridExtras?.byId.get(String(R.id)), extras))
+            (!headerControls ||
+              passesExtras(gridExtras?.byId.get(String(R.id)), extras, {
+                at: R.position ? [R.position.lat, R.position.lng] : null,
+                shapes: gridExtras?.shapes ?? NO_SHAPES,
+              }))
           : (p === 'all' || R.status.id === p) &&
             matchesFilters(
               {

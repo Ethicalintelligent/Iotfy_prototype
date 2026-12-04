@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, usePortalRoot } from '../smart-track/kit';
-import { addDays, clock12, hm, latLngText, type Day, type LatLng } from './analysis';
+import { clock12, hm, latLngText, type Day, type LatLng } from './analysis';
 import { alertsOf, type Profile } from './demo';
 import type { Row } from './fleet';
 import { Img, Pill } from './parts';
@@ -63,8 +63,17 @@ function Drawer({
   );
 }
 
+/** The vehicle arrows: the previous / next shown vehicle (its label), null at the ends of the list. */
+export interface VehicleStep {
+  prev: string | null;
+  next: string | null;
+  go: (dir: -1 | 1) => void;
+}
+
 interface Common {
   row: Row;
+  /** Several vehicles shown: ‹ › step through them; none in the single-vehicle view (Live Monitor). */
+  step?: VehicleStep;
   profile: Profile;
   image?: string;
   date: string;
@@ -110,6 +119,28 @@ function Ends({
   );
 }
 
+/**
+ * ‹ › beside the vehicle (bug sheet 4 Dec 2026, #22: they changed the day): the previous / next shown vehicle, keeping
+ * the date and the open drawer, as Tracking's Track History. Disabled at the ends of the list.
+ */
+function StepButton({ step, dir }: { step: VehicleStep; dir: -1 | 1 }) {
+  const to = dir < 0 ? step.prev : step.next;
+  const word = dir < 0 ? 'Previous vehicle' : 'Next vehicle';
+  const label = to ? `${word}: ${to}` : word;
+  return (
+    <button
+      type="button"
+      className="td-icon-btn td-icon-btn--sm td-hp__step"
+      aria-label={label}
+      title={label}
+      disabled={!to}
+      onClick={() => to && step.go(dir)}
+    >
+      <Icon name={dir < 0 ? 'ChevronLeft' : 'ChevronRight'} size={14} />
+    </button>
+  );
+}
+
 function Head({
   row,
   profile,
@@ -117,6 +148,7 @@ function Head({
   date,
   today,
   onDate,
+  step,
   children,
 }: Omit<Common, 'onClose'> & { children?: ReactNode }) {
   const thumb = (
@@ -143,14 +175,7 @@ function Head({
         </label>
       </header>
       <div className="td-hp__asset">
-        <button
-          type="button"
-          className="td-icon-btn td-icon-btn--sm td-hp__step"
-          aria-label="Previous day"
-          onClick={() => onDate(addDays(date, -1))}
-        >
-          <Icon name="ChevronLeft" size={14} />
-        </button>
+        {step && <StepButton step={step} dir={-1} />}
         <span className="td-hp__who">
           <Img
             src={image}
@@ -162,15 +187,7 @@ function Head({
           />
           <strong>{row.name}</strong>
         </span>
-        <button
-          type="button"
-          className="td-icon-btn td-icon-btn--sm td-hp__step"
-          aria-label="Next day"
-          disabled={date >= today}
-          onClick={() => onDate(addDays(date, 1))}
-        >
-          <Icon name="ChevronRight" size={14} />
-        </button>
+        {step && <StepButton step={step} dir={1} />}
       </div>
       {children}
     </section>
@@ -255,8 +272,9 @@ function spansOf(day: Day, profile: Profile) {
 
 export function DistanceDrawer({ day, ...p }: Common & { day: Day }) {
   const s = day.summary;
-  const first = day.trips[0]!;
-  const last = day.trips[day.trips.length - 1]!;
+  // A day without trips (or not loaded yet) has no first/last trip: it used to throw and blank the whole page.
+  const first = day.trips[0];
+  const last = day.trips[day.trips.length - 1];
   return (
     <Drawer
       title="Distance & Duration"
@@ -289,13 +307,17 @@ export function DistanceDrawer({ day, ...p }: Common & { day: Day }) {
               <b>{s.maxSpeed} km/h</b>
             </div>
           </div>
-          <Ends
-            tone="brand"
-            start={clock12(first.start)}
-            end={last.ongoing ? 'Now' : clock12(last.end)}
-            from={latLngText(first.points[0]!.at)}
-            to={latLngText(last.points[last.points.length - 1]!.at)}
-          />
+          {first && last ? (
+            <Ends
+              tone="brand"
+              start={clock12(first.start)}
+              end={last.ongoing ? 'Now' : clock12(last.end)}
+              from={latLngText(first.points[0]!.at)}
+              to={latLngText(last.points[last.points.length - 1]!.at)}
+            />
+          ) : (
+            <Ends tone="brand" start="—" end="—" from="No trips on this day" to="—" />
+          )}
         </Head>
         <div className="td-hp__list">
           {spansOf(day, p.profile).map((x) => {

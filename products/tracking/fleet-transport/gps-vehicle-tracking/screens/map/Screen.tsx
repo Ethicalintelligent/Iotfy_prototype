@@ -8,7 +8,7 @@
 // status tiles, map left and vehicle list right, the list's heading row replaced by a search row
 // with the filter button, Tracking-style AC / Belt tags on the cards, and Grid View's extra filter
 // options in the filter panel.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
 import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
 import './map.css';
@@ -182,6 +182,7 @@ const PILL_STATUS: Partial<Record<PillKey, StatusId>> = {
   notrans: 'offline',
   over: 'overspeed',
   towed: 'towed',
+  ytt: 'never',
 };
 
 /** The header controls carry the page scope; its page rules must not apply to them. */
@@ -284,19 +285,30 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const gridRecord = (id: string, name: string) => grid.byId.get(id) ?? gridByName.get(name);
 
   const byId = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
-  const rows = useMemo<Row[]>(
-    () =>
-      positions.map((p) => {
-        const v = byId.get(p.assetId);
-        return {
+  // Every vehicle is a row, also one that has not sent a position yet: Yet to Transmit, listed without a map pin
+  // (bug sheet 4 Dec 2026, #18, #34, #35: such vehicles were only counted, so search, the YTT pill and the filter
+  // never listed them).
+  const rows = useMemo<Row[]>(() => {
+    const posById = new Map(positions.map((p) => [p.assetId, p]));
+    const out: Row[] = vehicles.map((v) => {
+      const p = posById.get(v.id);
+      return {
+        id: v.id,
+        name: v.name,
+        position: p ?? null,
+        status: p ? statusOf(p, now, v.speedLimitKmh) : STATUSES.never,
+      };
+    });
+    for (const p of positions)
+      if (!byId.has(p.assetId))
+        out.push({
           id: p.assetId,
-          name: v?.name ?? `Vehicle ${p.assetId.slice(0, 8)}`,
+          name: `Vehicle ${p.assetId.slice(0, 8)}`,
           position: p,
-          status: statusOf(p, now, v?.speedLimitKmh),
-        };
-      }),
-    [positions, byId, now],
-  );
+          status: statusOf(p, now, undefined),
+        });
+    return out;
+  }, [vehicles, positions, byId, now]);
   const rowById = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
 
   const plate = (id: string) => byId.get(id)?.plateNo ?? undefined;
@@ -383,15 +395,12 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     (!q ||
       `${r.name} ${plate(r.id) ?? ''} ${driverText(driverOf(r.id))}`.toLowerCase().includes(q)) &&
     passes({ id: r.id, name: r.name, attrs: attrs(r), status: r.status.id }, applied) &&
-    passesExtras(gridRecord(r.id, r.name), extras);
+    passesExtras(gridRecord(r.id, r.name), extras, {
+      at: r.position ? [r.position.lat, r.position.lng] : null,
+      shapes: grid.shapes,
+    });
 
   const matching = rows.filter(keep);
-  const reporting = new Set(positions.map((p) => p.assetId));
-  const neverCount = vehicles.filter(
-    (v) =>
-      !reporting.has(v.id) &&
-      keep({ id: v.id, name: v.name, position: null, status: STATUSES.never }),
-  ).length;
   const statusFilter = status === 'all' ? null : status;
   const shown = matching
     .filter((r) => !statusFilter || r.status.id === statusFilter)
@@ -415,7 +424,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   }, [selected, filterOpen]);
   const toggleSelected = (id: string) => setSelected((s) => (s === id ? null : id));
 
-  const counts = { moving: 0, stopped: 0, idle: 0, overspeed: 0, towed: 0, offline: 0 } as Record<
+  const counts = { moving: 0, stopped: 0, idle: 0, overspeed: 0, towed: 0, offline: 0, never: 0 } as Record<
     string,
     number
   >;
@@ -447,16 +456,13 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     );
 
   // Header pills: the former tiles' counts (vehicles passing search and filters, before status).
-  const pillCounts: Partial<Record<PillKey, number>> = {
-    all: matching.length + neverCount,
-    ytt: neverCount,
-  };
+  const pillCounts: Partial<Record<PillKey, number>> = { all: matching.length };
   (Object.keys(PILL_STATUS) as PillKey[]).forEach(
     (k) => (pillCounts[k] = counts[PILL_STATUS[k]!] ?? 0),
   );
   const activePill =
     (Object.keys(PILL_STATUS) as PillKey[]).find((k) => PILL_STATUS[k] === statusFilter) ?? 'all';
-  // Same as the tiles: All and Yet to Transmit clear the status, a picked status toggles.
+  // All clears the status, a picked status toggles (Yet to Transmit too, since #34).
   const pickPill = (k: PillKey) => {
     const id = PILL_STATUS[k];
     setStatus(!id || status === id ? 'all' : id);
@@ -502,7 +508,8 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     },
   };
 
-  const markers: MapMarker[] = shown.map((r) => {
+  // Yet to Transmit vehicles have no pin.
+  const markers: MapMarker[] = shown.filter((r) => r.position).map((r) => {
     const p = r.position!;
     const speed = Math.round(p.speed ?? 0);
     return {
@@ -664,9 +671,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                   ))}
                   {!shown.length && (
                     <li className="td-trk__none">
-                      {positions.length
-                        ? 'No vehicles match the search or filters.'
-                        : 'No vehicles reporting yet.'}
+                      {rows.length ? 'No vehicles match the search or filters.' : 'No vehicles yet.'}
                     </li>
                   )}
                 </ul>
@@ -732,7 +737,10 @@ function deviceIndicators(r: DemoRecord | undefined) {
   return r ? indicatorsOf(r).filter((i) => i.key !== 'alert') : [];
 }
 
-/** One vehicle in the list: picture, name, operator, state and the AC / belt tags. */
+/** The vehicle's name after its plate, lighter (as Grid View's cards). */
+const NAME_LOOK: CSSProperties = { fontWeight: 500, color: '#6B7685' };
+
+/** One vehicle in the list: picture, plate and name, operator, state and the AC / belt tags. */
 function VehicleItem({
   row,
   vehicle,
@@ -751,6 +759,7 @@ function VehicleItem({
   now: number;
 }) {
   const p = row.position;
+  const plateNo = vehicle?.plateNo;
   const last =
     p &&
     `Last update: ${ago(p.ts, now)}${row.status.id === 'offline' ? '' : ` · ${fmt(Math.round(p.speed ?? 0))} km/h`}`;
@@ -778,10 +787,19 @@ function VehicleItem({
         fallback
       )}
       <span className="td-gv-card__who">
-        <strong>{row.name}</strong>
+        {/* The plate first, then the name, as Grid View's cards (bug sheet 4 Dec 2026, #36). */}
+        <strong title={plateNo ? `${plateNo} · ${row.name}` : row.name}>
+          {plateNo ? (
+            <>
+              {plateNo} <span style={NAME_LOOK}>· {row.name}</span>
+            </>
+          ) : (
+            row.name
+          )}
+        </strong>
         <small title={driver}>{driver}</small>
       </span>
-      <span className="td-tpage__state" title={last || undefined}>
+      <span className="td-tpage__state" title={last || (p ? undefined : 'No location reported yet')}>
         <i className="td-dot" />
         {row.status.label}
       </span>

@@ -12,7 +12,7 @@ import './central.fix.css';
 import './icons';
 import { analyse, daysBetween, isoDay, longDay, replayWindow, type Day } from './analysis';
 import { historyPoints, PROFILE } from './demo';
-import { AlertsDrawer, DistanceDrawer } from './drawers';
+import { AlertsDrawer, DistanceDrawer, type VehicleStep } from './drawers';
 import { useFleetRows, type Row } from './fleet';
 import { HistoryFleet, LiveFleet } from './fleetViews';
 import {
@@ -179,6 +179,20 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const focusHist = v.focus && shownIds.includes(v.focus) ? v.focus : (shownIds[0] ?? null);
   const focusedItem = items.find((i) => i.row.id === focusHist) ?? null;
   const focusedDay = focusHist ? (histDays.get(focusHist) ?? null) : null;
+  // The drawers' ‹ ›: the previous / next shown vehicle, keeping the date and the open drawer (bug sheet 4 Dec 2026, #22).
+  const at = focusedItem ? items.indexOf(focusedItem) : -1;
+  const labelOf = (i: Item | undefined) => (i ? i.code || i.row.name : null);
+  const step: VehicleStep | undefined =
+    items.length > 1 && at >= 0
+      ? {
+          prev: labelOf(items[at - 1]),
+          next: labelOf(items[at + 1]),
+          go: (dir) => {
+            const to = items[at + dir];
+            if (to) set({ focus: to.row.id });
+          },
+        }
+      : undefined;
   const canClear =
     picked.length > 0 || v.chip !== 'all' || !!v.focus || v.from !== null || v.layout !== START.layout;
   const overviewRow = overview ? rowsById.get(overview) : undefined;
@@ -527,6 +541,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   date={date}
                   today={today}
                   onDate={pickDate}
+                  step={step}
                   onClose={() => setDrawer(null)}
                 />
               )}
@@ -540,6 +555,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   date={date}
                   today={today}
                   onDate={pickDate}
+                  step={step}
                   onClose={() => setDrawer(null)}
                 />
               )}

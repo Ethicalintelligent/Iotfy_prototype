@@ -8,16 +8,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel } from './VehPanel';
 import { I, IC, IcoNearby, Pic, PopupMap, TintChip, contactOf, hasDriver, home, pinMarker, rng, st, updateStamp, useToast, type PV } from './kit';
+import { NEARBY_START, NEARBY_STEPS as NB_STEPS, nearbyDistance as fmtD } from '../../shared/nearby';
 import './popups-nearby-immob.css';
 
-const NB_STEPS = [5, 10, 20, 50, 100];
 let MINI = false;
-const fmtD = (d: number) => (d < 0.1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km');
 function pool(all: PV[], sel: PV) {
   const c = home(sel);
   const r = rng(sel.plate + 'n');
   return all
-    .filter((x) => x.plate !== sel.plate)
+    .filter((x) => x.id !== sel.id)
     .map((x) => {
       const d = Math.pow(r(), 1.5) * 14;
       const a = r() * 6.28;
@@ -75,13 +74,13 @@ export function NearbyPopup({
   onClose: () => void;
 }) {
   const toast = useToast();
-  const idx = Math.max(0, all.findIndex((x) => x.plate === v.plate));
-  const [stepI, setStepI] = useState(1);
+  const [stepI, setStepI] = useState(NEARBY_START);
   const [show, setShow] = useState(false);
   const [selNear, setSelNear] = useState<string | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [mini, setMini] = useState(MINI);
-  const sel = all[idx] ?? v;
+  // By id, not plate or list position: vehicles without a plate all show "—" (bug sheet 4 Dec 2026).
+  const sel = all.find((x) => x.id === v.id) ?? v;
   const km = NB_STEPS[stepI]!;
   const list = useMemo(
     () =>
@@ -91,7 +90,7 @@ export function NearbyPopup({
     [all, sel, km],
   );
   const markers = useRef<Map<string, L.Marker>>(new Map());
-  const pending = useRef<{ plate: string; ll: [number, number] } | null>(null);
+  const pending = useRef<{ id: string; ll: [number, number] } | null>(null);
   const listBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -124,13 +123,13 @@ export function NearbyPopup({
           .addTo(map)
           .bindTooltip(p.v.plate + ' · ' + fmtD(p.d) + ' away');
         m.on('click', () => {
-          setSelNear(p.v.plate);
+          setSelNear(p.v.id);
           listBox.current
-            ?.querySelector(`[data-plate="${CSS.escape(p.v.plate)}"]`)
+            ?.querySelector(`[data-id="${CSS.escape(p.v.id)}"]`)
             ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           m.openTooltip();
         });
-        markers.current.set(p.v.plate, m);
+        markers.current.set(p.v.id, m);
         layers.push(m);
       });
       map.fitBounds(circle.getBounds(), { paddingTopLeft: [20, 20], paddingBottomRight: [20, 120] });
@@ -139,7 +138,7 @@ export function NearbyPopup({
     if (go) {
       pending.current = null;
       map.setView(go.ll, 15);
-      markers.current.get(go.plate)?.openTooltip();
+      markers.current.get(go.id)?.openTooltip();
     }
     return () => {
       layers.forEach((l) => map.removeLayer(l));
@@ -147,13 +146,13 @@ export function NearbyPopup({
   }, [map, sel, km, show, list]);
 
   const pick = (p: (typeof list)[number]) => {
-    setSelNear(p.v.plate);
+    setSelNear(p.v.id);
     if (!show) {
-      pending.current = { plate: p.v.plate, ll: p.ll };
+      pending.current = { id: p.v.id, ll: p.ll };
       setShow(true);
     } else {
       map?.setView(p.ll, 15);
-      markers.current.get(p.v.plate)?.openTooltip();
+      markers.current.get(p.v.id)?.openTooltip();
     }
   };
   const setStep = (i: number) => setStepI(Math.max(0, Math.min(4, i)));
@@ -267,9 +266,9 @@ export function NearbyPopup({
               {list.length ? (
                 list.map((p) => (
                   <div
-                    key={p.v.plate}
-                    data-plate={p.v.plate}
-                    className={'nb-item' + (p.v.plate === selNear ? ' is-active' : '')}
+                    key={p.v.id}
+                    data-id={p.v.id}
+                    className={'nb-item' + (p.v.id === selNear ? ' is-active' : '')}
                     onClick={() => pick(p)}
                   >
                     {p.v.img ? <Pic src={p.v.img} /> : <span style={{ width: 52 }} />}

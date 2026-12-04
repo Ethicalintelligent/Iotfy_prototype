@@ -3,6 +3,7 @@
 // IT-0053 (approved prototype IT-0046): a Vehicle section first, Tracking's vehicle search with its
 // multi-select (search, Select all, fleets with their vehicles); all ticked = no vehicle filter.
 import { useState, type ReactNode } from 'react';
+import { Dropdown } from '../smart-track/kit';
 import { Icon, type IconName } from './icons';
 import {
   DEFAULT_FILTERS,
@@ -282,53 +283,16 @@ export function FilterPanel({
     return (
       <label key={label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={LABEL_STYLE}>{label}</span>
-        <span style={{ position: 'relative', display: 'block' }}>
-          <select
-            value={value}
-            disabled={disabled}
-            aria-label={label}
-            onChange={(e) => onDraft({ [key]: e.target.value })}
-            style={{
-              width: '100%',
-              height: 34,
-              boxSizing: 'border-box',
-              border: 'none',
-              borderRadius: 8,
-              padding: '0 32px 0 10px',
-              appearance: 'none',
-              WebkitAppearance: 'none',
-              background: '#F9F9FB',
-              boxShadow: 'inset 0 0 0 1px #D7D8DB',
-              fontFamily: 'inherit',
-              fontSize: 12.5,
-              fontWeight: disabled || isDefault ? 500 : 600,
-              color: disabled ? '#94A0AF' : isDefault ? '#6B7685' : '#0B1B2B',
-              cursor: 'pointer',
-            }}
-          >
-            {opts.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-          <span
-            style={{
-              position: 'absolute',
-              right: 10,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              pointerEvents: 'none',
-              width: 14,
-              height: 14,
-              display: 'grid',
-              placeItems: 'center',
-              color: '#6B7685',
-            }}
-          >
-            <Icon name="chevDown" size={14} />
-          </span>
-        </span>
+        {/* The app's styled dropdown, not the browser's own list (bug sheet 4 Dec 2026, #10; look: dropdown.css). */}
+        <Dropdown
+          block
+          className={'gf-ddl' + (isDefault ? ' is-default' : '')}
+          value={value}
+          disabled={disabled}
+          aria-label={label}
+          onChange={(v) => onDraft({ [key]: v })}
+          options={opts.map(([v, l]) => ({ value: v, label: l }))}
+        />
       </label>
     );
   };

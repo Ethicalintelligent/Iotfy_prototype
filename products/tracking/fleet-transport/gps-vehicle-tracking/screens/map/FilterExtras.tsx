@@ -3,8 +3,10 @@
 // Values, defaults and matching are Grid View's (screens/shared/gridExtras.ts); the panel keeps a
 // draft while it is open, like its other options.
 import type { ReactNode } from 'react';
+import { Dropdown } from '../smart-track/kit';
 import {
   EXTBAT_CHOICES,
+  GEOFENCE_WHERE_CHOICES,
   GPS_CHOICES,
   GSM_CHOICES,
   INSTALLED_CHOICES,
@@ -101,7 +103,6 @@ const ICONS = {
     </>,
   ),
 };
-const CHEVRON = svg(<path d="m6 9 6 6 6-6" />);
 
 type Set = (next: Extras) => void;
 
@@ -154,7 +155,8 @@ function Seg<V extends string | boolean>({
   );
 }
 
-/** A single-choice dropdown row (the panel's td-trkf__row, with Grid View's texts). */
+/** A single-choice dropdown row (the panel's td-trkf__row, with Grid View's texts), in the page's own dropdown
+ *  (bug sheet 4 Dec 2026, #10: it was a browser select). */
 function Select({
   id,
   label,
@@ -178,41 +180,15 @@ function Select({
         {icon}
       </span>
       <label htmlFor={id}>{label}</label>
-      <span style={{ position: 'relative', display: 'block', minWidth: 0 }}>
-        <select
-          id={id}
-          className={`td-ddl td-ddl--block${value === placeholder ? ' is-placeholder' : ''}`}
-          aria-label={label}
-          value={value}
-          onChange={(e) => onPick(e.target.value)}
-          style={{
-            width: '100%',
-            appearance: 'none',
-            WebkitAppearance: 'none',
-            paddingRight: 28,
-            cursor: 'pointer',
-          }}
-        >
-          {options.map(([v, text]) => (
-            <option key={v} value={v}>
-              {text}
-            </option>
-          ))}
-        </select>
-        <span
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            right: 9,
-            top: '50%',
-            transform: 'translateY(-50%)',
-            pointerEvents: 'none',
-            color: '#6B7685',
-          }}
-        >
-          {CHEVRON}
-        </span>
-      </span>
+      <Dropdown
+        id={id}
+        block
+        className={value === placeholder ? 'is-placeholder' : ''}
+        aria-label={label}
+        value={value}
+        onChange={onPick}
+        options={options.map(([v, text]) => ({ value: v, label: text }))}
+      />
     </div>
   );
 }
@@ -340,10 +316,28 @@ export function DeviceLocationExtras({
           options={geofences}
           onPick={(v) => set({ ...x, geofence: v })}
         />
+        {/* Bug sheet 4 Dec 2026, #20: assigned to the geofence, or inside / outside it now. */}
+        {x.geofence !== NO_EXTRAS.geofence && (
+          <div className="td-trkf__toggles">
+            <Seg
+              id={`${id}-geofenceWhere`}
+              label="Geofence match"
+              icon={ICONS.fence}
+              options={GEOFENCE_WHERE_CHOICES}
+              isOn={(v) => x.geofenceWhere === v}
+              onPick={(v) => set({ ...x, geofenceWhere: v })}
+              full
+            />
+          </div>
+        )}
       </section>
     </>
   );
 }
+
+/** "Inside North Depot", "Outside North Depot" or just the geofence (assigned). */
+const geofenceWord = (x: Extras, name: string) =>
+  x.geofenceWhere === 'inside' ? `Inside ${name}` : x.geofenceWhere === 'outside' ? `Outside ${name}` : name;
 
 /** The added options in words, for the list's "Filtered:" line. */
 export function extrasWords(x: Extras, geofences: [string, string][]): string[] {
@@ -359,6 +353,6 @@ export function extrasWords(x: Extras, geofences: [string, string][]): string[] 
     ...(x.watch !== NO_EXTRAS.watch ? [`Watch Mode ${x.watch}`] : []),
     ...(x.gsm !== NO_EXTRAS.gsm ? [`GSM ${label(GSM_CHOICES, x.gsm)}`] : []),
     ...(x.intBat !== NO_EXTRAS.intBat ? [`Internal Battery ${x.intBat}`] : []),
-    ...(x.geofence !== NO_EXTRAS.geofence ? [label(geofences, x.geofence)] : []),
+    ...(x.geofence !== NO_EXTRAS.geofence ? [geofenceWord(x, label(geofences, x.geofence))] : []),
   ];
 }

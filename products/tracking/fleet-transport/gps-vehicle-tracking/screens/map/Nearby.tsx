@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Icon, Modal, usePortalRoot } from '../smart-track/kit';
 import { PinMap, type Pin } from './LiveMap';
 import { VehicleMarkerView } from './leaflet';
+import { NEARBY_START, NEARBY_STEPS, nearbyDistance } from '../shared/nearby';
 import { MARKER_STATUS, ago, coords, distance, type Status, type Position } from './model';
 
 /** A vehicle on the page: its position (if any) and current status. */
@@ -30,14 +31,12 @@ export interface NearbyKind {
   media: (id: string, size: number) => ReactNode;
 }
 
-const MIN_KM = 5;
-const MAX_KM = 100;
-const STEP_KM = 5;
-const START_KM = 5;
+
+// Radius steps, start and distance text shared with Grid View's Nearby popup (bug sheet 4 Dec 2026, #45).
+const kmText = nearbyDistance;
+const LAST_STEP = NEARBY_STEPS.length - 1;
 
 export const driverText = (d: Driver) => (d.name ? `${d.name} (ID: ${d.id || '—'})` : 'Not Assigned');
-const kmText = (km: number) =>
-  km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`;
 
 function Pill({ tone, children }: { tone: string; children: ReactNode }) {
   return (
@@ -165,8 +164,8 @@ export function NearbyDialog({
   now: number;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState(START_KM);
-  const [range, setRange] = useState(START_KM);
+  const [step, setStep] = useState(NEARBY_START);
+  const range = NEARBY_STEPS[step]!;
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const plate = kind.code(row);
@@ -262,42 +261,35 @@ export function NearbyDialog({
           fitKey={`${row.id}-${range}`}
           maxFitZoom={16}
           overlay={
-            <form
-              className="td-nb__range"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setRange(draft);
-                setPicked(null);
-              }}
-            >
+            <div className="td-nb__range">
               <label htmlFor={`td-nb-${row.id}`} className="td-nb__range-label">
                 Range in km
               </label>
               <div className="td-nb__slider">
-                <span className="td-nb__value">{draft} km</span>
+                <span className="td-nb__value">{range} km</span>
+                {/* Fixed steps, applied at once (no Show button), as Grid View's popup. */}
                 <input
                   id={`td-nb-${row.id}`}
                   type="range"
                   className="td-range"
-                  min={MIN_KM}
-                  max={MAX_KM}
-                  step={STEP_KM}
-                  value={draft}
-                  style={{
-                    ['--pct' as string]: `${((draft - MIN_KM) / (MAX_KM - MIN_KM)) * 100}%`,
+                  min={0}
+                  max={LAST_STEP}
+                  step={1}
+                  value={step}
+                  aria-valuetext={`${range} km`}
+                  style={{ ['--pct' as string]: `${(step / LAST_STEP) * 100}%` }}
+                  onChange={(e) => {
+                    setStep(Number(e.target.value));
+                    setPicked(null);
                   }}
-                  onChange={(e) => setDraft(Number(e.target.value))}
                 />
                 <span className="td-nb__ends" aria-hidden="true">
-                  <span>{MIN_KM}</span>
-                  <span>{MAX_KM}</span>
+                  {NEARBY_STEPS.map((km) => (
+                    <span key={km}>{km}</span>
+                  ))}
                 </span>
               </div>
-              <button type="submit" className="td-btn td-btn--primary td-nb__show">
-                <Icon name="Radar" size={14} />
-                <span>Show nearby vehicles</span>
-              </button>
-            </form>
+            </div>
           }
         />
         <section className="td-nb__list" aria-label="Nearby vehicles">
@@ -373,7 +365,7 @@ export function NearbyDialog({
                 <Icon name="Radar" size={20} />
               </span>
               <strong>No vehicles nearby</strong>
-              <p>Nothing within {range} km. Widen the range and press Show nearby vehicles.</p>
+              <p>Nothing within {range} km. Widen the range.</p>
             </div>
           )}
         </section>

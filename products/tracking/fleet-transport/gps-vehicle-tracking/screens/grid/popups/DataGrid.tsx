@@ -3,6 +3,7 @@
 // (removable chip), ⋮ column menu (sort, clear, group, hide), header click sorts, filter row, rows per
 // page 5 / 10 / 20 / 50 and First / Back / pages / Next / Last.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Dropdown } from '../../smart-track/kit';
 import { I, IC, useToast } from './kit';
 
 export interface GridRow {
@@ -290,17 +291,18 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
             <label>
               {per}
               <I d={IC.chev} size={13} />
-              <select
-                value={per}
-                onChange={(e) => {
-                  setPer(+e.target.value);
+              {/* The styled list over the box, not the browser's own (bug sheet 4 Dec 2026, #10). */}
+              <Dropdown
+                className="td-ddl--ghost"
+                aria-label="Rows per page"
+                searchable={false}
+                value={String(per)}
+                onChange={(n) => {
+                  setPer(+n);
                   setPage(0);
                 }}
-              >
-                {[5, 10, 20, 50].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
+                options={[5, 10, 20, 50].map((n) => ({ value: String(n), label: String(n) }))}
+              />
             </label>
           </span>
           <span className="rg-pager">
