@@ -1,29 +1,75 @@
 // Fleet Management: menu, dashboard, demo tables and reports. Port of legacy XS.fleet
 // (legacy/src/app.js ~817). Demo content only (invented names and places).
-import type { ProductSpec } from '@iotify/app-kit';
+import { createElement, lazy, Suspense, type ComponentType } from 'react';
+import type { ProductSpec, ScreenContext } from '@iotify/app-kit';
+import { Loading } from '@iotify/ui';
+
+/** Loads a screen only when it is opened (its code and pictures load with it). */
+function lazyScreen(
+  load: () => Promise<{ default: ComponentType<ScreenContext> }>,
+): ComponentType<ScreenContext> {
+  const Lazy = lazy(load);
+  return function Screen(ctx: ScreenContext) {
+    return createElement(
+      Suspense,
+      { fallback: createElement(Loading, null, 'Loading…') },
+      createElement(Lazy, ctx),
+    );
+  };
+}
 
 export const fleetSpec: ProductSpec = {
+  // Menu of the approved Fleet Overview Dashboard design (its sidebar, same order and labels).
+  // Dashboard is the design, in React (screens/dash). Fleet Management, Maintenance & Costs,
+  // Documents & Compliance, Alerts & Notifications and Reports & Analytics open the existing demo
+  // screens until their designs come; Detailed View, Planning & Scheduling, Vendors & Workshops,
+  // Ticket Management and Administration show "Coming soon". Fuel log, Drivers and Expenses stay
+  // reachable by URL.
   menu: [
     [
-      'Overview',
+      'Monitor',
       [
         ['dash', 'Dashboard'],
-        ['alerts', 'Reminders & alerts'],
+        ['grid', 'Detailed View'],
       ],
     ],
     [
-      'Fleet',
+      'Manage',
       [
-        ['vehicles', 'Vehicles'],
-        ['maintenance', 'Maintenance'],
-        ['fuel', 'Fuel log'],
-        ['drivers', 'Drivers'],
-        ['documents', 'Documents & renewals'],
-        ['expenses', 'Expenses'],
+        ['vehicles', 'Fleet Management'],
+        ['maintenance', 'Maintenance & Costs'],
+        ['documents', 'Documents & Compliance'],
+        ['planning', 'Planning & Scheduling'],
+        ['alerts', 'Alerts & Notifications'],
+        ['vendors', 'Vendors & Workshops'],
+        ['tickets', 'Ticket Management'],
       ],
     ],
-    ['Reports', [['reports', 'Reports']]],
+    ['Reports', [['reports', 'Reports & Analytics']]],
+    ['Administration', [['admin', 'Administration']]],
   ],
+  ownScreensFirst: true,
+  plainMenu: true,
+  screens: {
+    dash: {
+      title: 'Dashboard',
+      description: 'Fleet overview: status, expenses, documents, service, incidents and rankings.',
+      component: lazyScreen(() => import('./screens/dash/Screen')),
+    },
+  },
+  icons: {
+    dash: 'dashboard',
+    grid: 'list',
+    vehicles: 'vehicles',
+    maintenance: 'hardware',
+    documents: 'certs',
+    planning: 'calendar',
+    alerts: 'bell',
+    vendors: 'sites',
+    tickets: 'support',
+    reports: 'chart',
+    admin: 'roles',
+  },
   kpis: (c) => [
     { label: 'Vehicles', value: c.n, sub: 'All active', tone: 'ok' },
     { label: 'Service due', value: c.i(1, 3), sub: 'Next in 1,200 km', tone: 'warn' },
