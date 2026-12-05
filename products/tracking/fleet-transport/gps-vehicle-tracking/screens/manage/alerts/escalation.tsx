@@ -11,6 +11,7 @@ export const CHANNEL_LABEL: Record<string, string> = { PUSH: 'Push', EMAIL: 'Ema
 const MAX_LEVELS = 5;
 const MAX_CONDITIONS = 3;
 export const OCCURRENCE_HOURS = 24;
+const MAX_CONTACTS = 10;
 
 export interface Contact {
   name: string;
@@ -575,12 +576,17 @@ export function InitialRecipients({
           {e}
         </em>
       ))}
-      <div className="vm-acx__add">
-        <PeoplePicker people={people} used={recipients} label="Add from directory…" onPick={add} />
-        <button type="button" className="td-link" onClick={() => setAdding(true)}>
-          + New external contact
-        </button>
-      </div>
+      {recipients.length >= MAX_CONTACTS && (
+        <small className="vm-acx__err">Maximum {MAX_CONTACTS} contacts reached.</small>
+      )}
+      {recipients.length < MAX_CONTACTS && (
+        <div className="vm-acx__add">
+          <PeoplePicker people={people} used={recipients} label="Add from directory…" onPick={add} />
+          <button type="button" className="td-link" onClick={() => setAdding(true)}>
+            + New external contact
+          </button>
+        </div>
+      )}
       {adding && (
         <ContactForm
           onCancel={() => setAdding(false)}
@@ -883,6 +889,10 @@ export function EscalationView({
         <div className="vm-acx__lvchip">
           <b>Level 0</b>Initial alert ·{' '}
           {firstNeeded ? `${first.length} recipient${first.length === 1 ? '' : 's'}` : 'push only'}
+          {' · '}
+          <button type="button" className="td-link" onClick={onEditTrigger} title="Configure Level 0 recipients in Alert Settings">
+            Configure →
+          </button>
         </div>
         {escalation.levels.map((l, i) => (
             <span key={i} className="vm-acx__lvstep">

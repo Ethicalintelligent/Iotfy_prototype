@@ -12991,7 +12991,7 @@
 }
 .st-manage .td-geo__map-box {
   flex: 1;
-  min-height: 340px;
+  min-height: 460px;
 }
 @media (max-width: 639px) {
   .st-manage .td-form__scroll {
@@ -18643,4 +18643,94 @@
     outline: 2px solid var(--brand-mint);
     outline-offset: 2px;
   }
+}
+
+/* ── Bug fixes ─────────────────────────────────────────────────────────────── */
+
+/* #5 / #19 / #40 — view-mode cursor: disabled form fields show not-allowed */
+.st-manage .td-drawerx__body input:disabled,
+.st-manage .td-drawerx__body select:disabled,
+.st-manage .td-drawerx__body textarea:disabled {
+  cursor: not-allowed;
+}
+.st-manage .td-drawerx__body button:disabled:not(.td-btn):not(.td-drawerx__close) {
+  cursor: not-allowed;
+}
+
+/* #17 / #30 — hide the Leaflet/OSM attribution watermark on manage maps */
+.st-manage .leaflet-control-attribution {
+  display: none !important;
+}
+
+/* #24 — prevent option text from wrapping inside the custom dropdown menu */
+.st-manage .td-ddl__menu,
+.st-manage .td-pop__menu {
+  white-space: nowrap;
+}
+
+/* #37 — alert severity colour pills in the alert list */
+.st-manage .vm-sev {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.01em;
+}
+.st-manage .vm-sev--critical { background: rgba(220,38,38,.12); color: #dc2626; }
+.st-manage .vm-sev--high     { background: rgba(234,88,12,.12);  color: #ea580c; }
+.st-manage .vm-sev--medium   { background: rgba(202,138,4,.12);  color: #ca8a04; }
+.st-manage .vm-sev--low      { background: rgba(22,163,74,.12);  color: #16a34a; }
+
+/* #47 — category filter dropdown inside the alert tool bar */
+.st-manage .vm-acx-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.st-manage .vm-acx-filter .td-ddl--sm {
+  min-width: 160px;
+}
+/* #33 — submission spinner */
+@keyframes vm-spin {
+  to { transform: rotate(360deg); }
+}
+.st-manage .vm-spin {
+  animation: vm-spin 0.75s linear infinite;
+  flex-shrink: 0;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+/* mobile prefix (fixed label or dropdown) + digits input */
+.st-manage .vm-mobile {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+.st-manage .vm-mobile select {
+  flex: 0 0 auto;
+  width: 90px;
+  border-right: none;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.st-manage .vm-mobile__fixed {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-right: none;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.st-manage .vm-mobile input {
+  flex: 1 1 auto;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  min-width: 0;
 }

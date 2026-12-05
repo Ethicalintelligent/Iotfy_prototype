@@ -40,23 +40,40 @@ export function useZones(companyId: string) {
           id: f.id,
           name: f.name,
           shape:
-            f.shape === 'Circle'
+            (f.shape as string) === 'Circle'
               ? {
-                  kind: 'CIRCLE',
+                  kind: 'CIRCLE' as const,
                   center:
                     f.center_lat != null && f.center_lng != null
-                      ? [Number(f.center_lat), Number(f.center_lng)]
+                      ? ([Number(f.center_lat), Number(f.center_lng)] as [number, number])
                       : null,
                   radius: Number(f.radius_m) || 0,
                 }
-              : {
-                  kind: 'POLYGON',
-                  points: Array.isArray(f.points)
-                    ? (f.points as [number, number][]).map(
-                        (p) => [Number(p[0]), Number(p[1])] as [number, number],
-                      )
-                    : [],
-                },
+              : (f.shape as string) === 'Landmark'
+                ? {
+                    kind: 'LANDMARK' as const,
+                    center:
+                      f.center_lat != null && f.center_lng != null
+                        ? ([Number(f.center_lat), Number(f.center_lng)] as [number, number])
+                        : null,
+                  }
+                : (f.shape as string) === 'Roadmap'
+                  ? {
+                      kind: 'ROADMAP' as const,
+                      points: Array.isArray(f.points)
+                        ? (f.points as [number, number][]).map(
+                            (p) => [Number(p[0]), Number(p[1])] as [number, number],
+                          )
+                        : [],
+                    }
+                  : {
+                      kind: 'POLYGON' as const,
+                      points: Array.isArray(f.points)
+                        ? (f.points as [number, number][]).map(
+                            (p) => [Number(p[0]), Number(p[1])] as [number, number],
+                          )
+                        : [],
+                    },
           category: (f.zone_type ?? 'General').toUpperCase() as ZoneCategory,
           status: f.active === false ? 'INACTIVE' : 'ACTIVE',
           speedLimitKmh: f.speed_limit_kmh == null ? null : Number(f.speed_limit_kmh),
