@@ -72,7 +72,7 @@ const VALID_FOR = [
 ];
 const TONES = ['green', 'blue', 'purple', 'amber', 'teal', 'orange'];
 const MAX_SMS = 10;
-const EMAIL_SLOTS = 10;
+const MAX_EMAIL = 10;
 const SOURCE = 'gps.vehicle_geofences';
 /** An association's saved SMS numbers and e-mail addresses. */
 const listsOf = (all: NotificationRecipientsRow[] | undefined, id: string) => {
@@ -902,7 +902,8 @@ function AssocForm({
     sms: row?.smsList ?? ([] as string[]),
     smsDraft: '',
     emailOn: !!row?.email,
-    emails: Array.from({ length: EMAIL_SLOTS }, (_, i) => row?.emailList[i] ?? ''),
+    emails: row?.emailList ?? ([] as string[]),
+    emailDraft: '',
   };
   const [v, setV] = useState(start);
   const [q, setQ] = useState('');
@@ -951,6 +952,21 @@ function AssocForm({
       addSms();
     }
   };
+  const addEmail = () => {
+    const m = v.emailDraft.trim();
+    if (!m) return;
+    if (v.emails.includes(m)) {
+      setV((x) => ({ ...x, emailDraft: '' }));
+      return;
+    }
+    setV((x) => ({ ...x, emails: [...x.emails, m], emailDraft: '' }));
+  };
+  const onEmailKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addEmail();
+    }
+  };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const err: Record<string, string> = {};
@@ -958,8 +974,10 @@ function AssocForm({
     if (!row && !v.vehicles.size) err.vehicles = 'Select at least one vehicle.';
     if (!v.days.length) err.days = 'Select at least one day.';
     if (v.validFor === 'Custom Date' && !v.customDate) err.validFor = 'Pick the last day';
-    const mails = v.emailOn ? v.emails.map((m) => m.trim()).filter(Boolean) : [];
-    if (mails.some((m) => !/^\S+@\S+\.\S+$/.test(m)))
+    const emailDraftTrim = v.emailDraft.trim();
+    const mails = v.emailOn ? [...v.emails, ...(emailDraftTrim && !v.emails.includes(emailDraftTrim) ? [emailDraftTrim] : [])] : [];
+    if (v.emailOn && !mails.length) err.emails = 'Add at least one e-mail address';
+    else if (mails.some((m) => !/^\S+@\S+\.\S+$/.test(m)))
       err.emails = 'A valid e-mail address, e.g. name@company.com';
     if (v.smsOn && !v.sms.length && !v.smsDraft.trim()) err.sms = 'Add at least one mobile number';
     setErrors(err);
@@ -1256,24 +1274,41 @@ function AssocForm({
                           <>
                             <span>Email</span>
                             <div>
-                              <div className="vm-emails">
-                                {v.emails.map((m, i) => (
-                                  <input
-                                    key={i}
-                                    type="email"
-                                    value={m}
-                                    placeholder="name@company.com"
-                                    aria-label={`Email ${i + 1}`}
-                                    onChange={(e) =>
-                                      put(
-                                        'emails',
-                                        v.emails.map((x, j) => (j === i ? e.target.value : x)),
-                                      )
-                                    }
-                                  />
+                              <div className="vm-chips">
+                                {v.emails.map((m) => (
+                                  <span key={m} className="vm-chip">
+                                    {m}
+                                    <button
+                                      type="button"
+                                      title="Remove"
+                                      aria-label={`Remove ${m}`}
+                                      onClick={() =>
+                                        put('emails', v.emails.filter((x) => x !== m))
+                                      }
+                                    >
+                                      <Icon name="X" size={12} />
+                                    </button>
+                                  </span>
                                 ))}
+                                {v.emails.length < MAX_EMAIL && (
+                                  <input
+                                    type="email"
+                                    value={v.emailDraft}
+                                    onChange={(e) => put('emailDraft', e.target.value)}
+                                    onKeyDown={onEmailKey}
+                                    onBlur={addEmail}
+                                    placeholder={
+                                      v.emails.length ? 'Add another…' : 'name@company.com'
+                                    }
+                                    aria-label="Email address"
+                                  />
+                                )}
                               </div>
-                              {errors.emails && <FieldError>{errors.emails}</FieldError>}
+                              {errors.emails ? (
+                                <FieldError>{errors.emails}</FieldError>
+                              ) : (
+                                <small className="gp-hint">Press Enter after each address</small>
+                              )}
                             </div>
                           </>
                         )}
