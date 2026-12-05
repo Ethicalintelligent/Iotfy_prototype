@@ -168,3 +168,88 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* The selected vehicle's details card under its chip (bug sheet 4 Dec 2026, #19; PickedCard.tsx): address, ignition,
+   odometer, last update, driver with a phone button, and Track History / Live Track / Details. The page's own design
+   variables only. */
+.st-map .vh-mapview .vh-mapview__picked {
+  position: absolute;
+  right: var(--vh-space-inset);
+  top: calc(var(--vh-space-inset) + 40px);
+  z-index: 1000;
+  width: 320px;
+  max-width: calc(100% - 2 * var(--vh-space-inset));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-ctl);
+  color: var(--fg);
+  font-size: var(--fs-sm);
+}
+.st-map .vh-mapview .vh-mapview__pickedhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.st-map .vh-mapview .vh-mapview__pickedhead > b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+}
+.st-map .vh-mapview .vh-mapview__pickedhead > b > span {
+  color: var(--muted);
+  font-weight: var(--fw-medium);
+}
+.st-map .vh-mapview .vh-mapview__pickedbody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.st-map .vh-mapview .vh-mapview__pickedline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 24px;
+}
+.st-map .vh-mapview .vh-mapview__pickedline > svg {
+  flex: none;
+  color: var(--muted);
+}
+.st-map .vh-mapview .vh-mapview__pickedline > span {
+  flex: none;
+  width: 78px;
+  color: var(--muted);
+}
+.st-map .vh-mapview .vh-mapview__pickedline > b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--fw-semibold);
+}
+.st-map .vh-mapview .vh-mapview__pickedbtns {
+  display: grid;
+  /* each button as wide as its label, the spare width shared out, so the three always fit in the card */
+  grid-template-columns: auto auto auto;
+  gap: 6px;
+}
+.st-map .vh-mapview .vh-mapview__pickedbtns .td-btn {
+  min-width: 0;
+  min-height: var(--control-sm);
+  padding: 0 6px;
+  gap: 5px;
+  font-size: var(--fs-sm);
+  letter-spacing: normal;
+}

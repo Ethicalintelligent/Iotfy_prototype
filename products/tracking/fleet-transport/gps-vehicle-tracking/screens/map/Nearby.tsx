@@ -53,7 +53,7 @@ function SubLine({ parts }: { parts: (string | null | false | undefined)[] }) {
   return <small title={text}>{text}</small>;
 }
 
-function CallButton({ name, phone }: Driver) {
+export function CallButton({ name, phone }: Driver) {
   return phone ? (
     <a
       className="td-icon-btn td-icon-btn--sm td-nb__call"

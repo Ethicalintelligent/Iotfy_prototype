@@ -1,0 +1,62 @@
+{
+  "id": "IT-0080",
+  "type": "Functional",
+  "module": "GPS Vehicle Tracking",
+  "requirement": "Bug sheet 4 Dec 2026 (Irfan sheet), bug 19: Map View, clicking a vehicle showed no details; now a small details card on the map (address, ignition, odometer, last update, driver with phone) with Track History, Live Track and Details buttons that open Grid View's own popups on Map View",
+  "tool": "Claude Code",
+  "developer": "Irfan",
+  "branch": "dev/irfan",
+  "status": "Completed",
+  "started_at": "2026-12-05T10:02:58.038Z",
+  "finished_at": "2026-12-05T10:04:36.847Z",
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-05T10:02:58.038Z",
+      "to": "2026-12-05T10:03:05.351Z"
+    },
+    {
+      "phase": "testing",
+      "from": "2026-12-05T10:03:05.351Z",
+      "to": "2026-12-05T10:03:53.473Z"
+    },
+    {
+      "phase": "waiting",
+      "from": "2026-12-05T10:03:53.473Z",
+      "to": "2026-12-05T10:04:36.847Z"
+    }
+  ],
+  "rounds": [],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [
+    "New map/PickedCard.tsx (card + withMapLive), Screen.tsx (popup state, pickedInfo, card in the map overlay, VehiclePopups at the page end; popupVehicles built only while a popup is open, keyed on popup id/kind and row count, as central/gridPopup.tsx), Nearby.tsx (CallButton exported), icons.ts (Navigation, Route), map.fix.css (card styles; buttons sized to their labels so all three fit, card 320px). Tested in the running app with Playwright: card shows plate, status, address, ignition, odometer, last update, driver + phone; Track History / Live Track / Details open the Grid popups on the right tab with the same vehicle and position as Map View's pin; Esc closes the popup and keeps the vehicle picked, a second Esc unpicks it; a Yet to Transmit vehicle shows No location reported yet / Not reported / No report yet. Type check, lint and 1392 unit tests pass."
+  ],
+  "screenshots": [
+    {
+      "when": "after",
+      "file": "after-1.png",
+      "app": "customer",
+      "path": "/app/N004/map",
+      "as": "4",
+      "steps": "click:KSA 1303",
+      "label": "after: details card of the picked vehicle",
+      "at": "2026-12-05T10:03:15.807Z"
+    },
+    {
+      "when": "after",
+      "file": "after-2.png",
+      "app": "customer",
+      "path": "/app/N004/map",
+      "as": "4",
+      "steps": "click:KSA 1303; click:Track History",
+      "label": "after: Track History opened from the card",
+      "at": "2026-12-05T10:03:28.594Z"
+    }
+  ],
+  "manual_estimate_hours": null,
+  "commits": [
+    "ebfc3b1"
+  ],
+  "start_commit": "1056a31"
+}

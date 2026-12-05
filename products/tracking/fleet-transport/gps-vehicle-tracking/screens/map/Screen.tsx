@@ -58,6 +58,8 @@ import { useFleetLive } from './useFleetLive';
 import { indicatorsOf } from '../grid/cardLook';
 import { useThemedTooltips } from '../grid/useThemedTooltips';
 import type { DemoRecord } from '../grid/model';
+import { VehiclePopups, type OpenPopup } from '../grid/popups';
+import { PickedCard, withMapLive, type PickedInfo } from './PickedCard';
 
 /* ------------------------------------------------------------------ pictures */
 
@@ -273,6 +275,8 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const [status, setStatus] = useState<string>('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  // Grid View's popup opened from the selected vehicle's details card (bug sheet 4 Dec 2026, #19)
+  const [popup, setPopup] = useState<OpenPopup | null>(null);
   const filterAnchor = useRef<HTMLSpanElement>(null);
   const liveTop = useMapFit();
   // IT-0053: Grid View's added filter options, matched on each vehicle's Grid View record.
@@ -415,13 +419,14 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   useEffect(() => {
     if (!selected) return;
     const onKey = (e: KeyboardEvent) => {
-      // A dialog (Nearby) or the filter panel on top closes first.
-      if (e.key !== 'Escape' || e.defaultPrevented || filterOpen || document.querySelector('.td-modal')) return;
+      // A dialog (Nearby, a Grid View popup) or the filter panel on top closes first.
+      if (e.key !== 'Escape' || e.defaultPrevented || filterOpen || popup) return;
+      if (document.querySelector('.td-modal, .pp-scrim')) return;
       setSelected(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected, filterOpen]);
+  }, [selected, filterOpen, popup]);
   const toggleSelected = (id: string) => setSelected((s) => (s === id ? null : id));
 
   const counts = { moving: 0, stopped: 0, idle: 0, overspeed: 0, towed: 0, offline: 0, never: 0 } as Record<
@@ -447,6 +452,20 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     id,
     label: `${STATUSES[id].label} (${fmt(rows.filter((r) => r.status.id === id).length)})`,
   }));
+  // Grid View's records with Map View's live data for the popups the details card opens (bug sheet 4 Dec 2026, #19),
+  // built when a popup opens (the popups switch between these vehicles), not on every refresh, as Centralized
+  // Tracking's gridPopup.tsx.
+  const popupVehicles = useMemo(
+    () =>
+      popup
+        ? rows.flatMap((r) => {
+            const rec = gridRecord(r.id, r.name);
+            return rec ? [withMapLive(rec, r)] : [];
+          })
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [popup?.id, popup?.kind, rows.length],
+  );
 
   if (live.loading)
     return (
@@ -560,6 +579,25 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     };
   }
   const updated = live.updatedAt ? clock(live.updatedAt) : '—';
+
+  // The selected vehicle's details card (bug sheet 4 Dec 2026, #19). The address is the location text of its Grid View
+  // record (demo; the prototype has no address lookup), else its coordinates; the odometer is the vehicle's stored
+  // reading (a live one needs the backend).
+  let pickedInfo: PickedInfo | null = null;
+  if (picked) {
+    const p = picked.position;
+    const coords = p ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : undefined;
+    const loc = p ? gridRecord(picked.id, picked.name)?.location : undefined;
+    const km = byId.get(picked.id)?.odometerKm;
+    pickedInfo = {
+      plate: plate(picked.id),
+      address: loc && loc !== '—' ? loc : (coords ?? 'No location reported yet'),
+      addressTitle: coords,
+      ignition: attrs(picked).ignition ?? 'Not reported',
+      odometer: km != null && km > 0 ? `${fmt(Math.round(km))} km` : '—',
+      driver: driverOf(picked.id),
+    };
+  }
 
   return (
     <SmartTrackPage scope="st-map">
@@ -695,40 +733,57 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                 zones={shownZones}
                 clusterTitle={(n) => `${fmt(n)} vehicles`}
                 overlay={
-                  <div className="td-live__top">
-                    {picked && (
-                      <NearbyChip
+                  <>
+                    <div className="td-live__top">
+                      {picked && (
+                        <NearbyChip
+                          key={picked.id}
+                          kind={kind}
+                          row={picked}
+                          rows={rows}
+                          now={now}
+                          onClear={() => setSelected(null)}
+                        />
+                      )}
+                      <div
+                        className="td-trk__chip"
+                        title="Receiving live updates; the map refreshes every 5 seconds"
+                      >
+                        <i className="td-live-dot" />
+                        <span>Live · Updated {updated}</span>
+                        <button
+                          type="button"
+                          className="td-trk__chipbtn"
+                          onClick={live.flush}
+                          aria-label="Refresh"
+                          title="Show the positions received since the last refresh"
+                        >
+                          <Icon name="RotateCcw" size={13} />
+                        </button>
+                      </div>
+                    </div>
+                    {picked && pickedInfo && (
+                      <PickedCard
                         key={picked.id}
-                        kind={kind}
                         row={picked}
-                        rows={rows}
-                        now={now}
-                        onClear={() => setSelected(null)}
+                        info={pickedInfo}
+                        onOpen={(k) => setPopup({ kind: k, id: picked.id })}
                       />
                     )}
-                    <div
-                      className="td-trk__chip"
-                      title="Receiving live updates; the map refreshes every 5 seconds"
-                    >
-                      <i className="td-live-dot" />
-                      <span>Live · Updated {updated}</span>
-                      <button
-                        type="button"
-                        className="td-trk__chipbtn"
-                        onClick={live.flush}
-                        aria-label="Refresh"
-                        title="Show the positions received since the last refresh"
-                      >
-                        <Icon name="RotateCcw" size={13} />
-                      </button>
-                    </div>
-                  </div>
+                  </>
                 }
               />
             </section>
           </div>
         </div>
       </div>
+      <VehiclePopups
+        open={popup}
+        vehicles={popupVehicles}
+        fleet={popupVehicles}
+        onOpen={setPopup}
+        onClose={() => setPopup(null)}
+      />
     </SmartTrackPage>
   );
 }
