@@ -18,6 +18,7 @@ import type {
 } from '@iotify/data';
 import { TablePage, enumOptions, type ChildConfig, type TablePageConfig } from '@iotify/app-kit';
 import { ProductHardware } from './hardware/ProductHardware';
+import { DeviceProducts } from './hardware/DeviceProducts';
 import { DeviceModelConfig } from './hardware/DeviceModelConfig';
 
 const name = (r: Record<string, unknown>) => String(r.name ?? r.id);
@@ -477,10 +478,13 @@ export const SENSOR_MODELS: TablePageConfig<'sensor_models'> = {
  * Hardware Catalogue: one page. The product picker is on it, preselected, and the chosen product's
  * device models, configuration and sensors show below (ProductHardware). The full device model and
  * sensor model lists are master lists reached from small links on that page, each with a link back;
- * old /hardware/<id> links open the device model.
+ * old /hardware/<id> links open the device model. A switch at the top gives the reverse view,
+ * By Device Model (?by=device): a device model and all its associated products (DeviceProducts).
  */
 export function HardwarePage() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // By Product (default) or By Device Model: the same product–device model associations.
+  const byDevice = new URLSearchParams(search).get('by') === 'device';
   const { id } = useParams();
   const navigate = useNavigate();
   const view = pathname.startsWith('/hardware/sensors')
@@ -489,7 +493,21 @@ export function HardwarePage() {
       ? 'models'
       : 'product';
   if (view === 'product' && id) return <Navigate to={`/hardware/models/${id}`} replace />;
-  if (view === 'product') return <ProductHardware />;
+  if (view === 'product')
+    return (
+      <>
+        <Tabs<'product' | 'device'>
+          label="Associate by"
+          value={byDevice ? 'device' : 'product'}
+          onChange={(v) => navigate(v === 'device' ? '/hardware?by=device' : '/hardware')}
+          tabs={[
+            { key: 'product', label: 'By Product' },
+            { key: 'device', label: 'By Device Model' },
+          ]}
+        />
+        {byDevice ? <DeviceProducts /> : <ProductHardware />}
+      </>
+    );
   return (
     <>
       <div>

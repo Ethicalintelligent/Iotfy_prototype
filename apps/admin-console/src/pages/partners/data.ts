@@ -37,6 +37,8 @@ const ACTIVATION: Record<string, string> = {
   IN_STOCK: 'In stock',
 };
 
+export type Connectivity = 'Online' | 'Offline' | 'Unknown';
+
 export interface PartnerDevice {
   device: DeviceRow;
   company: CompanyRow | undefined;
@@ -167,8 +169,19 @@ export function usePartnerData() {
       activityOf(dealerId).find(
         (a) => a.action === 'Partner login' && (userId == null || a.user_id === userId),
       )?.created_at ?? null;
+    /** Online (reported in the last OFFLINE_AFTER_MIN minutes), Offline (reported earlier) or
+     *  Unknown (never reported), from the live-state tables. Any device, any partner. */
+    const connectivityOf = (deviceId: number | null | undefined): Connectivity => {
+      const seen = deviceId != null ? lastSeen.get(deviceId) : undefined;
+      if (!seen) return 'Unknown';
+      return now - toTime(seen) <= OFFLINE_AFTER_MIN * 60_000 ? 'Online' : 'Offline';
+    };
+    const lastSeenOf = (deviceId: number | null | undefined) =>
+      deviceId != null ? (lastSeen.get(deviceId) ?? null) : null;
     return {
       ready,
+      connectivityOf,
+      lastSeenOf,
       error,
       users: users.data ?? [],
       companiesOf,

@@ -1,7 +1,8 @@
-// A user's password is never stored: only a one-way PBKDF2-SHA256 hash in core.app_user.password_hash,
+// IT-0038. A user's password is never stored: only a one-way PBKDF2-SHA256 hash in core.app_user.password_hash,
 // as `pbkdf2-sha256$210000$<salt base64>$<hash base64>` (WebCrypto, 16-byte random salt, 210 000
-// iterations, 32-byte hash). Same format as GPS Vehicle Tracking's Manage > User (IT-0038,
-// screens/manage/modules/password.ts), so either one can check a password the other set.
+// iterations, 32-byte hash). Moved here from GPS Vehicle Tracking's Manage > User (its
+// screens/manage/modules/password.ts re-exports this file); also used by the Admin Console's Partner Users
+// and the account menu's My Profile (IT-0077), so every app can check a password any of them set.
 
 export const PBKDF2_ITERATIONS = 210000;
 const SALT_BYTES = 16;

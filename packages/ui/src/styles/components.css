@@ -351,6 +351,10 @@
   margin: 0;
   accent-color: var(--eit-green);
 }
+/* Table row checkboxes (Table selection). */
+.ui-table__sel {
+  width: 40px;
+}
 .ui-check--locked {
   cursor: default;
 }

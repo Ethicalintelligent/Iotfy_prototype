@@ -1,7 +1,9 @@
-// App Features: assign features from the feature catalogue (core.features) to the product, and see
-// the complete list it switches on (own + inherited from its base or "includes"), by category.
+// App Features: ONE list of every feature the product switches on (own + inherited from its base
+// or "includes"), with search and category filter. Assigning, changing availability and removing
+// are in the "Manage assignments" dialog (saves at once). Simplified 4 Dec 2026: the separate
+// "Assigned" list repeated the same features.
 import { useMemo, useState } from 'react';
-import { Chip, Note, SearchInput, SelectField, StatusChip, Subhead, Table } from '@iotify/ui';
+import { Button, Chip, Modal, Note, SearchInput, SelectField, StatusChip, Table } from '@iotify/ui';
 import type { NodesRow } from '@iotify/data';
 import { ChildGrid, enumOptions, type ChildConfig } from '@iotify/app-kit';
 import { productLabel } from './fields';
@@ -51,6 +53,7 @@ interface Row {
 export function FeaturesTab({ node, rules }: { node: NodesRow; rules: R | null }) {
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('');
+  const [managing, setManaging] = useState(false);
   const isEdition = rules?.isEdition(node.id) ?? false;
   const rows = useMemo<Row[]>(() => {
     if (!rules) return [];
@@ -86,80 +89,98 @@ export function FeaturesTab({ node, rules }: { node: NodesRow; rules: R | null }
         a.group.localeCompare(b.group) ||
         a.name.localeCompare(b.name),
     );
+  const inherited = rows.some((r) => r.source !== node.id);
   return (
-    <>
-      <section className="ak-section">
-        <Subhead>Assigned to this product</Subhead>
-        <p className="ui-muted ak-hint">
-          App features this product switches on for the customer; roles then decide who sees each
-          one. Standard = always on; Optional = only where the hardware supports it. Assign and
-          remove save at once.
-        </p>
-        {isEdition && (
-          <Note tone="grey">
-            Also has every app feature of {rules?.node(rules.baseOf(node.id))?.name} (inherited, in
-            the list below). Assign here only what this edition adds.
-          </Note>
-        )}
-        <ChildGrid config={FEATURES} parentId={node.id} />
-      </section>
-      <section className="ak-section">
-        <Subhead>Complete feature list ({rows.length})</Subhead>
-        <div className="ak-toolrow">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <SearchInput value={q} onChange={setQ} placeholder="Search features" />
-          </div>
-          <SelectField
-            label="Category"
-            value={group}
-            onChange={setGroup}
-            options={[
-              { value: '', label: 'All categories' },
-              ...groups.map((g) => ({ value: g, label: g })),
-            ]}
-          />
+    <section className="ak-section">
+      <div className="ak-toolrow">
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <SearchInput value={q} onChange={setQ} placeholder="Search features" />
         </div>
-        <Table<Row>
-          bare
-          label="Complete feature list"
-          rows={shown}
-          empty={rows.length ? 'No feature matches.' : 'No app features yet.'}
-          columns={[
-            { header: 'Category', cell: 'group' },
-            {
-              header: 'Feature',
-              cell: (r) => (
-                <>
-                  <b>{r.name}</b> {r.command && <Chip>Command</Chip>}
-                </>
-              ),
-            },
-            { header: 'Code', cell: 'featureId' },
-            { header: 'Type', cell: 'type' },
-            { header: 'Priority', cell: 'priority' },
-            {
-              header: 'Release',
-              cell: (r) => (r.release === 'Future' ? <Chip tone="amber">Future</Chip> : 'Current'),
-            },
-            { header: 'Status', cell: (r) => <StatusChip status={r.status ?? '—'} /> },
-            { header: 'Availability', cell: 'availability' },
-            {
-              header: 'From',
-              cell: (r) =>
-                r.source === node.id ? (
-                  'This product'
-                ) : (
-                  <Chip tone="blue">{rules?.node(r.source)?.name ?? r.source}</Chip>
-                ),
-            },
+        <SelectField
+          label="Category"
+          value={group}
+          onChange={setGroup}
+          options={[
+            { value: '', label: 'All categories' },
+            ...groups.map((g) => ({ value: g, label: g })),
           ]}
         />
-        <p className="ui-muted ak-hint">
-          A feature's status (Active / Deferred / Inactive), priority (High / Medium / Low) and
-          release (Current = in the application today, Future = a planned enhancement) are set in
-          the feature catalogue and apply to every product.
-        </p>
-      </section>
-    </>
+        <Button icon="edit" onClick={() => setManaging(true)}>
+          Manage assignments
+        </Button>
+      </div>
+      <Table<Row>
+        bare
+        label="App features"
+        rows={shown}
+        empty={
+          rows.length
+            ? 'No feature matches.'
+            : 'No app features yet. Use Manage assignments to add some.'
+        }
+        columns={[
+          {
+            header: 'Feature',
+            cell: (r) => (
+              <>
+                <b>{r.name}</b> <span className="ui-muted ak-hint">{r.featureId}</span>{' '}
+                {r.command && <Chip>Command</Chip>}
+              </>
+            ),
+          },
+          { header: 'Category', cell: 'group' },
+          { header: 'Type', cell: 'type' },
+          { header: 'Priority', cell: 'priority' },
+          { header: 'Availability', cell: 'availability' },
+          {
+            header: 'Status',
+            cell: (r) => (
+              <>
+                <StatusChip status={r.status ?? '—'} />{' '}
+                {r.release === 'Future' && <Chip tone="amber">Future</Chip>}
+              </>
+            ),
+          },
+          ...(inherited
+            ? [
+                {
+                  header: 'From',
+                  cell: (r: Row) =>
+                    r.source === node.id ? (
+                      ''
+                    ) : (
+                      <Chip tone="blue">{rules?.node(r.source)?.name ?? r.source}</Chip>
+                    ),
+                },
+              ]
+            : []),
+        ]}
+      />
+      <Modal
+        open={managing}
+        onClose={() => setManaging(false)}
+        title={`App features of ${node.name ?? node.id}`}
+        maxWidth={760}
+        footer={
+          <Button variant="primary" onClick={() => setManaging(false)}>
+            Done
+          </Button>
+        }
+      >
+        <div className="ak-section">
+          <p className="ui-muted ak-hint" style={{ margin: 0 }}>
+            Standard = always on; Optional = only where the hardware supports it. Changes save at
+            once. Status, priority and release are set in the feature catalogue.
+          </p>
+          {isEdition && (
+            <Note tone="grey">
+              Also has every app feature of {rules?.node(rules.baseOf(node.id))?.name}. Assign here
+              only what this edition adds.
+            </Note>
+          )}
+          <ChildGrid config={FEATURES} parentId={node.id} />
+        </div>
+      </Modal>
+    </section>
   );
 }

@@ -8,8 +8,6 @@ import {
   Chip,
   IconButton,
   InlineSelect,
-  KpiRow,
-  KpiTile,
   Loading,
   Modal,
   Note,
@@ -105,35 +103,36 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
   };
   return (
     <>
-      <KpiRow>
-        <KpiTile label="Total Assigned Partners" value={String(stats.partners)} />
-        <KpiTile
-          label="Active Partners"
-          value={String(stats.activePartners)}
-          sub="Active or Trial"
-        />
-        <KpiTile
-          label="Inactive Partners"
-          value={String(stats.inactivePartners)}
-          sub="Suspended or Ended"
-        />
-        <KpiTile
-          label="Pending Partners"
-          value={String(stats.pendingPartners)}
-          sub="Pending activation"
-        />
-      </KpiRow>
       <section className="ak-section">
-        <Subhead>Assigned Partners</Subhead>
+        <div className="ak-sechead-row">
+          <Subhead>Assigned Partners ({stats.partners})</Subhead>
+          <span className="ui-muted ak-hint">
+            {[
+              `${stats.activePartners} active`,
+              stats.pendingPartners ? `${stats.pendingPartners} pending` : '',
+              stats.inactivePartners ? `${stats.inactivePartners} inactive` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </div>
         <Table<Row>
           bare
           label="Assigned partners"
           rows={rows}
           empty="No partner is assigned to this product."
           columns={[
-            { header: 'Partner', cell: (r) => <b>{r.dealer?.name ?? r.sub.buyer_id}</b> },
-            { header: 'Code', cell: (r) => r.sub.buyer_id ?? '—' },
-            { header: 'Type', cell: (r) => r.dealer?.reseller_type ?? '—' },
+            {
+              header: 'Partner',
+              cell: (r) => (
+                <span className="ak-stack">
+                  <b>{r.dealer?.name ?? r.sub.buyer_id}</b>
+                  <span className="ui-muted ak-hint">
+                    {[r.dealer?.reseller_type, r.sub.buyer_id].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+              ),
+            },
             {
               header: 'Contact',
               cell: (r) =>
@@ -141,12 +140,12 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
             },
             { header: 'Assigned', cell: (r) => shortDate(r.sub.start ?? r.sub.created_at) },
             {
-              header: 'Partner account',
+              header: 'Account',
               cell: (r) => <StatusChip status={r.dealer?.status ?? '—'} />,
             },
             {
-              header: 'Assignment status',
-              width: 190,
+              header: 'Assignment',
+              width: 170,
               cell: (r) => (
                 <InlineSelect
                   label={`Assignment status for ${r.dealer?.name ?? r.sub.buyer_id}`}
@@ -218,9 +217,7 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
           </Button>
         </div>
         <p className="ui-muted ak-hint">
-          An assigned partner sees this product in the Partner Portal (quotes, settings,
-          compatibility) while the assignment is Active or Trial. Assign, status and remove save at
-          once.
+          Partners see this product in the Partner Portal while it is Active or Trial.
         </p>
       </section>
       {indirect.length > 0 && (

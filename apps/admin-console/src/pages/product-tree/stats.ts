@@ -2,7 +2,11 @@
 //   partners  = PLATFORM -> dealer subscriptions of the product (how the Partner Portal decides
 //               which products a dealer has: rules.dealerProducts)
 //   companies = dealer -> company subscriptions of the product (or of a package that is the product)
-//   devices   = devices installed on the assets those company subscriptions cover
+//   devices   = devices installed on the assets those company subscriptions cover; for a
+//               subscription by quantity (no asset), the company's installed devices whose model
+//               is linked to the product in the Hardware Catalogue (core.product_devices, or its
+//               base's for an edition), at most the subscribed quantity. So the Product Tree,
+//               Partners and Hardware Catalogue count the same devices (4 Dec 2026).
 import type { useCoreRules } from '@iotify/app-kit';
 
 export type R = NonNullable<ReturnType<typeof useCoreRules>['rules']>;
@@ -45,9 +49,30 @@ export function productStats(rules: R, pid: string, f: StatsFilter = {}) {
       inRange(s),
   );
   const assets = new Set(companySubs.map((s) => s.asset_id).filter((a): a is string => !!a));
-  const devices = d.device_units.filter((u) => u.asset_id && assets.has(u.asset_id));
-  const isActiveDevice = (u: (typeof devices)[number]) =>
-    u.status === 'ACTIVE' && u.active !== false;
+  type Unit = (typeof d.device_units)[number];
+  const isActiveDevice = (u: Unit) => u.status === 'ACTIVE' && u.active !== false;
+  const modelsOf = (p: string) =>
+    new Set(d.product_devices.filter((x) => x.product_id === p).map((x) => x.device_model_id));
+  const linked = modelsOf(pid).size ? modelsOf(pid) : modelsOf(rules.baseOf(pid));
+  const found = new Map<string, Unit>();
+  d.device_units
+    .filter((u) => u.asset_id && assets.has(u.asset_id))
+    .forEach((u) => found.set(u.id, u));
+  companySubs
+    .filter((s) => !s.asset_id)
+    .forEach((s) => {
+      const fits = d.device_units
+        .filter(
+          (u) =>
+            !found.has(u.id) &&
+            u.asset_id &&
+            String(u.company_id ?? '') === s.buyer_id &&
+            linked.has(u.device_model_id ?? ''),
+        )
+        .sort((a, b) => Number(isActiveDevice(b)) - Number(isActiveDevice(a)));
+      fits.slice(0, s.qty ?? fits.length).forEach((u) => found.set(u.id, u));
+    });
+  const devices = [...found.values()];
   const activeDevices = devices.filter(isActiveDevice);
   return {
     partnerSubs,

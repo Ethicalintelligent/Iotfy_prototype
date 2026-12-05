@@ -249,13 +249,27 @@ export function DocumentsPanel({
           rows={rows}
           empty={docs.isLoading ? 'Loading…' : `No documents for this ${noun} yet.`}
           columns={[
-            { header: 'Document', cell: (d) => <b>{d.file_name}</b> },
+            {
+              header: 'Document',
+              cell: (d) => (
+                <span className="ak-stack">
+                  <b>{d.file_name}</b>
+                  <span className="ui-muted ak-hint">
+                    {[d.version_label, size(d.size_bytes)].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+              ),
+            },
             { header: 'Category', cell: 'kind' },
-            { header: 'Version', cell: (d) => d.version_label || '—' },
-            { header: 'Size', align: 'right', cell: (d) => size(d.size_bytes) },
-            { header: 'Uploaded By', cell: (d) => userName(d.uploaded_by) },
-            { header: 'Uploaded', cell: (d) => shortDateTime(d.created_at) },
-            { header: 'Last Updated', cell: (d) => shortDateTime(d.updated_at) },
+            {
+              header: 'Uploaded',
+              cell: (d) => (
+                <span className="ak-stack" title={`Last updated ${shortDateTime(d.updated_at)}`}>
+                  <span>{shortDateTime(d.created_at)}</span>
+                  <span className="ui-muted ak-hint">{userName(d.uploaded_by)}</span>
+                </span>
+              ),
+            },
             { header: 'Status', cell: (d) => <StatusChip status={d.status ?? 'Active'} /> },
             {
               header: '',
@@ -300,10 +314,7 @@ export function DocumentsPanel({
             },
           ]}
         />
-        <p className="ui-muted ak-hint">
-          PDF, images and office files up to 2 MB, stored in the database's file table. Categories
-          come from the Document Category lookup.
-        </p>
+        <p className="ui-muted ak-hint">PDF, images and office files, up to 2 MB each.</p>
       </section>
 
       <Modal

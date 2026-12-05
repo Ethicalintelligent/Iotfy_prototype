@@ -26,7 +26,10 @@ import {
 } from '@iotify/ui';
 import {
   useDeleteRecord,
+  useDocuments,
   useLookups,
+  useProductDevices,
+  useProductLicenses,
   useProductContacts,
   useNodes,
   usePricePlans,
@@ -60,6 +63,7 @@ import { LicensesTab } from './product-tree/LicensesTab';
 import { DocumentsTab } from './product-tree/DocumentsTab';
 import { UsageTab } from './product-tree/UsageTab';
 import { nodeChanges, useActivity } from './product-tree/activity';
+import { shortDateTime } from './product-tree/stats';
 
 type R = NonNullable<ReturnType<typeof useCoreRules>['rules']>;
 
@@ -418,6 +422,14 @@ function NodeHead({ node, rules }: { node: NodesRow; rules: R | null }) {
         )}
         <StatusChip status={node.status} />
         {node.code && <span className="ak-nodehead__code ui-muted">Code {node.code}</span>}
+        {node.updated_at && (
+          <span
+            className="ak-nodehead__code ui-muted"
+            title={`Created ${shortDateTime(node.created_at)}`}
+          >
+            · Updated {shortDateTime(node.updated_at)}
+          </span>
+        )}
       </span>
     </span>
   );
@@ -574,6 +586,15 @@ function ProductDetail({
   };
   const shown: Tab = tab === 'pricing' && !SHOW_PRICING ? 'overview' : tab;
   const count = (n: number | undefined) => (n === undefined ? '…' : String(n));
+  // Tab labels carry their counts, so the Overview doesn't need a separate summary of them.
+  const devices = useProductDevices({ product_id: node.id });
+  const licenses = useProductLicenses({ product_id: node.id });
+  const docs = useDocuments({ owner_table: 'nodes', owner_id: node.id });
+  // The Hardware tab lists only the associated device models.
+  const hw = devices.data?.length;
+  const partners = rules?.data.subscriptions.filter(
+    (s) => s.seller_id === 'PLATFORM' && s.product_id === node.id,
+  ).length;
   return (
     <RecordCard
       title={<NodeHead node={node} rules={rules} />}
@@ -592,10 +613,10 @@ function ProductDetail({
             label: `Product Structure (${count(rules?.data.bundle_rules.filter((r) => r.from_product === node.id).length)})`,
           },
           { key: 'features', label: `App Features (${count(rules?.featuresOf(node.id).length)})` },
-          { key: 'hardware', label: 'Hardware' },
-          { key: 'partners', label: 'Partners' },
-          { key: 'licenses', label: 'Licenses' },
-          { key: 'documents', label: 'Documents' },
+          { key: 'hardware', label: `Hardware (${count(hw)})` },
+          { key: 'partners', label: `Partners (${count(partners)})` },
+          { key: 'licenses', label: `Licenses (${count(licenses.data?.length)})` },
+          { key: 'documents', label: `Documents (${count(docs.data?.length)})` },
           { key: 'usage', label: 'Usage & Analytics' },
           ...(SHOW_PRICING ? [{ key: 'pricing' as const, label: 'Pricing' }] : []),
         ]}
