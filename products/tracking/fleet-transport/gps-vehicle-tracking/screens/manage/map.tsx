@@ -49,22 +49,6 @@ export const LAYERS: TileSpec[] = [
     ],
   },
   {
-    id: 'voyager',
-    name: 'Voyager',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
-    id: 'light',
-    name: 'Light',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
     id: 'dark',
     name: 'Dark',
     url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
@@ -110,13 +94,6 @@ export const LAYERS: TileSpec[] = [
     name: 'Esri Light Gray',
     url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
-    maxNativeZoom: 16,
-  },
-  {
-    id: 'natgeo',
-    name: 'National Geographic',
-    url: `${ESRI}/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}`,
-    attribution: 'Tiles &copy; Esri, National Geographic',
     maxNativeZoom: 16,
   },
   {

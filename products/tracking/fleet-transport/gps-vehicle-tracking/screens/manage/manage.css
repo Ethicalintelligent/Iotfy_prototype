@@ -8345,6 +8345,77 @@
   color: var(--fg-2);
   pointer-events: none;
 }
+/* Bug #16: Nominatim location search overlaid on the draw map */
+.st-manage .td-geo-search {
+  position: absolute;
+  z-index: 600;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 260px;
+}
+.st-manage .td-geo-search__row {
+  display: flex;
+  height: 28px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-ctl);
+}
+.st-manage .td-geo-search__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1.5px solid var(--border);
+  border-right: 0;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: var(--surface);
+  font-size: var(--fs-xs);
+  font-family: inherit;
+  color: var(--fg-1);
+  outline: none;
+}
+.st-manage .td-geo-search__input:focus {
+  border-color: var(--eit-blue);
+}
+.st-manage .td-geo-search__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--border);
+  border-left: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--eit-blue);
+  color: #fff;
+  cursor: pointer;
+  font-size: 11px;
+}
+.st-manage .td-geo-search__btn:disabled {
+  opacity: .6;
+  cursor: default;
+}
+.st-manage .td-geo-search__list {
+  margin: 2px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  max-height: 180px;
+  overflow-y: auto;
+}
+.st-manage .td-geo-search__item {
+  padding: 7px 12px;
+  font-size: var(--fs-xs);
+  color: var(--fg-1);
+  cursor: pointer;
+  line-height: 1.35;
+}
+.st-manage .td-geo-search__item:hover {
+  background: var(--hover);
+}
 .st-manage .td-range {
   width: 100%;
   height: 22px;

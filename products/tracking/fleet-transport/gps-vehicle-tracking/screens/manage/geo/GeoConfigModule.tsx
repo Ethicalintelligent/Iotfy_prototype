@@ -721,6 +721,84 @@ const DRAW_HINT: Record<ZoneDraft['kind'], (d: ZoneDraft) => string> = {
 };
 
 /** The drawing map of the zone form (original `G8`). */
+/** Location search using Nominatim (OpenStreetMap geocoding, no API key needed). Bug #16. */
+function LocationSearch({ map }: { map: React.RefObject<L.Map | null> }) {
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<{ display_name: string; lat: string; lon: string }[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', down);
+    return () => document.removeEventListener('pointerdown', down);
+  }, [open]);
+  const search = async () => {
+    const t = q.trim();
+    if (!t) return;
+    setBusy(true);
+    setOpen(false);
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(t)}&format=json&limit=5`,
+        { headers: { 'Accept-Language': 'en' } },
+      );
+      const data = (await res.json()) as { display_name: string; lat: string; lon: string }[];
+      setResults(data);
+      setOpen(data.length > 0);
+    } catch {
+      setResults([]);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div ref={ref} className="td-geo-search" onClick={(e) => e.stopPropagation()}>
+      <div className="td-geo-search__row">
+        <input
+          type="search"
+          className="td-geo-search__input"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && search()}
+          placeholder="Search location…"
+          aria-label="Search location"
+        />
+        <button
+          type="button"
+          className="td-geo-search__btn"
+          onClick={search}
+          disabled={busy}
+          aria-label="Search"
+        >
+          {busy ? '…' : <Icon name="Search" size={13} />}
+        </button>
+      </div>
+      {open && results.length > 0 && (
+        <ul className="td-geo-search__list" role="listbox">
+          {results.map((r, i) => (
+            <li
+              key={i}
+              role="option"
+              className="td-geo-search__item"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                map.current?.setView([Number(r.lat), Number(r.lon)], 14);
+                setOpen(false);
+              }}
+            >
+              {r.display_name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function DrawMap({
   draft,
   onChange,
@@ -762,6 +840,7 @@ function DrawMap({
     <div className="td-zmap gp-mapbox">
       <div ref={el} className="gp-mapbox__leaflet" />
       <span className="td-zmap__tag">Map</span>
+      <LocationSearch map={map} />
       {!empty && (
         <button
           type="button"
@@ -1093,11 +1172,16 @@ function ZoneForm({
                     <button
                       type="button"
                       className="td-mg__act is-danger"
-                      title="Remove interval"
-                      aria-label="Remove interval"
-                      disabled={v.intervals.length === 1}
+                      title={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
+                      aria-label={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
                       onClick={() =>
-                        setV((x) => ({ ...x, intervals: x.intervals.filter((_, j) => j !== i) }))
+                        setV((x) => ({
+                          ...x,
+                          intervals:
+                            x.intervals.length === 1
+                              ? [{ from: '', to: '' }]
+                              : x.intervals.filter((_, j) => j !== i),
+                        }))
                       }
                     >
                       <Icon name="Trash" size={14} />

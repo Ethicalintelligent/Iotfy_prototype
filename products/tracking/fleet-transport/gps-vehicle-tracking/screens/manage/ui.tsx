@@ -248,8 +248,9 @@ export function Confirm({
  * and has no Reset / Save footer, so the forms themselves need no view mode of their own.
  */
 const ViewOnlyCtx = createContext<string | null>(null);
-// (.td-files__open: opening / downloading an attached file stays possible while viewing, #51)
-const VIEW_NAV = '[role="tab"], nav button, .td-files__open';
+// (.td-files__open: opening / downloading an attached file stays possible while viewing, #51 (Azeem);
+// .td-geo-ctl button: the geofence map's own controls (Jameel))
+const VIEW_NAV = '[role="tab"], nav button, .td-files__open, .td-geo-ctl button';
 export function ViewOnly({ title, children }: { title: string | null; children: ReactNode }) {
   return <ViewOnlyCtx.Provider value={title}>{children}</ViewOnlyCtx.Provider>;
 }
