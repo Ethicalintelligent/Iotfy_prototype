@@ -1,11 +1,18 @@
 // IT-0036. The two filter pop-ups of the original page: "Vehicle Filters" (live, original: HH) and
-// "History Filter" (replay, original: mJ with its date-range calendar lJ/cJ/uJ).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
-import { Dropdown, Icon, usePortalRoot } from '../smart-track/kit';
-import { addDays, isoDay, MAX_DAYS } from './analysis';
+// "History Filter" (replay; IT-0077: rebuilt in the Vehicle Filters panel's layout).
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Icon } from '../smart-track/kit';
+import { isoDay, MAX_DAYS } from './analysis';
+import {
+  choiceOk,
+  DateBlock,
+  modeOf,
+  presetChoice,
+  StatusChips,
+  type DateChoice,
+} from './historyPanels';
 import type { Row } from './fleet';
-import { CheckTree, inFloating, MultiSelect, SearchBox, type TreeGroup } from './parts';
+import { CheckTree, inFloating, MultiSelect, type TreeGroup } from './parts';
 import { MAX_PICKED } from './tiles';
 
 /* ------------------------------------------------------------------ vehicle filters (live) */
@@ -185,360 +192,36 @@ export function VehicleFilter({
   );
 }
 
-/* ------------------------------------------------------------------ date range calendar */
-
-const PRESETS = [
-  { id: 'TODAY', label: 'Today' },
-  { id: 'YESTERDAY', label: 'Yesterday' },
-  { id: 'WEEK', label: 'Last 7 days' },
-];
-const presetDays = (id: string, today: string) =>
-  id === 'TODAY'
-    ? { from: today, to: today }
-    : id === 'YESTERDAY'
-      ? { from: addDays(today, -1), to: addDays(today, -1) }
-      : id === 'WEEK'
-        ? { from: addDays(today, -6), to: today }
-        : undefined;
-const presetOf = (from: string, to: string, today: string) =>
-  PRESETS.find((p) => {
-    const d = presetDays(p.id, today)!;
-    return d.from === from && d.to === to;
-  })?.id ?? 'custom';
-
-interface Range {
-  range: string;
-  from: string;
-  to: string;
-}
-const DOW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-const POP_W = 300;
-const pad = (n: number) => String(n).padStart(2, '0');
-function dayLabel(d: string) {
-  const [y = 0, m = 1, dd = 1] = d.split('-').map(Number);
-  return new Date(y, m - 1, dd).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-function rangeLabel(v: Range) {
-  if (v.range !== 'custom')
-    return PRESETS.find((p) => p.id === v.range)?.label ?? 'Select date range';
-  if (v.from && v.to)
-    return v.from === v.to ? dayLabel(v.from) : `${dayLabel(v.from)} – ${dayLabel(v.to)}`;
-  if (v.from) return `From ${dayLabel(v.from)}`;
-  if (v.to) return `Until ${dayLabel(v.to)}`;
-  return 'Select date range';
-}
-
-function RangeEditor({
-  id,
-  value,
-  today,
-  onChange,
-  onDone,
-}: {
-  id: string;
-  value: Range;
-  today: string;
-  onChange: (v: Range) => void;
-  onDone: () => void;
-}) {
-  const custom = value.range === 'custom';
-  const cur = custom
-    ? { from: value.from, to: value.to }
-    : (presetDays(value.range, today) ?? { from: '', to: '' });
-  const [field, setField] = useState<'from' | 'to' | null>(null);
-  const fromBtn = useRef<HTMLButtonElement>(null);
-  const toBtn = useRef<HTMLButtonElement>(null);
-  const span = cur.from && cur.to ? (Date.parse(cur.to) - Date.parse(cur.from)) / 864e5 : 0;
-  const tooLong = custom && span >= MAX_DAYS;
-  const pick = (d: string) => {
-    if (field === 'from') {
-      const to = cur.to && cur.to >= d ? cur.to : '';
-      onChange({ range: 'custom', from: d, to });
-      setField(to ? null : 'to');
-    } else {
-      onChange({ range: 'custom', from: cur.from || d, to: d });
-      setField(null);
-    }
-  };
-  const clear = () => {
-    const v = field === 'from' ? { from: '', to: cur.to } : { from: cur.from, to: '' };
-    onChange(v.from || v.to ? { range: 'custom', ...v } : { range: 'TODAY', from: '', to: '' });
-  };
-  const box = (k: 'from' | 'to', label: string, ref: RefObject<HTMLButtonElement>) => (
-    <div className="td-cal__end">
-      <span className="td-afilter__label" id={`${id}-${k}-l`}>
-        {label}
-      </span>
-      <button
-        ref={ref}
-        type="button"
-        id={`${id}-${k}`}
-        className={`td-cal__box ${field === k ? 'is-on' : ''} ${cur[k] ? '' : 'is-empty'}`}
-        aria-labelledby={`${id}-${k}-l ${id}-${k}`}
-        aria-haspopup="dialog"
-        aria-expanded={field === k}
-        onClick={() => setField((f) => (f === k ? null : k))}
-      >
-        <Icon name="CalendarDays" size={14} />
-        <span>{cur[k] ? dayLabel(cur[k]) : 'dd/mm/yyyy'}</span>
-      </button>
-    </div>
-  );
-  return (
-    <div
-      id={id}
-      className="td-cal"
-      role="group"
-      aria-label="Date range"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && field) {
-          e.stopPropagation();
-          setField(null);
-        }
-      }}
-    >
-      <div className="td-cal__presets">
-        {PRESETS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={`td-cal__preset ${value.range === p.id ? 'is-on' : ''}`}
-            aria-pressed={value.range === p.id}
-            onClick={() => {
-              setField(null);
-              onChange({ range: p.id, from: '', to: '' });
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-      <div className="td-cal__ends">
-        {box('from', 'From Date', fromBtn)}
-        {box('to', 'To Date', toBtn)}
-      </div>
-      {tooLong && (
-        <p className="td-cal__hint is-warn" role="status">
-          Choose up to {MAX_DAYS} days
-        </p>
-      )}
-      {field && (
-        <MonthPop
-          key={field}
-          anchor={field === 'from' ? fromBtn : toBtn}
-          field={field}
-          from={cur.from}
-          to={cur.to}
-          today={today}
-          tooLong={tooLong}
-          onPick={pick}
-          onClear={clear}
-          onDone={() => {
-            setField(null);
-            if (cur.from && cur.to) onDone();
-          }}
-          onClose={() => setField(null)}
-        />
-      )}
-    </div>
-  );
-}
-
-function MonthPop({
-  anchor,
-  field,
-  from,
-  to,
-  today,
-  tooLong,
-  onPick,
-  onClear,
-  onDone,
-  onClose,
-}: {
-  anchor: RefObject<HTMLButtonElement>;
-  field: 'from' | 'to';
-  from: string;
-  to: string;
-  today: string;
-  tooLong: boolean;
-  onPick: (d: string) => void;
-  onClear: () => void;
-  onDone: () => void;
-  onClose: () => void;
-}) {
-  const portal = usePortalRoot();
-  const pop = useRef<HTMLDivElement>(null);
-  const [month, setMonth] = useState(() =>
-    ((field === 'from' ? from || to : to || from) || today).slice(0, 7),
-  );
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const [y = 0, m = 1] = month.split('-').map(Number);
-  const first = new Date(y, m - 1, 1);
-  const lead = (first.getDay() + 6) % 7;
-  const days = new Date(y, m, 0).getDate();
-  const go = (n: number) => {
-    const d = new Date(y, m - 1 + n, 1);
-    setMonth(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`);
-  };
-  const max = field === 'from' && to && to < today ? to : today;
-  const min = field === 'to' ? from : '';
-  useLayoutEffect(() => {
-    const place = () => {
-      const a = anchor.current;
-      if (!a || !pop.current) return;
-      const r = a.getBoundingClientRect();
-      const h = pop.current.offsetHeight;
-      const w = Math.min(POP_W, window.innerWidth - 16);
-      const below = r.bottom + 6;
-      const top =
-        below + h > window.innerHeight - 8 && r.top - 6 - h >= 8
-          ? r.top - 6 - h
-          : Math.max(8, Math.min(below, window.innerHeight - h - 8));
-      setPos({ top, left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) });
-    };
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, [anchor, month, portal]);
-  useEffect(() => {
-    const down = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!pop.current?.contains(t) && !anchor.current?.contains(t)) onClose();
-    };
-    document.addEventListener('mousedown', down);
-    return () => document.removeEventListener('mousedown', down);
-  }, [anchor, onClose]);
-  const placed = pos !== null;
-  useEffect(() => {
-    if (placed)
-      pop.current
-        ?.querySelector<HTMLButtonElement>(
-          '.td-cal__day.is-picked:not(:disabled), .td-cal__day:not(:disabled)',
-        )
-        ?.focus({ preventScroll: true });
-  }, [placed]);
-  const cells = [];
-  for (let i = 0; i < lead; i++)
-    cells.push(<span key={`lead-${i}`} className="td-cal__cell" aria-hidden="true" />);
-  for (let d = 1; d <= days; d++) {
-    const iso = `${month}-${pad(d)}`;
-    const end = iso === from || iso === to;
-    const band = !!(from && to && from !== to && iso >= from && iso <= to);
-    const col = (lead + d - 1) % 7;
-    const cls = [
-      'td-cal__cell',
-      band && 'is-band',
-      band && (iso === from || col === 0 || d === 1) && 'is-band-start',
-      band && (iso === to || col === 6 || d === days) && 'is-band-end',
-    ];
-    cells.push(
-      <span key={iso} className={cls.filter(Boolean).join(' ')}>
-        <button
-          type="button"
-          className={`td-cal__day ${end ? 'is-end' : ''} ${iso === (field === 'from' ? from : to) ? 'is-picked' : ''} ${iso === today ? 'is-today' : ''}`}
-          disabled={iso > max || (min !== '' && iso < min)}
-          aria-pressed={end}
-          aria-label={dayLabel(iso)}
-          onClick={() => onPick(iso)}
-        >
-          {d}
-        </button>
-      </span>,
-    );
-  }
-  if (!portal) return null;
-  return createPortal(
-    <div
-      ref={pop}
-      className="td-cal-pop td-pop__menu--float"
-      role="dialog"
-      aria-label={field === 'from' ? 'Choose the From date' : 'Choose the To date'}
-      style={{
-        top: pos?.top ?? -9999,
-        left: pos?.left ?? -9999,
-        width: Math.min(POP_W, window.innerWidth - 16),
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.stopPropagation();
-          onClose();
-        }
-      }}
-    >
-      <div className="td-cal__head">
-        <button
-          type="button"
-          className="td-cal__nav"
-          aria-label="Previous month"
-          onClick={() => go(-1)}
-        >
-          <Icon name="ChevronLeft" size={15} />
-        </button>
-        <strong>{first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</strong>
-        <button
-          type="button"
-          className="td-cal__nav"
-          aria-label="Next month"
-          disabled={month >= today.slice(0, 7)}
-          onClick={() => go(1)}
-        >
-          <Icon name="ChevronRight" size={15} />
-        </button>
-      </div>
-      <div className="td-cal__grid">
-        {DOW.map((d) => (
-          <span key={d} className="td-cal__dow">
-            {d}
-          </span>
-        ))}
-        {cells}
-      </div>
-      <div className="td-cal__foot">
-        <span className={`td-cal__hint ${tooLong ? 'is-warn' : ''}`} role="status">
-          {tooLong
-            ? `Choose up to ${MAX_DAYS} days`
-            : field === 'from'
-              ? 'Select start date'
-              : 'Select end date'}
-        </span>
-        <button type="button" className="td-btn td-btn--ghost" onClick={onClear}>
-          Clear
-        </button>
-        <button type="button" className="td-btn td-btn--primary" onClick={onDone}>
-          Done
-        </button>
-      </div>
-    </div>,
-    portal,
-  );
-}
-
 /* ------------------------------------------------------------------ history filter */
 
 export const STOP_LIMITS = [5, 10, 15, 20, 30, 60];
-export const DEFAULT_STATUSES = ['stopped', 'overspeed'];
-const MARKS = [
-  { id: 'stopped', label: 'Stopped', tone: 'red' },
-  { id: 'idle', label: 'Idle', tone: 'blue' },
-  { id: 'overspeed', label: 'Overspeed', tone: 'orange' },
-];
+/** IT-0077: Running is on by default (the prototype's default chips: Stopped, Running, Overspeed). */
+export const DEFAULT_STATUSES = ['stopped', 'running', 'overspeed'];
 export interface HistoryValue {
   ids: string[];
   from: string;
   to: string;
+  /** IT-0077: Custom From / To times ("HH:MM"); null = start / end of the day */
+  ft: string | null;
+  tt: string | null;
   stopLimit: number;
   statuses: string[];
 }
 
+const H_FIELDS: { id: FieldId; label: string; icon: string; placeholder: string }[] = [
+  { id: 'manager', label: 'Fleet Manager', icon: 'Network', placeholder: 'Select Fleet Manager' },
+  { id: 'supervisor', label: 'Supervisor', icon: 'Users', placeholder: 'Select Supervisor' },
+  { id: 'operator', label: 'Operator', icon: 'UserRound', placeholder: 'Select Operator' },
+  { id: 'type', label: 'Vehicle Type', icon: 'Box', placeholder: 'Select Vehicle Type' },
+];
+
+/**
+ * IT-0077 (Heeba's approved prototype, rounds 7–8): the multi-track History Filter in the Live
+ * "Vehicle Filters" panel's size, place and spacing (722 × 299, columns 345 | 335). Left: Fleet
+ * Manager, Supervisor, Operator, Vehicle Type (they narrow the vehicle list) and Vehicles (up to 6),
+ * Reset / Submit; right: Date (toggle + date line + Tracking's compact picker), Stop limit and the
+ * Vehicle Status chips. No "Split" option.
+ */
 export function HistoryFilter({
   value,
   rows,
@@ -552,176 +235,191 @@ export function HistoryFilter({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const today = isoDay(new Date());
-  const [ids, setIds] = useState(value.ids);
-  const [range, setRange] = useState<Range>(() => {
-    const p = presetOf(value.from, value.to, today);
-    return p === 'custom'
-      ? { range: 'custom', from: value.from, to: value.to }
-      : { range: p, from: '', to: '' };
-  });
-  const [calOpen, setCalOpen] = useState(false);
+  const [fields, setFields] = useState<FieldValues>({});
+  const [ids, setIds] = useState(value.ids.slice(0, MAX_PICKED));
+  const [date, setDate] = useState<DateChoice>(() => ({
+    mode: modeOf(value.from, value.to, today, !!(value.ft || value.tt)),
+    from: value.from,
+    to: value.to,
+    ft: value.ft,
+    tt: value.tt,
+  }));
   const [stopLimit, setStopLimit] = useState(value.stopLimit);
   const [statuses, setStatuses] = useState(value.statuses);
-  const [q, setQ] = useState('');
   useDismiss(panel, onClose);
-  const days =
-    range.range === 'custom' ? { from: range.from, to: range.to } : presetDays(range.range, today)!;
-  const span = days.from && days.to ? (Date.parse(days.to) - Date.parse(days.from)) / 864e5 : 0;
-  const bad = !days.from || !days.to || days.from > days.to || days.to > today || span >= MAX_DAYS;
-  const needle = q.trim().toLowerCase();
-  const shown = rows.filter(
-    (r) => !needle || `${r.name} ${r.vehicle.code ?? ''}`.toLowerCase().includes(needle),
+  const options = useMemo(() => {
+    const out = {} as Record<FieldId, string[]>;
+    for (const f of H_FIELDS) out[f.id] = sorted(rows.map((r) => attrsOf(r)[f.id]));
+    return out;
+  }, [rows]);
+  const passing = useMemo(
+    () =>
+      rows.filter((r) =>
+        Object.entries(fields).every(
+          ([k, v]) => !v?.length || v.includes(attrsOf(r)[k as FieldId] ?? ''),
+        ),
+      ),
+    [rows, fields],
   );
-  const full = ids.length >= MAX_PICKED;
-  const toggle = (id: string) =>
-    setIds((x) =>
-      x.includes(id) ? x.filter((y) => y !== id) : x.length < MAX_PICKED ? [...x, id] : x,
+  const bad = !choiceOk(date, today);
+  const setField = (id: FieldId, v: string[]) => {
+    const next = { ...fields, [id]: v };
+    setFields(next);
+    const ok = new Set(
+      rows
+        .filter((r) =>
+          Object.entries(next).every(
+            ([k, x]) => !x?.length || x.includes(attrsOf(r)[k as FieldId] ?? ''),
+          ),
+        )
+        .map((r) => r.id),
     );
+    setIds((x) => x.filter((id2) => ok.has(id2)));
+  };
   return (
-    <div ref={panel} className="td-afilter mt-hf" role="dialog" aria-label="History filter">
-      <div className="mt-hf__head">
-        <strong>
-          <Icon name="Funnel" size={14} />
-          History Filter
-        </strong>
-        <button
-          type="button"
-          className="mt-icon-btn mt-icon-btn--sm"
-          aria-label="Close filter"
-          onClick={onClose}
-        >
-          <Icon name="X" size={12} />
+    <div ref={panel} className="mt-vf mt-vf--hist" role="dialog" aria-labelledby="mt-hf-title">
+      <div className="mt-vf__head">
+        <h3 id="mt-hf-title">History Filter</h3>
+        <button type="button" className="mt-vf__close" aria-label="Close filter" onClick={onClose}>
+          <Icon name="X" size={15} />
         </button>
       </div>
-      <div className="mt-hf__cols">
-        <div className="mt-hf__col">
-          <span className="td-afilter__label">
-            Vehicles{' '}
-            <small>
-              {ids.length} of {MAX_PICKED}
-            </small>
-          </span>
-          <SearchBox
-            id="mt-hf-q"
-            value={q}
-            onChange={setQ}
-            placeholder="Search vehicle or plate…"
-          />
-          <div className="mt-hf__list" role="group" aria-label="Vehicles">
-            {shown.map((r) => {
-              const on = ids.includes(r.id);
-              return (
-                <label
-                  key={r.id}
-                  className={`td-check ${!on && full ? 'is-disabled' : ''}`}
-                  title={!on && full ? `Up to ${MAX_PICKED} vehicles` : undefined}
-                >
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    disabled={!on && full}
-                    onChange={() => toggle(r.id)}
-                  />
-                  <bdi>{r.vehicle.code || r.name}</bdi>
-                  <i className={`td-dot tone-${r.status.tone}`} aria-hidden="true" />
-                </label>
-              );
-            })}
-            {!shown.length && <p className="td-afilter__none">No vehicles match the search.</p>}
+      <form
+        className="mt-vf__body"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!ids.length || bad) return;
+          onApply({
+            ids,
+            from: date.from,
+            to: date.to,
+            ft: date.ft,
+            tt: date.tt,
+            stopLimit,
+            statuses,
+          });
+        }}
+      >
+        <div className="mt-vf__fields">
+          {H_FIELDS.map((f) => (
+            <div key={f.id} className="mt-vf__row">
+              <span className="mt-vf__icon" aria-hidden="true">
+                <Icon name={f.icon} size={16} />
+              </span>
+              <label htmlFor={`mt-hf-${f.id}`}>{f.label}</label>
+              <MultiSelect
+                id={`mt-hf-${f.id}`}
+                value={fields[f.id] ?? []}
+                placeholder={f.placeholder}
+                searchPlaceholder={`Search ${f.label.toLowerCase()}...`}
+                aria-label={f.label}
+                disabled={!options[f.id].length}
+                title={
+                  options[f.id].length ? undefined : `No ${f.label.toLowerCase()} recorded yet`
+                }
+                onChange={(v) => setField(f.id, v)}
+                options={options[f.id].map((o) => ({ value: o, label: o }))}
+              />
+            </div>
+          ))}
+          <div className="mt-vf__row">
+            <span className="mt-vf__icon" aria-hidden="true">
+              <Icon name="Truck" size={16} />
+            </span>
+            <label htmlFor="mt-hf-vehicles">Vehicles</label>
+            <MultiSelect
+              id="mt-hf-vehicles"
+              value={ids}
+              placeholder="Select Vehicles"
+              searchPlaceholder="Search vehicle or plate…"
+              aria-label="Vehicles"
+              max={MAX_PICKED}
+              onChange={(v) => setIds(v.slice(0, MAX_PICKED))}
+              options={passing.map((r) => ({
+                value: r.id,
+                label: r.vehicle.code || r.name,
+                note: r.vehicle.group ?? undefined,
+              }))}
+            />
           </div>
         </div>
-        <div className="mt-hf__col">
-          <div className="td-afilter__field">
-            <span className="td-afilter__label" id="mt-hf-date-l">
-              Date
+        <div className="mt-hf2__right">
+          <div className="mt-hrow is-date">
+            <span className="mt-vf__icon" aria-hidden="true">
+              <Icon name="CalendarDays" size={15} />
             </span>
+            <span className="mt-hrow__lbl">Date</span>
+          </div>
+          <DateBlock value={date} today={today} onChange={setDate} />
+          {bad && (
+            <p className="mt-hf2__err">Choose up to {MAX_DAYS} days, ending today at the latest.</p>
+          )}
+          <div className="mt-hrow is-stop">
+            <span className="mt-vf__icon" aria-hidden="true">
+              <Icon name="Square" size={15} />
+            </span>
+            <span className="mt-hrow__lbl">Stop limit</span>
+            <span className="mt-hf2__stop">
+              <select
+                aria-label="Stop limit"
+                value={stopLimit}
+                onChange={(e) => setStopLimit(Number(e.target.value))}
+              >
+                {STOP_LIMITS.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+              <span>min</span>
+              <Icon name="ChevronDown" size={11} />
+            </span>
+          </div>
+          <div className="mt-hrow is-status">
+            <span className="mt-vf__icon" aria-hidden="true">
+              <Icon name="Activity" size={15} />
+            </span>
+            <span className="mt-hrow__lbl">Vehicle Status</span>
+          </div>
+          <StatusChips className="mt-hchips" value={statuses} onChange={setStatuses} />
+        </div>
+        <div className="mt-vf__foot">
+          <p className="mt-vf__note" role="status">
+            {ids.length
+              ? `${ids.length} of ${MAX_PICKED} vehicles selected`
+              : `Select up to ${MAX_PICKED} vehicles`}
+          </p>
+          <div className="mt-vf__actions">
             <button
               type="button"
-              id="mt-hf-date"
-              className={`td-cal__trigger ${range.range === 'custom' && !range.from ? 'is-empty' : ''}`}
-              aria-labelledby="mt-hf-date-l mt-hf-date"
-              aria-expanded={calOpen}
-              aria-controls="mt-hf-cal"
-              onClick={() => setCalOpen((o) => !o)}
+              className="td-btn td-btn--ghost"
+              onClick={() => {
+                setFields({});
+                setIds([]);
+                setDate(presetChoice('today', today));
+                setStopLimit(10);
+                setStatuses(DEFAULT_STATUSES);
+              }}
             >
-              <Icon name="CalendarDays" size={15} />
-              <span>{rangeLabel(range)}</span>
-              <Icon name="ChevronDown" size={15} />
+              Reset
+            </button>
+            <button
+              type="submit"
+              className="td-btn td-btn--primary"
+              disabled={!ids.length || bad}
+              title={
+                ids.length
+                  ? bad
+                    ? `Choose up to ${MAX_DAYS} days`
+                    : undefined
+                  : 'Pick at least one vehicle'
+              }
+            >
+              Submit
             </button>
           </div>
-          {calOpen && (
-            <RangeEditor
-              id="mt-hf-cal"
-              value={range}
-              today={today}
-              onChange={setRange}
-              onDone={() => setCalOpen(false)}
-            />
-          )}
-          <div className="td-afilter__field">
-            <span className="td-afilter__label">Stop limit</span>
-            <Dropdown
-              id="mt-hf-stop"
-              icon="Timer"
-              aria-label="Stop limit"
-              value={String(stopLimit)}
-              onChange={(v) => setStopLimit(Number(v))}
-              options={STOP_LIMITS.map((n) => ({ value: String(n), label: `${n} min` }))}
-            />
-          </div>
-          <div className="td-afilter__field">
-            <span className="td-afilter__label">Show on the map</span>
-            <div className="mt-hf__statuses">
-              {MARKS.map((s) => {
-                const on = statuses.includes(s.id);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`mt-hf__status tone-${s.tone} ${on ? 'is-on' : ''}`}
-                    aria-pressed={on}
-                    onClick={() =>
-                      setStatuses((x) => (on ? x.filter((y) => y !== s.id) : [...x, s.id]))
-                    }
-                  >
-                    <i className="td-dot" aria-hidden="true" />
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-            <small className="mt-hf__note">
-              Stops and idle spots shorter than the stop limit are not marked.
-            </small>
-          </div>
         </div>
-      </div>
-      <div className="td-afilter__actions">
-        <button
-          type="button"
-          className="td-btn td-btn--ghost"
-          onClick={() =>
-            onApply({ ids: [], from: today, to: today, stopLimit: 10, statuses: DEFAULT_STATUSES })
-          }
-        >
-          Reset
-        </button>
-        <button
-          type="button"
-          className="td-btn td-btn--primary"
-          disabled={!ids.length || bad}
-          title={
-            ids.length
-              ? bad
-                ? `Choose up to ${MAX_DAYS} days`
-                : undefined
-              : 'Pick at least one vehicle'
-          }
-          onClick={() => onApply({ ids, from: days.from, to: days.to, stopLimit, statuses })}
-        >
-          Apply
-        </button>
-      </div>
+      </form>
     </div>
   );
 }

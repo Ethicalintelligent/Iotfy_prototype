@@ -114,6 +114,14 @@ const hfInit = (): HFState => {
   const t = today0();
   return { mode: 'today', op: '', stop: 3, st: [...STATUSES], from: t, to: t, ft: '00:00', tt: '23:59' };
 };
+/** IT-0077: the filter for a given day (Today / Yesterday, else Custom on that day). */
+function hfFor(day?: string): HFState {
+  const f = hfInit();
+  if (!day || day === iso(f.from)) return f;
+  const d = new Date(day + 'T00:00');
+  const y = addDays(f.from, -1);
+  return { ...f, mode: day === iso(y) ? 'yesterday' : 'custom', from: d, to: d };
+}
 function rangeOf(F: HFState, m: DateMode): Range {
   const today = today0();
   const now = new Date();
@@ -481,12 +489,15 @@ function HistoryFilter({
 export function LivePopup({
   v,
   mode,
+  day: openDay,
   onNav,
   onClose,
 }: {
   v: PV;
   /** the tab: Live Tracking or Track History */
   mode: LiveMode;
+  /** IT-0077: Track History starts on this day (Centralized Tracking's selected date) */
+  day?: string;
   onNav: (k: PopupKind, v: PV) => void;
   onClose: () => void;
 }) {
@@ -600,10 +611,10 @@ export function LivePopup({
   }, [map, mode, live, v, c, running]);
 
   /* ---------------- history */
-  const [hFrom, setHFrom] = useState(() => iso(new Date()) + 'T00:00');
-  const [hTo, setHTo] = useState(() => iso(new Date()) + 'T23:59');
+  const [hFrom, setHFrom] = useState(() => (openDay ?? iso(new Date())) + 'T00:00');
+  const [hTo, setHTo] = useState(() => (openDay ?? iso(new Date())) + 'T23:59');
   const [hDay, setHDay] = useState<string | null>(null);
-  const [hf, setHf] = useState<HFState>(hfInit);
+  const [hf, setHf] = useState<HFState>(() => hfFor(openDay));
   const days = useMemo(() => {
     const out: string[] = [];
     let d = new Date(hTo.slice(0, 10) + 'T00:00');

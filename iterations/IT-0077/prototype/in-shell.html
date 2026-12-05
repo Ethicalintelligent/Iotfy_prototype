@@ -1,0 +1,1260 @@
+<!doctype html>
+<!--
+  IT-0070 · Centralized Tracking mini maps refinement · PROTOTYPE ONLY (no project code changed).
+  Opens the real customer app's Centralized Tracking (IT-0069 is already in the app) and, for the
+  preview only, changes the Live and History mini maps:
+    - no status pill (Running / Idle / Stopped …) in the mini map header (the marker ring, the page's
+      header pills and the large view still show the status);
+    - Expand moves out of the header into the bottom section (the figures row), on its right end,
+      8px in and centred in the row, the icon only (no base; green on hover); the map stays clear;
+    - the Close (x) stays in the header, restyled to the same map-control look and size, its right edge
+      8px from the card edge like the controls' left edge (History's Distance & Duration and Alerts
+      buttons take the same look so the header row stays even);
+    - vehicle pictures without their grey box, a little larger (mini map 44 x 30, large view 68 x 48,
+      info card 72 x 50), proportions kept (contain), aligned the same on every card (no shadow);
+    - route lines: one dark slate grey #3D4A5C (thin white edge, light glow) on every mini map and in
+      the large view; no longer a colour per vehicle (each mini
+      map shows one vehicle); the "1 Map" layout keeps a colour
+      per vehicle (chip dots = legend); solid lines at 85% with a light glow in their own colour;
+    - picked-vehicle chips: one light green look (#EEF8F4 fill, #B0DDCC outline, dark text, no dot),
+      the selected chip with a #009863 ring;
+    - the mini map header fill a touch darker: #B0DDCC (was #BDE4D6), its line #86D2C0 (was #92DBCB).
+  Round 2 (Heeba's brief "Mini Live & Mini History Map UI Refinements"):
+    - no Live / Replay / Paused pill on the mini maps;
+    - History: the playback row (play/pause, stop, start time, timeline, end time, speed) sits in the
+      map header after the vehicle name; the separate row is gone and the map takes its height;
+    - one speed button: shows only the current speed, starts at 1x, a click goes 1x > 2x > 4x > 8x > 1x;
+    - History: Distance & Duration and Alerts on the map's top-right corner, Share on its bottom-right
+      corner (above the map credit), all in the map controls' look; Share opens the page's own Share
+      pop-up for that vehicle;
+    - the row under the vehicle bar (date + Share) is gone; the selected date shows at the left end of
+      the vehicle bar beside the vehicle chips (several days: the day buttons, which still switch day);
+    - Expand stays in the figures row (Heeba's earlier correction overrides the brief's "inside the map").
+    - Not changed: Live mini maps have no Share / Duration / Alerts today, so none were added; the
+      "1 Map" layout keeps its own row.
+  Every control still works (it is the real page underneath).
+  Open: /@fs/<repo>/iterations/IT-0070/prototype/in-shell.html
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IT-0070 prototype · Centralized Tracking mini maps</title>
+<style>html,body{margin:0;height:100%}#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}</style>
+</head>
+<body>
+<iframe id="app" title="IoTIFY customer app"></iframe>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  /* ?page=tracking opens Tracking; default: Centralized Tracking */
+  app.src = '/app/N004/' + ({ tracking: 'tracking', grid: 'grid', map: 'map' }[new URLSearchParams(location.search).get('page')] || 'central');
+
+  /* Tracking's map control look (the + / - / locate / layers buttons on every mini map) */
+  /* (as the controls show on screen: the mini map draws them at 24px) */
+  var CTL = 'width:24px;height:24px;min-width:24px;padding:0;display:grid;place-items:center;border:0;border-radius:7px;background:#fff;color:#021b3a;' +
+    'box-shadow:0 2px 7px rgba(2,27,58,.18),0 1px 2px rgba(2,27,58,.12),inset 0 0 0 1px #dce5e1;';
+
+  var CSS = [
+    /* 1 · mini map header: compact, even row (40px) */
+    '.st-central .vh-multitrack.is-picked .mt-tile__head{padding:4px 8px 4px 6px;gap:6px;min-height:36px;height:36px;box-sizing:border-box}',
+    /* (less room before and after the vehicle picture) */
+    '.st-central .mt-tile__head > .td-entity-media{margin-right:-2px}',
+    /* 2 · no status pill in the mini map header */
+    '.st-central .mt-tile__head > .td-pill{display:none !important}',
+    '.st-central .mt-tile__head > .td-gv-card__who{flex:1 1 auto;min-width:0}',
+    /* 5 · Close (and History\'s drawer buttons) in the map controls\' look */
+    '.st-central .mt-tile__head > button.td-icon-btn{' + CTL + '}',
+    '.st-central .mt-tile__head > button.td-icon-btn svg{width:12px;height:12px}',
+    '.st-central .mt-tile__head > button.td-icon-btn:hover{background:#f4f8f6}',
+    '.st-central .mt-tile__head .mt-tile__dbtn.is-on{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff;box-shadow:0 2px 7px rgba(2,27,58,.18),inset 0 0 0 1px #03ad86}',
+    /* 3 · Expand in the bottom section (the figures row), on its right end, centred in the row */
+    '.st-central .mt-tile__head > button[title="Open large"]{position:absolute;right:8px;bottom:calc((var(--pp-sb,28px) - 24px) / 2);z-index:950}',
+    '.st-central .vh-multitrack.is-picked .mt-tile__stats{padding-right:40px}',
+    /* Expand: the icon only (no white base, shadow or ring); darker on hover */
+    '.st-central .mt-tile__head > button[title="Open large"]{background:transparent !important;box-shadow:none !important;color:#3d4a5c}',
+    '.st-central .mt-tile__head > button[title="Open large"] svg{width:14px;height:14px}',
+    '.st-central .mt-tile__head > button[title="Open large"]:hover{background:transparent !important;color:#009863}',
+    '.st-central .mt-tile{isolation:isolate}',
+    /* 4 · vehicle pictures: no box, a little larger, proportions kept */
+    '.st-central .mt-tile__head > .td-entity-media{width:40px;height:27px;padding:0;background:transparent;box-shadow:none;border-radius:0;object-fit:contain;flex:none}',
+    '.st-central .mt-tile__head > .td-badge{width:40px;height:27px;background:transparent;box-shadow:none}',
+    '.st-central .td-tracker__head > .td-entity-media{width:68px;height:48px;padding:0;background:transparent;box-shadow:none;border-radius:0;object-fit:contain}',
+    '.st-central .mt-tcard__img{width:72px;height:50px;object-fit:contain;background:transparent}',
+    /* (the large view\'s info card picture: panel.tsx, inline styles) */
+    '.st-central img[style*="object-fit: contain"][style*="translateY(6px)"]{width:72px !important;height:50px !important}',
+    /* 8 · route lines: one blue (#0363FF, as Grid View\'s Live Monitor / Track History) on every mini map
+       (one vehicle per map) and in the large view; the "1 Map" layout keeps a colour per vehicle (the
+       chip dots are its legend). Every solid line gets a light glow in its own colour and sits at 85%
+       so the status-ringed pin always reads on top. */
+    /* mini maps: dark slate grey (#3D4A5C, the figures\' icon grey), a thin white edge so it stays
+       visible on the map\'s grey streets, and a light grey glow */
+    '.st-central .mt-tile .mt-route{stroke:#3d4a5c}',
+    '.st-central .mt-tile .mt-route.is-done{opacity:.9;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 4px rgba(61,74,92,.45))}',
+    '.st-central .mt-work.is-single .mt-route.is-done{opacity:.85;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--tone) 55%,transparent))}',
+    /* large view: the same grey line as the mini maps */
+    /* (the large view is portaled, so not inside .st-central) */
+    '.td-trk .gp-route.is-done{stroke:#3d4a5c !important;opacity:.9;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 4px rgba(61,74,92,.45))}',
+    '.td-trk .gp-route.is-route{stroke:#3d4a5c !important}',
+    /* 9 · picked-vehicle chips: one light green look matching the mint headers (no colour per vehicle,
+       no dot); selected chip = green ring; hidden-from-grid chips stay faded */
+    '.st-central .mt-chips .mt-chip{--tone:#009863;background:#eef8f4;box-shadow:inset 0 0 0 1px #b0ddcc;color:#0b1b2b;padding-left:10px}',
+    '.st-central .mt-chips .mt-chip:hover{background:#e2f3ec;box-shadow:inset 0 0 0 1px #86d2c0}',
+    '.st-central .mt-chips .mt-chip.is-focus,.st-central .mt-chips .mt-chip.is-focus:hover{background:#d9efe6;box-shadow:inset 0 0 0 1.5px #009863}',
+    '.st-central .mt-chips .mt-chip > .mt-swatch{display:none}',
+    '.st-central .mt-chips .mt-chip > button:not(.mt-chip__pick){color:#3d4a5c}',
+    /* 7 · mini map header fill a touch darker (was #BDE4D6, line #92DBCB) */
+    '.st-central .vh-multitrack.is-picked :is(.mt-tile, .mt-tile:hover) .mt-tile__head{background:#b0ddcc;box-shadow:inset 0 -1px 0 #86d2c0}',
+
+    /* ===== round 2 (Heeba's brief "Mini Live & Mini History Map UI Refinements") ===== */
+    /* 10 · no Live / Replay / Paused pill on the mini maps */
+    '.st-central .mt-tile .td-trk__chip{display:none !important}',
+    /* 11 · History: the playback row goes into the header (after the name, before Close); the map
+       takes the freed row */
+    '.st-central .mt-tile:has(.mt-tile__bar) .mt-tile__head > .td-gv-card__who{flex:0 1 auto;max-width:150px}',
+    /* 15 · mini map header shows only the plate number (KSA 4570), in the name\'s place and style */
+    '.st-central .mt-tile__head > .td-gv-card__who > strong{display:none !important}',
+    '.st-central .mt-tile__head > .td-gv-card__who > small{display:block !important;font-size:14px;font-weight:700;color:#0b1b2b;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0;text-transform:none;margin:0}',
+    /* ===== round 3 (Heeba\'s header crop: plate + date, figures box) ===== */
+    /* 16 · header: plate (bold) with the date under it */
+    '.st-central .mt-tile__head > .td-gv-card__who{display:flex;flex-direction:column;justify-content:center;gap:1px}',
+    '.st-central .mt-tile__head > .td-gv-card__who > small{font-size:12px !important;line-height:1.15 !important}',
+    '.st-central .mt-tile__head .pp-day{display:block;font-size:10px;font-weight:500;line-height:1.15;color:#5b6675;white-space:nowrap}',
+    /* 17 · figures box at the header\'s right (before Close): distance, running time, speed */
+    '.st-central .mt-tile > .pp-figs{position:absolute;top:6.5px;right:38px;z-index:950;height:23px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #dce5e1;color:#0b1b2b;font-size:11px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}',
+    /* fixed width: each figure has room for its largest value (9999.9 km · 99h 59m · 999 km/h), so the
+       box never changes size as the values change */
+    '.st-central .mt-tile > .pp-figs span{flex:none;display:inline-flex;align-items:center;gap:4px;overflow:hidden}',
+    /* (measured in the page font at 11px bold: icon 12 + gap 4 + 54.9 / 45.8 / 49.9) */
+    '.st-central .mt-tile > .pp-figs span:nth-child(1){width:71px}',
+    '.st-central .mt-tile > .pp-figs span:nth-child(2){width:62px}',
+    '.st-central .mt-tile > .pp-figs span:nth-child(3){width:66px}',
+    '.st-central .mt-tile > .pp-figs svg{flex:none;width:12px;height:12px;color:#3d4a5c}',
+    '.st-central .mt-tile > .pp-figs .is-warn{color:#f90507}',
+    /* 18 · the figures row under the map is gone (Live and History); Live has no bottom row at all,
+       History\'s bottom row is the playback controls */
+    '.st-central .mt-tile[data-pp] .mt-tile__stats{display:none !important}',
+    /* Live: Expand on the map\'s bottom-right corner, above the map credit, in the map controls\' look */
+    '.st-central .mt-tile[data-pp="live"] .mt-tile__head > button[title="Open large"]{bottom:22px;' + CTL + 'background:#fff !important;box-shadow:0 2px 7px rgba(2,27,58,.18),0 1px 2px rgba(2,27,58,.12),inset 0 0 0 1px #dce5e1 !important}',
+    '.st-central .mt-tile[data-pp="live"] .mt-tile__head > button[title="Open large"] svg{width:12px;height:12px}',
+    /* (Close always at the header\'s right end, never under the playback controls) */
+    '.st-central .mt-tile__head > button[title="Remove"]{margin-left:auto}',
+    /* (round 3: the playback controls are the History card\'s bottom row, under the map) */
+    '.st-central .vh-multitrack.is-picked .mt-tile__bar{order:3;flex:none;height:36px;box-sizing:border-box;display:flex;align-items:center;margin:0;padding:0 40px 0 10px;border:0;border-top:1px solid #e9ecef;background:#fff;box-shadow:none}',
+    '.st-central .vh-multitrack.is-picked .mt-tile__map{order:2}',
+    '.st-central .mt-tile__bar .mt-pb{flex:1 1 auto;gap:5px;min-width:0;padding:0;background:transparent;box-shadow:none;border:0}',
+    '.st-central .mt-tile__bar .mt-pb__btn.is-main,.st-central .mt-tile__bar .mt-pb.is-playing .mt-pb__btn.is-main{box-shadow:0 2px 6px rgba(0,89,101,.28)}',
+    '.st-central .mt-tile__bar .mt-pb__btn{width:24px;height:24px;border-radius:7px}',
+    '.st-central .mt-tile__bar .mt-pb__btn:not(.is-main){' + CTL + '}',
+    '.st-central .mt-tile__bar .mt-pb__btn.is-main{background:linear-gradient(90deg,#009863 0%,#005965 100%)}',
+    '.st-central .mt-tile__bar .mt-pb__time{font-size:11px;color:#0b1b2b}',
+    '.st-central .mt-tile__bar .mt-pb__time.is-end{color:#3d4a5c}',
+    '.st-central .mt-tile__bar .mt-pb__bar{flex:1 1 60px;min-width:24px}',
+    '.st-central .mt-tile__bar .mt-pb__time{letter-spacing:-.1px}',
+    /* (the page hides the end time in narrow tiles; the brief keeps start and end times visible) */
+    '.st-central .mt-tile__bar .mt-pb__time.is-end{display:inline !important}',
+    /* 12 · one speed button: only the current speed shows; a click moves to the next (1x 2x 4x 8x) */
+    '.st-central .mt-tile__bar .mt-pb__rates{padding:0;box-shadow:none;background:transparent}',
+    '.st-central .mt-tile__bar .mt-pb__rates button:not(.is-on){display:none}',
+    '.st-central .mt-tile__bar .mt-pb__rates button.is-on{min-width:32px;height:24px;border-radius:7px;background:#fff;color:#005965;font-weight:700;font-size:11px;box-shadow:0 2px 7px rgba(2,27,58,.18),0 1px 2px rgba(2,27,58,.12),inset 0 0 0 1px #dce5e1;cursor:pointer}',
+    '.st-central .mt-tile__bar .mt-pb__rates button.is-on:hover{background:#f4f8f6}',
+    /* 13 · Duration and Alerts on the map\'s top-right corner (where the Live / Replay pill was), Share on
+       its bottom-right corner above the map credit; same map-control look */
+    '.st-central .mt-tile__head > .mt-tile__dbtn{position:absolute;right:8px;z-index:950}',
+    /* ===== round 4: History playback row slimmer (30px); Play/Pause and Stop as plain icons, only the
+       speed keeps a (smaller) pill ===== */
+    '.st-central .vh-multitrack.is-picked .mt-tile__bar{height:30px}',
+    '.st-central .mt-tile__bar .mt-pb__btn,.st-central .mt-tile__bar .mt-pb__btn:not(.is-main),.st-central .mt-tile__bar .mt-pb__btn.is-main,.st-central .mt-tile__bar .mt-pb.is-playing .mt-pb__btn.is-main{width:20px;height:20px;min-width:20px;background:transparent !important;box-shadow:none !important;border-radius:0}',
+    '.st-central .mt-tile__bar .mt-pb__btn.is-main{color:#009863}',
+    '.st-central .mt-tile__bar .mt-pb__btn.is-main svg{width:15px;height:15px}',
+    '.st-central .mt-tile__bar .mt-pb__btn:not(.is-main){color:#3d4a5c}',
+    '.st-central .mt-tile__bar .mt-pb__btn:hover:not(:disabled){color:#005965}',
+    '.st-central .mt-tile__bar .mt-pb__rates button.is-on{min-width:26px;height:19px;padding:0 5px;border-radius:6px;font-size:10px;box-shadow:0 1px 4px rgba(2,27,58,.14),inset 0 0 0 1px #dce5e1}',
+    /* playback times with seconds (08:38:15 AM): the page\'s own text is hidden, the time with seconds
+       (from the playback timeline itself) shows in its place */
+    '.st-central .mt-tile__bar .mt-pb__time[data-s]{font-size:0 !important;letter-spacing:0}',
+    '.st-central .mt-tile__bar .mt-pb__time[data-s]::after{content:attr(data-s);font-size:11px;letter-spacing:-.1px}',
+    /* Live: the last update time (with seconds) in a small white chip on the map\'s top-right corner */
+    '.st-central .mt-tile > .pp-upd{position:absolute;top:44px;right:8px;z-index:950;height:22px;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:7px;background:#fff;color:#0b1b2b;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 7px rgba(2,27,58,.18),0 1px 2px rgba(2,27,58,.12),inset 0 0 0 1px #dce5e1}',
+    '.st-central .mt-tile > .pp-upd svg{flex:none;color:#3d4a5c}',
+    /* (header 10% lower: 36px, Close 22px, picture 40 x 27, figures box 23px) */
+    '.st-central .mt-tile__head > button[title="Remove"]{width:22px;height:22px;min-width:22px}',
+    '.st-central .mt-tile__head > button[title="Remove"] svg{width:11px;height:11px}',
+    '.st-central .mt-tile__head > .mt-tile__dbtn[title^="Distance"]{top:44px}',
+    '.st-central .mt-tile__head > .mt-tile__dbtn[title^="Alerts"]{top:76px}',
+    '.st-central .mt-tile .pp-share{position:absolute;right:8px;bottom:calc(var(--pp-sb,28px) + 22px);z-index:950;' + CTL + 'cursor:pointer}',
+    '.st-central .mt-tile .pp-share:hover{background:#f4f8f6}',
+    '.st-central .mt-tile .pp-share.is-on{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff}',
+    '.st-central .mt-tile:has(.mt-pb.is-playing) .pp-share{display:none}',
+    /* 14 · the row under the vehicle bar (date + Share) is gone; the date shows at the left end of the
+       vehicle bar. (The page\'s own Share stays alive off-screen and opens from the map\'s Share.) */
+    '.st-central .vh-multitrack:has(.mt-grid) .mt-play{position:absolute !important;width:0;height:0;min-height:0;margin:0;padding:0;border:0;box-shadow:none;overflow:visible;visibility:hidden}',
+    '.st-central .vh-multitrack:has(.mt-grid) .mt-play__tools .mt-share{position:fixed;left:var(--pp-sx,-999px);top:var(--pp-sy,-999px);width:24px;height:24px;z-index:1300}',
+    '.st-central .vh-multitrack:has(.mt-grid) .mt-play__tools .mt-share > .mt-icon-btn{opacity:0;pointer-events:none}',
+    '.st-central .vh-multitrack:has(.mt-grid) .mt-play__tools .mt-share__pop{visibility:visible;top:auto;bottom:calc(100% + 8px);right:0}',
+    '.st-central .pp-date{flex:none;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:8px;background:#eef8f4;box-shadow:inset 0 0 0 1px #b0ddcc;color:#005965;font-size:12px;font-weight:700;white-space:nowrap}',
+    '.st-central .pp-date button{height:20px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:#3d4a5c;font:inherit;font-weight:600;cursor:pointer}',
+    '.st-central .pp-date button.is-on{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff}',
+    '.st-central .pp-date + .mt-chips{padding-left:0}',
+    '.st-central .pp-sep{flex:none;width:1px;height:20px;background:#d5dadf}',
+  ].join('\n');
+
+  var IC_CAL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  var IC_SHARE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>';
+  var shareFor = null;          /* the vehicle name whose map Share opened the page's Share */
+  var seenBars = new WeakSet(); /* playback rows already started at 1x */
+
+  /* one speed button: a click on the current speed picks the next one (8x goes back to 1x) */
+  function wireSpeed(d) {
+    if (d.ppSpeed) return; d.ppSpeed = true;
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.mt-tile__bar .mt-pb__rates button');
+      if (!b || b.dataset.ppNext) return;
+      e.stopPropagation(); e.preventDefault();
+      var all = Array.prototype.slice.call(b.parentElement.children);
+      var n = all[(all.indexOf(b) + 1) % all.length];
+      n.dataset.ppNext = '1'; n.click(); delete n.dataset.ppNext;
+    }, true);
+  }
+
+  var IC_ROUTE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>';
+  var IC_CLOCK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+  var IC_GAUGE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>';
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  /* header: the date under the plate, and the figures box (distance, running time, speed), read from
+     the card's own figures (which stay in the page, hidden) */
+  function figures(d, t, kind, st) {
+    var who = t.querySelector('.mt-tile__head > .td-gv-card__who');
+    var box = t.querySelector(':scope > .pp-figs');
+    if (!kind || !st || !who) { if (box) box.remove(); var od = who && who.querySelector('.pp-day'); if (od) od.remove(); return; }
+    var dd = st.querySelectorAll('dd');
+    var val = function (i) { return dd[i] ? dd[i].textContent.trim() : '—'; };
+    var warn = function (i) { return dd[i] && dd[i].classList.contains('is-warn') ? ' class="is-warn"' : ''; };
+    var dist, run, spd, day;
+    if (kind === 'live') {
+      dist = 0; run = 1; spd = 2;
+      /* the date only (no time), as in Heeba's crop: "04 Dec 2026" */
+      var lm = val(3).match(/^(\d{1,2}) (\w{3})/);
+      day = lm ? ('0' + lm[1]).slice(-2) + ' ' + lm[2] + ' ' + new Date().getFullYear() : '';
+    } else {
+      dist = 0; spd = 2; run = 4;
+      var on = d.querySelector('.mt-play .mt-day.is-on') || d.querySelector('.mt-play .mt-day');
+      var m = on && on.textContent.trim().match(/^(\d{1,2})\s+(\w+)(?:\s+(\d{4}))?/);
+      day = m ? ('0' + m[1]).slice(-2) + ' ' + m[2].slice(0, 3) + ' ' + (m[3] || new Date().getFullYear()) : '';
+    }
+    var html = '<span title="Distance">' + IC_ROUTE + val(dist) + '</span><span title="Running">' + IC_CLOCK + val(run) + '</span><span title="Speed"' + warn(spd) + '>' + IC_GAUGE + val(spd) + '</span>';
+    if (!box) { box = d.createElement('div'); box.className = 'pp-figs'; box.setAttribute('aria-label', 'Figures'); t.appendChild(box); }
+    if (box.ppHtml !== html) { box.innerHTML = html; box.ppHtml = html; }
+    var pd = who.querySelector('.pp-day');
+    if (!pd) { pd = d.createElement('span'); pd.className = 'pp-day'; who.appendChild(pd); }
+    if (pd.textContent !== day) pd.textContent = day;
+    /* Live: last update time with seconds (the vehicle's last position report, row.position.ts) */
+    var up = t.querySelector(':scope > .pp-upd');
+    var ts = kind === 'live' ? lastReport(t) : null;
+    if (ts) {
+      var txt = new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+      var uh = IC_CLOCK.replace(/13/g, '12') + txt;
+      if (!up) { up = d.createElement('span'); up.className = 'pp-upd'; up.title = 'Last update'; up.setAttribute('aria-label', 'Last update'); t.appendChild(up); }
+      if (up.ppHtml !== uh) { up.innerHTML = uh; up.ppHtml = uh; }
+    } else if (up) up.remove();
+  }
+  /* (preview only: reads the tile's vehicle from the page's own React data) */
+  function lastReport(t) {
+    var k = Object.keys(t).find(function (x) { return x.indexOf('__reactFiber$') === 0; });
+    for (var f = k && t[k], i = 0; f && i < 12; f = f.return, i++) {
+      var it = f.memoizedProps && f.memoizedProps.item;
+      if (it && it.row) return it.row.position && it.row.position.ts ? Date.parse(it.row.position.ts) : null;
+    }
+    return null;
+  }
+
+  function nameOf(t) { var s = t.querySelector('.mt-tile__head .td-gv-card__who strong'); return s ? s.textContent.trim() : ''; }
+
+  function openShare(d, t) {
+    var name = nameOf(t);
+    var pick = d.querySelector('.mt-chip__pick[title="Select ' + name + '"]');
+    if (pick && !pick.closest('.mt-chip').classList.contains('is-focus')) pick.click();
+    var wasFor = shareFor; shareFor = name;
+    setTimeout(function () {
+      var real = d.querySelector('.mt-play__tools .mt-share > .mt-icon-btn');
+      if (!real) return;
+      var open = real.getAttribute('aria-expanded') === 'true';
+      if (!open || wasFor === name) real.click();
+    }, 120);
+  }
+
+  function historyBits(d) {
+    var hist = d.querySelector('.vh-multitrack:has(.mt-grid) .mt-play');
+    var bar = d.querySelector('.st-central .mt-bar');
+    var dateEl = bar && bar.querySelector(':scope > .pp-date');
+    /* date at the left end of the vehicle bar (History, map grid), mirrored from the page's own day picker */
+    if (hist && bar) {
+      var days = hist.querySelectorAll('.mt-days .mt-day');
+      var html;
+      if (days.length > 1) {
+        html = IC_CAL + Array.prototype.map.call(days, function (b, i) { return '<button type="button" data-i="' + i + '" class="' + (b.classList.contains('is-on') ? 'is-on' : '') + '">' + b.textContent.trim() + '</button>'; }).join('');
+      } else {
+        var one = hist.querySelector('.mt-day');
+        html = IC_CAL + '<span>' + (one ? one.textContent.trim() : '') + '</span>';
+      }
+      if (!dateEl) {
+        dateEl = d.createElement('span'); dateEl.className = 'pp-date'; dateEl.setAttribute('aria-label', 'Selected date');
+        dateEl.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          var src = d.querySelectorAll('.mt-play .mt-days .mt-day')[+b.dataset.i]; if (src) src.click();
+        });
+        bar.insertBefore(dateEl, bar.firstChild);
+      }
+      if (dateEl.ppHtml !== html) { dateEl.innerHTML = html; dateEl.ppHtml = html; }
+    } else if (dateEl) dateEl.remove();
+
+    d.querySelectorAll('.mt-tile').forEach(function (t) {
+      var isHist = !!t.querySelector('.mt-tile__head > .mt-tile__dbtn');
+      var btn = t.querySelector(':scope > .pp-share');
+      /* the header's playback starts after the vehicle name */
+      var who = t.querySelector('.mt-tile__head > .td-gv-card__who');
+      if (who && t.querySelector('.mt-tile__bar')) {
+        var bl = (who.offsetLeft + who.offsetWidth + 12) + 'px';
+        if (t.style.getPropertyValue('--pp-bl') !== bl) t.style.setProperty('--pp-bl', bl);
+      }
+      var pb = t.querySelector('.mt-tile__bar .mt-pb');
+      /* playback times with seconds, from the timeline (value = playback time, min / max = start / end) */
+      var rng = pb && pb.querySelector('input[type=range]');
+      if (rng) {
+        var tm = pb.querySelectorAll('.mt-pb__time');
+        var fmt = function (ms) { return new Date(+ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }); };
+        var a = fmt(rng.value), z = fmt(rng.max);
+        if (tm[0] && tm[0].dataset.s !== a) tm[0].dataset.s = a;
+        if (tm[1] && tm[1].dataset.s !== z) tm[1].dataset.s = z;
+      }
+      if (pb && !seenBars.has(pb)) {
+        seenBars.add(pb);
+        var one = Array.prototype.find.call(pb.querySelectorAll('.mt-pb__rates button'), function (x) { return x.textContent.trim() === '1×'; });
+        if (one && !one.classList.contains('is-on')) { one.dataset.ppNext = '1'; one.click(); delete one.dataset.ppNext; }
+      }
+      if (isHist && hist && !btn) {
+        btn = d.createElement('button'); btn.type = 'button'; btn.className = 'pp-share'; btn.title = 'Share'; btn.setAttribute('aria-label', 'Share ' + nameOf(t));
+        btn.innerHTML = IC_SHARE;
+        btn.addEventListener('click', function () { openShare(d, t); });
+        t.appendChild(btn);
+      } else if (btn && !(isHist && hist)) btn.remove();
+    });
+
+    /* keep the page's own Share (and its pop-up) on the map Share that opened it */
+    var real = d.querySelector('.vh-multitrack:has(.mt-grid) .mt-play__tools .mt-share');
+    if (real) {
+      var open = !!real.querySelector('.mt-share__pop');
+      var tile = shareFor && Array.prototype.find.call(d.querySelectorAll('.mt-tile'), function (t) { return nameOf(t) === shareFor; });
+      var tb = tile && tile.querySelector(':scope > .pp-share');
+      d.querySelectorAll('.pp-share.is-on').forEach(function (x) { if (x !== tb || !open) x.classList.remove('is-on'); });
+      if (tb && open) {
+        tb.classList.add('is-on');
+        var r = tb.getBoundingClientRect();
+        real.style.setProperty('--pp-sx', r.left + 'px'); real.style.setProperty('--pp-sy', r.top + 'px');
+        var got = real.getBoundingClientRect();
+        if (Math.abs(got.left - r.left) > 1 || Math.abs(got.top - r.top) > 1) {
+          var k = real.offsetWidth ? got.width / real.offsetWidth : 1;
+          real.style.setProperty('--pp-sx', (r.left + (r.left - got.left)) / (k || 1) + 'px');
+          real.style.setProperty('--pp-sy', (r.top + (r.top - got.top)) / (k || 1) + 'px');
+        }
+      }
+    }
+  }
+
+  function tick() {
+    var d = app.contentDocument; if (!d || !d.documentElement) return;
+    if (!d.getElementById('pp-it0070')) {
+      var s = d.createElement('style'); s.id = 'pp-it0070'; s.textContent = CSS; (d.head || d.documentElement).appendChild(s);
+    }
+    /* Expand sits just above each card's figures row */
+    d.querySelectorAll('.mt-tile').forEach(function (t) {
+      var st = t.querySelector('.mt-tile__stats');
+      var bar = t.querySelector('.mt-tile__bar');
+      var kind = bar ? 'hist' : st ? 'live' : '';
+      if (kind) { if (t.dataset.pp !== kind) t.dataset.pp = kind; } else if (t.dataset.pp) delete t.dataset.pp;
+      /* Expand / Share sit relative to the bottom row (History: playback row; none: card corner) */
+      var h = (bar ? bar.offsetHeight : 40) + 'px';
+      if (t.style.getPropertyValue('--pp-sb') !== h) t.style.setProperty('--pp-sb', h);
+      figures(d, t, kind, st);
+    });
+    wireSpeed(d);
+    historyBits(d);
+    profileMenu(d);
+    liveFit(d);
+    mapFilters(d);
+    mainFilter(d);
+  }
+
+  /* ===================================================================== round 8
+     Date choice as in Tracking > Track History: toggle Today | Yesterday | Last 7 days | Custom and, 6px
+     under it, the mint date line ("04 Dec 2026 · 12:00 AM – 05:47 PM"); Custom opens From / To. Used by
+     the multi-track History Filter and every map's own History Filter. Tracking itself: 6px between
+     its toggle and date line (they touched). */
+  var DATE_CSS = [
+    '.st-tracking .td-seg.td-seg--sm + .hf-wrap{margin-top:4px}',
+    /* the same gap in Grid View's vehicle popup > Track History > History Filter (on the map) */
+    '.ph-seg + .ph-fwrap{margin-top:6px !important}',
+    '.pp-seg4{display:flex;gap:2px;height:34px;box-sizing:border-box;padding:3px;border-radius:9px;background:#f5f7f9;box-shadow:inset 0 0 0 1px #e3e6ea}',
+    '.pp-seg4 button{flex:1;min-width:0;height:28px;padding:0 6px;border:0;border-radius:7px;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:#4e5a6b;cursor:pointer;white-space:nowrap}',
+    '.pp-seg4 button.is-on{color:#fff;background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:0 2px 6px rgba(3,173,134,.3)}',
+    '.pp-dfield{position:relative;margin-top:6px}',
+    '.pp-dfield > button{width:100%;height:34px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 10px;border:0;border-radius:9px;background:#eaf7f1;box-shadow:inset 0 0 0 1px #b9e2cf;font:inherit;font-size:12.5px;font-weight:600;color:#0b1b2b;cursor:pointer;text-align:left}',
+    '.pp-dfield > button span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.pp-dfield > button svg{flex:none;width:15px;height:15px;color:#0e7f5e}',
+    '.pp-dfield > button svg:last-child{width:14px;height:14px;color:#8a94a6}',
+    '.pp-dfield__cal{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:6;display:flex;gap:6px;align-items:center;padding:8px;border-radius:10px;background:#fff;box-shadow:0 10px 28px rgba(1,29,50,.18),inset 0 0 0 1px #e9ecef}',
+    '.pp-dfield__cal input{flex:1;min-width:0;height:29px;box-sizing:border-box;padding:0 8px;border:0;border-radius:8px;font:inherit;font-size:12px;background:#f9f9fb;box-shadow:inset 0 0 0 1px #e9ecef}',
+    '.pp-dmode-row{margin-bottom:6px !important}',
+    /* Custom: Tracking's compact picker (From / To date, From / To time, Monday-first month, Clear / Done) */
+    '.pp-cal{position:absolute;top:calc(100% + 4px);left:0;z-index:7;width:340px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:8px;border-radius:10px;background:#fff;box-shadow:0 12px 32px rgba(1,29,50,.2),0 0 0 1px #e3e6ea;color:#0b1b2b;font-size:12px;font-weight:600}',
+    '.pp-cal__row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}',
+    '.pp-cal__row label{display:flex;flex-direction:column;gap:2px;cursor:pointer}',
+    '.pp-cal__row label > span{font-size:11px;font-weight:700;color:#3d4a5c}',
+    '.pp-cal__f{height:26px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:7px;background:#fff;box-shadow:inset 0 0 0 1px #e3e6ea;font-weight:600}',
+    '.pp-cal__row label.on .pp-cal__f{box-shadow:inset 0 0 0 1.5px #009863}',
+    '.pp-cal__f svg{flex:none;width:13px;height:13px;color:#3d4a5c}',
+    '.pp-cal__t{position:relative}',
+    '.pp-cal__t select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}',
+    '.pp-cal__t .pp-cal__chev{margin-left:auto;width:12px;height:12px}',
+    '.pp-cal__mh{display:flex;align-items:center;justify-content:space-between;margin:2px 0 2px}',
+    '.pp-cal__mh b{font-size:12px;font-weight:700}',
+    '.pp-cal__nav{width:22px;height:22px;border:0;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px #e3e6ea;display:grid;place-items:center;cursor:pointer;color:#0b1b2b;padding:0}',
+    '.pp-cal__nav:disabled{opacity:.4;cursor:default}',
+    '.pp-cal__wk,.pp-cal__days{display:grid;grid-template-columns:repeat(7,1fr);gap:1px 2px;text-align:center}',
+    '.pp-cal__wk span{padding:2px 0;font-size:10.5px;font-weight:700;color:#6b7685}',
+    '.pp-cal__days button{height:22px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:11.5px;font-weight:600;color:#0b1b2b;cursor:pointer;padding:0}',
+    '.pp-cal__days button:hover:not(:disabled):not(.sel){background:#eef8f4}',
+    '.pp-cal__days button:disabled{color:#c3cad3;cursor:default}',
+    '.pp-cal__days button.in{background:#e6f5ef;border-radius:0}',
+    '.pp-cal__days button.now:not(.sel){box-shadow:inset 0 0 0 1px #8fd3b5}',
+    '.pp-cal__days button.sel{color:#fff;background:linear-gradient(135deg,#009863 0%,#005965 100%)}',
+    '.pp-cal__foot{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid #eef0f2}',
+    '.pp-cal__foot small{flex:1;font-size:11px;font-weight:600;color:#6b7685}',
+    '.pp-cal__foot button{height:26px;padding:0 10px;border:0;border-radius:8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;background:#f1f3f5;color:#0b1b2b}',
+    '.pp-cal__foot button.go{color:#fff;background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:0 2px 8px rgba(3,173,134,.35)}',
+    '.pp-dfield > button[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px #009863;background:#fff}',
+    /* each map's filter: rows, Stop limit and status chips as in Tracking's History Filter */
+    '.pp-hf--float .pp-hf__row{height:29px;min-height:29px;margin-bottom:9px}',
+    '.pp-hf--float .pp-hf__ic{width:28px;height:28px;border-radius:8px;background:#e6f5ef}',
+    '.pp-hf--float .pp-hf__lbl{font-size:12px;font-weight:700}',
+    '.pp-hf--float .pp-hf__sel{width:185px;height:29px;padding:0 9px 0 11px;border-radius:8px;background:#f9f9fb;box-shadow:inset 0 0 0 1px #e9ecef;font-size:12px;font-weight:600;color:#0b1b2b}',
+    '.pp-hf--float .pp-hf__chips{flex-wrap:nowrap;gap:6px;margin:-3px 0 10px}',
+    '.pp-hf--float .pp-hf__chips button{flex:none;height:30px;padding:0 8px;border-radius:8px;font-size:12px;color:#8a94a6;box-shadow:inset 0 0 0 1px #e3e6ea}',
+    '.pp-hf--float .pp-hf__chips button.is-on{background:#c9ecdc;color:#0b1b2b;box-shadow:inset 0 0 0 1px #86d2c0}',
+    '.pp-hf--float .pp-hf__foot button{height:33px;font-size:12.5px;font-weight:700}',
+  ].join('\n');
+  var DATE_MODES = [['today', 'Today'], ['yesterday', 'Yesterday'], ['last7', 'Last 7 days'], ['custom', 'Custom']];
+  /* the days for a preset (custom keeps its own) */
+  function presetDays(mode, s) {
+    var t = new Date(), y = new Date(); y.setDate(y.getDate() - 1); var w = new Date(); w.setDate(w.getDate() - 6);
+    if (mode === 'today') { s.from = s.to = iso(t); } else if (mode === 'yesterday') { s.from = s.to = iso(y); } else if (mode === 'last7') { s.from = iso(w); s.to = iso(t); }
+  }
+  function clockTxt(dt) { return dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }); }
+  /* the date line: one day with its time span (today: up to now), several days as a range */
+  function dateLine(s) {
+    var ft = s.ft ? tLabel(s.ft) : '12:00 AM', tt = s.tt ? tLabel(s.tt) : (s.to === iso(new Date()) ? clockTxt(new Date()) : '11:59 PM');
+    if (s.from === s.to) return nice(s.from) + ' · ' + ft + ' – ' + tt;
+    return nice(s.from) + ', ' + ft + ' – ' + nice(s.to) + ', ' + tt;
+  }
+  var TIMES = (function () { var a = []; for (var h = 0; h < 24; h++) for (var m = 0; m < 60; m += 15) { var v = ('0' + h).slice(-2) + ':' + ('0' + m).slice(-2); var dt = new Date(2000, 0, 1, h, m); a.push([v, clockTxt(dt)]); } a.push(['23:59', '11:59 PM']); return a; })();
+  var IC_CLOCK13 = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+  var tLabel = function (v) { var f = TIMES.find(function (x) { return x[0] === v; }); return f ? f[1] : v; };
+  /* now, rounded down to the 15-minute step (the latest To Time for today) */
+  function nowFloor() { var n = new Date(); return ('0' + n.getHours()).slice(-2) + ':' + ('0' + Math.floor(n.getMinutes() / 15) * 15).slice(-2); }
+  function nowSlot() { var n = new Date(); return ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2); }
+  function calPop(s, maxDay) {
+    var addD = function (d, n) { var x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return iso(x); };
+    var month = s.calMonth || s.to.slice(0, 7);
+    var y = +month.slice(0, 4), m = +month.slice(5, 7) - 1;
+    var first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+    var cells = ''; for (var i = 0; i < lead; i++) cells += '<span></span>';
+    var lim = s.pick === 'to' ? addD(s.from, 6) : null;
+    for (var dn = 1; dn <= days; dn++) {
+      var dd = iso(new Date(y, m, dn));
+      var off = dd > maxDay || (lim && (dd > lim || dd < s.from));
+      var cls = (dd === s.from || dd === s.to ? 'sel' : dd > s.from && dd < s.to ? 'in' : '') + (dd === maxDay ? ' now' : '');
+      cells += '<button type="button" data-cday="' + dd + '" class="' + cls + '"' + (off ? ' disabled' : '') + '>' + dn + '</button>';
+    }
+    var prevM = iso(new Date(y, m - 1, 1)).slice(0, 7), nextM = iso(new Date(y, m + 1, 1)).slice(0, 7);
+    var tsel = function (k, v) { return '<div class="pp-cal__f pp-cal__t">' + IC_CLOCK13 + '<span>' + tLabel(v) + '</span>' + I('<path d="m6 9 6 6 6-6"/>', 12).replace('<svg ', '<svg class="pp-cal__chev" ') + '<select data-' + k + ' aria-label="' + (k === 'ft' ? 'From Time' : 'To Time') + '">' + TIMES.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === v ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></div>'; };
+    return '<div class="pp-cal" role="dialog" aria-label="Choose dates">' +
+      '<div class="pp-cal__row"><label data-cpick="from" class="' + (s.pick !== 'to' ? 'on' : '') + '"><span>From Date</span><b class="pp-cal__f">' + IC_CAL.replace(/13/g, '13') + nice(s.from) + '</b></label><label data-cpick="to" class="' + (s.pick === 'to' ? 'on' : '') + '"><span>To Date</span><b class="pp-cal__f">' + IC_CAL + nice(s.to) + '</b></label></div>' +
+      '<div class="pp-cal__row"><label><span>From Time</span>' + tsel('ft', s.ft || '00:00') + '</label><label><span>To Time</span>' + tsel('tt', s.tt || (s.to === maxDay ? nowFloor() : '23:59')) + '</label></div>' +
+      '<div class="pp-cal__mh"><button type="button" class="pp-cal__nav" data-cnav="' + prevM + '" aria-label="Previous month">' + I('<path d="m15 18-6-6 6-6"/>', 13) + '</button><b>' + first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button type="button" class="pp-cal__nav" data-cnav="' + nextM + '" aria-label="Next month"' + (nextM > maxDay.slice(0, 7) ? ' disabled' : '') + '>' + I('<path d="m9 18 6-6-6-6"/>', 13) + '</button></div>' +
+      '<div class="pp-cal__wk"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div><div class="pp-cal__days">' + cells + '</div>' +
+      '<div class="pp-cal__foot"><small>' + (s.pick === 'to' ? 'Pick the end date (up to 7 days)' : 'Single date · pick another for a range') + '</small><button type="button" data-cclear>Clear</button><button type="button" class="go" data-cdone>Done</button></div></div>';
+  }
+  function dateBlock(s, maxDay) {
+    var min = new Date(); min.setDate(min.getDate() - 6);
+    return '<div class="pp-seg4" role="group" aria-label="Date">' + DATE_MODES.map(function (o) { return '<button type="button" data-dmode="' + o[0] + '" class="' + (s.mode === o[0] ? 'is-on' : '') + '" aria-pressed="' + (s.mode === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="pp-dfield"><button type="button" data-dfield aria-expanded="' + !!s.cal + '">' + IC_CAL.replace(/13/g, '15') + '<span>' + dateLine(s) + '</span>' + I('<path d="m6 9 6 6 6-6"/>', 14) + '</button>' +
+      (s.cal ? calPop(s, maxDay) : '') + '</div>';
+  }
+  function dateChange(el, s) {
+    if (el.dataset.ft !== undefined) { s.ft = el.value; return true; }
+    if (el.dataset.tt !== undefined) { s.tt = el.value; return true; }
+    return false;
+  }
+  /* toggle / date line clicks for either panel; returns true when handled */
+  function dateClick(el, s) {
+    var m = el.closest('[data-dmode]'); if (m) { s.mode = m.dataset.dmode; s.cal = s.mode === 'custom'; s.ft = s.tt = null; if (s.mode !== 'custom') presetDays(s.mode, s); else { s.pick = 'from'; s.calMonth = null; s.ft = '00:00'; s.tt = s.to === iso(new Date()) ? null : '23:59'; } return true; }
+    if (el.closest('[data-dfield]')) { if (s.mode !== 'custom') { s.mode = 'custom'; s.pick = 'from'; s.ft = '00:00'; } s.cal = !s.cal; return true; }
+    var day = el.closest('[data-cday]'); if (day) { var dv = day.dataset.cday; if (s.pick === 'to') { if (dv < s.from) { s.to = s.from; s.from = dv; } else s.to = dv; s.pick = 'from'; } else { s.from = s.to = dv; s.pick = 'to'; } return true; }
+    var nav = el.closest('[data-cnav]'); if (nav) { if (!nav.disabled) s.calMonth = nav.dataset.cnav; return true; }
+    var pk = el.closest('[data-cpick]'); if (pk && !el.closest('select')) { s.pick = pk.dataset.cpick; return true; }
+    if (el.closest('[data-cclear]')) { s.from = s.to = iso(new Date()); s.pick = 'from'; s.ft = '00:00'; s.tt = null; s.calMonth = null; return true; }
+    if (el.closest('[data-cdone]')) { s.cal = false; return true; }
+    return false;
+  }
+
+  /* ===================================================================== round 7
+     The multi-track History Filter (top bar filter button, History) in the reference's layout (Heeba's
+     screenshot of EIT Track - Full Prototype > Centralized Tracking > History Filter), without Split:
+     left Fleet Manager, Supervisor, Operator, Vehicle Type, Vehicles; right Date (Today / Yesterday /
+     Custom + date range), Stop limit, Vehicle Status; Reset / Submit. Submit hands the choice to the
+     page's own History Filter (vehicles, dates, stop limit, Stopped / Idle / Overspeed marks), so the maps
+     really update. The page's panel stays open underneath, hidden. */
+  var MF_CSS = [
+    /* the Live "Vehicle Filters" panel's size, place and contents spacing (measured: 722 x 299, padding
+       13/11/12, columns 345 | 335 with 20px between, 29px rows 9px apart, 28px icon tiles, 12px bold
+       labels, 185 x 29 grey dropdowns, Reset / Submit 33px at the bottom of the left column) */
+    '.st-central .td-afilter.mt-hf.pp-under{visibility:hidden !important}',
+    '.pp-mhf{position:fixed;z-index:3000;width:722px;height:299px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:13px 11px 12px;border-radius:14px;background:#fff;box-shadow:0 14px 36px rgba(1,29,50,.18),0 2px 6px rgba(1,29,50,.06),inset 0 0 0 1px #e9ecef;color:#0b1b2b;font-size:12px;font-weight:600;display:flex;flex-direction:column}',
+    '.pp-mhf__h{display:flex;align-items:center;gap:8px;height:26px;margin-bottom:14px}',
+    '.pp-mhf__h b{display:inline-flex;align-items:center;gap:8px;padding-left:4px;font-size:12.5px;font-weight:700}',
+    '.pp-mhf__h b svg{color:#009863}',
+    '.pp-mhf__x{margin-left:auto;width:26px;height:26px;border:0;border-radius:8px;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 0 0 1.5px #f2f4f6;color:#0b1b2b}',
+    '.pp-mhf__x svg{width:13px;height:13px}',
+    '.pp-mhf__cols{flex:1;display:grid;grid-template-columns:345px 335px;column-gap:20px}',
+    '.pp-mhf__left{display:flex;flex-direction:column}',
+    /* (five rows instead of the Live panel's four: 8px between rows keeps the panel at 299px) */
+    '.pp-mhf__left > .pp-mhf__row{margin-bottom:8px}',
+    '.pp-mhf__left > .pp-mhf__row:nth-last-child(2){margin-bottom:0}',
+    '.pp-mhf__row{display:flex;align-items:center;gap:10px;height:29px;margin-bottom:9px;position:relative}',
+    '.pp-mhf__ic{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#009863;background:#e6f5ef}',
+    '.pp-mhf__ic svg{width:15px;height:15px}',
+    '.pp-mhf__lbl{flex:none;width:112px;font-size:12px;font-weight:700}',
+    '.pp-mhf__right .pp-mhf__lbl{width:auto}',
+    '.pp-mhf__dd{flex:none;width:185px;min-width:0;height:29px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 9px 0 11px;border:0;border-radius:8px;background:#f9f9fb;box-shadow:inset 0 0 0 1px #e9ecef;font:inherit;font-size:12px;font-weight:600;color:#8a94a6;cursor:pointer;text-align:left}',
+    '.pp-mhf__dd span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.pp-mhf__dd.is-set{color:#0b1b2b}',
+    '.pp-mhf__dd svg{flex:none;width:11px;height:11px;color:#3d4a5c}',
+    '.pp-mhf__dd:disabled{cursor:default;opacity:.8}',
+    '.pp-mhf__menu{position:absolute;top:calc(100% + 4px);right:0;width:185px;z-index:5;max-height:200px;overflow:auto;padding:6px;box-sizing:border-box;border-radius:10px;background:#fff;box-shadow:0 10px 28px rgba(1,29,50,.18),inset 0 0 0 1px #e9ecef}',
+    '.pp-mhf__menu input[type=search]{width:100%;box-sizing:border-box;height:28px;margin-bottom:4px;padding:0 8px;border:0;border-radius:7px;font:inherit;font-size:12px;background:#f9f9fb;box-shadow:inset 0 0 0 1px #e9ecef}',
+    '.pp-mhf__opt{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500}',
+    '.pp-mhf__opt:hover{background:#f2f7f5}',
+    '.pp-mhf__opt input{accent-color:#009863;margin:0}',
+    '.pp-mhf__opt.is-off{opacity:.45;cursor:default}',
+    '.pp-mhf__opt small{margin-left:auto;color:#8a94a6;font-size:10.5px}',
+    '.pp-mhf__none{padding:6px;color:#8a94a6;font-size:11.5px}',
+    '.pp-mhf__radios{margin-left:auto;display:flex;gap:12px}',
+    '.pp-mhf__radios label{display:inline-flex;align-items:center;gap:4px;color:#5b6675;font-weight:500;cursor:pointer}',
+    '.pp-mhf__radios input{accent-color:#009863;margin:0}',
+    '.pp-mhf__sub{margin:-2px 0 4px;color:#3d4a5c;font-size:11.5px;font-weight:600}',
+    '.pp-mhf__range{position:relative;margin-bottom:9px}',
+    '.pp-mhf__range .pp-mhf__dd{width:100%;color:#0b1b2b}',
+    '.pp-mhf__cal{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:5;display:flex;gap:6px;align-items:center;padding:8px;border-radius:10px;background:#fff;box-shadow:0 10px 28px rgba(1,29,50,.18),inset 0 0 0 1px #e9ecef}',
+    '.pp-mhf__cal input{flex:1;min-width:0;height:29px;box-sizing:border-box;padding:0 8px;border:0;border-radius:8px;font:inherit;font-size:12px;background:#f9f9fb;box-shadow:inset 0 0 0 1px #e9ecef}',
+    '.pp-mhf__stop{margin-left:auto;width:185px;height:29px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 9px 0 11px;border-radius:8px;background:#f9f9fb;box-shadow:inset 0 0 0 1px #e9ecef}',
+    '.pp-mhf__stop select{flex:1;height:100%;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:#0b1b2b;appearance:none;cursor:pointer;outline:none}',
+    '.pp-mhf__stop span{color:#5b6675;font-size:11.5px;pointer-events:none}',
+    '.pp-mhf__stop svg{width:11px;height:11px;color:#3d4a5c}',
+    '.pp-mhf__chips{display:flex;flex-wrap:nowrap;gap:6px;margin:-2px 0 0}',
+    '.pp-mhf__chips button{flex:none;height:28px;padding:0 9px;border:0;border-radius:8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;background:#fff;color:#8a94a6;box-shadow:inset 0 0 0 1px #e3e6ea}',
+    '.pp-mhf__chips button.is-on{background:#c9ecdc;color:#0b1b2b;box-shadow:inset 0 0 0 1px #86d2c0}',
+    '.pp-mhf__foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}',
+    '.pp-mhf__note{margin:0;font-size:11px;font-weight:600;color:#6b7685}',
+    '.pp-mhf__acts{display:flex;gap:8px}',
+    '.pp-mhf__acts button{flex:1;height:33px;border:0;border-radius:8px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;background:#fff;color:#0b1b2b;box-shadow:inset 0 0 0 1.5px #e3e6ea}',
+    '.pp-mhf__acts button.is-go{color:#fff;background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:none}',
+    '.pp-mhf__acts button:disabled{opacity:.5;cursor:default}',
+    '.pp-mhf__err{margin:-4px 0 6px;color:#d92d20;font-size:11px}',
+  ].join('\n');
+  var I = function (p, w) { return '<svg width="' + (w || 16) + '" height="' + (w || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; };
+  var MI = {
+    manager: I('<rect x="9" y="2" width="6" height="6" rx="1"/><rect x="3" y="16" width="6" height="6" rx="1"/><rect x="15" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/>'),
+    supervisor: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'),
+    operator: I('<path d="M6 7h12l-1 4H7Z"/><path d="M8 11v2a4 4 0 0 0 8 0v-2"/><path d="M9 4h6v3H9z"/><path d="M5 21a7 7 0 0 1 14 0"/>'),
+    type: I('<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
+    vehicles: I('<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>'),
+    date: I('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+    stop: I('<rect x="5" y="5" width="14" height="14" rx="2"/>'),
+    pulse: I('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'),
+    chev: I('<path d="m6 9 6 6 6-6"/>', 15),
+    cal: I('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 15),
+  };
+  var MF_FIELDS = [['manager', 'Fleet Manager', 'Select Fleet Manager'], ['supervisor', 'Supervisor', 'Select Supervisor'], ['operator', 'Operator', 'Select Operator'], ['type', 'Vehicle Type', 'Select Vehicle Type']];
+  var MF_STATUS = [['stopped', 'Stopped'], ['idle', 'Idle'], ['running', 'Running'], ['overspeed', 'Overspeed'], ['towed', 'Towed']];
+  var MF_REAL = ['stopped', 'idle', 'overspeed'];   /* marks the page's map draws today */
+  var mfOpenFor = null;
+
+  function hfProps(el) {
+    var k = Object.keys(el).find(function (x) { return x.indexOf('__reactFiber$') === 0; });
+    for (var f = k && el[k], i = 0; f && i < 10; f = f.return, i++) { var p = f.memoizedProps; if (p && p.onApply && p.rows && p.value) return p; }
+    return null;
+  }
+  var attrs = function (r) { return { manager: r.vehicle.manager || '', supervisor: r.vehicle.supervisor || '', operator: (r.vehicle.operator && r.vehicle.operator.name || '').trim(), type: r.vehicle.typeLabel || '' }; };
+  var uniq = function (a) { return Array.from(new Set(a.filter(Boolean))).sort(function (x, y) { return x.localeCompare(y, undefined, { numeric: true }); }); };
+
+  function mfBuild(d, real, props) {
+    var today = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1); var yday = iso(y);
+    var v = props.value, rows = props.rows;
+    var s = {
+      f: { manager: [], supervisor: [], operator: [], type: [] },
+      ids: v.ids.slice(),
+      mode: v.from === today && v.to === today ? 'today' : v.from === yday && v.to === yday ? 'yesterday' : (v.to === today && (Date.parse(v.to) - Date.parse(v.from)) / 864e5 === 6) ? 'last7' : 'custom',
+      from: v.from || today, to: v.to || today, stop: String(v.stopLimit || 10),
+      st: v.statuses.slice().concat(['running']),
+      open: null, q: '', cal: false,
+    };
+    var p = d.createElement('div'); p.className = 'pp-mhf'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'History Filter');
+    var place = function () { var c = d.querySelector('.st-central .mt-clear'); if (!c) return; var r = c.getBoundingClientRect(); var w = p.offsetWidth || 722; p.style.top = (r.bottom + 12) + 'px'; p.style.left = Math.max(12, r.right - w) + 'px'; };
+    var passing = function () { return rows.filter(function (r) { var a = attrs(r); return Object.keys(s.f).every(function (k) { return !s.f[k].length || s.f[k].indexOf(a[k]) >= 0; }); }); };
+    var label = function (r) { return r.vehicle.code || r.name; };
+    function render() {
+      if (s.mode !== 'custom') presetDays(s.mode, s);
+      var pass = passing();
+      var span = (Date.parse(s.to) - Date.parse(s.from)) / 864e5;
+      var bad = !s.from || !s.to || s.from > s.to || s.to > today || span >= 7;
+      var dd = function (k, ph, chosen, list) {
+        var txt = chosen.length ? (chosen.length === 1 ? chosen[0] : chosen.length + ' selected') : ph;
+        var menu = '';
+        if (s.open === k) {
+          var items = list.filter(function (o) { return !s.q || o.label.toLowerCase().indexOf(s.q.toLowerCase()) >= 0; });
+          menu = '<div class="pp-mhf__menu" data-menu>' + (k === 'vehicles' ? '<input type="search" data-q placeholder="Search vehicle or plate…" value="' + esc(s.q) + '">' : '') +
+            (items.length ? items.map(function (o) { return '<label class="pp-mhf__opt' + (o.off ? ' is-off' : '') + '"><input type="checkbox" data-opt="' + esc(k) + '" value="' + esc(o.value) + '"' + (o.on ? ' checked' : '') + (o.off ? ' disabled' : '') + '>' + esc(o.label) + (o.note ? '<small>' + esc(o.note) + '</small>' : '') + '</label>'; }).join('') : '<p class="pp-mhf__none">' + (list.length ? 'No match' : 'None assigned yet') + '</p>') + '</div>';
+        }
+        return '<button type="button" class="pp-mhf__dd' + (chosen.length ? ' is-set' : '') + '" data-dd="' + k + '" aria-expanded="' + (s.open === k) + '"><span>' + esc(txt) + '</span>' + MI.chev + '</button>' + menu;
+      };
+      var left = MF_FIELDS.map(function (fd) {
+        var opts = uniq(rows.map(function (r) { return attrs(r)[fd[0]]; })).map(function (o) { return { value: o, label: o, on: s.f[fd[0]].indexOf(o) >= 0 }; });
+        return '<div class="pp-mhf__row"><span class="pp-mhf__ic">' + MI[fd[0]] + '</span><span class="pp-mhf__lbl">' + fd[1] + '</span>' + dd(fd[0], fd[2], s.f[fd[0]], opts) + '</div>';
+      }).join('');
+      var full = s.ids.length >= 6;
+      var vopts = pass.map(function (r) { var on = s.ids.indexOf(r.id) >= 0; return { value: r.id, label: label(r), on: on, off: !on && full, note: r.vehicle.group || '' }; });
+      var chosenV = rows.filter(function (r) { return s.ids.indexOf(r.id) >= 0; }).map(label);
+      left += '<div class="pp-mhf__row"><span class="pp-mhf__ic">' + MI.vehicles + '</span><span class="pp-mhf__lbl">Vehicles</span>' + dd('vehicles', 'Select Vehicles', chosenV, vopts) + '</div>';
+      var rng = nice(s.from) + ' – ' + nice(s.to);
+      var right =
+        '<div class="pp-mhf__row pp-dmode-row"><span class="pp-mhf__ic">' + MI.date + '</span><span class="pp-mhf__lbl">Date</span></div>' +
+        dateBlock(s, today) + '<div style="height:9px"></div>' +
+        (bad ? '<p class="pp-mhf__err">Choose up to 7 days, ending today at the latest.</p>' : '') +
+        '<div class="pp-mhf__row"><span class="pp-mhf__ic">' + MI.stop + '</span><span class="pp-mhf__lbl">Stop limit</span><span class="pp-mhf__stop"><select data-stop aria-label="Stop limit">' + [5, 10, 15, 20, 30, 60].map(function (m) { return '<option value="' + m + '"' + (s.stop === String(m) ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select><span>min</span>&nbsp;' + MI.chev + '</span></div>' +
+        '<div class="pp-mhf__row" style="margin-bottom:7px"><span class="pp-mhf__ic">' + MI.pulse + '</span><span class="pp-mhf__lbl">Vehicle Status</span></div>' +
+        '<div class="pp-mhf__chips">' + MF_STATUS.map(function (o) { var on = s.st.indexOf(o[0]) >= 0; return '<button type="button" data-mst="' + o[0] + '" class="' + (on ? 'is-on' : '') + '" aria-pressed="' + on + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+        '';
+      left += '<div class="pp-mhf__foot"><p class="pp-mhf__note">' + (s.ids.length ? s.ids.length + ' of 6 vehicles selected' : 'Select up to 6 vehicles') + '</p><div class="pp-mhf__acts"><button type="button" data-mreset>Reset</button><button type="button" class="is-go" data-msubmit' + (!s.ids.length || bad ? ' disabled title="' + (!s.ids.length ? 'Pick at least one vehicle' : 'Choose up to 7 days') + '"' : '') + '>Submit</button></div></div>';
+      p.innerHTML = '<div class="pp-mhf__h"><b>' + IC_FUNNEL.replace(/12/g, '14') + 'History Filter</b><button type="button" class="pp-mhf__x" data-mx aria-label="Close">' + IC_X + '</button></div><div class="pp-mhf__cols"><div class="pp-mhf__left">' + left + '</div><div class="pp-mhf__right">' + right + '</div></div>';
+      var qi = p.querySelector('[data-q]'); if (qi && s.focusQ) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
+    }
+    function close() { p.remove(); real.classList.remove('pp-under'); mfOpenFor = null; d.removeEventListener('mousedown', outside, true); d.removeEventListener('keydown', key, true); }
+    function outside(e) { if (!p.contains(e.target)) { if (!e.target.closest || !e.target.closest('.mt-filter-btn')) close(); } }
+    function key(e) { if (e.key === 'Escape') close(); }
+    p.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+    p.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var el = e.target;
+      var lab = el.closest('label');
+      var rad = lab && lab.querySelector('input[type=radio]');
+      if (rad) { e.preventDefault(); s.mode = rad.value; s.cal = s.mode === 'custom'; return render(); }
+      var opt = lab && lab.querySelector('input[data-opt]');
+      if (opt) {
+        e.preventDefault(); if (opt.disabled) return;
+        var k = opt.dataset.opt, val = opt.value;
+        if (k === 'vehicles') { var i = s.ids.indexOf(val); if (i >= 0) s.ids.splice(i, 1); else if (s.ids.length < 6) s.ids.push(val); }
+        else { var j = s.f[k].indexOf(val); if (j >= 0) s.f[k].splice(j, 1); else s.f[k].push(val); var ok = passing().map(function (r) { return r.id; }); s.ids = s.ids.filter(function (x) { return ok.indexOf(x) >= 0; }); }
+        s.focusQ = false; return render();
+      }
+      if (el.closest('[data-q]') || el.closest('[data-menu]')) return;
+      var ddb = el.closest('[data-dd]'); if (ddb) { s.open = s.open === ddb.dataset.dd ? null : ddb.dataset.dd; s.q = ''; s.focusQ = s.open === 'vehicles'; return render(); }
+      if (dateClick(el, s)) return render();
+      if (el.closest('.pp-dfield__cal') || el.closest('.pp-cal')) return;
+      var ch = el.closest('[data-mst]'); if (ch) { var c = ch.dataset.mst, n = s.st.indexOf(c); if (n >= 0) s.st.splice(n, 1); else s.st.push(c); return render(); }
+      if (el.closest('[data-mx]')) return close();
+      if (el.closest('[data-mreset]')) { s.f = { manager: [], supervisor: [], operator: [], type: [] }; s.ids = []; s.mode = 'today'; s.stop = '10'; s.st = ['stopped', 'running', 'overspeed']; s.open = null; s.cal = false; return render(); }
+      if (el.closest('[data-msubmit]')) {
+        var b = el.closest('[data-msubmit]'); if (b.disabled) return;
+        props.onApply({ ids: s.ids.slice(), from: s.from, to: s.to, stopLimit: +s.stop, statuses: s.st.filter(function (x) { return MF_REAL.indexOf(x) >= 0; }) });
+        return close();
+      }
+      if (s.open && !el.closest('[data-menu]')) { s.open = null; render(); }
+    });
+    p.addEventListener('input', function (e) { if (e.target.dataset.q !== undefined) { s.q = e.target.value; s.focusQ = true; render(); } });
+    p.addEventListener('change', function (e) {
+      var el = e.target;
+      if (dateChange(el, s)) return render();
+      if (el.dataset.from !== undefined) { s.from = el.value; if (s.to < s.from) s.to = s.from; render(); }
+      else if (el.dataset.to !== undefined) { s.to = el.value; if (s.to < s.from) s.from = s.to; render(); }
+      else if (el.dataset.stop !== undefined) { s.stop = el.value; }
+    });
+    render(); place();
+    d.body.appendChild(p);
+    real.classList.add('pp-under');
+    d.addEventListener('mousedown', outside, true); d.addEventListener('keydown', key, true);
+    return { el: p, close: close, place: place };
+  }
+
+  function mainFilter(d) {
+    if (!d.getElementById('pp-it0070-7')) { var st = d.createElement('style'); st.id = 'pp-it0070-7'; st.textContent = MF_CSS + '\n' + DATE_CSS; (d.head || d.documentElement).appendChild(st); }
+    var real = d.querySelector('.st-central .td-afilter.mt-hf');
+    if (real && !mfOpenFor) {
+      var props = hfProps(real);
+      if (props) mfOpenFor = mfBuild(d, real, props);
+    } else if (mfOpenFor && real && !real.classList.contains('pp-under')) real.classList.add('pp-under');
+    if (mfOpenFor && mfOpenFor.el.isConnected) mfOpenFor.place();
+    /* the page's panel stays open underneath while ours is open (ours closes it with its own Close) */
+    if (!real && mfOpenFor && !mfOpenFor.el.isConnected) mfOpenFor = null;
+  }
+
+  /* ===================================================================== round 6
+     History: each map has its own History Filter (reference: EIT Track - Full Prototype, Centralized
+     Tracking > History > History Filter, right column): Date (Today / Yesterday / Custom + date range),
+     Split, Stop limit, Vehicle Status. Opens from a filter button on the map's top-right stack (above
+     Duration and Alerts). Preview: the choice is kept per map and shown on the map (date under the
+     plate, active button); loading another day per map is built when this is implemented. */
+  var HF_CSS = [
+    '.st-central .mt-tile[data-pp="hist"] .mt-tile__head > .mt-tile__dbtn[title^="Distance"]{top:76px}',
+    '.st-central .mt-tile[data-pp="hist"] .mt-tile__head > .mt-tile__dbtn[title^="Alerts"]{top:108px}',
+    '.st-central .mt-tile > .pp-hf-btn{position:absolute;top:44px;right:8px;z-index:952;' + CTL + 'cursor:pointer}',
+    '.st-central .mt-tile > .pp-hf-btn:hover{background:#f4f8f6}',
+    '.st-central .mt-tile > .pp-hf-btn.is-on{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff;box-shadow:0 0 0 1.5px #03ad86,0 0 10px rgba(0,152,99,.35)}',
+    '.st-central .mt-tile > .pp-hf-btn.is-set:not(.is-on)::after{content:"";position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;background:#009863;box-shadow:0 0 0 1.5px #fff}',
+    '.st-central .mt-tile > .pp-hf{position:absolute;top:44px;right:40px;z-index:960;width:min(352px,calc(100% - 56px));max-height:calc(100% - 52px);overflow:auto;box-sizing:border-box;padding:10px 12px;border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(1,29,50,.2),inset 0 0 0 1px #e3e8ec;font-size:12.5px;color:#0b1b2b}',
+    '.pp-hf.pp-hf--float{position:fixed;z-index:2900;width:352px;box-sizing:border-box;padding:10px 12px;border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(1,29,50,.2),inset 0 0 0 1px #e3e8ec;font-size:12.5px;color:#0b1b2b}',
+    '.pp-hf__h{display:flex;align-items:center;gap:8px;margin-bottom:8px}',
+    '.pp-hf__h b{font-size:14px;font-weight:700}',
+    '.pp-hf__h small{color:#5b6675;font-size:11.5px;font-weight:600}',
+    '.pp-hf__x{margin-left:auto;width:22px;height:22px;border:0;border-radius:6px;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 0 0 1px #e3e8ec;color:#0b1b2b}',
+    '.pp-hf__row{display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:6px}',
+    '.pp-hf__ic{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#009863;background:#eaf7f1}',
+    '.pp-hf__lbl{font-weight:600}',
+    '.pp-hf__radios{margin-left:auto;display:flex;gap:10px}',
+    '.pp-hf__radios label{display:inline-flex;align-items:center;gap:4px;color:#3d4a5c;cursor:pointer}',
+    '.pp-hf__radios input{accent-color:#009863;margin:0}',
+    '.pp-hf__sub{font-size:11.5px;color:#3d4a5c;margin:0 0 4px}',
+    '.pp-hf__range{display:flex;gap:6px;margin-bottom:8px}',
+    '.pp-hf__range input{flex:1;min-width:0;height:30px;box-sizing:border-box;padding:0 8px;border:0;border-radius:8px;font:inherit;font-size:12px;color:#0b1b2b;background:#fff;box-shadow:inset 0 0 0 1px #d5dadf}',
+    '.pp-hf__range input:disabled{background:#f6f8fa;color:#5b6675}',
+    '.pp-hf__tog{margin-left:auto;width:32px;height:18px;border:0;border-radius:999px;background:#d5dadf;position:relative;cursor:pointer;padding:0}',
+    '.pp-hf__tog::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}',
+    '.pp-hf__tog.is-on{background:linear-gradient(90deg,#009863,#005965)}',
+    '.pp-hf__tog.is-on::after{left:16px}',
+    '.pp-hf__sel{margin-left:auto;width:120px;height:30px;padding:0 8px;border:0;border-radius:8px;font:inherit;font-size:12px;font-weight:600;background:#fff;box-shadow:inset 0 0 0 1px #d5dadf}',
+    '.pp-hf__chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}',
+    '.pp-hf__chips button{height:24px;padding:0 8px;border:0;border-radius:7px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;background:#fff;color:#5b6675;box-shadow:inset 0 0 0 1px #d5dadf}',
+    '.pp-hf__chips button.is-on{background:#d9efe6;color:#005965;box-shadow:inset 0 0 0 1px #86d2c0}',
+    '.pp-hf__foot{display:flex;gap:8px}',
+    '.pp-hf__foot button{flex:1;height:32px;border:0;border-radius:8px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#fff;color:#0b1b2b;box-shadow:inset 0 0 0 1px #d5dadf}',
+    '.pp-hf__foot button.is-go{color:#fff;background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:none}',
+  ].join('\n');
+  var IC_FUNNEL = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>';
+  var IC_CAL14 = IC_CAL.replace(/13/g, '13');
+  var IC_SPLIT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="18" height="7" rx="1"/></svg>';
+  var IC_STOP = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+  var IC_PULSE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>';
+  var STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
+  var hfState = {};      /* per vehicle (plate): {mode, from, to, split, stop, st[]} */
+  var iso = function (dt) { return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); };
+  var nice = function (s) { var p = s.split('-'); return p[2] + ' ' + MON[+p[1] - 1] + ' ' + p[0]; };
+  function hfDefault() { var t = iso(new Date()); return { mode: 'today', from: t, to: t, split: false, stop: '10', st: ['Stopped', 'Running', 'Overspeed'] }; }
+  function hfIsSet(s) { var z = hfDefault(); return s.mode !== z.mode || s.stop !== z.stop || s.st.join() !== z.st.join(); }
+  function plateOf(t) { var s = t.querySelector('.mt-tile__head .td-gv-card__who small'); return s ? s.textContent.trim() : ''; }
+
+  function hfOpen(d, t) {
+    var plate = plateOf(t); var s = JSON.parse(JSON.stringify(hfState[plate] || hfDefault()));
+    /* a map without its own filter starts from the date the page is showing */
+    if (!hfState[plate]) {
+      var on = d.querySelector('.mt-play .mt-day.is-on') || d.querySelector('.mt-play .mt-day');
+      var ms = on && Date.parse(on.textContent.trim());
+      if (ms) { var pg = iso(new Date(ms)), yy = new Date(); yy.setDate(yy.getDate() - 1); s.from = s.to = pg; s.mode = pg === iso(new Date()) ? 'today' : pg === iso(yy) ? 'yesterday' : 'custom'; s.cal = false; }
+    }
+    var p = d.createElement('div'); p.className = 'pp-hf'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'History Filter · ' + plate);
+    var today = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1); var yday = iso(y);
+    var min = new Date(); min.setDate(min.getDate() - 6);
+    function render() {
+      if (s.mode !== 'custom') presetDays(s.mode, s);
+      p.innerHTML =
+        '<div class="pp-hf__h"><b>History Filter</b><small>' + esc(plate) + '</small><button type="button" class="pp-hf__x" data-x aria-label="Close">' + IC_X.replace(/16/g, '13') + '</button></div>' +
+        '<div class="pp-hf__row pp-dmode-row"><span class="pp-hf__ic">' + IC_CAL14 + '</span><span class="pp-hf__lbl">Date</span></div>' +
+        dateBlock(s, today) + '<div style="height:8px"></div>' +
+        '<div class="pp-hf__row"><span class="pp-hf__ic">' + IC_STOP + '</span><span class="pp-hf__lbl">Stop limit</span><select class="pp-hf__sel" data-stop>' + ['5', '10', '15', '30'].map(function (m) { return '<option value="' + m + '"' + (s.stop === m ? ' selected' : '') + '>' + m + ' min</option>'; }).join('') + '</select></div>' +
+        '<div class="pp-hf__row" style="margin-bottom:4px"><span class="pp-hf__ic">' + IC_PULSE + '</span><span class="pp-hf__lbl">Vehicle Status</span></div>' +
+        '<div class="pp-hf__chips">' + STATUSES.map(function (k) { return '<button type="button" data-hst="' + k + '" class="' + (s.st.indexOf(k) >= 0 ? 'is-on' : '') + '" aria-pressed="' + (s.st.indexOf(k) >= 0) + '">' + k + '</button>'; }).join('') + '</div>' +
+        '<div class="pp-hf__foot"><button type="button" data-reset>Reset</button><button type="button" class="is-go" data-go>Submit</button></div>';
+    }
+    render();
+    p.addEventListener('click', function (e) {
+      var el = e.target;
+      /* (the page cancels clicks under its cards, so the panel handles its own and keeps them) */
+      e.stopPropagation();
+      if (dateClick(el, s)) return render();
+      if (el.closest('.pp-dfield__cal') || el.closest('.pp-cal')) return;
+      if (el.closest('[data-x]')) return p.remove();
+      if (el.closest('[data-split]')) { s.split = !s.split; return render(); }
+      var st = el.closest('[data-hst]'); if (st) { var k = st.dataset.hst, i = s.st.indexOf(k); if (i >= 0) s.st.splice(i, 1); else s.st.push(k); s.st.sort(function (a, b) { return STATUSES.indexOf(a) - STATUSES.indexOf(b); }); return render(); }
+      if (el.closest('[data-reset]')) { s = hfDefault(); return render(); }
+      if (el.closest('[data-go]')) { hfState[plate] = s; p.remove(); toast(d, plate + ': history filter applied (preview: this map only)'); }
+    });
+    p.addEventListener('change', function (e) {
+      var el = e.target;
+      if (dateChange(el, s)) return render();
+      if (el.type === 'radio') { s.mode = el.value; render(); }
+      else if (el.dataset.from !== undefined) { s.from = el.value; if (s.to < s.from) s.to = s.from; render(); }
+      else if (el.dataset.to !== undefined) { s.to = el.value; if (s.to < s.from) s.from = s.to; render(); }
+      else if (el.dataset.stop !== undefined) { s.stop = el.value; }
+    });
+    /* above the page (not inside the map), so it can extend past the map with no scroll; it stays
+       open until Close, Submit or its button */
+    p.classList.add('pp-hf--float'); p.ppTile = t; t.ppHf = p;
+    d.body.appendChild(p); hfPlace(t);
+  }
+  function hfPlace(t) {
+    var p = t.ppHf, b = t.querySelector(':scope > .pp-hf-btn'); if (!p || !b) return;
+    var r = b.getBoundingClientRect(), vh = t.ownerDocument.documentElement.clientHeight;
+    var h = p.offsetHeight, top = Math.max(8, Math.min(r.top, vh - h - 8));
+    p.style.top = top + 'px'; p.style.left = Math.max(8, r.left - 8 - p.offsetWidth) + 'px';
+  }
+  function hfClose(t) { if (t.ppHf) { t.ppHf.remove(); t.ppHf = null; } }
+
+  function mapFilters(d) {
+    if (!d.getElementById('pp-it0070-6')) { var s = d.createElement('style'); s.id = 'pp-it0070-6'; s.textContent = HF_CSS; (d.head || d.documentElement).appendChild(s); }
+    /* a panel whose map is gone (vehicle removed, Live) closes */
+    d.querySelectorAll('body > .pp-hf--float').forEach(function (p) { if (!p.ppTile || !p.ppTile.isConnected) p.remove(); });
+    d.querySelectorAll('.mt-tile').forEach(function (t) {
+      var btn = t.querySelector(':scope > .pp-hf-btn');
+      /* every History map, including "No trips on this day" (where picking another day matters most) */
+      var histMap = t.dataset.pp === 'hist' || (!t.dataset.pp && !!t.closest('.is-history'));
+      if (!histMap) { if (btn) btn.remove(); hfClose(t); return; }
+      if (!btn) {
+        btn = d.createElement('button'); btn.type = 'button'; btn.className = 'pp-hf-btn'; btn.title = 'History Filter'; btn.setAttribute('aria-label', 'History Filter'); btn.innerHTML = IC_FUNNEL;
+        btn.addEventListener('click', function () { if (t.ppHf && t.ppHf.isConnected) hfClose(t); else hfOpen(d, t); });
+        t.appendChild(btn);
+      }
+      var plate = plateOf(t), st = hfState[plate];
+      btn.classList.toggle('is-on', !!(t.ppHf && t.ppHf.isConnected)); if (t.ppHf && t.ppHf.isConnected) hfPlace(t);
+      btn.classList.toggle('is-set', !!st && hfIsSet(st));
+      /* the map's own date under the plate */
+      if (st) {
+        var pd = t.querySelector('.mt-tile__head .pp-day');
+        var txt = st.from === st.to ? nice(st.from) : nice(st.from).slice(0, 6) + ' – ' + nice(st.to);
+        if (pd && pd.textContent !== txt) pd.textContent = txt;
+      }
+    });
+  }
+
+  /* ===================================================================== round 5
+     History line: before playing the whole track is the solid grey line; the part already played turns
+     lighter (a little transparent). Live: each mini map opens zoomed out to show the whole route
+     travelled today (the map's own "Recenter" fit: route + vehicle). */
+  var CSS5 = [
+    '.st-central .mt-tile[data-pp="hist"] .mt-route.is-route{opacity:.9 !important;stroke:#3d4a5c !important;stroke-dasharray:none !important;stroke-width:4 !important;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 4px rgba(61,74,92,.45))}',
+    /* the page\'s layers stay inside the page, so the header\'s menus (profile, notifications) always
+       open on top of the page\'s floating tools (was: Layout / Filter / Clear / Demo data over the menu) */
+    '.st-central .vh-multitrack{isolation:isolate}',
+    /* success toasts above the page\'s own floating labels and tools (was: "Demo data", Layout, Filter
+       and Clear drawn over the toast, z-index 400 under 500 / 1000) */
+    '.st-central .td-toast{z-index:1100 !important}',
+    '.st-central .mt-tile[data-pp="hist"] .mt-route.is-done{opacity:1 !important;stroke:#b3bac3 !important;stroke-width:4.5 !important;filter:none !important}',
+  ].join('\n');
+  var fitted = new WeakSet();
+  function liveFit(d) {
+    if (!d.getElementById('pp-it0070-5')) { var s = d.createElement('style'); s.id = 'pp-it0070-5'; s.textContent = CSS5; (d.head || d.documentElement).appendChild(s); }
+    d.querySelectorAll('.mt-tile[data-pp="live"]').forEach(function (t) {
+      var map = t.querySelector('.leaflet-container');
+      if (!map || fitted.has(map) || !t.querySelector('.mt-route')) return;
+      var rc = t.querySelector('.gp-mapctl button[title^="Recenter"]');
+      if (rc) { fitted.add(map); setTimeout(function () { rc.click(); }, 300); }
+    });
+  }
+
+  /* ===================================================================== round 5
+     Profile menu (reference: EIT Track - Full Prototype, avatar menu): My Profile and Application
+     Settings added; "Switch user (demo)" removed. Both open the reference's right-hand panels. */
+  var IC_USER = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  var IC_SLIDERS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>';
+  var IC_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  var IC_INFO = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
+  var IC_ADDR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M7 11h2M15 11h2M15 15h2"/></svg>';
+  var IC_PEN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  var IC_PAL = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6C22 6 17.5 2 12 2Z"/></svg>';
+  var IC_LAYOUT = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>';
+  var IC_GLOBE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>';
+  var IC_COG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>';
+
+  var PROFILE_CSS = [
+    '.pp-scrim{position:fixed;inset:0;z-index:4000;background:rgba(15,32,45,.32);backdrop-filter:blur(3px)}',
+    '.pp-panel{position:fixed;top:0;right:0;bottom:0;z-index:4001;width:min(710px,100vw);display:flex;flex-direction:column;background:#f4f6f8;box-shadow:-12px 0 32px rgba(1,29,50,.18);font-family:inherit;color:#0b1b2b;animation:pp-in .22s cubic-bezier(.2,.8,.2,1)}',
+    '@keyframes pp-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}',
+    '.pp-panel__head{display:flex;align-items:center;gap:14px;padding:12px 12px 12px 12px;background:linear-gradient(90deg,#fff 0%,#eef7f3 100%);border-bottom:1px solid #e3e8ec}',
+    '.pp-tile{flex:none;width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#009863 0%,#005965 100%)}',
+    '.pp-panel__head b{display:block;font-size:17px;font-weight:600}',
+    '.pp-panel__head small{display:block;font-size:12.5px;color:#5b6675}',
+    '.pp-x{margin-left:auto;width:26px;height:26px;border:0;border-radius:7px;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 0 0 1px #e3e8ec;color:#0b1b2b}',
+    '.pp-panel__body{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}',
+    '.pp-card{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(1,29,50,.06),inset 0 0 0 1px #e9edf0}',
+    '.pp-card__h{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;margin-bottom:12px}',
+    '.pp-card__h svg{color:#009863}',
+    '.pp-who{display:flex;align-items:center;gap:12px}',
+    '.pp-av{flex:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:700;color:#fff;background:linear-gradient(135deg,#009863,#005965)}',
+    '.pp-who b{display:block;font-size:14px}',
+    '.pp-who small{display:block;font-size:12px;color:#5b6675}',
+    '.pp-role{margin-left:auto;font-size:11.5px;font-weight:600;color:#007a4f;background:#eaf7f1;border-radius:999px;padding:3px 10px;box-shadow:inset 0 0 0 1px #8fd3b5}',
+    '.pp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}',
+    '.pp-grid--2{grid-template-columns:repeat(2,1fr)}',
+    '.pp-f{background:#f6f8fa;border-radius:8px;padding:8px 12px;box-shadow:inset 0 0 0 1px #edf0f2;min-width:0}',
+    '.pp-f small{display:block;font-size:11.5px;color:#5b6675;margin-bottom:2px}',
+    '.pp-f b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.pp-f b.is-empty{color:#9aa3ae;font-weight:500}',
+    '.pp-panel__foot{display:flex;gap:12px;padding:12px;background:#fff;border-top:1px solid #e3e8ec}',
+    '.pp-btn{flex:1;height:38px;border:0;border-radius:9px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#0b1b2b;box-shadow:inset 0 0 0 1px #d5dadf}',
+    '.pp-btn--go{color:#fff;background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:0 2px 8px rgba(0,89,101,.25)}',
+    '.pp-sec{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}',
+    '.pp-sec .pp-tile{width:30px;height:30px;border-radius:8px}',
+    '.pp-sec b{display:block;font-size:14.5px;font-weight:600}',
+    '.pp-sec small{display:block;font-size:11.5px;color:#5b6675}',
+    '.pp-lbl{display:block;font-size:12.5px;font-weight:500;color:#3d4a5c;margin-bottom:6px}',
+    '.pp-help{display:block;font-size:11px;color:#6b7685;margin-top:5px}',
+    '.pp-seg{display:inline-flex;padding:2px;gap:2px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1.5px #e3e6ea}',
+    '.pp-seg button{height:26px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:#3d4a5c;cursor:pointer}',
+    '.pp-seg button.is-on{color:#fff;background:linear-gradient(90deg,#009863 0%,#005965 100%)}',
+    '.pp-sw{display:flex;gap:8px}',
+    '.pp-sw button{width:24px;height:24px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}',
+    '.pp-sw button.is-on{box-shadow:0 0 0 2px #fff,0 0 0 4px #0b1b2b}',
+    '.pp-sel{width:100%;height:34px;padding:0 10px;border:0;border-radius:8px;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#0b1b2b;box-shadow:inset 0 0 0 1px #d5dadf}',
+    '.pp-note{font-size:11px;color:#6b7685;text-align:center}',
+    '.pp-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:4100;background:#0b1b2b;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(1,29,50,.3)}',
+  ].join('\n');
+
+  function authOf(d) {
+    var btn = d.querySelector('button[aria-label="Account"]'); if (!btn) return null;
+    var k = Object.keys(btn).find(function (x) { return x.indexOf('__reactFiber$') === 0; });
+    for (var f = k && btn[k], i = 0; f && i < 80; f = f.return, i++) {
+      var v = f.memoizedProps && f.memoizedProps.value;
+      if (v && v.user && v.role) return v;
+    }
+    return null;
+  }
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function field(label, value) { var v = value == null || value === '' ? '' : value; return '<div class="pp-f"><small>' + label + '</small><b class="' + (v ? '' : 'is-empty') + '">' + (v ? esc(v) : '—') + '</b></div>'; }
+
+  function closePanel(d) { d.querySelectorAll('.pp-scrim,.pp-panel').forEach(function (e) { e.remove(); }); }
+  function openPanel(d, html) {
+    closePanel(d);
+    var s = d.createElement('div'); s.className = 'pp-scrim'; s.addEventListener('click', function () { closePanel(d); });
+    var p = d.createElement('aside'); p.className = 'pp-panel'; p.setAttribute('role', 'dialog'); p.innerHTML = html;
+    p.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closePanel(d); });
+    d.body.appendChild(s); d.body.appendChild(p);
+    return p;
+  }
+  function toastCss(d) { if (d.getElementById('pp70-toast-css')) return; var st = d.createElement('style'); st.id = 'pp70-toast-css'; st.textContent = '.pp70-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100100;background:#0b1b2b;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(1,29,50,.3);font-family:inherit}'; (d.head || d.documentElement).appendChild(st); }
+  function toast(d, msg) { toastCss(d); var t = d.createElement('div'); t.className = 'pp70-toast'; t.textContent = msg; d.body.appendChild(t); setTimeout(function () { t.remove(); }, 2200); }
+  function head(icon, title, sub) { return '<div class="pp-panel__head"><span class="pp-tile">' + icon + '</span><span><b>' + title + '</b><small>' + sub + '</small></span><button type="button" class="pp-x" data-close aria-label="Close">' + IC_X + '</button></div>'; }
+
+  function openProfile(d) {
+    var a = authOf(d) || {}; var u = a.user || {};
+    var roleName = (a.directory && a.directory.roles && (a.directory.roles.find(function (r) { return r.id === u.role_id; }) || {}).name) || a.role || '';
+    var name = u.name || ''; var sp = name.indexOf(' ');
+    var initials = name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+    var company = (a.account && (a.account.name || a.account.company_name)) || (a.brand && a.brand.name) || '';
+    var html = head(IC_USER.replace('16" height="16', '20" height="20'), 'My Profile', 'View and manage your profile details') +
+      '<div class="pp-panel__body">' +
+      '<div class="pp-card pp-who"><span class="pp-av">' + esc(initials) + '</span><span><b>' + esc(name) + '</b><small>' + esc(u.email) + '</small></span><span class="pp-role">' + esc(roleName) + '</span></div>' +
+      '<div class="pp-card"><div class="pp-card__h">' + IC_INFO + 'Profile Details</div><div class="pp-grid">' +
+      field('Company Name', company) + field('Username', u.email) + field('Password', '••••••••') +
+      field('First Name', sp > 0 ? name.slice(0, sp) : name) + field('Last Name', sp > 0 ? name.slice(sp + 1) : '') + field('Mobile Number', u.mobile) +
+      '</div></div>' +
+      '<div class="pp-card"><div class="pp-card__h">' + IC_ADDR + 'Address</div><div class="pp-grid pp-grid--2" style="margin-bottom:12px">' +
+      field('Address Line 1', '') + field('Address Line 2', '') + '</div><div class="pp-grid">' + field('City', '') + field('State', '') + field('Country', '') + field('Pincode', '') + '</div></div>' +
+      '<p class="pp-note">Preview: values are the signed-in user from Neon; address fields are not stored for users yet.</p>' +
+      '</div><div class="pp-panel__foot"><button type="button" class="pp-btn" data-close>Close</button><button type="button" class="pp-btn pp-btn--go" data-edit>' + IC_PEN + 'Edit Profile</button></div>';
+    var p = openPanel(d, html);
+    p.querySelector('[data-edit]').addEventListener('click', function () { toast(d, 'Edit Profile: built when this is implemented (preview)'); });
+  }
+
+  function openSettings(d) {
+    var sel = function (opts) { return '<select class="pp-sel">' + opts.map(function (o) { return '<option>' + o + '</option>'; }).join('') + '</select>'; };
+    var html = head(IC_SLIDERS.replace('16" height="16', '20" height="20'), 'Application Settings', 'Customize your application appearance and regional preferences.') +
+      '<div class="pp-panel__body">' +
+      '<div class="pp-card"><div class="pp-sec"><span class="pp-tile" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">' + IC_PAL + '</span><span><b>Appearance</b><small>Customize the application\'s visual appearance.</small></span></div>' +
+      '<div class="pp-grid pp-grid--2"><div><span class="pp-lbl">Theme mode</span><span class="pp-seg" data-seg><button type="button" class="is-on">Light</button><button type="button">Dark</button></span><span class="pp-help">Choose a light, dark, or system-matched interface.</span></div>' +
+      '<div><span class="pp-lbl">Primary theme color</span><span class="pp-sw" data-sw>' + ['#009863', '#0363ff', '#7c3aed', '#f97316', '#0d9488'].map(function (c, i) { return '<button type="button" aria-label="' + c + '" class="' + (i ? '' : 'is-on') + '" style="background:' + c + '"></button>'; }).join('') + '</span><span class="pp-help">Accent color used for actions and highlights.</span></div></div></div>' +
+      '<div class="pp-card"><div class="pp-sec"><span class="pp-tile" style="background:linear-gradient(135deg,#22b8cf,#0b7285)">' + IC_LAYOUT + '</span><span><b>Display Preferences</b><small>Configure default dashboard behavior.</small></span></div>' +
+      '<div class="pp-grid pp-grid--2"><div><span class="pp-lbl">Default landing page</span>' + sel(['Dashboard', 'Grid View', 'Map View', 'Tracking', 'Centralized Tracking', 'Alerts', 'Reports']) + '<span class="pp-help">The screen shown right after signing in.</span></div>' +
+      '<div><span class="pp-lbl">Default map type</span>' + sel(['Standard', 'Satellite', 'Terrain']) + '<span class="pp-help">Configure map display settings.</span></div></div></div>' +
+      '<div class="pp-card"><div class="pp-sec"><span class="pp-tile" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8)">' + IC_GLOBE + '</span><span><b>Region</b><small>Configure regional preferences.</small></span></div>' +
+      '<div class="pp-grid pp-grid--2"><div><span class="pp-lbl">Currency</span>' + sel(['SAR — Saudi Riyal', 'INR — Indian Rupee', 'AED — UAE Dirham', 'USD — US Dollar']) + '<span class="pp-help">Currency used for amounts across the application.</span></div>' +
+      '<div><span class="pp-lbl">Time zone</span>' + sel(['(UTC +03:00) Riyadh', '(UTC +05:30) Chennai, Kolkata, Mumbai, New Delhi', '(UTC +04:00) Dubai', '(UTC +00:00) London']) + '<span class="pp-help">Time zone used for dates and times.</span></div></div></div>' +
+      '<div class="pp-card"><div class="pp-sec"><span class="pp-tile" style="background:linear-gradient(135deg,#fb923c,#ea580c)">' + IC_COG + '</span><span><b>Units</b><small>Configure measurement units.</small></span></div>' +
+      '<div class="pp-grid"><div><span class="pp-lbl">Distance</span>' + sel(['Kilometers (km)', 'Miles (mi)']) + '</div><div><span class="pp-lbl">Speed</span>' + sel(['km/h', 'mph']) + '</div><div><span class="pp-lbl">Temperature</span>' + sel(['Celsius (°C)', 'Fahrenheit (°F)']) + '</div></div></div>' +
+      '</div><div class="pp-panel__foot"><button type="button" class="pp-btn" data-reset>Reset</button><button type="button" class="pp-btn pp-btn--go" data-save>Save Changes</button></div>';
+    var p = openPanel(d, html);
+    p.querySelector('[data-seg]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); }); });
+    p.querySelector('[data-sw]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); }); });
+    p.querySelector('[data-reset]').addEventListener('click', function () { openSettings(d); });
+    p.querySelector('[data-save]').addEventListener('click', function () { toast(d, 'Saved (preview only: settings are stored when this is implemented)'); closePanel(d); });
+  }
+
+  /* ===================================================================== round 9
+     My Profile and Application Settings exactly as the reference (EIT Track - Full Prototype): the
+     reference's own panel markup and inline styles (ref/*.html, extracted from the reference page with
+     its colour variables, ref/vars.json): the glass panel (72% white, 20px blur, saturate 160%), the
+     blurred dark scrim, the cards, field sizes, buttons, the select list with search. Filled with the
+     signed-in user (Neon); what the database does not hold yet stays empty ("—"). Save buttons are
+     preview only (nothing is stored until this is implemented). */
+  var REF = {}, REF_VARS = '';
+  fetch('ref/vars.json').then(function (r) { return r.json(); }).then(function (v) { REF_VARS = Object.keys(v).map(function (k) { return k + ':' + v[k]; }).join(';'); });
+  function refLoad(name) { return REF[name] ? Promise.resolve(REF[name]) : fetch('ref/' + name + '.html').then(function (r) { return r.text(); }).then(function (t) { REF[name] = t; return t; }); }
+  var REF_SCRIM = 'position:fixed;inset:0;background:rgba(1,29,50,.32);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:80';
+  var REF_LIST_CSS = 'position:fixed;z-index:100000;box-sizing:border-box;padding:8px;background:#fff;border-radius:10px;box-shadow:rgba(1,29,50,.18) 0 12px 32px,#e9ecef 0 0 0 1px inset;display:flex;flex-direction:column;gap:8px;font-family:"Instrument Sans",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif';
+  var refUser = null;   /* the edited values (preview only, kept while the page is open) */
+
+  function refClose(d) { d.querySelectorAll('.pp-ref,.pp-ref-list').forEach(function (e) { e.remove(); }); d.removeEventListener('keydown', refKey, true); }
+  function refKey(e) { if (e.key === 'Escape') { var l = e.currentTarget.querySelector('.pp-ref-list'); if (l) l.remove(); else refClose(e.currentTarget); } }
+  function refMount(d, html) {
+    refClose(d);
+    var w = d.createElement('div'); w.className = 'pp-ref';
+    w.setAttribute('style', REF_VARS + ';font-family:"Instrument Sans",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;color:var(--text-primary);font-size:13px;position:relative;z-index:4000');
+    w.innerHTML = '<div class="pp-ref__scrim" style="' + REF_SCRIM + '"></div>' + html;
+    w.querySelector('.pp-ref__scrim').addEventListener('click', function () { refClose(d); });
+    d.body.appendChild(w); d.addEventListener('keydown', refKey, true);
+    if (!d.getElementById('pp-ref-css')) {
+      var st = d.createElement('style'); st.id = 'pp-ref-css';
+      /* the reference's shared rules for these panels (hover on the close button, focus rings) */
+      st.textContent = '.pp-ref *{box-sizing:border-box}.pp-ref .scp4:hover{background:var(--eit-surface-sub) !important;color:var(--text-primary) !important}' +
+        '.pp-ref :where(button,a,[role=button],[role=option]):focus-visible{outline:#03ad86 solid 2px;outline-offset:2px}' +
+        '.pp-ref input,.pp-ref select,.pp-ref textarea{outline:none}.pp-ref input:focus,.pp-ref select:focus,.pp-ref textarea:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--eit-mint,#03AD86) !important}' +
+        '.pp-ref-list [role=option]:hover{background:#f2f7f5 !important}';
+      (d.head || d.documentElement).appendChild(st);
+    }
+    return w;
+  }
+  var byText = function (root, sel, txt) { return Array.prototype.find.call(root.querySelectorAll(sel), function (e) { return e.textContent.trim() === txt; }); };
+  function refBaseUser(d) {
+    if (refUser) return refUser;
+    var a = authOf(d) || {}, u = a.user || {}, name = u.name || '', sp = name.indexOf(' ');
+    var roleName = (a.directory && a.directory.roles && (a.directory.roles.find(function (r) { return r.id === u.role_id; }) || {}).name) || a.role || '';
+    refUser = { company: (a.account && (a.account.name || a.account.company_name)) || (a.brand && a.brand.name) || '', username: u.email || '', first: sp > 0 ? name.slice(0, sp) : name, last: sp > 0 ? name.slice(sp + 1) : '', mobile: u.mobile || '', email: u.email || '', addr1: '', addr2: '', city: '', state: '', country: '', pincode: '', role: roleName, photo: '' };
+    return refUser;
+  }
+  var initials = function (u) { return ((u.first || '')[0] || '') + ((u.last || '')[0] || '') || '?'; };
+  function refPhoto(d, img, u) {
+    /* the reference shows the user's photo; without one, the same circle with the initials */
+    if (u.photo) { var ph = d.createElement('img'); ph.setAttribute('style', img.getAttribute('style') + ';object-fit:cover;border-radius:50%'); ph.src = u.photo; ph.alt = 'Profile photo'; img.replaceWith(ph); return; }
+    var sp = d.createElement('span'); sp.setAttribute('style', img.getAttribute('style') + ';display:grid;place-items:center;border-radius:50%;background:var(--eit-grad-brand);color:#fff;font-weight:700;font-size:' + (parseInt(img.style.width, 10) > 50 ? 22 : 18) + 'px;text-shadow:rgba(1,29,50,.35) 0 1px 2px');
+    sp.textContent = initials(u).toUpperCase(); sp.setAttribute('aria-label', 'Profile photo'); img.replaceWith(sp);
+  }
+  /* the reference's select list (search + options, selected in mint with a tick) */
+  function refList(d, anchor, options, current, onPick) {
+    var old = d.querySelector('.pp-ref-list'); if (old) { var same = old.ppAnchor === anchor; old.remove(); if (same) return; }
+    var r = anchor.getBoundingClientRect();
+    var l = d.createElement('div'); l.className = 'pp-ref-list'; l.setAttribute('role', 'listbox'); l.ppAnchor = anchor;
+    l.setAttribute('style', REF_LIST_CSS + ';width:' + r.width + 'px;top:' + (r.bottom + 4) + 'px;left:' + r.left + 'px');
+    var TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    var SRCH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#748093" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+    function draw(q) {
+      var items = options.filter(function (o) { return !q || o.toLowerCase().indexOf(q.toLowerCase()) >= 0; });
+      l.querySelector('[data-list]').innerHTML = items.map(function (o) { var on = o === current; return '<div role="option" aria-selected="' + on + '" data-v="' + esc(o) + '" style="display:flex;align-items:center;gap:8px;min-height:30px;flex-shrink:0;padding:0 8px;border-radius:6px;font-size:12px;cursor:pointer;color:' + (on ? 'rgb(11,110,88)' : 'rgb(11,27,43)') + ';font-weight:' + (on ? 600 : 400) + ';background:' + (on ? 'rgb(230,245,239)' : 'transparent') + '"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(o) + '</span>' + (on ? '<span style="color:#12955F">' + TICK + '</span>' : '') + '</div>'; }).join('') || '<div style="padding:8px;font-size:12px;color:#748093">No match</div>';
+    }
+    l.innerHTML = '<div data-eit-search="" style="flex-shrink:0;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;box-sizing:border-box;border-radius:8px;background:#F9F9FB;box-shadow:inset 0 0 0 1px #D7D8DB">' + SRCH + '<input type="text" placeholder="Search…" aria-label="Search options" style="flex:1 1 0%;min-width:0;border:none;outline:none;background:transparent;font-family:inherit;font-size:12px;color:rgb(11,27,43)"></div><div data-list="" style="max-height:220px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:2px"></div>';
+    draw('');
+    l.querySelector('input').addEventListener('input', function (e) { draw(e.target.value); });
+    l.addEventListener('click', function (e) { var o = e.target.closest('[role=option]'); if (!o) return; onPick(o.dataset.v); l.remove(); });
+    d.body.appendChild(l); l.querySelector('input').focus();
+    var off = function (e) { if (!l.isConnected) return d.removeEventListener('mousedown', off, true); if (!l.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) { l.remove(); d.removeEventListener('mousedown', off, true); } };
+    d.addEventListener('mousedown', off, true);
+  }
+  var REF_COUNTRIES = ['Saudi Arabia', 'United Arab Emirates', 'Qatar', 'Kuwait', 'Bahrain', 'Oman', 'India', 'Egypt', 'Jordan', 'United Kingdom', 'United States'];
+
+  function refProfile(d, mode) {
+    refLoad(mode === 'edit' ? 'profile-edit' : 'profile-view').then(function (html) {
+      var u = refBaseUser(d), w = refMount(d, html), panel = w.lastElementChild;
+      var setText = function (from, to) { var el = byText(panel, '.sc-interp', from); if (el) el.textContent = to; return el; };
+      if (mode !== 'edit') {
+        setText('Adrian Reyes', (u.first + ' ' + u.last).trim());
+        setText('adrian.reyes@eittrack.com', u.email);
+        var role = byText(panel, 'span', 'Admin · Operations'); if (role) role.textContent = u.role;
+        var vals = { 'Company Name': u.company, 'Username': u.username, 'Password': '••••••••', 'First Name': u.first, 'Last Name': u.last, 'Mobile Number': u.mobile, 'Address Line 1': u.addr1, 'Address Line 2': u.addr2, 'City': u.city, 'State': u.state, 'Country': u.country, 'Pincode': u.pincode };
+        Object.keys(vals).forEach(function (k) {
+          var lab = byText(panel, '.sc-interp', k); if (!lab) return;
+          var v = lab.parentElement.nextElementSibling; var vi = v && (v.querySelector('.sc-interp') || v);
+          if (vi) { vi.textContent = vals[k] || '—'; if (!vals[k]) v.style.color = 'var(--text-muted)'; }
+          /* long values (an e-mail as Username) stay on one line, as the reference's short values do, so
+             the cards keep the reference's height; the full value shows on hover */
+          if (v && vals[k] && vals[k].length > 22) { v.style.whiteSpace = 'nowrap'; v.style.overflow = 'hidden'; v.style.textOverflow = 'ellipsis'; v.title = vals[k]; }
+        });
+        var img = panel.querySelector('img[data-pp-photo]'); if (img) refPhoto(d, img, u);
+        panel.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          var t = b.textContent.trim();
+          if (t === 'Edit Profile') refProfile(d, 'edit'); else if (t === 'Close' || b.classList.contains('scp4')) refClose(d);
+        });
+      } else {
+        var map = { 'Company Name': 'company', 'Username': 'username', 'First Name': 'first', 'Last Name': 'last', 'Mobile Number': 'mobile', 'Email ID': 'email', 'Address Line 1': 'addr1', 'Address Line 2': 'addr2', 'City': 'city', 'State': 'state', 'Pincode': 'pincode' };
+        panel.querySelectorAll('label').forEach(function (lab) {
+          var k = lab.textContent.trim(), box = lab.parentElement, inp = box.querySelector('input');
+          if (k === 'Password' && inp) { inp.value = ''; inp.placeholder = '••••••••'; inp.dataset.k = 'password'; }
+          else if (map[k] && inp) { inp.value = u[map[k]] || ''; inp.dataset.k = map[k]; }
+          else if (k === 'Country') { var cb = box.querySelector('button'); if (cb) { cb.dataset.country = '1'; var sp = byText(cb, '.sc-interp', 'India') || cb.querySelector('span'); if (sp) { sp.textContent = u.country || 'Select country'; if (!u.country) sp.style.color = 'var(--text-muted)'; } } }
+        });
+        /* profile photo: the circle with the user's initials (or the chosen picture); click or drop to choose */
+        var photo = byText(panel, '.sc-interp', 'Profile Photo') || byText(panel, '*', 'Profile Photo');
+        var block = photo && photo.closest('div[style*="border-radius"]');
+        /* (the reference's photo is its own <image-slot> element: drawn here as the same 64px circle) */
+        var pic = block && block.querySelector('image-slot, img[data-pp-photo]');
+        if (pic) refPhoto(d, pic, u);
+        var file = d.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none'; panel.appendChild(file);
+        var choose = function (f) { if (!f) return; var rd = new FileReader(); rd.onload = function () { u.photo = rd.result; var now = block.querySelector('[aria-label="Profile photo"],img'); var im = d.createElement('img'); im.setAttribute('style', (now.getAttribute('style') || '') + ';object-fit:cover'); im.src = rd.result; im.alt = 'Profile photo'; now.replaceWith(im); }; rd.readAsDataURL(f); };
+        file.addEventListener('change', function () { choose(file.files[0]); });
+        if (block) {
+          block.style.cursor = 'pointer';
+          block.addEventListener('click', function (e) { if (!e.target.closest('input')) file.click(); });
+          block.addEventListener('dragover', function (e) { e.preventDefault(); });
+          block.addEventListener('drop', function (e) { e.preventDefault(); choose(e.dataTransfer.files[0]); });
+        }
+        panel.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          var t = b.textContent.trim();
+          if (b.dataset.country) { e.preventDefault(); return refList(d, b, REF_COUNTRIES, u.country, function (v) { u.countryDraft = v; var sp = b.querySelector('.sc-interp') || b.querySelector('span'); if (sp) { sp.textContent = v; sp.style.color = ''; } }); }
+          var pw = panel.querySelector('input[data-k="password"]');
+          if (pw && b.parentElement === pw.parentElement) { pw.type = pw.type === 'password' ? 'text' : 'password'; return; }
+          if (t === 'Cancel') { delete u.countryDraft; return refProfile(d, 'view'); }
+          if (t === 'Save Changes') {
+            panel.querySelectorAll('input[data-k]').forEach(function (i) { if (i.dataset.k !== 'password') u[i.dataset.k] = i.value.trim(); });
+            if (u.countryDraft) { u.country = u.countryDraft; delete u.countryDraft; }
+            toast(d, 'Profile saved (preview only: stored when this is implemented)');
+            return refProfile(d, 'view');
+          }
+          if (b.classList.contains('scp4') || (!t && b.closest('div') === panel.firstElementChild)) refClose(d);
+        });
+      }
+    });
+  }
+
+  function refSettings(d) {
+    refLoad('settings').then(function (html) {
+      var w = refMount(d, html), panel = w.lastElementChild;
+      /* Theme mode: the pressed button takes the active look */
+      var light = byText(panel, 'button', 'Light'), dark = byText(panel, 'button', 'Dark');
+      var onStyle = light && light.getAttribute('style'), offStyle = dark && dark.getAttribute('style');
+      [light, dark].forEach(function (b) { b && b.addEventListener('click', function () { light.setAttribute('style', b === light ? onStyle : offStyle); dark.setAttribute('style', b === dark ? onStyle : offStyle); }); });
+      /* Primary theme color: the chosen swatch gets the 4px ring in its colour */
+      var sw = Array.prototype.slice.call(panel.querySelectorAll('button[aria-label]')).filter(function (b) { return /^(Green|Blue|Purple|Orange|Teal)$/.test(b.getAttribute('aria-label')); });
+      var ring = { Green: '#0B9467', Blue: 'rgb(15,98,254)', Purple: 'rgb(124,58,237)', Orange: 'rgb(249,115,22)', Teal: 'rgb(14,165,168)' };
+      var soft = { Green: 'rgba(11,148,103,.25)', Blue: 'rgba(15,98,254,.25)', Purple: 'rgba(124,58,237,.25)', Orange: 'rgba(249,115,22,.25)', Teal: 'rgba(14,165,168,.25)' };
+      var firstShadow = function (v) { var depth = 0; for (var k = 0; k < v.length; k++) { var c = v[k]; if (c === '(') depth++; else if (c === ')') depth--; else if (c === ',' && !depth) return v.slice(0, k); } return v; };
+      var inset = {}; sw.forEach(function (b) { inset[b.getAttribute('aria-label')] = firstShadow(b.style.boxShadow); });
+      sw.forEach(function (b) { b.addEventListener('click', function () { sw.forEach(function (x) { var n = x.getAttribute('aria-label'); x.style.boxShadow = inset[n] + ', 0 0 0 2px #fff, 0 0 0 ' + (x === b ? '4px ' + ring[n] : '3px ' + soft[n]); }); }); });
+      /* the selects open the reference's list with search */
+      panel.querySelectorAll('select').forEach(function (sel) {
+        sel.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          var opts = Array.prototype.map.call(sel.options, function (o) { return o.textContent; });
+          refList(d, sel, opts, sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '', function (v) { var i = opts.indexOf(v); if (i >= 0) sel.selectedIndex = i; });
+        });
+        sel.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sel.dispatchEvent(new MouseEvent('mousedown')); } });
+      });
+      panel.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        var t = b.textContent.trim();
+        if (t === 'Reset') return refSettings(d);
+        if (t === 'Save Changes') { toast(d, 'Settings saved (preview only: stored when this is implemented)'); return refClose(d); }
+        if (b.classList.contains('scp4') || (!t && !b.getAttribute('aria-label') && b.closest('div') === panel.firstElementChild)) refClose(d);
+      });
+    });
+  }
+
+  function profileMenu(d) {
+    var pop = d.querySelector('.ui-pop[aria-label="Account"]');
+    if (!pop || pop.querySelector('.pp-mi')) return;
+    /* remove "Switch user (demo)": its heading, the separator before it and its user rows */
+    var sec = Array.prototype.find.call(pop.querySelectorAll(':scope > .ui-popsec'), function (e) { return /Switch user/i.test(e.textContent); });
+    if (sec) {
+      var prev = sec.previousElementSibling; if (prev && prev.classList.contains('ui-popsep')) prev.style.display = 'none';
+      sec.style.display = 'none';
+      for (var n = sec.nextElementSibling; n && !n.classList.contains('ui-popsep'); n = n.nextElementSibling) n.style.display = 'none';
+    }
+    /* add My Profile and Application Settings before Sign out (as the reference) */
+    var seps = pop.querySelectorAll(':scope > .ui-popsep');
+    var last = seps[seps.length - 1];
+    var mk = function (k, icon, label) { var b = d.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.className = 'ui-popitem pp-mi'; b.dataset.k = k; b.innerHTML = icon + '<span class="ui-popitem__text"><b>' + label + '</b></span>'; return b; };
+    var sep = d.createElement('div'); sep.className = 'ui-popsep pp-mi-sep';
+    var a = mk('profile', IC_USER, 'My Profile'), b = mk('settings', IC_SLIDERS, 'Application Settings');
+    [sep, a, b].forEach(function (el) { pop.insertBefore(el, last || null); });
+    pop.addEventListener('click', function (e) {
+      var it = e.target.closest('.pp-mi'); if (!it) return;
+      var acc = d.querySelector('button[aria-label="Account"]'); if (acc) acc.click();
+      if (it.dataset.k === 'profile') refProfile(d, 'view'); else refSettings(d);
+    });
+  }
+  setInterval(tick, 150);
+
+  /* ===================================================================== round 10
+     A vehicle pin on a Centralized Tracking map opens Grid View's own vehicle popup, so it is exactly
+     the same popup (header actions, map, vehicle info card): a Live map opens Live Tracking, a History
+     map opens Track History. Preview: Grid View is loaded once, out of sight, in a second frame over
+     this one; only its popup (and dimmed backdrop) shows. Closing the popup hides the frame again. */
+  var gridFrame = null, gridWanted = null;
+  function ensureGrid() {
+    if (gridFrame) return;
+    gridFrame = document.createElement('iframe');
+    gridFrame.title = 'Vehicle popup'; gridFrame.src = '/app/N004/grid';
+    gridFrame.setAttribute('allowtransparency', 'true');
+    gridFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:5;background:transparent;visibility:hidden;pointer-events:none';
+    document.body.appendChild(gridFrame);
+  }
+  function gridCss(g) {
+    if (g.getElementById('pp70-only-popup')) return;
+    var st = g.createElement('style'); st.id = 'pp70-only-popup';
+    st.textContent = 'html,body{background:transparent !important}body *{visibility:hidden !important}.pp-scrim,.pp-scrim *{visibility:visible !important}';
+    (g.head || g.documentElement).appendChild(st);
+  }
+  function gridCardButton(g, plate, title) {
+    var best = null, bestLen = 1e9;
+    g.querySelectorAll('button[title="' + title + '"]').forEach(function (b) {
+      for (var c = b.parentElement, i = 0; c && i < 10; c = c.parentElement, i++) {
+        var t = c.textContent || '';
+        if (t.indexOf(plate) >= 0) { if (t.length < bestLen) { best = b; bestLen = t.length; } break; }
+      }
+    });
+    return best;
+  }
+  function openGridPopup(plate, mode) { ensureGrid(); gridWanted = { plate: plate, title: mode === 'hist' ? 'Track History' : 'Live Monitor', at: Date.now() }; }
+  setInterval(function () {
+    var d = app.contentDocument;
+    /* load Grid View in the background once Centralized Tracking shows maps */
+    if (!gridFrame && d && d.querySelector('.mt-tile, .mt-work.is-single .leaflet-marker-icon')) ensureGrid();
+    var g = gridFrame && gridFrame.contentDocument; if (!g || !g.body) return;
+    gridCss(g);
+    var popup = g.querySelector('.pp-scrim');
+    if (gridWanted) {
+      if (Date.now() - gridWanted.at > 20000) { gridWanted = null; }
+      else if (popup) { var x = popup.querySelector('[aria-label="Close"], button[title="Close"]'); if (x && !gridWanted.closing) { gridWanted.closing = true; x.click(); } }
+      else { var b = gridCardButton(g, gridWanted.plate, gridWanted.title); if (b) { b.click(); gridWanted = null; } }
+    }
+    var show = !!g.querySelector('.pp-scrim');
+    gridFrame.style.visibility = show ? 'visible' : 'hidden';
+    gridFrame.style.pointerEvents = show ? 'auto' : 'none';
+  }, 120);
+  /* pins on the maps: the vehicle marker of each mini map (and the vehicles on the single map) */
+  var PLATE = /[A-Z]{2,4}[ -]?[0-9]{2,5}/;
+  setInterval(function () {
+    var d = app.contentDocument; if (!d || d.ppPins) return;
+    d.ppPins = true;
+    d.addEventListener('click', function (e) {
+      var m = e.target.closest && e.target.closest('.leaflet-marker-icon'); if (!m) return;
+      var tile = m.closest('.mt-tile'), plate = '', mode = d.querySelector('.vh-multitrack.is-history') ? 'hist' : 'live';
+      if (tile) { var sm = tile.querySelector('.mt-tile__head .td-gv-card__who small'); plate = sm ? sm.textContent.trim() : ''; }
+      else if (m.closest('.mt-work.is-single')) { var mt = (m.textContent || m.getAttribute('title') || '').match(PLATE); plate = mt ? mt[0] : ''; }
+      if (!plate) return;
+      /* only the vehicle pin (not start / end / stop markers): it carries the vehicle picture or plate */
+      if (!m.querySelector('img') && !PLATE.test(m.textContent || '')) return;
+      e.stopPropagation(); e.preventDefault();
+      openGridPopup(plate, mode);
+    }, true);
+  }, 500);
+
+})();
+</script>
+</body>
+</html>

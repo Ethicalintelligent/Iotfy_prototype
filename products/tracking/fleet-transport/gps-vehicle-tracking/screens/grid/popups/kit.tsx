@@ -265,6 +265,8 @@ export interface PV {
   sensors?: GridVehicle['sensors'];
   /** time of the vehicle's last update (ms); null when it has never reported */
   updatedAt: number | null;
+  /** IT-0077: the vehicle's own position (Centralized Tracking); else a seeded spot in Riyadh */
+  home?: [number, number];
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -293,6 +295,7 @@ export function toPV(v: GridVehicle): PV {
     indColor,
     sensors: v.sensors,
     updatedAt: v.updatedAt,
+    home: v.home,
   };
 }
 
@@ -324,10 +327,12 @@ export function hm(min: number) {
   return Math.floor(min / 60) + ' h ' + pad(min % 60) + ' m';
 }
 /**
- * The vehicle's demo position (seeded by its plate), or null when it has never reported (Yet to Transmit): no pin,
- * and its map shows the world with "No position reported yet" (bug sheet 4 Dec 2026, #42, #43; as the main app).
+ * The vehicle's position: its own when the page has it (Centralized Tracking, IT-0077), else its demo position seeded
+ * by its plate, or null when it has never reported (Yet to Transmit): no pin, and its map shows the world with "No
+ * position reported yet" (bug sheet 4 Dec 2026, #42, #43; as the main app).
  */
-export function home(v: Pick<PV, 'plate' | 'updatedAt'>): [number, number] | null {
+export function home(v: Pick<PV, 'plate' | 'updatedAt' | 'home'>): [number, number] | null {
+  if (v.home) return v.home;
   return v.updatedAt == null ? null : demoBase(v);
 }
 /** The seeded demo point of a vehicle, also for one without a position (Track History's demo route starts here). */

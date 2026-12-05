@@ -832,7 +832,9 @@ export function MapControls({
 export interface MapLine {
   id: string;
   tone: string;
-  variant: 'done' | 'route';
+  /** IT-0077: 'running' (driving stretches, drawn under the route) and 'towed' (moved with the
+   *  ignition off) are the History Filter's Vehicle Status marks. */
+  variant: 'done' | 'route' | 'running' | 'towed';
   points: LatLng[];
 }
 export interface MapPin {
@@ -1020,6 +1022,7 @@ export function FleetMap({
       }
     for (const { poly, cls } of polys.current.values())
       if (cls.endsWith('is-done')) poly.bringToFront();
+      else if (cls.endsWith('is-running')) poly.bringToBack();
   }, [lines, ready, map]);
 
   useEffect(() => {

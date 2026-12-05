@@ -178,3 +178,9 @@
 .st-tracking :is(.td-trkf, .td-msel) .td-check:has(> input:checked):hover {
   background: var(--hover-tint);
 }
+
+/* IT-0077 (Heeba's approved prototype, round 8): 6px between the History Filter's Today / Yesterday /
+   Last 7 days / Custom toggle and its date field (they touched; the field keeps its own 2px). */
+.st-tracking .td-seg.td-seg--sm + .hf-wrap {
+  margin-top: 4px;
+}

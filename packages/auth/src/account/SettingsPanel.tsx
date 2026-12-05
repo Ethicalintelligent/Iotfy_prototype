@@ -1,0 +1,653 @@
+// IT-0077: Application Settings, from the account menu, as the approved reference. Stored per user
+// in gps.user_settings (one row per user). Save Changes writes the row; Reset goes back to the saved
+// values (or the defaults); a failed save shows Neon's exact error. Applying the settings app-wide
+// (dark theme, colour, landing page, map type, units) is a later step.
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useSaveRecord, useUserSettings, type UserSettingsRow } from '@iotify/data';
+import { CloseButton, RefList, RefPanel, S } from './refShell';
+
+type Settings = Required<
+  Pick<
+    UserSettingsRow,
+    | 'theme_mode'
+    | 'theme_color'
+    | 'landing_page'
+    | 'map_type'
+    | 'currency'
+    | 'time_zone'
+    | 'distance_unit'
+    | 'speed_unit'
+    | 'temperature_unit'
+  >
+>;
+
+/** The reference's first option of each list (also the table's defaults, migration 024). */
+export const DEFAULT_SETTINGS: Settings = {
+  theme_mode: 'Light',
+  theme_color: 'Green',
+  landing_page: 'Dashboard',
+  map_type: 'Standard',
+  currency: 'SAR — Saudi Riyal',
+  time_zone: '(UTC +05:30) Chennai, Kolkata, Mumbai, New Delhi',
+  distance_unit: 'km',
+  speed_unit: 'kmh',
+  temperature_unit: 'c',
+};
+
+const opts = (...v: string[]) => v.map((x) => ({ value: x, label: x }));
+const LANDING = opts(
+  'Dashboard',
+  'Map View',
+  'Grid View',
+  'Live Monitoring',
+  'Track Playback',
+  'Alerts',
+  'Reports',
+  'Manage',
+);
+const MAP_TYPES = opts('Standard', 'Satellite', 'Hybrid', 'Terrain');
+const CURRENCIES = opts(
+  'SAR — Saudi Riyal',
+  'USD — US Dollar',
+  'EUR — Euro',
+  'AED — UAE Dirham',
+  'GBP — British Pound',
+  'INR — Indian Rupee',
+);
+const TIME_ZONES = opts(
+  '(UTC +05:30) Chennai, Kolkata, Mumbai, New Delhi',
+  '(UTC +03:00) Riyadh, Kuwait',
+  '(UTC +04:00) Abu Dhabi, Dubai, Muscat',
+  '(UTC +00:00) London, Dublin, Lisbon',
+  '(UTC +01:00) Berlin, Paris, Rome',
+  '(UTC -05:00) Eastern Time (US & Canada)',
+);
+const DISTANCE = [
+  { value: 'km', label: 'Kilometers (km)' },
+  { value: 'mi', label: 'Miles (mi)' },
+];
+const SPEED = [
+  { value: 'kmh', label: 'km/h' },
+  { value: 'mph', label: 'mph' },
+];
+const TEMPERATURE = [
+  { value: 'c', label: 'Celsius (°C)' },
+  { value: 'f', label: 'Fahrenheit (°F)' },
+];
+
+/** Primary theme colour swatches: fill, inner ring, selected ring, soft ring (reference values). */
+const SWATCHES: {
+  name: Settings['theme_color'];
+  bg: string;
+  inset: string;
+  ring: string;
+  soft: string;
+}[] = [
+  {
+    name: 'Green',
+    bg: 'var(--eit-grad-brand)',
+    inset: 'inset 0 0 0 1.5px var(--eit-mint)',
+    ring: '#0B9467',
+    soft: 'rgba(11,148,103,.25)',
+  },
+  {
+    name: 'Blue',
+    bg: 'linear-gradient(90deg, rgb(15, 98, 254) 0%, rgb(1, 33, 213) 100%)',
+    inset: 'rgb(52, 123, 254) 0px 0px 0px 1.5px inset',
+    ring: 'rgb(15,98,254)',
+    soft: 'rgba(15, 98, 254, 0.25)',
+  },
+  {
+    name: 'Purple',
+    bg: 'linear-gradient(90deg, rgb(124, 58, 237) 0%, rgb(133, 20, 219) 100%)',
+    inset: 'rgb(146, 92, 240) 0px 0px 0px 1.5px inset',
+    ring: 'rgb(124,58,237)',
+    soft: 'rgba(124, 58, 237, 0.25)',
+  },
+  {
+    name: 'Orange',
+    bg: 'linear-gradient(90deg, rgb(249, 115, 22) 0%, rgb(209, 131, 5) 100%)',
+    inset: 'rgb(250, 137, 56) 0px 0px 0px 1.5px inset',
+    ring: 'rgb(249,115,22)',
+    soft: 'rgba(249, 115, 22, 0.25)',
+  },
+  {
+    name: 'Teal',
+    bg: 'linear-gradient(90deg, rgb(14, 165, 168) 0%, rgb(10, 94, 118) 100%)',
+    inset: 'rgb(16, 200, 203) 0px 0px 0px 1.5px inset',
+    ring: 'rgb(14,165,168)',
+    soft: 'rgba(14, 165, 168, 0.25)',
+  },
+];
+
+const hint: CSSProperties = {
+  display: 'block',
+  marginTop: 6,
+  fontSize: 10,
+  fontWeight: 400,
+  color: 'var(--text-muted)',
+};
+const card: CSSProperties = { ...S.card, padding: 16 };
+const twoCols: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))',
+  gap: '16px 18px',
+};
+const selectStyle: CSSProperties = {
+  width: '100%',
+  height: 32,
+  padding: '0px 34px 0px 12px',
+  fontSize: 13,
+  appearance: 'none',
+  border: 'none',
+  borderRadius: 8,
+  backgroundColor: 'var(--eit-surface-sub)',
+  boxShadow: 'var(--border-inset-control)',
+  fontFamily: 'inherit',
+  fontWeight: 600,
+  color: 'var(--text-primary)',
+  cursor: 'pointer',
+  outline: 'none',
+};
+
+function CardHead({
+  tile,
+  shadow,
+  title,
+  subtitle,
+  children,
+}: {
+  tile: string;
+  shadow: string;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        paddingBottom: 8,
+        borderBottom: '1px solid var(--eit-border-soft)',
+        marginBottom: 6,
+      }}
+    >
+      <span
+        style={{
+          width: 30,
+          height: 30,
+          flexShrink: 0,
+          boxSizing: 'border-box',
+          borderRadius: 8,
+          background: tile,
+          boxShadow: shadow,
+          color: 'rgb(255, 255, 255)',
+          display: 'grid',
+          placeItems: 'center',
+          textShadow: 'rgba(1, 29, 50, 0.35) 0px 1px 2px',
+        }}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ display: 'block' }}
+          aria-hidden="true"
+        >
+          {children}
+        </svg>
+      </span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+        <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}>{title}</span>
+        <span style={{ fontSize: 10, fontWeight: 400, color: 'var(--text-muted)' }}>
+          {subtitle}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** A reference select: the native look, opening the reference's list with search. */
+function RefSelect({
+  label,
+  value,
+  options,
+  onChange,
+  help,
+  nowrap,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (v: string) => void;
+  help?: string;
+  nowrap?: boolean;
+}) {
+  const ref = useRef<HTMLSelectElement>(null);
+  const [open, setOpen] = useState(false);
+  const all = options.some((o) => o.value === value)
+    ? options
+    : [{ value, label: value }, ...options];
+  return (
+    <div>
+      <label style={S.label}>{label}</label>
+      <div style={{ position: 'relative' }}>
+        <select
+          ref={ref}
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            setOpen((o) => !o);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setOpen((o) => !o);
+            }
+          }}
+          style={{
+            ...selectStyle,
+            ...(nowrap
+              ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
+              : null),
+          }}
+        >
+          {all.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#6B7685"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            right: 12,
+            top: 16,
+            transform: 'translateY(-50%)',
+            pointerEvents: 'none',
+          }}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+        {open && ref.current && (
+          <RefList
+            anchor={ref.current}
+            options={all}
+            current={value}
+            onPick={onChange}
+            onClose={() => setOpen(false)}
+          />
+        )}
+      </div>
+      {help && <span style={hint}>{help}</span>}
+    </div>
+  );
+}
+
+export function SettingsPanel({ userId, onClose }: { userId: number; onClose: () => void }) {
+  const q = useUserSettings({ user_id: userId });
+  const row = q.data?.[0];
+  const saved: Settings = useMemo(() => {
+    const s = { ...DEFAULT_SETTINGS };
+    if (row)
+      (Object.keys(s) as (keyof Settings)[]).forEach((k) => {
+        if (row[k] != null) (s as Record<string, string>)[k] = row[k] as string;
+      });
+    return s;
+  }, [row]);
+  return (
+    <RefPanel label="Application Settings" onClose={onClose}>
+      <SettingsForm
+        key={JSON.stringify(saved)}
+        userId={userId}
+        saved={saved}
+        loadError={q.error?.message ?? null}
+        onClose={onClose}
+      />
+    </RefPanel>
+  );
+}
+
+function SettingsForm({
+  userId,
+  saved,
+  loadError,
+  onClose,
+}: {
+  userId: number;
+  saved: Settings;
+  loadError: string | null;
+  onClose: () => void;
+}) {
+  const [s, setS] = useState<Settings>(saved);
+  const [error, setError] = useState<string | null>(null);
+  const save = useSaveRecord();
+  const set =
+    <K extends keyof Settings>(k: K) =>
+    (v: string) =>
+      setS((x) => ({ ...x, [k]: v as Settings[K] }));
+
+  const modeBtn = (m: Settings['theme_mode']): CSSProperties => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    height: 26,
+    padding: '0px 12px',
+    border: 'none',
+    borderRadius: 8,
+    fontFamily: 'inherit',
+    fontSize: 12,
+    fontWeight: 700,
+    cursor: 'pointer',
+    ...(s.theme_mode === m
+      ? {
+          background: 'linear-gradient(90deg, rgb(0, 152, 99) 0%, rgb(0, 89, 101) 100%)',
+          boxShadow: 'inset 0 0 0 1.5px var(--eit-mint)',
+          color: 'rgb(255, 255, 255)',
+        }
+      : { background: 'transparent', boxShadow: 'none', color: 'var(--text-muted)' }),
+  });
+
+  const submit = async () => {
+    setError(null);
+    try {
+      await save.mutateAsync('user_settings', { user_id: userId, ...s });
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const shownError = error ?? loadError;
+  return (
+    <>
+      <div
+        style={{
+          ...S.head,
+          padding: '16px 20px',
+        }}
+      >
+        <span style={{ ...S.headTile, textShadow: undefined }}>
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ display: 'block' }}
+            aria-hidden="true"
+          >
+            <line x1="4" x2="4" y1="21" y2="14" />
+            <line x1="4" x2="4" y1="10" y2="3" />
+            <line x1="12" x2="12" y1="21" y2="12" />
+            <line x1="12" x2="12" y1="8" y2="3" />
+            <line x1="20" x2="20" y1="21" y2="16" />
+            <line x1="20" x2="20" y1="12" y2="3" />
+            <line x1="2" x2="6" y1="14" y2="14" />
+            <line x1="10" x2="14" y1="8" y2="8" />
+            <line x1="18" x2="22" y1="16" y2="16" />
+          </svg>
+        </span>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ ...S.headTitle, fontSize: 16 }}>Application Settings</div>
+          <div style={S.headSub}>
+            Customize your application appearance and regional preferences.
+          </div>
+        </div>
+        <div style={{ flex: '1 1 0%' }} />
+        <CloseButton onClick={onClose} size={14} />
+      </div>
+
+      <div
+        style={{
+          flex: '1 1 0%',
+          minHeight: 0,
+          overflowY: 'auto',
+          padding: 16,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16,
+        }}
+      >
+        <div style={card}>
+          <CardHead
+            tile="linear-gradient(90deg, rgb(124, 77, 255) 0%, rgb(185, 108, 224) 100%)"
+            shadow="rgba(255, 255, 255, 0.35) 0px 0px 0px 1.5px inset"
+            title="Appearance"
+            subtitle="Customize the application’s visual appearance."
+          >
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+          </CardHead>
+          <div style={twoCols}>
+            <div>
+              <label style={S.label}>Theme mode</label>
+              <div
+                role="radiogroup"
+                aria-label="Theme mode"
+                style={{
+                  display: 'flex',
+                  gap: 2,
+                  padding: 3,
+                  borderRadius: 10,
+                  background: 'var(--eit-surface-sub)',
+                  boxShadow: 'rgb(221, 225, 230) 0px 0px 0px 1px inset',
+                  width: 'max-content',
+                }}
+              >
+                {(['Light', 'Dark'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={s.theme_mode === m}
+                    style={modeBtn(m)}
+                    onClick={() => set('theme_mode')(m)}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+              <span style={{ ...hint, textWrap: 'pretty' } as CSSProperties}>
+                Choose a light, dark, or system-matched interface.
+              </span>
+            </div>
+            <div>
+              <label style={S.label}>Primary theme color</label>
+              <div
+                role="radiogroup"
+                aria-label="Primary theme color"
+                style={{
+                  display: 'flex',
+                  gap: 8,
+                  height: 32,
+                  alignItems: 'center',
+                  padding: '0px 3px',
+                }}
+              >
+                {SWATCHES.map((w) => {
+                  const on = s.theme_color === w.name;
+                  return (
+                    <button
+                      key={w.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      aria-label={w.name}
+                      title={w.name}
+                      onClick={() => set('theme_color')(w.name)}
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: '50%',
+                        border: 'none',
+                        padding: 0,
+                        background: w.bg,
+                        boxShadow: `${w.inset}, 0 0 0 2px #fff, 0 0 0 ${on ? `4px ${w.ring}` : `3px ${w.soft}`}`,
+                        cursor: 'pointer',
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <span style={hint}>Accent color used for actions and highlights.</span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={card}>
+            <CardHead
+              tile="linear-gradient(135deg, rgb(45, 212, 232), rgb(8, 145, 178))"
+              shadow="rgba(255, 255, 255, 0.5) 0px 0px 0px 1.5px inset"
+              title="Display Preferences"
+              subtitle="Configure default dashboard behavior."
+            >
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M3 9h18" />
+              <path d="M9 21V9" />
+            </CardHead>
+            <div style={twoCols}>
+              <RefSelect
+                label="Default landing page"
+                value={s.landing_page}
+                options={LANDING}
+                onChange={set('landing_page')}
+                help="The screen shown right after signing in."
+              />
+              <RefSelect
+                label="Default map type"
+                value={s.map_type}
+                options={MAP_TYPES}
+                onChange={set('map_type')}
+                help="Configure map display settings."
+              />
+            </div>
+          </div>
+
+          <div style={card}>
+            <CardHead
+              tile="linear-gradient(135deg, rgb(79, 139, 247), rgb(29, 78, 216))"
+              shadow="rgba(255, 255, 255, 0.5) 0px 0px 0px 1.5px inset"
+              title="Region"
+              subtitle="Configure regional preferences."
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M2 12h20" />
+              <path d="M12 2a15.3 15.3 0 0 1 0 20" />
+              <path d="M12 2a15.3 15.3 0 0 0 0 20" />
+            </CardHead>
+            <div style={twoCols}>
+              <RefSelect
+                label="Currency"
+                value={s.currency}
+                options={CURRENCIES}
+                onChange={set('currency')}
+                help="Currency used for amounts across the application."
+              />
+              <RefSelect
+                label="Time zone"
+                value={s.time_zone}
+                options={TIME_ZONES}
+                onChange={set('time_zone')}
+                help="Time zone used for dates and times."
+                nowrap
+              />
+            </div>
+          </div>
+
+          <div style={card}>
+            <CardHead
+              tile="linear-gradient(135deg, rgb(253, 186, 59), rgb(249, 115, 22))"
+              shadow="rgba(255, 255, 255, 0.5) 0px 0px 0px 1.5px inset"
+              title="Units"
+              subtitle="Configure measurement units."
+            >
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </CardHead>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, minmax(0px, 1fr))',
+                gap: '16px 18px',
+                paddingTop: 6,
+              }}
+            >
+              <RefSelect
+                label="Distance"
+                value={s.distance_unit}
+                options={DISTANCE}
+                onChange={set('distance_unit')}
+              />
+              <RefSelect
+                label="Speed"
+                value={s.speed_unit}
+                options={SPEED}
+                onChange={set('speed_unit')}
+              />
+              <RefSelect
+                label="Temperature"
+                value={s.temperature_unit}
+                options={TEMPERATURE}
+                onChange={set('temperature_unit')}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ ...S.foot, padding: '16px 20px' }}>
+        {shownError && (
+          <div role="alert" style={S.error}>
+            {shownError}
+          </div>
+        )}
+        <div style={S.footGrid}>
+          <button
+            type="button"
+            style={{ ...S.btnSecondary, boxShadow: 'inset 0 0 0 1.5px var(--eit-border)' }}
+            onClick={() => {
+              setError(null);
+              setS(saved);
+            }}
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            disabled={save.isPending}
+            style={{ ...S.btnPrimary, letterSpacing: '0.02em', opacity: save.isPending ? 0.7 : 1 }}
+            onClick={() => void submit()}
+          >
+            {save.isPending ? 'Saving…' : 'Save Changes'}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

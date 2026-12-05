@@ -431,9 +431,10 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
           <img
             src={e.img}
             alt={e.model || e.plate}
+            // IT-0077: the large view's info card picture 72 × 50 (no box, proportions kept)
             style={{
-              width: 60,
-              height: 42,
+              width: 72,
+              height: 50,
               objectFit: 'contain',
               display: 'block',
               justifySelf: 'center',

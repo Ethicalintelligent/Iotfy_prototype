@@ -63,7 +63,9 @@
 body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead {
   flex-wrap: nowrap;
 }
-body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead > :is(.ui-ph__title, .ui-ph__info) {
+body:has(.st-central:not(.st-portal) .vh-multitrack)
+  .ui-ph__lead
+  > :is(.ui-ph__title, .ui-ph__info) {
   flex-shrink: 0;
 }
 
@@ -547,4 +549,958 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead > :is(.ui-ph__
   font-size: 11px;
   font-weight: 400;
   color: #8a94a3;
+}
+
+/* ======================================================================================
+   IT-0077 (Heeba's approved prototype iterations/IT-0077/prototype/in-shell.html, 4 Dec 2026):
+   mini map refinements (rounds 1–5), per-map and multi-track History Filters (rounds 6–8),
+   layering fixes. The numbers are the prototype's.
+   ====================================================================================== */
+
+/* ---- layering: the page's floating tools stay under the header menus; toasts above the tools.
+   (Not while a dialog of the page is open, e.g. the large view or a confirm box: it must cover the
+   header as before.) */
+.st-central .vh-multitrack:not(:has(.td-modal, .td-confirm, .mt-drawer)) {
+  isolation: isolate;
+}
+.st-central .td-toast {
+  z-index: 1100 !important;
+}
+.st-central .mt-tile {
+  isolation: isolate;
+}
+
+/* ---- mini map header: 36px, mint #B0DDCC with a 1px #86D2C0 line */
+.st-central .vh-multitrack.is-picked .mt-tile__head {
+  gap: 6px;
+  height: 36px;
+  min-height: 36px;
+  padding: 4px 8px 4px 6px;
+  box-sizing: border-box;
+}
+.st-central .vh-multitrack.is-picked :is(.mt-tile, .mt-tile:hover) .mt-tile__head {
+  background: #b0ddcc;
+  box-shadow: inset 0 -1px 0 #86d2c0;
+}
+/* vehicle picture: no box, proportions kept, less room around it */
+.st-central .mt-tile__head > .td-entity-media,
+.st-central .mt-tile__head > .td-badge {
+  flex: none;
+  width: 40px;
+  height: 27px;
+  margin-right: -2px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  object-fit: contain;
+}
+/* only the plate (bold) with the date under it */
+.st-central .mt-tile__head > .td-gv-card__who {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+.st-central .mt-tile__head > .td-gv-card__who > strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #0b1b2b;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-central .mt-tile__head > .td-gv-card__who > small {
+  display: block;
+  margin: 0;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #5b6675;
+  white-space: nowrap;
+}
+/* figures box (distance, running time, speed): fixed width, so it never changes size; each slot
+   has room for its largest value (9999.9 km · 99h 59m · 999 km/h) */
+.st-central .mt-figs {
+  flex: none;
+  margin-left: auto;
+  height: 23px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #dce5e1;
+  color: #0b1b2b;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.st-central .mt-figs > span {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+.st-central .mt-figs > span:nth-child(1) {
+  width: 71px;
+}
+.st-central .mt-figs > span:nth-child(2) {
+  width: 62px;
+}
+.st-central .mt-figs > span:nth-child(3) {
+  width: 66px;
+}
+.st-central .mt-figs svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: #3d4a5c;
+}
+.st-central .mt-figs .is-warn {
+  color: #f90507;
+}
+/* Close and the map tools: the map controls' look (white, 7px corners, the controls' shadow/ring) */
+.st-central .mt-tile__x,
+.st-central .mt-mtool,
+.st-central .mt-tile__share .mt-share > .mt-icon-btn {
+  flex: none;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: #fff;
+  color: #021b3a;
+  box-shadow:
+    0 2px 7px rgba(2, 27, 58, 0.18),
+    0 1px 2px rgba(2, 27, 58, 0.12),
+    inset 0 0 0 1px #dce5e1;
+  cursor: pointer;
+}
+.st-central .mt-tile__x {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  margin-left: 2px;
+}
+.st-central .mt-tile__x svg {
+  width: 11px;
+  height: 11px;
+}
+.st-central :is(.mt-mtool, .mt-tile__share .mt-share > .mt-icon-btn) svg {
+  width: 12px;
+  height: 12px;
+}
+.st-central :is(.mt-tile__x, .mt-mtool, .mt-tile__share .mt-share > .mt-icon-btn):hover {
+  background: #f4f8f6;
+}
+.st-central :is(.mt-mtool, .mt-tile__share .mt-share > .mt-icon-btn).is-on,
+.st-central :is(.mt-mtool, .mt-tile__share .mt-share > .mt-icon-btn).is-on:hover {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  color: #fff;
+  box-shadow:
+    0 2px 7px rgba(2, 27, 58, 0.18),
+    inset 0 0 0 1px #03ad86;
+}
+.st-central .mt-mtool.is-filter.is-on {
+  box-shadow:
+    0 0 0 1.5px #03ad86,
+    0 0 10px rgba(0, 152, 99, 0.35);
+}
+/* a green dot when the map has its own History Filter */
+.st-central .mt-mtool.is-filter.is-set:not(.is-on)::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #009863;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+/* the map's top-right stack (History: filter, Distance & Duration, Alerts) */
+.st-central .mt-mtools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Live: last update (time with seconds) on the map's top-right */
+.st-central .mt-upd {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 950;
+  height: 22px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: #fff;
+  color: #0b1b2b;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow:
+    0 2px 7px rgba(2, 27, 58, 0.18),
+    0 1px 2px rgba(2, 27, 58, 0.12),
+    inset 0 0 0 1px #dce5e1;
+}
+.st-central .mt-upd svg {
+  flex: none;
+  color: #3d4a5c;
+}
+/* Live: Expand, History: Share, on the map's bottom-right corner above the map credit */
+.st-central .mt-mtool.is-expand,
+.st-central .mt-tile__share {
+  position: absolute;
+  right: 8px;
+  bottom: 22px;
+  z-index: 950;
+}
+.st-central .mt-tile__share .mt-share__pop {
+  top: auto;
+  right: 0;
+  bottom: calc(100% + 8px);
+}
+/* History: the bottom row IS the playback (30px, white, 1px #E9ECEF line); Expand icon only */
+.st-central .vh-multitrack.is-picked .mt-tile__bar {
+  flex: none;
+  height: 30px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-top: 1px solid #e9ecef;
+  background: #fff;
+  box-shadow: none;
+}
+.st-central .mt-tile__bar .mt-pb {
+  flex: 1 1 auto;
+  gap: 5px;
+  min-width: 0;
+}
+.st-central .mt-tile__bar .mt-pb__btn,
+.st-central .mt-tile__bar .mt-pb__btn.is-main,
+.st-central .mt-tile__bar .mt-pb.is-playing .mt-pb__btn.is-main,
+.st-central .mt-tile__bar .mt-pb__btn:hover:not(:disabled) {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.st-central .mt-tile__bar .mt-pb__btn.is-main {
+  color: #009863;
+}
+.st-central .mt-tile__bar .mt-pb__btn:not(.is-main) {
+  color: #3d4a5c;
+}
+.st-central .mt-tile__bar .mt-pb__btn:hover:not(:disabled) {
+  color: #005965;
+}
+.st-central .mt-tile__bar .mt-pb__time {
+  font-size: 11px;
+  letter-spacing: -0.1px;
+  color: #0b1b2b;
+}
+.st-central .mt-tile__bar .mt-pb__time.is-end {
+  display: inline;
+  color: #3d4a5c;
+}
+.st-central .mt-tile__bar .mt-pb .mt-pb__bar {
+  flex: 1 1 60px;
+  min-width: 24px;
+}
+.st-central .mt-tile__bar .mt-pb__rates {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.st-central .mt-tile__bar .mt-pb__rates button.is-on {
+  min-width: 26px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #fff;
+  color: #005965;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow:
+    0 1px 4px rgba(2, 27, 58, 0.14),
+    inset 0 0 0 1px #dce5e1;
+}
+.st-central .mt-tile__bar .mt-pb__rates button.is-on:hover {
+  background: #f4f8f6;
+}
+.st-central .mt-tile__expand {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #3d4a5c;
+  cursor: pointer;
+}
+.st-central .mt-tile__expand:hover {
+  color: #009863;
+}
+.st-central .mt-tile__expand-corner {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 950;
+}
+
+/* ---- route lines: dark slate grey with a thin white edge and a light glow (mini maps, large
+   view); History: the already-played part lighter; "1 Map" keeps a colour per vehicle */
+.st-central .mt-tile .mt-route {
+  stroke: #3d4a5c;
+}
+.st-central .mt-tile .mt-route.is-done {
+  opacity: 0.9;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)
+    drop-shadow(0 0 4px rgba(61, 74, 92, 0.45));
+}
+.st-central .mt-tile.is-hist .mt-route.is-route {
+  opacity: 0.9;
+  stroke: #3d4a5c;
+  stroke-width: 4;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)
+    drop-shadow(0 0 4px rgba(61, 74, 92, 0.45));
+}
+.st-central .mt-tile.is-hist .mt-route.is-done {
+  opacity: 1;
+  stroke: #b3bac3;
+  stroke-width: 4.5;
+  filter: none;
+}
+.st-central .mt-work.is-single .mt-route.is-done {
+  opacity: 0.85;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tone) 55%, transparent));
+}
+.st-central .td-trk .gp-route.is-done {
+  stroke: #3d4a5c !important;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)
+    drop-shadow(0 0 4px rgba(61, 74, 92, 0.45));
+}
+.st-central .td-trk .gp-route.is-route {
+  stroke: #3d4a5c !important;
+}
+/* Vehicle Status marks (user decision): Running = the driving stretches highlighted (a soft green
+   band under the route); Towed = stretches moved with the ignition off (a teal band) */
+.st-central .mt-route.is-running {
+  stroke: var(--tone, #009863);
+  stroke-width: 10;
+  opacity: 0.3;
+  filter: none;
+}
+.st-central .mt-tile .mt-route.is-running {
+  stroke: #009863;
+}
+.st-central .mt-route.is-towed,
+.st-central .mt-tile .mt-route.is-towed {
+  stroke: #07b1b4;
+  stroke-width: 10;
+  opacity: 0.45;
+  filter: none;
+}
+
+/* ---- large view (Expand): pictures without a box */
+.st-central .td-tracker__head > .td-entity-media {
+  width: 68px;
+  height: 48px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  object-fit: contain;
+}
+.st-central .mt-tcard__img {
+  width: 72px;
+  height: 50px;
+  background: transparent;
+  object-fit: contain;
+}
+
+/* ---- picked-vehicle chips: one light green look, no colour dot */
+.st-central .mt-chips .mt-chip {
+  --tone: #009863;
+  padding-left: 10px;
+  background: #eef8f4;
+  box-shadow: inset 0 0 0 1px #b0ddcc;
+  color: #0b1b2b;
+}
+.st-central .mt-chips .mt-chip:hover {
+  background: #e2f3ec;
+  box-shadow: inset 0 0 0 1px #86d2c0;
+}
+.st-central .mt-chips .mt-chip.is-focus,
+.st-central .mt-chips .mt-chip.is-focus:hover {
+  background: #d9efe6;
+  box-shadow: inset 0 0 0 1.5px #009863;
+}
+.st-central .mt-chips .mt-chip > button:not(.mt-chip__pick) {
+  color: #3d4a5c;
+}
+
+/* ---- History, 2/4/6 maps: the selected date at the left end of the vehicle bar */
+.st-central .mt-date {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #eef8f4;
+  box-shadow: inset 0 0 0 1px #b0ddcc;
+  color: #005965;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.st-central .mt-date button {
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #3d4a5c;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.st-central .mt-date button.is-on {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  color: #fff;
+}
+
+/* ---- History Filters: Date toggle (Tracking's td-seg look), 6px gap, the mint date line */
+.st-central .mt-dseg {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 9px;
+  background: #f5f7f9;
+  box-shadow: inset 0 0 0 1px #e3e6ea;
+}
+.st-central .mt-dseg button {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4e5a6b;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.st-central .mt-dseg button.is-on {
+  color: #fff;
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow: 0 2px 6px rgba(3, 173, 134, 0.3);
+}
+.st-central .mt-dseg + .hf-wrap {
+  margin-top: 6px;
+}
+.st-central .mt-dseg + .hf-wrap .hf-field {
+  margin: 0;
+}
+.st-central .mt-hrow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 29px;
+}
+.st-central .mt-hrow__lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b1b2b;
+  white-space: nowrap;
+}
+.st-central .mt-hchips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: -2px;
+}
+.st-central .mt-hchips button {
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8a94a6;
+  box-shadow: inset 0 0 0 1px #e3e6ea;
+  cursor: pointer;
+}
+.st-central .mt-hchips button.is-on {
+  background: #c9ecdc;
+  color: #0b1b2b;
+  box-shadow: inset 0 0 0 1px #86d2c0;
+}
+
+/* multi-track History Filter: the Live Vehicle Filters panel's size and place (722 × 299) */
+.st-central .mt-vf.mt-vf--hist {
+  height: 299px;
+  box-sizing: border-box;
+  color: #0b1b2b;
+}
+.st-central .mt-vf--hist .mt-vf__fields {
+  gap: 8px;
+}
+.st-central .mt-hf2__right {
+  grid-area: tree;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.st-central .mt-hf2__right .mt-hrow.is-date {
+  margin-bottom: 6px;
+}
+.st-central .mt-hf2__right .hf-wrap {
+  margin-bottom: 9px;
+}
+.st-central .mt-hf2__right .mt-hrow.is-stop {
+  margin-bottom: 9px;
+}
+.st-central .mt-hf2__right .mt-hrow.is-status {
+  margin-bottom: 7px;
+}
+.st-central .mt-hf2__err {
+  margin: -4px 0 6px;
+  color: #d92d20;
+  font-size: 11px;
+}
+.st-central .mt-hf2__stop {
+  margin-left: auto;
+  width: 185px;
+  height: 29px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px 0 11px;
+  border-radius: 8px;
+  background: #f9f9fb;
+  box-shadow: inset 0 0 0 1px #e9ecef;
+}
+.st-central .mt-hf2__stop select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0b1b2b;
+  appearance: none;
+  outline: none;
+  cursor: pointer;
+}
+.st-central .mt-hf2__stop > span {
+  color: #5b6675;
+  font-size: 11.5px;
+  pointer-events: none;
+}
+.st-central .mt-hf2__stop svg {
+  width: 11px;
+  height: 11px;
+  color: #3d4a5c;
+  pointer-events: none;
+}
+.st-central .td-msel__note {
+  margin-left: auto;
+  padding-left: 6px;
+  color: #8a94a6;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+/* each History map's own History Filter (floating beside its button, never clipped by the map) */
+.st-central .mt-mhf {
+  position: fixed;
+  z-index: 2900;
+  width: 352px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 12px 32px rgba(1, 29, 50, 0.2),
+    inset 0 0 0 1px #e3e8ec;
+  color: #0b1b2b;
+  font-size: 12.5px;
+}
+.st-central .mt-mhf__h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.st-central .mt-mhf__h b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.st-central .mt-mhf__h small {
+  color: #5b6675;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.st-central .mt-mhf__x {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #0b1b2b;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
+  cursor: pointer;
+}
+.st-central .mt-mhf .mt-hrow {
+  margin-bottom: 9px;
+}
+.st-central .mt-mhf .mt-hrow.is-date {
+  margin-bottom: 6px;
+}
+.st-central .mt-mhf .mt-hrow.is-status {
+  margin-bottom: 4px;
+}
+.st-central .mt-mhf__sel {
+  margin-left: auto;
+  width: 185px;
+  height: 29px;
+  padding: 0 9px 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: #f9f9fb;
+  box-shadow: inset 0 0 0 1px #e9ecef;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0b1b2b;
+}
+.st-central .mt-hchips--map {
+  margin: -3px 0 10px;
+}
+.st-central .mt-hchips--map button {
+  height: 30px;
+  padding: 0 8px;
+}
+.st-central .mt-mhf__foot {
+  display: flex;
+  gap: 8px;
+}
+.st-central .mt-mhf__foot button {
+  flex: 1;
+  height: 33px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0b1b2b;
+  box-shadow: inset 0 0 0 1px #d5dadf;
+  cursor: pointer;
+}
+.st-central .mt-mhf__foot button.is-go {
+  color: #fff;
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow: none;
+}
+.st-central .mt-mhf__foot button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Tracking's compact date picker (ported/date-field.tsx; its rules from tracking/it0055.css, in the
+   Centralized Tracking scope) */
+/* ---------------------------------------------------------------- History Filter: date field */
+.st-central .hf-wrap {
+  position: relative;
+}
+.st-central .hf-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: #eaf7f1;
+  box-shadow: inset 0 0 0 1px #b9e2cf;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0b1b2b;
+  cursor: pointer;
+  text-align: left;
+  margin: 2px 0;
+  box-sizing: border-box;
+}
+.st-central .hf-field > svg:first-child {
+  color: #0e7f5e;
+}
+.st-central .hf-field span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-central .hf-field > svg:last-child {
+  color: #4e5a6b;
+  transition: transform 0.15s;
+}
+.st-central .hf-field.open {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #009863;
+}
+.st-central .hf-field.open > svg:last-child {
+  transform: rotate(180deg);
+}
+.st-central .hf-field:disabled {
+  cursor: default;
+}
+.st-central .hf-field:disabled > svg:last-child {
+  opacity: 0.35;
+}
+
+/* the calendar dropdown (compact) */
+.st-central .hf-pop {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  width: 100%;
+  min-width: 240px;
+  z-index: 3000;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow:
+    0 12px 32px rgba(1, 29, 50, 0.2),
+    0 0 0 1px #e3e6ea;
+  padding: 8px;
+  font-size: 12px;
+  color: #0b1b2b;
+}
+.st-central .hf-pop * {
+  box-sizing: border-box;
+}
+.st-central .hf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.st-central .hf-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  min-width: 0;
+}
+.st-central .hf-row label > span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #3d4a5c;
+}
+.st-central .hf-row label > b,
+.st-central .hf-sel {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  gap: 5px;
+  box-shadow: inset 0 0 0 1px #dde2e7;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st-central .hf-row label > b svg {
+  color: #3d4a5c;
+}
+.st-central .hf-row label.on > b {
+  box-shadow: inset 0 0 0 1.5px #009863;
+}
+.st-central .hf-sel {
+  position: relative;
+}
+.st-central .hf-sel select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+  width: 100%;
+}
+.st-central .hf-tv {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st-central .hf-sel svg:last-child {
+  margin-left: auto;
+  color: #6b7685;
+}
+.st-central .hf-cal {
+  border-top: 1px solid #eef0f2;
+  padding-top: 6px;
+}
+.st-central .hf-mh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.st-central .hf-mh b {
+  font-size: 12px;
+}
+.st-central .hf-nav {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e3e6ea;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #0b1b2b;
+  padding: 0;
+}
+.st-central .hf-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.st-central .hf-wk,
+.st-central .hf-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.st-central .hf-days {
+  gap: 1px;
+}
+.st-central .hf-wk span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6b7685;
+  padding: 2px 0;
+}
+.st-central .hf-days button {
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0b1b2b;
+  cursor: pointer;
+  padding: 0;
+}
+.st-central .hf-days button:hover:not(:disabled):not(.sel) {
+  background: #f2faf6;
+}
+.st-central .hf-days button.in {
+  background: #eaf7f1;
+  border-radius: 0;
+}
+.st-central .hf-days button.now {
+  box-shadow: inset 0 0 0 1px #9ed8bf;
+}
+.st-central .hf-days button.sel {
+  background: linear-gradient(135deg, #009863 0%, #005965 100%);
+  color: #fff;
+  box-shadow: none;
+}
+.st-central .hf-days button:disabled {
+  color: #c3cad3;
+  cursor: default;
+}
+.st-central .hf-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #eef0f2;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.st-central .hf-foot small {
+  flex: 1;
+  font-size: 11px;
+  color: #6b7685;
+  line-height: 1.3;
+}
+.st-central .hf-clear,
+.st-central .hf-done {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.st-central .hf-clear {
+  background: #f1f3f5;
+  color: #0b1b2b;
+}
+.st-central .hf-done {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(3, 173, 134, 0.35);
+  text-shadow: 0 1px 2px rgba(1, 21, 44, 0.32);
 }

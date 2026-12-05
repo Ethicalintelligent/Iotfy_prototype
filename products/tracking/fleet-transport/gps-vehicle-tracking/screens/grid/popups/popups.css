@@ -614,3 +614,6 @@
   box-shadow: 0 2px 10px rgba(16, 24, 40, 0.15);
   pointer-events: none;
 }
+
+/* IT-0077 (Heeba's approved prototype, round 8): 6px between the History Filter's date toggle and its date field */
+.ph-seg + .ph-fwrap{margin-top:6px !important}
