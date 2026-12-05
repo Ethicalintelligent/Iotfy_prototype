@@ -47,7 +47,11 @@ export function UsageTab({ node, rules }: { node: NodesRow; rules: R | null }) {
     byPartner.set(k, e);
   });
   const partnerRows = [...byPartner.entries()].map(([k, e]) => {
-    const devs = s.devices.filter((u) => u.asset_id && e.assets.has(u.asset_id));
+    // The product's counted devices (stats.ts) at this partner's companies.
+    const devs = s.devices.filter(
+      (u) =>
+        (u.asset_id && e.assets.has(u.asset_id)) || e.companies.has(String(u.company_id ?? '')),
+    );
     return {
       id: k,
       name: dealerName(k),
@@ -87,7 +91,6 @@ export function UsageTab({ node, rules }: { node: NodesRow; rules: R | null }) {
     units: e.units,
     status: [...e.status].join(', '),
   }));
-  const quoteLines = d.quote_lines.filter((q) => q.item_id === node.id).length;
   const filtered = !!(f.from || f.to || f.partner || f.status);
 
   return (
@@ -128,30 +131,22 @@ export function UsageTab({ node, rules }: { node: NodesRow; rules: R | null }) {
         )}
       </div>
       <KpiRow>
-        <KpiTile label="Total Assigned Partners" value={String(s.partners)} />
-        <KpiTile label="Active Partners" value={String(s.activePartners)} />
-        <KpiTile label="Registered Companies" value={String(s.companies)} />
+        <KpiTile label="Partners" value={String(s.partners)} sub={`${s.activePartners} active`} />
+        <KpiTile label="Companies" value={String(s.companies)} sub="subscribed" />
         <KpiTile
           label="Subscribed Units"
           value={String(s.units)}
           sub={`${s.assets} asset${s.assets === 1 ? '' : 's'}`}
         />
-      </KpiRow>
-      <KpiRow>
-        <KpiTile label="Total Devices Sold" value={String(s.devices.length)} />
-        <KpiTile label="Active Devices" value={String(s.activeDevices)} />
         <KpiTile
-          label="Inactive Devices"
-          value={String(s.inactiveDevices)}
+          label="Deployed Devices"
+          value={String(s.devices.length)}
           tone={s.inactiveDevices ? 'warn' : undefined}
+          sub={`${s.activeDevices} active${s.inactiveDevices ? ` · ${s.inactiveDevices} inactive` : ''}`}
         />
-        <KpiTile label="Quote Lines" value={String(quoteLines)} sub="All time" />
       </KpiRow>
       <p className="ui-muted ak-hint">
-        Partners: Platform → partner assignments. Companies, units and devices: partner → company
-        subscriptions of this product (or of this package), filtered by their start date; devices
-        are those installed on the subscribed assets. The partner and date filters apply to
-        companies, units and devices.
+        The filters apply to companies, units and devices (by subscription start date).
       </p>
       {s.companySubs.length === 0 ? (
         <EmptyState title="No usage yet">
@@ -176,21 +171,23 @@ export function UsageTab({ node, rules }: { node: NodesRow; rules: R | null }) {
               ]}
             />
           </section>
-          <section className="ak-section">
-            <Subhead>Device Deployment</Subhead>
-            <Table
-              bare
-              label="Device deployment"
-              rows={modelRows}
-              empty="No devices installed on the subscribed assets."
-              columns={[
-                { header: 'Device model', cell: (r) => <b>{r.name}</b> },
-                { header: 'Devices', align: 'right', cell: 'total' },
-                { header: 'Active', align: 'right', cell: 'active' },
-                { header: 'Inactive', align: 'right', cell: (r) => r.total - r.active },
-              ]}
-            />
-          </section>
+          {modelRows.length > 0 && (
+            <section className="ak-section">
+              <Subhead>Device Deployment</Subhead>
+              <Table
+                bare
+                label="Device deployment"
+                rows={modelRows}
+                empty="No devices installed on the subscribed assets."
+                columns={[
+                  { header: 'Device model', cell: (r) => <b>{r.name}</b> },
+                  { header: 'Devices', align: 'right', cell: 'total' },
+                  { header: 'Active', align: 'right', cell: 'active' },
+                  { header: 'Inactive', align: 'right', cell: (r) => r.total - r.active },
+                ]}
+              />
+            </section>
+          )}
           <section className="ak-section">
             <Subhead>Companies</Subhead>
             <Table
@@ -201,7 +198,7 @@ export function UsageTab({ node, rules }: { node: NodesRow; rules: R | null }) {
                 { header: 'Company', cell: (r) => <b>{r.name}</b> },
                 { header: 'Partner', cell: 'partner' },
                 { header: 'Units', align: 'right', cell: 'units' },
-                { header: 'Subscription status', cell: 'status' },
+                { header: 'Status', cell: 'status' },
               ]}
             />
           </section>

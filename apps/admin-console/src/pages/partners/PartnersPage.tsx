@@ -31,16 +31,18 @@ import { CompaniesTab } from './CompaniesTab';
 import { DevicesTab } from './DevicesTab';
 import { ProductsTab } from './ProductsTab';
 import { UsersTab } from './UsersTab';
+import { AllocatedInventoryTab } from './AllocatedInventoryTab';
 import { ActivityTab } from './ActivityTab';
 import { InfoTab } from './InfoTab';
 
 export type PartnerTab =
-  'overview' | 'companies' | 'devices' | 'products' | 'users' | 'activity' | 'info';
+  'overview' | 'companies' | 'devices' | 'products' | 'allocation' | 'users' | 'activity' | 'info';
 const TABS: PartnerTab[] = [
   'overview',
   'companies',
   'devices',
   'products',
+  'allocation',
   'users',
   'activity',
   'info',
@@ -216,6 +218,7 @@ function PartnerDetail({ dealer, data }: { dealer: DealersRow; data: PartnerData
             { key: 'companies', label: `Companies${count(c.companies)}` },
             { key: 'devices', label: `Devices${count(c.devices)}` },
             { key: 'products', label: 'Assigned Products' },
+            { key: 'allocation', label: 'Allocated Inventory' },
             { key: 'users', label: `Partner Users${count(data.usersOf(dealer.id).length)}` },
             { key: 'activity', label: 'Activity History' },
             { key: 'info', label: 'Partner Information' },
@@ -231,6 +234,7 @@ function PartnerDetail({ dealer, data }: { dealer: DealersRow; data: PartnerData
         )}
         {tab === 'devices' && <DevicesTab dealer={dealer} data={data} />}
         {tab === 'products' && <ProductsTab dealer={dealer} />}
+        {tab === 'allocation' && <AllocatedInventoryTab dealer={dealer} data={data} />}
         {tab === 'users' && <UsersTab dealer={dealer} data={data} />}
         {tab === 'activity' && <ActivityTab dealer={dealer} data={data} />}
         {tab === 'info' && <InfoTab dealer={dealer} data={data} />}

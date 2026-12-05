@@ -1,7 +1,6 @@
-// Product Structure of the product selected in the tree:
-//   1. its Product Kind (edited with Edit on the Overview tab),
-//   2. relationships defined for it (core.bundle_rules with from_product = it): add, edit, delete,
-//   3. products depending on it (rules of other products with to_product = it), read-only here:
+// Product Structure of the product selected in the tree (its kind is in the card header):
+//   1. relationships defined for it (core.bundle_rules with from_product = it): add, edit, delete,
+//   2. products depending on it (rules of other products with to_product = it), read-only here:
 //      they are managed on those products.
 // The bundle rules themselves (Includes / Needs / Optional) live in @iotify/core; this tab only
 // saves rows. Duplicates and self-references are refused before saving (the database also
@@ -145,19 +144,10 @@ export function StructureTab({ node, rules }: { node: NodesRow; rules: R | null 
 
   return (
     <div className="ak-structure">
-      <section className="ak-structure__kind">
-        <span className="ui-muted">Product Kind</span>
-        <Chip tone="blue">{node.kind ?? 'Not set'}</Chip>
-        <span className="ak-toolbar__grow" />
-        <span className="ui-muted ak-hint">
-          {mine.length} defined · {dependents.length} depending
-        </span>
-      </section>
-
       <section className="ak-section">
         <div className="ak-sechead-row">
           <h3 className="ak-sechead ak-sechead--icon">
-            Relationships defined for this product
+            Relationships
             <span className="ak-count">{mine.length}</span>
             <TypesInfo />
           </h3>
@@ -176,9 +166,9 @@ export function StructureTab({ node, rules }: { node: NodesRow; rules: R | null 
           rows={mine}
           empty={all.isLoading ? 'Loading…' : 'No relationships defined for this product yet.'}
           columns={[
-            { header: 'Relationship Type', width: 170, cell: (r) => <TypeChip type={r.type} /> },
+            { header: 'Type', width: 140, cell: (r) => <TypeChip type={r.type} /> },
             {
-              header: 'Related Product',
+              header: 'Product',
               cell: (r) => (
                 <span className="ak-stack">
                   <span>
@@ -190,7 +180,7 @@ export function StructureTab({ node, rules }: { node: NodesRow; rules: R | null 
               ),
             },
             {
-              header: 'Actions',
+              header: '',
               align: 'right',
               width: 110,
               cell: (r) => (
@@ -220,10 +210,10 @@ export function StructureTab({ node, rules }: { node: NodesRow; rules: R | null 
       <section className="ak-section">
         <div className="ak-sechead-row">
           <h3 className="ak-sechead ak-sechead--icon">
-            Products depending on this product
+            Used by other products
             <span className="ak-count">{dependents.length}</span>
           </h3>
-          <span className="ui-muted ak-hint">Managed on each product · click to open</span>
+          <span className="ui-muted ak-hint">Click to open</span>
         </div>
         <Table<BundleRulesRow>
           bare
@@ -242,8 +232,8 @@ export function StructureTab({ node, rules }: { node: NodesRow; rules: R | null 
               ),
             },
             {
-              header: 'Relationship to this product',
-              width: 240,
+              header: 'Type',
+              width: 140,
               cell: (r) => <TypeChip type={r.type} />,
             },
           ]}

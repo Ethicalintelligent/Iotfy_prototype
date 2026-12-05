@@ -1,8 +1,8 @@
-// Overview of the product selected in the tree: a compact administrative summary.
-// Order: Product Information · Performance Summary · Product Ownership · Application Asset Types ·
-// Product Relationships · Product Configuration Summary · Recent Activity · Record Information
-// (the header is the card's title, NodeHead in TreePage). Read-only until Edit (CLAUDE.md §4);
-// read-only mode hides optional fields that are empty. Detailed configuration stays in its tab.
+// Overview of the product selected in the tree: a short summary (simplified 4 Dec 2026).
+// Order: Details · At a glance · Product Ownership · Application Asset Types · Recent Activity.
+// The header (NodeHead in TreePage) already shows name, kind, status, code and last update, and
+// each tab label shows its count, so read-only mode does not repeat them here. Edit shows every
+// field. Read-only until Edit (CLAUDE.md §4); empty optional fields are hidden.
 import { useState, type ReactNode } from 'react';
 import {
   AutoGrid,
@@ -20,12 +20,8 @@ import {
   useToast,
 } from '@iotify/ui';
 import {
-  useDocuments,
   useLookups,
   useProductActivity,
-  useProductDevices,
-  useProductLicenses,
-  useProductSensors,
   useSaveRecord,
   type LookupsRow,
   type NodesRow,
@@ -85,14 +81,8 @@ export function OverviewTab({
       <Performance node={node} rules={rules} />
       <OwnersSection edit={edit} />
       <AssetTypesSection node={node} />
-      <div className="ak-cols2">
-        <Relationships node={node} rules={rules} onOpenTab={onOpenTab} />
-        <ConfigSummary node={node} rules={rules} onOpenTab={onOpenTab} />
-      </div>
-      <div className="ak-cols2 ak-cols2--wide">
-        <RecentActivity node={node} />
-        <RecordInfo node={node} />
-      </div>
+      <Relationships node={node} rules={rules} onOpenTab={onOpenTab} />
+      <RecentActivity node={node} />
     </div>
   );
 }
@@ -137,12 +127,8 @@ function ProductInformation({
 
   if (edit.readOnly) {
     const rows: [string, ReactNode][] = [
-      ['Product Name', node.name],
-      ...(node.code ? [['Product Code', node.code] as [string, ReactNode]] : []),
-      ['Product Kind', node.kind ?? '—'],
       ...(node.category ? [['Category', node.category] as [string, ReactNode]] : []),
       ['Parent Group', parentName ?? 'Top level'],
-      ['Status', node.status ?? '—'],
       ['Display Order', node.sort ?? '—'],
       ['Market Availability', list(node.markets).join(', ') || 'All markets'],
       ...(node.requires_certification
@@ -151,7 +137,7 @@ function ProductInformation({
     ];
     return (
       <section className="ak-section">
-        <h3 className="ak-sechead">Product Information</h3>
+        <h3 className="ak-sechead">Details</h3>
         <dl className="ak-kvgrid">
           {rows.map(([k, val]) => (
             <div key={k} className="ak-kvitem">
@@ -166,7 +152,7 @@ function ProductInformation({
   }
   return (
     <section className="ak-section">
-      <h3 className="ak-sechead">Product Information</h3>
+      <h3 className="ak-sechead">Details</h3>
       <div className="ak-grid3">
         <TextField
           label="Product Name"
@@ -337,18 +323,16 @@ function Performance({ node, rules }: { node: NodesRow; rules: R | null }) {
   const n = (x: number | undefined) => (x === undefined ? '…' : String(x));
   return (
     <section className="ak-section">
-      <h3 className="ak-sechead">Performance Summary</h3>
-      <AutoGrid min={150} gap={10}>
-        <KpiTile label="Assigned Partners" value={n(s?.partners)} />
-        <KpiTile label="Active Partners" value={n(s?.activePartners)} />
-        <KpiTile label="Total Companies" value={n(s?.companies)} />
-        <KpiTile label="Deployed Devices" value={n(s?.devices.length)} />
-        <KpiTile label="Active Devices" value={n(s?.activeDevices)} />
+      <h3 className="ak-sechead">At a glance</h3>
+      <AutoGrid min={180} gap={10}>
+        <KpiTile label="Partners" value={n(s?.partners)} sub={s && `${s.activePartners} active`} />
+        <KpiTile label="Companies" value={n(s?.companies)} sub="subscribed" />
+        <KpiTile
+          label="Deployed Devices"
+          value={n(s?.devices.length)}
+          sub={s && `${s.activeDevices} active`}
+        />
       </AutoGrid>
-      <p className="ui-muted ak-hint">
-        Companies: unique companies subscribed to it. Deployed devices: devices installed on the
-        subscribed assets. There are no device sales records, so this is not shown as "sold".
-      </p>
     </section>
   );
 }
@@ -368,11 +352,9 @@ function Relationships({
     (rules?.data.bundle_rules ?? [])
       .filter((r) => r.from_product === node.id && r.type === type)
       .map((r) => rules?.node(r.to_product)?.name ?? r.to_product ?? '');
-  const groups: [string, string[]][] = [
-    ['Includes', of('Includes')],
-    ['Needs', of('Needs')],
-    ['Optional', of('Optional')],
-  ];
+  const groups = (['Includes', 'Needs', 'Optional'] as const)
+    .map((k) => [k, of(k)] as const)
+    .filter(([, names]) => names.length);
   return (
     <section className="ak-section">
       <div className="ak-sechead-row">
@@ -381,73 +363,22 @@ function Relationships({
           Manage
         </Button>
       </div>
-      <div className="ak-kv">
-        {groups.map(([k, names]) => (
-          <div key={k} style={{ display: 'contents' }}>
-            <span className="ui-muted">{k}</span>
-            <span className="ak-nodehead__chips">
-              {names.length ? (
-                names.map((x) => <Chip key={x}>{x}</Chip>)
-              ) : (
-                <span className="ui-muted">—</span>
-              )}
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-// ------------------------------------------------------------------ Configuration Summary
-
-function ConfigSummary({
-  node,
-  rules,
-  onOpenTab,
-}: {
-  node: NodesRow;
-  rules: R | null;
-  onOpenTab: (t: OverviewLink) => void;
-}) {
-  const devices = useProductDevices({ product_id: node.id });
-  const sensors = useProductSensors({ product_id: node.id });
-  const licenses = useProductLicenses({ product_id: node.id });
-  const docs = useDocuments({ owner_table: 'nodes', owner_id: node.id });
-  const own = rules?.data.product_features.filter((f) => f.product_id === node.id).length;
-  const inherited = rules
-    ? rules.featuresOf(node.id).filter((f) => f.source !== node.id).length
-    : 0;
-  const partners = rules?.data.subscriptions.filter(
-    (s) => s.seller_id === 'PLATFORM' && s.product_id === node.id,
-  ).length;
-  const c = (x: number | undefined) => (x === undefined ? '…' : String(x));
-  const rows: [OverviewLink, string, string][] = [
-    [
-      'features',
-      'App Features',
-      `${c(own)} assigned${inherited ? ` · ${inherited} inherited` : ''}`,
-    ],
-    [
-      'hardware',
-      'Hardware',
-      `${c(devices.data?.length)} device · ${c(sensors.data?.length)} sensor models`,
-    ],
-    ['partners', 'Partners', `${c(partners)} assigned`],
-    ['licenses', 'Licenses', `${c(licenses.data?.length)} configured`],
-    ['documents', 'Documents', `${c(docs.data?.length)} uploaded`],
-  ];
-  return (
-    <section className="ak-section">
-      <h3 className="ak-sechead">Product Configuration Summary</h3>
-      <div className="ak-cfglist">
-        {rows.map(([tab, label, value]) => (
-          <button key={tab} type="button" className="ak-cfgrow" onClick={() => onOpenTab(tab)}>
-            <span>{label}</span>
-            <b>{value}</b>
-          </button>
-        ))}
-      </div>
+      {groups.length ? (
+        <div className="ak-nodehead__chips">
+          {groups.flatMap(([k, names]) =>
+            names.map((x) => (
+              <Chip
+                key={k + x}
+                tone={k === 'Includes' ? 'green' : k === 'Needs' ? 'amber' : undefined}
+              >
+                {k}: {x}
+              </Chip>
+            )),
+          )}
+        </div>
+      ) : (
+        <span className="ui-muted">None. This product works on its own.</span>
+      )}
     </section>
   );
 }
@@ -471,37 +402,21 @@ function RecentActivity({ node }: { node: NodesRow }) {
           </Button>
         )}
       </div>
-      <Table<ProductActivityRow>
-        bare
-        label="Recent activity"
-        rows={all ? rows : rows.slice(0, 5)}
-        empty={log.isLoading ? 'Loading…' : 'No logged activity for this product yet.'}
-        columns={[
-          { header: 'Activity', cell: (a) => activityText(a) },
-          { header: 'User', cell: (a) => a.user_name ?? '—', width: 150 },
-          { header: 'Date and Time', cell: (a) => shortDateTime(a.created_at), width: 170 },
-        ]}
-      />
-      <p className="ui-muted ak-hint">
-        Logged since 2 Dec 2026: product edits, owners, asset types, partners, hardware and
-        documents. Bundle rules, app features, licences and earlier changes are not in this log.
-      </p>
-    </section>
-  );
-}
-
-// ------------------------------------------------------------------ Record Information
-
-function RecordInfo({ node }: { node: NodesRow }) {
-  return (
-    <section className="ak-section">
-      <h3 className="ak-sechead">Record Information</h3>
-      <div className="ak-kv">
-        <span className="ui-muted">Created</span>
-        <span>{shortDateTime(node.created_at)}</span>
-        <span className="ui-muted">Last Updated</span>
-        <span>{shortDateTime(node.updated_at)}</span>
-      </div>
+      {rows.length ? (
+        <Table<ProductActivityRow>
+          bare
+          label="Recent activity"
+          rows={all ? rows : rows.slice(0, 5)}
+          empty=""
+          columns={[
+            { header: 'Activity', cell: (a) => activityText(a) },
+            { header: 'User', cell: (a) => a.user_name ?? '—', width: 150 },
+            { header: 'Date and Time', cell: (a) => shortDateTime(a.created_at), width: 170 },
+          ]}
+        />
+      ) : (
+        <span className="ui-muted">{log.isLoading ? 'Loading…' : 'No changes logged yet.'}</span>
+      )}
     </section>
   );
 }

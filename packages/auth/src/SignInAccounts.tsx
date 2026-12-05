@@ -334,7 +334,7 @@ function AddAccountDialog({
 }
 
 /** What to send the person: app, sign-in page, email and the demo password rule. */
-function SignInDetailsDialog({
+export function SignInDetailsDialog({
   level,
   account,
   user,

@@ -1,4 +1,5 @@
-// Admin console (EIT staff): catalogue, hardware, pricing, roles, lookups, partners, data source.
+// Admin console (EIT staff): catalogue, hardware, pricing, roles, lookups, partners, inventory
+// (devices and SIM cards), data source.
 // Partners are the dealer records (core.dealers): "Partner" is the word users see.
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { HeroList } from '@iotify/ui';
@@ -7,13 +8,9 @@ import { AppShell, DataSourceScreen, TablePage } from '@iotify/app-kit';
 import { TreePage } from './pages/TreePage';
 import { PartnersPage } from './pages/partners/PartnersPage';
 import { FeaturesPage } from './pages/features/FeaturesPage';
-import {
-  ConfigurationPage,
-  HardwarePage,
-  LOOKUPS,
-  PRICE_PLANS,
-  ROLES,
-} from './pages/catalogue';
+import { DeviceInventory } from './pages/inventory/DeviceInventory';
+import { SimInventory } from './pages/inventory/SimInventory';
+import { ConfigurationPage, HardwarePage, LOOKUPS, PRICE_PLANS, ROLES } from './pages/catalogue';
 
 const SECTIONS = [
   {
@@ -28,7 +25,17 @@ const SECTIONS = [
       { key: 'lookups', label: 'Lookups', icon: 'lookups' as const },
     ],
   },
-  { heading: 'Business', items: [{ key: 'partners', label: 'Partners', icon: 'dealers' as const }] },
+  {
+    heading: 'Business',
+    items: [{ key: 'partners', label: 'Partners', icon: 'dealers' as const }],
+  },
+  {
+    heading: 'Inventory',
+    items: [
+      { key: 'device-inventory', label: 'Device Inventory', icon: 'hardware' as const },
+      { key: 'sim-inventory', label: 'SIM Inventory', icon: 'signal' as const },
+    ],
+  },
   { heading: 'Tools', items: [{ key: 'sheet', label: 'Data Source', icon: 'sheet' as const }] },
 ];
 const TITLES: Record<string, [string, string]> = {
@@ -51,6 +58,14 @@ const TITLES: Record<string, [string, string]> = {
   partners: [
     'Partners',
     'Partners (resellers): their companies, devices, assigned products, users and activity. EIT sets each one’s partner type; white-label resellers brand the apps for their customers.',
+  ],
+  'device-inventory': [
+    'Device Inventory',
+    'Physical devices by IMEI, each with its device model, product and partner. The partner then assigns it to a company, and it is installed on a vehicle.',
+  ],
+  'sim-inventory': [
+    'SIM Inventory',
+    'SIM cards by ICCID: operator, numbers, APN, partner and status.',
   ],
   sheet: ['Data Source', 'Where the console reads and saves: the Neon database.'],
 };
@@ -127,6 +142,8 @@ export function App() {
         <Route path="/lookups/:id?" element={<TablePage config={LOOKUPS} />} />
         <Route path="/partners/:id?/:tab?" element={<PartnersPage />} />
         <Route path="/dealers/:id?" element={<OldDealerLink />} />
+        <Route path="/device-inventory" element={<DeviceInventory />} />
+        <Route path="/sim-inventory" element={<SimInventory />} />
         <Route path="/sheet" element={<DataSourceScreen />} />
         <Route path="*" element={<Navigate to="/tree" replace />} />
       </Routes>

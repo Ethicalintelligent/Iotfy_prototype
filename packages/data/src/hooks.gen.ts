@@ -71,6 +71,7 @@ export const useNodes = (filter?: Filter<'nodes'>, options?: TableQueryOptions) 
 export const useNotificationRecipients = (filter?: Filter<'notification_recipients'>, options?: TableQueryOptions) => useTable('notification_recipients', filter, options);
 export const useOperators = (filter?: Filter<'operators'>, options?: TableQueryOptions) => useTable('operators', filter, options);
 export const usePartnerActivity = (filter?: Filter<'partner_activity'>, options?: TableQueryOptions) => useTable('partner_activity', filter, options);
+export const usePartnerDeviceAllocations = (filter?: Filter<'partner_device_allocations'>, options?: TableQueryOptions) => useTable('partner_device_allocations', filter, options);
 export const usePersonDailySummaries = (filter?: Filter<'person_daily_summaries'>, options?: TableQueryOptions) => useTable('person_daily_summaries', filter, options);
 export const usePersonDetails = (filter?: Filter<'person_details'>, options?: TableQueryOptions) => useTable('person_details', filter, options);
 export const usePersonEvents = (filter?: Filter<'person_events'>, options?: TableQueryOptions) => useTable('person_events', filter, options);

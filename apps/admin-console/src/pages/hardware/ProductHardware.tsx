@@ -33,10 +33,12 @@ import {
   type Batch,
   type ProductDevicesRow,
 } from '@iotify/data';
+import { fitFeatures, modelFit } from './fit';
 import { nextId, useCoreRules } from '@iotify/app-kit';
 import { useActivity, type Entry } from '../product-tree/activity';
 import { useHardware } from './data';
 import { DeviceModelConfigView } from './DeviceModelConfig';
+import { BulkUnlinkDialog, SelectionBar } from './bulkUnlink';
 
 /** The last product chosen on this page (so the page opens on it next time). */
 const LAST_PRODUCT = 'iotify.hardware.product';
@@ -54,6 +56,9 @@ export function ProductHardware() {
   const [pick, setPick] = useState('');
   const [anyway, setAnyway] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Ticked association rows (product_devices ids) and the bulk-unlink confirmation. */
+  const [ticked, setTicked] = useState<(string | number)[]>([]);
+  const [bulk, setBulk] = useState(false);
   /** The device model whose configuration shows below the table. */
   const [selected, setSelected] = useState('');
   /** Bumped by a row's Edit: the configuration panel then opens in edit mode. */
@@ -98,6 +103,7 @@ export function ProductHardware() {
     } catch {
       /* private mode: not remembered */
     }
+    setTicked([]);
     setParams(v ? { product: v } : {}, { replace: true });
   };
   const products = (rules?.products() ?? []).map((p) => ({
@@ -182,29 +188,18 @@ export function ProductHardware() {
     .filter((r) => r.product_id === productId)
     .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
   const linkedDm = new Set(devices.map((r) => hw.sid(r.device_model_id)));
-  const allF = rules.featuresOfSet(rules.withNeeds([productId]));
+  const tickedRows = devices.filter((r) => ticked.includes(r.id));
+  // Same rule as the Product Tree's Hardware tab (fit.ts).
+  const allF = fitFeatures(rules, productId);
   const fit = (dm: string) => {
-    if (!allF.length) return { ok: true, text: 'The product has no app features to check.' };
-    const ev = rules.evalModel(dm, allF);
-    const cm = rules.missingCertifications(dm, [productId]);
-    const miss = [
-      ...new Set(
-        ev.results
-          .filter((r) => !r.ok && r.availability !== 'Optional')
-          .flatMap((r) => rules.missingText(r.missing)),
-      ),
-    ];
-    const ok = ev.all && !cm.length;
+    const f = modelFit(rules, productId, dm, allF);
     return {
-      ok,
-      text: ok
-        ? 'Fits the product’s app features.'
-        : [
-            cm.length ? `Not certified: ${cm.join(', ')}.` : '',
-            miss.length ? `Missing: ${miss.join(', ')}.` : '',
-          ]
-            .filter(Boolean)
-            .join(' '),
+      ok: f.ok,
+      text: !f.checked
+        ? 'The product has no app features to check.'
+        : f.ok
+          ? 'Fits the product’s app features.'
+          : `${f.why}.`,
     };
   };
 
@@ -429,9 +424,20 @@ export function ProductHardware() {
             </Button>
           }
         >
+          <SelectionBar
+            count={tickedRows.length}
+            noun="device model"
+            onClear={() => setTicked([])}
+            onUnlink={() => setBulk(true)}
+          />
           <Table<ProductDevicesRow>
             bare
             label="Associated device models"
+            selection={{
+              selected: ticked,
+              onChange: setTicked,
+              rowLabel: (r) => `Select ${hw.modelName(r.device_model_id)}`,
+            }}
             rows={devices}
             pageSize={10}
             isSelected={(r) => hw.sid(r.device_model_id) === selectedId}
@@ -662,6 +668,22 @@ export function ProductHardware() {
           )}
         </div>
       </Modal>
+
+      {bulk && (
+        <BulkUnlinkDialog
+          context={`from ${product.name}`}
+          items={tickedRows.map((r) => ({
+            link: r,
+            label: hw.modelName(r.device_model_id),
+            model: hw.modelName(r.device_model_id),
+          }))}
+          onClose={() => setBulk(false)}
+          onDone={() => {
+            setBulk(false);
+            setTicked([]);
+          }}
+        />
+      )}
 
       <Modal
         open={!!unlinking}

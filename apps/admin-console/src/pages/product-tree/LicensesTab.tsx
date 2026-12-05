@@ -1,7 +1,7 @@
 // Licenses: licence configurations of the product (core.product_licenses, new in migration 013).
 // Only stores what the admin enters; no licensing, billing or subscription rules are applied.
 // "Expired" is shown when Valid Until is before today.
-import { KpiRow, KpiTile, Note, Subhead } from '@iotify/ui';
+import { Note, Subhead } from '@iotify/ui';
 import { useProductLicenses, type NodesRow } from '@iotify/data';
 import { ChildGrid, enumOptions, type ChildConfig } from '@iotify/app-kit';
 import { today } from './stats';
@@ -14,22 +14,23 @@ const LICENSES: ChildConfig<'product_licenses'> = {
   addLabel: 'Add licence',
   addBelow: true,
   fields: [
-    { key: 'name', label: 'License Name', required: true },
-    { key: 'code', label: 'License Code' },
+    { key: 'name', label: 'Name', required: true },
+    { key: 'code', label: 'Code' },
     {
       key: 'license_type',
-      label: 'License Type',
+      label: 'Type',
       type: 'select',
       options: { lookup: 'License Type' },
     },
-    { key: 'duration_months', label: 'Duration (months)', type: 'number' },
+    { key: 'duration_months', label: 'Months', type: 'number' },
     { key: 'valid_from', label: 'Valid From', type: 'date' },
     { key: 'valid_until', label: 'Valid Until', type: 'date' },
     { key: 'device_limit', label: 'Device Limit', type: 'number' },
     {
       key: 'dealer_id',
-      label: 'Partner (blank = all)',
+      label: 'Partner',
       type: 'select',
+      placeholder: 'All partners',
       options: { table: 'dealers', label: (r) => String(r.name ?? r.id) },
     },
     {
@@ -50,32 +51,25 @@ export function LicensesTab({ node }: { node: NodesRow }) {
   const expired = rows.filter((r) => r.valid_until && r.valid_until.slice(0, 10) < t);
   const active = rows.filter((r) => r.status === 'Active' && !expired.includes(r));
   return (
-    <>
-      <KpiRow>
-        <KpiTile label="Licences" value={String(rows.length)} />
-        <KpiTile label="Active" value={String(active.length)} sub="Active and in validity" />
-        <KpiTile
-          label="Expired"
-          value={String(expired.length)}
-          tone={expired.length ? 'warn' : undefined}
-          sub="Valid Until has passed"
-        />
-        <KpiTile label="Partner-specific" value={String(rows.filter((r) => r.dealer_id).length)} />
-      </KpiRow>
-      <section className="ak-section">
-        <Subhead>Licence Configurations</Subhead>
-        <ChildGrid config={LICENSES} parentId={node.id} />
-        {expired.length > 0 && (
-          <Note>
-            Expired:{' '}
-            {expired.map((r) => `${r.name} (until ${r.valid_until?.slice(0, 10)})`).join(', ')}.
-          </Note>
+    <section className="ak-section">
+      <div className="ak-sechead-row">
+        <Subhead>Licences ({rows.length})</Subhead>
+        {rows.length > 0 && (
+          <span className="ui-muted ak-hint">
+            {active.length} active{expired.length ? ` · ${expired.length} expired` : ''}
+          </span>
         )}
-        <p className="ui-muted ak-hint">
-          Add, change and remove save at once. Licence types come from the License Type lookup.
-          These settings are stored only: no rule uses them yet to limit devices or bill anyone.
-        </p>
-      </section>
-    </>
+      </div>
+      <ChildGrid config={LICENSES} parentId={node.id} />
+      {expired.length > 0 && (
+        <Note>
+          Expired:{' '}
+          {expired.map((r) => `${r.name} (until ${r.valid_until?.slice(0, 10)})`).join(', ')}.
+        </Note>
+      )}
+      <p className="ui-muted ak-hint">
+        Stored for reference only: nothing limits devices or bills by licence yet.
+      </p>
+    </section>
   );
 }

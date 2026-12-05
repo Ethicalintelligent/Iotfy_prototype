@@ -1,5 +1,6 @@
 // @iotify/auth: demo sign-in, one session per app, roles, white-label branding and support sessions.
 export * from './logic';
+export { hashPassword, verifyPassword, PBKDF2_ITERATIONS } from './password';
 export {
   AuthProvider,
   useAuth,
@@ -10,7 +11,11 @@ export {
 } from './AuthProvider';
 export { SignInPage, type SignInPageProps } from './SignInPage';
 export { UserMenu } from './UserMenu';
-export { SignInAccounts, type SignInAccountsProps } from './SignInAccounts';
+export {
+  SignInAccounts,
+  SignInDetailsDialog,
+  type SignInAccountsProps,
+} from './SignInAccounts';
 export {
   SupportBanner,
   SupportDialog,
