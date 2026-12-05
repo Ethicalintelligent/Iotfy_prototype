@@ -31,6 +31,7 @@ import {
   type Batch,
 } from '@iotify/data';
 import {
+  FieldProblem,
   str,
   strList,
   type ListItem,
@@ -39,7 +40,7 @@ import {
   type Row,
   type Values,
 } from '../form/types';
-import type { FileRef } from '../ui';
+import { errText, type FileRef } from '../ui';
 import { docsOf, saveDocs } from './records';
 import {
   assetStatusCode,
@@ -53,7 +54,7 @@ import {
   useFleetUsers,
 } from '../../fleet-rows';
 import { CATEGORIES, categoryOf } from './categories';
-import { OPERATOR_LISTS, operatorDateErrors } from './defs';
+import { OPERATOR_LISTS, operatorDateFieldErrors } from './defs';
 import {
   PRIMARY,
   SECONDARY,
@@ -67,6 +68,8 @@ import {
 } from './vehicleSections';
 
 type Rec = Record<string, unknown>;
+const PLATE_TAKEN = 'This plate number already exists.';
+const IMEI_TAKEN = 'This IMEI is already used by another device.';
 const newId = (prefix: string, company: string) =>
   `${prefix}-${company}-${crypto.randomUUID().slice(0, 8)}`;
 /** A gps id given as text (option lists, form values) → the number to save, or null. */
@@ -311,11 +314,27 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       country: o.country ?? '',
       status: o.status ?? 'Active',
     }));
+    // Newest first (bug sheet: a new record shows in the grid's first row). Vehicles, devices and
+    // SIMs get rising database numbers (useNextIds); operators have text ids, so their creation time
+    // decides (newest first, then id so the order is stable).
+    const byNumberDesc = (rows: Row[]) =>
+      [...rows].sort((a, b) => Number(b.id) - Number(a.id) || String(b.id).localeCompare(a.id));
+    const created = new Map(
+      O.map((o) => {
+        const t = new Date((o as { created_at?: string | Date | null }).created_at ?? 0).getTime();
+        return [o.id, Number.isNaN(t) ? 0 : t];
+      }),
+    );
+    const byCreatedDesc = (rows: Row[]) =>
+      [...rows].sort(
+        (a, b) =>
+          (created.get(b.id) ?? 0) - (created.get(a.id) ?? 0) || String(b.id).localeCompare(a.id),
+      );
     const rowsOf: Record<string, Row[]> = {
-      vehicle: vehicleRows,
-      device: deviceRows,
-      sim: simRows,
-      operator: operatorRows,
+      vehicle: byNumberDesc(vehicleRows),
+      device: byNumberDesc(deviceRows),
+      sim: byNumberDesc(simRows),
+      operator: byCreatedDesc(operatorRows),
     };
 
     /* ---------------------------------------------------------------- forms: read */
@@ -620,7 +639,14 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
 
     /* ---------------------------------------------------------------- save */
     const run = async (batch: Batch) => {
-      await save.mutateAsync(batch);
+      try {
+        await save.mutateAsync(batch);
+      } catch (e) {
+        // The database's duplicate-plate refusal in plain words, on the field (bug sheet #75).
+        if (/tracked_asset_code/.test(errText(e)))
+          throw new FieldProblem(PLATE_TAKEN, { plateNo: PLATE_TAKEN });
+        throw e;
+      }
     };
     const dealerId = U.find((u) => u.owner_dealer_id)?.owner_dealer_id ?? null;
     const modelIdOf = (maker: unknown, model: unknown) =>
@@ -649,9 +675,21 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const speed = str(v.speedLimit);
       if (speed && (!Number.isInteger(Number(speed)) || Number(speed) < 1 || Number(speed) > 300))
         errs.push('Speed Limit must be a whole number from 1 to 300 km/h.');
+      // Errors that belong to a field are also shown on it (bug sheet, Manage #52 / #75).
+      const onField: Record<string, string> = {};
+      const plate = str(v.plateNo).toUpperCase();
+      if (
+        plate &&
+        A.some((a) => a.id !== id && (a.plate_serial ?? '').trim().toUpperCase() === plate)
+      ) {
+        onField.plateNo = PLATE_TAKEN;
+        errs.push(PLATE_TAKEN);
+      }
       const tracker = trackerFrom({ ...v, make: v.trackerMake, model: v.trackerModel });
       const type = str(v.trackingType);
       if (type && type !== 'Dashcam') {
+        if (!tracker.make) onField.trackerMake = 'Device Manufacturer is required';
+        if (!tracker.model) onField.trackerModel = 'Device Model is required';
         const miss = [
           !tracker.make && 'Device Manufacturer',
           !tracker.model && 'Device Model',
@@ -661,7 +699,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       }
       const cal = calibrationError(tracker.fuelMonitoring, Number(v.fuelCapacity) || null);
       if (cal) errs.push(`Tracking: ${cal}`);
-      if (errs.length) throw new Error(errs.join(' '));
+      if (errs.length) throw new FieldProblem(errs.join(' '), onField);
       // New vehicles get their id from core.tracked_asset's sequence.
       const assetNo = id ? Number(id) : (await nextIds('tracked_asset'))[0]!;
       const assetId = String(assetNo);
@@ -891,7 +929,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       if (bad.length) throw new Error(bad.join(' '));
       const imei = str(v.imei).replace(/\s/g, '').toUpperCase();
       if (U.some((u) => u.id !== id && (u.imei ?? '').toUpperCase() === imei))
-        throw new Error('IMEI No is already another device.');
+        throw new FieldProblem(IMEI_TAKEN, { imei: IMEI_TAKEN });
       // New devices get their ids from core.device's sequence.
       const fresh = (id ? 0 : 1) + extras.filter((x) => !x.id).length;
       const ids = fresh ? await nextIds('device', fresh) : [];
@@ -976,13 +1014,14 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       return { id: String(cid) };
     };
     const saveOperator = async (id: string | null, v: Values) => {
+      const dates = operatorDateFieldErrors(v);
       const errs = [
         ...(['name', 'contactNo', 'address1', 'city', 'state', 'country', 'postalCode'] as const)
           .filter((k) => !str(v[k]))
           .map((k) => `${OP_LABEL[k]} is required.`),
-        ...operatorDateErrors(v),
+        ...Object.values(dates),
       ];
-      if (errs.length) throw new Error(errs.join(' '));
+      if (errs.length) throw new FieldProblem(errs.join(' '), dates);
       const oid = id ?? newId('OP', companyId);
       const row: Rec = {
         id: oid,

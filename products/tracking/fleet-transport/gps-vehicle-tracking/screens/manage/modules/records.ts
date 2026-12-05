@@ -26,6 +26,9 @@ export function docsOf(
       name: d.file_name,
       size: d.size_bytes,
       type: d.mime_type ?? undefined,
+      // The bytes, so a saved file can be opened or downloaded (bug sheet #51). Saving only
+      // writes files without an id, so these are never written again.
+      content: d.content,
     }));
 }
 

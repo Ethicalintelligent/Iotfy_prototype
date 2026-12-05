@@ -20,6 +20,7 @@ import { GeoAssocModule } from './geo/GeoAssocModule';
 import { AlertConfigModule } from './alerts/AlertConfigModule';
 import { Toast } from './ui';
 import './manage.css';
+import './manage.fix.css';
 
 const EXTRA: ModuleChoice[] = [
   { id: 'user', label: 'User', icon: 'Users' },
@@ -37,7 +38,23 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
     () => buildModules({ catalogue: trackerCatalogue(catalogue), unassignDevice }),
     [catalogue, unassignDevice],
   );
-  const [moduleId, setModuleId] = useState('vehicle');
+  // The chosen menu survives a page refresh (bug sheet, Manage #53): kept for this browser tab.
+  const memo = `iotify.manage.module.${companyId}`;
+  const [moduleId, setModuleIdRaw] = useState(() => {
+    try {
+      return sessionStorage.getItem(memo) || 'vehicle';
+    } catch {
+      return 'vehicle';
+    }
+  });
+  const setModuleId = (id: string) => {
+    setModuleIdRaw(id);
+    try {
+      sessionStorage.setItem(memo, id);
+    } catch {
+      /* storage off: the menu just is not remembered */
+    }
+  };
   const [layouts, setLayouts] = useState<Record<string, GridLayout>>({});
   const [imported, setImported] = useState<string | null>(null);
   const choices = useMemo(

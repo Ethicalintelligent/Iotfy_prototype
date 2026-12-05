@@ -50,6 +50,8 @@ export interface FormContext {
   canNest: (module: string) => boolean;
   multi: boolean;
   openNested: (module: string, field: string, multi?: boolean) => void;
+  /** Errors by field key (also for fields drawn by a section's own render). */
+  errors?: Record<string, string | null>;
 }
 
 export interface SectionDef {
@@ -85,6 +87,8 @@ export interface ModuleDef {
   submitLabel?: string;
   search: string;
   removeFrom?: string;
+  /** What the record is linked to, named in the delete popup (bug sheet #49); empty = no links. */
+  links?: (r: Row) => string[];
   multiEdit?: boolean;
   lists?: Record<string, (string | ListItem)[]>;
   name: (v: Values) => string | undefined;
@@ -122,3 +126,15 @@ export const strList = (v: unknown): string[] =>
     : v == null || v === ''
       ? []
       : [String(v)];
+
+/**
+ * A save error that belongs to fields (bug sheet, Manage #52 / #75): the form shows each message on
+ * its field and scrolls to the first one; `message` still goes in the banner at the top.
+ */
+export class FieldProblem extends Error {
+  fields: Record<string, string>;
+  constructor(message: string, fields: Record<string, string>) {
+    super(message);
+    this.fields = fields;
+  }
+}

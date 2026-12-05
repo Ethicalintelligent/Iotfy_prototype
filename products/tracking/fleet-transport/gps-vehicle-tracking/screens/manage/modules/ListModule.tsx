@@ -28,6 +28,24 @@ const cellText = (c: ColumnDef, r: Row) => {
   const v = r[c.key];
   return v == null || v === '' ? '' : c.kind === 'date' ? showDate(v) : String(v);
 };
+/** "SIM card" stays "SIM card" (acronyms keep their capitals); "Vehicle" → "vehicle". */
+const lowerNoun = (noun: string) =>
+  noun.replace(/\b\w+\b/g,(w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()));
+/** The delete popup names what the record is linked to (bug sheet #49). */
+function inUse(m: ModuleDef, r: Row) {
+  const links = m.links?.(r) ?? [];
+  if (!links.length) return null;
+  const list =
+    links.length > 1 ? `${links.slice(0, -1).join(', ')} and ${links[links.length - 1]}` : links[0];
+  return (
+    <span className="td-confirm__links">
+      <Icon name="Link" size={13} />
+      <span>
+        <strong>In use:</strong> linked to {list}.
+      </span>
+    </span>
+  );
+}
 const done = (noun: string, what: string) =>
   `${noun.replace(/\b\w/g, (x) => x.toUpperCase())} ${what} Successfully`;
 
@@ -208,8 +226,13 @@ export function ListModule({
       )}
       {deleting && (
         <Confirm
-          title={`Delete this ${m.noun.toLowerCase()}?`}
-          message={`This will permanently remove ${m.name(deleting.row) || 'this record'} from ${m.removeFrom ?? m.plural.toLowerCase()}. This action cannot be undone.`}
+          title={`Delete this ${lowerNoun(m.noun)}?`}
+          message={
+            <>
+              {`This will permanently remove ${m.name(deleting.row) || 'this record'} from ${m.removeFrom ?? m.plural.toLowerCase()}. This action cannot be undone.`}
+              {inUse(m, deleting.row)}
+            </>
+          }
           busy={deleting.busy}
           error={deleting.error}
           onConfirm={() => void remove()}

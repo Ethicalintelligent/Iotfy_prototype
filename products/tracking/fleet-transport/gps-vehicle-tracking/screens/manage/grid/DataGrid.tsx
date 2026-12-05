@@ -97,6 +97,16 @@ export function DataGrid<R>(p: DataGridProps<R>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.rows, p.columns, hidden, order, query, filters, columnFilters, sort, groupBy],
   );
+  // Bug sheet (Manage #50): rows hidden by a search or filter leave the selection, so Multi-Edit
+  // never edits records the user can no longer see (rows on other pages of the result stay).
+  const selection = p.selection;
+  useEffect(() => {
+    if (!selection?.selected.size) return;
+    const shown = new Set(viewRows.map(p.rowKey));
+    const kept = [...selection.selected].filter((k) => shown.has(k));
+    if (kept.length !== selection.selected.size) selection.onChange(new Set(kept));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewRows]);
   const pin = (key: string, on: boolean) => {
     const next = on ? [...frozen, key] : frozen.filter((k) => k !== key);
     if (next.length < visible.length) change({ frozen: next });

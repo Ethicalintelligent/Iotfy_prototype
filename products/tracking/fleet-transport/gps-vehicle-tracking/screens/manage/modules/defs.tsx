@@ -389,6 +389,10 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
     formSubtitle: 'Add and configure a device',
     search: 'Search device...',
     removeFrom: 'device inventory',
+    links: (r) => [
+      ...(text(r.plateNo) ? [`vehicle ${text(r.plateNo)}`] : []),
+      ...(text(r.simNo) ? [`SIM card ${text(r.simNo)}`] : []),
+    ],
     name: (v) => text(v.imei),
     lists: { deviceTypes: [PRIMARY, SECONDARY] },
     columns: [
@@ -503,6 +507,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
     submitLabel: 'Add SIM',
     search: 'Search sim card...',
     removeFrom: 'SIM inventory',
+    links: (r) => (text(r.imei) ? [`device ${text(r.imei)}`] : []),
     name: (v) => text(v.simNo),
     columns: [
       { key: 'simNo', label: 'SIM Card No', width: 170, strong: true },
@@ -608,6 +613,12 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
     formSubtitle: 'Add and configure an operator',
     search: 'Search operator...',
     removeFrom: 'your operators',
+    links: (r) =>
+      text(r.plateNo)
+        ? [
+            `${String(r.plateNo).includes(",") ? "vehicles" : "vehicle"} ${text(r.plateNo)}`,
+          ]
+        : [],
     lists: OPERATOR_LISTS,
     name: (v) => text(v.name),
     columns: [
@@ -710,14 +721,18 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
 
 /** Operator dates must be in order (original `WD`). */
 export function operatorDateErrors(v: Values): string[] {
+  return Object.values(operatorDateFieldErrors(v));
+}
+/** The same checks, by field (dob / doj / dol), so the form can show each on its field. */
+export function operatorDateFieldErrors(v: Values): Record<string, string> {
   const t = (x: unknown) => (x == null ? '' : String(x).trim());
   const today = new Date().toISOString().slice(0, 10);
   const dob = t(v.dob);
   const doj = t(v.doj);
   const dol = t(v.dol);
-  const out: string[] = [];
-  if (dob && dob > today) out.push('Date of Birth cannot be in the future.');
-  if (dob && doj && doj < dob) out.push('Date of Joining cannot be earlier than Date of Birth.');
-  if (doj && dol && dol < doj) out.push('Date of Leaving cannot be earlier than Date of Joining.');
+  const out: Record<string, string> = {};
+  if (dob && dob > today) out.dob = 'Date of Birth cannot be in the future.';
+  if (dob && doj && doj < dob) out.doj = 'Date of Joining cannot be earlier than Date of Birth.';
+  if (doj && dol && dol < doj) out.dol = 'Date of Leaving cannot be earlier than Date of Joining.';
   return out;
 }
