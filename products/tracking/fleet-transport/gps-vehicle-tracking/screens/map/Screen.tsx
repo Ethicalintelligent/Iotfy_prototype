@@ -437,6 +437,12 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     extrasCount(extras);
   const filtered = filterCount > 0;
   const words = [...filterWords(fields, applied, status), ...extrasWords(extras, grid.geofences)];
+  // Bug sheet 5 Dec 2026: no geofence is drawn by default; only the one picked in the applied Geofence filter.
+  const pickedFence = extras.geofence;
+  const shownZones = useMemo(
+    () => (pickedFence === NO_EXTRAS.geofence ? [] : live.zones.filter((z) => String(z.id) === pickedFence)),
+    [live.zones, pickedFence],
+  );
   const statusOptions = PROFILE_ORDER.map((id) => ({
     id,
     label: `${STATUSES[id].label} (${fmt(rows.filter((r) => r.status.id === id).length)})`,
@@ -686,7 +692,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                 height="calc(100dvh - 300px)"
                 label="Live vehicles map"
                 share={share}
-                zones={live.zones}
+                zones={shownZones}
                 clusterTitle={(n) => `${fmt(n)} vehicles`}
                 overlay={
                   <div className="td-live__top">
