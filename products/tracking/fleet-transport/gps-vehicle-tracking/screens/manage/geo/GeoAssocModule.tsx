@@ -15,6 +15,7 @@ import {
 } from 'react';
 import L from 'leaflet';
 import {
+  useCompany,
   useNotificationRecipients,
   useSaveBatch,
   useVehicleGeofences,
@@ -41,13 +42,24 @@ import {
 import { useSearchAlign } from './GeoConfigModule';
 import { hhmm, useZones, zoneTypeLabel, type Zone } from './zones';
 
-function validateMobile(m: string): string | null {
+const ISO_TO_CALLING: Record<string, { code: string; digits: number }> = {
+  IN: { code: '+91', digits: 10 },
+  SA: { code: '+966', digits: 9 },
+};
+
+function validateMobile(m: string, countryPrefix: { code: string; digits: number } | null): string | null {
   const v = m.trim();
   if (!v) return null;
-  if (v.startsWith('+91')) return /^\+91\d{10}$/.test(v) ? null : '+91 followed by 10 digits';
-  if (v.startsWith('+966')) return /^\+966\d{9}$/.test(v) ? null : '+966 followed by 9 digits';
-  if (/^\d{10}$/.test(v) || /^\d{9}$/.test(v)) return null;
-  return 'Use +91XXXXXXXXXX (India) or +966XXXXXXXXX (Saudi)';
+  if (countryPrefix) {
+    const digits = v.startsWith(countryPrefix.code)
+      ? v.slice(countryPrefix.code.length).replace(/\D/g, '')
+      : v.replace(/\D/g, '');
+    if (digits.length !== countryPrefix.digits)
+      return `${countryPrefix.code} followed by ${countryPrefix.digits} digits`;
+    return null;
+  }
+  if (!/^[\d\s+()-]+$/.test(v)) return 'must be digits, spaces and + ( ) -';
+  return null;
 }
 
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -889,6 +901,9 @@ function AssocForm({
   onSaved: (n: number, added: boolean) => void;
 }) {
   const save = useSaveBatch();
+  const companyQ = useCompany({ id: Number(companyId) });
+  const isoCode = (companyQ.data?.[0]?.country_code ?? '') as string;
+  const countryPrefix = ISO_TO_CALLING[isoCode] ?? null;
   const start = {
     zones: new Set(row ? [row.geofenceId] : []),
     vehicles: new Set(row ? [row.vehicleId] : []),
@@ -933,7 +948,7 @@ function AssocForm({
   const addSms = () => {
     const n = v.smsDraft.trim();
     if (!n) return;
-    const mobileErr = validateMobile(n);
+    const mobileErr = validateMobile(n, countryPrefix);
     if (mobileErr) return setErrors((e) => ({ ...e, sms: mobileErr }));
     setErrors((e) => {
       const x = { ...e };

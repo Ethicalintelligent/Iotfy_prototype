@@ -244,24 +244,26 @@ export function exportPdf<R>(title: string, cols: Col<R>[], rows: R[]) {
     s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${h(title)}</title>
     <style>
+    @page{margin:0}
     body{font:12px 'Instrument Sans',system-ui,sans-serif;margin:0;color:#011D32}
     .hdr{display:flex;align-items:center;gap:12px;background:#0B4BB7;padding:14px 24px;color:#fff}
     .hdr-brand{font-size:15px;font-weight:700;letter-spacing:.3px}
     .hdr-title{font-size:13px;opacity:.85}
-    .body{padding:16px 24px}
-    .meta{color:#748093;font-size:11px;margin:0 0 14px}
+    .body{padding:16px 24px 8px}
     table{border-collapse:collapse;width:100%}
     th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:left;font-size:11px}
     th{background:#E9F7F0;font-weight:700;color:#011D32}
+    .foot{padding:8px 24px 16px;color:#748093;font-size:11px}
     @media print{.hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
     </style></head>
     <body>
     <div class="hdr">${EIT_LOGO_SVG}<div><div class="hdr-brand">EIT Smart Track</div><div class="hdr-title">${h(title)}</div></div></div>
     <div class="body">
-    <p class="meta">${rows.length} record${rows.length !== 1 ? 's' : ''} &nbsp;·&nbsp; Printed ${h(new Date().toLocaleString())}</p>
     <table><thead><tr>${cols.map((c) => `<th>${h(c.label)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${h(c.value(r))}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    </div></body></html>`);
+    </div>
+    <div class="foot">${rows.length} record${rows.length !== 1 ? 's' : ''} &nbsp;·&nbsp; Printed ${h(new Date().toLocaleString())}</div>
+    </body></html>`);
   w.document.close();
   w.focus();
   w.print();

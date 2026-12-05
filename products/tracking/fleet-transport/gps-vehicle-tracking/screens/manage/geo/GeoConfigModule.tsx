@@ -16,6 +16,7 @@ import {
   type ZoneDraft,
 } from '../map';
 import {
+  AlertDialog,
   Banner,
   Confirm,
   Drawer,
@@ -498,6 +499,7 @@ export function GeoConfigModule({
   // IT-0041: the card's View action opens the same form read-only.
   const [viewing, setViewing] = useState(false);
   const [deleting, setDeleting] = useState<Zone | null>(null);
+  const [linkedWarning, setLinkedWarning] = useState<Zone | null>(null);
   const zones = zonesQ.zones;
   const bound = useMemo(() => {
     const m = new Map<string, number>();
@@ -633,7 +635,7 @@ export function GeoConfigModule({
                       }}
                       onDelete={() => {
                         if (bound.get(z.id)) {
-                          toast.show('This geozone is associated with vehicle(s). Please unassociate all vehicles before deleting the zone.');
+                          setLinkedWarning(z);
                         } else {
                           setDeleting(z);
                         }
@@ -688,6 +690,13 @@ export function GeoConfigModule({
             save.reset();
           }}
           onConfirm={() => remove(deleting)}
+        />
+      )}
+      {linkedWarning && (
+        <AlertDialog
+          title="Cannot delete zone"
+          message={`"${linkedWarning.name}" is associated with vehicle(s). Please unassociate all vehicles in Geo Association before deleting this zone.`}
+          onClose={() => setLinkedWarning(null)}
         />
       )}
       {toast.node}
@@ -1042,7 +1051,10 @@ function ZoneForm({
                     autoFocus
                   />
                 </Fx>
-                <DrawMap draft={draft} fitKey={zone?.id} onChange={setDraft} />
+                <DrawMap draft={draft} fitKey={zone?.id} onChange={(d) => {
+                  setDraft(d);
+                  setErrors((e) => { if (!e.geometry) return e; const n = { ...e }; delete n.geometry; return n; });
+                }} />
                 {errors.geometry && <FieldError>{errors.geometry}</FieldError>}
                 {draft.kind === 'CIRCLE' ? (
                   <Fx label="Zone Radius" id="vm-zone-radius" className="td-zone__foot vm-radius">

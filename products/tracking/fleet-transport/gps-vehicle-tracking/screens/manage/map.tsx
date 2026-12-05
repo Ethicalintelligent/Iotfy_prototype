@@ -526,13 +526,15 @@ export function draftLayer(
   }
   if (d.kind === 'LANDMARK') {
     if (d.center) {
-      L.circleMarker(d.center, {
-        radius: weak ? 7 : 10,
-        color: '#fff',
-        weight: 2,
-        fillColor: tone,
-        fillOpacity: weak ? 0.5 : 1,
-      }).addTo(g);
+      const w = weak ? 20 : 28;
+      const h = weak ? 30 : 42;
+      const icon = L.divIcon({
+        html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="${w}" height="${h}"><path d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24S24 21 24 12C24 5.373 18.627 0 12 0z" fill="${tone}" fill-opacity="${weak ? 0.6 : 1}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#fff" fill-opacity="${weak ? 0.7 : 1}"/></svg>`,
+        className: '',
+        iconSize: [w, h],
+        iconAnchor: [w / 2, h],
+      });
+      L.marker(d.center, { icon }).addTo(g);
     }
     return g;
   }
