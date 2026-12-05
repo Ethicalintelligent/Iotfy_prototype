@@ -242,6 +242,58 @@ export function Confirm({
   );
 }
 
+/** Info-only dialog with an X close button — no destructive action (bug #32). */
+export function AlertDialog({
+  title,
+  message,
+  icon = 'XCircle',
+  onClose,
+}: {
+  title: string;
+  message: ReactNode;
+  icon?: string;
+  onClose: () => void;
+}) {
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    closeBtn.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onClose]);
+  return (
+    <Portal>
+      <div className="td-confirm">
+        <div className="td-confirm__scrim" onClick={onClose} />
+        <div
+          className="td-confirm__box"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="td-adlg-title"
+          aria-describedby="td-adlg-msg"
+        >
+          <div className="td-confirm__head">
+            <span className="td-confirm__icon">
+              <Icon name={icon} size={17} />
+            </span>
+            <h2 id="td-adlg-title">{title}</h2>
+            <button
+              ref={closeBtn}
+              type="button"
+              className="td-confirm__x"
+              aria-label="Close"
+              onClick={onClose}
+            >
+              <Icon name="X" size={15} />
+            </button>
+          </div>
+          <p id="td-adlg-msg">{message}</p>
+        </div>
+      </div>
+    </Portal>
+  );
+}
+
 /**
  * IT-0041 (bug sheet 23-11-2026, Manage #7 / #10): the row's "View" action opens the same form
  * read-only. Inside `<ViewOnly title=…>` every Drawer shows that title, disables all its fields
@@ -356,7 +408,7 @@ export function Drawer({
   useEffect(() => panel.current?.focus(), []);
   return (
     <Portal>
-      <div className="td-drawerx" style={{ '--level': level } as CSSProperties}>
+      <div className={`td-drawerx${viewTitle ? ' is-view' : ''}`} style={{ '--level': level } as CSSProperties}>
         <div
           className="td-drawerx__scrim"
           onClick={outsideClose ? () => closeRef.current() : undefined}

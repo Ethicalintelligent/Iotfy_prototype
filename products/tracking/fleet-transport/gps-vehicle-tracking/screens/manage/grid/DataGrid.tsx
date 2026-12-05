@@ -815,26 +815,28 @@ function GridTable<R>(p: TableProps<R>) {
         onSize={setSize}
       />
       {menu && menuCol && (
-        <ColumnMenu
-          anchor={menu.anchor}
-          anchorRect={menu.anchorRect}
-          view={menu.view}
-          onView={(v) => setMenu({ ...menu, view: v })}
-          onClose={closeMenu}
-          sort={p.sort?.key === menuCol.key ? p.sort.dir : null}
-          onSort={(d) => p.onSort(d ? { key: menuCol.key, dir: d } : null)}
-          filter={{
-            value: p.columnFilters[menuCol.key],
-            numeric: menuNumeric,
-            onChange: (f) => setColumnFilter(menuCol.key, f),
-          }}
-          pin={{
-            pinned: menuPinned,
-            canPin: menuPinned || nFrozen < p.columns.length - 1,
-            onChange: (on) => p.onPin(menuCol.key, on),
-          }}
-          onReset={p.onResetColumns}
-        />
+        <Portal>
+          <ColumnMenu
+            anchor={menu.anchor}
+            anchorRect={menu.anchorRect}
+            view={menu.view}
+            onView={(v) => setMenu({ ...menu, view: v })}
+            onClose={closeMenu}
+            sort={p.sort?.key === menuCol.key ? p.sort.dir : null}
+            onSort={(d) => p.onSort(d ? { key: menuCol.key, dir: d } : null)}
+            filter={{
+              value: p.columnFilters[menuCol.key],
+              numeric: menuNumeric,
+              onChange: (f) => setColumnFilter(menuCol.key, f),
+            }}
+            pin={{
+              pinned: menuPinned,
+              canPin: menuPinned || nFrozen < p.columns.length - 1,
+              onChange: (on) => p.onPin(menuCol.key, on),
+            }}
+            onReset={p.onResetColumns}
+          />
+        </Portal>
       )}
     </div>
   );

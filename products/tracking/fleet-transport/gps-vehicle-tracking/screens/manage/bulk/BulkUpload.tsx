@@ -526,12 +526,40 @@ function FilePicker({
         type="button"
         className="td-btn td-btn--primary"
         onClick={() => input.current?.click()}
-        disabled={busy}
+        disabled={busy || !!name}
+        title={name ? 'Clear the current file first to choose a different one' : undefined}
       >
         <Icon name="FileText" size={16} />
-        {name ? 'Choose another file' : 'Choose CSV file'}
+        Choose CSV file
       </button>
-      {name && <span className="td-mg__text">{name}</span>}
+      {name && (
+        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span className="td-mg__text">{name}</span>
+          <button
+            type="button"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 18,
+              height: 18,
+              padding: 0,
+              border: 'none',
+              borderRadius: 3,
+              background: 'transparent',
+              color: 'var(--muted)',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+            aria-label="Clear file"
+            title="Clear file"
+            disabled={busy}
+            onClick={() => onFile(undefined)}
+          >
+            <Icon name="X" size={12} />
+          </button>
+        </span>
+      )}
       <input
         ref={input}
         type="file"
@@ -591,7 +619,15 @@ function VehicleImport({
   const [busy, setBusy] = useState<'VALIDATE' | 'COMMIT' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const pick = async (f?: File) => {
-    if (!f) return;
+    if (!f) {
+      setName(null);
+      setRows([]);
+      setProblem(null);
+      setIgnored([]);
+      setResult(null);
+      setError(null);
+      return;
+    }
     setName(f.name);
     setResult(null);
     setError(null);
@@ -797,7 +833,15 @@ export function PartialImport({
     })),
   );
   const pick = async (f?: File) => {
-    if (!f) return;
+    if (!f) {
+      setName(null);
+      setRows([]);
+      setChecked(false);
+      setProblem(null);
+      setIgnored([]);
+      setError(null);
+      return;
+    }
     setName(f.name);
     setChecked(false);
     setError(null);
