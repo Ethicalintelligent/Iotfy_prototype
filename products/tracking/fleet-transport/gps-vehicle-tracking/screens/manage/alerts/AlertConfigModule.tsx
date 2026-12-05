@@ -247,6 +247,8 @@ function ruleOf(t: AlertType): Rule {
       });
   // IT-0063: the HTML shows "Seconds to Ignore" and "Interval" for every alert, No Transmission included.
   if (t.code === 'DEVICE_OFFLINE') return { ...r, fields, noIgnore: false, noInterval: false };
+  // Instant-event alerts: "Seconds to Ignore" does not apply.
+  if (t.code === 'HARSH_ACCELERATION' || t.code === 'HARSH_BRAKING') return { ...r, fields, noIgnore: true };
   return { ...r, fields };
 }
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -840,6 +842,11 @@ export function AlertConfigModule({
       {editing && (
         <ViewOnly title={viewing ? 'View Alert' : null}>
         <OperatorNames.Provider value={operatorNames}>
+        {editing !== 'new' && (settingsQ.isPending || recipientsQ.isPending) ? (
+          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--eit-text-2)' }}>
+            Loading alert settings…
+          </div>
+        ) : (
         <AlertForm
           key={`${editing === 'new' ? 'new' : editing.id}:${viewing}`}
           companyId={companyId}
@@ -867,6 +874,7 @@ export function AlertConfigModule({
             toast.show(n === 1 ? 'Alert configured.' : `${n} alerts configured.`);
           }}
         />
+        )}
         </OperatorNames.Provider>
         </ViewOnly>
       )}
