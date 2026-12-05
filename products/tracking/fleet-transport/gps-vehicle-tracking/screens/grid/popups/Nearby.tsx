@@ -117,17 +117,22 @@ export function NearbyPopup({
   const pending = useRef<{ id: string; ll: [number, number] } | null>(null);
   const listBox = useRef<HTMLDivElement>(null);
 
+  // The pins and the view are two effects (bug sheet 4 Dec 2026, #39: one effect did both, so every refresh of the
+  // vehicle data, which rebuilds the vehicle objects, sent the map back to its default view). Pins: redrawn whenever
+  // the data changes. View: moves only when the user changes the vehicle, the radius or the map toggle, or picks a
+  // vehicle in the list; otherwise the map stays where the user put it.
+  const c = home(sel);
+  const where = useRef(c);
+  where.current = c;
+
+  // pins
   useEffect(() => {
     if (!map) return;
     const layers: L.Layer[] = [];
     markers.current = new Map();
     const c = home(sel);
-    // No position (e.g. reached with ‹ ›): no pins, and the previous vehicle's place is left for the world view, so
-    // the centred "No position reported yet" note is not misread (bug sheet 4 Dec 2026, #43).
-    if (!c) {
-      map.setView(WORLD, WORLD_ZOOM);
-      return;
-    }
+    // no position: no pins (the view effect shows the world)
+    if (!c) return;
     // the selected vehicle: the only pin that ripples
     const me = pinMarker(c, sel, true, { zIndexOffset: 1000 })
       .addTo(map)
@@ -162,18 +167,32 @@ export function NearbyPopup({
         markers.current.set(p.v.id, m);
         layers.push(m);
       });
-      map.fitBounds(circle.getBounds(), { paddingTopLeft: [20, 20], paddingBottomRight: [20, 120] });
-    } else map.setView(c, 12);
-    const go = pending.current;
-    if (go) {
-      pending.current = null;
-      map.setView(go.ll, 15);
-      markers.current.get(go.id)?.openTooltip();
     }
     return () => {
       layers.forEach((l) => map.removeLayer(l));
     };
   }, [map, sel, km, show, list]);
+
+  // view (declared after the pins, so a picked vehicle's pin exists when its tooltip opens)
+  useEffect(() => {
+    if (!map) return;
+    const c = where.current;
+    // No position (e.g. reached with ‹ ›): the previous vehicle's place is left for the world view, so the centred
+    // "No position reported yet" note is not misread (bug sheet 4 Dec 2026, #43).
+    if (!c) {
+      map.setView(WORLD, WORLD_ZOOM);
+      return;
+    }
+    const go = pending.current;
+    if (go) {
+      // a vehicle picked in the list while the toggle was off: the toggle came on, go to that vehicle
+      pending.current = null;
+      map.setView(go.ll, 15);
+      markers.current.get(go.id)?.openTooltip();
+    } else if (show)
+      map.fitBounds(L.latLng(c).toBounds(km * 2000), { paddingTopLeft: [20, 20], paddingBottomRight: [20, 120] });
+    else map.setView(c, 12);
+  }, [map, sel.id, km, show]);
 
   const pick = (p: (typeof list)[number]) => {
     setSelNear(p.v.id);
