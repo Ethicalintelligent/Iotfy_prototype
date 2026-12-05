@@ -414,3 +414,49 @@ export const REPLAY_WORD: Record<string, string> = {
   idle: 'Idle',
   stopped: 'Stopped',
 };
+
+/** 09:05:12 AM (IT-0070: playback and last-update times with seconds). */
+export function clock12s(ms: number) {
+  const d = new Date(ms);
+  const h = d.getHours();
+  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "04 Dec 2026" */
+export const shortDay = (day: string) => {
+  const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(Date.UTC(y, m - 1, d, 12));
+};
+
+/**
+ * IT-0070 (Vehicle Status chips Running and Towed, the user's decision): the stretches of a day's
+ * track where the vehicle drove (Running: moving at 5 km/h or more) and where it moved with the
+ * ignition off (Towed). Each stretch is a list of points for a line on the map.
+ */
+export function stretches(day: Day, kind: 'running' | 'towed'): LatLng[][] {
+  const out: LatLng[][] = [];
+  const src = kind === 'running' ? day.trips.flatMap((t) => [t.points, null]) : [day.points, null];
+  let cur: LatLng[] = [];
+  const flush = () => {
+    if (cur.length > 1) out.push(cur);
+    cur = [];
+  };
+  for (const pts of src) {
+    if (!pts) {
+      flush();
+      continue;
+    }
+    for (const p of pts) {
+      const on = p.speed >= MOVING_KMH && (kind === 'running' || p.ignition === false);
+      if (on) cur.push(p.at);
+      else flush();
+    }
+  }
+  flush();
+  return out;
+}

@@ -1,0 +1,100 @@
+// IT-0070 (Heeba's approved prototype, round 10): a vehicle pin on a Centralized Tracking map opens
+// Grid View's own vehicle popup (screens/grid/popups, the same product): a Live map opens Live
+// Tracking, a History map Track History on the selected date. The popup is exactly Grid View's
+// (header actions, map, vehicle info card), fed with Centralized Tracking's own vehicle data through
+// the adapter below. Fields Centralized Tracking does not have (indicators, sensors, alerts,
+// immobilizer, vehicle status) come from the vehicle's Grid View demo record, as on Grid View
+// (demo activity, labelled on the page).
+import { useMemo } from 'react';
+import { demoRecordFor } from '../grid/demo';
+import type { GridVehicle, Status as GridStatus } from '../grid/model';
+import { VehiclePopups, type OpenPopup } from '../grid/popups';
+import { clock12s, latLngText } from './analysis';
+import type { StatusId, Telemetry } from './demo';
+import type { Row } from './fleet';
+
+const GRID_STATUS: Record<StatusId, GridStatus> = {
+  moving: 'Running',
+  stopped: 'Stopped',
+  idle: 'Idle',
+  overspeed: 'Overspeed',
+  towed: 'Towed',
+  offline: 'No Transmit',
+  never: 'Yet to Transmit',
+};
+const DATE = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+function ago(ms: number) {
+  const min = Math.round((Date.now() - ms) / 6e4);
+  if (min < 1) return 'Last report just now';
+  if (min < 60) return `Last report ${min} min ago`;
+  const h = Math.round(min / 60);
+  return h < 48 ? `Last report ${h} h ago` : `Last report ${Math.round(h / 24)} days ago`;
+}
+
+/** Centralized Tracking's row → the vehicle Grid View's popups show. */
+export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
+  const p = r.position;
+  const rec = demoRecordFor(r.vehicle.code ?? null, r.vehicle.index, !!p);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { plate: _designPlate, ...activity } = rec;
+  const ts = p ? Date.parse(p.ts) : null;
+  const odo = telemetry?.odometerKm ?? r.vehicle.odometerKm;
+  return {
+    ...activity,
+    id: r.id,
+    order: r.vehicle.index,
+    name: r.name,
+    plate: r.vehicle.code ?? '—',
+    status: GRID_STATUS[r.status.id],
+    speed: p ? `${Math.round(p.speed ?? 0)} km/h` : '—',
+    location: p ? (p.locationName ?? latLngText([p.lat, p.lng])) : '—',
+    updated: ts == null ? '—' : `${DATE.format(ts)}, ${clock12s(ts)}`,
+    lastReport: ts == null ? 'No report yet' : ago(ts),
+    engine: p?.ignition == null ? rec.engine : p.ignition ? 'On' : 'Off',
+    operator: r.vehicle.operator?.name.trim() || 'Not Assigned',
+    odometer: odo != null && odo > 0 ? `${Math.round(odo).toLocaleString('en-IN')} km` : '—',
+    group: r.vehicle.group ?? '',
+    typeLabel: r.vehicle.typeLabel,
+    image: r.vehicle.image ?? '',
+    imageFit: 'contain',
+    fleetManager: r.vehicle.manager,
+    supervisor: r.vehicle.supervisor,
+    geofenceIds: [],
+    updatedAt: ts,
+    home: p ? [p.lat, p.lng] : undefined,
+  };
+}
+
+export function CentralPopups({
+  open,
+  rows,
+  telemetryOf,
+  onOpen,
+  onClose,
+}: {
+  open: OpenPopup | null;
+  rows: Row[];
+  telemetryOf: (id: string) => Telemetry | undefined;
+  onOpen: (o: OpenPopup) => void;
+  onClose: () => void;
+}) {
+  // only built while a popup is open (the popups switch between these vehicles)
+  const vehicles = useMemo(
+    () => (open ? rows.map((r) => toGridVehicle(r, telemetryOf(r.id))) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open?.id, open?.kind, rows.length],
+  );
+  return (
+    <VehiclePopups
+      open={open}
+      vehicles={vehicles}
+      onOpen={(o) => onOpen({ ...o, day: o.day ?? open?.day })}
+      onClose={onClose}
+    />
+  );
+}

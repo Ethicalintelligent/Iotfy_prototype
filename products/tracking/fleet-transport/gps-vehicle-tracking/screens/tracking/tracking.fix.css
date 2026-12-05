@@ -170,3 +170,9 @@
     var(--eit-active-gradient, linear-gradient(90deg, #009863 0%, #005965 100%));
   box-shadow: none;
 }
+
+/* IT-0070 (Heeba's approved prototype, round 8): 6px between the History Filter's Today / Yesterday /
+   Last 7 days / Custom toggle and its date field (they touched; the field keeps its own 2px). */
+.st-tracking .td-seg.td-seg--sm + .hf-wrap {
+  margin-top: 4px;
+}

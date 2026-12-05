@@ -1,14 +1,15 @@
 // IT-0036. The grid tiles (live and history), the empty "Add vehicle" slots, the replay bar and the
 // vehicle track card, ported from the original page (BH, uc, GH, XH, fC, FH, AC).
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Icon } from '../smart-track/kit';
 import {
   analyse,
   clock12,
+  clock12s,
   hm,
   isoDay,
-  longDay,
   playedPath,
+  shortDay,
   positionAt,
   replayStatusAt,
   REPLAY_WORD,
@@ -17,6 +18,8 @@ import {
   type LatLng,
   type Summary,
 } from './analysis';
+import { MapHistoryFilter, type MapFilter } from './historyPanels';
+import { statusMarks } from './marks';
 import {
   historyPoints,
   sensorsOf,
@@ -27,7 +30,7 @@ import {
 } from './demo';
 import type { Row } from './fleet';
 import { FleetMap } from './map';
-import { Empty, Img, Pill, SpeedGauge, cssVars } from './parts';
+import { Empty, Img, Pill, Share, SpeedGauge, cssVars } from './parts';
 
 /** A picked vehicle with its colour on the grid. */
 export interface Item {
@@ -43,15 +46,19 @@ export interface TileActions {
   onDrawer?: (id: string, kind: DrawerKind) => void;
   /** The drawer that is open, and for which vehicle (its tile button shows the active look). */
   drawer?: { id: string | null; kind: DrawerKind | null };
+  /** IT-0070: a click on a tile's vehicle pin (opens Grid View's vehicle popup). */
+  onPin?: (id: string) => void;
+}
+/** IT-0070: a History tile's own History Filter (round 6/8). */
+export interface TileFilter {
+  value: MapFilter;
+  defaults: MapFilter;
+  /** the map has its own filter (a green dot on its button) */
+  isSet: boolean;
+  today: string;
+  onApply: (f: MapFilter) => void;
 }
 export type DrawerKind = 'distance' | 'alerts';
-
-/** IT-0069: "03 Dec, 17:39", a report's date and time in the tiles' figures row. */
-const shortStamp = (ms: number) => {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}, ${p(d.getHours())}:${p(d.getMinutes())}`;
-};
 
 export const TONES = ['blue', 'red', 'green', 'purple', 'orange', 'teal'];
 /** At most this many vehicles are picked (one per grid tile). */
@@ -111,34 +118,6 @@ export function Slot({
   );
 }
 
-/** IT-0069: a figure in the tile's one-line row: a small icon instead of the label (label kept for
- *  screen readers and as the hover title). */
-function Stat({
-  label,
-  icon,
-  value,
-  warn,
-}: {
-  label: string;
-  icon?: string;
-  value: ReactNode;
-  warn?: boolean;
-}) {
-  return (
-    <div title={label}>
-      {icon ? (
-        <dt className="mt-stat__ic">
-          <Icon name={icon} size={13} />
-          <span className="td-sr">{label}</span>
-        </dt>
-      ) : (
-        <dt>{label}</dt>
-      )}
-      <dd className={warn ? 'is-warn' : ''}>{value}</dd>
-    </div>
-  );
-}
-
 export function Speed({ kmh, over, tone }: { kmh: number; over: boolean; tone?: string }) {
   return (
     <span className={`mt-speed ${tone ? `tone-${tone} has-tone` : ''} ${over ? 'is-over' : ''}`}>
@@ -148,50 +127,104 @@ export function Speed({ kmh, over, tone }: { kmh: number; over: boolean; tone?: 
   );
 }
 
+/**
+ * IT-0070 (Heeba's approved prototype iterations/IT-0070/prototype/in-shell.html): the mini map's
+ * figures box at the header's right: distance, running time, speed (fixed width, so the box never
+ * changes size as the values change; speed red over the limit).
+ */
+function Figures({
+  distance,
+  running,
+  speed,
+  warn,
+}: {
+  distance: string;
+  running: string;
+  speed: string;
+  warn: boolean;
+}) {
+  return (
+    <span className="mt-figs" aria-label="Figures">
+      <span title="Distance">
+        <Icon name="Route" size={12} />
+        {distance}
+      </span>
+      <span title="Running">
+        <Icon name="Clock" size={12} />
+        {running}
+      </span>
+      <span title="Speed" className={warn ? 'is-warn' : ''}>
+        <Icon name="Gauge" size={12} />
+        {speed}
+      </span>
+    </span>
+  );
+}
+
+/** A button in the map controls' look, floating on the mini map (IT-0070). */
+function MapTool({
+  title,
+  icon,
+  on,
+  className = '',
+  onClick,
+  btnRef,
+  label,
+}: {
+  title: string;
+  icon: string;
+  on?: boolean;
+  className?: string;
+  onClick: () => void;
+  btnRef?: Ref<HTMLButtonElement>;
+  label?: string;
+}) {
+  return (
+    <button
+      ref={btnRef}
+      type="button"
+      className={`mt-mtool ${on ? 'is-on' : ''} ${className}`}
+      aria-pressed={on}
+      aria-label={label ?? title}
+      title={title}
+      onClick={onClick}
+    >
+      <Icon name={icon} size={12} />
+    </button>
+  );
+}
+
 function Tile({
   item,
+  kind,
+  date,
   actions,
-  toolbar,
-  stats,
-  drawers,
+  figures,
+  bar,
   children,
 }: {
   item: Item;
+  kind: 'live' | 'hist';
+  /** the date under the plate */
+  date?: string;
   actions: TileActions;
-  toolbar?: ReactNode;
-  stats?: ReactNode;
-  /** IT-0069: show this vehicle's Distance & Duration and Alerts buttons (History tiles). */
-  drawers?: boolean;
+  figures?: ReactNode;
+  /** History: the playback row under the map */
+  bar?: ReactNode;
   children: ReactNode;
 }) {
-  const { row, tone, code, image } = item;
-  const drawerBtn = (kind: DrawerKind, icon: string, label: string) => {
-    const on = actions.drawer?.id === row.id && actions.drawer?.kind === kind;
-    return (
-      <button
-        type="button"
-        className={`td-icon-btn td-icon-btn--sm mt-tile__dbtn ${on ? 'is-on' : ''}`}
-        aria-pressed={on}
-        onClick={() => actions.onDrawer?.(row.id, kind)}
-        aria-label={`${label} · ${row.name}`}
-        title={`${label} · ${code || row.name}`}
-      >
-        <Icon name={icon} size={13} />
-      </button>
-    );
-  };
+  const { row, code, image } = item;
   return (
     <article
-      className={`mt-tile tone-${tone}`}
+      className={`mt-tile is-${kind}`}
       style={cssVars({ '--st': `var(--${row.status.tone})` })}
     >
-      <span className={`mt-tile__status tone-${row.status.tone}`} aria-hidden="true" />
       <header className="mt-tile__head">
         <Img
           src={image}
           alt=""
-          width={36}
-          height={26}
+          width={40}
+          height={27}
           className="td-entity-media"
           fallback={
             <span className="td-badge">
@@ -199,41 +232,23 @@ function Tile({
             </span>
           }
         />
-        <span className="td-gv-card__who">
-          <strong>{row.name}</strong>
-          <small>{code}</small>
+        <span className="td-gv-card__who" title={row.name}>
+          <strong>{code || row.name}</strong>
+          {date && <small>{date}</small>}
         </span>
-        <Pill tone={row.status.tone}>{row.status.label}</Pill>
-        {drawers && actions.onDrawer && (
-          <>
-            {drawerBtn('distance', 'Timer', 'Distance & Duration')}
-            {drawerBtn('alerts', 'Bell', 'Alerts')}
-          </>
-        )}
-        {actions.onExpand && (
-          <button
-            type="button"
-            className="td-icon-btn td-icon-btn--sm"
-            onClick={() => actions.onExpand?.(row.id)}
-            aria-label={`Open ${row.name} large`}
-            title="Open large"
-          >
-            <Icon name="Expand" size={13} />
-          </button>
-        )}
+        {figures}
         <button
           type="button"
-          className="td-icon-btn td-icon-btn--sm"
+          className="mt-tile__x"
           onClick={() => actions.onRemove(row.id)}
           aria-label={`Remove ${row.name}`}
           title="Remove"
         >
-          <Icon name="X" size={13} />
+          <Icon name="X" size={11} />
         </button>
       </header>
-      {toolbar && <div className="mt-tile__bar">{toolbar}</div>}
       <div className="mt-tile__map">{children}</div>
-      {stats && <dl className="mt-tile__stats">{stats}</dl>}
+      {bar && <div className="mt-tile__bar">{bar}</div>}
     </article>
   );
 }
@@ -286,57 +301,58 @@ export function LiveTile({
   actions: TileActions;
   small: boolean;
 }) {
-  const { row, tone } = item;
+  const { row } = item;
   const day = useTodayTrack(row, profile);
   const p = row.position;
+  const expand = actions.onExpand && (
+    <MapTool
+      title="Open large"
+      label={`Open ${row.name} large`}
+      icon="Expand"
+      className="is-expand"
+      onClick={() => actions.onExpand?.(row.id)}
+    />
+  );
   if (!p)
     return (
-      <Tile item={item} actions={actions}>
+      <Tile item={item} kind="live" actions={actions}>
         <Empty
           icon="Hourglass"
           title="No live position yet"
           text={`${row.name} has not transmitted any location today.`}
         />
+        {expand}
       </Tile>
     );
   const st = row.status;
-  const stale = st.id === 'offline';
   const kmh = Math.round(p.speed ?? 0);
   const at: LatLng = [p.lat, p.lng];
-  const live = true;
+  const ts = Date.parse(p.ts);
   return (
     <Tile
       item={item}
+      kind="live"
+      // IT-0070: the last update's date only ("04 Dec 2026"); its time (with seconds) is the chip on the map
+      date={shortDay(isoDay(new Date(ts)))}
       actions={actions}
-      stats={
-        <>
-          {/* IT-0069 (Heeba's approved prototype): one line with icons; Ignition removed, the speed
-              moves here from the map corner, Updated shows the date and time. */}
-          <Stat label="Today" icon="Route" value={`${day.summary.distanceKm} km`} />
-          {/* IT-0056 (bug sheet 16-11-2026, MultiTrack #56 and Live track #69): Running Hr instead of
-              Trips (trips are not used in live tracking). */}
-          <Stat label="Running Hr" icon="Clock" value={hm(day.summary.runningMin)} />
-          <Stat
-            label="Speed"
-            icon="Gauge"
-            value={`${kmh} km/h`}
-            warn={kmh > profile.overspeedKmh}
-          />
-          <Stat
-            label="Updated"
-            icon="CalendarClock"
-            value={shortStamp(Date.parse(p.ts))}
-            warn={stale}
-          />
-        </>
+      figures={
+        // IT-0056: Running Hr instead of Trips (trips are not used in live tracking).
+        <Figures
+          distance={`${day.summary.distanceKm} km`}
+          running={hm(day.summary.runningMin)}
+          speed={`${kmh} km/h`}
+          warn={kmh > profile.overspeedKmh}
+        />
       }
     >
       <FleetMap
+        // IT-0070: each live mini map opens zoomed out to today's whole route and the vehicle
         fitKey={`live:${row.id}`}
         follow={at}
         small={small}
-        lines={[{ id: 'trail', tone, variant: 'done', points: day.points.map((x) => x.at) }]}
-        firstFitPins
+        lines={[
+          { id: 'trail', tone: 'slate', variant: 'done', points: day.points.map((x) => x.at) },
+        ]}
         pins={[
           {
             id: 'vehicle',
@@ -347,26 +363,27 @@ export function LiveTile({
             img: item.image,
             title: row.name,
             sub: `${st.label} · ${kmh} km/h`,
+            onClick: actions.onPin ? () => actions.onPin?.(row.id) : undefined,
           },
         ]}
         overlay={
           <>
-            <div className={liveChip(stale, live)}>
-              {stale || !live ? <Icon name="WifiOff" size={14} /> : <i className="td-live-dot" />}
-              <span>{stale ? 'Last known position' : live ? 'Live' : 'Reconnecting…'}</span>
-            </div>
+            <span className="mt-upd" title="Last update" aria-label="Last update">
+              <Icon name="Clock" size={12} />
+              {clock12s(ts)}
+            </span>
+            {expand}
           </>
         }
       />
     </Tile>
   );
 }
-
 /* ------------------------------------------------------------------ replay */
 
 // IT-0056 (bug sheet 16-11-2026, MultiTrack #59): 1x, 2x, 4x and 8x, as in the Live Monitor's
 // history player and the design reference (was 1x, 4x, 16x).
-const RATES = [1, 2, 4, 8];
+export const RATES = [1, 2, 4, 8];
 /** Replay runs 2 minutes of the day per second at 1×. */
 const REPLAY_MS_PER_S = 2 * 6e4;
 
@@ -392,10 +409,17 @@ interface PlayState {
   span: Span;
 }
 const same = (a: Span, b: Span) => a.start === b.start && a.end === b.end;
-const fresh = (span: Span): PlayState => ({ t: span.start, playing: false, rate: RATES[2]!, span });
+const fresh = (span: Span, rate: number): PlayState => ({
+  t: span.start,
+  playing: false,
+  rate,
+  span,
+});
 
-/** Replay state per vehicle (original: FH). */
-export function usePlayback(spans: Map<string, Span>) {
+/** Replay state per vehicle (original: FH). IT-0070: the mini maps start at 1× (`initialRate`). */
+export function usePlayback(spans: Map<string, Span>, initialRate = RATES[2]!) {
+  const rateRef = useRef(initialRate);
+  rateRef.current = initialRate;
   const [state, setState] = useState(() => new Map<string, PlayState>());
   const spansRef = useRef(spans);
   spansRef.current = spans;
@@ -440,7 +464,7 @@ export function usePlayback(spans: Map<string, Span>) {
       if (!span) return prev;
       const p = prev.get(id);
       const next = new Map(prev);
-      next.set(id, f(p && same(p.span, span) ? p : fresh(span)));
+      next.set(id, f(p && same(p.span, span) ? p : fresh(span, rateRef.current)));
       return next;
     });
   }, []);
@@ -449,7 +473,7 @@ export function usePlayback(spans: Map<string, Span>) {
       const span = spans.get(id);
       if (!span) return null;
       const p0 = state.get(id);
-      const p = p0 && same(p0.span, span) ? p0 : fresh(span);
+      const p = p0 && same(p0.span, span) ? p0 : fresh(span, initialRate);
       return {
         t: p.t,
         playing: p.playing,
@@ -468,14 +492,27 @@ export function usePlayback(spans: Map<string, Span>) {
         setRate: (r) => update(id, (x) => ({ ...x, rate: r })),
       };
     },
-    [spans, state, update],
+    [spans, state, update, initialRate],
   );
 }
 
-export function PlaybackBar({ play, name, lead }: { play: Play; name: string; lead?: ReactNode }) {
+export function PlaybackBar({
+  play,
+  name,
+  lead,
+  compact = false,
+}: {
+  play: Play;
+  name: string;
+  lead?: ReactNode;
+  /** IT-0070 (mini maps): times with seconds and ONE speed button that cycles 1× → 2× → 4× → 8× → 1× */
+  compact?: boolean;
+}) {
   const len = play.end - play.start;
   const pct = len > 0 ? ((play.t - play.start) / len) * 100 : 0;
   const atStart = play.t <= play.start;
+  const clock = compact ? clock12s : clock12;
+  const next = RATES[(RATES.indexOf(play.rate) + 1) % RATES.length] ?? RATES[0]!;
   return (
     <div
       className={`mt-pb ${play.playing ? 'is-playing' : ''}`}
@@ -490,7 +527,7 @@ export function PlaybackBar({ play, name, lead }: { play: Play; name: string; le
         aria-label={play.playing ? `Pause ${name}` : `Play ${name}`}
         title={play.playing ? 'Pause' : 'Play'}
       >
-        <Icon name={play.playing ? 'Pause' : 'Play'} size={13} />
+        <Icon name={play.playing ? 'Pause' : 'Play'} size={compact ? 15 : 13} />
       </button>
       <button
         type="button"
@@ -502,33 +539,79 @@ export function PlaybackBar({ play, name, lead }: { play: Play; name: string; le
       >
         <Icon name="Square" size={11} />
       </button>
-      <span className="mt-pb__time">{clock12(play.t)}</span>
+      <span className="mt-pb__time">{clock(play.t)}</span>
       <input
         className="td-play__bar mt-pb__bar"
         type="range"
         min={play.start}
         max={play.end}
-        step={15e3}
+        step={compact ? 1e3 : 15e3}
         value={play.t}
         aria-label={`${name} playback time`}
         onChange={(e) => play.seek(Number(e.target.value))}
         style={cssVars({ '--pct': `${pct}%` })}
       />
-      <span className="mt-pb__time is-end">{clock12(play.end)}</span>
+      <span className="mt-pb__time is-end">{clock(play.end)}</span>
       <span className="mt-pb__rates" role="group" aria-label={`${name} playback speed`}>
-        {RATES.map((r) => (
+        {compact ? (
           <button
-            key={r}
             type="button"
-            className={r === play.rate ? 'is-on' : ''}
-            aria-pressed={r === play.rate}
-            onClick={() => play.setRate(r)}
+            className="is-on"
+            onClick={() => play.setRate(next)}
+            aria-label={`Playback speed ${play.rate}×, change to ${next}×`}
+            title={`Speed ${play.rate}× (click for ${next}×)`}
           >
-            {r}×
+            {play.rate}×
           </button>
-        ))}
+        ) : (
+          RATES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              className={r === play.rate ? 'is-on' : ''}
+              aria-pressed={r === play.rate}
+              onClick={() => play.setRate(r)}
+            >
+              {r}×
+            </button>
+          ))
+        )}
       </span>
     </div>
+  );
+}
+
+/** IT-0070: the History tile's own filter button (top of the map's right stack) and its panel. */
+function FilterTool({ item, filter }: { item: Item; filter: TileFilter }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const plate = item.code || item.row.name;
+  return (
+    <>
+      <MapTool
+        btnRef={btn}
+        title="History Filter"
+        label={`History Filter · ${plate}`}
+        icon="Funnel"
+        on={open}
+        className={`is-filter ${filter.isSet ? 'is-set' : ''}`}
+        onClick={() => setOpen((o) => !o)}
+      />
+      {open && (
+        <MapHistoryFilter
+          anchor={btn}
+          plate={plate}
+          value={filter.value}
+          defaults={filter.defaults}
+          today={filter.today}
+          onApply={(f) => {
+            filter.onApply(f);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
   );
 }
 
@@ -540,68 +623,105 @@ export function HistoryTile({
   play,
   actions,
   small,
+  statuses,
+  stopLimit,
+  filter,
 }: {
   item: Item;
   profile: Profile;
+  /** the date text under the plate (that map's own date) */
   date: string;
   day: Day | null;
   play: Play | null;
   actions: TileActions;
   small: boolean;
+  statuses: string[];
+  stopLimit: number;
+  filter?: TileFilter;
 }) {
-  const { row, tone } = item;
+  const { row } = item;
+  const name = item.code || row.name;
+  const expand = actions.onExpand && (
+    <button
+      type="button"
+      className="mt-tile__expand"
+      onClick={() => actions.onExpand?.(row.id)}
+      aria-label={`Open ${row.name} large`}
+      title="Open large"
+    >
+      <Icon name="Expand" size={14} />
+    </button>
+  );
+  const filterTool = filter && <FilterTool item={item} filter={filter} />;
   if (!day || !day.trips.length)
     return (
-      <Tile item={item} actions={actions}>
+      <Tile item={item} kind="hist" date={date} actions={actions}>
         <Empty
           icon="Route"
           title="No trips on this day"
-          text={`${row.name} did not move on ${longDay(date)}.`}
+          text={`${row.name} did not move on ${date}.`}
         />
+        <span className="mt-mtools">{filterTool}</span>
+        {expand && <span className="mt-tile__expand-corner">{expand}</span>}
       </Tile>
     );
   const s = day.summary;
   const t = play?.t ?? day.trips[0]!.start;
   const at = positionAt(day, t);
-  const name = item.code || row.name;
-  const label = play?.playing
-    ? `Playing · ${play.rate}×`
-    : play && play.t > play.start
-      ? 'Paused'
-      : 'Replay';
+  const status = replayStatusAt(day, at, t, profile.overspeedKmh);
+  const marks = statusMarks(day, {
+    key: row.id,
+    name,
+    statuses,
+    stopLimit,
+    tone: 'green',
+  });
   const lines = [
+    ...marks.lines,
     ...day.trips.map((tr) => ({
       id: tr.id,
-      tone,
+      tone: 'slate',
       variant: 'route' as const,
       points: tr.points.map((x) => x.at),
     })),
-    { id: 'played', tone, variant: 'done' as const, points: playedPath(day.trips, t, at.at) },
+    {
+      id: 'played',
+      tone: 'slate',
+      variant: 'done' as const,
+      points: playedPath(day.trips, t, at.at),
+    },
   ];
+  const drawerBtn = (kind: DrawerKind, icon: string, label: string) => {
+    const on = actions.drawer?.id === row.id && actions.drawer?.kind === kind;
+    return (
+      <MapTool
+        title={`${label} · ${name}`}
+        label={`${label} · ${row.name}`}
+        icon={icon}
+        on={on}
+        className="mt-tile__dbtn"
+        onClick={() => actions.onDrawer?.(row.id, kind)}
+      />
+    );
+  };
   return (
     <Tile
       item={item}
+      kind="hist"
+      date={date}
       actions={actions}
-      toolbar={play && <PlaybackBar play={play} name={name} />}
-      drawers
-      stats={
+      figures={
+        <Figures
+          distance={`${s.distanceKm} km`}
+          running={hm(s.runningMin)}
+          speed={`${at.moving ? at.speed : 0} km/h`}
+          warn={at.speed > profile.overspeedKmh}
+        />
+      }
+      bar={
         <>
-          {/* IT-0069: one line with icons; the replay speed moves here from the map corner. */}
-          <Stat label="Distance" icon="Route" value={`${s.distanceKm} km`} />
-          <Stat label="Trips" icon="Flag" value={s.trips} />
-          <Stat
-            label="Speed"
-            icon="Gauge"
-            value={`${at.moving ? at.speed : 0} km/h`}
-            warn={at.speed > profile.overspeedKmh}
-          />
-          <Stat
-            label="Max speed"
-            icon="TrendingUp"
-            value={`${s.maxSpeed} km/h`}
-            warn={s.maxSpeed > profile.overspeedKmh}
-          />
-          <Stat label="Running" icon="Clock" value={hm(s.runningMin)} />
+          {play && <PlaybackBar play={play} name={name} compact />}
+          {expand}
         </>
       }
     >
@@ -610,22 +730,35 @@ export function HistoryTile({
         lines={lines}
         small={small}
         pins={[
+          ...marks.pins,
           {
             id: 'vehicle',
             at: at.at,
             plate: item.code ?? row.name,
-            status: replayStatusAt(day, at, t, profile.overspeedKmh),
+            status,
             speed: at.speed,
             img: item.image,
             title: row.name,
-            sub: `${REPLAY_WORD[replayStatusAt(day, at, t, profile.overspeedKmh)]} · ${at.speed} km/h`,
+            sub: `${REPLAY_WORD[status]} · ${at.speed} km/h`,
+            onClick: actions.onPin ? () => actions.onPin?.(row.id) : undefined,
           },
         ]}
         overlay={
           <>
-            <div className="td-trk__chip">
-              <span>{label}</span>
-            </div>
+            <span className="mt-mtools">
+              {filterTool}
+              {actions.onDrawer && (
+                <>
+                  {drawerBtn('distance', 'Timer', 'Distance & Duration')}
+                  {drawerBtn('alerts', 'Bell', 'Alerts')}
+                </>
+              )}
+            </span>
+            {!play?.playing && (
+              <span className="mt-tile__share">
+                <Share subject={name} mode="history" />
+              </span>
+            )}
           </>
         }
       />

@@ -107,6 +107,9 @@ export function HistoryDateField({
   today,
   maxDays = 7,
   onDone,
+  text: textOverride,
+  onCustom,
+  openKey,
 }: {
   custom: boolean;
   fromDay: string;
@@ -116,11 +119,17 @@ export function HistoryDateField({
   today: string;
   maxDays?: number;
   onDone: (fd: string, ft: string, td: string, tt: string) => void;
+  /** IT-0070 (Centralized Tracking): the field's own text instead of the period line. */
+  text?: string;
+  /** IT-0070: with a preset chosen the field stays clickable; a click picks Custom and opens. */
+  onCustom?: () => void;
+  /** IT-0070: changing this number opens the calendar (Custom picked in the toggle). */
+  openKey?: number;
 }) {
   const [st, setSt] = useState<St | null>(null),
     wrap = useRef<HTMLDivElement>(null),
     pop = useRef<HTMLDivElement>(null),
-    text = periodText(fromDay, toDay, fromTime, toTime),
+    text = textOverride ?? periodText(fromDay, toDay, fromTime, toTime),
     todayD = parseDay(today);
   useEffect(() => {
     if (!custom) setSt(null);
@@ -160,9 +169,9 @@ export function HistoryDateField({
       } else p.style.top = `${(Math.max(8, vh - 8 - h) - r.top) / zoom}px`;
     }
   }, [st]);
-  const open = () => {
-    const f = parseDay(fromDay),
-      t = parseDay(toDay);
+  const open = (fd = fromDay, td = toDay) => {
+    const f = parseDay(fd),
+      t = parseDay(td);
     setSt({
       from: f,
       to: t,
@@ -173,6 +182,13 @@ export function HistoryDateField({
       picks: 0,
     });
   };
+  const lastKey = useRef(openKey);
+  useEffect(() => {
+    if (openKey === lastKey.current) return;
+    lastKey.current = openKey;
+    if (custom) open();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openKey, custom]);
   let body = null;
   if (st) {
     const s = st,
@@ -347,9 +363,13 @@ export function HistoryDateField({
         className={`hf-field ${st ? 'open' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={!!st}
-        disabled={!custom}
-        title={custom ? 'Choose the dates' : 'Pick Custom to change the dates'}
-        onClick={() => (st ? setSt(null) : open())}
+        disabled={!custom && !onCustom}
+        title={custom || onCustom ? 'Choose the dates' : 'Pick Custom to change the dates'}
+        onClick={() => {
+          if (st) return setSt(null);
+          if (!custom) onCustom?.();
+          open();
+        }}
       >
         <Cal s={15} />
         <span>{text}</span>

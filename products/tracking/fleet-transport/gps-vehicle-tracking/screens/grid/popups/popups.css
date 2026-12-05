@@ -594,3 +594,5 @@
   .pp-panel{flex-wrap:wrap}
   .pp-modal{width:100vw!important;max-height:100vh;height:auto!important;border-radius:0}
   .pp-scrim{padding:0}
+/* IT-0070 (Heeba's approved prototype, round 8): 6px between the History Filter's date toggle and its date field */
+.ph-seg + .ph-fwrap{margin-top:6px !important}

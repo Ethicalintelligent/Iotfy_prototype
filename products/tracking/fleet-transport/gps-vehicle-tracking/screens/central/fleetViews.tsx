@@ -4,7 +4,6 @@ import { Icon } from '../smart-track/kit';
 import {
   analyse,
   clock12,
-  hm,
   isoDay,
   longDay,
   playedPath,
@@ -15,6 +14,7 @@ import {
 import { historyPoints, type Profile, type Telemetry } from './demo';
 import type { Row } from './fleet';
 import { FleetMap, type MapLine, type MapPin } from './map';
+import { statusMarks } from './marks';
 import { Empty, Img, Share } from './parts';
 import { PlaybackBar, TrackCard, liveChip, Speed, type Item, type Play } from './tiles';
 
@@ -35,6 +35,7 @@ export function LiveFleet({
   fitKey,
   telemetryOf,
   onOverview,
+  onPin,
 }: {
   rows: Row[];
   focusId: string | null;
@@ -42,6 +43,8 @@ export function LiveFleet({
   fitKey: string;
   telemetryOf: (id: string) => Telemetry | undefined;
   onOverview: (id: string) => void;
+  /** IT-0070: a click on a vehicle pin opens Grid View's vehicle popup (Live Tracking). */
+  onPin?: (id: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [minimized, setMinimized] = useState(false);
@@ -77,7 +80,7 @@ export function LiveFleet({
       sub: `${r.status.label} · ${Math.round(p.speed ?? 0)} km/h`,
       label: name,
       image: r.vehicle.image,
-      onClick: () => pick(r.id),
+      onClick: () => (onPin ? onPin(r.id) : pick(r.id)),
     };
   });
   const lines: MapLine[] =
@@ -231,6 +234,7 @@ export function HistoryFleet({
   stopLimit,
   telemetryOf,
   actions,
+  onPin,
 }: {
   items: Item[];
   days: Map<string, Day | null>;
@@ -242,6 +246,8 @@ export function HistoryFleet({
   stopLimit: number;
   telemetryOf: (id: string) => Telemetry | undefined;
   actions: (item: Item) => React.ReactNode;
+  /** IT-0070: a click on a vehicle pin also opens Grid View's vehicle popup (Track History). */
+  onPin?: (id: string) => void;
 }) {
   const [minimized, setMinimized] = useState(false);
   const moved = items.filter((i) => (days.get(i.row.id)?.trips.length ?? 0) > 0);
@@ -276,54 +282,10 @@ export function HistoryFleet({
       variant: 'done',
       points: playedPath(day.trips, t, at.at),
     });
-    if (statuses.includes('stopped'))
-      day.stops
-        .filter((s) => s.durationMin - s.idleMin >= stopLimit)
-        .forEach((s) =>
-          pins.push({
-            id: `${it.row.id}-stop-${s.id}`,
-            at: s.at,
-            tone: 'red',
-            heading: null,
-            moving: false,
-            glyph: 'stop',
-            size: 20,
-            title: `${name} · Stopped`,
-            sub: `${hm(Math.round(s.durationMin - s.idleMin))} · ${clock12(s.start)}`,
-          }),
-        );
-    if (statuses.includes('idle'))
-      day.stops
-        .filter((s) => s.idleMin >= stopLimit)
-        .forEach((s) =>
-          pins.push({
-            id: `${it.row.id}-idle-${s.id}`,
-            at: s.at,
-            tone: 'blue',
-            heading: null,
-            moving: false,
-            glyph: 'dot',
-            size: 20,
-            title: `${name} · Idle`,
-            sub: `${hm(Math.round(s.idleMin))} · ${clock12(s.start)}`,
-          }),
-        );
-    if (statuses.includes('overspeed'))
-      day.events
-        .filter((e) => e.icon === 'Gauge')
-        .forEach((e) =>
-          pins.push({
-            id: `${it.row.id}-os-${e.id}`,
-            at: e.at,
-            tone: 'orange',
-            heading: null,
-            moving: false,
-            glyph: 'alert',
-            size: 20,
-            title: `${name} · Overspeed`,
-            sub: `${e.speed ?? '—'} km/h · ${clock12(e.t)}`,
-          }),
-        );
+    // IT-0070: Vehicle Status marks shared with the History mini maps (Running and Towed added)
+    const marks = statusMarks(day, { key: it.row.id, name, statuses, stopLimit, tone: it.tone });
+    lines.unshift(...marks.lines);
+    pins.push(...marks.pins);
     if (it.row.id === focusId) {
       const first = day.trips[0]!;
       const last = day.trips[day.trips.length - 1]!;
@@ -363,6 +325,7 @@ export function HistoryFleet({
       onClick: () => {
         onFocus(it.row.id);
         setMinimized(false);
+        onPin?.(it.row.id);
       },
     });
   }

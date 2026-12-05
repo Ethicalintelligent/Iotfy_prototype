@@ -29,6 +29,8 @@ export interface OpenPopup {
   id: string;
   /** @deprecated use kind 'history'; kept so { kind: 'live', mode: 'history' } still works */
   mode?: LiveMode;
+  /** IT-0070: Track History opens on this day (yyyy-mm-dd; Centralized Tracking's selected date) */
+  day?: string;
 }
 
 /** The tab an OpenPopup shows ('live' + mode 'history' = 'history'). */
@@ -64,7 +66,7 @@ export function VehiclePopups({
       break;
     case 'live':
     case 'history':
-      popup = <LivePopup key={key} v={v} mode={tab} onNav={nav} onClose={onClose} />;
+      popup = <LivePopup key={key} v={v} mode={tab} day={open.day} onNav={nav} onClose={onClose} />;
       break;
     case 'nearby':
       popup = <NearbyPopup key={key} v={v} all={all} onNav={nav} onClose={onClose} />;

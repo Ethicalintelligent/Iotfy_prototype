@@ -101,6 +101,7 @@ export const useTicketSettings = (filter?: Filter<'ticket_settings'>, options?: 
 export const useTickets = (filter?: Filter<'tickets'>, options?: TableQueryOptions) => useTable('tickets', filter, options);
 export const useTrackedAsset = (filter?: Filter<'tracked_asset'>, options?: TableQueryOptions) => useTable('tracked_asset', filter, options);
 export const useUserProfiles = (filter?: Filter<'user_profiles'>, options?: TableQueryOptions) => useTable('user_profiles', filter, options);
+export const useUserSettings = (filter?: Filter<'user_settings'>, options?: TableQueryOptions) => useTable('user_settings', filter, options);
 export const useVehicleDailySummaries = (filter?: Filter<'vehicle_daily_summaries'>, options?: TableQueryOptions) => useTable('vehicle_daily_summaries', filter, options);
 export const useVehicleDetails = (filter?: Filter<'vehicle_details'>, options?: TableQueryOptions) => useTable('vehicle_details', filter, options);
 export const useVehicleEvents = (filter?: Filter<'vehicle_events'>, options?: TableQueryOptions) => useTable('vehicle_events', filter, options);

@@ -250,11 +250,15 @@ export function MultiSelect({
   disabled,
   title,
   'aria-label': ariaLabel,
+  max,
 }: {
   id: string;
   value: string[];
   onChange: (v: string[]) => void;
-  options: { value: string; label: string }[];
+  /** IT-0070: `note` shows at the row's right end (the vehicle's fleet). */
+  options: { value: string; label: string; note?: string }[];
+  /** IT-0070: at most this many can be picked (no Select all; the others are greyed out). */
+  max?: number;
   placeholder?: string;
   searchPlaceholder?: string;
   disabled?: boolean;
@@ -373,7 +377,7 @@ export function MultiSelect({
               />
             </label>
             <div className="td-msel__list">
-              {shown.length > 0 && (
+              {shown.length > 0 && max === undefined && (
                 <Check
                   className="td-msel__all"
                   checked={shownPicked === shown.length}
@@ -394,6 +398,12 @@ export function MultiSelect({
                 <Check
                   key={o.value}
                   checked={picked.has(o.value)}
+                  disabled={max !== undefined && !picked.has(o.value) && value.length >= max}
+                  title={
+                    max !== undefined && !picked.has(o.value) && value.length >= max
+                      ? `Up to ${max}`
+                      : undefined
+                  }
                   onChange={(c) =>
                     set(c ? [...value, o.value] : value.filter((v) => v !== o.value))
                   }
@@ -401,6 +411,7 @@ export function MultiSelect({
                   <span className="td-msel__label" title={o.label}>
                     {o.label}
                   </span>
+                  {o.note && <small className="td-msel__note">{o.note}</small>}
                 </Check>
               ))}
               {!shown.length && <span className="td-msel__none">No results found</span>}

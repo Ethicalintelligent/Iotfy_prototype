@@ -262,6 +262,8 @@ export interface PV {
   indColor: Record<string, string>;
   /** the sensors installed on the vehicle (its Grid View record: name, source, value, range) */
   sensors?: GridVehicle['sensors'];
+  /** IT-0070: the vehicle's own position (Centralized Tracking); else a seeded spot in Riyadh */
+  home?: [number, number];
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -289,6 +291,7 @@ export function toPV(v: GridVehicle): PV {
     ind,
     indColor,
     sensors: v.sensors,
+    home: v.home,
   };
 }
 
@@ -319,7 +322,8 @@ export function hm(min: number) {
   min = Math.max(0, Math.round(min));
   return Math.floor(min / 60) + ' h ' + pad(min % 60) + ' m';
 }
-export function home(v: { plate: string }): [number, number] {
+export function home(v: { plate: string; home?: [number, number] }): [number, number] {
+  if (v.home) return v.home;
   const r = rng(v.plate + 'h');
   return [24.64 + r() * 0.14, 46.6 + r() * 0.16];
 }
