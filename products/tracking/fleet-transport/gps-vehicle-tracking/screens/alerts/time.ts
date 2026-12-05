@@ -1,6 +1,6 @@
-// Date helpers of the original Alerts page: days and times are shown in the company's time zone
-// (the original sets it from the signed-in company; its demo company uses Asia/Riyadh).
-export const ZONE = 'Asia/Riyadh';
+// Date helpers of the original Alerts page: days and times are shown in the company's time zone.
+// Demo company uses Asia/Kolkata (IST, UTC+5:30) to match the Grid View's browser-local timestamps.
+export const ZONE = 'Asia/Kolkata';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

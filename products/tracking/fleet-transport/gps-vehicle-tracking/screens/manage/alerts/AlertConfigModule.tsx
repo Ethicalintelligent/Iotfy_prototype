@@ -108,7 +108,12 @@ interface AlertType {
     def?: string;
   }[];
 }
-const CATEGORIES = ALERT_DATA.k0 as unknown as { title: string; codes: string[] }[];
+// Bug #48: remove Maintenance category; move ENGINE_STATUS into Vehicle Movement.
+const CATEGORIES = (ALERT_DATA.k0 as unknown as { title: string; codes: string[] }[])
+  .filter((c) => c.title !== 'Maintenance')
+  .map((c) =>
+    c.title === 'Vehicle Movement' ? { ...c, codes: [...c.codes, 'ENGINE_STATUS'] } : c,
+  );
 /** The original page's "Not available yet" alert (Unauthorized Operator); available since IT-0067. */
 const UNAVAILABLE = ALERT_DATA.il as unknown as {
   key: string;
@@ -134,8 +139,15 @@ const UNAUTHORIZED_OPERATOR: AlertType = {
   defaultSeverity: 'MEDIUM',
   fields: [],
 };
+// Bug #48: exclude alerts that have no applicable category (Maintenance, temperature, raw movement, battery drain).
+const _EXCL48 = new Set([
+  'MOVEMENT', 'BATTERY_DRAIN',
+  'MAINTENANCE_DUE', 'SCHEDULED_MAINTENANCE',
+  'TEMP_1', 'TEMP_2', 'TEMP_3', 'TEMP_4',
+  'BT_TEMP_1', 'BT_TEMP_2', 'BT_TEMP_3', 'BT_TEMP_4',
+]);
 const TYPES = [
-  ...(ALERT_DATA.types as unknown as AlertType[]),
+  ...(ALERT_DATA.types as unknown as AlertType[]).filter((t) => !_EXCL48.has(t.code)),
   UNAUTHORIZED_OPERATOR,
 ] as AlertType[];
 const LOOK = {
@@ -245,11 +257,18 @@ function ruleOf(t: AlertType): Rule {
         required: true,
         api: true,
       });
-  // IT-0063: the HTML shows "Seconds to Ignore" and "Interval" for every alert, No Transmission included.
-  if (t.code === 'DEVICE_OFFLINE') return { ...r, fields, noIgnore: false, noInterval: false };
-  // Instant-event alerts: "Seconds to Ignore" does not apply.
-  if (t.code === 'HARSH_ACCELERATION' || t.code === 'HARSH_BRAKING') return { ...r, fields, noIgnore: true };
-  return { ...r, fields };
+  // IT-0063: No Transmission (DEVICE_OFFLINE) keeps its Interval field showing.
+  const noInterval = t.code === 'DEVICE_OFFLINE' ? false : r.noInterval;
+  // Bug #45: these alerts fire instantly or as a state — Seconds to Ignore does not apply.
+  const NO_IGNORE = new Set([
+    'HARSH_ACCELERATION', 'HARSH_BRAKING',
+    'WOKEUP', 'DRIFT',
+    'SOS', 'PANIC',
+    'POWER_CUT', 'ANTI_THEFT', 'LOW_BATTERY',
+    'DEVICE_OFFLINE',
+  ]);
+  if (NO_IGNORE.has(t.code)) return { ...r, fields, noInterval, noIgnore: true };
+  return { ...r, fields, noInterval };
 }
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const typeByLabel = new Map(TYPES.map((t) => [squash(t.label), t]));

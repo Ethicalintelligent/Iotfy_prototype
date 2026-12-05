@@ -98,6 +98,10 @@ function zip(files: { name: string; data: Uint8Array }[]): Uint8Array {
 }
 
 export function buildXlsx(title: string, header: string[], rows: string[][]): Uint8Array {
+  // 2 branding rows above the data: row 1 = EIT Smart Track, row 2 = title + date.
+  const BRAND_ROW = 1; // 1-based row of "EIT Smart Track"
+  const META_ROW = 2;  // 1-based row of title + date
+  const DATA_START = 3; // 1-based row of data header
   const all = [header, ...rows];
   const n = header.length;
   const widths = Array.from({ length: n }, (_, i) =>
@@ -105,19 +109,25 @@ export function buildXlsx(title: string, header: string[], rows: string[][]): Ui
   );
   const cell = (v: string, ref: string, style: number) =>
     `<c r="${ref}" t="inlineStr"${style ? ` s="${style}"` : ''}><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+  // Branding rows (style 2 = EIT blue bold white, style 3 = meta italic)
+  const brandRow = `<row r="${BRAND_ROW}">${cell('EIT Smart Track', `A${BRAND_ROW}`, 2)}</row>`;
+  const metaRow = `<row r="${META_ROW}">${cell(title, `A${META_ROW}`, 3)}${cell(`Generated: ${today()}`, `${colName(Math.max(n - 1, 0))}${META_ROW}`, 3)}</row>`;
   const data = all
     .map(
-      (r, ri) =>
-        `<row r="${ri + 1}">${r.map((v, ci) => cell(v, `${colName(ci)}${ri + 1}`, ri === 0 ? 1 : 0)).join('')}</row>`,
+      (r, ri) => {
+        const rowNum = ri + DATA_START;
+        return `<row r="${rowNum}">${r.map((v, ci) => cell(v, `${colName(ci)}${rowNum}`, ri === 0 ? 1 : 0)).join('')}</row>`;
+      },
     )
     .join('');
-  const last = `${colName(Math.max(n - 1, 0))}${all.length}`;
+  const last = `${colName(Math.max(n - 1, 0))}${all.length + DATA_START - 1}`;
+  const headerRef = `A${DATA_START}:${colName(Math.max(n - 1, 0))}${all.length + DATA_START - 1}`;
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="${DATA_START}" topLeftCell="A${DATA_START + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
 <cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
-<sheetData>${data}</sheetData>
-${n ? `<autoFilter ref="A1:${last}"/>` : ''}
+<sheetData>${brandRow}${metaRow}${data}</sheetData>
+${n ? `<autoFilter ref="${headerRef}"/>` : ''}
 </worksheet>`;
   const name = xml(sheetName(title));
   const files: [string, string][] = [
@@ -144,7 +154,7 @@ ${n ? `<autoFilter ref="A1:${last}"/>` : ''}
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets>
-${n ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${name.replace(/'/g, "''")}'!$A$1:$${colName(n - 1)}$${all.length}</definedName></definedNames>` : ''}
+${n ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${name.replace(/'/g, "''")}'!$A$${DATA_START}:$${colName(n - 1)}$${all.length + DATA_START - 1}</definedName></definedNames>` : ''}
 </workbook>`,
     ],
     [
@@ -159,11 +169,27 @@ ${n ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" 
       'xl/styles.xml',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
-<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9F7F0"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fonts count="4">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="13"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>
+<font><i/><sz val="10"/><name val="Calibri"/><color rgb="FF748093"/></font>
+</fonts>
+<fills count="5">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFE9F7F0"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF0B4BB7"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF5F7FA"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="2"><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs>
+<cellXfs count="4">
+<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="49" fontId="2" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="49" fontId="3" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+</cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`,
     ],
@@ -209,6 +235,8 @@ export function exportCsv<R>(title: string, cols: Col<R>[], rows: R[]) {
   );
 }
 
+const EIT_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 319 166" height="32" aria-label="EIT"><rect x="0" y="0" width="115" height="166" fill="#0B4BB7"/><path fill="#FFF" d="M14 14h84v25H44v30h53v25H44v34h56v24H14z"/><rect x="127" y="0" width="53" height="166" fill="#C43235"/><rect x="138" y="14" width="30" height="138" fill="#FFF"/><rect x="192" y="0" width="127" height="166" fill="#14176C"/><path fill="#FFF" d="M203 14h105v25h-38v113h-29V39h-38z"/></svg>`;
+
 /** "PDF": opens a print window of the rows (the browser's "Save as PDF"). */
 export function exportPdf<R>(title: string, cols: Col<R>[], rows: R[]) {
   const w = window.open('', '_blank', 'width=1100,height=800');
@@ -216,11 +244,25 @@ export function exportPdf<R>(title: string, cols: Col<R>[], rows: R[]) {
   const h = (s: string) =>
     s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${h(title)}</title>
-    <style>body{font:600 12px 'Instrument Sans',system-ui,sans-serif;margin:24px;color:#011D32}h1{font-size:16px;font-weight:700;margin:0 0 4px}p{color:#748093;margin:0 0 16px}
-    table{border-collapse:collapse;width:100%}th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:left}th{background:#E9F7F0;font-weight:700}</style></head>
-    <body><h1>${h(title)}</h1><p>${rows.length} records · printed ${h(new Date().toLocaleString())}</p>
+    <style>
+    body{font:12px 'Instrument Sans',system-ui,sans-serif;margin:0;color:#011D32}
+    .hdr{display:flex;align-items:center;gap:12px;background:#0B4BB7;padding:14px 24px;color:#fff}
+    .hdr-brand{font-size:15px;font-weight:700;letter-spacing:.3px}
+    .hdr-title{font-size:13px;opacity:.85}
+    .body{padding:16px 24px}
+    .meta{color:#748093;font-size:11px;margin:0 0 14px}
+    table{border-collapse:collapse;width:100%}
+    th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:left;font-size:11px}
+    th{background:#E9F7F0;font-weight:700;color:#011D32}
+    @media print{.hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    </style></head>
+    <body>
+    <div class="hdr">${EIT_LOGO_SVG}<div><div class="hdr-brand">EIT Smart Track</div><div class="hdr-title">${h(title)}</div></div></div>
+    <div class="body">
+    <p class="meta">${rows.length} record${rows.length !== 1 ? 's' : ''} &nbsp;·&nbsp; Printed ${h(new Date().toLocaleString())}</p>
     <table><thead><tr>${cols.map((c) => `<th>${h(c.label)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${h(c.value(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);
+    <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${h(c.value(r))}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    </div></body></html>`);
   w.document.close();
   w.focus();
   w.print();
