@@ -22,6 +22,7 @@ import {
   type FileRef,
 } from '../ui';
 import {
+  FieldProblem,
   fieldsOf,
   moduleById,
   strList,
@@ -98,6 +99,20 @@ export function ModuleForm({
   const touched = useRef(new Set<string>());
   const [ids, setIds] = useState(multi?.ids ?? []);
   const body = useRef<HTMLDivElement>(null);
+  // Reset re-creates the fields: a half-typed date or a lone "-" in a number box is not in `values`
+  // (the browser keeps it), and open "+ Add" boxes close (bug sheet, Manage).
+  const [resetKey, setResetKey] = useState(0);
+  const isDirty = () => {
+    if (readOnly) return false;
+    const keys = new Set([...Object.keys(initial), ...Object.keys(values)]);
+    const same = (a: unknown, b: unknown) =>
+      (a ?? '') === (b ?? '') || JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
+    if ([...keys].some((k) => !same(initial[k], values[k]))) return true;
+    const inputs = body.current?.querySelectorAll<HTMLInputElement>('input') ?? [];
+    return [...inputs].some(
+      (el) => el.validity?.badInput || (!!el.closest('.td-addlink__pop') && !!el.value.trim()),
+    );
+  };
 
   const lists: Lists = useMemo(() => {
     const base = source.options(m.id);
@@ -224,7 +239,17 @@ export function ModuleForm({
       onSaved(res, !id);
     } catch (err) {
       setBanner(errText(err));
-      body.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      if (err instanceof FieldProblem && Object.keys(err.fields).length) {
+        // The error shows on its field too, and the form scrolls to it (after the field's tab
+        // has had a moment to open).
+        setErrors((e) => ({ ...e, ...err.fields }));
+        const first = Object.keys(err.fields)[0];
+        setTimeout(() => {
+          const el = body.current?.querySelector(`[data-field="${first}"]`);
+          if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          else body.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 60);
+      } else body.current?.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
     }
@@ -237,6 +262,7 @@ export function ModuleForm({
     can,
     canNest,
     multi: !!multi,
+    errors,
     openNested: (module, field, many) => setNested({ module, field, multi: many }),
   };
   const steps = useMemo(() => m.sections.map((s) => ({ id: s.id, label: s.step ?? s.title })), [m]);
@@ -265,11 +291,14 @@ export function ModuleForm({
         subtitle={subtitle}
         icon={multi ? 'Pencil' : id ? (readOnly ? m.icon : 'Pencil') : 'Plus'}
         onClose={onClose}
+        outsideClose
+        isDirty={isDirty}
         onReset={() => {
           touched.current.clear();
           setValues(initial);
           setErrors({});
           setBanner(null);
+          setResetKey((k) => k + 1);
         }}
         submitLabel={submitLabel}
         submitting={saving}
@@ -279,7 +308,7 @@ export function ModuleForm({
         nav={m.stepper ? <Stepper sections={steps} body={body} /> : null}
       >
         <div ref={body} className="td-form__scroll">
-          <form id={formId} className="td-form" onSubmit={(e) => void submit(e)} noValidate>
+          <form key={resetKey} id={formId} className="td-form" onSubmit={(e) => void submit(e)} noValidate>
             {banner && <Banner>{banner}</Banner>}
             {m.sections.map((s) => (
               <FormSection

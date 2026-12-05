@@ -248,7 +248,8 @@ export function Confirm({
  * and has no Reset / Save footer, so the forms themselves need no view mode of their own.
  */
 const ViewOnlyCtx = createContext<string | null>(null);
-const VIEW_NAV = '[role="tab"], nav button';
+// (.td-files__open: opening / downloading an attached file stays possible while viewing, #51)
+const VIEW_NAV = '[role="tab"], nav button, .td-files__open';
 export function ViewOnly({ title, children }: { title: string | null; children: ReactNode }) {
   return <ViewOnlyCtx.Provider value={title}>{children}</ViewOnlyCtx.Provider>;
 }
@@ -267,11 +268,17 @@ export function Drawer({
   footer,
   nav,
   children,
+  outsideClose,
+  isDirty,
 }: {
   title: string;
   subtitle?: ReactNode;
   icon?: string;
   onClose: () => void;
+  /** A click on the blurred background closes the drawer (like X and Esc). */
+  outsideClose?: boolean;
+  /** Unsaved data in the form: X, Esc and the outside click ask before closing. */
+  isDirty?: () => boolean;
   onReset?: () => void;
   submitLabel?: string;
   submitting?: boolean;
@@ -327,20 +334,48 @@ export function Drawer({
       kinds.forEach((k) => root.removeEventListener(k, still, true));
     };
   }, [viewTitle, bodyEl]);
+  // Bug sheet (Manage): unsaved data asks before X / Esc / outside click close the form.
+  const [askDiscard, setAskDiscard] = useState(false);
+  const requestClose = () => {
+    if (!viewTitle && isDirty?.()) setAskDiscard(true);
+    else onClose();
+  };
+  const closeRef = useRef(requestClose);
+  closeRef.current = requestClose;
   useEffect(() => {
+    if (askDiscard) return; // Esc then cancels the question (Confirm's own key).
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const all = document.querySelectorAll('.td-drawerx');
-      if (all[all.length - 1] === panel.current?.parentElement) onClose();
+      if (all[all.length - 1] === panel.current?.parentElement) closeRef.current();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, [askDiscard]);
   useEffect(() => panel.current?.focus(), []);
   return (
     <Portal>
       <div className="td-drawerx" style={{ '--level': level } as CSSProperties}>
-        <div className="td-drawerx__scrim" />
+        <div
+          className="td-drawerx__scrim"
+          onClick={outsideClose ? () => closeRef.current() : undefined}
+        />
+        {askDiscard && (
+          <Confirm
+            title="Discard unsaved changes?"
+            message="You have entered data that has not been saved. If you close this form now, it will be lost."
+            icon="TriangleAlert"
+            confirmLabel="Discard"
+            onConfirm={() => {
+              setAskDiscard(false);
+              onClose();
+            }}
+            onCancel={() => {
+              setAskDiscard(false);
+              panel.current?.focus();
+            }}
+          />
+        )}
         <aside
           ref={panel}
           className="td-drawerx__panel"
@@ -360,7 +395,7 @@ export function Drawer({
             <button
               type="button"
               className="td-drawerx__close"
-              onClick={onClose}
+              onClick={() => closeRef.current()}
               aria-label="Close"
             >
               <Icon name="X" size={18} />
@@ -811,6 +846,11 @@ export function MultiSelect({
   );
 }
 
+/** Closes every open "+ Add" box (except the one given): opening another one, or the form's Reset. */
+const ADDLINK_CLOSE = 'td-addlink-close';
+export const closeAddLinks = (except?: Element) =>
+  window.dispatchEvent(new CustomEvent(ADDLINK_CLOSE, { detail: { except } }));
+
 /** The "+ Add" link beside a field label (original `qh`). */
 export function AddLink({
   name,
@@ -823,11 +863,44 @@ export function AddLink({
   onOpen?: () => void;
   parents?: { value: string; label: string; depth?: number }[];
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenRaw] = useState(false);
   const [text, setText] = useState('');
   const [parent, setParent] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const root = useRef<HTMLSpanElement>(null);
+  const close = () => {
+    setOpenRaw(false);
+    setText('');
+    setParent('');
+    setError(null);
+  };
+  // Bug sheet (Manage): only one "+ Add" box is open at a time; it closes with its X, Esc, a click
+  // outside it, or the form's Reset (which sends ADDLINK_CLOSE).
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: MouseEvent) => {
+      const t = e.target as Node | null;
+      if (!t || root.current?.contains(t) || inFloat(t)) return;
+      close();
+    };
+    const closeAll = (e: Event) => {
+      const except = (e as CustomEvent<{ except?: Element }>).detail?.except;
+      if (except !== root.current) close();
+    };
+    document.addEventListener('mousedown', outside, true);
+    window.addEventListener(ADDLINK_CLOSE, closeAll);
+    return () => {
+      document.removeEventListener('mousedown', outside, true);
+      window.removeEventListener(ADDLINK_CLOSE, closeAll);
+    };
+  }, [open]);
+  const setOpen = (next: (o: boolean) => boolean) => {
+    const v = next(open);
+    if (v) closeAddLinks(root.current ?? undefined);
+    if (v) setOpenRaw(true);
+    else close();
+  };
   const add = async () => {
     const v = text.trim();
     if (!v || !onAdd) return;
@@ -835,9 +908,7 @@ export function AddLink({
     setError(null);
     try {
       await onAdd(v, (parents && parent) || undefined);
-      setOpen(false);
-      setText('');
-      setParent('');
+      close();
     } catch (e) {
       setError(errText(e));
     } finally {
@@ -845,7 +916,7 @@ export function AddLink({
     }
   };
   return (
-    <span className="td-addlink">
+    <span className="td-addlink" ref={root}>
       <button
         type="button"
         onClick={() => (onAdd ? setOpen((o) => !o) : onOpen?.())}
@@ -854,7 +925,31 @@ export function AddLink({
         + Add
       </button>
       {open && (
-        <span className="td-addlink__pop" role="dialog" aria-label={`Add ${name}`}>
+        <span
+          className="td-addlink__pop"
+          role="dialog"
+          aria-label={`Add ${name}`}
+          onKeyDown={(e) => {
+            // Esc closes this box only, not the drawer behind it.
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              e.nativeEvent.stopImmediatePropagation();
+              close();
+            }
+          }}
+        >
+          <span className="td-addlink__head">
+            <span>Add {name}</span>
+            <button
+              type="button"
+              className="td-addlink__close"
+              onClick={close}
+              aria-label={`Close Add ${name}`}
+              title="Close"
+            >
+              <Icon name="X" size={13} />
+            </button>
+          </span>
           <input
             autoFocus
             value={text}
@@ -864,10 +959,6 @@ export function AddLink({
               if (e.key === 'Enter') {
                 e.preventDefault();
                 void add();
-              }
-              if (e.key === 'Escape') {
-                e.stopPropagation();
-                setOpen(false);
               }
             }}
           />
@@ -912,7 +1003,86 @@ export interface FileRef {
   size?: number;
   type?: string;
   id?: string;
-  content?: string;
+  /** The bytes: "\\x…" hex for a new file; a saved file has what the database returned. */
+  content?: unknown;
+}
+
+/** The bytes of a file as the database or the picker gave them (hex "\\x…", base64 or a Buffer). */
+function fileBytes(content: unknown): Uint8Array | null {
+  if (content == null) return null;
+  if (content instanceof Uint8Array) return content;
+  if (typeof content === 'object') {
+    const data = (content as { data?: unknown }).data;
+    return Array.isArray(data) ? Uint8Array.from(data as number[]) : null;
+  }
+  if (typeof content !== 'string' || !content) return null;
+  if (/^\\x[0-9a-f]*$/i.test(content)) {
+    const hex = content.slice(2);
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+  try {
+    return Uint8Array.from(atob(content), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+const PREVIEW_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const guessType = (name: string) =>
+  /\.pdf$/i.test(name)
+    ? 'application/pdf'
+    : /\.png$/i.test(name)
+      ? 'image/png'
+      : /\.jpe?g$/i.test(name)
+        ? 'image/jpeg'
+        : 'application/octet-stream';
+/** True when the file's bytes are here, so it can be opened or downloaded. */
+export const canOpenFile = (f: FileRef) => !!fileBytes(f.content);
+/**
+ * Bug sheet (Manage #51): an attached file opens in a new tab (PDF, JPG, PNG) or downloads.
+ */
+export function openFile(f: FileRef, download = false) {
+  const bytes = fileBytes(f.content);
+  if (!bytes) return;
+  const type = f.type || guessType(f.name);
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+  if (!download && PREVIEW_TYPES.includes(type)) window.open(url, '_blank', 'noopener');
+  else {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = f.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+/** Open + download buttons for one attached file. */
+function FileActions({ f }: { f: FileRef }) {
+  if (!canOpenFile(f)) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="td-files__open"
+        onClick={() => openFile(f)}
+        aria-label={`Open ${f.name}`}
+        title="Open"
+      >
+        <Icon name="Eye" size={13} />
+      </button>
+      <button
+        type="button"
+        className="td-files__open"
+        onClick={() => openFile(f, true)}
+        aria-label={`Download ${f.name}`}
+        title="Download"
+      >
+        <Icon name="Download" size={13} />
+      </button>
+    </>
+  );
 }
 /** A picked file with its bytes, ready for core.documents. */
 export async function readFile(f: File): Promise<FileRef> {
@@ -989,11 +1159,24 @@ export function Files({
             {value.map((f, i) => (
               <li key={`${f.name}${i}`}>
                 <Icon name={images ? 'Camera' : 'FileText'} size={14} />
-                <span title={f.name}>{f.name}</span>
+                {canOpenFile(f) ? (
+                  <button
+                    type="button"
+                    className="td-files__open td-files__name"
+                    title={`Open ${f.name}`}
+                    onClick={() => openFile(f)}
+                  >
+                    {f.name}
+                  </button>
+                ) : (
+                  <span title={f.name}>{f.name}</span>
+                )}
+                <FileActions f={f} />
                 <button
                   type="button"
                   onClick={() => onChange(value.filter((_, j) => j !== i))}
                   aria-label={`Remove ${f.name}`}
+                  disabled={disabled}
                 >
                   <Icon name="X" size={13} />
                 </button>
@@ -1045,9 +1228,17 @@ export function FileInput({
         }}
       />
       {value && (
-        <button type="button" className="td-link td-files__clear" onClick={() => onChange(null)}>
-          Remove
-        </button>
+        <span className="td-files__acts">
+          <FileActions f={value} />
+          <button
+            type="button"
+            className="td-link td-files__clear"
+            onClick={() => onChange(null)}
+            disabled={disabled}
+          >
+            Remove
+          </button>
+        </span>
       )}
     </div>
   );

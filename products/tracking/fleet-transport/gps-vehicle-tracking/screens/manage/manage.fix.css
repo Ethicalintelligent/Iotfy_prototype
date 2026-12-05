@@ -1,0 +1,155 @@
+/* Manage bug-sheet fixes (4 Dec 2026). Kept apart from manage.css (the page's own stylesheet). */
+
+/* Radio buttons: `.td-fx input:focus` (meant for text boxes) replaced the filled dot with the focus
+   border while the radio had focus, so a click showed only the green ring until focus moved away. */
+.st-manage .td-fx input[type='radio'],
+.st-manage .td-fx input[type='radio']:focus {
+  box-shadow: inset 0 0 0 1.5px var(--field-line);
+}
+.st-manage .td-fx input[type='radio']:checked,
+.st-manage .td-fx input[type='radio']:checked:focus {
+  box-shadow: inset 0 0 0 5px var(--brand);
+}
+.st-manage .td-fx input[type='radio']:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+/* "+ Add" box: a title row with a Close (X) button. */
+.st-manage .td-addlink__head {
+  flex: 1 1 100%;
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+.st-manage .td-addlink .td-addlink__close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.st-manage .td-addlink .td-addlink__close:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+/* Long file names in Vehicle Photo / Documents / Upload Files: the box's grid column grew to the
+   full name (and pushed the vehicle form sideways); now it keeps its width and the name ends in …. */
+.st-manage .td-files,
+.st-manage .td-files__box,
+.st-manage .td-files__box ul,
+.st-manage .td-files__box li {
+  min-width: 0;
+  max-width: 100%;
+}
+.st-manage .td-files__box {
+  grid-template-columns: minmax(0, 1fr);
+}
+.st-manage .td-files__box li > svg,
+.st-manage .td-files__box li > button {
+  flex: none;
+}
+
+/* View mode: `.td-fx input:disabled { background }` (meant for text boxes) wiped the tick of checked
+   check boxes, so a selected geofence showed an empty box (bug sheet #55). Same look as checked. */
+.st-manage .td-fx input[type='checkbox']:disabled {
+  background: var(--surface);
+}
+.st-manage .td-fx input[type='checkbox']:checked:disabled {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / 12px no-repeat,
+    linear-gradient(135deg, var(--brand) 0%, var(--brand-mint) 100%);
+}
+.st-manage .td-fx input[type='checkbox']:indeterminate:disabled {
+  background:
+    linear-gradient(#fff, #fff) center / 8px 2px no-repeat,
+    linear-gradient(135deg, var(--brand) 0%, var(--brand-mint) 100%);
+}
+
+/* Attached files open and download (bug sheet #51): the name is a link-like button, then Open and
+   Download icons before Remove. */
+.st-manage .td-files__box li .td-files__name {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.st-manage .td-files__box li .td-files__name:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.st-manage .td-files__box li .td-files__open:not(.td-files__name) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.st-manage .td-files__box li .td-files__open:not(.td-files__name):hover {
+  color: var(--brand);
+}
+.st-manage .td-files__acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+}
+.st-manage .td-files__acts .td-files__open {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.st-manage .td-files__acts .td-files__open:hover {
+  color: var(--brand);
+}
+/* In View the Remove buttons are disabled: hide them rather than show a greyed X. */
+.st-manage .td-files__box li > button:disabled:not(.td-files__open),
+.st-manage .td-files__clear:disabled {
+  display: none;
+}
+
+/* Delete popup: what the record is linked to (bug sheet #49). */
+.st-manage .td-confirm__links {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  color: var(--fg);
+}
+.st-manage .td-confirm__links > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--brand);
+}
