@@ -497,10 +497,25 @@ export function zoneLayer(
 
 export type ZoneDraft =
   | { kind: 'CIRCLE'; center: [number, number] | null; radius: number }
-  | { kind: 'POLYGON'; points: [number, number][] };
-const KIND_TONE = { CIRCLE: '#0d6e86', POLYGON: '#b08d0c' };
+  | { kind: 'POLYGON'; points: [number, number][] }
+  | { kind: 'ROADMAP'; points: [number, number][] }
+  | { kind: 'LANDMARK'; center: [number, number] | null };
+const KIND_TONE: Record<ZoneDraft['kind'], string> = {
+  CIRCLE: '#0d6e86',
+  POLYGON: '#b08d0c',
+  ROADMAP: '#16a34a',
+  LANDMARK: '#dc2626',
+};
 export const draftComplete = (d?: ZoneDraft | null) =>
-  !d ? false : d.kind === 'CIRCLE' ? d.center != null && d.radius > 0 : d.points.length >= 3;
+  !d
+    ? false
+    : d.kind === 'CIRCLE'
+      ? d.center != null && d.radius > 0
+      : d.kind === 'LANDMARK'
+        ? d.center != null
+        : d.kind === 'ROADMAP'
+          ? d.points.length >= 2
+          : d.points.length >= 3;
 
 /** A zone drawn on a map (original `Kh`): weak = dimmed, edit = bigger corner points. */
 export function draftLayer(
@@ -532,9 +547,26 @@ export function draftLayer(
     }
     return g;
   }
+  if (d.kind === 'LANDMARK') {
+    if (d.center) {
+      L.circleMarker(d.center, {
+        radius: weak ? 7 : 10,
+        color: '#fff',
+        weight: 2,
+        fillColor: tone,
+        fillOpacity: weak ? 0.5 : 1,
+      }).addTo(g);
+    }
+    return g;
+  }
+  // POLYGON and ROADMAP both use points
   if (d.points.length) {
-    if (d.points.length >= 3) L.polygon(d.points, style).addTo(g);
-    else L.polyline(d.points, { ...style, dashArray: '6 6' }).addTo(g);
+    if (d.kind === 'ROADMAP') {
+      L.polyline(d.points, { ...style, fillOpacity: 0 }).addTo(g);
+    } else {
+      if (d.points.length >= 3) L.polygon(d.points, style).addTo(g);
+      else L.polyline(d.points, { ...style, dashArray: '6 6' }).addTo(g);
+    }
     if (edit || !weak)
       d.points.forEach((p) =>
         L.circleMarker(p, {

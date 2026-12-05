@@ -388,6 +388,7 @@ export function Drawer({
                 className="td-btn td-btn--primary td-drawerx__submit"
                 disabled={submitting}
               >
+                {submitting && <Icon name="Loader2" size={14} className="vm-spin" />}
                 {submitting ? 'Saving…' : submitLabel}
               </button>
             </footer>

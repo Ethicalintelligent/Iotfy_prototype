@@ -130,7 +130,7 @@ const UNAUTHORIZED_OPERATOR: AlertType = {
   label: UNAVAILABLE.name,
   icon: UNAVAILABLE.icon,
   colors: UNAVAILABLE.colors,
-  desc: '',
+  desc: 'Triggered when a vehicle is operated by a driver who is not in the authorized operators list.',
   defaultSeverity: 'MEDIUM',
   fields: [],
 };
@@ -204,6 +204,13 @@ const REF_FIELD_DEFAULTS: Record<string, Record<string, string>> = {
 };
 const ORDER = new Map(CATEGORIES.flatMap((c) => c.codes).map((c, i) => [c, i]));
 const OTHER = 'Other Alerts';
+// #37 — severity level → CSS modifier
+const SEV_COLOR: Record<string, string> = {
+  CRITICAL: 'critical',
+  HIGH: 'high',
+  MEDIUM: 'medium',
+  LOW: 'low',
+};
 
 const luminance = (hex: string) => {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -615,6 +622,8 @@ export function AlertConfigModule({
   // IT-0041: the row's View action opens the same form read-only.
   const [viewing, setViewing] = useState(false);
   const [deleting, setDeleting] = useState<ConfigRow | null>(null);
+  // #47 — category filter
+  const [catFilter, setCatFilter] = useState('');
   const plate = useMemo(
     () => new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial ?? a.name ?? a.id])),
     [assets.data],
@@ -651,6 +660,27 @@ export function AlertConfigModule({
         })),
     [configs.data, plate],
   );
+  // #47 — apply category filter
+  const catOptions = useMemo(
+    () => [
+      { value: '', label: 'All Categories' },
+      ...CATEGORIES.map((c) => ({ value: c.title, label: c.title })),
+      { value: OTHER, label: 'Other Alerts' },
+    ],
+    [],
+  );
+  const visibleRows = useMemo(
+    () =>
+      catFilter
+        ? rows.filter((r) => {
+            const t = typeOf(r.type);
+            if (!t) return catFilter === OTHER;
+            const cat = CATEGORIES.find((c) => c.codes.includes(t.code));
+            return cat ? cat.title === catFilter : catFilter === OTHER;
+          })
+        : rows,
+    [rows, catFilter],
+  );
   const columns: GridColumn<ConfigRow>[] = [
     { key: 'plate', label: 'Plate Number', width: 160, strong: true, value: (r) => r.plateNo },
     {
@@ -678,6 +708,17 @@ export function AlertConfigModule({
           </span>
         );
       },
+    },
+    {
+      key: 'severity',
+      label: 'Severity',
+      width: 100,
+      value: (r) => SEV_LABEL[r.severity] ?? r.severity,
+      render: (r) => (
+        <span className={`vm-sev vm-sev--${SEV_COLOR[r.severity] ?? 'low'}`}>
+          {SEV_LABEL[r.severity] ?? r.severity}
+        </span>
+      ),
     },
     {
       key: 'interval',
@@ -753,13 +794,24 @@ export function AlertConfigModule({
   return (
     <DataGrid
       picker={picker}
-      rows={rows}
+      rows={visibleRows}
       rowKey={(r) => r.id}
       rowLabel={(r) => `${r.plateNo} · ${alertLabel(r.type)}`}
       columns={columns}
       plural="Alert Rules"
       searchPlaceholder="Search plate or alert..."
       addLabel="Add Alert"
+      actions={
+        <div className="vm-acx-filter">
+          <Select
+            small
+            value={catFilter}
+            onChange={setCatFilter}
+            options={catOptions}
+            aria-label="Filter by category"
+          />
+        </div>
+      }
       onAdd={
         canEdit
           ? () => {
@@ -919,8 +971,9 @@ function FieldInput({
     ctl = (
       <>
         <input
-          type="text"
-          inputMode="decimal"
+          type="number"
+          min={0}
+          step="any"
           value={v}
           placeholder={f.placeholder ?? 'Value'}
           aria-label={f.label}
@@ -1338,7 +1391,9 @@ function Settings({
           error={errors.ignore}
         >
           <input
-            inputMode={r.ignoreMinutes ? 'decimal' : 'numeric'}
+            type="number"
+            min={0}
+            step={r.ignoreMinutes ? 'any' : 1}
             value={v.ignore}
             aria-label={r.ignoreMinutes ? 'Minutes to ignore' : 'Seconds to ignore'}
             aria-invalid={!!errors.ignore}
@@ -1354,7 +1409,9 @@ function Settings({
           error={errors.interval}
         >
           <input
-            inputMode="numeric"
+            type="number"
+            min={1}
+            step={1}
             value={v.interval}
             placeholder="Not set"
             aria-label="Interval"
@@ -1560,7 +1617,17 @@ function AlertForm({
   const [tried, setTried] = useState(false);
   const [focus, setFocus] = useState(startCode);
   const [view, setView] = useState('cfg');
-  const tree = useMemo(() => vehicleTree(vehicles, groups), [vehicles, groups]);
+  const fullTree = useMemo(() => vehicleTree(vehicles, groups), [vehicles, groups]);
+  const tree = useMemo(
+    () =>
+      rule
+        ? vehicleTree(
+            vehicles.filter((v) => v.id === rule.vehicleId),
+            groups,
+          )
+        : fullTree,
+    [rule, vehicles, groups, fullTree],
+  );
   const plates = useMemo(() => new Map(vehicles.map((v) => [v.id, v.plate])), [vehicles]);
   const text = q.trim().toLowerCase();
   const shown = TYPES.filter(

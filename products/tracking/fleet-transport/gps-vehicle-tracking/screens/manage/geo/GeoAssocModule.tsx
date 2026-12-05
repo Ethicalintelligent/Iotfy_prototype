@@ -41,6 +41,15 @@ import {
 import { useSearchAlign } from './GeoConfigModule';
 import { hhmm, useZones, zoneTypeLabel, type Zone } from './zones';
 
+function validateMobile(m: string): string | null {
+  const v = m.trim();
+  if (!v) return null;
+  if (v.startsWith('+91')) return /^\+91\d{10}$/.test(v) ? null : '+91 followed by 10 digits';
+  if (v.startsWith('+966')) return /^\+966\d{9}$/.test(v) ? null : '+966 followed by 9 digits';
+  if (/^\d{10}$/.test(v) || /^\d{9}$/.test(v)) return null;
+  return 'Use +91XXXXXXXXXX (India) or +966XXXXXXXXX (Saudi)';
+}
+
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const DAY_NAME: Record<string, string> = {
   SUN: 'Sun',
@@ -63,7 +72,7 @@ const VALID_FOR = [
 ];
 const TONES = ['green', 'blue', 'purple', 'amber', 'teal', 'orange'];
 const MAX_SMS = 10;
-const EMAIL_SLOTS = 3;
+const EMAIL_SLOTS = 10;
 const SOURCE = 'gps.vehicle_geofences';
 /** An association's saved SMS numbers and e-mail addresses. */
 const listsOf = (all: NotificationRecipientsRow[] | undefined, id: string) => {
@@ -841,6 +850,8 @@ const SHAPES = [
   { value: 'all', label: 'All Shapes' },
   { value: 'CIRCLE', label: 'Circle' },
   { value: 'POLYGON', label: 'Freeform' },
+  { value: 'ROADMAP', label: 'Roadmap' },
+  { value: 'LANDMARK', label: 'Landmark' },
 ];
 const TYPES = [
   { value: 'all', label: 'All Types' },
@@ -921,8 +932,8 @@ function AssocForm({
   const addSms = () => {
     const n = v.smsDraft.trim();
     if (!n) return;
-    if (!/^\+?[0-9 ()-]{6,30}$/.test(n))
-      return setErrors((e) => ({ ...e, sms: 'A phone number, e.g. +91 98400 11220' }));
+    const mobileErr = validateMobile(n);
+    if (mobileErr) return setErrors((e) => ({ ...e, sms: mobileErr }));
     setErrors((e) => {
       const x = { ...e };
       delete x.sms;
@@ -954,6 +965,27 @@ function AssocForm({
     setErrors(err);
     setBanner(null);
     if (Object.keys(err).length) return;
+    const pairs = row
+      ? [[row.vehicleId, row.geofenceId]]
+      : [...v.vehicles].flatMap((a) => [...v.zones].map((g) => [a, g]));
+    if (!row) {
+      const dupes = pairs.filter(([a, g]) =>
+        existing.some((x) => x.vehicleId === a && x.geofenceId === g),
+      );
+      if (dupes.length) {
+        const names = dupes
+          .map(([a, g]) => {
+            const ex = existing.find((x) => x.vehicleId === a && x.geofenceId === g);
+            return ex ? `${ex.plateNo} · ${ex.geofenceName}` : '';
+          })
+          .filter(Boolean)
+          .join(', ');
+        setBanner(
+          `Already associated: ${names}. Please remove the duplicate pair(s) from your selection, or use Edit to update the existing association.`,
+        );
+        return;
+      }
+    }
     const until = validUntil(v.validFor, v.customDate);
     const base = {
       valid_till: until ? until.slice(0, 10) : null,
@@ -965,9 +997,6 @@ function AssocForm({
       notify_email: v.emailOn,
       updated_at: new Date().toISOString(),
     };
-    const pairs = row
-      ? [[row.vehicleId, row.geofenceId]]
-      : [...v.vehicles].flatMap((a) => [...v.zones].map((g) => [a, g]));
     // SMS numbers and e-mail addresses of each association (replaced, same transaction).
     const draft = v.smsDraft.trim();
     const numbers = v.smsOn ? [...v.sms, ...(draft && !v.sms.includes(draft) ? [draft] : [])] : [];
@@ -1009,11 +1038,11 @@ function AssocForm({
           : 'Associate vehicles with existing geofences and configure their zone settings'
       }
       onClose={onClose}
-      onReset={() => {
+      onReset={!row ? () => {
         setV(start);
         setErrors({});
         save.reset();
-      }}
+      } : undefined}
       submitLabel={row ? 'Save Changes' : 'Save Association'}
       submitting={save.isPending}
       formId="vm-assoc-form"

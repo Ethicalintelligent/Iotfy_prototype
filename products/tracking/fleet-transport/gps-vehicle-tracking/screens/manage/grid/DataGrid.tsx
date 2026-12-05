@@ -307,6 +307,7 @@ function GridTable<R>(p: TableProps<R>) {
   const [menu, setMenu] = useState<{
     key: string;
     anchor: HTMLElement;
+    anchorRect: DOMRect;
     view: 'main' | 'filter' | 'pin';
   } | null>(null);
   const dragKey = useRef<string | null>(null);
@@ -413,8 +414,10 @@ function GridTable<R>(p: TableProps<R>) {
           ? { key, dir: 'desc' }
           : null,
     );
-  const toggleMenu = (key: string, anchor: HTMLElement) =>
-    setMenu((m) => (m?.key === key && m.anchor === anchor ? null : { key, anchor, view: 'main' }));
+  const toggleMenu = (key: string, anchor: HTMLElement) => {
+    const anchorRect = anchor.getBoundingClientRect();
+    setMenu((m) => (m?.key === key && m.anchor === anchor ? null : { key, anchor, anchorRect, view: 'main' }));
+  };
   const closeMenu = (focus: boolean) => {
     if (focus && menu?.anchor.isConnected) menu.anchor.focus();
     setMenu(null);
@@ -804,6 +807,7 @@ function GridTable<R>(p: TableProps<R>) {
       {menu && menuCol && (
         <ColumnMenu
           anchor={menu.anchor}
+          anchorRect={menu.anchorRect}
           view={menu.view}
           onView={(v) => setMenu({ ...menu, view: v })}
           onClose={closeMenu}
@@ -996,6 +1000,7 @@ function MenuBack({ title, onBack }: { title: string; onBack: () => void }) {
 
 function ColumnMenu({
   anchor,
+  anchorRect,
   view,
   onView,
   onClose,
@@ -1006,6 +1011,7 @@ function ColumnMenu({
   onReset,
 }: {
   anchor: HTMLElement;
+  anchorRect: DOMRect;
   view: 'main' | 'filter' | 'pin';
   onView: (v: 'main' | 'filter' | 'pin') => void;
   onClose: (focus: boolean) => void;
@@ -1022,8 +1028,8 @@ function ColumnMenu({
   });
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el || !anchor.isConnected) return;
-    const r = anchor.getBoundingClientRect();
+    if (!el) return;
+    const r = anchorRect;
     const h = el.scrollHeight;
     const below = window.innerHeight - r.bottom - OFFSET - GAP;
     const above = r.top - OFFSET - GAP;

@@ -4,7 +4,7 @@
 // The password is never stored: only its PBKDF2 hash in core.app_user.password_hash (IT-0038,
 // modules/password.ts), from the form and from bulk upload. An empty password keeps the hash.
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useNextIds, useRoles, useSaveBatch, useUserProfiles, type Batch } from '@iotify/data';
+import { useCompany, useNextIds, useRoles, useSaveBatch, useUserProfiles, type Batch } from '@iotify/data';
 import { useFleetUsers } from '../../fleet-rows';
 import { DEMO_PASSWORD_HASH, useAuth } from '@iotify/auth';
 import { Icon } from '../../smart-track/kit';
@@ -25,7 +25,19 @@ import {
 } from '../ui';
 
 const MIN_PASSWORD = 8;
-const PASSWORD_HINT = `At least ${MIN_PASSWORD} characters`;
+const PASSWORD_HINT = `Min ${MIN_PASSWORD} chars, uppercase, number & special char`;
+function validatePassword(p: string): string | null {
+  if (p.length < MIN_PASSWORD) return `At least ${MIN_PASSWORD} characters`;
+  if (!/[A-Z]/.test(p)) return 'Must include at least one uppercase letter';
+  if (!/[a-z]/.test(p)) return 'Must include at least one lowercase letter';
+  if (!/\d/.test(p)) return 'Must include at least one number';
+  if (!/[^A-Za-z0-9]/.test(p)) return 'Must include at least one special character';
+  return null;
+}
+const ISO_TO_CALLING: Record<string, { code: string; digits: number }> = {
+  IN: { code: '+91', digits: 10 },
+  SA: { code: '+966', digits: 9 },
+};
 const ADMIN = 'Company Admin';
 const PROFILE: { key: string; col: string; label: string; placeholder?: string; max: number }[] = [
   { key: 'username', col: 'user_name', label: 'User Name', placeholder: 'e.g. areyes', max: 60 },
@@ -77,7 +89,7 @@ function Switch({
       <span className="ui-switch__track">
         <span className="ui-switch__knob" />
       </span>
-      <span>{on ? 'On' : 'Off'}</span>
+      <span>{on ? 'Active' : 'Inactive'}</span>
     </button>
   );
 }
@@ -128,10 +140,14 @@ export function UserModule({
   const nextIds = useNextIds();
   const { user: me } = useAuth();
   const canEdit = !readOnly;
+  const companyQ = useCompany({ id: Number(companyId) });
+  const isoCode = (companyQ.data?.[0]?.country_code ?? '') as string;
+  const countryPrefix = ISO_TO_CALLING[isoCode] ?? null;
   const [editing, setEditing] = useState<UserRow | 'new' | null>(null);
   // IT-0041: the row's View action opens the same form read-only.
   const [viewing, setViewing] = useState(false);
   const [suspending, setSuspending] = useState<UserRow | null>(null);
+  const [deleting, setDeleting] = useState<UserRow | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const flash = (t: string) => {
     setToast(t);
@@ -169,6 +185,23 @@ export function UserModule({
     });
   }, [users.data, profiles.data, roleName]);
   const roleText = (u: UserRow) => (u.admin ? ADMIN : (roleName.get(u.roleId) ?? ''));
+
+  const deleteUser = (u: UserRow) =>
+    save.mutate(
+      {
+        deletes: [
+          { table: 'user_profiles', keys: [{ user_id: Number(u.id) }] },
+          { table: 'app_user', keys: [{ id: Number(u.id) }] },
+        ],
+      },
+      {
+        onSuccess: () => {
+          setDeleting(null);
+          flash(`User ${u.name} deleted.`);
+        },
+        onError: () => setDeleting(null),
+      },
+    );
 
   const setSuspended = (u: UserRow, on: boolean) =>
     save.mutate(
@@ -218,16 +251,16 @@ export function UserModule({
       key: 'suspend',
       label: 'Suspend',
       width: 120,
-      value: (u) => (u.suspended ? 'On' : 'Off'),
+      value: (u) => (u.suspended ? 'Inactive' : 'Active'),
       render: (u) =>
         canEdit && u.id !== String(me?.id) ? (
           <Switch
-            on={u.suspended}
+            on={!u.suspended}
             label={`Suspend ${u.name}`}
-            onChange={(on) => (on ? setSuspending(u) : setSuspended(u, false))}
+            onChange={(on) => (on ? setSuspended(u, false) : setSuspending(u))}
           />
         ) : (
-          <span className="td-mg__text">{u.suspended ? 'On' : 'Off'}</span>
+          <span className="td-mg__text">{u.suspended ? 'Inactive' : 'Active'}</span>
         ),
     },
   ];
@@ -279,7 +312,8 @@ export function UserModule({
       if (!/^\S+@\S+\.\S+$/.test(c.email ?? '')) fail('email', 'must be a valid e-mail address');
       else if (rows.some((u) => u.email.toLowerCase() === c.email!.toLowerCase()))
         fail('email', 'belongs to another user');
-      if ((c.password ?? '').length < MIN_PASSWORD) fail('password', PASSWORD_HINT.toLowerCase());
+      const bulkPwdErr = validatePassword(c.password ?? '');
+      if (bulkPwdErr) fail('password', bulkPwdErr.toLowerCase());
       else if (c.password === c.email) fail('password', 'must not be the e-mail address');
       const role = companyRoles.find(
         (r) => (r.name ?? '').toLowerCase() === (c.role ?? '').toLowerCase(),
@@ -292,8 +326,18 @@ export function UserModule({
             : 'the company has no roles yet',
         );
       if (c.username && /[@\s]/.test(c.username)) fail('username', 'must have no @ or spaces');
-      if (c.mobile && !/^[\d\s+()-]+$/.test(c.mobile))
-        fail('mobile', 'must be digits, spaces and + ( ) -');
+      if (c.mobile) {
+        if (countryPrefix) {
+          const mob = c.mobile.trim();
+          const digits = mob.startsWith(countryPrefix.code)
+            ? mob.slice(countryPrefix.code.length).replace(/\D/g, '')
+            : mob.replace(/\D/g, '');
+          if (digits.length !== countryPrefix.digits)
+            fail('mobile', `must be ${countryPrefix.code} followed by ${countryPrefix.digits} digits`);
+        } else if (!/^[\d\s+()-]+$/.test(c.mobile)) {
+          fail('mobile', 'must be digits, spaces and + ( ) -');
+        }
+      }
       return { ...c, roleId: role?.id ?? '' };
     },
   };
@@ -339,6 +383,14 @@ export function UserModule({
             }
           : undefined
       }
+      onDelete={
+        canEdit
+          ? (u) => {
+              if (u.id === String(me?.id)) return;
+              setDeleting(u);
+            }
+          : undefined
+      }
       loading={users.isPending || profiles.isPending}
       error={users.error ?? profiles.error}
       onRetry={() => void users.refetch()}
@@ -354,6 +406,7 @@ export function UserModule({
           roles={companyRoles.map((r) => ({ value: r.id, label: r.name ?? r.id }))}
           roleText={editing === 'new' ? '' : roleText(editing)}
           existing={rows}
+          countryPrefix={countryPrefix}
           onClose={() => setEditing(null)}
           onSaved={(name, added) => {
             setEditing(null);
@@ -375,6 +428,21 @@ export function UserModule({
             save.reset();
           }}
           onConfirm={() => setSuspended(suspending, true)}
+        />
+      )}
+      {deleting && (
+        <Confirm
+          title="Delete this user?"
+          confirmLabel="Delete"
+          busyLabel="Deleting…"
+          busy={save.isPending}
+          error={save.error ? save.error.message : null}
+          message={`${deleting.name} and all their profile data will be permanently removed.`}
+          onCancel={() => {
+            setDeleting(null);
+            save.reset();
+          }}
+          onConfirm={() => deleteUser(deleting)}
         />
       )}
       {toast && <Toast>{toast}</Toast>}
@@ -478,6 +546,7 @@ function UserForm({
   roles,
   roleText,
   existing,
+  countryPrefix,
   onClose,
   onSaved,
 }: {
@@ -486,6 +555,7 @@ function UserForm({
   roles: { value: string; label: string }[];
   roleText: string;
   existing: UserRow[];
+  countryPrefix: { code: string; digits: number } | null;
   onClose: () => void;
   onSaved: (name: string, added: boolean) => void;
 }) {
@@ -511,13 +581,33 @@ function UserForm({
     e.preventDefault();
     const err: Record<string, string> = {};
     if (!`${v.firstName.trim()} ${v.lastName.trim()}`.trim()) err.firstName = 'Required';
+    if (!admin && !v.roleId) err.roleId = 'Role is required';
     if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) err.email = 'A valid e-mail address';
     else if (!user && existing.some((u) => u.email.toLowerCase() === v.email.trim().toLowerCase()))
       err.email = 'This e-mail already belongs to another user';
     if (!user) {
-      if (v.password.length < MIN_PASSWORD) err.password = PASSWORD_HINT;
+      const pwdErr = validatePassword(v.password);
+      if (pwdErr) err.password = pwdErr;
       if (!v.confirm) err.confirm = 'Required';
       else if (v.confirm !== v.password) err.confirm = 'Passwords do not match';
+    } else if (v.password) {
+      const pwdErr = validatePassword(v.password);
+      if (pwdErr) err.password = pwdErr;
+      if (v.confirm !== v.password) err.confirm = 'Passwords do not match';
+    }
+    const rawMobile = profile.mobile ?? '';
+    let cleanMobile = rawMobile;
+    if (countryPrefix) {
+      const digits = rawMobile.startsWith(countryPrefix.code)
+        ? rawMobile.slice(countryPrefix.code.length)
+        : rawMobile.replace(/\D/g, '');
+      if (!digits) {
+        cleanMobile = '';
+      } else {
+        if (digits.length !== countryPrefix.digits)
+          err.mobile = `${countryPrefix.code} followed by ${countryPrefix.digits} digits`;
+        cleanMobile = countryPrefix.code + digits;
+      }
     }
     setErrors(err);
     setBanner(null);
@@ -525,6 +615,7 @@ function UserForm({
     try {
       const res = await saveUser(save.mutateAsync, nextIds, companyId, user?.id ?? null, {
         ...profile,
+        mobile: cleanMobile,
         ...v,
       } as UserValues);
       onSaved(res.name, !user);
@@ -540,12 +631,12 @@ function UserForm({
       }
       icon={user ? 'Pencil' : 'Plus'}
       onClose={onClose}
-      onReset={() => {
+      onReset={!user ? () => {
         setV(start);
         setProfile(startProfile);
         setErrors({});
         setBanner(null);
-      }}
+      } : undefined}
       submitLabel={user ? 'Save Changes' : 'Add User'}
       submitting={save.isPending}
       formId="um-user-form"
@@ -562,6 +653,8 @@ function UserForm({
             </Fx>
             <Fx
               label="Role"
+              required={!admin}
+              error={errors.roleId}
               hint={admin ? 'Company Admins have every permission; roles do not apply.' : undefined}
             >
               <Select
@@ -587,35 +680,70 @@ function UserForm({
                 autoComplete="off"
               />
             </Fx>
-            {!user && (
-              <>
-                <Fx label="Password" required error={errors.password}>
-                  <Password
-                    value={v.password}
-                    onChange={(p) => setV((x) => ({ ...x, password: p }))}
-                    placeholder={PASSWORD_HINT}
-                  />
-                </Fx>
-                <Fx label="Confirm Password" required error={errors.confirm}>
-                  <Password
-                    value={v.confirm}
-                    onChange={(p) => setV((x) => ({ ...x, confirm: p }))}
-                  />
-                </Fx>
-              </>
-            )}
+            <Fx label="Password" required={!user} error={errors.password}>
+              <Password
+                value={v.password}
+                onChange={(p) => setV((x) => ({ ...x, password: p }))}
+                placeholder={user ? 'Leave empty to keep current' : PASSWORD_HINT}
+              />
+            </Fx>
+            <Fx label="Confirm Password" required={!user} error={errors.confirm}>
+              <Password
+                value={v.confirm}
+                onChange={(p) => setV((x) => ({ ...x, confirm: p }))}
+                placeholder={user ? 'Leave empty to keep current' : undefined}
+              />
+            </Fx>
           </FormSection>
           <FormSection title="Profile" icon="UserRound" cols={3}>
-            {PROFILE.map((f) => (
-              <Fx key={f.key} label={f.label} error={errors[f.key]}>
-                <input
-                  placeholder={f.placeholder}
-                  maxLength={f.max}
-                  value={profile[f.key] ?? ''}
-                  onChange={(e) => setProfile((p) => ({ ...p, [f.key]: e.target.value }))}
-                />
-              </Fx>
-            ))}
+            {PROFILE.map((f) => {
+              if (f.key === 'mobile') {
+                const rawMobile = profile.mobile ?? '';
+                if (countryPrefix) {
+                  const digits = rawMobile.startsWith(countryPrefix.code)
+                    ? rawMobile.slice(countryPrefix.code.length)
+                    : rawMobile.replace(/\D/g, '');
+                  return (
+                    <Fx key={f.key} label={f.label} error={errors[f.key]}>
+                      <span className="vm-mobile">
+                        <span className="vm-mobile__fixed">{countryPrefix.code}</span>
+                        <input
+                          type="tel"
+                          placeholder={countryPrefix.digits === 10 ? '9876543210' : '512345678'}
+                          maxLength={countryPrefix.digits}
+                          value={digits}
+                          onChange={(e) => {
+                            const d = e.target.value.replace(/\D/g, '');
+                            setProfile((p) => ({ ...p, mobile: countryPrefix.code + d }));
+                          }}
+                        />
+                      </span>
+                    </Fx>
+                  );
+                }
+                return (
+                  <Fx key={f.key} label={f.label} error={errors[f.key]}>
+                    <input
+                      type="tel"
+                      placeholder={f.placeholder}
+                      maxLength={f.max}
+                      value={rawMobile}
+                      onChange={(e) => setProfile((p) => ({ ...p, mobile: e.target.value }))}
+                    />
+                  </Fx>
+                );
+              }
+              return (
+                <Fx key={f.key} label={f.label} error={errors[f.key]}>
+                  <input
+                    placeholder={f.placeholder}
+                    maxLength={f.max}
+                    value={profile[f.key] ?? ''}
+                    onChange={(e) => setProfile((p) => ({ ...p, [f.key]: e.target.value }))}
+                  />
+                </Fx>
+              );
+            })}
           </FormSection>
         </form>
       </div>
