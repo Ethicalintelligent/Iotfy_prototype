@@ -26,8 +26,10 @@ It is the **same React code** as `pnpm dev`, built for the web. Nothing is rewri
   Every statement also runs as the locked `iotify_prototyper` role.
 - **No password:** since IT-0008 the site is public. Anyone with the address can open it and send
   requests to `/api/sql`, so the statement check above is the only protection. Demo data only.
-- **Database:** its own Neon branch **`staging`** (`br-nameless-smoke-bd14v7h7`), copied from
-  `main` on 20 Nov 2026. Never `main`, never `test/e2e`. Changes made on staging stay on staging.
+- **Database:** its own Neon branch **`staging`** (`br-shiny-glade-bde6i3u8`), copied from
+  `main` on 7 Dec 2026 (the first copy, from 20 Nov, was gone). Never `main`, never `test/e2e`.
+  Changes made on staging stay on staging. Its `iotify_dev` login has its own password (reset on
+  staging only); the server switches every statement to the locked `iotify_prototyper` role.
 
 ## One-time setup (about 10 minutes, in the browser)
 
@@ -36,7 +38,7 @@ It is the **same React code** as `pnpm dev`, built for the web. Nothing is rewri
    is (they come from `vercel.json`) → but **before Deploy**, open **Environment Variables**.
 3. **Add the secret** (Environment Variables):
    - `DATABASE_URL`: the connection string of the Neon branch **staging**. In the Neon console:
-     project iotify-prototypes → **Connect** → branch **staging** → role **iotify_prototyper**
+     project iotify-prototypes → **Connect** → branch **staging** → role **iotify_dev** (`iotify_prototyper` cannot log in)
      → copy. Paste it only into Vercel, never into a chat, a document or Git.
 4. **Deploy.** Vercel shows the address (for example `iotify-prototype.vercel.app`). Open it.
 
