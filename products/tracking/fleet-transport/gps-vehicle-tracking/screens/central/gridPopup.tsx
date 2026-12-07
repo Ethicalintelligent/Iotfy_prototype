@@ -95,6 +95,9 @@ export function CentralPopups({
       vehicles={vehicles}
       onOpen={(o) => onOpen({ ...o, day: o.day ?? open?.day })}
       onClose={onClose}
+      // IT-0071 (7 Dec 2026, Heeba): a pin shows only Live (from Live) or only Track History (from
+      // History), a full-screen-like view without Grid View's header tabs
+      bare
     />
   );
 }

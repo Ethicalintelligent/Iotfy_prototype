@@ -66,7 +66,11 @@ export function CentralHeader({
     <>
       {mode === 'live' && (
         <HeaderSlot side="left">
-          <section aria-label="Status filter" {...headerScope} style={{ ...headerBox, display: 'flex' }}>
+          <section
+            aria-label="Status filter"
+            {...headerScope}
+            style={{ ...headerBox, display: 'flex' }}
+          >
             <StatusPills page="central" active={active} counts={counts} onPick={onPick} />
           </section>
         </HeaderSlot>

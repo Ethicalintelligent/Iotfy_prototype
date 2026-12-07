@@ -153,9 +153,6 @@ export function DateBlock({
         maxDays={MAX_DAYS}
         text={dateLine(value, today)}
         openKey={openKey}
-        onCustom={() =>
-          onChange({ ...value, mode: 'custom', ft: value.ft ?? '00:00', tt: value.tt })
-        }
         onDone={(fd, ft, td, tt) =>
           onChange({
             mode: 'custom',

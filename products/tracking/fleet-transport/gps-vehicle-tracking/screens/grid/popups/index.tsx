@@ -34,15 +34,19 @@ export interface OpenPopup {
 }
 
 /** The tab an OpenPopup shows ('live' + mode 'history' = 'history'). */
-const tabOf = (o: OpenPopup): PopupKind => (o.kind === 'live' && o.mode === 'history' ? 'history' : o.kind);
+const tabOf = (o: OpenPopup): PopupKind =>
+  o.kind === 'live' && o.mode === 'history' ? 'history' : o.kind;
 
 export function VehiclePopups({
   open,
   vehicles,
   onOpen,
   onClose,
+  bare = false,
 }: {
   open: OpenPopup | null;
+  /** IT-0071: only the opened view, without the header tabs (Centralized Tracking's pin) */
+  bare?: boolean;
   /** the vehicles the popups can switch between (the Grid View's list) */
   vehicles: GridVehicle[];
   onOpen: (o: OpenPopup) => void;
@@ -83,7 +87,7 @@ export function VehiclePopups({
   }
   return (
     <ToastHost>
-      <PopupShell tab={tab} tabKey={key} onClose={onClose}>
+      <PopupShell tab={tab} tabKey={key} onClose={onClose} bare={bare}>
         {popup}
       </PopupShell>
     </ToastHost>

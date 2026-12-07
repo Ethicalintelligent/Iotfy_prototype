@@ -22,11 +22,17 @@ export function Pagination({
   pageCount,
   total,
   onPage,
+  pageSize = PAGE_SIZE,
+  demo = true,
 }: {
   page: number;
   pageCount: number;
   total: number;
   onPage: (i: number) => void;
+  /** IT-0071: Centralized Tracking reuses this pager with its maps per page. */
+  pageSize?: number;
+  /** IT-0071: Centralized Tracking shows its own "Demo data" label. */
+  demo?: boolean;
 }) {
   return (
     <nav
@@ -42,11 +48,15 @@ export function Pagination({
       }}
     >
       <span style={{ fontSize: 11.5, color: '#6B7685', marginRight: 8 }}>
-        Showing {page * PAGE_SIZE + 1}–{Math.min(total, (page + 1) * PAGE_SIZE)} of {total}
-        {' · '}
-        <span title="Status, speed, location, indicators, sensors, alerts and last update are generated demo activity">
-          Demo data
-        </span>
+        Showing {page * pageSize + 1}–{Math.min(total, (page + 1) * pageSize)} of {total}
+        {demo && (
+          <>
+            {' · '}
+            <span title="Status, speed, location, indicators, sensors, alerts and last update are generated demo activity">
+              Demo data
+            </span>
+          </>
+        )}
       </span>
       <button
         type="button"

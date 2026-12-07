@@ -754,6 +754,7 @@ export function MapControls({
   full,
   onFull,
   extra,
+  fullTitle,
 }: {
   map: RefObject<L.Map | null>;
   onRecenter: () => void;
@@ -761,6 +762,8 @@ export function MapControls({
   full?: boolean;
   onFull?: () => void;
   extra?: ReactNode;
+  /** IT-0071: the expand button's title when it opens something else (the vehicle's full view) */
+  fullTitle?: string;
 }) {
   const layers = useLayersMenu(map);
   const s = SIZES[size]!;
@@ -787,7 +790,7 @@ export function MapControls({
   ];
   if (onFull)
     buttons.push({
-      title: full ? 'Exit fullscreen' : 'Fullscreen',
+      title: fullTitle ?? (full ? 'Exit fullscreen' : 'Fullscreen'),
       icon: (full ? BTN_ICONS.shrink : BTN_ICONS.expand)(s.i),
       on: !!full,
       onClick: onFull,
@@ -907,6 +910,8 @@ export function FleetMap({
   clustered = false,
   clusterTitle = (n) => `${n} vehicles`,
   firstFitPins = false,
+  onExpand,
+  expandTitle,
 }: {
   lines: MapLine[];
   pins: MapPin[];
@@ -920,6 +925,9 @@ export function FleetMap({
   clusterTitle?: (n: number) => string;
   /** First view on the pins only (the original loads the trail after it has centred on the vehicle). */
   firstFitPins?: boolean;
+  /** IT-0071: the map's expand button opens this (the selected vehicle's full view) instead of fullscreen */
+  onExpand?: () => void;
+  expandTitle?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const { map, ready, layer } = useLeafletMap(el, 12);
@@ -1101,8 +1109,9 @@ export function FleetMap({
         map={map}
         onRecenter={() => recenter()}
         size={small ? 24 : 32}
-        full={fullscreenOf ? full : undefined}
-        onFull={fullscreenOf ? toggleFull : undefined}
+        full={onExpand ? false : fullscreenOf ? full : undefined}
+        onFull={onExpand ?? (fullscreenOf ? toggleFull : undefined)}
+        fullTitle={onExpand ? (expandTitle ?? 'Open full view') : undefined}
       />
       {overlay}
     </div>

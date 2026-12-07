@@ -251,6 +251,7 @@ export function MultiSelect({
   title,
   'aria-label': ariaLabel,
   max,
+  tree,
 }: {
   id: string;
   value: string[];
@@ -259,6 +260,8 @@ export function MultiSelect({
   options: { value: string; label: string; note?: string }[];
   /** IT-0070: at most this many can be picked (no Select all; the others are greyed out). */
   max?: number;
+  /** IT-0071: the list as the Live filter's vehicle tree (search, Select All, groups). */
+  tree?: TreeGroup[];
   placeholder?: string;
   searchPlaceholder?: string;
   disabled?: boolean;
@@ -296,6 +299,11 @@ export function MultiSelect({
     if (r.left < 8) el.style.left = '8px';
     else if (r.right > window.innerWidth - 8)
       el.style.left = `${Math.max(8, window.innerWidth - 8 - r.width)}px`;
+    // IT-0071: never past the window's top or bottom (short windows): the list gets shorter.
+    const over = Math.max(0, 8 - r.top) + Math.max(0, r.bottom - (window.innerHeight - 8));
+    const list = el.querySelector<HTMLElement>('.td-afilter__list, .td-msel__list');
+    if (over > 0 && list)
+      list.style.maxHeight = `${Math.max(90, list.getBoundingClientRect().height - over)}px`;
   }, [pos]);
   useEffect(() => {
     if (!pos) return;
@@ -353,7 +361,7 @@ export function MultiSelect({
         createPortal(
           <div
             ref={pop}
-            className={`td-msel ${FLOAT}`}
+            className={`td-msel mt-msel ${tree ? 'td-msel--tree' : ''} ${FLOAT}`}
             role="dialog"
             aria-label={ariaLabel}
             style={{ top: pos.top, bottom: pos.bottom, left: pos.left }}
@@ -365,57 +373,75 @@ export function MultiSelect({
               }
             }}
           >
-            <label className="td-pop__search">
-              <Icon name="Search" size={14} />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
+            {tree ? (
+              <CheckTree
+                id={`${id}-tree`}
+                className="mt-vf__tree"
+                label={ariaLabel}
                 placeholder={searchPlaceholder ?? 'Search…'}
-                aria-label={searchPlaceholder ?? 'Search'}
-                autoComplete="off"
+                groups={tree}
+                selected={picked}
+                max={max}
+                onChange={(next) => set([...next])}
               />
-            </label>
-            <div className="td-msel__list">
-              {shown.length > 0 && max === undefined && (
-                <Check
-                  className="td-msel__all"
-                  checked={shownPicked === shown.length}
-                  mixed={shownPicked > 0}
-                  onChange={(all) => {
-                    const ids = shown.map((o) => o.value);
-                    set(
-                      all
-                        ? [...new Set([...value, ...ids])]
-                        : value.filter((v) => !ids.includes(v)),
-                    );
-                  }}
-                >
-                  <b>Select all</b>
-                </Check>
-              )}
-              {shown.map((o) => (
-                <Check
-                  key={o.value}
-                  checked={picked.has(o.value)}
-                  disabled={max !== undefined && !picked.has(o.value) && value.length >= max}
-                  title={
-                    max !== undefined && !picked.has(o.value) && value.length >= max
-                      ? `Up to ${max}`
-                      : undefined
-                  }
-                  onChange={(c) =>
-                    set(c ? [...value, o.value] : value.filter((v) => v !== o.value))
-                  }
-                >
-                  <span className="td-msel__label" title={o.label}>
-                    {o.label}
-                  </span>
-                  {o.note && <small className="td-msel__note">{o.note}</small>}
-                </Check>
-              ))}
-              {!shown.length && <span className="td-msel__none">No results found</span>}
-            </div>
+            ) : (
+              <>
+                <label className="td-pop__search">
+                  <Icon name="Search" size={14} />
+                  <input
+                    type="search"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder={searchPlaceholder ?? 'Search…'}
+                    aria-label={searchPlaceholder ?? 'Search'}
+                    autoComplete="off"
+                  />
+                </label>
+                <div className="td-msel__list">
+                  {shown.length > 0 && max === undefined && (
+                    <Check
+                      className="td-msel__all"
+                      checked={shownPicked === shown.length}
+                      mixed={shownPicked > 0}
+                      onChange={(all) => {
+                        const ids = shown.map((o) => o.value);
+                        set(
+                          all
+                            ? [...new Set([...value, ...ids])]
+                            : value.filter((v) => !ids.includes(v)),
+                        );
+                      }}
+                    >
+                      <b>Select all</b>
+                      <small>
+                        {shownPicked} / {shown.length}
+                      </small>
+                    </Check>
+                  )}
+                  {shown.map((o) => (
+                    <Check
+                      key={o.value}
+                      checked={picked.has(o.value)}
+                      disabled={max !== undefined && !picked.has(o.value) && value.length >= max}
+                      title={
+                        max !== undefined && !picked.has(o.value) && value.length >= max
+                          ? `Up to ${max}`
+                          : undefined
+                      }
+                      onChange={(c) =>
+                        set(c ? [...value, o.value] : value.filter((v) => v !== o.value))
+                      }
+                    >
+                      <span className="td-msel__label" title={o.label}>
+                        {o.label}
+                      </span>
+                      {o.note && <small className="td-msel__note">{o.note}</small>}
+                    </Check>
+                  ))}
+                  {!shown.length && <span className="td-msel__none">No results found</span>}
+                </div>
+              </>
+            )}
             <div className="td-msel__foot">
               <span>{value.length} selected</span>
               <button type="button" className="td-btn td-btn--primary" onClick={() => close(true)}>
@@ -868,15 +894,56 @@ export function SpeedGauge({
 
 const enc = encodeURIComponent;
 
-export function Share({ subject, mode }: { subject: string; mode: 'live' | 'history' }) {
+/**
+ * `float` (IT-0070, mini maps): the pop-up is drawn above the page (portal, fixed position) beside
+ * the button and kept inside the window, so a small map tile never cuts it off.
+ */
+export function Share({
+  subject,
+  mode,
+  float = false,
+}: {
+  subject: string;
+  mode: 'live' | 'history';
+  float?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const portal = usePortalRoot();
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const url = window.location.href;
   const text = `EIT Track · ${subject} · ${mode === 'live' ? 'Live tracking' : 'History playback'}`;
+  useLayoutEffect(() => {
+    if (!open || !float) return;
+    const place = () => {
+      const b = box.current?.getBoundingClientRect();
+      const p = pop.current;
+      if (!b || !p) return;
+      const gap = 8;
+      const w = p.offsetWidth;
+      const h = p.offsetHeight;
+      // Left of the button with the bottoms lined up; on its right when there is no room on the left.
+      let left = b.left - gap - w;
+      if (left < gap) left = Math.min(b.right + gap, window.innerWidth - gap - w);
+      const top = Math.max(gap, Math.min(b.bottom - h, window.innerHeight - gap - h));
+      setPos({ top, left: Math.max(gap, left) });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, float, portal]);
   useEffect(() => {
     if (!open) return;
-    const down = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const down = (e: MouseEvent) =>
+      !box.current?.contains(e.target as Node) &&
+      !pop.current?.contains(e.target as Node) &&
+      setOpen(false);
     const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('mousedown', down);
     window.addEventListener('keydown', key);
@@ -925,6 +992,7 @@ export function Share({ subject, mode }: { subject: string; mode: 'live' | 'hist
       external: true,
     },
   ];
+  const place = (el: ReactNode) => (float ? portal && createPortal(el, portal) : el);
   return (
     <div ref={box} className="mt-share">
       <button
@@ -937,54 +1005,73 @@ export function Share({ subject, mode }: { subject: string; mode: 'live' | 'hist
         onClick={() => {
           setOpen((o) => !o);
           setCopied(false);
+          setPos(null);
         }}
       >
         <Icon name="Share2" size={14} />
       </button>
-      {open && (
-        <div className="mt-share__pop" role="dialog" aria-label={`Share ${subject}`}>
-          <div className="mt-share__head">
-            <span>
-              <strong>Share tracking</strong>
-              <small>{subject}</small>
-            </span>
-            <button
-              type="button"
-              className="mt-icon-btn mt-icon-btn--sm"
-              aria-label="Close share"
-              onClick={() => setOpen(false)}
-            >
-              <Icon name="X" size={12} />
-            </button>
-          </div>
-          <div className="mt-share__link">
-            <span title={url}>{url}</span>
-            <button type="button" className={copied ? 'is-done' : ''} onClick={copy}>
-              <Icon name={copied ? 'Check' : 'Copy'} size={12} />
-              {copied ? 'Copied' : 'Copy link'}
-            </button>
-          </div>
-          <div className="mt-share__apps">
-            {apps.map((a) => (
-              <a
-                key={a.id}
-                href={a.href}
-                className={`mt-share__app is-${a.id}`}
+      {open &&
+        place(
+          <div
+            ref={pop}
+            className={`mt-share__pop${float ? ' is-float' : ''}`}
+            role="dialog"
+            aria-label={`Share ${subject}`}
+            style={
+              float
+                ? {
+                    position: 'fixed',
+                    top: pos?.top ?? 0,
+                    left: pos?.left ?? 0,
+                    right: 'auto',
+                    bottom: 'auto',
+                    visibility: pos ? 'visible' : 'hidden',
+                  }
+                : undefined
+            }
+          >
+            <div className="mt-share__head">
+              <span>
+                <strong>Share tracking</strong>
+                <small>{subject}</small>
+              </span>
+              <button
+                type="button"
+                className="mt-icon-btn mt-icon-btn--sm"
+                aria-label="Close share"
                 onClick={() => setOpen(false)}
-                {...(a.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
-                <span>
-                  <Icon name={a.icon} size={16} />
-                </span>
-                {a.label}
-              </a>
-            ))}
-          </div>
-          <p className="mt-share__note">
-            Opening the link needs sign-in with access to this vehicle.
-          </p>
-        </div>
-      )}
+                <Icon name="X" size={12} />
+              </button>
+            </div>
+            <div className="mt-share__link">
+              <span title={url}>{url}</span>
+              <button type="button" className={copied ? 'is-done' : ''} onClick={copy}>
+                <Icon name={copied ? 'Check' : 'Copy'} size={12} />
+                {copied ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+            <div className="mt-share__apps">
+              {apps.map((a) => (
+                <a
+                  key={a.id}
+                  href={a.href}
+                  className={`mt-share__app is-${a.id}`}
+                  onClick={() => setOpen(false)}
+                  {...(a.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                >
+                  <span>
+                    <Icon name={a.icon} size={16} />
+                  </span>
+                  {a.label}
+                </a>
+              ))}
+            </div>
+            <p className="mt-share__note">
+              Opening the link needs sign-in with access to this vehicle.
+            </p>
+          </div>,
+        )}
     </div>
   );
 }

@@ -261,6 +261,18 @@ export function HistoryFilter({
       ),
     [rows, fields],
   );
+  // IT-0071: the Vehicles drop-down is the Live filter's tree (fleets as groups)
+  const hasGroups = rows.some((r) => r.vehicle.group);
+  const vehicleTree: TreeGroup[] = useMemo(() => {
+    const m = new Map<string, { id: string; label: string }[]>();
+    for (const r of passing) {
+      const g = (hasGroups ? r.vehicle.group || 'Ungrouped' : '') || 'All vehicles';
+      m.set(g, [...(m.get(g) ?? []), { id: r.id, label: r.vehicle.code || r.name }]);
+    }
+    return [...m.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+      .map(([g, items]) => ({ id: g, label: g, items }));
+  }, [passing, hasGroups]);
   const bad = !choiceOk(date, today);
   const setField = (id: FieldId, v: string[]) => {
     const next = { ...fields, [id]: v };
@@ -335,6 +347,7 @@ export function HistoryFilter({
               aria-label="Vehicles"
               max={MAX_PICKED}
               onChange={(v) => setIds(v.slice(0, MAX_PICKED))}
+              tree={vehicleTree}
               options={passing.map((r) => ({
                 value: r.id,
                 label: r.vehicle.code || r.name,

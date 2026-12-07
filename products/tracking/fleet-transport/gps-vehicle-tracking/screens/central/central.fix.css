@@ -565,6 +565,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
 }
 .st-central .td-toast {
   z-index: 1100 !important;
+  /* IT-0071: under the header (it sat 16px from the top, behind the header's Live / History switch) */
+  top: 58px;
 }
 .st-central .mt-tile {
   isolation: isolate;
@@ -672,7 +674,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
 /* Close and the map tools: the map controls' look (white, 7px corners, the controls' shadow/ring) */
 .st-central .mt-tile__x,
 .st-central .mt-mtool,
-.st-central .mt-tile__share .mt-share > .mt-icon-btn {
+.st-central :is(.mt-tile__share, .mt-tile__tshare) .mt-share > .mt-icon-btn {
   flex: none;
   position: relative;
   width: 24px;
@@ -701,15 +703,15 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
   width: 11px;
   height: 11px;
 }
-.st-central :is(.mt-mtool, .mt-tile__share .mt-share > .mt-icon-btn) svg {
+.st-central :is(.mt-mtool, :is(.mt-tile__share, .mt-tile__tshare) .mt-share > .mt-icon-btn) svg {
   width: 12px;
   height: 12px;
 }
-.st-central :is(.mt-tile__x, .mt-mtool, .mt-tile__share .mt-share > .mt-icon-btn):hover {
+.st-central :is(.mt-tile__x, .mt-mtool, :is(.mt-tile__share, .mt-tile__tshare) .mt-share > .mt-icon-btn):hover {
   background: #f4f8f6;
 }
-.st-central :is(.mt-mtool, .mt-tile__share .mt-share > .mt-icon-btn).is-on,
-.st-central :is(.mt-mtool, .mt-tile__share .mt-share > .mt-icon-btn).is-on:hover {
+.st-central :is(.mt-mtool, :is(.mt-tile__share, .mt-tile__tshare) .mt-share > .mt-icon-btn).is-on,
+.st-central :is(.mt-mtool, :is(.mt-tile__share, .mt-tile__tshare) .mt-share > .mt-icon-btn).is-on:hover {
   background: linear-gradient(90deg, #009863 0%, #005965 100%);
   color: #fff;
   box-shadow:
@@ -904,9 +906,21 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
   stroke-width: 4.5;
   filter: none;
 }
+/* IT-0071 (7 Dec 2026, Heeba): "1 Map" History as the mini maps: the whole route solid in the
+   vehicle's colour before playing; the part the pin has completed turns light (a pale tint of the
+   same colour, drawn over it) */
+.st-central .mt-work.is-single .mt-route.is-route {
+  opacity: 0.95;
+  stroke-width: 4;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)
+    drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 45%, transparent));
+}
 .st-central .mt-work.is-single .mt-route.is-done {
-  opacity: 0.85;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tone) 55%, transparent));
+  opacity: 1;
+  stroke: color-mix(in srgb, var(--tone) 32%, #fff);
+  stroke-width: 4.5;
+  filter: none;
 }
 .st-central .td-trk .gp-route.is-done {
   stroke: #3d4a5c !important;
@@ -965,10 +979,15 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
   background: #e2f3ec;
   box-shadow: inset 0 0 0 1px #86d2c0;
 }
-.st-central .mt-chips .mt-chip.is-focus,
+/* IT-0071 (7 Dec 2026, Heeba): every vehicle chip in the same look, the focused one too
+   (its darker look moved to the date chip) */
+.st-central .mt-chips .mt-chip.is-focus {
+  background: #eef8f4;
+  box-shadow: inset 0 0 0 1px #b0ddcc;
+}
 .st-central .mt-chips .mt-chip.is-focus:hover {
-  background: #d9efe6;
-  box-shadow: inset 0 0 0 1.5px #009863;
+  background: #e2f3ec;
+  box-shadow: inset 0 0 0 1px #86d2c0;
 }
 .st-central .mt-chips .mt-chip > button:not(.mt-chip__pick) {
   color: #3d4a5c;
@@ -983,8 +1002,9 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
   height: 26px;
   padding: 0 10px;
   border-radius: 8px;
-  background: #eef8f4;
-  box-shadow: inset 0 0 0 1px #b0ddcc;
+  /* IT-0071: the darker chip look (was the focused vehicle chip's) */
+  background: #d9efe6;
+  box-shadow: inset 0 0 0 1.5px #009863;
   color: #005965;
   font-size: 12px;
   font-weight: 700;
@@ -1503,4 +1523,396 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
   color: #fff;
   box-shadow: 0 2px 8px rgba(3, 173, 134, 0.35);
   text-shadow: 0 1px 2px rgba(1, 21, 44, 0.32);
+}
+
+/* IT-0071 (7 Dec 2026, Heeba's reference image): From / To calendar narrower, rows a little shorter (round 2); the month in
+   its own bordered box with grey arrow buttons; the chosen days joined by one continuous mint fill. */
+.st-central .hf-pop {
+  width: 262px;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 12px;
+}
+.st-central .hf-row {
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.st-central .hf-row label {
+  gap: 3px;
+}
+.st-central .hf-row label > span {
+  font-size: 10.5px;
+  color: #748093;
+}
+.st-central .hf-row label > b,
+.st-central .hf-sel {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  gap: 6px;
+}
+.st-central .hf-cal {
+  border-top: 0;
+  padding: 6px 7px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #e9ecef;
+}
+.st-central .hf-mh {
+  margin-bottom: 3px;
+}
+.st-central .hf-mh b {
+  font-size: 12.5px;
+}
+.st-central .hf-nav {
+  width: 22px;
+  height: 22px;
+  background: #f7f8fa;
+  box-shadow: none;
+}
+.st-central .hf-wk {
+  gap: 0;
+  margin-bottom: 2px;
+}
+.st-central .hf-wk span {
+  font-size: 10.5px;
+  color: #748093;
+  padding: 1px 0;
+}
+.st-central .hf-days {
+  column-gap: 0;
+  row-gap: 2px;
+}
+.st-central .hf-days button {
+  height: 22px;
+  font-size: 11.5px;
+  border-radius: 6px;
+}
+.st-central .hf-days button.in {
+  background: #dff4ec;
+  color: #005965;
+  border-radius: 0;
+}
+.st-central .hf-days button.now:not(.sel) {
+  box-shadow: inset 0 0 0 1px #d5d9de;
+}
+.st-central .hf-days button.sel {
+  font-weight: 800;
+  box-shadow: 0 0 0 1px #0b9467;
+}
+.st-central .hf-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.st-central .hf-foot small {
+  font-size: 10.5px;
+}
+.st-central :is(.hf-clear, .hf-done) {
+  height: 26px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): History Filter date tabs and date field as slim as the other fields (29px) */
+.st-central .mt-dseg {
+  height: 29px;
+  padding: 2px;
+  border-radius: 8px;
+}
+.st-central .mt-dseg button {
+  height: 25px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.st-central .hf-field {
+  height: 29px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba, bug): a mini map's floating History Filter and Share pop-up are hidden
+   while a dialog of the page is open (Clear's confirm box, the large view); they come back after Cancel. */
+body:has(.st-central :is(.td-confirm, .td-modal)) .st-central :is(.mt-mhf, .mt-share__pop.is-float) {
+  display: none;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): Live and History filters, the drop-downs' arrow sits at the same place
+   (11px from the right edge) whatever the text length */
+.st-central .mt-vf__row .td-ddl {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.st-central .mt-vf__row .td-ddl .td-ddl__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.st-central .mt-vf__row .td-ddl .td-ddl__chev {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+}
+.st-central .mt-vf__row .td-ddl.is-open .td-ddl__chev {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+/* IT-0071: the filters' drop-down lists use the Live filter's vehicle-list look (18px gradient tick
+   boxes, 26px rows, grey Select all row with its "ticked / total" count); the History filter's
+   Vehicles drop-down is that same tree (fleets as groups). */
+.st-central .td-msel.mt-msel .td-msel__list {
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid #d7d8db;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.st-central .td-msel.mt-msel .td-msel__list .td-check {
+  position: relative;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px 0 4px;
+  gap: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #0b1b2b;
+}
+.st-central .td-msel.mt-msel .td-msel__list .td-check.td-msel__all {
+  height: 28px;
+  min-height: 28px;
+  font-weight: 700;
+  background: #f2f4f6;
+}
+.st-central .td-msel.mt-msel .td-msel__list .td-check.td-msel__all > small {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  color: #8a94a3;
+}
+.st-central .td-msel.mt-msel .td-msel__list .td-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #d7d8db;
+  cursor: pointer;
+}
+.st-central .td-msel.mt-msel .td-msel__list .td-check input:checked {
+  box-shadow: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / 12px no-repeat,
+    linear-gradient(90deg, #009863 0%, #005965 100%);
+}
+.st-central .td-msel.mt-msel .td-msel__list .td-check input:indeterminate {
+  box-shadow: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E")
+      center / 12px no-repeat,
+    linear-gradient(90deg, #009863 0%, #005965 100%);
+}
+.st-central .td-msel.mt-msel .td-msel__list .td-check:not(.td-msel__all):has(> input:checked) {
+  background: #e6f5ef;
+}
+.st-central .td-msel.td-msel--tree .mt-vf__tree .td-afilter__list {
+  flex: none;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): more picked vehicles than maps: Grid View's pager under the maps */
+.st-central .mt-pager {
+  flex: none;
+  padding-top: 8px;
+}
+.st-central .mt-pager button:disabled {
+  opacity: 0.4;
+  cursor: default !important;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): "1 Map" History laid out as the mini maps: tools on the map's
+   top-right, Share bottom-right, the playback as the 30px bottom row; the info card sits above it */
+.st-central .mt-fleet.is-hist > .mt-fleet__bar {
+  flex: none;
+  height: 30px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-top: 1px solid #e9ecef;
+  background: #fff;
+  box-shadow: none;
+}
+.st-central .mt-fleet.is-hist > .mt-fleet__bar .mt-pb {
+  flex: 1;
+  min-width: 0;
+}
+.st-central .mt-fleet.is-hist:has(> .mt-fleet__bar) > .td-live__panel {
+  bottom: 40px;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): "1 Map" Live, the selected vehicle's route today as on the Live mini
+   maps: solid dark slate with a thin white edge and a light glow */
+.st-central .mt-work.is-single .mt-route.tone-slate.is-route {
+  stroke: #3d4a5c;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)
+    drop-shadow(0 0 4px rgba(61, 74, 92, 0.45));
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): "1 Map" info card: "Open full view" beside the minimise button */
+/* Tracking's LivePanel inside a host that keeps the card's place (bottom centre of the map) */
+.st-central .mt-trkcard {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  z-index: 1000;
+  width: fit-content;
+  margin-inline: auto;
+}
+.st-central .mt-trkcard > .td-live__panel {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+}
+/* minimised (Tracking's speed pill): the pill's own expand button only */
+.st-central .mt-trkcard:not(:has(.td-sensors)) .mt-trkcard__open {
+  display: none;
+}
+.st-central .mt-trkcard__open {
+  position: absolute;
+  right: 32px; /* beside the minimise button, same row */
+  top: 8px;
+  z-index: 2;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 2px 6px rgba(1, 29, 50, 0.18),
+    inset 0 0 0 1px #eef0f2;
+  color: #3d4a5c;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+.st-central .mt-trkcard__open:hover {
+  color: #009863;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): History "1 Map" uses Tracking's header timeline; its header slot
+   grows as on Tracking (it0055.css's rule, repeated for when Tracking has not been opened) */
+.ui-ph__lead:has(> .td-hist-tl) {
+  flex: 1;
+  min-width: 0;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): "1 Map": the selected vehicle's chip has the date chip's look (darker
+   mint, 1.5px green outline); in the 2/4/6-map layouts every vehicle chip keeps the same look */
+.st-central .vh-multitrack.is-layout-1 .mt-chips .mt-chip.is-focus,
+.st-central .vh-multitrack.is-layout-1 .mt-chips .mt-chip.is-focus:hover {
+  background: #d9efe6;
+  box-shadow: inset 0 0 0 1.5px #009863;
+  color: #005965;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba; the reference): mini maps: Share in the right-hand tool stack (Live:
+   under the last-update chip; History: after Alerts); the details strip at the bottom of the map */
+.st-central .mt-mtools.is-live {
+  top: 38px;
+}
+.st-central .mt-tile__tshare {
+  display: block;
+}
+.st-central .mt-tile__tshare .mt-share > .mt-icon-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): the filter-result bar sleeker: 40px (6px padding), chips and the date
+   chip 24px with smaller close buttons, the tools and Clear 28px with lighter shadows */
+.st-central .vh-multitrack.is-picked > .mt-bar {
+  padding: 6px 8px;
+  gap: 6px;
+  border-radius: 12px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar :is(.mt-chip, .mt-date) {
+  height: 24px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar .mt-chip {
+  padding: 0 2px 0 9px;
+  gap: 4px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar .mt-chip__name {
+  height: 24px;
+  line-height: 24px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar .mt-chip > button:last-child {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar .mt-chip > button:last-child svg {
+  width: 11px;
+  height: 11px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar .mt-date button {
+  height: 18px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools {
+  gap: 6px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools .mt-tool-btn {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools .mt-filter-btn {
+  width: 40px;
+  min-width: 40px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools .mt-filter-btn:has(em) {
+  width: auto;
+  padding: 0 7px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools .mt-tool-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools .mt-clear {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools .mt-clear svg {
+  width: 13px;
+  height: 13px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools .mt-tool-btn:not(.is-on) {
+  box-shadow:
+    0 1px 4px rgba(2, 27, 58, 0.1),
+    inset 0 0 0 1px #dce5e1;
 }

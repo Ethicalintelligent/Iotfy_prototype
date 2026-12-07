@@ -31,6 +31,7 @@ import {
 import type { Row } from './fleet';
 import { FleetMap } from './map';
 import { Empty, Img, Pill, Share, SpeedGauge, cssVars } from './parts';
+import { TileDetails } from './tileDetails';
 
 /** A picked vehicle with its colour on the grid. */
 export interface Item {
@@ -162,7 +163,7 @@ function Figures({
 }
 
 /** A button in the map controls' look, floating on the mini map (IT-0070). */
-function MapTool({
+export function MapTool({
   title,
   icon,
   on,
@@ -294,12 +295,12 @@ export function LiveTile({
   item,
   profile,
   actions,
-  small,
 }: {
   item: Item;
   profile: Profile;
   actions: TileActions;
-  small: boolean;
+  /** IT-0071: no longer used (the map controls are always the small size) */
+  small?: boolean;
 }) {
   const { row } = item;
   const day = useTodayTrack(row, profile);
@@ -349,7 +350,12 @@ export function LiveTile({
         // IT-0070: each live mini map opens zoomed out to today's whole route and the vehicle
         fitKey={`live:${row.id}`}
         follow={at}
-        small={small}
+        // IT-0071: the map controls in the small (24px) size in every layout, as the tools on the right
+        small
+        // IT-0071 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
+        // opens the vehicle's popup (Live Tracking); it replaces the "Open large" corner button
+        onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
+        expandTitle={`Open full view · ${item.code ?? row.name}`}
         lines={[
           { id: 'trail', tone: 'slate', variant: 'done', points: day.points.map((x) => x.at) },
         ]}
@@ -372,7 +378,18 @@ export function LiveTile({
               <Icon name="Clock" size={12} />
               {clock12s(ts)}
             </span>
-            {expand}
+            {/* IT-0071 (the reference): Share in the map's right-hand tool stack, under the
+                last-update chip; the vehicle details strip at the bottom */}
+            <span className="mt-mtools is-live">
+              <span className="mt-tile__tshare">
+                <Share subject={item.code ?? row.name} mode="live" float />
+              </span>
+            </span>
+            <TileDetails
+              operator={row.vehicle.operator ?? null}
+              maxSpeed={day.summary.maxSpeed}
+              odometerKm={row.vehicle.odometerKm ?? null}
+            />
           </>
         }
       />
@@ -622,19 +639,28 @@ export function HistoryTile({
   day,
   play,
   actions,
-  small,
   statuses,
   stopLimit,
   filter,
+  range,
+  days,
+  dayOn,
+  onDay,
 }: {
   item: Item;
   profile: Profile;
   /** the date text under the plate (that map's own date) */
   date: string;
   day: Day | null;
+  /** IT-0071: the details strip: the replay window, the range's days, the one replayed, a pill pick */
+  range?: { from: number; to: number };
+  days?: string[];
+  dayOn?: string;
+  onDay?: (d: string) => void;
   play: Play | null;
   actions: TileActions;
-  small: boolean;
+  /** IT-0071: no longer used (the map controls are always the small size) */
+  small?: boolean;
   statuses: string[];
   stopLimit: number;
   filter?: TileFilter;
@@ -718,17 +744,17 @@ export function HistoryTile({
           warn={at.speed > profile.overspeedKmh}
         />
       }
-      bar={
-        <>
-          {play && <PlaybackBar play={play} name={name} compact />}
-          {expand}
-        </>
-      }
+      bar={play && <PlaybackBar play={play} name={name} compact />}
     >
       <FleetMap
         fitKey={`hist:${row.id}:${date}`}
         lines={lines}
-        small={small}
+        // IT-0071: the map controls in the small (24px) size in every layout, as the tools on the right
+        small
+        // IT-0071 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
+        // opens the vehicle's popup (Track History); it replaces the playback row's "Open large"
+        onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
+        expandTitle={`Open full view · ${name}`}
         pins={[
           ...marks.pins,
           {
@@ -753,12 +779,20 @@ export function HistoryTile({
                   {drawerBtn('alerts', 'Bell', 'Alerts')}
                 </>
               )}
-            </span>
-            {!play?.playing && (
-              <span className="mt-tile__share">
-                <Share subject={name} mode="history" />
+              {/* IT-0071 (the reference): Share in the tool stack, after Alerts (always shown) */}
+              <span className="mt-tile__tshare">
+                <Share subject={name} mode="history" float />
               </span>
-            )}
+            </span>
+            <TileDetails
+              operator={row.vehicle.operator ?? null}
+              maxSpeed={s.maxSpeed}
+              odometerKm={row.vehicle.odometerKm ?? null}
+              range={range}
+              days={days}
+              day={dayOn}
+              onDay={onDay}
+            />
           </>
         }
       />

@@ -1,0 +1,107 @@
+// IT-0071 (7 Dec 2026, Heeba): the "1 Map" layout's vehicle info card is Tracking's own card
+// (tracking/ported/live-panel.tsx PlaybackPanel, the IT-0055 design: status-coloured date tab,
+// picture + Plate Number, Operator, location, speedometer, Odometer, Vehicle Sensors, Running /
+// Stopped / Idle), fed with Centralized Tracking's row, telemetry and day summary.
+import { LivePanel, PANEL_STATUS } from '../tracking/ported/live-panel';
+import { doorState } from '../tracking/ported/vehicle-kind';
+import type { Summary } from './analysis';
+import type { StatusId, Telemetry } from './demo';
+import type { Row } from './fleet';
+
+export function TrackingCard({
+  mode,
+  row,
+  status,
+  speed,
+  at,
+  location,
+  ignition,
+  odometerKm,
+  telemetry,
+  summary,
+  onExpand,
+  openKey = 0,
+}: {
+  mode: 'live' | 'history';
+  row: Row;
+  /** Central's status id (moving, stopped, idle, overspeed, towed, offline, never) */
+  status: StatusId;
+  speed: number;
+  /** the moment the card shows (live: last report, history: playback time) */
+  at: number | null;
+  location: [number, number] | null;
+  ignition: boolean | null;
+  odometerKm: number | null;
+  telemetry?: Telemetry;
+  summary: Summary | null;
+  /** IT-0071: "Open full view" (the vehicle's full-screen Live Tracking / Track History popup) */
+  onExpand?: () => void;
+  /** IT-0071: a pin click changes it: the card opens again even when it was minimised */
+  openKey?: number;
+}) {
+  const k = telemetry;
+  const op = row.vehicle.operator;
+  return (
+    // IT-0071: Tracking's own LivePanel, so minimise / expand work as on Tracking (minimised: the
+    // small speed pill in the status colour with its expand button)
+    <div className="mt-trkcard">
+      <LivePanel
+        key={openKey}
+        tone="gray"
+        speed={speed}
+        status={PANEL_STATUS[status]}
+        panel={{
+          noVehicle: true,
+          mode,
+          plate: row.vehicle.code || row.name,
+          img: row.vehicle.image,
+          operator: op?.name.trim() || 'Not Assigned',
+          operatorId: op?.tagId || undefined,
+          date: at ?? undefined,
+          status: PANEL_STATUS[status],
+          speed: speed,
+          ignition: ignition ?? undefined,
+          odometerKm: odometerKm ?? undefined,
+          location: location ?? undefined,
+          runningMin: summary?.runningMin,
+          stoppedMin: summary?.stopMin,
+          idleMin: summary?.idleMin,
+          gpsSatellites: k ? (k.gps === false ? 0 : (k.satellites ?? undefined)) : undefined,
+          batteryLevel: k?.internalBattery ?? undefined,
+          vehicleBatteryV: k?.externalPowerV ?? undefined,
+          externalPower: k?.externalPower ?? undefined,
+          ac: k && k.inputs.includes('AC') ? (k.ac ?? undefined) : undefined,
+          frontDoor: doorState(k, 'FRONT_DOOR', k?.frontDoor),
+          backDoor: doorState(k, 'BACK_DOOR', k?.backDoor),
+        }}
+      />
+      {onExpand && (
+        // IT-0071: under the card's minimise button; a pin click only selects the vehicle
+        <button
+          type="button"
+          className="mt-trkcard__open"
+          onClick={onExpand}
+          title="Open full view"
+          aria-label={`Open full view · ${row.vehicle.code || row.name}`}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="11"
+            height="11"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 3h6v6" />
+            <path d="M9 21H3v-6" />
+            <path d="M21 3l-7 7" />
+            <path d="M3 21l7-7" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}

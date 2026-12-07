@@ -56,10 +56,10 @@
 /* ---------------------------------------------------------------- History Filter: Date toggle */
 /* Sleek, the same height, radius and outline as the date field below it. */
 .st-tracking [aria-label='History Filter'] [role='radiogroup'][aria-label='Date'] {
-  height: 34px !important;
-  padding: 3px !important;
+  height: 29px !important; /* IT-0071: 29px like the other fields (was 34) */
+  padding: 2px !important;
   gap: 2px !important;
-  border-radius: 9px !important;
+  border-radius: 8px !important;
   background: #f5f7f9 !important;
   box-shadow: inset 0 0 0 1px #e3e6ea !important;
   border: 0 !important;
@@ -67,9 +67,9 @@
 }
 .st-tracking [aria-label='History Filter'] [role='radiogroup'][aria-label='Date'] .td-seg__btn {
   min-height: 0 !important;
-  height: 28px !important;
-  border-radius: 7px !important;
-  font-size: 12.5px !important;
+  height: 25px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
   color: #4e5a6b !important;
   background: none !important;
@@ -546,4 +546,99 @@
   font-size: 12px;
   font-weight: 600;
   color: #6b7685;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba's reference image): From / To calendar narrower, rows a little shorter (round 2); the month in
+   its own bordered box with grey arrow buttons; the chosen days joined by one continuous mint fill. */
+.st-tracking .hf-pop {
+  width: 262px;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 12px;
+}
+.st-tracking .hf-row {
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.st-tracking .hf-row label {
+  gap: 3px;
+}
+.st-tracking .hf-row label > span {
+  font-size: 10.5px;
+  color: #748093;
+}
+.st-tracking .hf-row label > b,
+.st-tracking .hf-sel {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  gap: 6px;
+}
+.st-tracking .hf-cal {
+  border-top: 0;
+  padding: 6px 7px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #e9ecef;
+}
+.st-tracking .hf-mh {
+  margin-bottom: 3px;
+}
+.st-tracking .hf-mh b {
+  font-size: 12.5px;
+}
+.st-tracking .hf-nav {
+  width: 22px;
+  height: 22px;
+  background: #f7f8fa;
+  box-shadow: none;
+}
+.st-tracking .hf-wk {
+  gap: 0;
+  margin-bottom: 2px;
+}
+.st-tracking .hf-wk span {
+  font-size: 10.5px;
+  color: #748093;
+  padding: 1px 0;
+}
+.st-tracking .hf-days {
+  column-gap: 0;
+  row-gap: 2px;
+}
+.st-tracking .hf-days button {
+  height: 22px;
+  font-size: 11.5px;
+  border-radius: 6px;
+}
+.st-tracking .hf-days button.in {
+  background: #dff4ec;
+  color: #005965;
+  border-radius: 0;
+}
+.st-tracking .hf-days button.now:not(.sel) {
+  box-shadow: inset 0 0 0 1px #d5d9de;
+}
+.st-tracking .hf-days button.sel {
+  font-weight: 800;
+  box-shadow: 0 0 0 1px #0b9467;
+}
+.st-tracking .hf-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.st-tracking .hf-foot small {
+  font-size: 10.5px;
+}
+.st-tracking :is(.hf-clear, .hf-done) {
+  height: 26px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+/* IT-0071 (7 Dec 2026, Heeba): History Filter date tabs and date field as slim as the other fields (29px) */
+.st-tracking .hf-field {
+  height: 29px;
+  border-radius: 8px;
+  font-size: 12px;
 }

@@ -33,7 +33,9 @@ export function ActionIcon({ kind, size = 15 }: { kind: PopupKind; size?: number
   if (kind === 'details') return <IcoDetails size={size} tone="dark" />;
   if (kind === 'nearby') return <IcoNearby size={size} tone="dark" />;
   if (kind === 'history') return <I d={IC.history} size={size} />;
-  const name = ({ live: 'live', report: 'report', immob: 'immob', settings: 'settings' } as const)[kind];
+  const name = ({ live: 'live', report: 'report', immob: 'immob', settings: 'settings' } as const)[
+    kind
+  ];
   return <Icon name={name} size={size} />;
 }
 
@@ -58,8 +60,11 @@ export function PopupShell({
   tabKey,
   onClose,
   children,
+  bare = false,
 }: {
   tab: PopupKind;
+  /** IT-0071: no header tabs (Centralized Tracking's pin: only Live or only Track History) */
+  bare?: boolean;
   /** changes whenever the content changes (tab or vehicle) */
   tabKey: string;
   onClose: () => void;
@@ -76,11 +81,13 @@ export function PopupShell({
   return createPortal(
     <div
       ref={scrim}
-      className={`pp-scrim pp--${scrimKind(tab)}`}
+      className={`pp-scrim pp--${scrimKind(tab)}${bare ? ' pp--bare' : ''}`}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="pp-modal" role="dialog" aria-modal="true" aria-label={label || undefined}>
-        <Shell.Provider value={{ tab, switched: switched.current, setLabel }}>{children}</Shell.Provider>
+        <Shell.Provider value={{ tab, switched: switched.current, setLabel }}>
+          {children}
+        </Shell.Provider>
       </div>
     </div>,
     document.body,
@@ -194,7 +201,9 @@ function FrameContent({
           </span>
         </div>
         {extra}
-        {play && <div className={'pp-hplay' + (playClass ? ' ' + playClass : '') + hin}>{play}</div>}
+        {play && (
+          <div className={'pp-hplay' + (playClass ? ' ' + playClass : '') + hin}>{play}</div>
+        )}
         <div className="pp-nav" role="tablist" aria-label="Vehicle actions">
           {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k, label]) => (
             <button
@@ -213,7 +222,13 @@ function FrameContent({
             </button>
           ))}
         </div>
-        <button type="button" className="pp-x" aria-label="Close" onClick={onClose} style={closeStyle}>
+        <button
+          type="button"
+          className="pp-x"
+          aria-label="Close"
+          onClick={onClose}
+          style={closeStyle}
+        >
           <svg
             viewBox="0 0 24 24"
             width={14}
