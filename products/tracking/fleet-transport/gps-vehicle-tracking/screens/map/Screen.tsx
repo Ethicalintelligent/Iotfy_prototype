@@ -8,7 +8,7 @@
 // status tiles, map left and vehicle list right, the list's heading row replaced by a search row
 // with the filter button, Tracking-style AC / Belt tags on the cards, and Grid View's extra filter
 // options in the filter panel.
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
 import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
 import './map.css';
@@ -58,6 +58,8 @@ import { useFleetLive } from './useFleetLive';
 import { indicatorsOf } from '../grid/cardLook';
 import { useThemedTooltips } from '../grid/useThemedTooltips';
 import type { DemoRecord } from '../grid/model';
+import { VehiclePopups, type OpenPopup } from '../grid/popups';
+import { PickedCard, withMapLive, type PickedInfo } from './PickedCard';
 
 /* ------------------------------------------------------------------ pictures */
 
@@ -182,6 +184,7 @@ const PILL_STATUS: Partial<Record<PillKey, StatusId>> = {
   notrans: 'offline',
   over: 'overspeed',
   towed: 'towed',
+  ytt: 'never',
 };
 
 /** The header controls carry the page scope; its page rules must not apply to them. */
@@ -272,6 +275,8 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const [status, setStatus] = useState<string>('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  // Grid View's popup opened from the selected vehicle's details card (bug sheet 4 Dec 2026, #19)
+  const [popup, setPopup] = useState<OpenPopup | null>(null);
   const filterAnchor = useRef<HTMLSpanElement>(null);
   const liveTop = useMapFit();
   // IT-0053: Grid View's added filter options, matched on each vehicle's Grid View record.
@@ -284,19 +289,30 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const gridRecord = (id: string, name: string) => grid.byId.get(id) ?? gridByName.get(name);
 
   const byId = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
-  const rows = useMemo<Row[]>(
-    () =>
-      positions.map((p) => {
-        const v = byId.get(p.assetId);
-        return {
+  // Every vehicle is a row, also one that has not sent a position yet: Yet to Transmit, listed without a map pin
+  // (bug sheet 4 Dec 2026, #18, #34, #35: such vehicles were only counted, so search, the YTT pill and the filter
+  // never listed them).
+  const rows = useMemo<Row[]>(() => {
+    const posById = new Map(positions.map((p) => [p.assetId, p]));
+    const out: Row[] = vehicles.map((v) => {
+      const p = posById.get(v.id);
+      return {
+        id: v.id,
+        name: v.name,
+        position: p ?? null,
+        status: p ? statusOf(p, now, v.speedLimitKmh) : STATUSES.never,
+      };
+    });
+    for (const p of positions)
+      if (!byId.has(p.assetId))
+        out.push({
           id: p.assetId,
-          name: v?.name ?? `Vehicle ${p.assetId.slice(0, 8)}`,
+          name: `Vehicle ${p.assetId.slice(0, 8)}`,
           position: p,
-          status: statusOf(p, now, v?.speedLimitKmh),
-        };
-      }),
-    [positions, byId, now],
-  );
+          status: statusOf(p, now, undefined),
+        });
+    return out;
+  }, [vehicles, positions, byId, now]);
   const rowById = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
 
   const plate = (id: string) => byId.get(id)?.plateNo ?? undefined;
@@ -383,20 +399,37 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     (!q ||
       `${r.name} ${plate(r.id) ?? ''} ${driverText(driverOf(r.id))}`.toLowerCase().includes(q)) &&
     passes({ id: r.id, name: r.name, attrs: attrs(r), status: r.status.id }, applied) &&
-    passesExtras(gridRecord(r.id, r.name), extras);
+    passesExtras(gridRecord(r.id, r.name), extras, {
+      at: r.position ? [r.position.lat, r.position.lng] : null,
+      shapes: grid.shapes,
+    });
 
   const matching = rows.filter(keep);
-  const reporting = new Set(positions.map((p) => p.assetId));
-  const neverCount = vehicles.filter(
-    (v) =>
-      !reporting.has(v.id) &&
-      keep({ id: v.id, name: v.name, position: null, status: STATUSES.never }),
-  ).length;
   const statusFilter = status === 'all' ? null : status;
   const shown = matching
     .filter((r) => !statusFilter || r.status.id === statusFilter)
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  const counts = { moving: 0, stopped: 0, idle: 0, overspeed: 0, towed: 0, offline: 0 } as Record<
+  // The picked vehicle (bug sheet 4 Dec 2026, #38): clicking it again, × on its chip, a click on the map or Escape
+  // unselect it, and it is unselected when the search, a filter or a status pill takes it out of the list, so the chip
+  // and Share never keep a vehicle that is no longer shown.
+  const pickedShown = !!selected && shown.some((r) => r.id === selected);
+  useEffect(() => {
+    if (selected && !pickedShown && !live.loading) setSelected(null);
+  }, [selected, pickedShown, live.loading]);
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      // A dialog (Nearby, a Grid View popup) or the filter panel on top closes first.
+      if (e.key !== 'Escape' || e.defaultPrevented || filterOpen || popup) return;
+      if (document.querySelector('.td-modal, .pp-scrim')) return;
+      setSelected(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected, filterOpen, popup]);
+  const toggleSelected = (id: string) => setSelected((s) => (s === id ? null : id));
+
+  const counts = { moving: 0, stopped: 0, idle: 0, overspeed: 0, towed: 0, offline: 0, never: 0 } as Record<
     string,
     number
   >;
@@ -409,10 +442,30 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     extrasCount(extras);
   const filtered = filterCount > 0;
   const words = [...filterWords(fields, applied, status), ...extrasWords(extras, grid.geofences)];
+  // Bug sheet 5 Dec 2026: no geofence is drawn by default; only the one picked in the applied Geofence filter.
+  const pickedFence = extras.geofence;
+  const shownZones = useMemo(
+    () => (pickedFence === NO_EXTRAS.geofence ? [] : live.zones.filter((z) => String(z.id) === pickedFence)),
+    [live.zones, pickedFence],
+  );
   const statusOptions = PROFILE_ORDER.map((id) => ({
     id,
     label: `${STATUSES[id].label} (${fmt(rows.filter((r) => r.status.id === id).length)})`,
   }));
+  // Grid View's records with Map View's live data for the popups the details card opens (bug sheet 4 Dec 2026, #19),
+  // built when a popup opens (the popups switch between these vehicles), not on every refresh, as Centralized
+  // Tracking's gridPopup.tsx.
+  const popupVehicles = useMemo(
+    () =>
+      popup
+        ? rows.flatMap((r) => {
+            const rec = gridRecord(r.id, r.name);
+            return rec ? [withMapLive(rec, r)] : [];
+          })
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [popup?.id, popup?.kind, rows.length],
+  );
 
   if (live.loading)
     return (
@@ -428,16 +481,13 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     );
 
   // Header pills: the former tiles' counts (vehicles passing search and filters, before status).
-  const pillCounts: Partial<Record<PillKey, number>> = {
-    all: matching.length + neverCount,
-    ytt: neverCount,
-  };
+  const pillCounts: Partial<Record<PillKey, number>> = { all: matching.length };
   (Object.keys(PILL_STATUS) as PillKey[]).forEach(
     (k) => (pillCounts[k] = counts[PILL_STATUS[k]!] ?? 0),
   );
   const activePill =
     (Object.keys(PILL_STATUS) as PillKey[]).find((k) => PILL_STATUS[k] === statusFilter) ?? 'all';
-  // Same as the tiles: All and Yet to Transmit clear the status, a picked status toggles.
+  // All clears the status, a picked status toggles (Yet to Transmit too, since #34).
   const pickPill = (k: PillKey) => {
     const id = PILL_STATUS[k];
     setStatus(!id || status === id ? 'all' : id);
@@ -483,7 +533,8 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     },
   };
 
-  const markers: MapMarker[] = shown.map((r) => {
+  // Yet to Transmit vehicles have no pin.
+  const markers: MapMarker[] = shown.filter((r) => r.position).map((r) => {
     const p = r.position!;
     const speed = Math.round(p.speed ?? 0);
     return {
@@ -507,7 +558,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     };
   });
 
-  const picked = selected ? rowById.get(selected) : undefined;
+  const picked = selected && pickedShown ? rowById.get(selected) : undefined;
   let share: ShareInfo | null = null;
   if (picked?.position) {
     const p = picked.position;
@@ -528,6 +579,25 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     };
   }
   const updated = live.updatedAt ? clock(live.updatedAt) : '—';
+
+  // The selected vehicle's details card (bug sheet 4 Dec 2026, #19). The address is the location text of its Grid View
+  // record (demo; the prototype has no address lookup), else its coordinates; the odometer is the vehicle's stored
+  // reading (a live one needs the backend).
+  let pickedInfo: PickedInfo | null = null;
+  if (picked) {
+    const p = picked.position;
+    const coords = p ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : undefined;
+    const loc = p ? gridRecord(picked.id, picked.name)?.location : undefined;
+    const km = byId.get(picked.id)?.odometerKm;
+    pickedInfo = {
+      plate: plate(picked.id),
+      address: loc && loc !== '—' ? loc : (coords ?? 'No location reported yet'),
+      addressTitle: coords,
+      ignition: attrs(picked).ignition ?? 'Not reported',
+      odometer: km != null && km > 0 ? `${fmt(Math.round(km))} km` : '—',
+      driver: driverOf(picked.id),
+    };
+  }
 
   return (
     <SmartTrackPage scope="st-map">
@@ -638,16 +708,14 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                         driver={driverText(driverOf(r.id))}
                         record={live.records.get(r.id)}
                         active={selected === r.id}
-                        onSelect={() => setSelected(r.id)}
+                        onSelect={() => toggleSelected(r.id)}
                         now={now}
                       />
                     </li>
                   ))}
                   {!shown.length && (
                     <li className="td-trk__none">
-                      {positions.length
-                        ? 'No vehicles match the search or filters.'
-                        : 'No vehicles reporting yet.'}
+                      {rows.length ? 'No vehicles match the search or filters.' : 'No vehicles yet.'}
                     </li>
                   )}
                 </ul>
@@ -657,40 +725,65 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
               <LiveMap
                 markers={markers}
                 selectedId={selected}
-                onSelect={setSelected}
+                onSelect={toggleSelected}
+                onMapClick={() => setSelected(null)}
                 height="calc(100dvh - 300px)"
                 label="Live vehicles map"
                 share={share}
-                zones={live.zones}
+                zones={shownZones}
                 clusterTitle={(n) => `${fmt(n)} vehicles`}
                 overlay={
-                  <div className="td-live__top">
-                    {picked && (
-                      <NearbyChip key={picked.id} kind={kind} row={picked} rows={rows} now={now} />
-                    )}
-                    <div
-                      className="td-trk__chip"
-                      title="Receiving live updates; the map refreshes every 5 seconds"
-                    >
-                      <i className="td-live-dot" />
-                      <span>Live · Updated {updated}</span>
-                      <button
-                        type="button"
-                        className="td-trk__chipbtn"
-                        onClick={live.flush}
-                        aria-label="Refresh"
-                        title="Show the positions received since the last refresh"
+                  <>
+                    <div className="td-live__top">
+                      {picked && (
+                        <NearbyChip
+                          key={picked.id}
+                          kind={kind}
+                          row={picked}
+                          rows={rows}
+                          now={now}
+                          onClear={() => setSelected(null)}
+                        />
+                      )}
+                      <div
+                        className="td-trk__chip"
+                        title="Receiving live updates; the map refreshes every 5 seconds"
                       >
-                        <Icon name="RotateCcw" size={13} />
-                      </button>
+                        <i className="td-live-dot" />
+                        <span>Live · Updated {updated}</span>
+                        <button
+                          type="button"
+                          className="td-trk__chipbtn"
+                          onClick={live.flush}
+                          aria-label="Refresh"
+                          title="Show the positions received since the last refresh"
+                        >
+                          <Icon name="RotateCcw" size={13} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                    {picked && pickedInfo && (
+                      <PickedCard
+                        key={picked.id}
+                        row={picked}
+                        info={pickedInfo}
+                        onOpen={(k) => setPopup({ kind: k, id: picked.id })}
+                      />
+                    )}
+                  </>
                 }
               />
             </section>
           </div>
         </div>
       </div>
+      <VehiclePopups
+        open={popup}
+        vehicles={popupVehicles}
+        fleet={popupVehicles}
+        onOpen={setPopup}
+        onClose={() => setPopup(null)}
+      />
     </SmartTrackPage>
   );
 }
@@ -705,7 +798,10 @@ function deviceIndicators(r: DemoRecord | undefined) {
   return r ? indicatorsOf(r).filter((i) => i.key !== 'alert') : [];
 }
 
-/** One vehicle in the list: picture, name, operator, state and the AC / belt tags. */
+/** The vehicle's name after its plate, lighter (as Grid View's cards). */
+const NAME_LOOK: CSSProperties = { fontWeight: 500, color: '#6B7685' };
+
+/** One vehicle in the list: picture, plate and name, operator, state and the AC / belt tags. */
 function VehicleItem({
   row,
   vehicle,
@@ -724,6 +820,7 @@ function VehicleItem({
   now: number;
 }) {
   const p = row.position;
+  const plateNo = vehicle?.plateNo;
   const last =
     p &&
     `Last update: ${ago(p.ts, now)}${row.status.id === 'offline' ? '' : ` · ${fmt(Math.round(p.speed ?? 0))} km/h`}`;
@@ -751,10 +848,19 @@ function VehicleItem({
         fallback
       )}
       <span className="td-gv-card__who">
-        <strong>{row.name}</strong>
+        {/* The plate first, then the name, as Grid View's cards (bug sheet 4 Dec 2026, #36). */}
+        <strong title={plateNo ? `${plateNo} · ${row.name}` : row.name}>
+          {plateNo ? (
+            <>
+              {plateNo} <span style={NAME_LOOK}>· {row.name}</span>
+            </>
+          ) : (
+            row.name
+          )}
+        </strong>
         <small title={driver}>{driver}</small>
       </span>
-      <span className="td-tpage__state" title={last || undefined}>
+      <span className="td-tpage__state" title={last || (p ? undefined : 'No location reported yet')}>
         <i className="td-dot" />
         {row.status.label}
       </span>

@@ -2,7 +2,7 @@
 // and Geo Association): MultiSelectField (a drop-down with a checkbox per choice, "Mon, Tue, Wed")
 // and TimeRange (a from–to pair of time boxes with an optional remove button).
 // The multi-select's list opens in place (not in a portal), so it also works inside a Drawer.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import '../styles/pickers.css';
 import { cx } from '../cx';
 import { Icon } from './basics';
@@ -164,5 +164,152 @@ export function TimeRange({ from, to, onChange, label, onRemove, readOnly }: Tim
         </button>
       )}
     </span>
+  );
+}
+
+// ---------------------------------------------------------------- ComboBoxField
+export interface ComboBoxFieldProps {
+  label: string;
+  value: string | null | undefined;
+  onChange?: (value: string) => void;
+  options: { value: string; label: string; detail?: string }[];
+  /** Shown when nothing is chosen (also the "clear" choice when `clearable`). */
+  placeholder?: string;
+  /** Offers the placeholder as a choice that clears the value. */
+  clearable?: boolean;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  /** Read-only until Edit (shows as plain text). */
+  readOnly?: boolean;
+  disabled?: boolean;
+  /** Small control beside the label, e.g. <FieldAction>. */
+  action?: ReactNode;
+}
+
+/**
+ * A searchable drop-down: type to filter, arrow keys to move, Enter to choose, Esc to close.
+ * The list opens in place (not in a portal), so it also works inside a Drawer or Modal.
+ */
+export function ComboBoxField({
+  label,
+  value,
+  onChange,
+  options,
+  placeholder = 'Choose…',
+  clearable,
+  hint,
+  error,
+  required,
+  readOnly,
+  disabled,
+  action,
+}: ComboBoxFieldProps) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [hi, setHi] = useState(0);
+  const current = options.find((o) => o.value === (value ?? ''));
+  const list = [
+    ...(clearable ? [{ value: '', label: placeholder, detail: undefined }] : []),
+    ...options.filter(
+      (o) => !q || `${o.label} ${o.detail ?? ''}`.toLowerCase().includes(q.toLowerCase()),
+    ),
+  ];
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, [open]);
+  const choose = (v: string) => {
+    onChange?.(v);
+    setOpen(false);
+    setQ('');
+  };
+  const locked = readOnly || disabled;
+  return (
+    <Field
+      label={label}
+      hint={hint}
+      error={readOnly ? undefined : error}
+      htmlFor={id}
+      required={required}
+      action={action}
+    >
+      <div className="ui-mselect">
+        <div ref={box}>
+          <input
+            id={id}
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={`${id}-list`}
+            aria-autocomplete="list"
+            autoComplete="off"
+            className={cx(
+              'ui-input',
+              readOnly && 'ui-input--locked',
+              error && !readOnly && 'ui-input--error',
+            )}
+            readOnly={readOnly}
+            disabled={disabled}
+            placeholder={current ? current.label : placeholder}
+            value={open ? q : (current?.label ?? '')}
+            onFocus={() => !locked && (setOpen(true), setHi(0))}
+            onClick={() => !locked && setOpen(true)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setHi(0);
+              setOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (locked) return;
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setOpen(true);
+                setHi((h) => Math.min(h + 1, list.length - 1));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setHi((h) => Math.max(h - 1, 0));
+              } else if (e.key === 'Enter' && open && list[hi]) {
+                e.preventDefault();
+                choose(list[hi]!.value);
+              } else if (e.key === 'Escape' && open) {
+                e.stopPropagation();
+                setOpen(false);
+                setQ('');
+              }
+            }}
+          />
+          {open && (
+            <div id={`${id}-list`} className="ui-mselect__panel" role="listbox" aria-label={label}>
+              {list.length ? (
+                list.map((o, i) => (
+                  <div
+                    key={o.value || '-'}
+                    role="option"
+                    aria-selected={o.value === (value ?? '')}
+                    className={cx('ui-mselect__item', i === hi && 'is-hi')}
+                    onMouseEnter={() => setHi(i)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      choose(o.value);
+                    }}
+                  >
+                    <span>{o.label}</span>
+                    {o.detail && <span className="ui-mselect__placeholder">{o.detail}</span>}
+                  </div>
+                ))
+              ) : (
+                <div className="ui-mselect__item ui-mselect__placeholder">No match</div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </Field>
   );
 }

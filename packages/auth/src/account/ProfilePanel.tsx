@@ -1,4 +1,4 @@
-// IT-0070: My Profile (view) and Edit Profile, from the account menu, as the approved reference.
+// IT-0077: My Profile (view) and Edit Profile, from the account menu, as the approved reference.
 // Data: the name, e-mail, mobile and password hash in core.app_user; username, address and photo in
 // gps.user_profiles (one row per user). Read-only until Edit Profile; Save Changes writes both in one
 // transaction; Cancel goes back without saving; a failed save shows Neon's exact error.

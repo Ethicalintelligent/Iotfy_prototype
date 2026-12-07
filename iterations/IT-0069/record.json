@@ -1,0 +1,116 @@
+{
+  "id": "IT-0069",
+  "type": "Major",
+  "module": "Partner Portal / Configuration (MVTS)",
+  "requirement": "Build the MVTS - Configuration (28) HTML design as React in the Partner Portal, exactly as given, without changing existing screens in any portal",
+  "tool": "Claude Code",
+  "developer": "Aravinth",
+  "branch": "dev/aravind",
+  "status": "Pending",
+  "started_at": "2026-12-03T10:28:38.047Z",
+  "finished_at": "2026-12-03T12:22:34.915Z",
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-03T10:28:38.047Z",
+      "to": "2026-12-03T10:30:58.766Z"
+    },
+    {
+      "phase": "waiting",
+      "from": "2026-12-03T10:30:58.766Z",
+      "to": "2026-12-03T10:33:04.472Z"
+    },
+    {
+      "phase": "implementing",
+      "from": "2026-12-03T10:33:04.472Z",
+      "to": "2026-12-03T12:20:25.944Z"
+    },
+    {
+      "phase": "testing",
+      "from": "2026-12-03T12:20:25.944Z",
+      "to": "2026-12-03T12:22:34.915Z"
+    }
+  ],
+  "rounds": [
+    {
+      "text": "Scope: Partner view only (8 menus), new sidebar section, convert screen by screen starting with Dashboard",
+      "at": "2026-12-03T10:33:04.578Z"
+    },
+    {
+      "text": "Continue with the next Partner screen (Fleet); horizontal scrollbar seen on Dashboard at 1366 px",
+      "at": "2026-12-03T11:20:08.143Z"
+    },
+    {
+      "text": "Continue with the next Partner screen (Customers)",
+      "at": "2026-12-03T11:38:17.636Z"
+    },
+    {
+      "text": "Customers: Operations, Notifications and Plan and solutions tabs",
+      "at": "2026-12-03T11:54:41.709Z"
+    },
+    {
+      "text": "Customers: Onboard customer wizard (6 steps) and Continue setup",
+      "at": "2026-12-03T12:13:10.508Z"
+    }
+  ],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [],
+  "screenshots": [
+    {
+      "when": "before",
+      "file": "before-1.png",
+      "app": "partner",
+      "path": "/companies",
+      "as": null,
+      "steps": null,
+      "label": "partner /companies",
+      "at": "2026-12-03T10:33:13.899Z"
+    },
+    {
+      "when": "after",
+      "file": "after-1.png",
+      "app": "partner",
+      "path": "/companies",
+      "as": null,
+      "steps": null,
+      "label": "partner /companies",
+      "at": "2026-12-03T12:21:52.130Z"
+    },
+    {
+      "when": "after",
+      "file": "after-2.png",
+      "app": "partner",
+      "path": "/mvts-dashboard",
+      "as": "2",
+      "steps": null,
+      "label": "partner /mvts-dashboard",
+      "at": "2026-12-03T12:22:00.243Z"
+    },
+    {
+      "when": "after",
+      "file": "after-3.png",
+      "app": "partner",
+      "path": "/mvts-fleet",
+      "as": "2",
+      "steps": null,
+      "label": "partner /mvts-fleet",
+      "at": "2026-12-03T12:22:07.751Z"
+    },
+    {
+      "when": "after",
+      "file": "after-4.png",
+      "app": "partner",
+      "path": "/mvts-customers/c1",
+      "as": "2",
+      "steps": null,
+      "label": "partner /mvts-customers/c1",
+      "at": "2026-12-03T12:22:15.868Z"
+    }
+  ],
+  "manual_estimate_hours": null,
+  "commits": [
+    "f42b5e6"
+  ],
+  "start_commit": "c7d69c5"
+}

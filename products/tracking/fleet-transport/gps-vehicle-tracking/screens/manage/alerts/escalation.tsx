@@ -11,6 +11,7 @@ export const CHANNEL_LABEL: Record<string, string> = { PUSH: 'Push', EMAIL: 'Ema
 const MAX_LEVELS = 5;
 const MAX_CONDITIONS = 3;
 export const OCCURRENCE_HOURS = 24;
+const MAX_CONTACTS = 10;
 
 export interface Contact {
   name: string;
@@ -430,14 +431,23 @@ function PeoplePicker({
 }
 
 const BLANK_CONTACT: Contact = { name: '', email: '', mobile: '', organisation: '' };
-/** "+ New external contact" (original `A7`). */
-function ContactForm({ onAdd, onCancel }: { onAdd: (c: Contact) => void; onCancel: () => void }) {
-  const [c, setC] = useState<Contact>(BLANK_CONTACT);
+/** "+ New external contact" or "Edit external contact". */
+function ContactForm({
+  initial,
+  onSave,
+  onCancel,
+}: {
+  initial?: Contact;
+  onSave: (c: Contact) => void;
+  onCancel: () => void;
+}) {
+  const editing = !!initial;
+  const [c, setC] = useState<Contact>(initial ?? BLANK_CONTACT);
   const [err, setErr] = useState<string | null>(null);
   const field = (k: keyof Contact) => (e: { target: { value: string } }) =>
     setC((x) => ({ ...x, [k]: e.target.value }));
   return (
-    <div className="vm-acx__contact" role="group" aria-label="New external contact">
+    <div className="vm-acx__contact" role="group" aria-label={editing ? 'Edit external contact' : 'New external contact'}>
       <input value={c.name} onChange={field('name')} placeholder="Name *" aria-label="Name" />
       <input
         value={c.email ?? ''}
@@ -472,10 +482,10 @@ function ContactForm({ onAdd, onCancel }: { onAdd: (c: Contact) => void; onCance
           onClick={() => {
             const p = contactProblem(c);
             setErr(p);
-            if (!p) onAdd(c);
+            if (!p) onSave(c);
           }}
         >
-          Add contact
+          {editing ? 'Save' : 'Add contact'}
         </button>
       </div>
     </div>
@@ -517,6 +527,7 @@ export function InitialRecipients({
   onAddContact: (c: Contact) => void;
 }) {
   const [adding, setAdding] = useState(false);
+  const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const shown = CHANNELS.filter((c) => modes.includes(c));
   const add = (r: Recipient) =>
     onChange([...recipients, { ...r, channels: firstChannels(r, modes, people.users) }]);
@@ -533,40 +544,63 @@ export function InitialRecipients({
         const ok = reachable(r, people.users);
         return (
           <div key={keyOf(r)} className="vm-acx__person">
-            <Who r={r} users={people.users} />
-            <div className="vm-acx__modes">
-              {shown.map((c) => (
-                <Check
-                  key={c}
-                  checked={(r.channels ?? []).includes(c)}
-                  disabled={!ok[c]}
-                  onChange={(on) =>
-                    onChange(
-                      recipients.map((x, j) =>
-                        j !== i
-                          ? x
-                          : {
-                              ...x,
-                              channels: on
-                                ? [...(x.channels ?? []), c]
-                                : (x.channels ?? []).filter((y) => y !== c),
-                            },
-                      ),
-                    )
-                  }
+            {editingIdx === i && r.contact ? (
+              <ContactForm
+                initial={r.contact}
+                onCancel={() => setEditingIdx(null)}
+                onSave={(c) => {
+                  onChange(recipients.map((x, j) => j !== i ? x : { ...x, contact: c }));
+                  setEditingIdx(null);
+                }}
+              />
+            ) : (
+              <>
+                <Who r={r} users={people.users} />
+                <div className="vm-acx__modes">
+                  {shown.map((c) => (
+                    <Check
+                      key={c}
+                      checked={(r.channels ?? []).includes(c)}
+                      disabled={!ok[c]}
+                      onChange={(on) =>
+                        onChange(
+                          recipients.map((x, j) =>
+                            j !== i
+                              ? x
+                              : {
+                                  ...x,
+                                  channels: on
+                                    ? [...(x.channels ?? []), c]
+                                    : (x.channels ?? []).filter((y) => y !== c),
+                                },
+                          ),
+                        )
+                      }
+                    >
+                      {CHANNEL_LABEL[c]}
+                    </Check>
+                  ))}
+                </div>
+                {r.contact && (
+                  <button
+                    type="button"
+                    className="vm-acx__edit"
+                    aria-label={`Edit ${nameOf(r, people.users)}`}
+                    onClick={() => setEditingIdx(i)}
+                  >
+                    <Icon name="Pencil" size={13} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="vm-acx__x"
+                  aria-label={`Remove ${nameOf(r, people.users)}`}
+                  onClick={() => onChange(recipients.filter((_, j) => j !== i))}
                 >
-                  {CHANNEL_LABEL[c]}
-                </Check>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="vm-acx__x"
-              aria-label={`Remove ${nameOf(r, people.users)}`}
-              onClick={() => onChange(recipients.filter((_, j) => j !== i))}
-            >
-              <Icon name="X" size={13} />
-            </button>
+                  <Icon name="X" size={13} />
+                </button>
+              </>
+            )}
           </div>
         );
       })}
@@ -575,16 +609,21 @@ export function InitialRecipients({
           {e}
         </em>
       ))}
-      <div className="vm-acx__add">
-        <PeoplePicker people={people} used={recipients} label="Add from directory…" onPick={add} />
-        <button type="button" className="td-link" onClick={() => setAdding(true)}>
-          + New external contact
-        </button>
-      </div>
+      {recipients.length >= MAX_CONTACTS && (
+        <small className="vm-acx__err">Maximum {MAX_CONTACTS} contacts reached.</small>
+      )}
+      {recipients.length < MAX_CONTACTS && (
+        <div className="vm-acx__add">
+          <PeoplePicker people={people} used={recipients} label="Add from directory…" onPick={add} />
+          <button type="button" className="td-link" onClick={() => setAdding(true)}>
+            + New external contact
+          </button>
+        </div>
+      )}
       {adding && (
         <ContactForm
           onCancel={() => setAdding(false)}
-          onAdd={(c) => {
+          onSave={(c) => {
             onAddContact(c);
             add({ contact: c });
             setAdding(false);
@@ -794,7 +833,7 @@ function LevelEditor({
       {adding && (
         <ContactForm
           onCancel={() => setAdding(false)}
-          onAdd={(c) => {
+          onSave={(c) => {
             onAddContact(c);
             addPerson({ contact: c });
             setAdding(false);
@@ -883,6 +922,10 @@ export function EscalationView({
         <div className="vm-acx__lvchip">
           <b>Level 0</b>Initial alert ·{' '}
           {firstNeeded ? `${first.length} recipient${first.length === 1 ? '' : 's'}` : 'push only'}
+          {' · '}
+          <button type="button" className="td-link" onClick={onEditTrigger} title="Configure Level 0 recipients in Alert Settings">
+            Configure →
+          </button>
         </div>
         {escalation.levels.map((l, i) => (
             <span key={i} className="vm-acx__lvstep">

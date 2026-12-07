@@ -77,7 +77,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
       live.current = false;
     };
   }, []);
-  const loc = v.location !== '—' ? v.location : c[0].toFixed(5) + ', ' + c[1].toFixed(5);
+  const loc = v.location !== '—' ? v.location : c ? c[0].toFixed(5) + ', ' + c[1].toFixed(5) : '—';
   const when = useMemo(() => whenOf(v), [v]);
   // demo command history for every vehicle (labelled demo): two on/off pairs
   const past = useMemo<Cmd[]>(() => {
@@ -128,7 +128,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
   }, [ask]);
   const onMap = (m: L.Map | null) => {
     mapRef.current = m;
-    if (!m) return;
+    if (!m || !c) return; // no position: the map shows the world with its note, no pin
     // no vehicle popup on this map (the owner's request, 2 Dec 2026); the map centres on the vehicle
     const mk = L.marker(c, { icon: tkIcon(v, '') }).addTo(m);
     // the pin picture with its blank border cut away (as the prototype)
@@ -192,7 +192,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
             <div className="im5-info">
               {row(IC.truck, 'Vehicle Number', v.plate, `${modelOf(v)} · ${yearOf(v)} · Diesel`, true, <TintChip s={v.status} />)}
               {row(IC.user, 'Operator', hasDriver(v) ? v.operator : 'Not Assigned', `${contactOf(v)} · ID ${opId(v)}`, true)}
-              {row(IC.pin, 'Last Location', loc, `Lat ${c[0].toFixed(4)}, Long ${c[1].toFixed(4)}`)}
+              {row(IC.pin, 'Last Location', loc, c ? `Lat ${c[0].toFixed(4)}, Long ${c[1].toFixed(4)}` : '—')}
               {row(IC.clock, 'Last Update', when, lastUpdateText(v))}
             </div>
             <div className="im5-side">

@@ -2,6 +2,7 @@
 // vehicle track card, ported from the original page (BH, uc, GH, XH, fC, FH, AC).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Icon } from '../smart-track/kit';
+import { zoned } from '../shared/time';
 import {
   analyse,
   clock12,
@@ -9,7 +10,6 @@ import {
   hm,
   isoDay,
   playedPath,
-  shortDay,
   positionAt,
   replayStatusAt,
   REPLAY_WORD,
@@ -47,10 +47,10 @@ export interface TileActions {
   onDrawer?: (id: string, kind: DrawerKind) => void;
   /** The drawer that is open, and for which vehicle (its tile button shows the active look). */
   drawer?: { id: string | null; kind: DrawerKind | null };
-  /** IT-0070: a click on a tile's vehicle pin (opens Grid View's vehicle popup). */
+  /** IT-0077: a click on a tile's vehicle pin (opens Grid View's vehicle popup). */
   onPin?: (id: string) => void;
 }
-/** IT-0070: a History tile's own History Filter (round 6/8). */
+/** IT-0077: a History tile's own History Filter (round 6/8). */
 export interface TileFilter {
   value: MapFilter;
   defaults: MapFilter;
@@ -60,6 +60,15 @@ export interface TileFilter {
   onApply: (f: MapFilter) => void;
 }
 export type DrawerKind = 'distance' | 'alerts';
+
+/** IT-0077 (Heeba's mini maps) in company time (bug sheet 4 Dec 2026, #26, IT-0075; `../shared/time.ts`): the last
+ *  update's date under the plate ("04 Dec 2026") and its time with seconds on the map chip ("09:05:12 AM"). */
+const updDay = (ms: number) =>
+  Number.isFinite(ms) ? zoned('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(ms) : '—';
+const updClock = (ms: number) =>
+  Number.isFinite(ms)
+    ? zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(ms)
+    : '—';
 
 export const TONES = ['blue', 'red', 'green', 'purple', 'orange', 'teal'];
 /** At most this many vehicles are picked (one per grid tile). */
@@ -129,7 +138,7 @@ export function Speed({ kmh, over, tone }: { kmh: number; over: boolean; tone?: 
 }
 
 /**
- * IT-0070 (Heeba's approved prototype iterations/IT-0070/prototype/in-shell.html): the mini map's
+ * IT-0077 (Heeba's approved prototype iterations/IT-0077/prototype/in-shell.html): the mini map's
  * figures box at the header's right: distance, running time, speed (fixed width, so the box never
  * changes size as the values change; speed red over the limit).
  */
@@ -162,7 +171,7 @@ function Figures({
   );
 }
 
-/** A button in the map controls' look, floating on the mini map (IT-0070). */
+/** A button in the map controls' look, floating on the mini map (IT-0077). */
 export function MapTool({
   title,
   icon,
@@ -233,7 +242,8 @@ function Tile({
             </span>
           }
         />
-        <span className="td-gv-card__who" title={row.name}>
+        {/* Plate (else name) as the vehicle's chip (bug sheet 4 Dec 2026, #23), the date under it (IT-0077); both names on hover. */}
+        <span className="td-gv-card__who" title={code ? `${code} · ${row.name}` : row.name}>
           <strong>{code || row.name}</strong>
           {date && <small>{date}</small>}
         </span>
@@ -333,8 +343,8 @@ export function LiveTile({
     <Tile
       item={item}
       kind="live"
-      // IT-0070: the last update's date only ("04 Dec 2026"); its time (with seconds) is the chip on the map
-      date={shortDay(isoDay(new Date(ts)))}
+      // IT-0077: the last update's date only ("04 Dec 2026"); its time (with seconds) is the chip on the map
+      date={updDay(ts)}
       actions={actions}
       figures={
         // IT-0056: Running Hr instead of Trips (trips are not used in live tracking).
@@ -347,7 +357,7 @@ export function LiveTile({
       }
     >
       <FleetMap
-        // IT-0070: each live mini map opens zoomed out to today's whole route and the vehicle
+        // IT-0077: each live mini map opens zoomed out to today's whole route and the vehicle
         fitKey={`live:${row.id}`}
         follow={at}
         // IT-0071: the map controls in the small (24px) size in every layout, as the tools on the right
@@ -376,7 +386,7 @@ export function LiveTile({
           <>
             <span className="mt-upd" title="Last update" aria-label="Last update">
               <Icon name="Clock" size={12} />
-              {clock12s(ts)}
+              {updClock(ts)}
             </span>
             {/* IT-0071 (the reference): Share in the map's right-hand tool stack, under the
                 last-update chip; the vehicle details strip at the bottom */}
@@ -433,7 +443,7 @@ const fresh = (span: Span, rate: number): PlayState => ({
   span,
 });
 
-/** Replay state per vehicle (original: FH). IT-0070: the mini maps start at 1× (`initialRate`). */
+/** Replay state per vehicle (original: FH). IT-0077: the mini maps start at 1× (`initialRate`). */
 export function usePlayback(spans: Map<string, Span>, initialRate = RATES[2]!) {
   const rateRef = useRef(initialRate);
   rateRef.current = initialRate;
@@ -522,7 +532,7 @@ export function PlaybackBar({
   play: Play;
   name: string;
   lead?: ReactNode;
-  /** IT-0070 (mini maps): times with seconds and ONE speed button that cycles 1× → 2× → 4× → 8× → 1× */
+  /** IT-0077 (mini maps): times with seconds and ONE speed button that cycles 1× → 2× → 4× → 8× → 1× */
   compact?: boolean;
 }) {
   const len = play.end - play.start;
@@ -598,7 +608,7 @@ export function PlaybackBar({
   );
 }
 
-/** IT-0070: the History tile's own filter button (top of the map's right stack) and its panel. */
+/** IT-0077: the History tile's own filter button (top of the map's right stack) and its panel. */
 function FilterTool({ item, filter }: { item: Item; filter: TileFilter }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);

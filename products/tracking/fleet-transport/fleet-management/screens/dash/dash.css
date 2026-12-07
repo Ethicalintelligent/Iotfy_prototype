@@ -1,0 +1,95 @@
+/* Fleet Overview Dashboard: hover states, animations and focus ring of the design (its
+   style-hover attributes and helmet styles), scoped to .fm-dash. Inline styles carry everything
+   else, as in the design; !important lets a hover win over the inline value. */
+@keyframes fm-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes fm-panel-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.fm-dash .fm-marquee {
+  animation: fm-marquee 40s linear infinite;
+}
+.fm-dash .fm-marquee:hover {
+  animation-play-state: paused;
+}
+.fm-panel {
+  animation: fm-panel-in 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-dash .fm-marquee,
+  .fm-panel {
+    animation: none !important;
+  }
+}
+.fm-dash :where(button, a, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible,
+.fm-panel :where(button):focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: 2px;
+}
+
+/* tiles and chips: ring + soft shadow */
+.fm-dash .fm-h-lift:hover {
+  box-shadow:
+    inset 0 0 0 1px #e3e6ea,
+    0 2px 8px rgba(1, 29, 50, 0.06) !important;
+}
+/* white buttons (period picker, pager, carousel arrows) */
+.fm-dash .fm-h-btn:hover,
+.fm-panel .fm-h-btn:hover {
+  background: #f7f8fa !important;
+}
+/* dropdown options */
+.fm-dash .fm-h-opt:hover {
+  background: #f2f4f6 !important;
+}
+/* alert summary cells */
+.fm-dash .fm-h-scale:hover {
+  transform: scale(1.04);
+}
+/* maintenance and renewal cards */
+.fm-dash .fm-h-up:hover {
+  transform: translateY(-2px);
+}
+/* bar charts: on hover a 1.5px ring 3.5px around the bar, rounded top, as the VTS Odometer Summary */
+.fm-dash .fm-bar::before {
+  content: '';
+  position: absolute;
+  inset: -4.25px;
+  border: 1.5px solid color-mix(in srgb, var(--ring) 85%, #fff);
+  border-radius: 10.25px 10.25px 0 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.fm-dash .fm-bar-col:hover .fm-bar::before {
+  opacity: 1;
+}
+/* panel rows */
+.fm-panel .fm-h-row:hover {
+  background: #f9f9fb !important;
+}
+/* the Today Alerts pill */
+.fm-dash .fm-h-glow:hover {
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1.5px #03ad86,
+    0 0 16px rgba(3, 173, 134, 0.6) !important;
+}
+
+.fm-dash .fm-scroll,
+.fm-panel .fm-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c3cad3 transparent;
+}

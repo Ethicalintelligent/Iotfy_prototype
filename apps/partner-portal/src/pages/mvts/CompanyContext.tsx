@@ -1,0 +1,554 @@
+// MVTS - Configuration (28) › Partner portal › company context ("Manage company"), as React.
+// The Partner manages one customer company's records: Vehicles, Devices, SIMs, Operators, Users,
+// Geozones, Geozone mapping and Alert Configuration (the design's CD_CTXMODS), under the
+// company banner (cdCtxBar). The IoTIFY side menu shows these menus while a company is open
+// (App.tsx), as the design swaps its own side menu.
+// Done: banner, grids (search, fuel Columns pop-up, delete with confirmation, user suspend).
+// Still to convert: the Add / Edit panels, Geozones, Geozone mapping, Alert Configuration.
+/* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  CAT,
+  COMPANY_STATUS_TONE,
+  LIMITS,
+  audit,
+  brandName,
+  coById,
+  notify,
+  plan,
+  scope,
+  solName,
+  update,
+  useMvts,
+  planWarn,
+  type Company,
+  type ModDef,
+  type State,
+} from './data/store';
+import { UsageCell } from './SubscriptionsScreen';
+import { Panel } from './Panel';
+import { GeoAssoc, GeoConfig } from './Geo';
+import { AlertConfig } from './AlertConfig';
+import { Ic, MvtsRoot, fmtT, useToast } from './ui';
+import { CtxPick, noteRecent } from './CtxPick';
+import { BarPick, useCa } from './ManagePick';
+
+/** The company-context menus: key, label and the design's icon. */
+export const CTX_MODS: [string, string, string][] = [
+  ['vehicle', 'Vehicles', 'truck'],
+  ['device', 'Devices', 'cpu'],
+  ['sim', 'SIMs', 'sim'],
+  ['operator', 'Operators', 'idcard'],
+  ['user', 'Users', 'user'],
+  ['geoconfig', 'Geozones', 'fence'],
+  ['geoassoc', 'Geozone mapping', 'link'],
+  ['alertconfig', 'Alert Configuration', 'bell'],
+];
+const MOD_LAB: Record<string, string> = {
+  vehicle: 'Vehicle',
+  device: 'Device',
+  sim: 'SIM',
+  operator: 'Operator',
+  user: 'User',
+};
+const PILL: Record<string, string> = {
+  Paused: 'neu',
+  Active: 'ok',
+  Maintenance: 'warn',
+  Inactive: 'neu',
+  Preferred: 'ok',
+  Restricted: 'bad',
+};
+const COLORS = ['#025EFE', '#0E7C66', '#B25E09', '#7A3FD1', '#C2185B', '#00838F'];
+export const coColor = (co: Company) => COLORS[(+String(co.id).replace(/\D/g, '') || 0) % 6];
+export const initials = (n: string) =>
+  n
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+const keyOf = (mod: string, row: string[]) => String(row[mod === 'vehicle' ? 1 : 0]);
+const FUEL_KEYS = [
+  'f_type_of_fuel',
+  'f_fuel_tank_capacity',
+  'f_fuel_sensor_id',
+  'f_fuel_sensor_calibration_status',
+];
+const FUEL_KEY = 'iotify-mvts28-fuelcols';
+
+export default function CompanyContext() {
+  const s = useMvts();
+  const { cid, mod = 'vehicle' } = useParams();
+  const navigate = useNavigate();
+  const [toast, showToast] = useToast();
+  const co = scope(s).find((c) => c.id === cid && c.status !== 'Draft');
+  // "Now managing …" when a company is opened, as in the design
+  const shown = useRef('');
+  useEffect(() => {
+    if (co && shown.current !== co.id) {
+      shown.current = co.id;
+      noteRecent(co.id);
+      showToast('Now managing ' + co.n);
+    }
+  }, [co, showToast]);
+  if (!co)
+    return (
+      <MvtsRoot>
+        <div className="note">This company is not available.</div>
+      </MvtsRoot>
+    );
+  const ro = ['Suspended', 'Deactivated'].includes(co.status);
+  const p = plan(s, co);
+  const w = planWarn(s, co);
+
+  const body = <ModBody s={s} co={co} mod={mod} ro={ro} toast={showToast} />;
+
+  return (
+    <MvtsRoot toast={toast} workClass={ro ? 'cmro' : ''} top={<CtxPick />}>
+      <div className="cdctxbar" style={{ ['--cc' as any]: coColor(co) }}>
+        <span className="cdctxchip lg" style={{ background: coColor(co) }}>
+          {initials(co.n)}
+        </span>
+        <div className="cdctxt">
+          <b>{co.n}</b>
+          <small>
+            {co.code || ''} · {co.city || co.cty} · {co.sol.map((k) => solName(s, k)).join(', ')}
+          </small>
+        </div>
+        <span className={'pill ' + COMPANY_STATUS_TONE[co.status]}>{co.status}</span>
+        <span className="cdctxu">
+          {p ? p.n : 'No plan'} ·{' '}
+          {LIMITS.map(([k, l], i) => (
+            <span key={k}>
+              {i ? ' · ' : ''}
+              {l} <UsageCell s={s} co={co} k={k} />
+            </span>
+          ))}
+        </span>
+        <span className="sp" />
+        <button
+          type="button"
+          className="btn2"
+          onClick={() => navigate('/mvts-customers/' + co.id + '?tab=ops')}
+        >
+          <Ic n="sliders" s={13} />
+          Company settings
+        </button>
+        <button
+          type="button"
+          className="btn2"
+          onClick={() => {
+            navigate('/mvts-dashboard');
+          }}
+        >
+          <Ic n="building" s={13} />
+          All companies
+        </button>
+      </div>
+      {ro ? (
+        <div className="note bad">
+          {co.n} is {co.status.toLowerCase()}: read-only. Reactivate it to make changes.
+        </div>
+      ) : null}
+      {w.length ? <div className="note warn">Plan usage: {w.join(' · ')}</div> : null}
+      {body}
+    </MvtsRoot>
+  );
+}
+
+/** One Manage module of a company (grids, Geozones, Geozone mapping, Alert Configuration). Also used
+ *  inside View as Customer, where the bars show the Manage Module picker (ManagePick.tsx). */
+export function ModBody(p: {
+  s: State;
+  co: Company;
+  mod: string;
+  ro: boolean;
+  toast: (m: string) => void;
+}) {
+  const { s, co, mod, ro, toast } = p;
+  const m = CAT.mods.find((x) => x.id === mod);
+  if (m && ['vehicle', 'device', 'sim', 'operator', 'user'].includes(mod))
+    return <ModGrid key={mod} s={s} co={co} m={m} ro={ro} toast={toast} />;
+  if (m && mod === 'geoconfig') return <GeoConfig s={s} co={co} m={m} toast={toast} />;
+  if (m && mod === 'geoassoc') return <GeoAssoc s={s} co={co} m={m} toast={toast} />;
+  if (mod === 'alertconfig') return <AlertConfig s={s} co={co} toast={toast} />;
+  return null;
+}
+
+/* ---------------------------------- grid ---------------------------------- */
+function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: string) => void }) {
+  const { s, co, m, ro, toast } = p;
+  const mod = m.id;
+  const ca = useCa();
+  const rows: string[][] = (s.rows[co.id] || {})[mod] || [];
+  const [q, setQ] = useState('');
+  const [del, setDel] = useState<string | null>(null);
+  const [delIn, setDelIn] = useState('');
+  const [delErr, setDelErr] = useState('');
+  const [colsOpen, setColsOpen] = useState(false);
+  const [panel, setPanel] = useState<{ edit: number | null } | null>(null);
+  const [fuelCols, setFuelCols] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(FUEL_KEY) || 'null');
+      if (Array.isArray(v)) return v;
+    } catch {
+      /* ignore */
+    }
+    return CAT.fuelCols.slice();
+  });
+  useEffect(() => {
+    if (!colsOpen) return;
+    const off = () => setColsOpen(false);
+    const t = setTimeout(() => document.addEventListener('click', off, { once: true }));
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('click', off);
+    };
+  }, [colsOpen]);
+
+  const fcs =
+    mod === 'vehicle'
+      ? CAT.fuelCols.map((c, i) => [c, i] as const).filter(([c]) => fuelCols.includes(c))
+      : [];
+  const keyCol = mod === 'vehicle' ? 1 : 0;
+  const shownRows = rows
+    .map((r, i) => [r, i] as const)
+    .filter(([r]) => !q || r.join(' ').toLowerCase().includes(q.toLowerCase()));
+  const prov = (row: string[]) => {
+    const x = co.prov && co.prov[mod + '|' + keyOf(mod, row)];
+    return x ? (
+      <>
+        {' '}
+        <span className="cmprov" title={`${x.act} by ${x.by}, ${fmtT(x.at)}`}>
+          {ca ? 'By your provider' : 'By you'}
+        </span>
+      </>
+    ) : null;
+  };
+  const fuelCell = (plate: string, ci: number) => {
+    const saved = (((s.forms[co.id] || {}).vehicle || {})[plate] || { v: {} }).v[FUEL_KEYS[ci]!];
+    let v: string = saved || (s.fuel[plate] || [])[ci] || '—';
+    if (ci === 1 && saved && /^\d+(\.\d+)?$/.test(saved)) v = saved + ' L';
+    if (ci === 3 && v !== '—')
+      return (
+        <span
+          className={'pill ' + (v === 'Calibrated' ? 'ok' : v === 'In Progress' ? 'warn' : 'bad')}
+        >
+          {v}
+        </span>
+      );
+    return v;
+  };
+  const cell = (c: string, v: string, i: number) => {
+    if (c === 'Status' || c === 'Zone Type' || c === 'Subscription')
+      return <span className={'pill ' + (PILL[v] || 'neu')}>{v}</span>;
+    if (c === 'Suspend')
+      return (
+        <button
+          type="button"
+          className={'switch' + (v === 'on' ? ' on' : '')}
+          aria-label="Suspend"
+          onClick={() => {
+            const name = rows[i]![0];
+            update((st) => {
+              const r = st.rows[co.id]!.user![i]!;
+              r[8] = r[8] === 'on' ? 'off' : 'on';
+            });
+            toast(v === 'on' ? `Reactivated ${name}` : `Suspended ${name}`);
+          }}
+        />
+      );
+    return v;
+  };
+  const askDel = (i: number) => {
+    if (ro) return toast('This company is read-only');
+    // in the customer's own application the row goes at once, as in the design (no company-name check)
+    if (ca) {
+      const k = keyOf(mod, rows[i]!);
+      update((st) => {
+        st.rows[co.id]![mod]!.splice(i, 1);
+        if (st.forms[co.id] && st.forms[co.id]![mod]) delete st.forms[co.id]![mod]![k];
+      });
+      return toast('Deleted ' + rows[i]![mod === 'vehicle' ? 1 : 0]);
+    }
+    setDel(keyOf(mod, rows[i]!));
+    setDelIn('');
+    setDelErr('');
+  };
+  const doDel = () => {
+    if (delIn.trim().toLowerCase() !== co.n.toLowerCase())
+      return setDelErr('Type ' + co.n + ' exactly.');
+    const k = del!;
+    update((st) => {
+      const c = coById(st, co.id)!;
+      const list = st.rows[co.id]![mod]!;
+      const i = list.findIndex((r) => keyOf(mod, r) === k);
+      if (i < 0) return;
+      list.splice(i, 1);
+      if (st.forms[co.id] && st.forms[co.id]![mod]) delete st.forms[co.id]![mod]![k];
+      audit(
+        st,
+        c.n,
+        MOD_LAB[mod] + 's',
+        'Deleted ' + MOD_LAB[mod]!.toLowerCase() + ' ' + k,
+        'Present',
+        'Deleted',
+      );
+      notify(
+        st,
+        c,
+        brandName(st, c) +
+          ' deleted ' +
+          MOD_LAB[mod]!.toLowerCase() +
+          ' ' +
+          k +
+          '. Its history is kept.',
+      );
+      if (c.prov) delete c.prov[mod + '|' + k];
+    });
+    setDel(null);
+    toast('Deleted ' + k + ' from ' + co.n);
+  };
+  const add = () => {
+    if (ro) return toast('This company is read-only');
+    const lk = ({ vehicle: 'veh', device: 'dev', sim: 'sim' } as Record<string, string>)[mod];
+    if (lk) {
+      const pl = plan(s, co);
+      const lim = pl && pl.lim && pl.lim[lk] != null && pl.lim[lk] !== '' ? +pl.lim[lk] : null;
+      const u = rows.length;
+      if (lim != null && u >= lim)
+        return toast(
+          `Plan limit reached (${u} of ${lim} ${lk === 'sim' ? 'SIMs' : LIMITS.find((x) => x[0] === lk)![1].toLowerCase()}). Change the plan to add more.`,
+        );
+    }
+    setPanel({ edit: null });
+  };
+
+  return (
+    <>
+      <div className="bar">
+        <BarPick />
+        <label className="search">
+          <Ic n="search" s={15} />
+          <input
+            placeholder={`Search ${m.label.toLowerCase()}...`}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </label>
+        <button type="button" className="tool">
+          <Ic n="freeze" s={15} />
+          Freeze Columns
+        </button>
+        <span style={{ position: 'relative', display: 'inline-flex' }}>
+          <button
+            type="button"
+            className="tool"
+            aria-haspopup={mod === 'vehicle' ? 'true' : undefined}
+            onClick={(e) => {
+              if (mod !== 'vehicle') return;
+              e.stopPropagation();
+              setColsOpen(!colsOpen);
+            }}
+          >
+            <Ic n="cols" s={15} />
+            Columns
+          </button>
+          {colsOpen ? (
+            <div
+              className="fcolpop"
+              role="dialog"
+              aria-label="Fuel columns"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'absolute',
+                zIndex: 30,
+                top: 40,
+                left: 0,
+                background: '#fff',
+                borderRadius: 10,
+                boxShadow: '0 8px 24px rgba(1,29,50,.16),inset 0 0 0 1px #E3E6EA',
+                padding: '10px 12px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 7,
+                fontSize: 11,
+                minWidth: 200,
+              }}
+            >
+              <b
+                style={{
+                  fontSize: 10,
+                  color: '#6B7685',
+                  textTransform: 'uppercase',
+                  letterSpacing: '.04em',
+                }}
+              >
+                Fuel columns
+              </b>
+              {CAT.fuelCols.map((c) => (
+                <label
+                  key={c}
+                  style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={fuelCols.includes(c)}
+                    onChange={(e) => {
+                      const next = CAT.fuelCols.filter((n) =>
+                        n === c ? e.target.checked : fuelCols.includes(n),
+                      );
+                      setFuelCols(next);
+                      try {
+                        localStorage.setItem(FUEL_KEY, JSON.stringify(next));
+                      } catch {
+                        /* ignore */
+                      }
+                    }}
+                  />
+                  {c}
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </span>
+        <button type="button" className="tool" aria-label="Download">
+          <Ic n="download" s={15} />
+        </button>
+        <button type="button" className="tool" aria-label="Bulk upload">
+          <Ic n="upload" s={15} />
+        </button>
+        {m.add ? (
+          <button type="button" className="cta" onClick={add}>
+            <Ic n="plus" s={15} />
+            {m.add}
+          </button>
+        ) : null}
+      </div>
+      <div className="card" style={{ flex: 1 }}>
+        <div className="gridwrap">
+          <div className="groupbar">
+            <Ic n="layers" s={14} />
+            Drag a column header here to group rows
+          </div>
+          <table>
+            <thead>
+              <tr>
+                {m.grid.map((c) => (
+                  <th key={c}>{c}</th>
+                ))}
+                {fcs.map(([c]) => (
+                  <th className="fuelth" key={c}>
+                    {c}
+                  </th>
+                ))}
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shownRows.length ? (
+                shownRows.map(([r, i]) => (
+                  <tr key={keyOf(mod, r) + i}>
+                    {r.map((v, j) => (
+                      <td key={j} className={j === keyCol ? 'key' : ''}>
+                        {cell(m.grid[j]!, v, i)}
+                        {j === keyCol ? prov(r) : null}
+                      </td>
+                    ))}
+                    {fcs.map(([c, ci]) => (
+                      <td key={c}>{fuelCell(r[1]!, ci)}</td>
+                    ))}
+                    <td>
+                      <div className="acts">
+                        <button type="button" aria-label="View">
+                          <Ic n="eye" s={15} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Edit"
+                          onClick={() =>
+                            ro ? toast('This company is read-only') : setPanel({ edit: i })
+                          }
+                        >
+                          <Ic n="edit" s={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="del"
+                          aria-label="Delete"
+                          onClick={() => askDel(i)}
+                        >
+                          <Ic n="trash" s={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={m.grid.length + 1 + fcs.length}
+                    style={{ textAlign: 'center', color: 'var(--muted)', padding: 30 }}
+                  >
+                    No {m.label.toLowerCase()} matches “{q}”
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="pager">
+          <span>
+            Page <b>1</b> of <b>1</b> · {rows.length} total
+          </span>
+          <span className="sp" />
+          <button type="button" className="pg on">
+            1
+          </button>
+        </div>
+      </div>
+      {panel ? (
+        <Panel s={s} co={co} m={m} edit={panel.edit} onClose={() => setPanel(null)} toast={toast} />
+      ) : null}
+      {del ? (
+        <>
+          <div className="scrim" onClick={() => setDel(null)} />
+          <div
+            className="cdmodal"
+            role="dialog"
+            aria-label={'Delete ' + MOD_LAB[mod]!.toLowerCase()}
+          >
+            <h3>
+              <Ic n="trash" s={16} />
+              Delete {MOD_LAB[mod]!.toLowerCase()} {del} · {co.n}
+            </h3>
+            <p>History, trips, alerts and tickets are kept. {co.n}&apos;s admins are notified.</p>
+            <label className="cmf">
+              <span>Type the company name to confirm</span>
+              <input
+                className="cmin"
+                placeholder={co.n}
+                value={delIn}
+                autoFocus
+                onChange={(e) => setDelIn(e.target.value)}
+              />
+            </label>
+            <div className="err">{delErr}</div>
+            <div className="acts2">
+              <span className="sp" />
+              <button type="button" className="btn2" onClick={() => setDel(null)}>
+                Cancel
+              </button>
+              <button type="button" className="cta del" onClick={doDel}>
+                Delete
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </>
+  );
+}

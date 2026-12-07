@@ -13,7 +13,7 @@ import '../shared/header-26.css';
 import './icons';
 import { analyse, daysBetween, isoDay, longDay, shortDay, type Day } from './analysis';
 import { historyPoints, PROFILE } from './demo';
-import { AlertsDrawer, DistanceDrawer } from './drawers';
+import { AlertsDrawer, DistanceDrawer, type VehicleStep } from './drawers';
 import { useFleetRows } from './fleet';
 import { CentralHeader, CHIP_OF, PILL_OF } from './header-controls';
 import type { PillKey } from '../shared/StatusPills';
@@ -77,7 +77,7 @@ interface View {
   from: string | null;
   to: string | null;
   date: string | null;
-  /** IT-0070: Custom From / To times of the history filter ("HH:MM"), null = whole day */
+  /** IT-0077: Custom From / To times of the history filter ("HH:MM"), null = whole day */
   ft: string | null;
   tt: string | null;
   stop: number;
@@ -111,7 +111,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const [drawer, setDrawer] = useState<'distance' | 'alerts' | null>(null);
   const closeHist = useCallback(() => setHistFilter(false), []);
   const closeLive = useCallback(() => setLiveFilter(false), []);
-  // IT-0070: each History mini map's own filter (date range, stop limit, statuses), by vehicle id
+  // IT-0077: each History mini map's own filter (date range, stop limit, statuses), by vehicle id
   const [maps, setMaps] = useState<Record<string, MapFilter>>({});
   // IT-0071: the day each History mini map replays, picked with the date pills in its details strip
   const [tileDay, setTileDay] = useState<Record<string, string>>({});
@@ -140,7 +140,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   }, [shownIds]);
 
   const rowsById = useMemo(() => new Map(fleet.rows.map((r) => [r.id, r])), [fleet.rows]);
-  // IT-0070: Custom From / To times trim the first and the last day of the replay.
+  // IT-0077: Custom From / To times trim the first and the last day of the replay.
   const window_ = useMemo(
     () =>
       choiceWindow({
@@ -151,7 +151,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
       }),
     [date, from, to, v.ft, v.tt],
   );
-  // IT-0070: a map with its own History Filter replays its own window (From day + time to To day +
+  // IT-0077: a map with its own History Filter replays its own window (From day + time to To day +
   // time, one continuous replay); the others replay the page's selected day.
   // IT-0071: each map replays ONE day of its range (its date pills switch the day): the page's
   // selected day, or the last day of its own History Filter range, unless a pill picked another.
@@ -219,7 +219,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     });
     return m;
   }, [shownIds, histDays]);
-  // IT-0070: the mini maps' playback starts at 1× (the "1 Map" layout keeps 4×)
+  // IT-0077: the mini maps' playback starts at 1× (the "1 Map" layout keeps 4×)
   const playOf = usePlayback(spans, v.layout === '1' ? 4 : 1);
 
   useEffect(() => setDrawer(null), [mode]);
@@ -262,7 +262,22 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const focusHist = v.focus && shownIds.includes(v.focus) ? v.focus : (shownIds[0] ?? null);
   const focusedItem = items.find((i) => i.row.id === focusHist) ?? null;
   const focusedDay = focusHist ? (histDays.get(focusHist) ?? null) : null;
-  const canClear = picked.length > 0 || v.chip !== 'all' || !!v.focus || v.from !== null;
+  // The drawers' ‹ ›: the previous / next shown vehicle, keeping the date and the open drawer (bug sheet 4 Dec 2026, #22).
+  const at = focusedItem ? items.indexOf(focusedItem) : -1;
+  const labelOf = (i: Item | undefined) => (i ? i.code || i.row.name : null);
+  const step: VehicleStep | undefined =
+    items.length > 1 && at >= 0
+      ? {
+          prev: labelOf(items[at - 1]),
+          next: labelOf(items[at + 1]),
+          go: (dir) => {
+            const to = items[at + dir];
+            if (to) set({ focus: to.row.id });
+          },
+        }
+      : undefined;
+  const canClear =
+    picked.length > 0 || v.chip !== 'all' || !!v.focus || v.from !== null || v.layout !== START.layout;
   const overviewRow = overview ? rowsById.get(overview) : undefined;
   const tileActions = {
     onExpand: setOverview,
@@ -274,7 +289,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
       setDrawer(kind);
     },
     drawer: { id: drawer ? focusHist : null, kind: drawer },
-    // IT-0070: a vehicle pin opens Grid View's vehicle popup (Live Tracking / Track History)
+    // IT-0077: a vehicle pin opens Grid View's vehicle popup (Live Tracking / Track History)
     onPin: (id: string) => openPopup(id),
   };
   const openPopup = (id: string) =>
@@ -283,7 +298,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         ? { kind: 'history', id, day: isoDay(windowOf(id).from) }
         : { kind: 'live', id },
     );
-  /** IT-0070: the page's own filter as a map filter (where every map's own filter starts). */
+  /** IT-0077: the page's own filter as a map filter (where every map's own filter starts). */
   const pageFilter: MapFilter = {
     mode: modeOf(date, date, today, !!(v.ft || v.tt)),
     from: date,
@@ -364,10 +379,13 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         : 'History filter reset',
     );
   };
+  // Back to the default view: one map with every vehicle (bug sheet 4 Dec 2026, #27: the 4 / 6-map layout stayed, with
+  // empty "Add vehicle" boxes).
   const clearAll = () => {
     setFields({});
     set({
       ids: [],
+      layout: START.layout,
       chip: 'all',
       focus: null,
       from: null,
@@ -436,7 +454,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         className={`mt-page vh-multitrack is-${mode} is-layout-${v.layout} ${picked.length ? 'is-picked' : 'is-landing'}`}
       >
         <div className="td-card mt-bar">
-          {/* IT-0070: in the 2/4/6-map layouts the selected date shows at the left end of the
+          {/* IT-0077: in the 2/4/6-map layouts the selected date shows at the left end of the
               vehicle bar (several days: the day buttons, which still switch the day) */}
           {mode === 'history' && shownIds.length > 0 && (
             <span className="mt-date" aria-label="Selected date">
@@ -471,7 +489,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 <button
                   type="button"
                   onClick={() => {
-                    set({ ids: [] });
+                    set({ ids: [], layout: START.layout });
                     setFields({});
                   }}
                   aria-label="Show every vehicle"
@@ -595,6 +613,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
               <LiveFleet
                 toneOf={(id) => toneOf.get(id)}
                 rows={byChip}
+                chip={v.chip}
                 focusId={focusLive}
                 onFocus={(id) => set({ focus: id })}
                 fitKey={`fleet:${v.chip}:${picked.join(',')}`}
@@ -654,7 +673,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                     key={it.row.id}
                     item={it}
                     profile={it.row.vehicle.profile}
-                    // IT-0070: that map's own date under the plate
+                    // IT-0077: that map's own date under the plate
                     // IT-0071: the day it replays (its date pills switch it)
                     date={shortDay(dayOfMap(it.row.id))}
                     day={histDays.get(it.row.id) ?? null}
@@ -743,6 +762,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   date={date}
                   today={today}
                   onDate={pickDate}
+                  step={step}
                   onClose={() => setDrawer(null)}
                 />
               )}
@@ -756,6 +776,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   date={date}
                   today={today}
                   onDate={pickDate}
+                  step={step}
                   onClose={() => setDrawer(null)}
                 />
               )}

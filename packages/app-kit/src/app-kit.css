@@ -230,8 +230,678 @@
 .ak-tr__meta {
   margin-left: auto;
 }
+/* Tree panel controls: status filter beside the Catalog | Package switch, then the legend. */
+.ak-treepanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ak-treepanel .ak-tree {
+  max-height: none;
+  overflow: visible;
+}
+.ak-treebar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ak-treebar > .ui-field {
+  flex: 1;
+  min-width: 0;
+}
+.ak-treebar > .ui-field .ui-field__top {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.ak-treeview {
+  flex: 1.4;
+  display: flex;
+}
+.ak-treeview > .ui-tabs {
+  flex: 1;
+  display: flex;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: var(--ring-control);
+  border-radius: var(--radius-sm);
+}
+.ak-treeview .ui-tab {
+  flex: 1;
+  border-radius: 0;
+}
+.ak-treelegend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+.ak-treelegend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ak-tr__group {
+  font-weight: var(--weight-medium);
+}
+.ak-tr--off .ak-tr__group {
+  color: var(--muted);
+}
+.ak-tr--line {
+  cursor: default;
+}
+.ak-tr--line:hover {
+  background: none;
+}
+.ak-tr__inc {
+  font-style: italic;
+  font-size: var(--text-base);
+  color: var(--eit-teal-deep);
+}
+.ak-tr__inc .ui-muted {
+  font-style: italic;
+}
+.ak-tr__opt {
+  font-style: italic;
+  font-size: var(--text-base);
+  color: var(--ink-soft);
+}
+.ak-sq--opt {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px dashed var(--muted);
+  background: none;
+}
+.ak-tr .ui-icon {
+  flex: none;
+}
+
+/* Product / group card head: path, big name, chips */
+.ak-nodehead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-weight: var(--weight-regular);
+}
+.ak-nodehead__path {
+  font-size: var(--text-base);
+  color: var(--muted);
+}
+.ak-nodehead__name {
+  font-size: var(--text-kpi);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.ak-nodehead__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ak-nodehead__code {
+  font-size: var(--text-md);
+}
+/* A titled block inside a tab (Overview: General / Availability). */
+.ak-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ak-section + .ak-section {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.ak-hint {
+  margin: 0;
+  font-size: var(--text-md);
+}
+/* Label · value rows (Classification, Interfaces & Networks). */
+.ak-kv {
+  display: grid;
+  grid-template-columns: minmax(140px, max-content) 1fr;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  font-size: var(--text-base);
+}
+/* A chip-sized link to another tree item. */
+.ak-linkchip {
+  border: 1px solid var(--border-chip);
+  background: var(--white);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--ink);
+  cursor: pointer;
+}
+.ak-linkchip:hover {
+  border-color: var(--link);
+  background: var(--surface-hover);
+}
+/* Fields and buttons side by side, bottoms aligned (filters, "Link" / "Assign" rows). */
+.ak-toolrow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.ak-toolrow > .ui-field {
+  min-width: 220px;
+}
+.ak-toolrow--wrap {
+  flex-wrap: wrap;
+}
+.ak-nodecard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ak-nodecard > .ui-card__head {
+  align-items: center;
+}
+/* Fields three-plus across, as many as fit (product: 5, group: 4). */
+.ak-grid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-4);
+}
+.ak-grid3 > .ui-fieldgrid {
+  display: contents;
+}
+.ak-grid3--notes {
+  align-items: stretch;
+}
+.ak-checkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+.ak-plancard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-shadow: var(--ring-control);
+}
+.ak-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--sub);
+}
+.ak-preview > .ui-field {
+  flex: 1 1 120px;
+}
+.ak-preview__price {
+  flex: 2 1 200px;
+}
+.ak-preview__amount {
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+}
+.ak-whereused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-7);
+  font-size: var(--text-base);
+}
 .ak-tr__link {
   font-style: italic;
   font-weight: 500;
   color: var(--eit-teal-deep);
+}
+
+/* ---- Product Overview (Product Tree) ---- */
+.ak-overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.ak-overview > .ak-section + .ak-section,
+.ak-overview > .ak-cols2 {
+  border-top: 1px solid var(--divider);
+  padding-top: var(--space-5);
+}
+.ak-cols2 > .ak-section + .ak-section {
+  border-top: 0;
+  padding-top: 0;
+}
+.ak-sechead {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--ink);
+}
+.ak-sechead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+/* Read-only field list: label above value, four per row on wide screens. */
+.ak-kvgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+}
+.ak-kvitem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-base);
+  min-width: 0;
+}
+.ak-kvitem dt,
+.ak-kvitem > .ui-muted {
+  font-size: var(--text-md);
+}
+.ak-kvitem dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+.ak-desc {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--ink-soft);
+}
+/* Two sections side by side (one column on narrow screens). */
+.ak-cols2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+.ak-cols2--wide {
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+}
+@media (max-width: 900px) {
+  .ak-cols2--wide {
+    grid-template-columns: 1fr;
+  }
+}
+/* Asset type tiles with their subtypes underneath. */
+.ak-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+.ak-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--sub);
+  box-shadow: inset 0 0 0 1px var(--card-ring);
+}
+.ak-tile__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+}
+/* Configuration summary: one clickable row per tab. */
+.ak-cfglist {
+  display: flex;
+  flex-direction: column;
+}
+.ak-cfgrow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  background: none;
+  font: inherit;
+  font-size: var(--text-base);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ak-cfgrow:hover {
+  background: var(--surface-hover);
+}
+.ak-cfgrow b {
+  font-weight: var(--weight-medium);
+  color: var(--link);
+}
+
+/* ---- Product Structure (Product Tree) ---- */
+.ak-structure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.ak-structure > .ak-section + .ak-section {
+  border-top: 1px solid var(--divider);
+  padding-top: var(--space-5);
+}
+.ak-structure__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-base);
+}
+.ak-sechead--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ak-count {
+  min-width: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--sub);
+  box-shadow: inset 0 0 0 1px var(--card-ring);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  color: var(--muted);
+  text-align: center;
+}
+.ak-stack {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ak-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+/* Small info icon with a tooltip on hover or keyboard focus. */
+.ak-tip {
+  position: relative;
+  display: inline-flex;
+  color: var(--muted);
+  cursor: help;
+  border-radius: var(--radius-pill);
+}
+.ak-tip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.ak-tip__bubble {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: var(--z-tooltip);
+  width: 300px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow:
+    var(--shadow-menu),
+    inset 0 0 0 1px var(--card-ring);
+  font-size: var(--text-md);
+  font-weight: var(--weight-regular);
+  line-height: 1.6;
+  color: var(--ink);
+}
+.ak-tip:hover .ak-tip__bubble,
+.ak-tip:focus .ak-tip__bubble {
+  display: block;
+}
+
+/* ---- Hardware Catalogue ---- */
+.ak-hwmodel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.ak-hwmodel > .ui-card {
+  align-self: stretch;
+}
+/* A chip with a small remove button. */
+.ak-chipx {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--sub);
+  box-shadow: inset 0 0 0 1px var(--card-ring);
+  font-size: var(--text-md);
+}
+/* Interfaces & I/O: interface list beside the selected interface's channels. */
+.ak-ifaces {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .ak-ifaces {
+    grid-template-columns: 1fr;
+  }
+}
+.ak-ifaces__list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--card-ring);
+  overflow: hidden;
+}
+.ak-ifaces__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--divider);
+}
+.ak-ifaces__item:last-child {
+  border-bottom: 0;
+}
+.ak-ifaces__item.is-on {
+  background: var(--surface-hover);
+}
+.ak-ifaces__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border: 0;
+  background: none;
+  padding: var(--space-1) 0;
+  font: inherit;
+  font-size: var(--text-base);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ak-ifaces__name:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+.ak-ifaces__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* ---- Hardware Catalogue › By Product (reference design: product bar, KPI cards, tables) ---- */
+.ak-hw {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.ak-hwbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+}
+.ak-hwbar__pick {
+  flex: 1 1 320px;
+  max-width: 460px;
+}
+.ak-hwbar__facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  flex: 1 1 auto;
+}
+.ak-hwbar__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-6);
+  border-left: 1px solid var(--divider);
+}
+.ak-hwbar__fact dt {
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+.ak-hwbar__fact dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--ink);
+}
+.ak-hwkpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-5);
+}
+.ak-hwkpi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border: 0;
+  font: inherit;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+.ak-hwkpi:hover {
+  background: var(--hover-green);
+}
+/* A clickable summary card that filters the grid below (Inventory): the active one. */
+.ak-hwkpi.is-on {
+  background: var(--hover-green);
+  box-shadow: inset 0 0 0 1.5px var(--eit-green);
+}
+.ak-hwkpi__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ak-hwkpi__label {
+  font-size: var(--text-base);
+  color: var(--ink-soft);
+}
+.ak-hwkpi__value {
+  font-size: var(--text-kpi);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--ink);
+}
+/* Underlined green text button in a table cell (model names, "5 Sensors"). */
+.ak-tlink {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: var(--weight-bold);
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ak-tlink:hover {
+  color: var(--link-hover);
+}
+.ak-ichip {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-xs);
+  box-shadow: inset 0 0 0 1px var(--border-chip);
+  background: var(--sub);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+}
+.ui-btn.ak-btn-unlink {
+  color: var(--danger);
+  background: var(--tint-red);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.ak-hwcfg__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* Device Configuration › Overview */
+.ak-hwov {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+.ak-hwov__device {
+  flex: 1 1 200px;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--card-ring);
+  font-size: var(--text-base);
+}
+.ak-hwov__model {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  color: var(--ink);
+}
+.ak-hwov__main {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.ak-hwstrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--card-ring);
+  overflow: hidden;
+}
+.ak-hwstrip__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: inset -1px 0 0 var(--divider);
+}
+.ak-hwstrip__label {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--ink);
+}
+.ak-hwbar__links {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
 }

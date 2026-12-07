@@ -1,21 +1,16 @@
-// Admin console (EIT staff): catalogue, hardware, pricing, roles, lookups, dealers, data source.
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+// Admin console (EIT staff): catalogue, hardware, pricing, roles, lookups, partners, inventory
+// (devices and SIM cards), data source.
+// Partners are the dealer records (core.dealers): "Partner" is the word users see.
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { HeroList } from '@iotify/ui';
 import { SignInPage, SupportBanner, UserMenu, useAuth } from '@iotify/auth';
 import { AppShell, DataSourceScreen, TablePage } from '@iotify/app-kit';
 import { TreePage } from './pages/TreePage';
-import { DealersPage } from './pages/DealersPage';
-import {
-  ASSET_TYPES,
-  DATA_POINTS,
-  FEATURES,
-  HardwarePage,
-  INTERFACES,
-  LOOKUPS,
-  NETWORKS,
-  PRICE_PLANS,
-  ROLES,
-} from './pages/catalogue';
+import { PartnersPage } from './pages/partners/PartnersPage';
+import { FeaturesPage } from './pages/features/FeaturesPage';
+import { DeviceInventory } from './pages/inventory/DeviceInventory';
+import { SimInventory } from './pages/inventory/SimInventory';
+import { ConfigurationPage, HardwarePage, LOOKUPS, PRICE_PLANS, ROLES } from './pages/catalogue';
 
 const SECTIONS = [
   {
@@ -23,17 +18,24 @@ const SECTIONS = [
     items: [
       { key: 'tree', label: 'Product Tree', icon: 'tree' as const },
       { key: 'features', label: 'App Features', icon: 'features' as const },
-      { key: 'datapoints', label: 'Data Points', icon: 'datapoints' as const },
-      { key: 'interfaces', label: 'Interfaces', icon: 'interfaces' as const },
-      { key: 'networks', label: 'Networks', icon: 'cloud' as const },
+      { key: 'config', label: 'Configuration Management', icon: 'sliders' as const },
       { key: 'hardware', label: 'Hardware Catalogue', icon: 'hardware' as const },
-      { key: 'assettypes', label: 'Asset Types', icon: 'assettypes' as const },
       { key: 'pricing', label: 'Price Plans & Rules', icon: 'pricing' as const },
       { key: 'roles', label: 'Roles & Permissions', icon: 'roles' as const },
       { key: 'lookups', label: 'Lookups', icon: 'lookups' as const },
     ],
   },
-  { heading: 'Business', items: [{ key: 'dealers', label: 'Dealers', icon: 'dealers' as const }] },
+  {
+    heading: 'Business',
+    items: [{ key: 'partners', label: 'Partners', icon: 'dealers' as const }],
+  },
+  {
+    heading: 'Inventory',
+    items: [
+      { key: 'device-inventory', label: 'Device Inventory', icon: 'hardware' as const },
+      { key: 'sim-inventory', label: 'SIM Inventory', icon: 'signal' as const },
+    ],
+  },
   { heading: 'Tools', items: [{ key: 'sheet', label: 'Data Source', icon: 'sheet' as const }] },
 ];
 const TITLES: Record<string, [string, string]> = {
@@ -43,31 +45,42 @@ const TITLES: Record<string, [string, string]> = {
   ],
   features: [
     'App Features',
-    'What a product switches on for the customer, and the data points each needs.',
+    'What a product switches on for the customer, and the data points each needs. Current features first, then planned (Future) ones, each by priority.',
   ],
-  datapoints: [
-    'Data Points',
-    'One reading (In) or command (Out). Features need them; devices and sensors give them.',
+  config: [
+    'Configuration Management',
+    'The masters devices, sensors and products are built from: data points, interfaces, networks and asset types.',
   ],
-  interfaces: [
-    'Interfaces',
-    'How a sensor plugs into a device: DI, DO, AI, RS485, CAN, 1-Wire, BLE, LoRaWAN.',
-  ],
-  networks: ['Networks', 'How devices reach the platform, and what each network can do.'],
   hardware: ['Hardware Catalogue', 'Device and sensor models: interfaces, data points and prices.'],
-  assettypes: [
-    'Asset Types',
-    'What we track. A product applies to one or more asset types (set on the product).',
-  ],
   pricing: ['Price Plans & Rules', 'Base price per product and buyer, then rules that adjust it.'],
   roles: ['Roles & Permissions', 'What each role may see and use.'],
   lookups: ['Lookups', 'The values offered in drop-downs.'],
-  dealers: [
-    'Dealers',
-    'Dealers and resellers. EIT sets each one’s reseller type; white-label resellers brand the apps for their customers.',
+  partners: [
+    'Partners',
+    'Partners (resellers): their companies, devices, assigned products, users and activity. EIT sets each one’s partner type; white-label resellers brand the apps for their customers.',
+  ],
+  'device-inventory': [
+    'Device Inventory',
+    'Physical devices by IMEI, each with its device model, product and partner. The partner then assigns it to a company, and it is installed on a vehicle.',
+  ],
+  'sim-inventory': [
+    'SIM Inventory',
+    'SIM cards by ICCID: operator, numbers, APN, partner and status.',
   ],
   sheet: ['Data Source', 'Where the console reads and saves: the Neon database.'],
 };
+
+/** Old /dealers links (before Partners) → the same partner. */
+function OldDealerLink() {
+  const { id } = useParams();
+  return <Navigate to={`/partners${id ? `/${id}` : ''}`} replace />;
+}
+
+/** Old /datapoints, /interfaces, /networks, /assettypes links → their Configuration Management tab. */
+function OldConfigLink({ tab }: { tab: string }) {
+  const { id } = useParams();
+  return <Navigate to={`/config/${tab}${id ? `/${id}` : ''}`} replace />;
+}
 
 export function App() {
   const auth = useAuth();
@@ -85,12 +98,12 @@ export function App() {
             IoTIFY <span>Admin Console</span>
           </>
         }
-        intro="For EIT staff only. Products, hardware, pricing, dealers and platform settings. Customers and dealers sign in elsewhere."
+        intro="For EIT staff only. Products, hardware, pricing, partners and platform settings. Customers and partners sign in elsewhere."
         hero={
           <HeroList
             items={[
               { title: 'Catalogue', text: 'Product tree, app features, data points and hardware.' },
-              { title: 'Commercial', text: 'Pricing, dealers and their subscriptions.' },
+              { title: 'Commercial', text: 'Pricing, partners and their subscriptions.' },
               { title: 'Security', text: 'Every sign-in and support session is logged.' },
             ]}
           />
@@ -115,17 +128,22 @@ export function App() {
     >
       <Routes>
         <Route path="/tree/:id?" element={<TreePage />} />
-        <Route path="/features/:id?" element={<TablePage config={FEATURES} />} />
-        <Route path="/datapoints/:id?" element={<TablePage config={DATA_POINTS} />} />
-        <Route path="/interfaces/:id?" element={<TablePage config={INTERFACES} />} />
-        <Route path="/networks/:id?" element={<TablePage config={NETWORKS} />} />
+        <Route path="/features/:id?" element={<FeaturesPage />} />
+        <Route path="/config/:tab?/:id?" element={<ConfigurationPage />} />
+        {/* Old addresses of the four masters open their Configuration Management tab. */}
+        {['datapoints', 'interfaces', 'networks', 'assettypes'].map((t) => (
+          <Route key={t} path={`/${t}/:id?`} element={<OldConfigLink tab={t} />} />
+        ))}
         <Route path="/hardware/sensors/:id?" element={<HardwarePage />} />
+        <Route path="/hardware/models/:id?" element={<HardwarePage />} />
         <Route path="/hardware/:id?" element={<HardwarePage />} />
-        <Route path="/assettypes/:id?" element={<TablePage config={ASSET_TYPES} />} />
         <Route path="/pricing/:id?" element={<TablePage config={PRICE_PLANS} />} />
         <Route path="/roles/:id?" element={<TablePage config={ROLES} />} />
         <Route path="/lookups/:id?" element={<TablePage config={LOOKUPS} />} />
-        <Route path="/dealers/:id?" element={<DealersPage />} />
+        <Route path="/partners/:id?/:tab?" element={<PartnersPage />} />
+        <Route path="/dealers/:id?" element={<OldDealerLink />} />
+        <Route path="/device-inventory" element={<DeviceInventory />} />
+        <Route path="/sim-inventory" element={<SimInventory />} />
         <Route path="/sheet" element={<DataSourceScreen />} />
         <Route path="*" element={<Navigate to="/tree" replace />} />
       </Routes>

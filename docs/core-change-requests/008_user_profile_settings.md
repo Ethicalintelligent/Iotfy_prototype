@@ -1,4 +1,4 @@
-# Core change request 004: profile photo and Application Settings (gps)
+# Core change request 008 (numbered 004 on dev/heeba): profile photo and Application Settings (gps)
 
 - **What:** two additions in schema `gps` (the developer's choice; `docs/TABLE_CREATION.md`), nothing
   removed or renamed:
@@ -16,7 +16,7 @@
     `core.app_user` row (`name`, `email`, `mobile`, and `password_hash` + `password_changed_at` when a
     new password is typed, as the same PBKDF2 hash as Manage > User, IT-0038). These are row changes
     only, with the rights the apps already have.
-- **Why:** IT-0070 (Heeba, approved design "EIT Track - Full Prototype"): the account menu (avatar, top
+- **Why:** IT-0077 (Heeba, approved design "EIT Track - Full Prototype"): the account menu (avatar, top
   right of the shared header) gets **My Profile** (view, Edit Profile with photo, address and password)
   and **Application Settings** (theme, landing page, map type, currency, time zone, units). The
   settings are stored now; applying them across the apps (dark theme, accent colour, units…) is a
@@ -27,9 +27,9 @@
   branch, My Profile still shows and saves names and the address, but the photo and Application
   Settings can't be saved there (Neon's error is shown), and the Admin Console's data-source row count
   fails on the missing table.
-- **Migration:** `db/migrations/core/013_user_profile_settings.sql` (gps tables go in the core
+- **Migration:** `db/migrations/core/024_user_profile_settings.sql` (gps tables go in the core
   folder, `docs/TABLE_CREATION.md`). Adds only, safe to run twice, run as `iotify_core_admin`.
 - **Status:** written 4 Dec 2026. **Not yet applied anywhere**, including the developer branch
-  `iotfy_heeba` (see the IT-0070 notes: the app login `iotify_dev` on that branch has no owner rights,
+  `iotfy_heeba` (see the IT-0077 notes: the app login `iotify_dev` on that branch has no owner rights,
   so it must be run by the database owner there). Then `pnpm db:types` (the generated types were
   updated by hand to match it). Needs the core owner's approval for `main`.

@@ -1,0 +1,52 @@
+{
+  "id": "IT-0079",
+  "type": "Functional",
+  "module": "GPS Vehicle Tracking",
+  "requirement": "Bug sheet 4 Dec 2026 (Irfan sheet), bug 39: Grid View Nearby popup map no longer jumps back to its default view when the vehicle data refreshes; it moves only when the user changes the vehicle, the radius or the map toggle, or picks a vehicle",
+  "tool": "Claude Code",
+  "developer": "Irfan",
+  "branch": "dev/irfan",
+  "status": "Completed",
+  "started_at": "2026-12-05T07:29:22.134Z",
+  "finished_at": "2026-12-05T07:36:36.658Z",
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-05T07:29:22.134Z",
+      "to": "2026-12-05T07:29:52.053Z"
+    },
+    {
+      "phase": "testing",
+      "from": "2026-12-05T07:29:52.053Z",
+      "to": "2026-12-05T07:31:01.428Z"
+    },
+    {
+      "phase": "waiting",
+      "from": "2026-12-05T07:31:01.428Z",
+      "to": "2026-12-05T07:36:36.658Z"
+    }
+  ],
+  "rounds": [],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [
+    "Nearby.tsx: one effect drew the pins and moved the view, keyed on the vehicle objects; split into a pins effect (redrawn on data changes) and a view effect keyed on [map, sel.id, km, show] (vehicle, radius, toggle; list picks via pending). Tested in the running app with Playwright, intercepting the /__sql responses so a reload brings changed data (nothing written to the database): OLD code: user zoom 14 -> back to 12 after the reload (bug reproduced); NEW code: stays at 14. Toggle on (zoom 11), radius 20 km (zoom 10) and a list pick (zoom 15) still move the map as before. A plain reload with unchanged data did not move the map even before (React Query keeps the same objects), so in the prototype the jump showed only when vehicle data changed while Nearby was open. Type check and lint clean."
+  ],
+  "screenshots": [
+    {
+      "when": "after",
+      "file": "after-1.png",
+      "app": "customer",
+      "path": "/app/N004/grid",
+      "as": "4",
+      "steps": "click:Nearby Vehicles; click:Zoom in; click:Zoom in",
+      "label": "after: Nearby map kept where the user zoomed",
+      "at": "2026-12-05T07:30:02.148Z"
+    }
+  ],
+  "manual_estimate_hours": null,
+  "commits": [
+    "6d08495"
+  ],
+  "start_commit": "3c84ae0"
+}

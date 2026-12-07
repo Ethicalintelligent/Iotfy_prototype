@@ -1,4 +1,4 @@
-// IT-0070: Application Settings, from the account menu, as the approved reference. Stored per user
+// IT-0077: Application Settings, from the account menu, as the approved reference. Stored per user
 // in gps.user_settings (one row per user). Save Changes writes the row; Reset goes back to the saved
 // values (or the defaults); a failed save shows Neon's exact error. Applying the settings app-wide
 // (dark theme, colour, landing page, map type, units) is a later step.
@@ -21,7 +21,7 @@ type Settings = Required<
   >
 >;
 
-/** The reference's first option of each list (also the table's defaults, migration 013). */
+/** The reference's first option of each list (also the table's defaults, migration 024). */
 export const DEFAULT_SETTINGS: Settings = {
   theme_mode: 'Light',
   theme_color: 'Green',

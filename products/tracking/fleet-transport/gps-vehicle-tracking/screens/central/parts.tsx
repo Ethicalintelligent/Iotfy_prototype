@@ -256,9 +256,9 @@ export function MultiSelect({
   id: string;
   value: string[];
   onChange: (v: string[]) => void;
-  /** IT-0070: `note` shows at the row's right end (the vehicle's fleet). */
+  /** IT-0077: `note` shows at the row's right end (the vehicle's fleet). */
   options: { value: string; label: string; note?: string }[];
-  /** IT-0070: at most this many can be picked (no Select all; the others are greyed out). */
+  /** IT-0077: at most this many can be picked (no Select all; the others are greyed out). */
   max?: number;
   /** IT-0071: the list as the Live filter's vehicle tree (search, Select All, groups). */
   tree?: TreeGroup[];

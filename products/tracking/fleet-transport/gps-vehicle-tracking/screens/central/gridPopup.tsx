@@ -1,4 +1,4 @@
-// IT-0070 (Heeba's approved prototype, round 10): a vehicle pin on a Centralized Tracking map opens
+// IT-0077 (Heeba's approved prototype, round 10): a vehicle pin on a Centralized Tracking map opens
 // Grid View's own vehicle popup (screens/grid/popups, the same product): a Live map opens Live
 // Tracking, a History map Track History on the selected date. The popup is exactly Grid View's
 // (header actions, map, vehicle info card), fed with Centralized Tracking's own vehicle data through
@@ -93,6 +93,8 @@ export function CentralPopups({
     <VehiclePopups
       open={open}
       vehicles={vehicles}
+      // Nearby's candidates: the whole fleet (bug sheet 4 Dec 2026, #8); here the popups already get every vehicle
+      fleet={vehicles}
       onOpen={(o) => onOpen({ ...o, day: o.day ?? open?.day })}
       onClose={onClose}
       // IT-0071 (7 Dec 2026, Heeba): a pin shows only Live (from Live) or only Track History (from

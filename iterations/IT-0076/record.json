@@ -1,0 +1,39 @@
+{
+  "id": "IT-0076",
+  "type": "Functional",
+  "module": "GPS Vehicle Tracking",
+  "requirement": "Bug sheet 4 Dec 2026 (Irfan sheet): fix the medium bugs 3, 8, 10, 15, 18/34/35, 20, 22, 39, 45 in Live Track, Grid View, Track History, Map View, Centralized Tracking and the Nearby screens",
+  "tool": "Claude Code",
+  "developer": "Irfan",
+  "branch": "dev/irfan",
+  "status": "Pending",
+  "started_at": "2026-12-04T09:08:13.762Z",
+  "finished_at": "2026-12-05T07:36:37.554Z",
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-04T09:08:13.762Z",
+      "to": "2026-12-04T10:12:18.776Z"
+    },
+    {
+      "phase": "waiting",
+      "from": "2026-12-04T10:12:18.776Z",
+      "to": "2026-12-05T07:36:37.554Z"
+    }
+  ],
+  "rounds": [],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [
+    "Committed in b7a1c01: #3, #8, #10, #18/#34/#35, #20, #22 (and the Centralized blank page on a day without trips), #45, plus #36 (not in the original list) and the Centralized date always shown (developer's request). #15 already worked since IT-0055. Checked with type check, lint and unit tests (1247 passed), not screen by screen in the preview. #39 not done yet: this iteration stays open for it.",
+    "Renumbered from IT-0071 to IT-0076 when dev/irfan was merged into main (4 Dec 2026): IT-0071 (Aravinth, Partner Portal MVTS company context, dev/aravind) already had that number. Commit messages on dev/irfan still say IT-0071.",
+    "#39, the last open bug of this group, is fixed in IT-0079 (5 Dec 2026, not committed yet). Finish this iteration with that commit.",
+    "Closed with 6d08495: #39 fixed in IT-0079. Bug 10 is only partly done (5 browser dropdowns remain: Track History Trip and date-time picker, Grid Vehicle Report vehicle picker, Centralized Tracking Stop limit x2)."
+  ],
+  "screenshots": [],
+  "manual_estimate_hours": null,
+  "commits": [
+    "6d08495"
+  ],
+  "start_commit": "20b3bc5"
+}

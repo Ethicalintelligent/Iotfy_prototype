@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cx } from '../cx';
 import { EmptyState } from './basics';
 
@@ -27,6 +27,45 @@ export interface TableProps<Row> {
   bare?: boolean;
   /** Rows per page at first (10 / 25 / 50 / 100, default 25). The pager shows only when there is more than one page. */
   pageSize?: PageSize;
+  /** Marks a row as the selected one (highlighted, with a green bar at its start). */
+  isSelected?: (row: Row) => boolean;
+  /**
+   * Row checkboxes, with Select All (every row, all pages) in the header. Keys are the row keys
+   * (rowKey, else row.id). The page shows the count and the bulk action (e.g. Unlink Selected).
+   */
+  selection?: {
+    selected: (string | number)[];
+    onChange: (keys: (string | number)[]) => void;
+    /** Accessible name of a row's checkbox, e.g. "Select FMC130". */
+    rowLabel?: (row: Row) => string;
+  };
+}
+
+/** Header checkbox: ticked when all rows are, a dash when some are. */
+function SelectAll({
+  all,
+  some,
+  onChange,
+}: {
+  all: boolean;
+  some: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = some && !all;
+  }, [all, some]);
+  return (
+    <label className="ui-check">
+      <input
+        ref={ref}
+        type="checkbox"
+        checked={all}
+        aria-label="Select all rows"
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    </label>
+  );
 }
 
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
@@ -41,6 +80,8 @@ export function Table<Row>({
   label,
   bare,
   pageSize = 25,
+  isSelected,
+  selection,
 }: TableProps<Row>) {
   const [size, setSize] = useState<PageSize>(pageSize);
   const [page, setPage] = useState(1);
@@ -64,10 +105,27 @@ export function Table<Row>({
       onRowClick?.(r);
     }
   };
+  const allKeys = rows.map((r, i) => keyOf(r, i));
+  const keyAt = (r: Row) => allKeys[rows.indexOf(r)] ?? keyOf(r, 0);
+  const picked = new Set(selection?.selected ?? []);
+  const pickedCount = allKeys.filter((k) => picked.has(k)).length;
+  const toggle = (k: string | number, on: boolean) =>
+    selection?.onChange(
+      on ? [...new Set([...selection.selected, k])] : selection.selected.filter((x) => x !== k),
+    );
   const table = (
     <table className="ui-table" aria-label={label}>
       <thead>
         <tr>
+          {selection && (
+            <th className="ui-table__sel">
+              <SelectAll
+                all={rows.length > 0 && pickedCount === rows.length}
+                some={pickedCount > 0}
+                onChange={(on) => selection.onChange(on ? allKeys : [])}
+              />
+            </th>
+          )}
           {columns.map((c, i) => (
             <th key={i} className={cx(c.align === 'right' && 'ui-num')} style={{ width: c.width }}>
               {c.header}
@@ -78,7 +136,7 @@ export function Table<Row>({
       <tbody>
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={columns.length}>
+            <td colSpan={columns.length + (selection ? 1 : 0)}>
               <EmptyState>{empty}</EmptyState>
             </td>
           </tr>
@@ -86,11 +144,24 @@ export function Table<Row>({
           shown.map((r, i) => (
             <tr
               key={keyOf(r, i)}
-              className={cx(onRowClick && 'ui-click')}
+              className={cx(onRowClick && 'ui-click', isSelected?.(r) && 'ui-row--on')}
+              aria-selected={isSelected ? isSelected(r) : undefined}
               tabIndex={onRowClick ? 0 : undefined}
               onClick={onRowClick ? () => onRowClick(r) : undefined}
               onKeyDown={onRowClick ? (e) => onKey(e, r) : undefined}
             >
+              {selection && (
+                <td className="ui-table__sel" onClick={(e) => e.stopPropagation()}>
+                  <label className="ui-check">
+                    <input
+                      type="checkbox"
+                      checked={picked.has(keyAt(r))}
+                      aria-label={selection.rowLabel?.(r) ?? 'Select row'}
+                      onChange={(e) => toggle(keyAt(r), e.target.checked)}
+                    />
+                  </label>
+                </td>
+              )}
               {columns.map((c, j) => (
                 <td key={j} className={cx(c.align === 'right' && 'ui-num')}>
                   {show(r, c)}
@@ -141,7 +212,14 @@ export interface PaginationProps {
   total?: number;
 }
 /** Pager under a table: rows-per-page 10 / 25 / 50 / 100, page numbers, previous / next. */
-export function Pagination({ page, pageCount, onPage, pageSize, onPageSize, total }: PaginationProps) {
+export function Pagination({
+  page,
+  pageCount,
+  onPage,
+  pageSize,
+  onPageSize,
+  total,
+}: PaginationProps) {
   // first, last, and the pages around the current one
   const nums = [...new Set([1, page - 1, page, page + 1, pageCount])]
     .filter((n) => n >= 1 && n <= pageCount)
@@ -173,7 +251,8 @@ export function Pagination({ page, pageCount, onPage, pageSize, onPageSize, tota
         )}
         {total != null && pageSize && (
           <span>
-            {Math.min((page - 1) * pageSize + 1, total)}–{Math.min(page * pageSize, total)} of {total}
+            {Math.min((page - 1) * pageSize + 1, total)}–{Math.min(page * pageSize, total)} of{' '}
+            {total}
           </span>
         )}
       </span>

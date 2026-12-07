@@ -8,7 +8,7 @@ import {
   addDays,
   analyse,
   clock12,
-  clock24,
+  updatedText,
   dayWindow,
   hm,
   isoDay,
@@ -63,14 +63,22 @@ export function Overview({
 }) {
   const [view, setView] = useState(tab);
   const titleId = `td-monitor-${row.id}`;
+  const self = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const was = document.activeElement as HTMLElement | null;
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // Escape closes only the top layer (bug sheet 4 Dec 2026, #25): with Nearby or a drawer open over the
+    // Live Monitor, that one closes and the Live Monitor stays. Listened in the capture phase so this check
+    // runs before the popup on top closes itself, whatever order the listeners were added in.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const above = Array.from(document.querySelectorAll('.td-modal, .td-drawerx')).some((el) => el !== self.current);
+      if (!above) onClose();
+    };
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', key);
+    window.addEventListener('keydown', key, true);
     return () => {
-      window.removeEventListener('keydown', key);
+      window.removeEventListener('keydown', key, true);
       document.body.style.overflow = overflow;
       was?.focus?.();
     };
@@ -81,7 +89,7 @@ export function Overview({
     </span>
   );
   return (
-    <div className="td-modal">
+    <div className="td-modal" ref={self}>
       <div className="td-modal__scrim" onClick={onClose} />
       <section
         className="td-modal__panel"
@@ -404,7 +412,7 @@ function LiveTracker({ row }: { row: Row }) {
                 )}
                 <small className={stale ? 'is-warn' : ''}>
                   <Icon name="Clock" size={12} />
-                  Updated {clock24(ts)}
+                  Updated {updatedText(ts)}
                 </small>
               </div>
             </SpeedHud>
@@ -938,34 +946,10 @@ function HistoryTracker({
         }
       : {}),
   };
-  const kpis = [
-    { label: 'Distance', value: `${s.distanceKm} km`, icon: 'Milestone', tone: 'blue' },
-    { label: 'Trips', value: s.trips, icon: 'Route', tone: 'purple' },
-    { label: 'Running', value: hm(s.runningMin), icon: 'Play', tone: 'green' },
-    { label: 'Idle', value: hm(s.idleMin), icon: 'Clock', tone: 'blue' },
-    { label: 'Stopped', value: hm(s.stopMin), icon: 'Square', tone: 'red' },
-    { label: 'Max speed', value: `${s.maxSpeed} km/h`, icon: 'Gauge', tone: 'orange' },
-    { label: 'Avg speed', value: `${s.avgSpeed} km/h`, icon: 'Activity', tone: 'teal' },
-    {
-      label: 'Overspeed',
-      value: s.overspeed,
-      icon: 'TriangleAlert',
-      tone: s.overspeed ? 'red' : 'gray',
-    },
-  ];
+  // No summary (KPI) row above the map here, the same as Tracking's Track History, which hides it
+  // (bug sheet 4 Dec 2026, #29). The live view keeps its own row and the CSS.
   return (
     <div className="td-trk td-trk--history">
-      <div className="td-trk__kpis">
-        {kpis.map((k) => (
-          <div key={k.label} className={`td-trk__kpi tone-${k.tone}`}>
-            <span className="td-badge td-badge--sm">
-              <Icon name={k.icon} size={13} />
-            </span>
-            <small>{k.label}</small>
-            <b>{k.value}</b>
-          </div>
-        ))}
-      </div>
       <div className="td-trk__main">
         <TrackerMap
           className="td-tmap"

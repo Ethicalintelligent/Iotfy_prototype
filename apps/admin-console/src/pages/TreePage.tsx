@@ -1,190 +1,114 @@
-// Product tree: groups are folders; only products are sold, priced and given features. Each
-// product sits once; "includes" is a link, never a copy. Port of legacy pTree / productDetail
-// (legacy/src/app.js ~1149–1255).
-import { useMemo, useState, type ReactNode } from 'react';
+// Product tree / Product Portfolio: groups are folders; only products are sold and given
+// features. Each product sits once; "includes" is a link, never a copy. Left: the tree (Catalog |
+// Package view, search, status filter, expand/collapse). Right: one card per product: path, large
+// name, kind and status chips, Edit, and the tabs Overview / Product Structure / App Features /
+// Hardware / Partners / Licenses / Documents / Usage & Analytics (product-tree/*Tab.tsx).
+// Fields are read-only until Edit (CLAUDE.md §4); list actions (assign, link, upload) save at once.
+// Pricing is out of scope in this phase (developer, 2 Dec 2026): its tab is hidden, the code kept.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Button,
   Card,
-  CheckboxField,
   Chip,
   EmptyState,
-  Field,
   Icon,
   Loading,
   Note,
   SearchInput,
   SelectField,
-  Stack,
   StatusChip,
+  Subhead,
   Table,
   Tabs,
   TextField,
-  YesNo,
   useToast,
-  Subhead,
 } from '@iotify/ui';
 import {
   useDeleteRecord,
+  useDocuments,
+  useLookups,
+  useProductDevices,
+  useProductLicenses,
+  useProductContacts,
   useNodes,
   usePricePlans,
-  useProductAssetTypes,
-  useProductDevices,
+  useSaveBatch,
   useSaveRecord,
   useUpdateRecord,
   type NodesRow,
+  type PricePlansRow,
 } from '@iotify/data';
 import {
   ChildGrid,
+  FieldInputs,
+  RecordCard,
   RecordFormModal,
-  TableRecordCard,
   enumOptions,
   nextId,
   useCoreRules,
-  useFleetModels,
+  useRecordEdit,
   type ChildConfig,
   type FieldDef,
   type RecordConfig,
+  type RecordEdit,
 } from '@iotify/app-kit';
+import { groupFields, newProductFields } from './product-tree/fields';
+import { OverviewTab, overviewProblems } from './product-tree/OverviewTab';
+import { StructureTab, edName } from './product-tree/StructureTab';
+import { FeaturesTab } from './product-tree/FeaturesTab';
+import { HardwareTab } from './product-tree/HardwareTab';
+import { PartnersTab } from './product-tree/PartnersTab';
+import { LicensesTab } from './product-tree/LicensesTab';
+import { DocumentsTab } from './product-tree/DocumentsTab';
+import { UsageTab } from './product-tree/UsageTab';
+import { nodeChanges, useActivity } from './product-tree/activity';
+import { shortDateTime } from './product-tree/stats';
 
-const productLabel = (r: Record<string, unknown>) => String(r.name ?? r.id);
+type R = NonNullable<ReturnType<typeof useCoreRules>['rules']>;
 
-const GROUP_FIELDS: FieldDef<NodesRow>[] = [
-  { key: 'name', label: 'Name', required: true },
-  {
-    key: 'parent_id',
-    label: 'Parent group',
-    type: 'select',
-    options: { table: 'nodes', label: productLabel, filter: { type: 'Group' } },
-  },
-  {
-    key: 'status',
-    label: 'Status',
-    type: 'select',
-    options: enumOptions('nodes', 'status'),
-    placeholder: null,
-  },
-  { key: 'sort', label: 'Sort', type: 'number' },
-];
-const PRODUCT_FIELDS: FieldDef<NodesRow>[] = [
-  { key: 'name', label: 'Name', required: true },
-  { key: 'code', label: 'Code' },
-  {
-    key: 'parent_id',
-    label: 'Parent',
-    type: 'select',
-    options: { table: 'nodes', label: productLabel },
-  },
-  { key: 'kind', label: 'Kind', type: 'select', options: { lookup: 'Product Kind' } },
-  {
-    key: 'status',
-    label: 'Status',
-    type: 'select',
-    options: enumOptions('nodes', 'status'),
-    placeholder: null,
-  },
-  { key: 'sort', label: 'Sort', type: 'number' },
-  {
-    key: 'requires_certification',
-    label: 'Requires certification',
-    type: 'select',
-    options: { lookup: 'Certification' },
-  },
-  {
-    key: 'markets',
-    label: 'Markets (blank = everywhere)',
-    hint: 'Comma-separated, from the Market lookup',
-  },
-];
-// A product's own rows go with it; anything else that uses it (sub-products, subscriptions,
-// quotes, rules pointing at it) makes Neon refuse the delete.
+// A product's own rows go with it (plus its documents); anything else that uses it
+// (sub-products, partner or company subscriptions, quotes, rules pointing at it) makes Neon
+// refuse the delete.
 const PRODUCT_OWN_ROWS: RecordConfig<'nodes'>['ownRows'] = [
   ['product_features', 'product_id'],
   ['bundle_rules', 'from_product'],
   ['product_asset_types', 'product_id'],
   ['product_devices', 'product_id'],
+  ['product_sensors', 'product_id'],
+  ['product_licenses', 'product_id'],
+  ['product_asset_subtypes', 'product_id'],
 ];
 
-const BUNDLES: ChildConfig<'bundle_rules'> = {
-  table: 'bundle_rules',
-  title: 'Bundle rules',
-  parentKey: 'from_product',
-  idPrefix: 'BR',
-  addLabel: 'Add rule',
-  fields: [
-    {
-      key: 'type',
-      label: 'Type',
-      type: 'select',
-      options: enumOptions('bundle_rules', 'type'),
-      required: true,
-    },
-    {
-      key: 'to_product',
-      label: 'Product',
-      type: 'select',
-      options: { table: 'nodes', label: productLabel, filter: { type: 'Product' } },
-      required: true,
-    },
-  ],
-};
-const FEATURES: ChildConfig<'product_features'> = {
-  table: 'product_features',
-  title: 'Own app features',
-  parentKey: 'product_id',
-  idPrefix: 'PF',
-  addLabel: 'Add app feature',
-  fields: [
-    {
-      key: 'feature_id',
-      label: 'App feature',
-      type: 'select',
-      options: { table: 'features', label: productLabel },
-      required: true,
-    },
-    {
-      key: 'availability',
-      label: 'Availability',
-      type: 'select',
-      options: enumOptions('product_features', 'availability'),
-      required: true,
-    },
-  ],
-};
-const PLANS: ChildConfig<'price_plans'> = {
-  table: 'price_plans',
-  title: 'Price plans',
-  parentKey: 'product_id',
-  idPrefix: 'PP',
-  addLabel: 'Add plan',
-  fields: [
-    {
-      key: 'sold_to',
-      label: 'Sold to',
-      type: 'select',
-      options: enumOptions('price_plans', 'sold_to'),
-      required: true,
-    },
-    { key: 'base_price', label: 'Base price', type: 'number' },
-    {
-      key: 'period',
-      label: 'Period',
-      type: 'select',
-      options: enumOptions('price_plans', 'period'),
-    },
-    { key: 'currency', label: 'Currency' },
-  ],
-};
+// Pricing (hidden in this phase; kept for the pricing phase).
+const PLAN_FIELDS: FieldDef<PricePlansRow>[] = [
+  {
+    key: 'sold_to',
+    label: 'Sold To',
+    type: 'select',
+    options: enumOptions('price_plans', 'sold_to'),
+    placeholder: null,
+  },
+  { key: 'base_price', label: 'Base Price', type: 'number' },
+  {
+    key: 'period',
+    label: 'Period',
+    type: 'select',
+    options: enumOptions('price_plans', 'period'),
+  },
+  { key: 'currency', label: 'Currency' },
+];
 const RULES: ChildConfig<'price_rules'> = {
   table: 'price_rules',
-  title: 'Price rules',
+  title: 'Price Rules',
   parentKey: 'plan_id',
   idPrefix: 'PR',
   addLabel: 'Add rule',
+  addBelow: true,
   fields: [
     {
       key: 'rule_type',
-      label: 'Rule type',
+      label: 'Rule Type',
       type: 'select',
       options: enumOptions('price_rules', 'rule_type'),
       required: true,
@@ -205,16 +129,42 @@ const RULES: ChildConfig<'price_rules'> = {
   ],
 };
 
+// ------------------------------------------------------------------ tree (left)
+
+const OPEN_KEY = 'iotify.tree.open';
+function loadOpen(): Set<string> | null {
+  try {
+    const v = localStorage.getItem(OPEN_KEY);
+    return v ? new Set(JSON.parse(v) as string[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function TreePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const nodes = useNodes();
+  const { rules } = useCoreRules();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [view, setView] = useState<'catalog' | 'package'>('catalog');
+  const [open, setOpenState] = useState<Set<string> | null>(loadOpen);
   const [adding, setAdding] = useState<'Group' | 'Product' | null>(null);
+  const activity = useActivity();
+  const logCreated = useSaveRecord();
+  // The open tab stays the same when another product is picked in the tree.
+  const [tab, setTab] = useState<Tab>('overview');
   const all = useMemo(() => nodes.data ?? [], [nodes.data]);
   const sel = all.find((n) => n.id === id) ?? all.find((n) => n.type === 'Product');
+  const setOpen = useCallback((next: Set<string>) => {
+    setOpenState(next);
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify([...next]));
+    } catch {
+      /* private mode: open state is not kept */
+    }
+  }, []);
   const kids = (pid: string) =>
     all
       .filter((n) => (n.parent_id || '') === pid)
@@ -222,10 +172,13 @@ export function TreePage() {
         (a, b) => (a.sort ?? 0) - (b.sort ?? 0) || String(a.name).localeCompare(String(b.name)),
       );
   const desc = (pid: string): NodesRow[] => kids(pid).flatMap((k) => [k, ...desc(k.id)]);
-  const matches = (n: NodesRow) =>
-    (!q || String(n.name).toLowerCase().includes(q.toLowerCase())) &&
-    (!status || n.status === status);
-  const visible = (n: NodesRow) => matches(n) || desc(n.id).some(matches);
+  // First visit: top-level groups open, plus the first product's path (as in the prototype).
+  const opened = useMemo(() => {
+    if (open) return open;
+    const s = new Set(all.filter((n) => n.type === 'Group' && !n.parent_id).map((n) => n.id));
+    ['N001', 'N002', 'N004'].forEach((x) => s.add(x));
+    return s;
+  }, [open, all]);
   // The selected item's path stays open.
   const path = useMemo(() => {
     const out = new Set<string>();
@@ -236,56 +189,101 @@ export function TreePage() {
     }
     return out;
   }, [sel, all]);
+  const matches = (n: NodesRow) =>
+    (!q || String(n.name).toLowerCase().includes(q.toLowerCase())) &&
+    (!status || n.status === status);
+  const visible = (n: NodesRow) => matches(n) || desc(n.id).some(matches);
+  const toggle = (nid: string) => {
+    const x = new Set(opened);
+    if (x.has(nid)) x.delete(nid);
+    else x.add(nid);
+    setOpen(x);
+  };
+
+  /** Package view: "includes X" (or its editions) and "optional: Y" lines under a product. */
+  const packageLines = (n: NodesRow, depth: number): ReactNode[] => {
+    if (view !== 'package' || !rules) return [];
+    const pad = 8 + (depth + 1) * 18 + 20;
+    const direct = new Set(
+      rules.data.bundle_rules
+        .filter((r) => r.from_product === n.id && r.type === 'Includes')
+        .map((r) => r.to_product),
+    );
+    return [
+      ...[...rules.includesOf(n.id)].map((x) => {
+        const eds = direct.has(x) ? rules.editionsOf(x) : [];
+        return (
+          <div key={`${n.id}-inc-${x}`} className="ak-tr ak-tr--line" style={{ paddingLeft: pad }}>
+            <Icon name="link" size={14} />
+            <span className="ak-tr__inc">
+              includes {rules.node(x)?.name ?? x}
+              {eds.length > 0 && (
+                <span className="ui-muted"> or {eds.map((e) => edName(rules, e)).join(', ')}</span>
+              )}
+            </span>
+          </div>
+        );
+      }),
+      ...rules.optionalOf(n.id).map((x) => (
+        <div key={`${n.id}-opt-${x}`} className="ak-tr ak-tr--line" style={{ paddingLeft: pad }}>
+          <span className="ak-sq ak-sq--opt" />
+          <span className="ak-tr__opt">optional: {rules.node(x)?.name ?? x}</span>
+        </div>
+      )),
+    ];
+  };
 
   const rows = (pid: string, depth: number): ReactNode[] =>
     kids(pid)
       .filter(visible)
       .flatMap((n) => {
         const children = kids(n.id);
-        const isOpen = !!q || open.has(n.id) || path.has(n.id);
+        const isOpen = !!q || opened.has(n.id) || path.has(n.id);
+        const active = n.status === 'Active';
         return [
-          <button
+          <div
             key={n.id}
-            type="button"
             role="treeitem"
+            tabIndex={0}
             aria-selected={sel?.id === n.id}
             aria-expanded={children.length ? isOpen : undefined}
-            className={`ak-tr ${sel?.id === n.id ? 'ak-tr--on' : ''}`}
+            className={`ak-tr ${sel?.id === n.id ? 'ak-tr--on' : ''} ${active ? '' : 'ak-tr--off'}`}
             style={{ paddingLeft: 8 + depth * 18 }}
             onClick={() => navigate('/tree/' + n.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigate('/tree/' + n.id);
+              }
+            }}
           >
             {children.length ? (
-              <span
+              <button
+                type="button"
                 className={`ak-tr__tg ${isOpen ? 'ak-tr__tg--open' : ''}`}
                 aria-label={isOpen ? 'Collapse' : 'Expand'}
+                style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setOpen((s) => {
-                    const x = new Set(s);
-                    if (x.has(n.id)) x.delete(n.id);
-                    else x.add(n.id);
-                    return x;
-                  });
+                  toggle(n.id);
                 }}
               >
                 <Icon name="chev" size={14} />
-              </span>
+              </button>
             ) : (
               <span style={{ width: 20, flex: 'none' }} />
             )}
             {n.type === 'Group' ? (
               <>
-                <Icon name="lookups" size={15} />
-                <span style={{ color: n.status === 'Active' ? undefined : 'var(--muted)' }}>
-                  {n.name}
-                </span>
+                <Icon name="folder" size={16} />
+                <span className="ak-tr__group">{n.name}</span>
                 <span className="ak-tr__meta ui-muted">
                   {desc(n.id).filter((d) => d.type === 'Product').length}
                 </span>
               </>
             ) : (
               <>
-                <span className={`ak-sq ${n.status === 'Active' ? '' : 'ak-sq--off'}`} />
+                <span className={`ak-sq ${active ? '' : 'ak-sq--off'}`} />
                 <span>{n.name}</span>
                 {n.kind && (
                   <span className="ak-tr__meta">
@@ -294,16 +292,19 @@ export function TreePage() {
                 )}
               </>
             )}
-          </button>,
+          </div>,
+          ...(n.type === 'Product' ? packageLines(n, depth) : []),
           ...(isOpen ? rows(n.id, depth + 1) : []),
         ];
       });
 
   if (nodes.isLoading) return <Loading>Loading the product tree…</Loading>;
+  const newFields = (type: 'Group' | 'Product') =>
+    type === 'Group' ? groupFields(rules, null).slice(0, 2) : newProductFields(rules);
   return (
     <div className="ak-treewrap">
-      <Card>
-        <Stack gap={6} wrap={false}>
+      <Card aria-label="Product tree" className="ak-treepanel">
+        <div className="ak-treebar">
           <div style={{ flex: 1, minWidth: 0 }}>
             <SearchInput value={q} onChange={setQ} placeholder="Search groups and products" />
           </div>
@@ -322,13 +323,37 @@ export function TreePage() {
           >
             + Product
           </Button>
-        </Stack>
-        <SelectField
-          label="Status"
-          value={status}
-          onChange={setStatus}
-          options={[{ value: '', label: 'All' }, ...enumOptions('nodes', 'status')]}
-        />
+        </div>
+        <div className="ak-treebar">
+          <SelectField
+            label="Status"
+            value={status}
+            onChange={setStatus}
+            options={[{ value: '', label: 'Status: all' }, ...enumOptions('nodes', 'status')]}
+          />
+          <div className="ak-treeview">
+            <Tabs
+              label="View"
+              value={view}
+              onChange={setView}
+              tabs={[
+                { key: 'catalog', label: 'Catalog' },
+                { key: 'package', label: 'Package' },
+              ]}
+            />
+          </div>
+        </div>
+        <div className="ak-treelegend">
+          <span>
+            <Icon name="folder" size={16} /> Group
+          </span>
+          <span>
+            <span className="ak-sq" /> Product
+          </span>
+          <Button size="sm" variant="ghost" onClick={() => setOpen(new Set(all.map((n) => n.id)))}>
+            Expand all
+          </Button>
+        </div>
         <div role="tree" aria-label="Products" className="ak-tree">
           {rows('', 0)}
         </div>
@@ -336,25 +361,20 @@ export function TreePage() {
       <div>
         {sel ? (
           sel.type === 'Group' ? (
-            <GroupDetail node={sel} kids={kids(sel.id)} />
+            <GroupDetail key={sel.id} node={sel} kids={kids(sel.id)} rules={rules} />
           ) : (
-            <ProductDetail node={sel} />
+            <ProductDetail key={sel.id} node={sel} rules={rules} tab={tab} setTab={setTab} />
           )
         ) : (
-          <EmptyState>Add a group to start.</EmptyState>
+          <Card>
+            <EmptyState>Add a group to start.</EmptyState>
+          </Card>
         )}
       </div>
       {adding && (
         <RecordFormModal
           title={`New · ${adding}`}
-          config={{
-            table: 'nodes',
-            idPrefix: 'N',
-            fields:
-              adding === 'Group'
-                ? GROUP_FIELDS.slice(0, 2)
-                : [PRODUCT_FIELDS[0]!, PRODUCT_FIELDS[2]!, PRODUCT_FIELDS[3]!],
-          }}
+          config={{ table: 'nodes', idPrefix: 'N', fields: newFields(adding) }}
           initial={{
             type: adding,
             status: 'Active',
@@ -368,37 +388,126 @@ export function TreePage() {
           }}
           isNew
           onClose={() => setAdding(null)}
-          onSaved={(newId) => navigate('/tree/' + newId)}
+          onSaved={(newId) => {
+            logCreated.mutate(
+              'product_activity',
+              activity(newId, [{ action: `${adding} created` }])[0]!,
+            );
+            navigate('/tree/' + newId);
+          }}
         />
       )}
     </div>
   );
 }
 
-function GroupDetail({ node, kids }: { node: NodesRow; kids: NodesRow[] }) {
+// ------------------------------------------------------------------ detail (right)
+
+/** Path, big name and chips at the top of the card. */
+function NodeHead({ node, rules }: { node: NodesRow; rules: R | null }) {
+  const parent = rules?.node(node.parent_id);
+  const where = node.parent_id ? rules?.groupPath(node.id) || 'Top level' : 'Top level';
+  return (
+    <span className="ak-nodehead">
+      <span className="ak-nodehead__path">
+        {where}
+        {parent?.type === 'Product' ? ` › ${parent.name}` : ''}
+      </span>
+      <span className="ak-nodehead__name">{node.name}</span>
+      <span className="ak-nodehead__chips">
+        {node.type === 'Group' ? (
+          <Chip tone="blue">Group</Chip>
+        ) : (
+          node.kind && <Chip tone="blue">{node.kind}</Chip>
+        )}
+        <StatusChip status={node.status} />
+        {node.code && <span className="ak-nodehead__code ui-muted">Code {node.code}</span>}
+        {node.updated_at && (
+          <span
+            className="ak-nodehead__code ui-muted"
+            title={`Created ${shortDateTime(node.created_at)}`}
+          >
+            · Updated {shortDateTime(node.updated_at)}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** Edit → Save of a group or product; the changed fields go to the activity log in the same save. */
+function useNodeEdit(node: NodesRow, noun: string) {
+  const batch = useSaveBatch();
+  const activity = useActivity();
+  const nodes = useNodes();
+  const contacts = useProductContacts();
+  const show = (k: keyof NodesRow, v: unknown) => {
+    const owner = String(k).endsWith('_owner_id');
+    if (v == null || v === '') return owner ? 'Unassigned' : '—';
+    if (owner) return contacts.data?.find((c) => c.id === v)?.name ?? String(v);
+    if (k === 'parent_id') return nodes.data?.find((n) => n.id === v)?.name ?? String(v);
+    return String(v);
+  };
+  return useRecordEdit<NodesRow>(node, {
+    label: `${noun} ${node.name ?? node.id}`,
+    onSave: (changes) =>
+      batch.mutateAsync({
+        updates: [{ table: 'nodes', rows: [changes] }],
+        upserts: [
+          { table: 'product_activity', rows: activity(node.id, nodeChanges(node, changes, show)) },
+        ],
+      }),
+  });
+}
+function useNodeDelete(node: NodesRow, own: RecordConfig<'nodes'>['ownRows'], onDone: () => void) {
+  const del = useDeleteRecord();
+  const batch = useSaveBatch();
+  return async () => {
+    if (own?.length) {
+      await batch.mutateAsync({
+        deleteWhere: [
+          ...own.map(([table, key]) => ({ table, filter: { [key]: node.id } })),
+          ...(node.type === 'Product'
+            ? [{ table: 'documents' as const, filter: { owner_table: 'nodes', owner_id: node.id } }]
+            : []),
+        ],
+        deletes: [{ table: 'nodes', keys: [{ id: node.id }] }],
+      });
+    } else await del.mutateAsync('nodes', { id: node.id });
+    onDone();
+  };
+}
+
+function GroupDetail({ node, kids, rules }: { node: NodesRow; kids: NodesRow[]; rules: R | null }) {
   const navigate = useNavigate();
+  const e = useNodeEdit(node, 'Group');
+  const onDelete = useNodeDelete(node, [], () => navigate('/tree'));
   return (
     <>
-      <TableRecordCard
-        key={node.id}
-        config={{
-          table: 'nodes',
-          fields: GROUP_FIELDS,
-          label: (n) => n.name ?? n.id,
-          noun: 'Group',
-        }}
-        row={node}
-        onDeleted={() => navigate('/tree')}
-      />
+      <RecordCard
+        title={<NodeHead node={node} rules={rules} />}
+        edit={e}
+        deleteLabel={`Delete ${node.name}`}
+        onDelete={onDelete}
+      >
+        <div className="ak-grid3">
+          <FieldInputs
+            fields={groupFields(rules, node)}
+            get={(k) => e.value(k as keyof NodesRow)}
+            set={(k, v) => e.set(k as keyof NodesRow, v as never)}
+            readOnly={e.readOnly}
+          />
+        </div>
+      </RecordCard>
       <Card title={`Inside this group (${kids.length})`}>
         <Table<NodesRow>
           bare
           label="Inside this group"
           rows={kids}
           onRowClick={(c) => navigate('/tree/' + c.id)}
-          empty="Empty group. Use + Group or + Product."
+          empty="Empty group. Use + Group or + Product above."
           columns={[
-            { header: 'Name', cell: (c) => <b>{c.name}</b> },
+            { header: 'Name', cell: 'name' },
             { header: 'Type', cell: 'type' },
             { header: 'Kind', cell: 'kind' },
             { header: 'Status', cell: (c) => <StatusChip status={c.status} /> },
@@ -413,264 +522,290 @@ function GroupDetail({ node, kids }: { node: NodesRow; kids: NodesRow[] }) {
   );
 }
 
-function ProductDetail({ node }: { node: NodesRow }) {
+export type Tab =
+  | 'overview'
+  | 'structure'
+  | 'features'
+  | 'hardware'
+  | 'partners'
+  | 'licenses'
+  | 'documents'
+  | 'usage'
+  | 'pricing';
+
+/** Pricing is hidden in this phase (developer, 2 Dec 2026): set to true in the pricing phase. */
+const SHOW_PRICING = false;
+
+function ProductDetail({
+  node,
+  rules,
+  tab,
+  setTab,
+}: {
+  node: NodesRow;
+  rules: R | null;
+  tab: Tab;
+  setTab: (t: Tab) => void;
+}) {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'bundles' | 'features' | 'hardware' | 'pricing'>('bundles');
-  const { rules } = useCoreRules();
-  const plans = usePricePlans({ product_id: node.id });
-  const isEdition = rules?.isEdition(node.id) ?? false;
+  const nodeEdit = useNodeEdit(node, 'Product');
+  const onDelete = useNodeDelete(node, PRODUCT_OWN_ROWS, () => navigate('/tree'));
+  const plans = usePricePlans({ product_id: node.id }, { enabled: SHOW_PRICING });
+  // Price plan fields edit with the product (one Edit, one Save), as in the prototype.
+  const planEdits = useRef(new Map<string, RecordEdit<PricePlansRow>>());
+  const [planDirty, setPlanDirty] = useState<Record<string, boolean>>({});
+  // The plan's edit object lives in a ref (no re-render); only "has changes" updates the page.
+  const register = useCallback((pid: string, pe: RecordEdit<PricePlansRow> | null) => {
+    if (pe) planEdits.current.set(pid, pe);
+    else planEdits.current.delete(pid);
+  }, []);
+  const markDirty = useCallback((pid: string, dirty: boolean) => {
+    setPlanDirty((d) => (!!d[pid] === dirty ? d : { ...d, [pid]: dirty }));
+  }, []);
+  const anyPlanDirty = Object.values(planDirty).some(Boolean);
+  // Save is refused while the name is empty or the code is already used (shown on the fields).
+  const problems = overviewProblems(rules, node, (k) => nodeEdit.value(k));
+  const invalid = nodeEdit.editing ? (problems.name ?? problems.code) : null;
+  const [tried, setTried] = useState(false);
+  const edit: RecordEdit<NodesRow> = {
+    ...nodeEdit,
+    dirty: nodeEdit.dirty || anyPlanDirty,
+    error:
+      (tried && invalid) ||
+      (nodeEdit.error ?? [...planEdits.current.values()].find((p) => p.error)?.error ?? null),
+    save: async () => {
+      if (invalid) {
+        setTried(true);
+        if (tab !== 'overview') setTab('overview');
+        return false;
+      }
+      setTried(false);
+      for (const p of planEdits.current.values()) if (p.dirty && !(await p.save())) return false;
+      return nodeEdit.save();
+    },
+  };
+  const shown: Tab = tab === 'pricing' && !SHOW_PRICING ? 'overview' : tab;
+  const count = (n: number | undefined) => (n === undefined ? '…' : String(n));
+  // Tab labels carry their counts, so the Overview doesn't need a separate summary of them.
+  const devices = useProductDevices({ product_id: node.id });
+  const licenses = useProductLicenses({ product_id: node.id });
+  const docs = useDocuments({ owner_table: 'nodes', owner_id: node.id });
+  // The Hardware tab lists only the associated device models.
+  const hw = devices.data?.length;
+  const partners = rules?.data.subscriptions.filter(
+    (s) => s.seller_id === 'PLATFORM' && s.product_id === node.id,
+  ).length;
   return (
-    <>
-      <TableRecordCard
-        key={node.id}
-        config={{
-          table: 'nodes',
-          fields: PRODUCT_FIELDS,
-          label: (n) => n.name ?? n.id,
-          noun: 'Product',
-          ownRows: PRODUCT_OWN_ROWS,
-        }}
-        row={node}
-        onDeleted={() => navigate('/tree')}
-      >
-        <span className="ui-muted">
-          {rules?.groupPath(node.id) || 'Top level'} · <Chip tone="blue">{node.type}</Chip>{' '}
-          {node.kind && <Chip>{node.kind}</Chip>} <StatusChip status={node.status} />
-        </span>
-        {isEdition && (
-          <Note tone="grey">
-            Edition of <b>{rules?.node(rules.baseOf(node.id))?.name}</b>: it behaves as that product
-            (same included products, app features and add-ons) plus its own app features, price and
-            certification.
-          </Note>
-        )}
-        <DefaultDevice product={node.id} />
-        <AssetTypes product={node.id} />
-      </TableRecordCard>
-      <Card>
-        <Tabs
-          label="Product details"
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { key: 'bundles', label: 'Bundle rules' },
-            {
-              key: 'features',
-              label: `App features (${rules?.featuresOf(node.id).length ?? '…'})`,
-            },
-            { key: 'hardware', label: 'Hardware' },
-            { key: 'pricing', label: 'Pricing' },
-          ]}
-        />
-        {tab === 'bundles' && (
-          <>
-            <Note tone="grey">
-              <b>Includes</b>: always comes with it, no charge. <b>Needs</b>: sold only together
-              with the other product. <b>Optional</b>: the customer may add it as its own priced
-              line.
-            </Note>
-            <ChildGrid config={BUNDLES} parentId={node.id} />
-            {rules && (
-              <PointingAt
-                lines={rules.data.bundle_rules
-                  .filter((r) => r.to_product === node.id)
-                  .map(
-                    (r) =>
-                      `${rules.node(r.from_product)?.name} ${String(r.type).toLowerCase()} ${node.name}`,
-                  )}
-              />
-            )}
-          </>
-        )}
-        {tab === 'features' && (
-          <>
-            <p className="ui-muted" style={{ margin: 0 }}>
-              App features this product switches on for the customer. Roles then decide who sees
-              each one.
-            </p>
-            <ChildGrid config={FEATURES} parentId={node.id} />
-            {rules && <Inherited rules={rules} product={node.id} />}
-          </>
-        )}
-        {tab === 'hardware' &&
-          (rules ? <HardwareFit rules={rules} product={node.id} /> : <Loading />)}
-        {tab === 'pricing' && (
-          <>
-            <p className="ui-muted" style={{ margin: 0 }}>
-              Price = base price, then every matching rule adjusts it. Dealer plan = wholesale
-              (platform → dealer); Company plan = retail (dealer → company).
-            </p>
-            <ChildGrid config={PLANS} parentId={node.id} />
-            {(plans.data ?? []).map((p) => (
-              <Card key={p.id} title={`${p.sold_to} plan · rules`} padded>
-                <ChildGrid config={RULES} parentId={p.id} />
-                {rules && <PricePreview rules={rules} product={node.id} soldTo={p.sold_to!} />}
-              </Card>
-            ))}
-          </>
-        )}
-      </Card>
-      {rules && <WhereUsed rules={rules} product={node.id} />}
-    </>
+    <RecordCard
+      title={<NodeHead node={node} rules={rules} />}
+      edit={edit}
+      deleteLabel={`Delete ${node.name}`}
+      onDelete={onDelete}
+    >
+      <Tabs<Tab>
+        label="Product details"
+        value={shown}
+        onChange={setTab}
+        tabs={[
+          { key: 'overview', label: 'Overview' },
+          {
+            key: 'structure',
+            label: `Product Structure (${count(rules?.data.bundle_rules.filter((r) => r.from_product === node.id).length)})`,
+          },
+          { key: 'features', label: `App Features (${count(rules?.featuresOf(node.id).length)})` },
+          { key: 'hardware', label: `Hardware (${count(hw)})` },
+          { key: 'partners', label: `Partners (${count(partners)})` },
+          { key: 'licenses', label: `Licenses (${count(licenses.data?.length)})` },
+          { key: 'documents', label: `Documents (${count(docs.data?.length)})` },
+          { key: 'usage', label: 'Usage & Analytics' },
+          ...(SHOW_PRICING ? [{ key: 'pricing' as const, label: 'Pricing' }] : []),
+        ]}
+      />
+      {shown === 'overview' && (
+        <OverviewTab node={node} rules={rules} edit={edit} onOpenTab={setTab} />
+      )}
+      {shown === 'structure' && <StructureTab node={node} rules={rules} />}
+      {shown === 'features' && <FeaturesTab node={node} rules={rules} />}
+      {shown === 'hardware' && <HardwareTab node={node} rules={rules} />}
+      {shown === 'partners' && <PartnersTab node={node} rules={rules} />}
+      {shown === 'licenses' && <LicensesTab node={node} />}
+      {shown === 'documents' && <DocumentsTab node={node} />}
+      {shown === 'usage' && <UsageTab node={node} rules={rules} />}
+      {SHOW_PRICING && (
+        <div style={{ display: shown === 'pricing' ? 'contents' : 'none' }}>
+          <p className="ui-muted" style={{ margin: 0 }}>
+            Price = base price, then every matching rule adjusts it. Dealer plan = wholesale
+            (Platform → Dealer); Company plan = retail (Dealer → Company).
+          </p>
+          {(plans.data ?? []).map((p) => (
+            <PlanCard
+              key={p.id}
+              plan={p}
+              product={node.id}
+              rules={rules}
+              editing={edit.editing}
+              register={register}
+              markDirty={markDirty}
+            />
+          ))}
+          <AddPlans product={node.id} have={(plans.data ?? []).map((p) => p.sold_to ?? '')} />
+        </div>
+      )}
+    </RecordCard>
   );
 }
 
-function PointingAt({ lines }: { lines: string[] }) {
-  if (!lines.length) return null;
+/** One price plan: its fields (edited with the product), its rules and a price preview. */
+function PlanCard({
+  plan,
+  product,
+  rules,
+  editing,
+  register,
+  markDirty,
+}: {
+  plan: PricePlansRow;
+  product: string;
+  rules: R | null;
+  editing: boolean;
+  register: (id: string, e: RecordEdit<PricePlansRow> | null) => void;
+  markDirty: (id: string, dirty: boolean) => void;
+}) {
+  const update = useUpdateRecord();
+  const del = useDeleteRecord();
+  const toast = useToast();
+  const e = useRecordEdit<PricePlansRow>(plan, {
+    label: `${plan.sold_to} plan`,
+    onSave: (changes) => update.mutateAsync('price_plans', changes),
+  });
+  const { editing: planEditing, start, discard } = e;
+  useEffect(() => {
+    if (editing && !planEditing) start();
+    if (!editing && planEditing) discard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing]);
+  register(plan.id, e);
+  useEffect(() => markDirty(plan.id, e.dirty), [plan.id, e.dirty, markDirty]);
+  useEffect(
+    () => () => {
+      register(plan.id, null);
+      markDirty(plan.id, false);
+    },
+    [plan.id, register, markDirty],
+  );
   return (
-    <div>
-      <Subhead>Rules pointing at this product</Subhead>
-      {lines.map((l) => (
-        <Note key={l} tone="grey">
-          {l}
-        </Note>
+    <Card className="ak-plancard">
+      <div className="ak-treebar" style={{ justifyContent: 'space-between' }}>
+        <Subhead>{plan.sold_to} plan</Subhead>
+        <Button
+          size="sm"
+          variant="danger"
+          disabled={del.isPending}
+          onClick={() =>
+            del.mutate(
+              'price_plans',
+              { id: plan.id },
+              {
+                onError: (err) => toast({ type: 'error', title: 'Not deleted', desc: err.message }),
+              },
+            )
+          }
+        >
+          Delete plan
+        </Button>
+      </div>
+      <div className="ak-grid3">
+        <FieldInputs
+          fields={PLAN_FIELDS}
+          get={(k) => e.value(k as keyof PricePlansRow)}
+          set={(k, v) => e.set(k as keyof PricePlansRow, v as never)}
+          readOnly={e.readOnly}
+        />
+      </div>
+      <Subhead>Price Rules</Subhead>
+      <ChildGrid config={RULES} parentId={plan.id} />
+      {rules && plan.sold_to && (
+        <PricePreview rules={rules} product={product} plan={plan} soldTo={plan.sold_to} />
+      )}
+    </Card>
+  );
+}
+
+/** "+ Dealer plan" / "+ Company plan" for the buyers that have no plan yet. Saves at once. */
+function AddPlans({ product, have }: { product: string; have: string[] }) {
+  const all = usePricePlans();
+  const save = useSaveRecord();
+  const toast = useToast();
+  const missing = (['Dealer', 'Company'] as const).filter((t) => !have.includes(t));
+  if (!missing.length) return null;
+  return (
+    <div className="ak-nodehead__chips">
+      {missing.map((t) => (
+        <Button
+          key={t}
+          onClick={() =>
+            save.mutate(
+              'price_plans',
+              {
+                id: nextId('PP', all.data ?? []),
+                product_id: product,
+                sold_to: t,
+                period: 'Month',
+                currency: 'SAR',
+              },
+              {
+                onError: (err) => toast({ type: 'error', title: 'Not saved', desc: err.message }),
+              },
+            )
+          }
+        >
+          + {t} plan
+        </Button>
       ))}
     </div>
-  );
-}
-
-type R = NonNullable<ReturnType<typeof useCoreRules>['rules']>;
-
-function Inherited({ rules, product }: { rules: R; product: string }) {
-  const inh = rules.featuresOf(product).filter((f) => f.source !== product);
-  return (
-    <>
-      <Subhead>Inherited from the base or "includes" ({inh.length})</Subhead>
-      <Table
-        bare
-        label="Inherited app features"
-        rows={inh.map((f) => ({ id: f.featureId, ...f }))}
-        empty="None."
-        columns={[
-          {
-            header: 'App feature',
-            cell: (f) => rules.data.features.find((x) => x.id === f.featureId)?.name ?? f.featureId,
-          },
-          { header: 'From', cell: (f) => <Chip tone="blue">{rules.node(f.source)?.name}</Chip> },
-          { header: 'Availability', cell: (f) => f.availability ?? '—' },
-        ]}
-      />
-    </>
-  );
-}
-
-/** Which device models fit, worked out from the features (never typed in). */
-function HardwareFit({ rules, product }: { rules: R; product: string }) {
-  if (rules.isPackage(product))
-    return (
-      <Note tone="grey">
-        A package has no hardware of its own. Each chosen component brings its own hardware; the
-        package's app features work when the components supply their data points.
-      </Note>
-    );
-  const need = rules.withNeeds([product]);
-  const allF = rules.featuresOfSet(need);
-  const dps = new Map<string, string | null | undefined>();
-  allF.forEach((f) =>
-    rules.dataPointsOf(f.featureId).forEach((x) => {
-      if (!dps.has(x.data_point_id ?? '') || f.availability !== 'Optional')
-        dps.set(x.data_point_id ?? '', f.availability);
-    }),
-  );
-  const certs = rules.requiredCertifications([product]);
-  const dmName = (id: string) => {
-    const m = rules.data.device_models.find((x) => x.id === id);
-    return `${m?.maker ?? ''} ${m?.model ?? ''}`.trim();
-  };
-  return (
-    <>
-      <p className="ui-muted" style={{ margin: 0 }}>
-        Worked out from the features.{' '}
-        {need.size > 1 &&
-          `Includes what this product needs or includes: ${[...need]
-            .filter((x) => x !== product)
-            .map((x) => rules.node(x)?.name)
-            .join(', ')}.`}
-      </p>
-      <Stack gap={6}>
-        {[...dps.entries()].map(([d, a]) => (
-          <Chip key={d} tone={a === 'Optional' ? 'amber' : 'neutral'}>
-            {rules.dataPointName(d)}
-            {a === 'Optional' ? ' · optional' : ''}
-          </Chip>
-        ))}
-        {!dps.size && (
-          <span className="ui-muted">No data points: give this product features first.</span>
-        )}
-      </Stack>
-      {certs.length > 0 && (
-        <Note>
-          Requires certified hardware: <b>{certs.join(', ')}</b>. Only device models with this
-          certification fit.
-        </Note>
-      )}
-      <Table
-        bare
-        label="Device models that fit"
-        rows={rules.data.device_models.map((d) => {
-          const ev = rules.evalModel(d.id, allF);
-          const cm = rules.missingCertifications(d.id, [product]);
-          const miss = [
-            ...new Set(
-              ev.results
-                .filter((r) => !r.ok && r.availability !== 'Optional')
-                .flatMap((r) => rules.missingText(r.missing)),
-            ),
-          ];
-          return {
-            id: d.id,
-            name: dmName(d.id),
-            fits: ev.all && !cm.length,
-            cm,
-            miss,
-            opt: ev.optionalMissing,
-          };
-        })}
-        columns={[
-          { header: 'Device model', cell: (r) => <b>{r.name}</b> },
-          {
-            header: 'Result',
-            cell: (r) =>
-              allF.length ? <YesNo value={r.fits} yes="Fits" no="Does not fit" /> : '—',
-          },
-          {
-            header: 'Missing / note',
-            cell: (r) =>
-              [
-                r.cm.length ? `Not certified: ${r.cm.join(', ')}` : '',
-                r.miss.length
-                  ? `Missing: ${r.miss.join(', ')}`
-                  : r.opt.length
-                    ? `Optional not possible: ${r.opt.length}`
-                    : '',
-              ]
-                .filter(Boolean)
-                .join(' · ') || '—',
-          },
-        ]}
-      />
-    </>
   );
 }
 
 function PricePreview({
   rules,
   product,
+  plan,
   soldTo,
 }: {
   rules: R;
   product: string;
+  plan: PricePlansRow;
   soldTo: 'Dealer' | 'Company';
 }) {
+  const lookups = useLookups();
   const [tier, setTier] = useState('');
   const [qty, setQty] = useState('1');
+  const [items, setItems] = useState('');
   const [assetType, setAssetType] = useState('');
-  const r = rules.priceLine(product, soldTo, { tier, qty: Number(qty) || 1, assetType });
+  const hasBand = rules.data.price_rules.some(
+    (x) => x.plan_id === plan.id && x.rule_type === 'Item count band',
+  );
+  const r = rules.priceLine(product, soldTo, {
+    tier,
+    qty: Number(qty) || 1,
+    assetType,
+    items: Number(items) || 0,
+  });
   const money = `${r.currency} ${(Math.round(r.unit * 100) / 100).toLocaleString('en-US')}`;
+  const tiers = (lookups.data ?? [])
+    .filter((x) => x.list === 'Tier' && x.active !== false)
+    .map((x) => ({ value: x.value ?? '', label: x.value ?? '' }));
   return (
-    <Stack gap={10} align="flex-end">
-      <TextField label="Preview tier" value={tier} onChange={setTier} placeholder="e.g. Premium" />
+    <div className="ak-preview">
+      <SelectField
+        label="Preview tier"
+        value={tier}
+        placeholder="—"
+        options={tiers}
+        onChange={setTier}
+      />
       <TextField label="Qty" type="number" value={qty} onChange={setQty} />
+      {hasBand && <TextField label="Items" type="number" value={items} onChange={setItems} />}
       <SelectField
         label="Asset type"
         value={assetType}
@@ -678,123 +813,17 @@ function PricePreview({
         options={rules.data.asset_types.map((a) => ({ value: a.id, label: a.name ?? a.id }))}
         onChange={setAssetType}
       />
-      <Field label="Price per asset">
-        <span data-testid={`price-${soldTo}`}>
-          <Subhead size={18}>{money}</Subhead>{' '}
-          <span className="ui-muted">{r.applied.join(' → ')}</span>
-        </span>
-      </Field>
-    </Stack>
-  );
-}
-
-/** Default device model (product_devices, priority 1). A choice like this saves at once. */
-function DefaultDevice({ product }: { product: string }) {
-  const models = useFleetModels();
-  const all = useProductDevices();
-  const save = useSaveRecord();
-  const update = useUpdateRecord();
-  const del = useDeleteRecord();
-  const toast = useToast();
-  const row = all.data?.find((p) => p.product_id === product && p.priority === 1);
-  const onError = (e: Error) => toast({ type: 'error', title: 'Not saved', desc: e.message });
-  return (
-    <SelectField
-      label="Default device model"
-      hint="Suggested first on quotes. Saves at once."
-      value={row?.device_model_id == null ? '' : String(row.device_model_id)}
-      placeholder="—"
-      options={(models.data ?? []).map((m) => ({
-        value: m.id,
-        label: `${m.maker ?? ''} ${m.model ?? ''}`.trim(),
-      }))}
-      onChange={(v) => {
-        if (!v && row) del.mutate('product_devices', { id: row.id }, { onError });
-        else if (v && row)
-          update.mutate(
-            'product_devices',
-            { id: row.id, device_model_id: Number(v) },
-            { onError },
-          );
-        else if (v)
-          save.mutate(
-            'product_devices',
-            {
-              id: nextId('PD', all.data ?? []),
-              product_id: product,
-              device_model_id: Number(v),
-              priority: 1,
-            },
-            { onError },
-          );
-      }}
-    />
-  );
-}
-
-/** Asset types the product applies to. Ticking saves at once. */
-function AssetTypes({ product }: { product: string }) {
-  const { rules } = useCoreRules();
-  const links = useProductAssetTypes();
-  const save = useSaveRecord();
-  const del = useDeleteRecord();
-  const toast = useToast();
-  const onError = (e: Error) => toast({ type: 'error', title: 'Not saved', desc: e.message });
-  return (
-    <Field label="Asset types this product applies to">
-      <Stack gap={14}>
-        {(rules?.data.asset_types ?? []).map((a) => {
-          const link = links.data?.find(
-            (l) => l.product_id === product && l.asset_type_id === a.id,
-          );
-          return (
-            <CheckboxField
-              key={a.id}
-              label={a.name ?? a.id}
-              checked={!!link}
-              onChange={(on) =>
-                on
-                  ? save.mutate(
-                      'product_asset_types',
-                      {
-                        id: nextId('PA', links.data ?? []),
-                        product_id: product,
-                        asset_type_id: a.id,
-                      },
-                      { onError },
-                    )
-                  : link && del.mutate('product_asset_types', { id: link.id }, { onError })
-              }
-            />
-          );
-        })}
-      </Stack>
-    </Field>
-  );
-}
-
-function WhereUsed({ rules, product }: { rules: R; product: string }) {
-  const d = rules.data;
-  const used: [string, number][] = [
-    [
-      'Bundle rules',
-      d.bundle_rules.filter((r) => r.from_product === product || r.to_product === product).length,
-    ],
-    ['Price plans', d.price_plans.filter((r) => r.product_id === product).length],
-    ['Asset types', d.product_asset_types.filter((r) => r.product_id === product).length],
-    ['Subscriptions', d.subscriptions.filter((r) => r.product_id === product).length],
-    ['Sub-products', d.nodes.filter((n) => n.parent_id === product).length],
-  ];
-  return (
-    <Card padded>
-      <Stack gap={18}>
-        <Subhead>Where used</Subhead>
-        {used.map(([l, n]) => (
-          <span key={l} className="ui-muted">
-            {l}: <b style={{ color: 'var(--ink)' }}>{n}</b>
+      <div className="ak-preview__price" data-testid={`price-${soldTo}`}>
+        <div>
+          <span className="ak-preview__amount">{money}</span>{' '}
+          <span className="ui-muted" style={{ fontSize: 'var(--text-md)' }}>
+            / asset / {String(plan.period || 'month').toLowerCase()}
           </span>
-        ))}
-      </Stack>
-    </Card>
+        </div>
+        <div className="ui-muted" style={{ fontSize: 'var(--text-md)' }}>
+          {r.applied.join(' → ')}
+        </div>
+      </div>
+    </div>
   );
 }

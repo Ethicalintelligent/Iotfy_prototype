@@ -91,3 +91,9 @@
   outline: 2px solid var(--danger);
   outline-offset: 1px;
 }
+
+/* ---- ComboBoxField (uses the MultiSelectField panel) ---- */
+.ui-mselect__item.is-hi,
+.ui-mselect__item[aria-selected='true'] {
+  background: var(--surface-hover);
+}

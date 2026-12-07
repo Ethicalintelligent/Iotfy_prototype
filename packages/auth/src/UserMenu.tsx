@@ -17,8 +17,8 @@ import { SettingsPanel } from './account/SettingsPanel';
 
 /**
  * The avatar button (top right) and its menu: who is signed in, the role switcher (demo only; not
- * in the Customer Apps, IT-0070), app-specific items, My Profile and Application Settings (right-hand
- * panels, IT-0070), and Sign out.
+ * in the Customer Apps, IT-0077), app-specific items, My Profile and Application Settings (right-hand
+ * panels, IT-0077), and Sign out.
  */
 export function UserMenu({ children }: { children?: ReactNode }) {
   const auth = useAuth();
@@ -34,7 +34,7 @@ export function UserMenu({ children }: { children?: ReactNode }) {
     companyById(dir?.companies ?? [], auth.companyId)?.name ??
     dir?.dealers.find((d) => d.id === (auth.user!.dealer_id ?? auth.dealerId))?.name ??
     auth.brand.name;
-  // Customer Apps: no "Switch user (demo)" (IT-0070). Admin Console and Partner Portal keep it.
+  // Customer Apps: no "Switch user (demo)" (IT-0077). Admin Console and Partner Portal keep it.
   const others =
     auth.support || auth.app === 'customer'
       ? []

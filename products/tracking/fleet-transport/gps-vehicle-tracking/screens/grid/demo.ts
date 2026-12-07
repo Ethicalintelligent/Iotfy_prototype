@@ -4,6 +4,7 @@
 // demo vehicles (demoRecords.ts): status, speed, location, indicators, sensors, alerts, vehicle
 // status, immobilizer and last update. A vehicle gets the demo record with its plate, otherwise the
 // next record in order; a vehicle without a device has not transmitted yet.
+import { zoned } from '../shared/time';
 import { DEMO_RECORDS } from './demoRecords';
 import type { DemoRecord, GridVehicle } from './model';
 import truckPicture from './pictures/truck.png';
@@ -21,7 +22,8 @@ const DESIGN_PICTURES: Record<string, string> = {
 /** The moment the design's demo times were taken ("Last report just now" = Nov 23, 2026, 02:13 PM). */
 const DESIGN_NOW = Date.parse('Nov 23, 2026, 02:13 PM');
 
-const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
+// In company time, as Tracking shows it (bug sheet 4 Dec 2026, #7: it used the browser's own clock).
+const DATE_FORMAT = zoned('en-US', {
   month: 'short',
   day: 'numeric',
   year: 'numeric',

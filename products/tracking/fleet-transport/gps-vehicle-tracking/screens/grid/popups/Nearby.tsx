@@ -7,22 +7,83 @@ import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel } from './VehPanel';
-import { I, IC, IcoNearby, Pic, PopupMap, TintChip, fmtDay, hasDriver, home, pinMarker, rng, st, useToast, type PV } from './kit';
+import {
+  I,
+  IC,
+  IcoNearby,
+  Pic,
+  PopupMap,
+  TintChip,
+  WORLD,
+  WORLD_ZOOM,
+  contactOf,
+  hasDriver,
+  home,
+  pinMarker,
+  rng,
+  st,
+  updateStamp,
+  useToast,
+  type PV,
+} from './kit';
+import { NEARBY_START, NEARBY_STEPS as NB_STEPS, nearbyDistance as fmtD } from '../../shared/nearby';
 import './popups-nearby-immob.css';
 
-const NB_STEPS = [5, 10, 20, 50, 100];
 let MINI = false;
-const fmtD = (d: number) => (d < 0.1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km');
+/**
+ * The other vehicles with a demo distance (km) from the selected one. A vehicle that has not reported a position
+ * (Yet to Transmit) has no neighbours and is nobody's neighbour (bug sheet 4 Dec 2026, #42, #43; as the main app).
+ */
 function pool(all: PV[], sel: PV) {
   const c = home(sel);
+  if (!c) return [];
   const r = rng(sel.plate + 'n');
   return all
-    .filter((x) => x.plate !== sel.plate)
+    .filter((x) => x.id !== sel.id)
     .map((x) => {
       const d = Math.pow(r(), 1.5) * 14;
       const a = r() * 6.28;
       return { v: x, d, ll: [c[0] + (Math.cos(a) * d) / 111, c[1] + (Math.sin(a) * d) / 101] as [number, number] };
-    });
+    })
+    .filter((p) => home(p.v)); // drawn for every vehicle first, so the others keep their demo distances
+}
+
+/**
+ * The phone button of a nearby vehicle (bug sheet 4 Dec 2026, #41: it only said "Calling the operator"): the operator's
+ * number, shown on click and dialled through the phone link, or "No operator assigned", as Map View's Nearby list.
+ * The numbers are demo (`contactOf`).
+ */
+function CallOperator({ v, toast }: { v: PV; toast: (msg: string) => void }) {
+  const phone = hasDriver(v) ? contactOf(v) : '—';
+  if (phone !== '—')
+    return (
+      <a
+        className="nb-call"
+        href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+        title={`Call ${v.operator} · ${phone}`}
+        aria-label={`Call ${v.operator}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          toast(`Calling ${v.operator} · ${phone} (demo)`);
+        }}
+      >
+        <I d={IC.phone} size={14} />
+      </a>
+    );
+  return (
+    <button
+      type="button"
+      className="nb-call"
+      title="No operator assigned"
+      aria-label="No operator assigned"
+      onClick={(e) => {
+        e.stopPropagation();
+        toast('No operator assigned');
+      }}
+    >
+      <I d={IC.phone} size={14} />
+    </button>
+  );
 }
 
 export function NearbyPopup({
@@ -37,13 +98,13 @@ export function NearbyPopup({
   onClose: () => void;
 }) {
   const toast = useToast();
-  const idx = Math.max(0, all.findIndex((x) => x.plate === v.plate));
-  const [stepI, setStepI] = useState(1);
+  const [stepI, setStepI] = useState(NEARBY_START);
   const [show, setShow] = useState(false);
   const [selNear, setSelNear] = useState<string | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [mini, setMini] = useState(MINI);
-  const sel = all[idx] ?? v;
+  // By id, not plate or list position: vehicles without a plate all show "—" (bug sheet 4 Dec 2026).
+  const sel = all.find((x) => x.id === v.id) ?? v;
   const km = NB_STEPS[stepI]!;
   const list = useMemo(
     () =>
@@ -53,15 +114,25 @@ export function NearbyPopup({
     [all, sel, km],
   );
   const markers = useRef<Map<string, L.Marker>>(new Map());
-  const pending = useRef<{ plate: string; ll: [number, number] } | null>(null);
+  const pending = useRef<{ id: string; ll: [number, number] } | null>(null);
   const listBox = useRef<HTMLDivElement>(null);
-  const now = useMemo(() => new Date(), []);
 
+  // The pins and the view are two effects (bug sheet 4 Dec 2026, #39: one effect did both, so every refresh of the
+  // vehicle data, which rebuilds the vehicle objects, sent the map back to its default view). Pins: redrawn whenever
+  // the data changes. View: moves only when the user changes the vehicle, the radius or the map toggle, or picks a
+  // vehicle in the list; otherwise the map stays where the user put it.
+  const c = home(sel);
+  const where = useRef(c);
+  where.current = c;
+
+  // pins
   useEffect(() => {
     if (!map) return;
     const layers: L.Layer[] = [];
     markers.current = new Map();
     const c = home(sel);
+    // no position: no pins (the view effect shows the world)
+    if (!c) return;
     // the selected vehicle: the only pin that ripples
     const me = pinMarker(c, sel, true, { zIndexOffset: 1000 })
       .addTo(map)
@@ -87,36 +158,50 @@ export function NearbyPopup({
           .addTo(map)
           .bindTooltip(p.v.plate + ' · ' + fmtD(p.d) + ' away');
         m.on('click', () => {
-          setSelNear(p.v.plate);
+          setSelNear(p.v.id);
           listBox.current
-            ?.querySelector(`[data-plate="${CSS.escape(p.v.plate)}"]`)
+            ?.querySelector(`[data-id="${CSS.escape(p.v.id)}"]`)
             ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           m.openTooltip();
         });
-        markers.current.set(p.v.plate, m);
+        markers.current.set(p.v.id, m);
         layers.push(m);
       });
-      map.fitBounds(circle.getBounds(), { paddingTopLeft: [20, 20], paddingBottomRight: [20, 120] });
-    } else map.setView(c, 12);
-    const go = pending.current;
-    if (go) {
-      pending.current = null;
-      map.setView(go.ll, 15);
-      markers.current.get(go.plate)?.openTooltip();
     }
     return () => {
       layers.forEach((l) => map.removeLayer(l));
     };
   }, [map, sel, km, show, list]);
 
+  // view (declared after the pins, so a picked vehicle's pin exists when its tooltip opens)
+  useEffect(() => {
+    if (!map) return;
+    const c = where.current;
+    // No position (e.g. reached with ‹ ›): the previous vehicle's place is left for the world view, so the centred
+    // "No position reported yet" note is not misread (bug sheet 4 Dec 2026, #43).
+    if (!c) {
+      map.setView(WORLD, WORLD_ZOOM);
+      return;
+    }
+    const go = pending.current;
+    if (go) {
+      // a vehicle picked in the list while the toggle was off: the toggle came on, go to that vehicle
+      pending.current = null;
+      map.setView(go.ll, 15);
+      markers.current.get(go.id)?.openTooltip();
+    } else if (show)
+      map.fitBounds(L.latLng(c).toBounds(km * 2000), { paddingTopLeft: [20, 20], paddingBottomRight: [20, 120] });
+    else map.setView(c, 12);
+  }, [map, sel.id, km, show]);
+
   const pick = (p: (typeof list)[number]) => {
-    setSelNear(p.v.plate);
+    setSelNear(p.v.id);
     if (!show) {
-      pending.current = { plate: p.v.plate, ll: p.ll };
+      pending.current = { id: p.v.id, ll: p.ll };
       setShow(true);
     } else {
       map?.setView(p.ll, 15);
-      markers.current.get(p.v.plate)?.openTooltip();
+      markers.current.get(p.v.id)?.openTooltip();
     }
   };
   const setStep = (i: number) => setStepI(Math.max(0, Math.min(4, i)));
@@ -193,10 +278,7 @@ export function NearbyPopup({
           v={sel}
           speed={parseInt(sel.speed, 10) || 0}
           status={sel.status}
-          stamp={{
-            d: fmtDay(now),
-            t: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-          }}
+          stamp={updateStamp(sel)}
           loc={home(sel)}
           mini={mini}
           onMini={(m) => {
@@ -233,9 +315,9 @@ export function NearbyPopup({
               {list.length ? (
                 list.map((p) => (
                   <div
-                    key={p.v.plate}
-                    data-plate={p.v.plate}
-                    className={'nb-item' + (p.v.plate === selNear ? ' is-active' : '')}
+                    key={p.v.id}
+                    data-id={p.v.id}
+                    className={'nb-item' + (p.v.id === selNear ? ' is-active' : '')}
                     onClick={() => pick(p)}
                   >
                     {p.v.img ? <Pic src={p.v.img} /> : <span style={{ width: 52 }} />}
@@ -243,23 +325,13 @@ export function NearbyPopup({
                       <b>{p.v.plate}</b>
                       <small>
                         <I d={IC.shield} size={12} />
-                        {hasDriver(p.v) ? p.v.operator : 'Unassigned'}
+                        {hasDriver(p.v) ? p.v.operator : 'Not Assigned'}
                       </small>
                       <TintChip s={p.v.status} />
                     </div>
                     <div className="r">
                       <span>{fmtD(p.d)} away</span>
-                      <button
-                        type="button"
-                        className="nb-call"
-                        title="Call operator"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toast('Calling the operator (demo)');
-                        }}
-                      >
-                        <I d={IC.phone} size={14} />
-                      </button>
+                      <CallOperator v={p.v} toast={toast} />
                     </div>
                   </div>
                 ))

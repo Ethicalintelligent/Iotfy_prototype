@@ -97,6 +97,16 @@ export function DataGrid<R>(p: DataGridProps<R>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.rows, p.columns, hidden, order, query, filters, columnFilters, sort, groupBy],
   );
+  // Bug sheet (Manage #50): rows hidden by a search or filter leave the selection, so Multi-Edit
+  // never edits records the user can no longer see (rows on other pages of the result stay).
+  const selection = p.selection;
+  useEffect(() => {
+    if (!selection?.selected.size) return;
+    const shown = new Set(viewRows.map(p.rowKey));
+    const kept = [...selection.selected].filter((k) => shown.has(k));
+    if (kept.length !== selection.selected.size) selection.onChange(new Set(kept));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewRows]);
   const pin = (key: string, on: boolean) => {
     const next = on ? [...frozen, key] : frozen.filter((k) => k !== key);
     if (next.length < visible.length) change({ frozen: next });
@@ -307,6 +317,7 @@ function GridTable<R>(p: TableProps<R>) {
   const [menu, setMenu] = useState<{
     key: string;
     anchor: HTMLElement;
+    anchorRect: DOMRect;
     view: 'main' | 'filter' | 'pin';
   } | null>(null);
   const dragKey = useRef<string | null>(null);
@@ -413,8 +424,10 @@ function GridTable<R>(p: TableProps<R>) {
           ? { key, dir: 'desc' }
           : null,
     );
-  const toggleMenu = (key: string, anchor: HTMLElement) =>
-    setMenu((m) => (m?.key === key && m.anchor === anchor ? null : { key, anchor, view: 'main' }));
+  const toggleMenu = (key: string, anchor: HTMLElement) => {
+    const anchorRect = anchor.getBoundingClientRect();
+    setMenu((m) => (m?.key === key && m.anchor === anchor ? null : { key, anchor, anchorRect, view: 'main' }));
+  };
   const closeMenu = (focus: boolean) => {
     if (focus && menu?.anchor.isConnected) menu.anchor.focus();
     setMenu(null);
@@ -802,25 +815,28 @@ function GridTable<R>(p: TableProps<R>) {
         onSize={setSize}
       />
       {menu && menuCol && (
-        <ColumnMenu
-          anchor={menu.anchor}
-          view={menu.view}
-          onView={(v) => setMenu({ ...menu, view: v })}
-          onClose={closeMenu}
-          sort={p.sort?.key === menuCol.key ? p.sort.dir : null}
-          onSort={(d) => p.onSort(d ? { key: menuCol.key, dir: d } : null)}
-          filter={{
-            value: p.columnFilters[menuCol.key],
-            numeric: menuNumeric,
-            onChange: (f) => setColumnFilter(menuCol.key, f),
-          }}
-          pin={{
-            pinned: menuPinned,
-            canPin: menuPinned || nFrozen < p.columns.length - 1,
-            onChange: (on) => p.onPin(menuCol.key, on),
-          }}
-          onReset={p.onResetColumns}
-        />
+        <Portal>
+          <ColumnMenu
+            anchor={menu.anchor}
+            anchorRect={menu.anchorRect}
+            view={menu.view}
+            onView={(v) => setMenu({ ...menu, view: v })}
+            onClose={closeMenu}
+            sort={p.sort?.key === menuCol.key ? p.sort.dir : null}
+            onSort={(d) => p.onSort(d ? { key: menuCol.key, dir: d } : null)}
+            filter={{
+              value: p.columnFilters[menuCol.key],
+              numeric: menuNumeric,
+              onChange: (f) => setColumnFilter(menuCol.key, f),
+            }}
+            pin={{
+              pinned: menuPinned,
+              canPin: menuPinned || nFrozen < p.columns.length - 1,
+              onChange: (on) => p.onPin(menuCol.key, on),
+            }}
+            onReset={p.onResetColumns}
+          />
+        </Portal>
       )}
     </div>
   );
@@ -996,6 +1012,7 @@ function MenuBack({ title, onBack }: { title: string; onBack: () => void }) {
 
 function ColumnMenu({
   anchor,
+  anchorRect,
   view,
   onView,
   onClose,
@@ -1006,6 +1023,7 @@ function ColumnMenu({
   onReset,
 }: {
   anchor: HTMLElement;
+  anchorRect: DOMRect;
   view: 'main' | 'filter' | 'pin';
   onView: (v: 'main' | 'filter' | 'pin') => void;
   onClose: (focus: boolean) => void;
@@ -1022,8 +1040,8 @@ function ColumnMenu({
   });
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el || !anchor.isConnected) return;
-    const r = anchor.getBoundingClientRect();
+    if (!el) return;
+    const r = anchorRect;
     const h = el.scrollHeight;
     const below = window.innerHeight - r.bottom - OFFSET - GAP;
     const above = r.top - OFFSET - GAP;

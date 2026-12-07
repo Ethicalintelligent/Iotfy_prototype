@@ -55,7 +55,7 @@ export interface GridVehicle extends Omit<DemoRecord, 'plate'> {
   geofenceIds: string[];
   /** Last update as a time (for "Recently updated"), null when the vehicle has not reported. */
   updatedAt: number | null;
-  /** IT-0070: where the popups centre the vehicle (Centralized Tracking passes its own position). */
+  /** IT-0077: where the popups centre the vehicle (Centralized Tracking passes its own position). */
   home?: [number, number];
 }
 

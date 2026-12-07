@@ -1,0 +1,52 @@
+{
+  "id": "IT-0072",
+  "type": "UI/CSS",
+  "module": "GPS Vehicle Tracking",
+  "requirement": "Bug sheet 4 Dec 2026 (Irfan sheet), bug 4: remove Voyager, Light and Dark from the Tracking page's Map Layer popup (CARTO shows API KEY REQUIRED); a saved removed layer opens as Street",
+  "tool": "Claude Code",
+  "developer": "Irfan",
+  "branch": "dev/irfan",
+  "status": "Completed",
+  "started_at": "2026-12-04T09:59:44.549Z",
+  "finished_at": "2026-12-04T10:12:17.561Z",
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-04T09:59:44.549Z",
+      "to": "2026-12-04T09:59:50.555Z"
+    },
+    {
+      "phase": "testing",
+      "from": "2026-12-04T09:59:50.555Z",
+      "to": "2026-12-04T10:00:35.320Z"
+    },
+    {
+      "phase": "waiting",
+      "from": "2026-12-04T10:00:35.320Z",
+      "to": "2026-12-04T10:12:17.561Z"
+    }
+  ],
+  "rounds": [],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [
+    "Removed voyager/light/dark from MAP_LAYERS in screens/tracking/ported/map.tsx (used only by Tracking Live Track and Track History). Checked in the running app: the Map Layer popup lists Street, Satellite, Hybrid, Humanitarian, Cycle, Topographic, Esri Street/Topographic/Light Gray, National Geographic, Google Maps/Satellite/Hybrid/Terrain/Traffic. Every remaining layer's tile server returns a real map tile (tested at Riyadh z10). Saved removed layer -> Street via mapLayer() fallback (code check). Map View #33 and Centralized #28 not changed."
+  ],
+  "screenshots": [
+    {
+      "when": "after",
+      "file": "after-1.png",
+      "app": "customer",
+      "path": "/app/N004/tracking",
+      "as": "4",
+      "steps": "click:Map layers",
+      "label": "after: Tracking map layers",
+      "at": "2026-12-04T10:00:02.277Z"
+    }
+  ],
+  "manual_estimate_hours": null,
+  "commits": [
+    "b7a1c01"
+  ],
+  "start_commit": "20b3bc5"
+}

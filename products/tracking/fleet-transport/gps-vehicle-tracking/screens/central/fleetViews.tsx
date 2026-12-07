@@ -28,8 +28,20 @@ const cardTime = (ms: number) =>
 const cardDay = (ms: number) =>
   new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
+/** The live map's message when the picked status chip has no vehicle (bug sheet 4 Dec 2026, #24). */
+const NO_VEHICLE_IN: Record<string, string> = {
+  moving: 'No vehicle is running right now.',
+  stopped: 'No vehicle is stopped right now.',
+  idle: 'No vehicle is idle right now.',
+  overspeed: 'No vehicle is overspeeding right now.',
+  towed: 'No vehicle is being towed right now.',
+  offline: 'No vehicle is in No Transmit right now.',
+  never: 'Every vehicle has sent a position.',
+};
+
 export function LiveFleet({
   rows,
+  chip = 'all',
   focusId,
   onFocus,
   fitKey,
@@ -38,11 +50,13 @@ export function LiveFleet({
   toneOf,
 }: {
   rows: Row[];
+  /** The status chip the rows were picked by ("all": none). */
+  chip?: string;
   focusId: string | null;
   onFocus: (id: string | null) => void;
   fitKey: string;
   telemetryOf: (id: string) => Telemetry | undefined;
-  /** IT-0070: a click on a vehicle pin opens Grid View's vehicle popup (Live Tracking). */
+  /** IT-0077: a click on a vehicle pin opens Grid View's vehicle popup (Live Tracking). */
   onPin?: (id: string) => void;
   /** IT-0071: each picked vehicle's own colour (its route on the single map) */
   toneOf?: (id: string) => string | undefined;
@@ -112,11 +126,19 @@ export function LiveFleet({
   if (!placed.length)
     return (
       <div className="mt-fleet">
-        <Empty
-          icon="MapPinOff"
-          title="No vehicle on the map"
-          text="None of the vehicles in view has reported a position yet."
-        />
+        {!rows.length && chip !== 'all' ? (
+          <Empty
+            icon="MapPinOff"
+            title="No vehicle in this status"
+            text={NO_VEHICLE_IN[chip] ?? 'No vehicle is in this status right now.'}
+          />
+        ) : (
+          <Empty
+            icon="MapPinOff"
+            title="No vehicle on the map"
+            text="None of the vehicles in view has reported a position yet."
+          />
+        )}
       </div>
     );
   return (
@@ -245,7 +267,7 @@ export function HistoryFleet({
   statuses: string[];
   stopLimit: number;
   telemetryOf: (id: string) => Telemetry | undefined;
-  /** IT-0070: a click on a vehicle pin also opens Grid View's vehicle popup (Track History). */
+  /** IT-0077: a click on a vehicle pin also opens Grid View's vehicle popup (Track History). */
   onPin?: (id: string) => void;
   /** IT-0071: as the mini maps: tools on the map's top-right (Distance & Duration, Alerts) */
   tools?: ReactNode;
@@ -287,7 +309,7 @@ export function HistoryFleet({
       variant: 'done',
       points: playedPath(day.trips, t, at.at),
     });
-    // IT-0070: Vehicle Status marks shared with the History mini maps (Running and Towed added)
+    // IT-0077: Vehicle Status marks shared with the History mini maps (Running and Towed added)
     const marks = statusMarks(day, { key: it.row.id, name, statuses, stopLimit, tone: it.tone });
     lines.unshift(...marks.lines);
     pins.push(...marks.pins);

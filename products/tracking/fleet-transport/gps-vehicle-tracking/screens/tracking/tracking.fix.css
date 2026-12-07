@@ -170,8 +170,16 @@
     var(--eit-active-gradient, linear-gradient(90deg, #009863 0%, #005965 100%));
   box-shadow: none;
 }
+/* Vehicle Filters (bug sheet 4 Dec 2026, #9): a ticked row has no background of its own; only its check box shows the
+   selection. Hovering still tints the row. */
+.st-tracking :is(.td-trkf, .td-msel) .td-check:has(> input:checked) {
+  background: transparent;
+}
+.st-tracking :is(.td-trkf, .td-msel) .td-check:has(> input:checked):hover {
+  background: var(--hover-tint);
+}
 
-/* IT-0070 (Heeba's approved prototype, round 8): 6px between the History Filter's Today / Yesterday /
+/* IT-0077 (Heeba's approved prototype, round 8): 6px between the History Filter's Today / Yesterday /
    Last 7 days / Custom toggle and its date field (they touched; the field keeps its own 2px). */
 .st-tracking .td-seg.td-seg--sm + .hf-wrap {
   margin-top: 4px;

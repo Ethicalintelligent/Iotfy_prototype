@@ -93,3 +93,6 @@ Generated demo activity (trips, alerts, readings) must be labelled as demo on th
 
 ## 10. When unsure
 If a request conflicts with these rules, explain the conflict in one or two plain sentences and suggest the compliant way. Don't silently break a rule.
+
+## 11. Merging into the main application
+When the owner asks to merge the prototype into the main application ("merge to main app", "update all changes", "update the <page> page"), follow [`docs/MERGE_TO_MAIN_APP.md`](docs/MERGE_TO_MAIN_APP.md): compare first and report, take only the changed pages and parts, ask before a big widget change (second widget or update the existing one), no shim (each page writes its own API calls), keep the main app's existing functionality, and update the docs. The work happens in the main application; the prototype is only read.

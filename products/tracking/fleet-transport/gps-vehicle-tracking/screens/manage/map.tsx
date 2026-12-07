@@ -49,22 +49,6 @@ export const LAYERS: TileSpec[] = [
     ],
   },
   {
-    id: 'voyager',
-    name: 'Voyager',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
-    id: 'light',
-    name: 'Light',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
     id: 'dark',
     name: 'Dark',
     url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
@@ -110,13 +94,6 @@ export const LAYERS: TileSpec[] = [
     name: 'Esri Light Gray',
     url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
-    maxNativeZoom: 16,
-  },
-  {
-    id: 'natgeo',
-    name: 'National Geographic',
-    url: `${ESRI}/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}`,
-    attribution: 'Tiles &copy; Esri, National Geographic',
     maxNativeZoom: 16,
   },
   {
@@ -497,10 +474,25 @@ export function zoneLayer(
 
 export type ZoneDraft =
   | { kind: 'CIRCLE'; center: [number, number] | null; radius: number }
-  | { kind: 'POLYGON'; points: [number, number][] };
-const KIND_TONE = { CIRCLE: '#0d6e86', POLYGON: '#b08d0c' };
+  | { kind: 'POLYGON'; points: [number, number][] }
+  | { kind: 'ROADMAP'; points: [number, number][] }
+  | { kind: 'LANDMARK'; center: [number, number] | null };
+const KIND_TONE: Record<ZoneDraft['kind'], string> = {
+  CIRCLE: '#0d6e86',
+  POLYGON: '#b08d0c',
+  ROADMAP: '#16a34a',
+  LANDMARK: '#dc2626',
+};
 export const draftComplete = (d?: ZoneDraft | null) =>
-  !d ? false : d.kind === 'CIRCLE' ? d.center != null && d.radius > 0 : d.points.length >= 3;
+  !d
+    ? false
+    : d.kind === 'CIRCLE'
+      ? d.center != null && d.radius > 0
+      : d.kind === 'LANDMARK'
+        ? d.center != null
+        : d.kind === 'ROADMAP'
+          ? d.points.length >= 2
+          : d.points.length >= 3;
 
 /** A zone drawn on a map (original `Kh`): weak = dimmed, edit = bigger corner points. */
 export function draftLayer(
@@ -532,9 +524,28 @@ export function draftLayer(
     }
     return g;
   }
+  if (d.kind === 'LANDMARK') {
+    if (d.center) {
+      const w = weak ? 20 : 28;
+      const h = weak ? 30 : 42;
+      const icon = L.divIcon({
+        html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="${w}" height="${h}"><path d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24S24 21 24 12C24 5.373 18.627 0 12 0z" fill="${tone}" fill-opacity="${weak ? 0.6 : 1}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#fff" fill-opacity="${weak ? 0.7 : 1}"/></svg>`,
+        className: '',
+        iconSize: [w, h],
+        iconAnchor: [w / 2, h],
+      });
+      L.marker(d.center, { icon }).addTo(g);
+    }
+    return g;
+  }
+  // POLYGON and ROADMAP both use points
   if (d.points.length) {
-    if (d.points.length >= 3) L.polygon(d.points, style).addTo(g);
-    else L.polyline(d.points, { ...style, dashArray: '6 6' }).addTo(g);
+    if (d.kind === 'ROADMAP') {
+      L.polyline(d.points, { ...style, fillOpacity: 0 }).addTo(g);
+    } else {
+      if (d.points.length >= 3) L.polygon(d.points, style).addTo(g);
+      else L.polyline(d.points, { ...style, dashArray: '6 6' }).addTo(g);
+    }
     if (edit || !weak)
       d.points.forEach((p) =>
         L.circleMarker(p, {

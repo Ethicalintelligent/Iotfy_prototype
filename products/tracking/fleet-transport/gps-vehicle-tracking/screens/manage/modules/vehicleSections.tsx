@@ -516,6 +516,11 @@ export function TrackingOptions(
   const tracking = type !== 'Dashcam';
   const dashcam = type === 'Dashcam' || type === 'Tracking + Dashcam';
   const [tab, setTab] = useState('tracking');
+  // A save error on the device fields opens the Tracking tab so the field can be seen.
+  const deviceErr = !!(ctx.errors?.trackerMake || ctx.errors?.trackerModel);
+  useEffect(() => {
+    if (deviceErr) setTab('tracking');
+  }, [deviceErr]);
   const cfg = trackerFrom({
     ...values,
     make: values.trackerMake,
@@ -659,6 +664,7 @@ export function TrackingOptions(
             onChange={setCfg}
             tankCapacity={positive(values.fuelCapacity)}
             imei={multi ? undefined : imeiPick}
+            errors={{ make: ctx.errors?.trackerMake, model: ctx.errors?.trackerModel }}
           />
         )}
         {active === 'dashcam' && (
@@ -769,7 +775,9 @@ function TrackerPane({
   head,
   tankCapacity,
   imei,
+  errors,
 }: {
+  errors?: { make?: string | null; model?: string | null };
   cfg: TrackerConfig;
   catalogue: Catalogue;
   onChange: (p: Partial<TrackerConfig>) => void;
@@ -801,7 +809,13 @@ function TrackerPane({
       {head}
       <Sub title="Device" icon="Cpu">
         <FormCols cols={3}>
-          <Fx label="Device Manufacturer" id="vt-make" required>
+          <Fx
+            label="Device Manufacturer"
+            id="vt-make"
+            required
+            error={errors?.make}
+            field={errors ? 'trackerMake' : undefined}
+          >
             <Select
               value={cfg.make}
               onChange={(v) =>
@@ -815,7 +829,14 @@ function TrackerPane({
               placeholder="Select device manufacturer..."
             />
           </Fx>
-          <Fx label="Device Model" id="vt-model" required hint={portsHint(spec)}>
+          <Fx
+            label="Device Model"
+            id="vt-model"
+            required
+            hint={portsHint(spec)}
+            error={errors?.model}
+            field={errors ? 'trackerModel' : undefined}
+          >
             <Select
               value={cfg.model}
               onChange={pickModel}

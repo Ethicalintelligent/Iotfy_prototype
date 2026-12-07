@@ -52,6 +52,10 @@ export interface SignInAccountsProps {
   /** Open "Add" at once (right after the dealer or company was created). */
   autoAdd?: boolean;
   onAutoAddDone?: () => void;
+  /** More list columns before the buttons (e.g. Account Status, Last Login on Partners). */
+  extraColumns?: { header: string; cell: (u: AppUserRow) => ReactNode }[];
+  /** After an account was added and saved (e.g. to write an activity log row). */
+  onAccountAdded?: (u: AppUserRow) => void;
 }
 
 type AccountTone = 'blue' | 'green' | 'amber';
@@ -100,6 +104,8 @@ export function SignInAccounts(props: SignInAccountsProps) {
     readOnly,
     autoAdd,
     onAutoAddDone,
+    extraColumns = [],
+    onAccountAdded,
   } = props;
   const auth = useAuth();
   const accounts = useTable(
@@ -158,6 +164,7 @@ export function SignInAccounts(props: SignInAccountsProps) {
             { header: 'Name', cell: (u) => <b>{u.name}</b> },
             { header: 'Sign-in email', cell: (u) => userEmail(u) },
             { header: 'Role', cell: (u) => <Chip tone={tone(u)}>{roleName(u)}</Chip> },
+            ...extraColumns,
             {
               header: '',
               align: 'right',
@@ -191,6 +198,7 @@ export function SignInAccounts(props: SignInAccountsProps) {
           onAdded={(u) => {
             setAdding(false);
             setDetails(u);
+            onAccountAdded?.(u);
           }}
         />
       )}
@@ -326,7 +334,7 @@ function AddAccountDialog({
 }
 
 /** What to send the person: app, sign-in page, email and the demo password rule. */
-function SignInDetailsDialog({
+export function SignInDetailsDialog({
   level,
   account,
   user,

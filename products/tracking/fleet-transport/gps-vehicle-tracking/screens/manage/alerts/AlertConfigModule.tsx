@@ -108,7 +108,12 @@ interface AlertType {
     def?: string;
   }[];
 }
-const CATEGORIES = ALERT_DATA.k0 as unknown as { title: string; codes: string[] }[];
+// Bug #48: remove Maintenance category; move ENGINE_STATUS into Vehicle Movement.
+const CATEGORIES = (ALERT_DATA.k0 as unknown as { title: string; codes: string[] }[])
+  .filter((c) => c.title !== 'Maintenance')
+  .map((c) =>
+    c.title === 'Vehicle Movement' ? { ...c, codes: [...c.codes, 'ENGINE_STATUS'] } : c,
+  );
 /** The original page's "Not available yet" alert (Unauthorized Operator); available since IT-0067. */
 const UNAVAILABLE = ALERT_DATA.il as unknown as {
   key: string;
@@ -130,12 +135,19 @@ const UNAUTHORIZED_OPERATOR: AlertType = {
   label: UNAVAILABLE.name,
   icon: UNAVAILABLE.icon,
   colors: UNAVAILABLE.colors,
-  desc: '',
+  desc: 'Triggered when a vehicle is operated by a driver who is not in the authorized operators list.',
   defaultSeverity: 'MEDIUM',
   fields: [],
 };
+// Bug #48: exclude alerts that have no applicable category (Maintenance, temperature, raw movement, battery drain).
+const _EXCL48 = new Set([
+  'MOVEMENT', 'BATTERY_DRAIN',
+  'MAINTENANCE_DUE', 'SCHEDULED_MAINTENANCE',
+  'TEMP_1', 'TEMP_2', 'TEMP_3', 'TEMP_4',
+  'BT_TEMP_1', 'BT_TEMP_2', 'BT_TEMP_3', 'BT_TEMP_4',
+]);
 const TYPES = [
-  ...(ALERT_DATA.types as unknown as AlertType[]),
+  ...(ALERT_DATA.types as unknown as AlertType[]).filter((t) => !_EXCL48.has(t.code)),
   UNAUTHORIZED_OPERATOR,
 ] as AlertType[];
 const LOOK = {
@@ -204,6 +216,13 @@ const REF_FIELD_DEFAULTS: Record<string, Record<string, string>> = {
 };
 const ORDER = new Map(CATEGORIES.flatMap((c) => c.codes).map((c, i) => [c, i]));
 const OTHER = 'Other Alerts';
+// #37 — severity level → CSS modifier
+const SEV_COLOR: Record<string, string> = {
+  CRITICAL: 'critical',
+  HIGH: 'high',
+  MEDIUM: 'medium',
+  LOW: 'low',
+};
 
 const luminance = (hex: string) => {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -238,9 +257,18 @@ function ruleOf(t: AlertType): Rule {
         required: true,
         api: true,
       });
-  // IT-0063: the HTML shows "Seconds to Ignore" and "Interval" for every alert, No Transmission included.
-  if (t.code === 'DEVICE_OFFLINE') return { ...r, fields, noIgnore: false, noInterval: false };
-  return { ...r, fields };
+  // IT-0063: No Transmission (DEVICE_OFFLINE) keeps its Interval field showing.
+  const noInterval = t.code === 'DEVICE_OFFLINE' ? false : r?.noInterval;
+  // Bug #45: these alerts fire instantly or as a state — Seconds to Ignore does not apply.
+  const NO_IGNORE = new Set([
+    'HARSH_ACCELERATION', 'HARSH_BRAKING',
+    'WOKEUP', 'DRIFT',
+    'SOS', 'PANIC',
+    'POWER_CUT', 'ANTI_THEFT', 'LOW_BATTERY',
+    'DEVICE_OFFLINE',
+  ]);
+  if (NO_IGNORE.has(t.code)) return { ...r, fields, noInterval, noIgnore: true };
+  return { ...r, fields, noInterval };
 }
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const typeByLabel = new Map(TYPES.map((t) => [squash(t.label), t]));
@@ -615,6 +643,8 @@ export function AlertConfigModule({
   // IT-0041: the row's View action opens the same form read-only.
   const [viewing, setViewing] = useState(false);
   const [deleting, setDeleting] = useState<ConfigRow | null>(null);
+  // #47 — category filter
+  const [catFilter, setCatFilter] = useState('');
   const plate = useMemo(
     () => new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial ?? a.name ?? a.id])),
     [assets.data],
@@ -651,6 +681,27 @@ export function AlertConfigModule({
         })),
     [configs.data, plate],
   );
+  // #47 — apply category filter
+  const catOptions = useMemo(
+    () => [
+      { value: '', label: 'All Categories' },
+      ...CATEGORIES.map((c) => ({ value: c.title, label: c.title })),
+      { value: OTHER, label: 'Other Alerts' },
+    ],
+    [],
+  );
+  const visibleRows = useMemo(
+    () =>
+      catFilter
+        ? rows.filter((r) => {
+            const t = typeOf(r.type);
+            if (!t) return catFilter === OTHER;
+            const cat = CATEGORIES.find((c) => c.codes.includes(t.code));
+            return cat ? cat.title === catFilter : catFilter === OTHER;
+          })
+        : rows,
+    [rows, catFilter],
+  );
   const columns: GridColumn<ConfigRow>[] = [
     { key: 'plate', label: 'Plate Number', width: 160, strong: true, value: (r) => r.plateNo },
     {
@@ -678,6 +729,17 @@ export function AlertConfigModule({
           </span>
         );
       },
+    },
+    {
+      key: 'severity',
+      label: 'Severity',
+      width: 100,
+      value: (r) => SEV_LABEL[r.severity] ?? r.severity,
+      render: (r) => (
+        <span className={`vm-sev vm-sev--${SEV_COLOR[r.severity] ?? 'low'}`}>
+          {SEV_LABEL[r.severity] ?? r.severity}
+        </span>
+      ),
     },
     {
       key: 'interval',
@@ -753,13 +815,24 @@ export function AlertConfigModule({
   return (
     <DataGrid
       picker={picker}
-      rows={rows}
+      rows={visibleRows}
       rowKey={(r) => r.id}
       rowLabel={(r) => `${r.plateNo} · ${alertLabel(r.type)}`}
       columns={columns}
       plural="Alert Rules"
       searchPlaceholder="Search plate or alert..."
       addLabel="Add Alert"
+      actions={
+        <div className="vm-acx-filter">
+          <Select
+            small
+            value={catFilter}
+            onChange={setCatFilter}
+            options={catOptions}
+            aria-label="Filter by category"
+          />
+        </div>
+      }
       onAdd={
         canEdit
           ? () => {
@@ -788,6 +861,11 @@ export function AlertConfigModule({
       {editing && (
         <ViewOnly title={viewing ? 'View Alert' : null}>
         <OperatorNames.Provider value={operatorNames}>
+        {editing !== 'new' && (settingsQ.isPending || recipientsQ.isPending) ? (
+          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--eit-text-2)' }}>
+            Loading alert settings…
+          </div>
+        ) : (
         <AlertForm
           key={`${editing === 'new' ? 'new' : editing.id}:${viewing}`}
           companyId={companyId}
@@ -815,6 +893,7 @@ export function AlertConfigModule({
             toast.show(n === 1 ? 'Alert configured.' : `${n} alerts configured.`);
           }}
         />
+        )}
         </OperatorNames.Provider>
         </ViewOnly>
       )}
@@ -919,8 +998,9 @@ function FieldInput({
     ctl = (
       <>
         <input
-          type="text"
-          inputMode="decimal"
+          type="number"
+          min={0}
+          step="any"
           value={v}
           placeholder={f.placeholder ?? 'Value'}
           aria-label={f.label}
@@ -1338,7 +1418,9 @@ function Settings({
           error={errors.ignore}
         >
           <input
-            inputMode={r.ignoreMinutes ? 'decimal' : 'numeric'}
+            type="number"
+            min={0}
+            step={r.ignoreMinutes ? 'any' : 1}
             value={v.ignore}
             aria-label={r.ignoreMinutes ? 'Minutes to ignore' : 'Seconds to ignore'}
             aria-invalid={!!errors.ignore}
@@ -1354,7 +1436,9 @@ function Settings({
           error={errors.interval}
         >
           <input
-            inputMode="numeric"
+            type="number"
+            min={1}
+            step={1}
             value={v.interval}
             placeholder="Not set"
             aria-label="Interval"
@@ -1560,7 +1644,17 @@ function AlertForm({
   const [tried, setTried] = useState(false);
   const [focus, setFocus] = useState(startCode);
   const [view, setView] = useState('cfg');
-  const tree = useMemo(() => vehicleTree(vehicles, groups), [vehicles, groups]);
+  const fullTree = useMemo(() => vehicleTree(vehicles, groups), [vehicles, groups]);
+  const tree = useMemo(
+    () =>
+      rule
+        ? vehicleTree(
+            vehicles.filter((v) => v.id === rule.vehicleId),
+            groups,
+          )
+        : fullTree,
+    [rule, vehicles, groups, fullTree],
+  );
   const plates = useMemo(() => new Map(vehicles.map((v) => [v.id, v.plate])), [vehicles]);
   const text = q.trim().toLowerCase();
   const shown = TYPES.filter(

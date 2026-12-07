@@ -1,4 +1,4 @@
-// IT-0070 (Heeba's approved prototype iterations/IT-0070/prototype/in-shell.html, rounds 6–8): the
+// IT-0077 (Heeba's approved prototype iterations/IT-0077/prototype/in-shell.html, rounds 6–8): the
 // History date choice as in Tracking > Track History (toggle Today | Yesterday | Last 7 days | Custom
 // and, 6px under it, the mint date line; Custom opens Tracking's own compact picker), used by the
 // multi-track History Filter (filters.tsx) and by every History mini map's own History Filter
@@ -18,7 +18,7 @@ export interface DateChoice {
   ft: string | null;
   tt: string | null;
 }
-/** A History mini map's own filter (IT-0070 round 6). */
+/** A History mini map's own filter (IT-0077 round 6). */
 export interface MapFilter extends DateChoice {
   stop: number;
   st: string[];
@@ -30,7 +30,7 @@ export const DATE_MODES: [DateMode, string][] = [
   ['last7', 'Last 7 days'],
   ['custom', 'Custom'],
 ];
-/** The History Filter's Vehicle Status chips (Running and Towed added in IT-0070). */
+/** The History Filter's Vehicle Status chips (Running and Towed added in IT-0077). */
 export const VEHICLE_STATUSES: [string, string][] = [
   ['stopped', 'Stopped'],
   ['idle', 'Idle'],

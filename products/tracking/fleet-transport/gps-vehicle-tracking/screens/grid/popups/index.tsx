@@ -29,7 +29,7 @@ export interface OpenPopup {
   id: string;
   /** @deprecated use kind 'history'; kept so { kind: 'live', mode: 'history' } still works */
   mode?: LiveMode;
-  /** IT-0070: Track History opens on this day (yyyy-mm-dd; Centralized Tracking's selected date) */
+  /** IT-0077: Track History opens on this day (yyyy-mm-dd; Centralized Tracking's selected date) */
   day?: string;
 }
 
@@ -40,6 +40,7 @@ const tabOf = (o: OpenPopup): PopupKind =>
 export function VehiclePopups({
   open,
   vehicles,
+  fleet,
   onOpen,
   onClose,
   bare = false,
@@ -49,17 +50,23 @@ export function VehiclePopups({
   bare?: boolean;
   /** the vehicles the popups can switch between (the Grid View's list) */
   vehicles: GridVehicle[];
+  /**
+   * every vehicle of the company, whatever Grid View's search, filter or status: Nearby looks among all of them
+   * (bug sheet 4 Dec 2026, #8: with a search or filter only the listed vehicles were candidates, so it showed 0)
+   */
+  fleet: GridVehicle[];
   onOpen: (o: OpenPopup) => void;
   onClose: () => void;
 }) {
   const all = useMemo(() => vehicles.map(toPV), [vehicles]);
+  const everyone = useMemo(() => fleet.map(toPV), [fleet]);
   const nav = useCallback(
     (kind: PopupKind, v: PV, mode?: LiveMode) =>
       onOpen({ kind: kind === 'live' && mode === 'history' ? 'history' : kind, id: v.id }),
     [onOpen],
   );
   if (!open) return null;
-  const v = all.find((x) => x.id === open.id);
+  const v = all.find((x) => x.id === open.id) ?? everyone.find((x) => x.id === open.id);
   if (!v) return null;
   const tab = tabOf(open);
   const key = tab + ':' + v.id;
@@ -73,7 +80,7 @@ export function VehiclePopups({
       popup = <LivePopup key={key} v={v} mode={tab} day={open.day} onNav={nav} onClose={onClose} />;
       break;
     case 'nearby':
-      popup = <NearbyPopup key={key} v={v} all={all} onNav={nav} onClose={onClose} />;
+      popup = <NearbyPopup key={key} v={v} all={everyone} onNav={nav} onClose={onClose} />;
       break;
     case 'report':
       popup = <ReportPopup key={key} v={v} all={all} onNav={nav} onClose={onClose} />;

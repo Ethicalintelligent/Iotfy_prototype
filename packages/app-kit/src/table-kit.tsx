@@ -167,7 +167,15 @@ export function FieldInputs<R>({
       {fields.map((f) => {
         const ro = readOnly || !!f.readOnly;
         const v = get(f.key);
-        const common = { key: f.key, label: f.label, hint: f.hint, readOnly: ro, name: f.key };
+        // Required fields show their red * while they can be filled in (not on read-only cards).
+        const common = {
+          key: f.key,
+          label: f.label,
+          hint: f.hint,
+          readOnly: ro,
+          name: f.key,
+          required: !ro && !!f.required,
+        };
         switch (f.type ?? 'text') {
           case 'number':
             return (
@@ -219,6 +227,7 @@ export function FieldInputs<R>({
             return (
               <TextField
                 {...common}
+                placeholder={f.placeholder ?? undefined}
                 value={v as string | null}
                 onChange={(s) => set(f.key, s === '' ? null : s)}
               />
@@ -270,7 +279,16 @@ export function TableRecordCard<T extends TableName>({
   const e = useRecordEdit<RowOf<T>>(row, {
     label: `${config.noun} ${name}`,
     readOnly,
-    onSave: (changes) => update.mutateAsync(config.table, changes),
+    onSave: (changes) => {
+      // A required field can't be emptied in Edit (the Add form already asks for it).
+      const ch = changes as Record<string, unknown>;
+      const cleared = config.fields.filter(
+        (f) => f.required && f.key in ch && (ch[f.key] == null || ch[f.key] === ''),
+      );
+      if (cleared.length)
+        return Promise.reject(new Error(`Fill in: ${cleared.map((f) => f.label).join(', ')}.`));
+      return update.mutateAsync(config.table, changes);
+    },
   });
   return (
     <RecordCard
@@ -338,7 +356,11 @@ export function RecordFormModal<T extends TableName>({
       open
       onClose={onClose}
       title={title}
-      badge={(row as { id?: string | number }).id == null ? undefined : String((row as { id?: string | number }).id)}
+      badge={
+        (row as { id?: string | number }).id == null
+          ? undefined
+          : String((row as { id?: string | number }).id)
+      }
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
@@ -402,6 +424,8 @@ export interface ChildConfig<T extends TableName> {
   /** Extra fixed filter (e.g. model_kind = 'Device'). */
   fixed?: Partial<RowOf<T>>;
   addLabel?: string;
+  /** No title line: the table first, then a small "+ Add …" button under it (product tree). */
+  addBelow?: boolean;
 }
 
 /**
@@ -454,14 +478,38 @@ export function ChildGrid<T extends TableName>({
   ];
   return (
     <div className="ak-child">
-      <div className="ak-child__head">
-        <b>{config.title}</b>
-        <span className="ui-muted">{rows.data?.length ?? 0}</span>
-        <span className="ak-toolbar__grow" />
-        {!readOnly && (
+      {!config.addBelow && (
+        <div className="ak-child__head">
+          <b>{config.title}</b>
+          <span className="ui-muted">{rows.data?.length ?? 0}</span>
+          <span className="ak-toolbar__grow" />
+          {!readOnly && (
+            <Button
+              size="sm"
+              icon="plus"
+              onClick={() =>
+                setForm({
+                  row: { ...config.fixed, [config.parentKey]: parentId } as Partial<RowOf<T>>,
+                  isNew: true,
+                })
+              }
+            >
+              {config.addLabel ?? 'Add'}
+            </Button>
+          )}
+        </div>
+      )}
+      <Table<RowOf<T>>
+        bare
+        label={config.title}
+        rows={rows.data ?? []}
+        columns={columns}
+        empty={rows.isLoading ? 'Loading…' : config.addBelow ? 'Nothing yet.' : 'None yet.'}
+      />
+      {config.addBelow && !readOnly && (
+        <div>
           <Button
             size="sm"
-            icon="plus"
             onClick={() =>
               setForm({
                 row: { ...config.fixed, [config.parentKey]: parentId } as Partial<RowOf<T>>,
@@ -469,17 +517,10 @@ export function ChildGrid<T extends TableName>({
               })
             }
           >
-            {config.addLabel ?? 'Add'}
+            + {config.addLabel ?? 'Add'}
           </Button>
-        )}
-      </div>
-      <Table<RowOf<T>>
-        bare
-        label={config.title}
-        rows={rows.data ?? []}
-        columns={columns}
-        empty={rows.isLoading ? 'Loading…' : 'None yet.'}
-      />
+        </div>
+      )}
       <Modal
         open={!!removing}
         onClose={() => setRemoving(null)}

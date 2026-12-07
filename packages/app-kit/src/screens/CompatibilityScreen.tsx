@@ -14,7 +14,7 @@ import {
   YesNo,
   Subhead,
 } from '@iotify/ui';
-import { useInterfaces, useSensorModels } from '@iotify/data';
+import { useInterfaces, useProductDevices, useProductSensors, useSensorModels } from '@iotify/data';
 import { useCoreRules } from '../rules-data';
 
 export function CompatibilityScreen({
@@ -25,6 +25,9 @@ export function CompatibilityScreen({
   const { rules } = useCoreRules();
   const sensorModels = useSensorModels();
   const interfaces = useInterfaces();
+  // Hardware the platform admin approved per product (Admin Console › Product Tree › Hardware).
+  const productDevices = useProductDevices();
+  const productSensors = useProductSensors();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [assetType, setAssetType] = useState('');
   if (!rules || !sensorModels.data || !interfaces.data)
@@ -68,6 +71,22 @@ export function CompatibilityScreen({
   const fits = models.filter(
     (m) => rules.evalModel(m.id, feats).all && !rules.missingCertifications(m.id, all).length,
   );
+  // Approved hardware of the picked products: their own links, or the base product's for an edition.
+  const approvedFor = (p: string) => {
+    const src = (pid: string) => ({
+      devices: (productDevices.data ?? [])
+        .filter((r) => r.product_id === pid)
+        .map((r) => ({ ...r, device_model_id: String(r.device_model_id ?? '') }))
+        .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0)),
+      sensors: (productSensors.data ?? []).filter((r) => r.product_id === pid),
+    });
+    const own = src(p);
+    return !own.devices.length && !own.sensors.length && rules.isEdition(p)
+      ? { ...src(rules.baseOf(p)), fromBase: true }
+      : { ...own, fromBase: false };
+  };
+  const approved = sel.map((p) => ({ id: p, ...approvedFor(p) }));
+  const approvedModels = new Set(approved.flatMap((a) => a.devices.map((r) => r.device_model_id)));
   const notForType = assetType
     ? sel.filter(
         (p) =>
@@ -207,6 +226,64 @@ export function CompatibilityScreen({
                 even if their interfaces fit.
               </Note>
             )}
+            <Card title="Approved hardware">
+              <span className="ui-muted">
+                Device and sensor models the platform approved for each product (default first).
+              </span>
+              <Table
+                bare
+                label="Approved hardware"
+                rows={approved}
+                columns={[
+                  {
+                    header: 'Product',
+                    cell: (a) => (
+                      <>
+                        <b>{rules.node(a.id)?.name}</b>
+                        {a.fromBase && (
+                          <small className="ui-muted">
+                            {' '}
+                            · from {rules.node(rules.baseOf(a.id))?.name}
+                          </small>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    header: 'Device models',
+                    cell: (a) =>
+                      a.devices.length ? (
+                        <Stack gap={4} wrap>
+                          {a.devices.map((r) => {
+                            const m = models.find((x) => x.id === r.device_model_id);
+                            return (
+                              <Chip key={r.id} tone={r.priority === 1 ? 'blue' : 'neutral'}>
+                                {m ? mName(m) : r.device_model_id}
+                                {r.priority === 1 ? ' · default' : ''}
+                              </Chip>
+                            );
+                          })}
+                        </Stack>
+                      ) : (
+                        <span className="ui-muted">None approved yet</span>
+                      ),
+                  },
+                  {
+                    header: 'Sensor models',
+                    cell: (a) =>
+                      a.sensors.length ? (
+                        <Stack gap={4} wrap>
+                          {a.sensors.map((r) => (
+                            <Chip key={r.id}>{sName(r.sensor_model_id)}</Chip>
+                          ))}
+                        </Stack>
+                      ) : (
+                        <span className="ui-muted">—</span>
+                      ),
+                  },
+                ]}
+              />
+            </Card>
             <Card title="Result by device model">
               <Table
                 bare
@@ -217,6 +294,11 @@ export function CompatibilityScreen({
                   {
                     header: 'Result',
                     cell: (m) => <YesNo value={fits.includes(m)} yes="Fits" no="Does not fit" />,
+                  },
+                  {
+                    header: 'Approved',
+                    cell: (m) =>
+                      approvedModels.has(m.id) ? <Chip tone="green">Approved</Chip> : '',
                   },
                   {
                     header: 'How each data point is delivered',

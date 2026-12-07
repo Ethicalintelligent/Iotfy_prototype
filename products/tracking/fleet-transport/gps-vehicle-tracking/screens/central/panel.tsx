@@ -264,7 +264,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
     back: `Back door: ${DOOR_TEXT[back]}`,
   };
   const minutes = { running: e.runningMin, stop: e.stoppedMin, idle: e.idleMin };
-  const operator = e.operator && e.operator.trim() ? e.operator : 'Unassigned';
+  const operator = e.operator && e.operator.trim() ? e.operator : 'Not Assigned';
   const where = e.location ? latLngText(e.location) : null;
   const dateBlock = (style: CSSProperties) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, ...style }}>
@@ -431,7 +431,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
           <img
             src={e.img}
             alt={e.model || e.plate}
-            // IT-0070: the large view's info card picture 72 × 50 (no box, proportions kept)
+            // IT-0077: the large view's info card picture 72 × 50 (no box, proportions kept)
             style={{
               width: 72,
               height: 50,

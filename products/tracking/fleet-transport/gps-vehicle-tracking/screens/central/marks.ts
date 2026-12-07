@@ -1,6 +1,6 @@
-// IT-0070. The Vehicle Status marks of a replayed day (History Filter "Vehicle Status" chips), shared
+// IT-0077. The Vehicle Status marks of a replayed day (History Filter "Vehicle Status" chips), shared
 // by the "1 Map" layout and every History mini map: Stopped, Idle and Overspeed markers (as before
-// IT-0070) and, new, Running (the driving stretches of the route highlighted) and Towed (stretches
+// IT-0077) and, new, Running (the driving stretches of the route highlighted) and Towed (stretches
 // where the vehicle moved with the ignition off). Demo activity, labelled on the page.
 import { clock12, hm, stretches, type Day } from './analysis';
 import type { MapLine, MapPin } from './map';

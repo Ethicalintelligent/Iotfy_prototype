@@ -161,4 +161,11 @@ registerIcons({
     ],
     ['path', { d: 'M4 2C2.8 3.7 2 5.7 2 8' }],
   ],
+  // The selected vehicle's details card (bug sheet 4 Dec 2026, #19): Tracking's Live Track / Track History icons.
+  Navigation: [['polygon', { points: '3 11 22 2 13 21 11 13 3 11' }]],
+  Route: [
+    ['circle', { cx: '6', cy: '19', r: '3' }],
+    ['path', { d: 'M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15' }],
+    ['circle', { cx: '18', cy: '5', r: '3' }],
+  ],
 });

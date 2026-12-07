@@ -351,6 +351,10 @@
   margin: 0;
   accent-color: var(--eit-green);
 }
+/* Table row checkboxes (Table selection). */
+.ui-table__sel {
+  width: 40px;
+}
 .ui-check--locked {
   cursor: default;
 }
@@ -410,6 +414,14 @@
 }
 .ui-table tr.ui-click:hover td {
   background: var(--hover-green);
+}
+.ui-table tr.ui-row--on td {
+  background: var(--select-bg);
+}
+.ui-table tr.ui-row--on td:first-child {
+  box-shadow:
+    inset 3px 0 0 var(--eit-green),
+    inset 0 -1px 0 var(--divider);
 }
 .ui-table--right {
   text-align: right;

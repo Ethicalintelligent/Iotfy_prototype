@@ -16,6 +16,7 @@ import {
   type ZoneDraft,
 } from '../map';
 import {
+  AlertDialog,
   Banner,
   Confirm,
   Drawer,
@@ -145,7 +146,10 @@ export function ZoneGlyph({
   );
 }
 
-const SHAPE_ART = {
+const SHAPE_ART: Record<
+  'CIRCLE' | 'POLYGON' | 'ROADMAP' | 'LANDMARK',
+  { label: string; from: string; to: string; art: React.ReactNode }
+> = {
   CIRCLE: {
     label: 'Circle',
     from: '#0A6E86',
@@ -158,8 +162,25 @@ const SHAPE_ART = {
     to: '#EBBD00',
     art: <path d="M12 3 3 9v6l9 6 9-6V9z" />,
   },
+  ROADMAP: {
+    label: 'Roadmap',
+    from: '#16a34a',
+    to: '#4ade80',
+    art: <polyline points="3,14 7,8 12,12 16,7 21,10" />,
+  },
+  LANDMARK: {
+    label: 'Landmark',
+    from: '#dc2626',
+    to: '#f87171',
+    art: (
+      <>
+        <path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" />
+        <circle cx="12" cy="9" r="2" />
+      </>
+    ),
+  },
 };
-function ShapeArt({ kind }: { kind: 'CIRCLE' | 'POLYGON' }) {
+function ShapeArt({ kind }: { kind: 'CIRCLE' | 'POLYGON' | 'ROADMAP' | 'LANDMARK' }) {
   const id = `vm-sg-${useId().replace(/[^\w-]/g, '')}`;
   const s = SHAPE_ART[kind];
   return (
@@ -478,6 +499,7 @@ export function GeoConfigModule({
   // IT-0041: the card's View action opens the same form read-only.
   const [viewing, setViewing] = useState(false);
   const [deleting, setDeleting] = useState<Zone | null>(null);
+  const [linkedWarning, setLinkedWarning] = useState<Zone | null>(null);
   const zones = zonesQ.zones;
   const bound = useMemo(() => {
     const m = new Map<string, number>();
@@ -565,6 +587,8 @@ export function GeoConfigModule({
                     { value: 'all', label: 'All Shapes' },
                     { value: 'CIRCLE', label: 'Circle' },
                     { value: 'POLYGON', label: 'Freeform' },
+                    { value: 'ROADMAP', label: 'Roadmap' },
+                    { value: 'LANDMARK', label: 'Landmark' },
                   ]}
                 />
                 <Select
@@ -609,7 +633,13 @@ export function GeoConfigModule({
                         setViewing(false);
                         setEditing(z);
                       }}
-                      onDelete={() => setDeleting(z)}
+                      onDelete={() => {
+                        if (bound.get(z.id)) {
+                          setLinkedWarning(z);
+                        } else {
+                          setDeleting(z);
+                        }
+                      }}
                     />
                   ))
                 ) : (
@@ -654,12 +684,19 @@ export function GeoConfigModule({
           title="Delete this geofence?"
           busy={save.isPending}
           error={save.error ? save.error.message : null}
-          message={`This will permanently remove ${deleting.name} from your geofences${bound.get(deleting.id) ? ` and unbind its ${bound.get(deleting.id)} vehicle(s)` : ''}. This action cannot be undone.`}
+          message={`This will permanently remove ${deleting.name} from your geofences. This action cannot be undone.`}
           onCancel={() => {
             setDeleting(null);
             save.reset();
           }}
           onConfirm={() => remove(deleting)}
+        />
+      )}
+      {linkedWarning && (
+        <AlertDialog
+          title="Cannot delete zone"
+          message={`"${linkedWarning.name}" is associated with vehicle(s). Please unassociate all vehicles in Geo Association before deleting this zone.`}
+          onClose={() => setLinkedWarning(null)}
         />
       )}
       {toast.node}
@@ -669,20 +706,108 @@ export function GeoConfigModule({
 
 /* ------------------------------------------------------------------ zone form */
 
-const DRAW_HINT = {
-  CIRCLE: (d: ZoneDraft) =>
+const DRAW_HINT: Record<ZoneDraft['kind'], (d: ZoneDraft) => string> = {
+  CIRCLE: (d) =>
     d.kind === 'CIRCLE' && d.center
       ? 'Circle placed · click again to move the centre'
       : 'Click on the map to place the circle centre',
-  POLYGON: (d: ZoneDraft) => {
+  POLYGON: (d) => {
     const n = d.kind === 'POLYGON' ? d.points.length : 0;
     return n
       ? `${n} point${n > 1 ? 's' : ''} · keep clicking to add, ${n >= 3 ? 'the shape closes itself' : 'at least 3 needed'}`
       : 'Click to start drawing the boundary';
   },
+  ROADMAP: (d) => {
+    const n = d.kind === 'ROADMAP' ? d.points.length : 0;
+    return n
+      ? `${n} point${n > 1 ? 's' : ''} · keep clicking to add waypoints${n >= 2 ? '' : ', at least 2 needed'}`
+      : 'Click to start drawing the route';
+  },
+  LANDMARK: (d) =>
+    d.kind === 'LANDMARK' && d.center
+      ? 'Landmark placed · click again to move it'
+      : 'Click on the map to place the landmark',
 };
 
 /** The drawing map of the zone form (original `G8`). */
+/** Location search using Nominatim (OpenStreetMap geocoding, no API key needed). Bug #16. */
+function LocationSearch({ map }: { map: React.RefObject<L.Map | null> }) {
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<{ display_name: string; lat: string; lon: string }[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', down);
+    return () => document.removeEventListener('pointerdown', down);
+  }, [open]);
+  const search = async () => {
+    const t = q.trim();
+    if (!t) return;
+    setBusy(true);
+    setOpen(false);
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(t)}&format=json&limit=5`,
+        { headers: { 'Accept-Language': 'en' } },
+      );
+      const data = (await res.json()) as { display_name: string; lat: string; lon: string }[];
+      setResults(data);
+      setOpen(data.length > 0);
+    } catch {
+      setResults([]);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div ref={ref} className="td-geo-search" onClick={(e) => e.stopPropagation()}>
+      <div className="td-geo-search__row">
+        <input
+          type="search"
+          className="td-geo-search__input"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && search()}
+          placeholder="Search location…"
+          aria-label="Search location"
+        />
+        <button
+          type="button"
+          className="td-geo-search__btn"
+          onClick={search}
+          disabled={busy}
+          aria-label="Search"
+        >
+          {busy ? '…' : <Icon name="Search" size={13} />}
+        </button>
+      </div>
+      {open && results.length > 0 && (
+        <ul className="td-geo-search__list" role="listbox">
+          {results.map((r, i) => (
+            <li
+              key={i}
+              role="option"
+              className="td-geo-search__item"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                map.current?.setView([Number(r.lat), Number(r.lon)], 14);
+                setOpen(false);
+              }}
+            >
+              {r.display_name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function DrawMap({
   draft,
   onChange,
@@ -698,7 +823,11 @@ function DrawMap({
   const { map, ready } = useLeaflet(el, {
     onClick: (p) => {
       const d = latest.current;
-      onChange(d.kind === 'CIRCLE' ? { ...d, center: p } : { ...d, points: [...d.points, p] });
+      if (d.kind === 'CIRCLE' || d.kind === 'LANDMARK') {
+        onChange({ ...d, center: p });
+      } else {
+        onChange({ ...d, points: [...d.points, p] });
+      }
     },
   });
   const layer = useRef<L.FeatureGroup | null>(null);
@@ -714,11 +843,13 @@ function DrawMap({
       fitLayer(m, layer.current);
     }
   }, [sig, ready, map, fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const empty = draft.kind === 'CIRCLE' ? !draft.center : !draft.points.length;
+  const empty =
+    draft.kind === 'CIRCLE' || draft.kind === 'LANDMARK' ? !draft.center : !draft.points.length;
   return (
     <div className="td-zmap gp-mapbox">
       <div ref={el} className="gp-mapbox__leaflet" />
       <span className="td-zmap__tag">Map</span>
+      <LocationSearch map={map} />
       {!empty && (
         <button
           type="button"
@@ -726,7 +857,9 @@ function DrawMap({
           onClick={(e) => {
             e.stopPropagation();
             onChange(
-              draft.kind === 'CIRCLE' ? { ...draft, center: null } : { ...draft, points: [] },
+              draft.kind === 'CIRCLE' || draft.kind === 'LANDMARK'
+                ? { ...draft, center: null }
+                : { ...draft, points: [] },
             );
           }}
         >
@@ -763,7 +896,7 @@ function Switch({
       <span className="ui-switch__track">
         <span className="ui-switch__knob" />
       </span>
-      <span>{on ? 'On' : 'Off'}</span>
+      <span>{on ? 'Active' : 'Inactive'}</span>
     </button>
   );
 }
@@ -776,7 +909,11 @@ const startDraft = (z: Zone | null): ZoneDraft =>
   z
     ? z.shape.kind === 'CIRCLE'
       ? { ...z.shape }
-      : { kind: 'POLYGON', points: [...z.shape.points] }
+      : z.shape.kind === 'LANDMARK'
+        ? { kind: 'LANDMARK', center: z.shape.center }
+        : z.shape.kind === 'ROADMAP'
+          ? { kind: 'ROADMAP', points: [...z.shape.points] }
+          : { kind: 'POLYGON', points: [...z.shape.points] }
     : { kind: 'CIRCLE', center: null, radius: RADIUS.initial };
 
 function ZoneForm({
@@ -820,7 +957,11 @@ function ZoneForm({
       err.geometry =
         draft.kind === 'CIRCLE'
           ? 'Click on the map to place the circle centre'
-          : 'Draw the boundary: at least 3 points';
+          : draft.kind === 'LANDMARK'
+            ? 'Click on the map to place the landmark'
+            : draft.kind === 'ROADMAP'
+              ? 'Draw the route: at least 2 points'
+              : 'Draw the boundary: at least 3 points';
     const speed = v.speed.trim() ? Number(v.speed) : null;
     const height = v.height.trim() ? Number(v.height.replace(',', '.')) : null;
     if (speed != null && !(Number.isInteger(speed) && speed >= 1 && speed <= 300))
@@ -838,11 +979,33 @@ function ZoneForm({
       id,
       company_id: Number(companyId),
       name: v.name.trim(),
-      shape: draft.kind === 'CIRCLE' ? 'Circle' : 'Freeform',
-      center_lat: draft.kind === 'CIRCLE' ? draft.center![0] : null,
-      center_lng: draft.kind === 'CIRCLE' ? draft.center![1] : null,
+      shape:
+        draft.kind === 'CIRCLE'
+          ? 'Circle'
+          : draft.kind === 'LANDMARK'
+            ? 'Landmark'
+            : draft.kind === 'ROADMAP'
+              ? 'Roadmap'
+              : 'Freeform',
+      center_lat:
+        draft.kind === 'CIRCLE'
+          ? draft.center![0]
+          : draft.kind === 'LANDMARK'
+            ? draft.center![0]
+            : null,
+      center_lng:
+        draft.kind === 'CIRCLE'
+          ? draft.center![1]
+          : draft.kind === 'LANDMARK'
+            ? draft.center![1]
+            : null,
       radius_m: draft.kind === 'CIRCLE' ? Math.round(draft.radius) : null,
-      points: draft.kind === 'POLYGON' ? draft.points : null,
+      points:
+        draft.kind === 'POLYGON'
+          ? draft.points
+          : draft.kind === 'ROADMAP'
+            ? draft.points
+            : null,
       zone_type: zoneTypeLabel(v.category),
       active: v.active,
       speed_limit_kmh: speed,
@@ -864,12 +1027,12 @@ function ZoneForm({
       subtitle={zone ? `Update ${zone.name}` : 'Draw and configure a geofence'}
       icon={zone ? 'Pencil' : 'Plus'}
       onClose={onClose}
-      onReset={() => {
+      onReset={!zone ? () => {
         setV(start);
         setDraft(startDraft(zone));
         setErrors({});
         setBanner(null);
-      }}
+      } : undefined}
       submitLabel={zone ? 'Save Changes' : 'Add Zone'}
       submitting={save.isPending}
       formId="vm-zone-form"
@@ -888,7 +1051,10 @@ function ZoneForm({
                     autoFocus
                   />
                 </Fx>
-                <DrawMap draft={draft} fitKey={zone?.id} onChange={setDraft} />
+                <DrawMap draft={draft} fitKey={zone?.id} onChange={(d) => {
+                  setDraft(d);
+                  setErrors((e) => { if (!e.geometry) return e; const n = { ...e }; delete n.geometry; return n; });
+                }} />
                 {errors.geometry && <FieldError>{errors.geometry}</FieldError>}
                 {draft.kind === 'CIRCLE' ? (
                   <Fx label="Zone Radius" id="vm-zone-radius" className="td-zone__foot vm-radius">
@@ -909,7 +1075,7 @@ function ZoneForm({
                     />
                     <strong>{km(radius)}</strong>
                   </Fx>
-                ) : (
+                ) : draft.kind === 'LANDMARK' ? null : (
                   <Fx label="Points Plotted" className="td-zone__foot" group>
                     <span className="td-zone__points">
                       <strong>
@@ -936,12 +1102,18 @@ function ZoneForm({
                     options={[
                       { value: 'CIRCLE', label: 'Circle' },
                       { value: 'POLYGON', label: 'Freeform' },
+                      { value: 'ROADMAP', label: 'Roadmap' },
+                      { value: 'LANDMARK', label: 'Landmark' },
                     ]}
                     onChange={(k) =>
                       setDraft(
                         k === 'CIRCLE'
                           ? { kind: 'CIRCLE', center: null, radius: RADIUS.initial }
-                          : { kind: 'POLYGON', points: [] },
+                          : k === 'LANDMARK'
+                            ? { kind: 'LANDMARK', center: null }
+                            : k === 'ROADMAP'
+                              ? { kind: 'ROADMAP', points: [] }
+                              : { kind: 'POLYGON', points: [] },
                       )
                     }
                   />
@@ -966,7 +1138,9 @@ function ZoneForm({
                 </Fx>
                 <Fx label="Speed Limit" error={errors.speed}>
                   <input
-                    inputMode="numeric"
+                    type="number"
+                    min={0}
+                    step={1}
                     value={v.speed}
                     placeholder="Optional · km/h"
                     onChange={(e) => setV((x) => ({ ...x, speed: e.target.value }))}
@@ -974,7 +1148,9 @@ function ZoneForm({
                 </Fx>
                 <Fx label="Height Limit" error={errors.height}>
                   <input
-                    inputMode="decimal"
+                    type="number"
+                    min={0}
+                    step="any"
                     value={v.height}
                     placeholder="Optional · m"
                     onChange={(e) => setV((x) => ({ ...x, height: e.target.value }))}
@@ -1008,11 +1184,16 @@ function ZoneForm({
                     <button
                       type="button"
                       className="td-mg__act is-danger"
-                      title="Remove interval"
-                      aria-label="Remove interval"
-                      disabled={v.intervals.length === 1}
+                      title={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
+                      aria-label={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
                       onClick={() =>
-                        setV((x) => ({ ...x, intervals: x.intervals.filter((_, j) => j !== i) }))
+                        setV((x) => ({
+                          ...x,
+                          intervals:
+                            x.intervals.length === 1
+                              ? [{ from: '', to: '' }]
+                              : x.intervals.filter((_, j) => j !== i),
+                        }))
                       }
                     >
                       <Icon name="Trash" size={14} />

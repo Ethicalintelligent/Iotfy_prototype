@@ -9,6 +9,7 @@
 // demo activity (labelled).
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Dropdown } from '../../smart-track/kit';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel, type DateItem } from './VehPanel';
 import {
@@ -19,6 +20,9 @@ import {
   addDays,
   clock12,
   fmtDay,
+  WORLD,
+  WORLD_ZOOM,
+  demoBase,
   home,
   iso,
   pad,
@@ -110,7 +114,7 @@ const hfInit = (): HFState => {
   const t = today0();
   return { mode: 'today', op: '', stop: 3, st: [...STATUSES], from: t, to: t, ft: '00:00', tt: '23:59' };
 };
-/** IT-0070: the filter for a given day (Today / Yesterday, else Custom on that day). */
+/** IT-0077: the filter for a given day (Today / Yesterday, else Custom on that day). */
 function hfFor(day?: string): HFState {
   const f = hfInit();
   if (!day || day === iso(f.from)) return f;
@@ -139,13 +143,14 @@ function TimeSelect({ value, onChange, cls }: { value: string; onChange: (v: str
     <div className="hf-sel">
       <I d={IC.clock} size={14} />
       <span className="hf-tv">{hf12(value)}</span>
-      <select className={cls} value={value} onChange={(e) => onChange(e.target.value)}>
-        {opts.map((o) => (
-          <option key={o} value={o}>
-            {hf12(o)}
-          </option>
-        ))}
-      </select>
+      {/* The styled list over the box, not the browser's own (bug sheet 4 Dec 2026, #10). */}
+      <Dropdown
+        className={'td-ddl--ghost ' + cls}
+        aria-label={cls === 'hf-tt' ? 'To Time' : 'From Time'}
+        value={value}
+        onChange={onChange}
+        options={opts.map((o) => ({ value: o, label: hf12(o) }))}
+      />
       <I d={IC.chev} size={13} />
     </div>
   );
@@ -359,12 +364,14 @@ function HistoryFilter({
             <label className="ph-sel">
               <span className={F.op ? '' : 'ph-ph'}>{F.op || 'Select Operator'}</span>
               <I d={IC.chev} size={13} />
-              <select className="ph-op" value={F.op} onChange={(e) => setF({ ...F, op: e.target.value })}>
-                <option value="">Select Operator</option>
-                {ops.map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
+              <Dropdown
+                className="td-ddl--ghost ph-op"
+                aria-label="Operator"
+                placeholder="Select Operator"
+                value={F.op}
+                onChange={(op) => setF({ ...F, op })}
+                options={ops.map((o) => ({ value: o, label: o }))}
+              />
             </label>
           </PhRow>
           <PhRow icon={IC.cal2} label="Date" />
@@ -422,13 +429,14 @@ function HistoryFilter({
               <b>{F.stop}</b>
               <em>min</em>
               <I d={IC.chev} size={13} />
-              <select className="ph-st" value={F.stop} onChange={(e) => setF({ ...F, stop: +e.target.value })}>
-                {[1, 2, 3, 5, 10, 15, 30].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
+              <Dropdown
+                className="td-ddl--ghost ph-st"
+                aria-label="Stop limit"
+                searchable={false}
+                value={String(F.stop)}
+                onChange={(n) => setF({ ...F, stop: +n })}
+                options={[1, 2, 3, 5, 10, 15, 30].map((n) => ({ value: String(n), label: `${n} min` }))}
+              />
             </label>
           </PhRow>
           <PhRow icon={IC.activity} label="Vehicle Status" />
@@ -488,13 +496,16 @@ export function LivePopup({
   v: PV;
   /** the tab: Live Tracking or Track History */
   mode: LiveMode;
-  /** IT-0070: Track History starts on this day (Centralized Tracking's selected date) */
+  /** IT-0077: Track History starts on this day (Centralized Tracking's selected date) */
   day?: string;
   onNav: (k: PopupKind, v: PV) => void;
   onClose: () => void;
 }) {
   const toast = useToast();
+  // null: the vehicle has not reported a position (Yet to Transmit): the live map shows the world with its note
+  // (bug sheet 4 Dec 2026, #42, #43). Track History keeps its demo route from the seeded point (`base`).
   const c = useMemo(() => home(v), [v]);
+  const base = useMemo(() => demoBase(v), [v]);
   const [map, setMap] = useState<L.Map | null>(null);
   const [mini, setMini] = useState(MINI_CARD);
   const running = v.status === 'Running' || v.status === 'Overspeed';
@@ -516,8 +527,8 @@ export function LivePopup({
     const tStops = moved ? 2 + Math.floor(tr() * 8) : 0;
     const tIdle = moved ? 2 + Math.floor(tr() * 30) : 0;
     const tMax = moved ? 60 + Math.floor(tr() * 50) : 0;
-    const back: [number, number][] = [c.slice() as [number, number]];
-    if (moved) {
+    const back: [number, number][] = c ? [c.slice() as [number, number]] : [];
+    if (moved && c) {
       let hd = tr() * 6.28;
       for (let i = 0; i < 70; i++) {
         hd += (tr() - 0.5) * 0.5;
@@ -529,10 +540,17 @@ export function LivePopup({
   }, [v, c, running]);
   const now = useMemo(() => new Date(), []);
   const [liveSpd, setLiveSpd] = useState(() => parseInt(v.speed, 10) || 0);
-  const [livePos, setLivePos] = useState<[number, number]>(c);
+  const [livePos, setLivePos] = useState<[number, number] | null>(c);
 
   useEffect(() => {
     if (!map || mode !== 'live') return;
+    if (!c) {
+      // no pin and no trail; the previous vehicle's place gives way to the world view (#43)
+      map.setView(WORLD, WORLD_ZOOM);
+      setLivePos(null);
+      setLiveSpd(0);
+      return;
+    }
     const layers: L.Layer[] = [];
     const timers: number[] = [];
     if (live.moved) {
@@ -609,7 +627,7 @@ export function LivePopup({
   }, [hFrom, hTo]);
   const day = hDay && days.includes(hDay) ? hDay : days[0]!;
   const plan = useMemo(() => {
-    const p = dayPlan(v, c, day);
+    const p = dayPlan(v, base, day);
     const { hr, pts } = p;
     const hStops = 3 + Math.floor(hr() * 6);
     const hIdle = 2 + Math.floor(hr() * 38);
@@ -623,7 +641,7 @@ export function LivePopup({
     }
     const hsp = pts.map((_, i) => (stopAt[i] || i === 0 || i === pts.length - 1 ? 0 : 25 + Math.floor(hr() * 70)));
     return { ...p, hStops, hIdle, hMax, stopIdx, hsp };
-  }, [v, c, day]);
+  }, [v, base, day]);
   const timeAt = (i: number) => clock12(plan.t0 + ((plan.t1 - plan.t0) * i) / (plan.pts.length - 1));
   const [idx, setIdx] = useState(0);
   const [on, setOn] = useState(false);
@@ -702,7 +720,7 @@ export function LivePopup({
   const hs = plan.hsp[idx]!;
   const hStatus = hs > 120 ? 'Overspeed' : hs > 0 ? 'Running' : 'Stopped';
   const dateItems: DateItem[] = days.map((dy) => {
-    const pl = dayPlan(v, c, dy);
+    const pl = dayPlan(v, base, dy);
     return { day: fmtDay(new Date(dy + 'T00:00')), range: clock12(pl.t0) + ' – ' + clock12(pl.t1), active: dy === day };
   });
 
@@ -759,7 +777,7 @@ export function LivePopup({
       bodyStyle={{ background: '#fff', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 10 }}
     >
       <PopupMap
-        center={c}
+        center={hist ? base : c}
         zoom={17}
         opts={{ share: true, center: () => c }}
         style={{ flex: 1, minHeight: 320, borderRadius: 12 }}

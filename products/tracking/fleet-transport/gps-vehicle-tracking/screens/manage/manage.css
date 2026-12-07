@@ -8317,9 +8317,9 @@
 }
 .st-manage .td-zmap__clear {
   position: absolute;
-  z-index: 500;
+  z-index: 600;
   top: 10px;
-  right: 56px;
+  left: 208px;
   height: 26px;
   padding: 0 12px;
   border: 0;
@@ -8344,6 +8344,76 @@
   font-weight: var(--fw-semibold);
   color: var(--fg-2);
   pointer-events: none;
+}
+/* Bug #16: Nominatim location search overlaid on the draw map — left-corner, shorter */
+.st-manage .td-geo-search {
+  position: absolute;
+  z-index: 600;
+  top: 10px;
+  left: 10px;
+  width: 190px;
+}
+.st-manage .td-geo-search__row {
+  display: flex;
+  height: 28px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-ctl);
+}
+.st-manage .td-geo-search__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1.5px solid var(--border);
+  border-right: 0;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: var(--surface);
+  font-size: var(--fs-xs);
+  font-family: inherit;
+  color: var(--fg-1);
+  outline: none;
+}
+.st-manage .td-geo-search__input:focus {
+  border-color: var(--eit-select-icon);
+}
+.st-manage .td-geo-search__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--eit-select-icon);
+  border-left: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--eit-select-icon);
+  color: #fff;
+  cursor: pointer;
+  font-size: 11px;
+}
+.st-manage .td-geo-search__btn:disabled {
+  opacity: .6;
+  cursor: default;
+}
+.st-manage .td-geo-search__list {
+  margin: 2px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  max-height: 180px;
+  overflow-y: auto;
+}
+.st-manage .td-geo-search__item {
+  padding: 7px 12px;
+  font-size: var(--fs-xs);
+  color: var(--fg-1);
+  cursor: pointer;
+  line-height: 1.35;
+}
+.st-manage .td-geo-search__item:hover {
+  background: var(--hover);
 }
 .st-manage .td-range {
   width: 100%;
@@ -8471,6 +8541,24 @@
   display: flex;
   align-items: center;
   gap: 14px;
+}
+.st-manage .td-confirm__x {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.st-manage .td-confirm__x:hover {
+  background: var(--surface-2);
+  color: var(--fg);
 }
 .st-manage .td-confirm__head h2 {
   font-size: var(--fs-3xl);
@@ -9536,7 +9624,7 @@
 .st-manage .gp-mapbox {
   position: relative;
   width: 100%;
-  min-height: 220px;
+  min-height: 280px;
   border-radius: var(--radius-card);
   overflow: hidden;
   border: 1px solid var(--eit-border-map);
@@ -12991,7 +13079,7 @@
 }
 .st-manage .td-geo__map-box {
   flex: 1;
-  min-height: 340px;
+  min-height: 460px;
 }
 @media (max-width: 639px) {
   .st-manage .td-form__scroll {
@@ -18048,6 +18136,7 @@
   background: var(--red-bg);
   color: var(--danger);
 }
+.st-manage .vm-acx__edit,
 .st-manage .vm-acx__x {
   flex: none;
   display: grid;
@@ -18060,10 +18149,15 @@
   color: var(--muted);
   cursor: pointer;
 }
+.st-manage .vm-acx__edit:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--fg);
+}
 .st-manage .vm-acx__x:hover:not(:disabled) {
   background: var(--red-bg);
   color: var(--danger);
 }
+.st-manage .vm-acx__edit:disabled,
 .st-manage .vm-acx__x:disabled {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
@@ -18643,4 +18737,107 @@
     outline: 2px solid var(--brand-mint);
     outline-offset: 2px;
   }
+}
+
+/* ── Bug fixes ─────────────────────────────────────────────────────────────── */
+
+/* #5 / #19 / #40 — view-mode cursor: disabled form fields show not-allowed and no blinking caret.
+   Portal IS inside .st-manage so .st-manage rules apply; bare rules kept as safety net. */
+.st-manage .td-drawerx__body input:disabled,
+.st-manage .td-drawerx__body select:disabled,
+.st-manage .td-drawerx__body textarea:disabled,
+.td-drawerx__body input:disabled,
+.td-drawerx__body select:disabled,
+.td-drawerx__body textarea:disabled {
+  cursor: not-allowed;
+  caret-color: transparent;
+}
+.st-manage .td-drawerx__body button:disabled:not(.td-btn):not(.td-drawerx__close),
+.td-drawerx__body button:disabled:not(.td-btn):not(.td-drawerx__close) {
+  cursor: not-allowed;
+}
+/* is-view class (set by Drawer when viewTitle is non-null) — belt-and-suspenders */
+.td-drawerx.is-view .td-drawerx__body input,
+.td-drawerx.is-view .td-drawerx__body select,
+.td-drawerx.is-view .td-drawerx__body textarea {
+  cursor: not-allowed !important;
+  caret-color: transparent !important;
+}
+
+/* #17 / #30 — hide the Leaflet/OSM attribution watermark on manage maps */
+.st-manage .leaflet-control-attribution {
+  display: none !important;
+}
+
+/* #24 — prevent option text from wrapping inside the custom dropdown menu */
+.st-manage .td-ddl__menu,
+.st-manage .td-pop__menu {
+  white-space: nowrap;
+}
+
+/* #37 — alert severity colour pills in the alert list */
+.st-manage .vm-sev {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.01em;
+}
+.st-manage .vm-sev--critical { background: rgba(220,38,38,.12); color: #dc2626; }
+.st-manage .vm-sev--high     { background: rgba(234,88,12,.12);  color: #ea580c; }
+.st-manage .vm-sev--medium   { background: rgba(202,138,4,.12);  color: #ca8a04; }
+.st-manage .vm-sev--low      { background: rgba(22,163,74,.12);  color: #16a34a; }
+
+/* #47 — category filter dropdown inside the alert tool bar */
+.st-manage .vm-acx-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.st-manage .vm-acx-filter .td-ddl--sm {
+  min-width: 160px;
+}
+/* #33 — submission spinner */
+@keyframes vm-spin {
+  to { transform: rotate(360deg); }
+}
+.st-manage .vm-spin {
+  animation: vm-spin 0.75s linear infinite;
+  flex-shrink: 0;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+/* mobile prefix (fixed label or dropdown) + digits input */
+.st-manage .vm-mobile {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+.st-manage .vm-mobile select {
+  flex: 0 0 auto;
+  width: 90px;
+  border-right: none;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.st-manage .vm-mobile__fixed {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-right: none;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.st-manage .vm-mobile input {
+  flex: 1 1 auto;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  min-width: 0;
 }

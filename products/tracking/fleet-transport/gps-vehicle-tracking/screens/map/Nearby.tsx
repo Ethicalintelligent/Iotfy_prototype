@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Icon, Modal, usePortalRoot } from '../smart-track/kit';
 import { PinMap, type Pin } from './LiveMap';
 import { VehicleMarkerView } from './leaflet';
+import { NEARBY_START, NEARBY_STEPS, nearbyDistance } from '../shared/nearby';
 import { MARKER_STATUS, ago, coords, distance, type Status, type Position } from './model';
 
 /** A vehicle on the page: its position (if any) and current status. */
@@ -30,14 +31,12 @@ export interface NearbyKind {
   media: (id: string, size: number) => ReactNode;
 }
 
-const MIN_KM = 5;
-const MAX_KM = 100;
-const STEP_KM = 5;
-const START_KM = 5;
 
-export const driverText = (d: Driver) => (d.name ? `${d.name} (ID: ${d.id || '—'})` : 'Unassigned');
-const kmText = (km: number) =>
-  km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`;
+// Radius steps, start and distance text shared with Grid View's Nearby popup (bug sheet 4 Dec 2026, #45).
+const kmText = nearbyDistance;
+const LAST_STEP = NEARBY_STEPS.length - 1;
+
+export const driverText = (d: Driver) => (d.name ? `${d.name} (ID: ${d.id || '—'})` : 'Not Assigned');
 
 function Pill({ tone, children }: { tone: string; children: ReactNode }) {
   return (
@@ -48,7 +47,13 @@ function Pill({ tone, children }: { tone: string; children: ReactNode }) {
   );
 }
 
-function CallButton({ name, phone }: Driver) {
+/** The line under a vehicle's name (plate · speed · last update): wraps (map.fix.css) and shows in full on hover. */
+function SubLine({ parts }: { parts: (string | null | false | undefined)[] }) {
+  const text = parts.filter(Boolean).join(' · ');
+  return <small title={text}>{text}</small>;
+}
+
+export function CallButton({ name, phone }: Driver) {
   return phone ? (
     <a
       className="td-icon-btn td-icon-btn--sm td-nb__call"
@@ -71,17 +76,19 @@ function CallButton({ name, phone }: Driver) {
   );
 }
 
-/** The chip top right of the map for the selected vehicle, with its Nearby button. */
+/** The chip top right of the map for the selected vehicle, with its Nearby button and × (unselect). */
 export function NearbyChip({
   kind,
   row,
   rows,
   now,
+  onClear,
 }: {
   kind: NearbyKind;
   row: Row;
   rows: Row[];
   now: number;
+  onClear?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const portal = usePortalRoot();
@@ -107,6 +114,17 @@ export function NearbyChip({
           <Icon name="Radar" size={14} />
           Nearby
         </button>
+        {onClear && (
+          <button
+            type="button"
+            className="td-trk__chipbtn"
+            onClick={onClear}
+            aria-label={`Unselect ${name}`}
+            title="Unselect the vehicle"
+          >
+            <Icon name="X" size={13} />
+          </button>
+        )}
       </div>
       {open &&
         portal &&
@@ -146,8 +164,8 @@ export function NearbyDialog({
   now: number;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState(START_KM);
-  const [range, setRange] = useState(START_KM);
+  const [step, setStep] = useState(NEARBY_START);
+  const range = NEARBY_STEPS[step]!;
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const plate = kind.code(row);
@@ -243,42 +261,35 @@ export function NearbyDialog({
           fitKey={`${row.id}-${range}`}
           maxFitZoom={16}
           overlay={
-            <form
-              className="td-nb__range"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setRange(draft);
-                setPicked(null);
-              }}
-            >
+            <div className="td-nb__range">
               <label htmlFor={`td-nb-${row.id}`} className="td-nb__range-label">
                 Range in km
               </label>
               <div className="td-nb__slider">
-                <span className="td-nb__value">{draft} km</span>
+                <span className="td-nb__value">{range} km</span>
+                {/* Fixed steps, applied at once (no Show button), as Grid View's popup. */}
                 <input
                   id={`td-nb-${row.id}`}
                   type="range"
                   className="td-range"
-                  min={MIN_KM}
-                  max={MAX_KM}
-                  step={STEP_KM}
-                  value={draft}
-                  style={{
-                    ['--pct' as string]: `${((draft - MIN_KM) / (MAX_KM - MIN_KM)) * 100}%`,
+                  min={0}
+                  max={LAST_STEP}
+                  step={1}
+                  value={step}
+                  aria-valuetext={`${range} km`}
+                  style={{ ['--pct' as string]: `${(step / LAST_STEP) * 100}%` }}
+                  onChange={(e) => {
+                    setStep(Number(e.target.value));
+                    setPicked(null);
                   }}
-                  onChange={(e) => setDraft(Number(e.target.value))}
                 />
                 <span className="td-nb__ends" aria-hidden="true">
-                  <span>{MIN_KM}</span>
-                  <span>{MAX_KM}</span>
+                  {NEARBY_STEPS.map((km) => (
+                    <span key={km}>{km}</span>
+                  ))}
                 </span>
               </div>
-              <button type="submit" className="td-btn td-btn--primary td-nb__show">
-                <Icon name="Radar" size={14} />
-                <span>Show nearby vehicles</span>
-              </button>
-            </form>
+            </div>
           }
         />
         <section className="td-nb__list" aria-label="Nearby vehicles">
@@ -291,12 +302,8 @@ export function NearbyDialog({
             <div className="td-nb__self-main">
               {kind.media(row.id, 34)}
               <span className="td-nb__who">
-                <strong>{plate ?? row.name}</strong>
-                <small>
-                  {[plate ? row.name : null, `${speed} km/h`, p && ago(p.ts, now)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
+                <strong title={plate ?? row.name}>{plate ?? row.name}</strong>
+                <SubLine parts={[plate ? row.name : null, `${speed} km/h`, p && ago(p.ts, now)]} />
                 <small title={driverText(self)}>
                   <Icon name="UserRound" size={11} /> {driverText(self)}
                 </small>
@@ -334,16 +341,14 @@ export function NearbyDialog({
                   >
                     {kind.media(r.id, 28)}
                     <span className="td-nb__who">
-                      <strong>{r.name}</strong>
-                      <small>
-                        {[
+                      <strong title={r.name}>{r.name}</strong>
+                      <SubLine
+                        parts={[
                           kind.code(r),
                           `${r.position ? Math.round(r.position.speed ?? 0) : 0} km/h`,
                           r.position && ago(r.position.ts, now),
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </small>
+                        ]}
+                      />
                     </span>
                     <span className="td-nb__meta">
                       <span className="td-nb__km">{kmText(km)}</span>
@@ -360,7 +365,7 @@ export function NearbyDialog({
                 <Icon name="Radar" size={20} />
               </span>
               <strong>No vehicles nearby</strong>
-              <p>Nothing within {range} km. Widen the range and press Show nearby vehicles.</p>
+              <p>Nothing within {range} km. Widen the range.</p>
             </div>
           )}
         </section>

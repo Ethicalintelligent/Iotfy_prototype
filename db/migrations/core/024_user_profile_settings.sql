@@ -1,11 +1,11 @@
--- 013: My Profile and Application Settings from the account menu (IT-0070, Heeba, 4 Dec 2026).
+-- 024 (numbered 013 on dev/heeba): My Profile and Application Settings from the account menu (IT-0077, Heeba, 4 Dec 2026).
 --   gps.user_profiles gets the profile photo (the address fields address_line1, address_line2, city,
 --     state, country and postal_code = "Pincode" are already there).
 --   gps.user_settings (new, schema gps as decided by the developer): one row per user with the
 --     Application Settings (theme, landing page, map type, currency, time zone, units).
 -- Name, e-mail and mobile stay in core.app_user (no change there).
 -- Run as the database owner (iotify_core_admin) on a fresh copy of main. Safe to run again.
--- Reaches main through core change request 004 (docs/core-change-requests/004_user_profile_settings.md).
+-- Reaches main through core change request 008 (docs/core-change-requests/008_user_profile_settings.md).
 
 BEGIN;
 

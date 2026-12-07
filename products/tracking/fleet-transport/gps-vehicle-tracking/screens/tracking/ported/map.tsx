@@ -1091,31 +1091,8 @@ export const MAP_LAYERS: any = [
       `${ARCGIS_URL}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`,
     ],
   },
-  {
-    id: 'voyager',
-    name: 'Voyager',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: CARTO_ATTRIBUTION,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
-    id: 'light',
-    name: 'Light',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution: CARTO_ATTRIBUTION,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
-    id: 'dark',
-    name: 'Dark',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: CARTO_ATTRIBUTION,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-    dark: true,
-  },
+  // Bug sheet 4 Dec 2026, #4: Voyager, Light and Dark (CARTO) were removed; CARTO now needs an API key and showed
+  // "API KEY REQUIRED". A saved choice of one of them opens as Street (mapLayer() falls back to the first layer).
   {
     id: 'humanitarian',
     name: 'Humanitarian',
@@ -1334,7 +1311,12 @@ export function VehicleMarkerElement({ plate, status, speed, img, label = false 
   return s;
 }
 
-export function VehicleMarker({ plate, status, speed, img, plain = false }: any) {
+/**
+ * The vehicle's pin. It shows no speed (no label, and its title is removed), so `speed` is not used: the pin is rebuilt
+ * only when its plate, status colour, picture or look change. Rebuilding it for every speed change (each Track History
+ * playback frame) reloaded its picture many times a second, so the icon blinked (bug sheet 4 Dec 2026, #13).
+ */
+export function VehicleMarker({ plate, status, img, plain = false }: any) {
   const i = useRef<any>(null);
   useEffect(() => {
     var s: any;
@@ -1342,7 +1324,6 @@ export function VehicleMarker({ plate, status, speed, img, plain = false }: any)
       const el = VehicleMarkerElement({
         plate,
         status,
-        speed,
         img,
       });
       // IT-0055: no static halo, the pin stays 34px. No ripple rings (30 Nov: only the Nearby
@@ -1354,7 +1335,7 @@ export function VehicleMarker({ plate, status, speed, img, plain = false }: any)
       }
       s.replaceChildren(el);
     }
-  }, [plate, status, speed, img, plain]);
+  }, [plate, status, img, plain]);
   return <span ref={i} className="td-vmarker" aria-hidden="true" />;
 }
 

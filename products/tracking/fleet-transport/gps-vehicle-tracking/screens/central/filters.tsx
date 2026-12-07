@@ -1,5 +1,5 @@
 // IT-0036. The two filter pop-ups of the original page: "Vehicle Filters" (live, original: HH) and
-// "History Filter" (replay; IT-0070: rebuilt in the Vehicle Filters panel's layout).
+// "History Filter" (replay; IT-0077: rebuilt in the Vehicle Filters panel's layout).
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Icon } from '../smart-track/kit';
 import { isoDay, MAX_DAYS } from './analysis';
@@ -195,13 +195,13 @@ export function VehicleFilter({
 /* ------------------------------------------------------------------ history filter */
 
 export const STOP_LIMITS = [5, 10, 15, 20, 30, 60];
-/** IT-0070: Running is on by default (the prototype's default chips: Stopped, Running, Overspeed). */
+/** IT-0077: Running is on by default (the prototype's default chips: Stopped, Running, Overspeed). */
 export const DEFAULT_STATUSES = ['stopped', 'running', 'overspeed'];
 export interface HistoryValue {
   ids: string[];
   from: string;
   to: string;
-  /** IT-0070: Custom From / To times ("HH:MM"); null = start / end of the day */
+  /** IT-0077: Custom From / To times ("HH:MM"); null = start / end of the day */
   ft: string | null;
   tt: string | null;
   stopLimit: number;
@@ -216,7 +216,7 @@ const H_FIELDS: { id: FieldId; label: string; icon: string; placeholder: string 
 ];
 
 /**
- * IT-0070 (Heeba's approved prototype, rounds 7–8): the multi-track History Filter in the Live
+ * IT-0077 (Heeba's approved prototype, rounds 7–8): the multi-track History Filter in the Live
  * "Vehicle Filters" panel's size, place and spacing (722 × 299, columns 345 | 335). Left: Fleet
  * Manager, Supervisor, Operator, Vehicle Type (they narrow the vehicle list) and Vehicles (up to 6),
  * Reset / Submit; right: Date (toggle + date line + Tracking's compact picker), Stop limit and the

@@ -18,7 +18,6 @@ import type { LatLng } from './analysis';
 
 const OSM =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-const CARTO = `${OSM} &copy; <a href="https://carto.com/attributions">CARTO</a>`;
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const google = (l: string) => `https://mt{s}.google.com/vt/lyrs=${l}&x={x}&y={y}&z={z}`;
 const GOOGLE = 'Map data &copy; Google';
@@ -59,31 +58,8 @@ const LAYERS: TileChoice[] = [
       `${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`,
     ],
   },
-  {
-    id: 'voyager',
-    name: 'Voyager',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
-    id: 'light',
-    name: 'Light',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
-    id: 'dark',
-    name: 'Dark',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-    dark: true,
-  },
+  // Bug sheet 4 Dec 2026, #28: Voyager, Light and Dark (CARTO) were removed; CARTO now needs an API key and showed
+  // "API KEY REQUIRED". A saved choice of one of them opens as Street (layerById() falls back to the first layer).
   {
     id: 'humanitarian',
     name: 'Humanitarian',
@@ -835,7 +811,7 @@ export function MapControls({
 export interface MapLine {
   id: string;
   tone: string;
-  /** IT-0070: 'running' (driving stretches, drawn under the route) and 'towed' (moved with the
+  /** IT-0077: 'running' (driving stretches, drawn under the route) and 'towed' (moved with the
    *  ignition off) are the History Filter's Vehicle Status marks. */
   variant: 'done' | 'route' | 'running' | 'towed';
   points: LatLng[];

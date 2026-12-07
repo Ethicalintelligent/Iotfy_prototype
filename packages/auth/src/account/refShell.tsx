@@ -1,4 +1,4 @@
-// IT-0070: the account menu's right-hand panels (My Profile, Application Settings) exactly as the
+// IT-0077: the account menu's right-hand panels (My Profile, Application Settings) exactly as the
 // approved reference (EIT Track - Full Prototype): its glass panel, blurred scrim, cards, field
 // boxes, buttons and select list, with the reference's own inline values. These panels follow the
 // reference look in all three apps (flagged for the core owner: it differs from DESIGN_SYSTEM.md
@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-/** The reference's colour variables (iterations/IT-0070/prototype/ref/vars.json). */
+/** The reference's colour variables (iterations/IT-0077/prototype/ref/vars.json). */
 const REF_VARS = {
   '--eit-border-soft': '#F2F4F6',
   '--radius-xl': '12px',

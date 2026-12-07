@@ -119,11 +119,11 @@ export function HistoryDateField({
   today: string;
   maxDays?: number;
   onDone: (fd: string, ft: string, td: string, tt: string) => void;
-  /** IT-0070 (Centralized Tracking): the field's own text instead of the period line. */
+  /** IT-0077 (Centralized Tracking): the field's own text instead of the period line. */
   text?: string;
-  /** IT-0070: with a preset chosen the field stays clickable; a click picks Custom and opens. */
+  /** IT-0077: with a preset chosen the field stays clickable; a click picks Custom and opens. */
   onCustom?: () => void;
-  /** IT-0070: changing this number opens the calendar (Custom picked in the toggle). */
+  /** IT-0077: changing this number opens the calendar (Custom picked in the toggle). */
   openKey?: number;
 }) {
   const [st, setSt] = useState<St | null>(null),
