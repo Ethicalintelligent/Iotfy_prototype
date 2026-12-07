@@ -3,7 +3,8 @@
 // shows SIM information only. A SIM is fitted to a device the existing way, core.device.sim_card_id
 // (one device per SIM, unique in the database): optional in the form, never a table column here.
 //   Network Operator  core.lookups list "Network Operator" (edit the values in Lookups)
-//   Partner           core.sim_card.owner_dealer_id (Partners)
+//   Partner           core.sim_card.owner_dealer_id (Partners), or none: unassigned EIT stock
+//                     (migration 028), allocated later here or from Partners › Allocated Inventory
 // Every registration and partner change is written to the partner activity log in the same save.
 import { useMemo, useState } from 'react';
 import {
@@ -61,8 +62,8 @@ export function operatorList(lookups: LookupsRow[], sims: SimCardRow[]) {
 }
 
 /** Where a SIM is (one only): fitted in a device (core.device.sim_card_id or secondary_sim_card_id),
- *  else with a partner (owner_dealer_id), else with a company only, else Unassigned. The database
- *  rule sim_card_owner_check needs a partner or a company, so Unassigned stays 0 while it holds. */
+ *  else with a partner (owner_dealer_id), else with a company only, else Unassigned (EIT's own
+ *  stock, possible since migration 028 dropped sim_card_owner_check). */
 export type SimAssignment =
   'Unassigned' | 'Assigned to partner' | 'Assigned to device' | 'With company only';
 export function simAssignment(s: SimCardRow, fitted: Set<number>): SimAssignment {
@@ -274,7 +275,7 @@ export function SimForm({
   const deviceOptions = (devices.data ?? [])
     .filter(
       (d) =>
-        (d.owner_dealer_id === v.partner && d.sim_card_id == null) ||
+        (!!v.partner && d.owner_dealer_id === v.partner && d.sim_card_id == null) ||
         (fittedIn && d.id === fittedIn.id),
     )
     .map((d) => ({
@@ -298,7 +299,8 @@ export function SimForm({
     problems.msisdn = 'Digits only (a leading + is allowed), 7 to 15 digits.';
   if (v.serial.trim().length > 40) problems.serial = 'At most 40 characters.';
   if (v.apn.trim().length > 100) problems.apn = 'At most 100 characters.';
-  if (!v.partner) problems.partner = 'Choose the partner.';
+  // No partner = unassigned EIT stock, unless a company already uses the SIM.
+  if (!v.partner && locked) problems.partner = 'Choose the partner.';
   const err = (k: string) => (shown ? problems[k] : undefined);
 
   const save = async () => {
@@ -316,7 +318,7 @@ export function SimForm({
         imsi: imsi || null,
         msisdn: msisdn || null,
         apn: v.apn.trim() || null,
-        owner_dealer_id: v.partner,
+        owner_dealer_id: v.partner || null,
         status: v.status,
         updated_at: new Date().toISOString(),
       };
@@ -330,25 +332,36 @@ export function SimForm({
               ...(oldDevice ? [{ id: Number(oldDevice), sim_card_id: null }] : []),
               ...(v.device ? [{ id: Number(v.device), sim_card_id: id }] : []),
             ];
-      const entries = isNew
-        ? log(v.partner, [
-            {
-              action: 'SIM registered',
-              description: `${v.provider} · ICCID ${iccid}`,
-              ref_table: 'sim_card',
-              ref_id: String(id),
-            },
-          ])
-        : v.partner !== sim.owner_dealer_id
-          ? log(v.partner, [
+      const entries = !v.partner
+        ? sim?.owner_dealer_id
+          ? log(sim.owner_dealer_id, [
               {
-                action: 'SIM moved to partner',
+                action: 'SIM returned to EIT stock',
                 description: `${v.provider} · ICCID ${iccid}`,
                 ref_table: 'sim_card',
                 ref_id: String(id),
               },
             ])
-          : [];
+          : []
+        : isNew
+          ? log(v.partner, [
+              {
+                action: 'SIM registered',
+                description: `${v.provider} · ICCID ${iccid}`,
+                ref_table: 'sim_card',
+                ref_id: String(id),
+              },
+            ])
+          : v.partner !== (sim.owner_dealer_id ?? '')
+            ? log(v.partner, [
+                {
+                  action: 'SIM moved to partner',
+                  description: `${v.provider} · ICCID ${iccid}`,
+                  ref_table: 'sim_card',
+                  ref_id: String(id),
+                },
+              ])
+            : [];
       await batch.mutateAsync({
         upserts: [
           ...(isNew ? [{ table: 'sim_card' as const, rows: [row] }] : []),
@@ -439,12 +452,16 @@ export function SimForm({
           />
           <SelectField
             label="Partner"
-            required
+            required={locked}
             value={v.partner}
-            placeholder="Choose…"
+            placeholder={locked ? 'Choose…' : 'Unassigned (EIT stock)'}
             options={(dealers.data ?? []).map((x) => ({ value: x.id, label: x.name ?? x.id }))}
             readOnly={locked}
-            hint={locked ? `Used by ${company?.name}: the partner can’t change.` : undefined}
+            hint={
+              locked
+                ? `Used by ${company?.name}: the partner can’t change.`
+                : 'Leave Unassigned to keep it in EIT stock and allocate it later.'
+            }
             error={err('partner')}
             onChange={(x) => {
               set('partner', x);

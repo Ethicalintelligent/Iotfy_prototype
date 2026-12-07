@@ -6,7 +6,9 @@
 // the partner or company installs it on a vehicle (asset_id).
 //   Manufacturer / Device Model  Hardware Catalogue (core.device_manufacturer / core.device_model)
 //   Product                      Product Tree: products the model is associated with (product_devices)
-//   Partner                      Partners with that product assigned (Active / Trial)
+//   Partner                      Partners with that product assigned (Active / Trial), or none:
+//                                unassigned EIT stock (migration 028), allocated later from here or
+//                                from Partners › Allocated Inventory › Allocate Device
 // Every registration and partner change is written to the partner activity log in the same save.
 import { useMemo, useState } from 'react';
 import {
@@ -58,8 +60,8 @@ type Status = (typeof STATUSES)[number];
 
 /** Where the unit is in the workflow (worked out from the device row, never stored twice). Each
  *  device has exactly one: Faulty / Inactive first (core.device.status), then Installed (asset_id),
- *  With company (company_id), In partner stock (owner_dealer_id), else Unassigned. The database
- *  rule device_owner_check needs a partner or a company, so Unassigned stays 0 while it holds. */
+ *  With company (company_id), In partner stock (owner_dealer_id), else Unassigned (EIT's own stock,
+ *  possible since migration 028 dropped device_owner_check). */
 export const deviceStatus = (d: DeviceRow): Status =>
   d.status === 'FAULTY'
     ? 'Faulty'
@@ -369,8 +371,9 @@ export function DeviceForm({
   if (!product) problems.product = 'Choose the product.';
   else if (!productIds.has(product))
     problems.product = 'This model is not associated with the product in the Hardware Catalogue.';
-  if (!partner) problems.partner = 'Choose the partner.';
-  else if (!assigned.has(partner) && partner !== device?.owner_dealer_id)
+  // No partner = unassigned EIT stock, unless a company already has the unit.
+  if (!partner && locked) problems.partner = 'Choose the partner.';
+  else if (partner && !assigned.has(partner) && partner !== device?.owner_dealer_id)
     problems.partner = 'This product is not actively assigned to the partner.';
   const err = (k: string) => (shown ? problems[k] : undefined);
 
@@ -390,7 +393,7 @@ export function DeviceForm({
         model: m?.name ?? null,
         protocol: m?.protocol_code || device?.protocol || 'GENERIC',
         product_id: product,
-        owner_dealer_id: partner,
+        owner_dealer_id: partner || null,
         updated_at: new Date().toISOString(),
       };
       if (isNew)
@@ -398,28 +401,34 @@ export function DeviceForm({
       const name =
         `${makers.data?.find((x) => x.id === m?.manufacturer_id)?.name ?? ''} ${m?.name ?? ''}`.trim();
       const entries = isNew
-        ? log(partner, [
-            {
-              action: 'Device registered',
-              description: `${name} · IMEI ${im}`,
-              ref_table: 'device',
-              ref_id: String(id),
-            },
-          ])
-        : partner !== device.owner_dealer_id
+        ? partner
+          ? log(partner, [
+              {
+                action: 'Device registered',
+                description: `${name} · IMEI ${im}`,
+                ref_table: 'device',
+                ref_id: String(id),
+              },
+            ])
+          : []
+        : partner !== (device.owner_dealer_id ?? '')
           ? [
-              ...log(partner, [
-                {
-                  action: 'Device moved to partner',
-                  description: `${name} · IMEI ${im}`,
-                  ref_table: 'device',
-                  ref_id: String(id),
-                },
-              ]),
+              ...(partner
+                ? log(partner, [
+                    {
+                      action: 'Device moved to partner',
+                      description: `${name} · IMEI ${im}`,
+                      ref_table: 'device',
+                      ref_id: String(id),
+                    },
+                  ])
+                : []),
               ...(device.owner_dealer_id
                 ? log(device.owner_dealer_id, [
                     {
-                      action: 'Device moved to another partner',
+                      action: partner
+                        ? 'Device moved to another partner'
+                        : 'Device returned to EIT stock',
                       description: `${name} · IMEI ${im}`,
                       ref_table: 'device',
                       ref_id: String(id),
@@ -534,18 +543,22 @@ export function DeviceForm({
           />
           <SelectField
             label="Partner"
-            required
+            required={locked}
             value={partner}
             placeholder={
-              product
-                ? partnerOptions.length
-                  ? 'Choose…'
-                  : 'No partner has this product'
-                : 'Choose the product first'
+              locked
+                ? 'Choose…'
+                : product && !partnerOptions.length
+                  ? 'Unassigned (no partner has this product)'
+                  : 'Unassigned (EIT stock)'
             }
             options={partnerOptions}
             readOnly={locked}
-            hint={locked ? `With ${company?.name}: the partner can’t change.` : undefined}
+            hint={
+              locked
+                ? `With ${company?.name}: the partner can’t change.`
+                : 'Leave Unassigned to keep it in EIT stock and allocate it later.'
+            }
             error={err('partner')}
             onChange={(v) => {
               setPartner(v);

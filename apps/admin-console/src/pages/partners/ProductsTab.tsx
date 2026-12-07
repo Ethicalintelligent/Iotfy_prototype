@@ -80,8 +80,7 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
     // Direct assignments first, then included products; each by name.
     .sort(
       (a, b) =>
-        Number(!a.sub) - Number(!b.sub) ||
-        String(a.node?.name).localeCompare(String(b.node?.name)),
+        Number(!a.sub) - Number(!b.sub) || String(a.node?.name).localeCompare(String(b.node?.name)),
     );
   const products = nodes.data.filter((n) => n.type === 'Product' && !direct.has(n.id));
 
@@ -240,76 +239,78 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
           <span className="ak-toolbar__grow" />
           <SearchInput value={q} onChange={setQ} placeholder="Search assigned products" />
         </div>
-        <Table<Row>
-          bare
-          label="Assigned products"
-          rows={rows}
-          rowKey={(r) => r.key}
-          empty={
-            all.length
-              ? 'No assigned product matches the search.'
-              : 'No product is assigned to this partner yet.'
-          }
-          columns={[
-            { header: 'Product Name', cell: (r) => <b>{r.node?.name ?? r.productId}</b> },
-            { header: 'Product Code', cell: (r) => r.node?.code ?? '—' },
-            { header: 'Parent Group', cell: (r) => rules.groupPath(r.productId) || 'Top level' },
-            { header: 'Product Kind', cell: (r) => r.node?.kind ?? '—' },
-            { header: 'Category', cell: (r) => r.node?.category ?? '—' },
-            {
-              header: 'Product Status',
-              cell: (r) => <StatusChip status={r.node?.status ?? '—'} />,
-            },
-            {
-              header: 'Assigned Through',
-              cell: (r) =>
-                r.sub ? 'Direct' : `Included in ${r.through.map(nameOf).join(', ')}`,
-            },
-            {
-              header: 'Assignment Status',
-              width: 170,
-              cell: (r) =>
-                r.sub ? (
-                  <InlineSelect
-                    label={`Assignment status for ${r.node?.name ?? r.productId}`}
-                    value={r.sub.status ?? 'Active'}
-                    options={enumOptions('subscriptions', 'status')}
-                    onChange={(v: string) => r.sub && setStatus(r.sub, v)}
-                  />
-                ) : (
-                  <span className="ui-muted">As its package</span>
-                ),
-            },
-            {
-              header: 'Assignment Date',
-              cell: (r) => (r.sub ? shortDate(r.sub.start ?? r.sub.created_at) : '—'),
-            },
-            {
-              header: 'Actions',
-              align: 'right',
-              width: 90,
-              cell: (r) => (
-                <span className="ak-actions">
-                  <IconButton
-                    icon="tree"
-                    label={`Open ${r.node?.name ?? r.productId} in the Product Tree`}
-                    onClick={() => navigate(`/tree/${r.productId}`)}
-                  />
-                  {r.sub && (
-                    <IconButton
-                      icon="trash"
-                      label={`Remove ${r.node?.name ?? r.productId}`}
-                      onClick={() => {
-                        del.reset();
-                        setRemoving(r);
-                      }}
+        {/* Narrow screens: the grid scrolls sideways inside the card instead of running past it. */}
+        <div style={{ overflowX: 'auto' }}>
+          <Table<Row>
+            bare
+            label="Assigned products"
+            rows={rows}
+            rowKey={(r) => r.key}
+            empty={
+              all.length
+                ? 'No assigned product matches the search.'
+                : 'No product is assigned to this partner yet.'
+            }
+            columns={[
+              { header: 'Product Name', cell: (r) => <b>{r.node?.name ?? r.productId}</b> },
+              { header: 'Product Code', cell: (r) => r.node?.code ?? '—' },
+              { header: 'Parent Group', cell: (r) => rules.groupPath(r.productId) || 'Top level' },
+              { header: 'Product Kind', cell: (r) => r.node?.kind ?? '—' },
+              { header: 'Category', cell: (r) => r.node?.category ?? '—' },
+              {
+                header: 'Product Status',
+                cell: (r) => <StatusChip status={r.node?.status ?? '—'} />,
+              },
+              {
+                header: 'Assigned Through',
+                cell: (r) => (r.sub ? 'Direct' : `Included in ${r.through.map(nameOf).join(', ')}`),
+              },
+              {
+                header: 'Assignment Status',
+                width: 170,
+                cell: (r) =>
+                  r.sub ? (
+                    <InlineSelect
+                      label={`Assignment status for ${r.node?.name ?? r.productId}`}
+                      value={r.sub.status ?? 'Active'}
+                      options={enumOptions('subscriptions', 'status')}
+                      onChange={(v: string) => r.sub && setStatus(r.sub, v)}
                     />
-                  )}
-                </span>
-              ),
-            },
-          ]}
-        />
+                  ) : (
+                    <span className="ui-muted">As its package</span>
+                  ),
+              },
+              {
+                header: 'Assignment Date',
+                cell: (r) => (r.sub ? shortDate(r.sub.start ?? r.sub.created_at) : '—'),
+              },
+              {
+                header: 'Actions',
+                align: 'right',
+                width: 90,
+                cell: (r) => (
+                  <span className="ak-actions">
+                    <IconButton
+                      icon="tree"
+                      label={`Open ${r.node?.name ?? r.productId} in the Product Tree`}
+                      onClick={() => navigate(`/tree/${r.productId}`)}
+                    />
+                    {r.sub && (
+                      <IconButton
+                        icon="trash"
+                        label={`Remove ${r.node?.name ?? r.productId}`}
+                        onClick={() => {
+                          del.reset();
+                          setRemoving(r);
+                        }}
+                      />
+                    )}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </div>
         <p className="ui-muted ak-hint">
           {directCount} assigned directly
           {includedCount ? `, ${includedCount} included through a package or bundle` : ''}. The
@@ -344,8 +345,8 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
           </Note>
         ) : (
           <p style={{ margin: 0 }}>
-            {partnerName} will no longer be offered {removing?.node?.name ?? removing?.productId}{' '}
-            in the Partner Portal. Their existing customers keep their own subscriptions. To pause
+            {partnerName} will no longer be offered {removing?.node?.name ?? removing?.productId} in
+            the Partner Portal. Their existing customers keep their own subscriptions. To pause
             instead, set the status to Suspended.
           </p>
         )}
