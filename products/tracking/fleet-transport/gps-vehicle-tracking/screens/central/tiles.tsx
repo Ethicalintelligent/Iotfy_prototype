@@ -32,6 +32,7 @@ import type { Row } from './fleet';
 import { FleetMap } from './map';
 import { Empty, Img, Pill, Share, SpeedGauge, cssVars } from './parts';
 import { TileDetails } from './tileDetails';
+import { stepEvents } from '../shared/playback';
 
 /** A picked vehicle with its colour on the grid. */
 export interface Item {
@@ -411,12 +412,15 @@ export function LiveTile({
 // IT-0056 (bug sheet 16-11-2026, MultiTrack #59): 1x, 2x, 4x and 8x, as in the Live Monitor's
 // history player and the design reference (was 1x, 4x, 16x).
 export const RATES = [1, 2, 4, 8];
-/** Replay runs 2 minutes of the day per second at 1×. */
-const REPLAY_MS_PER_S = 2 * 6e4;
+// 7 Dec 2026 (dev/irfan, the developer's choice): the replay goes event by event, as every History playback
+// (shared/playback.ts): 1× shows the recorded events one after another at a steady pace, 2× / 4× / 8× exactly
+// 2 / 4 / 8 times that (was 2 minutes of the day per second at 1×).
 
 export interface Span {
   start: number;
   end: number;
+  /** the replay's recorded event times (ms, sorted) */
+  times?: readonly number[];
 }
 export interface Play {
   t: number;
@@ -444,7 +448,7 @@ const fresh = (span: Span, rate: number): PlayState => ({
 });
 
 /** Replay state per vehicle (original: FH). IT-0077: the mini maps start at 1× (`initialRate`). */
-export function usePlayback(spans: Map<string, Span>, initialRate = RATES[2]!) {
+export function usePlayback(spans: Map<string, Span>, initialRate = RATES[0]!) {
   const rateRef = useRef(initialRate);
   rateRef.current = initialRate;
   const [state, setState] = useState(() => new Map<string, PlayState>());
@@ -474,7 +478,7 @@ export function usePlayback(spans: Map<string, Span>, initialRate = RATES[2]!) {
         const next = new Map(prev);
         prev.forEach((p, id) => {
           if (!p.playing) return;
-          const t = Math.min(p.span.end, p.t + dt * p.rate * REPLAY_MS_PER_S);
+          const t = Math.min(p.span.end, stepEvents(spansRef.current.get(id)?.times ?? p.span.times ?? [], p.t, dt, p.rate));
           next.set(id, { ...p, t, playing: t < p.span.end });
           changed = true;
         });

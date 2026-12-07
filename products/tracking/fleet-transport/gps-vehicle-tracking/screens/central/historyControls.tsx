@@ -15,7 +15,7 @@ import { usePortalRoot } from '../smart-track/kit';
 import { BTN_ICONS, FONT, MapButton, SIZES } from './map';
 
 export const STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
-const STOP_OPTIONS = ['3', '5', '10', '15', '20', '30', '60'];
+const STOP_OPTIONS = ['0', '3', '5', '10', '15', '20', '30', '60'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const GRAD = 'var(--eit-active-gradient)';
 const LINE = 'inset 0 0 0 1px #E3E6EA';
@@ -60,7 +60,7 @@ const fallback = (): FilterValue => ({
   mode: 'custom',
   from: localIso(daysFromNow(-2, 8, 9)),
   to: localIso(daysFromNow(0, 20, 9)),
-  stopLimit: '10',
+  stopLimit: '0',
   statuses: ['Stopped', 'Running', 'Overspeed'],
   trip: '',
 });
