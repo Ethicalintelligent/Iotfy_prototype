@@ -3,20 +3,21 @@
 // dealer exactly these products (rules.dealerProducts: Active or Trial rows, plus what they
 // include). One grid shows direct assignments and partners that get the product through a
 // package or bundle (partners/assignments.ts, shared with the partner's Assigned Products tab).
-// Column names are the Partners list's. Each change is logged for the product and for the
+// Column names are the Partners list's. Laid out like the partner's Assigned Products tab:
+// Assign and Search above the grid, the counts below it. Each change is logged for the product and for the
 // partner (its Activity History), in the same save. Partners themselves are managed on Partners.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Button,
+  ComboBoxField,
   IconButton,
   InlineSelect,
   Loading,
   Modal,
   Note,
-  SelectField,
+  SearchInput,
   StatusChip,
-  Subhead,
   Table,
   useToast,
 } from '@iotify/ui';
@@ -52,20 +53,39 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
   const productName = (id?: string | null) => rules?.node(id ?? '')?.name ?? id ?? '';
   const toast = useToast();
   const [pick, setPick] = useState('');
+  const [q, setQ] = useState('');
   const [removing, setRemoving] = useState<Row | null>(null);
   if (!rules || !subs.data) return <Loading />;
   const onError = (e: Error) => toast({ type: 'error', title: 'Not saved', desc: e.message });
   const stats = productStats(rules, node.id);
-  const rows: Row[] = partnerAssignments(rules, subs.data)
+  const all: Row[] = partnerAssignments(rules, subs.data)
     .filter((a) => a.productId === node.id)
-    .map((a) => ({ ...a, dealer: dealers.data?.find((x) => x.id === a.dealerId) }))
+    .map((a) => ({ ...a, dealer: dealers.data?.find((x) => x.id === a.dealerId) }));
+  const direct = new Set(all.filter((r) => r.sub).map((r) => r.dealerId));
+  const includedCount = all.length - direct.size;
+  const needle = q.trim().toLowerCase();
+  const rows = all
+    .filter(
+      (r) =>
+        !needle ||
+        [
+          r.dealer?.name,
+          r.dealer?.code,
+          r.dealer?.reseller_type,
+          r.dealer?.contact,
+          r.dealer?.status,
+          ...r.through.map(productName),
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(needle),
+    )
+    // Direct assignments first, then partners that get it through a package; each by name.
     .sort(
       (a, b) =>
         Number(!a.sub) - Number(!b.sub) ||
         String(a.dealer?.name ?? a.dealerId).localeCompare(String(b.dealer?.name ?? b.dealerId)),
     );
-  const direct = new Set(rows.filter((r) => r.sub).map((r) => r.dealerId));
-  const includedCount = rows.length - direct.size;
 
   const assign = () => {
     // One direct assignment per partner and product: refused here if it already exists.
@@ -200,110 +220,118 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
   return (
     <>
       <section className="ak-section">
-        <div className="ak-sechead-row">
-          <Subhead>Assigned Partners ({stats.partners})</Subhead>
-          <span className="ui-muted ak-hint">
-            {[
-              `${stats.activePartners} active`,
-              stats.pendingPartners ? `${stats.pendingPartners} pending` : '',
-              stats.inactivePartners ? `${stats.inactivePartners} inactive` : '',
-              includedCount ? `${includedCount} through a package or bundle` : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-        </div>
-        <Table<Row>
-          bare
-          label="Assigned partners"
-          rows={rows}
-          rowKey={(r) => r.key}
-          empty="No partner is assigned to this product."
-          columns={[
-            {
-              header: 'Partner Name',
-              cell: (r) => (
-                <span className="ak-stack">
-                  <b>{r.dealer?.name ?? r.dealerId}</b>
-                  <span className="ui-muted ak-hint">{r.dealer?.code ?? r.dealerId}</span>
-                </span>
-              ),
-            },
-            { header: 'Partner Type', cell: (r) => r.dealer?.reseller_type ?? '—' },
-            { header: 'Contact Person', cell: (r) => r.dealer?.contact ?? '—' },
-            {
-              header: 'Partner Status',
-              cell: (r) => <StatusChip status={r.dealer?.status ?? '—'} />,
-            },
-            {
-              header: 'Assigned Through',
-              cell: (r) =>
-                r.sub ? 'Direct' : `Included in ${r.through.map(productName).join(', ')}`,
-            },
-            {
-              header: 'Assignment Status',
-              width: 150,
-              cell: (r) =>
-                r.sub ? (
-                  <InlineSelect
-                    label={`Assignment status for ${r.dealer?.name ?? r.dealerId}`}
-                    value={r.sub.status ?? 'Active'}
-                    options={enumOptions('subscriptions', 'status')}
-                    onChange={(v: string) => r.sub && setStatus(r.sub, v)}
-                  />
-                ) : (
-                  <span className="ui-muted">As its package</span>
-                ),
-            },
-            {
-              header: 'Assignment Date',
-              cell: (r) => (r.sub ? shortDate(r.sub.start ?? r.sub.created_at) : '—'),
-            },
-            {
-              header: 'Actions',
-              align: 'right',
-              width: 90,
-              cell: (r) => (
-                <span className="ak-actions">
-                  <IconButton
-                    icon="dealers"
-                    label={`Open ${r.dealer?.name ?? r.dealerId} in Partners`}
-                    onClick={() => navigate(`/partners/${r.dealerId}/products`)}
-                  />
-                  {r.sub && (
-                    <IconButton
-                      icon="trash"
-                      label={`Remove ${r.dealer?.name ?? r.dealerId}`}
-                      onClick={() => {
-                        del.reset();
-                        setRemoving(r);
-                      }}
-                    />
-                  )}
-                </span>
-              ),
-            },
-          ]}
-        />
-        <div className="ak-toolrow">
-          <SelectField
+        <div className="ak-toolrow ak-toolrow--wrap">
+          <ComboBoxField
             label="Assign a partner"
             value={pick}
             onChange={setPick}
-            placeholder="Choose a partner"
+            placeholder="Choose a partner from Partners"
             options={(dealers.data ?? [])
               .filter((dl) => !direct.has(dl.id))
+              .sort((a, b) => String(a.name).localeCompare(String(b.name)))
               .map((dl) => ({
                 value: dl.id,
-                label: `${dl.name ?? dl.id}${dl.status !== 'Active' ? ` (${dl.status})` : ''}`,
+                label: `${dl.name ?? dl.id}${dl.status && dl.status !== 'Active' ? ` (${dl.status})` : ''}`,
+                detail: [dl.code, dl.reseller_type, dl.contact].filter(Boolean).join(' · '),
               }))}
           />
           <Button variant="primary" disabled={!pick || save.isPending} onClick={assign}>
             Assign
           </Button>
+          <span className="ak-toolbar__grow" />
+          <SearchInput value={q} onChange={setQ} placeholder="Search assigned partners" />
+        </div>
+        {/* Narrow screens: the grid scrolls sideways inside the card instead of running past it. */}
+        <div style={{ overflowX: 'auto' }}>
+          <Table<Row>
+            bare
+            label="Assigned partners"
+            rows={rows}
+            rowKey={(r) => r.key}
+            empty={
+              all.length
+                ? 'No assigned partner matches the search.'
+                : 'No partner is assigned to this product yet.'
+            }
+            columns={[
+              {
+                header: 'Partner Name',
+                cell: (r) => (
+                  <span className="ak-stack">
+                    <b>{r.dealer?.name ?? r.dealerId}</b>
+                    <span className="ui-muted ak-hint">{r.dealer?.code ?? r.dealerId}</span>
+                  </span>
+                ),
+              },
+              { header: 'Partner Type', cell: (r) => r.dealer?.reseller_type ?? '—' },
+              { header: 'Contact Person', cell: (r) => r.dealer?.contact ?? '—' },
+              {
+                header: 'Partner Status',
+                cell: (r) => <StatusChip status={r.dealer?.status ?? '—'} />,
+              },
+              {
+                header: 'Assigned Through',
+                cell: (r) =>
+                  r.sub ? 'Direct' : `Included in ${r.through.map(productName).join(', ')}`,
+              },
+              {
+                header: 'Assignment Status',
+                width: 150,
+                cell: (r) =>
+                  r.sub ? (
+                    <InlineSelect
+                      label={`Assignment status for ${r.dealer?.name ?? r.dealerId}`}
+                      value={r.sub.status ?? 'Active'}
+                      options={enumOptions('subscriptions', 'status')}
+                      onChange={(v: string) => r.sub && setStatus(r.sub, v)}
+                    />
+                  ) : (
+                    <span className="ui-muted">As its package</span>
+                  ),
+              },
+              {
+                header: 'Assignment Date',
+                cell: (r) => (r.sub ? shortDate(r.sub.start ?? r.sub.created_at) : '—'),
+              },
+              {
+                header: 'Actions',
+                align: 'right',
+                width: 90,
+                cell: (r) => (
+                  <span className="ak-actions">
+                    <IconButton
+                      icon="dealers"
+                      label={`Open ${r.dealer?.name ?? r.dealerId} in Partners`}
+                      onClick={() => navigate(`/partners/${r.dealerId}/products`)}
+                    />
+                    {r.sub && (
+                      <IconButton
+                        icon="trash"
+                        label={`Remove ${r.dealer?.name ?? r.dealerId}`}
+                        onClick={() => {
+                          del.reset();
+                          setRemoving(r);
+                        }}
+                      />
+                    )}
+                  </span>
+                ),
+              },
+            ]}
+          />
         </div>
         <p className="ui-muted ak-hint">
-          Partners see this product in the Partner Portal while it is Active or Trial. Each change
+          {[
+            `${direct.size} assigned directly`,
+            `${stats.activePartners} active`,
+            stats.pendingPartners ? `${stats.pendingPartners} pending` : '',
+            stats.inactivePartners ? `${stats.inactivePartners} inactive` : '',
+            includedCount ? `${includedCount} through a package or bundle` : '',
+          ]
+            .filter(Boolean)
+            .join(', ')}
+          . Partners see this product in the Partner Portal while the assignment is Active or Trial.
+          Partner details come from Partners. Assign, status and remove save at once; each change
           also shows in the partner’s Activity History.
         </p>
       </section>
