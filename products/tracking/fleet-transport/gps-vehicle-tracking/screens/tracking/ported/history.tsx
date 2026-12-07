@@ -38,6 +38,7 @@ import { ALL_STATUSES, HistoryFilter } from './history-filter';
 import { EntityMedia, FilterButton, SeverityPill, SidePanel, identity, usePopover } from './kit';
 import { MapChips, MapHeader, MapStats, historyShare } from './live';
 import { EmptyState, Kpis, LivePanel } from './live-panel';
+import { stepEvents } from '../../shared/playback';
 import { MapControlRow, SHARE_POS_RIGHT, TrackMap, VehicleMarker } from './map';
 import { MAX_HISTORY_DAYS } from './speedometer';
 import { HistoryTimeline } from './timeline';
@@ -458,7 +459,7 @@ export function AlertsPanel({ assetType, from, to: n, operator, ...r }: any) {
   );
 }
 
-export const DEFAULT_STOP_LIMIT = 3;
+export const DEFAULT_STOP_LIMIT = 0;
 
 export const DEFAULT_FILTER: any = {
   window: null,
@@ -618,7 +619,7 @@ export function parseFilter(e?: any) {
               from: r,
               to: i,
             },
-      stopLimit: Number(e.stopLimit) || DEFAULT_STOP_LIMIT,
+      stopLimit: Number.isFinite(Number(e.stopLimit)) ? Number(e.stopLimit) : DEFAULT_STOP_LIMIT,
       statuses: e.statuses,
     },
   };
@@ -654,20 +655,24 @@ export function Popover({ anchor, onClose, children }: any) {
  * the old 1x) so long trips can still be watched in a few minutes.
  * IT-0059 (the developer's request, 26 Nov 2026): every step plays faster. 1x now plays 30 seconds
  * of the trip per second, so 4x = 2 minutes and 8x = 4 minutes of the trip per second.
+ * 7 Dec 2026 (dev/irfan, the developer's choice; replaces the two notes above): playback goes event by
+ * event in every module (`shared/playback.ts`): 1x shows the recorded events one after another at a steady
+ * pace, 2x / 4x / 8x exactly 2 / 4 / 8 times that. Speeds 1x 2x 4x 8x (as the header timeline).
  */
-export const SPEEDS: any = [1, 2, 4, 8, 16, 32, 64, 128];
-/** Trip seconds per real second at 1x (the label stays "1x"). */
-export const BASE_RATE = 30;
+export const SPEEDS: any = [1, 2, 4, 8];
 
-export function usePlayback(e?: any, t?: any) {
+/** `times`: the day's event times (ms, sorted); playback steps through them (shared/playback.ts). */
+export function usePlayback(e?: any, t?: any, times: readonly number[] = []) {
   const [n, r] = useState<any>(e),
     [i, s] = useState<any>(false),
     [a, l] = useState<any>(SPEEDS[0]),
     c = useRef<any>(e),
+    ev = useRef<readonly number[]>(times),
     f = (p?: any) => {
       c.current = p;
       r(p);
     };
+  ev.current = times;
   useEffect(() => {
     c.current = e;
     r(e);
@@ -678,8 +683,8 @@ export function usePlayback(e?: any, t?: any) {
     let p = performance.now(),
       h = 0;
     const A = (v?: any) => {
-      // Trip time moves `rate` × BASE_RATE times as fast as the clock: 1x = 30 s of the trip per second.
-      const y = Math.min(t, c.current + (v - p) * a * BASE_RATE);
+      // Event by event: `rate` × EVENTS_PER_SECOND events per second (shared/playback.ts).
+      const y = Math.min(t, stepEvents(ev.current, c.current, (v - p) / 1e3, a));
       p = v;
       c.current = y;
       r(y);
@@ -906,7 +911,9 @@ export function TrackHistory({
       return first != null && first < tripStart ? first : tripStart;
     })(),
     Qe = lt[lt.length - 1]?.end ?? 0,
-    F = usePlayback(_t, Qe);
+    // The day's recorded events: playback steps through them (shared/playback.ts).
+    evTimes = useMemo<number[]>(() => (se?.points ?? []).map((p?: any) => p.t), [se]),
+    F = usePlayback(_t, Qe, evTimes);
   useEffect(() => {
     if (E) {
       {

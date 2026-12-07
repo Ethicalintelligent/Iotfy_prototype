@@ -38,6 +38,7 @@ import { SpeedHud, type PanelInfo } from './panel';
 import { Empty, Img, Pill, Seg, cssVars } from './parts';
 import { MARKER_STATUS, liveChip, useTodayTrack } from './tiles';
 import { TrackerMap, VehicleMarkerIcon, type ShareInfo, type TrackerPin } from './trackerMap';
+import { stepEvents } from '../shared/playback';
 
 const TABS = [
   { id: 'live' as const, label: 'Live Track', icon: 'Navigation' },
@@ -430,7 +431,7 @@ interface Settings {
   stopLimit: number;
   statuses: string[];
 }
-const DEFAULT_STOP = 3;
+const DEFAULT_STOP = 0;
 const START_SETTINGS: Settings = { window: null, stopLimit: DEFAULT_STOP, statuses: [...STATUSES] };
 const minutesOf = (hhmm: string) => {
   const [h = 0, m = 0] = hhmm.split(':').map(Number);
@@ -513,16 +514,18 @@ function fromForm(v: FilterValue) {
     span: { first, last },
     settings: {
       window: f === '00:00' && t === '23:59' ? null : { from: f, to: t },
-      stopLimit: Number(v.stopLimit) || DEFAULT_STOP,
+      stopLimit: Number.isFinite(Number(v.stopLimit)) ? Number(v.stopLimit) : DEFAULT_STOP,
       statuses: v.statuses,
     },
   };
 }
 const RATES = [1, 2, 4, 8];
-const MS_PER_S = 2 * 6e4;
 
-/** Replay clock of the history player (original: JU). */
-function usePlayer(start: number, end: number) {
+/** Replay clock of the history player (original: JU). 7 Dec 2026 (dev/irfan): event by event through `times`
+ *  (the day's recorded event times), as every History playback (shared/playback.ts); was 2 min of the day per second. */
+function usePlayer(start: number, end: number, times: readonly number[] = []) {
+  const ev = useRef(times);
+  ev.current = times;
   const [t, setT] = useState(start);
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(RATES[0]!);
@@ -541,7 +544,7 @@ function usePlayer(start: number, end: number) {
     let last = performance.now();
     let raf = 0;
     const step = (now: number) => {
-      const v = Math.min(end, ref.current + ((now - last) / 1e3) * rate * MS_PER_S);
+      const v = Math.min(end, stepEvents(ev.current, ref.current, (now - last) / 1e3, rate));
       last = now;
       ref.current = v;
       setT(v);
@@ -700,7 +703,8 @@ function HistoryTracker({
   const trips = useMemo(() => tripsPerDay[idx] ?? [], [tripsPerDay, idx]);
   const start = trips[0]?.start ?? 0;
   const end = trips[trips.length - 1]?.end ?? 0;
-  const player = usePlayer(start, end);
+  const evTimes = useMemo(() => (day?.points ?? []).map((p) => p.t), [day]);
+  const player = usePlayer(start, end, evTimes);
   useEffect(() => {
     if (autoPlay) {
       if (end > start) player.play();

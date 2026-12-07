@@ -38,7 +38,7 @@ export const VEHICLE_STATUSES: [string, string][] = [
   ['overspeed', 'Overspeed'],
   ['towed', 'Towed'],
 ];
-export const MAP_STOP_LIMITS = [5, 10, 15, 20, 30, 60];
+export const MAP_STOP_LIMITS = [0, 3, 5, 10, 15, 20, 30, 60];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const hm12 = (hm: string) => {

@@ -7,7 +7,7 @@ import { HistoryDateField } from './date-field';
 
 export const ALL_STATUSES: any = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
 
-export const STOP_LIMITS: any = ['3', '5', '10', '15', '20', '30', '60'];
+export const STOP_LIMITS: any = ['0', '3', '5', '10', '15', '20', '30', '60'];
 
 export const FILTER_MONTHS: any = [
   'Jan',

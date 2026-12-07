@@ -418,6 +418,7 @@ export function Dropdown({
   className,
   title,
   searchable,
+  fit,
   'aria-label': ariaLabel,
 }: {
   value: string;
@@ -431,6 +432,8 @@ export function Dropdown({
   className?: string;
   title?: string;
   searchable?: boolean;
+  /** the list is exactly as wide as its field (no 220px minimum) */
+  fit?: boolean;
   'aria-label'?: string;
 }) {
   const portal = usePortalRoot();
@@ -581,7 +584,8 @@ export function Dropdown({
               top: pos.top,
               bottom: pos.bottom,
               left: pos.left,
-              minWidth: Math.max(pos.minWidth, 220),
+              minWidth: fit ? pos.minWidth : Math.max(pos.minWidth, 220),
+              width: fit ? pos.minWidth : undefined,
               maxHeight: pos.maxHeight,
             }}
             onKeyDown={onMenuKey}

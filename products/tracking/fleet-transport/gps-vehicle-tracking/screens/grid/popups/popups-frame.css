@@ -135,3 +135,7 @@ html .pp-scrim .rg-wrap,html .pp-scrim .st-dash.pp-dash.rg-tl + .rg-wrap{margin-
 /* IT-0082 (7 Dec 2026, Heeba): Centralized Tracking's pin popup has no header tabs (only Live or only Track History) */
 .pp-scrim.pp--bare .pp-nav{display:none}
 .pp-scrim.pp--bare .pp-head > .pp-x{margin-left:auto !important}
+/* 7 Dec 2026 (dev/irfan): the styled dropdowns in a popup (History Filter's Operator / Stop limit, From / To time,
+   Vehicle Report…) open their list in the page's portal (.st-portal, layer 1000), under the popup (.pp-scrim, 2000),
+   so the list was hidden. While a popup is open, the portal holding an open list goes above it. */
+body:has(> .pp-scrim) .st-portal:has(> .td-pop__menu--float){z-index:6000}

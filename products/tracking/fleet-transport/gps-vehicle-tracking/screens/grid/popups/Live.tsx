@@ -10,6 +10,7 @@
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dropdown } from '../../smart-track/kit';
+import { MS_PER_EVENT } from '../../shared/playback';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel, type DateItem } from './VehPanel';
 import {
@@ -112,7 +113,7 @@ const today0 = () => {
 };
 const hfInit = (): HFState => {
   const t = today0();
-  return { mode: 'today', op: '', stop: 3, st: [...STATUSES], from: t, to: t, ft: '00:00', tt: '23:59' };
+  return { mode: 'today', op: '', stop: 0, st: [...STATUSES], from: t, to: t, ft: '00:00', tt: '23:59' };
 };
 /** IT-0077: the filter for a given day (Today / Yesterday, else Custom on that day). */
 function hfFor(day?: string): HFState {
@@ -433,9 +434,10 @@ function HistoryFilter({
                 className="td-ddl--ghost ph-st"
                 aria-label="Stop limit"
                 searchable={false}
+                fit
                 value={String(F.stop)}
                 onChange={(n) => setF({ ...F, stop: +n })}
-                options={[1, 2, 3, 5, 10, 15, 30].map((n) => ({ value: String(n), label: `${n} min` }))}
+                options={[0, 3, 5, 10, 15, 20, 30, 60].map((n) => ({ value: String(n), label: `${n} min` }))}
               />
             </label>
           </PhRow>
@@ -463,7 +465,7 @@ function HistoryFilter({
               className="ph-reset"
               onClick={() => {
                 setCal(false);
-                setF({ ...F, mode: 'today', op: '', stop: 3, st: [...STATUSES] });
+                setF({ ...F, mode: 'today', op: '', stop: 0, st: [...STATUSES] });
               }}
             >
               Reset
@@ -707,7 +709,7 @@ export function LivePopup({
         }
         return i + 1;
       });
-    }, 300 / sp);
+    }, MS_PER_EVENT / sp); // event by event: 1x = EVENTS_PER_SECOND events per second (shared/playback.ts)
     return () => window.clearInterval(t);
   }, [on, sp, plan, mode]);
   const play = () => {

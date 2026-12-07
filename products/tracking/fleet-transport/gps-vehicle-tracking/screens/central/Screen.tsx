@@ -94,7 +94,7 @@ const START: View = {
   date: null,
   ft: null,
   tt: null,
-  stop: 10,
+  stop: 0,
   st: DEFAULT_STATUSES,
 };
 
@@ -127,7 +127,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const to = v.to ?? from;
   const days = useMemo(() => daysBetween(from, to), [from, to]);
   const date = v.date && days.includes(v.date) ? v.date : days[days.length - 1]!;
-  const stopLimit = STOP_LIMITS.includes(v.stop) ? v.stop : 10;
+  const stopLimit = STOP_LIMITS.includes(v.stop) ? v.stop : 0;
 
   // Each picked vehicle keeps its colour while it stays picked.
   const tones = useRef(new Map<string, string>());
@@ -214,13 +214,16 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const spans = useMemo(() => {
     const m = new Map<string, Span>();
     shownIds.forEach((id) => {
-      const trips = histDays.get(id)?.trips ?? [];
-      if (trips.length) m.set(id, { start: trips[0]!.start, end: trips[trips.length - 1]!.end });
+      const d = histDays.get(id);
+      const trips = d?.trips ?? [];
+      // times: the recorded events the replay steps through (shared/playback.ts)
+      if (trips.length)
+        m.set(id, { start: trips[0]!.start, end: trips[trips.length - 1]!.end, times: d!.points.map((p) => p.t) });
     });
     return m;
   }, [shownIds, histDays]);
-  // IT-0077: the mini maps' playback starts at 1× (the "1 Map" layout keeps 4×)
-  const playOf = usePlayback(spans, v.layout === '1' ? 4 : 1);
+  // Every History playback starts at 1×, the "1 Map" layout too (7 Dec 2026, dev/irfan; it started at 4× since IT-0077)
+  const playOf = usePlayback(spans, 1);
 
   useEffect(() => setDrawer(null), [mode]);
 
@@ -314,7 +317,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     to: today,
     ft: null,
     tt: null,
-    stop: 10,
+    stop: 0,
     st: DEFAULT_STATUSES,
   };
   const sameFilter = (a: MapFilter, b: MapFilter) =>
@@ -393,7 +396,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
       date: null,
       ft: null,
       tt: null,
-      stop: 10,
+      stop: 0,
       st: DEFAULT_STATUSES,
     });
     setMaps({});

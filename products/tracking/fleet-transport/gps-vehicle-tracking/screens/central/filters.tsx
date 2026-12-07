@@ -194,7 +194,7 @@ export function VehicleFilter({
 
 /* ------------------------------------------------------------------ history filter */
 
-export const STOP_LIMITS = [5, 10, 15, 20, 30, 60];
+export const STOP_LIMITS = [0, 3, 5, 10, 15, 20, 30, 60];
 /** IT-0077: Running is on by default (the prototype's default chips: Stopped, Running, Overspeed). */
 export const DEFAULT_STATUSES = ['stopped', 'running', 'overspeed'];
 export interface HistoryValue {
@@ -410,7 +410,7 @@ export function HistoryFilter({
                 setFields({});
                 setIds([]);
                 setDate(presetChoice('today', today));
-                setStopLimit(10);
+                setStopLimit(0);
                 setStatuses(DEFAULT_STATUSES);
               }}
             >
