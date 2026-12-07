@@ -560,7 +560,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
 /* ---- layering: the page's floating tools stay under the header menus; toasts above the tools.
    (Not while a dialog of the page is open, e.g. the large view or a confirm box: it must cover the
    header as before.) */
-.st-central .vh-multitrack:not(:has(.td-modal, .td-confirm, .mt-drawer)) {
+.st-central .vh-multitrack:not(:has(.td-modal, .td-confirm)) {
   isolation: isolate;
 }
 .st-central .td-toast {
@@ -1631,8 +1631,10 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
 }
 
 /* IT-0082 (7 Dec 2026, Heeba, bug): a mini map's floating History Filter and Share pop-up are hidden
-   while a dialog of the page is open (Clear's confirm box, the large view); they come back after Cancel. */
-body:has(.st-central :is(.td-confirm, .td-modal)) .st-central :is(.mt-mhf, .mt-share__pop.is-float) {
+   while a dialog of the page is open (Clear's confirm box, the large view); they come back after Cancel.
+   Also while the Distance & Duration or Alerts drawer is open (Tracking's side panel, in Tracking's portal). */
+body:has(.st-central :is(.td-confirm, .td-modal)) .st-central :is(.mt-mhf, .mt-share__pop.is-float),
+body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td-drawerx) .st-central :is(.mt-mhf, .mt-share__pop.is-float) {
   display: none;
 }
 

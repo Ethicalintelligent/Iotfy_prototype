@@ -249,7 +249,8 @@ export function HistoryCard({ row, profile, image, date, today, onDate, plate, s
         </label>
       </header>
       <div className="td-hp__asset">
-        <VehicleStepButton step={step} dir={-1} />
+        {/* step={false}: a single-vehicle view (Centralized Tracking's Live Monitor) has no ‹ › */}
+        {step !== false && <VehicleStepButton step={step} dir={-1} />}
         <span className="td-hp__who" title={row.name}>
           <EntityMedia
             row={{
@@ -264,14 +265,15 @@ export function HistoryCard({ row, profile, image, date, today, onDate, plate, s
           {/* IT-0055: the plate number instead of the vehicle name */}
           <b className="hp-plate">{plate ?? row.name}</b>
         </span>
-        <VehicleStepButton step={step} dir={1} />
+        {step !== false && <VehicleStepButton step={step} dir={1} />}
       </div>
       {children}
     </section>
   );
 }
 
-export function DaySummaryPanel({ day, ...t }: any) {
+/** `clock`: how times are written (Centralized Tracking passes its own, so they match its replay row). */
+export function DaySummaryPanel({ day, clock = formatClock, ...t }: any) {
   const n = day.summary,
     r = day.trips[0],
     i = day.trips[day.trips.length - 1];
@@ -315,13 +317,18 @@ export function DaySummaryPanel({ day, ...t }: any) {
               </b>
             </div>
           </div>
-          <SegmentEnds
-            tone="brand"
-            start={formatClock(r.start)}
-            end={i.ongoing ? 'Now' : formatClock(i.end)}
-            from={latLngText(r.points[0].at)}
-            to={latLngText(i.points[i.points.length - 1].at)}
-          />
+          {/* A day without trips has no first / last trip (it used to throw and blank the page). */}
+          {r && i ? (
+            <SegmentEnds
+              tone="brand"
+              start={clock(r.start)}
+              end={i.ongoing ? 'Now' : clock(i.end)}
+              from={latLngText(r.points[0].at)}
+              to={latLngText(i.points[i.points.length - 1].at)}
+            />
+          ) : (
+            <SegmentEnds tone="brand" start="—" end="—" from="No trips on this day" to="—" />
+          )}
         </HistoryCard>
         <div className="td-hp__list">
           {timeline(day, t.profile).map((s?: any) => {
@@ -349,8 +356,8 @@ export function DaySummaryPanel({ day, ...t }: any) {
                 )}
                 <SegmentEnds
                   tone={a.tone}
-                  start={formatClock(s.start)}
-                  end={formatClock(s.end)}
+                  start={clock(s.start)}
+                  end={clock(s.end)}
                   from={latLngText(s.from)}
                   to={latLngText(s.to)}
                 />
@@ -360,6 +367,43 @@ export function DaySummaryPanel({ day, ...t }: any) {
         </div>
       </div>
     </SidePanel>
+  );
+}
+
+/**
+ * IT-0055: one alert card: coloured icon tile and title by alert type, the operator row, no speed
+ * line, no severity pill, the time in a gradient tab in the bottom-right corner. Exported for
+ * Centralized Tracking's Alerts drawer (same card, Central's own demo alerts).
+ */
+export function HistoryAlertCard({ alert: c, operator, clock = formatClock }: any) {
+  const f = alertType(c.type),
+    hp = HP_ALERT[String(f.label).trim().toLowerCase()];
+  return (
+    <article className={`td-hp__card td-hp__alert tone-${f.tone}`} data-hp={hp}>
+      <header>
+        <span className="td-badge td-badge--solid">
+          <Icon name={f.icon} size={16} />
+        </span>
+        <strong>{f.label}</strong>
+      </header>
+      <p>{c.message || f.about}</p>
+      <div className="hp-op">
+        <Icon name="IdCard" size={15} />
+        <span>{operator?.name || 'Not Assigned'}</span>
+        <b>
+          <i>ID:</i> {operator?.id || '—'}
+        </b>
+      </div>
+      <footer>
+        {c.lat != null && c.lng != null && (
+          <small>
+            <Icon name="MapPin" size={13} />
+            {formatLatLng(c.lat, c.lng)}
+          </small>
+        )}
+      </footer>
+      <time dateTime={c.ts}>{clock(Date.parse(c.ts))}</time>
+    </article>
   );
 }
 
@@ -392,43 +436,7 @@ export function AlertsPanel({ assetType, from, to: n, operator, ...r }: any) {
       );
     } else {
       if (s.length) {
-        a = s.map((c?: any) => {
-          const f = alertType(c.type),
-            hp = HP_ALERT[String(f.label).trim().toLowerCase()];
-          // IT-0055: coloured icon tile and title by alert type, the operator row, no speed line,
-          // no severity pill, the time in a gradient tab in the bottom-right corner.
-          return (
-            <article
-              key={c.id}
-              className={`td-hp__card td-hp__alert tone-${f.tone}`}
-              data-hp={hp}
-            >
-              <header>
-                <span className="td-badge td-badge--solid">
-                  <Icon name={f.icon} size={16} />
-                </span>
-                <strong>{f.label}</strong>
-              </header>
-              <p>{c.message || f.about}</p>
-              <div className="hp-op">
-                <Icon name="IdCard" size={15} />
-                <span>{operator?.name || 'Not Assigned'}</span>
-                <b>
-                  <i>ID:</i> {operator?.id || '—'}
-                </b>
-              </div>
-              <footer>
-                {c.lat != null && c.lng != null && (
-                  <small>
-                    <Icon name="MapPin" size={13} />
-                    {formatLatLng(c.lat, c.lng)}
-                  </small>
-                )}
-              </footer>
-              <time dateTime={c.ts}>{formatClock(Date.parse(c.ts))}</time>
-            </article>
-          );
-        });
+        a = s.map((c?: any) => <HistoryAlertCard key={c.id} alert={c} operator={operator} />);
       } else {
         a = <p className="td-trk__none">No alerts on this day.</p>;
       }
