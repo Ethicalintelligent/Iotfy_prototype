@@ -13,6 +13,7 @@ import MvtsFleet from './pages/mvts/FleetScreen';
 import MvtsCustomers from './pages/mvts/CustomersScreen';
 import MvtsSubs from './pages/mvts/SubscriptionsScreen';
 import MvtsHelp from './pages/mvts/HelpScreen';
+import { DeviceInventoryPage } from './pages/devices/DeviceInventoryPage';
 import {
   AuditScreen as MvtsAudit,
   ReportsScreen as MvtsReports,
@@ -31,6 +32,11 @@ import {
 } from './pages/business';
 
 const SECTIONS = [
+  // Device inventory (IT-0081): real database, Platform Admin → Partner → Customer.
+  {
+    heading: 'Devices',
+    items: [{ key: 'devices', label: 'Device inventory', icon: 'chip' as const }],
+  },
   // Only the MVTS menus are in the side menu (the developer's choice; other pages stay reachable by link).
   // MVTS - Configuration (28), Partner view: one menu per design screen, converted one by one.
   {
@@ -132,6 +138,10 @@ const TITLES: Record<string, [string, string]> = {
   'mvts-help': [
     'Requests and support',
     'Alert requests and support tickets from your customers (demo data).',
+  ],
+  devices: [
+    'Device inventory',
+    'Devices the Platform Admin gave your account: assign them to your customers.',
   ],
   'mvts-reports': ['Reports', 'Reports across your customer companies (demo data).'],
   'mvts-audit': ['Audit log', 'Every change made for your customers (demo data).'],
@@ -258,6 +268,7 @@ export function App() {
         <Route path="/mvts-subs" element={<MvtsSubs />} />
         <Route path="/mvts-help" element={<MvtsHelp />} />
         <Route path="/mvts-reports" element={<MvtsReports />} />
+        <Route path="/devices" element={<DeviceInventoryPage />} />
         <Route path="/mvts-audit" element={<MvtsAudit />} />
         <Route path="/mvts-setup" element={<MvtsSetup />} />
         <Route path="/mvts-co/:cid/:mod?" element={<MvtsCompany />} />
