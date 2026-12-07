@@ -746,42 +746,34 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
           )}
         </div>
 
-        {drawer && focusedItem && (
-          <div className="mt-drawer" role="presentation">
-            <div className="mt-drawer__scrim" onClick={() => setDrawer(null)} />
-            <aside
-              className="mt-drawer__panel"
-              aria-label={drawer === 'distance' ? 'Distance and duration' : 'Alerts'}
-            >
-              {drawer === 'distance' && focusedDay && (
-                <DistanceDrawer
-                  day={focusedDay}
-                  row={focusedItem.row}
-                  profile={focusedItem.row.vehicle.profile}
-                  image={focusedItem.image}
-                  date={date}
-                  today={today}
-                  onDate={pickDate}
-                  step={step}
-                  onClose={() => setDrawer(null)}
-                />
-              )}
-              {drawer === 'alerts' && (
-                <AlertsDrawer
-                  from={windowOf(focusedItem.row.id).from}
-                  to={windowOf(focusedItem.row.id).to}
-                  row={focusedItem.row}
-                  profile={focusedItem.row.vehicle.profile}
-                  image={focusedItem.image}
-                  date={date}
-                  today={today}
-                  onDate={pickDate}
-                  step={step}
-                  onClose={() => setDrawer(null)}
-                />
-              )}
-            </aside>
-          </div>
+        {/* The drawers are Tracking's own side panels (their own scrim and panel, portaled). An extra
+            empty wrapper panel used to sit on top of them, so they looked empty (fixed 7 Dec 2026). */}
+        {drawer === 'distance' && focusedItem && focusedDay && (
+          <DistanceDrawer
+            day={focusedDay}
+            row={focusedItem.row}
+            profile={focusedItem.row.vehicle.profile}
+            image={focusedItem.image}
+            date={date}
+            today={today}
+            onDate={pickDate}
+            step={step}
+            onClose={() => setDrawer(null)}
+          />
+        )}
+        {drawer === 'alerts' && focusedItem && (
+          <AlertsDrawer
+            from={windowOf(focusedItem.row.id).from}
+            to={windowOf(focusedItem.row.id).to}
+            row={focusedItem.row}
+            profile={focusedItem.row.vehicle.profile}
+            image={focusedItem.image}
+            date={date}
+            today={today}
+            onDate={pickDate}
+            step={step}
+            onClose={() => setDrawer(null)}
+          />
         )}
         {clearing && (
           <Confirm
