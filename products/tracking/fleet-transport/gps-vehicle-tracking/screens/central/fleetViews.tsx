@@ -58,15 +58,15 @@ export function LiveFleet({
   telemetryOf: (id: string) => Telemetry | undefined;
   /** IT-0077: a click on a vehicle pin opens Grid View's vehicle popup (Live Tracking). */
   onPin?: (id: string) => void;
-  /** IT-0071: each picked vehicle's own colour (its route on the single map) */
+  /** IT-0082: each picked vehicle's own colour (its route on the single map) */
   toneOf?: (id: string) => string | undefined;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [minimized, setMinimized] = useState(false);
-  // IT-0071: a pin click opens the info card again, even when it is minimised
+  // IT-0082: a pin click opens the info card again, even when it is minimised
   const [openKey, setOpenKey] = useState(0);
   const [cards, setCards] = useState(false);
-  // IT-0071 (7 Dec 2026, Heeba): the info card is open by default: with no vehicle picked on the
+  // IT-0082 (7 Dec 2026, Heeba): the info card is open by default: with no vehicle picked on the
   // map, the first vehicle on the map is the selected one
   const focused =
     (focusId ? rows.find((r) => r.id === focusId) : undefined) ??
@@ -102,7 +102,7 @@ export function LiveFleet({
       sub: `${r.status.label} · ${Math.round(p.speed ?? 0)} km/h`,
       label: name,
       image: r.vehicle.image,
-      // IT-0071: a pin click only selects the vehicle; its card's button opens the full view
+      // IT-0082: a pin click only selects the vehicle; its card's button opens the full view
       onClick: () => {
         pick(r.id);
         setOpenKey((k) => k + 1);
@@ -113,7 +113,7 @@ export function LiveFleet({
     focused && day
       ? day.trips.map((t) => ({
           id: `trail-${t.id}`,
-          // IT-0071: today's route solid (white edge, glow) in the vehicle's own colour, as the
+          // IT-0082: today's route solid (white edge, glow) in the vehicle's own colour, as the
           // History single map (the mini maps draw it grey)
           tone: toneOf?.(focused.id) ?? 'slate',
           variant: 'route',
@@ -152,14 +152,14 @@ export function LiveFleet({
         fullscreenOf={box}
         clustered
         clusterTitle={(n) => `${n.toLocaleString()} vehicles`}
-        // IT-0071: the map's expand button opens the selected vehicle's full view (Live Tracking)
+        // IT-0082: the map's expand button opens the selected vehicle's full view (Live Tracking)
         onExpand={onPin && focused ? () => onPin(focused.id) : undefined}
         expandTitle={
           focused ? `Open full view · ${focused.vehicle.code || focused.name}` : undefined
         }
         overlay={
           focused && (
-            // IT-0071: Share for the selected vehicle on the map's bottom-right, as on History
+            // IT-0082: Share for the selected vehicle on the map's bottom-right, as on History
             <span className="mt-tile__share">
               <Share subject={focused.vehicle.code || focused.name} mode="live" float />
             </span>
@@ -208,7 +208,7 @@ export function LiveFleet({
         </div>
       )}
       {showCard && focused && (
-        // IT-0071: Tracking's own vehicle info card
+        // IT-0082: Tracking's own vehicle info card
         <TrackingCard
           mode="live"
           row={focused}
@@ -269,13 +269,13 @@ export function HistoryFleet({
   telemetryOf: (id: string) => Telemetry | undefined;
   /** IT-0077: a click on a vehicle pin also opens Grid View's vehicle popup (Track History). */
   onPin?: (id: string) => void;
-  /** IT-0071: as the mini maps: tools on the map's top-right (Distance & Duration, Alerts) */
+  /** IT-0082: as the mini maps: tools on the map's top-right (Distance & Duration, Alerts) */
   tools?: ReactNode;
-  /** IT-0071: as the mini maps: Share on the map's bottom-right */
+  /** IT-0082: as the mini maps: Share on the map's bottom-right */
   share?: ReactNode;
 }) {
   const [minimized, setMinimized] = useState(false);
-  // IT-0071: a pin click opens the info card again, even when it is minimised
+  // IT-0082: a pin click opens the info card again, even when it is minimised
   const [openKey, setOpenKey] = useState(0);
   const moved = items.filter((i) => (days.get(i.row.id)?.trips.length ?? 0) > 0);
   if (!moved.length)
@@ -349,11 +349,11 @@ export function HistoryFleet({
       selected: it.row.id === focusId,
       title: name,
       sub: at.moving ? `${at.speed} km/h` : 'Stopped',
-      // IT-0071: the vehicle's picture and plate chip in its pin, as on the Live single map
+      // IT-0082: the vehicle's picture and plate chip in its pin, as on the Live single map
       image: it.image,
       label: name,
       onClick: () => {
-        // IT-0071: a pin click only selects the vehicle; its card's button opens the full view
+        // IT-0082: a pin click only selects the vehicle; its card's button opens the full view
         onFocus(it.row.id);
         setMinimized(false);
         setOpenKey((k) => k + 1);
@@ -373,16 +373,16 @@ export function HistoryFleet({
         fitKey={`hist:${moved.map((i) => i.row.id).join(',')}:${date}`}
         lines={lines}
         pins={pins}
-        // IT-0071: an expand button under the map controls (as on Live) opens the selected
+        // IT-0082: an expand button under the map controls (as on Live) opens the selected
         // vehicle's full view (Track History); no speed chip on the map
         onExpand={onPin && focused ? () => onPin(focused.row.id) : undefined}
         expandTitle={focused ? `Open full view · ${focused.code || focused.row.name}` : undefined}
         overlay={
           <>
-            {/* IT-0071: no "Replay · date" chip (the date is in the vehicle bar); tools and Share
+            {/* IT-0082: no "Replay · date" chip (the date is in the vehicle bar); tools and Share
                 where the mini maps have them */}
             {tools && <span className="mt-mtools">{tools}</span>}
-            {/* IT-0071: Share always shows (also while the replay plays) */}
+            {/* IT-0082: Share always shows (also while the replay plays) */}
             {share && <span className="mt-tile__share">{share}</span>}
             {!focused && (
               <p className="mt-fleet__hint">
@@ -393,7 +393,7 @@ export function HistoryFleet({
           </>
         }
       />
-      {/* IT-0071: the playback is in the page header (after the title), as on Tracking */}
+      {/* IT-0082: the playback is in the page header (after the title), as on Tracking */}
       {focused &&
         fday &&
         at &&
@@ -408,7 +408,7 @@ export function HistoryFleet({
             <Icon name="ChevronUp" size={16} />
           </button>
         ) : (
-          // IT-0071: Tracking's own vehicle info card
+          // IT-0082: Tracking's own vehicle info card
           <TrackingCard
             mode="history"
             row={focused.row}

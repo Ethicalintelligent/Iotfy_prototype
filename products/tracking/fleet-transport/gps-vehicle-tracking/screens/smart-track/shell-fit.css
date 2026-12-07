@@ -56,7 +56,7 @@
   background: var(--hover-tint, #f2f4f6);
 }
 
-/* IT-0071 (7 Dec 2026, Heeba): pop-up buttons are never a solid fill. The red confirm button (Clear all,
+/* IT-0082 (7 Dec 2026, Heeba): pop-up buttons are never a solid fill. The red confirm button (Clear all,
    Delete, …) on every page gets the red gradient with its light outline, like the green buttons'
    gradient + mint outline. */
 [data-st][data-st][data-st] .td-confirm__danger,

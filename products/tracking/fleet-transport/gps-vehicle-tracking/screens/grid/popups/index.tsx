@@ -46,7 +46,7 @@ export function VehiclePopups({
   bare = false,
 }: {
   open: OpenPopup | null;
-  /** IT-0071: only the opened view, without the header tabs (Centralized Tracking's pin) */
+  /** IT-0082: only the opened view, without the header tabs (Centralized Tracking's pin) */
   bare?: boolean;
   /** the vehicles the popups can switch between (the Grid View's list) */
   vehicles: GridVehicle[];

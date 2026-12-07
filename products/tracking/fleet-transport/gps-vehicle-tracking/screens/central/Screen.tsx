@@ -113,10 +113,10 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const closeLive = useCallback(() => setLiveFilter(false), []);
   // IT-0077: each History mini map's own filter (date range, stop limit, statuses), by vehicle id
   const [maps, setMaps] = useState<Record<string, MapFilter>>({});
-  // IT-0071: the day each History mini map replays, picked with the date pills in its details strip
+  // IT-0082: the day each History mini map replays, picked with the date pills in its details strip
   const [tileDay, setTileDay] = useState<Record<string, string>>({});
   const [popup, setPopup] = useState<OpenPopup | null>(null);
-  // IT-0071: which page of maps shows when more vehicles are picked than the layout has maps
+  // IT-0082: which page of maps shows when more vehicles are picked than the layout has maps
   const [mapPage, setMapPage] = useState(0);
 
   const mode = v.tab;
@@ -153,7 +153,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   );
   // IT-0077: a map with its own History Filter replays its own window (From day + time to To day +
   // time, one continuous replay); the others replay the page's selected day.
-  // IT-0071: each map replays ONE day of its range (its date pills switch the day): the page's
+  // IT-0082: each map replays ONE day of its range (its date pills switch the day): the page's
   // selected day, or the last day of its own History Filter range, unless a pill picked another.
   const daysOfMap = useCallback(
     (id: string) => {
@@ -249,7 +249,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const inView = picked.length ? picked.flatMap((id) => rowsById.get(id) ?? []) : fleet.rows;
   const byChip = v.chip === 'all' ? inView : inView.filter((r) => r.status.id === v.chip);
   const tiles = Number(v.layout);
-  // IT-0071: more vehicles than maps: pages of `tiles` maps (Grid View's pager under the maps)
+  // IT-0082: more vehicles than maps: pages of `tiles` maps (Grid View's pager under the maps)
   const pageCount = v.layout === '1' ? 1 : Math.max(1, Math.ceil(items.length / tiles));
   const pg = Math.min(mapPage, pageCount - 1);
   const onGrid = v.layout === '1' ? items : items.slice(pg * tiles, pg * tiles + tiles);
@@ -404,7 +404,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   };
   const pickDate = (d: string) => {
     if (!d || d > today) return;
-    // IT-0071: the page's day buttons switch every map that follows the page (their own pills reset)
+    // IT-0082: the page's day buttons switch every map that follows the page (their own pills reset)
     setTileDay((t) => Object.fromEntries(Object.entries(t).filter(([id]) => maps[id])));
     if (days.includes(d)) set({ date: d === days[days.length - 1] ? null : d });
     else set({ from: d === today ? null : d, to: null, date: null, ft: null, tt: null });
@@ -423,7 +423,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         }}
         onMode={switchMode}
       />
-      {/* IT-0071 (7 Dec 2026, Heeba): History "1 Map": Tracking › Track History's own header
+      {/* IT-0082 (7 Dec 2026, Heeba): History "1 Map": Tracking › Track History's own header
           timeline, unchanged (tracking/ported/timeline.tsx), for the selected vehicle */}
       {mode === 'history' &&
         v.layout === '1' &&
@@ -586,7 +586,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
           </span>
         </div>
 
-        {/* IT-0071: no date + tools row in the "1 Map" layout either: the date is in the vehicle bar,
+        {/* IT-0082: no date + tools row in the "1 Map" layout either: the date is in the vehicle bar,
             Distance & Duration, Alerts and Share are on the map (as on the mini maps) */}
         <div className={`mt-work td-card ${v.layout === '1' ? 'is-single' : ''}`}>
           {!picked.length && <span className="mt-demo-note">Demo data</span>}
@@ -674,10 +674,10 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                     item={it}
                     profile={it.row.vehicle.profile}
                     // IT-0077: that map's own date under the plate
-                    // IT-0071: the day it replays (its date pills switch it)
+                    // IT-0082: the day it replays (its date pills switch it)
                     date={shortDay(dayOfMap(it.row.id))}
                     day={histDays.get(it.row.id) ?? null}
-                    // IT-0071: the details strip's time range and date pills
+                    // IT-0082: the details strip's time range and date pills
                     range={{
                       from: windowOf(it.row.id).from.getTime(),
                       to: windowOf(it.row.id).to.getTime(),
@@ -705,7 +705,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
               {(mode === 'history' || v.chip === 'all') &&
                 Array.from(
                   {
-                    // IT-0071: only as many empty places as vehicles can still be added
+                    // IT-0082: only as many empty places as vehicles can still be added
                     length: Math.max(
                       0,
                       Math.min(

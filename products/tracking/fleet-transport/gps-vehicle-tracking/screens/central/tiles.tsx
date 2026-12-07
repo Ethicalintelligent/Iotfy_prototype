@@ -309,7 +309,7 @@ export function LiveTile({
   item: Item;
   profile: Profile;
   actions: TileActions;
-  /** IT-0071: no longer used (the map controls are always the small size) */
+  /** IT-0082: no longer used (the map controls are always the small size) */
   small?: boolean;
 }) {
   const { row } = item;
@@ -360,9 +360,9 @@ export function LiveTile({
         // IT-0077: each live mini map opens zoomed out to today's whole route and the vehicle
         fitKey={`live:${row.id}`}
         follow={at}
-        // IT-0071: the map controls in the small (24px) size in every layout, as the tools on the right
+        // IT-0082: the map controls in the small (24px) size in every layout, as the tools on the right
         small
-        // IT-0071 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
+        // IT-0082 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Live Tracking); it replaces the "Open large" corner button
         onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
         expandTitle={`Open full view · ${item.code ?? row.name}`}
@@ -388,7 +388,7 @@ export function LiveTile({
               <Icon name="Clock" size={12} />
               {updClock(ts)}
             </span>
-            {/* IT-0071 (the reference): Share in the map's right-hand tool stack, under the
+            {/* IT-0082 (the reference): Share in the map's right-hand tool stack, under the
                 last-update chip; the vehicle details strip at the bottom */}
             <span className="mt-mtools is-live">
               <span className="mt-tile__tshare">
@@ -662,14 +662,14 @@ export function HistoryTile({
   /** the date text under the plate (that map's own date) */
   date: string;
   day: Day | null;
-  /** IT-0071: the details strip: the replay window, the range's days, the one replayed, a pill pick */
+  /** IT-0082: the details strip: the replay window, the range's days, the one replayed, a pill pick */
   range?: { from: number; to: number };
   days?: string[];
   dayOn?: string;
   onDay?: (d: string) => void;
   play: Play | null;
   actions: TileActions;
-  /** IT-0071: no longer used (the map controls are always the small size) */
+  /** IT-0082: no longer used (the map controls are always the small size) */
   small?: boolean;
   statuses: string[];
   stopLimit: number;
@@ -759,9 +759,9 @@ export function HistoryTile({
       <FleetMap
         fitKey={`hist:${row.id}:${date}`}
         lines={lines}
-        // IT-0071: the map controls in the small (24px) size in every layout, as the tools on the right
+        // IT-0082: the map controls in the small (24px) size in every layout, as the tools on the right
         small
-        // IT-0071 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
+        // IT-0082 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Track History); it replaces the playback row's "Open large"
         onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
         expandTitle={`Open full view · ${name}`}
@@ -789,7 +789,7 @@ export function HistoryTile({
                   {drawerBtn('alerts', 'Bell', 'Alerts')}
                 </>
               )}
-              {/* IT-0071 (the reference): Share in the tool stack, after Alerts (always shown) */}
+              {/* IT-0082 (the reference): Share in the tool stack, after Alerts (always shown) */}
               <span className="mt-tile__tshare">
                 <Share subject={name} mode="history" float />
               </span>

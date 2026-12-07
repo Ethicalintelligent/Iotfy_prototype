@@ -1,0 +1,27 @@
+{
+  "id": "IT-0081",
+  "type": "Functional",
+  "module": "Partner Portal",
+  "requirement": "Partner-to-customer device assignment on the real database (Platform Admin > Partner > Customer hierarchy), Device inventory page with allocation summary and customer-wise distribution; UI polish limited to the Partner Portal within the Design System",
+  "tool": "Claude Code",
+  "developer": "Aravinth",
+  "branch": "dev/aravind",
+  "status": "Pending",
+  "started_at": "2026-12-05T12:16:53.713Z",
+  "finished_at": null,
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-05T12:16:53.713Z",
+      "to": null
+    }
+  ],
+  "rounds": [],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [],
+  "screenshots": [],
+  "manual_estimate_hours": null,
+  "commits": [],
+  "start_commit": "6a3586e"
+}

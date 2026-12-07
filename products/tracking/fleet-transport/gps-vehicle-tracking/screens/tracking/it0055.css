@@ -56,7 +56,7 @@
 /* ---------------------------------------------------------------- History Filter: Date toggle */
 /* Sleek, the same height, radius and outline as the date field below it. */
 .st-tracking [aria-label='History Filter'] [role='radiogroup'][aria-label='Date'] {
-  height: 29px !important; /* IT-0071: 29px like the other fields (was 34) */
+  height: 29px !important; /* IT-0082: 29px like the other fields (was 34) */
   padding: 2px !important;
   gap: 2px !important;
   border-radius: 8px !important;
@@ -548,7 +548,7 @@
   color: #6b7685;
 }
 
-/* IT-0071 (7 Dec 2026, Heeba's reference image): From / To calendar narrower, rows a little shorter (round 2); the month in
+/* IT-0082 (7 Dec 2026, Heeba's reference image): From / To calendar narrower, rows a little shorter (round 2); the month in
    its own bordered box with grey arrow buttons; the chosen days joined by one continuous mint fill. */
 .st-tracking .hf-pop {
   width: 262px;
@@ -636,7 +636,7 @@
   font-size: 12px;
 }
 
-/* IT-0071 (7 Dec 2026, Heeba): History Filter date tabs and date field as slim as the other fields (29px) */
+/* IT-0082 (7 Dec 2026, Heeba): History Filter date tabs and date field as slim as the other fields (29px) */
 .st-tracking .hf-field {
   height: 29px;
   border-radius: 8px;

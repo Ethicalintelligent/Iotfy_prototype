@@ -63,7 +63,7 @@ export function PopupShell({
   bare = false,
 }: {
   tab: PopupKind;
-  /** IT-0071: no header tabs (Centralized Tracking's pin: only Live or only Track History) */
+  /** IT-0082: no header tabs (Centralized Tracking's pin: only Live or only Track History) */
   bare?: boolean;
   /** changes whenever the content changes (tab or vehicle) */
   tabKey: string;

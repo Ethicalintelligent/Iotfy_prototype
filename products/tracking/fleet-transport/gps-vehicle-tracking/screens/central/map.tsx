@@ -738,7 +738,7 @@ export function MapControls({
   full?: boolean;
   onFull?: () => void;
   extra?: ReactNode;
-  /** IT-0071: the expand button's title when it opens something else (the vehicle's full view) */
+  /** IT-0082: the expand button's title when it opens something else (the vehicle's full view) */
   fullTitle?: string;
 }) {
   const layers = useLayersMenu(map);
@@ -901,7 +901,7 @@ export function FleetMap({
   clusterTitle?: (n: number) => string;
   /** First view on the pins only (the original loads the trail after it has centred on the vehicle). */
   firstFitPins?: boolean;
-  /** IT-0071: the map's expand button opens this (the selected vehicle's full view) instead of fullscreen */
+  /** IT-0082: the map's expand button opens this (the selected vehicle's full view) instead of fullscreen */
   onExpand?: () => void;
   expandTitle?: string;
 }) {

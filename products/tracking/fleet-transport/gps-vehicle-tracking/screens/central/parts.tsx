@@ -260,7 +260,7 @@ export function MultiSelect({
   options: { value: string; label: string; note?: string }[];
   /** IT-0077: at most this many can be picked (no Select all; the others are greyed out). */
   max?: number;
-  /** IT-0071: the list as the Live filter's vehicle tree (search, Select All, groups). */
+  /** IT-0082: the list as the Live filter's vehicle tree (search, Select All, groups). */
   tree?: TreeGroup[];
   placeholder?: string;
   searchPlaceholder?: string;
@@ -299,7 +299,7 @@ export function MultiSelect({
     if (r.left < 8) el.style.left = '8px';
     else if (r.right > window.innerWidth - 8)
       el.style.left = `${Math.max(8, window.innerWidth - 8 - r.width)}px`;
-    // IT-0071: never past the window's top or bottom (short windows): the list gets shorter.
+    // IT-0082: never past the window's top or bottom (short windows): the list gets shorter.
     const over = Math.max(0, 8 - r.top) + Math.max(0, r.bottom - (window.innerHeight - 8));
     const list = el.querySelector<HTMLElement>('.td-afilter__list, .td-msel__list');
     if (over > 0 && list)
@@ -895,7 +895,7 @@ export function SpeedGauge({
 const enc = encodeURIComponent;
 
 /**
- * `float` (IT-0070, mini maps): the pop-up is drawn above the page (portal, fixed position) beside
+ * `float` (IT-0082, mini maps): the pop-up is drawn above the page (portal, fixed position) beside
  * the button and kept inside the window, so a small map tile never cuts it off.
  */
 export function Share({

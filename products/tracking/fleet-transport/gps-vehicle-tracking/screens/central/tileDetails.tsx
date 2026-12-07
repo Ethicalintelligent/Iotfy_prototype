@@ -1,4 +1,4 @@
-// IT-0071 (7 Dec 2026, Heeba; the reference "EIT Track - Full Prototype (standalone) (3).html",
+// IT-0082 (7 Dec 2026, Heeba; the reference "EIT Track - Full Prototype (standalone) (3).html",
 // Centralized Tracking › mini map › "Show vehicle details"): each mini map's collapsible details
 // strip at the bottom of the map. Closed: a 24px "^" button on the map's bottom-right. Open: a white
 // strip with (History only) the time range and one pill per day of that map's range (a pill switches
@@ -274,7 +274,7 @@ export function TileDetails({
                   aria-label="Operator"
                   style={{ display: 'block', flexShrink: 0 }}
                 >
-                  {/* IT-0071: a person (head and shoulders), as the other operator icons */}
+                  {/* IT-0082: a person (head and shoulders), as the other operator icons */}
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 21a8 8 0 0 1 16 0" />
                 </svg>

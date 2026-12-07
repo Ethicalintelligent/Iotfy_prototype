@@ -29,9 +29,9 @@ export function Pagination({
   pageCount: number;
   total: number;
   onPage: (i: number) => void;
-  /** IT-0071: Centralized Tracking reuses this pager with its maps per page. */
+  /** IT-0082: Centralized Tracking reuses this pager with its maps per page. */
   pageSize?: number;
-  /** IT-0071: Centralized Tracking shows its own "Demo data" label. */
+  /** IT-0082: Centralized Tracking shows its own "Demo data" label. */
   demo?: boolean;
 }) {
   return (

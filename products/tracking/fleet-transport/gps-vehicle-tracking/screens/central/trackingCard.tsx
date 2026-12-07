@@ -1,4 +1,4 @@
-// IT-0071 (7 Dec 2026, Heeba): the "1 Map" layout's vehicle info card is Tracking's own card
+// IT-0082 (7 Dec 2026, Heeba): the "1 Map" layout's vehicle info card is Tracking's own card
 // (tracking/ported/live-panel.tsx PlaybackPanel, the IT-0055 design: status-coloured date tab,
 // picture + Plate Number, Operator, location, speedometer, Odometer, Vehicle Sensors, Running /
 // Stopped / Idle), fed with Centralized Tracking's row, telemetry and day summary.
@@ -34,15 +34,15 @@ export function TrackingCard({
   odometerKm: number | null;
   telemetry?: Telemetry;
   summary: Summary | null;
-  /** IT-0071: "Open full view" (the vehicle's full-screen Live Tracking / Track History popup) */
+  /** IT-0082: "Open full view" (the vehicle's full-screen Live Tracking / Track History popup) */
   onExpand?: () => void;
-  /** IT-0071: a pin click changes it: the card opens again even when it was minimised */
+  /** IT-0082: a pin click changes it: the card opens again even when it was minimised */
   openKey?: number;
 }) {
   const k = telemetry;
   const op = row.vehicle.operator;
   return (
-    // IT-0071: Tracking's own LivePanel, so minimise / expand work as on Tracking (minimised: the
+    // IT-0082: Tracking's own LivePanel, so minimise / expand work as on Tracking (minimised: the
     // small speed pill in the status colour with its expand button)
     <div className="mt-trkcard">
       <LivePanel
@@ -76,7 +76,7 @@ export function TrackingCard({
         }}
       />
       {onExpand && (
-        // IT-0071: under the card's minimise button; a pin click only selects the vehicle
+        // IT-0082: under the card's minimise button; a pin click only selects the vehicle
         <button
           type="button"
           className="mt-trkcard__open"
