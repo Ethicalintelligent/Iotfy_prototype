@@ -1,11 +1,14 @@
 // Assigned Products: the existing PLATFORM -> partner rows in core.subscriptions, the same rows the
 // Product Tree's Partners tab writes and the Partner Portal reads (rules.dealerProducts: Active or
-// Trial rows, plus what they include). Products come from the Product Tree; nothing is copied.
-// Assign, status and remove save at once; each is logged for the partner and for the product.
+// Trial rows, plus what they include). Products and their details come from the Product Tree;
+// nothing is copied. One grid shows every product the partner gets: direct assignments and the
+// products included through them (assignments.ts, shared with the Product Tree's Partners tab).
+// Column names are the Product Tree's field names. Assign, status and remove save at once; each is
+// logged for the partner and for the product.
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Button,
-  Chip,
   ComboBoxField,
   IconButton,
   InlineSelect,
@@ -13,7 +16,7 @@ import {
   Modal,
   Note,
   SearchInput,
-  Subhead,
+  StatusChip,
   Table,
   useToast,
 } from '@iotify/ui';
@@ -29,17 +32,14 @@ import { enumOptions, nextId, useCoreRules } from '@iotify/app-kit';
 import { shortDate, today } from '../product-tree/stats';
 import { useActivity } from '../product-tree/activity';
 import { usePartnerLog } from './activity';
+import { partnerAssignments, type Assignment } from './assignments';
 
-interface Row {
-  id: string;
-  sub: SubscriptionsRow;
+interface Row extends Assignment {
   node: NodesRow | undefined;
 }
 
-const classification = (n: NodesRow | undefined) =>
-  [n?.category, n?.kind].filter(Boolean).join(' · ') || '—';
-
 export function ProductsTab({ dealer }: { dealer: DealersRow }) {
+  const navigate = useNavigate();
   const nodes = useNodes();
   const subs = useSubscriptions();
   const { rules } = useCoreRules();
@@ -52,31 +52,41 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
   const [pick, setPick] = useState('');
   const [q, setQ] = useState('');
   const [removing, setRemoving] = useState<Row | null>(null);
-  if (!subs.data || !nodes.data) return <Loading />;
+  if (!subs.data || !nodes.data || !rules) return <Loading />;
   const onError = (e: Error) => toast({ type: 'error', title: 'Not saved', desc: e.message });
   const partnerName = dealer.name ?? dealer.id;
   const nodeOf = (id?: string | null) => nodes.data?.find((n) => n.id === id);
   const nameOf = (id?: string | null) => nodeOf(id)?.name ?? id ?? '';
-  const mine = subs.data.filter((s) => s.seller_id === 'PLATFORM' && s.buyer_id === dealer.id);
-  const direct = new Set(mine.map((s) => s.product_id));
+  const all = partnerAssignments(rules, subs.data).filter((a) => a.dealerId === dealer.id);
+  const direct = new Set(all.filter((a) => a.sub).map((a) => a.productId));
   const needle = q.trim().toLowerCase();
-  const rows: Row[] = mine
-    .map((s) => ({ id: s.id, sub: s, node: nodeOf(s.product_id) }))
+  const rows: Row[] = all
+    .map((a) => ({ ...a, node: nodeOf(a.productId) }))
     .filter(
       (r) =>
         !needle ||
-        [r.node?.name, r.node?.code, classification(r.node)]
+        [
+          r.node?.name,
+          r.node?.code,
+          rules.groupPath(r.productId),
+          r.node?.kind,
+          r.node?.category,
+          ...r.through.map(nameOf),
+        ]
           .join(' ')
           .toLowerCase()
           .includes(needle),
     )
-    .sort((a, b) => String(a.node?.name).localeCompare(String(b.node?.name)));
-  // Products the partner gets only through something it has (a package or "includes").
-  const indirect = [...(rules?.dealerProducts(dealer.id) ?? [])].filter((p) => !direct.has(p));
+    // Direct assignments first, then included products; each by name.
+    .sort(
+      (a, b) =>
+        Number(!a.sub) - Number(!b.sub) ||
+        String(a.node?.name).localeCompare(String(b.node?.name)),
+    );
   const products = nodes.data.filter((n) => n.type === 'Product' && !direct.has(n.id));
 
   const assign = () => {
-    // One assignment per partner and product: refused here if it already exists.
+    // One direct assignment per partner and product: refused here if it already exists.
     if (direct.has(pick)) return toast({ type: 'warning', title: 'Already assigned' });
     const id = nextId('SUB', subs.data ?? []);
     save.mutate(
@@ -129,26 +139,26 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
     );
   };
 
-  const setStatus = (r: Row, v: string) =>
+  const setStatus = (sub: SubscriptionsRow, v: string) =>
     update.mutate(
       {
         updates: [
           {
             table: 'subscriptions',
-            rows: [{ id: r.sub.id, status: v as SubscriptionsRow['status'] }],
+            rows: [{ id: sub.id, status: v as SubscriptionsRow['status'] }],
           },
         ],
         upserts: [
           {
             table: 'product_activity',
-            rows: productLog(r.sub.product_id ?? '', [
+            rows: productLog(sub.product_id ?? '', [
               {
                 action: 'Partner status changed',
                 field: partnerName,
-                old_value: r.sub.status ?? null,
+                old_value: sub.status ?? null,
                 new_value: v,
                 ref_table: 'subscriptions',
-                ref_id: r.sub.id,
+                ref_id: sub.id,
               },
             ]),
           },
@@ -157,9 +167,9 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
             rows: partnerLog(dealer.id, [
               {
                 action: 'Product assignment status changed',
-                description: `${nameOf(r.sub.product_id)}: ${r.sub.status ?? '—'} → ${v}`,
+                description: `${nameOf(sub.product_id)}: ${sub.status ?? '—'} → ${v}`,
                 ref_table: 'subscriptions',
-                ref_id: r.sub.id,
+                ref_id: sub.id,
               },
             ]),
           },
@@ -168,19 +178,19 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
       { onError, onSuccess: () => toast({ title: 'Status saved' }) },
     );
 
-  const remove = (r: Row) =>
+  const remove = (sub: SubscriptionsRow) =>
     del.mutate(
       {
-        deletes: [{ table: 'subscriptions', keys: [{ id: r.id }] }],
+        deletes: [{ table: 'subscriptions', keys: [{ id: sub.id }] }],
         upserts: [
           {
             table: 'product_activity',
-            rows: productLog(r.sub.product_id ?? '', [
+            rows: productLog(sub.product_id ?? '', [
               {
                 action: 'Partner removed',
                 field: partnerName,
                 ref_table: 'subscriptions',
-                ref_id: r.id,
+                ref_id: sub.id,
               },
             ]),
           },
@@ -189,9 +199,9 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
             rows: partnerLog(dealer.id, [
               {
                 action: 'Product removed',
-                description: nameOf(r.sub.product_id),
+                description: nameOf(sub.product_id),
                 ref_table: 'subscriptions',
-                ref_id: r.id,
+                ref_id: sub.id,
               },
             ]),
           },
@@ -205,6 +215,8 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
       },
     );
 
+  const directCount = all.filter((a) => a.sub).length;
+  const includedCount = all.length - directCount;
   return (
     <>
       <section className="ak-section">
@@ -218,8 +230,8 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
               .sort((a, b) => String(a.name).localeCompare(String(b.name)))
               .map((n) => ({
                 value: n.id,
-                label: n.name ?? n.id,
-                detail: [n.code, classification(n)].filter(Boolean).join(' · '),
+                label: `${n.name ?? n.id}${n.status && n.status !== 'Active' ? ` (${n.status})` : ''}`,
+                detail: [n.code, rules.groupPath(n.id), n.kind].filter(Boolean).join(' · '),
               }))}
           />
           <Button variant="primary" disabled={!pick || save.isPending} onClick={assign}>
@@ -232,61 +244,80 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
           bare
           label="Assigned products"
           rows={rows}
+          rowKey={(r) => r.key}
           empty={
-            mine.length
+            all.length
               ? 'No assigned product matches the search.'
               : 'No product is assigned to this partner yet.'
           }
           columns={[
-            { header: 'Product Name', cell: (r) => <b>{r.node?.name ?? r.sub.product_id}</b> },
+            { header: 'Product Name', cell: (r) => <b>{r.node?.name ?? r.productId}</b> },
             { header: 'Product Code', cell: (r) => r.node?.code ?? '—' },
-            { header: 'Product Classification', cell: (r) => classification(r.node) },
+            { header: 'Parent Group', cell: (r) => rules.groupPath(r.productId) || 'Top level' },
+            { header: 'Product Kind', cell: (r) => r.node?.kind ?? '—' },
+            { header: 'Category', cell: (r) => r.node?.category ?? '—' },
+            {
+              header: 'Product Status',
+              cell: (r) => <StatusChip status={r.node?.status ?? '—'} />,
+            },
+            {
+              header: 'Assigned Through',
+              cell: (r) =>
+                r.sub ? 'Direct' : `Included in ${r.through.map(nameOf).join(', ')}`,
+            },
             {
               header: 'Assignment Status',
-              width: 190,
-              cell: (r) => (
-                <InlineSelect
-                  label={`Assignment status for ${r.node?.name ?? r.sub.product_id}`}
-                  value={r.sub.status ?? 'Active'}
-                  options={enumOptions('subscriptions', 'status')}
-                  onChange={(v: string) => setStatus(r, v)}
-                />
-              ),
+              width: 170,
+              cell: (r) =>
+                r.sub ? (
+                  <InlineSelect
+                    label={`Assignment status for ${r.node?.name ?? r.productId}`}
+                    value={r.sub.status ?? 'Active'}
+                    options={enumOptions('subscriptions', 'status')}
+                    onChange={(v: string) => r.sub && setStatus(r.sub, v)}
+                  />
+                ) : (
+                  <span className="ui-muted">As its package</span>
+                ),
             },
-            { header: 'Assignment Date', cell: (r) => shortDate(r.sub.start ?? r.sub.created_at) },
+            {
+              header: 'Assignment Date',
+              cell: (r) => (r.sub ? shortDate(r.sub.start ?? r.sub.created_at) : '—'),
+            },
             {
               header: 'Actions',
               align: 'right',
-              width: 70,
+              width: 90,
               cell: (r) => (
-                <IconButton
-                  icon="trash"
-                  label={`Remove ${r.node?.name ?? r.sub.product_id}`}
-                  onClick={() => {
-                    del.reset();
-                    setRemoving(r);
-                  }}
-                />
+                <span className="ak-actions">
+                  <IconButton
+                    icon="tree"
+                    label={`Open ${r.node?.name ?? r.productId} in the Product Tree`}
+                    onClick={() => navigate(`/tree/${r.productId}`)}
+                  />
+                  {r.sub && (
+                    <IconButton
+                      icon="trash"
+                      label={`Remove ${r.node?.name ?? r.productId}`}
+                      onClick={() => {
+                        del.reset();
+                        setRemoving(r);
+                      }}
+                    />
+                  )}
+                </span>
               ),
             },
           ]}
         />
         <p className="ui-muted ak-hint">
-          The partner is offered these products in the Partner Portal (quotes, settings,
-          compatibility) while the assignment is Active or Trial. Assign, status and remove save at
-          once.
+          {directCount} assigned directly
+          {includedCount ? `, ${includedCount} included through a package or bundle` : ''}. The
+          partner is offered these products in the Partner Portal (quotes, settings, compatibility)
+          while the assignment is Active or Trial. Product details come from the Product Tree.
+          Assign, status and remove save at once.
         </p>
       </section>
-      {indirect.length > 0 && (
-        <section className="ak-section">
-          <Subhead>Also available through a package or bundle</Subhead>
-          <div className="ak-nodehead__chips">
-            {indirect.map((p) => (
-              <Chip key={p}>{nameOf(p)}</Chip>
-            ))}
-          </div>
-        </section>
-      )}
       <Modal
         open={!!removing}
         onClose={() => setRemoving(null)}
@@ -299,7 +330,7 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
               <Button
                 variant="danger"
                 disabled={del.isPending}
-                onClick={() => removing && remove(removing)}
+                onClick={() => removing?.sub && remove(removing.sub)}
               >
                 Remove
               </Button>
@@ -313,9 +344,9 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
           </Note>
         ) : (
           <p style={{ margin: 0 }}>
-            {partnerName} will no longer be offered{' '}
-            {removing?.node?.name ?? removing?.sub.product_id} in the Partner Portal. Their existing
-            customers keep their own subscriptions. To pause instead, set the status to Suspended.
+            {partnerName} will no longer be offered {removing?.node?.name ?? removing?.productId}{' '}
+            in the Partner Portal. Their existing customers keep their own subscriptions. To pause
+            instead, set the status to Suspended.
           </p>
         )}
       </Modal>
