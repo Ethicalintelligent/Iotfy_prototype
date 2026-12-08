@@ -207,6 +207,25 @@
   color: var(--muted);
   font-weight: var(--fw-medium);
 }
+/* IT-0083: the card's close button, the same look as the × on the vehicle's chip above it (.td-trk__chip .td-trk__chipbtn). */
+.st-map .vh-mapview .vh-mapview__pickedhead .td-trk__chipbtn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.st-map .vh-mapview .vh-mapview__pickedhead .td-trk__chipbtn:hover {
+  background: var(--eit-active-bg);
+  color: var(--hover-ink);
+}
 .st-map .vh-mapview .vh-mapview__pickedbody {
   display: flex;
   flex-direction: column;
