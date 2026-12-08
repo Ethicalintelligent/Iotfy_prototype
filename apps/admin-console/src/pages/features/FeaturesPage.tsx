@@ -3,16 +3,24 @@
 // edition, and those of products it includes; rules from @iotify/core), the summary counts its
 // current features by priority and its future enhancements, and two columns show each feature's
 // availability and where it comes from.
+// + App feature opens NewFeatureModal (Feature Name, Product, Type, Priority, Release): one global
+// feature and its link to the chosen product. "Used By" lists every product linked to a feature; a
+// feature edited here changes for all of them (one record).
 import { useMemo, useState } from 'react';
-import { Chip, MenuSelect } from '@iotify/ui';
+import { useNavigate } from 'react-router-dom';
+import { Chip, MenuSelect, Stack } from '@iotify/ui';
 import { TablePage, useCoreRules, type TablePageConfig } from '@iotify/app-kit';
+import type { FeaturesRow } from '@iotify/data';
 import { FEATURES } from '../catalogue';
+import { NewFeatureModal } from './featureForms';
 
 const ALL = '';
 const KEY = 'iotify.features.product';
 
 export function FeaturesPage() {
   const { rules } = useCoreRules();
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
   const [product, setProductState] = useState<string>(() => sessionStorage.getItem(KEY) ?? ALL);
   const setProduct = (v: string) => {
     setProductState(v);
@@ -45,11 +53,52 @@ export function FeaturesPage() {
   );
   const byId = useMemo(() => new Map(assigned.map((f) => [f.featureId, f])), [assigned]);
 
+  // Products linked directly to each feature (core.product_features).
+  const usedBy = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const l of rules?.data.product_features ?? []) {
+      const name = rules?.node(l.product_id ?? '')?.name ?? l.product_id ?? '';
+      m.set(l.feature_id ?? '', [...(m.get(l.feature_id ?? '') ?? []), name]);
+    }
+    for (const v of m.values()) v.sort((a, b) => a.localeCompare(b));
+    return m;
+  }, [rules]);
+  const usedByColumn = {
+    header: 'Used By',
+    cell: (r: FeaturesRow) => {
+      const list = usedBy.get(r.id) ?? [];
+      return list.length ? list.join(', ') : <span className="ui-muted">No product yet</span>;
+    },
+  };
+  // On the feature's card: every product it is associated with (edits here apply to all of them).
+  const usedByCard = (r: FeaturesRow) => {
+    const list = usedBy.get(r.id) ?? [];
+    return (
+      <Stack dir="col" gap={6} align="start">
+        <b>Associated products ({list.length})</b>
+        {list.length ? (
+          <Stack gap={6} wrap>
+            {list.map((n) => (
+              <Chip key={n}>{n}</Chip>
+            ))}
+          </Stack>
+        ) : null}
+        <span className="ui-muted ak-hint">
+          {list.length
+            ? 'One global feature: changes saved here show for every product above. Associate or remove it per product in Product Tree › App Features. Deleting it removes it from all of them.'
+            : 'Not associated with any product yet. Associate it in Product Tree › App Features › Add Existing Feature.'}
+        </span>
+      </Stack>
+    );
+  };
+
   const config = useMemo<TablePageConfig<'features'>>(
     () =>
       picked
         ? {
             ...FEATURES,
+            onAdd: () => setAdding(true),
+            extra: usedByCard,
             filter: { id: assigned.map((f) => f.featureId) },
             extraColumns: [
               { header: 'Availability', cell: (r) => byId.get(r.id)?.availability ?? '—' },
@@ -64,10 +113,17 @@ export function FeaturesPage() {
                   );
                 },
               },
+              usedByColumn,
             ],
           }
-        : FEATURES,
-    [picked, assigned, byId, rules],
+        : {
+            ...FEATURES,
+            onAdd: () => setAdding(true),
+            extra: usedByCard,
+            extraColumns: [usedByColumn],
+          },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [picked, assigned, byId, rules, usedBy],
   );
 
   // Summary of the chosen product: current features by priority, and future enhancements.
@@ -112,12 +168,21 @@ export function FeaturesPage() {
       </div>
       {summary && summary.total === 0 && (
         <p className="ui-muted ak-hint">
-          This product switches on no app features yet. Assign them in Product Tree › App
-          Features.
+          This product switches on no app features yet. Assign them in Product Tree › App Features.
         </p>
       )}
       {/* key: a new product starts a fresh list (search and chosen record reset). */}
       <TablePage key={picked || 'all'} config={config} />
+      {adding && (
+        <NewFeatureModal
+          product={picked}
+          onClose={() => setAdding(false)}
+          onSaved={(id) => {
+            setAdding(false);
+            navigate(`/features/${id}`);
+          }}
+        />
+      )}
     </>
   );
 }

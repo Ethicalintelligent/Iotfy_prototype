@@ -40,18 +40,19 @@ export const FEATURES: TablePageConfig<'features'> = {
   idPrefix: 'F',
   path: '/features',
   label: (r: FeaturesRow) => r.name ?? r.id,
-  columns: ['name', 'feature_group', 'type', 'priority', 'release_stage', 'status'],
-  addFields: ['name', 'feature_group', 'type', 'priority', 'release_stage'],
+  // Group (feature_group) is no longer shown or asked (7 Dec 2026); the column and its values stay
+  // in the database. Adding uses FeaturesPage's own form (Feature Name, Product, Type, Priority,
+  // Release): the global feature and its first product link.
+  columns: ['name', 'type', 'priority', 'release_stage', 'status'],
+  addFields: ['name', 'type', 'priority', 'release_stage'],
   defaults: { status: 'Active', is_command: false, release_stage: 'Current' },
-  // Current before Future, then High → Medium → Low, then group and name.
+  // Current before Future, then High → Medium → Low, then name.
   sort: (a, b) =>
     (a.release_stage === 'Future' ? 1 : 0) - (b.release_stage === 'Future' ? 1 : 0) ||
     PRIORITY_RANK(a.priority) - PRIORITY_RANK(b.priority) ||
-    (a.feature_group ?? '').localeCompare(b.feature_group ?? '') ||
     (a.name ?? '').localeCompare(b.name ?? ''),
   fields: [
-    { key: 'name', label: 'Name', required: true },
-    { key: 'feature_group', label: 'Group', type: 'select', options: { lookup: 'Feature Group' } },
+    { key: 'name', label: 'Feature Name', required: true },
     { key: 'type', label: 'Type', type: 'select', options: { lookup: 'Feature Type' } },
     {
       key: 'priority',
@@ -78,9 +79,12 @@ export const FEATURES: TablePageConfig<'features'> = {
     { key: 'latency_need', label: 'Latency need', type: 'select', options: { lookup: 'Latency' } },
     { key: 'is_command', label: 'Is a command (sends to the device)', type: 'yesno' },
   ],
+  // Deleting the global feature also removes its product links (core.product_features), in the
+  // same save; the card lists those products first.
   ownRows: [
     ['feature_data_points', 'feature_id'],
     ['role_features', 'feature_id'],
+    ['product_features', 'feature_id'],
   ],
   children: [
     {
