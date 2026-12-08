@@ -7,7 +7,7 @@
 //              (rules.grantedBy), the same ones the Partner Portal uses (rules.dealerProducts).
 // A product that is assigned directly is never listed again as included, so there are no
 // duplicate rows.
-import type { SubscriptionsRow } from '@iotify/data';
+import type { DeviceRow, SubscriptionsRow } from '@iotify/data';
 import type { R } from '../product-tree/stats';
 
 export interface Assignment {
@@ -48,4 +48,43 @@ export function partnerAssignments(rules: R, subs: SubscriptionsRow[]): Assignme
     );
   });
   return out;
+}
+
+/**
+ * Can this direct assignment stop (removed, or set to a status other than Active / Trial)?
+ * Refused while the partner still holds stock for the product: devices it owns
+ * (owner_dealer_id) for that product that are not yet at a company. Devices already at a company
+ * stay with the customer and don't block. A product the partner still gets through another
+ * Active / Trial assignment (a package that includes it) never blocks.
+ * Returns the message to show when refused, and a note about devices at companies otherwise.
+ */
+export function assignmentStopCheck(
+  rules: R,
+  subs: SubscriptionsRow[],
+  devices: DeviceRow[],
+  sub: SubscriptionsRow,
+  partnerName: string,
+): { refused?: string; note?: string } {
+  const dealerId = sub.buyer_id ?? '';
+  const productId = sub.product_id ?? '';
+  const others = subs.filter(
+    (s) =>
+      s.id !== sub.id &&
+      s.seller_id === 'PLATFORM' &&
+      s.buyer_id === dealerId &&
+      rules.isActiveSubscription(s),
+  );
+  if (rules.grantedBy(others.map((s) => s.product_id ?? '')).has(productId)) return {};
+  const held = devices.filter((d) => d.owner_dealer_id === dealerId && d.product_id === productId);
+  const inStock = held.filter((d) => d.company_id == null).length;
+  const atCompany = held.length - inStock;
+  if (inStock)
+    return {
+      refused: `${partnerName} still holds ${inStock} device${inStock === 1 ? '' : 's'} for this product. Return them to EIT stock or reallocate them first.`,
+    };
+  return atCompany
+    ? {
+        note: `${atCompany} device${atCompany === 1 ? '' : 's'} for this product already at ${partnerName}'s customers stay with those customers.`,
+      }
+    : {};
 }

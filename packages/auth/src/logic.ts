@@ -86,6 +86,11 @@ export const companyOfUser = (u: AppUserRow | undefined) =>
 export const dealerSuspended = (d: DealersRow | undefined | null) =>
   d?.status === 'Suspended' || d?.status === 'Inactive';
 
+/** A disabled account (core.app_user.status, ACTIVE / DISABLED) can't sign in. Empty = active. */
+export const userDisabled = (u: Pick<AppUserRow, 'status'> | undefined | null) =>
+  !!u?.status && u.status !== 'ACTIVE';
+export const USER_DISABLED = 'This account is disabled. Ask your administrator to enable it.';
+
 export const isWhiteLabel = (d: DealersRow | undefined | null) =>
   d?.reseller_type === 'White-label reseller';
 
@@ -157,6 +162,7 @@ export function loginUsers(dir: Directory, entry: Entry): AppUserRow[] {
   const allowed = APPS[entry.app].roles;
   const bd = brandDealer(dir, entry);
   return dir.users.filter((u) => {
+    if (userDisabled(u)) return false;
     const { role, account } = sessionFor(u, dir.roles);
     if (!allowed.includes(role)) return false;
     if (role === 'dealer') {
@@ -196,6 +202,8 @@ export function checkSignIn(
   if (!any)
     return { ok: false, error: 'No account found for that email. Pick a demo account below.' };
   const { role } = sessionFor(any, dir.roles);
+  if (userDisabled(any) && APPS[entry.app].roles.includes(role))
+    return { ok: false, error: USER_DISABLED };
   if (!APPS[entry.app].roles.includes(role))
     return {
       ok: false,

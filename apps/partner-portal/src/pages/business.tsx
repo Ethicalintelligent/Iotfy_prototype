@@ -1,4 +1,4 @@
-// Partner portal pages on the TablePage kit: Users, Sites & zones, Certificates, Subscriptions,
+// Partner portal pages on the TablePage kit: Sites & zones, Certificates, Subscriptions,
 // Stock. Everything is limited to the dealer's own records and customers.
 // IT-0040: companies, users, sites, assets and devices are gps tables (core.company, app_user,
 // branch, tracked_asset, device); their ids are numbers given by the database.
@@ -11,7 +11,7 @@ import {
   useSubscriptions,
   type SubscriptionsRow,
 } from '@iotify/data';
-import { DEMO_PASSWORD_HASH, useAuth } from '@iotify/auth';
+import { useAuth } from '@iotify/auth';
 import { TablePage, enumOptions, type TablePageConfig } from '@iotify/app-kit';
 import { SimCards } from './vehicle/SimCards';
 
@@ -34,35 +34,6 @@ const companyOption = (dealer: string) => ({
   label: name,
   filter: { dealer_id: dealer },
 });
-
-// ------------------------------------------------------------------ Users (the dealer's staff)
-export function UsersPage() {
-  const { dealer, readOnly } = useDealer();
-  const config: TablePageConfig<'app_user'> = {
-    table: 'app_user',
-    noun: 'User',
-    idPrefix: 'U',
-    path: '/users',
-    filter: { dealer_id: dealer, user_type: 'DEALER' },
-    label: (r) => r.name || String(r.id),
-    columns: ['name', 'email', 'role_id'],
-    addFields: ['name', 'email', 'role_id'],
-    // New dealer staff sign in with the demo password (demo1234).
-    defaults: { dealer_id: dealer, user_type: 'DEALER', password_hash: DEMO_PASSWORD_HASH },
-    fields: [
-      { key: 'name', label: 'Name', required: true },
-      { key: 'email', label: 'Email', type: 'text', required: true },
-      {
-        key: 'role_id',
-        label: 'Role',
-        type: 'select',
-        options: { table: 'roles', label: name, filter: { level: 'Dealer' } },
-        required: true,
-      },
-    ],
-  };
-  return <TablePage config={config} readOnly={readOnly} />;
-}
 
 // ------------------------------------------------------------------ Sites & zones
 export function SitesPage() {
@@ -177,7 +148,10 @@ export function CertificatesPage() {
 
 // ------------------------------------------------------------------ Subscriptions
 export function SubscriptionsPage() {
-  const { dealer, companyIds, readOnly } = useDealer();
+  const { auth, dealer, companyIds, readOnly } = useDealer();
+  // Only the products EIT lets this partner sell (Active / Trial assignments and what they
+  // include), the same list as Quotes.
+  const sellable = [...(auth.rules?.dealerProducts(dealer) ?? [])];
   const bought = useSubscriptions({ buyer_id: dealer }, { enabled: !!dealer });
   const nodes = useNodes();
   const nodeName = (id: string | null | undefined) =>
@@ -210,8 +184,9 @@ export function SubscriptionsPage() {
         key: 'product_id',
         label: 'Product',
         type: 'select',
-        options: { table: 'nodes', label: name, filter: { type: 'Product' } },
+        options: { table: 'nodes', label: name, filter: { type: 'Product', id: sellable } },
         required: true,
+        hint: 'Products EIT has assigned to you (Admin Console › Partners › Assigned Products).',
       },
       {
         key: 'asset_id',
@@ -279,11 +254,10 @@ export function StockPage() {
     sort: (a, b) => (a.id ?? 0) - (b.id ?? 0),
     search: (r) => `${r.id} ${r.imei} ${r.model ?? ''} ${r.status}`,
     columns: ['model_id', 'imei', 'company_id', 'asset_id', 'status'],
-    addFields: ['model_id', 'imei'],
-    // New devices use the GENERIC protocol until the gateway's decoder is known.
-    defaults: { owner_dealer_id: dealer, status: 'IN_STOCK', protocol: 'GENERIC' },
-    // The Add Device drawer (GPS Vehicle Tracking forms/) was deleted in IT-0025; the standard Add
-    // form (addFields) is used until a new one exists.
+    // View-only (partner-flow review, 8 Dec 2026): EIT registers devices and allocates them in
+    // the Admin Console (Device Inventory, Partners › Allocated Inventory), with its IMEI,
+    // model–product and assignment checks. Partners install them from Assets & installation.
+    noDelete: true,
     fields: [
       {
         key: 'model_id',
@@ -368,7 +342,15 @@ export function StockPage() {
           { key: 'sensors', label: 'Sensors' },
         ]}
       />
-      {tab === 'devices' && <TablePage config={devices} readOnly={readOnly} />}
+      {tab === 'devices' && (
+        <>
+          <p className="ui-muted ak-hint">
+            Devices are registered and allocated by EIT. Fit them on assets from Assets &amp;
+            installation.
+          </p>
+          <TablePage config={devices} readOnly />
+        </>
+      )}
       {tab === 'sims' && <SimCards dealer={dealer} readOnly={readOnly} />}
       {tab === 'sensors' && <TablePage config={sensors} readOnly={readOnly} />}
     </>

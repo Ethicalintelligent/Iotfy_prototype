@@ -22,17 +22,19 @@ import MvtsCompany, { CTX_MODS } from './pages/mvts/CompanyContext';
 import { coById, useMvts } from './pages/mvts/data/store';
 import MvtsVac, { VAC_BUILT } from './pages/mvts/ViewAsCustomer';
 import { CP_MANAGE, CP_NAV, CP_RAIL, caMods, cpLabel } from './pages/mvts/data/customer';
+import { partnerRoleLabel } from './pages/partnerRoles';
+import { UsersPage } from './pages/UsersPage';
 import {
   CertificatesPage,
   SitesPage,
   StockPage,
   SubscriptionsPage,
-  UsersPage,
 } from './pages/business';
 
 const SECTIONS = [
-  // Only the MVTS menus are in the side menu (the developer's choice; other pages stay reachable by link).
-  // MVTS - Configuration (28), Partner view: one menu per design screen, converted one by one.
+  // MVTS - Configuration (28), Partner view: one menu per design screen, converted one by one
+  // (demo data). The "Partner business" section below holds the pages on the real database
+  // (partner-flow review, 8 Dec 2026: they had no menu entry before).
   {
     heading: 'Vehicle Tracking (MVTS)',
     items: [
@@ -44,6 +46,21 @@ const SECTIONS = [
       { key: 'mvts-reports', label: 'Reports', icon: 'chart' as const },
       { key: 'mvts-audit', label: 'Audit log', icon: 'clock' as const },
       { key: 'mvts-setup', label: 'Setup', icon: 'sliders' as const },
+    ],
+  },
+  {
+    heading: 'Partner business',
+    items: [
+      { key: 'companies', label: 'Companies', icon: 'companies' as const },
+      { key: 'quotes', label: 'Quotes', icon: 'quotes' as const },
+      { key: 'subs', label: 'Subscriptions', icon: 'subs' as const },
+      { key: 'stock', label: 'Stock', icon: 'stock' as const },
+      { key: 'assets', label: 'Assets & Installation', icon: 'assets' as const },
+      { key: 'sites', label: 'Sites & Zones', icon: 'sites' as const },
+      { key: 'certs', label: 'Certificates', icon: 'certs' as const },
+      { key: 'users', label: 'Users', icon: 'users' as const },
+      { key: 'compat', label: 'Compatibility', icon: 'compat' as const },
+      { key: 'settings', label: 'Settings', icon: 'sliders' as const },
     ],
   },
 ];
@@ -214,8 +231,9 @@ export function App() {
         ]
       : (TITLES[active] ?? TITLES['mvts-dashboard']!);
   const dealerName = auth.directory?.dealers.find((d) => d.id === auth.account)?.name;
-  const roleName =
-    auth.directory?.roles.find((r) => r.id === auth.user?.role_id)?.name ?? 'Dealer Admin';
+  const roleName = partnerRoleLabel(
+    auth.directory?.roles.find((r) => r.id === auth.user?.role_id)?.name ?? 'Dealer Admin',
+  );
   return (
     <AppShell
       brandName={dealerName ?? 'IoTIFY'}

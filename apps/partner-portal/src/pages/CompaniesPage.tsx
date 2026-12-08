@@ -8,6 +8,7 @@ import { Button, Card, Chip, Table } from '@iotify/ui';
 import { useAppUser, useCompany, type CompanyRow } from '@iotify/data';
 import { APPS, SignInAccounts, SupportDialog, supportAllowed, useAuth } from '@iotify/auth';
 import { TablePage, type TablePageConfig } from '@iotify/app-kit';
+import { useWriteLog } from './partnerLog';
 
 const COMPANY_ADMIN = ['Company Admin'];
 /** Markets (core.company.country_code). */
@@ -34,6 +35,19 @@ export function CompaniesPage() {
   const [ask, setAsk] = useState<string | null>(null);
   const readOnly = !!auth.support;
   const appsOf = useCallback((cid: string) => auth.rules?.myApps(cid) ?? [], [auth.rules]);
+  const writeLog = useWriteLog();
+  // A partner's companies have different names (trimmed, any case): partner-flow review, 8 Dec 2026.
+  const nameTaken = useCallback(
+    (name: unknown, id: unknown) => {
+      const n = String(name ?? '')
+        .trim()
+        .toLowerCase();
+      return (companies.data ?? []).find(
+        (c) => String(c.id) !== String(id ?? '') && (c.name ?? '').trim().toLowerCase() === n,
+      );
+    },
+    [companies.data],
+  );
 
   // A company that appears while this page is open was just added here: ask for its first
   // Company Admin straight away, so someone at the company can sign in.
@@ -63,6 +77,32 @@ export function CompaniesPage() {
       columns: ['name', 'country_code', 'status'],
       addFields: ['name', 'country_code', 'contact'],
       defaults: { status: 'ACTIVE', dealer_id: dealer },
+      check: (r) =>
+        nameTaken(r.name, r.id)
+          ? `You already have a company called ${String(r.name).trim()}. Use another name.`
+          : null,
+      // Company changes go to the partner's activity log (Admin Console › Partners).
+      afterSave: (r, isNew, changes) =>
+        writeLog([
+          isNew
+            ? {
+                action: 'Company created',
+                description: `${r.name}${r.country_code ? ` · ${r.country_code}` : ''}`,
+                ref_table: 'company',
+                ref_id: String(r.id),
+              }
+            : {
+                action: 'Company updated',
+                description: `${r.name}: ${
+                  Object.keys(changes)
+                    .filter((k) => k !== 'id')
+                    .map((k) => (k === 'status' ? `status → ${changes.status}` : k))
+                    .join(', ') || 'no changes'
+                }`,
+                ref_table: 'company',
+                ref_id: String(r.id),
+              },
+        ]),
       fields: [
         { key: 'name', label: 'Name', required: true },
         { key: 'country_code', label: 'Country (market)', type: 'select', options: MARKETS },
@@ -116,11 +156,21 @@ export function CompaniesPage() {
             readOnly={readOnly}
             autoAdd={fresh === String(c.id) && id === String(c.id)}
             onAutoAddDone={done}
+            onAccountAdded={(u) =>
+              writeLog([
+                {
+                  action: 'Company Admin created',
+                  description: `${u.name} (${u.email ?? ''}) · ${c.name}`,
+                  ref_table: 'app_user',
+                  ref_id: String(u.id),
+                },
+              ])
+            }
           />
         </>
       ),
     }),
-    [dealer, appsOf, users.data, signIns, readOnly, fresh, id, done],
+    [dealer, appsOf, users.data, signIns, readOnly, fresh, id, done, nameTaken, writeLog],
   );
 
   return (

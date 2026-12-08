@@ -247,7 +247,12 @@ export function SimForm({
   const log = usePartnerLog();
   const toast = useToast();
   const isNew = !sim;
-  const fittedIn = devices.data?.find((d) => sim?.id != null && d.sim_card_id === sim.id);
+  // The device the SIM is fitted in, in either slot (main or second SIM).
+  const fittedIn = devices.data?.find(
+    (d) => sim?.id != null && (d.sim_card_id === sim.id || d.secondary_sim_card_id === sim.id),
+  );
+  const fittedSlot: 'sim_card_id' | 'secondary_sim_card_id' =
+    fittedIn && fittedIn.sim_card_id !== sim?.id ? 'secondary_sim_card_id' : 'sim_card_id';
   const [v, setV] = useState({
     provider: sim?.provider ?? '',
     serial: sim?.serial_no ?? '',
@@ -271,7 +276,7 @@ export function SimForm({
   const locked = !!company;
   // No saving until the lists the checks use are loaded.
   const ready = !!(dealers.data && devices.data && companies.data);
-  // Devices of the chosen partner without a SIM (plus the one it is fitted in now).
+  // Devices of the chosen partner with a free main SIM slot (plus the one it is fitted in now).
   const deviceOptions = (devices.data ?? [])
     .filter(
       (d) =>
@@ -301,6 +306,26 @@ export function SimForm({
   if (v.apn.trim().length > 100) problems.apn = 'At most 100 characters.';
   // No partner = unassigned EIT stock, unless a company already uses the SIM.
   if (!v.partner && locked) problems.partner = 'Choose the partner.';
+  // A SIM stays with the partner of the device it is fitted in: it can't be moved to another
+  // partner (or back to EIT stock) while it sits in that device.
+  const keptIn = v.device ? devices.data?.find((d) => String(d.id) === v.device) : undefined;
+  if (!problems.partner && keptIn && (keptIn.owner_dealer_id ?? '') !== v.partner)
+    problems.partner = `This SIM is fitted in device IMEI ${keptIn.imei}${
+      keptIn.owner_dealer_id
+        ? `, which belongs to ${dealers.data?.find((x) => x.id === keptIn.owner_dealer_id)?.name ?? keptIn.owner_dealer_id}`
+        : ''
+    }. Take it out of the device (Fitted in device: Not fitted) before moving it.`;
+  // One device per SIM: a SIM already in a second device (either slot) can't be fitted again.
+  if (
+    v.device &&
+    (devices.data ?? []).some(
+      (d) =>
+        d.id !== fittedIn?.id &&
+        sim?.id != null &&
+        (d.sim_card_id === sim.id || d.secondary_sim_card_id === sim.id),
+    )
+  )
+    problems.device = 'This SIM is already fitted in another device. Take it out there first.';
   const err = (k: string) => (shown ? problems[k] : undefined);
 
   const save = async () => {
@@ -329,7 +354,7 @@ export function SimForm({
         v.device === oldDevice
           ? []
           : [
-              ...(oldDevice ? [{ id: Number(oldDevice), sim_card_id: null }] : []),
+              ...(oldDevice ? [{ id: Number(oldDevice), [fittedSlot]: null }] : []),
               ...(v.device ? [{ id: Number(v.device), sim_card_id: id }] : []),
             ];
       const entries = !v.partner
@@ -353,14 +378,27 @@ export function SimForm({
               },
             ])
           : v.partner !== (sim.owner_dealer_id ?? '')
-            ? log(v.partner, [
-                {
-                  action: 'SIM moved to partner',
-                  description: `${v.provider} · ICCID ${iccid}`,
-                  ref_table: 'sim_card',
-                  ref_id: String(id),
-                },
-              ])
+            ? [
+                ...log(v.partner, [
+                  {
+                    action: 'SIM moved to partner',
+                    description: `${v.provider} · ICCID ${iccid}`,
+                    ref_table: 'sim_card',
+                    ref_id: String(id),
+                  },
+                ]),
+                // Logged for the partner it leaves too, as Device Inventory does.
+                ...(sim.owner_dealer_id
+                  ? log(sim.owner_dealer_id, [
+                      {
+                        action: 'SIM moved to another partner',
+                        description: `${v.provider} · ICCID ${iccid}`,
+                        ref_table: 'sim_card',
+                        ref_id: String(id),
+                      },
+                    ])
+                  : []),
+              ]
             : [];
       await batch.mutateAsync({
         upserts: [
@@ -455,7 +493,15 @@ export function SimForm({
             required={locked}
             value={v.partner}
             placeholder={locked ? 'Choose…' : 'Unassigned (EIT stock)'}
-            options={(dealers.data ?? []).map((x) => ({ value: x.id, label: x.name ?? x.id }))}
+            options={(dealers.data ?? [])
+              // Only Active partners receive stock; the SIM's current partner stays listed.
+              .filter(
+                (x) =>
+                  (x.status ?? 'Active') === 'Active' ||
+                  x.id === sim?.owner_dealer_id ||
+                  x.id === v.partner,
+              )
+              .map((x) => ({ value: x.id, label: x.name ?? x.id }))}
             readOnly={locked}
             hint={
               locked
@@ -480,6 +526,7 @@ export function SimForm({
             value={v.device}
             placeholder={v.partner ? 'Not fitted' : 'Choose the partner first'}
             options={deviceOptions}
+            error={err('device')}
             onChange={(x) => set('device', x)}
           />
         </FieldGrid>

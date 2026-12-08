@@ -13,11 +13,13 @@ import {
   useSaveBatch,
   type AppUserRow,
   type DealersRow,
+  type UserProfilesRow,
 } from '@iotify/data';
 import { APPS, DEMO_PASSWORD_HASH, userEmail } from '@iotify/auth';
 import { FieldInputs, nextId } from '@iotify/app-kit';
 import { usePartnerLog, type LogEntry } from './activity';
 import { INFO_GROUPS, fieldLabel, partnerProblems } from './fields';
+import { roleLabel } from './PartnerUserForm';
 
 const ADMIN_ROLE = 'Dealer Admin';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -85,6 +87,17 @@ export function PartnerFormDrawer({
 
   const problems = () => {
     const out = partnerProblems(isNew ? { name: '', ...row } : changes);
+    // One partner per name (case and spaces ignored): no duplicate partner records.
+    const nameKey = String(row.name ?? '').trim().toLowerCase();
+    const sameName = nameKey
+      ? (dealers.data ?? []).find(
+          (d) => d.id !== dealer?.id && String(d.name ?? '').trim().toLowerCase() === nameKey,
+        )
+      : undefined;
+    if (sameName)
+      out.push(
+        `A partner named “${sameName.name}” already exists (${sameName.code ?? sameName.id}). Use another name.`,
+      );
     if (isNew) {
       const login = adminEmail.trim().toLowerCase();
       if (!adminName.trim()) out.push('Fill in the Partner Admin’s name.');
@@ -124,18 +137,28 @@ export function PartnerFormDrawer({
         role_id: roles.data!.find((r) => r.name === ADMIN_ROLE)!.id,
         password_hash: DEMO_PASSWORD_HASH,
       };
+      // The Partner Admin's profile, written the same way as Partner Users > Add (PartnerUserForm).
+      const [first = '', ...rest] = admin.name!.split(' ');
+      const profile: Partial<UserProfilesRow> = {
+        user_id: userId,
+        first_name: first,
+        last_name: rest.join(' ') || null,
+        active: true,
+        updated_at: new Date().toISOString(),
+      };
       // The partner code is given by the database (core.dealers_code_seq).
       await batch.mutateAsync({
         upserts: [
           { table: 'dealers', rows: [{ ...changes, id }] },
           { table: 'app_user', rows: [admin] },
+          { table: 'user_profiles', rows: [profile] },
           {
             table: 'partner_activity',
             rows: log(id, [
               { action: 'Partner created', ref_table: 'dealers', ref_id: id },
               {
                 action: 'Partner user created',
-                description: `${admin.name} (${admin.email}), ${ADMIN_ROLE}`,
+                description: `${admin.name} (${admin.email}) · ${roleLabel(ADMIN_ROLE)}`,
                 ref_table: 'app_user',
                 ref_id: String(userId),
               },

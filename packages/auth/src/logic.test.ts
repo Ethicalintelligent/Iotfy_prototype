@@ -9,6 +9,7 @@ import {
   supportAllowed,
   supportLinkValid,
   userEmail,
+  USER_DISABLED,
   type Directory,
 } from './logic';
 
@@ -119,6 +120,26 @@ describe('suspended dealers', () => {
       ok: false,
       error: 'Sample Dealer is inactive, so its people can’t sign in. Ask EIT to reactivate it.',
     });
+  });
+});
+
+describe('disabled users', () => {
+  const withDisabled = (): Directory => ({
+    ...dir(),
+    users: users.map((u) => (u.id === 3 ? { ...u, status: 'DISABLED' } : u)),
+  });
+  it('are not offered as demo accounts', () => {
+    expect(loginUsers(withDisabled(), { app: 'partner' }).map((u) => u.id)).toEqual([2]);
+  });
+  it('can’t sign in, and are told why', () => {
+    expect(
+      checkSignIn(withDisabled(), { app: 'partner' }, 'sample.dealer.admin@iotify.demo', 'x'),
+    ).toEqual({ ok: false, error: USER_DISABLED });
+  });
+  it('ACTIVE (or unset) users still sign in', () => {
+    expect(
+      checkSignIn(dir(), { app: 'partner' }, 'sample.dealer.admin@iotify.demo', 'x'),
+    ).toMatchObject({ ok: true, user: { id: 3 } });
   });
 });
 
