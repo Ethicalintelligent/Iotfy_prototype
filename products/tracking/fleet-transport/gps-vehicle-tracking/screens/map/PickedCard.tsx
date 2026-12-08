@@ -55,10 +55,13 @@ export function PickedCard({
   row,
   info,
   onOpen,
+  onClose,
 }: {
   row: Row;
   info: PickedInfo;
   onOpen: (kind: PopupKind) => void;
+  /** IT-0083: the × in the header hides the card; the vehicle stays picked (its chip keeps its own × to unpick). */
+  onClose?: () => void;
 }) {
   const p = row.position;
   const at = p ? Date.parse(p.ts) : NaN;
@@ -79,6 +82,17 @@ export function PickedCard({
           <i className="td-dot" />
           {row.status.label}
         </span>
+        {onClose && (
+          <button
+            type="button"
+            className="td-trk__chipbtn"
+            onClick={onClose}
+            aria-label={`Close the details of ${name}`}
+            title="Close"
+          >
+            <Icon name="X" size={13} />
+          </button>
+        )}
       </div>
       <div className="vh-mapview__pickedbody">
         <Line icon="MapPin" label="Address" value={info.address} title={info.addressTitle} />

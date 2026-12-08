@@ -428,6 +428,23 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     return () => window.removeEventListener('keydown', onKey);
   }, [selected, filterOpen, popup]);
   const toggleSelected = (id: string) => setSelected((s) => (s === id ? null : id));
+  // IT-0083 (the developer's request): the details card opens only from a click on the vehicle's icon on the map, not
+  // when it is picked in the list; its × hides only the card (the vehicle stays picked, its chip and pin stay).
+  // cardFor = the vehicle whose card is open; it closes as soon as the pick changes any other way (list, chip ×, map
+  // click, Escape, the vehicle leaving the list).
+  const [cardFor, setCardFor] = useState<string | null>(null);
+  if (cardFor !== null && cardFor !== selected) setCardFor(null);
+  const cardOpen = cardFor !== null && cardFor === selected;
+  // A click on a vehicle's icon: picks it and opens its card; on the picked vehicle with its card open it unpicks it
+  // (as before, bug sheet 4 Dec 2026, #38); on the picked vehicle without its card it opens the card.
+  const pickFromMap = (id: string) => {
+    if (selected === id && cardOpen) {
+      setSelected(null);
+      return;
+    }
+    setSelected(id);
+    setCardFor(id);
+  };
 
   const counts = { moving: 0, stopped: 0, idle: 0, overspeed: 0, towed: 0, offline: 0, never: 0 } as Record<
     string,
@@ -725,7 +742,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
               <LiveMap
                 markers={markers}
                 selectedId={selected}
-                onSelect={toggleSelected}
+                onSelect={pickFromMap}
                 onMapClick={() => setSelected(null)}
                 height="calc(100dvh - 300px)"
                 label="Live vehicles map"
@@ -762,12 +779,13 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                         </button>
                       </div>
                     </div>
-                    {picked && pickedInfo && (
+                    {picked && pickedInfo && cardOpen && (
                       <PickedCard
                         key={picked.id}
                         row={picked}
                         info={pickedInfo}
                         onOpen={(k) => setPopup({ kind: k, id: picked.id })}
+                        onClose={() => setCardFor(null)}
                       />
                     )}
                   </>
