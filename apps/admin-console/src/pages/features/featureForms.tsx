@@ -3,6 +3,8 @@
 //   NewFeatureModal          App Features › + App feature: the global record and its first product
 //                            link, saved together. A name that already exists is refused (no
 //                            duplicate features); the existing one can be linked instead.
+//   AssociateProductsModal   App Features › a feature's card › Associate products: link the feature
+//                            to several products at once, never twice.
 //   AddExistingFeaturesModal Product Tree › App Features › Add Existing Feature: link global features
 //                            to the current product (several at once), never twice.
 // Editing a feature changes the one global record, so every product shows the change. Removing it
@@ -10,6 +12,7 @@
 import { useState } from 'react';
 import {
   Button,
+  Chip,
   ComboBoxField,
   FieldGrid,
   Modal,
@@ -407,6 +410,150 @@ export function AddExistingFeaturesModal({
         <p className="ui-muted ak-hint">
           Features already on for this product (its own, its base’s or through what it includes) are
           not listed. Associating links the same global feature; nothing is copied.
+        </p>
+        {error && (
+          <Note tone="red" title="Not associated">
+            {error}
+          </Note>
+        )}
+      </Stack>
+    </Modal>
+  );
+}
+
+/** App Features › a feature's card › Associate products: link this one global feature to several
+ *  products at once (core.product_features), never twice. The Product Tree reads the same links. */
+export function AssociateProductsModal({
+  feature,
+  onClose,
+}: {
+  feature: FeaturesRow;
+  onClose: () => void;
+}) {
+  const { rules } = useCoreRules();
+  const links = useProductFeatures();
+  const batch = useSaveBatch();
+  const toast = useToast();
+  const products = useProductOptions();
+  const [q, setQ] = useState('');
+  const [picked, setPicked] = useState<(string | number)[]>([]);
+  const [availability, setAvailability] = useState('Standard');
+  const [error, setError] = useState<string | null>(null);
+  // Already switched on for a product (its own link, its base's, or through what it includes).
+  const on = (productId: string) =>
+    !!rules?.featuresOf(productId).some((f) => f.featureId === feature.id);
+  const linked = new Set(
+    (links.data ?? []).filter((l) => l.feature_id === feature.id).map((l) => l.product_id),
+  );
+  const available = products.filter((p) => !linked.has(p.value));
+  const needle = q.trim().toLowerCase();
+  const shown = available.filter(
+    (p) => !needle || [p.label, p.value, p.detail].join(' ').toLowerCase().includes(needle),
+  );
+
+  const confirm = async () => {
+    setError(null);
+    try {
+      // Re-read first: skip any product linked to this feature meanwhile (never a second link).
+      const fresh = (await links.refetch()).data ?? [];
+      const ids = picked
+        .map(String)
+        .filter((pid) => !fresh.some((l) => l.feature_id === feature.id && l.product_id === pid));
+      if (!ids.length) {
+        setPicked([]);
+        return setError('This feature is already associated with these products.');
+      }
+      const rows: { id: string }[] = [...fresh];
+      await batch.mutateAsync({
+        upserts: [
+          {
+            table: 'product_features',
+            rows: ids.map((productId) => {
+              const id = nextId('PF', rows);
+              rows.push({ id });
+              return {
+                id,
+                product_id: productId,
+                feature_id: feature.id,
+                availability: availability as 'Standard' | 'Optional',
+              };
+            }),
+          },
+        ],
+      });
+      toast({
+        type: 'add',
+        title: `Associated with ${ids.length} product${ids.length === 1 ? '' : 's'}`,
+        desc: feature.name ?? feature.id,
+      });
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  type P = (typeof products)[number];
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`Associate products · ${feature.name ?? feature.id}`}
+      maxWidth={760}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
+            variant="primary"
+            disabled={!picked.length || batch.isPending || !links.data}
+            onClick={confirm}
+          >
+            Associate{picked.length ? ` (${picked.length})` : ''}
+          </Button>
+        </>
+      }
+    >
+      <Stack dir="col" gap={10} align="stretch">
+        <div className="ak-toolrow">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <SearchInput value={q} onChange={setQ} placeholder="Search products or groups" />
+          </div>
+          <SelectField
+            label="Availability"
+            value={availability}
+            onChange={setAvailability}
+            options={AVAILABILITY}
+          />
+        </div>
+        <Table<P>
+          bare
+          label="Products"
+          rows={shown}
+          rowKey={(p) => p.value}
+          selection={{ selected: picked, onChange: setPicked, rowLabel: (p) => p.label }}
+          empty={
+            !rules
+              ? 'Loading…'
+              : available.length
+                ? 'No product matches the search.'
+                : 'This feature is already associated with every product.'
+          }
+          columns={[
+            { header: 'Product', cell: (p) => <b>{p.label}</b> },
+            { header: 'Group', cell: (p) => p.detail || '—' },
+            {
+              header: 'Already on',
+              cell: (p) =>
+                on(p.value) ? (
+                  <Chip tone="blue">Inherited</Chip>
+                ) : (
+                  <span className="ui-muted">No</span>
+                ),
+            },
+          ]}
+        />
+        <p className="ui-muted ak-hint">
+          Products already associated are not listed. Associating links the same global feature;
+          nothing is copied. Each link shows in Product Tree › App Features of that product.
         </p>
         {error && (
           <Note tone="red" title="Not associated">
