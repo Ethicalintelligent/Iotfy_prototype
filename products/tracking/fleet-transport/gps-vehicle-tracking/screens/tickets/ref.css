@@ -2598,3 +2598,28 @@
     white-space: normal;
   }
 }
+
+/* ── Create drawer: vehicle multi-select (8 Dec 2026, Heeba) ── */
+/* The filters' multi-select inside a form field: its search box keeps its own look (the field's
+   input box style must not draw a second box inside it). */
+.st-tickets .tr-field .tr-ms__search input,
+.st-tickets .tr-field .tr-ms__search input:focus {
+  width: auto;
+  height: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.st-tickets .tr-field .tr-ms {
+  position: relative;
+}
+.st-tickets .tr-field .tr-ms .tr-dd__btn {
+  width: 100%;
+}
+/* Field labels stay on one line, so the fields beside each other line up. */
+.st-tickets .tr-drawer .tr-field > .tr-field__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

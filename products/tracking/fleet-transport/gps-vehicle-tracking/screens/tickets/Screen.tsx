@@ -764,7 +764,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           apply={apply}
           toast={toast}
           onClose={closeDialog}
-          onCreated={(id) => {
+          onCreated={(id, ids) => {
             closeDialog();
             setTab('all');
             setRead('all');
@@ -772,7 +772,11 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             setFilters(NO_FILTERS);
             setView('tickets');
             setSelected(id);
-            toast(`${shortId(id)} created`);
+            toast(
+              ids.length > 1
+                ? `${ids.length} tickets created: ${ids.map(shortId).join(', ')}`
+                : `${shortId(id)} created`,
+            );
           }}
           onSaved={(t) => {
             closeDialog();

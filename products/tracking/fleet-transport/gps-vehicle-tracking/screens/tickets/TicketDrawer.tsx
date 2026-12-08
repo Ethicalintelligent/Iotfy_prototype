@@ -8,16 +8,24 @@ import { useEffect, useState } from 'react';
 import type { DemoAlert } from '../../tickets';
 import { Portal } from './dialogs';
 import { AGENTS, CATEGORIES, PRIORITIES, fmt, shortId, size } from './format';
-import { Dropdown, RIcon } from './ref-ui';
-import type { Fields, Ticket, TicketAction, TicketData } from './useTicketData';
+import { Dropdown, MultiSelect, RIcon } from './ref-ui';
+import {
+  MAX_VEHICLES,
+  type Fields,
+  type Ticket,
+  type TicketAction,
+  type TicketData,
+} from './useTicketData';
 
 const MAX_FILE = 1048576;
 const MAX_FILES = 5;
-type Apply = (action: TicketAction) => Promise<{ id?: string }>;
+type Apply = (action: TicketAction) => Promise<{ id?: string; ids?: string[] }>;
 interface Draft {
   source: 'Manual' | 'Alert';
   alertId: string;
   asset_id: string;
+  /** Create: the picked vehicles (one ticket each). */
+  asset_ids: string[];
   category: string;
   priority: string;
   assignee: string;
@@ -50,7 +58,7 @@ export function TicketDrawer({
   apply: Apply;
   toast: (text: string, error?: boolean) => void;
   onClose: () => void;
-  onCreated: (id: string) => void;
+  onCreated: (id: string, ids: string[]) => void;
   onSaved: (t: Ticket) => void;
 }) {
   const agent = data.role === 'agent';
@@ -59,6 +67,7 @@ export function TicketDrawer({
     alertId: a.id,
     subject: `${a.type} · ${a.plate}`,
     asset_id: a.asset_id,
+    asset_ids: [a.asset_id],
     category: a.category,
     priority: a.priority,
     description: `${a.description} at ${fmt(a.at)} (${a.location}).`,
@@ -68,6 +77,7 @@ export function TicketDrawer({
         source: ticket.source === 'Alert' ? 'Alert' : 'Manual',
         alertId: '',
         asset_id: ticket.asset_id ?? '',
+        asset_ids: [],
         category: ticket.category ?? '',
         priority: ticket.priority ?? 'Medium',
         assignee: ticket.assignee ?? 'Support Desk',
@@ -78,12 +88,14 @@ export function TicketDrawer({
         source: 'Manual',
         alertId: '',
         asset_id: '',
+        asset_ids: [],
         category: '',
         priority: 'Medium',
         assignee: 'Support Desk',
         subject: '',
         description: '',
         ...preset,
+        ...(preset?.asset_id ? { asset_ids: [preset.asset_id] } : {}),
         ...(alert ? fromAlert(alert) : {}),
       };
   const [d, setD] = useState<Draft>(initial);
@@ -107,9 +119,13 @@ export function TicketDrawer({
     Low: s.sla_low_h,
   };
   const picked = data.alerts.find((a) => a.id === d.alertId);
+  // New tickets (Manual or Alert) can be raised for several vehicles at once (one ticket each,
+  // the picked alert's details copied to every one); an edited ticket keeps its single vehicle.
+  const multi = !ticket;
+  const tooMany = multi && d.asset_ids.length > MAX_VEHICLES;
   const missing = [
     !d.subject.trim() && 'Subject',
-    !d.asset_id && 'Plate Number',
+    (multi ? !d.asset_ids.length : !d.asset_id) && 'Plate Number',
     !d.category && 'Category',
     d.source === 'Alert' && !ticket && !d.alertId && 'Alert',
   ].filter(Boolean) as string[];
@@ -132,7 +148,9 @@ export function TicketDrawer({
       const rd = new FileReader();
       rd.onload = () =>
         setFiles((p) =>
-          p.length >= MAX_FILES ? p : [...p, { name: f.name, type: f.type, size: f.size, dataUrl: String(rd.result) }],
+          p.length >= MAX_FILES
+            ? p
+            : [...p, { name: f.name, type: f.type, size: f.size, dataUrl: String(rd.result) }],
         );
       rd.onerror = () => toast(`${f.name} could not be read`, true);
       rd.readAsDataURL(f);
@@ -142,9 +160,11 @@ export function TicketDrawer({
   const submit = () => {
     setTried(true);
     if (missing.length) return setError(`Please fill in: ${missing.join(', ')}.`);
+    if (tooMany)
+      return setError(`Pick up to ${MAX_VEHICLES} vehicles: one ticket is raised for each.`);
     const fields: Fields = {
       subject: d.subject.trim(),
-      asset_id: d.asset_id,
+      asset_id: multi ? (d.asset_ids[0] ?? '') : d.asset_id,
       category: d.category as Fields['category'],
       priority: d.priority as Fields['priority'],
       assignee: agent ? d.assignee : ticket ? (ticket.assignee ?? null) : null,
@@ -155,7 +175,11 @@ export function TicketDrawer({
       action = {
         kind: 'create',
         fields,
-        alert: d.source === 'Alert' && picked ? { type: picked.type, at: picked.at, location: picked.location } : undefined,
+        alert:
+          d.source === 'Alert' && picked
+            ? { type: picked.type, at: picked.at, location: picked.location }
+            : undefined,
+        assetIds: multi ? d.asset_ids : undefined,
       };
     } else {
       const changes = [];
@@ -176,15 +200,18 @@ export function TicketDrawer({
           return onSaved(ticket);
         }
         const id = r.id ?? '';
-        for (const f of files) {
-          try {
-            await apply({ kind: 'attach', id, file: f });
-          } catch (msg) {
-            toast(String(msg), true);
+        const ids = r.ids?.length ? r.ids : [id];
+        // The picked files go on every ticket raised.
+        for (const tid of ids)
+          for (const f of files) {
+            try {
+              await apply({ kind: 'attach', id: tid, file: f });
+            } catch (msg) {
+              toast(String(msg), true);
+            }
           }
-        }
         setBusy(false);
-        onCreated(id);
+        onCreated(id, ids);
       },
       (msg: string) => {
         setBusy(false);
@@ -194,20 +221,33 @@ export function TicketDrawer({
   };
 
   const vehicleOpts = data.vehicles.map((v) => ({ value: v.id, label: v.plate }));
-  const alertOpts = data.alerts.map((a) => ({ value: a.id, label: `${a.type} · ${a.plate}`, hint: fmt(a.at).slice(11) }));
+  const alertOpts = data.alerts.map((a) => ({
+    value: a.id,
+    label: `${a.type} · ${a.plate}`,
+    hint: fmt(a.at).slice(11),
+  }));
 
   return (
     <Portal>
       <div className="tr-drawer__scrim" onClick={onClose} />
-      <div className="tr-drawer" role="dialog" aria-modal="true" aria-label={ticket ? 'Edit ticket' : 'Create Support Ticket'}>
+      <div
+        className="tr-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={ticket ? 'Edit ticket' : 'Create Support Ticket'}
+      >
         <div className="tr-drawer__head">
           <span className="tr-drawer__icon">
             <RIcon name={ticket ? 'edit' : 'plus'} size={18} />
           </span>
           <div style={{ minWidth: 0 }}>
-            <div className="tr-drawer__title">{ticket ? `Edit ${shortId(ticket.id)}` : 'Create Support Ticket'}</div>
+            <div className="tr-drawer__title">
+              {ticket ? `Edit ${shortId(ticket.id)}` : 'Create Support Ticket'}
+            </div>
             <div className="tr-drawer__sub">
-              {ticket ? 'Change the ticket details and save' : 'Tell us about the issue and our team will get back to you'}
+              {ticket
+                ? 'Change the ticket details and save'
+                : 'Tell us about the issue and our team will get back to you'}
             </div>
           </div>
           <button type="button" className="tr-x" aria-label="Close" onClick={onClose}>
@@ -239,7 +279,9 @@ export function TicketDrawer({
                     { value: 'Manual', label: 'Manual' },
                     { value: 'Alert', label: 'Alert' },
                   ]}
-                  onChange={(v) => set(v === 'Manual' ? { source: 'Manual', alertId: '' } : { source: 'Alert' })}
+                  onChange={(v) =>
+                    set(v === 'Manual' ? { source: 'Manual', alertId: '' } : { source: 'Alert' })
+                  }
                 />
               </div>
               <div className={`tr-field${bad('Alert') ? ' is-bad' : ''}`}>
@@ -275,17 +317,40 @@ export function TicketDrawer({
                   />
                 )}
               </div>
-              <div className={`tr-field${bad('Plate Number') ? ' is-bad' : ''}`}>
+              <div className={`tr-field${bad('Plate Number') || tooMany ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
                   Plate Number <em>*</em>
+                  {multi && (
+                    <small
+                      className="tr-field__note"
+                      title="One ticket is raised for each vehicle you pick"
+                    >
+                      {tooMany
+                        ? `Max ${MAX_VEHICLES}`
+                        : d.asset_ids.length > 1
+                          ? `${d.asset_ids.length} tickets`
+                          : `1 ticket each · max ${MAX_VEHICLES}`}
+                    </small>
+                  )}
                 </span>
-                <Dropdown
-                  value={d.asset_id}
-                  label="Plate Number"
-                  placeholder="Select vehicle"
-                  options={vehicleOpts}
-                  onChange={(v) => set({ asset_id: v })}
-                />
+                {multi ? (
+                  <MultiSelect
+                    label="Plate Number"
+                    allText="Select vehicles"
+                    search="Search vehicle"
+                    options={vehicleOpts}
+                    value={d.asset_ids}
+                    onChange={(v) => set({ asset_ids: v })}
+                  />
+                ) : (
+                  <Dropdown
+                    value={d.asset_id}
+                    label="Plate Number"
+                    placeholder="Select vehicle"
+                    options={vehicleOpts}
+                    onChange={(v) => set({ asset_id: v })}
+                  />
+                )}
               </div>
               {picked && d.source === 'Alert' && (
                 <div className="tr-alertbox">
@@ -294,7 +359,8 @@ export function TicketDrawer({
                     <b>
                       {picked.type} alert · {picked.plate}
                     </b>
-                    {fmt(picked.at)} · {picked.location} · <span className="tr-demo">Demo alert</span>
+                    {fmt(picked.at)} · {picked.location} ·{' '}
+                    <span className="tr-demo">Demo alert</span>
                   </span>
                 </div>
               )}
@@ -318,7 +384,11 @@ export function TicketDrawer({
                   value={d.priority}
                   label="Priority"
                   placeholder="Select priority"
-                  options={PRIORITIES.map((p) => ({ value: p, label: p, hint: `SLA ${String(sla[p])} h` }))}
+                  options={PRIORITIES.map((p) => ({
+                    value: p,
+                    label: p,
+                    hint: `SLA ${String(sla[p])} h`,
+                  }))}
                   onChange={(v) => set({ priority: v })}
                 />
               </div>
@@ -356,15 +426,23 @@ export function TicketDrawer({
                   placeholder="Tell us more about the issue: what happened, when, and what has been tried"
                   onChange={(e) => set({ description: e.target.value })}
                 />
-                <span className="tr-field__count">{d.description.length.toLocaleString('en-US')} / 2,000</span>
+                <span className="tr-field__count">
+                  {d.description.length.toLocaleString('en-US')} / 2,000
+                </span>
               </div>
               {!ticket && (
                 <div className="tr-field is-wide">
                   <span className="tr-field__label">
-                    Attachments <small className="tr-field__note">Up to {MAX_FILES} files · 1 MB each</small>
+                    Attachments{' '}
+                    <small className="tr-field__note">Up to {MAX_FILES} files · 1 MB each</small>
                   </span>
                   <div className="tr-upfiles">
-                    <label className="tr-upload" title={files.length >= MAX_FILES ? `Up to ${MAX_FILES} files` : 'Attach files'}>
+                    <label
+                      className="tr-upload"
+                      title={
+                        files.length >= MAX_FILES ? `Up to ${MAX_FILES} files` : 'Attach files'
+                      }
+                    >
                       <RIcon name="clip" size={14} />
                       Attach Files
                       <input
@@ -380,7 +458,11 @@ export function TicketDrawer({
                     </label>
                     {files.length ? (
                       files.map((f, i) => (
-                        <span key={`${f.name}-${i}`} className="tr-fchip" title={`${f.name} · ${size(f.size)}`}>
+                        <span
+                          key={`${f.name}-${i}`}
+                          className="tr-fchip"
+                          title={`${f.name} · ${size(f.size)}`}
+                        >
                           <RIcon name="file" size={12} />
                           <b>{f.name}</b>
                           <button
