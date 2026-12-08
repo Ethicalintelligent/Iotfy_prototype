@@ -1,0 +1,557 @@
+/* Partner Portal redesign (IT-0083, developer's request): the look of the claude.ai design
+   "Partner Portal redesign" applied to the MVTS screens' shared parts. Loaded after mvts.css, so
+   these rules win; markup, class names and behaviour are unchanged. Values are the redesign's. */
+
+/* Cards: white, 1 px border, 12 px corners, no shadow */
+[data-mvts28] .card {
+  border: 1px solid #e3e8ec;
+  border-radius: 12px;
+  box-shadow: none;
+}
+[data-mvts28] .chead {
+  padding: 16px 20px 12px;
+  gap: 12px;
+}
+[data-mvts28] .chead h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Tables: grey header row, left-aligned 13 px cells, row lines */
+[data-mvts28] table {
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: 13px;
+}
+[data-mvts28] thead th {
+  height: auto;
+  padding: 10px 12px;
+  background: #f5f7f9;
+  color: #5b6572;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: left;
+  white-space: nowrap;
+  border-radius: 0;
+}
+[data-mvts28] thead th:first-child,
+[data-mvts28] thead th:last-child {
+  border-radius: 0;
+}
+[data-mvts28] tbody td {
+  height: auto;
+  padding: 12px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 400;
+  background: #fff;
+  box-shadow: none;
+  border-top: 1px solid #eef1f4;
+  vertical-align: middle;
+}
+[data-mvts28] thead th:first-child,
+[data-mvts28] tbody td:first-child {
+  padding-left: 20px;
+}
+[data-mvts28] tbody tr:hover td {
+  background: #f5f7f9;
+}
+[data-mvts28] td.key {
+  font-weight: 600;
+}
+[data-mvts28] .gridwrap {
+  padding: 0;
+}
+[data-mvts28] .cmtw {
+  padding: 0 0 4px;
+}
+
+/* Buttons: teal primary, outlined secondary, 40 px */
+[data-mvts28] .cta,
+[data-mvts28] .addrow,
+[data-mvts28] .pf .save {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: #005965;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: none;
+}
+[data-mvts28] .cta svg,
+[data-mvts28] .addrow svg {
+  filter: none;
+}
+[data-mvts28] .cta:hover,
+[data-mvts28] .addrow:hover,
+[data-mvts28] .pf .save:hover {
+  background: #01152c;
+  filter: none;
+}
+[data-mvts28] .btn2,
+[data-mvts28] .pf .reset {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #d7dae0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+  color: #0b1b2b;
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-mvts28] .btn2:hover,
+[data-mvts28] .pf .reset:hover {
+  border-color: #03ad86;
+  background: #fff;
+}
+
+/* Tabs: text tabs on a bottom line, the open one underlined in mint */
+[data-mvts28] .tabs {
+  align-self: stretch;
+  gap: 4px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 #e3e8ec;
+}
+[data-mvts28] .tab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #5b6572;
+  white-space: nowrap;
+}
+[data-mvts28] .tab:hover {
+  color: #0b1b2b;
+}
+[data-mvts28] .tab.on {
+  background: transparent;
+  color: #0b1b2b;
+  font-weight: 600;
+  text-shadow: none;
+  box-shadow: inset 0 -2px 0 #03ad86;
+}
+[data-mvts28] .tab.on svg {
+  filter: none;
+}
+
+/* Search boxes, selects and inputs: 40 px, 1 px border */
+[data-mvts28] .search,
+[data-mvts28] .tool {
+  height: 40px;
+  border: 1px solid #d7dae0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 400;
+}
+[data-mvts28] .cmin {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d7dae0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 14px;
+}
+[data-mvts28] textarea.cmin {
+  height: auto;
+  padding: 10px 12px;
+}
+
+/* Status pills: no dot, the redesign's tones */
+[data-mvts28] .pill {
+  padding: 3px 9px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+[data-mvts28] .pill::before {
+  display: none;
+}
+[data-mvts28] .pill.ok {
+  background: #e6f6f1;
+  color: #00744c;
+}
+[data-mvts28] .pill.warn {
+  background: #fff4e5;
+  color: #9a4d00;
+}
+[data-mvts28] .pill.bad {
+  background: #fdecec;
+  color: #b42318;
+}
+[data-mvts28] .pill.neu {
+  background: #eef1f4;
+  color: #3b4754;
+}
+[data-mvts28] .pill.info {
+  background: #eaf2ff;
+  color: #1d4ed8;
+}
+
+/* ---------- Dashboard (the redesign's Main board) ---------- */
+[data-mvts28] .rddash {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 12px 0 40px 16px;
+  max-width: 1240px;
+  font-size: 14px;
+  color: #0b1b2b;
+}
+[data-mvts28] .rddash h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+[data-mvts28] .rddash button {
+  font: inherit;
+  cursor: pointer;
+}
+[data-mvts28] .rdhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+[data-mvts28] .rdhead p {
+  margin: 0;
+  color: #5b6572;
+  line-height: 1.5;
+}
+[data-mvts28] .rdhead .sp,
+[data-mvts28] .rddash .sp {
+  flex: 1;
+}
+[data-mvts28] .rdlbl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5b6572;
+}
+[data-mvts28] .rdlbl .cmin,
+[data-mvts28] .rdlbl .cpcbt {
+  min-width: 200px;
+  height: 40px;
+}
+[data-mvts28] .rdcard {
+  background: #fff;
+  border: 1px solid #e3e8ec;
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #0b1b2b;
+  text-align: left;
+}
+[data-mvts28] .rdattg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+[data-mvts28] .rdact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  min-height: 44px;
+  border: 1px solid #e3e8ec;
+  border-radius: 10px;
+  background: #fff;
+  color: #0b1b2b;
+  text-align: left;
+}
+[data-mvts28] .rdact:hover,
+[data-mvts28] .rdkpi:hover {
+  border-color: #03ad86;
+}
+[data-mvts28] .rdn {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+[data-mvts28] .rdn.warn {
+  background: #fff4e5;
+  color: #9a4d00;
+}
+[data-mvts28] .rdn.bad {
+  background: #fdecec;
+  color: #b42318;
+}
+[data-mvts28] .rdn.info {
+  background: #eaf2ff;
+  color: #1d4ed8;
+}
+[data-mvts28] .rdn.neu {
+  background: #eef1f4;
+  color: #3b4754;
+}
+[data-mvts28] .rdactt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+[data-mvts28] .rdactt b {
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-mvts28] .rdactt span,
+[data-mvts28] .rdchev {
+  font-size: 13px;
+  color: #5b6572;
+}
+[data-mvts28] .rdkpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+[data-mvts28] .rdkpi {
+  gap: 8px;
+}
+[data-mvts28] .rdkl {
+  font-size: 13px;
+  font-weight: 500;
+  color: #5b6572;
+}
+[data-mvts28] .rdkv {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+[data-mvts28] .rdkn {
+  font-size: 13px;
+  color: #5b6572;
+}
+[data-mvts28] .rdkn.rdgood {
+  color: #00744c;
+}
+[data-mvts28] .rdrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+[data-mvts28] .rdhealth {
+  flex: 2 1 480px;
+  min-width: 0;
+  gap: 14px;
+}
+[data-mvts28] .rdsubs {
+  flex: 1 1 300px;
+  min-width: 0;
+  gap: 4px;
+}
+[data-mvts28] .rdsubs h2 {
+  margin-bottom: 8px;
+}
+[data-mvts28] .rdcardh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+}
+[data-mvts28] .rdcardh h2 {
+  flex: 1;
+}
+[data-mvts28] .rdleg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  color: #5b6572;
+}
+[data-mvts28] .rdleg span {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+[data-mvts28] .rdhrow {
+  display: grid;
+  grid-template-columns: 170px 1fr 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: #0b1b2b;
+  text-align: left;
+}
+[data-mvts28] .rdhn {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-mvts28] .rdhrow:hover .rdhn {
+  color: #005965;
+  text-decoration: underline;
+}
+[data-mvts28] .rdstack {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #eef1f4;
+}
+[data-mvts28] .rdht {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #5b6572;
+}
+[data-mvts28] .rdsrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #f2f4f6;
+  background: none;
+  color: #0b1b2b;
+  text-align: left;
+}
+[data-mvts28] .rdsrow b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+[data-mvts28] .rdsrow:hover .sp {
+  color: #005965;
+  text-decoration: underline;
+}
+[data-mvts28] .rddot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
+[data-mvts28] .rdnear {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5b6572;
+  text-align: left;
+}
+[data-mvts28] .rdnear b {
+  color: #0b1b2b;
+}
+[data-mvts28] .rdcos {
+  padding: 0;
+  gap: 0;
+}
+[data-mvts28] .rdpad {
+  padding: 18px 20px;
+  align-items: center;
+}
+[data-mvts28] .rdseg {
+  display: flex;
+  background: #f2f4f6;
+  border-radius: 8px;
+  padding: 3px;
+}
+[data-mvts28] .rdseg button {
+  border: 0;
+  border-radius: 6px;
+  padding: 0 12px;
+  min-height: 34px;
+  font-size: 13px;
+  font-weight: 500;
+  background: transparent;
+  color: #5b6572;
+}
+[data-mvts28] .rdseg button.on {
+  background: #fff;
+  color: #0b1b2b;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(1, 21, 44, 0.12);
+}
+[data-mvts28] .rdtbl {
+  width: 100%;
+  min-width: 760px;
+}
+[data-mvts28] .rdtbl .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+[data-mvts28] .rdtbl td:last-child,
+[data-mvts28] .rdtbl th:last-child {
+  padding-right: 20px;
+}
+[data-mvts28] .rdtbl td b {
+  font-weight: 600;
+}
+[data-mvts28] .rdsub {
+  font-size: 12px;
+  color: #5b6572;
+  margin-top: 2px;
+}
+[data-mvts28] .rdsrow .rdsub {
+  margin: 0;
+  min-width: 80px;
+}
+[data-mvts28] .rdsr {
+  position: absolute;
+  left: -9999px;
+}
+[data-mvts28] .rdbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-mvts28] .rdbart {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #eef1f4;
+  overflow: hidden;
+}
+[data-mvts28] .rdbart span {
+  display: block;
+  height: 6px;
+}
+[data-mvts28] .rdbarn {
+  width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+[data-mvts28] .rdfoot {
+  padding: 12px 20px;
+  border-top: 1px solid #eef1f4;
+  font-size: 13px;
+  color: #5b6572;
+}
+[data-mvts28] .rdlink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #005965;
+  font-size: 13px;
+}
+[data-mvts28] .rdlink:hover {
+  color: #01152c;
+  text-decoration: underline;
+}

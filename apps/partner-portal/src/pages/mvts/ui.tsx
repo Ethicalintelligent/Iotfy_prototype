@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ICONS } from './icons';
 import './mvts.css';
 import './mvts-root.css';
+import './mvts-redesign.css';
 import './mvts-cal.css';
 
 export function Ic({ n, s = 15 }: { n: string; s?: number }) {

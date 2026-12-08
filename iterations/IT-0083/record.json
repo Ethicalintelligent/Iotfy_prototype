@@ -1,0 +1,78 @@
+{
+  "id": "IT-0083",
+  "type": "Major",
+  "module": "Partner Portal",
+  "requirement": "Partner Portal redesign from the claude.ai design (menu, MVTS look, dashboard); flows unchanged",
+  "tool": "Claude Code",
+  "developer": "aravind",
+  "branch": "dev/aravind",
+  "status": "Pending",
+  "started_at": "2026-12-08T10:10:38.728Z",
+  "finished_at": null,
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-08T10:10:38.728Z",
+      "to": "2026-12-08T10:25:01.498Z"
+    },
+    {
+      "phase": "waiting",
+      "from": "2026-12-08T10:25:01.498Z",
+      "to": null
+    }
+  ],
+  "rounds": [
+    {
+      "text": "Keep only the developer's own 9 menus; redesign applies to the look only",
+      "at": "2026-12-08T10:39:35.697Z"
+    }
+  ],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [],
+  "screenshots": [
+    {
+      "when": "after",
+      "file": "after-1.png",
+      "app": "partner",
+      "path": "/mvts-dashboard",
+      "as": null,
+      "steps": null,
+      "label": "partner /mvts-dashboard",
+      "at": "2026-12-08T10:24:44.196Z"
+    },
+    {
+      "when": "after",
+      "file": "after-2.png",
+      "app": "partner",
+      "path": "/mvts-customers/c1",
+      "as": null,
+      "steps": null,
+      "label": "partner /mvts-customers/c1",
+      "at": "2026-12-08T10:24:49.835Z"
+    },
+    {
+      "when": "after",
+      "file": "after-3.png",
+      "app": "partner",
+      "path": "/mvts-alerts",
+      "as": null,
+      "steps": null,
+      "label": "partner /mvts-alerts",
+      "at": "2026-12-08T10:24:55.671Z"
+    },
+    {
+      "when": "after",
+      "file": "after-4.png",
+      "app": "partner",
+      "path": "/mvts-setup",
+      "as": null,
+      "steps": null,
+      "label": "partner /mvts-setup",
+      "at": "2026-12-08T10:25:01.346Z"
+    }
+  ],
+  "manual_estimate_hours": null,
+  "commits": [],
+  "start_commit": "3e1a8be"
+}
