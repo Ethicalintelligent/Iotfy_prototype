@@ -1,9 +1,20 @@
-// The Reports and Settings views of Ticket Management, with the original's markup.
+// The Reports and Settings views of Ticket Management. IT-0086 refinement: Reports in the theme
+// gradients, Settings laid out like Grid View's Vehicle Settings popup, Back inside each header.
 import { useState, type FormEvent } from 'react';
 import type { SettingsLike } from '../../tickets';
 import { TkIcon } from './icons';
+import { RIcon } from './ref-ui';
 import { AGENTS, PRIORITY, STATUS, fmt, isActive, shortId } from './format';
 import type { TicketAction, TicketData } from './useTicketData';
+
+/** Back to the ticket list, inside the section's own header (IT-0086 refinement). */
+function BackBtn({ onBack }: { onBack: () => void }) {
+  return (
+    <button type="button" className="tr-ibtn tr-back" aria-label="Back to tickets" title="Back to tickets" onClick={onBack}>
+      <RIcon name="back" size={14} />
+    </button>
+  );
+}
 
 function Bars({
   title,
@@ -96,7 +107,15 @@ function exportCsv(data: TicketData) {
   a.remove();
 }
 
-export function ReportsView({ data, toast }: { data: TicketData; toast: (text: string) => void }) {
+export function ReportsView({
+  data,
+  toast,
+  onBack,
+}: {
+  data: TicketData;
+  toast: (text: string) => void;
+  onBack: () => void;
+}) {
   const r = data.report;
   const tiles: [string, string | number, string, string, string][] = [
     ['Total Tickets', r.total, 'brand', 'ticket', 'In your view'],
@@ -123,6 +142,7 @@ export function ReportsView({ data, toast }: { data: TicketData; toast: (text: s
     <div id="view-reports">
       <section className="td-card" style={{ marginBottom: 10 }}>
         <header className="td-card__head">
+          <BackBtn onBack={onBack} />
           <span className="td-badge td-badge--solid tone-brand">
             <TkIcon name="chart" />
           </span>
@@ -179,23 +199,29 @@ const SLA_FIELDS: [keyof SettingsLike, string][] = [
   ['sla_low_h', 'Low'],
 ];
 
-/** Support team only; read-only until Edit, Save writes, Cancel reverts. */
+/**
+ * Support team only; read-only until Edit, Save writes, Cancel reverts. Laid out like Grid View's
+ * Vehicle Settings popup (header with icon tile, white cards with green icon titles, switch rows).
+ */
 export function SettingsView({
   data,
   editing,
   setEditing,
   apply,
   toast,
+  onBack,
 }: {
   data: TicketData;
   editing: boolean;
   setEditing: (on: boolean) => void;
   apply: (a: TicketAction) => Promise<{ id?: string }>;
   toast: (text: string) => void;
+  onBack: () => void;
 }) {
   const s = data.settings;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [escOn, setEscOn] = useState(!!s.escalation_enabled);
   const ro = !editing;
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -229,102 +255,117 @@ export function SettingsView({
   };
 
   return (
-    <div id="view-settings">
+    <div id="view-settings" className="tr-set">
       {/* key: Edit and Cancel show the saved values again, as the original re-renders the form. */}
       <form
-        className="td-card tk-form"
+        className="tr-set__form"
         id="settings-form"
         noValidate
         onSubmit={submit}
         key={editing ? 'edit' : `view-${JSON.stringify(s)}`}
       >
-        <header className="td-card__head">
-          <span className="td-badge td-badge--solid tone-brand">
-            <TkIcon name="sliders" />
+        <header className="tr-set__head">
+          <BackBtn onBack={onBack} />
+          <span className="tr-set__icon">
+            <TkIcon name="sliders" size={16} />
           </span>
-          <div className="td-card__titles">
-            <h2 className="td-card__title">Ticket Settings</h2>
-            <p className="td-card__sub">
-              Response deadlines (SLA), automatic escalation and auto-close for your company.
-            </p>
+          <div className="tr-set__titles">
+            <h2>Ticket Settings</h2>
+            <p>Response deadlines (SLA), automatic escalation and auto-close for your company.</p>
           </div>
-          <div className="td-card__right">
+          <div className="tr-set__acts">
             {editing ? (
               <>
                 <button
                   type="button"
-                  className="td-btn td-btn--ghost"
+                  className="tr-btn tr-btn--ghost"
                   id="s-cancel"
                   onClick={() => {
                     setError(null);
+                    setEscOn(!!s.escalation_enabled);
                     setEditing(false);
                   }}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="td-btn td-btn--primary" disabled={busy}>
+                <button type="submit" className="tr-btn" disabled={busy}>
+                  <TkIcon name="done" size={14} />
                   Save
                 </button>
               </>
             ) : (
               <button
                 type="button"
-                className="td-btn td-btn--primary"
+                className="tr-btn"
                 id="s-edit"
-                onClick={() => setEditing(true)}
+                onClick={() => {
+                  setEscOn(!!s.escalation_enabled);
+                  setEditing(true);
+                }}
               >
-                <TkIcon name="edit" size={15} />
+                <TkIcon name="edit" size={14} />
                 Edit
               </button>
             )}
           </div>
         </header>
-        <div className="td-card__body">
-          <p className="td-form__banner" id="s-error" hidden={!error}>
-            {error}
-          </p>
-          <div className="td-form__section">
-            <h3>
-              <TkIcon name="clock" size={18} />
-              SLA: hours to resolve, per priority
-            </h3>
-            <div className="td-form__grid">
-              {SLA_FIELDS.map(([name, label]) => (
-                <label key={name} className="td-field">
-                  <span>
-                    {label} <em>*</em>
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    step={1}
-                    name={name}
-                    defaultValue={String(s[name] ?? '')}
-                    disabled={ro}
-                    aria-label={`${label} in hours`}
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-          <div className="td-form__section">
-            <h3>
-              <TkIcon name="up" size={18} />
-              Escalation and auto-close
-            </h3>
-            <div className="td-form__grid">
-              <label className="tk-check is-wide">
+        <div className="tr-set__body">
+          {error && (
+            <p className="tr-banner" id="s-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="tr-sgrid">
+            <section className="tr-scard">
+              <div className="tr-scard__head">
+                <TkIcon name="clock" size={16} />
+                SLA: hours to resolve, per priority
+              </div>
+              <div className="tr-sfields">
+                {SLA_FIELDS.map(([name, label]) => (
+                  <label key={name} className="tr-sfield">
+                    <span className="tr-slbl">
+                      {label} <i>*</i>
+                    </span>
+                    <span className="tr-sin-wrap">
+                      <input
+                        className="tr-sin"
+                        type="number"
+                        min={1}
+                        step={1}
+                        name={name}
+                        defaultValue={String(s[name] ?? '')}
+                        disabled={ro}
+                        aria-label={`${label} in hours`}
+                      />
+                      <em>hours</em>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </section>
+            <section className="tr-scard">
+              <label className="tr-scard__head tr-swhead">
+                <TkIcon name="up" size={16} />
+                Automatic escalation
                 <input
                   type="checkbox"
                   name="escalation_enabled"
+                  className="tr-swbox"
                   defaultChecked={!!s.escalation_enabled}
                   disabled={ro}
-                />{' '}
-                Escalate overdue tickets automatically (one priority up, up to 3 times)
+                  onChange={(e) => setEscOn(e.target.checked)}
+                />
+                <span className="tr-sw" aria-hidden="true" />
               </label>
-              <label className="td-field">
-                <span>Escalate to</span>
+              <p className="tr-snote">
+                Overdue tickets go one priority up and are reassigned to the person below, up to 3 times.
+                {!escOn && ' Off: overdue tickets stay as they are.'}
+              </p>
+              <label className="tr-sfield">
+                <span className="tr-slbl">Escalate to</span>
                 <select
+                  className="tr-sin"
                   name="escalate_to"
                   defaultValue={AGENTS.includes(s.escalate_to) ? s.escalate_to : AGENTS[0]}
                   disabled={ro}
@@ -336,19 +377,30 @@ export function SettingsView({
                   ))}
                 </select>
               </label>
-              <label className="td-field">
-                <span>Close resolved tickets after (days, 0 = never)</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={90}
-                  step={1}
-                  name="auto_close_days"
-                  defaultValue={String(s.auto_close_days ?? '')}
-                  disabled={ro}
-                />
+            </section>
+            <section className="tr-scard">
+              <div className="tr-scard__head">
+                <TkIcon name="done" size={16} />
+                Auto-close
+              </div>
+              <label className="tr-sfield">
+                <span className="tr-slbl">Close resolved tickets after (days, 0 = never)</span>
+                <span className="tr-sin-wrap">
+                  <input
+                    className="tr-sin"
+                    type="number"
+                    min={0}
+                    max={90}
+                    step={1}
+                    name="auto_close_days"
+                    defaultValue={String(s.auto_close_days ?? '')}
+                    disabled={ro}
+                  />
+                  <em>days</em>
+                </span>
               </label>
-            </div>
+              <p className="tr-snote">A resolved ticket the requester has not confirmed closes by itself after this time.</p>
+            </section>
           </div>
         </div>
       </form>

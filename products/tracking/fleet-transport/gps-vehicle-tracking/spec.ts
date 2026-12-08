@@ -24,10 +24,12 @@ export const vehicleSpec: ProductSpec = {
     ['Manage', [['manage', 'Manage']]],
     ['Reports', [['reports', 'Reports']]],
     [
-      'Administration',
+      // No heading text (Heeba, 8 Dec 2026: "Administration" removed); the section keeps
+      // its own spacing in the side menu.
+      '',
       [
-        ['groups', 'Groups'],
-        ['tickets', 'Ticket Management'],
+        // Groups is off the menu (Heeba, 8 Dec 2026); its screen stays reachable by address.
+        ['tickets', 'Support Centre'],
       ],
     ],
   ],
@@ -149,7 +151,7 @@ export const vehicleSpec: ProductSpec = {
         ['manage', 'Manage', 'Vehicles, devices, operators, SIM cards, users, alerts and zones.'],
         ['reports', 'Reports', 'Fleet reports.'],
         ['groups', 'Groups', 'Vehicle and user groups.'],
-        ['tickets', 'Ticket Management', 'Raise, assign and track support tickets.'],
+        ['tickets', 'Support Centre', 'Raise, assign and track support tickets.'],
       ] as const
     ).map(([key, title, description]) => [key, { title, description, component: screenOf(key) }]),
   ),

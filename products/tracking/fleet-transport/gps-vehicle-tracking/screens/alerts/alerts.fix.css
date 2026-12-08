@@ -1,0 +1,764 @@
+/* IT-0085 (Heeba's request, 7 Dec 2026): Alerts page refinements. alerts.css is generated: overrides live here.
+   The Date toggle and date field are copies of Track History's (tracking/it0055.css), the Vehicle / Alert Name
+   tree of Centralized Tracking's Vehicle Filters list (central/central.fix.css), re-scoped to .st-alerts. */
+
+/* ================================================================ Date toggle (from it0055.css) */
+/* ---------------------------------------------------------------- History Filter: Date toggle */
+/* Sleek, the same height, radius and outline as the date field below it. */
+.st-alerts .td-afilter__seg {
+  height: 29px !important; /* IT-0082: 29px like the other fields (was 34) */
+  padding: 2px !important;
+  gap: 2px !important;
+  border-radius: 8px !important;
+  background: #f5f7f9 !important;
+  box-shadow: inset 0 0 0 1px #e3e6ea !important;
+  border: 0 !important;
+  box-sizing: border-box !important;
+}
+.st-alerts .td-afilter__seg .td-seg__btn {
+  min-height: 0 !important;
+  height: 25px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #4e5a6b !important;
+  background: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  white-space: nowrap;
+}
+.st-alerts .td-afilter__seg .td-seg__btn:hover:not(.is-active) {
+  background: #eaf7f1 !important;
+  color: #0b1b2b !important;
+}
+.st-alerts .td-afilter__seg .td-seg__btn.is-active {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 6px rgba(3, 173, 134, 0.3) !important;
+  text-shadow: 0 1px 2px rgba(1, 21, 44, 0.32);
+}
+
+/* ================================================================ date field and calendar (from it0055.css) */
+/* ---------------------------------------------------------------- History Filter: date field */
+.st-alerts .hf-wrap {
+  position: relative;
+}
+.st-alerts .hf-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: #eaf7f1;
+  box-shadow: inset 0 0 0 1px #b9e2cf;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0b1b2b;
+  cursor: pointer;
+  text-align: left;
+  margin: 2px 0;
+  box-sizing: border-box;
+}
+.st-alerts .hf-field > svg:first-child {
+  color: #0e7f5e;
+}
+.st-alerts .hf-field span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-alerts .hf-field > svg:last-child {
+  color: #4e5a6b;
+  transition: transform 0.15s;
+}
+.st-alerts .hf-field.open {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #009863;
+}
+.st-alerts .hf-field.open > svg:last-child {
+  transform: rotate(180deg);
+}
+.st-alerts .hf-field:disabled {
+  cursor: default;
+}
+.st-alerts .hf-field:disabled > svg:last-child {
+  opacity: 0.35;
+}
+
+/* the calendar dropdown (compact) */
+.st-alerts .hf-pop {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  width: 100%;
+  min-width: 240px;
+  z-index: 3000;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow:
+    0 12px 32px rgba(1, 29, 50, 0.2),
+    0 0 0 1px #e3e6ea;
+  padding: 8px;
+  font-size: 12px;
+  color: #0b1b2b;
+}
+.st-alerts .hf-pop * {
+  box-sizing: border-box;
+}
+.st-alerts .hf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.st-alerts .hf-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  min-width: 0;
+}
+.st-alerts .hf-row label > span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #3d4a5c;
+}
+.st-alerts .hf-row label > b,
+.st-alerts .hf-sel {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  gap: 5px;
+  box-shadow: inset 0 0 0 1px #dde2e7;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st-alerts .hf-row label > b svg {
+  color: #3d4a5c;
+}
+.st-alerts .hf-row label.on > b {
+  box-shadow: inset 0 0 0 1.5px #009863;
+}
+.st-alerts .hf-sel {
+  position: relative;
+}
+.st-alerts .hf-sel select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+  width: 100%;
+}
+.st-alerts .hf-tv {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st-alerts .hf-sel svg:last-child {
+  margin-left: auto;
+  color: #6b7685;
+}
+.st-alerts .hf-cal {
+  border-top: 1px solid #eef0f2;
+  padding-top: 6px;
+}
+.st-alerts .hf-mh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.st-alerts .hf-mh b {
+  font-size: 12px;
+}
+.st-alerts .hf-nav {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e3e6ea;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #0b1b2b;
+  padding: 0;
+}
+.st-alerts .hf-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.st-alerts .hf-wk,
+.st-alerts .hf-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.st-alerts .hf-days {
+  gap: 1px;
+}
+.st-alerts .hf-wk span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6b7685;
+  padding: 2px 0;
+}
+.st-alerts .hf-days button {
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0b1b2b;
+  cursor: pointer;
+  padding: 0;
+}
+.st-alerts .hf-days button:hover:not(:disabled):not(.sel) {
+  background: #f2faf6;
+}
+.st-alerts .hf-days button.in {
+  background: #eaf7f1;
+  border-radius: 0;
+}
+.st-alerts .hf-days button.now {
+  box-shadow: inset 0 0 0 1px #9ed8bf;
+}
+.st-alerts .hf-days button.sel {
+  background: linear-gradient(135deg, #009863 0%, #005965 100%);
+  color: #fff;
+  box-shadow: none;
+}
+.st-alerts .hf-days button:disabled {
+  color: #c3cad3;
+  cursor: default;
+}
+.st-alerts .hf-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #eef0f2;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.st-alerts .hf-foot small {
+  flex: 1;
+  font-size: 11px;
+  color: #6b7685;
+  line-height: 1.3;
+}
+.st-alerts .hf-clear,
+.st-alerts .hf-done {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.st-alerts .hf-clear {
+  background: #f1f3f5;
+  color: #0b1b2b;
+}
+.st-alerts .hf-done {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(3, 173, 134, 0.35);
+  text-shadow: 0 1px 2px rgba(1, 21, 44, 0.32);
+}
+
+/* IT-0082 (7 Dec 2026, Heeba's reference image): From / To calendar narrower, rows a little shorter (round 2); the month in
+   its own bordered box with grey arrow buttons; the chosen days joined by one continuous mint fill. */
+.st-alerts .hf-pop {
+  width: 262px;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 12px;
+}
+.st-alerts .hf-row {
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.st-alerts .hf-row label {
+  gap: 3px;
+}
+.st-alerts .hf-row label > span {
+  font-size: 10.5px;
+  color: #748093;
+}
+.st-alerts .hf-row label > b,
+.st-alerts .hf-sel {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  gap: 6px;
+}
+.st-alerts .hf-cal {
+  border-top: 0;
+  padding: 6px 7px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #e9ecef;
+}
+.st-alerts .hf-mh {
+  margin-bottom: 3px;
+}
+.st-alerts .hf-mh b {
+  font-size: 12.5px;
+}
+.st-alerts .hf-nav {
+  width: 22px;
+  height: 22px;
+  background: #f7f8fa;
+  box-shadow: none;
+}
+.st-alerts .hf-wk {
+  gap: 0;
+  margin-bottom: 2px;
+}
+.st-alerts .hf-wk span {
+  font-size: 10.5px;
+  color: #748093;
+  padding: 1px 0;
+}
+.st-alerts .hf-days {
+  column-gap: 0;
+  row-gap: 2px;
+}
+.st-alerts .hf-days button {
+  height: 22px;
+  font-size: 11.5px;
+  border-radius: 6px;
+}
+.st-alerts .hf-days button.in {
+  background: #dff4ec;
+  color: #005965;
+  border-radius: 0;
+}
+.st-alerts .hf-days button.now:not(.sel) {
+  box-shadow: inset 0 0 0 1px #d5d9de;
+}
+.st-alerts .hf-days button.sel {
+  font-weight: 800;
+  box-shadow: 0 0 0 1px #0b9467;
+}
+.st-alerts .hf-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.st-alerts .hf-foot small {
+  font-size: 10.5px;
+}
+.st-alerts :is(.hf-clear, .hf-done) {
+  height: 26px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+/* IT-0082 (7 Dec 2026, Heeba): History Filter date tabs and date field as slim as the other fields (29px) */
+.st-alerts .hf-field {
+  height: 29px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* ================================================================ Vehicle / Alert Name tree (from central.fix.css) */
+/* vehicle list: 30px search, then the list box (1px grey border, 6px padding, 10px corners), rows
+   26px (Select all and groups 28px), 18px tick boxes (ticked: brand gradient with a white tick;
+   partly ticked: gradient with a white minus), "ticked / total" counts in 11px grey */
+.st-alerts .td-afilter .td-afilter__tree {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-gv__search {
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 10px;
+  gap: 8px;
+  border-radius: 8px;
+  background: #f9f9fb;
+  box-shadow: inset 0 0 0 1px #d7d8db;
+  font-size: 12px;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-gv__search svg {
+  width: 14px;
+  height: 14px;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-gv__search input {
+  font-size: 12px;
+  font-weight: 400;
+  color: #0b1b2b;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-afilter__list {
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid #d7d8db;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-check {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px 0 4px;
+  gap: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #0b1b2b;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-check.is-all {
+  position: relative;
+  height: 28px;
+  min-height: 28px;
+  padding-left: 30px;
+  font-weight: 700;
+  background: #f2f4f6;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-check.is-leaf {
+  padding-left: 56px;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #d7d8db;
+  cursor: pointer;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-check input:checked {
+  box-shadow: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / 12px no-repeat,
+    linear-gradient(90deg, #009863 0%, #005965 100%);
+}
+.st-alerts .td-afilter .td-afilter__tree .td-check input:indeterminate {
+  box-shadow: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E")
+      center / 12px no-repeat,
+    linear-gradient(90deg, #009863 0%, #005965 100%);
+}
+.st-alerts .td-afilter .td-afilter__tree .td-check.is-all > small {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  font-size: 11px;
+  font-weight: 400;
+  color: #8a94a3;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-afilter__group-head {
+  min-height: 28px;
+  gap: 4px;
+  padding-left: 4px;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-afilter__group-head > button {
+  width: 18px;
+  height: 18px;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-afilter__group-head b {
+  font-size: 12px;
+  font-weight: 500;
+}
+.st-alerts .td-afilter .td-afilter__tree .td-afilter__group-head > small {
+  padding-right: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #8a94a3;
+}
+
+/* ================================================================ filter pop-up layout */
+.st-alerts .td-afilter {
+  width: min(520px, calc(100vw - 24px));
+  gap: 12px;
+}
+.st-alerts .td-afilter__date {
+  gap: 6px;
+}
+.st-alerts .td-afilter__date .td-afilter__label {
+  margin-bottom: 0;
+}
+.st-alerts .td-afilter__seg {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.st-alerts .td-afilter__seg .td-seg__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  font-family: inherit;
+  cursor: pointer;
+}
+/* The calendar opens inside the pop-up, under the field (the pop-up scrolls), not floating over it. */
+.st-alerts .td-afilter .hf-pop {
+  position: static !important;
+  top: auto !important;
+  bottom: auto !important;
+  margin-top: 6px;
+}
+.st-alerts .td-afilter__pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.st-alerts .td-afilter .td-afilter__tree legend {
+  padding: 0;
+  margin-bottom: 0;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  color: var(--muted);
+}
+.st-alerts .td-afilter .td-afilter__tree .td-afilter__list {
+  height: 200px;
+  flex: none;
+}
+/* A ticked row keeps the plain background; only its tick box shows the selection (Tracking's rule). */
+.st-alerts .td-afilter .td-check:not(.is-all):has(> input:checked) {
+  background: transparent;
+}
+.st-alerts .td-afilter .td-check:not(.is-all):has(> input:checked):hover {
+  background: var(--hover-tint);
+}
+.st-alerts .td-afilter .td-check > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ================================================================ table: no Location column */
+/* The five columns fit the table's width: Description takes the room left and cuts long text with "…". */
+.st-alerts .td-alerts__grid {
+  width: 100%;
+  min-width: 640px;
+}
+.st-alerts .td-alerts__grid th {
+  padding: 0 10px;
+}
+.st-alerts .td-alerts__grid td {
+  padding: 0 10px;
+}
+.st-alerts .td-alerts__desc {
+  width: 100%;
+  max-width: 0;
+}
+
+/* ================================================================ right side: one wider column */
+/* Vehicle & Operator Info on top, the selected alert's map under it (Heeba, 7 Dec 2026), in one column
+   about 35% of the page from 1200px (was 440px); the table takes the rest. Narrower screens keep the
+   cards under the table. */
+@media (min-width: 1200px) {
+  .st-alerts .td-alerts {
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 35%);
+  }
+}
+
+/* Phones: the five date tabs wrap onto two rows. */
+@media (max-width: 479px) {
+  .st-alerts .td-afilter__seg {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: auto !important;
+  }
+}
+
+/* ================================================================ page spacing: Tracking's */
+/* Same spacing as Tracking (tracking/tracking.fix.css): the content starts 3px above the page frame
+   (10px below the header row), 8px from the sides and the bottom, 8px between the cards; the frame
+   does not clip it. */
+.st-alerts[data-st][data-st][data-st][data-fit] {
+  overflow: visible;
+}
+.st-alerts[data-fit] .td-content {
+  padding: 0 8px 8px;
+  margin-top: calc(-3px * var(--st-unzoom, 1));
+  gap: 8px;
+}
+@media (min-width: 1200px) {
+  .st-alerts[data-fit] .td-content > .td-alerts {
+    height: auto;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
+/* ================================================================ selected alert card (Heeba, 7 Dec 2026) */
+/* No divider under the header; the card's padding and spacing match Vehicle Info's (14px around, 10px
+   between header, map and address), so the map lines up with the card above and fills the rest. */
+.st-alerts .td-avd--alert {
+  padding: 14px;
+  gap: 10px;
+}
+.st-alerts .td-avd__alert-head {
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+/* ================================================================ search and filter: Tracking's */
+/* The list's search and filter button match Tracking's (tracking/tracking.fix.css): 34px search with a
+   1px grey outline, 12px side padding, 13px text, 14px icons, the "Demo data" badge inside the field. */
+.st-alerts .td-alerts__list .td-card__right .td-gv__search {
+  /* Tracking's list search is 222px wide */
+  flex: 0 1 222px;
+  width: 222px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  gap: 8px;
+  box-shadow: inset 0 0 0 1px #e6e9ed;
+}
+.st-alerts .td-alerts__list .td-card__right .td-gv__search input {
+  min-width: 0;
+  font-size: 13px;
+}
+.st-alerts .td-tpage__demo {
+  flex-shrink: 0;
+  margin-left: auto;
+  height: 20px;
+  line-height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #f1f3f5;
+  box-shadow: inset 0 0 0 1px #e3e6ea;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #3d4a5c;
+  white-space: nowrap;
+}
+/* Filter button: Tracking's colours (no hover change; open = brand gradient with a mint ring and glow). */
+.st-alerts .td-alerts__filter-btn,
+.st-alerts .td-alerts__filter-btn:hover:not([aria-expanded='true']) {
+  background: #e8f5ef;
+  box-shadow: inset 0 0 0 1.5px #a9d8c3;
+  color: #12955f;
+}
+.st-alerts .td-alerts__filter-btn[aria-expanded='true'],
+.st-alerts .td-alerts__filter-btn[aria-expanded='true']:hover {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow:
+    0 0 0 1.5px #03ad86,
+    0 0 10px rgba(3, 173, 134, 0.45);
+  color: #fff;
+}
+
+/* ================================================================ Vehicle Info: status pill and speed box */
+/* The reference (EIT Track - Full Prototype (standalone) (3).html › Alerts › Vehicle Info): the status pill
+   is a gradient with a light 1.5px ring, white bold 10px text and a white dot; the Speed / Today's Distance
+   box is a soft 135° gradient of the same colour with a 1px ring. Colours per status from the reference;
+   No Transmit / Yet to Transmit (not in it) use the app's dark and grey gradients. */
+.st-alerts .td-avd {
+  --vs-g: linear-gradient(90deg, #b8bfc8 0%, #8a94a3 100%);
+  --vs-ring: #cfd5dd;
+  --vs-b1: #eef0f3;
+  --vs-b2: #fafbfc;
+}
+.st-alerts .td-avd:has(.td-avd__now .tone-green) {
+  --vs-g: linear-gradient(90deg, #009863 0%, #005965 100%);
+  --vs-ring: #03ad86;
+  --vs-b1: #daf7e8;
+  --vs-b2: #f9fefb;
+}
+.st-alerts .td-avd:has(.td-avd__now .tone-red) {
+  --vs-g: linear-gradient(90deg, #ff8887 0%, #f90507 100%);
+  --vs-ring: #ff8a8a;
+  --vs-b1: #ffe1e1;
+  --vs-b2: #fffbfb;
+}
+.st-alerts .td-avd:has(.td-avd__now .tone-orange) {
+  --vs-g: linear-gradient(90deg, #f98007 0%, #f76c09 100%);
+  --vs-ring: #ffa36b;
+  --vs-b1: #ffead6;
+  --vs-b2: #fffcfa;
+}
+.st-alerts .td-avd:has(.td-avd__now .tone-blue) {
+  --vs-g: linear-gradient(90deg, #74aaff 0%, #0363ff 100%);
+  --vs-ring: #7fb0ff;
+  --vs-b1: #dde9ff;
+  --vs-b2: #fbfcff;
+}
+.st-alerts .td-avd:has(.td-avd__now .tone-teal) {
+  --vs-g: linear-gradient(90deg, #3ecfcf 0%, #07b1b4 100%);
+  --vs-ring: #6fe0e0;
+  --vs-b1: #dbf7f7;
+  --vs-b2: #fafefe;
+}
+.st-alerts .td-avd:has(.td-avd__now .tone-dark) {
+  --vs-g: linear-gradient(90deg, #6b7280 0%, #1f2328 100%);
+  --vs-ring: #9aa3ae;
+  --vs-b1: #e3e6ea;
+  --vs-b2: #f8f9fa;
+}
+.st-alerts .td-avd__now .td-pill.td-pill--solid {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 19px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vs-g);
+  box-shadow: inset 0 0 0 1.5px var(--vs-ring);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(1, 29, 50, 0.35);
+}
+.st-alerts .td-avd__now .td-pill.td-pill--solid .td-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: none;
+}
+.st-alerts .td-avd__speed,
+.st-alerts .td-avd__speed[class*='tone-'] {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--vs-b1) 0%, var(--vs-b2) 100%);
+  box-shadow: inset 0 0 0 1px var(--vs-ring);
+  color: #0b1b2b;
+}
+.st-alerts .td-avd__speed :is(dt, dd) {
+  color: #0b1b2b;
+  font-size: 10px;
+  font-weight: 600;
+}
+.st-alerts .td-avd__speed > div + div {
+  border-color: rgba(1, 29, 50, 0.12);
+}
+
+/* Vehicle Info: the vehicle picture has no box behind it (Heeba, 8 Dec 2026). */
+.st-alerts .td-avd__media,
+.st-alerts .td-avd__media :is(.td-entity-media, .td-img, .td-vthumb) {
+  background: none;
+  box-shadow: none;
+  border: 0;
+}

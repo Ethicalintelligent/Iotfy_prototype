@@ -12,11 +12,9 @@ import {
   PopoverItem,
   Rail,
   RailButton,
-  SearchPalette,
-  SearchTrigger,
+  HeaderSearch,
   ShellFrame,
   Chip,
-  useCtrlK,
   type IconName,
   type RailSection,
   type SearchResult,
@@ -80,9 +78,8 @@ export function AppShell(p: AppShellProps) {
 function Shell(p: AppShellProps) {
   const guard = useLeaveGuard();
   const [mobile, setMobile] = useState(false);
-  const [menu, setMenu] = useState<'search' | 'notif' | null>(null);
+  const [menu, setMenu] = useState<'notif' | null>(null);
   const [q, setQ] = useState('');
-  useCtrlK(() => setMenu('search'));
   const go = (key: string) => guard(() => p.onSelect(key));
   // A detail page names its record: "← Companies › Sample Company A".
   const detail = useCurrentDetailTitle();
@@ -149,7 +146,7 @@ function Shell(p: AppShellProps) {
         lead={<HeaderSlotTarget side="left" />}
         tools={
           <>
-            <SearchTrigger onClick={() => setMenu('search')} />
+            <HeaderSearch query={q} onQueryChange={setQ} results={results} />
             <HeaderSlotTarget side="right" />
             {p.tools}
             {notes && (
@@ -166,16 +163,6 @@ function Shell(p: AppShellProps) {
         }
       />
       {p.children}
-      <SearchPalette
-        open={menu === 'search'}
-        onClose={() => {
-          setMenu(null);
-          setQ('');
-        }}
-        query={q}
-        onQueryChange={setQ}
-        results={results}
-      />
       <Popover open={menu === 'notif'} onClose={() => setMenu(null)} label="Notifications">
         <PopoverHeader label="Notifications">
           <Chip>{notes?.length ?? 0}</Chip>

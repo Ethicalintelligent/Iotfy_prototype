@@ -16,6 +16,7 @@ import {
   useTicketAttachments,
   useTicketEvents,
   useTicketNotificationReads,
+  useTicketReads,
   useTicketSettings,
   useTickets,
   useVehicleDetails,
@@ -53,7 +54,12 @@ export type Fields = Pick<
 >;
 type AlertRef = { type: string; at: string; location: string };
 export type TicketAction =
-  | { kind: 'create'; fields: Fields; alert?: AlertRef }
+  | {
+      kind: 'create';
+      fields: Fields;
+      alert?: AlertRef;
+      /** Several vehicles: one ticket each. */ assetIds?: string[];
+    }
   | { kind: 'edit'; id: string; fields: Fields; note: string }
   | { kind: 'status'; id: string; status: Status; resolution?: string }
   | { kind: 'reopen'; id: string; reason: string }
@@ -66,7 +72,9 @@ export type TicketAction =
     }
   | { kind: 'delete'; id: string }
   | { kind: 'settings'; settings: Partial<SettingsLike> }
-  | { kind: 'seen' };
+  | { kind: 'seen' }
+  /** Opening a ticket: its history up to now is read for this user (gps.ticket_reads). */
+  | { kind: 'read'; id: string };
 
 /**
  * A ticket as the page shows it: the row (with its gps vehicle and reporter ids as text) plus plate,
@@ -94,6 +102,12 @@ export interface TicketData {
   error: string | null;
   role: TicketRole;
   user: string;
+  /** The signed-in user's id as text (the tickets' reporter_id), null if unknown. */
+  userId: string | null;
+  /** When this user last marked the notifications as read (unread = newer activity by others). */
+  seenAt: string | null;
+  /** When this user last opened each ticket (ticket id → time). */
+  readAt: Record<string, string>;
   readOnly: boolean;
   can: { create: boolean; settings: boolean };
   settings: SettingsLike;
@@ -108,6 +122,9 @@ export interface TicketData {
 
 const MAX_FILE = 1024 * 1024;
 /** The fields as tickets columns (asset_id is the gps vehicle number). */
+/** Most vehicles one create can raise tickets for (one ticket each). */
+export const MAX_VEHICLES = 10;
+
 const clean = (f: Fields): Partial<TicketsRow> => ({
   subject: String(f.subject ?? '').trim(),
   asset_id: f.asset_id ? Number(f.asset_id) : null,
@@ -120,7 +137,7 @@ const clean = (f: Fields): Partial<TicketsRow> => ({
 export function useTicketData(
   companyId: string,
   readOnly: boolean,
-): { data: TicketData; apply: (action: TicketAction) => Promise<{ id?: string }> } {
+): { data: TicketData; apply: (action: TicketAction) => Promise<{ id?: string; ids?: string[] }> } {
   const auth = useAuth();
   const me = auth.user?.name ?? 'User';
   // core.app_user ids are numbers; the ticket rules compare text ids.
@@ -142,15 +159,23 @@ export function useTicketData(
   const files = useTicketAttachments({ ticket_id: ids }, some);
   const settingsRows = useTicketSettings({ company_id: Number(companyId) });
   const reads = useTicketNotificationReads({ user_id: userNo ?? -1 }, { enabled: userNo != null });
+  const ticketReads = useTicketReads({ user_id: userNo ?? -1 }, { enabled: userNo != null });
   // Ticket rows with their gps ids (vehicle, reporter) as text, like the rest of the page.
   const ticketRows = useMemo(
     () =>
-      tickets.data?.map((t) => ({ ...t, asset_id: sid(t.asset_id), reporter_id: sid(t.reporter_id) })),
+      tickets.data?.map((t) => ({
+        ...t,
+        asset_id: sid(t.asset_id),
+        reporter_id: sid(t.reporter_id),
+      })),
     [tickets.data],
   );
   const assets = useFleetAssets(companyId);
   const assetIds = useMemo(() => (assets.data ?? []).map((a) => a.id), [assets.data]);
-  const vehicles = useVehicleDetails({ asset_id: assetIds.map(Number) }, { enabled: assetIds.length > 0 });
+  const vehicles = useVehicleDetails(
+    { asset_id: assetIds.map(Number) },
+    { enabled: assetIds.length > 0 },
+  );
   const groups = useFleetGroups(companyId);
   const save = useSaveBatch();
 
@@ -216,6 +241,11 @@ export function useTicketData(
       error,
       role,
       user: me,
+      userId,
+      seenAt: reads.data?.[0]?.seen_at ?? null,
+      readAt: Object.fromEntries(
+        (ticketReads.data ?? []).map((r) => [r.ticket_id, r.seen_at ?? '']),
+      ),
       readOnly: role === 'viewer',
       can: { create: can(role, 'create'), settings: can(role, 'settings') },
       settings,
@@ -250,12 +280,14 @@ export function useTicketData(
     files.data,
     settings,
     reads.data,
+    ticketReads.data,
     scope,
     assets.data,
     loading,
     error,
     role,
     me,
+    userId,
   ]);
 
   const latest = useRef(data);
@@ -327,7 +359,7 @@ export function useTicketData(
   const { mutateAsync } = save;
   /** One change, saved in Neon; resolves once the data is re-read, rejects with the exact error text. */
   const apply = useCallback(
-    async (a: TicketAction): Promise<{ id?: string }> => {
+    async (a: TicketAction): Promise<{ id?: string; ids?: string[] }> => {
       const run = async (batch: Batch, id?: string) => {
         try {
           await mutateAsync(batch);
@@ -339,6 +371,14 @@ export function useTicketData(
       const refuse = (msg: string) => Promise.reject(msg);
       const now = new Date().toISOString();
 
+      if (a.kind === 'read') {
+        if (!userId || role === 'viewer') return {};
+        return run({
+          upserts: [
+            { table: 'ticket_reads', rows: [{ user_id: userNo!, ticket_id: a.id, seen_at: now }] },
+          ],
+        });
+      }
       if (a.kind === 'seen') {
         if (!userId || role === 'viewer') return {};
         return run({
@@ -362,54 +402,73 @@ export function useTicketData(
       if (a.kind === 'create') {
         if (!can(role, 'create')) return refuse('You cannot raise tickets in this session.');
         const f = clean(a.fields);
-        if (role === 'requester' && f.asset_id && !scope.some((v) => v.id === String(f.asset_id)))
+        // Several vehicles: one ticket per vehicle with the same details, saved together.
+        const assets = a.assetIds?.length ? a.assetIds : [f.asset_id ? String(f.asset_id) : ''];
+        if (assets.length > MAX_VEHICLES)
+          return refuse(`Up to ${MAX_VEHICLES} vehicles at a time.`);
+        if (role === 'requester' && assets.some((v) => v && !scope.some((s) => s.id === v)))
           return refuse('That vehicle is not in your group.');
         // Company-scoped id (C1-TKT-1055): never the same as another company's ticket.
         const n = (tickets.data ?? []).reduce(
           (max, t) => Math.max(max, Number(/(\d+)$/.exec(t.id)?.[1] ?? 0)),
           1040,
         );
-        const id = `${companyId}-TKT-${n + 1}`;
+        const ids = assets.map((_, i) => `${companyId}-TKT-${n + 1 + i}`);
+        const created = a.alert ? `Ticket created from a ${a.alert.type} alert` : 'Ticket created';
         return run(
           {
             upserts: [
               {
                 table: 'tickets',
-                rows: [
-                  {
-                    id,
-                    company_id: Number(companyId),
-                    status: 'Open',
-                    reporter: me,
-                    reporter_id: userNo,
-                    ...f,
-                    // A requester cannot pick who handles it.
-                    ...(role === 'requester' ? { assignee: settings.escalate_to } : {}),
-                    ...(a.alert
-                      ? {
-                          source: 'Alert' as const,
-                          alert_type: a.alert.type,
-                          alert_at: a.alert.at,
-                          alert_location: a.alert.location,
-                        }
-                      : { source: 'Manual' as const }),
-                  },
-                ],
+                rows: assets.map((asset, i) => ({
+                  id: ids[i]!,
+                  company_id: Number(companyId),
+                  status: 'Open' as const,
+                  reporter: me,
+                  reporter_id: userNo,
+                  ...f,
+                  asset_id: asset ? Number(asset) : null,
+                  // A requester cannot pick who handles it.
+                  ...(role === 'requester' ? { assignee: settings.escalate_to } : {}),
+                  ...(a.alert
+                    ? {
+                        source: 'Alert' as const,
+                        alert_type: a.alert.type,
+                        alert_at: a.alert.at,
+                        alert_location: a.alert.location,
+                      }
+                    : { source: 'Manual' as const }),
+                })),
               },
               {
                 table: 'ticket_events',
-                rows: [
-                  event(
-                    id,
-                    'Created',
-                    a.alert ? `Ticket created from a ${a.alert.type} alert` : 'Ticket created',
-                  ),
-                ],
+                rows: ids.flatMap((id) => {
+                  const rows = [
+                    event(
+                      id,
+                      'Created',
+                      ids.length > 1
+                        ? `${created} (one of ${ids.length} raised together)`
+                        : created,
+                    ),
+                  ];
+                  // The first assignment is recorded too, so "Assigned By" is known from the start: a
+                  // requester's ticket goes to the escalation contact automatically (by System).
+                  const to = role === 'requester' ? settings.escalate_to : f.assignee;
+                  if (to)
+                    rows.push({
+                      ...(role === 'requester'
+                        ? event(id, 'Assigned', `Assigned to ${to} automatically`, 'System')
+                        : event(id, 'Assigned', `Assigned to ${to}`)),
+                      created_at: new Date(Date.now() + 1).toISOString(),
+                    });
+                  return rows;
+                }),
               },
             ],
           },
-          id,
-        );
+          ids[0],
+        ).then((r) => ({ ...r, ids }));
       }
 
       const id = a.id;

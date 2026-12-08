@@ -316,6 +316,21 @@ export function Rail({
             </button>
           </div>
         )}
+        {support && (
+          // Collapsed rail: the same action as a round headset button (Heeba's design, 8 Dec 2026).
+          <button
+            type="button"
+            className="ui-rail__support-mini"
+            title={`${support.title}: ${support.action}`}
+            aria-label={support.action}
+            onClick={() => {
+              setHover(false);
+              support.onAction();
+            }}
+          >
+            <Icon name="support" />
+          </button>
+        )}
         {footer && <div className="ui-rail__foot">{footer}</div>}
       </aside>
     </>

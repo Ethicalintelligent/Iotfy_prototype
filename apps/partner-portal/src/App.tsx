@@ -194,6 +194,13 @@ export function App() {
             ? navigate('/mvts-co/' + ctxCo!.id + '/' + k.slice(3))
             : navigate('/' + k)
       }
+      railSupport={{
+        // Same 24/7 Support card as the customer apps (shared side menu, 8 Dec 2026).
+        title: '24/7 Support',
+        subtitle: 'We are here to help you!',
+        action: 'Contact Support',
+        onAction: () => navigate('/mvts-help'),
+      }}
       title={title}
       description={description}
       userMenu={<UserMenu />}

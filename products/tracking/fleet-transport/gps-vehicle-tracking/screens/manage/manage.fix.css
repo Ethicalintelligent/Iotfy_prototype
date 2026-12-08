@@ -153,3 +153,19 @@
   margin-top: 2px;
   color: var(--brand);
 }
+
+/* IT-0085 (Heeba, 8 Dec 2026): Manage forms measured against the reference (EIT Track - Full Prototype
+   (standalone) (3).html › Manage › Add …): a label with "+ Add" is as tall as a plain one (15px), so its
+   field sits on the same line as its neighbours; the drawer's Reset button text is 12px (Add stays 14px). */
+.st-manage .td-addlink,
+.st-manage .td-addlink > button {
+  line-height: 15px;
+  vertical-align: top;
+}
+.st-manage
+  :has(.td-manage__module)
+  .td-drawerx:not(:has(.gp-profile, [form='gp-profile-form']))
+  .td-drawerx__foot
+  .td-drawerx__reset {
+  font-size: 12px;
+}

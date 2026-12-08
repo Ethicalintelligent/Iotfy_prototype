@@ -88,16 +88,18 @@ export function ProductApp({ product }: { product: NodesRow }) {
       logoUrl={auth.brand.logoUrl}
       sections={productMenu(spec, { fleet })}
       railLook={spec.railLook}
-      railSupport={
-        spec.railLook === 'grouped'
-          ? {
-              title: '24/7 Support',
-              subtitle: 'We are here to help you!',
-              action: 'Contact Support',
-              onAction: () => setSupportOpen(true),
-            }
-          : undefined
-      }
+      railSupport={{
+        // 24/7 Support card at the bottom of the side menu (round headset button when
+        // collapsed; Heeba's design, 8 Dec 2026). Opens the product's Support Centre
+        // when it has one, else the contact pop-up.
+        title: '24/7 Support',
+        subtitle: 'We are here to help you!',
+        action: 'Contact Support',
+        onAction: () =>
+          spec.menu.some(([, items]) => items.some(([key]) => key === 'tickets'))
+            ? go('tickets')
+            : setSupportOpen(true),
+      }}
       active={screen}
       onSelect={go}
       title={info.title}

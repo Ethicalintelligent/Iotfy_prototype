@@ -39,6 +39,7 @@ import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { VehiclePicker, vehicleTree } from '../geo/GeoAssocModule';
 import { Check, Confirm, Drawer, Select, ViewOnly, useToast } from '../ui';
 import { ALERT_DATA } from './alertData';
+import { REF_SEVERITY } from './severity';
 import {
   CHANNEL_LABEL,
   Checks,
@@ -189,18 +190,6 @@ const SEV_LABEL: Record<string, string> = {
   HIGH: 'High',
   MEDIUM: 'Medium',
   LOW: 'Low',
-};
-/** IT-0063: default severities that differ from the generated data (the MVTS - Configuration design). */
-const REF_SEVERITY: Record<string, string> = {
-  OVERSPEED: 'HIGH',
-  POWER_CUT: 'HIGH',
-  ANTI_THEFT: 'HIGH',
-  TOWED: 'HIGH',
-  FUEL_THEFT: 'HIGH',
-  SOS: 'CRITICAL',
-  PANIC: 'CRITICAL',
-  MAINTENANCE_DUE: 'LOW',
-  SCHEDULED_MAINTENANCE: 'LOW',
 };
 /** IT-0063: starting field values that differ from the generated data (the MVTS - Configuration design). */
 const REF_FIELD_DEFAULTS: Record<string, Record<string, string>> = {
