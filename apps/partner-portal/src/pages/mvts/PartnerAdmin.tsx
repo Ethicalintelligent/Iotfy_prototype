@@ -5,7 +5,9 @@
 import { useState, type ReactNode } from 'react';
 import {
   CAT,
+  PARTNER,
   ROLE_NAME,
+  partnerName,
   alertsOf,
   audit,
   devices,
@@ -339,6 +341,7 @@ export function SetupScreen() {
   const s = useMvts();
   const [toast, showToast] = useToast();
   const [tab, setTab] = useState('wl');
+  const myPtn = PARTNER ? s.CM.ptns.find((x: any) => x.id === PARTNER) : null;
   const tabs: [string, string][] = [
     ['wl', 'White label'],
     ['tpl', 'Customer templates'],
@@ -360,14 +363,18 @@ export function SetupScreen() {
           </button>
         ))}
       </div>
-      {tab === 'wl' ? (
-        // the platform-staff Partner has no partner record: the design shows this note
+      {tab === 'wl' && myPtn && myPtn.own !== 'platform' ? (
+        <WhiteLabel s={s} toast={showToast} />
+      ) : tab === 'wl' ? (
+        // no partner record (platform staff) or a platform-branded partner: the design shows this note
         <div className="note">
           Direct customers use the platform brand, managed by Platform Admin. Partner Partners
           manage their own white label here.
         </div>
       ) : tab === 'tpl' ? (
         <Templates s={s} toast={showToast} />
+      ) : tab === 'offer' && myPtn ? (
+        <Offer s={s} />
       ) : tab === 'offer' ? (
         <div className="note">Platform staff can offer every solution to direct customers.</div>
       ) : tab === 'team' ? (
@@ -381,7 +388,7 @@ export function SetupScreen() {
 
 /* ---------- My team (cdTeamView) ---------- */
 function Team({ s, toast }: { s: State; toast: (m: string) => void }) {
-  const list = s.CM.team.filter((m: any) => m.ptn === '');
+  const list = s.CM.team.filter((m: any) => m.ptn === PARTNER);
   const [add, setAdd] = useState(false);
   const [f, setF] = useState({ name: '', email: '', role: 'Operator' });
   const [err, setErr] = useState('');
@@ -394,7 +401,7 @@ function Team({ s, toast }: { s: State; toast: (m: string) => void }) {
     update((st) => {
       st.CM.team.push({
         id: 'm' + (st.CM.team.length + 1) + (Date.now() % 1000),
-        ptn: '',
+        ptn: PARTNER,
         name: n,
         email: em,
         role: f.role,
@@ -418,7 +425,10 @@ function Team({ s, toast }: { s: State; toast: (m: string) => void }) {
       <div className="chead">
         <h3>My team</h3>
         <span className="sp" />
-        <small>Partner accounts belong to EIT Smart Track, never to a customer</small>
+        <small>
+          Partner accounts belong to {PARTNER ? partnerName(s, PARTNER) : 'EIT Smart Track'}, never
+          to a customer
+        </small>
         {add ? null : (
           <button type="button" className="cta" onClick={() => setAdd(true)}>
             <Ic n="plus" s={14} />
@@ -539,7 +549,7 @@ interface TplRow {
   v: any;
 }
 function Templates({ s, toast }: { s: State; toast: (m: string) => void }) {
-  const list = s.CM.tpls.filter((t: any) => t.ptn === '');
+  const list = s.CM.tpls.filter((t: any) => t.ptn === PARTNER);
   const [selId, setSelId] = useState('');
   const [ed, setEd] = useState<{ id: string; n: string; desc: string; rows: TplRow[] } | null>(
     null,
@@ -591,7 +601,7 @@ function Templates({ s, toast }: { s: State; toast: (m: string) => void }) {
       });
       let t = st.CM.tpls.find((x: any) => x.id === ed.id);
       if (!t) {
-        t = { id: 't' + (st.CM.tpls.length + 1) + (Date.now() % 1000), ptn: '' };
+        t = { id: 't' + (st.CM.tpls.length + 1) + (Date.now() % 1000), ptn: PARTNER };
         st.CM.tpls.push(t);
       }
       t.n = n;
@@ -1557,5 +1567,325 @@ function Catalogue({ s }: { s: State }) {
       </div>
       {body}
     </>
+  );
+}
+
+/* ---------- Setup › Solutions you offer (cdOfferView) ---------- */
+function Offer({ s }: { s: State }) {
+  const p = s.CM.ptns.find((x: any) => x.id === PARTNER);
+  const set = (k: string, on: boolean) =>
+    update((st) => {
+      const q = st.CM.ptns.find((x: any) => x.id === PARTNER);
+      q.offer = on ? [...new Set([...q.offer, k])] : q.offer.filter((x: string) => x !== k);
+      st.CM.aud.unshift({
+        at: fmtNow(),
+        by: ROLE_NAME,
+        co: '',
+        what: 'Offer changed: ' + q.offer.map((x: string) => solN(st, x)).join(', '),
+      });
+    });
+  return (
+    <div className="sec">
+      <h4>
+        <Ic n="layers" s={16} />
+        Solutions you offer
+      </h4>
+      <div className="cmchips">
+        {Object.entries(s.CM.pub.sol).map(([k, x]: [string, any]) => (
+          <label className="cmck" key={k}>
+            <input
+              type="checkbox"
+              checked={p.offer.includes(k)}
+              onChange={(e) => set(k, e.target.checked)}
+            />
+            {x.n} <small className="hint">{x.al.length} alerts</small>
+          </label>
+        ))}
+      </div>
+      <div className="hint" style={{ marginTop: 6 }}>
+        Only these can be assigned to your customers. The product team defines what each solution
+        contains.
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Setup › White label, for a partner with its own brand (cdWlView) ---------- */
+const SMS_TONE: Record<string, string> = { Approved: 'ok', Pending: 'warn' };
+function WhiteLabel({ s, toast }: { s: State; toast: (m: string) => void }) {
+  const b = s.CM.ptns.find((x: any) => x.id === PARTNER).brand;
+  const edit = (fn: (b: any) => void) =>
+    update((st) => fn(st.CM.ptns.find((x: any) => x.id === PARTNER).brand));
+  /** Text fields save when they lose focus, as the design's change event. */
+  const setB = (k: string, v: string) => {
+    if (b[k] === v) return;
+    edit((x) => (x[k] = v));
+    update((st) =>
+      st.CM.aud.unshift({ at: fmtNow(), by: ROLE_NAME, co: '', what: 'Brand ' + k + ' changed' }),
+    );
+  };
+  const txt = (k: string, label: string, extra: Record<string, any> = {}, cls = 'cmf') => (
+    <label className={cls}>
+      <span>{label}</span>
+      <input
+        className="cmin"
+        key={b[k]}
+        defaultValue={b[k]}
+        onBlur={(e) => setB(k, e.target.value)}
+        {...extra}
+      />
+    </label>
+  );
+  const upload = (k: 'logo' | 'favicon', f?: File) => {
+    if (!f) return;
+    if (f.size > (k === 'logo' ? 200 : 50) * 1024) return toast('File too large');
+    const rd = new FileReader();
+    rd.onload = () => {
+      edit((x) => (x[k] = rd.result));
+      update((st) => audit(st, '', 'White label', k + ' uploaded', '', f.name, ''));
+    };
+    rd.readAsDataURL(f);
+  };
+  const verify = (what: 'sender' | 'domain') => {
+    edit((x) => (what === 'sender' ? (x.senderSt = 'Verified') : (x.domainSt = 'Verified')));
+    update((st) =>
+      audit(
+        st,
+        '',
+        'White label',
+        (what === 'sender' ? 'E-mail sender ' : 'Custom domain ') + 'verified',
+        '',
+        'Verified',
+        '',
+      ),
+    );
+    toast('Verified');
+  };
+  const smsId = (k: string, v: string) => {
+    if (!/^[A-Za-z0-9]{0,11}$/.test(v)) return toast('Sender ID: up to 11 letters and digits');
+    edit((x) => (x.sms[k] = { id: v.toUpperCase(), st: '' }));
+  };
+  const smsReq = (k: string) => {
+    const nst = b.sms[k].st === 'Pending' ? 'Approved' : 'Pending';
+    edit((x) => (x.sms[k].st = nst));
+    update((st) =>
+      audit(
+        st,
+        '',
+        'White label',
+        'SMS sender ' + b.sms[k].id + ' (' + k + ') ' + nst,
+        '',
+        nst,
+        '',
+      ),
+    );
+  };
+  const ctys = ['India', 'UAE', 'Saudi Arabia'];
+  return (
+    <div className="sgrid cmgrid2">
+      <div className="scol">
+        <div className="sec">
+          <h4>
+            <Ic n="brush" s={16} />
+            Identity
+          </h4>
+          <div className="cmform">
+            {txt('name', 'Product name *')}
+            {txt('ini', 'Initials (shown without a logo)', { maxLength: 3 })}
+            <label className="cmf">
+              <span>Brand colour</span>
+              <input
+                className="cmin"
+                type="color"
+                value={b.color}
+                style={{ width: 80, padding: 2 }}
+                onChange={(e) => setB('color', e.target.value)}
+              />
+            </label>
+            <label className="cmf">
+              <span>Logo (PNG or SVG, max 200 KB)</span>
+              <input
+                type="file"
+                accept="image/png,image/svg+xml"
+                onChange={(e) => upload('logo', e.target.files?.[0])}
+              />
+            </label>
+            <label className="cmf">
+              <span>Favicon (PNG, max 50 KB)</span>
+              <input
+                type="file"
+                accept="image/png"
+                onChange={(e) => upload('favicon', e.target.files?.[0])}
+              />
+            </label>
+            {txt('email', 'Support e-mail')}
+            {txt('phone', 'Support phone')}
+            {txt('login', 'Login page welcome text', {}, 'cmf s2')}
+          </div>
+        </div>
+        <div className="sec">
+          <h4>
+            <Ic n="inbox" s={16} />
+            E-mail sender
+          </h4>
+          <div className="cmform">
+            {txt('sender', 'Sender name')}
+            {txt('senderEmail', 'Sender address')}
+            <div className="cmf">
+              <span>Status</span>
+              <b>
+                <span className={'pill ' + (b.senderSt === 'Verified' ? 'ok' : 'warn')}>
+                  {b.senderSt}
+                </span>
+              </b>
+            </div>
+          </div>
+          <div className="hint">
+            Add the SPF and DKIM records shown by the platform to your domain&apos;s DNS, then
+            verify. Until verified, e-mails use the platform sender with your name.
+          </div>
+          <div className="acts2">
+            <span className="sp" />
+            <button type="button" className="btn2" onClick={() => verify('sender')}>
+              Verify sender (prototype)
+            </button>
+          </div>
+        </div>
+        <div className="sec">
+          <h4>
+            <Ic n="globe" s={16} />
+            Custom domain
+          </h4>
+          <div className="cmform">
+            {txt('domain', 'Domain', { placeholder: 'track.yourbrand.com' })}
+            <div className="cmf">
+              <span>Status</span>
+              <b>
+                {b.domain ? (
+                  <span className={'pill ' + (b.domainSt === 'Verified' ? 'ok' : 'warn')}>
+                    {b.domainSt || 'Pending'}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </b>
+            </div>
+          </div>
+          {b.domain ? (
+            <>
+              <div className="hint">
+                Create a CNAME record: <code>{b.domain}</code> →{' '}
+                <code>partners.eit-platform.example</code>. The platform issues the certificate
+                after verification. Customers then sign in at https://{b.domain}.
+              </div>
+              <div className="acts2">
+                <span className="sp" />
+                <button type="button" className="btn2" onClick={() => verify('domain')}>
+                  Check DNS (prototype)
+                </button>
+              </div>
+            </>
+          ) : null}
+        </div>
+        <div className="sec">
+          <h4>
+            <Ic n="bell" s={16} />
+            SMS sender ID
+          </h4>
+          <div className="gridwrap cmtw" style={{ padding: 0 }}>
+            <table className="cmtbl">
+              <thead>
+                <tr>
+                  <th>Country</th>
+                  <th>Sender ID</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {ctys.map((k) => {
+                  const r = b.sms[k] || { id: '', st: '' };
+                  return (
+                    <tr key={k}>
+                      <td className="key">{k}</td>
+                      <td>
+                        <input
+                          className="cmin"
+                          value={r.id}
+                          maxLength={11}
+                          placeholder="Up to 11 characters"
+                          style={{ width: 150 }}
+                          onChange={(e) => smsId(k, e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        {r.st ? (
+                          <span className={'pill ' + (SMS_TONE[r.st] || 'neu')}>{r.st}</span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td>
+                        {r.id && r.st !== 'Approved' ? (
+                          <button type="button" className="btn2" onClick={() => smsReq(k)}>
+                            {r.st === 'Pending'
+                              ? 'Mark approved (prototype)'
+                              : 'Request registration'}
+                          </button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="hint">
+            Registered per country with the SMS provider (for example DLT in India). Until approved,
+            SMS use the platform sender.
+          </div>
+        </div>
+      </div>
+      <div className="scol">
+        <div className="sec">
+          <h4>
+            <Ic n="eye" s={16} />
+            Preview
+          </h4>
+          <div className="cdprev-login" style={{ ['--bc' as any]: b.color }}>
+            {b.logo ? (
+              <img src={b.logo} alt="" style={{ maxHeight: 36 }} />
+            ) : (
+              <span className="cmbini" style={{ ['--bc' as any]: b.color }}>
+                {b.ini}
+              </span>
+            )}
+            <b>{b.login}</b>
+            <span className="cdfake">Username</span>
+            <span className="cdfake">Password</span>
+            <span className="cdfakebtn">Sign in</span>
+            <small className="hint">{b.domain ? 'https://' + b.domain : 'Platform domain'}</small>
+          </div>
+          <div className="cdprev-mail">
+            <div className="cdpm-h" style={{ background: b.color }}>
+              {b.logo ? <img src={b.logo} alt="" style={{ maxHeight: 20 }} /> : b.name}
+            </div>
+            <div className="cdpm-b">
+              <small className="hint">
+                From: {b.sender} &lt;
+                {b.senderSt === 'Verified' ? b.senderEmail : 'no-reply@eit-platform.example'}&gt;
+              </small>
+              <b>Overspeed alert · TN 09 BX 4412</b>
+              <span>Speed 96 km/h exceeded the 80 km/h limit.</span>
+              <small className="hint">Support: {b.email}</small>
+            </div>
+          </div>
+          <div className="cdprev-sms">
+            <b>{(b.sms.UAE || {}).st === 'Approved' ? b.sms.UAE.id : 'EITALRT'}</b>
+            <span>Overspeed: D 45120 at 112 km/h. Reply STOP to opt out.</span>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

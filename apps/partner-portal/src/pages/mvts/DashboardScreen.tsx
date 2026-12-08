@@ -1,7 +1,7 @@
 // MVTS - Configuration (28) › Partner portal › Dashboard (the design's cdDashView3), as React.
 // Consolidated Vehicle Tracking dashboard across the Partner's customer companies.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
-import { useState } from 'react';
+import { Component, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   COMPANY_STATUS_TONE,
@@ -88,7 +88,40 @@ function attention(s: State, all: Company[], cos: Company[], devs: Device[]) {
   return rows.filter((r) => r[1] > 0);
 }
 
+/** The design's cpSafeP: if the dashboard fails, an error state with Try again instead of a blank page. */
+class SafeDash extends Component<{ children: ReactNode }, { err: Error | null }> {
+  state = { err: null as Error | null };
+  static getDerivedStateFromError(err: Error) {
+    return { err };
+  }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <MvtsRoot>
+        <div className="cpstate">
+          <span className="vti" style={{ background: VTG.red![0] }}>
+            <Ic n="info" s={18} />
+          </span>
+          <b>The dashboard could not be loaded</b>
+          <p>{this.state.err.message || 'Unexpected error'}</p>
+          <button type="button" className="cta" onClick={() => this.setState({ err: null })}>
+            Try again
+          </button>
+        </div>
+      </MvtsRoot>
+    );
+  }
+}
+
 export default function DashboardScreen() {
+  return (
+    <SafeDash>
+      <Dashboard />
+    </SafeDash>
+  );
+}
+
+function Dashboard() {
   const s = useMvts();
   const [fc, setFc] = useState(''); // company filter
   const [fs, setFs] = useState(''); // solution filter

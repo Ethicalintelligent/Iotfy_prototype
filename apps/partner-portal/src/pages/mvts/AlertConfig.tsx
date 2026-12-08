@@ -6,7 +6,7 @@
 // alerts) and the selected alert's Settings, Escalation and Review.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CAT, coById, fmtNow, solName, update, type Company, type State } from './data/store';
+import { CAT, coById, fmtNow, update, type Company, type State } from './data/store';
 import { auditLine } from './data/alerts';
 import {
   AC_CH,
@@ -50,9 +50,6 @@ import {
 } from './data/alertcfg';
 import { AlertEscalation, AlertReview } from './AlertEscalation';
 import { Ic, Kpis, PhSelect } from './ui';
-import { BarPick, useCa, useGoMod } from './ManagePick';
-import { BrandChip, caBanners } from './CustomerManage';
-import { brandOf } from './data/customer';
 
 type Store = { cfg: Record<string, any>; sv: Record<string, any>; ext: any[] };
 const emptyStore = (): Store => ({ cfg: {}, sv: {}, ext: [] });
@@ -93,7 +90,6 @@ export function AlertConfig({
   toast: (m: string) => void;
 }) {
   const AL = useMemo(() => buildCat(s, co), [s, co]);
-  const ca = useCa();
   const store: Store = s.acStore[co.id] || emptyStore();
   const [q, setQ] = useState('');
   const [gf, setGf] = useState<Record<string, string>>({});
@@ -126,7 +122,6 @@ export function AlertConfig({
   return (
     <>
       <div className="bar">
-        <BarPick />
         <label className="search">
           <Ic n="search" s={15} />
           <input
@@ -152,7 +147,6 @@ export function AlertConfig({
           Add Alert
         </button>
       </div>
-      {ca ? <CoNote s={s} co={co} n={AL.length} /> : null}
       <Kpis
         list={[
           ['Alerts available', AL.length, '#025EFE', 'bell'],
@@ -291,32 +285,6 @@ export function AlertConfig({
 }
 
 /* ---------------------------------- the form ---------------------------------- */
-/** Inside the customer's application: who provides the defaults (the design's cmCoNote and cdCaBanners). */
-function CoNote({ s, co, n }: { s: State; co: Company; n: number }) {
-  const b = brandOf(s, co);
-  const warn = caBanners(s, co, b);
-  return (
-    <>
-      <div className="note cmconote">
-        <BrandChip b={b} />
-        <span>
-          <b>{co.n}</b> · {co.sol.map((k) => solName(s, k)).join(', ')} · {n} alerts available.
-          Values marked <span className="cmtag def">Default</span> come from {b.name} and follow its
-          updates until you change them.
-        </span>
-        <span className="sp" />
-        <small className="hint">Support: {b.email}</small>
-      </div>
-      {warn.map((x) => (
-        <div className="note warn cmupd" key={x}>
-          <Ic n="info" s={14} />
-          <span>{x}</span>
-        </div>
-      ))}
-    </>
-  );
-}
-
 function AlertForm(p: {
   s: State;
   co: Company;
@@ -327,8 +295,6 @@ function AlertForm(p: {
   onClose: () => void;
 }) {
   const { s, co, AL, store, toast } = p;
-  const ca = useCa();
-  const goMod = useGoMod();
   const A_ = (id: number) => AL.find((a) => a.id === id);
   const [sel, setSel] = useState<number[]>([p.init.id]);
   const [cur, setCur] = useState(p.init.id);
@@ -1871,13 +1837,6 @@ function AlertForm(p: {
                   </div>
                 );
               })()}
-              {ca ? (
-                <div className="cmreqlink">
-                  <button type="button" className="aclink" onClick={() => goMod?.('requests')}>
-                    Can&apos;t find the alert you need? Request it
-                  </button>
-                </div>
-              ) : null}
             </div>
           </div>
           <div className="acmcol">
