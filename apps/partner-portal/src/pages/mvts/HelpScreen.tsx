@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ROLE_NAME,
+  PARTNER,
+  scopeKey,
   alertsOf,
   audit,
   brandName,
@@ -34,7 +36,6 @@ const REQ_TONE: Record<string, string> = {
   Available: 'ok',
   'Available in another solution': 'warn',
 };
-const SCOPE_KEY = 'direct'; // the platform-staff Partner's SLA and team
 
 export default function HelpScreen() {
   const s = useMvts();
@@ -393,7 +394,7 @@ function Support({ s, toast, breach }: { s: State; toast: (m: string) => void; b
     .filter((c) => c.status !== 'Draft')
     .map((c) => c.id);
   const cos = scope(s).filter((c) => c.status !== 'Draft');
-  const team = s.CM.team.filter((m: any) => (m.ptn || 'direct') === SCOPE_KEY || m.ptn === '');
+  const team = s.CM.team.filter((m: any) => (m.ptn || '') === PARTNER);
   const [tab, setTab] = useState<'queue' | 'sla'>('queue');
   const [f, setF] = useState({
     kind: breach ? 'support' : '',
@@ -429,7 +430,7 @@ function Support({ s, toast, breach }: { s: State; toast: (m: string) => void; b
   );
 
   if (tab === 'sla') {
-    const S = s.CM.sla[SCOPE_KEY];
+    const S = s.CM.sla[scopeKey()];
     return (
       <>
         {tabs}
@@ -462,7 +463,7 @@ function Support({ s, toast, breach }: { s: State; toast: (m: string) => void; b
                           defaultValue={S[p][i]}
                           onChange={(e) =>
                             update((st) => {
-                              const T = st.CM.sla[SCOPE_KEY];
+                              const T = st.CM.sla[scopeKey()];
                               const old = T[p][i];
                               T[p][i] = Math.max(1, +e.target.value || 1);
                               audit(

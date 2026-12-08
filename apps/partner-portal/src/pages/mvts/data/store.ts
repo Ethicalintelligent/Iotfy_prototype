@@ -55,16 +55,6 @@ export interface State {
   forms: Record<string, Record<string, Record<string, any>>>;
   /** Each company's alert configuration store (the design's AC): cfg by alert id, sv (saved summary), ext (external contacts). */
   acStore: Record<string, { cfg: Record<string, any>; sv: Record<string, any>; ext: any[] }>;
-  /** The open View as Customer session (the design's CMR.imp): company, actor, token, expiry and where to return. */
-  vac?: {
-    co: string;
-    by: string;
-    at: number;
-    tok: { id: string; exp: number };
-    back: string;
-  } | null;
-  /** Alerts the customer resolved, by company › event id (the design's CM.cpres). */
-  cpres?: Record<string, Record<string, { by: string; at: number }>>;
 }
 
 const KEY = 'iotify-mvts28-v1';
@@ -165,9 +155,32 @@ export function useMvts(): State {
   );
 }
 
-/* ---------- the signed-in Partner: "Partner (platform staff)", as the design opens ---------- */
-export const ROLE_NAME = 'Partner (platform staff)';
-const PARTNER = ''; // platform staff see the direct customers (no partner)
+/* ---------- the signed-in Partner (the design's CMR.sa), from the portal's signed-in dealer ---------- */
+/** Portal dealer → design partner ('' = platform staff, who serve the direct customers). Developer's
+ *  choice (IT-0084): EIT Direct is the platform staff and Sample Dealer is Falcon Telematics (own brand
+ *  and plans). Every other dealer (Gulf Track Solutions included) is the platform staff. The design's
+ *  platform-managed partner (Metro Fleet Partners) is not used: the developer removed it. */
+export const DEALER_PARTNER: Record<string, string> = { DL1: '', DL2: 'fal' };
+/** The design partner of the signed-in dealer ('' = platform staff). */
+export let PARTNER = '';
+/** How the design names the signed-in Partner in audit entries and messages (cmRoleName). */
+export let ROLE_NAME = 'Partner (platform staff)';
+/** Sets the partner for the signed-in dealer (called by the portal on sign-in). */
+export function setPartner(dealer: string) {
+  PARTNER = DEALER_PARTNER[dealer] ?? '';
+  const p = PARTNER && (seedJson as any).CM.ptns.find((x: any) => x.id === PARTNER);
+  ROLE_NAME = PARTNER ? 'Partner (' + ((p && p.n) || PARTNER) + ')' : 'Partner (platform staff)';
+}
+/** View as Customer opens the actual Customer portal (apps/customer-apps) of a real company
+ *  (core.company id). The design's demo companies are paired with real companies of the same
+ *  dealer (developer's choice, IT-0084); a company without a pair has no View as Customer. */
+export const REAL_COMPANY: Record<string, number> = {
+  c1: 1, // Demo Logistics → Sample Company A (EIT Direct)
+  c2: 2, // Gulf Freight LLC → Sample Company B (Sample Dealer)
+  c3: 8, // Riyadh Cold Chain → Shield Security Services (Sample Dealer)
+};
+/** The SLA and team key of the signed-in Partner (the design's cdScopeKey). */
+export const scopeKey = () => PARTNER || 'direct';
 
 export const scope = (s: State): Company[] =>
   s.CM.cos.filter((c: Company) => (c.ptn || '') === PARTNER);

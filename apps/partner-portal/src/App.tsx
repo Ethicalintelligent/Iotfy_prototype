@@ -20,9 +20,7 @@ import {
   SetupScreen as MvtsSetup,
 } from './pages/mvts/PartnerAdmin';
 import MvtsCompany, { CTX_MODS } from './pages/mvts/CompanyContext';
-import { coById, useMvts } from './pages/mvts/data/store';
-import MvtsVac, { VAC_BUILT } from './pages/mvts/ViewAsCustomer';
-import { CP_MANAGE, CP_NAV, CP_RAIL, caMods, cpLabel } from './pages/mvts/data/customer';
+import { coById, setPartner, useMvts } from './pages/mvts/data/store';
 import {
   CertificatesPage,
   SitesPage,
@@ -32,24 +30,22 @@ import {
 } from './pages/business';
 
 const SECTIONS = [
-  // Device inventory (IT-0081): real database, Platform Admin → Partner → Customer.
-  {
-    heading: 'Devices',
-    items: [{ key: 'devices', label: 'Device inventory', icon: 'chip' as const }],
-  },
   // Only the MVTS menus are in the side menu (the developer's choice; other pages stay reachable by link).
   // MVTS - Configuration (28), Partner view: one menu per design screen, converted one by one.
+  // Menu order (developer's choice, IT-0084); Device inventory (IT-0081) is on the real database
+  // (Platform Admin → Partner → Customer).
   {
     heading: 'Vehicle Tracking (MVTS)',
     items: [
       { key: 'mvts-dashboard', label: 'Dashboard', icon: 'dashboard' as const },
-      { key: 'mvts-fleet', label: 'Fleet', icon: 'vehicles' as const },
+      { key: 'devices', label: 'Device inventory', icon: 'chip' as const },
       { key: 'mvts-customers', label: 'Customers', icon: 'companies' as const },
+      { key: 'mvts-fleet', label: 'Fleet', icon: 'vehicles' as const },
       { key: 'mvts-subs', label: 'Subscriptions', icon: 'subs' as const },
-      { key: 'mvts-help', label: 'Requests and support', icon: 'support' as const },
       { key: 'mvts-reports', label: 'Reports', icon: 'chart' as const },
-      { key: 'mvts-audit', label: 'Audit log', icon: 'clock' as const },
       { key: 'mvts-setup', label: 'Setup', icon: 'sliders' as const },
+      { key: 'mvts-help', label: 'Requests and support', icon: 'support' as const },
+      { key: 'mvts-audit', label: 'Audit log', icon: 'clock' as const },
     ],
   },
 ];
@@ -71,30 +67,6 @@ const ctxSections = (coName: string) => [
     items: CTX_MODS.map(([k, l]) => ({ key: 'co:' + k, label: l, icon: CTX_ICONS[k]! })),
   },
 ];
-/** View as Customer: the IoTIFY side menu shows the customer's own menus (the design swaps its side menu). */
-const VAC_ICONS: Record<string, IconName> = {
-  cdash: 'dashboard',
-  cpgrid: 'list',
-  cplive: 'map',
-  cphist: 'route',
-  cpmulti: 'sliders',
-  cpalerts: 'bell',
-  manage: 'users',
-  creports: 'chart',
-  cpgroups: 'layers',
-  cpapps: 'menu',
-};
-const vacSections = (mods: string[]) => {
-  const ok = (id: string) => VAC_BUILT.includes(id) && (id === 'manage' || mods.includes(id));
-  const item = (id: string) => ({
-    key: 'vac:' + id,
-    label: (CP_NAV.find((x) => x[0] === id) || [])[1] || id,
-    icon: VAC_ICONS[id]!,
-  });
-  return [...CP_RAIL, ['', ['cpapps']] as [string, string[]]]
-    .map(([h, ids]) => ({ heading: h, items: ids.filter(ok).map(item) }))
-    .filter((x) => x.items.length);
-};
 const TITLES: Record<string, [string, string]> = {
   companies: [
     'Companies',
@@ -160,6 +132,8 @@ export function App() {
   const auth = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  // the MVTS screens show the design partner of the signed-in dealer (IT-0084)
+  setPartner(auth.account ?? '');
   const mvts = useMvts();
 
   if (pathname.startsWith('/support/'))
@@ -196,33 +170,14 @@ export function App() {
 
   const coM = pathname.match(/^\/mvts-co\/([^/]+)(?:\/([^/]+))?/);
   const ctxCo = coM ? coById(mvts, coM[1]!) : undefined;
-  const vacM = pathname.match(/^\/mvts-vac\/([^/]+)(?:\/([^/]+))?/);
-  const vacCo = vacM && mvts.vac && mvts.vac.co === vacM[1] ? coById(mvts, vacM[1]!) : undefined;
   const ctxMod = coM ? coM[2] || 'vehicle' : '';
-  const vacPage = vacM ? vacM[2] || 'cdash' : '';
-  const active = vacCo
-    ? 'vac:' +
-      (['cpfuel', 'cptemp', 'cpwaste'].includes(vacPage)
-        ? 'cpapps'
-        : CP_MANAGE.includes(vacPage) || vacPage === 'manage'
-          ? 'manage'
-          : vacPage)
-    : ctxCo
-      ? 'co:' + ctxMod
-      : pathname.split('/')[1] || 'mvts-dashboard';
-  const [title, description] = vacCo
+  const active = ctxCo ? 'co:' + ctxMod : pathname.split('/')[1] || 'mvts-dashboard';
+  const [title, description] = ctxCo
     ? [
-        CP_MANAGE.includes(vacPage) || vacPage === 'manage'
-          ? 'Manage'
-          : cpLabel(vacPage) || 'Dashboard',
-        'View as Customer · ' + vacCo.n + ' (demo data).',
+        (CTX_MODS.find((x) => x[0] === ctxMod) || ['', 'Manage'])[1],
+        'Managing ' + ctxCo.n + ' for the company (demo data).',
       ]
-    : ctxCo
-      ? [
-          (CTX_MODS.find((x) => x[0] === ctxMod) || ['', 'Manage'])[1],
-          'Managing ' + ctxCo.n + ' for the company (demo data).',
-        ]
-      : (TITLES[active] ?? TITLES['mvts-dashboard']!);
+    : (TITLES[active] ?? TITLES['mvts-dashboard']!);
   const dealerName = auth.directory?.dealers.find((d) => d.id === auth.account)?.name;
   const roleName =
     auth.directory?.roles.find((r) => r.id === auth.user?.role_id)?.name ?? 'Dealer Admin';
@@ -230,16 +185,14 @@ export function App() {
     <AppShell
       brandName={dealerName ?? 'IoTIFY'}
       subtitle={roleName}
-      sections={vacCo ? vacSections(caMods(mvts, vacCo)) : ctxCo ? ctxSections(ctxCo.n) : SECTIONS}
+      sections={ctxCo ? ctxSections(ctxCo.n) : SECTIONS}
       active={active}
       onSelect={(k) =>
-        k.startsWith('vac:')
-          ? navigate('/mvts-vac/' + vacCo!.id + '/' + k.slice(4))
-          : k === 'co-back'
-            ? navigate('/mvts-dashboard')
-            : k.startsWith('co:')
-              ? navigate('/mvts-co/' + ctxCo!.id + '/' + k.slice(3))
-              : navigate('/' + k)
+        k === 'co-back'
+          ? navigate('/mvts-dashboard')
+          : k.startsWith('co:')
+            ? navigate('/mvts-co/' + ctxCo!.id + '/' + k.slice(3))
+            : navigate('/' + k)
       }
       title={title}
       description={description}
@@ -272,7 +225,6 @@ export function App() {
         <Route path="/mvts-audit" element={<MvtsAudit />} />
         <Route path="/mvts-setup" element={<MvtsSetup />} />
         <Route path="/mvts-co/:cid/:mod?" element={<MvtsCompany />} />
-        <Route path="/mvts-vac/:cid/:page?" element={<MvtsVac />} />
         <Route path="*" element={<Navigate to="/mvts-dashboard" replace />} />
       </Routes>
     </AppShell>

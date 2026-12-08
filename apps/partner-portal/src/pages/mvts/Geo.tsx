@@ -15,7 +15,6 @@ import {
 } from './data/store';
 import { GEOFENCES, MapBox } from './Panel';
 import { Ic, Kpis } from './ui';
-import { BarPick } from './ManagePick';
 
 const PILL: Record<string, string> = {
   Active: 'ok',
@@ -116,7 +115,6 @@ export function GeoConfig({
   return (
     <>
       <div className="bar">
-        <BarPick />
         <label className="search">
           <Ic n="search" s={15} />
           <input
@@ -478,7 +476,6 @@ export function GeoAssoc({
   return (
     <>
       <div className="bar" style={{ justifyContent: 'flex-end' }}>
-        <BarPick />
         <label className="search">
           <Ic n="search" s={15} />
           <input

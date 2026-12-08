@@ -32,7 +32,6 @@ import { GeoAssoc, GeoConfig } from './Geo';
 import { AlertConfig } from './AlertConfig';
 import { Ic, MvtsRoot, fmtT, useToast } from './ui';
 import { CtxPick, noteRecent } from './CtxPick';
-import { BarPick, useCa } from './ManagePick';
 
 /** The company-context menus: key, label and the design's icon. */
 export const CTX_MODS: [string, string, string][] = [
@@ -159,8 +158,7 @@ export default function CompanyContext() {
   );
 }
 
-/** One Manage module of a company (grids, Geozones, Geozone mapping, Alert Configuration). Also used
- *  inside View as Customer, where the bars show the Manage Module picker (ManagePick.tsx). */
+/** One Manage module of a company (grids, Geozones, Geozone mapping, Alert Configuration). */
 export function ModBody(p: {
   s: State;
   co: Company;
@@ -182,7 +180,10 @@ export function ModBody(p: {
 function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: string) => void }) {
   const { s, co, m, ro, toast } = p;
   const mod = m.id;
-  const ca = useCa();
+  // Customers › Manage Company (developer's request, IT-0084): no Add Device / Add SIM here. Devices
+  // reach a customer through the Platform Admin → Partner → Customer assignment (Device inventory);
+  // existing device and SIM records, Edit and mapping stay. Vehicles can still be added.
+  const noAdd = mod === 'device' || mod === 'sim';
   const rows: string[][] = (s.rows[co.id] || {})[mod] || [];
   const [q, setQ] = useState('');
   const [del, setDel] = useState<string | null>(null);
@@ -223,7 +224,7 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
       <>
         {' '}
         <span className="cmprov" title={`${x.act} by ${x.by}, ${fmtT(x.at)}`}>
-          {ca ? 'By your provider' : 'By you'}
+          By you
         </span>
       </>
     ) : null;
@@ -265,15 +266,6 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
   };
   const askDel = (i: number) => {
     if (ro) return toast('This company is read-only');
-    // in the customer's own application the row goes at once, as in the design (no company-name check)
-    if (ca) {
-      const k = keyOf(mod, rows[i]!);
-      update((st) => {
-        st.rows[co.id]![mod]!.splice(i, 1);
-        if (st.forms[co.id] && st.forms[co.id]![mod]) delete st.forms[co.id]![mod]![k];
-      });
-      return toast('Deleted ' + rows[i]![mod === 'vehicle' ? 1 : 0]);
-    }
     setDel(keyOf(mod, rows[i]!));
     setDelIn('');
     setDelErr('');
@@ -330,7 +322,6 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
   return (
     <>
       <div className="bar">
-        <BarPick />
         <label className="search">
           <Ic n="search" s={15} />
           <input
@@ -418,10 +409,12 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
         <button type="button" className="tool" aria-label="Download">
           <Ic n="download" s={15} />
         </button>
-        <button type="button" className="tool" aria-label="Bulk upload">
-          <Ic n="upload" s={15} />
-        </button>
-        {m.add ? (
+        {noAdd ? null : (
+          <button type="button" className="tool" aria-label="Bulk upload">
+            <Ic n="upload" s={15} />
+          </button>
+        )}
+        {m.add && !noAdd ? (
           <button type="button" className="cta" onClick={add}>
             <Ic n="plus" s={15} />
             {m.add}

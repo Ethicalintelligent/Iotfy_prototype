@@ -16,6 +16,7 @@ import {
   emailOk,
   fmtDate,
   isoDay,
+  PARTNER,
   solName,
   update,
   type Company,
@@ -40,7 +41,6 @@ export interface WizState {
   id: string | null;
   d: Record<string, any>;
 }
-const PTN = ''; // the platform-staff Partner onboards direct customers
 
 /** A new wizard, or one reopened for a Draft company ("Continue setup"). */
 export function newWiz(): WizState {
@@ -66,7 +66,7 @@ export function continueWiz(s: State, c: Company): WizState {
       end: sub.end,
       trial: sub.trial,
       tpl: c.tpl || '',
-      plan: c.plan || '',
+      plan: c.plan || c.planReq || '',
       selA: alertsOf(s, c).slice(),
       selR: reportsOf(s, c).slice(),
       selInit: c.sol.slice(),
@@ -88,6 +88,11 @@ export function Wizard(p: {
   const z = wiz;
   const d = z.d;
   const co = z.id ? coById(s, z.id) : undefined;
+  // the signed-in partner decides the solutions on offer and whose plans apply (cdWizView)
+  const planOwn = PARTNER || 'platform';
+  const offer: string[] = PARTNER
+    ? (s.CM.ptns.find((x: any) => x.id === PARTNER) || {}).offer || []
+    : Object.keys(s.CM.pub.sol);
   const [err, setErr] = useState('');
   const [pendRm, setPendRm] = useState<string | null>(null);
   const setD = (patch: Record<string, any>) => p.setWiz({ ...z, d: { ...d, ...patch } });
@@ -120,11 +125,24 @@ export function Wizard(p: {
       const dup = s.CM.cos.find(
         (c: Company) =>
           c.id !== z.id &&
-          (c.ptn || '') === PTN &&
+          (c.ptn || '') === PARTNER &&
           (c.n.toLowerCase() === v('n').toLowerCase() ||
             (c.code || '').toLowerCase() === v('code').toLowerCase()),
       );
       if (dup) return e('A customer with this name or code already exists.');
+      // a partner with its own brand has a company allowance from the platform (cdEntCos)
+      if (!z.id) {
+        const pt = PARTNER && s.CM.ptns.find((x: any) => x.id === PARTNER);
+        if (pt && pt.own === 'dealer' && pt.ent) {
+          const n = s.CM.cos.filter(
+            (c: Company) => c.ptn === PARTNER && c.status !== 'Deactivated',
+          ).length;
+          if (n >= pt.ent.cos)
+            return e(
+              `Your platform allowance is ${pt.ent.cos} companies and you have ${n}. Contact the platform to raise it.`,
+            );
+        }
+      }
       let id = z.id;
       update((st) => {
         let c = id ? coById(st, id) : undefined;
@@ -134,7 +152,7 @@ export function Wizard(p: {
             id,
             n: v('n'),
             cty: d.cty || 'India',
-            ptn: PTN,
+            ptn: PARTNER,
             sol: [],
             ov: {},
             lk: {},
@@ -321,7 +339,7 @@ export function Wizard(p: {
     );
   else if (z.step === 1) {
     const plans = s.CM.plans.filter(
-      (x: any) => x.own === 'platform' && x.st === 'Active' && !x.legacy,
+      (x: any) => x.own === planOwn && x.st === 'Active' && !x.legacy,
     );
     const ea = pendRm ? exclusive(pendRm, 'a') : [];
     const er = pendRm ? exclusive(pendRm, 'r') : [];
@@ -330,16 +348,18 @@ export function Wizard(p: {
         <div className="cmf s2">
           <span>Purchased solutions *</span>
           <div className="cmchips">
-            {Object.entries(s.CM.pub.sol).map(([k, x]: [string, any]) => (
-              <label className="cmck" key={k}>
-                <input
-                  type="checkbox"
-                  checked={(d.sol || []).includes(k)}
-                  onChange={(e) => toggleSol(k, e.target.checked)}
-                />
-                {x.n} <small className="hint">{x.al.length} alerts</small>
-              </label>
-            ))}
+            {Object.entries(s.CM.pub.sol)
+              .filter(([k]) => offer.includes(k))
+              .map(([k, x]: [string, any]) => (
+                <label className="cmck" key={k}>
+                  <input
+                    type="checkbox"
+                    checked={(d.sol || []).includes(k)}
+                    onChange={(e) => toggleSol(k, e.target.checked)}
+                  />
+                  {x.n} <small className="hint">{x.al.length} alerts</small>
+                </label>
+              ))}
           </div>
         </div>
         <div className="cmform" style={{ marginTop: 10 }}>
@@ -376,7 +396,7 @@ export function Wizard(p: {
               value={d.tpl || ''}
               onChange={(v) => setD({ tpl: v })}
               empty="None: product defaults"
-              opts={s.CM.tpls.filter((t: any) => t.ptn === PTN).map((t: any) => [t.id, t.n])}
+              opts={s.CM.tpls.filter((t: any) => t.ptn === PARTNER).map((t: any) => [t.id, t.n])}
             />
           </label>
         </div>

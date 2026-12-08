@@ -1,7 +1,7 @@
 // MVTS - Configuration (28) › Customers › company › Operations / Notifications (the design's cdOpsView).
 // Company settings, grouped by section; values the company has not set show the platform default.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CAT,
   coById,
@@ -26,15 +26,13 @@ export function SettingsTab(p: {
   gs: string[];
   hideD?: boolean;
   intro?: string;
-  /** the customer's own Company settings (View as Customer): only settings marked "Customer can change" are editable */
-  ca?: boolean;
   toast: (m: string) => void;
 }) {
   const { s, co, gs } = p;
   const defs = sDefs(co, gs).filter((D) => !(p.hideD && D.hideD));
   const secs = [...new Set(defs.map((D) => D.sec))];
   const edCo = sEd(co);
-  const edOf = (D: SetDef) => edCo && (!p.ca || D.ca === 1);
+  const edOf = (D: SetDef) => edCo && !!D;
   const ed = defs.some(edOf);
   const rev: any[] = gs.includes('ops') ? s.CM.srev[co.id] || [] : [];
   const ntr = gs.includes('ops') && s.CM.ntrev[co.id];
@@ -42,6 +40,33 @@ export function SettingsTab(p: {
   const [why, setWhy] = useState('');
   const [err, setErr] = useState('');
   const [gen, setGen] = useState(0); // remounts the inputs after Cancel or Save
+  // Leave without saving? (the design's CP.dirty guard): unsaved values ask before the page is left
+  // through the side menu, the tabs, the company picker, the module picker or the workspace buttons.
+  const dirty = Object.keys(draft).length > 0 || why.trim() !== '';
+  const [leave, setLeave] = useState<HTMLElement | null>(null);
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const LEAVE =
+      'aside a, aside button, nav a, nav button, [data-mvts28] .tabs .tab, [data-mvts28] .cdctx button, [data-mvts28] .mpopt, [data-leave]';
+    const onClick = (e: MouseEvent) => {
+      const b = (e.target as HTMLElement).closest?.(LEAVE) as HTMLElement | null;
+      if (!b || leaving.current || b.closest('.cpleave')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeave(b);
+    };
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('beforeunload', onUnload);
+    };
+  }, [dirty]);
 
   if (!defs.length)
     return <div className="note">No settings apply to this company&apos;s solutions.</div>;
@@ -68,7 +93,7 @@ export function SettingsTab(p: {
     ) : o.role === 'system' ? (
       <span className="cdsrc sys">Migrated</span>
     ) : (
-      <span className="cdsrc own">{p.ca ? 'Set by your provider' : 'Set by you'}</span>
+      <span className="cdsrc own">Set by you</span>
     );
   const setD = (k: string, v: string) => setDraft({ ...draft, [k]: v });
 
@@ -117,7 +142,7 @@ export function SettingsTab(p: {
   const reset = (k: string) => {
     const D = sDef(s, k)!;
     if (D.st && !why.trim() && sOwn(s, co, k)) return setErr('Add a reason to reset ' + D.n + '.');
-    editCo((st, c) => sApply(st, c, k, null, why.trim() || 'Reset to the platform default', p.ca));
+    editCo((st, c) => sApply(st, c, k, null, why.trim() || 'Reset to the platform default'));
     setDraft({});
     setGen(gen + 1);
     p.toast(D.n + ' now follows the platform default');
@@ -147,7 +172,7 @@ export function SettingsTab(p: {
     if (chg.some(([D]) => D.st) && !w)
       return setErr('Add a reason: this changes how statuses or connectivity are calculated.');
     editCo((st, c) => {
-      chg.forEach(([D, v]) => sApply(st, c, D.k, v, w, p.ca));
+      chg.forEach(([D, v]) => sApply(st, c, D.k, v, w));
       if (chg.some(([D]) => D.k === 'nt')) delete st.CM.ntrev[c.id];
     });
     setDraft({});
@@ -163,6 +188,37 @@ export function SettingsTab(p: {
 
   return (
     <div key={gen} style={{ display: 'contents' }}>
+      {leave ? (
+        <div className="cpleave">
+          <div className="cpleavd" role="dialog" aria-modal="true" aria-labelledby="cplt">
+            <b id="cplt">Leave without saving?</b>
+            <p>You have changes on this page that are not saved. If you leave, they are lost.</p>
+            <div className="acts2">
+              <span className="sp" />
+              <button type="button" className="btn2" autoFocus onClick={() => setLeave(null)}>
+                Keep editing
+              </button>
+              <button
+                type="button"
+                className="cta"
+                onClick={() => {
+                  const b = leave;
+                  setLeave(null);
+                  setDraft({});
+                  setWhy('');
+                  leaving.current = true;
+                  setTimeout(() => {
+                    if (b.isConnected) b.click();
+                    leaving.current = false;
+                  });
+                }}
+              >
+                Discard changes
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {rev.map((r) => {
         const D = sDef(s, r.k)!;
         return (
@@ -173,34 +229,32 @@ export function SettingsTab(p: {
               This company keeps {sFmt(D, sVal(s, co, r.k))}.
             </span>
             <span className="sp" />
-            {p.ca ? null : (
-              <>
-                <button
-                  type="button"
-                  className="btn2"
-                  onClick={() =>
-                    editCo((st, c) => {
-                      st.CM.srev[c.id] = (st.CM.srev[c.id] || []).filter((x: any) => x.k !== r.k);
-                      audit(
-                        st,
-                        c.n,
-                        'Company settings',
-                        'Kept the company value after a platform default change',
-                      );
-                    })
-                  }
-                >
-                  Keep company value
-                </button>
-                <button type="button" className="btn2" onClick={() => reset(r.k)}>
-                  Follow the default
-                </button>
-              </>
-            )}
+            <>
+              <button
+                type="button"
+                className="btn2"
+                onClick={() =>
+                  editCo((st, c) => {
+                    st.CM.srev[c.id] = (st.CM.srev[c.id] || []).filter((x: any) => x.k !== r.k);
+                    audit(
+                      st,
+                      c.n,
+                      'Company settings',
+                      'Kept the company value after a platform default change',
+                    );
+                  })
+                }
+              >
+                Keep company value
+              </button>
+              <button type="button" className="btn2" onClick={() => reset(r.k)}>
+                Follow the default
+              </button>
+            </>
           </div>
         );
       })}
-      {ntr && !p.ca ? (
+      {ntr ? (
         <div className="note warn">
           <Ic n="info" s={14} />
           <span>
@@ -363,7 +417,7 @@ export function SettingsTab(p: {
                             className="btn2"
                             onClick={() => {
                               editCo((st, c) =>
-                                sApply(st, c, h.k, h.from, 'Restored an earlier value', p.ca),
+                                sApply(st, c, h.k, h.from, 'Restored an earlier value'),
                               );
                               p.toast('Restored');
                             }}
