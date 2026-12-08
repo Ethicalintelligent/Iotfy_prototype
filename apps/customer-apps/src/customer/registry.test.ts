@@ -62,8 +62,7 @@ describe('product registry', () => {
       'Alerts',
       'Manage',
       'Reports',
-      'Groups',
-      'Ticket Management',
+      'Support Centre',
     ]);
     expect(s.plainMenu).toBe(true);
     expect(s.ownScreensFirst).toBe(true);
@@ -148,12 +147,13 @@ describe('screens per product (legacy parity: 11–17 each, packages more)', () 
     const s = resolveSpec(registry.get(id)!);
     return s.menu.reduce((n, [, items]) => n + items.length, 0) + (s.plainMenu ? 0 : 5);
   };
-  // GPS Vehicle Tracking (N004) and its AIS 140 edition (N009) follow the approved design: 10 menu
-  // items with Ticket Management (12 for the edition), with 8 modules inside Manage.
+  // GPS Vehicle Tracking (N004) and its AIS 140 edition (N009) follow the approved design: 9 menu
+  // items with Support Centre, Groups off the menu since 8 Dec 2026 (11 for the edition), with 8
+  // modules inside Manage.
   const DESIGN_MENU = ['N004', 'N009'];
 
-  it.each(DESIGN_MENU)('%s has 10–12 menu items (approved design)', (id) => {
-    expect(count(id)).toBeGreaterThanOrEqual(10);
+  it.each(DESIGN_MENU)('%s has 9–12 menu items (approved design)', (id) => {
+    expect(count(id)).toBeGreaterThanOrEqual(9);
     expect(count(id)).toBeLessThanOrEqual(12);
   });
 

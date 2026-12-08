@@ -21,6 +21,8 @@ import { AlertConfigModule } from './alerts/AlertConfigModule';
 import { Toast } from './ui';
 import './manage.css';
 import './manage.fix.css';
+import '../shared/header-26.css';
+import '../shared/compact-spacing.css';
 
 const EXTRA: ModuleChoice[] = [
   { id: 'user', label: 'User', icon: 'Users' },

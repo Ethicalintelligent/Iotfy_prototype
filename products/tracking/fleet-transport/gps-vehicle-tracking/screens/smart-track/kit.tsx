@@ -99,7 +99,16 @@ export function SmartTrackPage({
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // Re-measure when the space beside the sidebar changes without a window resize: e.g. a
+    // window scrollbar shown while the page loads and gone afterwards (otherwise its width
+    // stayed taken off the page and left an empty strip on the right).
+    const parent = box.current?.parentElement;
+    const ro = parent ? new ResizeObserver(() => measure()) : null;
+    if (parent) ro?.observe(parent);
+    return () => {
+      window.removeEventListener('resize', measure);
+      ro?.disconnect();
+    };
   }, []);
   return (
     <div

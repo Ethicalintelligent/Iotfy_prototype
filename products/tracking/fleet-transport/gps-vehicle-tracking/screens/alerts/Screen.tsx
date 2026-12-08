@@ -6,12 +6,7 @@
 // yet), labelled "Demo data" (root CLAUDE.md §8).
 import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
-import {
-  useAlertConfigs,
-  useGeofences,
-  useOperators,
-  useVehicleDetails,
-} from '@iotify/data';
+import { useAlertConfigs, useGeofences, useOperators, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups } from '../fleet-rows';
 import { Icon, SmartTrackPage, registerIcons } from '../smart-track/kit';
 import {
@@ -27,20 +22,29 @@ import {
   step,
   type Position,
 } from './demo';
-import { AlertFilters, DEFAULT_FILTER, SearchBox, windowOf, type AlertFilter } from './filters';
+import {
+  AlertFilters,
+  DEFAULT_FILTER,
+  SearchBox,
+  windowOf,
+  type AlertFilter,
+  type VehicleGroup,
+} from './filters';
 import {
   AlertCard,
   SeverityPill,
   VehicleInfo,
   alertKey,
-  coords,
   type AlertRow,
   type VehicleRow,
 } from './side';
 import { localStamp, today, formatStamp } from './time';
+import { defaultSeverity } from '../manage/alerts/severity';
 import { vehicleImage } from './vehicle-image';
 import { PAGE_ICONS } from './icons';
 import './alerts.css';
+import './alerts.fix.css';
+import '../shared/header-26.css';
 
 registerIcons(PAGE_ICONS);
 
@@ -98,6 +102,7 @@ function useVehicles(companyId: string, assetGroup: string | null) {
         return {
           id: a.id,
           name: a.name ?? a.id,
+          groupId: a.group_id,
           plate: a.plate_serial || a.name || a.id,
           model: [d.make, d.model].filter(Boolean).join(' ') || null,
           type: d.vehicle_type ?? null,
@@ -131,7 +136,7 @@ function useVehicles(companyId: string, assetGroup: string | null) {
     return () => clearInterval(t);
   }, []);
 
-  const rows: (VehicleRow & { tracked: boolean })[] = useMemo(
+  const rows: (VehicleRow & { tracked: boolean; groupId: string | null })[] = useMemo(
     () =>
       base.map((v) => {
         const p = positions.get(v.id);
@@ -142,6 +147,7 @@ function useVehicles(companyId: string, assetGroup: string | null) {
   const all = [assets, details, devices, operators, groups];
   return {
     rows,
+    groups: groups.data ?? [],
     isPending: all.some((q) => q.isPending),
     error: all.find((q) => q.isError)?.error ?? null,
     refetch: () => all.forEach((q) => void q.refetch()),
@@ -187,6 +193,14 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
     return m;
   }, [configs.data]);
 
+  /** IT-0081: the vehicle's own rule, else Alert Configuration's default for the alert type. */
+  const severityFor = (assetId: string, type: string) => {
+    const own = severity.get(`${assetId}|${type}`);
+    if (own) return { severity: own, severityDefault: false };
+    const d = defaultSeverity(type);
+    return { severity: d, severityDefault: d != null };
+  };
+
   const vehicles = useMemo(() => new Map(fleet.rows.map((v) => [v.id, v])), [fleet.rows]);
   const names = useMemo(() => new Map(ALERT_NAMES.map((t) => [t.id, t.label])), []);
   const loaded = !fleet.isPending && !configs.isPending && !fences.isPending;
@@ -215,14 +229,14 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
         description: a.message || style.about,
         plateNo: v?.plate ?? `Vehicle ${a.assetId.slice(0, 8)}`,
         assetId: a.assetId,
-        location: null,
         lat: a.lat,
         lng: a.lng,
         speed: a.speed,
-        severity: severity.get(`${a.assetId}|${a.type}`) ?? null,
+        ...severityFor(a.assetId, a.type),
       };
     });
     return { rows, more: inRange.length > rows.length };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, filter, history, vehicles, names, severity]);
 
   const q = query.trim().toLowerCase();
@@ -249,10 +263,39 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
       ? ''
       : 'Loading alerts…';
 
-  const filterVehicles = useMemo(
-    () => fleet.rows.map((v) => ({ id: v.id, label: v.plate })),
-    [fleet.rows],
-  );
+  // IT-0081: the Vehicle filter's tree, one branch per fleet group (sub-groups show their path).
+  const filterVehicles = useMemo((): VehicleGroup[] => {
+    const all = fleet.groups;
+    const byId = new Map(all.map((g) => [g.id, g]));
+    const path = (id: string) => {
+      const names: string[] = [];
+      for (
+        let g = byId.get(id), n = 0;
+        g && n < 10;
+        g = g.parent_id ? byId.get(g.parent_id) : undefined, n++
+      )
+        names.unshift(g.name);
+      return names.join(' › ');
+    };
+    const branches = new Map<string, VehicleGroup>();
+    for (const v of fleet.rows) {
+      const key = v.groupId ?? '';
+      const b: VehicleGroup = branches.get(key) ?? {
+        id: key || 'none',
+        label: key ? path(key) || 'Ungrouped' : 'Ungrouped',
+        items: [],
+      };
+      b.items.push({ id: v.id, label: v.plate });
+      branches.set(key, b);
+    }
+    return [...branches.values()].sort((x, y) =>
+      x.id === 'none'
+        ? 1
+        : y.id === 'none'
+          ? -1
+          : x.label.localeCompare(y.label, undefined, { numeric: true }),
+    );
+  }, [fleet.rows, fleet.groups]);
 
   return (
     <SmartTrackPage scope="st-alerts">
@@ -266,13 +309,20 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
               <h2 className="td-card__title ">{`Live Alerts (${rows.length.toLocaleString()}${more && !q ? '+' : ''})`}</h2>
             </div>
             <div className="td-card__right">
-              <span className="td-card__meta">Demo data</span>
               <SearchBox
                 id="td-alerts-q"
                 value={query}
                 onChange={setQuery}
-                placeholder="Search plate, operator, type…"
-              />
+                placeholder="Search…"
+                label="Search plate, operator, type…"
+              >
+                <span
+                  className="td-tpage__demo"
+                  title="The alerts and vehicle status on this page are generated demo activity"
+                >
+                  Demo data
+                </span>
+              </SearchBox>
               <div className="td-alerts__filter">
                 <button
                   type="button"
@@ -283,7 +333,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
                   title="Filters"
                   onClick={() => setFiltersOpen((o) => !o)}
                 >
-                  <Icon name="Funnel" size={15} />
+                  <Icon name="Funnel" size={14} />
                   {active > 0 && (
                     <span className="td-alerts__count" aria-hidden="true">
                       {active}
@@ -378,14 +428,12 @@ function AlertTable({
             <th>Severity</th>
             <th>Description</th>
             <th>Date &amp; Time</th>
-            <th>Location</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((a) => {
             const style = alertStyle(a.type);
             const on = alertKey(selected) === alertKey(a);
-            const where = a.location || coords(a);
             return (
               <tr
                 key={alertKey(a)}
@@ -404,22 +452,26 @@ function AlertTable({
                     {a.label}
                   </span>
                 </td>
-                <td className="td-alerts__sev">
+                <td
+                  className="td-alerts__sev"
+                  title={
+                    a.severityDefault
+                      ? 'Default severity for this alert type in Alert Configuration (no rule for this vehicle)'
+                      : undefined
+                  }
+                >
                   {severityOf(a.severity) ? <SeverityPill value={a.severity} /> : '—'}
                 </td>
                 <td className="td-alerts__desc" title={a.description || ''}>
                   {a.description || '—'}
                 </td>
                 <td className="td-alerts__time">{formatStamp(a.at)}</td>
-                <td className="td-alerts__loc" title={where || ''}>
-                  {where || '—'}
-                </td>
               </tr>
             );
           })}
           {!rows.length && empty && (
             <tr>
-              <td colSpan={6} className="td-empty">
+              <td colSpan={5} className="td-empty">
                 {empty}
               </td>
             </tr>

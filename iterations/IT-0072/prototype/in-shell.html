@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!--
+  IT-0072 prototype (Heeba, 7 Dec 2026). Starts from the current application: dev/heeba at commit
+  8bb46b3 (IT-0071: Centralized Tracking mini map details strip, pin popup, single map card and
+  timeline, filters). The app runs in the frame unchanged; the next requested changes are added
+  below as rounds (CSS / JS laid over the app), as in IT-0070. Nothing here changes app code.
+  ?page=tracking | grid | map opens that page; default: Centralized Tracking.
+-->
+<title>IT-0072 prototype · current application</title>
+<style>html,body{margin:0;height:100%}#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}</style>
+</head>
+<body>
+<iframe id="app" title="IoTIFY customer app"></iframe>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  app.src = '/app/N004/' + ({ tracking: 'tracking', grid: 'grid', map: 'map' }[new URLSearchParams(location.search).get('page')] || 'central');
+
+  /* ===================================================================== rounds
+     Prototype changes go here (CSS injected into the app frame, JS on its document). None yet. */
+  var CSS = '';
+  function inject() {
+    var d = app.contentDocument;
+    if (!d || !d.head || d.getElementById('it72-css')) return;
+    var s = d.createElement('style'); s.id = 'it72-css'; s.textContent = CSS;
+    d.head.appendChild(s);
+  }
+  setInterval(inject, 300);
+})();
+</script>
+</body>
+</html>

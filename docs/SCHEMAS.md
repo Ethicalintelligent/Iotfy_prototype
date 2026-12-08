@@ -54,7 +54,7 @@ There are no other schemas: no `telematics` (removed in IT-0042) and no `proto_<
 | Other per-asset details | `vehicle_io`, `asset_identifiers`, `certificates` | A vehicle's input/output port setup, extra tags and ids of an asset (RFID, plate history), calibration and inspection certificates |
 | Alert setup | `alert_rules`, `alert_rule_templates`, `alert_configs`, `alert_recipients`, `alert_tickets`, `notification_recipients`, `rule_settings` | Which alerts are switched on, their limits, schedules and recipients, and the tickets raised from them. `alert_rules.asset_group` links to `core.asset_group`. |
 | Geofences | `geofences`, `geofence_assignments`, `vehicle_geofences` | Zones drawn on the map, and which assets they apply to, on which days, with which enter and leave alerts |
-| Tickets | `tickets`, `ticket_events`, `ticket_attachments`, `ticket_settings`, `ticket_notification_reads` | Support tickets, their history and files, service-level settings |
+| Tickets | `tickets`, `ticket_events`, `ticket_attachments`, `ticket_settings`, `ticket_notification_reads`, `ticket_reads` | Support tickets, their history and files, service-level settings, each user's read marks (all tickets; per ticket since core change request 013) |
 
 **Ids:** `alert_rules` has a number id that the database gives (IT-0045); `alert_recipients.alert_rule_id` and `alert_tickets.alert_id` are numbers too. The app reserves new ids with `useNextIds`.
 

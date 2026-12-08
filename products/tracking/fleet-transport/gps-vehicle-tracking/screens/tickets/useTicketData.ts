@@ -16,6 +16,7 @@ import {
   useTicketAttachments,
   useTicketEvents,
   useTicketNotificationReads,
+  useTicketReads,
   useTicketSettings,
   useTickets,
   useVehicleDetails,
@@ -66,7 +67,9 @@ export type TicketAction =
     }
   | { kind: 'delete'; id: string }
   | { kind: 'settings'; settings: Partial<SettingsLike> }
-  | { kind: 'seen' };
+  | { kind: 'seen' }
+  /** Opening a ticket: its history up to now is read for this user (gps.ticket_reads). */
+  | { kind: 'read'; id: string };
 
 /**
  * A ticket as the page shows it: the row (with its gps vehicle and reporter ids as text) plus plate,
@@ -94,6 +97,12 @@ export interface TicketData {
   error: string | null;
   role: TicketRole;
   user: string;
+  /** The signed-in user's id as text (the tickets' reporter_id), null if unknown. */
+  userId: string | null;
+  /** When this user last marked the notifications as read (unread = newer activity by others). */
+  seenAt: string | null;
+  /** When this user last opened each ticket (ticket id → time). */
+  readAt: Record<string, string>;
   readOnly: boolean;
   can: { create: boolean; settings: boolean };
   settings: SettingsLike;
@@ -142,6 +151,7 @@ export function useTicketData(
   const files = useTicketAttachments({ ticket_id: ids }, some);
   const settingsRows = useTicketSettings({ company_id: Number(companyId) });
   const reads = useTicketNotificationReads({ user_id: userNo ?? -1 }, { enabled: userNo != null });
+  const ticketReads = useTicketReads({ user_id: userNo ?? -1 }, { enabled: userNo != null });
   // Ticket rows with their gps ids (vehicle, reporter) as text, like the rest of the page.
   const ticketRows = useMemo(
     () =>
@@ -216,6 +226,9 @@ export function useTicketData(
       error,
       role,
       user: me,
+      userId,
+      seenAt: reads.data?.[0]?.seen_at ?? null,
+      readAt: Object.fromEntries((ticketReads.data ?? []).map((r) => [r.ticket_id, r.seen_at ?? ''])),
       readOnly: role === 'viewer',
       can: { create: can(role, 'create'), settings: can(role, 'settings') },
       settings,
@@ -250,12 +263,14 @@ export function useTicketData(
     files.data,
     settings,
     reads.data,
+    ticketReads.data,
     scope,
     assets.data,
     loading,
     error,
     role,
     me,
+    userId,
   ]);
 
   const latest = useRef(data);
@@ -339,6 +354,12 @@ export function useTicketData(
       const refuse = (msg: string) => Promise.reject(msg);
       const now = new Date().toISOString();
 
+      if (a.kind === 'read') {
+        if (!userId || role === 'viewer') return {};
+        return run({
+          upserts: [{ table: 'ticket_reads', rows: [{ user_id: userNo!, ticket_id: a.id, seen_at: now }] }],
+        });
+      }
       if (a.kind === 'seen') {
         if (!userId || role === 'viewer') return {};
         return run({

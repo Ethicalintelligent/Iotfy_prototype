@@ -1,10 +1,17 @@
-// "Report Filters" side drawer: vehicles by group, period (day or date range with quick ranges),
-// the report's own conditions and the time format. Same checks and texts as the original.
-import { useMemo, useState, type FormEvent } from 'react';
-import { Dropdown, ErrorState, Loading } from '../smart-track/kit';
+// "Report Filters": vehicles by group, period (day or date range with quick ranges), the report's
+// own conditions and the time format. Same checks and texts as the original.
+// 8 Dec 2026 (Heeba's request): shown as Centralized Tracking's "Vehicle Filters" panel (floating
+// under the filter button, funnel title, icon rows on the left, the vehicle tree with "Select All",
+// fleets as groups and "ticked / total" on the right, Reset / Generate Report under the rows),
+// using Centralized Tracking's own components and stylesheet (`.st-central` scope) instead of the
+// side drawer.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Dropdown, ErrorState, Icon, Loading } from '../smart-track/kit';
+import { CheckTree, inFloating, type TreeGroup } from '../central/parts';
 import { addDays } from './dates';
 import { initialParams, paramError, type Param } from './definitions';
-import { Check, Drawer, FormField, FormSection, SearchBox, Segmented } from './ui';
+import '../central/central.css';
+import '../central/central.fix.css';
 
 export interface Scope {
   groups: { id: string; name: string; parentId: string | null }[];
@@ -30,127 +37,35 @@ export const QUICK_RANGES = [
 
 const NO_GROUP = '__none';
 
-/** Groups as a tree, in name order (as the original). */
-function tree(groups: Scope['groups']) {
-  const ids = new Set(groups.map((g) => g.id));
-  const children = new Map<string | null, Scope['groups']>();
-  for (const g of groups) {
-    const parent = g.parentId && ids.has(g.parentId) ? g.parentId : null;
-    children.set(parent, [...(children.get(parent) ?? []), g]);
+/** Groups in name order, a sub-group shown with its path ("North fleet / Riyadh"), "No group" last. */
+function treeGroups(scope: Scope): TreeGroup[] {
+  const byId = new Map(scope.groups.map((g) => [g.id, g]));
+  const path = (id: string): string => {
+    const names: string[] = [];
+    for (let g = byId.get(id), n = 0; g && n < 10; g = g.parentId ? byId.get(g.parentId) : undefined, n++)
+      names.unshift(g.name);
+    return names.join(' / ');
+  };
+  const m = new Map<string, { id: string; label: string }[]>();
+  for (const a of scope.assets) {
+    const key = a.groupId && byId.has(a.groupId) ? a.groupId : NO_GROUP;
+    m.set(key, [...(m.get(key) ?? []), { id: a.id, label: a.name }]);
   }
-  const out: { g: Scope['groups'][number]; depth: number }[] = [];
-  const walk = (parent: string | null, depth: number) =>
-    [...(children.get(parent) ?? [])]
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .forEach((g) => {
-        out.push({ g, depth });
-        walk(g.id, depth + 1);
-      });
-  walk(null, 0);
-  return out;
+  return [...m.entries()]
+    .map(([id, items]) => ({ id, label: id === NO_GROUP ? 'No group' : path(id), items }))
+    .sort((a, b) =>
+      a.id === NO_GROUP ? 1 : b.id === NO_GROUP ? -1 : a.label.localeCompare(b.label, undefined, { numeric: true }),
+    );
 }
 
-function VehicleTree({
-  scope,
-  value,
-  onChange,
-  noun,
-}: {
-  scope: Scope;
-  value: string[] | null;
-  onChange: (v: string[] | null) => void;
-  noun: { one: string; many: string };
-}) {
-  const [q, setQ] = useState('');
-  const allIds = useMemo(() => scope.assets.map((a) => a.id), [scope.assets]);
-  const picked = useMemo(() => new Set(value ?? allIds), [value, allIds]);
-  const query = q.trim().toLowerCase();
-  const groups = useMemo(() => {
-    const byGroup = new Map<string, Scope['assets']>();
-    for (const a of scope.assets) {
-      const key = a.groupId && scope.groups.some((g) => g.id === a.groupId) ? a.groupId : NO_GROUP;
-      byGroup.set(key, [...(byGroup.get(key) ?? []), a]);
-    }
-    const list = tree(scope.groups).map(({ g, depth }) => ({
-      id: g.id,
-      name: g.name,
-      depth,
-      assets: byGroup.get(g.id) ?? [],
-    }));
-    if (byGroup.has(NO_GROUP))
-      list.push({ id: NO_GROUP, name: 'No group', depth: 0, assets: byGroup.get(NO_GROUP)! });
-    return list
-      .map((g) => {
-        const hit = !query || g.name.toLowerCase().includes(query);
-        return {
-          ...g,
-          shown: hit ? g.assets : g.assets.filter((a) => a.name.toLowerCase().includes(query)),
-          hit,
-        };
-      })
-      .filter((g) => (g.hit ? g.assets.length > 0 || !query : g.shown.length > 0));
-  }, [scope, query]);
-  const commit = (s: Set<string>) =>
-    onChange(s.size === allIds.length ? null : allIds.filter((id) => s.has(id)));
-  const set = (ids: string[], on: boolean) => {
-    const s = new Set(picked);
-    ids.forEach((id) => (on ? s.add(id) : s.delete(id)));
-    commit(s);
-  };
-  if (!allIds.length)
-    return <p className="gp-rtree__empty">No {noun.many.toLowerCase()} to report on.</p>;
-  const summary =
-    value === null
-      ? `All groups & ${noun.many.toLowerCase()}`
-      : `${value.length} of ${allIds.length} ${noun.many.toLowerCase()}`;
+function Row({ icon, label, htmlFor, children }: { icon: string; label: string; htmlFor?: string; children?: React.ReactNode }) {
   return (
-    <div className="gp-rtree">
-      <div className="gp-rtree__bar">
-        <SearchBox
-          value={q}
-          onChange={setQ}
-          placeholder={`Search groups or ${noun.many.toLowerCase()}`}
-        />
-        <span className="gp-rtree__summary">{summary}</span>
-      </div>
-      <Check
-        className="gp-rtree__all"
-        checked={value === null}
-        mixed={picked.size > 0}
-        onChange={(on) => onChange(on ? null : [])}
-      >
-        Select all
-      </Check>
-      <ul className="gp-rtree__list">
-        {groups.map((g) => {
-          const ids = g.assets.map((a) => a.id);
-          const n = ids.filter((id) => picked.has(id)).length;
-          return (
-            <li key={g.id} style={{ paddingLeft: g.depth * 16 }}>
-              <Check
-                className="gp-rtree__group"
-                checked={ids.length > 0 && n === ids.length}
-                mixed={n > 0}
-                onChange={(on) => set(ids, on)}
-              >
-                <b>{g.name}</b>
-                <em>{ids.length}</em>
-              </Check>
-              {g.shown.length > 0 && (
-                <ul>
-                  {g.shown.map((a) => (
-                    <li key={a.id}>
-                      <Check checked={picked.has(a.id)} onChange={(on) => set([a.id], on)}>
-                        {a.name}
-                      </Check>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    <div className="mt-vf__row">
+      <span className="mt-vf__icon" aria-hidden="true">
+        <Icon name={icon} size={16} />
+      </span>
+      {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <span className="rp-cf__lbl">{label}</span>}
+      {children}
     </div>
   );
 }
@@ -186,8 +101,50 @@ export function FilterDrawer({
   noAssets: boolean;
   noDates?: boolean;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
   const [v, setV] = useState(value);
+  const [custom, setCustom] = useState(false);
   const patch = (p: Partial<FilterValue>) => setV((x) => ({ ...x, ...p }));
+
+  // Closes on Escape and on a click outside the panel and its button (not inside its drop-downs).
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.td-pop__menu--float') && onClose();
+    const down = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (
+        panel.current &&
+        !panel.current.closest('.rp-fwrap')?.contains(t) &&
+        !inFloating(t) &&
+        !t?.closest?.('.td-pop__menu--float')
+      )
+        onClose();
+    };
+    window.addEventListener('keydown', key);
+    document.addEventListener('mousedown', down);
+    return () => {
+      window.removeEventListener('keydown', key);
+      document.removeEventListener('mousedown', down);
+    };
+  }, [onClose]);
+
+  // Stays inside the window: moves left when the screen is too narrow for it under the button.
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = panel.current;
+      if (!el || !el.offsetWidth) return;
+      const r = el.getBoundingClientRect();
+      const zoom = r.width / el.offsetWidth || 1;
+      const left0 = r.left + shift * zoom;
+      const over = left0 + r.width - (window.innerWidth - 12);
+      setShift(over > 0 ? Math.min(over, Math.max(0, left0 - 12)) / zoom : 0);
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const days = (Date.parse(v.to) - Date.parse(v.from)) / 864e5 + 1;
   const dateError = noDates
     ? null
@@ -208,15 +165,18 @@ export function FilterDrawer({
   );
   const setParam = (key: string, val: string) =>
     setV((x) => ({ ...x, params: { ...x.params, [key]: val } }));
-  const quick =
+  const matched =
     QUICK_RANGES.find((r) => {
       const [a, b] = r.days(today);
       return a === v.from && b === v.to;
     })?.id ?? '';
+  const quick = custom || !matched ? 'custom' : matched;
   const pickQuick = (id: string) => {
+    if (id === 'custom') return setCustom(true);
     const r = QUICK_RANGES.find((x) => x.id === id);
     if (r) {
       const [from, to] = r.days(today);
+      setCustom(false);
       patch({ from, to });
     }
   };
@@ -225,90 +185,109 @@ export function FilterDrawer({
     if (!dateError && !noneLeft && Object.values(errors).every((x) => !x)) onApply(v);
   };
 
+  const groups = useMemo(() => (scope ? treeGroups(scope) : []), [scope]);
+  const allIds = useMemo(() => scope?.assets.map((a) => a.id) ?? [], [scope]);
+  const selected = useMemo(() => new Set(v.assets ?? allIds), [v.assets, allIds]);
+  const pick = (s: Set<string>) =>
+    patch({ assets: s.size === allIds.length ? null : allIds.filter((id) => s.has(id)) });
+  const many = noun.many.toLowerCase();
+  const note = noneLeft
+    ? `Pick at least one ${noun.one.toLowerCase()}.`
+    : noAssets
+      ? ''
+      : v.assets === null
+        ? `All groups & ${many}`
+        : `${v.assets.length} of ${allIds.length} ${many}`;
+  const twoCols = !noAssets;
+
   return (
-    <Drawer
-      title="Report Filters"
-      subtitle={reportLabel}
-      icon="Funnel"
-      onClose={onClose}
-      formId="gp-rpt-filters"
-      submitLabel="Generate Report"
-      onReset={() => setV({ ...value, assets: null, h24: false, params: initialParams(paramDefs) })}
-    >
-      <div className="td-form__scroll">
-        <form id="gp-rpt-filters" className="td-form" onSubmit={submit} noValidate>
-          {!noAssets && (
-            <FormSection title={`Groups & ${noun.many}`} icon="Layers">
-              <FormField
-                label={`Pick ${noun.many.toLowerCase()} to report on`}
-                error={noneLeft ? `Pick at least one ${noun.one.toLowerCase()}.` : null}
-                group
-              >
-                {scopeError ? (
-                  <ErrorState message={scopeError.message} onRetry={onRetry} />
-                ) : scope ? (
-                  <VehicleTree
-                    scope={scope}
-                    value={v.assets}
-                    onChange={(a) => patch({ assets: a })}
-                    noun={noun}
-                  />
-                ) : (
-                  <Loading label={`Loading ${noun.many.toLowerCase()}…`} />
-                )}
-              </FormField>
-            </FormSection>
-          )}
-          {!noDates && (
-            <FormSection title={singleDay ? 'Day' : 'Date range'} icon="CalendarDays" cols={2}>
-              {singleDay ? (
-                <FormField label="Date" error={dateError}>
+    <div className="st-central rp-cf">
+      <div
+        ref={panel}
+        className={`mt-vf${twoCols ? '' : ' is-single'}`}
+        role="dialog"
+        aria-labelledby="rp-cf-title"
+        style={shift ? { left: -shift } : undefined}
+      >
+        <div className="mt-vf__head">
+          <h3 id="rp-cf-title">
+            Report Filters <small>{reportLabel}</small>
+          </h3>
+          <button type="button" className="mt-vf__close" aria-label="Close filters" onClick={onClose}>
+            <Icon name="X" size={15} />
+          </button>
+        </div>
+        <form id="gp-rpt-filters" className="mt-vf__body" onSubmit={submit} noValidate>
+          <div className="mt-vf__fields">
+            {!noDates &&
+              (singleDay ? (
+                <Row icon="CalendarDays" label="Date" htmlFor="rp-cf-day">
                   <input
+                    id="rp-cf-day"
+                    className="rp-cf__in"
                     type="date"
                     value={v.day}
                     max={today}
                     onChange={(e) => patch({ day: e.target.value })}
                   />
-                </FormField>
+                </Row>
               ) : (
-                <>
-                  <FormField label="Quick range" className="gp-rpt__quick" group>
-                    <Segmented
-                      label="Quick range"
-                      value={quick}
-                      onChange={pickQuick}
-                      options={QUICK_RANGES.map(({ id, label }) => ({ id, label }))}
-                    />
-                  </FormField>
-                  <FormField label="From date">
-                    <input
-                      type="date"
-                      value={v.from}
-                      max={v.to}
-                      onChange={(e) => patch({ from: e.target.value })}
-                    />
-                  </FormField>
-                  <FormField label="To date" error={dateError}>
-                    <input
-                      type="date"
-                      value={v.to}
-                      min={v.from}
-                      max={today}
-                      onChange={(e) => patch({ to: e.target.value })}
-                    />
-                  </FormField>
-                </>
-              )}
-            </FormSection>
-          )}
-          {paramDefs.length > 0 && (
-            <FormSection title="Report conditions" icon="SlidersHorizontal" cols={2}>
-              {paramDefs.map((p) => (
-                <FormField
-                  key={p.key}
-                  label={p.unit ? `${p.label} (${p.unit})` : p.label}
-                  required={p.required}
-                  error={errors[p.key]}
+                <div className="rp-cf__date">
+                  <Row icon="CalendarDays" label="Date range" />
+                  <div className="mt-dseg" role="radiogroup" aria-label="Quick range">
+                    {[...QUICK_RANGES.map(({ id, label }) => [id, label]), ['custom', 'Custom']].map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={quick === id}
+                        className={quick === id ? 'is-on' : ''}
+                        onClick={() => pickQuick(id!)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="rp-cf__range">
+                    <label>
+                      <span>From</span>
+                      <input
+                        className="rp-cf__in"
+                        type="date"
+                        value={v.from}
+                        max={v.to}
+                        aria-label="From date"
+                        onChange={(e) => {
+                          setCustom(true);
+                          patch({ from: e.target.value });
+                        }}
+                      />
+                    </label>
+                    <label>
+                      <span>To</span>
+                      <input
+                        className="rp-cf__in"
+                        type="date"
+                        value={v.to}
+                        min={v.from}
+                        max={today}
+                        aria-label="To date"
+                        onChange={(e) => {
+                          setCustom(true);
+                          patch({ to: e.target.value });
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              ))}
+            {dateError && <p className="mt-hf2__err rp-cf__err">{dateError}</p>}
+            {paramDefs.map((p) => (
+              <div key={p.key}>
+                <Row
+                  icon="SlidersHorizontal"
+                  label={`${p.unit ? `${p.label} (${p.unit})` : p.label}${p.required ? ' *' : ''}`}
+                  htmlFor={p.type === 'select' ? undefined : `rp-cf-${p.key}`}
                 >
                   {p.type === 'select' ? (
                     <Dropdown
@@ -322,6 +301,8 @@ export function FilterDrawer({
                     />
                   ) : (
                     <input
+                      id={`rp-cf-${p.key}`}
+                      className="rp-cf__in"
                       type={p.type === 'time' ? 'time' : 'number'}
                       min={p.type === 'number' ? 0 : undefined}
                       step="any"
@@ -330,23 +311,82 @@ export function FilterDrawer({
                       onChange={(e) => setParam(p.key, e.target.value)}
                     />
                   )}
-                </FormField>
-              ))}
-            </FormSection>
-          )}
-          <FormSection title="Time format" icon="Clock">
-            <Segmented
-              label="Time format"
-              value={v.h24 ? '24h' : '12h'}
-              onChange={(x) => patch({ h24: x === '24h' })}
-              options={[
-                { id: '12h', label: '12-hour' },
-                { id: '24h', label: '24-hour' },
-              ]}
-            />
-          </FormSection>
+                </Row>
+                {errors[p.key] && <p className="mt-hf2__err rp-cf__err">{errors[p.key]}</p>}
+              </div>
+            ))}
+            <Row icon="Clock" label="Time format">
+              <div className="mt-dseg rp-cf__seg" role="radiogroup" aria-label="Time format">
+                {(
+                  [
+                    ['12h', '12-hour'],
+                    ['24h', '24-hour'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={(v.h24 ? '24h' : '12h') === id}
+                    className={(v.h24 ? '24h' : '12h') === id ? 'is-on' : ''}
+                    onClick={() => patch({ h24: id === '24h' })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </Row>
+          </div>
+          {twoCols &&
+            (scopeError ? (
+              <div className="mt-vf__tree">
+                <ErrorState message={scopeError.message} onRetry={onRetry} />
+              </div>
+            ) : scope ? (
+              allIds.length ? (
+                <CheckTree
+                  id="rp-cf-pick"
+                  className="mt-vf__tree"
+                  label={`Groups & ${noun.many}`}
+                  placeholder={`Search groups or ${many}...`}
+                  groups={groups}
+                  selected={selected}
+                  onChange={pick}
+                />
+              ) : (
+                <p className="mt-vf__tree rp-cf__none">No {many} to report on.</p>
+              )
+            ) : (
+              <div className="mt-vf__tree">
+                <Loading label={`Loading ${many}…`} />
+              </div>
+            ))}
+          <div className="mt-vf__foot">
+            {note && (
+              <p className={`mt-vf__note${noneLeft ? ' is-bad' : ''}`} role="status">
+                {note}
+              </p>
+            )}
+            <div className="mt-vf__actions">
+              <button
+                type="button"
+                className="td-btn td-btn--ghost"
+                onClick={() => {
+                  setCustom(false);
+                  // back to the page's start: Yesterday, all vehicles, no conditions, 12-hour
+                  const y = addDays(today, -1);
+                  setV({ ...value, from: y, to: y, day: y, assets: null, h24: false, params: initialParams(paramDefs) });
+                }}
+              >
+                Reset
+              </button>
+              <button type="submit" className="td-btn td-btn--primary">
+                Generate Report
+              </button>
+            </div>
+          </div>
         </form>
       </div>
-    </Drawer>
+    </div>
   );
 }

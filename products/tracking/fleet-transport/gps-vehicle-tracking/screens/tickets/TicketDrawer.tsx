@@ -1,0 +1,429 @@
+// Create / edit ticket in the approved design's "Create Support Ticket" drawer (IT-0082).
+// The live form's fields, rules and actions are kept: Source (Manual / Alert) with the alert picker
+// (the former "From Alert" list), Plate Number, Category, Priority with its SLA hours, Assign To
+// (support team), Subject, Description; required Subject, Plate Number and Category; create / edit
+// through useTicketData. Files picked here are attached right after the ticket is created (1 MB each,
+// the live attachment rule).
+import { useEffect, useState } from 'react';
+import type { DemoAlert } from '../../tickets';
+import { Portal } from './dialogs';
+import { AGENTS, CATEGORIES, PRIORITIES, fmt, shortId, size } from './format';
+import { Dropdown, RIcon } from './ref-ui';
+import type { Fields, Ticket, TicketAction, TicketData } from './useTicketData';
+
+const MAX_FILE = 1048576;
+const MAX_FILES = 5;
+type Apply = (action: TicketAction) => Promise<{ id?: string }>;
+interface Draft {
+  source: 'Manual' | 'Alert';
+  alertId: string;
+  asset_id: string;
+  category: string;
+  priority: string;
+  assignee: string;
+  subject: string;
+  description: string;
+}
+interface Picked {
+  name: string;
+  type: string;
+  size: number;
+  dataUrl: string;
+}
+
+export function TicketDrawer({
+  data,
+  ticket,
+  alert,
+  preset,
+  apply,
+  toast,
+  onClose,
+  onCreated,
+  onSaved,
+}: {
+  data: TicketData;
+  ticket: Ticket | null;
+  alert?: DemoAlert;
+  /** Starting values for a follow-up ticket. */
+  preset?: Partial<Draft>;
+  apply: Apply;
+  toast: (text: string, error?: boolean) => void;
+  onClose: () => void;
+  onCreated: (id: string) => void;
+  onSaved: (t: Ticket) => void;
+}) {
+  const agent = data.role === 'agent';
+  const fromAlert = (a: DemoAlert): Partial<Draft> => ({
+    source: 'Alert',
+    alertId: a.id,
+    subject: `${a.type} · ${a.plate}`,
+    asset_id: a.asset_id,
+    category: a.category,
+    priority: a.priority,
+    description: `${a.description} at ${fmt(a.at)} (${a.location}).`,
+  });
+  const initial: Draft = ticket
+    ? {
+        source: ticket.source === 'Alert' ? 'Alert' : 'Manual',
+        alertId: '',
+        asset_id: ticket.asset_id ?? '',
+        category: ticket.category ?? '',
+        priority: ticket.priority ?? 'Medium',
+        assignee: ticket.assignee ?? 'Support Desk',
+        subject: ticket.subject ?? '',
+        description: ticket.description ?? '',
+      }
+    : {
+        source: 'Manual',
+        alertId: '',
+        asset_id: '',
+        category: '',
+        priority: 'Medium',
+        assignee: 'Support Desk',
+        subject: '',
+        description: '',
+        ...preset,
+        ...(alert ? fromAlert(alert) : {}),
+      };
+  const [d, setD] = useState<Draft>(initial);
+  const [files, setFiles] = useState<Picked[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const set = (patch: Partial<Draft>) => setD((p) => ({ ...p, ...patch }));
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [onClose]);
+
+  const s = data.settings;
+  const sla: Record<string, unknown> = {
+    Critical: s.sla_critical_h,
+    High: s.sla_high_h,
+    Medium: s.sla_medium_h,
+    Low: s.sla_low_h,
+  };
+  const picked = data.alerts.find((a) => a.id === d.alertId);
+  const missing = [
+    !d.subject.trim() && 'Subject',
+    !d.asset_id && 'Plate Number',
+    !d.category && 'Category',
+    d.source === 'Alert' && !ticket && !d.alertId && 'Alert',
+  ].filter(Boolean) as string[];
+  const bad = (k: string) => tried && missing.includes(k);
+  // The 'Please fill in' message follows the fields as they are filled; Neon's errors stay as given.
+  const shownError = error?.startsWith('Please fill in')
+    ? missing.length
+      ? `Please fill in: ${missing.join(', ')}.`
+      : null
+    : error;
+
+  const addFiles = (list: FileList | null) => {
+    const all = [...(list ?? [])];
+    for (const f of all) {
+      if (files.length >= MAX_FILES) return toast(`Up to ${MAX_FILES} files`, true);
+      if (f.size > MAX_FILE) {
+        toast(`${f.name} is larger than 1 MB`, true);
+        continue;
+      }
+      const rd = new FileReader();
+      rd.onload = () =>
+        setFiles((p) =>
+          p.length >= MAX_FILES ? p : [...p, { name: f.name, type: f.type, size: f.size, dataUrl: String(rd.result) }],
+        );
+      rd.onerror = () => toast(`${f.name} could not be read`, true);
+      rd.readAsDataURL(f);
+    }
+  };
+
+  const submit = () => {
+    setTried(true);
+    if (missing.length) return setError(`Please fill in: ${missing.join(', ')}.`);
+    const fields: Fields = {
+      subject: d.subject.trim(),
+      asset_id: d.asset_id,
+      category: d.category as Fields['category'],
+      priority: d.priority as Fields['priority'],
+      assignee: agent ? d.assignee : ticket ? (ticket.assignee ?? null) : null,
+      description: d.description.trim(),
+    };
+    let action: TicketAction;
+    if (!ticket) {
+      action = {
+        kind: 'create',
+        fields,
+        alert: d.source === 'Alert' && picked ? { type: picked.type, at: picked.at, location: picked.location } : undefined,
+      };
+    } else {
+      const changes = [];
+      if (ticket.priority !== fields.priority) changes.push(`priority to ${fields.priority}`);
+      if (ticket.assignee !== fields.assignee) changes.push(`assignee to ${fields.assignee}`);
+      action = {
+        kind: 'edit',
+        id: ticket.id,
+        fields,
+        note: changes.length ? `Changed ${changes.join(', ')}` : 'Ticket details edited',
+      };
+    }
+    setBusy(true);
+    apply(action).then(
+      async (r) => {
+        if (ticket) {
+          setBusy(false);
+          return onSaved(ticket);
+        }
+        const id = r.id ?? '';
+        for (const f of files) {
+          try {
+            await apply({ kind: 'attach', id, file: f });
+          } catch (msg) {
+            toast(String(msg), true);
+          }
+        }
+        setBusy(false);
+        onCreated(id);
+      },
+      (msg: string) => {
+        setBusy(false);
+        setError(msg);
+      },
+    );
+  };
+
+  const vehicleOpts = data.vehicles.map((v) => ({ value: v.id, label: v.plate }));
+  const alertOpts = data.alerts.map((a) => ({ value: a.id, label: `${a.type} · ${a.plate}`, hint: fmt(a.at).slice(11) }));
+
+  return (
+    <Portal>
+      <div className="tr-drawer__scrim" onClick={onClose} />
+      <div className="tr-drawer" role="dialog" aria-modal="true" aria-label={ticket ? 'Edit ticket' : 'Create Support Ticket'}>
+        <div className="tr-drawer__head">
+          <span className="tr-drawer__icon">
+            <RIcon name={ticket ? 'edit' : 'plus'} size={18} />
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div className="tr-drawer__title">{ticket ? `Edit ${shortId(ticket.id)}` : 'Create Support Ticket'}</div>
+            <div className="tr-drawer__sub">
+              {ticket ? 'Change the ticket details and save' : 'Tell us about the issue and our team will get back to you'}
+            </div>
+          </div>
+          <button type="button" className="tr-x" aria-label="Close" onClick={onClose}>
+            <RIcon name="x" size={14} />
+          </button>
+        </div>
+        <div className="tr-drawer__body">
+          {shownError && (
+            <div className="tr-banner" role="alert">
+              {shownError}
+            </div>
+          )}
+          <section className="tr-sec">
+            <div className="tr-sec__head">
+              <RIcon name="info" size={16} />
+              Ticket Details
+            </div>
+            <div className="tr-fgrid">
+              <div className="tr-field">
+                <span className="tr-field__label">
+                  Source <em>*</em>
+                </span>
+                <Dropdown
+                  value={d.source}
+                  label="Source"
+                  placeholder="Select source"
+                  disabled={!!ticket}
+                  options={[
+                    { value: 'Manual', label: 'Manual' },
+                    { value: 'Alert', label: 'Alert' },
+                  ]}
+                  onChange={(v) => set(v === 'Manual' ? { source: 'Manual', alertId: '' } : { source: 'Alert' })}
+                />
+              </div>
+              <div className={`tr-field${bad('Alert') ? ' is-bad' : ''}`}>
+                <span className="tr-field__label">
+                  Alert Type{d.source === 'Alert' && !ticket && <em> *</em>}
+                </span>
+                {ticket ? (
+                  <Dropdown
+                    value="x"
+                    label="Alert Type"
+                    placeholder="—"
+                    disabled
+                    options={[{ value: 'x', label: ticket.alert_type || '—' }]}
+                    onChange={() => undefined}
+                  />
+                ) : (
+                  <Dropdown
+                    value={d.alertId}
+                    label="Alert Type"
+                    placeholder={
+                      d.source === 'Alert'
+                        ? alertOpts.length
+                          ? 'Select alert'
+                          : 'No alerts for your vehicles today'
+                        : 'Select source "Alert" first'
+                    }
+                    disabled={d.source !== 'Alert' || !alertOpts.length}
+                    options={alertOpts}
+                    onChange={(v) => {
+                      const a = data.alerts.find((x) => x.id === v);
+                      if (a) set(fromAlert(a));
+                    }}
+                  />
+                )}
+              </div>
+              <div className={`tr-field${bad('Plate Number') ? ' is-bad' : ''}`}>
+                <span className="tr-field__label">
+                  Plate Number <em>*</em>
+                </span>
+                <Dropdown
+                  value={d.asset_id}
+                  label="Plate Number"
+                  placeholder="Select vehicle"
+                  options={vehicleOpts}
+                  onChange={(v) => set({ asset_id: v })}
+                />
+              </div>
+              {picked && d.source === 'Alert' && (
+                <div className="tr-alertbox">
+                  <RIcon name="siren" size={15} />
+                  <span>
+                    <b>
+                      {picked.type} alert · {picked.plate}
+                    </b>
+                    {fmt(picked.at)} · {picked.location} · <span className="tr-demo">Demo alert</span>
+                  </span>
+                </div>
+              )}
+              <div className={`tr-field${bad('Category') ? ' is-bad' : ''}`}>
+                <span className="tr-field__label">
+                  Category <em>*</em>
+                </span>
+                <Dropdown
+                  value={d.category}
+                  label="Category"
+                  placeholder="Select category"
+                  options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+                  onChange={(v) => set({ category: v })}
+                />
+              </div>
+              <div className="tr-field">
+                <span className="tr-field__label">
+                  Priority <em>*</em>
+                </span>
+                <Dropdown
+                  value={d.priority}
+                  label="Priority"
+                  placeholder="Select priority"
+                  options={PRIORITIES.map((p) => ({ value: p, label: p, hint: `SLA ${String(sla[p])} h` }))}
+                  onChange={(v) => set({ priority: v })}
+                />
+              </div>
+              {agent && (
+                <div className="tr-field">
+                  <span className="tr-field__label">Assign To</span>
+                  <Dropdown
+                    value={AGENTS.includes(d.assignee) ? d.assignee : AGENTS[0]!}
+                    label="Assign To"
+                    placeholder="Select"
+                    options={AGENTS.map((a) => ({ value: a, label: a }))}
+                    onChange={(v) => set({ assignee: v })}
+                  />
+                </div>
+              )}
+              <div className={`tr-field is-wide${bad('Subject') ? ' is-bad' : ''}`}>
+                <label htmlFor="tr-subject">
+                  Subject <em>*</em>
+                </label>
+                <input
+                  id="tr-subject"
+                  maxLength={120}
+                  value={d.subject}
+                  placeholder="Briefly describe your issue"
+                  autoFocus
+                  onChange={(e) => set({ subject: e.target.value })}
+                />
+              </div>
+              <div className="tr-field is-wide">
+                <label htmlFor="tr-desc">Message</label>
+                <textarea
+                  id="tr-desc"
+                  maxLength={2000}
+                  value={d.description}
+                  placeholder="Tell us more about the issue: what happened, when, and what has been tried"
+                  onChange={(e) => set({ description: e.target.value })}
+                />
+                <span className="tr-field__count">{d.description.length.toLocaleString('en-US')} / 2,000</span>
+              </div>
+              {!ticket && (
+                <div className="tr-field is-wide">
+                  <span className="tr-field__label">
+                    Attachments <small className="tr-field__note">Up to {MAX_FILES} files · 1 MB each</small>
+                  </span>
+                  <div className="tr-upfiles">
+                    <label className="tr-upload" title={files.length >= MAX_FILES ? `Up to ${MAX_FILES} files` : 'Attach files'}>
+                      <RIcon name="clip" size={14} />
+                      Attach Files
+                      <input
+                        type="file"
+                        multiple
+                        hidden
+                        disabled={files.length >= MAX_FILES}
+                        onChange={(e) => {
+                          addFiles(e.target.files);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {files.length ? (
+                      files.map((f, i) => (
+                        <span key={`${f.name}-${i}`} className="tr-fchip" title={`${f.name} · ${size(f.size)}`}>
+                          <RIcon name="file" size={12} />
+                          <b>{f.name}</b>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${f.name}`}
+                            onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}
+                          >
+                            <RIcon name="x" size={10} />
+                          </button>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="tr-upfiles__none">No files attached yet</span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+        <div className="tr-drawer__foot">
+          <button
+            type="button"
+            className="tr-btn tr-btn--ghost tr-btn--lg"
+            onClick={() => {
+              setD(initial);
+              setFiles([]);
+              setError(null);
+              setTried(false);
+            }}
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            className={`tr-btn tr-btn--lg${missing.length ? ' is-incomplete' : ''}`}
+            disabled={busy}
+            onClick={submit}
+          >
+            {ticket ? 'Save' : 'Submit Ticket'}
+          </button>
+        </div>
+      </div>
+    </Portal>
+  );
+}

@@ -24,11 +24,13 @@ export interface AlertRow {
   description: string;
   plateNo: string;
   assetId: string;
-  location: string | null;
+  location?: string | null;
   lat: number | null;
   lng: number | null;
   speed: number | null;
   severity: string | null;
+  /** IT-0081: the severity is Alert Configuration's default for the type (the vehicle has no rule). */
+  severityDefault?: boolean;
 }
 
 export interface VehicleRow {

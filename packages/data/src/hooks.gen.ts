@@ -112,6 +112,7 @@ export const useTelecomSiteDetails = (filter?: Filter<'telecom_site_details'>, o
 export const useTicketAttachments = (filter?: Filter<'ticket_attachments'>, options?: TableQueryOptions) => useTable('ticket_attachments', filter, options);
 export const useTicketEvents = (filter?: Filter<'ticket_events'>, options?: TableQueryOptions) => useTable('ticket_events', filter, options);
 export const useTicketNotificationReads = (filter?: Filter<'ticket_notification_reads'>, options?: TableQueryOptions) => useTable('ticket_notification_reads', filter, options);
+export const useTicketReads = (filter?: Filter<'ticket_reads'>, options?: TableQueryOptions) => useTable('ticket_reads', filter, options);
 export const useTicketSettings = (filter?: Filter<'ticket_settings'>, options?: TableQueryOptions) => useTable('ticket_settings', filter, options);
 export const useTickets = (filter?: Filter<'tickets'>, options?: TableQueryOptions) => useTable('tickets', filter, options);
 export const useTrackedAsset = (filter?: Filter<'tracked_asset'>, options?: TableQueryOptions) => useTable('tracked_asset', filter, options);
