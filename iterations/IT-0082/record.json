@@ -1,0 +1,44 @@
+{
+  "id": "IT-0082",
+  "type": "Major",
+  "module": "Partner Portal (MVTS)",
+  "requirement": "MVTS Partner screens for the design's other partner types: Falcon Telematics (white-label, own plans) and Metro Fleet Partners (platform-managed), chosen from the signed-in dealer",
+  "tool": "Claude Code",
+  "developer": "Aravinth",
+  "branch": "dev/aravind",
+  "status": "Pending",
+  "started_at": "2026-12-07T08:57:57.521Z",
+  "finished_at": null,
+  "segments": [
+    {
+      "phase": "understanding",
+      "from": "2026-12-07T08:57:57.521Z",
+      "to": null
+    }
+  ],
+  "rounds": [
+    {
+      "text": "Falcon Telematics: Subscriptions allowance and Your plans, Setup White label and Solutions you offer, brand in View as Customer",
+      "at": "2026-12-07T09:16:14.129Z"
+    },
+    {
+      "text": "Metro Fleet Partners: Request change on a customer's plan",
+      "at": "2026-12-07T09:23:07.379Z"
+    },
+    {
+      "text": "Remaining pages and functions of the design (gap analysis)",
+      "at": "2026-12-07T09:41:50.634Z"
+    },
+    {
+      "text": "View as Customer as a button in Customers (no Companies menu or access card)",
+      "at": "2026-12-07T11:03:54.518Z"
+    }
+  ],
+  "bugs": [],
+  "manual_intervention": [],
+  "remarks": [],
+  "screenshots": [],
+  "manual_estimate_hours": null,
+  "commits": [],
+  "start_commit": "ef04686"
+}

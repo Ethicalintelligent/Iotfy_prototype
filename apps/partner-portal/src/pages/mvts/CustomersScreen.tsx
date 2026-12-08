@@ -12,6 +12,7 @@ import {
   CTY,
   ROLE_NAME,
   alertsOf,
+  REAL_COMPANY,
   audit,
   brandName,
   coById,
@@ -37,8 +38,8 @@ import {
 } from './data/store';
 import { Ic, MvtsRoot, PhSelect, fmtT, useToast } from './ui';
 import { CtxPick } from './CtxPick';
+import { useAuth } from '@iotify/auth';
 import { SettingsTab } from './SettingsTab';
-import { startVac } from './data/customer';
 import { PlanTab } from './PlanTab';
 import { Wizard, continueWiz, newWiz, type WizState } from './Wizard';
 
@@ -58,7 +59,7 @@ export default function CustomersScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [toast, showToast] = useToast();
-  // the message on return from View as Customer ("Back in the Partner portal")
+  // a message passed by the screen that sent the user here
   const loc = useLocation();
   useEffect(() => {
     const m = (loc.state as any)?.toast;
@@ -291,6 +292,53 @@ type Lc = 'activate' | 'suspend' | 'reactivate' | 'deactivate' | null;
 function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBack: () => void }) {
   const { s, co, toast } = p;
   const navigate = useNavigate();
+  const auth = useAuth();
+  const [vacBusy, setVacBusy] = useState(false);
+  /** View as Customer: opens the paired real company's actual Customer portal on its dashboard, in a
+   *  new tab, through the logged one-time session link (no intermediate screen; the reason is
+   *  recorded for the Partner). This tab stays on the company, so returning restores it. */
+  const viewAsCustomer = async () => {
+    const real = String(REAL_COMPANY[co.id]);
+    const apps = auth.rules ? auth.rules.myApps(real) : [];
+    // Open the app of the company's own solution (GPS Vehicle Tracking first), never another one.
+    const SOL_APP: Record<string, RegExp> = {
+      vt: /^gps vehicle tracking$/i,
+      fm: /fuel monitoring/i,
+      at: /asset tracking/i,
+      tm: /temperature/i,
+      wm: /waste/i,
+    };
+    const app = co.sol
+      .map((k) => SOL_APP[k] && apps.find((x: any) => SOL_APP[k]!.test(x.name || '')))
+      .find(Boolean);
+    if (!app)
+      return toast(
+        'The paired company in the Customer portal has no ' +
+          co.sol.map((k) => solName(s, k)).join(' or ') +
+          ' app, so there is nothing to open.',
+      );
+    const win = window.open('about:blank', '_blank'); // opened now, so the browser does not block it
+    setVacBusy(true);
+    try {
+      const l = await auth.startSupport({
+        level: 'Company',
+        account: real,
+        product: app.id,
+        reason: 'View as Customer (' + co.n + ', from Customers)',
+      });
+      if (win) win.location.href = l.url;
+      else window.location.href = l.url;
+      update((st) =>
+        audit(st, co.n, 'View as Customer', 'Customer portal opened (session ' + l.id + ')'),
+      );
+      toast('Customer portal opened in a new tab');
+    } catch (e) {
+      win?.close();
+      toast((e as Error).message);
+    } finally {
+      setVacBusy(false);
+    }
+  };
   // ?tab=subs opens Plan and solutions (Subscriptions › Open, as in the design)
   const [params] = useSearchParams();
   const t0 = params.get('tab') || '';
@@ -397,6 +445,7 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
         <button
           type="button"
           className="btn2"
+          data-leave=""
           onClick={() => navigate('/mvts-co/' + co.id + '/vehicle')}
         >
           <Ic n="truck" s={13} />
@@ -433,27 +482,14 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
           Deactivate
         </button>
       ) : null}
-      {co.status === 'Active' ? (
+      {co.status === 'Active' && REAL_COMPANY[co.id] ? (
         <button
           type="button"
           className="btn2"
-          title="Open this company's platform as its Company Admin. No password is used; every action is recorded under your name."
-          onClick={() => {
-            let ok = false;
-            update(
-              (st) =>
-                (ok = startVac(
-                  st,
-                  co.id,
-                  '/mvts-customers/' + co.id + (tab !== 'overview' ? '?tab=' + tab : ''),
-                )),
-            );
-            if (ok)
-              navigate('/mvts-vac/' + co.id + '/cdash', {
-                state: { toast: 'Viewing ' + co.n + ' as its Company Admin' },
-              });
-            else toast('View as Customer is only for your own active companies');
-          }}
+          data-leave=""
+          title="Open this company's own Customer portal, as its Company Admin sees it. The session is logged under your name."
+          disabled={vacBusy || !!auth.support}
+          onClick={() => void viewAsCustomer()}
         >
           <Ic n="eye" s={13} />
           View as Customer
@@ -537,7 +573,7 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
   return (
     <>
       <div className="cmback">
-        <button type="button" className="btn2" onClick={p.onBack}>
+        <button type="button" className="btn2" data-leave="" onClick={p.onBack}>
           <Ic n="back" s={14} />
           All customers
         </button>
