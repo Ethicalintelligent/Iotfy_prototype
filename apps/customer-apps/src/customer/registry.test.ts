@@ -103,7 +103,7 @@ describe('product registry', () => {
       'Monitor',
       'People',
       'Manage',
-      'Administration',
+      '', // GPS Vehicle Tracking's Support Centre section has no heading (8 Dec 2026)
       'Analytics',
       'Safety',
       'Reports',

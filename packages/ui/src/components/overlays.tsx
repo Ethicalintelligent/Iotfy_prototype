@@ -122,7 +122,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback<ToastFn>(
     (m) => {
       const o: ToastOptions = typeof m === 'string' ? { title: m } : m;
-      const item: ToastItem = { id: ++seq.current, type: o.type ?? 'update', title: o.title, desc: o.desc };
+      const item: ToastItem = {
+        id: ++seq.current,
+        type: o.type ?? 'update',
+        title: o.title,
+        desc: o.desc,
+      };
       setItems((all) => [...all, item].slice(-4));
       timers.current.set(
         item.id,
@@ -386,6 +391,206 @@ export function SearchPalette({
         </div>
       </div>
     </>,
+  );
+}
+
+// ---------------------------------------------------------------- HeaderSearch (typed in place)
+export interface HeaderSearchProps {
+  query: string;
+  onQueryChange: (q: string) => void;
+  results: SearchResult[];
+  placeholder?: string;
+  /** Shown in the dropdown before anything is typed. */
+  hint?: string;
+}
+/** Bold the first match of `q` in `text`. */
+function Marked({ text, q }: { text: string; q: string }) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark>{text.slice(i, i + q.length)}</mark>
+      {text.slice(i + q.length)}
+    </>
+  );
+}
+/**
+ * The header search as a text field: you type in the bar itself and suggestions drop down under it
+ * (↑ ↓ move, Enter opens, Esc closes). Ctrl+K puts the cursor in it. Replaces the centred
+ * SearchPalette in the shell (Heeba's approved prototype IT-0055).
+ */
+export function HeaderSearch({
+  query,
+  onQueryChange,
+  results,
+  placeholder = 'Search…',
+  hint = 'Type to search pages, vehicles and more.',
+}: HeaderSearchProps) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useCtrlK(() => input.current?.focus());
+  useEffect(() => setActive(0), [query]);
+  useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (!r) return;
+      const width = Math.max(r.width, 380);
+      setPos({
+        left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
+        top: r.bottom + 6,
+        width,
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
+  useEffect(() => {
+    list.current?.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+  const close = (clear: boolean) => {
+    setOpen(false);
+    if (clear) onQueryChange('');
+    input.current?.blur();
+  };
+  const choose = (r: SearchResult | undefined) => {
+    if (!r) return;
+    setOpen(false);
+    onQueryChange('');
+    input.current?.blur();
+    r.onSelect();
+  };
+  const q = query.trim();
+  return (
+    <>
+      <div
+        ref={box}
+        className={cx('ui-hsearch', 'ui-hsearch--field', q && 'has-q')}
+        role="combobox"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        title="Search everything (Ctrl+K)"
+        onMouseDown={(e) => {
+          if (e.target !== input.current && !(e.target as Element).closest('button')) {
+            e.preventDefault();
+            input.current?.focus();
+          }
+        }}
+      >
+        <Icon name="search" size={16} />
+        <input
+          ref={input}
+          type="search"
+          value={query}
+          placeholder={placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="Search"
+          aria-autocomplete="list"
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onChange={(e) => {
+            onQueryChange(e.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (!results.length) return;
+              const step = e.key === 'ArrowDown' ? 1 : -1;
+              setActive((a) => (a + step + results.length) % results.length);
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              choose(results[active]);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              close(true);
+            }
+          }}
+        />
+        {q && (
+          <button
+            type="button"
+            className="ui-hsearch__x"
+            aria-label="Clear search"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onQueryChange('');
+              input.current?.focus();
+            }}
+          >
+            <Icon name="close" size={11} />
+          </button>
+        )}
+        <kbd>Ctrl K</kbd>
+      </div>
+      {open &&
+        pos &&
+        portal(
+          <div
+            ref={list}
+            className="ui-hsearch__dd"
+            role="listbox"
+            aria-label="Search suggestions"
+            style={{ left: pos.left, top: pos.top, width: pos.width }}
+            // Keep the cursor in the field while picking with the mouse.
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {!q ? (
+              <div className="ui-hsearch__empty">{hint}</div>
+            ) : !results.length ? (
+              <div className="ui-hsearch__empty">No results for “{q}”</div>
+            ) : (
+              <>
+                <div className="ui-hsearch__hd">Suggestions</div>
+                {results.map((r, i) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    role="option"
+                    aria-selected={i === active}
+                    className={cx('ui-hsearch__opt', i === active && 'is-on')}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => choose(r)}
+                  >
+                    <span className="ui-hsearch__ic">
+                      <Icon name={r.icon ?? 'lookups'} size={15} />
+                    </span>
+                    <span className="ui-hsearch__tx">
+                      <b>
+                        <Marked text={r.title} q={q} />
+                      </b>
+                      {r.subtitle && <small>{r.subtitle}</small>}
+                    </span>
+                  </button>
+                ))}
+                <div className="ui-hsearch__foot">
+                  <span>
+                    <kbd>↑</kbd> <kbd>↓</kbd> move
+                  </span>
+                  <span>
+                    <kbd>Enter</kbd> open
+                  </span>
+                  <span>
+                    <kbd>Esc</kbd> close
+                  </span>
+                </div>
+              </>
+            )}
+          </div>,
+        )}
+    </>
   );
 }
 

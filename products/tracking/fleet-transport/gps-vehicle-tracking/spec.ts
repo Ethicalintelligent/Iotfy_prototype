@@ -24,7 +24,9 @@ export const vehicleSpec: ProductSpec = {
     ['Manage', [['manage', 'Manage']]],
     ['Reports', [['reports', 'Reports']]],
     [
-      'Administration',
+      // No heading text (Heeba, 8 Dec 2026: "Administration" removed); the section keeps
+      // its own spacing in the side menu.
+      '',
       [
         // Groups is off the menu (Heeba, 8 Dec 2026); its screen stays reachable by address.
         ['tickets', 'Support Centre'],
