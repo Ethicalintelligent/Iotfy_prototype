@@ -442,13 +442,28 @@ export function useTicketData(
               },
               {
                 table: 'ticket_events',
-                rows: ids.map((id) =>
-                  event(
-                    id,
-                    'Created',
-                    ids.length > 1 ? `${created} (one of ${ids.length} raised together)` : created,
-                  ),
-                ),
+                rows: ids.flatMap((id) => {
+                  const rows = [
+                    event(
+                      id,
+                      'Created',
+                      ids.length > 1
+                        ? `${created} (one of ${ids.length} raised together)`
+                        : created,
+                    ),
+                  ];
+                  // The first assignment is recorded too, so "Assigned By" is known from the start: a
+                  // requester's ticket goes to the escalation contact automatically (by System).
+                  const to = role === 'requester' ? settings.escalate_to : f.assignee;
+                  if (to)
+                    rows.push({
+                      ...(role === 'requester'
+                        ? event(id, 'Assigned', `Assigned to ${to} automatically`, 'System')
+                        : event(id, 'Assigned', `Assigned to ${to}`)),
+                      created_at: new Date(Date.now() + 1).toISOString(),
+                    });
+                  return rows;
+                }),
               },
             ],
           },

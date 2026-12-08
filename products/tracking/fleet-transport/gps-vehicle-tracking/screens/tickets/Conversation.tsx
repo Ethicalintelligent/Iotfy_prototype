@@ -14,14 +14,41 @@ type Apply = (a: TicketAction) => Promise<{ id?: string }>;
 /** Unread: by someone else, after both the user's "Mark all as read" and their last opening of the ticket. */
 export function isUnreadEvent(e: TicketEventsRow, data: TicketData) {
   const opened = data.readAt[e.ticket_id];
-  const since = Math.max(data.seenAt ? Date.parse(data.seenAt) : 0, opened ? Date.parse(opened) : 0);
+  const since = Math.max(
+    data.seenAt ? Date.parse(data.seenAt) : 0,
+    opened ? Date.parse(opened) : 0,
+  );
   if (e.author === data.user || ms(e.created_at) <= since) return false;
   // The first entry of a ticket the user raised is theirs (shown as "You"), whatever name it was saved under.
-  if (e.kind === 'Created') {
+  // So is the first assignment recorded with it (a few seconds after the ticket was created).
+  if (e.kind === 'Created' || e.kind === 'Assigned') {
     const t = data.tickets.find((x) => x.id === e.ticket_id);
-    if (t && (t.reporter === data.user || (t.reporter_id != null && t.reporter_id === data.userId))) return false;
+    const own =
+      t && (t.reporter === data.user || (t.reporter_id != null && t.reporter_id === data.userId));
+    if (own && (e.kind === 'Created' || ms(e.created_at) - ms(t.created_at) < 5000)) return false;
   }
   return true;
+}
+/** Who made the current assignment and when: the newest assign / escalation / edit that changed
+ *  the assignee; tickets from before assignments were recorded at creation say "Set when raised". */
+export function assignedBy(t: Ticket, data: TicketData): { by: string; at: string | null } | null {
+  if (!t.assignee) return null;
+  const e = eventsOf(data, t.id)
+    .filter(
+      (x) =>
+        x.kind === 'Assigned' ||
+        (x.kind === 'Escalated' && /assigned to/i.test(x.body ?? '')) ||
+        (x.kind === 'Edited' && /assignee to /i.test(x.body ?? '')),
+    )
+    .pop();
+  if (!e) return { by: 'Set when raised', at: t.created_at ?? null };
+  const by =
+    e.author === 'System'
+      ? e.kind === 'Escalated'
+        ? 'System (SLA escalation)'
+        : 'System (automatic)'
+      : e.author;
+  return { by: by === data.user ? `${by} (You)` : by, at: e.created_at ?? null };
 }
 export const eventsOf = (data: TicketData, id: string) =>
   data.events.filter((e) => e.ticket_id === id).sort((a, b) => ms(a.created_at) - ms(b.created_at));
@@ -29,7 +56,10 @@ export const eventsOf = (data: TicketData, id: string) =>
 export function lastChange(t: Ticket, data: TicketData) {
   const ev = eventsOf(data, t.id);
   const e = ev[ev.length - 1];
-  return { at: e?.created_at ?? t.updated_at ?? t.created_at ?? null, by: e?.author ?? t.reporter ?? '—' };
+  return {
+    at: e?.created_at ?? t.updated_at ?? t.created_at ?? null,
+    by: e?.author ?? t.reporter ?? '—',
+  };
 }
 
 export function Chat({
@@ -58,7 +88,9 @@ export function Chat({
   const files = data.attachments.filter((f) => f.ticket_id === t.id);
   // The messages that were new when the ticket was opened keep their "new messages" line while it
   // stays open (opening it marks them read).
-  const [newIds] = useState(() => new Set(events.filter((e) => isUnreadEvent(e, data)).map((e) => e.id)));
+  const [newIds] = useState(
+    () => new Set(events.filter((e) => isUnreadEvent(e, data)).map((e) => e.id)),
+  );
   const firstNew = events.find((e) => newIds.has(e.id))?.id;
 
   useEffect(() => {
@@ -94,7 +126,11 @@ export function Chat({
     const rd = new FileReader();
     rd.onload = () =>
       void run(
-        { kind: 'attach', id: t.id, file: { name: f.name, type: f.type, size: f.size, dataUrl: String(rd.result) } },
+        {
+          kind: 'attach',
+          id: t.id,
+          file: { name: f.name, type: f.type, size: f.size, dataUrl: String(rd.result) },
+        },
         `${f.name} attached`,
       );
     rd.onerror = () => toast(`${f.name} could not be read`, true);
@@ -120,7 +156,13 @@ export function Chat({
         {(t.can.edit || t.can.delete) && (
           <div className="tr-chat__acts">
             {t.can.edit && (
-              <button type="button" className="tr-ibtn" aria-label="Edit ticket" title="Edit ticket" onClick={() => onEdit(t)}>
+              <button
+                type="button"
+                className="tr-ibtn"
+                aria-label="Edit ticket"
+                title="Edit ticket"
+                onClick={() => onEdit(t)}
+              >
                 <RIcon name="edit" size={13} />
               </button>
             )}
@@ -177,7 +219,12 @@ export function Chat({
                   {e.kind === 'Comment' && <span>{e.body}</span>}
                   {e.kind === 'Attachment' &&
                     (f ? (
-                      <a className="tr-file" href={f.data_url} download={f.file_name} title={`Download ${f.file_name}`}>
+                      <a
+                        className="tr-file"
+                        href={f.data_url}
+                        download={f.file_name}
+                        title={`Download ${f.file_name}`}
+                      >
                         <span className="tr-file__icon">
                           <RIcon name="file" size={14} />
                         </span>
@@ -218,13 +265,14 @@ export function Chat({
             <div>
               <b>Awaiting confirmation</b>
               <span>
-                This ticket closes automatically {data.settings.auto_close_days} days after it was resolved.{' '}
-                <b>Auto-closure date: {autoClose(t, data.settings.auto_close_days)}</b>
+                This ticket closes automatically {data.settings.auto_close_days} days after it was
+                resolved. <b>Auto-closure date: {autoClose(t, data.settings.auto_close_days)}</b>
               </span>
             </div>
           </div>
           <span className="tr-foot__msg">
-            The support team has marked this ticket as resolved. Confirm whether the issue has been fixed.
+            The support team has marked this ticket as resolved. Confirm whether the issue has been
+            fixed.
           </span>
           <div className="tr-foot__btns">
             {t.can.reopen && (
@@ -236,7 +284,12 @@ export function Chat({
               <button
                 type="button"
                 className="tr-btn"
-                onClick={() => void run({ kind: 'status', id: t.id, status: 'Closed' }, `${shortId(t.id)} is now Closed`)}
+                onClick={() =>
+                  void run(
+                    { kind: 'status', id: t.id, status: 'Closed' },
+                    `${shortId(t.id)} is now Closed`,
+                  )
+                }
               >
                 Confirm Resolution
               </button>
@@ -281,7 +334,13 @@ export function Chat({
               <input type="file" hidden onChange={attach} />
             </label>
           )}
-          <button type="button" className="tr-send" aria-label="Send" disabled={!reply.trim() || sending} onClick={send}>
+          <button
+            type="button"
+            className="tr-send"
+            aria-label="Send"
+            disabled={!reply.trim() || sending}
+            onClick={send}
+          >
             <RIcon name="send" size={16} />
           </button>
         </div>
@@ -321,6 +380,7 @@ export function Info({
       (msg: string) => toast(msg, true),
     );
   const last = lastChange(t, data);
+  const asg = assignedBy(t, data);
   const mine = t.reporter_id != null && t.reporter_id === data.userId;
   const at = t.status === 'On Hold' ? 1 : Math.max(0, STEPS.indexOf(t.status ?? 'Open'));
   const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
@@ -362,18 +422,32 @@ export function Info({
             label="Assign to"
             placeholder="—"
             options={[
-              ...(t.assignee && !AGENTS.includes(t.assignee) ? [{ value: t.assignee, label: t.assignee }] : []),
+              ...(t.assignee && !AGENTS.includes(t.assignee)
+                ? [{ value: t.assignee, label: t.assignee }]
+                : []),
               ...AGENTS.map((a) => ({ value: a, label: a })),
             ]}
             onChange={(who) =>
               who !== t.assignee &&
-              void run({ kind: 'assign', id: t.id, assignee: who }, `${shortId(t.id)} assigned to ${who}`)
+              void run(
+                { kind: 'assign', id: t.id, assignee: who },
+                `${shortId(t.id)} assigned to ${who}`,
+              )
             }
           />
         ) : (
           <b>{t.assignee || '—'}</b>
         )}
       </div>
+      {asg && (
+        <div className="tr-kv">
+          <span>Assigned By</span>
+          <b>
+            {asg.by}
+            {asg.at && <small className="tr-kv__when">{whenLong(asg.at)}</small>}
+          </b>
+        </div>
+      )}
       <div className="tr-kv">
         <span>SLA Due</span>
         <b className={t.overdue ? 'is-late' : undefined}>
@@ -381,8 +455,12 @@ export function Info({
         </b>
         {(!!t.escalation_level || !!t.reopen_count) && (
           <div className="tr-kv__tags">
-            {!!t.escalation_level && <span className="tr-tag">Escalated L{t.escalation_level}</span>}
-            {!!t.reopen_count && <span className="tr-tag is-orange">Reopened ×{t.reopen_count}</span>}
+            {!!t.escalation_level && (
+              <span className="tr-tag">Escalated L{t.escalation_level}</span>
+            )}
+            {!!t.reopen_count && (
+              <span className="tr-tag is-orange">Reopened ×{t.reopen_count}</span>
+            )}
           </div>
         )}
       </div>
@@ -420,7 +498,10 @@ export function Info({
                   onClick={() =>
                     s === 'Resolved'
                       ? onResolve(t)
-                      : void run({ kind: 'status', id: t.id, status: s }, `${shortId(t.id)} is now ${s}`)
+                      : void run(
+                          { kind: 'status', id: t.id, status: s },
+                          `${shortId(t.id)} is now ${s}`,
+                        )
                   }
                 >
                   {LABEL[s] ?? s}
