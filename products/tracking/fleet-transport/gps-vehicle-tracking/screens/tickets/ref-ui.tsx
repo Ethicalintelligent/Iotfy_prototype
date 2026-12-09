@@ -1,7 +1,7 @@
 // Small parts of the approved Ticket Management design (IT-0086; TICKET_MANAGEMENT_STANDALONE.html):
 // icons, the status pill, the single-select dropdown, the multi-select with search and the date-range
 // calendar, with the reference's markup sizes (styles in ref.css).
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { zoned } from '../shared/time';
 
 const P: Record<string, string> = {
@@ -127,6 +127,7 @@ export function Dropdown({
   className = '',
   id,
   label,
+  name,
 }: {
   value: string;
   options: Opt[];
@@ -136,13 +137,46 @@ export function Dropdown({
   className?: string;
   id?: string;
   label?: string;
+  /** For forms read with FormData: the value is sent under this name (hidden input). */
+  name?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const box = useOutside(open, () => setOpen(false));
+  const btn = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const box = useOutside(open, () => {
+    // back to the field when the focus was in the menu (Esc); a click elsewhere keeps its own focus
+    const inMenu = !!menu.current?.contains(document.activeElement);
+    setOpen(false);
+    if (inMenu) btn.current?.focus();
+  });
   const cur = options.find((o) => o.value === value);
+  // Keyboard as the browser's list (9 Dec 2026): ↓ / ↑ open the menu on the chosen option and move
+  // through it, Home / End jump, Enter picks, Esc closes only the menu (useOutside), Tab leaves it.
+  useEffect(() => {
+    if (!open) return;
+    (
+      menu.current?.querySelector<HTMLButtonElement>('[aria-selected=true]') ??
+      menu.current?.querySelector<HTMLButtonElement>('button')
+    )?.focus();
+  }, [open]);
+  const onMenuKey = (e: ReactKeyboardEvent) => {
+    const items = [...(menu.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (i: number) => {
+      e.preventDefault();
+      items[(i + items.length) % items.length]?.focus();
+    };
+    if (e.key === 'ArrowDown') go(at + 1);
+    else if (e.key === 'ArrowUp') go(at - 1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(items.length - 1);
+    else if (e.key === 'Tab') setOpen(false);
+  };
   return (
     <div className={`tr-dd ${className}${open ? ' is-open' : ''}`} ref={box}>
+      {name !== undefined && <input type="hidden" name={name} value={value} />}
       <button
+        ref={btn}
         type="button"
         id={id}
         className={`tr-dd__btn${cur ? '' : ' is-empty'}`}
@@ -151,6 +185,12 @@ export function Dropdown({
         aria-label={label}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
       >
         <span>{cur ? cur.label : placeholder}</span>
         <span className="tr-dd__chev">
@@ -158,7 +198,13 @@ export function Dropdown({
         </span>
       </button>
       {open && (
-        <div className="tr-dd__menu" role="listbox" aria-label={label ?? placeholder}>
+        <div
+          ref={menu}
+          className="tr-dd__menu"
+          role="listbox"
+          aria-label={label ?? placeholder}
+          onKeyDown={onMenuKey}
+        >
           {options.map((o) => (
             <button
               key={o.value}
@@ -169,6 +215,7 @@ export function Dropdown({
               onClick={() => {
                 onChange(o.value);
                 setOpen(false);
+                btn.current?.focus();
               }}
             >
               <span>{o.label}</span>

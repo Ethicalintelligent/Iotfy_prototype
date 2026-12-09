@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { Dropdown } from '../../smart-track/kit';
 import { Icon } from '../icon';
 import { hasFilters } from './rows';
+import { FilterCount } from '../../shared/FilterCount';
 
 export const FLOAT_MENU_CLASS = 'td-pop__menu--float';
 
@@ -479,7 +480,8 @@ export function FilterButton({
         {
           position: c ? 'relative' : undefined,
           flexShrink: 0,
-          width: c ? size : 44,
+          width: c && !a ? size : c ? 'auto' : 44,
+          minWidth: c ? size : undefined,
           height: c ? size : 26,
           boxSizing: 'border-box',
           border: 'none',
@@ -490,7 +492,7 @@ export function FilterButton({
           alignItems: 'center',
           justifyContent: 'center',
           gap: f.gap,
-          padding: 0,
+          padding: c && a ? '0 8px' : 0,
           cursor: 'pointer',
           fontFamily: 'inherit',
           fontSize: 13,
@@ -519,41 +521,7 @@ export function FilterButton({
       >
         <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />
       </svg>
-      {a && (
-        <span
-          style={
-            {
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              width: 16,
-              height: 16,
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 700,
-              lineHeight: 1,
-              fontVariantNumeric: 'tabular-nums',
-              overflow: 'hidden',
-              ...(c
-                ? {
-                    position: 'absolute',
-                    top: -6,
-                    right: -6,
-                    background: '#fff',
-                    color: '#005965',
-                    boxShadow: '0 0 0 1.5px #03AD86, 0 1px 3px rgba(1,29,50,.25)',
-                  }
-                : {
-                    background: 'rgba(255,255,255,.22)',
-                    color: '#fff',
-                  }),
-            } as any
-          }
-        >
-          {count > 9 ? '9+' : count}
-        </span>
-      )}
+      <FilterCount n={count} />
     </button>
   );
 }

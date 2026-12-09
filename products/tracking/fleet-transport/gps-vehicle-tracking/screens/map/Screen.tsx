@@ -667,7 +667,6 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                       title="Vehicle Filters"
                       height={34}
                       iconSize={14}
-                      showCount={false}
                     />
                   </span>
                   {filterOpen && (

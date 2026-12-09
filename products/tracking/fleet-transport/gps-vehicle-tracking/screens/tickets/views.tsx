@@ -3,9 +3,30 @@
 import { useState, type FormEvent } from 'react';
 import type { SettingsLike } from '../../tickets';
 import { TkIcon } from './icons';
-import { RIcon } from './ref-ui';
+import { Dropdown, RIcon } from './ref-ui';
 import { AGENTS, PRIORITY, STATUS, fmt, isActive, shortId } from './format';
 import type { TicketAction, TicketData } from './useTicketData';
+
+/**
+ * Settings › Escalate to (9 Dec 2026, Heeba: no browser list): the screens' own Dropdown, sized as the
+ * card's other fields (`tr-dd--sin`, ref.css). It lives inside the keyed form, so Edit / Cancel start it
+ * again from the saved value; the form reads it as `escalate_to` (hidden input).
+ */
+function EscalateTo({ initial, disabled }: { initial: string; disabled: boolean }) {
+  const [v, setV] = useState(initial);
+  return (
+    <Dropdown
+      className="tr-dd--sin"
+      name="escalate_to"
+      label="Escalate to"
+      placeholder="Select"
+      value={v}
+      onChange={setV}
+      disabled={disabled}
+      options={AGENTS.map((a) => ({ value: a, label: a }))}
+    />
+  );
+}
 
 /** Back to the ticket list, inside the section's own header (IT-0086 refinement). */
 function BackBtn({ onBack }: { onBack: () => void }) {
@@ -362,21 +383,13 @@ export function SettingsView({
                 Overdue tickets go one priority up and are reassigned to the person below, up to 3 times.
                 {!escOn && ' Off: overdue tickets stay as they are.'}
               </p>
-              <label className="tr-sfield">
+              <div className="tr-sfield">
                 <span className="tr-slbl">Escalate to</span>
-                <select
-                  className="tr-sin"
-                  name="escalate_to"
-                  defaultValue={AGENTS.includes(s.escalate_to) ? s.escalate_to : AGENTS[0]}
+                <EscalateTo
+                  initial={AGENTS.includes(s.escalate_to) ? s.escalate_to : AGENTS[0]!}
                   disabled={ro}
-                >
-                  {AGENTS.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                />
+              </div>
             </section>
             <section className="tr-scard">
               <div className="tr-scard__head">

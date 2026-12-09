@@ -142,3 +142,22 @@ html .pp-scrim.pp--report .pp-body > .rp-drawer{margin:0!important}
 
 /* ---- every section has the table card's mild shadow (heading, KPI tiles, chart cards, timeline, table card) ---- */
 .pp-scrim.pp--report .pp-body :is(.pp-card,.pp-rhead,.pp-kpi,.td-card){box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+
+/* ---- Report Filters drawer in the side-drawer look (9 Dec 2026, Heeba: "check the report popup to follow the
+ * inner sectioning ui", then "put them in a single section"): the same glass panel, 56px header, 36px icon tile,
+ * card and footer as the Reports page's Report Filters drawer (reports/reports.fix.css) and the Manage add / edit
+ * drawers. Vehicle, Report type and Date range are labelled groups inside ONE card titled "Filters" (funnel icon);
+ * the audit note stays under the card. ---- */
+.pp-scrim.pp--report .rp-panel{background:rgba(255,255,255,.72);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:-12px 0 40px rgba(0,0,0,.25),inset 1px 0 0 rgba(255,255,255,.6)}
+.pp-scrim.pp--report .rp-head{gap:10px;padding:9.5px 12px;background:rgba(255,255,255,.4);border-bottom:1px solid #EEF0F2}
+.pp-scrim.pp--report .rp-hic{width:36px;height:36px;border-radius:8px}
+.pp-scrim.pp--report .rp-head h2{font-size:16px;line-height:20px;font-weight:700}
+.pp-scrim.pp--report .rp-head p{font-size:11.5px;line-height:15px;font-weight:600}
+.pp-scrim.pp--report .rp-pbody{padding:10px;gap:10px}
+.pp-scrim.pp--report .rp-card{display:flex;flex-direction:column;gap:16px;padding:14px 16px;border-radius:10px;background:rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(1,29,50,.08),inset 0 0 0 1px rgba(255,255,255,.8)}
+.pp-scrim.pp--report .rp-card__t{display:flex;align-items:center;gap:10px;margin:0 0 -6px;padding:0 0 6px;border-bottom:1px solid #EEF0F2;font-size:13.5px;line-height:18px;font-weight:700;color:#0B1B2B}
+.pp-scrim.pp--report .rp-card__t > svg{flex:none;color:#009863}
+.pp-scrim.pp--report .rp-card .rp-sec h3{margin:0 0 6px;font-size:12.5px;line-height:16px;font-weight:700;letter-spacing:0;text-transform:none;color:#0B1B2B}
+.pp-scrim.pp--report .rp-audit{padding:0 4px}
+.pp-scrim.pp--report .rp-foot{padding:10px 12px;background:rgba(255,255,255,.86);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid #EEF0F2}
+.pp-scrim.pp--report .rp-foot .pp-btn{height:34px}

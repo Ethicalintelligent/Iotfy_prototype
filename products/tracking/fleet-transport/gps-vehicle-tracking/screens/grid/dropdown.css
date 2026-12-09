@@ -113,7 +113,11 @@
     sans-serif;
   box-sizing: border-box;
 }
-/* Above Grid's card popups (their layers go up to 2400). */
+/* Above Grid's card popups (their layers go up to 2400). The portal element is itself a layer at 1000
+   (shell-fit.css .st-portal), so it goes above the popups while a menu is open in it (9 Dec 2026). */
+.st-grid.st-portal:has(> .td-pop__menu--float) {
+  z-index: 6000;
+}
 .st-grid.st-portal .td-pop__menu--float {
   position: fixed;
   z-index: 6000;

@@ -50,26 +50,3 @@
 .st-reports[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn:is([aria-expanded='true'], .is-on) > svg {
   color: #fff;
 }
-/* applied-filter count: a small badge on the button's top-right corner */
-.st-reports[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn {
-  position: relative;
-}
-.st-reports[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn > em {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow:
-    0 0 0 1.5px #03ad86,
-    0 2px 6px rgba(1, 29, 50, 0.18);
-  color: #0e7f5e;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 17px;
-  text-shadow: none;
-}

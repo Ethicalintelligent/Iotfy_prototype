@@ -131,3 +131,95 @@
   white-space: normal;
   line-height: 1.25;
 }
+
+/* ── Report Filters side drawer in the side-drawer look (9 Dec 2026, Heeba: "report filter is
+   missing inner sectioning, refer the side menu popups"). The generated stylesheet showed its groups
+   as plain text on the panel; here they sit in ONE glass card with an icon title "Filters" (Heeba,
+   the same day: "put them in a single section"), each group a labelled row inside it, and the header / footer take the Manage add / edit
+   drawers' look (56px header, 36px icon tile, 10px body padding, 34px footer buttons). Same
+   selector as the generated rules, so these win by coming later. Fields and checks unchanged. */
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__head {
+  gap: 10px;
+  min-height: 0;
+  padding: 9.5px 12px;
+  background: rgba(255, 255, 255, 0.4);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__titles h2 {
+  font-size: 16px;
+  line-height: 20px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__titles p {
+  font-size: 11.5px;
+  line-height: 15px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__scroll {
+  padding: 10px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form {
+  gap: 10px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 4px 18px rgba(1, 29, 50, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section > h3 {
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid #eef0f2;
+  color: #0b1b2b;
+  font-size: 13.5px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section > h3 > svg {
+  display: block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--eit-success);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__grid {
+  gap: 12px 14px;
+}
+/* the groups inside the card: a label and their fields, 16px between groups, no card of their own */
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section > .td-form__grid {
+  gap: 16px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section > h3 {
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  color: #0b1b2b;
+  font-size: 12.5px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section > h3 > svg {
+  display: none;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__foot {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__foot .td-btn {
+  min-height: 0;
+  height: 34px;
+}

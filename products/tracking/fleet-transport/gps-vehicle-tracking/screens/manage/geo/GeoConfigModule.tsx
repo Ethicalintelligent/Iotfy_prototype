@@ -21,7 +21,6 @@ import {
   Confirm,
   Drawer,
   FieldError,
-  FormSection,
   Fx,
   SearchBox,
   Select,
@@ -709,8 +708,8 @@ export function GeoConfigModule({
 const DRAW_HINT: Record<ZoneDraft['kind'], (d: ZoneDraft) => string> = {
   CIRCLE: (d) =>
     d.kind === 'CIRCLE' && d.center
-      ? 'Circle placed · click again to move the centre'
-      : 'Click on the map to place the circle centre',
+      ? 'Circle placed · click again to move the center'
+      : 'Click on the map to place the circle center',
   POLYGON: (d) => {
     const n = d.kind === 'POLYGON' ? d.points.length : 0;
     return n
@@ -879,10 +878,13 @@ function Switch({
   on,
   onChange,
   label,
+  bare,
 }: {
   on: boolean;
   onChange: (v: boolean) => void;
   label: string;
+  /** Only the switch, no Active / Inactive text beside it (the zone form, where the label says Active). */
+  bare?: boolean;
 }) {
   return (
     <button
@@ -896,7 +898,7 @@ function Switch({
       <span className="ui-switch__track">
         <span className="ui-switch__knob" />
       </span>
-      <span>{on ? 'Active' : 'Inactive'}</span>
+      {!bare && <span>{on ? 'Active' : 'Inactive'}</span>}
     </button>
   );
 }
@@ -956,7 +958,7 @@ function ZoneForm({
     if (!draftComplete(draft))
       err.geometry =
         draft.kind === 'CIRCLE'
-          ? 'Click on the map to place the circle centre'
+          ? 'Click on the map to place the circle center'
           : draft.kind === 'LANDMARK'
             ? 'Click on the map to place the landmark'
             : draft.kind === 'ROADMAP'
@@ -1024,7 +1026,7 @@ function ZoneForm({
   return (
     <Drawer
       title={zone ? 'Edit Zone' : 'Add Zone'}
-      subtitle={zone ? `Update ${zone.name}` : 'Draw and configure a geofence'}
+      subtitle={zone ? `Update ${zone.name}` : 'Add and configure a zone'}
       icon={zone ? 'Pencil' : 'Plus'}
       onClose={onClose}
       onReset={!zone ? () => {
@@ -1038,91 +1040,125 @@ function ZoneForm({
       formId="vm-zone-form"
     >
       <div className="td-form__scroll">
-        <form id="vm-zone-form" className="td-form" onSubmit={(e) => void submit(e)} noValidate>
+        <form id="vm-zone-form" className="td-form vm-zf" onSubmit={(e) => void submit(e)} noValidate>
           {banner && <Banner>{banner}</Banner>}
-          <FormSection title="Zone Details" icon="Info">
-            <div className="td-zone">
-              <div className="td-zone__main">
-                <Fx label="Geozone Name" required error={errors.name}>
-                  <input
-                    value={v.name}
-                    maxLength={120}
-                    onChange={(e) => setV((x) => ({ ...x, name: e.target.value }))}
-                    autoFocus
-                  />
-                </Fx>
+          {/* The reference's Add Zone: one "Zone Details" card holding everything (Heeba, 9 Dec 2026). */}
+          <section className="td-form__section vm-zf__card">
+            <h3>
+              <Icon name="Info" size={17} />
+              Zone Details
+            </h3>
+            <div className="vm-zf__top">
+              <Fx label="Geozone Name" required error={errors.name}>
+                <input
+                  value={v.name}
+                  maxLength={120}
+                  onChange={(e) => setV((x) => ({ ...x, name: e.target.value }))}
+                  autoFocus
+                />
+              </Fx>
+              <Fx label="Geozone Shape">
+                <Select
+                  value={draft.kind}
+                  options={[
+                    { value: 'CIRCLE', label: 'Circle' },
+                    { value: 'POLYGON', label: 'Freeform' },
+                    { value: 'ROADMAP', label: 'Roadmap' },
+                    { value: 'LANDMARK', label: 'Landmark' },
+                  ]}
+                  onChange={(k) =>
+                    setDraft(
+                      k === 'CIRCLE'
+                        ? { kind: 'CIRCLE', center: null, radius: RADIUS.initial }
+                        : k === 'LANDMARK'
+                          ? { kind: 'LANDMARK', center: null }
+                          : k === 'ROADMAP'
+                            ? { kind: 'ROADMAP', points: [] }
+                            : { kind: 'POLYGON', points: [] },
+                    )
+                  }
+                />
+              </Fx>
+            </div>
+            <div className="vm-zf__body">
+              <div className="vm-zf__main">
                 <DrawMap draft={draft} fitKey={zone?.id} onChange={(d) => {
                   setDraft(d);
                   setErrors((e) => { if (!e.geometry) return e; const n = { ...e }; delete n.geometry; return n; });
                 }} />
                 {errors.geometry && <FieldError>{errors.geometry}</FieldError>}
-                {draft.kind === 'CIRCLE' ? (
-                  <Fx label="Zone Radius" id="vm-zone-radius" className="td-zone__foot vm-radius">
-                    <input
-                      id="vm-zone-radius"
-                      type="range"
-                      className="td-range"
-                      min={RADIUS.min}
-                      max={RADIUS.max}
-                      step={RADIUS.step}
-                      value={radius}
-                      style={
-                        {
-                          '--pct': `${((radius - RADIUS.min) / (RADIUS.max - RADIUS.min)) * 100}%`,
-                        } as React.CSSProperties
-                      }
-                      onChange={(e) => setDraft({ ...draft, radius: Number(e.target.value) })}
+                <div className="vm-zf__foot">
+                  <div className="vm-zf__foot-main">
+                    {draft.kind === 'CIRCLE' ? (
+                      <Fx label="Zone Radius" id="vm-zone-radius" className="td-zone__foot vm-radius">
+                        <input
+                          id="vm-zone-radius"
+                          type="range"
+                          className="td-range"
+                          min={RADIUS.min}
+                          max={RADIUS.max}
+                          step={RADIUS.step}
+                          value={radius}
+                          style={
+                            {
+                              '--pct': `${((radius - RADIUS.min) / (RADIUS.max - RADIUS.min)) * 100}%`,
+                            } as React.CSSProperties
+                          }
+                          onChange={(e) => setDraft({ ...draft, radius: Number(e.target.value) })}
+                        />
+                        <strong>{km(radius)}</strong>
+                      </Fx>
+                    ) : draft.kind === 'LANDMARK' ? null : (
+                      <Fx label="Points Plotted" className="td-zone__foot" group>
+                        <span className="td-zone__points">
+                          <strong>
+                            {draft.points.length} point{draft.points.length === 1 ? '' : 's'}
+                          </strong>
+                          {draft.points.length > 0 && (
+                            <button
+                              type="button"
+                              className="td-link"
+                              onClick={() => setDraft({ ...draft, points: draft.points.slice(0, -1) })}
+                            >
+                              <Icon name="RotateCcw" size={12} />
+                              Undo last
+                            </button>
+                          )}
+                        </span>
+                      </Fx>
+                    )}
+                  </div>
+                  <Fx label="Active" group className="vm-zf__active">
+                    <Switch
+                      bare
+                      on={v.active}
+                      label="Active"
+                      onChange={(on) => setV((x) => ({ ...x, active: on }))}
                     />
-                    <strong>{km(radius)}</strong>
                   </Fx>
-                ) : draft.kind === 'LANDMARK' ? null : (
-                  <Fx label="Points Plotted" className="td-zone__foot" group>
-                    <span className="td-zone__points">
-                      <strong>
-                        {draft.points.length} point{draft.points.length === 1 ? '' : 's'}
-                      </strong>
-                      {draft.points.length > 0 && (
-                        <button
-                          type="button"
-                          className="td-link"
-                          onClick={() => setDraft({ ...draft, points: draft.points.slice(0, -1) })}
-                        >
-                          <Icon name="RotateCcw" size={12} />
-                          Undo last
-                        </button>
-                      )}
-                    </span>
-                  </Fx>
-                )}
+                </div>
               </div>
-              <div className="td-zone__side">
-                <Fx label="Geozone Shape">
-                  <Select
-                    value={draft.kind}
-                    options={[
-                      { value: 'CIRCLE', label: 'Circle' },
-                      { value: 'POLYGON', label: 'Freeform' },
-                      { value: 'ROADMAP', label: 'Roadmap' },
-                      { value: 'LANDMARK', label: 'Landmark' },
-                    ]}
-                    onChange={(k) =>
-                      setDraft(
-                        k === 'CIRCLE'
-                          ? { kind: 'CIRCLE', center: null, radius: RADIUS.initial }
-                          : k === 'LANDMARK'
-                            ? { kind: 'LANDMARK', center: null }
-                            : k === 'ROADMAP'
-                              ? { kind: 'ROADMAP', points: [] }
-                              : { kind: 'POLYGON', points: [] },
-                      )
-                    }
+              <div className="vm-zf__side">
+                <Fx label="Speed Limit" error={errors.speed}>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={v.speed}
+                    placeholder="Optional"
+                    title="Speed limit in km/h"
+                    onChange={(e) => setV((x) => ({ ...x, speed: e.target.value }))}
                   />
                 </Fx>
-                <Fx label="Status" group>
-                  <Switch
-                    on={v.active}
-                    label="Zone active"
-                    onChange={(on) => setV((x) => ({ ...x, active: on }))}
+                <Fx label="Height Limit" error={errors.height}>
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={v.height}
+                    placeholder="Optional"
+                    title="Height limit in metres"
+                    onChange={(e) => setV((x) => ({ ...x, height: e.target.value }))}
                   />
                 </Fx>
                 <Fx label="Geozone Type">
@@ -1136,85 +1172,76 @@ function ZoneForm({
                     ]}
                   />
                 </Fx>
-                <Fx label="Speed Limit" error={errors.speed}>
-                  <input
-                    type="number"
-                    min={0}
-                    step={1}
-                    value={v.speed}
-                    placeholder="Optional · km/h"
-                    onChange={(e) => setV((x) => ({ ...x, speed: e.target.value }))}
-                  />
-                </Fx>
-                <Fx label="Height Limit" error={errors.height}>
-                  <input
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={v.height}
-                    placeholder="Optional · m"
-                    onChange={(e) => setV((x) => ({ ...x, height: e.target.value }))}
-                  />
+                <Fx
+                  label={
+                    v.category === 'RESTRICTED'
+                      ? 'Restricted Time Intervals'
+                      : v.category === 'PREFERRED'
+                        ? 'Preferred Time Intervals'
+                        : 'Time Intervals'
+                  }
+                  group
+                  className="vm-zf__times"
+                >
+                  <div className="vm-zf__tbox">
+                    <div className="vm-zf__tlist">
+                      {v.intervals.map((t, i) => {
+                        const blank = v.intervals.length === 1 && !t.from && !t.to;
+                        return (
+                          <div key={i} className="vm-zf__trow">
+                            <input
+                              type="time"
+                              aria-label="Start Time"
+                              title="Start Time"
+                              value={t.from}
+                              onChange={(e) => setInterval(i, { from: e.target.value })}
+                            />
+                            <input
+                              type="time"
+                              aria-label="End Time"
+                              title="End Time"
+                              value={t.to}
+                              onChange={(e) => setInterval(i, { to: e.target.value })}
+                            />
+                            <button
+                              type="button"
+                              className="vm-zf__tdel"
+                              disabled={blank}
+                              title={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
+                              aria-label={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
+                              onClick={() =>
+                                setV((x) => ({
+                                  ...x,
+                                  intervals:
+                                    x.intervals.length === 1
+                                      ? [{ from: '', to: '' }]
+                                      : x.intervals.filter((_, j) => j !== i),
+                                }))
+                              }
+                            >
+                              <Icon name="Trash" size={14} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {errors.intervals && <FieldError>{errors.intervals}</FieldError>}
+                    <button
+                      type="button"
+                      className="vm-zf__tadd"
+                      disabled={v.intervals.length >= 6 || v.intervals.some((t) => !t.from || !t.to)}
+                      onClick={() =>
+                        setV((x) => ({ ...x, intervals: [...x.intervals, { from: '', to: '' }] }))
+                      }
+                    >
+                      <Icon name="Plus" size={12} />
+                      Add Interval
+                    </button>
+                  </div>
                 </Fx>
               </div>
             </div>
-          </FormSection>
-          <FormSection
-            title={v.category === 'RESTRICTED' ? 'Restricted Time Intervals' : 'Time Intervals'}
-            icon="Clock"
-            after={
-              <div className="vm-times">
-                {v.intervals.map((t, i) => (
-                  <div key={i} className="vm-times__row">
-                    <input
-                      type="time"
-                      aria-label="Start Time"
-                      title="Start Time"
-                      value={t.from}
-                      onChange={(e) => setInterval(i, { from: e.target.value })}
-                    />
-                    <span>–</span>
-                    <input
-                      type="time"
-                      aria-label="End Time"
-                      title="End Time"
-                      value={t.to}
-                      onChange={(e) => setInterval(i, { to: e.target.value })}
-                    />
-                    <button
-                      type="button"
-                      className="td-mg__act is-danger"
-                      title={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
-                      aria-label={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
-                      onClick={() =>
-                        setV((x) => ({
-                          ...x,
-                          intervals:
-                            x.intervals.length === 1
-                              ? [{ from: '', to: '' }]
-                              : x.intervals.filter((_, j) => j !== i),
-                        }))
-                      }
-                    >
-                      <Icon name="Trash" size={14} />
-                    </button>
-                  </div>
-                ))}
-                {errors.intervals && <FieldError>{errors.intervals}</FieldError>}
-                <button
-                  type="button"
-                  className="td-link"
-                  disabled={v.intervals.length >= 6}
-                  onClick={() =>
-                    setV((x) => ({ ...x, intervals: [...x.intervals, { from: '', to: '' }] }))
-                  }
-                >
-                  <Icon name="Plus" size={13} />
-                  Add Interval
-                </button>
-              </div>
-            }
-          />
+          </section>
         </form>
       </div>
     </Drawer>

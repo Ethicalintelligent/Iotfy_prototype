@@ -4,6 +4,7 @@
 /* eslint-disable */
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { passesExtras, extrasCount, NO_EXTRAS } from '../../shared/gridExtras';
+import { FilterCount } from '../../shared/FilterCount';
 
 const NO_SHAPES = new Map();
 import { extrasValues } from '../extra-filters';
@@ -491,6 +492,7 @@ export function TrackingPage({
                   onClick={() => S.setOpen((R?: any) => !R)}
                 >
                   <Icon name="Funnel" size={14} />
+                  <FilterCount n={S.count + xCount} />
                 </button>
               </span>
             </div>

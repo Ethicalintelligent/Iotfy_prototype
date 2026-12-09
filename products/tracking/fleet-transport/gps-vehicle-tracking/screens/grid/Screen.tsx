@@ -28,6 +28,7 @@ import { VehiclePopups, type OpenPopup } from './popups';
 import { ScopeAs } from '../smart-track/kit';
 import {
   PAGE_SIZE,
+  PAGE_SIZES,
   SORTERS,
   type SortKey,
   type GridVehicle,
@@ -90,6 +91,8 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [sort, setSort] = useState<SortKey>('no');
   const [page, setPage] = useState(0);
+  // 9 Dec 2026 (Heeba): cards per page, as Reports / Manage offer rows per page
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [menu, setMenu] = useState<Menu>(null);
   // IT-0069: the filter is Tracking's Vehicle Filters panel (TrackingFilter.tsx)
   const [applied, setApplied] = useState<TrackingFilterState>(NO_TRACKING_FILTER);
@@ -133,9 +136,9 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
         .sort(SORTERS[sort]),
     [base, status, sort],
   );
-  const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(list.length / pageSize));
   const shownPage = Math.min(page, pageCount - 1);
-  const rows = list.slice(shownPage * PAGE_SIZE, shownPage * PAGE_SIZE + PAGE_SIZE);
+  const rows = list.slice(shownPage * pageSize, shownPage * pageSize + pageSize);
   const activeCount = trackingFilterCount(applied);
 
   // Status, sort and page changes start the grid at the top.
@@ -324,7 +327,9 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
                 ref={scroller}
                 className="vgv-scroll"
                 style={{
-                  flex: 1,
+                  // 9 Dec 2026 (Heeba): the pager sits right under the cards, not at the bottom of
+                  // an empty area; the cards still scroll when they are taller than the page
+                  flex: '0 1 auto',
                   minHeight: 0,
                   overflowY: 'auto',
                   margin: '-3px -8px -3px -3px',
@@ -339,6 +344,14 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
                   pageCount={pageCount}
                   total={list.length}
                   onPage={(i) => jumpTo(() => setPage(i))}
+                  pageSize={pageSize}
+                  pageSizes={PAGE_SIZES}
+                  onPageSize={(n) =>
+                    jumpTo(() => {
+                      setPageSize(n);
+                      setPage(0);
+                    })
+                  }
                 />
               )}
             </section>

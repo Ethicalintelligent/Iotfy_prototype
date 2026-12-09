@@ -642,3 +642,21 @@
   border-radius: 8px;
   font-size: 12px;
 }
+
+/* 9 Dec 2026 (Heeba: no browser lists): the compact calendar's From / To time boxes keep their look; an
+   invisible themed dropdown button over each (where the browser's select sat) opens the page's own menu,
+   drawn above the calendar and the filter it sits in. */
+.st-tracking .hf-sel .td-ddl.td-ddl--ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.st-tracking.st-portal .td-pop__menu--float.td-pop__menu--over {
+  z-index: 6000;
+}

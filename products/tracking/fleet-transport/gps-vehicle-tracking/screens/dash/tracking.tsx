@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Icon, usePortalRoot } from '../smart-track/kit';
 import { Avatar, Check, Pill, Seg, fmt } from './controls';
 import { WidgetCard, type WidgetHead } from './widgets';
+import { FilterCount } from '../shared/FilterCount';
 
 export interface Marker {
   id: string;
@@ -52,6 +53,12 @@ const isFiltered = (a: Applied) =>
   a.picked !== null ||
   !!a.statuses?.length ||
   Object.values(a.fields).some((v) => v.length > 0);
+/** How many filters are applied (the filter button's count). */
+const filterCount = (a: Applied) =>
+  (a.q.trim() !== '' ? 1 : 0) +
+  (a.picked !== null ? 1 : 0) +
+  (a.statuses?.length ? 1 : 0) +
+  Object.values(a.fields).filter((v) => v.length > 0).length;
 
 /* ------------------------------------------------------------------ card */
 
@@ -126,6 +133,7 @@ export function TrackingWidget({
             onClick={() => setOpen((o) => !o)}
           >
             <Icon name="Funnel" size={15} />
+            <FilterCount n={filterCount(applied) + (statusFilter !== 'all' && !applied.statuses?.length ? 1 : 0)} />
           </button>
         </>
       }

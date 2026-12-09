@@ -408,17 +408,19 @@
   font-weight: 700;
 }
 
+/* The details panel on the right is as wide as the ticket list on the left; the conversation takes
+   the rest (Heeba, 9 Dec 2026). */
 /* ── Columns ─────────────────────────────────────────── */
 .st-tickets .tr-cols {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(220px, 280px);
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(260px, 320px);
   gap: 8px;
 }
 @container (max-width: 1179px) {
   .st-tickets .tr-cols {
-    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) 220px;
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(220px, 260px);
   }
 }
 @container (max-width: 819px) {
@@ -2630,4 +2632,45 @@
   font-size: 11px;
   font-weight: 500;
   color: #748093;
+}
+
+/* 9 Dec 2026 (Heeba: no browser lists): Settings › Escalate to is the screens' own Dropdown; its field
+   keeps the size and look of the card's other fields (.tr-sin), its menu is the Dropdown's own. */
+.st-tickets .tr-dd--sin .tr-dd__btn {
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #dde2e7;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0b1b2b;
+}
+.st-tickets .tr-dd--sin .tr-dd__btn:focus-visible,
+.st-tickets .tr-dd--sin.is-open .tr-dd__btn {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px #03ad86,
+    0 0 0 2px #e7f8ef;
+}
+.st-tickets .tr-dd--sin .tr-dd__btn:disabled {
+  background: #f5f7f9;
+  color: #3d4a5c;
+  opacity: 1;
+  cursor: default;
+}
+.st-tickets .tr-dd--sin .tr-dd__btn:disabled .tr-dd__chev {
+  opacity: 0.5;
+}
+/* Priority · Vehicle · Source on one row in the ticket details (Heeba, 9 Dec 2026) */
+.st-tickets .tr-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.st-tickets .tr-grid3 .tr-kv > b {
+  overflow-wrap: anywhere;
+}
+.st-tickets .tr-grid3 .tr-kv > span {
+  white-space: nowrap;
 }

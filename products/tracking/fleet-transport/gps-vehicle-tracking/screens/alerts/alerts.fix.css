@@ -654,13 +654,15 @@
 }
 /* Filter button: Tracking's colours (no hover change; open = brand gradient with a mint ring and glow). */
 .st-alerts .td-alerts__filter-btn,
-.st-alerts .td-alerts__filter-btn:hover:not([aria-expanded='true']) {
+.st-alerts .td-alerts__filter-btn:hover:not([aria-expanded='true'], :has(> .gvt-fcount)) {
   background: #e8f5ef;
   box-shadow: inset 0 0 0 1.5px #a9d8c3;
   color: #12955f;
 }
 .st-alerts .td-alerts__filter-btn[aria-expanded='true'],
-.st-alerts .td-alerts__filter-btn[aria-expanded='true']:hover {
+.st-alerts .td-alerts__filter-btn[aria-expanded='true']:hover,
+.st-alerts .td-alerts__filter-btn:has(> .gvt-fcount),
+.st-alerts .td-alerts__filter-btn:has(> .gvt-fcount):hover {
   background: linear-gradient(90deg, #009863 0%, #005965 100%);
   box-shadow:
     0 0 0 1.5px #03ad86,
@@ -761,4 +763,22 @@
   background: none;
   box-shadow: none;
   border: 0;
+}
+
+/* 9 Dec 2026 (Heeba: no browser lists): the compact calendar's From / To time boxes keep their look; an
+   invisible themed dropdown button over each (where the browser's select sat) opens the page's own menu,
+   drawn above the calendar and the filter it sits in. */
+.st-alerts .hf-sel .td-ddl.td-ddl--ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.st-alerts.st-portal .td-pop__menu--float.td-pop__menu--over {
+  z-index: 6000;
 }

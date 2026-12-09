@@ -37,6 +37,7 @@ import './icons';
 import './reports.css';
 import './reports.fix.css';
 import '../shared/header-26.css';
+import { FilterCount } from '../shared/FilterCount';
 import '../shared/compact-spacing.css';
 
 const NOUN = { one: 'Vehicle', many: 'Vehicles' };
@@ -326,49 +327,8 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
                 aria-expanded={filtersOpen}
               >
                 <Icon name="Funnel" size={16} />
-                {filtersOn && <em>{onCount}</em>}
+                {filtersOn && <FilterCount n={onCount} />}
               </button>
-              {filtersOpen && (
-                <FilterDrawer
-                  value={{
-                    ...period,
-                    ...(report.singleDay || report.noDates ? {} : { from, to }),
-                    assets,
-                    params,
-                  }}
-                  onClose={() => setFiltersOpen(false)}
-                  scope={data.scope}
-                  scopeError={data.vehicleError}
-                  onRetry={data.retry}
-                  noun={NOUN}
-                  singleDay={!!report.singleDay}
-                  today={today}
-                  maxDays={MAX_DAYS}
-                  reportLabel={report.label}
-                  paramDefs={report.params}
-                  noAssets={company}
-                  noDates={report.noDates}
-                  onApply={(v: FilterValue) => {
-                    const { params: next, assets: picked, ...dates } = v;
-                    const datesChanged = report.singleDay
-                      ? dates.day !== period.day
-                      : dates.from !== from || dates.to !== to;
-                    setPeriod(dates);
-                    setAssets(picked);
-                    setParamsById((all) => ({ ...all, [report.id]: next }));
-                    if (!report.singleDay && !report.noDates && (dates.from !== from || dates.to !== to))
-                      setQuick(
-                        QUICK_RANGES.find((r) => {
-                          const [f, t] = r.days(today);
-                          return f === dates.from && t === dates.to;
-                        })?.label ?? 'Custom',
-                      );
-                    if (!datesChanged) setRun((n) => n + 1);
-                    setFiltersOpen(false);
-                    toast.show('Report updated with the selected filters.');
-                  }}
-                />
-              )}
             </span>
           </>
         }
@@ -409,6 +369,47 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
         layout={layouts[report.id]}
         onLayout={(l) => setLayouts((all) => ({ ...all, [report.id]: l }))}
       >
+        {filtersOpen && (
+          <FilterDrawer
+            value={{
+              ...period,
+              ...(report.singleDay || report.noDates ? {} : { from, to }),
+              assets,
+              params,
+            }}
+            onClose={() => setFiltersOpen(false)}
+            scope={data.scope}
+            scopeError={data.vehicleError}
+            onRetry={data.retry}
+            noun={NOUN}
+            singleDay={!!report.singleDay}
+            today={today}
+            maxDays={MAX_DAYS}
+            reportLabel={report.label}
+            paramDefs={report.params}
+            noAssets={company}
+            noDates={report.noDates}
+            onApply={(v: FilterValue) => {
+              const { params: next, assets: picked, ...dates } = v;
+              const datesChanged = report.singleDay
+                ? dates.day !== period.day
+                : dates.from !== from || dates.to !== to;
+              setPeriod(dates);
+              setAssets(picked);
+              setParamsById((all) => ({ ...all, [report.id]: next }));
+              if (!report.singleDay && !report.noDates && (dates.from !== from || dates.to !== to))
+                setQuick(
+                  QUICK_RANGES.find((r) => {
+                    const [f, t] = r.days(today);
+                    return f === dates.from && t === dates.to;
+                  })?.label ?? 'Custom',
+                );
+              if (!datesChanged) setRun((n) => n + 1);
+              setFiltersOpen(false);
+              toast.show('Report updated with the selected filters.');
+            }}
+          />
+        )}
         {toast.node}
       </ManageGrid>
     </div>
