@@ -77,8 +77,20 @@ function startValues(
 }
 
 /** Field problems, by field key (empty = valid). */
-function problemsOf(v: Values, isNew: boolean, others: AppUserRow[]) {
+function problemsOf(
+  v: Values,
+  isNew: boolean,
+  others: AppUserRow[],
+  /** Set when this user is the partner's only active Partner Admin and these values would end that. */
+  lastAdminLost = false,
+) {
   const p: Partial<Record<keyof Values, string>> = {};
+  if (lastAdminLost) {
+    const msg =
+      'This is the only active Partner Admin. Add or activate another Partner Admin first.';
+    p.roleId = msg;
+    p.status = msg;
+  }
   if (!v.firstName.trim()) p.firstName = 'Enter the first name.';
   if (!v.lastName.trim()) p.lastName = 'Enter the last name.';
   const email = v.email.trim().toLowerCase();
@@ -135,7 +147,19 @@ export function PartnerUserForm({
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const others = (allUsers.data ?? []).filter((u) => u.id !== user?.id);
-  const problems = problemsOf(v, isNew, others);
+  // The last active Partner Admin can't be demoted or disabled (the partner would have no admin).
+  const adminRoleId = roles.find((r) => r.name === PARTNER_ROLES[0].name)?.id;
+  const isActiveAdmin = (u: { role_id?: string | null; status?: string | null }) =>
+    !!adminRoleId && u.role_id === adminRoleId && (u.status ?? 'ACTIVE') === 'ACTIVE';
+  const otherActiveAdmins = others.filter(
+    (u) => u.dealer_id === dealer.id && isActiveAdmin(u),
+  ).length;
+  const lastAdminLost =
+    !!user &&
+    isActiveAdmin(user) &&
+    !isActiveAdmin({ role_id: v.roleId, status: v.status }) &&
+    otherActiveAdmins === 0;
+  const problems = problemsOf(v, isNew, others, lastAdminLost);
   const err = (k: keyof Values) => (shown ? problems[k] : undefined);
   const dirty = JSON.stringify(v) !== JSON.stringify(start);
   const set = <K extends keyof Values>(k: K, value: Values[K]) => {
@@ -305,6 +329,7 @@ export function PartnerUserForm({
             { value: 'DISABLED', label: 'Disabled' },
           ]}
           hint="A disabled user can't sign in."
+          error={err('status')}
         />
         <TextField
           label="Partner"

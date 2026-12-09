@@ -37,7 +37,11 @@ export function UsersTab({ dealer, data }: { dealer: DealersRow; data: PartnerDa
   );
   const roleName = (u: AppUserRow) => allRoles.data?.find((r) => r.id === u.role_id)?.name ?? '';
   const profileOf = (u: AppUserRow) => profiles.data?.find((p) => p.user_id === u.id);
-  const admins = list.filter((u) => roleName(u) === ADMIN_ROLE);
+  // Active Partner Admins only: a disabled admin can't sign in, so it doesn't count for the
+  // "keep at least one Partner Admin" rule.
+  const admins = list.filter(
+    (u) => roleName(u) === ADMIN_ROLE && (u.status ?? 'ACTIVE') === 'ACTIVE',
+  );
 
   const addButton = (primary?: boolean) => (
     <Button
@@ -159,7 +163,11 @@ export function UsersTab({ dealer, data }: { dealer: DealersRow; data: PartnerDa
         <DeleteUserDialog
           dealer={dealer}
           user={removing}
-          lastAdmin={roleName(removing) === ADMIN_ROLE && admins.length <= 1}
+          lastAdmin={
+            roleName(removing) === ADMIN_ROLE &&
+            (removing.status ?? 'ACTIVE') === 'ACTIVE' &&
+            admins.length <= 1
+          }
           onClose={() => setRemoving(null)}
           onDeleted={() => {
             toast({ type: 'delete', title: 'Partner user deleted', desc: removing.name });

@@ -3,7 +3,7 @@
 // delete confirmation came from GPS Vehicle Tracking's forms/, deleted in IT-0025 while the
 // product is rebuilt; the list is view-only until new forms exist.
 // IT-0040: SIMs are core.sim_card (msisdn = SIM number, iccid, plan, PUK, support number in the same
-// row); the device holding a SIM is the core.device whose sim_card_id is it.
+// row); the device holding a SIM is the core.device whose sim_card_id (or secondary_sim_card_id) is it.
 import { useState } from 'react';
 import { SearchInput, StatusChip, Table } from '@iotify/ui';
 import { Toolbar } from '@iotify/app-kit';
@@ -11,8 +11,15 @@ import { useDevice, useSimCard, type SimCardRow } from '@iotify/data';
 
 const dash = (v: string | null | undefined) => (v ? v : '—');
 const day = (v: unknown) => (v ? String(v).slice(0, 10) : '');
-/** Active unless the SIM is marked inactive or suspended. */
-const simActive = (sim: SimCardRow) => sim.active !== false && sim.status !== 'SUSPENDED';
+/** The SIM's real status (core.sim_card.status), as the Admin Console shows it (partner-flow review, 8 Dec 2026). */
+const SIM_STATUS: Record<string, string> = {
+  IN_STOCK: 'In stock',
+  ACTIVE: 'Active',
+  INACTIVE: 'Inactive',
+  SUSPENDED: 'Suspended',
+};
+const simStatus = (sim: SimCardRow) =>
+  sim.status ? (SIM_STATUS[sim.status] ?? sim.status) : sim.active === false ? 'Inactive' : '—';
 
 export function SimCards({ dealer }: { dealer: string; readOnly?: boolean }) {
   const sims = useSimCard({ owner_dealer_id: dealer }, { enabled: !!dealer });
@@ -20,7 +27,11 @@ export function SimCards({ dealer }: { dealer: string; readOnly?: boolean }) {
   const [q, setQ] = useState('');
 
   const imeiOf = (s: SimCardRow) =>
-    (units.data ?? []).find((u) => u.sim_card_id != null && u.sim_card_id === s.id)?.imei ?? null;
+    (units.data ?? []).find(
+      (u) =>
+        (u.sim_card_id != null && u.sim_card_id === s.id) ||
+        (u.secondary_sim_card_id != null && u.secondary_sim_card_id === s.id),
+    )?.imei ?? null;
   const rows = [...(sims.data ?? [])]
     .filter((s) => {
       if (!q) return true;
@@ -50,7 +61,7 @@ export function SimCards({ dealer }: { dealer: string; readOnly?: boolean }) {
           { header: 'Support Number', cell: (r) => dash(r.support_no) },
           {
             header: 'Status',
-            cell: (r) => <StatusChip status={simActive(r) ? 'Active' : 'Inactive'} />,
+            cell: (r) => <StatusChip status={simStatus(r)} />,
           },
         ]}
       />

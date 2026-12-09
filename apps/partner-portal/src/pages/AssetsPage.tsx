@@ -4,7 +4,10 @@
 // IT-0040: assets are core.tracked_asset (code = plate / serial, group_id, site_id → core.branch),
 // devices core.device (the SIM is device.sim_card_id → core.sim_card); ids are numbers. The rules
 // (rules.data) use the same ids as text.
+// Partner-flow review (8 Dec 2026): only in-stock units and free SIMs (either slot) are offered,
+// Remove device returns the unit to the partner's stock, and every action is logged.
 import { useState } from 'react';
+import { useWriteLog, type LogEntry } from './partnerLog';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Button,
@@ -232,37 +235,60 @@ function Installation({
   const ifaces = useInterfaces();
   const update = useUpdateRecord();
   const toast = useToast();
+  const writeLog = useWriteLog();
   const [unitPick, setUnitPick] = useState('');
   const [simPick, setSimPick] = useState('');
   const [sensorPick, setSensorPick] = useState<Record<string, string>>({});
   if (!rules || !sims.data || !ifaces.data) return <Loading>Loading installation…</Loading>;
   const d = rules.data;
+  // Each action saves at once and goes to the partner's activity log (Admin Console › Partners ›
+  // Activity History), so the admin sees the device's whole life (partner-flow review, 8 Dec 2026).
   const run = (
     table: Parameters<typeof update.mutate>[0],
     row: Record<string, unknown>,
     done: string,
+    entry: LogEntry,
   ) =>
     update.mutate(table, row as never, {
-      onSuccess: () => toast(done),
+      onSuccess: () => {
+        toast(done);
+        writeLog([entry]);
+      },
       onError: (e) => toast({ type: 'error', title: 'Not saved', desc: e.message }),
     });
+  const where = `${asset.name ?? asset.code ?? asset.id}`;
+  const imeiOf = (id: string | number) =>
+    d.device_units.find((u) => String(u.id) === String(id))?.imei ?? String(id);
   const modelName = (mid: string | null | undefined) => {
     const m = d.device_models.find((x) => x.id === mid);
     return `${m?.maker ?? ''} ${m?.model ?? ''}`.trim();
   };
   const hw = rules.installedOn(String(asset.id));
   const unit = hw.unit;
+  // Only the partner's own units that are in stock (not faulty or inactive) and not with another
+  // company can be fitted.
   const freeUnits = d.device_units.filter(
     (u) =>
       !u.asset_id &&
       u.owner_dealer_id === dealer &&
+      u.status === 'IN_STOCK' &&
       !rules.isInfrastructure(u.device_model_id ?? '') &&
       (!u.company_id || u.company_id === asset.company_id),
   );
-  // A SIM is fitted when a device points to it (core.device.sim_card_id).
-  const fitted = new Set(d.device_units.map((u) => u.sim_card_id).filter((x) => x != null));
+  // A SIM is fitted when any device points to it, in either slot (sim_card_id or
+  // secondary_sim_card_id), so it can't go into a second device.
+  const fitted = new Set(
+    d.device_units
+      .flatMap((u) => [u.sim_card_id, u.secondary_sim_card_id])
+      .filter((x) => x != null),
+  );
   const sim = unit ? sims.data.find((x) => x.id === unit.sim_card_id) : undefined;
-  const freeSims = sims.data.filter((x) => x.id != null && !fitted.has(x.id));
+  const freeSims = sims.data.filter(
+    (x) =>
+      x.id != null &&
+      !fitted.has(x.id) &&
+      (!x.status || x.status === 'IN_STOCK' || x.status === 'ACTIVE'),
+  );
   const ifaceName = (iid: string) => ifaces.data.find((i) => i.id === iid)?.name ?? iid;
   // one slot per interface port of the device model: "DI 1", "DI 2"…
   const slots = unit
@@ -293,10 +319,17 @@ function Installation({
             <Button
               size="sm"
               onClick={() =>
+                // Back to the partner's stock: off the asset and away from the company.
                 run(
                   'device',
-                  { id: Number(unit.id), asset_id: null, status: 'IN_STOCK' },
+                  { id: Number(unit.id), asset_id: null, company_id: null, status: 'IN_STOCK' },
                   'Device removed',
+                  {
+                    action: 'Device removed from asset',
+                    description: `IMEI ${unit.imei} · ${where} (back to partner stock)`,
+                    ref_table: 'device',
+                    ref_id: String(unit.id),
+                  },
                 )
               }
             >
@@ -334,6 +367,12 @@ function Installation({
                   status: 'ACTIVE',
                 },
                 'Device fitted',
+                {
+                  action: 'Device fitted on asset',
+                  description: `IMEI ${imeiOf(unitPick)} · ${where}`,
+                  ref_table: 'device',
+                  ref_id: unitPick,
+                },
               )
             }
           >
@@ -341,7 +380,10 @@ function Installation({
           </Button>
         </Stack>
       ) : (
-        <Note tone="grey">No device in stock. Add one in Stock.</Note>
+        <Note tone="grey">
+          No device in stock. EIT allocates devices to you (Admin Console › Partners › Allocated
+          Inventory).
+        </Note>
       )}
 
       {unit && (
@@ -356,7 +398,12 @@ function Installation({
                 <Button
                   size="sm"
                   onClick={() =>
-                    run('device', { id: Number(unit.id), sim_card_id: null }, 'SIM removed')
+                    run('device', { id: Number(unit.id), sim_card_id: null }, 'SIM removed', {
+                      action: 'SIM removed from device',
+                      description: `ICCID ${sim.iccid} · IMEI ${unit.imei}`,
+                      ref_table: 'sim_card',
+                      ref_id: String(sim.id),
+                    })
                   }
                 >
                   Remove SIM
@@ -385,6 +432,12 @@ function Installation({
                     'device',
                     { id: Number(unit.id), sim_card_id: Number(simPick) },
                     'SIM added',
+                    {
+                      action: 'SIM fitted in device',
+                      description: `ICCID ${sims.data.find((x) => String(x.id) === simPick)?.iccid ?? simPick} · IMEI ${unit.imei}`,
+                      ref_table: 'sim_card',
+                      ref_id: simPick,
+                    },
                   )
                 }
               >
@@ -427,6 +480,12 @@ function Installation({
                               'sensor_units',
                               { id: on.id, device_unit_id: null, slot: null, interface_id: null },
                               'Sensor detached',
+                              {
+                                action: 'Sensor detached',
+                                description: `${sensorModelName(on.sensor_model_id)} · SN ${on.serial ?? on.id} · ${slot} · IMEI ${unit.imei}`,
+                                ref_table: 'sensor_units',
+                                ref_id: String(on.id),
+                              },
                             )
                           }
                         >
@@ -461,6 +520,12 @@ function Installation({
                               slot,
                             },
                             'Sensor attached',
+                            {
+                              action: 'Sensor attached',
+                              description: `${sensorModelName(cands.find((c) => c.id === sensorPick[slot])?.sensor_model_id)} · ${slot} · IMEI ${unit.imei}`,
+                              ref_table: 'sensor_units',
+                              ref_id: String(sensorPick[slot]),
+                            },
                           )
                         }
                       >

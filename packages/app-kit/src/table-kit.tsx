@@ -255,6 +255,13 @@ export interface RecordConfig<T extends TableName> {
    * else still uses the record, Neon refuses and nothing is removed.
    */
   ownRows?: [TableName, string][];
+  /**
+   * Refuses a save with a message (e.g. a name already used). Gets the whole record as it would
+   * be saved; returns null when it may be saved. Used by Add and Edit.
+   */
+  check?: (row: Partial<RowOf<T>>, isNew: boolean) => string | null;
+  /** After Add or Edit saved (e.g. to write an activity log row). */
+  afterSave?: (row: Partial<RowOf<T>>, isNew: boolean, changes: Partial<RowOf<T>>) => void;
 }
 
 /** A record of a core table on a card: Edit → Save / Cancel, Delete in Edit mode. */
@@ -287,7 +294,12 @@ export function TableRecordCard<T extends TableName>({
       );
       if (cleared.length)
         return Promise.reject(new Error(`Fill in: ${cleared.map((f) => f.label).join(', ')}.`));
-      return update.mutateAsync(config.table, changes);
+      const whole = { ...row, ...changes } as Partial<RowOf<T>>;
+      const refused = config.check?.(whole, false);
+      if (refused) return Promise.reject(new Error(refused));
+      return update
+        .mutateAsync(config.table, changes)
+        .then((r) => (config.afterSave?.(whole, false, changes as Partial<RowOf<T>>), r));
     },
   });
   return (
@@ -334,7 +346,13 @@ export function RecordFormModal<T extends TableName>({
   isNew,
 }: {
   title: string;
-  config: { table: T; fields: FieldDef<RowOf<T>>[]; idPrefix?: string };
+  config: {
+    table: T;
+    fields: FieldDef<RowOf<T>>[];
+    idPrefix?: string;
+    check?: RecordConfig<T>['check'];
+    afterSave?: RecordConfig<T>['afterSave'];
+  };
   initial: Partial<RowOf<T>>;
   onClose: () => void;
   onSaved?: (id: string) => void;
@@ -371,6 +389,8 @@ export function RecordFormModal<T extends TableName>({
               setError(null);
               try {
                 let id: string | number | undefined = (row as { id?: string | number }).id;
+                const refused = config.check?.(row, isNew);
+                if (refused) throw new Error(refused);
                 if (isNew) {
                   id = auto
                     ? (await nextIds(config.table))[0]!
@@ -381,6 +401,7 @@ export function RecordFormModal<T extends TableName>({
                     ...(hasPublicId(config.table) ? { public_id: crypto.randomUUID() } : {}),
                   } as Partial<RowOf<T>>);
                 } else await update.mutateAsync(config.table, row);
+                config.afterSave?.({ ...row, id } as Partial<RowOf<T>>, isNew, row);
                 onSaved?.(String(id));
                 onClose();
               } catch (e) {
@@ -687,7 +708,13 @@ export function TablePage<T extends TableName>({
       {adding && (
         <RecordFormModal
           title={`New · ${config.noun}`}
-          config={{ table: config.table, fields: addFields, idPrefix: config.idPrefix }}
+          config={{
+            table: config.table,
+            fields: addFields,
+            idPrefix: config.idPrefix,
+            check: config.check,
+            afterSave: config.afterSave,
+          }}
           initial={
             {
               ...config.defaults,

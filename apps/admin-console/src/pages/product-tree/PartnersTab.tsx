@@ -23,6 +23,7 @@ import {
 } from '@iotify/ui';
 import {
   useDealers,
+  useDevice,
   useSaveBatch,
   useSubscriptions,
   type DealersRow,
@@ -33,7 +34,11 @@ import { enumOptions, nextId } from '@iotify/app-kit';
 import { productStats, shortDate, today, type R } from './stats';
 import { useActivity } from './activity';
 import { usePartnerLog } from '../partners/activity';
-import { partnerAssignments, type Assignment } from '../partners/assignments';
+import {
+  assignmentStopCheck,
+  partnerAssignments,
+  type Assignment,
+} from '../partners/assignments';
 
 interface Row extends Assignment {
   dealer: DealersRow | undefined;
@@ -43,6 +48,7 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
   const navigate = useNavigate();
   const dealers = useDealers();
   const subs = useSubscriptions();
+  const devices = useDevice();
   // Every change and its activity-log rows are saved together.
   const save = useSaveBatch();
   const update = useSaveBatch();
@@ -55,7 +61,7 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
   const [pick, setPick] = useState('');
   const [q, setQ] = useState('');
   const [removing, setRemoving] = useState<Row | null>(null);
-  if (!rules || !subs.data) return <Loading />;
+  if (!rules || !subs.data || !devices.data) return <Loading />;
   const onError = (e: Error) => toast({ type: 'error', title: 'Not saved', desc: e.message });
   const stats = productStats(rules, node.id);
   const all: Row[] = partnerAssignments(rules, subs.data)
@@ -141,7 +147,15 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
     );
   };
 
-  const setStatus = (sub: SubscriptionsRow, v: string) =>
+  // Stopping an assignment while the partner still holds stock for it is refused (assignments.ts).
+  const stopCheck = (sub: SubscriptionsRow) =>
+    assignmentStopCheck(rules, subs.data ?? [], devices.data ?? [], sub, nameOf(sub.buyer_id));
+  const setStatus = (sub: SubscriptionsRow, v: string) => {
+    if (rules.isActiveSubscription(sub) && !rules.isActiveSubscription({ status: v })) {
+      const { refused, note } = stopCheck(sub);
+      if (refused) return toast({ type: 'error', title: 'Status not changed', desc: refused });
+      if (note) toast({ title: note });
+    }
     update.mutate(
       {
         updates: [
@@ -179,6 +193,7 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
       },
       { onError, onSuccess: () => toast({ title: 'Status saved' }) },
     );
+  };
 
   const remove = (sub: SubscriptionsRow) =>
     del.mutate(
@@ -217,6 +232,9 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
       },
     );
 
+  const removeCheck: { refused?: string; note?: string } = removing?.sub
+    ? stopCheck(removing.sub)
+    : {};
   return (
     <>
       <section className="ak-section">
@@ -343,7 +361,7 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
         footer={
           <>
             <Button onClick={() => setRemoving(null)}>{del.error ? 'Close' : 'Cancel'}</Button>
-            {!del.error && (
+            {!del.error && !removeCheck.refused && (
               <Button
                 variant="danger"
                 disabled={del.isPending}
@@ -359,11 +377,16 @@ export function PartnersTab({ node, rules }: { node: NodesRow; rules: R | null }
           <Note tone="red">
             <b>Not removed.</b> {del.error.message}
           </Note>
+        ) : removeCheck.refused ? (
+          <Note tone="red" role="alert">
+            <b>Can't remove yet.</b> {removeCheck.refused}
+          </Note>
         ) : (
           <p style={{ margin: 0 }}>
             {removing?.dealer?.name ?? removing?.dealerId} will no longer be offered {node.name} in
             the Partner Portal. Their existing customers keep their own subscriptions. To pause
             instead, set the status to Suspended.
+            {removeCheck.note ? ` ${removeCheck.note}` : ''}
           </p>
         )}
       </Modal>
