@@ -1,0 +1,117 @@
+/* One close (×) button look in every GPS Vehicle Tracking pop-up, drawer, panel and dialog
+   (9 Dec 2026, Heeba: "use the popup close button ui ... all the close buttons are consistent in ui
+   wise and not the size it will vary"). The look is Grid View's vehicle popup close (`.pp-x`,
+   grid/popups/popups-frame.css, IT-0055): white, no border, a soft drop shadow with a 1px #EEF0F2
+   ring, a #3D4A5C × with a 2px stroke, #F5F7F9 on hover. Each button keeps its own size; the corner
+   radius follows the size (8px at 26px). Only the look is set here, never width / height / position
+   or what the button does. Manage is not listed (its own agent); its close buttons are left alone.
+   Loaded once from smart-track/kit.tsx (every page imports it). The `html` prefix and !important win
+   over the generated page stylesheets and the inline styles some of these buttons carry. */
+
+html :is(
+    /* Reports › Report Filters, Tracking / Centralized Tracking Distance & Duration and Alerts drawers */
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups, .st-tickets) .td-drawerx__close,
+    /* shared kit dialogs (Map View Nearby), Support Tickets note / delete / alert dialogs */
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups, .st-tickets) .td-modal__close,
+    /* Dashboard / Grid / Map / Tracking Vehicle Filters panels */
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups) button[aria-label='Close filters'],
+    :is(.st-tracking, .st-central, .st-map, .st-dash, .st-grid) button[aria-label='Close filter'],
+    /* the vehicle card's back face (sensors) */
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts) .vt-back__close,
+    /* Map View / Tracking / Centralized Tracking share pop-overs */
+    .gvt-x,
+    button[aria-label='Close share'],
+    /* Map View picked vehicle chip, Centralized Tracking tile close and mini map History Filter */
+    .st-map .td-trk__chipbtn[aria-label^='Unselect'],
+    .st-central .mt-tile__x,
+    .st-central .mt-mhf__x,
+    .st-central .mt-vf__close,
+    /* Grid View popups (reference) and the Vehicle Report's Report Filters drawer */
+    .pp-scrim .pp-x,
+    .pp-scrim .ph-x,
+    .pp-scrim .rp-x,
+    /* Support Centre dialogs / help drawer, Support Tickets drawers and filter pop-up */
+    .st-tickets .sc-x,
+    .st-tickets .tr-x
+  ) {
+  border: 0 !important;
+  background: #fff !important;
+  box-shadow:
+    0 2px 6px rgba(1, 29, 50, 0.16),
+    inset 0 0 0 1px #eef0f2 !important;
+  color: #3d4a5c !important;
+  padding: 0 !important;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+html :is(
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups, .st-tickets) .td-drawerx__close,
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups, .st-tickets) .td-modal__close,
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups) button[aria-label='Close filters'],
+    :is(.st-tracking, .st-central, .st-map, .st-dash, .st-grid) button[aria-label='Close filter'],
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts) .vt-back__close,
+    .gvt-x,
+    button[aria-label='Close share'],
+    .st-map .td-trk__chipbtn[aria-label^='Unselect'],
+    .st-central .mt-tile__x,
+    .st-central .mt-mhf__x,
+    .st-central .mt-vf__close,
+    .pp-scrim .pp-x,
+    .pp-scrim .ph-x,
+    .pp-scrim .rp-x,
+    .st-tickets .sc-x,
+    .st-tickets .tr-x
+  ):hover {
+  background: #f5f7f9 !important;
+  color: #3d4a5c !important;
+}
+
+/* the × itself: 2px stroke everywhere (some were 2.2 or 2.5) */
+html :is(
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups, .st-tickets) .td-drawerx__close,
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups, .st-tickets) .td-modal__close,
+    .gvt-x,
+    button[aria-label='Close share'],
+    .st-tickets .sc-x,
+    .pp-scrim .rp-x
+  )
+  svg {
+  stroke-width: 2px !important;
+}
+html :is(.gvt-x, button[aria-label='Close share'], .st-tickets .sc-x, .pp-scrim .rp-x) svg :is(path, line) {
+  stroke-width: 2px !important;
+}
+
+/* corner radius in proportion to each size (8px at 26px) */
+html :is(
+    .gvt-x,
+    button[aria-label='Close share'],
+    .st-map .td-trk__chipbtn[aria-label^='Unselect'],
+    .st-central .mt-tile__x,
+    .st-central .mt-mhf__x
+  ) {
+  border-radius: 7px !important; /* 22px */
+}
+html :is(
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups, .st-tickets) .td-drawerx__close,
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups, .st-tickets) .td-modal__close,
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts, .st-grid, .st-groups) button[aria-label='Close filters'],
+    :is(.st-tracking, .st-central, .st-map, .st-dash, .st-grid) button[aria-label='Close filter'],
+    :is(.st-reports, .st-tracking, .st-central, .st-map, .st-dash, .st-alerts) .vt-back__close,
+    .st-central .mt-vf__close,
+    .pp-scrim .pp-x,
+    .pp-scrim .ph-x,
+    .st-tickets .sc-x,
+    .st-tickets .tr-x
+  ) {
+  border-radius: 8px !important; /* 26–28px */
+}
+html .pp-scrim .rp-x {
+  border-radius: 9px !important; /* 30px */
+}
+html .st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__close {
+  border-radius: 10px !important; /* 34px */
+}

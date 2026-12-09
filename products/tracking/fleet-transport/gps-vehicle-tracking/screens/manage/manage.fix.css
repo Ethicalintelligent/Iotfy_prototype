@@ -266,50 +266,246 @@
   width: 32px;
   height: 32px;
 }
-.st-manage .td-zmap .td-geo-ctl button {
-  width: 30px;
-  height: 30px;
-}
 
-/* Add / Edit Zone: card padding 16px, columns 1fr | 198px with 14px between, 14px under the name,
-   10px between the side fields. The form fills the drawer (the map takes the free height), so the
-   whole form shows at once without scrolling (Heeba: no scroll in the Geo forms). */
-.st-manage .td-form__section:has(.td-zone) {
+/* Add / Edit Zone in the reference's layout (Heeba, 9 Dec 2026; EIT Track - Full Prototype (standalone)
+   (3).html › Manage › Geo Configuration › Add Zone, inline styles copied): ONE "Zone Details" card
+   filling the drawer (16px padding, 12px under the heading); a top row Geozone Name | Geozone Shape
+   (1fr | 198px, 14px apart); under it the map (fills the height) with Zone Radius + "300 m" and the
+   Active switch under it, and the 198px side column: Speed Limit, Height Limit, Geozone Type and the
+   time intervals box that fills the rest. Nothing in the drawer scrolls. */
+.st-manage .td-form__scroll:has(> .vm-zf) {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.st-manage .td-form.vm-zf {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 12px;
+}
+.st-manage .td-form__section.vm-zf__card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   padding: 16px;
 }
-.st-manage .td-form__section:has(.td-zone) > h3 {
-  margin-bottom: 12px;
+.st-manage .td-drawerx .td-form .td-form__section.vm-zf__card > h3 {
+  margin: 0 0 -2px;
 }
-@media (min-width: 560px) {
-  .st-manage .td-zone {
-    grid-template-columns: minmax(0, 1fr) 198px;
-  }
-}
-.st-manage .td-zone__main {
+.st-manage .vm-zf__top,
+.st-manage .vm-zf__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 198px;
   gap: 14px;
 }
-.st-manage .td-zone__side {
+.st-manage .vm-zf__body {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.st-manage .vm-zf__main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+.st-manage .vm-zf__main > .td-zmap {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 160px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: rgb(239, 234, 217);
+  box-shadow: inset 0 0 0 1.5px var(--eit-border-soft);
+}
+.st-manage .vm-zf__foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+.st-manage .vm-zf__foot-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.st-manage .vm-zf .vm-zf__foot .td-zone__foot .td-range {
+  height: 20px;
+}
+.st-manage .vm-zf .vm-zf__foot .td-zone__foot strong {
+  margin-top: -2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 15px;
+  color: var(--text-primary);
+}
+.st-manage .vm-zf__active {
+  flex: none;
+  width: 64px;
+}
+.st-manage .vm-zf__active .ui-switch {
+  height: 24px;
+}
+.st-manage .vm-zf__side {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+  min-height: 0;
 }
-@media (min-width: 900px) {
-  .st-manage .td-form__scroll:has(.td-zone) > .td-form {
-    min-height: 100%;
-  }
-  .st-manage .td-form__section:has(.td-zone) {
-    flex: 1 0 auto;
-    display: flex;
-    flex-direction: column;
-  }
-  .st-manage .td-form__section:has(.td-zone) > .td-form__grid,
-  .st-manage .td-form__section:has(.td-zone) .td-zone,
-  .st-manage .td-zone__main {
-    flex: 1 0 auto;
-  }
-  .st-manage .td-zone__main > .td-zmap {
-    flex: 1 0 264px;
-    height: auto;
-  }
+.st-manage .vm-zf .vm-zf__side .td-fx.vm-zf__times {
+  flex: 1 0 auto;
+  gap: 12px;
 }
+.st-manage .vm-zf__tbox {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--border-inset-control);
+}
+.st-manage .vm-zf__tlist {
+  flex: 1 1 0;
+  min-height: 65px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.st-manage .vm-zf__trow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.st-manage .vm-zf__trow input[type='time'] {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  height: 30px;
+  padding: 0 3px 0 5px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(238, 240, 243);
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  outline: 0;
+}
+.st-manage .vm-zf__trow input[type='time']:focus {
+  box-shadow: var(--ring-brand);
+}
+.st-manage .vm-zf__tdel {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--eit-danger);
+  cursor: pointer;
+}
+.st-manage .vm-zf__tdel:disabled {
+  color: var(--eit-border);
+  cursor: default;
+}
+.st-manage .vm-zf__tadd {
+  flex: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--eit-grad-brand);
+  color: #fff;
+  box-shadow: var(--border-inset-ring), var(--glow-brand);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.st-manage .vm-zf__tadd:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* The map's overlays as in the reference: white "Map" chip, red "Clear" pill left of one white stack of
+   30px buttons (+, −, recentre, layers), hint chip bottom-left. The location search (app only) sits
+   right of the "Map" chip. */
+.st-manage .vm-zf .td-zmap__tag {
+  top: 10px;
+  left: 10px;
+  height: auto;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}
+.st-manage .vm-zf .td-geo-search {
+  left: 62px;
+  width: 180px;
+}
+.st-manage .vm-zf .td-zmap__clear {
+  top: 9px;
+  right: 50px;
+  left: auto;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--eit-tint-red);
+  box-shadow: 0 2px 6px rgba(1, 29, 50, 0.12);
+  color: var(--eit-danger);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-shadow: none;
+}
+.st-manage .vm-zf .td-zmap__hint {
+  left: 10px;
+  bottom: 10px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--text-muted);
+}
+.st-manage .vm-zf .td-geo-ctl {
+  top: 10px;
+  right: 10px;
+  gap: 1px;
+  border-radius: 10px;
+  background: var(--eit-border-soft);
+  box-shadow: 0 2px 8px rgba(1, 29, 50, 0.18);
+  overflow: hidden;
+}
+.st-manage .vm-zf .td-geo-ctl button {
+  width: 30px;
+  height: 30px;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+.st-manage .vm-zf .td-geo-ctl button:hover {
+  background: var(--eit-active-bg);
+  color: var(--hover-ink);
+}
+
 
 /* Associate Geofence: the reference's 14px check boxes, 30px Valid For / Days fields, 19px check
    rows, 28px vehicle rows and 30px group rows. */
@@ -325,7 +521,7 @@
   background-size: 6px 2px, auto;
 }
 .st-manage .vm-assoc__rows .vm-assoc__value .td-ddl.td-ddl {
-  height: 30px;
+  height: 28px;
 }
 .st-manage .vm-assoc__label {
   padding-top: 5px;
@@ -342,12 +538,12 @@
   min-height: 19px;
 }
 .st-manage .vm-assoc__veh .vm-pick__node {
-  height: 30px;
-  min-height: 30px;
-}
-.st-manage .vm-assoc__veh .vm-pick__tree .vm-pick__leaf {
   height: 28px;
   min-height: 28px;
+}
+.st-manage .vm-assoc__veh .vm-pick__tree .vm-pick__leaf {
+  height: 26px;
+  min-height: 26px;
 }
 .st-manage .vm-assoc__veh .vm-pick__tree .vm-pick__group + .vm-pick__group,
 .st-manage .vm-assoc__veh .vm-pick__tree .vm-pick__leaf + .vm-pick__leaf {
@@ -488,4 +684,335 @@
 }
 .st-manage .vm-acx__ctl > input + .td-ddl {
   flex: 1 1 0;
+}
+
+/* Associate Geofence / Edit Association (Heeba, 9 Dec 2026): the popup never scrolls. The form is
+   exactly the drawer body's height (no 520px minimum); in the right column the Configuration card
+   keeps its full height and the Selected Geofences map shrinks to the room left above it; the
+   Geofences and Vehicles cards end on the same bottom line and their lists scroll inside the card. */
+@media (min-width: 900px) {
+  .st-manage .vm-assoc {
+    min-height: 0;
+  }
+  .st-manage .vm-assoc__side {
+    overflow: visible;
+  }
+  .st-manage .vm-assoc__mapcard {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .st-manage .vm-assoc__map {
+    min-height: 0;
+  }
+  .st-manage .vm-assoc__zones,
+  .st-manage .vm-assoc__veh {
+    min-height: 0;
+  }
+  .st-manage .vm-assoc__veh .vm-pick {
+    min-height: 0;
+  }
+}
+/* Zone form time boxes are narrow (two in 198px): the clock icon takes no extra room, so a filled
+   time stays readable. */
+.st-manage .vm-zf__trow input[type='time']::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 0;
+  width: 12px;
+  height: 12px;
+}
+.st-manage .vm-zf__trow input[type='time']::-webkit-datetime-edit {
+  padding: 0;
+}
+.st-manage .vm-zf__trow input[type='time']::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+
+/* Smaller fields in every Manage popup (9 Dec 2026, Heeba: "all the manage popup fields are large,
+   evenly reduce all the popups fields in the manage module and adjust the alignment"). A recorded
+   deviation from the reference (see the product CLAUDE.md): one step down everywhere: fields
+   32 → 28px, labels 11px, gaps 16/18 → 12/14, card padding 18/20 → 14/16, drawers 710 → 640px
+   (Alert Configuration 910 → 840px). The size variables are redefined on the drawer, so every
+   field that reads them (inputs, dropdowns, dates, number boxes, upload buttons) follows. */
+.st-manage .td-drawerx {
+  --drawer-w: 640px;
+  --control-sm: 28px;
+  --control-md: 28px;
+  --control-lg: 34px;
+  --control-xl: 34px;
+  --ctl-h-md: 28px;
+  --ctl-h-default: 28px;
+  --ctl-h-dense: 28px;
+  --control-30: 28px;
+}
+/* Popup header (9 Dec 2026, Heeba: "in all the manage popups, reduce the header height, unnecessary
+   space found", then "not this much short, slightly increase" and "increase little bit"): one
+   56px header in every Manage drawer (add / edit / view / Multi-Edit, Alert Configuration in all its
+   views, Zone, Associate Geofence): 36px icon tile, 16px title, 11.5px subtitle, 26px close button,
+   9.5 / 12px padding (10px in Alert Configuration) so the icon lines up with the body cards. */
+.st-manage .td-drawerx.td-drawerx .td-drawerx__panel.td-drawerx__panel > .td-drawerx__head.td-drawerx__head {
+  gap: 10px;
+  min-height: 0;
+  padding: 9.5px 12px;
+}
+.st-manage .td-drawerx.td-drawerx .td-drawerx__panel.td-drawerx__panel:has(.vm-acx) > .td-drawerx__head.td-drawerx__head {
+  padding-inline: 10px;
+}
+.st-manage .td-drawerx.td-drawerx .td-drawerx__panel.td-drawerx__panel .td-drawerx__icon.td-drawerx__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+}
+.st-manage .td-drawerx.td-drawerx .td-drawerx__panel.td-drawerx__panel .td-drawerx__titles.td-drawerx__titles h2 {
+  font-size: 16px;
+  line-height: 20px;
+}
+.st-manage .td-drawerx.td-drawerx .td-drawerx__panel.td-drawerx__panel .td-drawerx__titles.td-drawerx__titles p {
+  font-size: 11.5px;
+  line-height: 15px;
+}
+.st-manage .td-drawerx.td-drawerx .td-drawerx__panel.td-drawerx__panel .td-drawerx__close.td-drawerx__close {
+  width: 26px;
+  height: 26px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-form__scroll {
+  padding: 10px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-form {
+  gap: 10px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-form__section {
+  padding: 14px 16px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-form__section h3 {
+  margin-bottom: 4px;
+  padding-bottom: 6px;
+  font-size: 13.5px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-form__grid {
+  gap: 12px 14px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-fx {
+  gap: 4px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-fx__label {
+  font-size: 11px;
+  line-height: 14px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-fx__icon {
+  width: 28px;
+  height: 28px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-fx__row {
+  gap: 6px;
+}
+.st-manage .td-drawerx .td-drawerx__panel :is(.td-fx input, .td-ddl, .gp-input) {
+  font-size: 12px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-drawerx__foot {
+  padding: 10px 12px;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-drawerx__foot .td-btn {
+  height: 34px;
+}
+.st-manage .td-drawerx :where(input[type='checkbox'], input[type='radio']) {
+  width: 16px;
+  height: 16px;
+}
+/* Date fields: the calendar button never covers the date ("dd-mm-yyyy" stays whole). */
+.st-manage .td-drawerx input[type='date']::-webkit-calendar-picker-indicator {
+  width: 13px;
+  height: 13px;
+  margin-left: 2px;
+  padding: 0;
+}
+.st-manage .td-drawerx input[type='date']::-webkit-datetime-edit {
+  padding: 0;
+}
+/* Associate Geofence / Edit Association: the same 28px fields (search boxes 34 → 28, zone filters
+   26px, labels 12px, Valid Till date 28px like Valid For and Days), so the Configuration card keeps
+   every row (including Valid Till) inside it. */
+.st-manage .td-drawerx .vm-assoc .vm-pick__search {
+  height: 28px;
+}
+.st-manage .td-drawerx .vm-assoc .vm-pick__search input {
+  font-size: 12px;
+}
+.st-manage .td-drawerx .vm-assoc .vm-assoc__filters .td-ddl.td-ddl--sm {
+  height: 26px;
+}
+.st-manage .td-drawerx .vm-assoc .vm-assoc__label {
+  padding-top: 6px;
+  font-size: 12px;
+}
+.st-manage .td-drawerx .vm-assoc .vm-assoc__label:has(+ .vm-assoc__value .vm-checks) {
+  padding-top: 2px;
+}
+.st-manage .td-drawerx .vm-assoc__rows .vm-assoc__value > input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  box-sizing: border-box;
+}
+
+/* Add / Edit Alert at 840px (was 910): columns 184 | 210 | the rest (each setting: label, then a 200px control column), alert pills 30px, vehicle rows
+   27px, settings label 12px and help 10.5px, rows 8px apart. Effective till › Custom Date Range:
+   Start Date and End Date one under the other, so each date shows whole inside its column. */
+.st-manage .td-drawerx__panel:has(.vm-acx) {
+  width: min(840px, 100vw);
+}
+@media (min-width: 980px) {
+  .st-manage .td-drawerx .vm-acx__body {
+    grid-template-columns: 184px 210px minmax(0, 1fr);
+  }
+}
+.st-manage .td-drawerx .vm-acx__pill {
+  height: 30px;
+  font-size: 11.5px;
+}
+.st-manage .td-drawerx .vm-acx__veh .vm-pick__node,
+.st-manage .td-drawerx .vm-acx__veh .vm-pick__leaf {
+  min-height: 27px;
+}
+.st-manage .td-drawerx .vm-acx__veh .vm-pick__node label {
+  font-size: 12px;
+}
+.st-manage .td-drawerx .vm-acx__hd > b {
+  font-size: 13.5px;
+}
+.st-manage .td-drawerx .vm-acx__row {
+  padding: 8px 0;
+}
+@media (min-width: 560px) {
+  .st-manage .td-drawerx .vm-acx__row {
+    grid-template-columns: minmax(0, 1fr) 200px;
+    column-gap: 14px;
+  }
+}
+.st-manage .td-drawerx .vm-acx__ctl {
+  gap: 6px;
+}
+.st-manage .td-drawerx .vm-acx__ctl > input:has(+ .td-ddl) {
+  flex: 0 0 72px;
+}
+.st-manage .td-drawerx .vm-acx__lbl b {
+  font-size: 12px;
+}
+.st-manage .td-drawerx .vm-acx__lbl small {
+  font-size: 10.5px;
+}
+.st-manage .td-drawerx .vm-acx__tillr {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.st-manage .td-drawerx .vm-acx__tillr label {
+  font-size: 11px;
+}
+.st-manage .td-drawerx .vm-acx__till input[type='date'] {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Add / Edit Zone at the smaller size: card padding 14px, 12px between parts, right column 184px,
+   map buttons 28px; its fields (time boxes included) are the same 28px as every other form. */
+.st-manage .td-drawerx .td-form .td-form__section.vm-zf__card {
+  gap: 12px;
+  padding: 14px;
+}
+.st-manage .td-drawerx .vm-zf .vm-zf__top,
+.st-manage .td-drawerx .vm-zf .vm-zf__body {
+  grid-template-columns: minmax(0, 1fr) 184px;
+  gap: 12px;
+}
+.st-manage .td-drawerx .vm-zf .vm-zf__main {
+  gap: 12px;
+}
+.st-manage .td-drawerx .vm-zf .vm-zf__side .td-fx.vm-zf__times {
+  gap: 8px;
+}
+.st-manage .td-drawerx .vm-zf__tadd {
+  height: 22px;
+}
+.st-manage .td-drawerx .vm-zf .td-geo-ctl button {
+  width: 28px;
+  height: 28px;
+}
+
+/* Add / Edit Alert at 75% of the window (9 Dec 2026, Heeba: "increase the width of the alert
+   configuration module popup alone to cover 75% of the available area"). The drawer is portaled
+   outside the page zoom, so 75vw is the window; never under 840px, never wider than the window less
+   24px. Alerts and Vehicles keep their columns; the settings column takes the extra width, and its
+   control column grows with it, so the per-day time slots are no longer cut off. */
+.st-manage .td-drawerx__panel:has(.vm-acx) {
+  width: min(max(840px, 75vw), calc(100vw - 24px));
+}
+@media (min-width: 560px) {
+  .st-manage .td-drawerx .vm-acx__row {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 1.3fr);
+  }
+}
+
+/* Glass on every Manage popup (9 Dec 2026, Heeba: "apply a glassy effect to the bg of all the
+   manage popup, use it from the my profile and settings popup"): the My Profile / Application
+   Settings glass (packages/auth/src/account/refShell.tsx). Panel, scrim, header and footer already
+   use it; here the popups that still had solid fills: the Alert Configuration panel and its three
+   cards, the Associate Geofence cards and the delete / discard boxes. Fields keep their fills. */
+.st-manage .td-drawerx .td-drawerx__panel.td-drawerx__panel:has(.vm-acx) {
+  background: var(--glass-fill, rgba(255, 255, 255, 0.72));
+  -webkit-backdrop-filter: var(--glass-blur, blur(20px) saturate(160%));
+  backdrop-filter: var(--glass-blur, blur(20px) saturate(160%));
+}
+.st-manage .td-drawerx .vm-acx :is(.vm-acx__alerts, .vm-acx__veh, .vm-acx__cfg),
+.st-manage .td-drawerx .vm-assoc .vm-assoc__card {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 4px 18px rgba(1, 29, 50, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+.st-manage .td-confirm .td-confirm__scrim {
+  background: rgba(1, 29, 50, 0.32);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.st-manage .td-confirm .td-confirm__box {
+  background: var(--glass-fill, rgba(255, 255, 255, 0.72));
+  -webkit-backdrop-filter: var(--glass-blur, blur(20px) saturate(160%));
+  backdrop-filter: var(--glass-blur, blur(20px) saturate(160%));
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+/* One close (×) look in every Manage popup (9 Dec 2026, Heeba): the app's popup close, the same as
+   Grid View's popup close and every other page (shared/close-button.css): white, 8px corners, soft
+   shadow with a 1px ring, grey ×, light grey on hover. Each button keeps its own size (drawers, Alert
+   Configuration, Zone, Associate Geofence, the + Add boxes, the delete / discard boxes, calibration). */
+.st-manage .td-drawerx .td-drawerx__panel .td-drawerx__close.td-drawerx__close,
+.st-manage .td-confirm .td-confirm__box .td-confirm__x.td-confirm__x,
+.st-manage .td-addlink__pop .td-addlink__close.td-addlink__close,
+.st-manage .td-icon-btn.td-modal__close.td-modal__close {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    0 2px 6px rgba(1, 29, 50, 0.16),
+    inset 0 0 0 1px #eef0f2;
+  color: #3d4a5c;
+}
+.st-manage .td-drawerx .td-drawerx__panel .td-drawerx__close.td-drawerx__close:hover,
+.st-manage .td-confirm .td-confirm__box .td-confirm__x.td-confirm__x:hover,
+.st-manage .td-addlink__pop .td-addlink__close.td-addlink__close:hover,
+.st-manage .td-icon-btn.td-modal__close.td-modal__close:hover {
+  background: #f5f7f9;
+  color: #3d4a5c;
+}
+.st-manage :is(.td-drawerx__close, .td-confirm__x, .td-addlink__close, .td-modal__close) svg {
+  stroke-width: 2;
+}
+/* Alert Configuration table: every alert icon's gradient tile gets an outline in the alert's light
+   tone, as the Dashboard / Grid popup icon tiles (9 Dec 2026, Heeba). */
+.st-manage .vm-type .vm-type__icon {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ring, #03ad86) 55%, #fff);
 }

@@ -631,6 +631,8 @@ export function Popover({ anchor, onClose, children }: any) {
     open: true,
     anchor,
     onClose,
+    // 9 Dec 2026: a pick in a themed dropdown menu (portaled; the calendar's time lists) keeps it open
+    keep: '.td-pop__menu--float',
   });
   return createPortal(
     <div ref={r.ref} className="td-hfilter-pop" style={r.style as any}>

@@ -4,6 +4,11 @@
 // a Monday-first month, no future days, at most 7 days) under the field (above it, or moved up, when
 // there is no room). Done sets the filter's From / To. Styles: .hf-* in it0055.css.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Dropdown } from '../../smart-track/kit';
+
+/** A click inside an open themed dropdown menu (portaled outside the field) is not "outside". */
+const inMenu = (t: EventTarget | null) =>
+  t instanceof Element && t.closest('.td-pop__menu--float') !== null;
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONL = [
@@ -84,7 +89,11 @@ const Clock = () => (
 function timeOptions(sel: string) {
   const out: string[] = [];
   for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 15) out.push(`${pad(h)}:${pad(m)}`);
-  if (!out.includes(sel)) out.push(sel);
+  // a time off the 15-minute steps sits in its place in the list (it was added at the end)
+  if (!out.includes(sel)) {
+    out.push(sel);
+    out.sort();
+  }
   return out;
 }
 
@@ -139,7 +148,7 @@ export function HistoryDateField({
   useEffect(() => {
     if (!isOpen) return;
     const down = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setSt(null);
+      if (!wrap.current?.contains(e.target as Node) && !inMenu(e.target)) setSt(null);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSt(null);
@@ -258,17 +267,15 @@ export function HistoryDateField({
           <div className="hf-sel">
             <Clock />
             <span className="hf-tv">{clock12(v)}</span>
-            <select
-              value={v}
+            {/* 9 Dec 2026 (Heeba): the page's themed list over the box, not the browser's own */}
+            <Dropdown
+              className="td-ddl--ghost"
+              menuClassName="td-pop__menu--over"
               aria-label={title}
-              onChange={(e) => set(k === 'ft' ? { ft: e.target.value } : { tt: e.target.value })}
-            >
-              {timeOptions(v).map((o) => (
-                <option key={o} value={o}>
-                  {clock12(o)}
-                </option>
-              ))}
-            </select>
+              value={v}
+              onChange={(o) => set(k === 'ft' ? { ft: o } : { tt: o })}
+              options={timeOptions(v).map((o) => ({ value: o, label: clock12(o) }))}
+            />
             <Chev s={13} />
           </div>
         </label>

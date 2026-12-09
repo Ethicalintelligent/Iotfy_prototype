@@ -9,10 +9,12 @@
 // (labelled). Each report type uses the nearest demo table kind (prototype RLIST).
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { dashActivity } from './dash';
+import { Dropdown } from '../../smart-track/kit';
 import { DataGrid, type GridRow } from './DataGrid';
 import { Frame, type PopupKind } from './Frame';
 import { I, IC, addDays, clock12, fmtDay, fmtLong, hm, iso, pad, rng, type PV } from './kit';
 import './popups-report.css';
+import { FilterCount } from '../../shared/FilterCount';
 
 type RKind = 'activity' | 'trips' | 'stops' | 'overspeed' | 'idle';
 /** The five demo tables (columns of each kind). */
@@ -646,6 +648,8 @@ export function ReportPopup({
       if (e.key !== 'Escape') return;
       if (document.querySelector('.pp-confirm')) return;
       if (document.querySelector('.rp-drawer .pp-rmenu')) return;
+      // the Vehicle picker's themed menu closes itself first (9 Dec 2026)
+      if (document.querySelector('.td-pop__menu--float')) return;
       e.preventDefault();
       e.stopPropagation();
       if (calRef.current) setCal(false);
@@ -655,8 +659,12 @@ export function ReportPopup({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [drawer]);
 
+  // the filters the shown report was generated with: the Filters button counts those that differ from the
+  // popup's start (its vehicle, Activity summary, Last 7 days); it changes only on Generate (9 Dec 2026)
+  const [applied, setApplied] = useState({ plate: start.plate, type: 'activity', from: iso(addDays(today, -6)), to: iso(today) });
   const generate = (gv = v, gt = type, gf = from, gto = to) => {
     window.clearTimeout(timer.current);
+    setApplied({ plate: gv.plate, type: gt, from: iso(gf), to: iso(gto) });
     setShown(build(gv, gt, gf, gto));
     setOut('loading');
     timer.current = window.setTimeout(() => setOut(build(gv, gt, gf, gto)), 1100);
@@ -701,17 +709,22 @@ export function ReportPopup({
   };
   const res = out && out !== 'loading' ? out : shown;
   const dateTxt = iso(from) === iso(to) ? fd(from) : fd(from) + ' – ' + fd(to);
+  const onCount =
+    (applied.plate !== start.plate ? 1 : 0) +
+    (applied.type !== 'activity' ? 1 : 0) +
+    (applied.from !== iso(addDays(today, -6)) || applied.to !== iso(today) ? 1 : 0);
   const fbtn = (
     <button
       ref={fbtnRef}
       type="button"
-      className={'rp-fbtn' + (drawer ? ' on' : '')}
-      aria-label="Filters"
-      title="Filters"
+      className={'rp-fbtn' + (drawer || onCount > 0 ? ' on' : '')}
+      aria-label={onCount ? `Filters, ${onCount} applied` : 'Filters'}
+      title={onCount ? `Filters (${onCount} applied)` : 'Filters'}
       aria-expanded={drawer}
       onClick={() => openDrawer(!drawer)}
     >
       <I d={FUNNEL} size={16} />
+      <FilterCount n={onCount} />
     </button>
   );
   const head = res && (
@@ -800,6 +813,12 @@ export function ReportPopup({
               </button>
             </header>
             <div className="rp-pbody">
+              {/* 9 Dec 2026 (Heeba: "put them in a single section"): the groups in one card with an icon title */}
+              <section className="rp-card">
+                <h3 className="rp-card__t">
+                  <I d={FUNNEL} size={15} />
+                  Filters
+                </h3>
               <section className="rp-sec">
                 <h3>Vehicle</h3>
                 <div className="pp-dd">
@@ -808,18 +827,14 @@ export function ReportPopup({
                   <span className="ch">
                     <I d={IC.chev} size={15} />
                   </span>
-                  <select
-                    className="pp-vselect"
+                  {/* The styled list over the box, not the browser's own (9 Dec 2026, Heeba; as Live's pickers) */}
+                  <Dropdown
+                    className="td-ddl--ghost pp-vselect"
                     aria-label="Vehicle"
                     value={v.plate}
-                    onChange={(e) => setV(all.find((x) => x.plate === e.target.value) ?? v)}
-                  >
-                    {all.map((x) => (
-                      <option key={x.id} value={x.plate}>
-                        {x.name} · {x.plate}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(p) => setV(all.find((x) => x.plate === p) ?? v)}
+                    options={all.map((x) => ({ value: x.plate, label: `${x.name} · ${x.plate}` }))}
+                  />
                 </div>
               </section>
               <section className="rp-sec">
@@ -864,6 +879,7 @@ export function ReportPopup({
                     />
                   )}
                 </div>
+              </section>
               </section>
               <p className="rp-audit">Reports are logged for audit each time they run.</p>
             </div>

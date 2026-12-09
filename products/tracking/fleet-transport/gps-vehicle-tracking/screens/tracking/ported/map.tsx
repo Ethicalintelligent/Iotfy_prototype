@@ -921,23 +921,19 @@ export function ShareLocation({
                 onClick={w}
                 title="Close"
                 aria-label="Close share"
+                className="gvt-x"
                 style={
                   {
                     width: 22,
                     height: 22,
                     flexShrink: 0,
-                    border: 'none',
-                    borderRadius: 6,
-                    padding: 0,
                     display: 'grid',
                     placeItems: 'center',
-                    background: '#F2F4F6',
-                    color: '#3D4A5C',
                     cursor: 'pointer',
                   } as any
                 }
               >
-                <ShareSvg s={12} w={2.5}>
+                <ShareSvg s={12} w={2}>
                   <path d="M6 6l12 12M18 6L6 18" />
                 </ShareSvg>
               </button>

@@ -17,6 +17,8 @@ import {
 import { createPortal } from 'react-dom';
 import { ICONS, type IconNode } from './icons';
 import './shell-fit.css';
+// one close (×) button look on every page (9 Dec 2026, Heeba's request)
+import '../shared/close-button.css';
 
 /* ------------------------------------------------------------------ page frame */
 
@@ -427,6 +429,7 @@ export function Dropdown({
   className,
   title,
   searchable,
+  menuClassName,
   'aria-label': ariaLabel,
 }: {
   value: string;
@@ -440,6 +443,8 @@ export function Dropdown({
   className?: string;
   title?: string;
   searchable?: boolean;
+  /** Extra class on the open menu (`td-pop__menu--over`: drawn above the pop-up it opens from). */
+  menuClassName?: string;
   'aria-label'?: string;
 }) {
   const portal = usePortalRoot();
@@ -500,6 +505,10 @@ export function Dropdown({
     document.addEventListener('scroll', onDown, true);
     window.addEventListener('resize', onResize);
     const search = menu.current?.querySelector<HTMLInputElement>('input[type=search]');
+    // the chosen option is in view when the menu opens (long lists with a search box too)
+    menu.current
+      ?.querySelector<HTMLElement>('[aria-selected=true]')
+      ?.scrollIntoView({ block: 'nearest' });
     if (search) search.focus();
     else
       (
@@ -585,7 +594,7 @@ export function Dropdown({
         createPortal(
           <div
             ref={menu}
-            className={`td-pop__menu td-pop__menu--float ${withSearch ? 'has-search' : ''}`}
+            className={`td-pop__menu td-pop__menu--float ${withSearch ? 'has-search' : ''} ${menuClassName ?? ''}`}
             style={{
               top: pos.top,
               bottom: pos.bottom,

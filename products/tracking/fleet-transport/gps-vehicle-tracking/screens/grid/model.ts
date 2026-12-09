@@ -173,6 +173,8 @@ export const SORTS: [SortKey, string][] = [
   ['recent', 'Recently updated'],
 ];
 export const PAGE_SIZE = 12;
+/** Cards per page choices (9 Dec 2026, Heeba): multiples of 12 fill 2, 3 or 4 card columns. */
+export const PAGE_SIZES = [12, 24, 48];
 
 /* ---------- readings ---------- */
 export function num(s: string | null | undefined): number | null {

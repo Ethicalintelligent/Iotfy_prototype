@@ -393,7 +393,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
   color: #0b1b2b;
   white-space: nowrap;
 }
-.st-central .mt-vf__row .td-ddl {
+.st-central :is(.mt-vf__row, .mt-hrow) .td-ddl {
   height: 29px;
   min-height: 29px;
   padding: 0 28px 0 11px;
@@ -404,10 +404,10 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
   font-weight: 600;
   color: #6b7685;
 }
-.st-central .mt-vf__row .td-ddl * {
+.st-central :is(.mt-vf__row, .mt-hrow) .td-ddl * {
   font-weight: 600;
 }
-.st-central .mt-vf__row .td-ddl svg {
+.st-central :is(.mt-vf__row, .mt-hrow) .td-ddl svg {
   width: 11px;
   height: 11px;
 }
@@ -1635,12 +1635,12 @@ body:has(.st-central :is(.td-confirm, .td-modal)) .st-central :is(.mt-mhf, .mt-s
 
 /* IT-0071 (7 Dec 2026, Heeba): Live and History filters, the drop-downs' arrow sits at the same place
    (11px from the right edge) whatever the text length */
-.st-central .mt-vf__row .td-ddl {
+.st-central :is(.mt-vf__row, .mt-hrow) .td-ddl {
   position: relative;
   display: flex;
   align-items: center;
 }
-.st-central .mt-vf__row .td-ddl .td-ddl__label {
+.st-central :is(.mt-vf__row, .mt-hrow) .td-ddl .td-ddl__label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1648,14 +1648,14 @@ body:has(.st-central :is(.td-confirm, .td-modal)) .st-central :is(.mt-mhf, .mt-s
   white-space: nowrap;
   text-align: left;
 }
-.st-central .mt-vf__row .td-ddl .td-ddl__chev {
+.st-central :is(.mt-vf__row, .mt-hrow) .td-ddl .td-ddl__chev {
   position: absolute;
   right: 11px;
   top: 50%;
   margin: 0;
   transform: translateY(-50%);
 }
-.st-central .mt-vf__row .td-ddl.is-open .td-ddl__chev {
+.st-central :is(.mt-vf__row, .mt-hrow) .td-ddl.is-open .td-ddl__chev {
   transform: translateY(-50%) rotate(180deg);
 }
 
@@ -1912,4 +1912,29 @@ body:has(.st-central :is(.td-confirm, .td-modal)) .st-central :is(.mt-mhf, .mt-s
   box-shadow:
     0 1px 4px rgba(2, 27, 58, 0.1),
     inset 0 0 0 1px #dce5e1;
+}
+
+/* 9 Dec 2026 (Heeba: no browser lists): the History Filters' Stop limit (multi-map and each mini map's
+   own) is the page's themed dropdown, in Fleet Manager's look (rules above), at the old box's place and
+   width; its menu and the compact calendar's From / To time menus draw above the floating filters. */
+.st-central .mt-hrow .td-ddl.mt-stop-ddl {
+  flex: none;
+  width: 185px;
+  margin-left: auto;
+}
+.st-central.st-portal .td-pop__menu--float.td-pop__menu--over {
+  z-index: 6000;
+}
+/* the From / To time boxes of the compact calendar: the box keeps its look; an invisible themed
+   dropdown button over it (where the browser's select sat) opens the page's menu */
+.st-central .hf-sel .td-ddl.td-ddl--ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  box-shadow: none;
+  cursor: pointer;
 }

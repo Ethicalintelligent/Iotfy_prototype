@@ -14,9 +14,12 @@ import {
   type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { ScopeAs } from '../../smart-track/kit';
 import { Icon } from '../icons';
 import { I, IC, IcoDetails, IcoNearby, useTextShadows, type PV } from './kit';
 import './popups-frame.css';
+// the themed dropdowns' look and Grid's portal for their menus, wherever a popup opens (9 Dec 2026)
+import '../dropdown.css';
 
 export type PopupKind = 'details' | 'live' | 'history' | 'nearby' | 'report' | 'immob' | 'settings';
 export const NAV: [PopupKind, string][] = [
@@ -86,7 +89,9 @@ export function PopupShell({
     >
       <div className="pp-modal" role="dialog" aria-modal="true" aria-label={label || undefined}>
         <Shell.Provider value={{ tab, switched: switched.current, setLabel }}>
-          {children}
+          {/* 9 Dec 2026: themed dropdown menus open in Grid's portal (dropdown.css: Grid's look, above
+              the popup) also when the popup opens on Centralized Tracking or Map View */}
+          <ScopeAs scope="st-grid">{children}</ScopeAs>
         </Shell.Provider>
       </div>
     </div>,
@@ -102,6 +107,8 @@ function useEscClose(onClose: () => void, on = true) {
       // an open confirm box, History Filter or calendar handles Esc itself first; so does any open
       // layer marked [data-pp-esc] (Vehicle Report's filter drawer: calendar, type menu, then drawer)
       if (document.querySelector('.pp-confirm, .pp-scrim [data-pp-esc]')) return;
+      // an open themed dropdown menu closes itself first (9 Dec 2026: Esc closes only the menu)
+      if (document.querySelector('.td-pop__menu--float')) return;
       e.stopPropagation();
       onClose();
     };

@@ -1,21 +1,11 @@
-// Grid View pagination (approved design): "Showing 1–12 of 24", ‹ 1 2 ›. The "Demo data" label
-// (root CLAUDE.md §8) sits next to the count, in the same small grey text.
-import { Icon } from './icons';
-import { GRAD, PAGE_SIZE } from './model';
-
-const ARROW = {
-  width: 22,
-  height: 22,
-  border: 'none',
-  borderRadius: 6,
-  background: '#fff',
-  boxShadow: 'inset 0 0 0 1px #E3E6EA',
-  color: '#3D4A5C',
-  display: 'grid',
-  placeItems: 'center',
-  cursor: 'pointer',
-  padding: 0,
-} as const;
+// Grid View pagination, since 9 Dec 2026 (Heeba's request) in the look and alignment of the Reports /
+// Manage pager: "Page 1 of 2 · 24 total" (with the "Demo data" label, root CLAUDE.md §8) and the
+// "Cards per page" box on the left; « First, ‹ Back, page numbers (current outlined in green), Next ›,
+// Last » on the right. Styles in pagination.css. Centralized Tracking reuses it under its mini maps.
+import { Fragment } from 'react';
+import { Dropdown, Icon } from '../smart-track/kit';
+import { PAGE_SIZE } from './model';
+import './pagination.css';
 
 export function Pagination({
   page,
@@ -24,6 +14,9 @@ export function Pagination({
   onPage,
   pageSize = PAGE_SIZE,
   demo = true,
+  pageSizes,
+  onPageSize,
+  sizeLabel = 'Cards per page',
 }: {
   page: number;
   pageCount: number;
@@ -33,22 +26,20 @@ export function Pagination({
   pageSize?: number;
   /** IT-0071: Centralized Tracking shows its own "Demo data" label. */
   demo?: boolean;
+  /** The per-page choices; the box shows only when given with `onPageSize`. */
+  pageSizes?: number[];
+  onPageSize?: (n: number) => void;
+  sizeLabel?: string;
 }) {
+  const pages = Math.max(1, pageCount);
+  const go = (n: number) => onPage(Math.max(0, Math.min(pages - 1, n)));
+  const nums = [...new Set([0, page - 1, page, page + 1, pages - 1])]
+    .filter((n) => n >= 0 && n < pages)
+    .sort((a, b) => a - b);
   return (
-    <nav
-      aria-label="Pagination"
-      style={{
-        flexShrink: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 4,
-        padding: 0,
-        height: 22,
-      }}
-    >
-      <span style={{ fontSize: 11.5, color: '#6B7685', marginRight: 8 }}>
-        Showing {page * pageSize + 1}–{Math.min(total, (page + 1) * pageSize)} of {total}
+    <div className="vgp-pager">
+      <span className="vgp-pager__info">
+        Page <b>{total ? page + 1 : 0}</b> of <b>{total ? pages : 0}</b> · {total.toLocaleString()} total
         {demo && (
           <>
             {' · '}
@@ -58,51 +49,67 @@ export function Pagination({
           </>
         )}
       </span>
-      <button
-        type="button"
-        aria-label="Previous page"
-        disabled={page === 0}
-        onClick={() => onPage(Math.max(0, page - 1))}
-        style={ARROW}
-      >
-        <Icon name="chevL" size={13} />
-      </button>
-      {Array.from({ length: pageCount }, (_, i) => {
-        const current = i === page;
-        return (
-          <button
-            key={i}
-            type="button"
-            aria-current={current ? 'page' : 'false'}
-            onClick={() => onPage(i)}
-            style={{
-              minWidth: 22,
-              height: 22,
-              border: 'none',
-              borderRadius: 6,
-              padding: '0 5px',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              fontSize: 11.5,
-              fontWeight: 700,
-              background: current ? GRAD : '#fff',
-              boxShadow: current ? 'none' : 'inset 0 0 0 1px #E3E6EA',
-              color: current ? '#fff' : '#3D4A5C',
-            }}
-          >
-            {i + 1}
-          </button>
-        );
-      })}
-      <button
-        type="button"
-        aria-label="Next page"
-        disabled={page >= pageCount - 1}
-        onClick={() => onPage(Math.min(pageCount - 1, page + 1))}
-        style={ARROW}
-      >
-        <Icon name="chevR" size={13} />
-      </button>
-    </nav>
+      {pageSizes && onPageSize && (
+        <span className="vgp-pager__size">
+          <span>{sizeLabel}</span>
+          <Dropdown
+            className="td-ddl--sm"
+            aria-label={sizeLabel}
+            value={String(pageSize)}
+            onChange={(v) => onPageSize(Number(v))}
+            options={pageSizes.map((n) => ({ value: String(n), label: String(n) }))}
+          />
+        </span>
+      )}
+      <span className="vgp-pager__spacer" />
+      <nav className="vgp-pager__pages" aria-label="Pagination">
+        <button type="button" className="vgp-pager__step" onClick={() => go(0)} disabled={page === 0}>
+          <Icon name="ChevronsLeft" size={14} />
+          <span>First</span>
+        </button>
+        <button
+          type="button"
+          className="vgp-pager__step"
+          aria-label="Previous page"
+          onClick={() => go(page - 1)}
+          disabled={page === 0}
+        >
+          <Icon name="ChevronLeft" size={14} />
+          <span>Back</span>
+        </button>
+        {nums.map((n, i) => (
+          <Fragment key={n}>
+            {i > 0 && n - nums[i - 1]! > 1 && <span className="vgp-pager__gap">…</span>}
+            <button
+              type="button"
+              className={`vgp-pager__num ${n === page ? 'is-active' : ''}`}
+              aria-current={n === page ? 'page' : undefined}
+              onClick={() => go(n)}
+            >
+              {n + 1}
+            </button>
+          </Fragment>
+        ))}
+        <button
+          type="button"
+          className="vgp-pager__step"
+          aria-label="Next page"
+          onClick={() => go(page + 1)}
+          disabled={page >= pages - 1}
+        >
+          <span>Next</span>
+          <Icon name="ChevronRight" size={14} />
+        </button>
+        <button
+          type="button"
+          className="vgp-pager__step"
+          onClick={() => go(pages - 1)}
+          disabled={page >= pages - 1}
+        >
+          <span>Last</span>
+          <Icon name="ChevronsRight" size={14} />
+        </button>
+      </nav>
+    </div>
   );
 }

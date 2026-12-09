@@ -5,7 +5,7 @@
 // (MapHistoryFilter below: one vehicle's date range, stop limit and Vehicle Status).
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon, usePortalRoot } from '../smart-track/kit';
+import { Dropdown, Icon, usePortalRoot } from '../smart-track/kit';
 import { HistoryDateField } from '../tracking/ported/date-field';
 import { addDays, dayStart, isoDay, MAX_DAYS, shortDay } from './analysis';
 
@@ -293,18 +293,15 @@ export function MapHistoryFilter({
       <DateBlock value={s} today={today} onChange={(c) => setS((x) => ({ ...x, ...c }))} />
       <div style={{ height: 8 }} />
       <HRow icon="Square" label="Stop limit">
-        <select
-          className="mt-mhf__sel"
+        {/* The page's themed dropdown, not the browser's list (9 Dec 2026, Heeba) */}
+        <Dropdown
+          className="mt-stop-ddl"
+          menuClassName="td-pop__menu--over"
           aria-label="Stop limit"
-          value={s.stop}
-          onChange={(e) => setS((x) => ({ ...x, stop: Number(e.target.value) }))}
-        >
-          {MAP_STOP_LIMITS.map((m) => (
-            <option key={m} value={m}>
-              {m} min
-            </option>
-          ))}
-        </select>
+          value={String(s.stop)}
+          onChange={(v) => setS((x) => ({ ...x, stop: Number(v) }))}
+          options={MAP_STOP_LIMITS.map((m) => ({ value: String(m), label: `${m} min` }))}
+        />
       </HRow>
       <div className="mt-hrow is-status">
         <span className="mt-vf__icon" aria-hidden="true">

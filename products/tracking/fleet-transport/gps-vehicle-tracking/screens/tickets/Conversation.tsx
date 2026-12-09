@@ -402,18 +402,21 @@ export function Info({
         {t.reporter || '—'}
         {mine ? ' (You)' : ''}
       </Kv>
-      <div className="tr-kv">
-        <span>Priority</span>
-        <b>
-          <span className={`tr-prio tone-${pt}`}>{t.priority}</span>
-        </b>
+      {/* Priority, Vehicle and Source on one row (Heeba, 9 Dec 2026) */}
+      <div className="tr-grid3">
+        <div className="tr-kv">
+          <span>Priority</span>
+          <b>
+            <span className={`tr-prio tone-${pt}`}>{t.priority}</span>
+          </b>
+        </div>
+        <Kv label="Vehicle">{t.plate}</Kv>
+        <div className="tr-kv">
+          <span>Source</span>
+          <b>{t.source === 'Alert' ? `Alert · ${t.alert_type ?? ''}` : 'Manual'}</b>
+        </div>
       </div>
       <Kv label="Category">{t.category}</Kv>
-      <Kv label="Vehicle">{t.plate}</Kv>
-      <div className="tr-kv">
-        <span>Source</span>
-        <b>{t.source === 'Alert' ? `Alert · ${t.alert_type ?? ''}` : 'Manual'}</b>
-      </div>
       <div className="tr-kv">
         <span>Assigned To</span>
         {t.can.assign ? (

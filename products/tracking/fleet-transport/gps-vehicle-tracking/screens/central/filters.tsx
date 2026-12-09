@@ -1,7 +1,7 @@
 // IT-0036. The two filter pop-ups of the original page: "Vehicle Filters" (live, original: HH) and
 // "History Filter" (replay; IT-0077: rebuilt in the Vehicle Filters panel's layout).
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Icon } from '../smart-track/kit';
+import { Dropdown, Icon } from '../smart-track/kit';
 import { isoDay, MAX_DAYS } from './analysis';
 import {
   choiceOk,
@@ -372,21 +372,15 @@ export function HistoryFilter({
               <Icon name="Square" size={15} />
             </span>
             <span className="mt-hrow__lbl">Stop limit</span>
-            <span className="mt-hf2__stop">
-              <select
-                aria-label="Stop limit"
-                value={stopLimit}
-                onChange={(e) => setStopLimit(Number(e.target.value))}
-              >
-                {STOP_LIMITS.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-              <span>min</span>
-              <Icon name="ChevronDown" size={11} />
-            </span>
+            {/* The page's themed dropdown, as Fleet Manager etc. (9 Dec 2026, Heeba: no browser list) */}
+            <Dropdown
+              className="mt-stop-ddl"
+              menuClassName="td-pop__menu--over"
+              aria-label="Stop limit"
+              value={String(stopLimit)}
+              onChange={(v) => setStopLimit(Number(v))}
+              options={STOP_LIMITS.map((n) => ({ value: String(n), label: `${n} min` }))}
+            />
           </div>
           <div className="mt-hrow is-status">
             <span className="mt-vf__icon" aria-hidden="true">
