@@ -11,6 +11,7 @@ import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dropdown } from '../../smart-track/kit';
 import { FilterCount } from '../../shared/FilterCount';
+import { dateRangeText, fmtLocalDate } from '../../shared/time';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel, type DateItem } from './VehPanel';
 import {
@@ -80,9 +81,8 @@ function dayPlan(v: PV, c: [number, number], day: string) {
 }
 
 /* ================================================================ History Filter (prototype openHF) */
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const hfFmt = (d: Date) => pad(d.getDate()) + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
+const hfFmt = fmtLocalDate;
 const hf12 = (hm: string) => {
   const h = +hm.slice(0, 2);
   return pad(h % 12 || 12) + ':' + hm.slice(3, 5) + ' ' + (h >= 12 ? 'PM' : 'AM');
@@ -95,8 +95,7 @@ interface Range {
 }
 function hfFieldText(r: Range) {
   const same = iso(r.from) === iso(r.to);
-  const f1 = r.from.getFullYear() === r.to.getFullYear() ? hfFmt(r.from).slice(0, -5) : hfFmt(r.from);
-  return (same ? hfFmt(r.from) : f1 + ' – ' + hfFmt(r.to)) + ' · ' + hf12(r.ft) + ' – ' + hf12(r.tt);
+  return (same ? hfFmt(r.from) : dateRangeText(hfFmt(r.from), hfFmt(r.to))) + ' · ' + hf12(r.ft) + ' – ' + hf12(r.tt);
 }
 type DateMode = 'today' | 'yesterday' | 'last7' | 'custom';
 const STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];

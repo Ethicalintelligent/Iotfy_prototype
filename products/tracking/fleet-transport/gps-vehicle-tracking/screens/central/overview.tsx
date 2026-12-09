@@ -4,6 +4,7 @@
 // panel over the map (K7/nU), the map's share control and, for history, its filter and replay buttons.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../smart-track/kit';
+import { fmtIsoDate } from '../shared/time';
 import {
   addDays,
   analyse,
@@ -451,11 +452,7 @@ function daysOf(span: { first: string; last: string }, w: Settings['window']) {
   }
   return out;
 }
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const shortDay = (d: string) => {
-  const [y = 1970, m = 1, dd = 1] = d.split('-').map(Number);
-  return `${String(dd).padStart(2, '0')} ${MONTHS[m - 1]} ${y}`;
-};
+const shortDay = (d: string) => fmtIsoDate(d);
 const ampm = (t: string) => {
   const [h = 0, m = 0] = t.split(':').map(Number);
   return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;

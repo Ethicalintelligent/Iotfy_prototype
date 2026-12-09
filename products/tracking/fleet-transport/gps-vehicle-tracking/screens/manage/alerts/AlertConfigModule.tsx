@@ -34,6 +34,7 @@ import {
   type AlertSettings,
 } from './persist';
 import { Icon } from '../../smart-track/kit';
+import { fmtIsoDate, fmtLocalDate } from '../../shared/time';
 import { useVehicleAssets } from '../modules/vehicles';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { VehiclePicker, vehicleTree } from '../geo/GeoAssocModule';
@@ -746,13 +747,7 @@ export function AlertConfigModule({
       label: 'Effective Till',
       width: 140,
       value: (r) =>
-        r.validUntil
-          ? new Date(r.validUntil).toLocaleDateString('en-GB', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-            })
-          : 'Forever',
+        r.validUntil ? fmtLocalDate(new Date(r.validUntil)) : 'Forever',
       sortValue: (r) => r.validUntil ?? '9999',
     },
     { key: 'days', label: 'Days', width: 130, value: (r) => daysText(r.days) },
@@ -1270,14 +1265,9 @@ function EffectiveTill({
   const options = EFFECTIVE.includes(v.effective) ? EFFECTIVE : [...EFFECTIVE, v.effective];
   const hint =
     v.effective === 'One Week' || v.effective === 'One Month'
-      ? `Active until ${new Date(`${until(v)}T23:59:00`).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })} (counted from when you save)`
+      ? `Active until ${fmtIsoDate(until(v))}, ${new Date(`${until(v)}T23:59:00`).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })} (counted from when you save)`
       : '';
-  const fmt = (d: string) =>
-    new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+  const fmt = (d: string) => fmtIsoDate(d);
   return (
     <div className="vm-acx__till">
       <Select
@@ -1905,12 +1895,7 @@ function AlertForm({
     const hours = x.escalation.occurrenceHours ?? OCCURRENCE_HOURS;
     const levelsOn = x.escalation.levels.filter((l) => l.enabled).length;
     const env = envelope(x.days, x.slots);
-    const fmt = (d: string) =>
-      new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
+    const fmt = (d: string) => fmtIsoDate(d);
     const plateList = [...chosen].map((id) => plates.get(id) ?? id);
     const rows: [string, ReactNode][] = [
       ['Alert', l.name],

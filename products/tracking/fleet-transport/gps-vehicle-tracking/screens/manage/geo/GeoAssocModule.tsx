@@ -25,6 +25,7 @@ import {
 import { useFleetGroups } from '../../fleet-rows';
 import { recipientsOf, saveRecipients, type RecipientRow } from '../modules/records';
 import { ErrorState, Icon } from '../../smart-track/kit';
+import { fmtLocalDate } from '../../shared/time';
 import { useVehicleAssets } from '../modules/vehicles';
 import { DataGrid, EMPTY_LAYOUT, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { GeoControls, ZonesMap, draftLayer, fitLayer, tip, useLeaflet } from '../map';
@@ -110,7 +111,7 @@ function daysText(days: string[]) {
 }
 const showDate = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    ? fmtLocalDate(new Date(iso))
     : 'Forever';
 function validUntil(validFor: string, custom: string) {
   if (validFor === 'Custom Date')

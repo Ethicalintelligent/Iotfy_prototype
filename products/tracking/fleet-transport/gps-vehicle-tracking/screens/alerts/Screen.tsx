@@ -46,6 +46,8 @@ import './alerts.css';
 import './alerts.fix.css';
 import '../shared/header-26.css';
 import { FilterCount } from '../shared/FilterCount';
+import { Pager } from '../manage/grid/DataGrid';
+import { PAGE_SIZES } from '../manage/grid/filters';
 
 registerIcons(PAGE_ICONS);
 
@@ -163,6 +165,11 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // 9 Dec 2026 (Heeba): the list is paged with the Manage table's pager; a new search, filter or
+  // page size goes back to page 1.
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(PAGE_SIZES[1]!);
+  useEffect(() => setPage(0), [filter, query, size]);
 
   // The demo alert history, made once per day for the vehicles with a tracker.
   const day = today();
@@ -249,7 +256,10 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
           .includes(q);
       })
     : all;
-  const selected = rows.find((a) => alertKey(a) === picked) || rows[0] || null;
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const at = Math.min(page, pages - 1);
+  const pageRows = rows.slice(at * size, at * size + size);
+  const selected = rows.find((a) => alertKey(a) === picked) || pageRows[0] || null;
   const active = [
     filter.range !== DEFAULT_FILTER.range,
     !!filter.operator,
@@ -371,10 +381,19 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
               </p>
             )}
             <AlertTable
-              rows={rows}
+              rows={pageRows}
               selected={selected}
               onSelect={(a) => setPicked(alertKey(a))}
               empty={empty}
+            />
+            <Pager
+              page={at}
+              pages={pages}
+              total={rows.length}
+              entries={rows.length}
+              size={size}
+              onPage={setPage}
+              onSize={setSize}
             />
           </div>
         </section>

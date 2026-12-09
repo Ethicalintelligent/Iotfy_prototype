@@ -2,6 +2,7 @@
 // grid with its columns, add / edit drawer, Multi-Edit (vehicles), delete confirmation and toasts.
 import { useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '../../smart-track/kit';
+import { fmtIsoDate } from '../../shared/time';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { ModuleForm } from '../form/ModuleForm';
 import {
@@ -18,11 +19,9 @@ const STATUS_TONE: Record<string, string> = {
   Maintenance: 'amber',
   Inactive: 'gray',
 };
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const showDate = (v: unknown) => {
   const s = v == null ? '' : String(v);
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  return m ? `${m[3]} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : s;
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? fmtIsoDate(s) : s;
 };
 const cellText = (c: ColumnDef, r: Row) => {
   const v = r[c.key];

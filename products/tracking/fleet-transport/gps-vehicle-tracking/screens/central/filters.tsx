@@ -9,6 +9,7 @@ import {
   modeOf,
   presetChoice,
   StatusChips,
+  StopLimitIcon,
   type DateChoice,
 } from './historyPanels';
 import type { Row } from './fleet';
@@ -206,6 +207,67 @@ export interface HistoryValue {
   tt: string | null;
   stopLimit: number;
   statuses: string[];
+  /** 9 Dec 2026 (Heeba's approved preview): Split: one vehicle's days side by side (1 Map: every
+   *  day in its own colour; 2 / 4 / 6 Maps: one day per map). Saved false when not available. */
+  split: boolean;
+  /** 9 Dec 2026 (Heeba): with Split on, Individual (one date per map: 4 Maps up to 4 dates, else
+   *  6 Maps) or Grouped (every date on the one map); follows the layout when the filter opens */
+  splitMode: SplitMode;
+}
+export type SplitMode = 'individual' | 'grouped';
+
+/** Split is offered only for ONE vehicle over several days (From and To on different days). */
+export const SPLIT_HINT = 'Split is available only for a single vehicle with multiple dates.';
+export const splitAvailable = (ids: string[], from: string, to: string) =>
+  ids.length === 1 && !!from && !!to && from !== to;
+
+/** The Split row's icon: two stacked rounded bars (the approved preview's 14px svg). */
+function SplitIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="6.5" rx="2" />
+      <rect x="3" y="13.5" width="18" height="6.5" rx="2" />
+    </svg>
+  );
+}
+
+/** 9 Dec 2026: the Split switch (36 × 20, gradient when on); Space / Enter toggle it. */
+function SplitSwitch({
+  on,
+  disabled,
+  onChange,
+}: {
+  on: boolean;
+  disabled: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-disabled={disabled || undefined}
+      aria-labelledby="mt-hf-split"
+      className={`mt-split-sw ${on ? 'is-on' : ''} ${disabled ? 'is-disabled' : ''}`}
+      title={disabled ? SPLIT_HINT : undefined}
+      onClick={() => !disabled && onChange(!on)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (!disabled) onChange(!on);
+      }}
+    >
+      <i aria-hidden="true" />
+    </button>
+  );
 }
 
 const H_FIELDS: { id: FieldId; label: string; icon: string; placeholder: string }[] = [
@@ -220,7 +282,7 @@ const H_FIELDS: { id: FieldId; label: string; icon: string; placeholder: string 
  * "Vehicle Filters" panel's size, place and spacing (722 × 299, columns 345 | 335). Left: Fleet
  * Manager, Supervisor, Operator, Vehicle Type (they narrow the vehicle list) and Vehicles (up to 6),
  * Reset / Submit; right: Date (toggle + date line + Tracking's compact picker), Stop limit and the
- * Vehicle Status chips. No "Split" option.
+ * Vehicle Status chips; 9 Dec 2026 (Heeba's approved preview): the Split switch under them.
  */
 export function HistoryFilter({
   value,
@@ -246,6 +308,8 @@ export function HistoryFilter({
   }));
   const [stopLimit, setStopLimit] = useState(value.stopLimit);
   const [statuses, setStatuses] = useState(value.statuses);
+  const [split, setSplit] = useState(value.split);
+  const [splitMode, setSplitMode] = useState<SplitMode>(value.splitMode);
   useDismiss(panel, onClose);
   const options = useMemo(() => {
     const out = {} as Record<FieldId, string[]>;
@@ -274,6 +338,7 @@ export function HistoryFilter({
       .map(([g, items]) => ({ id: g, label: g, items }));
   }, [passing, hasGroups]);
   const bad = !choiceOk(date, today);
+  const canSplit = splitAvailable(ids, date.from, date.to);
   const setField = (id: FieldId, v: string[]) => {
     const next = { ...fields, [id]: v };
     setFields(next);
@@ -289,7 +354,12 @@ export function HistoryFilter({
     setIds((x) => x.filter((id2) => ok.has(id2)));
   };
   return (
-    <div ref={panel} className="mt-vf mt-vf--hist" role="dialog" aria-labelledby="mt-hf-title">
+    <div
+      ref={panel}
+      className={`mt-vf mt-vf--hist ${canSplit && split ? 'has-split-mode' : ''}`}
+      role="dialog"
+      aria-labelledby="mt-hf-title"
+    >
       <div className="mt-vf__head">
         <h3 id="mt-hf-title">History Filter</h3>
         <button type="button" className="mt-vf__close" aria-label="Close filter" onClick={onClose}>
@@ -309,6 +379,8 @@ export function HistoryFilter({
             tt: date.tt,
             stopLimit,
             statuses,
+            split: canSplit && split,
+            splitMode,
           });
         }}
       >
@@ -369,7 +441,7 @@ export function HistoryFilter({
           )}
           <div className="mt-hrow is-stop">
             <span className="mt-vf__icon" aria-hidden="true">
-              <Icon name="Square" size={15} />
+              <StopLimitIcon />
             </span>
             <span className="mt-hrow__lbl">Stop limit</span>
             {/* The page's themed dropdown, as Fleet Manager etc. (9 Dec 2026, Heeba: no browser list) */}
@@ -389,6 +461,41 @@ export function HistoryFilter({
             <span className="mt-hrow__lbl">Vehicle Status</span>
           </div>
           <StatusChips className="mt-hchips" value={statuses} onChange={setStatuses} />
+          {/* 9 Dec 2026 (Heeba's approved preview): Split, only for one vehicle over several days */}
+          <div
+            className={`mt-hrow is-split ${canSplit ? '' : 'is-disabled'}`}
+            title={canSplit ? undefined : SPLIT_HINT}
+          >
+            <span className="mt-vf__icon" aria-hidden="true">
+              <SplitIcon />
+            </span>
+            <span className="mt-hrow__lbl" id="mt-hf-split">
+              Split
+            </span>
+            <SplitSwitch on={canSplit && split} disabled={!canSplit} onChange={setSplit} />
+          </div>
+          {/* 9 Dec 2026 (Heeba): how the dates are shown (Individual | Grouped), only while Split is on */}
+          {canSplit && split && (
+            <div className="mt-split-mode" role="radiogroup" aria-label="Split view">
+              {(
+                [
+                  ['individual', 'Individual'],
+                  ['grouped', 'Grouped'],
+                ] as const
+              ).map(([v, label]) => (
+                <label key={v}>
+                  <input
+                    type="radio"
+                    name="mt-hf-split-mode"
+                    value={v}
+                    checked={splitMode === v}
+                    onChange={() => setSplitMode(v)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          )}
         </div>
         <div className="mt-vf__foot">
           <p className="mt-vf__note" role="status">
@@ -406,6 +513,8 @@ export function HistoryFilter({
                 setDate(presetChoice('today', today));
                 setStopLimit(10);
                 setStatuses(DEFAULT_STATUSES);
+                setSplit(false);
+                setSplitMode('individual');
               }}
             >
               Reset

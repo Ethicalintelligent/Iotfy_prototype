@@ -2,7 +2,7 @@
 // vehicle track card, ported from the original page (BH, uc, GH, XH, fC, FH, AC).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Icon } from '../smart-track/kit';
-import { zoned } from '../shared/time';
+import { fmtDate, fmtLocalDate, zoned } from '../shared/time';
 import {
   analyse,
   clock12,
@@ -39,7 +39,14 @@ export interface Item {
   tone: string;
   code?: string;
   image?: string;
+  /** 9 Dec 2026 (Split): one day of the vehicle per map: the map's own key (`${id}|${day}`), its
+   *  day (yyyy-mm-dd) and that day's colour (the date chip's dot) */
+  key?: string;
+  day?: string;
+  dot?: string;
 }
+/** The map's key: the vehicle id, or `${id}|${day}` for a Split map (one day of the vehicle). */
+export const keyOf = (i: Item) => i.key ?? i.row.id;
 export interface TileActions {
   onExpand?: (id: string) => void;
   onRemove: (id: string) => void;
@@ -62,9 +69,8 @@ export interface TileFilter {
 export type DrawerKind = 'distance' | 'alerts';
 
 /** IT-0077 (Heeba's mini maps) in company time (bug sheet 4 Dec 2026, #26, IT-0075; `../shared/time.ts`): the last
- *  update's date under the plate ("04 Dec 2026") and its time with seconds on the map chip ("09:05:12 AM"). */
-const updDay = (ms: number) =>
-  Number.isFinite(ms) ? zoned('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(ms) : '—';
+ *  update's date under the plate ("4 Dec 2026", `fmtDate`) and its time with seconds on the map chip ("09:05:12 AM"). */
+const updDay = (ms: number) => fmtDate(ms);
 const updClock = (ms: number) =>
   Number.isFinite(ms)
     ? zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(ms)
@@ -212,6 +218,8 @@ function Tile({
   figures,
   bar,
   children,
+  selected,
+  onSelect,
 }: {
   item: Item;
   kind: 'live' | 'hist';
@@ -222,12 +230,18 @@ function Tile({
   /** History: the playback row under the map */
   bar?: ReactNode;
   children: ReactNode;
+  /** Split maps: the selected map (green ring) and a click on the map selects it */
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
   const { row, code, image } = item;
+  const split = !!item.day;
   return (
     <article
-      className={`mt-tile is-${kind}`}
+      className={`mt-tile is-${kind} ${split ? 'is-split' : ''} ${selected ? 'is-selected' : ''}`}
       style={cssVars({ '--st': `var(--${row.status.tone})` })}
+      onClickCapture={onSelect}
+      aria-current={selected || undefined}
     >
       <header className="mt-tile__head">
         <Img
@@ -245,15 +259,22 @@ function Tile({
         {/* Plate (else name) as the vehicle's chip (bug sheet 4 Dec 2026, #23), the date under it (IT-0077); both names on hover. */}
         <span className="td-gv-card__who" title={code ? `${code} · ${row.name}` : row.name}>
           <strong>{code || row.name}</strong>
-          {date && <small>{date}</small>}
+          {date && !split && <small>{date}</small>}
         </span>
+        {/* 9 Dec 2026 (Split, Heeba's approved preview): the map's day as a chip with its colour dot */}
+        {split && date && (
+          <span className="mt-dchip" title={`Date: ${date}`}>
+            <i style={{ background: item.dot }} aria-hidden="true" />
+            {date}
+          </span>
+        )}
         {figures}
         <button
           type="button"
           className="mt-tile__x"
           onClick={() => actions.onRemove(row.id)}
-          aria-label={`Remove ${row.name}`}
-          title="Remove"
+          aria-label={split ? `Remove ${row.name} (every date)` : `Remove ${row.name}`}
+          title={split ? 'Remove the vehicle (every date)' : 'Remove'}
         >
           <Icon name="X" size={11} />
         </button>
@@ -319,7 +340,7 @@ export function LiveTile({
     <MapTool
       title="Open large"
       label={`Open ${row.name} large`}
-      icon="Expand"
+      icon="Maximize2"
       className="is-expand"
       onClick={() => actions.onExpand?.(row.id)}
     />
@@ -362,6 +383,8 @@ export function LiveTile({
         follow={at}
         // IT-0071: the map controls in the small (24px) size in every layout, as the tools on the right
         small
+        // 9 Dec 2026 (Heeba): this map's layer button changes only this map
+        ownLayer
         // IT-0071 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Live Tracking); it replaces the "Open large" corner button
         onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
@@ -397,7 +420,6 @@ export function LiveTile({
             </span>
             <TileDetails
               operator={row.vehicle.operator ?? null}
-              maxSpeed={day.summary.maxSpeed}
               odometerKm={row.vehicle.odometerKm ?? null}
             />
           </>
@@ -656,6 +678,8 @@ export function HistoryTile({
   days,
   dayOn,
   onDay,
+  selected,
+  onSelect,
 }: {
   item: Item;
   profile: Profile;
@@ -674,9 +698,15 @@ export function HistoryTile({
   statuses: string[];
   stopLimit: number;
   filter?: TileFilter;
+  /** 9 Dec 2026 (Split maps): the selected map, and a click on the map selects it */
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
   const { row } = item;
   const name = item.code || row.name;
+  // 9 Dec 2026 (Split): the map's own key (a vehicle can have one map per day)
+  const key = keyOf(item);
+  const sel = { selected, onSelect };
   const expand = actions.onExpand && (
     <button
       type="button"
@@ -685,13 +715,13 @@ export function HistoryTile({
       aria-label={`Open ${row.name} large`}
       title="Open large"
     >
-      <Icon name="Expand" size={14} />
+      <Icon name="Maximize2" size={14} />
     </button>
   );
   const filterTool = filter && <FilterTool item={item} filter={filter} />;
   if (!day || !day.trips.length)
     return (
-      <Tile item={item} kind="hist" date={date} actions={actions}>
+      <Tile item={item} kind="hist" date={date} actions={actions} {...sel}>
         <Empty
           icon="Route"
           title="No trips on this day"
@@ -706,11 +736,12 @@ export function HistoryTile({
   const at = positionAt(day, t);
   const status = replayStatusAt(day, at, t, profile.overspeedKmh);
   const marks = statusMarks(day, {
-    key: row.id,
+    key,
     name,
     statuses,
     stopLimit,
     tone: 'green',
+    overspeedKmh: profile.overspeedKmh,
   });
   const lines = [
     ...marks.lines,
@@ -728,7 +759,7 @@ export function HistoryTile({
     },
   ];
   const drawerBtn = (kind: DrawerKind, icon: string, label: string) => {
-    const on = actions.drawer?.id === row.id && actions.drawer?.kind === kind;
+    const on = actions.drawer?.id === key && actions.drawer?.kind === kind;
     return (
       <MapTool
         title={`${label} · ${name}`}
@@ -736,7 +767,7 @@ export function HistoryTile({
         icon={icon}
         on={on}
         className="mt-tile__dbtn"
-        onClick={() => actions.onDrawer?.(row.id, kind)}
+        onClick={() => actions.onDrawer?.(key, kind)}
       />
     );
   };
@@ -744,6 +775,7 @@ export function HistoryTile({
     <Tile
       item={item}
       kind="hist"
+      {...sel}
       date={date}
       actions={actions}
       figures={
@@ -757,13 +789,15 @@ export function HistoryTile({
       bar={play && <PlaybackBar play={play} name={name} compact />}
     >
       <FleetMap
-        fitKey={`hist:${row.id}:${date}`}
+        fitKey={`hist:${key}:${date}`}
         lines={lines}
         // IT-0071: the map controls in the small (24px) size in every layout, as the tools on the right
         small
+        // 9 Dec 2026 (Heeba): this map's layer button changes only this map
+        ownLayer
         // IT-0071 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Track History); it replaces the playback row's "Open large"
-        onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
+        onExpand={actions.onPin ? () => actions.onPin?.(key) : undefined}
         expandTitle={`Open full view · ${name}`}
         pins={[
           ...marks.pins,
@@ -776,7 +810,7 @@ export function HistoryTile({
             img: item.image,
             title: row.name,
             sub: `${REPLAY_WORD[status]} · ${at.speed} km/h`,
-            onClick: actions.onPin ? () => actions.onPin?.(row.id) : undefined,
+            onClick: actions.onPin ? () => actions.onPin?.(key) : undefined,
           },
         ]}
         overlay={
@@ -796,7 +830,6 @@ export function HistoryTile({
             </span>
             <TileDetails
               operator={row.vehicle.operator ?? null}
-              maxSpeed={s.maxSpeed}
               odometerKm={row.vehicle.odometerKm ?? null}
               range={range}
               days={days}
@@ -816,11 +849,7 @@ const CARD_SENSORS = ['gps', 'gsm', 'internalBattery', 'externalBattery', 'engin
 function stamp(ms: number | null) {
   if (ms == null) return { day: '—', time: '' };
   return {
-    day: new Intl.DateTimeFormat('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    }).format(ms),
+    day: fmtLocalDate(new Date(ms)),
     time: new Intl.DateTimeFormat('en-GB', {
       hour: '2-digit',
       minute: '2-digit',

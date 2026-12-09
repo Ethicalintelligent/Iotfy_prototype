@@ -4,12 +4,12 @@ import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNod
 import { Icon } from '../smart-track/kit';
 import { latLngText, type LatLng } from './analysis';
 import { SpeedGauge, cssVars } from './parts';
+import { fmtLocalDate } from '../shared/time';
 
 const PANEL_W = 716;
 const PANEL_W_NO_VEHICLE = 664;
 const DATES_W = 250;
 const FONT = "'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const hhmm = (min: number | undefined) => {
   const t = Math.max(0, Math.round(min || 0));
@@ -20,7 +20,7 @@ function stamp(v: string | number | Date) {
   if (Number.isNaN(d.getTime())) return { datePart: String(v ?? ''), timePart: '' };
   const h = d.getHours();
   return {
-    datePart: `${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+    datePart: fmtLocalDate(d),
     timePart: `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h >= 12 ? 'PM' : 'AM'}`,
   };
 }
@@ -888,7 +888,7 @@ export function SpeedHud({
         title={min ? 'Show speedometer' : 'Minimise'}
         onClick={() => setMin((x) => !x)}
       >
-        <Icon name={min ? 'Expand' : 'Minus'} size={13} />
+        <Icon name={min ? 'Maximize2' : 'Minus'} size={13} />
       </button>
     </section>
   );

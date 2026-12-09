@@ -6,6 +6,7 @@ import { portalRoot } from '../runtime';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Loading } from '../../smart-track/kit';
+import { dateText, fmtIsoDate } from '../../shared/time';
 import { Icon } from '../icon';
 import { QueryError, useCan, useQuery } from '../runtime';
 import {
@@ -153,8 +154,7 @@ export const hpDur = (min?: any) => {
 /** IT-0055: "27 Nov 2026" for a YYYY-MM-DD day. */
 const hpDay = (d?: any) => {
   if (!d) return '—';
-  const [y = 1970, m = 1, dd = 1] = String(d).split('-').map(Number);
-  return `${String(dd).padStart(2, '0')} ${DAY_MONTHS[m - 1]} ${y}`;
+  return fmtIsoDate(String(d));
 };
 
 /** IT-0055: alert card colours by alert type (others by their tone). */
@@ -508,7 +508,7 @@ export const DAY_MONTHS: any = [
 
 export const dayLabel = (e?: any) => {
   const [t = 1970, n = 1, r = 1] = e.split('-').map(Number);
-  return `${String(r).padStart(2, '0')} ${DAY_MONTHS[n - 1]} ${t}`;
+  return dateText(t, n, r);
 };
 
 export const clockLabel = (e?: any) => {

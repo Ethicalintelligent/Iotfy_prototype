@@ -82,9 +82,9 @@ export function dateLine(c: DateChoice, today: string) {
   if (c.from === c.to) return `${shortDay(c.from)} · ${ft} – ${tt}`;
   return `${shortDay(c.from)}, ${ft} – ${shortDay(c.to)}, ${tt}`;
 }
-/** "04 Dec 2026", or "28 Nov – 04 Dec 2026" for a range (the date under a mini map's plate). */
+/** "4 Dec 2026", or "28 Nov 2026 – 4 Dec 2026" for a range (the date under a mini map's plate). */
 export const rangeText = (from: string, to: string) =>
-  from === to ? shortDay(from) : `${shortDay(from).slice(0, 6)} – ${shortDay(to)}`;
+  from === to ? shortDay(from) : `${shortDay(from)} – ${shortDay(to)}`;
 
 /** The replay window of a date choice: From day + time to To day + time, never after now. */
 export function choiceWindow(c: Pick<DateChoice, 'from' | 'to' | 'ft' | 'tt'>) {
@@ -202,19 +202,53 @@ export function StatusChips({
   );
 }
 
+/**
+ * 9 Dec 2026 (Heeba): the History Filters' Stop limit icon: a filled stop sign with a white clock (an
+ * action / filter icon; the former outlined square looked like a tick box). Same function.
+ */
+export function StopLimitIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      style={{ display: 'block' }}
+    >
+      <path
+        d="M8.1 2h7.8L22 8.1v7.8L15.9 22H8.1L2 15.9V8.1Z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff" strokeWidth="1.9" />
+      <path
+        d="M12 9v3.2l2 1.3"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function HRow({
   icon,
   label,
   children,
 }: {
-  icon: string;
+  /** an icon name, or an icon element (Stop limit) */
+  icon: string | ReactNode;
   label: string;
   children?: ReactNode;
 }) {
   return (
     <div className="mt-hrow">
       <span className="mt-vf__icon" aria-hidden="true">
-        <Icon name={icon} size={15} />
+        {typeof icon === 'string' ? <Icon name={icon} size={15} /> : icon}
       </span>
       <span className="mt-hrow__lbl">{label}</span>
       {children}
@@ -292,7 +326,7 @@ export function MapHistoryFilter({
       </div>
       <DateBlock value={s} today={today} onChange={(c) => setS((x) => ({ ...x, ...c }))} />
       <div style={{ height: 8 }} />
-      <HRow icon="Square" label="Stop limit">
+      <HRow icon={<StopLimitIcon />} label="Stop limit">
         {/* The page's themed dropdown, not the browser's list (9 Dec 2026, Heeba) */}
         <Dropdown
           className="mt-stop-ddl"

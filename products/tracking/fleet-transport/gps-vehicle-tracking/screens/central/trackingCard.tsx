@@ -21,6 +21,10 @@ export function TrackingCard({
   summary,
   onExpand,
   openKey = 0,
+  dates,
+  activeDate,
+  onDate,
+  legend = false,
 }: {
   mode: 'live' | 'history';
   row: Row;
@@ -38,13 +42,20 @@ export function TrackingCard({
   onExpand?: () => void;
   /** IT-0071: a pin click changes it: the card opens again even when it was minimised */
   openKey?: number;
+  /** 9 Dec 2026: the card's "Selected History Dates" (Tracking's own list: each day, the active one,
+   *  a pick); with `legend` (Split, 1 Map) a legend only: colour dots from central.fix.css in date
+   *  order, no selection */
+  dates?: { day: string; range: string; noData: boolean }[];
+  activeDate?: number;
+  onDate?: (i: number) => void;
+  legend?: boolean;
 }) {
   const k = telemetry;
   const op = row.vehicle.operator;
   return (
     // IT-0071: Tracking's own LivePanel, so minimise / expand work as on Tracking (minimised: the
     // small speed pill in the status colour with its expand button)
-    <div className="mt-trkcard">
+    <div className={legend ? 'mt-trkcard is-split' : 'mt-trkcard'}>
       <LivePanel
         key={openKey}
         tone="gray"
@@ -73,6 +84,11 @@ export function TrackingCard({
           ac: k && k.inputs.includes('AC') ? (k.ac ?? undefined) : undefined,
           frontDoor: doorState(k, 'FRONT_DOOR', k?.frontDoor),
           backDoor: doorState(k, 'BACK_DOOR', k?.backDoor),
+          ...(dates && dates.length > 1
+            ? legend
+              ? { historyDates: dates, mergedDates: true }
+              : { historyDates: dates, activeDateIndex: activeDate ?? 0, onSelectDate: onDate }
+            : {}),
         }}
       />
       {onExpand && (

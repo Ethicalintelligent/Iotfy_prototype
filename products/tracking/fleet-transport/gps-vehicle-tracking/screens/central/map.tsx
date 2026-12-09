@@ -160,9 +160,14 @@ let currentLayer = (() => {
     return LAYERS[0]!.id;
   }
 })();
+/** 9 Dec 2026 (Heeba): counts the page-wide layer picks; a mini map's own pick made before the latest
+ *  page-wide pick no longer applies (the page-wide pick sets every map, the map's own pick then
+ *  overrides only that map). */
+let layerEpoch = 0;
 const layerListeners = new Set<() => void>();
 function pickLayer(id: string) {
   currentLayer = layerById(id).id;
+  layerEpoch++;
   try {
     window.localStorage.setItem(LAYER_KEY, currentLayer);
   } catch {
@@ -170,20 +175,45 @@ function pickLayer(id: string) {
   }
   layerListeners.forEach((l) => l());
 }
-const useLayer = () =>
-  layerById(
-    useSyncExternalStore(
-      (l) => {
-        layerListeners.add(l);
-        return () => layerListeners.delete(l);
-      },
-      () => currentLayer,
-    ),
+const useLayerState = () => {
+  const snap = useSyncExternalStore(
+    (l) => {
+      layerListeners.add(l);
+      return () => layerListeners.delete(l);
+    },
+    () => `${currentLayer}|${layerEpoch}`,
   );
+  const [id, epoch] = snap.split('|');
+  return { layer: layerById(id), epoch: Number(epoch) };
+};
+const useLayer = () => useLayerState().layer;
+
+/** A map's layer and how its own layer button picks one. */
+export interface LayerChoice {
+  layer: TileChoice;
+  pick: (id: string) => void;
+}
+/**
+ * 9 Dec 2026 (Heeba): `own` maps (Centralized Tracking's Live and History mini maps) keep their own
+ * layer: their layer button changes only that map, until the next page-wide pick (the toolbar's Map
+ * layer button, `MapLayerButton`), which sets every map again. Other maps follow the page-wide layer.
+ */
+export function useMapLayer(own = false): LayerChoice {
+  const g = useLayerState();
+  const [mine, setMine] = useState<{ id: string; epoch: number } | null>(null);
+  const layer = own && mine && mine.epoch === g.epoch ? layerById(mine.id) : g.layer;
+  return { layer, pick: own ? (id) => setMine({ id, epoch: g.epoch }) : pickLayer };
+}
 
 /** Creates the Leaflet map in `el` and keeps the chosen tile layer on it (original: BM). */
-export function useLeafletMap(el: RefObject<HTMLDivElement | null>, zoom = 11) {
-  const layer = useLayer();
+export function useLeafletMap(
+  el: RefObject<HTMLDivElement | null>,
+  zoom = 11,
+  /** 9 Dec 2026: this map's own layer (a mini map's own pick), else the page-wide one */
+  own?: TileChoice,
+) {
+  const shared = useLayer();
+  const layer = own ?? shared;
   const map = useRef<L.Map | null>(null);
   const tiles = useRef<L.LayerGroup | null>(null);
   const [ready, setReady] = useState(false);
@@ -229,9 +259,9 @@ export function fitAll(map: L.Map, pts: LatLng[], maxZoom = 16) {
 }
 
 /** A marker tooltip: bold title and a small line (original: z1). */
-function tip(title: string, sub?: string) {
+function tip(title: string, sub?: string, rows?: [string, string][]) {
   const s = document.createElement('span');
-  s.className = 'gp-tip';
+  s.className = rows?.length ? 'gp-tip gp-tip--event' : 'gp-tip';
   const b = document.createElement('b');
   b.textContent = title;
   s.append(b);
@@ -240,7 +270,37 @@ function tip(title: string, sub?: string) {
     m.textContent = sub;
     s.append(m);
   }
+  // 9 Dec 2026 (Heeba): a status mark's hover card: label / value rows (Start Time, End Time, …)
+  rows?.forEach(([k, v]) => {
+    const r = document.createElement('span');
+    r.className = 'gp-tip__row';
+    const kk = document.createElement('small');
+    kk.textContent = k;
+    const vv = document.createElement('em');
+    vv.textContent = v;
+    r.append(kk, vv);
+    s.append(r);
+  });
   return s;
+}
+/** 9 Dec 2026: a status mark's hover card opens away from the map's edges and its controls (left
+ *  column, right tool stack, top), so the map's overflow and the tools never cut it off. */
+function placeTip(map: L.Map, mk: L.Marker) {
+  const t = mk.getTooltip();
+  if (!t) return;
+  const pt = map.latLngToContainerPoint(mk.getLatLng());
+  const { x: w } = map.getSize();
+  const [direction, offset]: [L.Direction, L.PointExpression] =
+    pt.x < 130
+      ? ['right', [14, 0]]
+      : pt.x > w - 130
+        ? ['left', [-14, 0]]
+        : pt.y < 120
+          ? ['bottom', [0, 14]]
+          : ['top', [0, -14]];
+  t.options.direction = direction;
+  t.options.offset = offset;
+  t.update();
 }
 const esc = (s: string) =>
   s.replace(
@@ -299,7 +359,7 @@ function labelPin(p: {
   const cls = `mt-vpin tone-${esc(p.tone)}${p.selected ? ' is-selected' : ''}${p.moving ? ' is-moving' : ''}`;
   return L.divIcon({
     className: 'mt-vpin-box',
-    html: `<span class="${cls}"><span class="mt-vpin__label"><i></i>${esc(p.label ?? '')}</span><span class="mt-vpin__ring">${img}</span></span>`,
+    html: `<span class="${cls}">${p.label ? `<span class="mt-vpin__label"><i></i>${esc(p.label)}</span>` : ''}<span class="mt-vpin__ring">${img}</span></span>`,
     iconSize: [44, 44],
     iconAnchor: [22, 22],
   });
@@ -616,8 +676,13 @@ function tileUrl(url: string, subs: string | undefined, [lat, lng]: LatLng, z: n
     .replace('{y}', String(y));
 }
 
-function useLayersMenu(map: RefObject<L.Map | null>) {
-  const current = useLayer();
+function useLayersMenu(
+  map: RefObject<L.Map | null> | null,
+  choice?: LayerChoice,
+  fallbackView?: () => { center: LatLng; zoom: number } | null,
+) {
+  const shared = useLayer();
+  const current = choice?.layer ?? shared;
   const scope = useScope();
   const btn = useRef<HTMLButtonElement | null>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -650,12 +715,24 @@ function useLayersMenu(map: RefObject<L.Map | null>) {
   const toggle = (el: HTMLButtonElement) => {
     btn.current = el;
     if (pos) return setPos(null);
-    const m = map.current;
+    const m = map?.current;
     if (m) {
       const c = m.getCenter();
       setView({ center: [c.lat, c.lng], zoom: Math.max(2, Math.min(13, Math.round(m.getZoom()))) });
+    } else {
+      const v = fallbackView?.();
+      if (v) setView(v);
     }
     const r = el.getBoundingClientRect();
+    if (!map) {
+      // the page-wide button (toolbar): the pop-up opens under it, right edges lined up
+      const top = r.bottom + 6;
+      return setPos({
+        top,
+        maxHeight: window.innerHeight - top - 8,
+        right: Math.max(8, window.innerWidth - r.right),
+      });
+    }
     const right = r.left + r.width / 2 > window.innerWidth / 2;
     const top = Math.max(8, Math.min(r.top, window.innerHeight - 320));
     setPos({
@@ -665,7 +742,7 @@ function useLayersMenu(map: RefObject<L.Map | null>) {
     });
   };
   const pick = (id: string) => {
-    pickLayer(id);
+    (choice?.pick ?? pickLayer)(id);
     setPos(null);
     btn.current?.focus();
   };
@@ -731,6 +808,7 @@ export function MapControls({
   onFull,
   extra,
   fullTitle,
+  layer,
 }: {
   map: RefObject<L.Map | null>;
   onRecenter: () => void;
@@ -740,8 +818,10 @@ export function MapControls({
   extra?: ReactNode;
   /** IT-0071: the expand button's title when it opens something else (the vehicle's full view) */
   fullTitle?: string;
+  /** 9 Dec 2026: this map's own layer choice (mini maps), else the page-wide one */
+  layer?: LayerChoice;
 }) {
-  const layers = useLayersMenu(map);
+  const layers = useLayersMenu(map, layer);
   const s = SIZES[size]!;
   const sat = /satellite|hybrid/.test(layers.current.id);
   const buttons: {
@@ -806,6 +886,40 @@ export function MapControls({
   );
 }
 
+/**
+ * 9 Dec 2026 (Heeba): the page-wide Map layer button (Centralized Tracking's toolbar, beside the layout
+ * button): the same layer pop-up as the maps' own button; a pick sets every map of the page (and
+ * replaces the mini maps' own picks).
+ */
+export function MapLayerButton({
+  className,
+  size = 15,
+  center,
+}: {
+  className: string;
+  size?: number;
+  /** where the pop-up's thumbnails look (e.g. the first vehicle) */
+  center?: LatLng | null;
+}) {
+  const menu = useLayersMenu(null, undefined, () => (center ? { center, zoom: 11 } : null));
+  return (
+    <>
+      <button
+        type="button"
+        className={`${className} ${menu.open ? 'is-on' : ''}`}
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        aria-label={`Map layer for every map: ${menu.current.name}`}
+        title={`Map layer for every map: ${menu.current.name}`}
+        onClick={(e) => menu.toggle(e.currentTarget)}
+      >
+        {BTN_ICONS.layers(size)}
+      </button>
+      {menu.node}
+    </>
+  );
+}
+
 /* ------------------------------------------------------------------ FleetMap */
 
 export interface MapLine {
@@ -821,6 +935,8 @@ export interface MapPin {
   at: LatLng;
   title: string;
   sub?: string;
+  /** 9 Dec 2026: label / value rows of a status mark's hover card */
+  rows?: [string, string][];
   onClick?: () => void;
   selected?: boolean;
   /** Vehicle marker (tiles). */
@@ -888,6 +1004,7 @@ export function FleetMap({
   firstFitPins = false,
   onExpand,
   expandTitle,
+  ownLayer = false,
 }: {
   lines: MapLine[];
   pins: MapPin[];
@@ -904,9 +1021,12 @@ export function FleetMap({
   /** IT-0071: the map's expand button opens this (the selected vehicle's full view) instead of fullscreen */
   onExpand?: () => void;
   expandTitle?: string;
+  /** 9 Dec 2026 (Heeba): the map's layer button changes only this map (mini maps) */
+  ownLayer?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
-  const { map, ready, layer } = useLeafletMap(el, 12);
+  const layerChoice = useMapLayer(ownLayer);
+  const { map, ready, layer } = useLeafletMap(el, 12, ownLayer ? layerChoice.layer : undefined);
   const [zoom, setZoom] = useState(12);
   const [full, setFull] = useState(false);
   const polys = useRef(new Map<string, { cls: string; poly: L.Polyline }>());
@@ -1016,7 +1136,7 @@ export function FleetMap({
     for (const p of pins) {
       seen.add(p.id);
       const { key, make } = iconFor(p);
-      const tipKey = `${p.title}|${p.sub}`;
+      const tipKey = `${p.title}|${p.sub}|${p.rows?.map((r) => r.join(':')).join('|') ?? ''}`;
       const had = markers.current.get(p.id);
       if (!had) {
         const mk = L.marker(p.at, {
@@ -1024,11 +1144,12 @@ export function FleetMap({
           keyboard: false,
           zIndexOffset: p.selected ? 1000 : 0,
         })
-          .bindTooltip(tip(p.title, p.sub), {
+          .bindTooltip(tip(p.title, p.sub, p.rows), {
             direction: 'top',
             offset: [0, isVehicle(p) ? -20 : -16],
           })
           .on('click', () => clicks.current.get(p.id)?.());
+        if (p.rows?.length) mk.on('tooltipopen', () => placeTip(m, mk));
         markers.current.set(p.id, { mk, icon: key, tip: tipKey });
         continue;
       }
@@ -1039,7 +1160,7 @@ export function FleetMap({
         had.icon = key;
       }
       if (had.tip !== tipKey) {
-        had.mk.setTooltipContent(tip(p.title, p.sub));
+        had.mk.setTooltipContent(tip(p.title, p.sub, p.rows));
         had.tip = tipKey;
       }
     }
@@ -1088,6 +1209,7 @@ export function FleetMap({
         full={onExpand ? false : fullscreenOf ? full : undefined}
         onFull={onExpand ?? (fullscreenOf ? toggleFull : undefined)}
         fullTitle={onExpand ? (expandTitle ?? 'Open full view') : undefined}
+        layer={ownLayer ? layerChoice : undefined}
       />
       {overlay}
     </div>

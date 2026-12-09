@@ -2,7 +2,7 @@
 // icons, the status pill, the single-select dropdown, the multi-select with search and the date-range
 // calendar, with the reference's markup sizes (styles in ref.css).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { zoned } from '../shared/time';
+import { dateText, fmtDate, zoned } from '../shared/time';
 
 const P: Record<string, string> = {
   chev: '<path d="m6 9 6 6 6-6"/>',
@@ -344,21 +344,14 @@ export const addDays = (day: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const shortFmt = zoned('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-const longFmt = zoned('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
-/** "23 Oct, 11:40 AM" (messages). */
-export const whenShort = (iso?: string | null) =>
-  iso ? shortFmt.format(new Date(iso)).replace(' am', ' AM').replace(' pm', ' PM') : '—';
+const timeFmt = zoned('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+// Dates "23 Oct 2026" everywhere (the one date look, 9 Dec 2026; messages showed no year before).
+const when = (iso: string) =>
+  `${fmtDate(iso)}, ${timeFmt.format(new Date(iso)).replace(' am', ' AM').replace(' pm', ' PM')}`;
+/** "23 Oct 2026, 11:40 AM" (messages). */
+export const whenShort = (iso?: string | null) => (iso ? when(iso) : '—');
 /** "23 Oct 2026, 11:40 AM" (details). */
-export const whenLong = (iso?: string | null) =>
-  iso ? longFmt.format(new Date(iso)).replace(' am', ' AM').replace(' pm', ' PM') : '—';
+export const whenLong = (iso?: string | null) => (iso ? when(iso) : '—');
 /** "10m ago", "2h ago", "3d ago", "2w ago". */
 export function ago(iso?: string | null) {
   const t = iso ? Date.parse(iso) : NaN;
@@ -374,7 +367,7 @@ export function ago(iso?: string | null) {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dayText = (day: string) => {
   const [y, m, d] = day.split('-');
-  return y ? `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}` : '';
+  return y ? dateText(Number(y), Number(m), Number(d)) : '';
 };
 
 export type DateMode = 'any' | 'today' | 'yesterday' | 'custom';

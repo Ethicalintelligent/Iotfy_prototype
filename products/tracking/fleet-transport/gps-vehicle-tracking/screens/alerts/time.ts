@@ -1,5 +1,7 @@
 // Date helpers of the original Alerts page: days and times are shown in the company's time zone.
 // Demo company uses Asia/Kolkata (IST, UTC+5:30) to match the Grid View's browser-local timestamps.
+import { fmtIsoDate } from '../shared/time';
+
 export const ZONE = 'Asia/Kolkata';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -66,22 +68,17 @@ export function lastMonth(day: string) {
   };
 }
 
-/** "2026-11-25T08:44:20" → "2026-11-25 08:44:20 AM" (the table's date format). */
+/** "2026-11-25T08:44:20" → "25 Nov 2026 08:44:20 AM" (the table's date format). */
 export function formatStamp(stamp: string | null | undefined): string {
   if (!stamp) return '—';
   const [date, time = '00:00:00'] = stamp.split('T');
   const [h = 0, mi = 0, s = 0] = time.split(':').map(Number);
-  return `${date} ${pad(h % 12 || 12)}:${pad(mi)}:${pad(Math.floor(s || 0))} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${fmtIsoDate(date)} ${pad(h % 12 || 12)}:${pad(mi)}:${pad(Math.floor(s || 0))} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
 /** "2026-11-25" → "25 Nov 2026". */
 export function formatDay(day: string): string {
-  const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return fmtIsoDate(day);
 }
 
 export const pad2 = pad;

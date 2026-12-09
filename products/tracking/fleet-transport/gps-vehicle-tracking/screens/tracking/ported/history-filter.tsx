@@ -4,6 +4,7 @@
 /* eslint-disable */
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { HistoryDateField } from './date-field';
+import { dateText } from '../../shared/time';
 
 export const ALL_STATUSES: any = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
 
@@ -63,7 +64,7 @@ export const dayAt = (e?: any, t?: any, n?: any) => {
 
 export const formatInputDay = (e?: any) => {
   const [t, n, r] = e.slice(0, 10).split('-').map(Number);
-  return t && n && r ? `${two(r)} ${FILTER_MONTHS[n - 1]} ${t}` : e;
+  return t && n && r ? dateText(t, n, r) : e;
 };
 
 export const shiftDay = (e?: any, t?: any) => {

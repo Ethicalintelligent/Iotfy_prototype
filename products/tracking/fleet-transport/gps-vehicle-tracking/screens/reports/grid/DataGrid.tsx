@@ -77,6 +77,7 @@ type Entry = { row: Row; path: string[] } | { collapsed: string[] };
 
 export function DataGrid({
   title,
+  search,
   columns,
   rows,
   rowKey,
@@ -100,6 +101,8 @@ export function DataGrid({
   emptyText,
 }: {
   title?: ReactNode;
+  /** 9 Dec 2026 (Heeba): the search, in the title row beside the "Showing" date */
+  search?: ReactNode;
   columns: Column[];
   rows: Row[];
   rowKey: (r: Row) => string;
@@ -327,9 +330,9 @@ export function DataGrid({
     );
   }
 
-  return (
-    <div className="td-mg">
-      {title && <div className="td-mg__title">{title}</div>}
+  // 9 Dec 2026 (Heeba): the group-by drop zone (drops and chips work as before), on its own line
+  // under the title row.
+  const groupBar = (
       <div
         className={`td-mg__groupbar ${overBar ? 'is-over' : ''}`}
         onDragOver={(e) => {
@@ -362,6 +365,20 @@ export function DataGrid({
           <span>Drag a column header here to group rows</span>
         )}
       </div>
+  );
+
+  return (
+    <div className="td-mg">
+      {title ? (
+        <div className="td-mg__title">
+          {title}
+          {search}
+        </div>
+      ) : (
+        search
+      )}
+      {/* 9 Dec 2026 (Heeba): the group-by drop zone on its own line under the title row */}
+      {groupBar}
       <div className="td-mg__scroll">
         <table
           className="td-mg__table"

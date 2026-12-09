@@ -1,5 +1,5 @@
 // IT-0036. Trip analysis and formatting, ported from the original page (fu, xh, x2 and the date helpers).
-import { clockSec, zoned } from '../shared/time';
+import { clockSec, fmtDate, fmtIsoDate } from '../shared/time';
 import { GAP_MS, MOVING_KMH, PROFILE, type Profile, type TrackPoint } from './demo';
 
 export type LatLng = [number, number];
@@ -357,22 +357,14 @@ export function clock12(ms: number) {
   const h = d.getHours();
   return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`;
 }
-/** A vehicle's last update, in company time, always with its date: "04 Dec 15:05:12" (bug sheet 4 Dec 2026, #26: it
+/** A vehicle's last update, in company time, always with its date: "4 Dec 2026 15:05:12" (bug sheet 4 Dec 2026, #26: it
  *  showed the browser's clock with no date; the developer asked for the date every time, not only on older days). */
 export function updatedText(ms: number) {
   if (!Number.isFinite(ms)) return '—';
-  return `${zoned('en-GB', { day: '2-digit', month: 'short' }).format(ms)} ${clockSec(ms)}`;
+  return `${fmtDate(ms)} ${clockSec(ms)}`;
 }
-/** 25 November 2026 */
-export const longDay = (day: string) => {
-  const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(Date.UTC(y, m - 1, d, 12));
-};
+/** 25 Nov 2026 (the one date look, 9 Dec 2026) */
+export const longDay = (day: string) => fmtIsoDate(day);
 /** 2h 5m */
 export function hm(min: number) {
   const t = Math.round(min);
@@ -424,16 +416,8 @@ export function clock12s(ms: number) {
   return `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-/** "04 Dec 2026" */
-export const shortDay = (day: string) => {
-  const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(Date.UTC(y, m - 1, d, 12));
-};
+/** "4 Dec 2026" */
+export const shortDay = (day: string) => fmtIsoDate(day);
 
 /**
  * IT-0077 (Vehicle Status chips Running and Towed, the user's decision): the stretches of a day's
