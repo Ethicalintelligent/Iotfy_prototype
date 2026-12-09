@@ -35,6 +35,7 @@ import './tickets.css';
 import './tickets.fix.css';
 import './ref.css';
 import '../shared/header-26.css';
+import { FilterCount } from '../shared/FilterCount';
 import '../shared/compact-spacing.css';
 
 type View = 'tickets' | 'reports' | 'settings';
@@ -345,7 +346,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             onClick={() => setDraft(draft ? null : filters)}
           >
             <RIcon name="funnel" size={14} />
-            {fCount > 0 && <em>{fCount}</em>}
+            <FilterCount n={fCount} />
           </button>
           <button
             type="button"

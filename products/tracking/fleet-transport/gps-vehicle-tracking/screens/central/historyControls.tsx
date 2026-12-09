@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { usePortalRoot } from '../smart-track/kit';
+import { FilterCount } from '../shared/FilterCount';
 import { BTN_ICONS, FONT, MapButton, SIZES } from './map';
 
 export const STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
@@ -1472,7 +1473,8 @@ export function MapFilterButton({
       style={{
         position: sized ? 'relative' : undefined,
         flexShrink: 0,
-        width: sized ? size : 44,
+        width: sized && !has ? size : sized ? 'auto' : 44,
+        minWidth: sized ? size : undefined,
         height: sized ? size : 26,
         boxSizing: 'border-box',
         border: 'none',
@@ -1483,7 +1485,7 @@ export function MapFilterButton({
         alignItems: 'center',
         justifyContent: 'center',
         gap: look.gap,
-        padding: 0,
+        padding: sized && has ? '0 8px' : 0,
         cursor: 'pointer',
         fontFamily: 'inherit',
         fontSize: 13,
@@ -1506,36 +1508,7 @@ export function MapFilterButton({
       >
         <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />
       </svg>
-      {has && (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            width: 16,
-            height: 16,
-            borderRadius: 999,
-            fontSize: 11,
-            fontWeight: 700,
-            lineHeight: 1,
-            fontVariantNumeric: 'tabular-nums',
-            overflow: 'hidden',
-            ...(sized
-              ? {
-                  position: 'absolute',
-                  top: -6,
-                  right: -6,
-                  background: '#fff',
-                  color: '#005965',
-                  boxShadow: '0 0 0 1.5px #03AD86, 0 1px 3px rgba(1,29,50,.25)',
-                }
-              : { background: 'rgba(255,255,255,.22)', color: '#fff' }),
-          }}
-        >
-          {count > 9 ? '9+' : count}
-        </span>
-      )}
+      <FilterCount n={count} />
     </button>
   );
 }

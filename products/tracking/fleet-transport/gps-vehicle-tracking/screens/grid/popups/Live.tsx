@@ -10,6 +10,7 @@
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dropdown } from '../../smart-track/kit';
+import { FilterCount } from '../../shared/FilterCount';
 import { Frame, type PopupKind } from './Frame';
 import { VehPanel, type DateItem } from './VehPanel';
 import {
@@ -121,6 +122,15 @@ function hfFor(day?: string): HFState {
   const d = new Date(day + 'T00:00');
   const y = addDays(f.from, -1);
   return { ...f, mode: day === iso(y) ? 'yesterday' : 'custom', from: d, to: d };
+}
+/** Filter choices that differ from the start (date, operator, stop limit, statuses), for the button's count. */
+function hfChanged(a: HFState, b: HFState): number {
+  const date =
+    a.mode !== b.mode ||
+    (a.mode === 'custom' &&
+      (iso(a.from) !== iso(b.from) || iso(a.to) !== iso(b.to) || a.ft !== b.ft || a.tt !== b.tt));
+  const st = a.st.length !== b.st.length || a.st.some((s) => !b.st.includes(s));
+  return (date ? 1 : 0) + (a.op ? 1 : 0) + (a.stop !== b.stop ? 1 : 0) + (st ? 1 : 0);
 }
 function rangeOf(F: HFState, m: DateMode): Range {
   const today = today0();
@@ -323,8 +333,10 @@ function HistoryFilter({
   F,
   setF,
   onSubmit,
+  count = 0,
 }: {
   v: PV;
+  count?: number;
   F: HFState;
   setF: (f: HFState) => void;
   onSubmit: (r: Range) => void;
@@ -344,13 +356,14 @@ function HistoryFilter({
       <button
         ref={stopEl}
         type="button"
-        className="ph-fbtn"
-        title="History Filter"
+        className={`ph-fbtn${count > 0 ? ' is-on' : ''}`}
+        title={count > 0 ? `History Filter (${count} applied)` : 'History Filter'}
         aria-label="History Filter"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <I d='<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>' size={16} />
+        <FilterCount n={count} />
       </button>
       {open && (
         <div className="ph-filter" role="dialog" aria-label="History Filter" ref={stopEl}>
@@ -615,6 +628,8 @@ export function LivePopup({
   const [hTo, setHTo] = useState(() => (openDay ?? iso(new Date())) + 'T23:59');
   const [hDay, setHDay] = useState<string | null>(null);
   const [hf, setHf] = useState<HFState>(() => hfFor(openDay));
+  /** How many History Filter choices differ from the start, as of the last Submit (the button's count). */
+  const [hfCount, setHfCount] = useState(0);
   const days = useMemo(() => {
     const out: string[] = [];
     let d = new Date(hTo.slice(0, 10) + 'T00:00');
@@ -835,7 +850,9 @@ export function LivePopup({
               v={v}
               F={hf}
               setF={setHf}
+              count={hfCount}
               onSubmit={(r) => {
+                setHfCount(hfChanged(hf, hfFor(openDay)));
                 setHFrom(iso(r.from) + 'T' + r.ft);
                 setHTo(iso(r.to) + 'T' + r.tt);
                 setHDay(null);

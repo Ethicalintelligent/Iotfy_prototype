@@ -10,6 +10,7 @@ import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
 import './central.css';
 import './central.fix.css';
 import '../shared/header-26.css';
+import { FilterCount } from '../shared/FilterCount';
 import './icons';
 import { analyse, daysBetween, isoDay, longDay, shortDay, type Day } from './analysis';
 import { historyPoints, PROFILE } from './demo';
@@ -547,7 +548,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 }
               >
                 <Icon name="Funnel" size={15} />
-                {picked.length > 0 && <em aria-hidden="true">{picked.length}</em>}
+                <FilterCount n={picked.length} />
               </button>
               {histFilter && mode === 'history' && (
                 <HistoryFilter

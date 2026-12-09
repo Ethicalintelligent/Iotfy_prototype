@@ -45,6 +45,7 @@ import { PAGE_ICONS } from './icons';
 import './alerts.css';
 import './alerts.fix.css';
 import '../shared/header-26.css';
+import { FilterCount } from '../shared/FilterCount';
 
 registerIcons(PAGE_ICONS);
 
@@ -334,11 +335,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
                   onClick={() => setFiltersOpen((o) => !o)}
                 >
                   <Icon name="Funnel" size={14} />
-                  {active > 0 && (
-                    <span className="td-alerts__count" aria-hidden="true">
-                      {active}
-                    </span>
-                  )}
+                  <FilterCount n={active} />
                 </button>
                 {filtersOpen && (
                   <AlertFilters

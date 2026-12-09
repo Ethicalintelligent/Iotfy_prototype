@@ -13,6 +13,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Icon, usePortalRoot } from '../smart-track/kit';
 import { NO_EXTRAS, type Extras } from '../shared/gridExtras';
+import { FilterCount } from '../shared/FilterCount';
 import { DeviceLocationExtras, PeopleExtras, SensorExtras } from './FilterExtras';
 import { fmt } from './model';
 
@@ -136,28 +137,7 @@ export function FilterButton({
       >
         <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />
       </svg>
-      {has && showCount && (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            width: 16,
-            height: 16,
-            borderRadius: 999,
-            fontSize: 11,
-            fontWeight: 700,
-            lineHeight: 1,
-            fontVariantNumeric: 'tabular-nums',
-            overflow: 'hidden',
-            background: 'rgba(255,255,255,.22)',
-            color: '#fff',
-          }}
-        >
-          {count > 9 ? '9+' : count}
-        </span>
-      )}
+      <FilterCount n={showCount ? count : 0} />
     </button>
   );
 }

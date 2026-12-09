@@ -654,13 +654,15 @@
 }
 /* Filter button: Tracking's colours (no hover change; open = brand gradient with a mint ring and glow). */
 .st-alerts .td-alerts__filter-btn,
-.st-alerts .td-alerts__filter-btn:hover:not([aria-expanded='true']) {
+.st-alerts .td-alerts__filter-btn:hover:not([aria-expanded='true'], :has(> .gvt-fcount)) {
   background: #e8f5ef;
   box-shadow: inset 0 0 0 1.5px #a9d8c3;
   color: #12955f;
 }
 .st-alerts .td-alerts__filter-btn[aria-expanded='true'],
-.st-alerts .td-alerts__filter-btn[aria-expanded='true']:hover {
+.st-alerts .td-alerts__filter-btn[aria-expanded='true']:hover,
+.st-alerts .td-alerts__filter-btn:has(> .gvt-fcount),
+.st-alerts .td-alerts__filter-btn:has(> .gvt-fcount):hover {
   background: linear-gradient(90deg, #009863 0%, #005965 100%);
   box-shadow:
     0 0 0 1.5px #03ad86,

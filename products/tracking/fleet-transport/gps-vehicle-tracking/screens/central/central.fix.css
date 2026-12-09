@@ -723,17 +723,14 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
     0 0 0 1.5px #03ad86,
     0 0 10px rgba(0, 152, 99, 0.35);
 }
-/* a green dot when the map has its own History Filter */
-.st-central .mt-mtool.is-filter.is-set:not(.is-on)::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #009863;
-  box-shadow: 0 0 0 1.5px #fff;
+/* while the map has its own History Filter: the active look only, no dot or count (Heeba, 8 Dec 2026) */
+.st-central .mt-mtool.is-filter.is-set,
+.st-central .mt-mtool.is-filter.is-set:hover {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  color: #fff;
+  box-shadow:
+    0 0 0 1.5px #03ad86,
+    0 0 10px rgba(0, 152, 99, 0.35);
 }
 /* the map's top-right stack (History: filter, Distance & Duration, Alerts) */
 .st-central .mt-mtools {

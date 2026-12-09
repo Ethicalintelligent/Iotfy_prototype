@@ -37,6 +37,7 @@ import './icons';
 import './reports.css';
 import './reports.fix.css';
 import '../shared/header-26.css';
+import { FilterCount } from '../shared/FilterCount';
 import '../shared/compact-spacing.css';
 
 const NOUN = { one: 'Vehicle', many: 'Vehicles' };
@@ -326,7 +327,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
                 aria-expanded={filtersOpen}
               >
                 <Icon name="Funnel" size={16} />
-                {filtersOn && <em>{onCount}</em>}
+                {filtersOn && <FilterCount n={onCount} />}
               </button>
               {filtersOpen && (
                 <FilterDrawer
