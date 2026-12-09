@@ -1,4 +1,5 @@
 /* MVTS - Configuration (28): the design's own stylesheet, scoped to [data-mvts28] (generated; do not edit by hand). Rules from the design's @scope block come last, as they win ties there. */
+/* restyled: Partner Portal redesign (tools/design-import/mvts-restyle.cjs) */
 
 @keyframes pop {
   from {
@@ -44,13 +45,8 @@
   box-shadow:
     -12px 0 40px rgba(1, 29, 50, 0.22),
     inset 1px 0 0 rgba(255, 255, 255, 0.8);
-  font-family:
-    'Instrument Sans',
-    Inter,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
-  color: #011d32;
+  font-family: var(--font);
+  color: #0b1b2b;
 }
 [data-mvts28] .acmh {
   display: flex;
@@ -81,9 +77,9 @@
   letter-spacing: -0.01em;
 }
 [data-mvts28] .acmt .acsub {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .acmx {
   width: 34px;
@@ -91,11 +87,11 @@
   border-radius: 8px;
   border: 0;
   background: #fff;
-  box-shadow: inset 0 0 0 1px #d7d8db;
+  box-shadow: inset 0 0 0 1px #d7dae0;
   display: grid;
   place-items: center;
   cursor: pointer;
-  color: #011d32;
+  color: #0b1b2b;
 }
 [data-mvts28] .acmb {
   flex: 1 1 auto;
@@ -112,7 +108,7 @@
   padding: 14px 10px 10px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.85);
-  box-shadow: inset 0 0 0 1px #e9ecef;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
 }
 [data-mvts28] .acmcol h4 {
   margin: 0;
@@ -130,20 +126,20 @@
   flex: none;
   height: 34px;
   min-width: 0;
-  box-shadow: inset 0 0 0 1px #d7d8db;
+  box-shadow: inset 0 0 0 1px #d7dae0;
 }
 [data-mvts28] .acmdesc {
   margin: -4px 2px 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .acmcount {
   padding: 0 2px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .acselrow {
   display: flex;
@@ -159,9 +155,9 @@
   background: none;
   padding: 4px 0;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: #011d32;
+  color: #0b1b2b;
   cursor: pointer;
 }
 [data-mvts28] .acbx {
@@ -171,7 +167,7 @@
   display: grid;
   place-items: center;
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   background: linear-gradient(90deg, #009863, #005965);
 }
@@ -180,7 +176,7 @@
   background: none;
   padding: 6px 2px;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #0e7f5e;
   cursor: pointer;
@@ -201,7 +197,7 @@
 }
 [data-mvts28] .acpgh {
   padding: 0 2px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #4b5563;
 }
@@ -216,7 +212,7 @@
   border-radius: 8px;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.01em;
   color: #fff;
@@ -267,22 +263,22 @@
   gap: 6px;
   height: 32px;
   padding: 0 10px 0 6px;
-  background: #f9f9fb;
+  background: #f7f8fa;
   border-radius: 0 !important;
 }
 [data-mvts28] .acvgh label {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   flex: 1;
   padding: 0 !important;
 }
 [data-mvts28] .acvgh small {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .acfold {
   width: 22px;
@@ -292,7 +288,7 @@
   padding: 0;
   display: grid;
   place-items: center;
-  color: #748093;
+  color: #5b6572;
   cursor: pointer;
   transition: transform 0.15s;
 }
@@ -302,7 +298,7 @@
   gap: 9px;
   height: 33px;
   padding: 0 0 0 40px !important;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .acmright {
@@ -315,10 +311,10 @@
 }
 [data-mvts28] .acrlab {
   flex: 1;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #6b7685;
+  color: #5b6572;
   text-transform: uppercase;
 }
 [data-mvts28] .actabs {
@@ -335,7 +331,7 @@
   border-radius: 6px;
   background: none;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #4b5563;
@@ -365,15 +361,15 @@
   padding: 12px 0;
 }
 [data-mvts28] .acmodal .acrow b {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 [data-mvts28] .acmodal .acrow i {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
   max-width: none;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .acmodal .acc {
   justify-content: flex-start;
@@ -401,7 +397,7 @@
   padding: 8px;
   border-radius: 8px;
   background: #fff;
-  box-shadow: inset 0 0 0 1px #d7d8db;
+  box-shadow: inset 0 0 0 1px #d7dae0;
   min-height: 34px;
   box-sizing: border-box;
 }
@@ -413,7 +409,7 @@
   background: #e7f8ef;
   box-shadow: inset 0 0 0 1px #a9d8c3;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #0b6e58;
   cursor: pointer;
@@ -436,7 +432,7 @@
   background: #fff;
   box-shadow: inset 0 0 0 1px #d5dadf;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: #4b5563;
   cursor: pointer;
@@ -460,14 +456,14 @@
   border: 0;
   border-radius: 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 [data-mvts28] .acmf .reset {
   background: #fff;
-  box-shadow: inset 0 0 0 1px #d7d8db;
-  color: #011d32;
+  box-shadow: inset 0 0 0 1px #d7dae0;
+  color: #0b1b2b;
 }
 [data-mvts28] .acmf .save {
   color: #fff;
@@ -546,7 +542,7 @@
 [data-mvts28] .acdw {
   border-radius: 8px;
   background: #fff;
-  box-shadow: inset 0 0 0 1px #d7d8db;
+  box-shadow: inset 0 0 0 1px #d7dae0;
 }
 [data-mvts28] .acdw.bad {
   box-shadow: inset 0 0 0 1.5px #d92d20;
@@ -563,15 +559,15 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  color: #011d32;
+  color: #0b1b2b;
 }
 [data-mvts28] .acdwn {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   min-width: 78px;
 }
 [data-mvts28] .acdwc {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #0b6e58;
@@ -583,9 +579,9 @@
 [data-mvts28] .acdws {
   flex: 1;
   min-width: 0;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7685;
+  color: #5b6572;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -596,7 +592,7 @@
   border-radius: 999px;
   background: #d92d20;
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -604,7 +600,7 @@
 }
 [data-mvts28] .acdwv {
   display: inline-grid;
-  color: #748093;
+  color: #5b6572;
   transition: transform 0.15s;
 }
 [data-mvts28] .acdw.open .acdwv {
@@ -637,7 +633,7 @@
   grid-column: 1/-1;
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: #d92d20;
   margin: 0;
@@ -666,7 +662,7 @@
   background: #e7f8ef;
   box-shadow: inset 0 0 0 1px #a9d8c3;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #0b6e58;
   cursor: pointer;
@@ -676,7 +672,7 @@
   background: none;
   padding: 0;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: #0e7f5e;
   text-decoration: underline;
@@ -692,7 +688,7 @@
   border-radius: 8px;
   background: #e8f1ff;
   color: #0b3d91;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -709,9 +705,9 @@
   gap: 6px;
 }
 [data-mvts28] .acsubl {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: #011d32;
+  color: #0b1b2b;
   min-width: 22px;
 }
 [data-mvts28] .acsev {
@@ -721,7 +717,7 @@
   height: 26px;
   padding: 0 4px 0 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -762,9 +758,9 @@
 }
 [data-mvts28] .acdesc {
   padding: 8px 0 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
-  color: #6b7685;
+  color: #5b6572;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -778,12 +774,12 @@
   width: 100%;
 }
 [data-mvts28] .actilln {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .actilln b {
-  color: #011d32;
+  color: #0b1b2b;
 }
 [data-mvts28] .actillr {
   display: grid;
@@ -794,10 +790,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .acmodal .acc .actill .in {
   flex: none;
@@ -814,11 +810,11 @@
 }
 [data-mvts28] .acks {
   margin-left: 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .actrl {
   list-style: none;
@@ -835,7 +831,7 @@
   align-items: center;
   padding: 6px 6px 6px 10px;
   border-radius: 8px;
-  background: #f9f9fb;
+  background: #f7f8fa;
   box-shadow: inset 0 0 0 1px #eef0f2;
 }
 [data-mvts28] .actrc.bad {
@@ -891,7 +887,7 @@
   padding: 6px 8px;
   border-radius: 6px;
   background: #fdecec;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: #8a1c1c;
 }
@@ -934,7 +930,7 @@
   border: 0;
   border-radius: 6px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -944,8 +940,8 @@
 }
 [data-mvts28] .actrno {
   background: #fff;
-  box-shadow: inset 0 0 0 1px #d7d8db;
-  color: #011d32;
+  box-shadow: inset 0 0 0 1px #d7dae0;
+  color: #0b1b2b;
 }
 [data-mvts28] .actre {
   grid-column: 2/-1;
@@ -976,12 +972,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7685;
+  color: #5b6572;
 }
 [data-mvts28] .acathd b {
-  color: #011d32;
+  color: #0b1b2b;
 }
 [data-mvts28] .acatjump select {
   height: 28px;
@@ -990,9 +986,9 @@
   padding: 0 26px 0 10px;
   background: #f2f4f6;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  color: #011d32;
+  color: #0b1b2b;
   max-width: 220px;
 }
 [data-mvts28] .sr {
@@ -1053,7 +1049,7 @@
   background: #f2f4f6;
   box-shadow: inset 0 0 0 1px #e3e6ea;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #4b5563;
   cursor: pointer;
@@ -1103,7 +1099,7 @@
   border-radius: 999px;
   background: #d92d20;
   color: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -1121,7 +1117,7 @@
   border-radius: 8px;
   background: #fff6e5;
   box-shadow: inset 0 0 0 1px #f3d19c;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #5c3b00;
 }
@@ -1135,7 +1131,7 @@
   border: 0;
   border-radius: 6px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1145,8 +1141,8 @@
 }
 [data-mvts28] .acconfno {
   background: #fff;
-  box-shadow: inset 0 0 0 1px #d7d8db;
-  color: #011d32;
+  box-shadow: inset 0 0 0 1px #d7dae0;
+  color: #0b1b2b;
 }
 [data-mvts28] .acvbar {
   display: flex;
@@ -1158,7 +1154,7 @@
   border-radius: 8px;
   background: #fdecec;
   color: #8a1c1c;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .acvbar svg {
@@ -1172,7 +1168,7 @@
   background: #fff;
   box-shadow: inset 0 0 0 1px #f5b5b5;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #b4171b;
   cursor: pointer;
@@ -1194,7 +1190,7 @@
   border-radius: 999px;
   background: #e7f8ef;
   color: #0b6e58;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -1249,7 +1245,7 @@
   background: #e7f8ef;
   box-shadow: inset 0 0 0 1px #a9d8c3;
   color: #0b6e58;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 [data-mvts28] .acdone span {
@@ -1263,7 +1259,7 @@
   background: linear-gradient(90deg, #009863, #005965);
   color: #fff;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1288,7 +1284,7 @@
   border-radius: 6px;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #4b5563;
   cursor: pointer;
@@ -1311,7 +1307,7 @@
   background: #e7f8ef;
   box-shadow: inset 0 0 0 1px #a9d8c3;
   color: #0b6e58;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -1328,7 +1324,7 @@
   border-radius: 8px;
   background: #fff6e5;
   color: #5c3b00;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -1341,7 +1337,7 @@
   border-radius: 8px;
   background: #fff6e5;
   box-shadow: inset 0 0 0 1px #f3d19c;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #5c3b00;
   white-space: nowrap;
@@ -1355,9 +1351,9 @@
   border-radius: 6px;
   background: #fff;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: #011d32;
+  color: #0b1b2b;
   padding: 0 6px;
   max-width: 320px;
 }
@@ -1365,12 +1361,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 10px;
   background: #eef1f4;
-  color: #4a5866;
+  color: #5b6572;
   white-space: nowrap;
 }
 [data-mvts28] .cmtag.def {
@@ -1383,12 +1379,12 @@
 }
 [data-mvts28] .cmtag.lock {
   background: #eef1f4;
-  color: #4a5866;
+  color: #5b6572;
 }
 [data-mvts28] .cmsrc {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #6b7785;
+  color: #5b6572;
 }
 [data-mvts28] .cmin {
   height: 30px;
@@ -1397,9 +1393,9 @@
   background: #f5f7f9;
   box-shadow: inset 0 0 0 1px #e3e8ec;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   padding: 0 8px;
-  color: #011d32;
+  color: #0b1b2b;
   box-sizing: border-box;
   max-width: 100%;
 }
@@ -1422,19 +1418,19 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 11px;
+  font-size: 13px;
   min-width: 0;
 }
 [data-mvts28] .cmf > span {
   font-weight: 600;
-  color: #6b7785;
-  font-size: 10.5px;
+  color: #5b6572;
+  font-size: 12px;
 }
 [data-mvts28] .cmf.s2 {
   grid-column: 1/-1;
 }
 [data-mvts28] .cmf b {
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .cmchips {
   display: flex;
@@ -1446,7 +1442,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1456,7 +1452,7 @@
   vertical-align: middle;
 }
 [data-mvts28] .cmtbl td {
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .cmtw {
   padding: 0 12px 12px;
@@ -1497,14 +1493,14 @@
 [data-mvts28] .cmrel ul {
   margin: 6px 0 0;
   padding-left: 16px;
-  font-size: 10.5px;
-  color: #011d32;
+  font-size: 12px;
+  color: #0b1b2b;
   font-weight: 500;
 }
 [data-mvts28] .cmnote {
   display: block;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 [data-mvts28] .cmimp {
@@ -1514,7 +1510,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .cmradio label {
@@ -1555,8 +1551,8 @@
   align-items: center;
   gap: 6px;
   font-weight: 700;
-  font-size: 12px;
-  color: #011d32;
+  font-size: 13px;
+  color: #0b1b2b;
   white-space: nowrap;
 }
 [data-mvts28] .cmbini {
@@ -1568,7 +1564,7 @@
   border-radius: 6px;
   background: var(--bc);
   color: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 [data-mvts28] .cmform.cm1 {
@@ -1591,7 +1587,7 @@
   padding: 6px 8px;
   border-radius: 8px;
   background: #f5f7f9;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -1638,7 +1634,7 @@
   border-radius: 8px;
   background: #fdecec;
   color: #8a1c1c;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1647,7 +1643,7 @@
   border-radius: 6px;
   background: #fff;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   padding: 3px 8px;
   cursor: pointer;
@@ -1674,7 +1670,7 @@
   background: #fff;
   box-shadow:
     0 2px 10px rgba(1, 29, 50, 0.06),
-    0 0 0 1px #e9ecef;
+    0 0 0 1px #e3e8ec;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1686,7 +1682,7 @@
 }
 [data-mvts28] .cmblocked p {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 [data-mvts28] .cddash {
   display: flex;
@@ -1713,7 +1709,7 @@
   border-radius: 8px;
   background: #fff6e5;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #5c3b00;
   cursor: pointer;
@@ -1746,12 +1742,12 @@
 }
 [data-mvts28] .cdtile b {
   font-size: 20px;
-  color: #011d32;
+  color: #0b1b2b;
 }
 [data-mvts28] .cdtile span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7785;
+  color: #5b6572;
 }
 [data-mvts28] .cdtile.ok b {
   color: #0b6b48;
@@ -1772,7 +1768,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 11.5px;
+  font-size: 13px;
   cursor: pointer;
   text-align: left;
 }
@@ -1820,8 +1816,8 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 10.5px;
-  color: #6b7785;
+  font-size: 12px;
+  color: #5b6572;
   margin-bottom: 4px;
 }
 [data-mvts28] .cdleg span {
@@ -1837,7 +1833,7 @@
   align-items: baseline;
   padding: 5px 0;
   border-bottom: 1px solid #f2f4f6;
-  font-size: 11.5px;
+  font-size: 13px;
 }
 [data-mvts28] .cdfeed b {
   min-width: 110px;
@@ -1858,9 +1854,9 @@
   padding: 5px 10px;
   border-radius: 16px;
   background: #f5f7f9;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7785;
+  color: #5b6572;
 }
 [data-mvts28] .cdstep b {
   display: inline-grid;
@@ -1869,14 +1865,14 @@
   height: 18px;
   border-radius: 50%;
   background: #fff;
-  font-size: 10px;
+  font-size: 12px;
 }
 [data-mvts28] .cdstep.on {
   background: #e3f6ee;
   color: #0b6b48;
 }
 [data-mvts28] .cdstep.done {
-  color: #011d32;
+  color: #0b1b2b;
 }
 [data-mvts28] .cdsum {
   display: flex;
@@ -1889,10 +1885,10 @@
   gap: 10px;
   padding: 7px 0;
   border-bottom: 1px solid #f2f4f6;
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .cdsr span {
-  color: #6b7785;
+  color: #5b6572;
   font-weight: 600;
 }
 [data-mvts28] .cdhead h4 {
@@ -1910,7 +1906,7 @@
   margin-bottom: 4px;
   border-radius: 8px;
   background: #fff6e5;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .note.bad {
@@ -1940,7 +1936,7 @@
   border-radius: 6px;
   background: #fff;
   box-shadow: inset 0 0 0 1px #e3e8ec;
-  font-size: 11px;
+  font-size: 13px;
   color: #9aa5b1;
   line-height: 28px;
   padding-left: 8px;
@@ -1956,7 +1952,7 @@
   text-align: center;
   line-height: 30px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .cdprev-mail {
   margin-top: 10px;
@@ -1968,14 +1964,14 @@
   padding: 8px 12px;
   color: #fff;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .cdpm-b {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
-  font-size: 12px;
+  font-size: 13px;
   background: #fff;
 }
 [data-mvts28] .cdprev-sms {
@@ -1986,7 +1982,7 @@
   padding: 10px 12px;
   border-radius: 14px 14px 14px 4px;
   background: #eef1f4;
-  font-size: 12px;
+  font-size: 13px;
   max-width: 280px;
 }
 [data-mvts28] .cdasgwrap {
@@ -2007,7 +2003,7 @@
   gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .cdasgl {
   display: grid;
@@ -2023,7 +2019,7 @@
   padding: 6px 8px;
   border-radius: 8px;
   background: #f5f7f9;
-  font-size: 11.5px;
+  font-size: 13px;
   cursor: pointer;
   box-shadow: inset 0 0 0 1px transparent;
 }
@@ -2033,8 +2029,8 @@
   min-width: 0;
 }
 [data-mvts28] .cdasgi small {
-  color: #6b7785;
-  font-size: 10px;
+  color: #5b6572;
+  font-size: 12px;
 }
 [data-mvts28] .cdasgi.on {
   background: #e3f6ee;
@@ -2051,7 +2047,7 @@
 }
 [data-mvts28] .cdseltabs .tab b {
   margin-left: 6px;
-  font-size: 10px;
+  font-size: 12px;
   opacity: 0.8;
 }
 [data-mvts28] .cdsel {
@@ -2070,9 +2066,9 @@
   flex-wrap: wrap;
 }
 [data-mvts28] .cdselcnt {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7785;
+  color: #5b6572;
   white-space: nowrap;
 }
 [data-mvts28] .cdselcnt b {
@@ -2084,7 +2080,7 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .cdfchip {
   border: 0;
@@ -2092,13 +2088,13 @@
   padding: 4px 10px;
   background: #f5f7f9;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  color: #4a5866;
+  color: #5b6572;
 }
 [data-mvts28] .cdfchip.on {
-  background: #011d32;
+  background: #0b1b2b;
   color: #fff;
 }
 [data-mvts28] .cdfchip small {
@@ -2132,7 +2128,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   cursor: pointer;
   padding: 2px 0;
 }
@@ -2143,9 +2139,9 @@
   transform: rotate(90deg);
 }
 [data-mvts28] .cdcatn {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7785;
+  color: #5b6572;
 }
 [data-mvts28] .cdcatb {
   display: none;
@@ -2166,7 +2162,7 @@
   background: #fff;
   box-shadow: inset 0 0 0 1px #e3e8ec;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .cdcard[hidden] {
   display: none;
@@ -2213,8 +2209,8 @@
   padding-right: 20px;
 }
 [data-mvts28] .cdcardb small {
-  color: #6b7785;
-  font-size: 10.5px;
+  color: #5b6572;
+  font-size: 12px;
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -2228,12 +2224,12 @@
   margin-top: 2px;
 }
 [data-mvts28] .cdsolc {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 8px;
   background: #eef1f4;
-  color: #4a5866;
+  color: #5b6572;
 }
 [data-mvts28] .cdrtile {
   display: grid;
@@ -2252,7 +2248,7 @@
   flex-wrap: wrap;
   padding-top: 8px;
   border-top: 1px solid #f2f4f6;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .cdsumc {
   display: inline-flex;
@@ -2262,7 +2258,7 @@
   border-radius: 10px;
   background: #e3f6ee;
   color: #0b6b48;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   margin: 2px 4px 2px 0;
 }
@@ -2302,9 +2298,9 @@
   border: 0;
   border-radius: 8px;
   background: #e7f1fb;
-  color: #011d32;
+  color: #0b1b2b;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   max-width: 280px;
@@ -2315,7 +2311,7 @@
   text-overflow: ellipsis;
 }
 [data-mvts28] .cdctxb.on {
-  background: #011d32;
+  background: #0b1b2b;
   color: #fff;
 }
 [data-mvts28] .cdctxchip {
@@ -2326,7 +2322,7 @@
   height: 22px;
   border-radius: 6px;
   color: #fff;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
@@ -2334,7 +2330,7 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .cdctxpop {
   position: absolute;
@@ -2370,9 +2366,9 @@
   background: none;
   padding: 7px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
-  color: #011d32;
+  color: #0b1b2b;
 }
 [data-mvts28] .cdctxo:hover,
 [data-mvts28] .cdctxo.on {
@@ -2388,8 +2384,8 @@
   min-width: 0;
 }
 [data-mvts28] .cdctxo small {
-  color: #6b7785;
-  font-size: 10.5px;
+  color: #5b6572;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2416,12 +2412,12 @@
   font-size: 14px;
 }
 [data-mvts28] .cdctxt small {
-  font-size: 11px;
-  color: #6b7785;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .cdctxu {
-  font-size: 11.5px;
-  color: #4a5866;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .cmprov {
   display: inline-block;
@@ -2430,7 +2426,7 @@
   border-radius: 9px;
   background: #ede7fb;
   color: #5b2db3;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   vertical-align: middle;
   white-space: nowrap;
@@ -2468,8 +2464,8 @@
 }
 [data-mvts28] .cdmodal p {
   margin: 0;
-  font-size: 12px;
-  color: #4a5866;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .cdmodal .cmin {
   width: 100%;
@@ -2490,9 +2486,9 @@
   margin: 8px 0;
 }
 [data-mvts28] .cdtile b small {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #6b7785;
+  color: #5b6572;
 }
 [data-mvts28] .cdtile.warn {
   box-shadow: inset 0 0 0 1.5px #e8a10c;
@@ -2524,11 +2520,11 @@
   min-width: 0;
 }
 [data-mvts28] .cdsl b {
-  font-size: 12.5px;
+  font-size: 14px;
 }
 [data-mvts28] .cdsl > small {
-  font-size: 11px;
-  color: #6b7785;
+  font-size: 13px;
+  color: #5b6572;
   line-height: 1.4;
 }
 [data-mvts28] .cdsmeta {
@@ -2543,8 +2539,8 @@
   padding: 1px 7px;
   border-radius: 9px;
   background: #eef1f4;
-  color: #4a5866;
-  font-size: 10px;
+  color: #5b6572;
+  font-size: 12px;
   font-weight: 700;
 }
 [data-mvts28] .cdsrc.own {
@@ -2574,7 +2570,7 @@
   max-width: 200px;
 }
 [data-mvts28] .cdsc .cmin.inh {
-  color: #6b7785;
+  color: #5b6572;
   font-style: italic;
 }
 [data-mvts28] .cdsfoot {
@@ -2613,7 +2609,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .cdfilt .cmin {
@@ -2642,7 +2638,7 @@
   border-radius: 12px;
   background: #fdecec;
   color: #a11616;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .cdvst .cdtile {
@@ -2659,8 +2655,8 @@
   padding: 3px 10px;
   border-radius: 12px;
   border: 1px dashed #c9d2db;
-  color: #6b7785;
-  font-size: 11px;
+  color: #5b6572;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .cdsplit {
@@ -2689,10 +2685,10 @@
   }
 }
 [data-mvts28] .vtdash {
-  background: #f9f9fb;
+  background: #f7f8fa;
   margin: -4px -4px 0;
   border-radius: 12px;
-  font-family: 'Instrument Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font);
   color: #0b1b2b;
   min-width: 0;
 }
@@ -2715,15 +2711,15 @@
   font-weight: 700;
 }
 [data-mvts28] .vtbart small {
-  font-size: 12px;
+  font-size: 13px;
   color: #94a0af;
 }
 [data-mvts28] .vtbar label {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .vtstrip {
   display: flex;
@@ -2745,7 +2741,7 @@
   border-radius: 999px;
   background: linear-gradient(90deg, #009863, #005965);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   box-shadow:
     inset 0 0 0 1px #03ad86,
@@ -2796,11 +2792,11 @@
   height: 30px;
   padding: 0 10px 0 5px;
   border-radius: 8px;
-  background: #f9f9fb;
+  background: #f7f8fa;
   border: 0;
   box-shadow: inset 0 0 0 1px #f2f4f6;
   font: 500 13px/1 inherit;
-  color: #748093;
+  color: #5b6572;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -2827,7 +2823,7 @@
   border-radius: 14px;
   box-shadow:
     0 2px 10px rgba(1, 29, 50, 0.06),
-    inset 0 0 0 1px #e9ecef;
+    inset 0 0 0 1px #e3e8ec;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -2868,7 +2864,7 @@
   font-weight: 700;
 }
 [data-mvts28] .vtct small {
-  font-size: 12px;
+  font-size: 13px;
   color: #94a0af;
   white-space: nowrap;
   overflow: hidden;
@@ -2891,14 +2887,14 @@
   gap: 8px;
 }
 [data-mvts28] .vtssn {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: #748093;
+  color: #5b6572;
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 [data-mvts28] .vtssh small {
-  font-size: 12px;
+  font-size: 13px;
   color: #94a0af;
 }
 [data-mvts28] .vtssg {
@@ -2923,7 +2919,7 @@
   padding: 10px;
   border: 0;
   border-radius: 10px;
-  background: #f9f9fb;
+  background: #f7f8fa;
   box-shadow: inset 0 0 0 1px #f2f4f6;
   text-align: left;
   cursor: pointer;
@@ -2955,9 +2951,9 @@
   min-width: 0;
 }
 [data-mvts28] .vtsx small {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
-  color: #748093;
+  color: #5b6572;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2969,7 +2965,7 @@
 }
 [data-mvts28] .vtsx em {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -3002,8 +2998,8 @@
   padding: 10px;
   border: 0;
   border-radius: 10px;
-  background: #f9f9fb;
-  box-shadow: inset 0 0 0 1px #e9ecef;
+  background: #f7f8fa;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
   text-align: left;
   cursor: pointer;
   font: inherit;
@@ -3013,8 +3009,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .vtbox b {
   font-size: 20px;
@@ -3045,7 +3041,7 @@
 }
 [data-mvts28] .vtrl,
 [data-mvts28] .vtbl {
-  font-size: 12px;
+  font-size: 13px;
   color: #0b1b2b;
   white-space: nowrap;
   overflow: hidden;
@@ -3053,7 +3049,7 @@
 }
 [data-mvts28] .vtrow b,
 [data-mvts28] .vtbr b {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 [data-mvts28] .vtrt,
@@ -3082,8 +3078,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 12px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .vtleg i {
   display: inline-block;
@@ -3105,16 +3101,16 @@
 }
 [data-mvts28] .vtagr > * {
   padding: 7px 8px;
-  font-size: 12px;
+  font-size: 13px;
   text-align: center;
 }
 [data-mvts28] .vtagr > :first-child {
   text-align: left;
 }
 [data-mvts28] .vtagh > * {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  color: #748093;
+  color: #5b6572;
 }
 [data-mvts28] .vtagn {
   white-space: nowrap;
@@ -3141,10 +3137,10 @@
   gap: 6px;
 }
 [data-mvts28] .vtpills > span {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: #748093;
-  background: #f9f9fb;
+  color: #5b6572;
+  background: #f7f8fa;
   border-radius: 999px;
   padding: 5px 10px;
   box-shadow: inset 0 0 0 1px #f2f4f6;
@@ -3163,10 +3159,10 @@
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: #f9f9fb;
+  background: #f7f8fa;
   box-shadow: inset 0 0 0 1px #f2f4f6;
   font: 600 12px inherit;
-  color: #748093;
+  color: #5b6572;
   cursor: pointer;
 }
 [data-mvts28] .vtseg.on {
@@ -3175,9 +3171,9 @@
   box-shadow: none;
 }
 [data-mvts28] .vttbl th {
-  background: #f9f9fb;
-  color: #748093;
-  font-size: 12px;
+  background: #f7f8fa;
+  color: #5b6572;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .vtfull .vtcb {
@@ -3194,17 +3190,17 @@
   gap: 10px;
   padding: 10px;
   border-radius: 10px;
-  background: #f9f9fb;
+  background: #f7f8fa;
   box-shadow: inset 0 0 0 1px #f2f4f6;
 }
 [data-mvts28] .vtrep b {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
 }
 [data-mvts28] .vtrep small {
   display: block;
-  font-size: 12px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
   margin: 2px 0 6px;
 }
 [data-mvts28] .cptn {
@@ -3218,7 +3214,7 @@
   background: transparent;
   color: rgba(255, 255, 255, 0.72);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
@@ -3244,7 +3240,7 @@
   place-items: center;
   background: linear-gradient(135deg, #2b98a5, #005965);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -3265,7 +3261,7 @@
 }
 [data-mvts28] .cpbar {
   border-radius: 12px;
-  box-shadow: inset 0 0 0 1px #e9ecef;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
 }
 [data-mvts28] .cpsrch {
   display: flex;
@@ -3276,7 +3272,7 @@
   border-radius: 8px;
   background: #fff;
   box-shadow: inset 0 0 0 1px #e3e8ec;
-  color: #748093;
+  color: #5b6572;
   min-width: 0;
 }
 [data-mvts28] .cpsrch input {
@@ -3284,7 +3280,7 @@
   outline: 0;
   background: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   color: #0b1b2b;
   min-width: 0;
   width: 100%;
@@ -3306,7 +3302,7 @@
   background: #fff;
   box-shadow: inset 0 0 0 1px #e3e8ec;
   font: 600 12px inherit;
-  color: #4a5866;
+  color: #5b6572;
   cursor: pointer;
 }
 [data-mvts28] .cpchip i {
@@ -3319,7 +3315,7 @@
   color: #0b1b2b;
 }
 [data-mvts28] .cpchip.on {
-  background: #011d32;
+  background: #0b1b2b;
   color: #fff;
   box-shadow: none;
 }
@@ -3333,7 +3329,7 @@
   height: 22px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--c);
   background: color-mix(in srgb, var(--c) 12%, #fff);
@@ -3366,7 +3362,7 @@
   border-radius: 12px;
   box-shadow:
     0 2px 10px rgba(1, 29, 50, 0.06),
-    inset 0 0 0 1px #e9ecef,
+    inset 0 0 0 1px #e3e8ec,
     inset 0 3px 0 var(--c);
   padding: 12px;
   display: flex;
@@ -3384,8 +3380,8 @@
   font-size: 14px;
 }
 [data-mvts28] .cpcard header small {
-  font-size: 11.5px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .cpcard dl,
 [data-mvts28] .cptel dl {
@@ -3396,20 +3392,20 @@
 }
 [data-mvts28] .cpcard dl div,
 [data-mvts28] .cptel dl div {
-  background: #f9f9fb;
+  background: #f7f8fa;
   border-radius: 8px;
   padding: 6px 8px;
   box-shadow: inset 0 0 0 1px #f2f4f6;
 }
 [data-mvts28] .cpcard dt,
 [data-mvts28] .cptel dt {
-  font-size: 10.5px;
-  color: #748093;
+  font-size: 12px;
+  color: #5b6572;
 }
 [data-mvts28] .cpcard dd,
 [data-mvts28] .cptel dd {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 [data-mvts28] .cpbad {
@@ -3420,8 +3416,8 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 12px;
-  color: #4a5866;
+  font-size: 13px;
+  color: #5b6572;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3445,7 +3441,7 @@
 [data-mvts28] .cpside {
   background: #fff;
   border-radius: 12px;
-  box-shadow: inset 0 0 0 1px #e9ecef;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -3456,9 +3452,9 @@
 }
 [data-mvts28] .cpside h4 {
   margin: 6px 0 0;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  color: #748093;
+  color: #5b6572;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -3500,19 +3496,19 @@
 }
 [data-mvts28] .cpli b {
   display: block;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 [data-mvts28] .cpli small {
   display: block;
-  font-size: 11px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 [data-mvts28] .cpli em {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   text-align: right;
   white-space: nowrap;
@@ -3629,8 +3625,8 @@
   position: absolute;
   left: 10px;
   bottom: 8px;
-  font-size: 10.5px;
-  color: #748093;
+  font-size: 12px;
+  color: #5b6572;
   background: rgba(255, 255, 255, 0.8);
   padding: 2px 6px;
   border-radius: 4px;
@@ -3642,13 +3638,13 @@
   flex-wrap: wrap;
   background: #fff;
   border-radius: 12px;
-  box-shadow: inset 0 0 0 1px #e9ecef;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
   padding: 10px 12px;
 }
 [data-mvts28] .cptel > div small {
   display: block;
-  font-size: 11.5px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
   margin-top: 2px;
 }
 [data-mvts28] .cptel dl {
@@ -3667,7 +3663,7 @@
 [data-mvts28] .cptile {
   background: #fff;
   border-radius: 12px;
-  box-shadow: inset 0 0 0 1px #e9ecef;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -3680,17 +3676,17 @@
   gap: 8px;
 }
 [data-mvts28] .cptile header small {
-  color: #748093;
-  font-size: 11.5px;
+  color: #5b6572;
+  font-size: 13px;
 }
 [data-mvts28] .cptile header em {
   font-style: normal;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .cptile footer {
-  font-size: 11.5px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .cphp .cpbx2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3702,7 +3698,7 @@
   flex-wrap: wrap;
   background: #fff;
   border-radius: 12px;
-  box-shadow: inset 0 0 0 1px #e9ecef;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
   padding: 10px 12px;
 }
 [data-mvts28] .cpplay input[type='range'] {
@@ -3751,16 +3747,16 @@
 }
 [data-mvts28] .cpdeny p {
   margin: 6px 0 12px;
-  font-size: 13px;
-  color: #4a5866;
+  font-size: 14px;
+  color: #5b6572;
   line-height: 1.5;
 }
 [data-mvts28] .cpsw {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .cprl .cpli i {
   border-radius: 3px;
@@ -3783,7 +3779,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   display: grid;
   place-items: center;
   color: #fff;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   flex: none;
@@ -3802,7 +3798,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
 }
 [data-mvts28] .cpbn small {
   color: rgba(255, 255, 255, 0.6);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -3814,7 +3810,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   gap: 2px;
 }
 [data-mvts28] .cpsec {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3825,7 +3821,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   text-overflow: ellipsis;
 }
 [data-mvts28] .cpwho b {
-  font-size: 12.5px;
+  font-size: 14px;
   color: #0b1b2b;
 }
 [data-mvts28] .cpavt.cpp {
@@ -3860,7 +3856,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   border-radius: 9px;
   background: #fff;
   box-shadow: inset 0 0 0 1px #e3e8ec;
-  color: #748093;
+  color: #5b6572;
 }
 [data-mvts28] .cpsk input {
   flex: 1;
@@ -3868,7 +3864,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   outline: 0;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   min-width: 0;
 }
 [data-mvts28] .cpsk kbd {
@@ -3886,7 +3882,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #4a5866;
+  color: #5b6572;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -3901,10 +3897,10 @@ div[data-mvts28]:not(.cpapp) .modpick {
   border-radius: 999px;
   background: #f42c24;
   color: #fff;
-  font-size: 9.5px;
+  font-size: 12px;
   display: grid;
   place-items: center;
-  border: 2px solid #f9f9fb;
+  border: 2px solid #f7f8fa;
 }
 [data-mvts28] .cpavt {
   width: 34px;
@@ -3912,7 +3908,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   border-radius: 50%;
   background: linear-gradient(135deg, #009863, #005965);
   color: #fff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -3953,7 +3949,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   box-shadow: inset 0 0 0 1px #e3e8ec;
   display: grid;
   place-items: center;
-  color: #4a5866;
+  color: #5b6572;
   cursor: pointer;
 }
 [data-mvts28] .cpseg button.on {
@@ -3969,7 +3965,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   max-width: 280px;
 }
 [data-mvts28] .cpgpills span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #5b2bb5;
   background: #efe9ff;
@@ -3977,7 +3973,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   padding: 3px 9px;
 }
 [data-mvts28] .cpgbox .vtbxh {
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.25;
 }
 [data-mvts28] .cpapps {
@@ -3996,7 +3992,7 @@ div[data-mvts28]:not(.cpapp) .modpick {
   background: #fff;
   box-shadow:
     0 2px 10px rgba(1, 29, 50, 0.06),
-    inset 0 0 0 1px #e9ecef;
+    inset 0 0 0 1px #e3e8ec;
   text-align: left;
   font: inherit;
   color: inherit;
@@ -4006,15 +4002,15 @@ div[data-mvts28]:not(.cpapp) .modpick {
   font-size: 14px;
 }
 [data-mvts28] .cpappc small {
-  font-size: 12px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .cpappc.off {
   opacity: 0.55;
   cursor: default;
 }
 [data-mvts28] .cpbar .vtbart small {
-  font-size: 12.5px;
+  font-size: 14px;
 }
 div[data-mvts28] .work {
   padding-top: 6px;
@@ -4042,7 +4038,7 @@ div[data-mvts28] .note {
   margin-bottom: 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 div[data-mvts28] .cmtbl th:first-child,
 div[data-mvts28] .cmtbl td.key {
@@ -4095,12 +4091,12 @@ div[data-mvts28] .vtbar {
   gap: 4px;
 }
 [data-mvts28] .cpavp b {
-  font-size: 13.5px;
+  font-size: 14px;
   color: #0b1b2b;
 }
 [data-mvts28] .cpavp small {
-  font-size: 12px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
 }
 [data-mvts28] .cprsel {
   display: flex;
@@ -4111,7 +4107,7 @@ div[data-mvts28] .vtbar {
   border-top: 1px solid #eef0f2;
 }
 [data-mvts28] .cprsel span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #94a0af;
   text-transform: uppercase;
@@ -4197,16 +4193,16 @@ div[data-mvts28] .vtbar {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  color: #748093;
+  font-size: 13px;
+  color: #5b6572;
   position: relative;
 }
 [data-mvts28] .cpshown {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
-  color: #4a5866;
+  font-size: 14px;
+  color: #5b6572;
   background: #e8f5f0;
   border-radius: 10px;
   padding: 8px 12px;
@@ -4221,15 +4217,15 @@ div[data-mvts28] .vtbar {
   padding: 48px 20px;
   background: #fff;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1px #e9ecef;
+  box-shadow: inset 0 0 0 1px #e3e8ec;
 }
 [data-mvts28] .cpstate b {
   font-size: 15px;
 }
 [data-mvts28] .cpstate p {
   margin: 0 0 6px;
-  font-size: 13px;
-  color: #748093;
+  font-size: 14px;
+  color: #5b6572;
   max-width: 420px;
 }
 [data-mvts28] .cpdt {
@@ -4256,8 +4252,8 @@ div[data-mvts28] .vtbar {
   font-size: 15px;
 }
 [data-mvts28] .cpleavd p {
-  font-size: 13px;
-  color: #4a5866;
+  font-size: 14px;
+  color: #5b6572;
   margin: 8px 0 16px;
   line-height: 1.5;
 }
@@ -4331,14 +4327,14 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: none !important;
 }
 [data-mvts28] {
-  --ink: #011d32;
+  --ink: #0b1b2b;
   --side: #01152c;
   --side-hi: #0b2a45;
   --page: #f3f5f7;
   --surface: #ffffff;
   --sub: #f5f7f9;
   --border: #e3e8ec;
-  --muted: #6b7785;
+  --muted: #5b6572;
   --mint: #03ad86;
   --g1: #009863;
   --g2: #005965;
@@ -4358,7 +4354,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: var(--page);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] * {
   box-sizing: border-box;
@@ -4418,12 +4414,12 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   place-items: center;
 }
 [data-mvts28] .brand b {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.2;
   display: block;
 }
 [data-mvts28] .brand small {
-  font-size: 9.5px;
+  font-size: 12px;
   color: #8fa2b5;
 }
 [data-mvts28] .nav {
@@ -4435,7 +4431,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   color: #c9d3dd;
   background: none;
   border: 0;
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   width: 100%;
 }
@@ -4452,7 +4448,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   flex: 1;
 }
 [data-mvts28] .support {
-  font-size: 11px;
+  font-size: 13px;
   color: #8fa2b5;
   padding: 8px 12px;
   display: flex;
@@ -4485,7 +4481,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   font-weight: 700;
 }
 [data-mvts28] .top .sub {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 [data-mvts28] .top .sub b {
@@ -4511,7 +4507,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   right: -5px;
   background: var(--danger);
   color: #fff;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   border-radius: 8px;
   padding: 1px 5px;
@@ -4530,15 +4526,15 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   place-items: center;
   color: #5d6b78;
   font-weight: 700;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .who b {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .who small {
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: 12px;
 }
 [data-mvts28] .work {
   flex: 1;
@@ -4567,7 +4563,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: none;
   padding: 8px 13px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -4617,7 +4613,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   align-items: center;
   gap: 7px;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 [data-mvts28] .cta {
@@ -4630,7 +4626,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   gap: 7px;
   color: #fff;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 13px;
   background: linear-gradient(135deg, var(--g1), var(--g2));
 }
 [data-mvts28] .cta:hover {
@@ -4657,7 +4653,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 9px;
   padding: 9px 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   margin-bottom: 8px;
 }
@@ -4671,7 +4667,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: var(--thead);
   color: var(--thead-ink);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 13px;
   padding: 10px 12px;
   text-align: left;
   white-space: nowrap;
@@ -4698,14 +4694,14 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 6px;
   background: var(--sub);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   padding: 0 8px;
 }
 [data-mvts28] tbody td {
   padding: 9px 12px;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] tbody tr:hover td {
   background: #f7fbfa;
@@ -4717,7 +4713,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 20px;
@@ -4787,7 +4783,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   gap: 8px;
   padding: 10px 12px;
   border-top: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   flex-wrap: wrap;
 }
@@ -4800,7 +4796,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 7px;
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--g2);
 }
@@ -4859,7 +4855,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   flex-shrink: 0;
 }
 [data-mvts28] .kpi small {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   display: block;
 }
@@ -4903,18 +4899,18 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .zone b {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .zone small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .zone .meta {
   display: flex;
   gap: 10px;
   align-items: center;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .chead {
@@ -4926,14 +4922,14 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .chead h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 [data-mvts28] .chead .sp {
   flex: 1;
 }
 [data-mvts28] .chead small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .mapbox {
   flex: 1;
@@ -4974,7 +4970,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   top: 50%;
   transform: translate(-50%, -50%);
   text-align: center;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   background: rgba(255, 255, 255, 0.85);
   padding: 8px 12px;
@@ -4990,7 +4986,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 7px;
   background-color: var(--sub);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   padding: 0 8px;
   color: var(--ink);
 }
@@ -5065,7 +5061,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .step {
   border: 0;
   background: none;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   padding: 5px 10px;
@@ -5095,7 +5091,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .sec h4 {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: 14px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -5140,7 +5136,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .f label,
 [data-mvts28] .lbl {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -5158,7 +5154,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
   cursor: pointer;
 }
@@ -5168,7 +5164,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   padding: 0;
   color: var(--mint);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .chips {
   display: flex;
@@ -5184,7 +5180,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border: 1px solid #dde4ea;
   background: #fff;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -5195,7 +5191,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 14px;
   padding: 0 10px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   outline: none;
 }
 [data-mvts28] #sec_f_map_geofence .mapform {
@@ -5222,7 +5218,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .chipx {
   margin-left: 6px;
   color: #9aa6b2;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
 }
 [data-mvts28] .chipx:hover {
@@ -5252,7 +5248,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
   margin-bottom: 10px;
@@ -5263,7 +5259,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .addl {
   color: var(--mint);
   font-weight: 700;
-  font-size: 9.5px;
+  font-size: 12px;
   margin-left: 4px;
   background: none;
   border: 0;
@@ -5289,7 +5285,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background-color: var(--sub);
   box-shadow: inset 0 0 0 1px var(--border);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
   width: 100%;
 }
@@ -5302,7 +5298,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background-color: var(--sub);
   box-shadow: inset 0 0 0 1px var(--border);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
   width: 100%;
 }
@@ -5348,7 +5344,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   align-items: center;
   color: var(--ink);
   font-weight: 500;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] input[type='radio'],
 [data-mvts28] input[type='checkbox'] {
@@ -5397,10 +5393,10 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .hint {
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 [data-mvts28] .drop {
@@ -5409,7 +5405,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   min-height: 70px;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 500;
   padding: 8px;
@@ -5428,7 +5424,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
   padding: 5px 4px;
@@ -5445,7 +5441,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   margin-left: auto;
   color: var(--muted);
   font-weight: 500;
-  font-size: 9.5px;
+  font-size: 12px;
 }
 [data-mvts28] .io {
   display: grid;
@@ -5457,7 +5453,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   align-items: end;
 }
 [data-mvts28] .iocap {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink);
   margin: 4px 0 8px;
@@ -5470,7 +5466,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 [data-mvts28] .iorow {
@@ -5479,7 +5475,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   align-items: center;
 }
 [data-mvts28] .ion {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   min-width: 30px;
@@ -5495,7 +5491,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: flex;
   gap: 5px;
   align-items: center;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 500;
   white-space: nowrap;
@@ -5537,7 +5533,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: var(--mint);
   color: #fff;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .rmrow {
   height: 32px;
@@ -5612,7 +5608,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .subsec h5 {
   margin: 0 0 12px;
-  font-size: 11px;
+  font-size: 13px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -5650,7 +5646,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   align-items: center;
 }
 [data-mvts28] .rhead span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -5675,7 +5671,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   flex: 1;
   height: 38px;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 [data-mvts28] .reset {
@@ -5713,7 +5709,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .intv .in {
   padding: 0 6px;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .mini {
   height: 26px;
@@ -5721,7 +5717,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 6px;
   background: var(--mint);
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   padding: 0 10px;
   align-self: flex-start;
@@ -5745,7 +5741,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .acol h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -5754,7 +5750,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   margin-left: auto;
   color: var(--muted);
   font-weight: 600;
-  font-size: 9.5px;
+  font-size: 12px;
 }
 [data-mvts28] .acol .list {
   overflow: auto;
@@ -5769,7 +5765,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   gap: 9px;
   align-items: center;
   padding: 6px 4px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 [data-mvts28] .acol .list .grp {
@@ -5792,7 +5788,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 [data-mvts28] .toast {
@@ -5804,7 +5800,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   color: #fff;
   padding: 10px 16px;
   border-radius: 10px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   z-index: 40;
 }
@@ -5889,7 +5885,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: var(--chip);
   color: var(--g2);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .appmenu {
   position: absolute;
@@ -5913,7 +5909,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   text-align: left;
   padding: 9px 12px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
 }
 [data-mvts28] .appmenu button:hover {
@@ -5926,12 +5922,12 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .h4tg {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
 }
 [data-mvts28] .fhint {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   margin: -2px 0 2px;
 }
@@ -5956,17 +5952,17 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   --eit-teal-deep: #016a64;
   --eit-grad-brand: linear-gradient(90deg, #009863 0%, #005965 100%);
   --eit-grad-danger: linear-gradient(90deg, #ff5a5f 0%, #c3161a 100%);
-  --eit-ink-900: #011d32;
+  --eit-ink-900: #0b1b2b;
   --eit-nav-surface: #01152c;
-  --eit-muted: #748093;
+  --eit-muted: #5b6572;
   --eit-surface-page: #f7f8fa;
-  --eit-surface-sub: #f9f9fb;
+  --eit-surface-sub: #f7f8fa;
   --eit-white: #fff;
   --eit-border-soft: #f2f4f6;
-  --eit-border: #d7d8db;
+  --eit-border: #d7dae0;
   --eit-border-input: #d7dae0;
   --eit-hairline: #e3e6ea;
-  --eit-card-ring: #e9ecef;
+  --eit-card-ring: #e3e8ec;
   --eit-success: #069d37;
   --eit-warning: #e3940e;
   --eit-danger: #c3161a;
@@ -5983,7 +5979,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   --border-outset-ring: 0 0 0 1.5px var(--eit-mint);
   --glow-brand: 0 0 8px 0 var(--eit-mint);
   --glow-nav: 0 0 10px rgba(3, 173, 134, 0.55);
-  --shadow-card-app: 0 2px 10px rgba(1, 29, 50, 0.06), inset 0 0 0 1px #e9ecef;
+  --shadow-card-app: 0 2px 10px rgba(1, 29, 50, 0.06), inset 0 0 0 1px #e3e8ec;
   --shadow-raised: 0 1px 2px rgba(1, 29, 50, 0.06), 0 3px 10px rgba(1, 29, 50, 0.1);
   --shadow-glass: 0 4px 18px rgba(1, 29, 50, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.8);
   --shadow-drawer: -12px 0 40px rgba(0, 0, 0, 0.25), inset 1px 0 0 rgba(255, 255, 255, 0.6);
@@ -6007,7 +6003,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   --font: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 [data-mvts28] {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   background: var(--page);
 }
@@ -6044,7 +6040,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   padding: 0 12px;
   gap: 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: #e7edf5;
   white-space: nowrap;
@@ -6085,7 +6081,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   line-height: 1.25;
 }
 [data-mvts28] .top .sub {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .icon-btn {
@@ -6109,7 +6105,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 8px;
   background: #fff;
   box-shadow: var(--shadow-card-app);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .groupbar {
@@ -6118,7 +6114,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 8px;
   background: var(--eit-surface-sub);
   box-shadow: var(--border-inset-soft);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 [data-mvts28] .tabs {
@@ -6131,7 +6127,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .tab {
   padding: 7px 16px;
   border-radius: 5px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -6160,7 +6156,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: var(--eit-grad-brand);
   box-shadow: var(--border-inset-ring);
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -6177,7 +6173,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .pf button {
   height: 38px;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -6202,7 +6198,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .addl {
   color: var(--eit-success);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   margin-left: 8px;
 }
@@ -6216,14 +6212,14 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] table {
   border-spacing: 0 2px;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] thead th {
   height: 40px;
   padding: 0 14px;
   background: var(--eit-tint-green);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-align: center;
@@ -6241,7 +6237,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   text-align: center;
   background: #fff;
   border-bottom: 0;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   box-shadow:
     inset 0 1px 0 var(--eit-border-soft),
@@ -6253,7 +6249,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .pill {
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -6308,7 +6304,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .step {
   padding: 5px 12px;
   border-radius: 5px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -6372,7 +6368,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   padding-bottom: 8px;
   margin-bottom: 14px;
   border-bottom: 1px solid var(--eit-border-soft);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -6380,7 +6376,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   color: var(--eit-success);
 }
 [data-mvts28] .subsec h5 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
@@ -6393,7 +6389,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   gap: 16px 18px;
 }
 [data-mvts28] .lbl {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--eit-muted);
 }
@@ -6403,7 +6399,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 8px;
   background-color: var(--eit-surface-sub);
   box-shadow: var(--border-inset-control);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -6514,7 +6510,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   min-height: 26px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
@@ -6536,7 +6532,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   box-shadow: var(--shadow-card-app);
 }
 [data-mvts28] .mplbl {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
@@ -6555,7 +6551,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 6px;
   background: var(--eit-surface-sub);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink);
   cursor: pointer;
@@ -6607,7 +6603,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 8px;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink);
   cursor: pointer;
@@ -6687,7 +6683,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   grid-column: 1/-1;
 }
 [data-mvts28] .note {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.45;
   padding: 10px 12px;
@@ -6712,7 +6708,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .err {
   color: var(--eit-danger);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 [data-mvts28] .f.ferr .in,
@@ -6721,7 +6717,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .hint {
   color: var(--eit-muted);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 [data-mvts28] .ports {
@@ -6738,12 +6734,12 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 8px;
   background: var(--eit-surface-sub);
   box-shadow: var(--border-inset-soft);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink);
 }
 [data-mvts28] .port small {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--eit-muted);
 }
@@ -6761,7 +6757,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 7px 14px;
   margin: 0;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .kv dt {
   color: var(--eit-muted);
@@ -6804,7 +6800,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 8px;
   background: var(--eit-surface-sub);
   box-shadow: var(--border-inset-soft);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   display: flex;
   gap: 8px;
@@ -6815,7 +6811,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .capbox small {
   display: block;
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--eit-muted);
   font-weight: 600;
 }
@@ -6828,7 +6824,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   box-shadow: var(--border-inset-strong);
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -6872,7 +6868,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: var(--eit-surface-sub);
   box-shadow: var(--border-inset-soft);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
   cursor: pointer;
 }
@@ -6887,7 +6883,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .sitem small {
   color: var(--eit-muted);
   font-weight: 600;
-  font-size: 9.5px;
+  font-size: 12px;
 }
 [data-mvts28] .sitem .pill {
   margin-left: auto;
@@ -6915,7 +6911,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 }
 [data-mvts28] .calt th {
   height: 30px;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .ok-t {
   color: var(--eit-success);
@@ -6929,7 +6925,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   padding: 6px 0;
   border-bottom: 1px solid var(--eit-border-soft);
@@ -6953,7 +6949,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -6998,7 +6994,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   box-shadow: var(--border-inset-control);
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -7026,7 +7022,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   margin-bottom: -1px;
@@ -7083,7 +7079,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -7164,7 +7160,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   min-height: 36px;
   padding: 0 6px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -7254,7 +7250,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   align-items: center;
 }
 [data-mvts28] .ecorow label {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -7328,7 +7324,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 6px;
   background: var(--eit-surface-sub);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
@@ -7372,7 +7368,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .acsub {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   margin-top: 3px;
 }
@@ -7392,7 +7388,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   padding: 7px 8px;
   border-radius: 8px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
@@ -7485,7 +7481,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink);
   text-transform: uppercase;
@@ -7499,7 +7495,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   place-items: center;
   background: linear-gradient(135deg, var(--g1), var(--g2));
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0;
 }
 [data-mvts28] .acrcin {
@@ -7523,7 +7519,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   padding: 6px 12px;
@@ -7547,7 +7543,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .acgt .acfrow .in {
   width: 100%;
   height: 28px;
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .acpanel #acform {
   overflow-y: auto;
@@ -7576,14 +7572,14 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-bottom: 0;
 }
 [data-mvts28] .acrow b {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   display: block;
 }
 [data-mvts28] .acrow i {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 2px;
   max-width: 380px;
@@ -7591,7 +7587,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
 [data-mvts28] .acrow em {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--danger);
   margin-top: 3px;
 }
@@ -7631,7 +7627,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   width: 100%;
 }
 [data-mvts28] .acu {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 [data-mvts28] .acday {
@@ -7643,7 +7639,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: var(--sub);
   box-shadow: inset 0 0 0 1px var(--border);
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
@@ -7661,7 +7657,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--border);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
@@ -7684,7 +7680,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 8px;
   background: #eef7f3;
   color: #005965;
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 10px;
   display: flex;
   gap: 8px;
@@ -7704,12 +7700,12 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   min-width: 0;
 }
 [data-mvts28] .acwho b {
-  font-size: 11px;
+  font-size: 13px;
 }
 [data-mvts28] .acwho small {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 2px;
 }
 [data-mvts28] .checks label.off {
@@ -7735,7 +7731,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   flex-wrap: wrap;
 }
 [data-mvts28] .acerr {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--danger);
   margin-top: 6px;
 }
@@ -7763,18 +7759,18 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   padding: 10px 14px;
   border-radius: 12px;
   background: #e9f8f2;
-  font-size: 11px;
+  font-size: 13px;
   flex-shrink: 0;
 }
 [data-mvts28] .acbanner b {
-  font-size: 12px;
+  font-size: 13px;
 }
 [data-mvts28] .aclink {
   border: 0;
   background: none;
   color: var(--g1);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
@@ -7794,12 +7790,12 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 10px;
   padding: 8px 12px;
   box-shadow: inset 0 0 0 1px var(--border);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 [data-mvts28] .aclv b {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
 }
 [data-mvts28] .aclv.bad {
@@ -7829,7 +7825,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   padding-top: 0;
 }
 [data-mvts28] .ack {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -7850,7 +7846,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   width: 100px;
 }
 [data-mvts28] .acor {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
   margin: 2px 0;
@@ -7864,7 +7860,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   border-radius: 20px;
   background: var(--sub);
   box-shadow: inset 0 0 0 1px var(--border);
-  font-size: 11px;
+  font-size: 13px;
   margin: 0 6px 6px 0;
 }
 [data-mvts28] .acchip button {
@@ -7877,7 +7873,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   padding: 2px;
 }
 [data-mvts28] .acchk div {
-  font-size: 11px;
+  font-size: 13px;
   padding: 3px 0;
   background: none;
 }
@@ -7894,7 +7890,7 @@ div[data-mvts28] .vtbar .cpflt select.cmin {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 8px 16px;
-  font-size: 11px;
+  font-size: 13px;
   margin: 0;
 }
 [data-mvts28] .acrv dt {
