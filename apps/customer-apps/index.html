@@ -1,18 +1,46 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-theme-switch>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0B0F14" />
-    <!-- Critical dark background before the stylesheets load (no white flash). Literal values on
-         purpose: tokens.css is not loaded yet. Same as --page / --ink in the dark theme. -->
+    <!-- The user's theme before the stylesheets load (no flash): the mode and accent this browser
+         remembers (Application Settings), else dark and the EIT green. The same rules as
+         packages/ui/src/theme.ts (keep them in step); after sign-in the saved settings win. -->
+    <script>
+      (function () {
+        var mode = 'dark',
+          accent = 'green';
+        try {
+          var m = localStorage.getItem('app-theme'),
+            a = localStorage.getItem('app-primary');
+          if (m === 'light' || m === 'dark' || m === 'system') mode = m;
+          if (/^(green|blue|purple|orange|teal)$/.test(a || '')) accent = a;
+        } catch (e) {}
+        var dark =
+          mode === 'dark' ||
+          (mode === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-mode', mode);
+        if (accent !== 'green') root.setAttribute('data-accent', accent);
+        root.style.colorScheme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#0B0F14' : '#F7F8FA';
+      })();
+    </script>
+    <!-- Critical background before the stylesheets load (no flash). Literal values on purpose:
+         tokens.css is not loaded yet. Same as --page / --ink of each theme. -->
     <style>
-      html,
-      body {
+      html[data-theme='dark'],
+      html[data-theme='dark'] body {
         background: #0b0f14;
         color: #e6edf3;
-        color-scheme: dark;
+      }
+      html[data-theme='light'],
+      html[data-theme='light'] body {
+        background: #f7f8fa;
+        color: #0b1b2b;
       }
     </style>
     <title>IoTIFY · Customer apps</title>

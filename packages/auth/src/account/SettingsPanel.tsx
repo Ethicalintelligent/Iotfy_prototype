@@ -1,9 +1,31 @@
 // IT-0077: Application Settings, from the account menu, as the approved reference. Stored per user
-// in gps.user_settings (one row per user). Save Changes writes the row; Reset goes back to the saved
-// values (or the defaults); a failed save shows Neon's exact error. Applying the settings app-wide
-// (dark theme, colour, landing page, map type, units) is a later step.
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+// in gps.user_settings (one row per user, an upsert on user_id). Save Changes writes the row; Reset
+// goes back to the saved values (or the defaults), on the page too; a failed save shows a plain
+// message with Try again, and Neon's exact error under Details (and in the console in development).
+// Theme mode (Light / Dark / System) and the primary colour apply at once in
+// the Customer Apps (theme controller in @iotify/ui; dev/britney, 10 Dec 2026); elsewhere the
+// Appearance card is hidden. Landing page, map type and units are stored only (applying them is a
+// later step).
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useSaveRecord, useUserSettings, type UserSettingsRow } from '@iotify/data';
+import {
+  accentFromSetting,
+  accentToSetting,
+  applyTheme,
+  currentTheme,
+  modeFromSetting,
+  modeToSetting,
+  themeSwitchable,
+  useToast,
+} from '@iotify/ui';
 import { CloseButton, RefList, RefPanel, S } from './refShell';
 
 type Settings = Required<
@@ -85,8 +107,9 @@ const SWATCHES: {
 }[] = [
   {
     name: 'Green',
-    bg: 'var(--eit-grad-brand)',
-    inset: 'inset 0 0 0 1.5px var(--eit-mint)',
+    // the swatch shows its own colour, whatever accent is in use
+    bg: 'linear-gradient(90deg, #009863 0%, #005965 100%)',
+    inset: 'inset 0 0 0 1.5px #03AD86',
     ring: '#0B9467',
     soft: 'rgba(11,148,103,.25)',
   },
@@ -311,6 +334,12 @@ export function SettingsPanel({ userId, onClose }: { userId: number; onClose: ()
       (Object.keys(s) as (keyof Settings)[]).forEach((k) => {
         if (row[k] != null) (s as Record<string, string>)[k] = row[k] as string;
       });
+    else if (themeSwitchable()) {
+      // nothing saved yet: the form shows the theme in use (this browser's choice)
+      const t = currentTheme();
+      s.theme_mode = modeToSetting(t.mode);
+      s.theme_color = accentToSetting(t.accent);
+    }
     return s;
   }, [row]);
   return (
@@ -319,31 +348,137 @@ export function SettingsPanel({ userId, onClose }: { userId: number; onClose: ()
         key={JSON.stringify(saved)}
         userId={userId}
         saved={saved}
-        loadError={q.error?.message ?? null}
+        hasRow={!!row}
+        loadError={q.error ?? null}
+        onRetryLoad={() => void q.refetch()}
         onClose={onClose}
       />
     </RefPanel>
   );
 }
 
+/** A failed load or save, in plain words; `raw` is Neon's exact text (root CLAUDE.md §4), shown
+ *  only under Details. */
+type Problem = { kind: 'unavailable' | 'offline' | 'other'; text: string; raw: string };
+
+/** The database is behind the code: table or column missing (42P01, 42703), or the theme_mode
+ *  rule without System (migration 032 not run). */
+const BEHIND = new Set(['42P01', '42703']);
+
+function explain(err: unknown, loading = false): Problem {
+  const e = (err ?? {}) as { message?: string; code?: string; constraint?: string };
+  const raw = String(e.message ?? err);
+  if (e.code === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false))
+    return {
+      kind: 'offline',
+      raw,
+      text: 'No connection. Your changes are saved on this device and will sync when you’re back online.',
+    };
+  if (BEHIND.has(e.code ?? '') || e.constraint === 'user_settings_theme_mode_check')
+    return {
+      kind: 'unavailable',
+      raw,
+      text: loading
+        ? 'We couldn’t load your account settings right now. Your theme is still saved on this device. Please try again later.'
+        : 'We couldn’t save your settings to your account right now. Your theme is still saved on this device. Please try again later.',
+    };
+  return {
+    kind: 'other',
+    raw,
+    text: loading
+      ? 'Your saved settings couldn’t be loaded. Please try again.'
+      : 'Your settings couldn’t be saved. Please try again.',
+  };
+}
+
+/** Technical details in the console, in development only. */
+function logDev(what: string, err: unknown) {
+  if (import.meta.env.DEV) console.error(`[Application Settings] ${what}:`, err);
+}
+
+/** Arrow keys, Home and End move the choice in a radio group (WAI-ARIA radio group pattern). */
+function radioKeys<T extends string>(
+  e: KeyboardEvent<HTMLElement>,
+  options: readonly T[],
+  value: T,
+  pick: (v: T) => void,
+) {
+  const i = Math.max(0, options.indexOf(value));
+  const last = options.length - 1;
+  const next =
+    e.key === 'ArrowRight' || e.key === 'ArrowDown'
+      ? i >= last
+        ? 0
+        : i + 1
+      : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+        ? i <= 0
+          ? last
+          : i - 1
+        : e.key === 'Home'
+          ? 0
+          : e.key === 'End'
+            ? last
+            : -1;
+  if (next < 0) return;
+  e.preventDefault();
+  pick(options[next]!);
+  e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+}
+
+const MODES = ['Light', 'Dark', 'System'] as const;
+
+/** "Try again" under a failed save: a text button in the accent colour. */
+const linkBtn: CSSProperties = {
+  padding: 0,
+  border: 'none',
+  background: 'none',
+  fontFamily: 'inherit',
+  fontSize: 12,
+  fontWeight: 700,
+  color: 'var(--eit-mint)',
+  textDecoration: 'underline',
+  cursor: 'pointer',
+};
+
 function SettingsForm({
   userId,
   saved,
+  hasRow,
   loadError,
+  onRetryLoad,
   onClose,
 }: {
   userId: number;
   saved: Settings;
-  loadError: string | null;
+  hasRow: boolean;
+  loadError: Error | null;
+  onRetryLoad: () => void;
   onClose: () => void;
 }) {
   const [s, setS] = useState<Settings>(saved);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Problem | null>(null);
   const save = useSaveRecord();
+  const toast = useToast();
+  // Light / dark / system and the accent apply at once in the apps that offer them (Customer Apps);
+  // elsewhere the Appearance card is hidden (nothing there can change).
+  const switchable = themeSwitchable();
   const set =
     <K extends keyof Settings>(k: K) =>
     (v: string) =>
       setS((x) => ({ ...x, [k]: v as Settings[K] }));
+  const pickMode = (m: Settings['theme_mode']) => {
+    set('theme_mode')(m);
+    applyTheme(modeFromSetting(m), accentFromSetting(s.theme_color));
+  };
+  const pickColor = (c: Settings['theme_color']) => {
+    set('theme_color')(c);
+    applyTheme(modeFromSetting(s.theme_mode), accentFromSetting(c));
+  };
+  const dirty = JSON.stringify(s) !== JSON.stringify(saved);
+  // the look in use is only in this browser until it is saved
+  const unsynced =
+    switchable &&
+    (!hasRow || s.theme_mode !== saved.theme_mode || s.theme_color !== saved.theme_color);
 
   const modeBtn = (m: Settings['theme_mode']): CSSProperties => ({
     display: 'inline-flex',
@@ -359,7 +494,8 @@ function SettingsForm({
     cursor: 'pointer',
     ...(s.theme_mode === m
       ? {
-          background: 'linear-gradient(90deg, rgb(0, 152, 99) 0%, rgb(0, 89, 101) 100%)',
+          // the accent in use (green unless another colour is chosen)
+          background: 'var(--eit-grad-brand)',
           boxShadow: 'inset 0 0 0 1.5px var(--eit-mint)',
           color: 'rgb(255, 255, 255)',
         }
@@ -369,14 +505,30 @@ function SettingsForm({
   const submit = async () => {
     setError(null);
     try {
+      // one row per user: an upsert on user_id, so saving again updates the same row
       await save.mutateAsync('user_settings', { user_id: userId, ...s });
+      toast('Settings saved');
       onClose();
     } catch (e) {
-      setError((e as Error).message);
+      logDev('save failed', e);
+      setError(explain(e));
     }
   };
 
-  const shownError = error ?? loadError;
+  // Offline: save by itself once the connection is back.
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  useEffect(() => {
+    if (error?.kind !== 'offline') return;
+    const retry = () => void submitRef.current();
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [error]);
+  useEffect(() => {
+    if (loadError) logDev('load failed', loadError);
+  }, [loadError]);
+
+  const shownError = error ?? (loadError ? explain(loadError, true) : null);
   return (
     <>
       <div
@@ -430,94 +582,116 @@ function SettingsForm({
           gap: 16,
         }}
       >
-        <div style={card}>
-          <CardHead
-            tile="linear-gradient(90deg, rgb(124, 77, 255) 0%, rgb(185, 108, 224) 100%)"
-            shadow="rgba(255, 255, 255, 0.35) 0px 0px 0px 1.5px inset"
-            title="Appearance"
-            subtitle="Customize the application’s visual appearance."
-          >
-            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-          </CardHead>
-          <div style={twoCols}>
-            <div>
-              <label style={S.label}>Theme mode</label>
-              <div
-                role="radiogroup"
-                aria-label="Theme mode"
-                style={{
-                  display: 'flex',
-                  gap: 2,
-                  padding: 3,
-                  borderRadius: 10,
-                  background: 'var(--eit-surface-sub)',
-                  boxShadow: 'var(--acc-ring-tile) 0px 0px 0px 1px inset',
-                  width: 'max-content',
-                }}
-              >
-                {(['Light', 'Dark'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={s.theme_mode === m}
-                    style={modeBtn(m)}
-                    onClick={() => set('theme_mode')(m)}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-              <span style={{ ...hint, textWrap: 'pretty' } as CSSProperties}>
-                Choose a light, dark, or system-matched interface.
-              </span>
-            </div>
-            <div>
-              <label style={S.label}>Primary theme color</label>
-              <div
-                role="radiogroup"
-                aria-label="Primary theme color"
-                style={{
-                  display: 'flex',
-                  gap: 8,
-                  height: 32,
-                  alignItems: 'center',
-                  padding: '0px 3px',
-                }}
-              >
-                {SWATCHES.map((w) => {
-                  const on = s.theme_color === w.name;
-                  return (
+        {switchable && (
+          <div style={card}>
+            <CardHead
+              tile="linear-gradient(90deg, rgb(124, 77, 255) 0%, rgb(185, 108, 224) 100%)"
+              shadow="rgba(255, 255, 255, 0.35) 0px 0px 0px 1.5px inset"
+              title="Appearance"
+              subtitle="Customize the application’s visual appearance."
+            >
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+            </CardHead>
+            <div style={twoCols}>
+              <div>
+                <label style={S.label}>Theme mode</label>
+                <div
+                  role="radiogroup"
+                  aria-label="Theme mode"
+                  onKeyDown={(e) => radioKeys(e, MODES, s.theme_mode, pickMode)}
+                  style={{
+                    display: 'flex',
+                    gap: 2,
+                    padding: 3,
+                    borderRadius: 10,
+                    background: 'var(--eit-surface-sub)',
+                    boxShadow: 'var(--acc-ring-tile) 0px 0px 0px 1px inset',
+                    width: 'max-content',
+                  }}
+                >
+                  {MODES.map((m) => (
                     <button
-                      key={w.name}
+                      key={m}
                       type="button"
                       role="radio"
-                      aria-checked={on}
-                      aria-label={w.name}
-                      title={w.name}
-                      onClick={() => set('theme_color')(w.name)}
-                      style={{
-                        width: 22,
-                        height: 22,
-                        borderRadius: '50%',
-                        border: 'none',
-                        padding: 0,
-                        background: w.bg,
-                        boxShadow: `${w.inset}, 0 0 0 2px var(--acc-solid), 0 0 0 ${on ? `4px ${w.ring}` : `3px ${w.soft}`}`,
-                        cursor: 'pointer',
-                      }}
-                    />
-                  );
-                })}
+                      aria-checked={s.theme_mode === m}
+                      tabIndex={s.theme_mode === m ? 0 : -1}
+                      title={
+                        m === 'System' ? 'Follow this computer’s light or dark setting' : undefined
+                      }
+                      style={modeBtn(m)}
+                      onClick={() => pickMode(m)}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <span style={{ ...hint, textWrap: 'pretty' } as CSSProperties}>
+                  Choose light, dark, or follow your system setting.
+                </span>
               </div>
-              <span style={hint}>Accent color used for actions and highlights.</span>
+              <div>
+                <label style={S.label}>Primary theme color</label>
+                <div
+                  role="radiogroup"
+                  aria-label="Primary theme color"
+                  onKeyDown={(e) =>
+                    radioKeys(
+                      e,
+                      SWATCHES.map((w) => w.name),
+                      s.theme_color,
+                      pickColor,
+                    )
+                  }
+                  style={{
+                    display: 'flex',
+                    gap: 8,
+                    height: 32,
+                    alignItems: 'center',
+                    padding: '0px 3px',
+                  }}
+                >
+                  {SWATCHES.map((w) => {
+                    const on = s.theme_color === w.name;
+                    return (
+                      <button
+                        key={w.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        aria-label={w.name}
+                        title={w.name}
+                        tabIndex={on ? 0 : -1}
+                        onClick={() => pickColor(w.name)}
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: '50%',
+                          border: 'none',
+                          padding: 0,
+                          background: w.bg,
+                          boxShadow: `${w.inset}, 0 0 0 2px var(--acc-solid), 0 0 0 ${on ? `4px ${w.ring}` : `3px ${w.soft}`}`,
+                          cursor: 'pointer',
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <span style={hint}>Accent color used for actions and highlights.</span>
+              </div>
             </div>
+            {unsynced && (
+              <span role="status" style={{ ...hint, marginTop: 10 }}>
+                Saved in this browser, not yet synced. Save Changes keeps it for your account on
+                every device.
+              </span>
+            )}
           </div>
-        </div>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={card}>
@@ -623,8 +797,27 @@ function SettingsForm({
 
       <div style={{ ...S.foot, padding: '16px 20px' }}>
         {shownError && (
-          <div role="alert" style={S.error}>
-            {shownError}
+          <div
+            role="alert"
+            style={{ ...S.error, display: 'flex', flexDirection: 'column', gap: 4 }}
+          >
+            <span>{shownError.text}</span>
+            <span style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+              {shownError.kind !== 'offline' && (
+                <button
+                  type="button"
+                  style={linkBtn}
+                  disabled={save.isPending}
+                  onClick={() => (error ? void submit() : onRetryLoad())}
+                >
+                  Try again
+                </button>
+              )}
+              <details style={{ fontWeight: 400, color: 'var(--text-muted)' }}>
+                <summary style={{ cursor: 'pointer' }}>Details</summary>
+                {shownError.raw}
+              </details>
+            </span>
           </div>
         )}
         <div style={S.footGrid}>
@@ -634,14 +827,22 @@ function SettingsForm({
             onClick={() => {
               setError(null);
               setS(saved);
+              // the live look goes back too
+              applyTheme(modeFromSetting(saved.theme_mode), accentFromSetting(saved.theme_color));
             }}
           >
             Reset
           </button>
           <button
             type="button"
-            disabled={save.isPending}
-            style={{ ...S.btnPrimary, letterSpacing: '0.02em', opacity: save.isPending ? 0.7 : 1 }}
+            // nothing to save: unchanged and already stored (a first save stores the defaults too)
+            disabled={save.isPending || (!dirty && hasRow)}
+            style={{
+              ...S.btnPrimary,
+              letterSpacing: '0.02em',
+              opacity: save.isPending || (!dirty && hasRow) ? 0.6 : 1,
+              cursor: save.isPending || (!dirty && hasRow) ? 'default' : 'pointer',
+            }}
             onClick={() => void submit()}
           >
             {save.isPending ? 'Saving…' : 'Save Changes'}

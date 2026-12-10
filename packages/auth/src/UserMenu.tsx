@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Avatar,
   IconButton,
@@ -8,8 +8,12 @@ import {
   PopoverSection,
   PopoverSeparator,
   Chip,
+  accentFromSetting,
+  applyTheme,
+  modeFromSetting,
+  themeSwitchable,
 } from '@iotify/ui';
-import { useConnectionInfo } from '@iotify/data';
+import { useConnectionInfo, useUserSettings } from '@iotify/data';
 import { useAuth } from './AuthProvider';
 import { ROLE_NAMES, ROLE_TONE, accountOf, companyById } from './logic';
 import { ProfilePanel } from './account/ProfilePanel';
@@ -25,6 +29,7 @@ export function UserMenu({ children }: { children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<'profile' | 'settings' | null>(null);
   const neon = useNeonStatus();
+  useSavedTheme(auth.user?.id ?? null);
   if (!auth.user || !auth.role) return null;
   const roleName =
     auth.directory?.roles.find((r) => r.id === auth.user!.role_id)?.name || ROLE_NAMES[auth.role];
@@ -153,4 +158,32 @@ function useNeonStatus() {
   if (!info.data)
     return { state: 'connecting', color: 'var(--warning)', text: 'Connecting to Neon…' };
   return { state: 'live', color: 'var(--success)', text: `Live from Neon (${info.data.database})` };
+}
+
+/**
+ * After sign-in, the signed-in user's saved Application Settings (theme mode, primary colour) win
+ * over this browser's choice: applied and cached once they arrive, so the same look follows the
+ * account to every browser and device. Nothing saved yet (or the table missing): this browser's
+ * choice stays. Only in apps that offer the choice (Customer Apps).
+ */
+function useSavedTheme(userId: number | null) {
+  const switchable = themeSwitchable();
+  const q = useUserSettings({ user_id: userId ?? -1 }, { enabled: switchable && userId != null });
+  const row = q.data?.[0];
+  const mode = row?.theme_mode;
+  const color = row?.theme_color;
+  useEffect(() => {
+    if (!switchable || !mode || userId == null) return;
+    // Once per sign-in (this tab's session): afterwards a choice made in this browser and not yet
+    // saved stays, even across a reload. A save changes the row, so it applies again.
+    const key = 'app-theme-synced';
+    const stamp = `${userId}:${mode}:${color}`;
+    try {
+      if (sessionStorage.getItem(key) === stamp) return;
+      sessionStorage.setItem(key, stamp);
+    } catch {
+      /* no session storage: apply every time */
+    }
+    applyTheme(modeFromSetting(mode), accentFromSetting(color));
+  }, [switchable, mode, color, userId]);
 }

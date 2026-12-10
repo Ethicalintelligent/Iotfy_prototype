@@ -1777,7 +1777,7 @@ export interface UserProfilesRow {
 
 export interface UserSettingsRow {
   user_id: number;
-  theme_mode?: 'Light' | 'Dark';
+  theme_mode?: 'Light' | 'Dark' | 'System';
   theme_color?: 'Green' | 'Blue' | 'Purple' | 'Orange' | 'Teal';
   landing_page?: string;
   map_type?: 'Standard' | 'Satellite' | 'Hybrid' | 'Terrain';
@@ -2324,7 +2324,8 @@ export const VALUES = {
   'user_settings': {
     'theme_mode': [
       'Light',
-      'Dark'
+      'Dark',
+      'System'
     ],
     'theme_color': [
       'Green',

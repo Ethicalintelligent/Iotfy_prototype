@@ -17,7 +17,9 @@ import { createPortal } from 'react-dom';
 const REF_VARS = {
   '--eit-border-soft': '#F2F4F6',
   '--radius-xl': '12px',
-  '--eit-grad-brand': 'linear-gradient(90deg, #009863 0%, #005965 100%)',
+  // the app's brand gradient and bright tone (the accent colour in the Customer Apps); the
+  // fallbacks are the reference's own values, the same as the EIT green
+  '--eit-grad-brand': 'var(--grad-brand, linear-gradient(90deg, #009863 0%, #005965 100%))',
   '--font-heading':
     '"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
   '--text-primary': '#011D32',
@@ -27,13 +29,13 @@ const REF_VARS = {
   '--eit-success': '#009863',
   '--eit-teal-deep': '#0E7F5E',
   '--radius-md': '8px',
-  '--border-inset-ring': 'inset 0 0 0 1.5px #03AD86',
-  '--glow-brand': '0px 0px 8px 0px #03AD86',
+  '--border-inset-ring': 'inset 0 0 0 1.5px var(--accent-mint, #03AD86)',
+  '--glow-brand': '0px 0px 8px 0px var(--accent-mint, #03AD86)',
   '--eit-muted': '#748093',
   '--eit-surface-sub': '#F9F9FB',
   '--border-inset-control': 'inset 0 0 0 1px #D7D8DB',
   '--eit-border': '#D7D8DB',
-  '--eit-mint': '#03AD86',
+  '--eit-mint': 'var(--accent-mint, #03AD86)',
   // Panel colours as variables (the reference's literal values), so the dark theme can swap them.
   '--acc-panel': 'rgba(255, 255, 255, 0.72)',
   '--acc-panel-edge': 'rgba(255, 255, 255, 0.6)',
@@ -79,7 +81,7 @@ export const REF_FONT =
 const REF_CSS =
   '.acc-ref *{box-sizing:border-box}' +
   '.acc-ref .scp4:hover{background:var(--eit-surface-sub) !important;color:var(--text-primary) !important}' +
-  '.acc-ref :where(button,a,[role=button],[role=option]):focus-visible{outline:#03ad86 solid 2px;outline-offset:2px}' +
+  '.acc-ref :where(button,a,[role=button],[role=option]):focus-visible{outline:var(--accent-mint,#03ad86) solid 2px;outline-offset:2px}' +
   '.acc-ref input,.acc-ref select,.acc-ref textarea{outline:none}' +
   '.acc-ref input:focus,.acc-ref select:focus,.acc-ref textarea:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--eit-mint,#03AD86) !important}' +
   '.acc-ref-list [role=option]:hover{background:var(--acc-list-hover) !important}' +

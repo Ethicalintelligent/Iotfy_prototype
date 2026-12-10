@@ -165,6 +165,17 @@ export function stTheme(): 'dark' | 'light' {
     : 'light';
 }
 
+// Live switching (Application Settings › Theme mode): every design scope already on the page takes
+// the new theme at once; scopes drawn later read it through stTheme().
+if (typeof window !== 'undefined') {
+  window.addEventListener('themechange', () => {
+    const t = stTheme();
+    document.querySelectorAll<HTMLElement>('[data-st][data-theme]').forEach((el) => {
+      el.dataset.theme = t;
+    });
+  });
+}
+
 /** Pop-up menus are placed on the page body (as in the original), inside the style scope. */
 export function usePortalRoot(): HTMLElement | null {
   const scope = useScope();

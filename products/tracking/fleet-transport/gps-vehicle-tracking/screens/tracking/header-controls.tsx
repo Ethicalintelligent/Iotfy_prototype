@@ -22,7 +22,8 @@ export const PILL_OF: Record<string, PillKey> = {
 
 // The header controls carry the page's style scope (as Grid View's); the scope's page rules
 // (height, background, overflow) must not apply to them.
-const headerScope = { className: SCOPE, 'data-st': '', 'data-theme': stTheme() };
+// read at each render: the theme can change while the page is open (Application Settings)
+const headerScope = () => ({ className: SCOPE, 'data-st': '', 'data-theme': stTheme() });
 const headerBox = {
   lineHeight: 'normal',
   fontSize: 16,
@@ -59,7 +60,7 @@ export function TrackingHeader({
       {/* IT-0055: in Track History the history timeline (ported/timeline.tsx) takes their place */}
       {tab === 'live' && (
         <HeaderSlot side="left">
-          <section aria-label="Status filter" {...headerScope} style={{ ...headerBox, display: 'flex' }}>
+          <section aria-label="Status filter" {...headerScope()} style={{ ...headerBox, display: 'flex' }}>
             <StatusPills page="tracking" active={active} counts={counts} onPick={onPick} />
           </section>
         </HeaderSlot>
@@ -67,7 +68,7 @@ export function TrackingHeader({
       <HeaderSlot side="right">
         <section
           aria-label="Tracking view"
-          {...headerScope}
+          {...headerScope()}
           style={{ ...headerBox, display: 'flex', margin: '0 6px 0 0' }}
         >
           <div
