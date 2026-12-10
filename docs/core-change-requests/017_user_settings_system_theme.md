@@ -15,3 +15,5 @@
   change, saving **System** shows Neon's check-constraint error; Light and Dark save as before.
 - **Migration:** `db/migrations/core/032_user_settings_system_theme.sql`, after 024. Run as the table
   owner. Safe to run again.
+- **Status:** applied to `main` on 10 Dec 2026 by the admin, right after 024 (change request 008),
+  logged in `public.merge_log`.
