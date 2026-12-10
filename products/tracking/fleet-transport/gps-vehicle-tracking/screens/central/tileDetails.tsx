@@ -21,7 +21,7 @@ const LH = '14px';
 const SMALL: CSSProperties = {
   fontSize: FS,
   lineHeight: LH,
-  color: '#6B7685',
+  color: 'var(--stx-fg-6b7685, #6B7685)',
   whiteSpace: 'nowrap',
 };
 const VALUE: CSSProperties = {
@@ -83,10 +83,10 @@ export function TileDetails({
             padding: '0 8px 0 5px',
             border: 'none',
             borderRadius: 7,
-            background: '#fff',
+            background: 'var(--stx-bg-ffffff, #fff)',
             boxShadow:
-              '0 2px 7px rgba(2,27,58,.18), 0 1px 2px rgba(2,27,58,.12), inset 0 0 0 1px #DCE5E1',
-            color: '#0B1B2B',
+              '0 2px 7px rgba(2,27,58,.18), 0 1px 2px rgba(2,27,58,.12), inset 0 0 0 1px var(--stx-ln-dce5e1, #DCE5E1)',
+            color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
             display: 'flex',
             alignItems: 'center',
             gap: 4,
@@ -127,16 +127,16 @@ export function TileDetails({
             position: 'relative',
             boxSizing: 'border-box',
             padding: '5px 14px 5px 7px',
-            background: '#fff',
+            background: 'var(--stx-bg-ffffff, #fff)',
             borderRadius: 12,
             overflow: 'hidden',
             boxShadow:
-              '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+              '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
             display: 'flex',
             flexDirection: 'column',
             gap: 3,
             cursor: 'pointer',
-            color: '#0B1B2B',
+            color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
           }}
         >
           {range && (
@@ -160,7 +160,7 @@ export function TileDetails({
                     minWidth: 0,
                     fontSize: FS,
                     lineHeight: LH,
-                    color: '#6B7685',
+                    color: 'var(--stx-fg-6b7685, #6B7685)',
                     whiteSpace: 'nowrap',
                   }}
                 >
@@ -186,7 +186,7 @@ export function TileDetails({
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       fontWeight: 700,
-                      color: '#0B1B2B',
+                      color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                       fontVariantNumeric: 'tabular-nums',
                     }}
                   >
@@ -229,9 +229,15 @@ export function TileDetails({
                               padding: '0 7px',
                               border: 'none',
                               borderRadius: 6,
-                              background: on ? '#EAF7F1' : '#fff',
-                              boxShadow: on ? 'inset 0 0 0 1px #92DBCB' : 'inset 0 0 0 1px #E3E6EA',
-                              color: on ? '#0B1B2B' : '#4B5563',
+                              background: on
+                                ? 'var(--stx-bg-eaf7f1, #EAF7F1)'
+                                : 'var(--stx-bg-ffffff, #fff)',
+                              boxShadow: on
+                                ? 'inset 0 0 0 1px var(--stx-ln-92dbcb, #92DBCB)'
+                                : 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
+                              color: on
+                                ? 'var(--stx-fg-0b1b2b, #0B1B2B)'
+                                : 'var(--stx-fg-4b5563, #4B5563)',
                               display: 'flex',
                               alignItems: 'center',
                               gap: 4,
@@ -252,7 +258,9 @@ export function TileDetails({
                   </div>
                 )}
               </div>
-              <div style={{ height: 1, background: '#EEF0F2', flexShrink: 0 }} />
+              <div
+                style={{ height: 1, background: 'var(--stx-bg-eef0f2, #EEF0F2)', flexShrink: 0 }}
+              />
             </>
           )}
           <div
@@ -312,9 +320,10 @@ export function TileDetails({
               height: 18,
               border: 'none',
               borderRadius: '50%',
-              background: '#fff',
-              boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px #EEF0F2',
-              color: '#3D4A5C',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow:
+                '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+              color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
               display: 'grid',
               placeItems: 'center',
               padding: 0,

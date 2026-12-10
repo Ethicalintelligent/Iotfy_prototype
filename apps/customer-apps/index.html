@@ -1,8 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0B0F14" />
+    <!-- Critical dark background before the stylesheets load (no white flash). Literal values on
+         purpose: tokens.css is not loaded yet. Same as --page / --ink in the dark theme. -->
+    <style>
+      html,
+      body {
+        background: #0b0f14;
+        color: #e6edf3;
+        color-scheme: dark;
+      }
+    </style>
     <title>IoTIFY · Customer apps</title>
   </head>
   <body>

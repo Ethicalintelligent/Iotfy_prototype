@@ -6,7 +6,7 @@
  * Everything is scoped to .pp-scrim.pp--report so the other popups and pages are not touched. */
 
 /* ---- Filters button (report heading / bar) ---- */
-.pp-scrim.pp--report .rp-fbtn{flex:none;width:44px;height:34px;border:0;border-radius:9px;display:grid;place-items:center;cursor:pointer;background:#E8F5EF;box-shadow:inset 0 0 0 1.5px #A9D8C3;color:#12955F;padding:0}
+.pp-scrim.pp--report .rp-fbtn{flex:none;width:44px;height:34px;border:0;border-radius:9px;display:grid;place-items:center;cursor:pointer;background:var(--stx-bg-e8f5ef, #E8F5EF);box-shadow:inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #A9D8C3);color:var(--stx-fg-12955f, #12955F);padding:0}
 .pp-scrim.pp--report .rp-fbtn:hover,.pp-scrim.pp--report .rp-fbtn.on{background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:0 0 0 1.5px #03AD86,0 0 10px rgba(3,173,134,.45);color:#fff}
 .pp-scrim.pp--report .rp-fbtn:focus-visible{outline:2px solid #03AD86;outline-offset:2px}
 .pp-scrim.pp--report .pp-rhead > .rp-fbtn{margin-left:10px}
@@ -14,10 +14,10 @@
 /* ---- bar shown only while no report is drawn: Filters button + summary chips + audit note ---- */
 .pp-scrim.pp--report .pp-card.rp-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
 .pp-scrim.pp--report .rp-sum{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.pp-scrim.pp--report .rp-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:#F6F8FA;box-shadow:inset 0 0 0 1px #E3E7EB;color:#4E5A6B;font-size:12.5px;white-space:nowrap}
-.pp-scrim.pp--report .rp-chip svg{color:#0E7F5E}
-.pp-scrim.pp--report .rp-chip b{font-weight:600;color:#0B1B2B}
-.pp-scrim.pp--report .rp-note{margin-left:auto;color:#6B7685;font-size:12px}
+.pp-scrim.pp--report .rp-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--stx-bg-f6f8fa, #F6F8FA);box-shadow:inset 0 0 0 1px var(--stx-ln-e3e7eb, #E3E7EB);color:var(--stx-fg-4e5a6b, #4E5A6B);font-size:12.5px;white-space:nowrap}
+.pp-scrim.pp--report .rp-chip svg{color:var(--stx-fg-0e7f5e, #0E7F5E)}
+.pp-scrim.pp--report .rp-chip b{font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B)}
+.pp-scrim.pp--report .rp-note{margin-left:auto;color:var(--stx-fg-6b7685, #6B7685);font-size:12px}
 
 /* ---- Report Filters drawer: inside the popup body, right under the popup header; the body does not scroll behind it
    (popups.css sets the body's overflow with !important, so the lock needs it too) ---- */
@@ -25,101 +25,101 @@
 .pp-scrim.pp--report .pp-body.rp-lock{overflow:hidden!important}
 .pp-scrim.pp--report .rp-drawer{position:absolute;inset:0;z-index:40}
 .pp-scrim.pp--report .rp-scrim{position:absolute;inset:0;background:rgba(1,21,44,.28);backdrop-filter:blur(2px)}
-.pp-scrim.pp--report .rp-panel{position:absolute;top:0;right:0;bottom:0;width:min(440px,92%);display:flex;flex-direction:column;background:#fff;box-shadow:-12px 0 32px rgba(1,29,50,.18);animation:rpIn .18s ease-out}
+.pp-scrim.pp--report .rp-panel{position:absolute;top:0;right:0;bottom:0;width:min(440px,92%);display:flex;flex-direction:column;background:var(--stx-bg-ffffff, #fff);box-shadow:-12px 0 32px rgba(1,29,50,.18);animation:rpIn .18s ease-out}
 @keyframes rpIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
-.pp-scrim.pp--report .rp-head{flex:none;display:flex;align-items:center;gap:12px;padding:14px 16px;background:#F6F8FA;border-bottom:1px solid #EEF0F2}
+.pp-scrim.pp--report .rp-head{flex:none;display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--stx-bg-f6f8fa, #F6F8FA);border-bottom:1px solid var(--stx-ln-eef0f2, #EEF0F2)}
 .pp-scrim.pp--report .rp-hic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(90deg,#009863 0%,#005965 100%)}
-.pp-scrim.pp--report .rp-head h2{margin:0;font-size:16px;line-height:20px;color:#0B1B2B}
-.pp-scrim.pp--report .rp-head p{margin:0;font-size:12.5px;color:#6B7685}
-.pp-scrim.pp--report .rp-x{margin-left:auto;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#3D4A5C;display:grid;place-items:center;cursor:pointer;padding:0}
-.pp-scrim.pp--report .rp-x:hover{background:#EEF0F2}
+.pp-scrim.pp--report .rp-head h2{margin:0;font-size:16px;line-height:20px;color:var(--stx-fg-0b1b2b, #0B1B2B)}
+.pp-scrim.pp--report .rp-head p{margin:0;font-size:12.5px;color:var(--stx-fg-6b7685, #6B7685)}
+.pp-scrim.pp--report .rp-x{margin-left:auto;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--stx-fg-3d4a5c, #3D4A5C);display:grid;place-items:center;cursor:pointer;padding:0}
+.pp-scrim.pp--report .rp-x:hover{background:var(--stx-bg-eef0f2, #EEF0F2)}
 .pp-scrim.pp--report .rp-pbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
-.pp-scrim.pp--report .rp-sec h3{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:none;color:#8A94A6}
+.pp-scrim.pp--report .rp-sec h3{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:none;color:var(--stx-fg-8a94a6, #8A94A6)}
 .pp-scrim.pp--report .rp-sec .pp-dd{width:100%;box-sizing:border-box;height:36px}
-.pp-scrim.pp--report .rp-audit{margin:0;color:#6B7685;font-size:12px}
-.pp-scrim.pp--report .rp-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px;border-top:1px solid #EEF0F2}
+.pp-scrim.pp--report .rp-audit{margin:0;color:var(--stx-fg-6b7685, #6B7685);font-size:12px}
+.pp-scrim.pp--report .rp-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px;border-top:1px solid var(--stx-ln-eef0f2, #EEF0F2)}
 .pp-scrim.pp--report .rp-foot .pp-btn{height:40px;justify-content:center}
 
 /* ---- date range: quick ranges wrap, then the date field ---- */
 .pp-scrim.pp--report .rf-datewrap{position:relative}
-.pp-scrim.pp--report .rf-date{width:100%;cursor:pointer;font:inherit;font-weight:600;font-size:13px;color:inherit;text-align:left;background:#fff}
+.pp-scrim.pp--report .rf-date{width:100%;cursor:pointer;font:inherit;font-weight:600;font-size:13px;color:inherit;text-align:left;background:var(--stx-bg-ffffff, #fff)}
 .pp-scrim.pp--report .rf-date .rf-dtxt{flex:1;min-width:0;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pp-scrim.pp--report .rf-date.open{box-shadow:0 0 0 3px rgba(3,173,134,.18);border-color:#92DBCB}
+.pp-scrim.pp--report .rf-date.open{box-shadow:0 0 0 3px rgba(3,173,134,.18);border-color:var(--stx-ln-92dbcb, #92DBCB)}
 .pp-scrim.pp--report .pp-presets.rf-presets{margin:4px 0 10px;padding:0;background:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pp-scrim.pp--report .rf-presets button{height:30px;padding:0 10px;font-size:12px;white-space:nowrap;flex:none}
 
 /* ---- Generate report button ---- */
-.pp-scrim.pp--report .pp-btn.pp-gen{background:linear-gradient(90deg,#009863 0%,#005965 100%)!important;box-shadow:inset 0 0 0 1.5px #83E4B2,0 2px 8px rgba(0,152,99,.25)!important;border:0!important;color:#fff!important;text-shadow:0 1px 2px rgba(1,29,50,.25)}
+.pp-scrim.pp--report .pp-btn.pp-gen{background:linear-gradient(90deg,#009863 0%,#005965 100%)!important;box-shadow:inset 0 0 0 1.5px var(--stx-ln-83e4b2, #83E4B2),0 2px 8px rgba(0,152,99,.25)!important;border:0!important;color:#fff!important;text-shadow:0 1px 2px rgba(1,29,50,.25)}
 .pp-scrim.pp--report .pp-btn.pp-gen svg{filter:drop-shadow(0 1px 2px rgba(1,29,50,.3))}
 .pp-scrim.pp--report .pp-btn.pp-gen:hover{filter:brightness(1.05)}
 
 /* ---- report type: searchable dropdown with icons ---- */
 .pp-scrim.pp--report .rf-typewrap{position:relative}
 .pp-scrim.pp--report .pp-rdd{position:relative;cursor:pointer;outline:0}
-.pp-scrim.pp--report .pp-rdd:focus-visible,.pp-scrim.pp--report .pp-rdd.is-open{box-shadow:0 0 0 3px rgba(3,173,134,.18);border-color:#92DBCB}
-.pp-scrim.pp--report .pp-rdd .pp-tic{display:grid;place-items:center;color:#0E7F5E}
+.pp-scrim.pp--report .pp-rdd:focus-visible,.pp-scrim.pp--report .pp-rdd.is-open{box-shadow:0 0 0 3px rgba(3,173,134,.18);border-color:var(--stx-ln-92dbcb, #92DBCB)}
+.pp-scrim.pp--report .pp-rdd .pp-tic{display:grid;place-items:center;color:var(--stx-fg-0e7f5e, #0E7F5E)}
 .pp-scrim.pp--report .pp-rdd .pp-tsel{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pp-scrim.pp--report .pp-rmenu{position:absolute;z-index:60;left:0;right:0;top:auto;margin-top:6px;padding:6px;border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(1,29,50,.18),0 0 0 1px #E3E6EA;animation:ppRmIn .14s ease}
+.pp-scrim.pp--report .pp-rmenu{position:absolute;z-index:60;left:0;right:0;top:auto;margin-top:6px;padding:6px;border-radius:12px;background:var(--stx-bg-ffffff, #fff);box-shadow:0 12px 32px rgba(1,29,50,.18),0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA);animation:ppRmIn .14s ease}
 @keyframes ppRmIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.pp-scrim.pp--report .pp-rsearch{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:9px;box-shadow:inset 0 0 0 1.5px #03AD86;color:#6B7685}
-.pp-scrim.pp--report .pp-rsearch input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:14px;color:#0B1B2B}
+.pp-scrim.pp--report .pp-rsearch{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:9px;box-shadow:inset 0 0 0 1.5px #03AD86;color:var(--stx-fg-6b7685, #6B7685)}
+.pp-scrim.pp--report .pp-rsearch input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:14px;color:var(--stx-fg-0b1b2b, #0B1B2B)}
 .pp-scrim.pp--report .pp-rlist{max-height:340px;overflow-y:auto;margin-top:6px;scrollbar-width:thin}
-.pp-scrim.pp--report .pp-rlist button{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:none;font:inherit;font-size:14px;font-weight:400;color:#0B1B2B;text-align:left;cursor:pointer}
-.pp-scrim.pp--report .pp-rlist button svg{flex:none;color:#3D4A5C}
+.pp-scrim.pp--report .pp-rlist button{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:none;font:inherit;font-size:14px;font-weight:400;color:var(--stx-fg-0b1b2b, #0B1B2B);text-align:left;cursor:pointer}
+.pp-scrim.pp--report .pp-rlist button svg{flex:none;color:var(--stx-fg-3d4a5c, #3D4A5C)}
 .pp-scrim.pp--report .pp-rlist button span{flex:1}
-.pp-scrim.pp--report .pp-rlist button.act{background:#F4F6F8}
-.pp-scrim.pp--report .pp-rlist button.sel{background:#E9F7F0;font-weight:700}
-.pp-scrim.pp--report .pp-rlist button.sel svg{color:#0E7F5E}
-.pp-scrim.pp--report .pp-rnone{padding:16px;text-align:center;color:#6B7685}
+.pp-scrim.pp--report .pp-rlist button.act{background:var(--stx-bg-f4f6f8, #F4F6F8)}
+.pp-scrim.pp--report .pp-rlist button.sel{background:var(--stx-bg-e9f7f0, #E9F7F0);font-weight:700}
+.pp-scrim.pp--report .pp-rlist button.sel svg{color:var(--stx-fg-0e7f5e, #0E7F5E)}
+.pp-scrim.pp--report .pp-rnone{padding:16px;text-align:center;color:var(--stx-fg-6b7685, #6B7685)}
 
 /* ---- date: calendar popover (From Date / To Date, Monday-first month, 7-day limit, Clear / Done) ---- */
-.pp-scrim.pp--report .hf-pop.rf-cal{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:320px;box-sizing:border-box;padding:10px;font-size:12.5px;border-radius:10px;background:#fff;box-shadow:0 12px 32px rgba(1,29,50,.2),0 0 0 1px #E3E6EA;color:#0B1B2B}
+.pp-scrim.pp--report .hf-pop.rf-cal{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:320px;box-sizing:border-box;padding:10px;font-size:12.5px;border-radius:10px;background:var(--stx-bg-ffffff, #fff);box-shadow:0 12px 32px rgba(1,29,50,.2),0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA);color:var(--stx-fg-0b1b2b, #0B1B2B)}
 .pp-scrim.pp--report .rf-cal .hf-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .pp-scrim.pp--report .rf-cal .hf-row label{display:flex;flex-direction:column;gap:2px;cursor:pointer;min-width:0}
-.pp-scrim.pp--report .rf-cal .hf-row label > span{font-size:11.5px;font-weight:700;color:#3D4A5C}
-.pp-scrim.pp--report .rf-cal .hf-row label > b{display:flex;align-items:center;gap:4px;height:32px;padding:0 9px;border-radius:6px;box-shadow:inset 0 0 0 1px #DDE2E7;font-size:12.5px;font-weight:600;white-space:nowrap}
-.pp-scrim.pp--report .rf-cal .hf-row svg{width:12px;height:12px;color:#3D4A5C}
+.pp-scrim.pp--report .rf-cal .hf-row label > span{font-size:11.5px;font-weight:700;color:var(--stx-fg-3d4a5c, #3D4A5C)}
+.pp-scrim.pp--report .rf-cal .hf-row label > b{display:flex;align-items:center;gap:4px;height:32px;padding:0 9px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--stx-ln-dde2e7, #DDE2E7);font-size:12.5px;font-weight:600;white-space:nowrap}
+.pp-scrim.pp--report .rf-cal .hf-row svg{width:12px;height:12px;color:var(--stx-fg-3d4a5c, #3D4A5C)}
 .pp-scrim.pp--report .rf-cal .hf-row label.on > b{box-shadow:inset 0 0 0 1.5px #03AD86}
-.pp-scrim.pp--report .rf-cal .hf-cal{border-top:1px solid #EEF0F2;padding-top:8px}
+.pp-scrim.pp--report .rf-cal .hf-cal{border-top:1px solid var(--stx-ln-eef0f2, #EEF0F2);padding-top:8px}
 .pp-scrim.pp--report .rf-cal .hf-mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .pp-scrim.pp--report .rf-cal .hf-mh b{font-size:13.5px}
-.pp-scrim.pp--report .rf-cal .hf-nav{width:26px;height:26px;border:0;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 1px #E3E6EA;display:grid;place-items:center;cursor:pointer;color:#0B1B2B;padding:0}
+.pp-scrim.pp--report .rf-cal .hf-nav{width:26px;height:26px;border:0;border-radius:5px;background:var(--stx-bg-ffffff, #fff);box-shadow:inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA);display:grid;place-items:center;cursor:pointer;color:var(--stx-fg-0b1b2b, #0B1B2B);padding:0}
 .pp-scrim.pp--report .rf-cal .hf-nav svg{width:12px;height:12px}
 .pp-scrim.pp--report .rf-cal .hf-wk,.pp-scrim.pp--report .rf-cal .hf-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .pp-scrim.pp--report .rf-cal .hf-days{gap:3px}
-.pp-scrim.pp--report .rf-cal .hf-wk span{font-size:11.5px;font-weight:700;color:#6B7685;padding:4px 0}
-.pp-scrim.pp--report .rf-cal .hf-days button{height:32px;border:0;border-radius:8px;background:none;font:inherit;font-size:13px;font-weight:600;color:#0B1B2B;cursor:pointer;padding:0}
-.pp-scrim.pp--report .rf-cal .hf-days button:hover:not(:disabled){background:#F2FAF6}
-.pp-scrim.pp--report .rf-cal .hf-days button.in{background:#EAF7F1;border-radius:0}
-.pp-scrim.pp--report .rf-cal .hf-days button.now{box-shadow:inset 0 0 0 1px #9ED8BF}
+.pp-scrim.pp--report .rf-cal .hf-wk span{font-size:11.5px;font-weight:700;color:var(--stx-fg-6b7685, #6B7685);padding:4px 0}
+.pp-scrim.pp--report .rf-cal .hf-days button{height:32px;border:0;border-radius:8px;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B);cursor:pointer;padding:0}
+.pp-scrim.pp--report .rf-cal .hf-days button:hover:not(:disabled){background:var(--stx-bg-f2faf6, #F2FAF6)}
+.pp-scrim.pp--report .rf-cal .hf-days button.in{background:var(--stx-bg-eaf7f1, #EAF7F1);border-radius:0}
+.pp-scrim.pp--report .rf-cal .hf-days button.now{box-shadow:inset 0 0 0 1px var(--stx-ln-9ed8bf, #9ED8BF)}
 .pp-scrim.pp--report .rf-cal .hf-days button.sel{background:linear-gradient(135deg,#009863 0%,#005965 100%);color:#fff;box-shadow:none}
-.pp-scrim.pp--report .rf-cal .hf-days button:disabled{color:#C3CAD3;cursor:default}
-.pp-scrim.pp--report .rf-cal .hf-foot{display:flex;align-items:center;gap:5px;border-top:1px solid #EEF0F2;margin-top:10px;padding-top:10px}
-.pp-scrim.pp--report .rf-cal .hf-foot small{flex:1;font-size:10.5px;color:#6B7685;line-height:1.3}
+.pp-scrim.pp--report .rf-cal .hf-days button:disabled{color:var(--stx-fg-c3cad3, #C3CAD3);cursor:default}
+.pp-scrim.pp--report .rf-cal .hf-foot{display:flex;align-items:center;gap:5px;border-top:1px solid var(--stx-ln-eef0f2, #EEF0F2);margin-top:10px;padding-top:10px}
+.pp-scrim.pp--report .rf-cal .hf-foot small{flex:1;font-size:10.5px;color:var(--stx-fg-6b7685, #6B7685);line-height:1.3}
 .pp-scrim.pp--report .rf-cal .hf-clear,.pp-scrim.pp--report .rf-cal .hf-done{height:30px;padding:0 14px;border:0;border-radius:6px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-.pp-scrim.pp--report .rf-cal .hf-clear{background:#F1F3F5;color:#0B1B2B}
+.pp-scrim.pp--report .rf-cal .hf-clear{background:var(--stx-bg-f1f3f5, #F1F3F5);color:var(--stx-fg-0b1b2b, #0B1B2B)}
 .pp-scrim.pp--report .rf-cal .hf-done{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff;box-shadow:0 2px 8px rgba(3,173,134,.35)}
 
 /* ---- Distance per day + Time split per day (Dashboard card look, the theme's gradients) ---- */
 .pp-scrim.pp--report .rc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.pp-scrim.pp--report .rc-card{display:flex;flex-direction:column;min-width:0;box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+.pp-scrim.pp--report .rc-card{display:flex;flex-direction:column;min-width:0;box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 .pp-scrim.pp--report .rc-badge--purple{background:linear-gradient(90deg,#8E2DE2 0%,#B57BFF 100%)!important;box-shadow:inset 0 0 0 1.5px #D9BCFF!important;color:#fff!important}
 .pp-scrim.pp--report .rc-badge--blue{background:linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)!important;box-shadow:inset 0 0 0 1.5px #A9C8FF!important;color:#fff!important}
 .pp-scrim.pp--report .rc-body{padding:12px 14px 12px 10px;display:flex;flex-direction:column;gap:10px}
 .pp-scrim.pp--report .rc-plot{position:relative;height:230px;margin-left:34px;margin-top:14px}
 .pp-scrim.pp--report .rc-grid{position:absolute;inset:0 0 22px 0}
-.pp-scrim.pp--report .rc-gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed #E3E6EA}
-.pp-scrim.pp--report .rc-gl:first-child{border-top:1px solid #D5DADF}
-.pp-scrim.pp--report .rc-gl span{position:absolute;right:calc(100% + 8px);top:-7px;font-size:11px;line-height:14px;color:#6B7685;font-variant-numeric:tabular-nums}
+.pp-scrim.pp--report .rc-gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--stx-ln-e3e6ea, #E3E6EA)}
+.pp-scrim.pp--report .rc-gl:first-child{border-top:1px solid var(--stx-ln-d5dadf, #D5DADF)}
+.pp-scrim.pp--report .rc-gl span{position:absolute;right:calc(100% + 8px);top:-7px;font-size:11px;line-height:14px;color:var(--stx-fg-6b7685, #6B7685);font-variant-numeric:tabular-nums}
 .pp-scrim.pp--report .rc-cols{position:absolute;inset:0;display:flex}
 .pp-scrim.pp--report .rc-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
 .pp-scrim.pp--report .rc-bars{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:0 6px;margin-bottom:0;height:calc(100% - 22px)}
 .pp-scrim.pp--report .rc-bw{position:relative;flex:1;max-width:30px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.pp-scrim.pp--report .rc-bw b{font-size:10.5px;line-height:13px;font-weight:700;color:#0B1B2B;margin-bottom:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pp-scrim.pp--report .rc-bw i{display:block;width:100%;min-height:2px;border-radius:6px 6px 3px 3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);cursor:default;transition:filter .15s}
+.pp-scrim.pp--report .rc-bw b{font-size:10.5px;line-height:13px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);margin-bottom:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pp-scrim.pp--report .rc-bw i{display:block;width:100%;min-height:2px;border-radius:6px 6px 3px 3px;box-shadow:inset 0 0 0 1px var(--stx-ln-ffffff59, rgba(255,255,255,.35));cursor:default;transition:filter .15s}
 .pp-scrim.pp--report .rc-bw i:hover{filter:brightness(1.08)}
-.pp-scrim.pp--report .rc-day{height:22px;line-height:22px;font-size:12px;font-weight:600;color:#0B1B2B}
-.pp-scrim.pp--report .rc-legend{display:flex;justify-content:center;gap:16px;font-size:12px;color:#0B1B2B;font-weight:500}
+.pp-scrim.pp--report .rc-day{height:22px;line-height:22px;font-size:12px;font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B)}
+.pp-scrim.pp--report .rc-legend{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--stx-fg-0b1b2b, #0B1B2B);font-weight:500}
 .pp-scrim.pp--report .rc-legend span{display:inline-flex;align-items:center;gap:6px}
 .pp-scrim.pp--report .rc-legend i{width:10px;height:10px;border-radius:3px}
 .pp-scrim.pp--report .rc-dist{background:linear-gradient(180deg,#0363FF 0%,#74AAFF 100%)}
@@ -127,7 +127,7 @@
 .pp-scrim.pp--report .rc-idle{background:linear-gradient(180deg,#0363FF 0%,#74AAFF 100%)}
 .pp-scrim.pp--report .rc-stop{background:linear-gradient(180deg,#F90507 0%,#FF8887 100%)}
 .pp-scrim.pp--report .rc-bw i.rc-dist{box-shadow:inset 0 0 0 1px #A9C8FF}
-.pp-scrim.pp--report .rc-bw i.rc-run{box-shadow:inset 0 0 0 1px #83E4B2}
+.pp-scrim.pp--report .rc-bw i.rc-run{box-shadow:inset 0 0 0 1px var(--stx-ln-83e4b2, #83E4B2)}
 .pp-scrim.pp--report .rc-bw i.rc-idle{box-shadow:inset 0 0 0 1px #A9C8FF}
 .pp-scrim.pp--report .rc-bw i.rc-stop{box-shadow:inset 0 0 0 1px #FFB3B3}
 
@@ -141,23 +141,23 @@ html .pp-scrim.pp--report .rc-wrap + .st-dash.pp-dash.rg-tl{margin-top:8px!impor
 html .pp-scrim.pp--report .pp-body > .rp-drawer{margin:0!important}
 
 /* ---- every section has the table card's mild shadow (heading, KPI tiles, chart cards, timeline, table card) ---- */
-.pp-scrim.pp--report .pp-body :is(.pp-card,.pp-rhead,.pp-kpi,.td-card){box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+.pp-scrim.pp--report .pp-body :is(.pp-card,.pp-rhead,.pp-kpi,.td-card){box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 
 /* ---- Report Filters drawer in the side-drawer look (9 Dec 2026, Heeba: "check the report popup to follow the
  * inner sectioning ui", then "put them in a single section"): the same glass panel, 56px header, 36px icon tile,
  * card and footer as the Reports page's Report Filters drawer (reports/reports.fix.css) and the Manage add / edit
  * drawers. Vehicle, Report type and Date range are labelled groups inside ONE card titled "Filters" (funnel icon);
  * the audit note stays under the card. ---- */
-.pp-scrim.pp--report .rp-panel{background:rgba(255,255,255,.72);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:-12px 0 40px rgba(0,0,0,.25),inset 1px 0 0 rgba(255,255,255,.6)}
-.pp-scrim.pp--report .rp-head{gap:10px;padding:9.5px 12px;background:rgba(255,255,255,.4);border-bottom:1px solid #EEF0F2}
+.pp-scrim.pp--report .rp-panel{background:var(--stx-bg-ffffffb8, rgba(255,255,255,.72));backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:-12px 0 40px rgba(0,0,0,.25),inset 1px 0 0 var(--stx-ln-ffffff99, rgba(255,255,255,.6))}
+.pp-scrim.pp--report .rp-head{gap:10px;padding:9.5px 12px;background:var(--stx-bg-ffffff66, rgba(255,255,255,.4));border-bottom:1px solid var(--stx-ln-eef0f2, #EEF0F2)}
 .pp-scrim.pp--report .rp-hic{width:36px;height:36px;border-radius:8px}
 .pp-scrim.pp--report .rp-head h2{font-size:16px;line-height:20px;font-weight:700}
 .pp-scrim.pp--report .rp-head p{font-size:11.5px;line-height:15px;font-weight:600}
 .pp-scrim.pp--report .rp-pbody{padding:10px;gap:10px}
-.pp-scrim.pp--report .rp-card{display:flex;flex-direction:column;gap:16px;padding:14px 16px;border-radius:10px;background:rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(1,29,50,.08),inset 0 0 0 1px rgba(255,255,255,.8)}
-.pp-scrim.pp--report .rp-card__t{display:flex;align-items:center;gap:10px;margin:0 0 -6px;padding:0 0 6px;border-bottom:1px solid #EEF0F2;font-size:13.5px;line-height:18px;font-weight:700;color:#0B1B2B}
-.pp-scrim.pp--report .rp-card__t > svg{flex:none;color:#009863}
-.pp-scrim.pp--report .rp-card .rp-sec h3{margin:0 0 6px;font-size:12.5px;line-height:16px;font-weight:700;letter-spacing:0;text-transform:none;color:#0B1B2B}
+.pp-scrim.pp--report .rp-card{display:flex;flex-direction:column;gap:16px;padding:14px 16px;border-radius:10px;background:var(--stx-bg-ffffff8c, rgba(255,255,255,.55));box-shadow:0 4px 18px rgba(1,29,50,.08),inset 0 0 0 1px var(--stx-ln-ffffffcc, rgba(255,255,255,.8))}
+.pp-scrim.pp--report .rp-card__t{display:flex;align-items:center;gap:10px;margin:0 0 -6px;padding:0 0 6px;border-bottom:1px solid var(--stx-ln-eef0f2, #EEF0F2);font-size:13.5px;line-height:18px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B)}
+.pp-scrim.pp--report .rp-card__t > svg{flex:none;color:var(--stx-fg-009863, #009863)}
+.pp-scrim.pp--report .rp-card .rp-sec h3{margin:0 0 6px;font-size:12.5px;line-height:16px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--stx-fg-0b1b2b, #0B1B2B)}
 .pp-scrim.pp--report .rp-audit{padding:0 4px}
-.pp-scrim.pp--report .rp-foot{padding:10px 12px;background:rgba(255,255,255,.86);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid #EEF0F2}
+.pp-scrim.pp--report .rp-foot{padding:10px 12px;background:var(--stx-bg-ffffffdb, rgba(255,255,255,.86));backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid var(--stx-ln-eef0f2, #EEF0F2)}
 .pp-scrim.pp--report .rp-foot .pp-btn{height:34px}

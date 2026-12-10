@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
-import { useScope } from '../smart-track/kit';
+import { stTheme, useScope } from '../smart-track/kit';
 import type { LatLng } from './analysis';
 
 /* ------------------------------------------------------------------ tile layers */
@@ -749,7 +749,7 @@ function useLayersMenu(
   const node =
     pos &&
     createPortal(
-      <div className={scope} data-st="" data-theme="light">
+      <div className={scope} data-st="" data-theme={stTheme()}>
         <div
           ref={menu}
           className="gp-layers"

@@ -4,6 +4,7 @@
 import { HeaderSlot } from '@iotify/app-kit';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
 import { Icon } from './icon';
+import { stTheme } from '../smart-track/kit';
 
 const SCOPE = 'st-tracking';
 const GRAD = 'linear-gradient(90deg,#009863 0%,#005965 100%)';
@@ -21,7 +22,7 @@ export const PILL_OF: Record<string, PillKey> = {
 
 // The header controls carry the page's style scope (as Grid View's); the scope's page rules
 // (height, background, overflow) must not apply to them.
-const headerScope = { className: SCOPE, 'data-st': '' };
+const headerScope = { className: SCOPE, 'data-st': '', 'data-theme': stTheme() };
 const headerBox = {
   lineHeight: 'normal',
   fontSize: 16,
@@ -80,8 +81,8 @@ export function TrackingHeader({
               gap: 2,
               padding: 2,
               borderRadius: 8,
-              background: '#fff',
-              boxShadow: 'inset 0 0 0 1.5px #E3E6EA',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
             }}
           >
             {TABS.map((t) => {
@@ -108,7 +109,7 @@ export function TrackingHeader({
                     fontWeight: on ? 700 : 600,
                     whiteSpace: 'nowrap',
                     background: on ? GRAD : 'transparent',
-                    color: on ? '#fff' : '#3D4A5C',
+                    color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
                   }}
                 >
                   <Icon name={t.icon} size={11} style={{ display: 'block' }} />

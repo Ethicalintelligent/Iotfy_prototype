@@ -2,6 +2,7 @@
 // its window), so only the card grid scrolls. Carries the style scope (`.st-grid`) and `data-st`
 // (screens/smart-track/shell-fit.css).
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { stTheme } from '../smart-track/kit';
 
 /** The design's plain page text (the shell's body sets other defaults). */
 export const PAGE_TEXT = {
@@ -56,7 +57,12 @@ export function PageFrame({ scope, children }: { scope: string; children: ReactN
         marginBottom: -fit.bottom,
       }}
     >
-      <div className={scope} data-st="" style={{ height: fit.height || undefined, ...PAGE_TEXT }}>
+      <div
+        className={scope}
+        data-st=""
+        data-theme={stTheme()}
+        style={{ height: fit.height || undefined, ...PAGE_TEXT }}
+      >
         {children}
       </div>
     </div>

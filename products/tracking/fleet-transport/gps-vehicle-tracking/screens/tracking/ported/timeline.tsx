@@ -69,9 +69,9 @@ export function HistoryTimeline({
           gap: 10,
           padding: '0 8px',
           borderRadius: 10,
-          background: '#fff',
-          boxShadow: 'inset 0 0 0 1px #EEF0F2',
-          color: '#0B1B2B',
+          background: 'var(--stx-bg-ffffff, #fff)',
+          boxShadow: 'inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
         }}
       >
         <button
@@ -86,9 +86,9 @@ export function HistoryTimeline({
             border: 0,
             borderRadius: 7,
             padding: 0,
-            background: '#fff',
-            boxShadow: 'inset 0 0 0 1px #E3E6EA',
-            color: '#0B1B2B',
+            background: 'var(--stx-bg-ffffff, #fff)',
+            boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
+            color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
             display: 'grid',
             placeItems: 'center',
             cursor: ready ? 'pointer' : 'default',
@@ -150,7 +150,7 @@ export function HistoryTimeline({
               right: 0,
               height: 4,
               borderRadius: 999,
-              background: '#E3E6EA',
+              background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
             }}
           />
           <i
@@ -172,7 +172,7 @@ export function HistoryTimeline({
               marginLeft: -5,
               boxSizing: 'border-box',
               borderRadius: '50%',
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               border: '2px solid #009863',
               boxShadow: '0 1px 3px rgba(1,29,50,.2)',
               pointerEvents: 'none',
@@ -197,15 +197,19 @@ export function HistoryTimeline({
             }}
           />
         </div>
-        <span style={{ fontSize: 12.5, color: '#6B7685', whiteSpace: 'nowrap' }}>{endText}</span>
+        <span
+          style={{ fontSize: 12.5, color: 'var(--stx-fg-6b7685, #6B7685)', whiteSpace: 'nowrap' }}
+        >
+          {endText}
+        </span>
         <div
           style={{
             display: 'flex',
             gap: 2,
             padding: 2,
             borderRadius: 9,
-            background: '#fff',
-            boxShadow: 'inset 0 0 0 1px #DDE2E7',
+            background: 'var(--stx-bg-ffffff, #fff)',
+            boxShadow: 'inset 0 0 0 1px var(--stx-ln-dde2e7, #DDE2E7)',
             flex: 'none',
           }}
         >
@@ -228,7 +232,7 @@ export function HistoryTimeline({
                   fontFamily: 'inherit',
                   fontSize: 12,
                   fontWeight: 700,
-                  color: on ? '#fff' : '#6B7685',
+                  color: on ? '#fff' : 'var(--stx-fg-6b7685, #6B7685)',
                   cursor: 'pointer',
                   boxShadow: on ? '0 2px 6px rgba(3,173,134,.35)' : 'none',
                   textShadow: on ? '0 1px 2px rgba(1,21,44,.32)' : undefined,

@@ -31,7 +31,7 @@ export function actionsOf(v: GridVehicle): CardAction[] {
   return list;
 }
 
-const LIGHT: CSSProperties = { fontWeight: 500, color: '#6B7685' };
+const LIGHT: CSSProperties = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
 
 /** The plate first, dark and bold; the name (call sign) after it, light. A vehicle without a plate leads with its name. */
 export function NamePlate({ v }: { v: Pick<GridVehicle, 'name' | 'plate'> }) {
@@ -54,10 +54,10 @@ const FLIP_BUTTON: CSSProperties = {
   fontFamily: 'inherit',
   fontSize: 11.5,
   fontWeight: 700,
-  color: '#0B7A55',
+  color: 'var(--stx-fg-0b7a55, #0B7A55)',
   whiteSpace: 'nowrap',
-  background: 'linear-gradient(180deg,#E3F6EC 0%,#CDEFDF 100%)',
-  boxShadow: 'inset 0 0 0 1px #9ED8BF,0 1px 4px rgba(3,173,134,.16)',
+  background: 'linear-gradient(180deg,var(--stx-bg-e3f6ec, #E3F6EC) 0%,var(--stx-bg-cdefdf, #CDEFDF) 100%)',
+  boxShadow: 'inset 0 0 0 1px var(--stx-ln-9ed8bf, #9ED8BF),0 1px 4px rgba(3,173,134,.16)',
 };
 
 export function StatusPill({ look, style }: { look: CardLook; style: CSSProperties }) {
@@ -143,8 +143,8 @@ function Metric({
         gap: 2,
         padding: '0 9px',
         borderRadius: 8,
-        background: '#F5F7F9',
-        boxShadow: 'inset 0 0 0 1px #EDF0F3',
+        background: 'var(--stx-bg-f5f7f9, #F5F7F9)',
+        boxShadow: 'inset 0 0 0 1px var(--stx-ln-edf0f3, #EDF0F3)',
       }}
     >
       <span
@@ -154,12 +154,12 @@ function Metric({
           gap: 4,
           fontSize: 10.5,
           fontWeight: 500,
-          color: '#6B7685',
+          color: 'var(--stx-fg-6b7685, #6B7685)',
           lineHeight: '14px',
           whiteSpace: 'nowrap',
         }}
       >
-        <span style={{ display: 'grid', placeItems: 'center', color: '#12955F' }}>
+        <span style={{ display: 'grid', placeItems: 'center', color: 'var(--stx-fg-12955f, #12955F)' }}>
           <Icon name={icon} size={12} />
         </span>
         {label}
@@ -168,7 +168,7 @@ function Metric({
         style={{
           fontSize: 12,
           fontWeight: 600,
-          color: '#0B1B2B',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
           lineHeight: '16px',
           whiteSpace: 'nowrap',
           ...(fit ? {} : { overflow: 'hidden', textOverflow: 'ellipsis' }),
@@ -225,7 +225,7 @@ function CardFront({
               paddingRight: look.pillSpace,
               fontSize: 12.5,
               fontWeight: 700,
-              color: '#0B1B2B',
+              color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -241,7 +241,7 @@ function CardFront({
               display: 'flex',
               alignItems: 'center',
               gap: 5,
-              color: '#12955F',
+              color: 'var(--stx-fg-12955f, #12955F)',
             }}
           >
             <OperatorIcon />
@@ -274,8 +274,8 @@ function CardFront({
                   height: 20,
                   boxSizing: 'border-box',
                   borderRadius: 6,
-                  background: '#fff',
-                  boxShadow: 'inset 0 0 0 1px #E3E6EA',
+                  background: 'var(--stx-bg-ffffff, #fff)',
+                  boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
                   display: 'grid',
                   placeItems: 'center',
                   color: i.color,
@@ -344,7 +344,7 @@ function CardFront({
             right: 10,
             bottom: 0,
             height: 1,
-            background: '#EEF0F2',
+            background: 'var(--stx-bg-eef0f2, #EEF0F2)',
           }}
         />
         {look.maintenance && (
@@ -358,8 +358,8 @@ function CardFront({
               lineHeight: '18px',
               padding: '0 7px',
               borderRadius: 999,
-              background: '#FFF1E6',
-              color: '#B4530A',
+              background: 'var(--stx-bg-fff1e6, #FFF1E6)',
+              color: 'var(--stx-fg-b4530a, #B4530A)',
               fontSize: 10.5,
               fontWeight: 700,
             }}
@@ -399,9 +399,9 @@ function CardFront({
               display: 'grid',
               placeItems: 'center',
               cursor: 'pointer',
-              background: a.danger ? '#FDECEC' : '#fff',
-              boxShadow: a.danger ? 'inset 0 0 0 1px #FBD0D0' : 'inset 0 0 0 1px #E3E6EA',
-              color: a.danger ? '#F90507' : '#3D4A5C',
+              background: a.danger ? 'var(--stx-bg-fdecec, #FDECEC)' : 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: a.danger ? 'inset 0 0 0 1px var(--stx-ln-fbd0d0, #FBD0D0)' : 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
+              color: a.danger ? 'var(--stx-fg-f90507, #F90507)' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
             }}
           >
             {/* IT-0055: the developer-provided Vehicle details / Nearby icons */}
@@ -613,9 +613,9 @@ export function VehicleCard({
       style={{
         position: 'relative',
         borderRadius: 12,
-        background: '#fff',
+        background: 'var(--stx-bg-ffffff, #fff)',
         boxShadow:
-          'inset 0 0 0 1px #E1E5EA,0 1px 2px rgba(1,29,50,.06),0 4px 14px rgba(1,29,50,.06)',
+          'inset 0 0 0 1px var(--stx-ln-e1e5ea, #E1E5EA),0 1px 2px rgba(1,29,50,.06),0 4px 14px rgba(1,29,50,.06)',
         overflow: 'hidden',
         transition: 'transform .18s ease, filter .18s ease',
       }}

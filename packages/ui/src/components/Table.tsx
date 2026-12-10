@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cx } from '../cx';
 import { EmptyState } from './basics';
+import { Select } from './fields';
 
 export interface Column<Row> {
   /** Column heading. */
@@ -235,7 +236,8 @@ export function Pagination({
         {onPageSize && pageSize && (
           <>
             Rows per page
-            <select
+            <Select
+              size="sm"
               className="ui-input"
               value={pageSize}
               aria-label="Rows per page"
@@ -246,7 +248,7 @@ export function Pagination({
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </>
         )}
         {total != null && pageSize && (

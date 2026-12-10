@@ -86,7 +86,7 @@ export const GAUGE_COLORS: any = {
     glow: 'rgba(7,177,180,.32)',
     shadeA: '#86E3E3',
     shadeB: '#CFF5F5',
-    ring: '#6FE0E0',
+    ring: 'var(--stx-ln-6fe0e0, #6FE0E0)',
   },
   notrans: {
     c1: '#2B333C',
@@ -168,7 +168,7 @@ export function Speedometer({
           y1: 72 - 51 * $,
           x2: 80 + 56 * G,
           y2: 72 - 56 * $,
-          color: B * b <= v && v > 0 ? p.c1 : '#4A5568',
+          color: B * b <= v && v > 0 ? p.c1 : 'var(--stx-fg-4a5568, #4A5568)',
         };
       },
     ),
@@ -302,7 +302,7 @@ export function Speedometer({
           <path
             d="M 19.13 91.78 A 64 64 0 1 1 140.87 91.78"
             fill="none"
-            stroke="#E6E9ED"
+            style={{ stroke: 'var(--st-gauge-track, #E6E9ED)' }}
             strokeWidth={9}
             strokeLinecap="round"
           />

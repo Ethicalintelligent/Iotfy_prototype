@@ -93,3 +93,39 @@
   scrollbar-width: thin;
   scrollbar-color: #c3cad3 transparent;
 }
+
+/* Dark theme (developer Britney, 10 Dec 2026; recorded in this product's CLAUDE.md). The design's
+   inline surface, line and text colours are variables (--fm-*) whose fallbacks are the design's
+   own light values; in the Customer Apps' dark theme they take the app's dark tokens
+   (packages/ui/src/styles/tokens.css). Status, category and chart colours stay the design's. */
+[data-theme='dark'] .fm-dash {
+  --fm-page: var(--page);
+  --fm-card: var(--surface);
+  --fm-sub: var(--sub);
+  --fm-ink: var(--ink);
+  --fm-soft: var(--ink-soft);
+  --fm-muted: var(--muted);
+  --fm-faint: var(--muted);
+  --fm-line: var(--border);
+  --fm-ring: var(--border);
+  --fm-line-2: var(--border);
+  --fm-line-soft: var(--border);
+  /* selected row of the Top Performing Drivers / Vehicles tables (cards-bottom.tsx) */
+  --fm-row-sel-bg: var(--select-bg);
+  --fm-row-sel-ring: var(--select-ring);
+}
+
+/* App-token aliases for the generated dark-auto.css (tools/design-import/dark-vars.cjs). The same
+   names as GPS Vehicle Tracking's (products never import each other's files). */
+:root[data-theme='dark'] {
+  --st-app-surface: var(--surface);
+  --st-app-sub: var(--sub);
+  --st-app-line: var(--border);
+}
+
+/* Coloured text taken from the design's data (card accents, tile colours, the up / down trend):
+   written as oklch(from <colour> var(--fm-text-l, l) c h), so it is unchanged in light and, in dark,
+   keeps its hue at a lightness that reads 4.5:1 or more on the dark cards. */
+[data-theme='dark'] .fm-dash {
+  --fm-text-l: 0.78;
+}

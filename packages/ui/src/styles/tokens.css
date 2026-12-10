@@ -5,7 +5,10 @@
    Products use these through components; never hard-code colours in a product. */
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap');
 
-:root {
+/* Light (default) values. Also on [data-theme='light'], so a light island inside a dark page
+   gets them back. Dark values: the [data-theme='dark'] block at the end (Customer Apps). */
+:root,
+[data-theme='light'] {
   /* ===== Design System: extended tokens (names and values exactly as in the file) ===== */
 
   /* vehicle status: one colour per status across markers, chips, legends and tables */
@@ -103,8 +106,12 @@
   --muted-1: #748093;
   --page: #f7f8fa;
   --sub: #f9f9fb;
-  --white: #fff;
+  --white: #fff; /* always white (text and icons on green fills, knobs); surfaces use --surface */
   --surface-hover: #eef1f4;
+  /* surfaces by level (white in light; steps of the dark palette in dark) */
+  --surface: #fff; /* cards, panels, tables */
+  --surface-elevated: #fff; /* modals, dropdowns, popovers, tooltips, toasts */
+  --input-bg: #fff; /* inputs, selects, search fields */
 
   /* lines */
   --border-soft: #f2f4f6;
@@ -114,6 +121,7 @@
   --border-tabs: var(--eit-border-tabs);
   --border-map: var(--eit-border-map);
   --border-tile: var(--eit-border-tile);
+  --border-strong: var(--eit-border-tabs); /* hovered / focused borders */
   --hairline: #e3e6ea;
   --card-ring: #e9ecef;
   --divider: #eef0f2;
@@ -121,6 +129,10 @@
   /* status */
   --danger: #c3161a;
   --danger-strong: var(--eit-danger-strong);
+  /* fills that carry white text (badges; danger button): their own tokens so dark can deepen them */
+  --danger-fill: var(--danger);
+  --danger-fill-strong: var(--eit-danger-strong);
+  --green-fill: var(--eit-green); /* solid green fills with white text (selected page number…) */
   --warning: #e3940e;
   --info: #025efe;
   --success: #069d37;
@@ -269,4 +281,108 @@
   --rail-width-wide-open: 206px;
 
   color-scheme: light;
+}
+
+/* ===== Dark theme (Customer Apps, <html data-theme="dark">) =====
+   Same token names, dark values (docs/DESIGN_SYSTEM.md "Dark theme"). Brand and status hues are
+   kept; only their lightness changes for dark backgrounds. Depth comes from surface steps and
+   borders more than shadows. Not redefined (same in both themes): sizes, radii, type, layers,
+   the navigation rail (already dark) and the brand gradient. */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* surfaces: app 0B0F14 · surface 121821 · surface-2 18202B · elevated 1E2733 · input 0F151C */
+  --page: #0b0f14;
+  --surface: #121821;
+  --sub: #18202b;
+  --surface-hover: #18202b;
+  --surface-elevated: #1e2733;
+  --input-bg: #0f151c;
+  --glass-fill: rgba(18, 24, 33, 0.72);
+
+  /* text: primary E6EDF3 · secondary A3B1C2 · muted 6B7A8C */
+  --eit-ink-app: #e6edf3;
+  --eit-ink-dialog: #e6edf3;
+  --eit-ink-soft: #a3b1c2;
+  --eit-muted-dialog: #a3b1c2;
+  --muted: #8391a3; /* 4.7:1 or more on every dark surface (#6b7a8c was 3.4–4.4) */
+  --muted-1: #8391a3;
+
+  /* lines: border 263140 · strong 344255 */
+  --eit-border-input: #6b7b93; /* input / control edges: 3:1 or more (WCAG 1.4.11) */
+  --eit-border-chip: #263140;
+  --eit-border-tabs: #8391a3;
+  --eit-border-map: #263140;
+  --eit-border-tile: #263140;
+  --border: #263140;
+  --border-strong: #8391a3;
+  --border-soft: #18202b;
+  --hairline: #263140;
+  --card-ring: #263140;
+  --divider: #263140;
+
+  /* brand: EIT green kept; lighter tones for text and icons on dark */
+  --link: #2fe0b4;
+  --link-hover: #03ad86;
+  --eit-select-bg: rgba(3, 173, 134, 0.14);
+  --eit-select-ring: rgba(3, 173, 134, 0.45);
+  --eit-select-icon: #2fe0b4;
+  --eit-select-fg: #2fe0b4;
+  --eit-active-bg: rgba(3, 173, 134, 0.14);
+  --eit-active-fg: #2fe0b4;
+  --eit-hover-fg: #2fe0b4;
+  --eit-menu-on: rgba(3, 173, 134, 0.14);
+  --hover-green: rgba(3, 173, 134, 0.08);
+
+  /* status: success 22C55E · warning F59E0B · danger EF4444 · info 38BDF8; subtle = 14% alpha */
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #f87171; /* red text and icons: 5.4:1 or more, also on its tint */
+  --eit-danger-strong: #f87171;
+  --danger-fill: #c81e1e; /* red fills with white text: 5.7:1 */
+  --danger-fill-strong: #c81e1e;
+  --green-fill: #007a50; /* green fills with white text: 5.4:1 */
+  --grad-brand: linear-gradient(90deg, #007a50 0%, var(--eit-teal) 100%);
+  --info: #38bdf8;
+  --eit-danger-tint: rgba(239, 68, 68, 0.14);
+  --tint-green: rgba(34, 197, 94, 0.14);
+  --tint-blue: rgba(56, 189, 248, 0.14);
+  --tint-amber: rgba(245, 158, 11, 0.14);
+  --tint-violet: rgba(124, 77, 255, 0.16);
+  --tint-warn: rgba(245, 158, 11, 0.14);
+  --tint-bad: rgba(239, 68, 68, 0.14);
+  --tint-info: rgba(56, 189, 248, 0.14);
+  --on-tint-green: #22c55e;
+  --on-tint-green-note: #22c55e;
+  --on-tint-amber: #f59e0b;
+  --on-tint-note: #f59e0b;
+  --on-tint-warn: #f59e0b;
+  --on-tint-bad: #f87171;
+  --on-tint-info: #38bdf8;
+  --kpi-ok: #22c55e;
+  --kpi-warn: #f59e0b;
+
+  /* vehicle status: "No Transmit" is black in light; on dark it turns light grey to stay visible */
+  --vs-notrans: #d0d7de;
+  /* "Stopped" red lightened to the danger red: #c3161a is 2.9:1 on --surface, #ef4444 is 4.7:1 */
+  --vs-stop: #ef4444;
+
+  /* charts (the one chart theme): every series colour keeps at least 3:1 against --surface */
+  --chart-bar: #1f7a66;
+  --chart-value: #a3b1c2;
+  --chart-label: #8391a3;
+
+  /* rings, shadows, overlay */
+  --ring-card: inset 0 0 0 1px #263140;
+  --ring-control: inset 0 0 0 1px #6b7b93;
+  --shadow-hairline: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-card-app: 0 2px 10px rgba(0, 0, 0, 0.3), inset 0 0 0 1px #263140;
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-dialog: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-editbar: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-map-ctl: 0 3px 10px rgba(0, 0, 0, 0.45);
+  --on-fill: 0 1px 1px rgba(0, 0, 0, 0.3);
+  --scrim: rgba(0, 0, 0, 0.6);
 }

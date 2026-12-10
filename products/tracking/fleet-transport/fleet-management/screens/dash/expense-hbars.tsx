@@ -57,12 +57,17 @@ export function ExpenseHBars({
               padding: '0 10px',
               borderRadius: 8,
               cursor: 'pointer',
-              background: sel ? th.statBg : on ? '#F9F9FB' : 'transparent',
+              background: sel ? th.statBg : on ? 'var(--fm-sub, #F9F9FB)' : 'transparent',
               transition: 'background .15s',
             }}
           >
             <span
-              style={{ fontSize: 11.5, fontWeight: sel ? 700 : 500, color: sel ? th.accent : INK }}
+              style={{
+                fontSize: 11.5,
+                fontWeight: sel ? 700 : 500,
+                // the selected month in the card's accent; the dark theme only raises its lightness (--fm-text-l, dash.css)
+                color: sel ? `oklch(from ${th.accent} var(--fm-text-l, l) c h)` : INK,
+              }}
             >
               {month}
             </span>
@@ -71,7 +76,7 @@ export function ExpenseHBars({
                 // Same bar as the Documents & Compliance card: 8px, round ends, grey track.
                 height: 8,
                 borderRadius: 99,
-                background: sel ? '#fff' : '#EEF0F2',
+                background: sel ? 'var(--stx-bg-ffffff, #fff)' : 'var(--fm-line, #EEF0F2)',
                 overflow: 'hidden',
               }}
             >
@@ -88,7 +93,13 @@ export function ExpenseHBars({
               />
             </span>
             <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: sel ? th.accent : INK }}>
+              <span
+                style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: sel ? `oklch(from ${th.accent} var(--fm-text-l, l) c h)` : INK,
+                }}
+              >
                 {v.toFixed(1)}
               </span>
               <span style={{ fontSize: 10, fontWeight: 600, color: INK, marginLeft: 2 }}>L</span>
@@ -99,7 +110,10 @@ export function ExpenseHBars({
                 fontWeight: 600,
                 whiteSpace: 'nowrap',
                 textAlign: 'right',
-                color: pct === null ? '#94A0AF' : pct > 0 ? UP : th.accent,
+                color:
+                  pct === null
+                    ? 'var(--fm-faint, #94A0AF)'
+                    : `oklch(from ${pct > 0 ? UP : th.accent} var(--fm-text-l, l) c h)`,
               }}
             >
               {pct === null ? '—' : `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%`}

@@ -64,3 +64,64 @@ kbd {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Dark theme only (Customer Apps): native scrollbars, selection and autofill in dark tones.
+   The light apps keep the browser defaults. */
+[data-theme='dark'] {
+  scrollbar-color: var(--border-strong) var(--page);
+}
+[data-theme='dark'] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+[data-theme='dark'] ::-webkit-scrollbar-track {
+  background: var(--page);
+}
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  border: 2px solid var(--page);
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+}
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+[data-theme='dark'] ::selection {
+  background: var(--eit-select-ring);
+  color: var(--ink);
+}
+[data-theme='dark'] input:-webkit-autofill,
+[data-theme='dark'] input:-webkit-autofill:hover,
+[data-theme='dark'] input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+}
+[data-theme='dark'] hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+[data-theme='dark'] code,
+[data-theme='dark'] pre {
+  border-radius: var(--radius-xs);
+  background: var(--sub);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--ink);
+}
+[data-theme='dark'] code {
+  padding: 1px var(--space-1);
+}
+[data-theme='dark'] pre {
+  padding: var(--space-4);
+  overflow: auto;
+}
+[data-theme='dark'] pre code {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme='dark'] blockquote {
+  margin: 0;
+  padding-left: var(--space-5);
+  border-left: 3px solid var(--border-strong);
+  color: var(--ink-soft);
+}

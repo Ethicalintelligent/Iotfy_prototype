@@ -49,8 +49,8 @@ export function AlertsStrip({ onPick }: { onPick: Pick }) {
         boxSizing: 'border-box',
         padding: '0 12px 0 10px',
         borderRadius: 999,
-        background: '#F9F9FB',
-        boxShadow: 'inset 0 0 0 1px #F2F4F6',
+        background: 'var(--fm-sub, #F9F9FB)',
+        boxShadow: 'inset 0 0 0 1px var(--fm-line-soft, #F2F4F6)',
         display: 'inline-flex',
         alignItems: 'center',
         gap: 9,
@@ -74,7 +74,14 @@ export function AlertsStrip({ onPick }: { onPick: Pick }) {
       >
         <Ic d={c.d} size={10} />
       </span>
-      <span style={{ fontSize: 13, fontWeight: 500, color: '#748093', whiteSpace: 'nowrap' }}>
+      <span
+        style={{
+          fontSize: 13,
+          fontWeight: 500,
+          color: 'var(--fm-muted, #748093)',
+          whiteSpace: 'nowrap',
+        }}
+      >
         {c.label}:
       </span>
       <span style={{ fontSize: 13, fontWeight: 700, color: INK, whiteSpace: 'nowrap' }}>
@@ -89,8 +96,8 @@ export function AlertsStrip({ onPick }: { onPick: Pick }) {
         width: '100%',
         height: 44,
         boxSizing: 'border-box',
-        background: '#fff',
-        boxShadow: 'inset 0 -1px 0 #F2F4F6',
+        background: 'var(--fm-card, #fff)',
+        boxShadow: 'inset 0 -1px 0 var(--fm-line-soft, #F2F4F6)',
         display: 'flex',
         alignItems: 'center',
         gap: 20,
@@ -124,7 +131,13 @@ export function AlertsStrip({ onPick }: { onPick: Pick }) {
         }}
       >
         <span
-          style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff', flexShrink: 0 }}
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: '50%',
+            background: 'var(--fm-card, #fff)',
+            flexShrink: 0,
+          }}
         />
         Today Alerts
       </a>
@@ -159,9 +172,9 @@ export function StatusSummary({ counts, dateLabel }: { counts: SummaryCounts; da
         height: 160,
         boxSizing: 'border-box',
         flexShrink: 0,
-        background: '#fff',
+        background: 'var(--fm-card, #fff)',
         borderRadius: 14,
-        boxShadow: '0 2px 10px rgba(1,29,50,.06),inset 0 0 0 1px #E9ECEF',
+        boxShadow: '0 2px 10px rgba(1,29,50,.06),inset 0 0 0 1px var(--fm-ring, #E9ECEF)',
         padding: '12px 18px',
         display: 'flex',
         flexDirection: 'column',
@@ -194,13 +207,20 @@ export function StatusSummary({ counts, dateLabel }: { counts: SummaryCounts; da
             fontSize: 12,
             fontWeight: 700,
             letterSpacing: '.04em',
-            color: '#748093',
+            color: 'var(--fm-muted, #748093)',
             whiteSpace: 'nowrap',
           }}
         >
           Fleet Status Summary
         </span>
-        <span style={{ fontSize: 12, fontWeight: 400, color: '#94A0AF', whiteSpace: 'nowrap' }}>
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: 400,
+            color: 'var(--fm-faint, #94A0AF)',
+            whiteSpace: 'nowrap',
+          }}
+        >
           {dateLabel}
         </span>
       </div>
@@ -239,13 +259,13 @@ export function StatusSummary({ counts, dateLabel }: { counts: SummaryCounts; da
                 fontWeight: 700,
                 letterSpacing: '.08em',
                 textTransform: 'uppercase',
-                color: '#94A0AF',
+                color: 'var(--fm-faint, #94A0AF)',
                 whiteSpace: 'nowrap',
               }}
             >
               {g.group}
             </span>
-            <span style={{ flex: 1, height: 1, background: '#E9ECEF' }} />
+            <span style={{ flex: 1, height: 1, background: 'var(--fm-ring, #E9ECEF)' }} />
           </div>
         ))}
         {SUMMARY_TILES.map((s) => {
@@ -259,8 +279,8 @@ export function StatusSummary({ counts, dateLabel }: { counts: SummaryCounts; da
               style={{
                 gridRow: 2,
                 borderRadius: 10,
-                background: '#F9F9FB',
-                boxShadow: 'inset 0 0 0 1px #F2F4F6',
+                background: 'var(--fm-sub, #F9F9FB)',
+                boxShadow: 'inset 0 0 0 1px var(--fm-line-soft, #F2F4F6)',
                 padding: '0 8px 0 10px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -321,7 +341,8 @@ export function StatusSummary({ counts, dateLabel }: { counts: SummaryCounts; da
                       fontSize: 10,
                       lineHeight: '13px',
                       fontWeight: 600,
-                      color: s.sub,
+                      // the tile colour as text; the dark theme raises its lightness (--fm-text-l)
+                      color: `oklch(from ${s.sub} var(--fm-text-l, l) c h)`,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -409,8 +430,8 @@ export function BarSummaryCard({
                 title={`${label}: ${unit === '₹' ? '₹' + value : `${value} ${unit}`}`}
                 style={{
                   borderRadius: 10,
-                  background: '#F9F9FB',
-                  boxShadow: 'inset 0 0 0 1px #E9ECEF',
+                  background: 'var(--fm-sub, #F9F9FB)',
+                  boxShadow: 'inset 0 0 0 1px var(--fm-ring, #E9ECEF)',
                   padding: '7px 4px 6px 8px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -492,7 +513,7 @@ export function BarSummaryCard({
                       fontSize: 10.5,
                       lineHeight: '13px',
                       fontWeight: 400,
-                      color: '#748093',
+                      color: 'var(--fm-muted, #748093)',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -513,8 +534,24 @@ export function BarSummaryCard({
             flexShrink: 0,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 600, color: th.accent }}>{k.left}</span>
-          <span style={{ fontSize: 12, fontWeight: 600, color: th.accent }}>{view.right}</span>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: `oklch(from ${th.accent} var(--fm-text-l, l) c h)`,
+            }}
+          >
+            {k.left}
+          </span>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: `oklch(from ${th.accent} var(--fm-text-l, l) c h)`,
+            }}
+          >
+            {view.right}
+          </span>
         </div>
         {kind === 'monthly' ? (
           <ExpenseHBars
@@ -602,7 +639,7 @@ export function BarSummaryCard({
                           height: 10,
                           marginLeft: -5,
                           borderRadius: '50%',
-                          background: '#fff',
+                          background: 'var(--fm-card, #fff)',
                           boxShadow: `inset 0 0 0 1.5px ${th.accent}`,
                           display: 'grid',
                           placeItems: 'center',
@@ -795,8 +832,8 @@ export function MonitorCard({
                 cursor: 'pointer',
                 textAlign: 'left',
                 borderRadius: 10,
-                background: '#F9F9FB',
-                boxShadow: 'inset 0 0 0 1px #E9ECEF',
+                background: 'var(--fm-sub, #F9F9FB)',
+                boxShadow: 'inset 0 0 0 1px var(--fm-ring, #E9ECEF)',
                 padding: '7px 4px 7px 8px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -869,7 +906,7 @@ export function MonitorCard({
                   position: 'relative',
                   height: 8,
                   borderRadius: 99,
-                  background: '#EEF0F2',
+                  background: 'var(--fm-line, #EEF0F2)',
                   overflow: 'hidden',
                 }}
               >
@@ -1011,8 +1048,8 @@ export function AlertSummaryCard({
                       border: 'none',
                       fontFamily: 'inherit',
                       borderRadius: 8,
-                      background: `linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.12) 48%, rgba(255,255,255,0) 52%), linear-gradient(135deg, rgba(${r},${g},${b},${ALERT_ALPHA[pi]! * 0.7}) 0%, rgba(${r},${g},${b},${ALERT_ALPHA[pi]! * 1.5}) 100%)`,
-                      boxShadow: `inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(${r},${g},${b},.18), inset 0 0 0 1px rgba(${r},${g},${b},.24), 0 2px 6px rgba(${r},${g},${b},.14)`,
+                      background: `linear-gradient(180deg, var(--stx-bg-ffffff99, rgba(255,255,255,.6)) 0%, rgba(255,255,255,.12) 48%, rgba(255,255,255,0) 52%), linear-gradient(135deg, rgba(${r},${g},${b},${ALERT_ALPHA[pi]! * 0.7}) 0%, rgba(${r},${g},${b},${ALERT_ALPHA[pi]! * 1.5}) 100%)`,
+                      boxShadow: `inset 0 1px 0 var(--stx-ln-fffffff2, rgba(255,255,255,.95)), inset 0 -1px 0 rgba(${r},${g},${b},.18), inset 0 0 0 1px rgba(${r},${g},${b},.24), 0 2px 6px rgba(${r},${g},${b},.14)`,
                       backdropFilter: 'blur(6px)',
                       WebkitBackdropFilter: 'blur(6px)',
                       display: 'flex',
@@ -1038,8 +1075,8 @@ export function AlertSummaryCard({
             flexShrink: 0,
             marginTop: 2,
             borderRadius: 8,
-            background: '#F7F8FA',
-            boxShadow: 'inset 0 0 0 1px #EEF0F2',
+            background: 'var(--stx-bg-f7f8fa, #F7F8FA)',
+            boxShadow: 'inset 0 0 0 1px var(--fm-line, #EEF0F2)',
             display: 'grid',
             gridTemplateColumns: grid,
             gap: 5,

@@ -15,6 +15,7 @@ import { Frame, type PopupKind } from './Frame';
 import { I, IC, addDays, clock12, fmtDay, fmtLong, hm, iso, rng, type PV } from './kit';
 import './popups-report.css';
 import { FilterCount } from '../../shared/FilterCount';
+import { stTheme } from '../../smart-track/kit';
 
 type RKind = 'activity' | 'trips' | 'stops' | 'overspeed' | 'idle';
 /** The five demo tables (columns of each kind). */
@@ -223,7 +224,7 @@ function RcCard({
 function rcCharts(days: Day[]) {
   const h = (m: number) => Math.round(m / 6) / 10;
   return (
-    <div className="st-dash pp-dash rc-wrap">
+    <div className="st-dash pp-dash rc-wrap" data-st="" data-theme={stTheme()}>
       <div className="rc-grid2">
         <RcCard
           tone="blue"
@@ -317,7 +318,7 @@ function build(v: PV, typeId: string, from: Date, to: Date): Result {
       } else if (type === 'overspeed') {
         const sp = 122 + Math.floor(r() * 30);
         const t = [fmtDay(day), clock12(t0), sp + ' km/h', '120 km/h', pl];
-        rows.push({ c: [t[0], t[1], <b key="s" style={{ color: '#E0161B' }}>{t[2]}</b>, t[3], t[4]], t });
+        rows.push({ c: [t[0], t[1], <b key="s" style={{ color: 'var(--stx-fg-e0161b, #E0161B)' }}>{t[2]}</b>, t[3], t[4]], t });
       } else {
         const t = [fmtDay(day), clock12(t0), clock12(t0 + du), hm(du), pl];
         rows.push({ c: t, t });
@@ -353,7 +354,7 @@ function build(v: PV, typeId: string, from: Date, to: Date): Result {
         {kpi('Active days', days.filter((x) => x.trips > 0).length + ' / ' + days.length)}
       </div>
       {rcCharts(days)}
-      <div className="st-dash pp-dash rg-tl">
+      <div className="st-dash pp-dash rg-tl" data-st="" data-theme={stTheme()}>
         {dashActivity(v, rng(v.plate + 'rtl' + iso(from) + iso(to)), {
           days: days.map((x) => x.d).reverse(),
           title: 'Activity Timeline',
@@ -732,7 +733,7 @@ export function ReportPopup({
   );
   const head = res && (
     <div className="pp-rhead">
-      <span style={{ color: '#0E7F5E' }}>
+      <span style={{ color: 'var(--stx-fg-0e7f5e, #0E7F5E)' }}>
         <I d={RTYPES[res.type]!.ic} size={28} />
       </span>
       <div>
@@ -783,8 +784,8 @@ export function ReportPopup({
         {out === 'loading' && (
           <>
             {head}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, color: '#4E5A6B', fontSize: 13.5, padding: '46px 0' }}>
-              <span style={{ animation: 'ppS 1s linear infinite', color: '#6B7685' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, color: 'var(--stx-fg-4e5a6b, #4E5A6B)', fontSize: 13.5, padding: '46px 0' }}>
+              <span style={{ animation: 'ppS 1s linear infinite', color: 'var(--stx-fg-6b7685, #6B7685)' }}>
                 <I d={IC.spin} size={20} />
               </span>
               Reading the position history...

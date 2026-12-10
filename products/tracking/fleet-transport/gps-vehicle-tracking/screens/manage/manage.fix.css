@@ -74,7 +74,8 @@
 }
 .st-manage .td-fx input[type='checkbox']:indeterminate:disabled {
   background:
-    linear-gradient(#fff, #fff) center / 8px 2px no-repeat,
+    linear-gradient(var(--stx-bg-ffffff, #fff), var(--stx-bg-ffffff, #fff)) center / 8px 2px
+      no-repeat,
     linear-gradient(135deg, var(--brand) 0%, var(--brand-mint) 100%);
 }
 
@@ -317,7 +318,7 @@
   min-height: 160px;
   border: 0;
   border-radius: var(--radius-lg);
-  background: rgb(239, 234, 217);
+  background: var(--stx-bg-efead9, rgb(239, 234, 217));
   box-shadow: inset 0 0 0 1.5px var(--eit-border-soft);
 }
 .st-manage .vm-zf__foot {
@@ -363,7 +364,7 @@
   gap: 6px;
   padding: 8px;
   border-radius: 10px;
-  background: #fff;
+  background: var(--stx-bg-ffffff, #fff);
   box-shadow: var(--border-inset-control);
 }
 .st-manage .vm-zf__tlist {
@@ -389,7 +390,7 @@
   padding: 0 3px 0 5px;
   border: 0;
   border-radius: 8px;
-  background: rgb(238, 240, 243);
+  background: var(--stx-bg-eef0f3, rgb(238, 240, 243));
   box-shadow: none;
   font-family: inherit;
   font-size: 11.5px;
@@ -447,7 +448,7 @@
   height: auto;
   padding: 5px 10px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--stx-bg-ffffffe6, rgba(255, 255, 255, 0.9));
   box-shadow: none;
   font-size: 11px;
   font-weight: 700;
@@ -478,7 +479,7 @@
   bottom: 10px;
   padding: 5px 10px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--stx-bg-ffffffd9, rgba(255, 255, 255, 0.85));
   font-size: 11px;
   font-weight: 600;
   line-height: 14px;
@@ -497,7 +498,7 @@
   width: 30px;
   height: 30px;
   border-radius: 0;
-  background: #fff;
+  background: var(--stx-bg-ffffff, #fff);
   box-shadow: none;
   color: var(--text-muted);
 }
@@ -963,10 +964,10 @@
 }
 .st-manage .td-drawerx .vm-acx :is(.vm-acx__alerts, .vm-acx__veh, .vm-acx__cfg),
 .st-manage .td-drawerx .vm-assoc .vm-assoc__card {
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--stx-bg-ffffff8c, rgba(255, 255, 255, 0.55));
   box-shadow:
     0 4px 18px rgba(1, 29, 50, 0.08),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+    inset 0 0 0 1px var(--stx-ln-ffffffcc, rgba(255, 255, 255, 0.8));
 }
 .st-manage .td-confirm .td-confirm__scrim {
   background: rgba(1, 29, 50, 0.32);
@@ -979,7 +980,7 @@
   backdrop-filter: var(--glass-blur, blur(20px) saturate(160%));
   box-shadow:
     0 12px 40px rgba(0, 0, 0, 0.25),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+    inset 0 0 0 1px var(--stx-ln-ffffff99, rgba(255, 255, 255, 0.6));
 }
 
 /* One close (×) look in every Manage popup (9 Dec 2026, Heeba): the app's popup close, the same as
@@ -995,18 +996,18 @@
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background: #fff;
+  background: var(--stx-bg-ffffff, #fff);
   box-shadow:
     0 2px 6px rgba(1, 29, 50, 0.16),
-    inset 0 0 0 1px #eef0f2;
-  color: #3d4a5c;
+    inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2);
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
 }
 .st-manage .td-drawerx .td-drawerx__panel .td-drawerx__close.td-drawerx__close:hover,
 .st-manage .td-confirm .td-confirm__box .td-confirm__x.td-confirm__x:hover,
 .st-manage .td-addlink__pop .td-addlink__close.td-addlink__close:hover,
 .st-manage .td-icon-btn.td-modal__close.td-modal__close:hover {
-  background: #f5f7f9;
-  color: #3d4a5c;
+  background: var(--stx-bg-f5f7f9, #f5f7f9);
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
 }
 .st-manage :is(.td-drawerx__close, .td-confirm__x, .td-addlink__close, .td-modal__close) svg {
   stroke-width: 2;
@@ -1014,7 +1015,7 @@
 /* Alert Configuration table: every alert icon's gradient tile gets an outline in the alert's light
    tone, as the Dashboard / Grid popup icon tiles (9 Dec 2026, Heeba). */
 .st-manage .vm-type .vm-type__icon {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ring, #03ad86) 55%, #fff);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ring, #03ad86) 55%, var(--stx-ln-ffffff, #fff));
 }
 
 /* Table header 20% lower in every Manage grid (9 Dec 2026, Heeba's request; a deviation, don't flag it):

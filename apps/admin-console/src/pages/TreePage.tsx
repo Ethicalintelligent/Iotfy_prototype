@@ -11,6 +11,8 @@ import {
   Button,
   Card,
   Chip,
+  KindTag,
+  ProductIcon,
   EmptyState,
   Icon,
   Loading,
@@ -193,6 +195,9 @@ export function TreePage() {
     (!q || String(n.name).toLowerCase().includes(q.toLowerCase())) &&
     (!status || n.status === status);
   const visible = (n: NodesRow) => matches(n) || desc(n.id).some(matches);
+  // Expand all ↔ Collapse all: collapsed again once every group with children is open.
+  const parentIds = new Set(all.map((n) => n.parent_id).filter(Boolean) as string[]);
+  const allOpen = [...parentIds].every((pid) => opened.has(pid));
   const toggle = (nid: string) => {
     const x = new Set(opened);
     if (x.has(nid)) x.delete(nid);
@@ -226,7 +231,7 @@ export function TreePage() {
       }),
       ...rules.optionalOf(n.id).map((x) => (
         <div key={`${n.id}-opt-${x}`} className="ak-tr ak-tr--line" style={{ paddingLeft: pad }}>
-          <span className="ak-sq ak-sq--opt" />
+          <ProductIcon tone="optional" size={14} />
           <span className="ak-tr__opt">optional: {rules.node(x)?.name ?? x}</span>
         </div>
       )),
@@ -283,7 +288,7 @@ export function TreePage() {
               </>
             ) : (
               <>
-                <span className={`ak-sq ${active ? '' : 'ak-sq--off'}`} />
+                <ProductIcon tone={active ? 'brand' : 'off'} />
                 <span>{n.name}</span>
                 {n.kind && (
                   <span className="ak-tr__meta">
@@ -310,6 +315,7 @@ export function TreePage() {
           </div>
           <Button
             size="sm"
+            icon="folder"
             onClick={() => setAdding('Group')}
             title="New group under the selected group"
           >
@@ -321,7 +327,7 @@ export function TreePage() {
             onClick={() => setAdding('Product')}
             title="New product under the selected item"
           >
-            + Product
+            <ProductIcon tone="onfill" size={14} />+ Product
           </Button>
         </div>
         <div className="ak-treebar">
@@ -348,10 +354,15 @@ export function TreePage() {
             <Icon name="folder" size={16} /> Group
           </span>
           <span>
-            <span className="ak-sq" /> Product
+            <ProductIcon /> Product
           </span>
-          <Button size="sm" variant="ghost" onClick={() => setOpen(new Set(all.map((n) => n.id)))}>
-            Expand all
+          <Button
+            size="sm"
+            icon={allOpen ? 'up' : 'down'}
+            className="ak-treelegend__toggle"
+            onClick={() => setOpen(allOpen ? new Set() : new Set(parentIds))}
+          >
+            {allOpen ? 'Collapse all' : 'Expand all'}
           </Button>
         </div>
         <div role="tree" aria-label="Products" className="ak-tree">
@@ -403,7 +414,7 @@ export function TreePage() {
 
 // ------------------------------------------------------------------ detail (right)
 
-/** Path, big name and chips at the top of the card. */
+/** Path, big name and the meta row (kind tag, code, updated) at the top of the card. The status sits under Edit (RecordCard aside). */
 function NodeHead({ node, rules }: { node: NodesRow; rules: R | null }) {
   const parent = rules?.node(node.parent_id);
   const where = node.parent_id ? rules?.groupPath(node.id) || 'Top level' : 'Top level';
@@ -416,11 +427,10 @@ function NodeHead({ node, rules }: { node: NodesRow; rules: R | null }) {
       <span className="ak-nodehead__name">{node.name}</span>
       <span className="ak-nodehead__chips">
         {node.type === 'Group' ? (
-          <Chip tone="blue">Group</Chip>
+          <KindTag kind="Group" />
         ) : (
-          node.kind && <Chip tone="blue">{node.kind}</Chip>
+          node.kind && <KindTag kind={node.kind} />
         )}
-        <StatusChip status={node.status} />
         {node.code && <span className="ak-nodehead__code ui-muted">Code {node.code}</span>}
         {node.updated_at && (
           <span
@@ -486,6 +496,7 @@ function GroupDetail({ node, kids, rules }: { node: NodesRow; kids: NodesRow[]; 
     <>
       <RecordCard
         title={<NodeHead node={node} rules={rules} />}
+        aside={<StatusChip status={node.status} icon />}
         edit={e}
         deleteLabel={`Delete ${node.name}`}
         onDelete={onDelete}
@@ -598,27 +609,38 @@ function ProductDetail({
   return (
     <RecordCard
       title={<NodeHead node={node} rules={rules} />}
+      aside={<StatusChip status={node.status} icon />}
       edit={edit}
       deleteLabel={`Delete ${node.name}`}
       onDelete={onDelete}
     >
       <Tabs<Tab>
         label="Product details"
+        fill
         value={shown}
         onChange={setTab}
         tabs={[
-          { key: 'overview', label: 'Overview' },
+          { key: 'overview', label: 'Overview', icon: 'info' },
           {
             key: 'structure',
-            label: `Product Structure (${count(rules?.data.bundle_rules.filter((r) => r.from_product === node.id).length)})`,
+            label: 'Product Structure',
+            icon: 'tree',
+            count: count(rules?.data.bundle_rules.filter((r) => r.from_product === node.id).length),
           },
-          { key: 'features', label: `App Features (${count(rules?.featuresOf(node.id).length)})` },
-          { key: 'hardware', label: `Hardware (${count(hw)})` },
-          { key: 'partners', label: `Partners (${count(partners)})` },
-          { key: 'licenses', label: `Licenses (${count(licenses.data?.length)})` },
-          { key: 'documents', label: `Documents (${count(docs.data?.length)})` },
-          { key: 'usage', label: 'Usage & Analytics' },
-          ...(SHOW_PRICING ? [{ key: 'pricing' as const, label: 'Pricing' }] : []),
+          {
+            key: 'features',
+            label: 'App Features',
+            icon: 'features',
+            count: count(rules?.featuresOf(node.id).length),
+          },
+          { key: 'hardware', label: 'Hardware', icon: 'hardware', count: count(hw) },
+          { key: 'partners', label: 'Partners', icon: 'dealers', count: count(partners) },
+          { key: 'licenses', label: 'Licenses', icon: 'key', count: count(licenses.data?.length) },
+          { key: 'documents', label: 'Documents', icon: 'folder', count: count(docs.data?.length) },
+          { key: 'usage', label: 'Usage & Analytics', icon: 'chart' },
+          ...(SHOW_PRICING
+            ? [{ key: 'pricing' as const, label: 'Pricing', icon: 'pricing' as const }]
+            : []),
         ]}
       />
       {shown === 'overview' && (

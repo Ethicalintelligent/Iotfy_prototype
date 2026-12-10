@@ -10,7 +10,7 @@
 // options in the filter panel.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
-import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
+import { ErrorState, Icon, Loading, SmartTrackPage, stTheme } from '../smart-track/kit';
 import './map.css';
 import './map.fix.css';
 import '../shared/header-26.css';
@@ -205,11 +205,12 @@ const HEADER_BOX = {
 /* ------------------------------------------------------------------ AC / belt tags */
 
 /** Tracking's card tags (same colours, icons and words), built from the Grid View record. */
+/* dark-vars: bg, fg (tools/design-import/dark-vars.cjs) */
 const TAG_LOOK = {
-  blue: ['#E8F1FF', '#0363FF'],
-  gray: ['#EEF0F2', '#4B5563'],
-  green: ['#E9F7F0', '#009863'],
-  red: ['#FDECEC', '#F90507'],
+  blue: ['var(--stx-bg-e8f1ff, #E8F1FF)', 'var(--stx-fg-0363ff, #0363FF)'],
+  gray: ['var(--stx-bg-eef0f2, #EEF0F2)', 'var(--stx-fg-4b5563, #4B5563)'],
+  green: ['var(--stx-bg-e9f7f0, #E9F7F0)', 'var(--stx-fg-009863, #009863)'],
+  red: ['var(--stx-bg-fdecec, #FDECEC)', 'var(--stx-fg-f90507, #F90507)'],
 } as const;
 function cardTags(r: DemoRecord | undefined) {
   if (!r) return [];
@@ -619,7 +620,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   return (
     <SmartTrackPage scope="st-map">
       <HeaderSlot side="left">
-        <section aria-label="Status filter" className="st-map" data-st="" style={HEADER_BOX}>
+        <section aria-label="Status filter" className="st-map" data-st="" data-theme={stTheme()} style={HEADER_BOX}>
           <StatusPills page="map" active={activePill} counts={pillCounts} onPick={pickPill} />
         </section>
       </HeaderSlot>
@@ -816,7 +817,7 @@ function deviceIndicators(r: DemoRecord | undefined) {
 }
 
 /** The vehicle's name after its plate, lighter (as Grid View's cards). */
-const NAME_LOOK: CSSProperties = { fontWeight: 500, color: '#6B7685' };
+const NAME_LOOK: CSSProperties = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
 
 /** One vehicle in the list: picture, plate and name, operator, state and the AC / belt tags. */
 function VehicleItem({

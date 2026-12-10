@@ -10,7 +10,7 @@
   height: 100%;
 }
 .st-grid {
-  background: #f7f8fa;
+  background: var(--stx-bg-f7f8fa, #f7f8fa);
   font-family:
     'Instrument Sans',
     'Inter',
@@ -18,14 +18,14 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #0b1b2b;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
   overflow: hidden; /* no page scroll: only the card grid scrolls */
 }
 .st-grid a {
-  color: #0e7f5e;
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
 }
 .st-grid a:hover {
-  color: #0a5c4a;
+  color: var(--stx-fg-0a5c4a, #0a5c4a);
 }
 .st-grid :where(button, a, select, input):focus-visible {
   outline: 2px solid #03ad86;
@@ -116,11 +116,11 @@
   filter: brightness(0.97);
 }
 .st-grid .h-opt:hover {
-  background: #f2f4f6 !important;
+  background: var(--stx-bg-f2f4f6, #f2f4f6) !important;
 }
 .st-grid .h-row:hover {
-  background: #f9fbfa;
+  background: var(--stx-bg-f9fbfa, #f9fbfa);
 }
 .st-grid .h-close:hover {
-  background: #f9f9fb !important;
+  background: var(--stx-bg-f9f9fb, #f9f9fb) !important;
 }

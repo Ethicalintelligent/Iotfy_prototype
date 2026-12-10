@@ -15,7 +15,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ErrorState } from '../smart-track/kit';
+import { ErrorState, stTheme } from '../smart-track/kit';
 import {
   demoAlerts,
   demoHistory,
@@ -399,7 +399,7 @@ export function portalRoot(scope = 'st-tracking'): HTMLElement {
     root.id = `${scope}-portal`;
     root.className = `${scope} st-portal`;
     root.dataset.st = '';
-    root.dataset.theme = 'light';
+    root.dataset.theme = stTheme();
     document.body.appendChild(root);
   }
   return root;

@@ -6,7 +6,7 @@ import { statusText, type GridVehicle } from './model';
 
 function Th({ children, pad = '10px 8px' }: { children: ReactNode; pad?: string }) {
   return (
-    <th scope="col" style={{ padding: pad, fontSize: 12, fontWeight: 700, color: '#3D4A5C' }}>
+    <th scope="col" style={{ padding: pad, fontSize: 12, fontWeight: 700, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
       {children}
     </th>
   );
@@ -19,13 +19,13 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
       style={{
         overflowX: 'auto',
         borderRadius: 10,
-        background: '#fff',
-        boxShadow: 'inset 0 0 0 1px #E9ECEF',
+        background: 'var(--stx-bg-ffffff, #fff)',
+        boxShadow: 'inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
       }}
     >
       <table style={{ width: '100%', minWidth: 1180, borderCollapse: 'collapse', fontSize: 12.5 }}>
         <thead>
-          <tr style={{ background: '#F4F6F8', textAlign: 'left' }}>
+          <tr style={{ background: 'var(--stx-bg-f4f6f8, #F4F6F8)', textAlign: 'left' }}>
             <Th pad="10px 12px">Vehicle</Th>
             <Th>Status</Th>
             <Th>Indicators</Th>
@@ -42,7 +42,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
           {vehicles.map((v) => {
             const c = cardLook(v);
             return (
-              <tr key={v.id} className="h-row" style={{ boxShadow: 'inset 0 -1px 0 #EEF0F2' }}>
+              <tr key={v.id} className="h-row" style={{ boxShadow: 'inset 0 -1px 0 var(--stx-ln-eef0f2, #EEF0F2)' }}>
                 <td style={{ padding: '6px 12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <img
@@ -53,7 +53,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     <span style={{ display: 'flex', flexDirection: 'column', lineHeight: '15px' }}>
                       {/* The plate dark and bold, the name (call sign) light; no plate: the name leads. */}
                       <b style={{ fontWeight: 700 }}>{v.plate !== '—' ? v.plate : v.name}</b>
-                      <span style={{ fontSize: 11.5, color: '#6B7685' }}>{v.plate !== '—' ? v.name : '—'}</span>
+                      <span style={{ fontSize: 11.5, color: 'var(--stx-fg-6b7685, #6B7685)' }}>{v.plate !== '—' ? v.name : '—'}</span>
                     </span>
                   </div>
                 </td>
@@ -75,7 +75,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     }}
                   >
                     <span
-                      style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff' }}
+                      style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--stx-bg-ffffff, #fff)' }}
                     />
                     {statusText(v.status)}
                   </span>
@@ -167,11 +167,11 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                         {s.text}
                       </span>
                     ))}
-                    {!c.sensors.length && <span style={{ color: '#94A0AF' }}>—</span>}
+                    {!c.sensors.length && <span style={{ color: 'var(--stx-fg-94a0af, #94A0AF)' }}>—</span>}
                   </div>
                 </td>
                 <td style={{ padding: '6px 8px', fontWeight: 700, color: c.vsFg }}>{v.vstatus}</td>
-                <td style={{ padding: '6px 12px 6px 8px', whiteSpace: 'nowrap', color: '#3D4A5C' }}>
+                <td style={{ padding: '6px 12px 6px 8px', whiteSpace: 'nowrap', color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
                   {v.updated}
                 </td>
               </tr>

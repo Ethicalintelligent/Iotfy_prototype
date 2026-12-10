@@ -25,7 +25,7 @@ import { VehicleCard, type CardAction } from './VehicleCard';
 import { VehicleList } from './VehicleList';
 import { PAGE_TEXT, PageFrame } from './PageFrame';
 import { VehiclePopups, type OpenPopup } from './popups';
-import { ScopeAs } from '../smart-track/kit';
+import { ScopeAs, stTheme } from '../smart-track/kit';
 import {
   PAGE_SIZE,
   PAGE_SIZES,
@@ -65,13 +65,13 @@ const searchText = (v: GridVehicle) =>
 const MESSAGE = {
   padding: '48px 16px',
   textAlign: 'center',
-  color: '#6B7685',
+  color: 'var(--stx-fg-6b7685, #6B7685)',
   fontSize: 13,
 } as const;
 const LINK_BUTTON = {
   border: 'none',
   background: 'transparent',
-  color: '#0E7F5E',
+  color: 'var(--stx-fg-0e7f5e, #0E7F5E)',
   fontFamily: 'inherit',
   fontSize: 13,
   fontWeight: 700,
@@ -168,7 +168,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
 
   // The header controls carry the page's style scope; the scope's page rules (height, background,
   // overflow: hidden) must not apply to them, or their menus would be cut off.
-  const headerScope = { className: SCOPE, 'data-st': '' };
+  const headerScope = { className: SCOPE, 'data-st': '', 'data-theme': stTheme() };
   const headerBox = {
     ...PAGE_TEXT,
     position: 'relative',

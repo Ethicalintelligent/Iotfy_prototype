@@ -98,56 +98,57 @@ interface StatusLook {
 export const STATUS_LOOK: Record<Status, StatusLook> = {
   Running: {
     dot: '#009863',
-    fg: '#009863',
+    fg: 'var(--stx-fg-009863, #009863)',
     ring: '#03AD86',
     grad: 'linear-gradient(90deg,#005965 0%,#009863 100%)',
   },
   Stopped: {
     dot: '#F90507',
-    fg: '#F90507',
+    fg: 'var(--stx-fg-f90507, #F90507)',
     ring: '#FF8A8A',
     grad: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)',
   },
   Idle: {
     dot: '#0363FF',
-    fg: '#0363FF',
+    fg: 'var(--stx-fg-0363ff, #0363FF)',
     ring: '#8BB8FF',
     grad: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)',
   },
   Overspeed: {
     dot: '#FF6B2C',
-    fg: '#FF5A1F',
+    fg: 'var(--stx-fg-ff5a1f, #FF5A1F)',
     ring: '#FFA36B',
     grad: 'linear-gradient(90deg,#FF5A14 0%,#FF6F2A 55%,#FF9447 100%)',
   },
   Towed: {
     dot: '#4BA9B5',
-    fg: '#11636A',
-    ring: '#6FE0E0',
+    fg: 'var(--stx-fg-11636a, #11636A)',
+    ring: 'var(--stx-ln-6fe0e0, #6FE0E0)',
     grad: 'linear-gradient(90deg,#2B98A5 0%,#4FB3BE 55%,#86D0D6 100%)',
   },
   'No Transmit': {
     dot: '#1F2328',
-    fg: '#111827',
+    fg: 'var(--stx-fg-111827, #111827)',
     ring: '#6B7280',
     grad: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)',
   },
   'Yet to Transmit': {
     dot: '#9AA3B2',
-    fg: '#8A94A6',
+    fg: 'var(--stx-fg-8a94a6, #8A94A6)',
     ring: '#C3C9D2',
     grad: 'linear-gradient(90deg,#7C8798 0%,#9AA3B2 55%,#C3C9D2 100%)',
   },
 };
 /** Status pill: [text colour, soft background]. */
+/* dark-vars: fg, bg (tools/design-import/dark-vars.cjs) */
 export const STATUS_PILL: Record<Status, [string, string]> = {
-  Running: ['#009863', '#E6F5EF'],
-  Stopped: ['#F90507', '#FDECEC'],
-  Idle: ['#0363FF', '#E8F0FF'],
-  Overspeed: ['#F76C09', '#FFF1E6'],
-  Towed: ['#07B1B4', '#E3F7F7'],
-  'No Transmit': ['#2B333C', '#ECEEF0'],
-  'Yet to Transmit': ['#748093', '#F2F4F6'],
+  Running: ['var(--stx-fg-009863, #009863)', 'var(--stx-bg-e6f5ef, #E6F5EF)'],
+  Stopped: ['var(--stx-fg-f90507, #F90507)', 'var(--stx-bg-fdecec, #FDECEC)'],
+  Idle: ['var(--stx-fg-0363ff, #0363FF)', 'var(--stx-bg-e8f0ff, #E8F0FF)'],
+  Overspeed: ['#F76C09', 'var(--stx-bg-fff1e6, #FFF1E6)'],
+  Towed: ['#07B1B4', 'var(--stx-bg-e3f7f7, #E3F7F7)'],
+  'No Transmit': ['var(--stx-fg-2b333c, #2B333C)', 'var(--stx-bg-eceef0, #ECEEF0)'],
+  'Yet to Transmit': ['var(--stx-fg-748093, #748093)', 'var(--stx-bg-f2f4f6, #F2F4F6)'],
 };
 
 export type StatusChoice = Status | 'all';

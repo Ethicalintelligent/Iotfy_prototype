@@ -20,8 +20,8 @@
   padding: 0 12px;
   gap: 8px;
   border-radius: 8px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px #e6e9ed;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e6e9ed, #e6e9ed);
 }
 :is(.st-manage, .st-reports)[data-st][data-st] .td-manage__bar.td-manage__bar > .td-gv__search input {
   font-size: 13px;
@@ -35,9 +35,9 @@
   width: 44px;
   height: 34px;
   border-radius: 8px;
-  background: #e8f5ef;
-  box-shadow: inset 0 0 0 1.5px #a9d8c3;
-  color: #12955f;
+  background: var(--stx-bg-e8f5ef, #e8f5ef);
+  box-shadow: inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #a9d8c3);
+  color: var(--stx-fg-12955f, #12955f);
 }
 .st-reports[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn:is([aria-expanded='true'], .is-on) {
   background: linear-gradient(90deg, #009863 0%, #005965 100%);

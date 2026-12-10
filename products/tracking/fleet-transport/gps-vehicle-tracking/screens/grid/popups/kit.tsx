@@ -138,7 +138,8 @@ export function I({
 export const Ic = ({ k, size }: { k: IconKey; size?: number }) => <I d={IC[k]} size={size} />;
 
 /* developer-provided icons (nearby-vehicles-*.svg, vehicle-details-*.svg) */
-const ICN = { dark: '#01152C', green: '#0B9467', white: '#FFFFFF' } as const;
+/** dark: a variable so the dark theme can lighten it (smart-track/dark-theme.css). */
+const ICN = { dark: 'var(--st-ico-dark, #01152C)', green: '#0B9467', white: '#FFFFFF' } as const;
 type Tone = keyof typeof ICN;
 export function IcoNearby({ size, tone }: { size: number; tone: Tone }) {
   return (
@@ -224,14 +225,15 @@ const GKEY: Record<string, keyof typeof GAUGE> = {
 };
 export const gaugeOf = (s: string) => GAUGE[GKEY[s] ?? 'running'];
 
+/* dark-vars: bg, fg (tools/design-import/dark-vars.cjs) */
 const TINT: Record<string, [string, string]> = {
-  Running: ['#E6F6EF', '#009863'],
-  Stopped: ['#FDECEC', '#E0161B'],
-  Idle: ['#E8F0FF', '#0363FF'],
-  Overspeed: ['#FFF0E8', '#FF5A1F'],
-  Towed: ['#E5F5F6', '#2B98A5'],
-  'No Transmit': ['#ECEDEF', '#1F2328'],
-  'Yet to Transmit': ['#F1F3F5', '#6B7685'],
+  Running: ['var(--stx-bg-e6f6ef, #E6F6EF)', 'var(--stx-fg-009863, #009863)'],
+  Stopped: ['var(--stx-bg-fdecec, #FDECEC)', 'var(--stx-fg-e0161b, #E0161B)'],
+  Idle: ['var(--stx-bg-e8f0ff, #E8F0FF)', 'var(--stx-fg-0363ff, #0363FF)'],
+  Overspeed: ['var(--stx-bg-fff0e8, #FFF0E8)', 'var(--stx-fg-ff5a1f, #FF5A1F)'],
+  Towed: ['var(--stx-bg-e5f5f6, #E5F5F6)', 'var(--stx-fg-2b98a5, #2B98A5)'],
+  'No Transmit': ['var(--stx-bg-ecedef, #ECEDEF)', 'var(--stx-fg-1f2328, #1F2328)'],
+  'Yet to Transmit': ['var(--stx-bg-f1f3f5, #F1F3F5)', 'var(--stx-fg-6b7685, #6B7685)'],
 };
 export function TintChip({ s }: { s: string }) {
   const t = TINT[s] ?? TINT['Yet to Transmit']!;

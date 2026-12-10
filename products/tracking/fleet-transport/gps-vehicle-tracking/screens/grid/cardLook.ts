@@ -85,14 +85,15 @@ const SHORT_LABEL: Record<string, string> = {
 };
 
 function chip(label: string, value: string, color: string): InputChip {
+  /* dark-vars: bg, fg (tools/design-import/dark-vars.cjs) */
   const [bg, fg] =
     color === GREEN
-      ? ['#E6F5EF', '#0A6B4B']
+      ? ['var(--stx-bg-e6f5ef, #E6F5EF)', 'var(--stx-fg-0a6b4b, #0A6B4B)']
       : color === ORANGE
-        ? ['#FFF1E6', '#B4530A']
+        ? ['var(--stx-bg-fff1e6, #FFF1E6)', 'var(--stx-fg-b4530a, #B4530A)']
         : color === RED
-          ? ['#FDECEC', '#C70406']
-          : ['#F1F3F5', '#6B7685'];
+          ? ['var(--stx-bg-fdecec, #FDECEC)', 'var(--stx-fg-c70406, #C70406)']
+          : ['var(--stx-bg-f1f3f5, #F1F3F5)', 'var(--stx-fg-6b7685, #6B7685)'];
   return {
     label,
     value,
@@ -184,9 +185,9 @@ export function cardLook(v: GridVehicle): CardLook {
   return {
     vehicle: v,
     grad: look.grad,
-    speedFg: (num(v.speed) ?? 0) > 0 ? '#009863' : '#3D4A5C',
-    opFg: isUnassigned(v.operator) ? '#748093' : '#4B5563',
-    vsFg: v.vstatus === 'Maintenance' ? '#B4530A' : '#0E7F5E',
+    speedFg: (num(v.speed) ?? 0) > 0 ? 'var(--stx-fg-009863, #009863)' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
+    opFg: isUnassigned(v.operator) ? 'var(--stx-fg-748093, #748093)' : 'var(--stx-fg-4b5563, #4B5563)',
+    vsFg: v.vstatus === 'Maintenance' ? 'var(--stx-fg-b4530a, #B4530A)' : 'var(--stx-fg-0e7f5e, #0E7F5E)',
     dateShort: (/^(\d{1,2} [A-Za-z]{3} \d{4})/.exec(v.updated) ?? ['', 'No update'])[1],
     timeShort: (/(\d{1,2}:\d{2}(?::\d{2})? [AP]M)$/.exec(v.updated) ?? ['', ''])[1],
     pillSpace: `${(v.status.length * 6 + 30).toFixed(0)}px`,
@@ -201,9 +202,9 @@ export function cardLook(v: GridVehicle): CardLook {
         source: s.source,
         value: s.value,
         range: `Range ${s.range ?? ''}`,
-        bg: bad ? '#FFF4F4' : '#F6FBF8',
+        bg: bad ? 'var(--stx-bg-fff4f4, #FFF4F4)' : 'var(--stx-bg-f6fbf8, #F6FBF8)',
         line: bad ? '#FBD0D0' : '#D5EEE2',
-        fg: bad ? '#C70406' : '#0B1B2B',
+        fg: bad ? 'var(--stx-fg-c70406, #C70406)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
       };
     }),
     device: [
@@ -228,8 +229,8 @@ export function cardLook(v: GridVehicle): CardLook {
       const bad = outOfRange(s);
       return {
         text: `${s.name} ${s.value}`,
-        bg: bad ? '#FDECEC' : '#E6F5EF',
-        fg: bad ? '#C70406' : '#0A6B4B',
+        bg: bad ? 'var(--stx-bg-fdecec, #FDECEC)' : 'var(--stx-bg-e6f5ef, #E6F5EF)',
+        fg: bad ? 'var(--stx-fg-c70406, #C70406)' : 'var(--stx-fg-0a6b4b, #0A6B4B)',
       };
     }),
   };

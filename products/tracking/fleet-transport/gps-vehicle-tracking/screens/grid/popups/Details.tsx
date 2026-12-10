@@ -33,6 +33,7 @@ import {
   type PV,
 } from './kit';
 import './popups-details.css';
+import { stTheme } from '../../smart-track/kit';
 
 const ATYPES = [
   { n: 'Device offline', ic: IC.offline, bg: '#1F2328', d: 'No data for 30 min (limit 30 min)' },
@@ -567,7 +568,7 @@ function Extras({ v }: { v: PV }) {
         <DeviceHealth v={v} />
         <Sensors v={v} />
       </div>
-      <div className="st-dash pp-dash">
+      <div className="st-dash pp-dash" data-st="" data-theme={stTheme()}>
         <div className="pp-dash-grid">
           <ActivityTimeline v={v} />
           <OdoOverview v={v} />
@@ -636,7 +637,7 @@ export function DetailsPopup({
               <b>Live Location</b>
               <small>Updated {lastUpdateText(v)}</small>
             </div>
-            <span style={{ marginLeft: 'auto', fontWeight: 700, color: '#4E5A6B', fontSize: 13 }}>
+            <span style={{ marginLeft: 'auto', fontWeight: 700, color: 'var(--st-text-soft, #4E5A6B)', fontSize: 13 }}>
               {c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : '—'}
             </span>
           </div>
@@ -680,7 +681,7 @@ export function DetailsPopup({
               </div>
             ))
           ) : (
-            <div style={{ textAlign: 'center', color: '#6B7685', padding: '40px 10px' }}>
+            <div style={{ textAlign: 'center', color: 'var(--st-text-muted, #6B7685)', padding: '40px 10px' }}>
               <div
                 style={{
                   width: 44,

@@ -169,7 +169,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
       icon={<I d={IC.lock} size={14} />}
       title="Vehicle Immobilizer"
       extra={
-        <span className="pp-gchip pp-istate" style={{ background: state === null ? '#8A94A6' : dis ? '#E0161B' : '#009863' }}>
+        <span className="pp-gchip pp-istate" style={{ background: state === null ? 'var(--st-chip-grey, #8A94A6)' : dis ? '#E0161B' : '#009863' }}>
           <i />
           {state === null ? 'Not set from the platform' : dis ? 'Immobilized' : 'Engine enabled'}
         </span>
@@ -309,7 +309,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                 </span>
                 <b style={{ fontSize: 15 }}>{ask === 'on' ? 'Turn on the immobilizer?' : 'Turn off the immobilizer?'}</b>
               </div>
-              <div style={{ color: '#4E5A6B', lineHeight: 1.5, margin: '12px 0 16px' }}>
+              <div style={{ color: 'var(--st-text-soft, #4E5A6B)', lineHeight: 1.5, margin: '12px 0 16px' }}>
                 {ask === 'on' && (
                   <div className="im6-cfwarn">
                     <I d={IC.warn} size={16} />

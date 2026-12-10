@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { cx } from '../cx';
+import { Icon } from './basics';
 
 // Every field follows the editing model: pass `readOnly` until the user presses Edit.
 // Read-only fields look like plain text (no box), as in the legacy "locked" page.
@@ -181,7 +182,8 @@ export function SelectField({
       required={required}
       action={action}
     >
-      <select
+      <Select
+        locked={readOnly}
         id={id}
         name={name}
         className={inputClass(readOnly, undefined, error)}
@@ -198,8 +200,39 @@ export function SelectField({
             {o.label}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
+  );
+}
+
+/**
+ * A plain <select> with the IoTIFY chevron instead of the browser's arrow (same place in every
+ * browser). Use it for every drop-down that isn't a SelectField. `size="sm"`: compact (pagers).
+ */
+export function Select({
+  size = 'md',
+  locked,
+  wrapClassName,
+  ...rest
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> & {
+  size?: 'md' | 'sm';
+  /** Read-only look (no chevron), as SelectField before Edit. */
+  locked?: boolean;
+  /** Class on the wrapper (layout: flex, width). */
+  wrapClassName?: string;
+}) {
+  return (
+    <span
+      className={cx(
+        'ui-select',
+        size === 'sm' && 'ui-select--sm',
+        locked && 'ui-select--locked',
+        wrapClassName,
+      )}
+    >
+      <select {...rest} />
+      {!locked && <Icon name="down" size={size === 'sm' ? 14 : 16} className="ui-select__chev" />}
+    </span>
   );
 }
 
