@@ -29,7 +29,8 @@ export const CHIP_OF: Record<PillKey, string> = {
 
 // The header controls carry the page's style scope; the scope's page rules (height, background,
 // overflow) must not apply to them (as Tracking's header controls).
-const headerScope = { className: 'st-central', 'data-st': '', 'data-theme': stTheme() };
+// read at each render: the theme can change while the page is open (Application Settings)
+const headerScope = () => ({ className: 'st-central', 'data-st': '', 'data-theme': stTheme() });
 const headerBox = {
   lineHeight: 'normal',
   fontSize: 16,
@@ -68,7 +69,7 @@ export function CentralHeader({
         <HeaderSlot side="left">
           <section
             aria-label="Status filter"
-            {...headerScope}
+            {...headerScope()}
             style={{ ...headerBox, display: 'flex' }}
           >
             <StatusPills page="central" active={active} counts={counts} onPick={onPick} />
@@ -78,7 +79,7 @@ export function CentralHeader({
       <HeaderSlot side="right">
         <section
           aria-label="Tracking mode"
-          {...headerScope}
+          {...headerScope()}
           style={{ ...headerBox, display: 'flex', margin: '0 6px 0 0' }}
         >
           <div

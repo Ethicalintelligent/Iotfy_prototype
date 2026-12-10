@@ -149,6 +149,35 @@ Turned on with `<html data-theme="dark">` (Customer Apps only, since 10 Dec 2026
 | Shadows | `--shadow-*` | `0 8px 24px rgba(0,0,0,.45)` (cards: `0 2px 10px rgba(0,0,0,.3)` + 1px `#263140` ring) |
 | Scrim | `--scrim` | `rgba(0,0,0,.6)` |
 
+### 2.10 Theme mode and accent colour (Customer Apps)
+
+**Theme mode.** Application Settings offers **Light / Dark / System** (System follows the computer's
+setting and changes with it). The choice applies at once: `packages/ui/src/theme.ts` sets
+`<html data-theme>` (and `data-theme-mode`, `color-scheme`, `<meta name="theme-color">`), keeps it in
+this browser (`localStorage`: `app-theme`, `app-primary`) and sends a `themechange` event. An inline
+script in `apps/customer-apps/index.html` applies the same choice before the stylesheets load (no
+flash; keep it in step with `theme.ts`). After sign-in the account's saved settings
+(`gps.user_settings`) win once per sign-in. Only the Customer Apps offer the choice
+(`<html data-theme-switch>`); the Admin Console and Partner Portal stay light and hide the Appearance
+card. Nothing stored: dark and the EIT green.
+
+**Accent colour** (`<html data-accent>`; none = the EIT green of §2.1). Each accent replaces the brand
+tokens (`--eit-green`, `--eit-teal`, `--eit-mint`, the selection and active tokens, `--link`,
+`--focus-ring`, `--glow-brand`, `--chart-bar` / `--chart-bar-on`, `--nav-active-icon`; in dark also
+`--grad-brand` and `--green-fill`). Status colours (§2.2, §2.4) never change. GPS Vehicle Tracking and
+Fleet Management keep their approved designs' brand colours.
+
+| Accent | Light: button / link · deep · focus | Dark: link · bright · chart bar | Checked |
+|---|---|---|---|
+| Green (default) | §2.1 values | §2.9 values | as §2.9 |
+| Blue | `#1d4ed8` · `#1e3a8a` · `#2563eb` | `#8ab4ff` · `#3b82f6` · `#3a68bf` | white on button 6.7:1, links 6.3:1 or more, focus 5.2:1, bar 3.3:1 |
+| Purple | `#6d28d9` · `#4c1d95` · `#7c3aed` | `#c4a7ff` · `#8b5cf6` · `#7655c4` | 7.1:1 · 6.7:1 · 5.7:1 · 3.3:1 |
+| Orange | `#c2410c` · `#9a3412` · `#ea580c` | `#fdba74` · `#f97316` · `#a8582a` | 5.2:1 · 4.9:1 · 3.6:1 · 3.5:1 |
+| Teal | `#0f766e` · `#134e4a` · `#0d9488` | `#5eead4` · `#14b8a6` · `#1b7a71` | 5.5:1 · 5.2:1 · 3.7:1 · 3.5:1 |
+
+Light selection tints: blue `#e8f0ff`, purple `#f3edff`, orange `#fff2e8`, teal `#e7f6f4` (selected text
+on them 6.6:1 or more). Dark selection tints: the bright tone at 16% (ring 45%, hover 8%).
+
 ## 3. Typography
 
 Font: **Instrument Sans** (`--font`), weights 400–700 loaded from Google Fonts.

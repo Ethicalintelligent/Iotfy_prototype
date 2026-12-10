@@ -96,6 +96,9 @@
   --eit-mint: #03ad86;
   --eit-teal-deep: #016a64;
   --grad-brand: linear-gradient(90deg, var(--eit-green) 0%, var(--eit-teal) 100%);
+  /* the accent's bright tone under a name nothing else redefines (account panels copy it into
+     their own --eit-mint; packages/auth/src/account/refShell.tsx) */
+  --accent-mint: var(--eit-mint);
 
   /* ink and surfaces */
   --ink: var(--eit-ink-app);
@@ -385,4 +388,170 @@
   --shadow-map-ctl: 0 3px 10px rgba(0, 0, 0, 0.45);
   --on-fill: 0 1px 1px rgba(0, 0, 0, 0.3);
   --scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* ===== Accent colours (Application Settings › Primary theme colour; Customer Apps) =====
+   <html data-accent="blue|purple|orange|teal">; none = the EIT green above. Each accent replaces the
+   brand tokens (primary buttons, selected tab, links, selection, focus ring, chart highlight) with a
+   light set and a dark set, every pair checked: white on buttons 5.2:1 or more, links and selected
+   text 4.5:1 or more, focus rings and chart bars 3:1 or more (docs/DESIGN_SYSTEM.md §2.10). */
+[data-accent='blue'] {
+  --eit-green: #1d4ed8;
+  --eit-teal: #1e3a8a;
+  --eit-mint: #2563eb;
+  --eit-select-bg: #e8f0ff;
+  --eit-select-ring: #a8c4ff;
+  --eit-select-icon: #2563eb;
+  --eit-select-fg: #1e40af;
+  --eit-active-bg: #e8f0ff;
+  --eit-active-fg: #1d4ed8;
+  --eit-hover-fg: #1e40af;
+  --eit-menu-on: #e8f0ff;
+  --hover-green: #f3f7ff;
+  --link: #1d4ed8;
+  --link-hover: #1e3a8a;
+  --focus-ring: inset 0 0 0 1.5px #2563eb;
+  --glow-brand: 0 0 8px 0 #3b82f6;
+  --chart-bar: #bfd4ff;
+  --chart-bar-on: #3b82f6;
+  --nav-active-icon: #8ab4ff;
+}
+[data-theme='dark'][data-accent='blue'] {
+  --eit-mint: #3b82f6;
+  --grad-brand: linear-gradient(90deg, #1d4ed8 0%, #1e3a8a 100%);
+  --green-fill: #1d4ed8;
+  --link: #8ab4ff;
+  --link-hover: #3b82f6;
+  --eit-select-bg: rgba(59, 130, 246, 0.16);
+  --eit-select-ring: rgba(59, 130, 246, 0.45);
+  --eit-select-icon: #8ab4ff;
+  --eit-select-fg: #8ab4ff;
+  --eit-active-bg: rgba(59, 130, 246, 0.16);
+  --eit-active-fg: #8ab4ff;
+  --eit-hover-fg: #8ab4ff;
+  --eit-menu-on: rgba(59, 130, 246, 0.16);
+  --hover-green: rgba(59, 130, 246, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #3b82f6;
+  --chart-bar: #3a68bf;
+  --chart-bar-on: #8ab4ff;
+}
+[data-accent='purple'] {
+  --eit-green: #6d28d9;
+  --eit-teal: #4c1d95;
+  --eit-mint: #7c3aed;
+  --eit-select-bg: #f3edff;
+  --eit-select-ring: #cfbaf9;
+  --eit-select-icon: #7c3aed;
+  --eit-select-fg: #5b21b6;
+  --eit-active-bg: #f3edff;
+  --eit-active-fg: #6d28d9;
+  --eit-hover-fg: #5b21b6;
+  --eit-menu-on: #f3edff;
+  --hover-green: #f8f5ff;
+  --link: #6d28d9;
+  --link-hover: #4c1d95;
+  --focus-ring: inset 0 0 0 1.5px #7c3aed;
+  --glow-brand: 0 0 8px 0 #8b5cf6;
+  --chart-bar: #ddd0fb;
+  --chart-bar-on: #8b5cf6;
+  --nav-active-icon: #c4a7ff;
+}
+[data-theme='dark'][data-accent='purple'] {
+  --eit-mint: #8b5cf6;
+  --grad-brand: linear-gradient(90deg, #6d28d9 0%, #4c1d95 100%);
+  --green-fill: #6d28d9;
+  --link: #c4a7ff;
+  --link-hover: #8b5cf6;
+  --eit-select-bg: rgba(139, 92, 246, 0.16);
+  --eit-select-ring: rgba(139, 92, 246, 0.45);
+  --eit-select-icon: #c4a7ff;
+  --eit-select-fg: #c4a7ff;
+  --eit-active-bg: rgba(139, 92, 246, 0.16);
+  --eit-active-fg: #c4a7ff;
+  --eit-hover-fg: #c4a7ff;
+  --eit-menu-on: rgba(139, 92, 246, 0.16);
+  --hover-green: rgba(139, 92, 246, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #8b5cf6;
+  --chart-bar: #7655c4;
+  --chart-bar-on: #c4a7ff;
+}
+[data-accent='orange'] {
+  --eit-green: #c2410c;
+  --eit-teal: #9a3412;
+  --eit-mint: #ea580c;
+  --eit-select-bg: #fff2e8;
+  --eit-select-ring: #fbcaa6;
+  --eit-select-icon: #ea580c;
+  --eit-select-fg: #9a3412;
+  --eit-active-bg: #fff2e8;
+  --eit-active-fg: #c2410c;
+  --eit-hover-fg: #9a3412;
+  --eit-menu-on: #fff2e8;
+  --hover-green: #fff8f3;
+  --link: #c2410c;
+  --link-hover: #9a3412;
+  --focus-ring: inset 0 0 0 1.5px #ea580c;
+  --glow-brand: 0 0 8px 0 #f97316;
+  --chart-bar: #fdd5b8;
+  --chart-bar-on: #f97316;
+  --nav-active-icon: #fdba74;
+}
+[data-theme='dark'][data-accent='orange'] {
+  --eit-mint: #f97316;
+  --grad-brand: linear-gradient(90deg, #c2410c 0%, #9a3412 100%);
+  --green-fill: #c2410c;
+  --link: #fdba74;
+  --link-hover: #f97316;
+  --eit-select-bg: rgba(249, 115, 22, 0.16);
+  --eit-select-ring: rgba(249, 115, 22, 0.45);
+  --eit-select-icon: #fdba74;
+  --eit-select-fg: #fdba74;
+  --eit-active-bg: rgba(249, 115, 22, 0.16);
+  --eit-active-fg: #fdba74;
+  --eit-hover-fg: #fdba74;
+  --eit-menu-on: rgba(249, 115, 22, 0.16);
+  --hover-green: rgba(249, 115, 22, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #f97316;
+  --chart-bar: #a8582a;
+  --chart-bar-on: #fdba74;
+}
+[data-accent='teal'] {
+  --eit-green: #0f766e;
+  --eit-teal: #134e4a;
+  --eit-mint: #0d9488;
+  --eit-select-bg: #e7f6f4;
+  --eit-select-ring: #a3ddd6;
+  --eit-select-icon: #0d9488;
+  --eit-select-fg: #115e59;
+  --eit-active-bg: #e7f6f4;
+  --eit-active-fg: #0f766e;
+  --eit-hover-fg: #115e59;
+  --eit-menu-on: #e7f6f4;
+  --hover-green: #f2fbfa;
+  --link: #0f766e;
+  --link-hover: #134e4a;
+  --focus-ring: inset 0 0 0 1.5px #0d9488;
+  --glow-brand: 0 0 8px 0 #14b8a6;
+  --chart-bar: #b5e6e0;
+  --chart-bar-on: #14b8a6;
+  --nav-active-icon: #5eead4;
+}
+[data-theme='dark'][data-accent='teal'] {
+  --eit-mint: #14b8a6;
+  --grad-brand: linear-gradient(90deg, #0f766e 0%, #134e4a 100%);
+  --green-fill: #0f766e;
+  --link: #5eead4;
+  --link-hover: #14b8a6;
+  --eit-select-bg: rgba(20, 184, 166, 0.16);
+  --eit-select-ring: rgba(20, 184, 166, 0.45);
+  --eit-select-icon: #5eead4;
+  --eit-select-fg: #5eead4;
+  --eit-active-bg: rgba(20, 184, 166, 0.16);
+  --eit-active-fg: #5eead4;
+  --eit-hover-fg: #5eead4;
+  --eit-menu-on: rgba(20, 184, 166, 0.16);
+  --hover-green: rgba(20, 184, 166, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #14b8a6;
+  --chart-bar: #1b7a71;
+  --chart-bar-on: #5eead4;
 }

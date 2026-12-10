@@ -317,6 +317,12 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
     const home = stored?.home || '/';
     persist(null);
     persistSupport(null);
+    // the next sign-in applies that account's saved theme again (UserMenu's useSavedTheme)
+    try {
+      sessionStorage.removeItem('app-theme-synced');
+    } catch {
+      /* no session storage */
+    }
     navigate(home);
   }, [stored, persist, persistSupport, navigate]);
 
