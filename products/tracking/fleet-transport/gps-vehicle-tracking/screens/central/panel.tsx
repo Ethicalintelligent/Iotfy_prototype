@@ -92,7 +92,7 @@ const LABEL: CSSProperties = {
   fontSize: 11,
   lineHeight: '13px',
   fontWeight: 400,
-  color: '#6B7685',
+  color: 'var(--stx-fg-6b7685, #6B7685)',
 };
 const VALUE: CSSProperties = { fontSize: 12, lineHeight: '15px', fontWeight: 600 };
 const ELLIPSIS: CSSProperties = {
@@ -270,7 +270,8 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, ...style }}>
       <span style={LABEL}>Date</span>
       <span style={{ ...VALUE, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-        {datePart} <span style={{ fontWeight: 500, color: '#6B7685' }}>{timePart}</span>
+        {datePart}{' '}
+        <span style={{ fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' }}>{timePart}</span>
       </span>
     </div>
   );
@@ -306,10 +307,10 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
         width: e.compact ? '100%' : multi || e.noVehicle ? 'fit-content' : PANEL_W,
         height: e.compact ? 'auto' : 94,
         boxSizing: 'border-box',
-        background: '#fff',
+        background: 'var(--stx-bg-ffffff, #fff)',
         borderRadius: 16,
         boxShadow:
-          '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+          '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
         display: 'flex',
         flexWrap: e.compact ? 'wrap' : 'nowrap',
         alignItems: 'center',
@@ -317,7 +318,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
         rowGap: 6,
         padding: '4px 34px 4px 14px',
         fontFamily: FONT,
-        color: '#0B1B2B',
+        color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
       }}
     >
       {e.noVehicle ? (
@@ -360,7 +361,11 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
               minWidth: 0,
             }}
           >
-            <span style={{ fontSize: 11, lineHeight: '13px', color: '#6B7685' }}>Operator</span>
+            <span
+              style={{ fontSize: 11, lineHeight: '13px', color: 'var(--stx-fg-6b7685, #6B7685)' }}
+            >
+              Operator
+            </span>
             <span
               title={operator}
               style={{
@@ -368,12 +373,19 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                 fontSize: 13,
                 lineHeight: '17px',
                 fontWeight: 600,
-                color: '#0B1B2B',
+                color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
               }}
             >
               {operator}
             </span>
-            <span style={{ ...ELLIPSIS, fontSize: 11, lineHeight: '14px', color: '#6B7685' }}>
+            <span
+              style={{
+                ...ELLIPSIS,
+                fontSize: 11,
+                lineHeight: '14px',
+                color: 'var(--stx-fg-6b7685, #6B7685)',
+              }}
+            >
               ID: {e.operatorId?.trim() || '—'}
             </span>
             {where && e.location && (
@@ -389,7 +401,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                   minWidth: 0,
                   fontSize: 11,
                   lineHeight: '14px',
-                  color: '#3D4A5C',
+                  color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
                   textDecoration: 'none',
                   fontVariantNumeric: 'tabular-nums',
                 }}
@@ -465,7 +477,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
               width: 1,
               alignSelf: 'stretch',
               margin: '12px 0 12px 12px',
-              background: '#E3E6EA',
+              background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
               flexShrink: 0,
             }}
           />
@@ -537,7 +549,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                       border: 'none',
                       borderRadius: 6,
                       background: bg,
-                      boxShadow: on ? 'inset 0 0 0 1px #92DBCB' : 'none',
+                      boxShadow: on ? 'inset 0 0 0 1px var(--stx-ln-92dbcb, #92DBCB)' : 'none',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 4,
@@ -560,10 +572,24 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                         }}
                       />
                     )}
-                    <span style={{ fontWeight: 500, color: d.noData ? '#94A0AF' : '#0B1B2B' }}>
+                    <span
+                      style={{
+                        fontWeight: 500,
+                        color: d.noData
+                          ? 'var(--stx-fg-94a0af, #94A0AF)'
+                          : 'var(--stx-fg-0b1b2b, #0B1B2B)',
+                      }}
+                    >
                       {d.day}
                     </span>
-                    <span style={{ fontWeight: 400, color: d.noData ? '#94A0AF' : '#6B7685' }}>
+                    <span
+                      style={{
+                        fontWeight: 400,
+                        color: d.noData
+                          ? 'var(--stx-fg-94a0af, #94A0AF)'
+                          : 'var(--stx-fg-6b7685, #6B7685)',
+                      }}
+                    >
                       {d.noData ? 'No data' : d.range}
                     </span>
                   </button>
@@ -596,7 +622,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
           width: 1,
           alignSelf: 'stretch',
           margin: '12px 0',
-          background: '#E3E6EA',
+          background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
           flexShrink: 0,
         }}
       />
@@ -619,7 +645,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
               {e.odometerKm == null ? '—' : `${Math.round(e.odometerKm)} km`}
             </span>
           </div>
-          <div style={{ width: 1, background: '#E3E6EA', flexShrink: 0 }} />
+          <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, #E3E6EA)', flexShrink: 0 }} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
             <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Vehicle Sensors:</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
@@ -775,9 +801,9 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
             height: 20,
             border: 'none',
             borderRadius: '50%',
-            background: '#fff',
-            boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px #EEF0F2',
-            color: '#3D4A5C',
+            background: 'var(--stx-bg-ffffff, #fff)',
+            boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+            color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
             display: 'grid',
             placeItems: 'center',
             padding: 0,

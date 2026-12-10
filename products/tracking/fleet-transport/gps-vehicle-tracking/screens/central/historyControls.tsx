@@ -112,8 +112,8 @@ const Badge = ({ children }: { children: ReactNode }) => (
       width: 28,
       height: 28,
       borderRadius: 8,
-      background: '#E6F5EF',
-      color: '#0B9467',
+      background: 'var(--stx-bg-e6f5ef, #E6F5EF)',
+      color: 'var(--stx-fg-0b9467, #0B9467)',
       display: 'grid',
       placeItems: 'center',
       flexShrink: 0,
@@ -132,8 +132,8 @@ const Box = ({ state }: { state: 'on' | 'off' | 'some' }) => (
       borderRadius: 6,
       display: 'grid',
       placeItems: 'center',
-      background: state === 'off' ? '#fff' : GRAD,
-      boxShadow: state === 'off' ? 'inset 0 0 0 1.5px #D7D8DB' : 'none',
+      background: state === 'off' ? 'var(--stx-bg-ffffff, #fff)' : GRAD,
+      boxShadow: state === 'off' ? 'inset 0 0 0 1.5px var(--stx-ln-d7d8db, #D7D8DB)' : 'none',
       color: '#fff',
       textShadow: '0 1px 2px rgba(1,29,50,.35)',
     }}
@@ -144,7 +144,9 @@ const Box = ({ state }: { state: 'on' | 'off' | 'some' }) => (
       </Svg>
     )}
     {state === 'some' && (
-      <span style={{ width: 9, height: 2.5, borderRadius: 2, background: '#fff' }} />
+      <span
+        style={{ width: 9, height: 2.5, borderRadius: 2, background: 'var(--stx-bg-ffffff, #fff)' }}
+      />
     )}
   </span>
 );
@@ -200,7 +202,7 @@ function TimePick({
         borderRadius: 6,
         background: on ? GRAD : 'transparent',
         boxShadow: on ? FOCUS : 'none',
-        color: on ? '#fff' : '#0B1B2B',
+        color: on ? '#fff' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
         fontFamily: 'inherit',
         fontSize: 12,
         fontWeight: on ? 700 : 500,
@@ -241,17 +243,17 @@ function TimePick({
           boxSizing: 'border-box',
           border: 'none',
           borderRadius: 8,
-          background: '#fff',
+          background: 'var(--stx-bg-ffffff, #fff)',
           boxShadow: open ? FOCUS : error ? 'inset 0 0 0 1.5px #D92D20' : LINE,
           fontFamily: 'inherit',
           fontSize: 12,
           fontWeight: 600,
-          color: '#0B1B2B',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
           cursor: 'pointer',
           textAlign: 'left',
         }}
       >
-        <span style={{ color: '#6B7685' }}>
+        <span style={{ color: 'var(--stx-fg-6b7685, #6B7685)' }}>
           <Svg s={13}>
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
@@ -275,7 +277,7 @@ function TimePick({
             boxSizing: 'border-box',
             padding: 6,
             borderRadius: 10,
-            background: '#fff',
+            background: 'var(--stx-bg-ffffff, #fff)',
             boxShadow: POP_SHADOW,
             display: 'grid',
             gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
@@ -445,8 +447,18 @@ export function HistoryFilterForm({
               border: 'none',
               borderRadius: 6,
               background: end ? GRAD : 'transparent',
-              boxShadow: end ? FOCUS : iso === today ? 'inset 0 0 0 1px #D5D9DE' : 'none',
-              color: end ? '#fff' : future ? '#C3CAD3' : inside ? '#005965' : '#0B1B2B',
+              boxShadow: end
+                ? FOCUS
+                : iso === today
+                  ? 'inset 0 0 0 1px var(--stx-ln-d5d9de, #D5D9DE)'
+                  : 'none',
+              color: end
+                ? '#fff'
+                : future
+                  ? 'var(--stx-fg-c3cad3, #C3CAD3)'
+                  : inside
+                    ? 'var(--stx-fg-005965, #005965)'
+                    : 'var(--stx-fg-0b1b2b, #0B1B2B)',
               fontFamily: 'inherit',
               fontSize: 11.5,
               fontWeight: end ? 800 : 600,
@@ -470,10 +482,10 @@ export function HistoryFilterForm({
           boxShadow: on ? FOCUS : LINE,
           fontSize: 12,
           fontWeight: 600,
-          color: d ? '#0B1B2B' : '#94A0AF',
+          color: d ? 'var(--stx-fg-0b1b2b, #0B1B2B)' : 'var(--stx-fg-94a0af, #94A0AF)',
         }}
       >
-        <span style={{ color: '#6B7685' }}>
+        <span style={{ color: 'var(--stx-fg-6b7685, #6B7685)' }}>
           <Cal />
         </span>
         <span
@@ -490,7 +502,9 @@ export function HistoryFilterForm({
       </div>
     );
     const cap = (t: string) => (
-      <span style={{ fontSize: 10.5, fontWeight: 700, color: '#748093' }}>{t}</span>
+      <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--stx-fg-748093, #748093)' }}>
+        {t}
+      </span>
     );
     const hint = from
       ? badTime
@@ -511,11 +525,11 @@ export function HistoryFilterForm({
           height: 26,
           border: 'none',
           borderRadius: 6,
-          background: '#F7F8FA',
+          background: 'var(--stx-bg-f7f8fa, #F7F8FA)',
           cursor: 'pointer',
           display: 'grid',
           placeItems: 'center',
-          color: '#0B1B2B',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
         }}
       >
         <Svg s={12} w={2.4}>
@@ -532,7 +546,7 @@ export function HistoryFilterForm({
           zIndex: 10,
           width: 290,
           boxSizing: 'border-box',
-          background: '#fff',
+          background: 'var(--stx-bg-ffffff, #fff)',
           borderRadius: 12,
           boxShadow: POP_SHADOW,
           padding: 12,
@@ -576,7 +590,7 @@ export function HistoryFilterForm({
             gap: 6,
             padding: 8,
             borderRadius: 10,
-            boxShadow: 'inset 0 0 0 1px #E9ECEF',
+            boxShadow: 'inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -594,7 +608,7 @@ export function HistoryFilterForm({
                   textAlign: 'center',
                   fontSize: 10.5,
                   fontWeight: 700,
-                  color: '#748093',
+                  color: 'var(--stx-fg-748093, #748093)',
                   padding: '2px 0',
                 }}
               >
@@ -610,10 +624,19 @@ export function HistoryFilterForm({
             alignItems: 'center',
             gap: 8,
             paddingTop: 8,
-            borderTop: '1px solid #EEF0F2',
+            borderTop: '1px solid var(--stx-ln-eef0f2, #EEF0F2)',
           }}
         >
-          <span style={{ flex: 1, fontSize: 11, fontWeight: 600, color: '#748093' }}>{hint}</span>
+          <span
+            style={{
+              flex: 1,
+              fontSize: 11,
+              fontWeight: 600,
+              color: 'var(--stx-fg-748093, #748093)',
+            }}
+          >
+            {hint}
+          </span>
           <button
             type="button"
             onClick={() => setCal({ ...cal, from: '', to: '' })}
@@ -622,11 +645,11 @@ export function HistoryFilterForm({
               padding: '0 12px',
               border: 'none',
               borderRadius: 8,
-              background: '#F7F8FA',
+              background: 'var(--stx-bg-f7f8fa, #F7F8FA)',
               fontFamily: 'inherit',
               fontSize: 12,
               fontWeight: 700,
-              color: '#0B1B2B',
+              color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
               cursor: 'pointer',
             }}
           >
@@ -711,11 +734,13 @@ export function HistoryFilterForm({
             padding: '0 28px 0 11px',
             border: 'none',
             borderRadius: 8,
-            background: '#fff',
+            background: 'var(--stx-bg-ffffff, #fff)',
             boxShadow: opOpen ? FOCUS : LINE,
             fontFamily: 'inherit',
             fontSize: 12,
-            color: picked.length ? '#0B1B2B' : '#6B7685',
+            color: picked.length
+              ? 'var(--stx-fg-0b1b2b, #0B1B2B)'
+              : 'var(--stx-fg-6b7685, #6B7685)',
             cursor: 'pointer',
             textAlign: 'left',
           }}
@@ -750,7 +775,7 @@ export function HistoryFilterForm({
                 width: 272,
                 boxSizing: 'border-box',
                 padding: 8,
-                background: '#fff',
+                background: 'var(--stx-bg-ffffff, #fff)',
                 borderRadius: 10,
                 boxShadow: POP_SHADOW,
                 display: 'flex',
@@ -770,7 +795,7 @@ export function HistoryFilterForm({
                   borderRadius: 8,
                   background: FIELD_BG,
                   boxShadow: SOFT,
-                  color: '#748093',
+                  color: 'var(--stx-fg-748093, #748093)',
                 }}
               >
                 <Svg s={14}>
@@ -790,7 +815,7 @@ export function HistoryFilterForm({
                     background: 'transparent',
                     fontFamily: 'inherit',
                     fontSize: 12,
-                    color: '#0B1B2B',
+                    color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                   }}
                 />
               </div>
@@ -802,7 +827,7 @@ export function HistoryFilterForm({
                   boxSizing: 'border-box',
                   padding: 6,
                   borderRadius: 10,
-                  border: '1px solid #D7D8DB',
+                  border: '1px solid var(--stx-ln-d7d8db, #D7D8DB)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 2,
@@ -829,7 +854,7 @@ export function HistoryFilterForm({
                       padding: '0 8px 0 4px',
                       border: 'none',
                       borderRadius: 6,
-                      background: '#F2F4F6',
+                      background: 'var(--stx-bg-f2f4f6, #F2F4F6)',
                       fontFamily: 'inherit',
                       cursor: 'pointer',
                       textAlign: 'left',
@@ -841,7 +866,7 @@ export function HistoryFilterForm({
                       style={{
                         fontSize: 12,
                         fontWeight: 700,
-                        color: '#0B1B2B',
+                        color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                         whiteSpace: 'nowrap',
                       }}
                     >
@@ -883,7 +908,7 @@ export function HistoryFilterForm({
                           minWidth: 0,
                           fontSize: 12,
                           fontWeight: 500,
-                          color: '#0B1B2B',
+                          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -900,7 +925,7 @@ export function HistoryFilterForm({
                       padding: '6px 8px 6px 30px',
                       fontSize: 12,
                       fontWeight: 600,
-                      color: '#748093',
+                      color: 'var(--stx-fg-748093, #748093)',
                     }}
                   >
                     No operators found
@@ -908,7 +933,14 @@ export function HistoryFilterForm({
                 )}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ flex: 1, fontSize: 11, fontWeight: 600, color: '#748093' }}>
+                <span
+                  style={{
+                    flex: 1,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: 'var(--stx-fg-748093, #748093)',
+                  }}
+                >
                   {picked.length} selected
                 </span>
                 <button
@@ -947,14 +979,14 @@ export function HistoryFilterForm({
         width: 362,
         boxSizing: 'border-box',
         padding: '13px 11px 12px',
-        background: '#fff',
+        background: 'var(--stx-bg-ffffff, #fff)',
         borderRadius: 14,
         boxShadow:
-          '0 14px 36px rgba(1,29,50,.18), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+          '0 14px 36px rgba(1,29,50,.18), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
         display: 'flex',
         flexDirection: 'column',
         fontFamily: FONT,
-        color: '#0B1B2B',
+        color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
       }}
     >
       <div
@@ -987,9 +1019,9 @@ export function HistoryFilterForm({
             height: 26,
             border: 'none',
             borderRadius: 8,
-            background: '#fff',
-            boxShadow: '0 2px 6px rgba(1,29,50,.16), inset 0 0 0 1px #EEF0F2',
-            color: '#3D4A5C',
+            background: 'var(--stx-bg-ffffff, #fff)',
+            boxShadow: '0 2px 6px rgba(1,29,50,.16), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+            color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
             display: 'grid',
             placeItems: 'center',
             padding: 0,
@@ -1042,7 +1074,7 @@ export function HistoryFilterForm({
                   cursor: 'pointer',
                   fontFamily: 'inherit',
                   fontSize: 12,
-                  color: '#6B7685',
+                  color: 'var(--stx-fg-6b7685, #6B7685)',
                 }}
               >
                 <span
@@ -1080,7 +1112,11 @@ export function HistoryFilterForm({
           gap: 4,
         }}
       >
-        <span style={{ fontSize: 11.5, lineHeight: '13px', color: '#1F2937' }}>Date range</span>
+        <span
+          style={{ fontSize: 11.5, lineHeight: '13px', color: 'var(--stx-fg-1f2937, #1F2937)' }}
+        >
+          Date range
+        </span>
         <button
           type="button"
           onClick={toggleCal}
@@ -1095,16 +1131,16 @@ export function HistoryFilterForm({
             padding: '0 10px',
             border: 'none',
             borderRadius: 8,
-            background: fixed ? '#F7F8FA' : '#fff',
+            background: fixed ? 'var(--stx-bg-f7f8fa, #F7F8FA)' : 'var(--stx-bg-ffffff, #fff)',
             boxShadow: cal ? FOCUS : LINE,
             fontFamily: 'inherit',
             fontSize: 12,
-            color: fixed ? '#94A0AF' : '#3D4A5C',
+            color: fixed ? 'var(--stx-fg-94a0af, #94A0AF)' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
             cursor: fixed ? 'default' : 'pointer',
             textAlign: 'left',
           }}
         >
-          <span style={{ color: '#6B7685' }}>
+          <span style={{ color: 'var(--stx-fg-6b7685, #6B7685)' }}>
             <Cal />
           </span>
           <span
@@ -1122,7 +1158,11 @@ export function HistoryFilterForm({
         </button>
         {calendar}
       </div>
-      {error && <span style={{ marginTop: 4, fontSize: 10.5, color: '#E0161A' }}>{error}</span>}
+      {error && (
+        <span style={{ marginTop: 4, fontSize: 10.5, color: 'var(--stx-fg-e0161a, #E0161A)' }}>
+          {error}
+        </span>
+      )}
       <Row
         top={6}
         icon={
@@ -1158,7 +1198,7 @@ export function HistoryFilterForm({
               boxShadow: stopOpen ? FOCUS : SOFT,
               fontFamily: 'inherit',
               fontWeight: 600,
-              color: '#011D32',
+              color: 'var(--stx-fg-011d32, #011D32)',
               cursor: 'pointer',
               outline: 'none',
               textAlign: 'left',
@@ -1172,7 +1212,7 @@ export function HistoryFilterForm({
                 gap: 6,
                 fontSize: 12,
                 fontWeight: 400,
-                color: '#6B7685',
+                color: 'var(--stx-fg-6b7685, #6B7685)',
               }}
             >
               min
@@ -1196,7 +1236,7 @@ export function HistoryFilterForm({
                   width: '100%',
                   boxSizing: 'border-box',
                   padding: 6,
-                  background: '#fff',
+                  background: 'var(--stx-bg-ffffff, #fff)',
                   borderRadius: 10,
                   boxShadow: POP_SHADOW,
                   display: 'flex',
@@ -1223,8 +1263,10 @@ export function HistoryFilterForm({
                         flexShrink: 0,
                         padding: '0 10px',
                         borderRadius: 6,
-                        background: on ? '#E6F5EF' : 'transparent',
-                        color: on ? '#005965' : '#0B1B2B',
+                        background: on ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'transparent',
+                        color: on
+                          ? 'var(--stx-fg-005965, #005965)'
+                          : 'var(--stx-fg-0b1b2b, #0B1B2B)',
                         fontSize: 12,
                         fontWeight: on ? 700 : 500,
                         cursor: 'pointer',
@@ -1233,7 +1275,7 @@ export function HistoryFilterForm({
                     >
                       <span>{o} min</span>
                       {on && (
-                        <span style={{ color: '#0B9467' }}>
+                        <span style={{ color: 'var(--stx-fg-0b9467, #0B9467)' }}>
                           <Svg s={12} w={2.5}>
                             <path d="M20 6 9 17l-5-5" />
                           </Svg>
@@ -1275,12 +1317,12 @@ export function HistoryFilterForm({
                 padding: '0 8px',
                 border: 'none',
                 borderRadius: 8,
-                background: on ? '#BFEBDA' : '#fff',
+                background: on ? 'var(--stx-bg-bfebda, #BFEBDA)' : 'var(--stx-bg-ffffff, #fff)',
                 boxShadow: on ? 'inset 0 0 0 1.5px #8ED9BE' : LINE,
                 fontFamily: 'inherit',
                 fontSize: 12,
                 fontWeight: on ? 600 : 400,
-                color: on ? '#011D32' : '#6B7685',
+                color: on ? 'var(--stx-fg-011d32, #011D32)' : 'var(--stx-fg-6b7685, #6B7685)',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
               }}
@@ -1308,12 +1350,12 @@ export function HistoryFilterForm({
             height: 33,
             border: 'none',
             borderRadius: 8,
-            background: '#fff',
+            background: 'var(--stx-bg-ffffff, #fff)',
             boxShadow: LINE,
             fontFamily: 'inherit',
             fontSize: 12.5,
             fontWeight: 700,
-            color: '#3D4A5C',
+            color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
             cursor: 'pointer',
           }}
         >
@@ -1461,7 +1503,12 @@ export function MapFilterButton({
         icon: '#fff',
         gap: has ? 5 : 3,
       }
-    : { bg: '#E8F5EF', shadow: 'inset 0 0 0 1.5px #A9D8C3', icon: '#12955F', gap: 7 };
+    : {
+        bg: 'var(--stx-bg-e8f5ef, #E8F5EF)',
+        shadow: 'inset 0 0 0 1.5px #A9D8C3',
+        icon: '#12955F',
+        gap: 7,
+      };
   return (
     <button
       type="button"
@@ -1488,7 +1535,7 @@ export function MapFilterButton({
         fontFamily: 'inherit',
         fontSize: 13,
         fontWeight: 700,
-        color: lit ? '#fff' : '#0B6E58',
+        color: lit ? '#fff' : 'var(--stx-fg-0b6e58, #0B6E58)',
         transition: 'background .15s ease, box-shadow .15s ease',
       }}
     >
@@ -1526,8 +1573,8 @@ export function MapFilterButton({
                   position: 'absolute',
                   top: -6,
                   right: -6,
-                  background: '#fff',
-                  color: '#005965',
+                  background: 'var(--stx-bg-ffffff, #fff)',
+                  color: 'var(--stx-fg-005965, #005965)',
                   boxShadow: '0 0 0 1.5px #03AD86, 0 1px 3px rgba(1,29,50,.25)',
                 }
               : { background: 'rgba(255,255,255,.22)', color: '#fff' }),

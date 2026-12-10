@@ -8,6 +8,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import { cx } from '../cx';
 import type { IconName } from '../icons';
 import { Icon, type Hue } from './basics';
+import { Select } from './fields';
 
 // ---------------------------------------------------------------- DrawerColumns / ColumnPanel
 /**
@@ -279,7 +280,8 @@ export function InlineSelect<V extends string>({
   disabled?: boolean;
 }) {
   return (
-    <select
+    <Select
+      wrapClassName="ui-iselect-wrap"
       className="ui-input ui-iselect"
       aria-label={label}
       value={value}
@@ -291,7 +293,7 @@ export function InlineSelect<V extends string>({
           {o.label}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 

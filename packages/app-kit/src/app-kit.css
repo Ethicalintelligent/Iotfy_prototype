@@ -217,16 +217,6 @@
 .ak-tr__tg--open {
   transform: rotate(90deg);
 }
-.ak-sq {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--grad-brand);
-  flex: none;
-}
-.ak-sq--off {
-  background: var(--neutral-dot);
-}
 .ak-tr__meta {
   margin-left: auto;
 }
@@ -266,7 +256,7 @@
   padding: 0;
   gap: 0;
   overflow: hidden;
-  background: var(--white);
+  background: var(--surface);
   box-shadow: var(--ring-control);
   border-radius: var(--radius-sm);
 }
@@ -285,6 +275,10 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+/* Expand all / Collapse all: right edge in line with + Product, the view switch and the tree. */
+.ak-treelegend__toggle {
+  margin-left: auto;
 }
 .ak-tr__group {
   font-weight: var(--weight-medium);
@@ -310,13 +304,6 @@
   font-style: italic;
   font-size: var(--text-base);
   color: var(--ink-soft);
-}
-.ak-sq--opt {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 1.5px dashed var(--muted);
-  background: none;
 }
 .ak-tr .ui-icon {
   flex: none;
@@ -348,6 +335,30 @@
 .ak-nodehead__code {
   font-size: var(--text-md);
 }
+/* RecordCard with an aside: Edit on top, the aside (status) under it, right edges aligned and
+   level with the title's last line (the meta row). */
+.ak-reccard--aside > .ui-card__head,
+.ak-reccard--aside > .ui-card__head > .ui-card__actions {
+  align-items: stretch;
+}
+.ak-recactions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+@media (max-width: 640px) {
+  /* Phone: the actions go under the title, Edit and status kept together. */
+  .ak-reccard--aside > .ui-card__head {
+    flex-direction: column;
+  }
+  .ak-reccard--aside .ak-recactions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+}
 /* A titled block inside a tab (Overview: General / Availability). */
 .ak-section {
   display: flex;
@@ -373,7 +384,7 @@
 /* A chip-sized link to another tree item. */
 .ak-linkchip {
   border: 1px solid var(--border-chip);
-  background: var(--white);
+  background: var(--surface);
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
   font: inherit;
@@ -641,7 +652,7 @@
   width: 300px;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--white);
+  background: var(--surface-elevated);
   box-shadow:
     var(--shadow-menu),
     inset 0 0 0 1px var(--card-ring);

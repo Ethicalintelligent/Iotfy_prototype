@@ -39,6 +39,7 @@ import {
 import { DRIVER_PHOTO, VEH_IMG, imageFor } from './images';
 import { FONT, INK } from './parts';
 import './dash.css';
+import './dark-auto.css';
 
 const DEMO = ' · Demo data';
 
@@ -112,7 +113,7 @@ function PageFrame({ children }: { children: ReactNode }) {
       style={{
         margin: `${-pad.t}px ${-pad.r}px ${-pad.b}px ${-pad.l}px`,
         minHeight: `calc(100% + ${pad.t + pad.b}px)`,
-        background: '#F9F9FB',
+        background: 'var(--fm-page, #F9F9FB)',
         fontFamily: FONT,
         color: INK,
         overflowX: 'clip',
@@ -219,7 +220,7 @@ export default function FleetDashboard({ companyId, assetGroup, onNavigate }: Sc
   if (loading) return <Loading>Loading the dashboard…</Loading>;
   if (error)
     return (
-      <p role="alert" style={{ color: '#C3161A', fontFamily: FONT }}>
+      <p role="alert" style={{ color: 'var(--stx-fg-c3161a, #C3161A)', fontFamily: FONT }}>
         {error.message}
       </p>
     );

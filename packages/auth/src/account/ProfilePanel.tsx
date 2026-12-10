@@ -128,7 +128,7 @@ const fieldBox = (span: number): CSSProperties => ({
   minWidth: 0,
   padding: '6px 12px',
   borderRadius: 'var(--radius-md)',
-  background: 'rgb(255, 255, 255)',
+  background: 'var(--acc-solid)',
   boxShadow: 'inset 0 0 0 1px var(--eit-border-soft)',
 });
 const fieldLabel: CSSProperties = {
@@ -554,7 +554,7 @@ function ProfileEdit({
                 padding: 0,
                 borderRadius: '50%',
                 border: 'none',
-                background: 'rgb(255, 255, 255)',
+                background: 'var(--acc-solid)',
                 color: 'var(--eit-teal-deep)',
                 display: 'grid',
                 placeItems: 'center',

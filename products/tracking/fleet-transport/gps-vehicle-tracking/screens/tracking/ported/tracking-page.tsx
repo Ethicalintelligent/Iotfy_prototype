@@ -72,7 +72,7 @@ export const subtitleOf = (e?: any, t?: any) => {
 };
 
 /** The vehicle's name after its plate, lighter (as Grid View's cards). */
-const NAME_LOOK: any = { fontWeight: 500, color: '#6B7685' };
+const NAME_LOOK: any = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
 
 export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: any) {
   // The plate first, then the name (bug sheet 4 Dec 2026, #3: the list showed only the name, the details card the plate).

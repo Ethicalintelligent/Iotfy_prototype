@@ -16,9 +16,9 @@ const POPUP = {
   zIndex: 30,
   boxSizing: 'border-box',
   padding: 6,
-  background: '#fff',
+  background: 'var(--stx-bg-ffffff, #fff)',
   borderRadius: 10,
-  boxShadow: '0 12px 28px rgba(1,29,50,.18),inset 0 0 0 1px #E9ECEF',
+  boxShadow: '0 12px 28px rgba(1,29,50,.18),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
   display: 'flex',
   flexDirection: 'column',
   gap: 2,
@@ -28,7 +28,7 @@ const POPUP_TITLE = {
   fontSize: 10.5,
   fontWeight: 700,
   letterSpacing: '.06em',
-  color: '#8A94A3',
+  color: 'var(--stx-fg-8a94a3, #8A94A3)',
 } as const;
 
 /** Clicking anywhere outside an open pop-up closes it. */
@@ -64,9 +64,9 @@ function Option({
         fontFamily: 'inherit',
         fontSize: 12.5,
         fontWeight: on ? 700 : 500,
-        color: '#0B1B2B',
+        color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
         textAlign: 'left',
-        background: on ? '#E6F5EF' : 'transparent',
+        background: on ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'transparent',
       }}
     >
       {children}
@@ -108,9 +108,9 @@ function VehicleSearch({
           display: 'grid',
           placeItems: 'center',
           cursor: 'pointer',
-          background: on ? GRAD : '#fff',
-          boxShadow: on ? '0 0 0 1.5px #03AD86' : 'inset 0 0 0 1.5px #E3E6EA',
-          color: on ? '#fff' : '#3D4A5C',
+          background: on ? GRAD : 'var(--stx-bg-ffffff, #fff)',
+          boxShadow: on ? '0 0 0 1.5px #03AD86' : 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
+          color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
         }}
       >
         <Icon name="search" size={11} />
@@ -125,12 +125,12 @@ function VehicleSearch({
                 boxSizing: 'border-box',
                 padding: '0 6px 0 10px',
                 borderRadius: 8,
-                background: '#F9F9FB',
-                boxShadow: 'inset 0 0 0 1px #D7D8DB',
+                background: 'var(--stx-bg-f9f9fb, #F9F9FB)',
+                boxShadow: 'inset 0 0 0 1px var(--stx-ln-d7d8db, #D7D8DB)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
-                color: '#6B7685',
+                color: 'var(--stx-fg-6b7685, #6B7685)',
               }}
             >
               <Icon name="search" size={11} />
@@ -150,7 +150,7 @@ function VehicleSearch({
                   outline: 'none',
                   fontFamily: 'inherit',
                   fontSize: 12.5,
-                  color: '#0B1B2B',
+                  color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                 }}
               />
               {query && (
@@ -168,7 +168,7 @@ function VehicleSearch({
                     display: 'grid',
                     placeItems: 'center',
                     background: 'transparent',
-                    color: '#6B7685',
+                    color: 'var(--stx-fg-6b7685, #6B7685)',
                     cursor: 'pointer',
                   }}
                 >
@@ -225,7 +225,7 @@ function ViewButton({
         placeItems: 'center',
         cursor: 'pointer',
         background: on ? GRAD : 'transparent',
-        color: on ? '#fff' : '#3D4A5C',
+        color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
       }}
     >
       <Icon name={icon} size={11} />
@@ -268,11 +268,13 @@ export function ViewControls({
             border: 'none',
             borderRadius: 8,
             padding: 0,
-            background: filterOn ? 'linear-gradient(90deg, #009863 0%, #005965 100%)' : '#E8F5EF',
+            background: filterOn
+              ? 'linear-gradient(90deg, #009863 0%, #005965 100%)'
+              : 'var(--stx-bg-e8f5ef, #E8F5EF)',
             boxShadow: filterOn
               ? '0 0 0 1.5px #03AD86, 0 0 10px rgba(3,173,134,.45)'
-              : 'inset 0 0 0 1.5px #A9D8C3',
-            color: filterOn ? '#fff' : '#12955F',
+              : 'inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #A9D8C3)',
+            color: filterOn ? '#fff' : 'var(--stx-fg-12955f, #12955F)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -319,9 +321,11 @@ export function ViewControls({
             display: 'grid',
             placeItems: 'center',
             cursor: 'pointer',
-            background: sortOn ? GRAD : '#fff',
-            boxShadow: sortOn ? '0 0 0 1.5px #03AD86' : 'inset 0 0 0 1.5px #E3E6EA',
-            color: sortOn ? '#fff' : '#3D4A5C',
+            background: sortOn ? GRAD : 'var(--stx-bg-ffffff, #fff)',
+            boxShadow: sortOn
+              ? '0 0 0 1.5px #03AD86'
+              : 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
+            color: sortOn ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
           }}
         >
           <Icon name="sort" size={11} />
@@ -336,7 +340,13 @@ export function ViewControls({
                 return (
                   <Option key={k} on={on} onPick={() => onSort(k)}>
                     <span style={{ flex: 1 }}>{label}</span>
-                    <span style={{ display: 'grid', placeItems: 'center', color: '#0E7F5E' }}>
+                    <span
+                      style={{
+                        display: 'grid',
+                        placeItems: 'center',
+                        color: 'var(--stx-fg-0e7f5e, #0E7F5E)',
+                      }}
+                    >
                       {on && <Icon name="check" size={14} />}
                     </span>
                   </Option>
@@ -357,8 +367,8 @@ export function ViewControls({
           gap: 2,
           padding: 2,
           borderRadius: 8,
-          background: '#fff',
-          boxShadow: 'inset 0 0 0 1.5px #E3E6EA',
+          background: 'var(--stx-bg-ffffff, #fff)',
+          boxShadow: 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
         }}
       >
         <ViewButton

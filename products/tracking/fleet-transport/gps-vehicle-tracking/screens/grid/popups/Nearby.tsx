@@ -302,7 +302,7 @@ export function NearbyPopup({
               </div>
             </div>
             <div className="nb-row1" style={{ margin: '10px 0 4px' }}>
-              <span style={{ color: '#3A4654' }}>Show nearby vehicles on map</span>
+              <span style={{ color: 'var(--st-text-soft, #3A4654)' }}>Show nearby vehicles on map</span>
               <button
                 type="button"
                 className={'pp-sw nb-show' + (show ? ' on' : '')}
@@ -336,7 +336,7 @@ export function NearbyPopup({
                   </div>
                 ))
               ) : (
-                <div style={{ textAlign: 'center', color: '#6B7685', padding: '18px 6px' }}>No vehicles within {km} km.</div>
+                <div style={{ textAlign: 'center', color: 'var(--st-text-muted, #6B7685)', padding: '18px 6px' }}>No vehicles within {km} km.</div>
               )}
             </div>
           </div>

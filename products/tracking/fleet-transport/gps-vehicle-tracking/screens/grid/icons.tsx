@@ -120,7 +120,7 @@ export function OperatorIcon() {
       strokeWidth={2.4}
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={{ display: 'block', flexShrink: 0, color: '#12955F' }}
+      style={{ display: 'block', flexShrink: 0, color: 'var(--stx-fg-12955f, #12955F)' }}
     >
       <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
       <circle cx="12" cy="7" r="4" />

@@ -57,7 +57,7 @@ export function MaintenanceDistributionCard({ demo }: { demo: string }) {
         gap: 8,
         flexShrink: 0,
         paddingRight: 12,
-        boxShadow: 'inset -1px 0 0 #E3E6EA',
+        boxShadow: 'inset -1px 0 0 var(--fm-line-2, #E3E6EA)',
       }}
     >
       <span
@@ -65,8 +65,8 @@ export function MaintenanceDistributionCard({ demo }: { demo: string }) {
           width: 30,
           height: 30,
           borderRadius: '50%',
-          background: '#E7F8EF',
-          color: '#0E7F5E',
+          background: 'var(--stx-bg-e7f8ef, #E7F8EF)',
+          color: 'var(--stx-fg-0e7f5e, #0E7F5E)',
           display: 'grid',
           placeItems: 'center',
         }}
@@ -74,7 +74,14 @@ export function MaintenanceDistributionCard({ demo }: { demo: string }) {
         <Ic d={icon} size={15} />
       </span>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 10, lineHeight: '12px', fontWeight: 500, color: '#748093' }}>
+        <span
+          style={{
+            fontSize: 10,
+            lineHeight: '12px',
+            fontWeight: 500,
+            color: 'var(--fm-muted, #748093)',
+          }}
+        >
           {label}
         </span>
         {value}
@@ -108,8 +115,8 @@ export function MaintenanceDistributionCard({ demo }: { demo: string }) {
             height: 52,
             flexShrink: 0,
             borderRadius: 10,
-            background: '#F9F9FB',
-            boxShadow: 'inset 0 0 0 1px #EEF0F2',
+            background: 'var(--fm-sub, #F9F9FB)',
+            boxShadow: 'inset 0 0 0 1px var(--fm-line, #EEF0F2)',
             display: 'flex',
             alignItems: 'center',
             padding: '0 12px',
@@ -140,7 +147,7 @@ export function MaintenanceDistributionCard({ demo }: { demo: string }) {
               minWidth: 0,
               fontSize: 11.5,
               fontWeight: 400,
-              color: '#748093',
+              color: 'var(--fm-muted, #748093)',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -168,7 +175,7 @@ export function MaintenanceDistributionCard({ demo }: { demo: string }) {
               title={`${st.name}: ₹${d.cost[i]!.toFixed(2)} L · ${d.pct[i]}% of maintenance cost`}
               style={{
                 borderRadius: 12,
-                background: `linear-gradient(180deg, ${st.tint} 0%, #FFFFFF 100%)`,
+                background: `linear-gradient(180deg, ${st.tint} 0%, var(--stx-bg-ffffff, #FFFFFF) 100%)`,
                 boxShadow: `inset 0 0 0 1px ${st.ring}, 0 6px 16px ${st.glow}`,
                 padding: '8px 9px 12px',
                 boxSizing: 'border-box',
@@ -314,7 +321,7 @@ export function RenewalDueCard({ onPick, demo }: { onPick: Pick; demo: string })
               overflow: 'hidden',
               boxSizing: 'border-box',
               borderRadius: 12,
-              background: `linear-gradient(180deg, #FFFFFF 0%, ${b.tint} 100%)`,
+              background: `linear-gradient(180deg, var(--stx-bg-ffffff, #FFFFFF) 0%, ${b.tint} 100%)`,
               boxShadow: `inset 0 0 0 1px ${b.ring}`,
               padding: '11px 11px 0',
               display: 'flex',
@@ -446,8 +453,8 @@ export function TopVehiclesCard({
   const pageCount = Math.max(1, Math.ceil(n / VIEW));
   const page = Math.min(pageCount - 1, Math.floor((st + VIEW - 1) / VIEW));
   const go = (s: number) => setStart(Math.max(0, Math.min(maxStart, s)));
-  const pagerRing = 'inset 0 0 0 1px #E3E6EA';
-  const arrowRing = '0 2px 8px rgba(1,29,50,.16),inset 0 0 0 1px #EEF0F2';
+  const pagerRing = 'inset 0 0 0 1px var(--fm-line-2, #E3E6EA)';
+  const arrowRing = '0 2px 8px rgba(1,29,50,.16),inset 0 0 0 1px var(--fm-line, #EEF0F2)';
   return (
     <Card height="380px">
       <CardHead
@@ -515,7 +522,8 @@ export function TopVehiclesCard({
                 flexShrink: 0,
                 boxSizing: 'border-box',
                 borderRadius: 8,
-                background: v.rank === 1 ? '#F1F6F8' : '#F9FBFC',
+                background:
+                  v.rank === 1 ? 'var(--stx-bg-f1f6f8, #F1F6F8)' : 'var(--stx-bg-f9fbfc, #F9FBFC)',
                 boxShadow: v.rank === 1 ? 'inset 0 0 0 1px #1A6680' : 'inset 0 0 0 1px #4C96A8',
                 padding: '29px 11px 0',
                 display: 'flex',
@@ -549,11 +557,11 @@ export function TopVehiclesCard({
                       width: 24,
                       height: 24,
                       borderRadius: '50%',
-                      background: '#fff',
+                      background: 'var(--fm-card, #fff)',
                       boxShadow: 'inset 0 0 0 1.5px #136E8A',
                       fontSize: 11,
                       fontWeight: 700,
-                      color: '#136E8A',
+                      color: 'var(--stx-fg-136e8a, #136E8A)',
                       display: 'grid',
                       placeItems: 'center',
                     }}
@@ -562,7 +570,13 @@ export function TopVehiclesCard({
                   </span>
                 )}
               </div>
-              <span style={{ whiteSpace: 'nowrap', color: '#136E8A', lineHeight: '25px' }}>
+              <span
+                style={{
+                  whiteSpace: 'nowrap',
+                  color: 'var(--stx-fg-136e8a, #136E8A)',
+                  lineHeight: '25px',
+                }}
+              >
                 <span style={{ fontSize: 21, fontWeight: 700 }}>{K.fmt(v.val)}</span>
                 <span style={{ fontSize: 13, fontWeight: 600, marginLeft: 3 }}>{K.unit}</span>
               </span>
@@ -585,7 +599,7 @@ export function TopVehiclesCard({
                   lineHeight: '15px',
                   fontWeight: 600,
                   letterSpacing: '.06em',
-                  color: '#136E8A',
+                  color: 'var(--stx-fg-136e8a, #136E8A)',
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -645,8 +659,8 @@ export function TopVehiclesCard({
             flexShrink: 0,
             boxSizing: 'border-box',
             borderRadius: 6,
-            background: '#fff',
-            boxShadow: 'inset 0 0 0 1px #EEF0F2',
+            background: 'var(--fm-card, #fff)',
+            boxShadow: 'inset 0 0 0 1px var(--fm-line, #EEF0F2)',
             display: 'flex',
             alignItems: 'center',
             gap: 0,
@@ -659,7 +673,7 @@ export function TopVehiclesCard({
               flexShrink: 0,
               fontSize: 9.5,
               fontWeight: 400,
-              color: '#5C6878',
+              color: 'var(--fm-soft, #5C6878)',
               whiteSpace: 'nowrap',
             }}
           >
@@ -688,7 +702,7 @@ export function TopVehiclesCard({
                   height: 20,
                   border: 'none',
                   borderRadius: 6,
-                  background: i === page ? '#127A4C' : '#fff',
+                  background: i === page ? '#127A4C' : 'var(--stx-bg-ffffff, #fff)',
                   boxShadow: i === page ? 'none' : pagerRing,
                   color: i === page ? '#fff' : INK,
                   fontFamily: 'inherit',
@@ -785,7 +799,7 @@ export function RankingTableCard({
     setHover(null);
     setSelected(null);
   };
-  const B = '#F2F4F6';
+  const B = 'var(--fm-line-soft, #F2F4F6)';
   return (
     <Card height={height}>
       <CardHead
@@ -822,8 +836,8 @@ export function RankingTableCard({
             style={{
               display: 'flex',
               borderRadius: 8,
-              boxShadow: 'inset 0 0 0 1px #E3E6EA',
-              background: '#fff',
+              boxShadow: 'inset 0 0 0 1px var(--fm-line-2, #E3E6EA)',
+              background: 'var(--fm-card, #fff)',
               padding: 2,
               gap: 2,
             }}
@@ -896,13 +910,13 @@ export function RankingTableCard({
                         lineHeight: '14px',
                         fontWeight: 600,
                         color: INK,
-                        background: '#BCE6D5',
+                        background: 'var(--stx-bg-bce6d5, #BCE6D5)',
                         backdropFilter: 'blur(12px) saturate(150%)',
                         WebkitBackdropFilter: 'blur(12px) saturate(150%)',
                         boxShadow:
-                          'inset 0 1px 0 #92DBCB,inset 0 -1px 0 #92DBCB' +
-                          (i === 0 ? ',inset 1px 0 0 #92DBCB' : '') +
-                          (last ? ',inset -1px 0 0 #92DBCB' : ''),
+                          'inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB)' +
+                          (i === 0 ? ',inset 1px 0 0 var(--stx-ln-92dbcb, #92DBCB)' : '') +
+                          (last ? ',inset -1px 0 0 var(--stx-ln-92dbcb, #92DBCB)' : ''),
                         borderRadius: i === 0 ? '8px 0 0 8px' : last ? '0 8px 8px 0' : 0,
                         whiteSpace: 'normal',
                         position: 'sticky',
@@ -917,7 +931,7 @@ export function RankingTableCard({
                           style={{
                             display: 'inline-flex',
                             flexShrink: 0,
-                            color: active ? '#005965' : '#5FB79C',
+                            color: active ? 'var(--stx-fg-005965, #005965)' : '#5FB79C',
                             transform: active && sort.dir === -1 ? 'rotate(180deg)' : 'none',
                           }}
                         >
@@ -933,11 +947,15 @@ export function RankingTableCard({
               {sorted.map((o) => {
                 const sel = selected === o.rank;
                 const hov = hover === o.rank;
-                const ring = sel ? '#92DBCB' : B;
+                const ring = sel ? 'var(--fm-row-sel-ring, #92DBCB)' : B;
                 const [label, scoreColor, labelBg] = grade(o.score);
                 const md = isDrv ? MEDALS[o.rank - 1] : undefined;
                 const c3Warn = isDrv ? o.days <= 30 : o.days >= 4;
-                const bg = sel ? '#E7F8EF' : hov ? '#F9F9FB' : '#fff';
+                const bg = sel
+                  ? 'var(--fm-row-sel-bg, #E7F8EF)'
+                  : hov
+                    ? 'var(--fm-sub, #F9F9FB)'
+                    : 'var(--fm-card, #fff)';
                 const shMid = `inset 0 1px 0 ${ring}, inset 0 -1px 0 ${ring}`;
                 return (
                   <tr
@@ -983,7 +1001,7 @@ export function RankingTableCard({
                             boxShadow: 'inset 0 0 0 1.5px #009863',
                             fontSize: 11.5,
                             fontWeight: 700,
-                            color: '#009863',
+                            color: 'var(--stx-fg-009863, #009863)',
                             verticalAlign: 'middle',
                           }}
                         >
@@ -1005,8 +1023,8 @@ export function RankingTableCard({
                             flexShrink: 0,
                             objectFit: isDrv ? 'cover' : 'contain',
                             display: 'block',
-                            boxShadow: '0 0 0 1px #EEF0F2',
-                            background: '#F9F9FB',
+                            boxShadow: '0 0 0 1px var(--fm-line, #EEF0F2)',
+                            background: 'var(--fm-sub, #F9F9FB)',
                           }}
                         />
                         <div
@@ -1030,7 +1048,7 @@ export function RankingTableCard({
                               fontSize: 10.5,
                               lineHeight: '13px',
                               fontWeight: 600,
-                              color: '#5C6878',
+                              color: 'var(--fm-soft, #5C6878)',
                               whiteSpace: 'nowrap',
                             }}
                           >
@@ -1041,7 +1059,7 @@ export function RankingTableCard({
                               fontSize: 10,
                               lineHeight: '13px',
                               fontWeight: 400,
-                              color: '#748093',
+                              color: 'var(--fm-muted, #748093)',
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
@@ -1060,7 +1078,7 @@ export function RankingTableCard({
                         textAlign: 'center',
                         fontSize: 12.5,
                         whiteSpace: 'nowrap',
-                        color: c3Warn ? '#FF4D4F' : INK,
+                        color: c3Warn ? 'var(--stx-fg-ff4d4f, #FF4D4F)' : INK,
                         fontWeight: isDrv ? 400 : 700,
                       }}
                     >
@@ -1074,7 +1092,7 @@ export function RankingTableCard({
                         textAlign: 'center',
                         fontSize: 13,
                         fontWeight: 700,
-                        color: o.a ? '#FF4D4F' : '#748093',
+                        color: o.a ? 'var(--stx-fg-ff4d4f, #FF4D4F)' : 'var(--fm-muted, #748093)',
                       }}
                     >
                       {o.a}
@@ -1087,7 +1105,7 @@ export function RankingTableCard({
                         textAlign: 'center',
                         fontSize: 13,
                         fontWeight: 700,
-                        color: o.b ? '#FF4D4F' : '#748093',
+                        color: o.b ? 'var(--stx-fg-ff4d4f, #FF4D4F)' : 'var(--fm-muted, #748093)',
                       }}
                     >
                       {o.b}
@@ -1189,7 +1207,7 @@ export function VehiclesPanel({
           width: 380,
           maxWidth: '100%',
           zIndex: 61,
-          background: '#fff',
+          background: 'var(--fm-card, #fff)',
           boxShadow: '-12px 0 32px rgba(1,29,50,.2)',
           display: 'flex',
           flexDirection: 'column',
@@ -1206,7 +1224,7 @@ export function VehiclesPanel({
             display: 'flex',
             alignItems: 'center',
             gap: 11,
-            boxShadow: 'inset 0 -1px 0 #EEF0F2',
+            boxShadow: 'inset 0 -1px 0 var(--fm-line, #EEF0F2)',
           }}
         >
           <span
@@ -1239,7 +1257,12 @@ export function VehiclesPanel({
               {alert.name} – {alert.n}
             </span>
             <span
-              style={{ fontSize: 12, lineHeight: '15px', color: '#94A0AF', whiteSpace: 'nowrap' }}
+              style={{
+                fontSize: 12,
+                lineHeight: '15px',
+                color: 'var(--fm-faint, #94A0AF)',
+                whiteSpace: 'nowrap',
+              }}
             >
               {alert.group} · {alert.sevLabel} · Demo data
             </span>
@@ -1254,8 +1277,8 @@ export function VehiclesPanel({
               height: 31,
               border: 'none',
               borderRadius: 8,
-              background: '#fff',
-              boxShadow: 'inset 0 0 0 1px #E3E6EA',
+              background: 'var(--fm-card, #fff)',
+              boxShadow: 'inset 0 0 0 1px var(--fm-line-2, #E3E6EA)',
               display: 'grid',
               placeItems: 'center',
               cursor: 'pointer',
@@ -1275,8 +1298,8 @@ export function VehiclesPanel({
               height: 40,
               padding: '0 10px',
               borderRadius: 8,
-              background: '#BCE6D5',
-              boxShadow: 'inset 0 0 0 1px #92DBCB',
+              background: 'var(--stx-bg-bce6d5, #BCE6D5)',
+              boxShadow: 'inset 0 0 0 1px var(--stx-ln-92dbcb, #92DBCB)',
               fontSize: 12,
               fontWeight: 600,
               color: INK,
@@ -1311,8 +1334,8 @@ export function VehiclesPanel({
                 minHeight: 52,
                 padding: '0 10px',
                 borderRadius: 8,
-                boxShadow: 'inset 0 0 0 1px #F2F4F6',
-                background: '#fff',
+                boxShadow: 'inset 0 0 0 1px var(--fm-line-soft, #F2F4F6)',
+                background: 'var(--fm-card, #fff)',
               }}
             >
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
@@ -1321,7 +1344,7 @@ export function VehiclesPanel({
                     fontSize: 12,
                     fontWeight: 600,
                     letterSpacing: '.04em',
-                    color: '#136E8A',
+                    color: 'var(--stx-fg-136e8a, #136E8A)',
                     whiteSpace: 'nowrap',
                   }}
                 >
@@ -1330,7 +1353,7 @@ export function VehiclesPanel({
                 <span
                   style={{
                     fontSize: 10.5,
-                    color: '#748093',
+                    color: 'var(--fm-muted, #748093)',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -1360,7 +1383,7 @@ export function VehiclesPanel({
             </div>
           ))}
         </div>
-        <div style={{ padding: '12px 16px', boxShadow: 'inset 0 1px 0 #EEF0F2' }}>
+        <div style={{ padding: '12px 16px', boxShadow: 'inset 0 1px 0 var(--fm-line, #EEF0F2)' }}>
           <button
             type="button"
             onClick={onViewAll}

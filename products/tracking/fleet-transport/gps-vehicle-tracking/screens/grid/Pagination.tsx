@@ -8,9 +8,9 @@ const ARROW = {
   height: 22,
   border: 'none',
   borderRadius: 6,
-  background: '#fff',
-  boxShadow: 'inset 0 0 0 1px #E3E6EA',
-  color: '#3D4A5C',
+  background: 'var(--stx-bg-ffffff, #fff)',
+  boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
+  color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
   display: 'grid',
   placeItems: 'center',
   cursor: 'pointer',
@@ -47,7 +47,7 @@ export function Pagination({
         height: 22,
       }}
     >
-      <span style={{ fontSize: 11.5, color: '#6B7685', marginRight: 8 }}>
+      <span style={{ fontSize: 11.5, color: 'var(--stx-fg-6b7685, #6B7685)', marginRight: 8 }}>
         Showing {page * pageSize + 1}–{Math.min(total, (page + 1) * pageSize)} of {total}
         {demo && (
           <>
@@ -85,9 +85,9 @@ export function Pagination({
               fontFamily: 'inherit',
               fontSize: 11.5,
               fontWeight: 700,
-              background: current ? GRAD : '#fff',
-              boxShadow: current ? 'none' : 'inset 0 0 0 1px #E3E6EA',
-              color: current ? '#fff' : '#3D4A5C',
+              background: current ? GRAD : 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: current ? 'none' : 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
+              color: current ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
             }}
           >
             {i + 1}

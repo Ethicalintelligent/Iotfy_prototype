@@ -272,7 +272,7 @@ function RefSelect({
           height="12"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#6B7685"
+          stroke="var(--eit-muted)"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -455,7 +455,7 @@ function SettingsForm({
                   padding: 3,
                   borderRadius: 10,
                   background: 'var(--eit-surface-sub)',
-                  boxShadow: 'rgb(221, 225, 230) 0px 0px 0px 1px inset',
+                  boxShadow: 'var(--acc-ring-tile) 0px 0px 0px 1px inset',
                   width: 'max-content',
                 }}
               >
@@ -507,7 +507,7 @@ function SettingsForm({
                         border: 'none',
                         padding: 0,
                         background: w.bg,
-                        boxShadow: `${w.inset}, 0 0 0 2px #fff, 0 0 0 ${on ? `4px ${w.ring}` : `3px ${w.soft}`}`,
+                        boxShadow: `${w.inset}, 0 0 0 2px var(--acc-solid), 0 0 0 ${on ? `4px ${w.ring}` : `3px ${w.soft}`}`,
                         cursor: 'pointer',
                       }}
                     />

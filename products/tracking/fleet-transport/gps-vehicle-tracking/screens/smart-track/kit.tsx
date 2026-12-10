@@ -17,6 +17,8 @@ import {
 import { createPortal } from 'react-dom';
 import { ICONS, type IconNode } from './icons';
 import './shell-fit.css';
+import './dark-theme.css';
+import './dark-auto.css';
 
 /* ------------------------------------------------------------------ page frame */
 
@@ -118,7 +120,7 @@ export function SmartTrackPage({
         className={scope}
         data-st=""
         data-fit={scroll ? undefined : ''}
-        data-theme="light"
+        data-theme={stTheme()}
         style={{
           width: fit.width || undefined,
           minHeight: fit.height / fit.zoom,
@@ -140,6 +142,18 @@ export function SmartTrackPage({
   );
 }
 
+/**
+ * The design's theme follows the application's: dark where the app runs dark (Customer Apps,
+ * <html data-theme="dark">), light everywhere else. The design ships its own dark mode
+ * ([data-theme='dark'] in each page stylesheet); dark-theme.css maps its neutrals to the app's
+ * dark tokens. Deviation recorded in this product's CLAUDE.md (developer Britney, 10 Dec 2026).
+ */
+export function stTheme(): 'dark' | 'light' {
+  return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
+    ? 'dark'
+    : 'light';
+}
+
 /** Pop-up menus are placed on the page body (as in the original), inside the style scope. */
 export function usePortalRoot(): HTMLElement | null {
   const scope = useScope();
@@ -151,7 +165,7 @@ export function usePortalRoot(): HTMLElement | null {
       root.id = `${scope}-portal`;
       root.className = `${scope} st-portal`;
       root.dataset.st = '';
-      root.dataset.theme = 'light';
+      root.dataset.theme = stTheme();
       document.body.appendChild(root);
     }
     setEl(root);

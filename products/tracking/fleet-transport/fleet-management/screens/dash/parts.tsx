@@ -6,7 +6,8 @@ import { P } from './paths';
 
 export const FONT =
   "'Instrument Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-export const INK = '#0B1B2B';
+/** Ink; a variable so the dark theme can change it (dash.css). */
+export const INK = 'var(--fm-ink, #0B1B2B)';
 
 /** The design's 24×24 line icon (stroke = currentColor). */
 export function Ic({
@@ -56,9 +57,9 @@ export function Card({
         boxSizing: 'border-box',
         flexShrink: 0,
         overflow: clip ? 'hidden' : undefined,
-        background: '#fff',
+        background: 'var(--fm-card, #fff)',
         borderRadius: 14,
-        boxShadow: '0 2px 10px rgba(1,29,50,.06),inset 0 0 0 1px #E9ECEF',
+        boxShadow: '0 2px 10px rgba(1,29,50,.06),inset 0 0 0 1px var(--fm-ring, #E9ECEF)',
         display: 'flex',
         flexDirection: 'column',
         fontFamily: FONT,
@@ -101,7 +102,7 @@ export function CardHead({
         display: 'flex',
         alignItems: 'center',
         gap: 11,
-        boxShadow: 'inset 0 -1px 0 #EEF0F2',
+        boxShadow: 'inset 0 -1px 0 var(--fm-line, #EEF0F2)',
         position: raised ? 'relative' : undefined,
         zIndex: raised ? 5 : undefined,
       }}
@@ -131,7 +132,7 @@ export function CardHead({
             fontSize: 12,
             lineHeight: '15px',
             fontWeight: 400,
-            color: '#94A0AF',
+            color: 'var(--fm-faint, #94A0AF)',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -193,8 +194,8 @@ export function PeriodPicker({
           padding: '0 10px',
           border: 'none',
           borderRadius: 8,
-          background: '#fff',
-          boxShadow: 'inset 0 0 0 1px #E3E6EA',
+          background: 'var(--fm-card, #fff)',
+          boxShadow: 'inset 0 0 0 1px var(--fm-line-2, #E3E6EA)',
           display: 'flex',
           alignItems: 'center',
           gap: width === 'min128' ? 8 : 7,
@@ -232,9 +233,9 @@ export function PeriodPicker({
             top: 36,
             width: menuWidth,
             zIndex: 20,
-            background: '#fff',
+            background: 'var(--fm-card, #fff)',
             borderRadius: 10,
-            boxShadow: '0 8px 24px rgba(1,29,50,.14),inset 0 0 0 1px #E9ECEF',
+            boxShadow: '0 8px 24px rgba(1,29,50,.14),inset 0 0 0 1px var(--fm-ring, #E9ECEF)',
             padding: 5,
             display: 'flex',
             flexDirection: 'column',
@@ -254,7 +255,7 @@ export function PeriodPicker({
                 height: optHeight,
                 border: 'none',
                 borderRadius: 8,
-                background: d === value ? '#E7F8EF' : 'transparent',
+                background: d === value ? 'var(--stx-bg-e7f8ef, #E7F8EF)' : 'transparent',
                 padding: '0 9px',
                 display: 'flex',
                 alignItems: 'center',
@@ -263,7 +264,7 @@ export function PeriodPicker({
                 textAlign: 'left',
                 fontSize: 11.5,
                 fontWeight: 600,
-                color: d === value ? '#0E7F5E' : INK,
+                color: d === value ? 'var(--stx-fg-0e7f5e, #0E7F5E)' : INK,
               }}
             >
               {d}
@@ -309,7 +310,7 @@ export function RoundBtn({
         height: size,
         border: 'none',
         borderRadius: radius,
-        background: '#fff',
+        background: 'var(--fm-card, #fff)',
         boxShadow: ring,
         color,
         display: 'grid',

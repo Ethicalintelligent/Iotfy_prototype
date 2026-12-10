@@ -345,7 +345,7 @@ export const CAPTION: any = {
   fontSize: 11,
   lineHeight: '13px',
   fontWeight: 400,
-  color: '#6B7685',
+  color: 'var(--stx-fg-6b7685, #6B7685)',
 };
 
 export const VALUE: any = {
@@ -458,7 +458,7 @@ Status: ${v.name}`,
             style={
               {
                 fontWeight: 500,
-                color: '#6B7685',
+                color: 'var(--stx-fg-6b7685, #6B7685)',
               } as any
             }
           >
@@ -530,10 +530,10 @@ Status: ${v.name}`,
           // IT-0055: the redesigned card is 104px tall (date tab on top, plate column)
           height: e.compact ? 'auto' : e.noVehicle ? 104 : 94,
           boxSizing: 'border-box',
-          background: '#fff',
+          background: 'var(--stx-bg-ffffff, #fff)',
           borderRadius: 16,
           boxShadow:
-            '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+            '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
           display: 'flex',
           flexWrap: e.compact ? 'wrap' : 'nowrap',
           alignItems: 'center',
@@ -541,7 +541,7 @@ Status: ${v.name}`,
           rowGap: 6,
           padding: e.noVehicle ? '4px 34px 4px 16px' : '4px 34px 4px 14px',
           fontFamily: PANEL_FONT,
-          color: '#0B1B2B',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
           ...e.style,
         } as any
       }
@@ -614,7 +614,7 @@ Status: ${v.name}`,
             }
           >
             {e.img && <TrimmedImg src={e.img} />}
-            <span style={{ fontSize: 11, lineHeight: '13px', color: '#6B7685' } as any}>
+            <span style={{ fontSize: 11, lineHeight: '13px', color: 'var(--stx-fg-6b7685, #6B7685)' } as any}>
               Plate Number
             </span>
             <span
@@ -623,7 +623,7 @@ Status: ${v.name}`,
                   fontSize: 13,
                   lineHeight: '17px',
                   fontWeight: 700,
-                  color: '#0B1B2B',
+                  color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                   whiteSpace: 'nowrap',
                 } as any
               }
@@ -654,7 +654,7 @@ Status: ${v.name}`,
                 {
                   fontSize: 11,
                   lineHeight: '13px',
-                  color: '#6B7685',
+                  color: 'var(--stx-fg-6b7685, #6B7685)',
                 } as any
               }
             >
@@ -668,7 +668,7 @@ Status: ${v.name}`,
                   fontSize: 13,
                   lineHeight: '17px',
                   fontWeight: 700,
-                  color: '#0B1B2B',
+                  color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                 } as any
               }
             >
@@ -680,7 +680,7 @@ Status: ${v.name}`,
                   ...k,
                   fontSize: 11,
                   lineHeight: '14px',
-                  color: '#3D4A5C',
+                  color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 4,
@@ -688,7 +688,7 @@ Status: ${v.name}`,
               }
             >
               <span>
-                <b style={{ fontWeight: 700, color: '#3D4A5C' } as any}>ID:</b>{' '}
+                <b style={{ fontWeight: 700, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' } as any}>ID:</b>{' '}
                 {e.operatorId?.trim() || '—'}
               </span>
             </span>
@@ -707,7 +707,7 @@ Status: ${v.name}`,
                     marginTop: 7,
                     fontSize: 11,
                     lineHeight: '14px',
-                    color: '#0B1B2B',
+                    color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                     fontWeight: 500,
                     textDecoration: 'none',
                     fontVariantNumeric: 'tabular-nums',
@@ -823,7 +823,7 @@ Status: ${v.name}`,
                 width: 1,
                 alignSelf: 'stretch',
                 margin: '12px 0 12px 12px',
-                background: '#E3E6EA',
+                background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
                 flexShrink: 0,
               } as any
             }
@@ -846,7 +846,7 @@ Status: ${v.name}`,
                   ? {
                       padding: '8px 10px 8px 12px',
                       marginLeft: 4,
-                      borderLeft: '1px solid #E3E6EA',
+                      borderLeft: '1px solid var(--stx-ln-e3e6ea, #E3E6EA)',
                     }
                   : {}),
               } as any
@@ -937,7 +937,7 @@ Status: ${v.name}`,
                         border: 'none',
                         borderRadius: 6,
                         background: Z,
-                        boxShadow: $ ? 'inset 0 0 0 1px #92DBCB' : 'none',
+                        boxShadow: $ ? 'inset 0 0 0 1px var(--stx-ln-92dbcb, #92DBCB)' : 'none',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 4,
@@ -967,7 +967,7 @@ Status: ${v.name}`,
                       style={
                         {
                           fontWeight: 500,
-                          color: J.noData ? '#94A0AF' : '#0B1B2B',
+                          color: J.noData ? 'var(--stx-fg-94a0af, #94A0AF)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
                         } as any
                       }
                     >
@@ -977,7 +977,7 @@ Status: ${v.name}`,
                       style={
                         {
                           fontWeight: 400,
-                          color: J.noData ? '#94A0AF' : '#6B7685',
+                          color: J.noData ? 'var(--stx-fg-94a0af, #94A0AF)' : 'var(--stx-fg-6b7685, #6B7685)',
                         } as any
                       }
                     >
@@ -1022,7 +1022,7 @@ Status: ${v.name}`,
             width: 1,
             alignSelf: 'stretch',
             margin: '12px 0',
-            background: '#E3E6EA',
+            background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
             flexShrink: 0,
           } as any
         }
@@ -1077,7 +1077,7 @@ Status: ${v.name}`,
             style={
               {
                 width: 1,
-                background: '#E3E6EA',
+                background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
                 flexShrink: 0,
               } as any
             }
@@ -1282,7 +1282,7 @@ Status: ${v.name}`,
                     placeItems: 'center',
                     width: 12,
                     height: 12,
-                    color: e.fuelPct == null ? DOOR_COLORS.notconfigured : '#0E7F5E',
+                    color: e.fuelPct == null ? DOOR_COLORS.notconfigured : 'var(--stx-fg-0e7f5e, #0E7F5E)',
                   } as any
                 }
               >
@@ -1395,9 +1395,9 @@ Status: ${v.name}`,
               height: 20,
               border: 'none',
               borderRadius: '50%',
-              background: '#fff',
-              boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px #EEF0F2',
-              color: '#3D4A5C',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+              color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
               display: 'grid',
               placeItems: 'center',
               padding: 0,
@@ -1481,15 +1481,15 @@ export function LivePanel({ speed, limit, tone, status, panel, children }: any) 
               width: 'fit-content',
               height: 36,
               boxSizing: 'border-box',
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               borderRadius: 16,
               boxShadow:
-                '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+                '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
               display: 'flex',
               alignItems: 'center',
               padding: '0 34px 0 14px',
               fontFamily: PANEL_FONT,
-              color: '#0B1B2B',
+              color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
             } as any
           }
         >
@@ -1522,7 +1522,7 @@ export function LivePanel({ speed, limit, tone, status, panel, children }: any) 
             <b style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } as any}>
               {panel.speed}
             </b>
-            <small style={{ fontSize: 11, color: '#6B7685' } as any}>km/h</small>
+            <small style={{ fontSize: 11, color: 'var(--stx-fg-6b7685, #6B7685)' } as any}>km/h</small>
           </span>
           <button
             type="button"
@@ -1538,9 +1538,9 @@ export function LivePanel({ speed, limit, tone, status, panel, children }: any) 
                 height: 20,
                 border: 'none',
                 borderRadius: '50%',
-                background: '#fff',
-                boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px #EEF0F2',
-                color: '#3D4A5C',
+                background: 'var(--stx-bg-ffffff, #fff)',
+                boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+                color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
                 display: 'grid',
                 placeItems: 'center',
                 padding: 0,

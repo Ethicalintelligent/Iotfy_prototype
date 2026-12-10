@@ -147,8 +147,8 @@ export const RowIcon = ({ children }: any) => (
         width: 28,
         height: 28,
         borderRadius: 8,
-        background: '#E6F5EF',
-        color: '#0B9467',
+        background: 'var(--stx-bg-e6f5ef, #E6F5EF)',
+        color: 'var(--stx-fg-0b9467, #0B9467)',
         display: 'grid',
         placeItems: 'center',
         flexShrink: 0,
@@ -170,8 +170,8 @@ export const TickBox = ({ state }: any) => (
         borderRadius: 6,
         display: 'grid',
         placeItems: 'center',
-        background: state === 'off' ? '#fff' : GRADIENT,
-        boxShadow: state === 'off' ? 'inset 0 0 0 1.5px #D7D8DB' : 'none',
+        background: state === 'off' ? 'var(--stx-bg-ffffff, #fff)' : GRADIENT,
+        boxShadow: state === 'off' ? 'inset 0 0 0 1.5px var(--stx-ln-d7d8db, #D7D8DB)' : 'none',
         color: '#fff',
         textShadow: '0 1px 2px rgba(1,29,50,.35)',
       } as any
@@ -189,7 +189,7 @@ export const TickBox = ({ state }: any) => (
             width: 9,
             height: 2.5,
             borderRadius: 2,
-            background: '#fff',
+            background: 'var(--stx-bg-ffffff, #fff)',
           } as any
         }
       />
@@ -255,7 +255,7 @@ export function TimePicker({ value, onChange, open, onToggle, error, align }: an
             borderRadius: 6,
             background: y ? GRADIENT : 'transparent',
             boxShadow: y ? BORDER_ACTIVE : 'none',
-            color: y ? '#fff' : '#0B1B2B',
+            color: y ? '#fff' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
             fontFamily: 'inherit',
             fontSize: 12,
             fontWeight: y ? 700 : 500,
@@ -306,12 +306,12 @@ export function TimePicker({ value, onChange, open, onToggle, error, align }: an
             boxSizing: 'border-box',
             border: 'none',
             borderRadius: 8,
-            background: '#fff',
+            background: 'var(--stx-bg-ffffff, #fff)',
             boxShadow: open ? BORDER_ACTIVE : error ? 'inset 0 0 0 1.5px #D92D20' : BORDER,
             fontFamily: 'inherit',
             fontSize: 12,
             fontWeight: 600,
-            color: '#0B1B2B',
+            color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
             cursor: 'pointer',
             textAlign: 'left',
           } as any
@@ -320,7 +320,7 @@ export function TimePicker({ value, onChange, open, onToggle, error, align }: an
         <span
           style={
             {
-              color: '#6B7685',
+              color: 'var(--stx-fg-6b7685, #6B7685)',
             } as any
           }
         >
@@ -356,7 +356,7 @@ export function TimePicker({ value, onChange, open, onToggle, error, align }: an
               boxSizing: 'border-box',
               padding: 6,
               borderRadius: 10,
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               boxShadow: POPUP_SHADOW,
               display: 'grid',
               gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
@@ -553,18 +553,18 @@ export function HistoryFilter({
               boxSizing: 'border-box',
               border: 'none',
               borderRadius: 8,
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               boxShadow: open ? BORDER_ACTIVE : BORDER,
               fontFamily: 'inherit',
               fontSize: 12,
               fontWeight: 600,
-              color: '#0B1B2B',
+              color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
               cursor: 'pointer',
               textAlign: 'left',
             } as any
           }
         >
-          <span style={{ color: '#6B7685' } as any}>
+          <span style={{ color: 'var(--stx-fg-6b7685, #6B7685)' } as any}>
             <CalendarIcon />
           </span>
           <span
@@ -626,7 +626,7 @@ export function HistoryFilter({
                 borderRadius: 4,
                 background: on ? GRADIENT : 'transparent',
                 boxShadow: on ? 'inset 0 0 0 2px #0B1B2B' : 'none',
-                color: on ? '#fff' : off || outside ? '#B7BEC8' : '#0B1B2B',
+                color: on ? '#fff' : off || outside ? 'var(--stx-fg-b7bec8, #B7BEC8)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
                 fontFamily: 'inherit',
                 fontSize: 12,
                 fontWeight: on ? 700 : 500,
@@ -654,7 +654,7 @@ export function HistoryFilter({
                 cursor: disabled ? 'default' : 'pointer',
                 display: 'grid',
                 placeItems: 'center',
-                color: disabled ? '#C3CAD3' : '#3D4A5C',
+                color: disabled ? 'var(--stx-fg-c3cad3, #C3CAD3)' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
                 padding: 0,
               } as any
             }
@@ -697,7 +697,7 @@ export function HistoryFilter({
                 border: 'none',
                 borderRadius: 4,
                 background: on ? GRADIENT : 'transparent',
-                color: on ? '#fff' : '#0B1B2B',
+                color: on ? '#fff' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
                 fontFamily: 'inherit',
                 fontSize: 12,
                 fontWeight: on ? 700 : 500,
@@ -742,7 +742,7 @@ export function HistoryFilter({
               padding: 10,
               boxSizing: 'border-box',
               borderRadius: 10,
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               boxShadow: POPUP_SHADOW,
               display: 'grid',
               gridTemplateColumns: 'minmax(0,1fr) 1px 92px',
@@ -754,7 +754,7 @@ export function HistoryFilter({
             <div style={{ display: 'flex', alignItems: 'center', gap: 2 } as any}>
               <span style={{ flex: 1, fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap' } as any}>
                 {R.toLocaleDateString('en-GB', { month: 'long' })}, {E.y}
-                <span style={{ fontSize: 9, marginLeft: 4, color: '#3D4A5C' } as any}>▼</span>
+                <span style={{ fontSize: 9, marginLeft: 4, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' } as any}>▼</span>
               </span>
               {arrow(-1, 'Previous month', 'M12 19V5m-6 6 6-6 6 6')}
               {arrow(1, 'Next month', 'M12 5v14m-6-6 6 6 6-6', nextOff)}
@@ -768,7 +768,7 @@ export function HistoryFilter({
                       textAlign: 'center',
                       fontSize: 12,
                       fontWeight: 600,
-                      color: '#0B1B2B',
+                      color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                       padding: '4px 0',
                     } as any
                   }
@@ -798,7 +798,7 @@ export function HistoryFilter({
               })}
             </div>
           </div>
-          <div style={{ background: '#E3E6EA' } as any} />
+          <div style={{ background: 'var(--stx-bg-e3e6ea, #E3E6EA)' } as any} />
           <div
             ref={timeCols}
             style={
@@ -890,14 +890,14 @@ export function HistoryFilter({
           width: compact ? 320 : 362,
           boxSizing: 'border-box',
           padding: '13px 11px 12px',
-          background: '#fff',
+          background: 'var(--stx-bg-ffffff, #fff)',
           borderRadius: 14,
           boxShadow:
-            '0 14px 36px rgba(1,29,50,.18), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+            '0 14px 36px rgba(1,29,50,.18), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
           display: 'flex',
           flexDirection: 'column',
           fontFamily: FILTER_FONT,
-          color: '#0B1B2B',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
           ...style,
         } as any
       }
@@ -937,9 +937,9 @@ export function HistoryFilter({
               height: 26,
               border: 'none',
               borderRadius: 8,
-              background: '#fff',
-              boxShadow: '0 2px 6px rgba(1,29,50,.16), inset 0 0 0 1px #EEF0F2',
-              color: '#3D4A5C',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: '0 2px 6px rgba(1,29,50,.16), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+              color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
               display: 'grid',
               placeItems: 'center',
               padding: 0,
@@ -1028,11 +1028,11 @@ export function HistoryFilter({
                     padding: '0 28px 0 11px',
                     border: 'none',
                     borderRadius: 8,
-                    background: '#fff',
+                    background: 'var(--stx-bg-ffffff, #fff)',
                     boxShadow: O ? BORDER_ACTIVE : BORDER,
                     fontFamily: 'inherit',
                     fontSize: 12,
-                    color: R.length ? '#0B1B2B' : '#6B7685',
+                    color: R.length ? 'var(--stx-fg-0b1b2b, #0B1B2B)' : 'var(--stx-fg-6b7685, #6B7685)',
                     cursor: 'pointer',
                     textAlign: 'left',
                   } as any
@@ -1085,7 +1085,7 @@ export function HistoryFilter({
                         width: 272,
                         boxSizing: 'border-box',
                         padding: 8,
-                        background: '#fff',
+                        background: 'var(--stx-bg-ffffff, #fff)',
                         borderRadius: 10,
                         boxShadow: POPUP_SHADOW,
                         display: 'flex',
@@ -1107,7 +1107,7 @@ export function HistoryFilter({
                           borderRadius: 8,
                           background: SOFT_BG,
                           boxShadow: BORDER_SOFT,
-                          color: '#748093',
+                          color: 'var(--stx-fg-748093, #748093)',
                         } as any
                       }
                     >
@@ -1129,7 +1129,7 @@ export function HistoryFilter({
                             background: 'transparent',
                             fontFamily: 'inherit',
                             fontSize: 12,
-                            color: '#0B1B2B',
+                            color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                           } as any
                         }
                       />
@@ -1143,7 +1143,7 @@ export function HistoryFilter({
                           boxSizing: 'border-box',
                           padding: 6,
                           borderRadius: 10,
-                          border: '1px solid #D7D8DB',
+                          border: '1px solid var(--stx-ln-d7d8db, #D7D8DB)',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 2,
@@ -1166,7 +1166,7 @@ export function HistoryFilter({
                               padding: '0 8px 0 4px',
                               border: 'none',
                               borderRadius: 6,
-                              background: '#F2F4F6',
+                              background: 'var(--stx-bg-f2f4f6, #F2F4F6)',
                               fontFamily: 'inherit',
                               cursor: 'pointer',
                               textAlign: 'left',
@@ -1187,7 +1187,7 @@ export function HistoryFilter({
                               {
                                 fontSize: 12,
                                 fontWeight: 700,
-                                color: '#0B1B2B',
+                                color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                                 whiteSpace: 'nowrap',
                               } as any
                             }
@@ -1231,7 +1231,7 @@ export function HistoryFilter({
                                   minWidth: 0,
                                   fontSize: 12,
                                   fontWeight: 500,
-                                  color: '#0B1B2B',
+                                  color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                                   whiteSpace: 'nowrap',
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
@@ -1250,7 +1250,7 @@ export function HistoryFilter({
                               padding: '6px 8px 6px 30px',
                               fontSize: 12,
                               fontWeight: 600,
-                              color: '#748093',
+                              color: 'var(--stx-fg-748093, #748093)',
                             } as any
                           }
                         >
@@ -1273,7 +1273,7 @@ export function HistoryFilter({
                             flex: 1,
                             fontSize: 11,
                             fontWeight: 600,
-                            color: '#748093',
+                            color: 'var(--stx-fg-748093, #748093)',
                           } as any
                         }
                       >
@@ -1409,7 +1409,7 @@ export function HistoryFilter({
               style={
                 {
                   ...se,
-                  color: '#0B1B2B',
+                  color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                   cursor: Ge.length ? 'pointer' : 'default',
                 } as any
               }
@@ -1482,7 +1482,7 @@ export function HistoryFilter({
                 boxShadow: S ? BORDER_ACTIVE : BORDER_SOFT,
                 fontFamily: 'inherit',
                 fontWeight: 600,
-                color: '#011D32',
+                color: 'var(--stx-fg-011d32, #011D32)',
                 cursor: 'pointer',
                 outline: 'none',
                 textAlign: 'left',
@@ -1507,7 +1507,7 @@ export function HistoryFilter({
                   gap: 6,
                   fontSize: 12,
                   fontWeight: 400,
-                  color: '#6B7685',
+                  color: 'var(--stx-fg-6b7685, #6B7685)',
                 } as any
               }
             >
@@ -1539,7 +1539,7 @@ export function HistoryFilter({
                     width: '100%',
                     boxSizing: 'border-box',
                     padding: 6,
-                    background: '#fff',
+                    background: 'var(--stx-bg-ffffff, #fff)',
                     borderRadius: 10,
                     boxShadow: POPUP_SHADOW,
                     display: 'flex',
@@ -1570,8 +1570,8 @@ export function HistoryFilter({
                           flexShrink: 0,
                           padding: '0 10px',
                           borderRadius: 6,
-                          background: ue ? '#E6F5EF' : 'transparent',
-                          color: ue ? '#005965' : '#0B1B2B',
+                          background: ue ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'transparent',
+                          color: ue ? 'var(--stx-fg-005965, #005965)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
                           fontSize: 12,
                           fontWeight: ue ? 700 : 500,
                           cursor: 'pointer',
@@ -1587,7 +1587,7 @@ export function HistoryFilter({
                         <span
                           style={
                             {
-                              color: '#0B9467',
+                              color: 'var(--stx-fg-0b9467, #0B9467)',
                             } as any
                           }
                         >
@@ -1646,12 +1646,12 @@ export function HistoryFilter({
                   padding: compact ? '0 5px' : '0 8px',
                   border: 'none',
                   borderRadius: 8,
-                  background: ue ? '#BFEBDA' : '#fff',
+                  background: ue ? 'var(--stx-bg-bfebda, #BFEBDA)' : 'var(--stx-bg-ffffff, #fff)',
                   boxShadow: ue ? 'inset 0 0 0 1.5px #8ED9BE' : BORDER,
                   fontFamily: 'inherit',
                   fontSize: 12,
                   fontWeight: ue ? 600 : 400,
-                  color: ue ? '#011D32' : '#6B7685',
+                  color: ue ? 'var(--stx-fg-011d32, #011D32)' : 'var(--stx-fg-6b7685, #6B7685)',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                 } as any
@@ -1683,12 +1683,12 @@ export function HistoryFilter({
               height: 33,
               border: 'none',
               borderRadius: 8,
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               boxShadow: BORDER,
               fontFamily: 'inherit',
               fontSize: 12.5,
               fontWeight: 700,
-              color: '#3D4A5C',
+              color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
               cursor: 'pointer',
             } as any
           }

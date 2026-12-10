@@ -643,7 +643,7 @@ const GAUGE: Record<
     glow: 'rgba(7,177,180,.32)',
     shadeA: '#86E3E3',
     shadeB: '#CFF5F5',
-    ring: '#6FE0E0',
+    ring: 'var(--stx-ln-6fe0e0, #6FE0E0)',
   },
   notrans: {
     c1: '#2B333C',
@@ -727,7 +727,7 @@ export function SpeedGauge({
       y1: 72 - 51 * Math.sin(a),
       x2: 80 + 56 * Math.cos(a),
       y2: 72 - 56 * Math.sin(a),
-      color: i * step <= v && v > 0 ? c.c1 : '#4A5568',
+      color: i * step <= v && v > 0 ? c.c1 : 'var(--stx-fg-4a5568, #4A5568)',
     };
   });
   const marks = [
@@ -798,7 +798,13 @@ export function SpeedGauge({
             strokeWidth={58}
             style={{ strokeDasharray: dash, transition: `stroke-dasharray ${ease}` }}
           />
-          <path d={arc} fill="none" stroke="#E6E9ED" strokeWidth={9} strokeLinecap="round" />
+          <path
+            d={arc}
+            fill="none"
+            style={{ stroke: 'var(--st-gauge-track, #E6E9ED)' }}
+            strokeWidth={9}
+            strokeLinecap="round"
+          />
           <path
             d={arc}
             pathLength={100}
@@ -861,7 +867,7 @@ export function SpeedGauge({
             background: `linear-gradient(135deg, ${c.c1} 0%, ${c.c2} 100%)`,
             boxShadow: pb
               ? `inset 0 0 0 2px ${c.ring}, 0 6px 14px ${c.glow}`
-              : `0 0 0 3px #fff, 0 6px 14px ${c.glow}`,
+              : `0 0 0 3px var(--stx-ln-ffffff, #fff), 0 6px 14px ${c.glow}`,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',

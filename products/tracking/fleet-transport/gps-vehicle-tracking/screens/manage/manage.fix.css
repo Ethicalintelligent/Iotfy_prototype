@@ -74,7 +74,8 @@
 }
 .st-manage .td-fx input[type='checkbox']:indeterminate:disabled {
   background:
-    linear-gradient(#fff, #fff) center / 8px 2px no-repeat,
+    linear-gradient(var(--stx-bg-ffffff, #fff), var(--stx-bg-ffffff, #fff)) center / 8px 2px
+      no-repeat,
     linear-gradient(135deg, var(--brand) 0%, var(--brand-mint) 100%);
 }
 

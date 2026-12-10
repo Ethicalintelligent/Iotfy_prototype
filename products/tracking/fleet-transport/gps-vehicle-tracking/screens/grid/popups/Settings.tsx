@@ -32,7 +32,7 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
   const valCard = (k: 'odo' | 'hrs', ic: string, t: string, unit: string) => (
     <div className="pp-card ps2-val">
       <Head ic={ic} t={t} />
-      <span className="pp-lbl" style={{ fontWeight: 600, color: '#8A94A6' }}>
+      <span className="pp-lbl" style={{ fontWeight: 600, color: 'var(--stx-fg-8a94a6, #8A94A6)' }}>
         Value ({unit})
       </span>
       <div style={{ display: 'flex', gap: 10 }}>
@@ -68,7 +68,7 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
       </div>
       <div className="ps2-row">
         <div className="pp-card ps2-watch">
-          <div className="pp-swrow" style={{ borderBottom: '1px solid #EEF0F2', paddingBottom: 6, marginBottom: 4 }}>
+          <div className="pp-swrow" style={{ borderBottom: '1px solid var(--stx-ln-eef0f2, #EEF0F2)', paddingBottom: 6, marginBottom: 4 }}>
             <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
               <span className="ps2-ic">
                 <I d={IC.eye} />
@@ -146,7 +146,7 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
           </table>
         </div>
       </div>
-      <div style={{ color: '#6B7685', marginTop: 6, padding: '0 4px' }}>
+      <div style={{ color: 'var(--stx-fg-6b7685, #6B7685)', marginTop: 6, padding: '0 4px' }}>
         Digital and analog I/O and temperature sensors are set in the vehicle form: Manage → Vehicle → Tracking Options.
       </div>
     </Frame>

@@ -61,7 +61,7 @@ function Sensors({ v }: { v: PV }) {
   const ac = val('ac');
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-      <span className="pp-sens" title={`GPS: ${val('gps')}`} style={{ ...SENS_BOX, color: col('gps') === GREEN ? 'rgb(18, 149, 95)' : col('gps') }}>
+      <span className="pp-sens" title={`GPS: ${val('gps')}`} style={{ ...SENS_BOX, color: col('gps') === GREEN ? 'var(--stx-fg-12955f, rgb(18, 149, 95))' : col('gps') }}>
         {svg('<circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5" fill="currentColor"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>')}
       </span>
       <span className="pp-sens" title={`Battery: ${val('internal battery')}`} style={SENS_BOX}>
@@ -78,13 +78,13 @@ function Sensors({ v }: { v: PV }) {
       <span className="pp-sens" title={`GSM Signal: ${val('gsm')}`} style={SENS_BOX}>
         <span style={{ display: 'block', width: 12, height: 12, background: fillOf(col('gsm')), WebkitMask: GSM_MASK, mask: GSM_MASK }} />
       </span>
-      <span className="pp-sens" title={`Ignition: ${val('ignition')}`} style={{ ...SENS_BOX, color: col('ignition') === GREEN ? 'rgb(18, 149, 95)' : col('ignition') }}>
+      <span className="pp-sens" title={`Ignition: ${val('ignition')}`} style={{ ...SENS_BOX, color: col('ignition') === GREEN ? 'var(--stx-fg-12955f, rgb(18, 149, 95))' : col('ignition') }}>
         {svg('<circle cx="7.5" cy="15.5" r="4.5"></circle><path d="m10.7 12.3 9.3-9.3M17 6l3 3M15 8l2 2"></path>')}
       </span>
-      <span className="pp-sens" title={`AC: ${ac}`} style={{ ...SENS_BOX, color: ac === 'On' ? 'rgb(30, 136, 229)' : 'rgb(179, 185, 192)' }}>
+      <span className="pp-sens" title={`AC: ${ac}`} style={{ ...SENS_BOX, color: ac === 'On' ? 'var(--stx-fg-1e88e5, rgb(30, 136, 229))' : 'var(--stx-fg-b3b9c0, rgb(179, 185, 192))' }}>
         {svg('<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"></path>')}
       </span>
-      <span className="pp-sens" title="Fuel: Not configured" style={{ ...SENS_BOX, color: 'rgb(179, 185, 192)' }}>
+      <span className="pp-sens" title="Fuel: Not configured" style={{ ...SENS_BOX, color: 'var(--stx-fg-b3b9c0, rgb(179, 185, 192))' }}>
         {svg(
           '<path d="M1 5V2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3ZM0 10h8v1H0Z" fill="currentColor"></path><rect x="1" y="5" width="6" height="5" fill="currentColor" fill-opacity="1"></rect><rect x="2" y="2" width="4" height="2" fill="#fff" fill-opacity=".85"></rect><path d="M7 7.5h2.5a1 1 0 0 0 1-1V3.5L9 2" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path>',
           false,
@@ -146,7 +146,7 @@ function Speedo({ s, status }: { s: number; status: string }) {
               strokeWidth="58"
               style={{ strokeDasharray: dash, transition: 'stroke-dasharray 0.4s' }}
             />
-            <path d="M 19.13 91.78 A 64 64 0 1 1 140.87 91.78" fill="none" stroke="#E6E9ED" strokeWidth="9" strokeLinecap="round" />
+            <path d="M 19.13 91.78 A 64 64 0 1 1 140.87 91.78" fill="none" style={{ stroke: 'var(--st-gauge-track, #E6E9ED)' }} strokeWidth="9" strokeLinecap="round" />
             <path
               d="M 19.13 91.78 A 64 64 0 1 1 140.87 91.78"
               pathLength={100}
@@ -223,7 +223,7 @@ const TILE = {
   justifyContent: 'center',
   textShadow: 'rgba(1, 29, 50, 0.35) 0px 1px 2px',
 } as const;
-const LAB = { fontSize: 11, lineHeight: '13px', color: 'rgb(107, 118, 133)' } as const;
+const LAB = { fontSize: 11, lineHeight: '13px', color: 'var(--stx-fg-6b7685, rgb(107, 118, 133))' } as const;
 
 export function VehPanel({
   v,
@@ -276,9 +276,9 @@ export function VehPanel({
           width: 'fit-content',
           height: 104,
           boxSizing: 'border-box',
-          background: 'rgb(255, 255, 255)',
+          background: 'var(--stx-bg-ffffff, rgb(255, 255, 255))',
           borderRadius: 16,
-          boxShadow: 'rgba(1, 29, 50, 0.16) 0px 12px 32px, rgba(1, 29, 50, 0.06) 0px 2px 6px, rgb(233, 236, 239) 0px 0px 0px 1px inset',
+          boxShadow: 'rgba(1, 29, 50, 0.16) 0px 12px 32px, rgba(1, 29, 50, 0.06) 0px 2px 6px, var(--stx-ln-e9ecef, rgb(233, 236, 239)) 0px 0px 0px 1px inset',
           display: 'flex',
           flexWrap: 'nowrap',
           alignItems: 'center',
@@ -286,7 +286,7 @@ export function VehPanel({
           rowGap: 6,
           padding: '4px 34px 4px 16px',
           fontFamily: FONT,
-          color: 'rgb(11, 27, 43)',
+          color: 'var(--stx-fg-0b1b2b, rgb(11, 27, 43))',
         }}
       >
         <div
@@ -330,7 +330,7 @@ export function VehPanel({
         >
           {v.img && <Pic src={v.img} style={{ width: 62, height: 34, objectFit: 'contain', margin: '0 0 4px 6px' }} />}
           <span style={LAB}>Plate Number</span>
-          <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, color: '#0B1B2B', whiteSpace: 'nowrap' }}>{v.plate}</span>
+          <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, color: 'var(--stx-fg-0b1b2b, #0B1B2B)', whiteSpace: 'nowrap' }}>{v.plate}</span>
         </div>
         <div
           style={{
@@ -350,7 +350,7 @@ export function VehPanel({
           <span style={LAB}>Operator</span>
           <span
             title={op}
-            style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 13, lineHeight: '17px', fontWeight: 700, color: 'rgb(11, 27, 43)' }}
+            style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 13, lineHeight: '17px', fontWeight: 700, color: 'var(--stx-fg-0b1b2b, rgb(11, 27, 43))' }}
           >
             {op}
           </span>
@@ -361,14 +361,14 @@ export function VehPanel({
               textOverflow: 'ellipsis',
               fontSize: 11,
               lineHeight: '14px',
-              color: '#3D4A5C',
+              color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
               display: 'flex',
               alignItems: 'center',
               gap: 4,
             }}
           >
             <span>
-              <b style={{ fontWeight: 700, color: '#3D4A5C' }}>ID:</b> {opId(v)}
+              <b style={{ fontWeight: 700, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>ID:</b> {opId(v)}
             </span>
           </span>
           <a
@@ -383,7 +383,7 @@ export function VehPanel({
               minWidth: 0,
               fontSize: 11,
               lineHeight: '14px',
-              color: '#0B1B2B',
+              color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
               fontWeight: 500,
               textDecoration: 'none',
               fontVariantNumeric: 'tabular-nums',
@@ -423,14 +423,14 @@ export function VehPanel({
           </div>
         )}
         <Speedo s={speed} status={status} />
-        <div style={{ width: 1, alignSelf: 'stretch', margin: '12px 0px', background: 'rgb(227, 230, 234)', flexShrink: 0 }} />
+        <div style={{ width: 1, alignSelf: 'stretch', margin: '12px 0px', background: 'var(--stx-bg-e3e6ea, rgb(227, 230, 234))', flexShrink: 0 }} />
         <div style={{ flex: '1 1 0%', minWidth: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 8, padding: '0px 0px 0px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'stretch', gap: 16 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
               <span style={{ ...LAB, fontWeight: 400 }}>Odometer</span>
               <span style={{ fontSize: 12, lineHeight: '15px', fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{v.odometer}</span>
             </div>
-            <div style={{ width: 1, background: 'rgb(227, 230, 234)', flexShrink: 0 }} />
+            <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, rgb(227, 230, 234))', flexShrink: 0 }} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
               <span style={{ ...LAB, fontWeight: 400, whiteSpace: 'nowrap' }}>Vehicle Sensors:</span>
               <Sensors v={v} />
@@ -464,9 +464,9 @@ export function VehPanel({
             height: 20,
             border: 'none',
             borderRadius: '50%',
-            background: 'rgb(255, 255, 255)',
-            boxShadow: 'rgba(1, 29, 50, 0.18) 0px 2px 6px, rgb(238, 240, 242) 0px 0px 0px 1px inset',
-            color: 'rgb(61, 74, 92)',
+            background: 'var(--stx-bg-ffffff, rgb(255, 255, 255))',
+            boxShadow: 'rgba(1, 29, 50, 0.18) 0px 2px 6px, var(--stx-ln-eef0f2, rgb(238, 240, 242)) 0px 0px 0px 1px inset',
+            color: 'var(--stx-fg-3d4a5c, rgb(61, 74, 92))',
             display: 'grid',
             placeItems: 'center',
             padding: 0,

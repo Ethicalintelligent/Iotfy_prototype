@@ -21,14 +21,17 @@
 | `Subhead` | Bold sub-heading inside a card or form (instead of `<b style={{fontSize}}>`) | `size` (13 default / 14 / 16 / 18) | `<Subhead>Device</Subhead>` | iotify |
 | `SmallText` | Small grey text (12 px; `xs` 11 px) | `xs` | `<SmallText>Last seen 2 min ago</SmallText>` | iotify |
 | `Card` | White rounded panel; optional title line with actions on the right | `title`, `actions`, `padded` (true) | `<Card title="Recent alerts" actions={<Button size="sm">View all</Button>}>…</Card>` | iotify |
-| `Chip` | Small pill label | `tone` (`neutral`/`blue`/`green`/`amber`/`red`/`warn`/`bad`/`info`) | `<Chip tone="blue">Selected</Chip>` | iotify |
-| `StatusChip` | Chip coloured from a status word (Active → green, Draft → amber, Ended → red) | `status` | `<StatusChip status={row.status} />` | iotify |
+| `Chip` | Small pill label; `shape="tag"` is a soft rectangle for a kind or type (never a status) | `tone` (`neutral`/`grey`/`blue`/`green`/`amber`/`red`/`warn`/`bad`/`info`), `icon`, `shape` (`pill`/`tag`) | `<Chip tone="blue" icon="check">Selected</Chip>` | iotify |
+| `StatusChip` | Chip coloured from a status word (Active → green, Draft → amber, Ended → red). `icon`: record-header style from `STATUS_STYLES` (icon + colour) | `status`, `icon` | `<StatusChip status={row.status} />` · `<StatusChip status={node.status} icon />` | iotify |
+| `STATUS_STYLES` | One map: status word → `{tone, icon}` (Active ✓ green, Deferred clock amber, Inactive – grey); unknown → neutral | record | `STATUS_STYLES.Active.icon // "check"` | iotify |
+| `ProductIcon` / `PRODUCT_ICON` | The product cube (same icon as the Base tag): tree rows, legend, + Product | `tone` (`brand`/`onfill`/`off`/`optional` dashed), `size` (16) | `<ProductIcon tone={active ? 'brand' : 'off'} />` | iotify |
+| `KindTag` / `KIND_ICONS` | Neutral tag with an icon for what a record is (Standalone, Base, Edition, Package, Add-on, Group) | `kind` | `<KindTag kind={node.kind} />` | iotify |
 | `statusTone()` | The colour rule behind `StatusChip` | `(status) → ChipTone` | `statusTone('Trial') // 'amber'` | iotify |
 | `YesNo` | ✓ Yes / ✗ No in green or red | `value`, `yes`, `no` | `<YesNo value={a.tracked} />` | iotify |
 | `Avatar` | Initials in a coloured circle, optional status dot | `name`, `tone` (`violet`/`blue`/`green`/`amber`), `size` (30), `status` (CSS colour) | `<Avatar name="Maya Rahman" status="var(--success)" />` | iotify |
 | `Dot` | Small coloured dot for lists | `tone` (`red`/`amber`/`blue`/`green`/`grey`) | `<Dot tone="red" />` | iotify |
 | `Note` | Tinted message box (red for errors) | `tone` (`amber`/`green`/`grey`/`red`) | `<Note>Can't delete: still used by …</Note>` | iotify |
-| `Tabs` | Segmented tabs; the active one is green | `tabs` `[{key,label}]`, `value`, `onChange`, `label` | `<Tabs tabs={…} value={tab} onChange={setTab} />` | iotify |
+| `Tabs` | Segmented tabs; the active one is green; arrow keys / Home / End move between them. `icon`: small icon before the label. `count`: number chip after it (0 shown quieter). `fill`: full width, adapts to its width (icon + label → label → icon + count, selected tab keeps its label), then scrolls sideways | `tabs` `[{key,label,count?,icon?}]`, `value`, `onChange`, `label`, `fill` | `<Tabs fill tabs={[{key:"hw",label:"Hardware",icon:"hardware",count:3}]} value={tab} onChange={setTab} />` | iotify |
 | `EmptyState` | Centered "nothing here" message, optional icon and action | `title`, `icon`, `action`, children | `<EmptyState title="No assets yet">Add your first vehicle.</EmptyState>` | iotify |
 | `Loading` | Spinner with text | children (`Loading…`) | `<Loading>Loading from Neon…</Loading>` | iotify |
 
@@ -39,7 +42,8 @@ All fields follow the editing model: pass `readOnly` until the user presses **Ed
 | Component | Purpose | Key props | Example | Source |
 |---|---|---|---|---|
 | `TextField` | Text, number, email, phone, URL | `value`, `onChange(string)`, `type`, `placeholder` | `<TextField label="Name" value={f.name} readOnly={!editing} onChange={…} />` | iotify |
-| `SelectField` | Drop-down | `value`, `onChange(string)`, `options` `[{value,label}]`, `placeholder` (empty choice, e.g. `—`) | `<SelectField label="Site" options={sites} value={f.site_id} … />` | iotify |
+| `SelectField` | Drop-down with a label line; IoTIFY chevron (not the browser arrow) | `value`, `onChange(string)`, `options` `[{value,label}]`, `placeholder` (empty choice, e.g. `—`) | `<SelectField label="Site" options={sites} value={f.site_id} … />` | iotify |
+| `Select` | Plain drop-down with the IoTIFY chevron, for every drop-down that is not a SelectField (never a bare `<select>`) | <select> props, `size` (`md`/`sm` compact), `locked`, `wrapClassName` | `<Select size="sm" value={n} onChange={…}>…</Select>` | iotify |
 | `CheckboxField` | Checkbox with its label on the right | `checked`, `onChange(boolean)` | `<CheckboxField label="Track on map" checked={f.tracked} … />` | iotify |
 | `DateField` | Date (ISO `yyyy-mm-dd`) | `value`, `onChange(string)`, `min`, `max` | `<DateField label="Start" value={f.start_date} … />` | iotify |
 | `ColorField` | Colour picker with the hex value beside it | `value` (`#rrggbb`), `onChange(string)` | `<ColorField label="Brand colour" value={d.brand_color} … />` | iotify |

@@ -4,7 +4,7 @@
 // search and the bell, in Tracking's switch style with the labels "Live" and "History".
 import { HeaderSlot } from '@iotify/app-kit';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
-import { Icon } from '../smart-track/kit';
+import { Icon, stTheme } from '../smart-track/kit';
 
 /** The page's status ids → the pill keys (as Tracking's PILL_OF). */
 export const PILL_OF: Record<string, PillKey> = {
@@ -29,7 +29,7 @@ export const CHIP_OF: Record<PillKey, string> = {
 
 // The header controls carry the page's style scope; the scope's page rules (height, background,
 // overflow) must not apply to them (as Tracking's header controls).
-const headerScope = { className: 'st-central', 'data-st': '' };
+const headerScope = { className: 'st-central', 'data-st': '', 'data-theme': stTheme() };
 const headerBox = {
   lineHeight: 'normal',
   fontSize: 16,
@@ -92,8 +92,8 @@ export function CentralHeader({
               gap: 2,
               padding: 2,
               borderRadius: 8,
-              background: '#fff',
-              boxShadow: 'inset 0 0 0 1.5px #E3E6EA',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
             }}
           >
             {TABS.map((t) => {
@@ -120,7 +120,7 @@ export function CentralHeader({
                     fontWeight: on ? 700 : 600,
                     whiteSpace: 'nowrap',
                     background: on ? GRAD : 'transparent',
-                    color: on ? '#fff' : '#3D4A5C',
+                    color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
                   }}
                 >
                   <Icon name={t.icon} size={11} />

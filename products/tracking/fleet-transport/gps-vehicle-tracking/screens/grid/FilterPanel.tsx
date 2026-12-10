@@ -51,7 +51,7 @@ const INSTALLED_ICON: Record<InstalledSensor, IconName> = {
 type StringKey = { [K in FilterKey]: Filters[K] extends string ? K : never }[FilterKey];
 type BooleanKey = 'unassigned' | 'outOfRange';
 
-const LABEL_STYLE = { fontSize: 12, fontWeight: 700, color: '#0B1B2B' } as const;
+const LABEL_STYLE = { fontSize: 12, fontWeight: 700, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' } as const;
 
 function CheckBox({ state }: { state: boolean | 'mid' }) {
   const on = state === true || state === 'mid';
@@ -65,7 +65,7 @@ function CheckBox({ state }: { state: boolean | 'mid' }) {
         display: 'grid',
         placeItems: 'center',
         flexShrink: 0,
-        background: on ? GRAD : '#fff',
+        background: on ? GRAD : 'var(--stx-bg-ffffff, #fff)',
         boxShadow: on ? 'none' : 'inset 0 0 0 1.5px #C3CAD3',
       }}
     >
@@ -103,7 +103,7 @@ function PickList({
     <div
       style={{
         borderRadius: radius,
-        boxShadow: 'inset 0 0 0 1px #E3E6EA',
+        boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
         padding: 4,
         display: 'flex',
         flexDirection: 'column',
@@ -120,7 +120,7 @@ function PickList({
             height: rowHeight,
             border: 'none',
             borderRadius: 6,
-            background: it.bold ? '#F2F4F6' : 'transparent',
+            background: it.bold ? 'var(--stx-bg-f2f4f6, #F2F4F6)' : 'transparent',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -131,7 +131,7 @@ function PickList({
           }}
         >
           <CheckBox state={it.state} />
-          <span style={{ flex: 1, fontSize, fontWeight: it.bold ? 700 : 500, color: '#0B1B2B' }}>
+          <span style={{ flex: 1, fontSize, fontWeight: it.bold ? 700 : 500, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>
             {it.label}
           </span>
           <span style={countStyle}>{it.count}</span>
@@ -161,12 +161,12 @@ function SearchBox({
         boxSizing: 'border-box',
         padding: '0 10px',
         borderRadius: 8,
-        background: '#F9F9FB',
-        boxShadow: 'inset 0 0 0 1px #D7D8DB',
+        background: 'var(--stx-bg-f9f9fb, #F9F9FB)',
+        boxShadow: 'inset 0 0 0 1px var(--stx-ln-d7d8db, #D7D8DB)',
         display: 'flex',
         alignItems: 'center',
         gap: 8,
-        color: '#6B7685',
+        color: 'var(--stx-fg-6b7685, #6B7685)',
       }}
     >
       <Icon name="search" size={14} />
@@ -183,7 +183,7 @@ function SearchBox({
           background: 'transparent',
           fontFamily: 'inherit',
           fontSize,
-          color: '#0B1B2B',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
         }}
       />
     </label>
@@ -237,8 +237,8 @@ export function FilterPanel({
           height: 34,
           boxSizing: 'border-box',
           borderRadius: 8,
-          background: '#fff',
-          boxShadow: 'inset 0 0 0 1px #DCE1E6',
+          background: 'var(--stx-bg-ffffff, #fff)',
+          boxShadow: 'inset 0 0 0 1px var(--stx-ln-dce1e6, #DCE1E6)',
           padding: 2,
           gap: 2,
         }}
@@ -264,7 +264,7 @@ export function FilterPanel({
                 fontWeight: on ? 700 : 500,
                 background: on ? GRAD : 'transparent',
                 boxShadow: on ? '0 2px 6px rgba(3,173,134,.30)' : 'none',
-                color: on ? '#fff' : '#3D4A5C',
+                color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
                 textShadow: on ? '0 1px 2px rgba(1,29,50,.30)' : 'none',
                 whiteSpace: 'nowrap',
               }}
@@ -313,8 +313,8 @@ export function FilterPanel({
     return (
       <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: '16px' }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: '#0B1B2B' }}>{label}</span>
-          <span style={{ fontSize: 11, color: '#6B7685' }}>{sub}</span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>{label}</span>
+          <span style={{ fontSize: 11, color: 'var(--stx-fg-6b7685, #6B7685)' }}>{sub}</span>
         </span>
         <button
           type="button"
@@ -342,7 +342,7 @@ export function FilterPanel({
               width: 16,
               height: 16,
               borderRadius: '50%',
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               boxShadow: '0 1px 3px rgba(0,0,0,.25)',
               transition: 'left .15s ease',
             }}
@@ -380,13 +380,13 @@ export function FilterPanel({
                 fontFamily: 'inherit',
                 fontSize: 12.5,
                 fontWeight: on ? 700 : 600,
-                background: on ? '#E6F5EF' : '#fff',
-                boxShadow: on ? 'inset 0 0 0 1.5px #12955F' : 'inset 0 0 0 1px #DCE1E6',
-                color: on ? '#0A6B4B' : '#0B1B2B',
+                background: on ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'var(--stx-bg-ffffff, #fff)',
+                boxShadow: on ? 'inset 0 0 0 1.5px #12955F' : 'inset 0 0 0 1px var(--stx-ln-dce1e6, #DCE1E6)',
+                color: on ? 'var(--stx-fg-0a6b4b, #0A6B4B)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
               }}
             >
               <span
-                style={{ display: 'grid', placeItems: 'center', color: on ? '#0B9467' : '#3D4A5C' }}
+                style={{ display: 'grid', placeItems: 'center', color: on ? 'var(--stx-fg-0b9467, #0B9467)' : 'var(--stx-fg-3d4a5c, #3D4A5C)' }}
               >
                 <Icon name={INSTALLED_ICON[label]} size={14} />
               </span>
@@ -449,8 +449,8 @@ export function FilterPanel({
             border: 'none',
             borderRadius: 8,
             padding: '0 10px',
-            background: '#F9F9FB',
-            boxShadow: typeOpen ? 'inset 0 0 0 1.5px #03AD86' : 'inset 0 0 0 1px #D7D8DB',
+            background: 'var(--stx-bg-f9f9fb, #F9F9FB)',
+            boxShadow: typeOpen ? 'inset 0 0 0 1.5px #03AD86' : 'inset 0 0 0 1px var(--stx-ln-d7d8db, #D7D8DB)',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -465,7 +465,7 @@ export function FilterPanel({
               minWidth: 0,
               fontSize: 12.5,
               fontWeight: d.vtypes.length ? 600 : 500,
-              color: d.vtypes.length ? '#0B1B2B' : '#6B7685',
+              color: d.vtypes.length ? 'var(--stx-fg-0b1b2b, #0B1B2B)' : 'var(--stx-fg-6b7685, #6B7685)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -477,7 +477,7 @@ export function FilterPanel({
             style={{
               display: 'grid',
               placeItems: 'center',
-              color: '#6B7685',
+              color: 'var(--stx-fg-6b7685, #6B7685)',
               transform: typeOpen ? 'rotate(180deg)' : 'none',
             }}
           >
@@ -492,9 +492,9 @@ export function FilterPanel({
               right: 0,
               top: 64,
               zIndex: 5,
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               borderRadius: 10,
-              boxShadow: '0 12px 28px rgba(1,29,50,.18),inset 0 0 0 1px #E9ECEF',
+              boxShadow: '0 12px 28px rgba(1,29,50,.18),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
               padding: 8,
               display: 'flex',
               flexDirection: 'column',
@@ -512,7 +512,7 @@ export function FilterPanel({
               items={items}
               rowHeight={28}
               fontSize={12}
-              countStyle={{ fontSize: 11, color: '#8A94A3' }}
+              countStyle={{ fontSize: 11, color: 'var(--stx-fg-8a94a3, #8A94A3)' }}
               radius={8}
             />
             <div
@@ -523,7 +523,7 @@ export function FilterPanel({
                 padding: '0 2px',
               }}
             >
-              <span style={{ fontSize: 11.5, color: '#6B7685' }}>{d.vtypes.length} selected</span>
+              <span style={{ fontSize: 11.5, color: 'var(--stx-fg-6b7685, #6B7685)' }}>{d.vtypes.length} selected</span>
               <button
                 type="button"
                 onClick={() => setTypeOpen(false)}
@@ -593,7 +593,7 @@ export function FilterPanel({
           items={items}
           rowHeight={30}
           fontSize={12.5}
-          countStyle={{ fontSize: 11.5, fontWeight: 600, color: '#6B7685' }}
+          countStyle={{ fontSize: 11.5, fontWeight: 600, color: 'var(--stx-fg-6b7685, #6B7685)' }}
           radius={10}
         />
       </div>
@@ -621,7 +621,7 @@ export function FilterPanel({
         width: '100%',
         border: 'none',
         borderRadius: 6,
-        background: bold ? '#F2F4F6' : 'transparent',
+        background: bold ? 'var(--stx-bg-f2f4f6, #F2F4F6)' : 'transparent',
         display: 'flex',
         alignItems: 'center',
         gap: 8,
@@ -631,8 +631,8 @@ export function FilterPanel({
         textAlign: 'left',
       }) as const;
     const name = (bold: boolean) =>
-      ({ flex: 1, fontSize: 12.5, fontWeight: bold ? 700 : 500, color: '#0B1B2B' }) as const;
-    const count = { fontSize: 11.5, fontWeight: 600, color: '#6B7685' } as const;
+      ({ flex: 1, fontSize: 12.5, fontWeight: bold ? 700 : 500, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }) as const;
+    const count = { fontSize: 11.5, fontWeight: 600, color: 'var(--stx-fg-6b7685, #6B7685)' } as const;
     const rows: ReactNode[] = [];
     if (!q)
       rows.push(
@@ -667,7 +667,7 @@ export function FilterPanel({
                 padding: 0,
                 display: 'grid',
                 placeItems: 'center',
-                color: '#6B7685',
+                color: 'var(--stx-fg-6b7685, #6B7685)',
                 cursor: 'pointer',
                 flexShrink: 0,
                 transform: isFolded ? 'rotate(-90deg)' : 'none',
@@ -726,7 +726,7 @@ export function FilterPanel({
           className="vgv-scroll"
           style={{
             borderRadius: 10,
-            boxShadow: 'inset 0 0 0 1px #E3E6EA',
+            boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
             padding: 4,
             display: 'flex',
             flexDirection: 'column',
@@ -738,10 +738,10 @@ export function FilterPanel({
           {rows.length ? (
             rows
           ) : (
-            <div style={{ fontSize: 12, color: '#6B7685', padding: 8 }}>No vehicles match</div>
+            <div style={{ fontSize: 12, color: 'var(--stx-fg-6b7685, #6B7685)', padding: 8 }}>No vehicles match</div>
           )}
         </div>
-        <span style={{ fontSize: 11.5, color: '#6B7685', padding: '0 2px' }}>{ticked} selected</span>
+        <span style={{ fontSize: 11.5, color: 'var(--stx-fg-6b7685, #6B7685)', padding: '0 2px' }}>{ticked} selected</span>
       </div>
     );
   };
@@ -846,10 +846,10 @@ export function FilterPanel({
           zIndex: 30,
           width: 264,
           boxSizing: 'border-box',
-          background: '#fff',
+          background: 'var(--stx-bg-ffffff, #fff)',
           borderRadius: 14,
           boxShadow:
-            '0 14px 36px rgba(1,29,50,.18),0 2px 6px rgba(1,29,50,.06),inset 0 0 0 1px #E9ECEF',
+            '0 14px 36px rgba(1,29,50,.18),0 2px 6px rgba(1,29,50,.06),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -864,7 +864,7 @@ export function FilterPanel({
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            boxShadow: 'inset 0 -1px 0 #EEF0F2',
+            boxShadow: 'inset 0 -1px 0 var(--stx-ln-eef0f2, #EEF0F2)',
           }}
         >
           <span
@@ -891,8 +891,8 @@ export function FilterPanel({
               lineHeight: '17px',
             }}
           >
-            <span style={{ fontSize: 14, fontWeight: 700, color: '#0B1B2B' }}>Vehicle Filters</span>
-            <span style={{ fontSize: 12, color: '#6B7685' }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>Vehicle Filters</span>
+            <span style={{ fontSize: 12, color: 'var(--stx-fg-6b7685, #6B7685)' }}>
               {activeCount
                 ? `${activeCount} filter${activeCount > 1 ? 's' : ''} applied`
                 : 'No filters applied'}
@@ -909,9 +909,9 @@ export function FilterPanel({
               height: 26,
               border: 'none',
               borderRadius: 8,
-              background: '#fff',
-              boxShadow: '0 2px 6px rgba(1,29,50,.16),inset 0 0 0 1px #EEF0F2',
-              color: '#3D4A5C',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: '0 2px 6px rgba(1,29,50,.16),inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+              color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
               display: 'grid',
               placeItems: 'center',
               cursor: 'pointer',
@@ -929,7 +929,7 @@ export function FilterPanel({
             return (
               <section
                 key={sec.key}
-                style={{ boxShadow: 'inset 0 -1px 0 #EEF0F2', padding: '0 12px' }}
+                style={{ boxShadow: 'inset 0 -1px 0 var(--stx-ln-eef0f2, #EEF0F2)', padding: '0 12px' }}
               >
                 <button
                   type="button"
@@ -954,8 +954,8 @@ export function FilterPanel({
                       width: 28,
                       height: 28,
                       borderRadius: 8,
-                      background: '#E6F5EF',
-                      color: '#0B9467',
+                      background: 'var(--stx-bg-e6f5ef, #E6F5EF)',
+                      color: 'var(--stx-fg-0b9467, #0B9467)',
                       display: 'grid',
                       placeItems: 'center',
                       flexShrink: 0,
@@ -963,7 +963,7 @@ export function FilterPanel({
                   >
                     <Icon name={SECTION_ICON[sec.key]} />
                   </span>
-                  <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: '#0B1B2B' }}>
+                  <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>
                     {sec.title}
                   </span>
                   {n > 0 && (
@@ -992,7 +992,7 @@ export function FilterPanel({
                       width: 14,
                       height: 14,
                       marginRight: 10,
-                      color: '#6B7685',
+                      color: 'var(--stx-fg-6b7685, #6B7685)',
                       transform: isOpen ? 'none' : 'rotate(-90deg)',
                       transition: 'transform .18s ease',
                     }}
@@ -1023,7 +1023,7 @@ export function FilterPanel({
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
             gap: 8,
-            boxShadow: 'inset 0 1px 0 #EEF0F2',
+            boxShadow: 'inset 0 1px 0 var(--stx-ln-eef0f2, #EEF0F2)',
           }}
         >
           <button
@@ -1036,8 +1036,8 @@ export function FilterPanel({
               height: 36,
               border: 'none',
               borderRadius: 8,
-              background: '#fff',
-              boxShadow: 'inset 0 0 0 1px #E3E6EA',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1045,7 +1045,7 @@ export function FilterPanel({
               fontFamily: 'inherit',
               fontSize: 13,
               fontWeight: 700,
-              color: '#3D4A5C',
+              color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
               cursor: 'pointer',
             }}
           >
