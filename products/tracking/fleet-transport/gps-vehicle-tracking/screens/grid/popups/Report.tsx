@@ -12,7 +12,7 @@ import { dashActivity } from './dash';
 import { Dropdown } from '../../smart-track/kit';
 import { DataGrid, type GridRow } from './DataGrid';
 import { Frame, type PopupKind } from './Frame';
-import { I, IC, addDays, clock12, fmtDay, fmtLong, hm, iso, pad, rng, type PV } from './kit';
+import { I, IC, addDays, clock12, fmtDay, fmtLong, hm, iso, rng, type PV } from './kit';
 import './popups-report.css';
 import { FilterCount } from '../../shared/FilterCount';
 
@@ -98,11 +98,10 @@ const PRESETS: [string, string][] = [
   ['lw', 'Last week'],
   ['custom', 'Custom'],
 ];
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
 const FUNNEL = '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>';
-const fd = (d: Date) => pad(d.getDate()) + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
+const fd = fmtDay;
 const hmShort = (m: number) => {
   m = Math.round(m);
   const h = Math.floor(m / 60);
@@ -287,7 +286,7 @@ function build(v: PV, typeId: string, from: Date, to: Date): Result {
         const fs0 = x.trips ? 300 + Math.floor(r() * 240) : null;
         const avg = x.run ? x.km / (x.run / 60) : 0;
         const c = [
-          x.d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+          fmtLong(x.d),
           x.km.toFixed(1),
           String(x.trips),
           fs0 == null ? '—' : clock12(fs0),

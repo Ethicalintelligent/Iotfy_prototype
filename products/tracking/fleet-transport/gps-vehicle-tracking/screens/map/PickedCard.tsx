@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '../smart-track/kit';
 import type { GridVehicle, Status as GridStatus } from '../grid/model';
 import type { PopupKind } from '../grid/popups/Frame';
-import { zoned } from '../shared/time';
+import { updatedStamp } from '../grid/demo';
 import { updatedText } from '../central/analysis';
 import { CallButton, type Driver, type Row } from './Nearby';
 import type { StatusId } from './model';
@@ -138,16 +138,8 @@ const GRID_STATUS: Record<StatusId, GridStatus> = {
   offline: 'No Transmit',
   never: 'Yet to Transmit',
 };
-// Grid View's own date text for a record (grid/demo.ts DATE_FORMAT), in company time.
-const GRID_DATE = zoned('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: true,
-});
+// Grid View's own date text for a record (grid/demo.ts `updatedStamp`), in company time.
+const GRID_DATE = { format: updatedStamp };
 
 function ago(ms: number) {
   const min = Math.round((Date.now() - ms) / 6e4);

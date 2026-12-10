@@ -22,7 +22,6 @@ import {
   lastUpdateText,
   modelOf,
   opId,
-  pad,
   rng,
   st,
   stopMap,
@@ -50,7 +49,7 @@ function tkIcon(v: PV, img: string) {
       `<div class="core">${img ? `<img src="${img}" alt="">` : ''}</div></div>`,
   });
 }
-/** "2 min ago" / "1 d ago" → the date-time it means, as "2026-11-30 04:38 PM" */
+/** "2 min ago" / "1 d ago" → the date-time it means, as "30 Nov 2026 04:38 PM" */
 function whenOf(v: PV) {
   const m = /(\d+)\s*(d|h|min|m|s)/i.exec(lastUpdateText(v));
   let t = new Date();
@@ -59,7 +58,7 @@ function whenOf(v: PV) {
     const u = m[2]!.toLowerCase();
     t = new Date(t.getTime() - n * (u === 'd' ? 864e5 : u === 'h' ? 36e5 : u === 's' ? 1e3 : 6e4));
   }
-  return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + clock12(t.getHours() * 60 + t.getMinutes());
+  return fmtDay(t) + ' ' + clock12(t.getHours() * 60 + t.getMinutes());
 }
 
 export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind, v: PV) => void; onClose: () => void }) {

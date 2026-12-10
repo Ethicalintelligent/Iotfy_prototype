@@ -861,7 +861,8 @@ function dragGhost(e: DragEvent, label: string) {
 
 /* ------------------------------------------------------------------ pager */
 
-function Pager({
+/** Also the Alerts list's pager (9 Dec 2026). */
+export function Pager({
   page,
   pages,
   total,

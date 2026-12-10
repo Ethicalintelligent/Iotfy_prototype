@@ -1940,3 +1940,342 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
   box-shadow: none;
   cursor: pointer;
 }
+
+/* 9 Dec 2026 (Heeba): mini maps (Live and History) get a very light 1px outline around the map area,
+   drawn over the tiles (an inset shadow on the box would sit under them) */
+.st-central .mt-tile__map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 899;
+  box-shadow: inset 0 0 0 1px #e3e6ea;
+  pointer-events: none;
+}
+/* the large view's maps: the same light outline */
+.st-central .td-tmap {
+  position: relative;
+}
+.st-central .td-tmap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 899;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #e3e6ea;
+  pointer-events: none;
+}
+/* 9 Dec 2026 (Heeba): the mini maps' right-hand tools (History Filter, Distance & Duration, Alerts,
+   Share) spaced, sized and shadowed as the left map controls (24px, 4px apart, 8px from the edge,
+   the controls' shadow, ring and hover) */
+.st-central .mt-mtools {
+  gap: 4px;
+}
+.st-central .mt-mtools.is-live {
+  top: 34px;
+}
+.st-central .mt-mtools :is(.mt-mtool, .mt-tile__tshare .mt-share > .mt-icon-btn) {
+  box-shadow:
+    0 3px 10px rgba(2, 27, 58, 0.18),
+    0 1px 3px rgba(2, 27, 58, 0.12),
+    inset 0 0 0 1px #dce5e1;
+}
+.st-central .mt-mtools :is(.mt-mtool, .mt-tile__tshare .mt-share > .mt-icon-btn):not(.is-on):not(.is-set):hover {
+  background: #e6f7ef;
+  color: #007a47;
+}
+.st-central .mt-mtools .mt-tile__tshare,
+.st-central .mt-mtools .mt-tile__tshare .mt-share {
+  display: block;
+  line-height: 0;
+}
+/* the page-wide Map layer button beside the layout button: the toolbar tools' look */
+.st-central .mt-bar__tools .mt-layer-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.st-central .vh-multitrack.is-picked .mt-bar__tools .mt-layer-btn svg {
+  width: 14px;
+  height: 14px;
+}
+/* 9 Dec 2026 (Heeba): a status mark's hover card (Stopped / Idle / Overspeed): label | value rows */
+.st-central .gp-tip--event {
+  gap: 2px;
+  min-width: 170px;
+}
+.st-central .gp-tip--event > b {
+  margin-bottom: 2px;
+  font-size: 12px;
+}
+.st-central .gp-tip__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  line-height: 14px;
+}
+.st-central .gp-tip__row > em {
+  font-style: normal;
+  font-weight: 600;
+  color: #0b1b2b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 9 Dec 2026 (Heeba): the History mini map's Stop icon (playback row) is red; same icon and size */
+.st-central .vh-multitrack .mt-tile .mt-pb__btn:not(.is-main),
+.st-central .vh-multitrack .mt-tile .mt-pb__btn:not(.is-main):hover {
+  color: #f90507;
+}
+
+/* ---- Split (9 Dec 2026, Heeba's approved preview; a deviation, don't flag it) ---------------- */
+/* History Filter: one more row (Split) under Vehicle Status: the panel grows 37px (299 → 336) */
+.st-central .mt-vf.mt-vf--hist {
+  height: 336px;
+  max-height: calc(100vh - 24px);
+}
+.st-central .mt-vf--hist .mt-vf__body {
+  height: 271px;
+}
+.st-central .mt-hf2__right .mt-hrow.is-split {
+  margin-top: 8px;
+}
+.st-central .mt-hrow.is-split .mt-vf__icon svg {
+  width: 14px;
+  height: 14px;
+}
+/* the switch: 36 × 20, radius 10, 2px padding, 16px white knob; on = brand gradient, knob right */
+.st-central .mt-split-sw {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: #c9ced6;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.st-central .mt-split-sw.is-on {
+  background: linear-gradient(90deg, #005965 0%, #009863 100%);
+}
+.st-central .mt-split-sw > i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: left 0.15s ease;
+}
+.st-central .mt-split-sw.is-on > i {
+  left: 18px;
+}
+.st-central .mt-split-sw:focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: 2px;
+}
+.st-central .mt-split-sw.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.st-central .mt-hrow.is-split.is-disabled {
+  cursor: not-allowed;
+}
+
+/* Split maps: the day as a white chip with its colour dot after the plate (where the date line
+   under the plate is otherwise); the selected map has the green ring */
+.st-central .mt-tile.is-split .mt-tile__head > .td-gv-card__who {
+  flex: 0 1 auto;
+}
+.st-central .mt-dchip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(1, 29, 50, 0.08);
+  font-size: 11px;
+  font-weight: 700;
+  color: #0b1b2b;
+  white-space: nowrap;
+}
+.st-central .mt-dchip > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.st-central .vh-multitrack.is-picked .mt-tile.is-split.is-selected,
+.st-central .vh-multitrack.is-picked .mt-tile.is-split.is-selected:hover {
+  box-shadow:
+    0 0 0 2px #03ad86,
+    0 4px 14px rgba(3, 173, 134, 0.25);
+}
+
+/* "Split · N dates" chip in the filter-result bar (the light chip look, nothing to remove) */
+.st-central .vh-multitrack.is-picked .mt-bar .mt-chip.mt-chip--split {
+  padding-right: 9px;
+}
+
+/* "1 Map": each day's route in its colour (date order) */
+.st-central .tone-sd0 {
+  --tone: #7c3aed;
+}
+.st-central .tone-sd1 {
+  --tone: #0284c7;
+}
+.st-central .tone-sd2 {
+  --tone: #db2777;
+}
+.st-central .tone-sd3 {
+  --tone: #ca8a04;
+}
+.st-central .tone-sd4 {
+  --tone: #4f46e5;
+}
+.st-central .tone-sd5 {
+  --tone: #65a30d;
+}
+.st-central .tone-sd6 {
+  --tone: #b45309;
+}
+.st-central .tone-sd7 {
+  --tone: #0f766e;
+}
+/* the info card's "Selected History Dates": each day's colour dot, in date order (Tracking's card
+   hides its own dots; the colours repeat after 8 days, as on the map) */
+.st-central .mt-trkcard.is-split button[aria-pressed]::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sd, #7c3aed);
+}
+.st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n + 1) {
+  --sd: #7c3aed;
+}
+.st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n + 2) {
+  --sd: #0284c7;
+}
+.st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n + 3) {
+  --sd: #db2777;
+}
+.st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n + 4) {
+  --sd: #ca8a04;
+}
+.st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n + 5) {
+  --sd: #4f46e5;
+}
+.st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n + 6) {
+  --sd: #65a30d;
+}
+.st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n + 7) {
+  --sd: #b45309;
+}
+.st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n) {
+  --sd: #0f766e;
+}
+/* 6 Maps: the plate and the date chip stay whole beside the figures box (box a little tighter on
+   Split maps only: one day's figures are short) */
+.st-central .mt-tile.is-split .mt-tile__head > .td-gv-card__who > strong {
+  overflow: visible;
+}
+.st-central .vh-multitrack.is-layout-6 .mt-tile.is-split .mt-tile__head {
+  gap: 5px;
+}
+.st-central .vh-multitrack.is-layout-6 .mt-tile.is-split .mt-dchip {
+  gap: 4px;
+  padding: 0 6px;
+}
+.st-central .vh-multitrack.is-layout-6 .mt-tile.is-split .mt-figs {
+  gap: 5px;
+  padding: 0 6px;
+}
+.st-central .vh-multitrack.is-layout-6 .mt-tile.is-split .mt-figs > span:nth-child(1) {
+  width: 67px;
+}
+.st-central .vh-multitrack.is-layout-6 .mt-tile.is-split .mt-figs > span:nth-child(2) {
+  width: 56px;
+}
+.st-central .vh-multitrack.is-layout-6 .mt-tile.is-split .mt-figs > span:nth-child(3) {
+  width: 58px;
+}
+/* "1 Map" Split card: three dates show whole in the dates column (more dates scroll inside it, as
+   on Tracking); Tracking's card sets these inline */
+.st-central .mt-trkcard.is-split div:has(> div > button[aria-pressed]) {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  gap: 3px !important;
+}
+/* Split "1 Map" (9 Dec 2026, Heeba): the dates are a legend only, not clickable */
+.st-central .mt-trkcard.is-split button[aria-pressed] {
+  pointer-events: none;
+  cursor: default;
+}
+/* 9 Dec 2026 (Heeba): "1 Map" History: Distance & Duration, Alerts (and Share) the size of that
+   map's own controls (32px, 9px corners, 14px icons, 5px apart) instead of the mini maps' 24px. */
+.st-central .vh-multitrack.is-layout-1 .mt-mtools {
+  gap: 5px;
+}
+.st-central .vh-multitrack.is-layout-1 :is(.mt-mtools .mt-mtool, .mt-share > .mt-icon-btn) {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 9px;
+}
+.st-central .vh-multitrack.is-layout-1 :is(.mt-mtools .mt-mtool, .mt-share > .mt-icon-btn) svg {
+  width: 14px;
+  height: 14px;
+}
+/* Split view: Individual | Grouped radios under the Split row, only while Split is on (the panel
+   grows 24px) */
+.st-central .mt-vf.mt-vf--hist.has-split-mode {
+  height: 360px;
+}
+.st-central .mt-vf--hist.has-split-mode .mt-vf__body {
+  height: 295px;
+}
+.st-central .mt-split-mode {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 18px;
+  margin-top: 6px;
+  padding-left: 38px;
+}
+.st-central .mt-split-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0b1b2b;
+  cursor: pointer;
+}
+.st-central .mt-split-mode input {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #c9ced6;
+  cursor: pointer;
+}
+.st-central .mt-split-mode input:checked {
+  background: linear-gradient(90deg, #005965 0%, #009863 100%);
+  box-shadow:
+    inset 0 0 0 1.5px #03ad86,
+    inset 0 0 0 4px #fff;
+}
+.st-central .mt-split-mode input:focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: 2px;
+}

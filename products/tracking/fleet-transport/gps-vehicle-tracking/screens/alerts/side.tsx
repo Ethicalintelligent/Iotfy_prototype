@@ -50,7 +50,14 @@ export const coords = (a: { lat: number | null; lng: number | null }) =>
 
 export function SeverityPill({ value }: { value: string | null }) {
   const s = severityOf(value);
-  return s ? <span className={`td-pill tone-${SEVERITY_TONE[s]}`}>{SEVERITY_LABEL[s]}</span> : null;
+  // 9 Dec 2026 (Heeba): the reference's priority look (Design System › Alert Types & Priority):
+  // tint fill, dot and text in the priority colour (alerts.fix.css, `.td-sev`).
+  return s ? (
+    <span className={`td-pill tone-${SEVERITY_TONE[s]} td-sev td-sev--${s.toLowerCase()}`}>
+      <span className="td-sev__dot" aria-hidden="true" />
+      {SEVERITY_LABEL[s]}
+    </span>
+  ) : null;
 }
 
 function Field({
@@ -228,7 +235,7 @@ function AlertMap({
               window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank', 'noopener')
             }
           >
-            <Icon name="Expand" size={15} />
+            <Icon name="Maximize2" size={15} />
           </button>
         )}
       </div>

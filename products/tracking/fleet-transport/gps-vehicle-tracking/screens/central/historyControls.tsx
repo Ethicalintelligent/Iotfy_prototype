@@ -13,11 +13,11 @@ import {
 import { createPortal } from 'react-dom';
 import { usePortalRoot } from '../smart-track/kit';
 import { FilterCount } from '../shared/FilterCount';
+import { dateText } from '../shared/time';
 import { BTN_ICONS, FONT, MapButton, SIZES } from './map';
 
 export const STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
 const STOP_OPTIONS = ['0', '3', '5', '10', '15', '20', '30', '60'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const GRAD = 'var(--eit-active-gradient)';
 const LINE = 'inset 0 0 0 1px #E3E6EA';
 const FOCUS = 'inset 0 0 0 1.5px #03AD86';
@@ -35,7 +35,7 @@ const daysFromNow = (n: number, h: number, m: number) => {
 };
 const dayText = (v: string) => {
   const [y, m, d] = v.slice(0, 10).split('-').map(Number);
-  return y && m && d ? `${pad(d)} ${MONTHS[m - 1]} ${y}` : v;
+  return y && m && d ? dateText(y, m, d) : v;
 };
 const shift = (day: string, n: number) => {
   const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);

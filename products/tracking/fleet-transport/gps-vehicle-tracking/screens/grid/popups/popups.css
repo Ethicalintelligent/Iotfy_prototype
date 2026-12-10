@@ -617,3 +617,8 @@
 
 /* IT-0077 (Heeba's approved prototype, round 8): 6px between the History Filter's date toggle and its date field */
 .ph-seg + .ph-fwrap{margin-top:6px !important}
+
+/* 9 Dec 2026 (Heeba): every popup map (Live Tracking, Track History, Nearby, Details, Immobilizer; also
+   the ones Centralized Tracking opens) gets a subtle light-grey outline around the map area, drawn over
+   the tiles */
+.pp-map::after{content:'';position:absolute;inset:0;z-index:1000;border-radius:inherit;box-shadow:inset 0 0 0 1px #E3E6EA;pointer-events:none}

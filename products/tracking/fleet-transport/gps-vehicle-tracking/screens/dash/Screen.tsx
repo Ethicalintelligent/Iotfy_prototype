@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
 import { ErrorState, Loading, SmartTrackPage, registerIcons } from '../smart-track/kit';
 import { PAGE_ICONS } from './page-icons';
+import { fmtLocalDate } from '../shared/time';
 import {
   ALERT_TYPES,
   DEFAULT_LIMIT,
@@ -180,10 +181,9 @@ const utilisation = (s: number) =>
   s >= 90 ? 'Excellent' : s >= 75 ? 'Very Good' : s >= 50 ? 'Good' : s >= 25 ? 'Fair' : 'Low';
 const safety = (s: number) =>
   s >= 95 ? 'Excellent' : s >= 90 ? 'Very Good' : s >= 80 ? 'Good' : 'Needs Review';
-const dateMeta = () =>
-  `Today, ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())}`;
-const dayLabel = (t: number) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(t));
+// "3 Dec 2026" (the one date look, 9 Dec 2026), on the browser's calendar like the page's day boundaries.
+const dateMeta = () => `Today, ${fmtLocalDate(new Date())}`;
+const dayLabel = (t: number) => fmtLocalDate(new Date(t));
 
 function axisStep(max: number, parts: number) {
   const n = Math.max(1, max / parts);

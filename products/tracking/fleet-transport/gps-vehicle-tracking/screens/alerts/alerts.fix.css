@@ -782,3 +782,185 @@
 .st-alerts.st-portal .td-pop__menu--float.td-pop__menu--over {
   z-index: 6000;
 }
+
+/* ================================================================ 9 Dec 2026 (Heeba's requests; deviations, don't flag them) */
+/* Severity pills in the reference's priority colours (`EIT Track - Full Prototype (standalone) (3).html`
+   › Design System › "Alert Types & Priority": PRIORITY): tint fill, no outline, an 8px dot and bold
+   text in the priority colour (Critical --eit-danger #F90507 on --eit-tint-red #FFECEC, High
+   --eit-orange #FF9800 on --eit-tint-amber #FFF3E0, Medium #7C4DFF on --eit-tint-violet #F2ECFF, Low
+   --eit-info #00B8FF on --eit-tint-blue #E5F7FF). The reference gives the pill no hover / active /
+   selected look, so it stays the same on a hovered or selected row (the row shows those states). */
+.st-alerts .td-pill.td-sev {
+  gap: 6px;
+  background: var(--sev-tint);
+  box-shadow: none;
+  color: var(--sev-fg);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.st-alerts .td-sev__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sev-fg);
+}
+.st-alerts .td-sev--critical {
+  --sev-fg: #f90507;
+  --sev-tint: #ffecec;
+}
+.st-alerts .td-sev--high {
+  --sev-fg: #ff9800;
+  --sev-tint: #fff3e0;
+}
+.st-alerts .td-sev--medium {
+  --sev-fg: #7c4dff;
+  --sev-tint: #f2ecff;
+}
+.st-alerts .td-sev--low {
+  --sev-fg: #00b8ff;
+  --sev-tint: #e5f7ff;
+}
+
+/* Table header 20% lower: 40px → 32px (text size unchanged, centred as before). */
+.st-alerts .td-alerts__grid th {
+  height: 32px;
+}
+
+/* Alert List pager: Manage's table pager (`Pager` from manage/grid/DataGrid.tsx), its styles copied
+   from manage.css (`.td-mg__pager` with the Manage module look) and re-scoped to `.st-alerts`. */
+.st-alerts .td-mg__pager {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+.st-alerts .td-mg__pageinfo b {
+  color: var(--fg);
+}
+.st-alerts .td-mg__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--control-xs);
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1.5px var(--line-soft);
+  font-size: 11px;
+}
+.st-alerts .td-mg__size .td-ddl,
+.st-alerts .td-mg__size .td-ddl:hover:not(:disabled) {
+  gap: 8px;
+  height: 19px;
+  padding: 2px 4px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: none;
+}
+.st-alerts .td-mg__size .td-ddl:focus-visible {
+  box-shadow: var(--ring-brand);
+}
+.st-alerts .td-mg__size .td-ddl__chev {
+  width: 12px;
+  height: 12px;
+  color: var(--mgx-chev);
+}
+.st-alerts .td-mg__spacer {
+  flex: 1;
+}
+.st-alerts .td-mg__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.st-alerts .td-mg__step,
+.st-alerts .td-mg__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-xs);
+  min-width: var(--control-xs);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line-soft);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+.st-alerts .td-mg__step {
+  gap: 6px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-weight: var(--fw-semibold);
+}
+.st-alerts .td-mg__step > svg {
+  width: 15px;
+  height: 15px;
+}
+.st-alerts .td-mg__step:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.st-alerts .td-mg__num,
+.st-alerts .td-mg__num:hover:not(.is-active) {
+  padding: 0 8px;
+  color: var(--eit-link);
+  font-weight: var(--fw-bold);
+}
+.st-alerts .td-mg__num:hover:not(.is-active) {
+  background: var(--surface-2);
+}
+.st-alerts .td-mg__num.is-active {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--brand-mint);
+  color: var(--eit-link);
+  text-shadow: none;
+}
+.st-alerts .td-mg__step:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+.st-alerts .td-mg__gap {
+  display: grid;
+  place-items: center;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  color: var(--muted);
+  font-weight: var(--fw-bold);
+}
+@media (max-width: 639px) {
+  .st-alerts .td-mg__step span {
+    display: none;
+  }
+  .st-alerts .td-mg__step {
+    padding: 0 8px;
+  }
+}
+
+/* Heeba, 9 Dec 2026: a little space between the header and the first row, and the selected row's
+   outline doubled (1px border + 1px inner ring = 2px, no layout shift). */
+.st-alerts .td-alerts__grid tbody::before {
+  content: '';
+  display: block;
+  height: 0;
+}
+.st-alerts .td-alerts__grid tbody tr.is-active td,
+.st-alerts .td-alerts__grid tbody tr:focus-visible td {
+  box-shadow: inset 0 0.5px 0 var(--tone), inset 0 -0.5px 0 var(--tone);
+}
+.st-alerts .td-alerts__grid tbody tr.is-active td:first-child,
+.st-alerts .td-alerts__grid tbody tr:focus-visible td:first-child {
+  box-shadow: inset 0.5px 0.5px 0 var(--tone), inset 0 -0.5px 0 var(--tone);
+}
+.st-alerts .td-alerts__grid tbody tr.is-active td:last-child,
+.st-alerts .td-alerts__grid tbody tr:focus-visible td:last-child {
+  box-shadow: inset -0.5px 0.5px 0 var(--tone), inset 0 -0.5px 0 var(--tone);
+}

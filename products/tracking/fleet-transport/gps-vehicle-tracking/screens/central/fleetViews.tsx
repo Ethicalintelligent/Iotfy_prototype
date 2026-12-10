@@ -16,8 +16,9 @@ import type { Row } from './fleet';
 import { FleetMap, type MapLine, type MapPin } from './map';
 import { statusMarks } from './marks';
 import { Empty, Img, Share } from './parts';
-import { liveChip, type Item, type Play } from './tiles';
+import { keyOf, liveChip, type Item, type Play } from './tiles';
 import { TrackingCard } from './trackingCard';
+import { fmtLocalDate } from '../shared/time';
 
 /** Below this many vehicles the plate labels always show; above, only from zoom 13. */
 const LABELS_UP_TO = 60;
@@ -25,8 +26,7 @@ const cardTime = (ms: number) =>
   new Date(ms)
     .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true })
     .toUpperCase();
-const cardDay = (ms: number) =>
-  new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+const cardDay = (ms: number) => fmtLocalDate(new Date(ms));
 
 /** The live map's message when the picked status chip has no vehicle (bug sheet 4 Dec 2026, #24). */
 const NO_VEHICLE_IN: Record<string, string> = {
@@ -257,6 +257,8 @@ export function HistoryFleet({
   onPin,
   tools,
   share,
+  timeOf,
+  cardDates,
 }: {
   items: Item[];
   days: Map<string, Day | null>;
@@ -273,11 +275,24 @@ export function HistoryFleet({
   tools?: ReactNode;
   /** IT-0082: as the mini maps: Share on the map's bottom-right */
   share?: ReactNode;
+  /** 9 Dec 2026 (Split, Heeba): the items are ONE vehicle's days (keys `${id}|${day}`, tones
+   *  sd0…sd7), all drawn alike in their colours with their own flags, marks and pin; no day is
+   *  selected. `timeOf` gives each day's moment on the shared header clock (same time of day). */
+  timeOf?: (key: string) => number | undefined;
+  /** 9 Dec 2026 (Heeba): Split off, several days: Tracking › Track History's own "Selected History
+   *  Dates" in the card (each day's time range; a click picks the day) */
+  cardDates?: {
+    dates: { day: string; range: string; noData: boolean }[];
+    active: number;
+    onDate: (i: number) => void;
+  };
 }) {
   const [minimized, setMinimized] = useState(false);
   // IT-0082: a pin click opens the info card again, even when it is minimised
   const [openKey, setOpenKey] = useState(0);
-  const moved = items.filter((i) => (days.get(i.row.id)?.trips.length ?? 0) > 0);
+  const split = items.some((i) => i.day);
+  const moved = items.filter((i) => (days.get(keyOf(i))?.trips.length ?? 0) > 0);
+  const timeAt = (k: string, day: Day) => timeOf?.(k) ?? playOf(k)?.t ?? day.trips[0]!.start;
   if (!moved.length)
     return (
       <div className="mt-fleet">
@@ -291,33 +306,42 @@ export function HistoryFleet({
   const lines: MapLine[] = [];
   const pins: MapPin[] = [];
   for (const it of moved) {
-    const day = days.get(it.row.id)!;
-    const t = playOf(it.row.id)?.t ?? day.trips[0]!.start;
+    const k = keyOf(it);
+    const day = days.get(k)!;
+    const t = timeAt(k, day);
     const at = positionAt(day, t);
-    const name = it.code || it.row.name;
+    // Split: each day's pin and flags carry its date
+    const name = it.day ? `${it.code || it.row.name} · ${longDay(it.day)}` : it.code || it.row.name;
     day.trips.forEach((tr) =>
       lines.push({
-        id: `${it.row.id}-${tr.id}`,
+        id: `${k}-${tr.id}`,
         tone: it.tone,
         variant: 'route',
         points: tr.points.map((x) => x.at),
       }),
     );
     lines.push({
-      id: `${it.row.id}-played`,
+      id: `${k}-played`,
       tone: it.tone,
       variant: 'done',
       points: playedPath(day.trips, t, at.at),
     });
     // IT-0077: Vehicle Status marks shared with the History mini maps (Running and Towed added)
-    const marks = statusMarks(day, { key: it.row.id, name, statuses, stopLimit, tone: it.tone });
+    const marks = statusMarks(day, {
+      key: k,
+      name,
+      statuses,
+      stopLimit,
+      tone: it.tone,
+      overspeedKmh: it.row.vehicle.profile?.overspeedKmh,
+    });
     lines.unshift(...marks.lines);
     pins.push(...marks.pins);
-    if (it.row.id === focusId) {
+    if (split || k === focusId) {
       const first = day.trips[0]!;
       const last = day.trips[day.trips.length - 1]!;
       pins.push({
-        id: `${it.row.id}-start`,
+        id: `${k}-start`,
         at: first.points[0]!.at,
         tone: 'green',
         heading: null,
@@ -329,7 +353,7 @@ export function HistoryFleet({
       });
       if (!last.ongoing)
         pins.push({
-          id: `${it.row.id}-end`,
+          id: `${k}-end`,
           at: last.points[last.points.length - 1]!.at,
           tone: 'dark',
           heading: null,
@@ -341,41 +365,66 @@ export function HistoryFleet({
         });
     }
     pins.push({
-      id: `${it.row.id}-vehicle`,
+      id: `${k}-vehicle`,
       at: at.at,
       tone: it.tone,
       heading: at.heading,
       moving: at.moving,
-      selected: it.row.id === focusId,
+      selected: !split && k === focusId,
       title: name,
       sub: at.moving ? `${at.speed} km/h` : 'Stopped',
       // IT-0082: the vehicle's picture and plate chip in its pin, as on the Live single map
       image: it.image,
-      label: name,
+      // 9 Dec 2026 (Heeba): Split (Grouped) pins carry no plate chip, only the picture ring
+      label: split ? '' : it.code || it.row.name,
       onClick: () => {
         // IT-0082: a pin click only selects the vehicle; its card's button opens the full view
-        onFocus(it.row.id);
+        // (Split: no day is selected, the click only opens the card again)
+        if (!split) onFocus(k);
         setMinimized(false);
         setOpenKey((k) => k + 1);
       },
     });
   }
-  const focused = moved.find((i) => i.row.id === focusId) ?? null;
-  const fday = focused ? days.get(focused.row.id)! : null;
-  const play = focused ? playOf(focused.row.id) : null;
-  const t = play?.t ?? fday?.trips[0]?.start ?? 0;
+  // Split: the card shows the vehicle at the first day with trips on the shared clock
+  const focused = (split ? moved[0] : moved.find((i) => keyOf(i) === focusId)) ?? null;
+  const fday = focused ? days.get(keyOf(focused))! : null;
+  // Split: the card's "Selected History Dates" is a legend only (colour dot, date, distance; no
+  // selection) and its Running / Stopped / Idle are the days together
+  const splitDates = split
+    ? items.map((i) => {
+        const d = days.get(keyOf(i));
+        return {
+          day: longDay(i.day!),
+          range: d?.trips.length ? `${d.summary.distanceKm} km` : 'No trips',
+          noData: !d?.trips.length,
+        };
+      })
+    : undefined;
+  const sum = (f: (d: Day) => number) =>
+    moved.reduce((n, i) => n + f(days.get(keyOf(i))!), 0);
+  const summary =
+    fday && split
+      ? {
+          ...fday.summary,
+          runningMin: sum((d) => d.summary.runningMin),
+          stopMin: sum((d) => d.summary.stopMin),
+          idleMin: sum((d) => d.summary.idleMin),
+        }
+      : fday?.summary;
+  const t = focused && fday ? timeAt(keyOf(focused), fday) : 0;
   const at = fday ? positionAt(fday, t) : null;
   const profile: Profile | null = focused ? focused.row.vehicle.profile : null;
   const limit = profile?.overspeedKmh ?? 120;
   return (
     <div className="mt-fleet is-hist">
       <FleetMap
-        fitKey={`hist:${moved.map((i) => i.row.id).join(',')}:${date}`}
+        fitKey={`hist:${moved.map(keyOf).join(',')}:${date}`}
         lines={lines}
         pins={pins}
         // IT-0082: an expand button under the map controls (as on Live) opens the selected
         // vehicle's full view (Track History); no speed chip on the map
-        onExpand={onPin && focused ? () => onPin(focused.row.id) : undefined}
+        onExpand={onPin && focused ? () => onPin(keyOf(focused)) : undefined}
         expandTitle={focused ? `Open full view · ${focused.code || focused.row.name}` : undefined}
         overlay={
           <>
@@ -419,8 +468,12 @@ export function HistoryFleet({
             ignition={null}
             odometerKm={telemetryOf(focused.row.id)?.odometerKm ?? focused.row.vehicle.odometerKm}
             telemetry={telemetryOf(focused.row.id)}
-            summary={fday.summary}
+            summary={summary ?? null}
             openKey={openKey}
+            dates={splitDates ?? cardDates?.dates}
+            legend={split}
+            activeDate={split ? undefined : cardDates?.active}
+            onDate={split ? undefined : cardDates?.onDate}
           />
         ))}
     </div>

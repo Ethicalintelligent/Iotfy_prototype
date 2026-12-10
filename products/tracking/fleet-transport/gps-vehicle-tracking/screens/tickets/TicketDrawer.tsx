@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import type { DemoAlert } from '../../tickets';
 import { Portal } from './dialogs';
-import { AGENTS, CATEGORIES, PRIORITIES, fmt, shortId, size } from './format';
+import { AGENTS, CATEGORIES, PRIORITIES, fmt, fmtTime, shortId, size } from './format';
 import { Dropdown, MultiSelect, RIcon } from './ref-ui';
 import {
   MAX_VEHICLES,
@@ -224,7 +224,7 @@ export function TicketDrawer({
   const alertOpts = data.alerts.map((a) => ({
     value: a.id,
     label: `${a.type} · ${a.plate}`,
-    hint: fmt(a.at).slice(11),
+    hint: fmtTime(a.at),
   }));
 
   return (

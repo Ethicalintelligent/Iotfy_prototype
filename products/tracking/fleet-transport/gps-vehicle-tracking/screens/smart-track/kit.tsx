@@ -172,7 +172,16 @@ export function usePortalRoot(): HTMLElement | null {
 
 /* ------------------------------------------------------------------ icon */
 
-const EXTRA: Record<string, IconNode> = {};
+// 9 Dec 2026 (Heeba): one expand icon in the whole product: the map controls' two diagonal arrows.
+// Every expand / open-large / restore button uses 'Maximize2' (the generated 'Expand' is no longer used).
+const EXTRA: Record<string, IconNode> = {
+  Maximize2: [
+    ['path', { d: 'M15 3h6v6' }],
+    ['path', { d: 'm21 3-7 7' }],
+    ['path', { d: 'm3 21 7-7' }],
+    ['path', { d: 'M9 21H3v-6' }],
+  ],
+};
 /** A page adds the icons only it uses (the original pages register theirs the same way). */
 export function registerIcons(icons: Record<string, IconNode>) {
   Object.assign(EXTRA, icons);

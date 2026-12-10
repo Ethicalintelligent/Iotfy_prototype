@@ -4,22 +4,29 @@
 // strip with (History only) the time range and one pill per day of that map's range (a pill switches
 // the map to that day), then the operator (name, ID), Highest Speed and Total Odometer, and a
 // Minimize button. Markup sizes and colours are the reference's own.
+// 9 Dec 2026 (Heeba): no Highest Speed; every text (date pills too) in the size of the mini map's
+// figures (the History Duration, 11px); Minimize in the open strip's top-right corner; the open strip
+// draws over the map's tool stack (Share); closed: an info / details button with the operator's name.
 import { useState, type CSSProperties } from 'react';
 import { clock12s } from './analysis';
+import { fmtIsoDate, fmtLocalDate } from '../shared/time';
 
-const DAY = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-const dayText = (ms: number) => DAY.format(ms);
-const pillText = (iso: string) => DAY.format(new Date(`${iso}T00:00:00`));
+// "3 Dec 2026" (the one date look, 9 Dec 2026), on the browser's calendar like clock12s beside it.
+const dayText = (ms: number) => fmtLocalDate(new Date(ms));
+const pillText = (iso: string) => fmtIsoDate(iso);
 
+/** The mini map's figures size (`.mt-figs`, the History Duration): 11px. */
+const FS = 11;
+const LH = '14px';
 const SMALL: CSSProperties = {
-  fontSize: 9,
-  lineHeight: '11px',
+  fontSize: FS,
+  lineHeight: LH,
   color: '#6B7685',
   whiteSpace: 'nowrap',
 };
 const VALUE: CSSProperties = {
-  fontSize: 10,
-  lineHeight: '12px',
+  fontSize: FS,
+  lineHeight: LH,
   fontWeight: 700,
   whiteSpace: 'nowrap',
   fontVariantNumeric: 'tabular-nums',
@@ -27,7 +34,6 @@ const VALUE: CSSProperties = {
 
 export function TileDetails({
   operator,
-  maxSpeed,
   odometerKm,
   range: rawRange,
   days,
@@ -35,7 +41,6 @@ export function TileDetails({
   onDay,
 }: {
   operator: { name: string; tagId: string } | null;
-  maxSpeed: number;
   odometerKm: number | null;
   /** History: the map's replay window (start and end, ms) */
   range?: { from: number; to: number };
@@ -55,14 +60,16 @@ export function TileDetails({
   return (
     <div
       className="mt-tdet"
-      style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 940 }}
+      // open: above the map's tool stack (z-index 950), so Share stays behind the strip
+      style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: open ? 960 : 940 }}
       onClick={(e) => e.stopPropagation()}
     >
       {!open ? (
         <button
           type="button"
-          title="Show vehicle details"
-          aria-label="Show vehicle details"
+          className="mt-tdet__show"
+          title={`Show vehicle details · Operator: ${name}`}
+          aria-label={`Show vehicle details (operator ${name})`}
           aria-expanded={false}
           onClick={() => setOpen(true)}
           style={{
@@ -70,34 +77,45 @@ export function TileDetails({
             right: 0,
             top: -24,
             zIndex: 2,
-            width: 24,
+            maxWidth: 'min(150px, 100%)',
             height: 24,
             boxSizing: 'border-box',
-            padding: 0,
+            padding: '0 8px 0 5px',
             border: 'none',
-            borderRadius: 8,
+            borderRadius: 7,
             background: '#fff',
-            boxShadow: '0 4px 12px rgba(1,29,50,.14), inset 0 0 0 1px #E9ECEF',
-            color: '#0B9467',
-            display: 'grid',
-            placeItems: 'center',
+            boxShadow:
+              '0 2px 7px rgba(2,27,58,.18), 0 1px 2px rgba(2,27,58,.12), inset 0 0 0 1px #DCE5E1',
+            color: '#0B1B2B',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
+            fontFamily: 'inherit',
+            fontSize: FS,
+            lineHeight: LH,
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
             cursor: 'pointer',
           }}
         >
+          {/* an info / details mark (clearer than the former ^ arrow) */}
           <svg
             viewBox="0 0 24 24"
-            width="16"
-            height="16"
+            width="14"
+            height="14"
             fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+            stroke="#0B9467"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            style={{ display: 'block' }}
+            style={{ display: 'block', flexShrink: 0 }}
             aria-hidden="true"
           >
-            <path d="m18 15-6-6-6 6" />
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M12 11v6" />
+            <path d="M12 7.5v.01" strokeWidth="3" />
           </svg>
+          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
         </button>
       ) : (
         <div
@@ -130,7 +148,8 @@ export function TileDetails({
                   flexDirection: 'column',
                   gap: 3,
                   minWidth: 0,
-                  padding: '1px 0 0 2px',
+                  // room for Minimize in the top-right corner
+                  padding: '1px 22px 0 2px',
                 }}
               >
                 <span
@@ -140,16 +159,16 @@ export function TileDetails({
                     alignItems: 'center',
                     gap: 4,
                     minWidth: 0,
-                    fontSize: 10,
-                    lineHeight: '12px',
+                    fontSize: FS,
+                    lineHeight: LH,
                     color: '#6B7685',
                     whiteSpace: 'nowrap',
                   }}
                 >
                   <svg
                     viewBox="0 0 24 24"
-                    width="10"
-                    height="10"
+                    width="11"
+                    height="11"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2.8"
@@ -161,7 +180,7 @@ export function TileDetails({
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 7v5l3 2" />
                   </svg>
-                  <span style={{ flexShrink: 0 }}>Time range:</span>
+                  <span style={{ flexShrink: 0 }}>Time Range:</span>
                   <span
                     style={{
                       minWidth: 0,
@@ -206,7 +225,7 @@ export function TileDetails({
                             }}
                             style={{
                               flexShrink: 0,
-                              height: 18,
+                              height: 20,
                               boxSizing: 'border-box',
                               padding: '0 7px',
                               border: 'none',
@@ -218,8 +237,8 @@ export function TileDetails({
                               alignItems: 'center',
                               gap: 4,
                               fontFamily: 'inherit',
-                              fontSize: 9,
-                              lineHeight: '11px',
+                              fontSize: FS,
+                              lineHeight: LH,
                               fontWeight: on ? 700 : 600,
                               whiteSpace: 'nowrap',
                               cursor: 'pointer',
@@ -258,57 +277,18 @@ export function TileDetails({
                 overflow: 'hidden',
               }}
             >
+              {/* 9 Dec 2026 (Heeba): the Total Odometer format: grey label (with the ID), bold value */}
+              <span
+                style={{ ...SMALL, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+              >
+                Operator · ID: {operator?.tagId || '—'}
+              </span>
               <span
                 title={name}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}
+                style={{ ...VALUE, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="15"
-                  height="15"
-                  fill="none"
-                  stroke="#12955F"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-label="Operator"
-                  style={{ display: 'block', flexShrink: 0 }}
-                >
-                  {/* IT-0082: a person (head and shoulders), as the other operator icons */}
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21a8 8 0 0 1 16 0" />
-                </svg>
-                <span
-                  style={{
-                    flex: '1 1 0%',
-                    minWidth: 0,
-                    fontSize: 10,
-                    lineHeight: '12px',
-                    fontWeight: 700,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {name}
-                </span>
+                {name}
               </span>
-              <span
-                style={{
-                  paddingLeft: 21,
-                  fontSize: 9,
-                  lineHeight: '11px',
-                  color: '#4B5563',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <span style={{ fontWeight: 700, color: '#6B7685' }}>ID:</span>{' '}
-                {operator?.tagId || '—'}
-              </span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
-              <span style={SMALL}>Highest Speed</span>
-              <span style={VALUE}>{Math.round(maxSpeed)} km/hr</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
               <span style={SMALL}>Total Odometer</span>
@@ -324,9 +304,10 @@ export function TileDetails({
               setOpen(false);
             }}
             style={{
+              // 9 Dec 2026 (Heeba): Minimize in the open strip's top-right corner
               position: 'absolute',
-              right: 8,
-              bottom: 11,
+              right: 6,
+              top: 6,
               zIndex: 1,
               width: 18,
               height: 18,

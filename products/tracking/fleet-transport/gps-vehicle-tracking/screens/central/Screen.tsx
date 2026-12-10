@@ -11,8 +11,10 @@ import './central.css';
 import './central.fix.css';
 import '../shared/header-26.css';
 import { FilterCount } from '../shared/FilterCount';
+import { fmtIsoDate } from '../shared/time';
 import './icons';
-import { analyse, daysBetween, isoDay, longDay, shortDay, type Day } from './analysis';
+import { analyse, dayWindow, daysBetween, isoDay, longDay, shortDay, type Day } from './analysis';
+import { rangeChip } from '../tracking/ported/history';
 import { historyPoints, PROFILE } from './demo';
 import { AlertsDrawer, DistanceDrawer, type VehicleStep } from './drawers';
 import { useFleetRows } from './fleet';
@@ -28,6 +30,7 @@ import {
   type HistoryValue,
 } from './filters';
 import { CentralPopups } from './gridPopup';
+import { MapLayerButton } from './map';
 import { choiceWindow, modeOf, type MapFilter } from './historyPanels';
 import type { OpenPopup } from '../grid/popups';
 import { Overview } from './overview';
@@ -37,6 +40,7 @@ import { formatClock } from '../tracking/ported/format';
 import { HistoryTimeline } from '../tracking/ported/timeline';
 import {
   HistoryTile,
+  keyOf,
   LiveTile,
   MAX_PICKED,
   MapTool,
@@ -58,6 +62,18 @@ const LAYOUTS: { id: Layout; label: string; sub: string; cols: number; rows: num
   { id: '6', label: '6 Maps', sub: '3 columns × 2 rows', cols: 3, rows: 2 },
 ];
 const layoutFor = (n: number): Layout => (n <= 2 ? '2' : n <= 4 ? '4' : '6');
+/** 9 Dec 2026 (Heeba's approved preview): Clear stays in the 6-map layout (empty "Add vehicle"
+ *  places) instead of going back to 1 Map. */
+const CLEAR_LAYOUT: Layout = '6';
+/** 9 Dec 2026 (Split, Heeba's approved preview): each day's colour, in date order (repeats). */
+const SPLIT_COLOURS = ['#7C3AED', '#0284C7', '#DB2777', '#CA8A04', '#4F46E5', '#65A30D', '#B45309', '#0F766E'];
+/** A Split map's key is `${vehicle id}|${day}`; every other map's key is the vehicle id. */
+const idOf = (key: string) => key.split('|')[0]!;
+const splitDayOf = (key: string) => key.split('|')[1];
+/** Split + 1 Map: one shared header clock for every day (by time of day). */
+const SPLIT_CLOCK = '__split';
+const hhmm = (d: Date) =>
+  `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 /**
  * IT-0041 (bug sheet 23-11-2026, Centralized Tracking #4/#6): after a filter picks several
  * vehicles, the page shows the multi-map grid with a map for each of them (never fewer maps than
@@ -83,6 +99,9 @@ interface View {
   tt: string | null;
   stop: number;
   st: string[];
+  /** 9 Dec 2026: the History Filter's Split (applies to one vehicle over several days; Live
+   *  ignores it, it stays in the state) */
+  split: boolean;
 }
 const START: View = {
   tab: 'live',
@@ -97,6 +116,7 @@ const START: View = {
   tt: null,
   stop: 0,
   st: DEFAULT_STATUSES,
+  split: false,
 };
 
 export default function CentralizedTrackingScreen({ companyId, assetGroup }: ScreenContext) {
@@ -129,6 +149,14 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const days = useMemo(() => daysBetween(from, to), [from, to]);
   const date = v.date && days.includes(v.date) ? v.date : days[days.length - 1]!;
   const stopLimit = STOP_LIMITS.includes(v.stop) ? v.stop : 0;
+  // 9 Dec 2026 (Split): ONE vehicle's days side by side: a map per day (2 / 4 / 6 Maps) or every
+  // day on the one map (1 Map); each day is a map key `${id}|${day}` with its own analysis and
+  // playback. Split off = the vehicle ids as before.
+  const split = mode === 'history' && v.split && shownIds.length === 1 && days.length > 1;
+  const keys = useMemo(
+    () => (split ? days.map((d) => `${shownIds[0]}|${d}`) : shownIds),
+    [split, days, shownIds],
+  );
 
   // Each picked vehicle keeps its colour while it stays picked.
   const tones = useRef(new Map<string, string>());
@@ -165,6 +193,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   );
   const dayOfMap = useCallback(
     (id: string) => {
+      const sd = splitDayOf(id);
+      if (sd) return sd;
       const list = daysOfMap(id);
       const picked = tileDay[id];
       if (picked && list.includes(picked)) return picked;
@@ -198,12 +228,12 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const histDays = useMemo(() => {
     const m = new Map<string, Day | null>();
     if (mode !== 'history') return m;
-    for (const id of shownIds) {
-      const r = rowsById.get(id);
+    for (const id of keys) {
+      const r = rowsById.get(idOf(id));
       const w = windowOf(id);
       m.set(
         id,
-        analyse(historyPoints(id, w.from.getTime(), w.to.getTime()), {
+        analyse(historyPoints(idOf(id), w.from.getTime(), w.to.getTime()), {
           rangeEnd: w.to.getTime(),
           profile: r?.vehicle.profile ?? PROFILE,
         }),
@@ -211,22 +241,75 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, shownIds.join(','), window_, rowsById.size, mapsKey]);
+  }, [mode, keys.join(','), window_, rowsById.size, mapsKey]);
+  // 9 Dec 2026 (Split, 1 Map, Heeba): every day plays together on one clock by time of day, from
+  // the earliest start to the latest end (on the first day's calendar date)
+  const splitAll = split && v.layout === '1';
+  const splitBase = dayWindow(days[0]!).from.getTime();
   const spans = useMemo(() => {
     const m = new Map<string, Span>();
-    shownIds.forEach((id) => {
+    keys.forEach((id) => {
       const d = histDays.get(id);
       const trips = d?.trips ?? [];
       // times: the recorded events the replay steps through (shared/playback.ts)
       if (trips.length)
         m.set(id, { start: trips[0]!.start, end: trips[trips.length - 1]!.end, times: d!.points.map((p) => p.t) });
     });
+    if (splitAll) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      // Merged into main 10 Dec 2026: the shared clock also goes event by event (shared/playback.ts):
+      // every day's recorded events, moved onto the one clock, in time order.
+      const times: number[] = [];
+      keys.forEach((k) => {
+        const sp = m.get(k);
+        if (!sp) return;
+        const d0 = dayWindow(splitDayOf(k)!).from.getTime();
+        lo = Math.min(lo, sp.start - d0);
+        hi = Math.max(hi, sp.end - d0);
+        sp.times?.forEach((t) => times.push(splitBase + (t - d0)));
+      });
+      times.sort((a, b) => a - b);
+      if (lo <= hi)
+        m.set(SPLIT_CLOCK, {
+          start: splitBase + lo,
+          end: splitBase + hi,
+          times: times.filter((t, i) => i === 0 || t !== times[i - 1]),
+        });
+    }
     return m;
-  }, [shownIds, histDays]);
+  }, [keys, histDays, splitAll, splitBase]);
   // Every History playback starts at 1×, the "1 Map" layout too (7 Dec 2026, dev/irfan; it started at 4× since IT-0077)
   const playOf = usePlayback(spans, 1);
 
+  // 9 Dec 2026 (Heeba): Split off, "1 Map", several days: which days have data (the card's
+  // "Selected History Dates", as Tracking › Track History)
+  const dayData = useMemo(() => {
+    const m = new Map<string, boolean[]>();
+    if (mode !== 'history' || v.layout !== '1' || split || days.length < 2) return m;
+    for (const id of shownIds)
+      m.set(
+        id,
+        days.map((d) => {
+          const w = choiceWindow({ from: d, to: d, ft: d === from ? v.ft : null, tt: d === to ? v.tt : null });
+          return historyPoints(id, w.from.getTime(), w.to.getTime()).length > 0;
+        }),
+      );
+    return m;
+  }, [mode, v.layout, split, days, shownIds, from, to, v.ft, v.tt]);
   useEffect(() => setDrawer(null), [mode]);
+  // 9 Dec 2026 (Heeba): entering the module picks the first 6 vehicles and shows them in the 3 × 2
+  // (6 maps) layout. Only once, on entry: Clear empties the 6 maps (CLEAR_LAYOUT).
+  const landed = useRef(false);
+  useEffect(() => {
+    if (landed.current || fleet.isPending || !fleet.rows.length) return;
+    landed.current = true;
+    setV((x) =>
+      x.ids.length
+        ? x
+        : { ...x, ids: fleet.rows.slice(0, MAX_PICKED).map((r) => r.id), layout: '6' },
+    );
+  }, [fleet.isPending, fleet.rows]);
 
   if (fleet.isPending)
     return (
@@ -244,12 +327,24 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
       </SmartTrackPage>
     );
 
-  const items: Item[] = shownIds.flatMap((id) => {
+  // the picked vehicles (their chips); with Split the maps are that vehicle's days
+  const vehicleItems: Item[] = shownIds.flatMap((id) => {
     const r = rowsById.get(id);
     return r
       ? [{ row: r, tone: toneOf.get(id)!, code: r.vehicle.code, image: r.vehicle.image }]
       : [];
   });
+  const items: Item[] =
+    split && vehicleItems[0]
+      ? days.map((d, i) => ({
+          ...vehicleItems[0]!,
+          // the day's colour as a route tone (tone-sd0 … tone-sd7 in central.fix.css)
+          tone: `sd${i % SPLIT_COLOURS.length}`,
+          key: `${vehicleItems[0]!.row.id}|${d}`,
+          day: d,
+          dot: SPLIT_COLOURS[i % SPLIT_COLOURS.length],
+        }))
+      : vehicleItems;
   const inView = picked.length ? picked.flatMap((id) => rowsById.get(id) ?? []) : fleet.rows;
   const byChip = v.chip === 'all' ? inView : inView.filter((r) => r.status.id === v.chip);
   const tiles = Number(v.layout);
@@ -258,17 +353,24 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const pg = Math.min(mapPage, pageCount - 1);
   const onGrid = v.layout === '1' ? items : items.slice(pg * tiles, pg * tiles + tiles);
   const pageOf = (id: string) => {
-    const i = items.findIndex((it) => it.row.id === id);
+    const i = items.findIndex((it) => keyOf(it) === id);
     return i < 0 || v.layout === '1' ? pg : Math.floor(i / tiles);
   };
   const onGridByChip = v.chip === 'all' ? onGrid : onGrid.filter((i) => i.row.status.id === v.chip);
   const focusLive = v.focus && byChip.some((r) => r.id === v.focus) ? v.focus : null;
-  const focusHist = v.focus && shownIds.includes(v.focus) ? v.focus : (shownIds[0] ?? null);
-  const focusedItem = items.find((i) => i.row.id === focusHist) ?? null;
+  // Split: the selected day (default: the first day with trips)
+  const focusHist =
+    v.focus && keys.includes(v.focus)
+      ? v.focus
+      : split
+        ? (keys.find((k) => (histDays.get(k)?.trips.length ?? 0) > 0) ?? keys[0] ?? null)
+        : (shownIds[0] ?? null);
+  const focusedItem = items.find((i) => keyOf(i) === focusHist) ?? null;
   const focusedDay = focusHist ? (histDays.get(focusHist) ?? null) : null;
   // The drawers' ‹ ›: the previous / next shown vehicle, keeping the date and the open drawer (bug sheet 4 Dec 2026, #22).
   const at = focusedItem ? items.indexOf(focusedItem) : -1;
-  const labelOf = (i: Item | undefined) => (i ? i.code || i.row.name : null);
+  const labelOf = (i: Item | undefined) =>
+    i ? (i.day ? `${i.code || i.row.name} · ${fmtIsoDate(i.day)}` : i.code || i.row.name) : null;
   const step: VehicleStep | undefined =
     items.length > 1 && at >= 0
       ? {
@@ -276,16 +378,16 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
           next: labelOf(items[at + 1]),
           go: (dir) => {
             const to = items[at + dir];
-            if (to) set({ focus: to.row.id });
+            if (to) set({ focus: keyOf(to) });
           },
         }
       : undefined;
   const canClear =
-    picked.length > 0 || v.chip !== 'all' || !!v.focus || v.from !== null || v.layout !== START.layout;
+    picked.length > 0 || v.chip !== 'all' || !!v.focus || v.from !== null || v.layout !== CLEAR_LAYOUT;
   const overviewRow = overview ? rowsById.get(overview) : undefined;
   const tileActions = {
     onExpand: setOverview,
-    onRemove: (id: string) => set({ ids: picked.filter((x) => x !== id) }),
+    onRemove: (id: string) => set({ ids: picked.filter((x) => x !== id), split: false }),
     // IT-0069: each History tile opens its own vehicle's Distance & Duration / Alerts drawer.
     onDrawer: (id: string, kind: DrawerKind) => {
       if (drawer === kind && focusHist === id) return setDrawer(null);
@@ -299,7 +401,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const openPopup = (id: string) =>
     setPopup(
       mode === 'history'
-        ? { kind: 'history', id, day: isoDay(windowOf(id).from) }
+        ? { kind: 'history', id: idOf(id), day: isoDay(windowOf(id).from) }
         : { kind: 'live', id },
     );
   /** IT-0077: the page's own filter as a map filter (where every map's own filter starts). */
@@ -372,8 +474,17 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
       focus: null,
       stop: h.stopLimit,
       st: h.statuses,
-      layout: fitLayout(h.ids.length, v.layout),
+      // 9 Dec 2026 (Heeba): Split Individual → 4 Maps (≤ 4 dates) or 6 Maps; Grouped → 1 Map
+      layout: h.split
+        ? h.splitMode === 'grouped'
+          ? '1'
+          : daysBetween(h.from, h.to).length <= 4
+            ? '4'
+            : '6'
+        : fitLayout(h.ids.length, v.layout),
+      split: h.split,
     });
+    if (h.split) setMapPage(0);
     setHistFilter(false);
     setMaps({});
     setTileDay({});
@@ -383,13 +494,14 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         : 'History filter reset',
     );
   };
-  // Back to the default view: one map with every vehicle (bug sheet 4 Dec 2026, #27: the 4 / 6-map layout stayed, with
-  // empty "Add vehicle" boxes).
+  // Back to the default view (bug sheet 4 Dec 2026, #27, went to one map with every vehicle); since 9 Dec 2026
+  // (Heeba's approved preview) Clear stays in the 6-map layout with empty "Add vehicle" places.
   const clearAll = () => {
     setFields({});
     set({
       ids: [],
-      layout: START.layout,
+      layout: CLEAR_LAYOUT,
+      split: false,
       chip: 'all',
       focus: null,
       from: null,
@@ -411,8 +523,16 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     // IT-0082: the page's day buttons switch every map that follows the page (their own pills reset)
     setTileDay((t) => Object.fromEntries(Object.entries(t).filter(([id]) => maps[id])));
     if (days.includes(d)) set({ date: d === days[days.length - 1] ? null : d });
-    else set({ from: d === today ? null : d, to: null, date: null, ft: null, tt: null });
+    else
+      set({ from: d === today ? null : d, to: null, date: null, ft: null, tt: null, split: false });
   };
+  // the drawers' date: with Split, a day of the range selects that day's map
+  const drawerDate = (d: string) => {
+    const k = split ? `${shownIds[0]}|${d}` : '';
+    if (k && keys.includes(k)) return set({ focus: k });
+    pickDate(d);
+  };
+  const focusDate = focusedItem?.day ?? date;
 
   return (
     <SmartTrackPage scope="st-central">
@@ -433,7 +553,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         v.layout === '1' &&
         focusedItem &&
         (() => {
-          const p = playOf(focusedItem.row.id);
+          const p = playOf(splitAll ? SPLIT_CLOCK : keyOf(focusedItem));
           return (
             p && (
               <HistoryTimeline
@@ -460,7 +580,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         <div className="td-card mt-bar">
           {/* IT-0077: in the 2/4/6-map layouts the selected date shows at the left end of the
               vehicle bar (several days: the day buttons, which still switch the day) */}
-          {mode === 'history' && shownIds.length > 0 && (
+          {mode === 'history' && shownIds.length > 0 && !split && (
             <span className="mt-date" aria-label="Selected date">
               <Icon name="CalendarDays" size={13} />
               {days.length > 1 ? (
@@ -472,10 +592,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                     aria-pressed={d === date}
                     onClick={() => pickDate(d)}
                   >
-                    {new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', {
-                      day: '2-digit',
-                      month: 'short',
-                    })}
+                    {fmtIsoDate(d)}
                   </button>
                 ))
               ) : (
@@ -502,18 +619,20 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 </button>
               </li>
             ) : (
-              items.map(({ row, tone }) => {
+              vehicleItems.map(({ row, tone }) => {
                 const shown = onGrid.some((i) => i.row.id === row.id);
                 return (
                   <li
                     key={row.id}
-                    className={`mt-chip tone-${tone} ${row.id === (mode === 'history' ? focusHist : focusLive) ? 'is-focus' : ''} ${shown ? '' : 'is-off'}`}
+                    className={`mt-chip tone-${tone} ${row.id === (mode === 'history' ? focusHist && idOf(focusHist) : focusLive) ? 'is-focus' : ''} ${shown ? '' : 'is-off'}`}
                     title={shown ? undefined : 'On another page of maps: click to show it'}
                   >
                     <button
                       type="button"
                       className="mt-chip__pick"
                       onClick={() => {
+                        // Split: the chip is the one vehicle; its selected day stays
+                        if (split) return;
                         set({ focus: row.id });
                         setMapPage(pageOf(row.id));
                       }}
@@ -523,7 +642,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                     </button>
                     <button
                       type="button"
-                      onClick={() => set({ ids: picked.filter((x) => x !== row.id) })}
+                      onClick={() => set({ ids: picked.filter((x) => x !== row.id), split: false })}
                       aria-label={`Remove ${row.name}`}
                     >
                       <Icon name="X" size={12} />
@@ -532,12 +651,29 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 );
               })
             )}
+            {/* 9 Dec 2026 (Heeba's approved preview): "Split · N dates" after the vehicle chip */}
+            {split && (
+              <li className="mt-chip mt-chip--split" title="Split: one map (or colour) per date">
+                <span className="mt-chip__pick">
+                  <bdi className="mt-chip__name">Split · {days.length} dates</bdi>
+                </span>
+              </li>
+            )}
           </ul>
           {/* IT-0069: with picked vehicles the "Demo data" label (root CLAUDE.md §8) sits in the slim
               bar, so it never covers a tile's figures */}
           {picked.length > 0 && <span className="mt-demo-note mt-demo-note--bar">Demo data</span>}
           <span className="mt-bar__tools">
             <LayoutPicker value={v.layout} onChange={(l) => set({ layout: l })} />
+            {/* 9 Dec 2026 (Heeba): one Map layer button for every Live and History map of the page;
+                each mini map's own layer button then changes only that map */}
+            <MapLayerButton
+              className="mt-tool-btn mt-layer-btn"
+              center={(() => {
+                const p = (items[0]?.row ?? fleet.rows[0])?.position;
+                return p ? ([p.lat, p.lng] as [number, number]) : null;
+              })()}
+            />
             <span className="mt-hf-anchor">
               <button
                 type="button"
@@ -555,7 +691,18 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
               </button>
               {histFilter && mode === 'history' && (
                 <HistoryFilter
-                  value={{ ids: shownIds, from, to, ft: v.ft, tt: v.tt, stopLimit, statuses: v.st }}
+                  value={{
+                    ids: shownIds,
+                    from,
+                    to,
+                    ft: v.ft,
+                    tt: v.tt,
+                    stopLimit,
+                    statuses: v.st,
+                    split: v.split,
+                    // the radio follows the layout (1 Map = Grouped, 2 / 4 / 6 = Individual)
+                    splitMode: v.layout === '1' ? 'grouped' : 'individual',
+                  }}
                   rows={fleet.rows}
                   onApply={applyHistory}
                   onClose={closeHist}
@@ -632,6 +779,36 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 playOf={playOf}
                 focusId={focusHist}
                 onFocus={(id) => set({ focus: id })}
+                timeOf={
+                  splitAll
+                    ? (k) => {
+                        const p = playOf(SPLIT_CLOCK);
+                        return p
+                          ? dayWindow(splitDayOf(k)!).from.getTime() + (p.t - splitBase)
+                          : undefined;
+                      }
+                    : undefined
+                }
+                cardDates={
+                  focusedItem && dayData.get(focusedItem.row.id)
+                    ? {
+                        dates: days.map((d) => {
+                          const w = choiceWindow({
+                            from: d,
+                            to: d,
+                            ft: d === from ? v.ft : null,
+                            tt: d === to ? v.tt : null,
+                          });
+                          return rangeChip(
+                            { day: d, fromTime: hhmm(w.from), toTime: hhmm(new Date(w.to.getTime() - 6e4)) },
+                            dayData.get(focusedItem.row.id)![days.indexOf(d)],
+                          );
+                        }),
+                        active: days.indexOf(date),
+                        onDate: (i) => days[i] && pickDate(days[i]!),
+                      }
+                    : undefined
+                }
                 statuses={v.st}
                 stopLimit={stopLimit}
                 telemetryOf={fleet.telemetry}
@@ -674,27 +851,37 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
               {(mode === 'history' ? onGrid : onGridByChip).map((it) =>
                 mode === 'history' ? (
                   <HistoryTile
-                    key={it.row.id}
+                    key={keyOf(it)}
                     item={it}
                     profile={it.row.vehicle.profile}
                     // IT-0077: that map's own date under the plate
                     // IT-0082: the day it replays (its date pills switch it)
-                    date={shortDay(dayOfMap(it.row.id))}
-                    day={histDays.get(it.row.id) ?? null}
+                    // 9 Dec 2026 (Split): the map's day as a chip with its colour dot
+                    date={shortDay(dayOfMap(keyOf(it)))}
+                    day={histDays.get(keyOf(it)) ?? null}
                     // IT-0082: the details strip's time range and date pills
                     range={{
-                      from: windowOf(it.row.id).from.getTime(),
-                      to: windowOf(it.row.id).to.getTime(),
+                      from: windowOf(keyOf(it)).from.getTime(),
+                      to: windowOf(keyOf(it)).to.getTime(),
                     }}
-                    days={daysOfMap(it.row.id)}
-                    dayOn={dayOfMap(it.row.id)}
-                    onDay={(d) => setTileDay((t) => ({ ...t, [it.row.id]: d }))}
-                    play={playOf(it.row.id)}
+                    // Split maps ARE a date: no date pills and no own History Filter
+                    days={split ? undefined : daysOfMap(it.row.id)}
+                    dayOn={dayOfMap(keyOf(it))}
+                    onDay={split ? undefined : (d) => setTileDay((t) => ({ ...t, [it.row.id]: d }))}
+                    play={playOf(keyOf(it))}
                     actions={tileActions}
                     small={tiles >= 4}
-                    statuses={maps[it.row.id]?.st ?? v.st}
-                    stopLimit={maps[it.row.id]?.stop ?? stopLimit}
-                    filter={tileFilter(it.row.id, it.code || it.row.name)}
+                    statuses={maps[keyOf(it)]?.st ?? v.st}
+                    stopLimit={maps[keyOf(it)]?.stop ?? stopLimit}
+                    filter={split ? undefined : tileFilter(it.row.id, it.code || it.row.name)}
+                    selected={split && keyOf(it) === focusHist}
+                    onSelect={
+                      split
+                        ? () => {
+                            if (keyOf(it) !== focusHist) set({ focus: keyOf(it) });
+                          }
+                        : undefined
+                    }
                   />
                 ) : (
                   <LiveTile
@@ -710,11 +897,12 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 Array.from(
                   {
                     // IT-0082: only as many empty places as vehicles can still be added
+                    // Split: empty places only when there are fewer dates than maps
                     length: Math.max(
                       0,
                       Math.min(
                         tiles - (mode === 'history' ? onGrid : onGridByChip).length,
-                        pageCount > 1 ? MAX_PICKED - items.length : tiles,
+                        pageCount > 1 ? (split ? 0 : MAX_PICKED - items.length) : tiles,
                       ),
                     ),
                   },
@@ -758,23 +946,23 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
             row={focusedItem.row}
             profile={focusedItem.row.vehicle.profile}
             image={focusedItem.image}
-            date={date}
+            date={focusDate}
             today={today}
-            onDate={pickDate}
+            onDate={drawerDate}
             step={step}
             onClose={() => setDrawer(null)}
           />
         )}
         {drawer === 'alerts' && focusedItem && (
           <AlertsDrawer
-            from={windowOf(focusedItem.row.id).from}
-            to={windowOf(focusedItem.row.id).to}
+            from={windowOf(keyOf(focusedItem)).from}
+            to={windowOf(keyOf(focusedItem)).to}
             row={focusedItem.row}
             profile={focusedItem.row.vehicle.profile}
             image={focusedItem.image}
-            date={date}
+            date={focusDate}
             today={today}
-            onDate={pickDate}
+            onDate={drawerDate}
             step={step}
             onClose={() => setDrawer(null)}
           />

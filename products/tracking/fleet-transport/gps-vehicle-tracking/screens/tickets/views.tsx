@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import type { SettingsLike } from '../../tickets';
 import { TkIcon } from './icons';
 import { Dropdown, RIcon } from './ref-ui';
-import { AGENTS, PRIORITY, STATUS, fmt, isActive, shortId } from './format';
+import { AGENTS, PRIORITY, STATUS, fmtCsv, isActive, shortId } from './format';
 import type { TicketAction, TicketData } from './useTicketData';
 
 /**
@@ -108,12 +108,12 @@ function exportCsv(data: TicketData) {
         t.alert_type,
         t.assignee,
         t.reporter,
-        fmt(t.created_at),
-        isActive(t) ? fmt(t.due_at) : '',
+        fmtCsv(t.created_at),
+        isActive(t) ? fmtCsv(t.due_at) : '',
         t.overdue ? 'Yes' : 'No',
         t.escalation_level || 0,
         t.reopen_count || 0,
-        t.resolved_at ? fmt(t.resolved_at) : '',
+        t.resolved_at ? fmtCsv(t.resolved_at) : '',
         t.resolution,
       ]
         .map(q)

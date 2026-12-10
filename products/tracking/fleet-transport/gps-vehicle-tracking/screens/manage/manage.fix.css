@@ -1016,3 +1016,10 @@
 .st-manage .vm-type .vm-type__icon {
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ring, #03ad86) 55%, #fff);
 }
+
+/* Table header 20% lower in every Manage grid (9 Dec 2026, Heeba's request; a deviation, don't flag it):
+   40px → 32px; text size and icons unchanged, centred as before. */
+.st-manage .td-manage:has(> .td-manage__bar > .td-manage__module) .td-mg__head th,
+.st-manage .td-mg__head th {
+  height: 32px;
+}

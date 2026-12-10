@@ -1,6 +1,7 @@
 // IT-0036. Export of the Manage grid exactly as the original does it, without libraries:
 // Excel = a real .xlsx built by hand (Office Open XML files in a "stored" zip, header row bold
 // on a light-green fill, frozen and auto-filtered), PDF = a print window ("Save as PDF"), and CSV.
+import { localStamp } from '../../shared/time';
 
 interface Col<R> {
   label: string;
@@ -262,7 +263,7 @@ export function exportPdf<R>(title: string, cols: Col<R>[], rows: R[]) {
     <table><thead><tr>${cols.map((c) => `<th>${h(c.label)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${h(c.value(r))}</td>`).join('')}</tr>`).join('')}</tbody></table>
     </div>
-    <div class="foot">${rows.length} record${rows.length !== 1 ? 's' : ''} &nbsp;·&nbsp; Printed ${h(new Date().toLocaleString())}</div>
+    <div class="foot">${rows.length} record${rows.length !== 1 ? 's' : ''} &nbsp;·&nbsp; Printed ${h(localStamp())}</div>
     </body></html>`);
   w.document.close();
   w.focus();

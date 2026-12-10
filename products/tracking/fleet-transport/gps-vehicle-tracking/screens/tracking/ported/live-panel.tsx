@@ -5,6 +5,7 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { Icon } from '../icon';
 import { MOVING_KMH, formatLatLng, localIso } from './format';
+import { dateText } from '../../shared/time';
 import { GAUGE_COLORS, GAUGE_STATUS_LABEL, Speedometer, gaugeColor, gaugeStatus } from './speedometer';
 import { useThemedTooltips } from '../../grid/useThemedTooltips';
 
@@ -53,7 +54,7 @@ export function splitDateTime(e?: any) {
     c = s >= 12 ? 'PM' : 'AM',
     f = s % 12 || 12;
   return {
-    datePart: `${pad(i)} ${PANEL_MONTHS[r - 1]} ${n}`,
+    datePart: dateText(n, r, i),
     timePart: `${pad(f)}:${pad(a)}:${pad(l)} ${c}`,
   };
 }
@@ -1603,7 +1604,7 @@ export function LivePanel({ speed, limit, tone, status, panel, children }: any) 
         title={a ? 'Show speedometer' : 'Minimise'}
         onClick={() => l((v?: any) => !v)}
       >
-        <Icon name={a ? 'Expand' : 'Minus'} size={13} />
+        <Icon name={a ? 'Maximize2' : 'Minus'} size={13} />
       </button>
     </section>
   );

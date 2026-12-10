@@ -14,7 +14,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { zoned } from '../../shared/time';
+import { fmtDate, fmtLocalDate, zoned } from '../../shared/time';
 import { cardLook } from '../cardLook';
 import type { GridVehicle, Status } from '../model';
 
@@ -346,11 +346,11 @@ export function addDays(d: Date, n: number) {
   x.setDate(x.getDate() + n);
   return x;
 }
+// Dates read "3 Dec 2026" (the one date look, 9 Dec 2026; `fmtLocalDate` in shared/time.ts).
 export const fmtLong = (d: Date) =>
-  d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-export const fmtDay = (d: Date) =>
-  d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-export const short = (d: Date) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${fmtLocalDate(d)}`;
+export const fmtDay = (d: Date) => fmtLocalDate(d);
+export const short = (d: Date) => fmtLocalDate(d);
 export function last7() {
   const out: Date[] = [];
   for (let i = 6; i >= 0; i--) out.push(addDays(new Date(), -i));
@@ -387,7 +387,7 @@ export const updateStamp = (v: Pick<PV, 'updatedAt'>): { d: string; t: string } 
   v.updatedAt == null
     ? { d: 'No update', t: '' }
     : {
-        d: zoned('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(v.updatedAt),
+        d: fmtDate(v.updatedAt),
         t: zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(v.updatedAt),
       };
 

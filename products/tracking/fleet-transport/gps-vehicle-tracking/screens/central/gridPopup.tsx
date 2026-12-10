@@ -10,6 +10,7 @@ import { demoRecordFor } from '../grid/demo';
 import type { GridVehicle, Status as GridStatus } from '../grid/model';
 import { VehiclePopups, type OpenPopup } from '../grid/popups';
 import { clock12s, latLngText } from './analysis';
+import { fmtLocalDate } from '../shared/time';
 import type { StatusId, Telemetry } from './demo';
 import type { Row } from './fleet';
 
@@ -22,11 +23,8 @@ const GRID_STATUS: Record<StatusId, GridStatus> = {
   offline: 'No Transmit',
   never: 'Yet to Transmit',
 };
-const DATE = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
+// "3 Dec 2026" (the one date look, 9 Dec 2026), on the browser's calendar like clock12s beside it.
+const DATE = { format: (ms: number) => fmtLocalDate(new Date(ms)) };
 
 function ago(ms: number) {
   const min = Math.round((Date.now() - ms) / 6e4);

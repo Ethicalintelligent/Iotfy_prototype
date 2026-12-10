@@ -5,6 +5,7 @@
 import React, { useState, useEffect } from 'react';
 import { ApiError, api } from '../runtime';
 import { ASSET_URLS } from '../vehicles';
+import { dateText, fmtIsoDate } from '../../shared/time';
 
 export const pad2 = (e?: any) => String(e).padStart(2, '0');
 
@@ -110,14 +111,11 @@ export const formatClockSeconds = (e?: any) => {
   return `${pad2(t.h)}:${pad2(t.mi)}:${pad2(t.s)}`;
 };
 
-export const formatDateTime = (e?: any) =>
-  formatter([], {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(e);
+// Dates read "3 Dec 2026" on every page (9 Dec 2026, `dateText` in shared/time.ts); the time keeps its format.
+export const formatDateTime = (e?: any) => {
+  const t = zonedParts(e);
+  return `${dateText(t.y, t.m, t.d)}, ${formatter([], { hour: '2-digit', minute: '2-digit' }).format(e)}`;
+};
 
 export const formatDay = (e?: any, t?: any, n: any = []) => {
   const [r = 1970, i = 1, s = 1] = e.split('-').map(Number);
@@ -127,16 +125,7 @@ export const formatDay = (e?: any, t?: any, n: any = []) => {
   }).format(Date.UTC(r, i - 1, s, 12));
 };
 
-export const formatLongDay = (e?: any) =>
-  formatDay(
-    e,
-    {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    },
-    'en-GB',
-  );
+export const formatLongDay = (e?: any) => fmtIsoDate(e);
 
 export function formatMinutes(e?: any) {
   const t = Math.round(e),

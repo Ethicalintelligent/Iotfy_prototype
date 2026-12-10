@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Status } from '../../tickets';
 import type { Ticket } from './useTicketData';
+import { fmtLocalDate } from '../shared/time';
 
 export const STATUS: Record<string, { tone: string; icon: string }> = {
   Open: { tone: 'blue', icon: 'open' },
@@ -72,13 +73,26 @@ export function shortId(id: string | undefined) {
 const ms = (s?: string | null) => (s ? Date.parse(s) : NaN);
 export { ms };
 
-/** 2026-11-24 03:43 PM */
-export function fmt(v?: string | number | null) {
+/** 03:43 PM (the time part of `fmt`). */
+export function fmtTime(v?: string | number | null) {
   const d = new Date(typeof v === 'number' ? v : ms(v ?? undefined));
   if (isNaN(d.getTime())) return '—';
   const p = (n: number) => (n < 10 ? '0' : '') + n;
   const h = d.getHours();
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(h % 12 || 12)}:${p(d.getMinutes())} ${h >= 12 ? 'PM' : 'AM'}`;
+  return `${p(h % 12 || 12)}:${p(d.getMinutes())} ${h >= 12 ? 'PM' : 'AM'}`;
+}
+/** 24 Nov 2026 03:43 PM (the one date look, 9 Dec 2026). */
+export function fmt(v?: string | number | null) {
+  const d = new Date(typeof v === 'number' ? v : ms(v ?? undefined));
+  if (isNaN(d.getTime())) return '—';
+  return `${fmtLocalDate(d)} ${fmtTime(d.getTime())}`;
+}
+/** 2026-11-24 03:43 PM: the CSV export's value, kept as it was (sorts as text in a spreadsheet). */
+export function fmtCsv(v?: string | number | null) {
+  const d = new Date(typeof v === 'number' ? v : ms(v ?? undefined));
+  if (isNaN(d.getTime())) return '—';
+  const p = (n: number) => (n < 10 ? '0' : '') + n;
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${fmtTime(d.getTime())}`;
 }
 export const isActive = (t: Pick<Ticket, 'status'>) =>
   t.status !== 'Resolved' && t.status !== 'Closed';

@@ -5,12 +5,12 @@
 // there is no room). Done sets the filter's From / To. Styles: .hf-* in it0055.css.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Dropdown } from '../../smart-track/kit';
+import { dateRangeText, fmtLocalDate } from '../../shared/time';
 
 /** A click inside an open themed dropdown menu (portaled outside the field) is not "outside". */
 const inMenu = (t: EventTarget | null) =>
   t instanceof Element && t.closest('.td-pop__menu--float') !== null;
 
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONL = [
   'January',
   'February',
@@ -31,7 +31,7 @@ const parseDay = (s: string) => {
   return new Date(y, m - 1, d);
 };
 const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const fmtDay = (d: Date) => `${pad(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+const fmtDay = fmtLocalDate;
 const addDays = (d: Date, n: number) => {
   const x = new Date(d);
   x.setDate(x.getDate() + n);
@@ -43,13 +43,12 @@ export const clock12 = (hm: string) => {
   return `${pad(h % 12 || 12)}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
 };
 
-/** "21 Nov – 27 Nov 2026 · 12:00 AM – 04:12 PM" (the year once when both dates are in one year). */
+/** "21 Nov 2026 – 27 Nov 2026 · 12:00 AM – 04:12 PM" (one date when both are the same day). */
 export function periodText(fromDay: string, toDay: string, ft: string, tt: string) {
   const f = parseDay(fromDay),
     t = parseDay(toDay),
-    same = fromDay === toDay,
-    f1 = f.getFullYear() === t.getFullYear() ? fmtDay(f).slice(0, -5) : fmtDay(f);
-  return `${same ? fmtDay(f) : `${f1} – ${fmtDay(t)}`} · ${clock12(ft)} – ${clock12(tt)}`;
+    same = fromDay === toDay;
+  return `${same ? fmtDay(f) : dateRangeText(fmtDay(f), fmtDay(t))} · ${clock12(ft)} – ${clock12(tt)}`;
 }
 
 const Svg = ({ s, children }: { s: number; children: ReactNode }) => (
