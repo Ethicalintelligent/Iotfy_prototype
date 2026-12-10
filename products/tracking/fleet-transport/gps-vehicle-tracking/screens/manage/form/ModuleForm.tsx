@@ -84,9 +84,13 @@ export function ModuleForm({
   const m = moduleById(modules, moduleId);
   const formId = `td-form-${m.id}-${level}`;
   // The record as it was when the form opened (Reset goes back to it).
+  // Fields with a fixed value (e.g. Type of Fuel = Fuel) always start on it, new or edited.
   const [initial] = useState<Values>(() => ({
     ...m.empty?.(),
     ...(id ? source.get(m.id, id) : {}),
+    ...(multi
+      ? {}
+      : Object.fromEntries(fieldsOf(m).filter((f) => f.fixed).map((f) => [f.key, f.fixed]))),
   }));
   const [values, setValues] = useState<Values>(initial);
   const [errors, setErrors] = useState<Record<string, string | null>>({});
@@ -335,7 +339,7 @@ export function ModuleForm({
                         value={values[x.key]}
                         error={errors[x.key]}
                         recordId={id}
-                        disabled={!can(x.key) || !!readOnly}
+                        disabled={!can(x.key) || !!readOnly || !!x.fixed}
                         required={isRequired(x)}
                         options={x.list ? optionsFor(x) : null}
                         onChange={(v) => set(x.key, v)}

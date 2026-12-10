@@ -18,9 +18,19 @@ import { Icon } from '../icons';
 import { I, IC, IcoDetails, IcoNearby, useTextShadows, type PV } from './kit';
 import './popups-frame.css';
 
-export type PopupKind = 'details' | 'live' | 'history' | 'nearby' | 'report' | 'immob' | 'settings';
+export type PopupKind =
+  | 'details'
+  | 'fuel'
+  | 'live'
+  | 'history'
+  | 'nearby'
+  | 'report'
+  | 'immob'
+  | 'settings';
+// Fuel Details (design of 10 Dec 2026) is the second tab, right after Vehicle details.
 export const NAV: [PopupKind, string][] = [
   ['details', 'Vehicle details'],
+  ['fuel', 'Fuel details'],
   ['live', 'Live Monitor'],
   ['history', 'Track History'],
   ['nearby', 'Nearby Vehicles'],
@@ -33,6 +43,7 @@ export function ActionIcon({ kind, size = 15 }: { kind: PopupKind; size?: number
   if (kind === 'details') return <IcoDetails size={size} tone="dark" />;
   if (kind === 'nearby') return <IcoNearby size={size} tone="dark" />;
   if (kind === 'history') return <I d={IC.history} size={size} />;
+  if (kind === 'fuel') return <Icon name="fuel" size={size} />;
   const name = ({ live: 'live', report: 'report', immob: 'immob', settings: 'settings' } as const)[
     kind
   ];

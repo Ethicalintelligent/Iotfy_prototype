@@ -1,0 +1,158 @@
+/* Fuel alerts on the Alerts page (hand-written; alerts.css is generated and not edited).
+   Sizes and colours from the fuel design's Alerts page: "Fuel at this alert" card and the
+   Litres / Fuel Value / Level columns shown when every listed alert is a fuel alert. */
+
+.st-alerts .td-avd--fuel {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.st-alerts .td-avd__fuel-sensor {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6b7685;
+  white-space: nowrap;
+}
+.st-alerts .td-avd__fuel-status {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #eef0f3;
+  color: #4b5563;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.st-alerts .td-avd__fuel-status.is-active {
+  background: #fdecec;
+  color: #c3161a;
+}
+.st-alerts .td-avd__fuel-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.st-alerts .td-avd__fuel-stats > div {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f7f8fa;
+  box-shadow: inset 0 0 0 1px #eef0f3;
+}
+.st-alerts .td-avd__fuel-stats span {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: #6b7685;
+  white-space: nowrap;
+}
+.st-alerts .td-avd__fuel-stats strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-alerts .td-avd__fuel-price {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 8px;
+  background: #e5f6f7;
+  font-size: 11px;
+  color: #2b3644;
+}
+.st-alerts .td-avd__fuel-price > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-alerts .td-avd__fuel-price b {
+  color: #0b1b2b;
+}
+.st-alerts .td-avd__fuel-price button {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #a9d8c3;
+  color: #0b6e58;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.st-alerts .td-avd__fuel-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #6b7685;
+}
+.st-alerts .td-avd__fuel-legend > span:first-child {
+  flex: 1;
+}
+.st-alerts .td-avd__fuel-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.st-alerts .td-avd__fuel-legend i {
+  width: 12px;
+  border-top: 2px dashed;
+}
+.st-alerts .td-avd__fuel-plot {
+  position: relative;
+  height: 120px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #eef0f3;
+  overflow: hidden;
+}
+.st-alerts .td-avd__fuel-plot svg {
+  display: block;
+}
+.st-alerts .td-avd__fuel-hours {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 10px;
+  color: #6b7685;
+}
+.st-alerts .td-avd__fuel-at {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  color: #4b5563;
+}
+.st-alerts .td-avd__fuel-at svg {
+  flex-shrink: 0;
+  color: #0b9467;
+}
+
+/* Fuel columns (all listed alerts are fuel alerts): the design's wider table. */
+.st-alerts .td-alerts__grid.is-fuel {
+  min-width: 1200px;
+}
+.st-alerts .td-alerts__litres,
+.st-alerts .td-alerts__value {
+  text-align: right;
+  font-weight: 700;
+}
+.st-alerts .td-alerts__value {
+  font-weight: 600;
+  color: #0b1b2b;
+}
+.st-alerts .td-alerts__levels {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

@@ -3,9 +3,10 @@
 // internal / external battery or power, AC and the doors are never shown here (they stay on the front).
 // Readings come from the vehicle's record (the same one the front and the Sensors popup use); Engine
 // and Seatbelt come from the card's own inputs.
+import type { Fuel } from '../shared/fuel';
 import type { GridVehicle } from './model';
 
-export type BackCategory = 'temp' | 'bt' | 'hum' | 'load' | 'other';
+export type BackCategory = 'temp' | 'bt' | 'hum' | 'load' | 'fuel' | 'other';
 export type BackTone = 'ok' | 'bad' | 'off' | 'na';
 
 export interface BackTile {
@@ -23,6 +24,7 @@ export const BACK_CATEGORIES: [BackCategory, string][] = [
   ['bt', 'Bluetooth'],
   ['hum', 'Humidity'],
   ['load', 'Load'],
+  ['fuel', 'Fuel'],
   ['other', 'Other'],
 ];
 
@@ -57,8 +59,55 @@ function categoryOf(name: string, source: string): BackCategory {
 }
 
 /** The back's tiles in display order. */
-export function backTiles(v: Pick<GridVehicle, 'sensors' | 'engine' | 'seatbelt'>): BackTile[] {
-  const groups: Record<BackCategory, BackTile[]> = { temp: [], bt: [], hum: [], load: [], other: [] };
+/**
+ * The fuel design's FUEL section (8 Dec 2026) as tiles: Fuel Level, Used Today, Fuel Sensor, Last Refuel, or one
+ * "No sensor" tile. A vehicle that is not transmitting, or a sensor without a reading, shows No data (the design's rule).
+ */
+function fuelTiles(f: Fuel | undefined, live: boolean): BackTile[] {
+  if (!f) return [];
+  if (!f.hasSensor)
+    return [
+      {
+        category: 'fuel',
+        label: 'Fuel Sensor',
+        value: 'No sensor',
+        tone: 'na',
+        status: 'Not fitted',
+        title: 'No fuel sensor fitted on this vehicle',
+      },
+    ];
+  const tile = (label: string, ok: boolean | 'nodata', value: string, okText: string, badText: string): BackTile => {
+    const nd = !live || ok === 'nodata';
+    const shown = nd ? 'No data' : value;
+    return {
+      category: 'fuel',
+      label,
+      value: shown,
+      tone: nd ? 'na' : ok ? 'ok' : 'bad',
+      status: nd ? 'No data' : ok ? okText : badText,
+      title: `${label}: ${shown}`,
+    };
+  };
+  const level = f.noData || f.offline ? 'nodata' : f.tone !== 'red';
+  return [
+    tile('Fuel Level', level, f.levelText, f.status, f.status),
+    tile('Used Today', f.noData ? 'nodata' : true, `${f.consumed} L`, 'Today', 'Today'),
+    tile(
+      'Fuel Sensor',
+      f.offline ? false : f.noData ? 'nodata' : f.calibration === 'Calibrated',
+      f.offline ? 'Offline' : f.calibration,
+      'OK',
+      f.offline ? 'Offline' : 'Check',
+    ),
+    tile('Last Refuel', f.noData ? 'nodata' : true, f.lastRefuel.time, `+${f.lastRefuel.litres} L`, ''),
+  ];
+}
+
+export function backTiles(
+  v: Pick<GridVehicle, 'sensors' | 'engine' | 'seatbelt' | 'fuel' | 'status'>,
+): BackTile[] {
+  const groups: Record<BackCategory, BackTile[]> = { temp: [], bt: [], hum: [], load: [], fuel: [], other: [] };
+  groups.fuel = fuelTiles(v.fuel, v.status !== 'No Transmit' && v.status !== 'Yet to Transmit');
   for (const s of v.sensors) {
     const name = String(s.name ?? '').trim();
     if (EXCLUDE.test(name)) continue;

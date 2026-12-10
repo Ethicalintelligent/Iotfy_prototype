@@ -1,4 +1,4 @@
-// The 24 reports of the original page (2 common, 20 vehicle, fuel, temperature): labels, icons,
+// The 30 reports of the original page (2 common, 20 vehicle, 7 fuel (IT-0085), temperature): labels, icons,
 // sub-titles, conditions (params) and columns, copied from the original.
 import type { ReactNode } from 'react';
 import { duration, type Formats } from './dates';
@@ -334,6 +334,9 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
       col.num('maxSpeed', 'Max Speed (km/h)', 130, (r) => r.maxSpeed),
       col.num('alerts', 'Alerts Count', 110, (r) => r.alerts),
       group(),
+      // IT-0085: the fuel design adds Fuel Used and Mileage (km/L) for each plate.
+      col.text('fuelUsed', 'Fuel Used', 110, (r) => r.fuelUsed),
+      col.text('kmpl', 'Mileage (km/L)', 130, (r) => r.kmpl),
     ],
   },
   {
@@ -770,32 +773,172 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
   },
 ];
 
-const FUEL_REPORT: Report = {
-  id: 'fuel_report',
-  code: 'VEHICLE_FUEL',
-  label: 'Fuel Report',
-  icon: 'Fuel',
-  group: 'Fuel management',
-  subtitle: 'Fuel level of each vehicle per day (vehicles with a fuel sensor)',
-  columns: (f) => [
-    asset(f),
-    col.num('endFuel', 'Fuel Level', 110, (r) => r.endFuel, ' L'),
-    col.at('begin', 'Begin Date & Time', 190, (r) => r.begin, f.stamp),
-    col.at('end', 'End Date & Time', 190, (r) => r.end, f.stamp),
-    col.text(
-      'beginCoords',
-      'Begin Location (lat, long)',
-      200,
-      (r) => r.beginCoords ?? r.beginLocation,
-    ),
-    col.text('endCoords', 'End Location (lat, long)', 200, (r) => r.endCoords ?? r.endLocation),
-    col.num('beginFuel', 'Begin Fuel', 110, (r) => r.beginFuel, ' L'),
-    col.text('change', 'Change', 100, (r) => `${r.change > 0 ? '+' : ''}${r.change} L`, {
-      sortValue: (r: Row) => r.change as number,
-    }),
-    group(),
-  ],
+/* ------------------------------------------------------------------ fuel reports */
+// IT-0085: the "Fuel Reports" category of the approved "EIT Fuel monitoring — Full Prototype"
+// design: its seven reports with the design's labels, sub-titles, columns and status colours.
+// Rows: `fuelDemo.ts` (demo, labelled), completed days only, vehicles with a fuel sensor.
+
+const FUEL = 'Fuel Reports';
+/** The design's status colours (success / warning / danger / info). */
+const FUEL_TONES: Record<string, string> = {
+  'Within limits': 'green',
+  'Below Min': 'red',
+  'Above Max': 'blue',
+  'No data': 'amber',
+  Normal: 'green',
+  'Sensor offline': 'amber',
+  'Fuel drain': 'amber',
+  'Fuel leakage': 'red',
+  'Low fuel': 'red',
+  'Theft detected': 'red',
+  'On target': 'green',
+  'Below target': 'amber',
+  Excessive: 'red',
+  High: 'red',
+  Medium: 'amber',
 };
+const fuelPill = (key: string, label: string, width: number, get: Get<string | null | undefined>) =>
+  ({
+    key,
+    label,
+    width,
+    value: (r: Row) => get(r) ?? '',
+    render: (r: Row): ReactNode => {
+      const v = get(r);
+      return v ? <Pill tone={FUEL_TONES[v] ?? 'gray'}>{v}</Pill> : '—';
+    },
+  }) as Column;
+/** A number shown with its unit, "—" when missing (the design's cells). */
+const qty = (key: string, label: string, width: number, get: Get<number | null | undefined>, unit: string) => {
+  const c = col.num(key, label, width, get, unit);
+  return { ...c, value: (r: Row) => (get(r) == null ? '—' : c.value(r)) } as Column;
+};
+const plateNo = (f: Formats, label = 'Plate No') => ({ ...asset(f), label });
+const fuelDay = (f: Formats) => col.day('day', 'Date', 120, (r) => r.day, f);
+
+const FUEL_REPORTS: Report[] = [
+  {
+    id: 'fuel_report',
+    code: 'VEHICLE_FUEL',
+    label: 'Fuel Summary Report',
+    icon: 'Gauge',
+    group: FUEL,
+    singleDay: true,
+    subtitle:
+      'Per vehicle: tank level at the start and end of the day, fuel used, added, stolen and leaked, mileage, and whether the level is below the Min or above the Max threshold',
+    columns: (f) => [
+      plateNo(f, 'Plate no'),
+      col.text('levelText', 'Fuel Level', 130, (r) => r.levelText ?? '—', {
+        sortValue: (r: Row) => (r.levelL as number | null) ?? -1,
+      }),
+      qty('beginPct', 'Begin Level', 110, (r) => r.beginPct, '%'),
+      qty('endPct', 'End Level', 110, (r) => r.endPct, '%'),
+      col.text('limits', 'Min / Max Threshold', 160, (r) => r.limits),
+      fuelPill('thresholdStatus', 'Threshold Status', 150, (r) => r.thresholdStatus),
+      qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
+      qty('consumed', 'Fuel Used', 110, (r) => r.consumed, ' L'),
+      qty('kmpl', 'Mileage (km/L)', 130, (r) => r.kmpl, ''),
+      qty('mileageTarget', 'Mileage Target', 130, (r) => r.mileageTarget, ''),
+      qty('refuel', 'Refuelled', 110, (r) => r.refuel, ' L'),
+      qty('theft', 'Theft', 100, (r) => r.theft, ' L'),
+      qty('leak', 'Leakage', 100, (r) => r.leak, ' L'),
+      col.text('sensor', 'Sensor', 210, (r) => r.sensor),
+      fuelPill('status', 'Status', 140, (r) => r.status),
+    ],
+  },
+  {
+    id: 'fuel_consumption_report',
+    code: 'FUEL_CONSUMPTION',
+    label: 'Fuel Consumption Report',
+    icon: 'FileText',
+    group: FUEL,
+    subtitle: 'Fuel used per vehicle against the Mileage set on the vehicle',
+    columns: (f) => [
+      plateNo(f),
+      fuelDay(f),
+      col.text('fuelType', 'Fuel Type', 100, (r) => r.fuelType),
+      qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
+      qty('consumed', 'Fuel Used', 110, (r) => r.consumed, ' L'),
+      qty('kmpl', 'Mileage (km/L)', 130, (r) => r.kmpl, ''),
+      qty('mileageTarget', 'Mileage Target', 130, (r) => r.mileageTarget, ''),
+      fuelPill('vsTarget', 'vs Target', 130, (r) => r.vsTarget),
+      qty('idleL', 'Idle Fuel', 100, (r) => r.idleL, ' L'),
+    ],
+  },
+  {
+    id: 'refuel_report',
+    code: 'FUEL_REFUEL',
+    label: 'Refuel Report',
+    icon: 'Gauge',
+    group: FUEL,
+    subtitle: 'Every refuel the fuel sensor detected',
+    columns: (f) => [
+      plateNo(f),
+      fuelDay(f),
+      col.at('at', 'Time', 110, (r) => r.at, f.time),
+      place('location', 'Location', (r) => r.location),
+      qty('litres', 'Litres Added', 120, (r) => r.litres, ' L'),
+      qty('before', 'Level Before', 120, (r) => r.before, '%'),
+      qty('after', 'Level After', 120, (r) => r.after, '%'),
+      fuelPill('status', 'Status', 120, (r) => r.status),
+    ],
+  },
+  {
+    id: 'idle_fuel_report',
+    code: 'FUEL_IDLE',
+    label: 'Idle Fuel Report',
+    icon: 'Pause',
+    group: FUEL,
+    subtitle: 'Fuel burnt while the engine was idling',
+    columns: (f) => [
+      plateNo(f),
+      fuelDay(f),
+      qty('idleL', 'Idle Fuel', 110, (r) => r.idleL, ' L'),
+      qty('consumed', 'Total Fuel Used', 130, (r) => r.consumed, ' L'),
+      qty('share', 'Idle Share', 110, (r) => r.share, '%'),
+      fuelPill('status', 'Status', 120, (r) => r.status),
+    ],
+  },
+  {
+    id: 'fuel_theft_report',
+    code: 'FUEL_THEFT',
+    label: 'Fuel Theft Report',
+    icon: 'TriangleAlert',
+    group: FUEL,
+    subtitle: 'Sudden drops in tank level: fuel removed from the tank',
+    columns: (f) => [
+      plateNo(f),
+      fuelDay(f),
+      col.at('at', 'Time', 110, (r) => r.at, f.time),
+      place('location', 'Location', (r) => r.location),
+      qty('litres', 'Litres Lost', 110, (r) => r.litres, ' L'),
+      qty('before', 'Level Before', 120, (r) => r.before, '%'),
+      qty('after', 'Level After', 120, (r) => r.after, '%'),
+      col.text('vehicleStatus', 'Vehicle Status', 130, (r) => r.vehicleStatus),
+      fuelPill('severity', 'Severity', 110, (r) => r.severity),
+    ],
+  },
+  // The Fuel Leakage Report was removed (fuel design of 10 Dec 2026).
+  {
+    id: 'fuel_drain_report',
+    code: 'FUEL_DRAIN',
+    label: 'Fuel Drain Report',
+    icon: 'Gauge',
+    group: FUEL,
+    subtitle: 'Vehicles whose tank level stayed flat after falling below the low fuel threshold',
+    columns: (f) => [
+      plateNo(f),
+      fuelDay(f),
+      col.at('since', 'Flat Since', 110, (r) => r.since, f.time),
+      place('location', 'Location', (r) => r.location),
+      qty('level', 'Level', 90, (r) => r.level, '%'),
+      qty('litres', 'Litres in Tank', 120, (r) => r.litres, ' L'),
+      qty('threshold', 'Low Fuel Threshold', 150, (r) => r.threshold, '%'),
+      qty('hours', 'Flat For', 100, (r) => r.hours, ' h'),
+      fuelPill('severity', 'Severity', 110, (r) => r.severity),
+    ],
+  },
+];
 
 const range = (r: { low?: number | null; high?: number | null }) =>
   r.low == null && r.high == null ? '' : `${r.low ?? '—'} to ${r.high ?? '—'} °C`;
@@ -860,16 +1003,19 @@ const ALERT_TYPES: [string, string][] = [
   ['BT_TEMP_4', 'BT Temperature 4'],
   ['DOOR_OPEN', 'Door Open'],
   ['DOOR_OPEN_BACK', 'Door Open (Back)'],
+  // IT-0085: the fuel design's fuel alerts (Fuel Consumption High and Fuel Leakage removed).
   ['FUEL_FILL', 'Fuel Filling'],
-  ['FUEL_THEFT', 'Fuel Drain'],
+  ['FUEL_THEFT', 'Fuel Theft'],
+  ['FUEL_DRAIN', 'Fuel Drain'],
   ['FUEL_MAX', 'Fuel Max Threshold'],
   ['FUEL_MIN', 'Fuel Min Threshold'],
+  ['FUEL_SENSOR_DISCONNECTED', 'Fuel Sensor Disconnected'],
 ];
 const alertTypeOptions = ALERT_TYPES.map(([id, label]) => ({ id, label })).sort((a, b) =>
   a.label.localeCompare(b.label),
 );
 
-/** All 24 reports, in the original's order and groups. */
+/** All 30 reports, in the original's order and groups. */
 export const REPORTS: Report[] = [
   ...COMMON_REPORTS,
   ...VEHICLE_REPORTS.map((r): Report => ({
@@ -879,7 +1025,7 @@ export const REPORTS: Report[] = [
       p.key === 'alertType' && !p.options?.length ? { ...p, options: alertTypeOptions } : p,
     ),
   })),
-  FUEL_REPORT,
+  ...FUEL_REPORTS,
   TEMPERATURE_REPORT,
 ];
 

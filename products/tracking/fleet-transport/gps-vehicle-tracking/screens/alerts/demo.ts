@@ -93,6 +93,54 @@ const TYPES: AlertStyle[] = [
     tone: 'dark',
     about: 'No report for a long time',
   },
+  // Fuel monitoring alerts (the fuel design's Alerts page): labels, icons, colours and texts from
+  // its FUEL_TYPES / ALERT_META / TYPE_DESC. Generated from the shared fuel demo data (fuel.ts).
+  {
+    id: 'FUEL_FILLING',
+    label: 'Fuel Filling',
+    icon: 'AlertFuelUp',
+    tone: 'green',
+    about:
+      'Triggers an alert when the tank level rises by more than the Fuel Filling limit set on the vehicle.',
+  },
+  {
+    id: 'FUEL_THEFT',
+    label: 'Fuel Theft',
+    icon: 'AlertFuelTheft',
+    tone: 'red',
+    about:
+      'Triggers an alert when the tank level drops suddenly while the vehicle is parked or stopped (fuel removed from the tank).',
+  },
+  {
+    id: 'FUEL_DRAIN',
+    label: 'Fuel Drain',
+    icon: 'AlertFuelLow',
+    tone: 'amber',
+    about:
+      'Triggers an alert when the tank level stays flat after falling below the low fuel threshold (the vehicle is running on empty and has not been refuelled).',
+  },
+  {
+    id: 'FUEL_MIN_THRESHOLD',
+    label: 'Fuel Min Threshold',
+    icon: 'AlertFuelLow',
+    tone: 'orange',
+    about:
+      'Triggers an alert when the tank level falls below the threshold set in Manage > Alert Configuration.',
+  },
+  {
+    id: 'FUEL_MAX_THRESHOLD',
+    label: 'Fuel Max Threshold',
+    icon: 'AlertFuelMax',
+    tone: 'teal',
+    about: 'Triggers an alert when the tank level goes above the maximum level set on the vehicle.',
+  },
+  {
+    id: 'FUEL_SENSOR_OFFLINE',
+    label: 'Fuel Sensor Offline',
+    icon: 'AlertFuelOff',
+    tone: 'gray',
+    about: 'Triggers an alert when the fuel sensor stops sending readings.',
+  },
 ];
 const BY_ID = new Map(TYPES.map((t) => [t.id, t]));
 
@@ -122,10 +170,7 @@ const EVENT_TYPES: [string, string][] = [
   ['BT_TEMPERATURE_4', 'BT Temperature 4'],
   ['DOOR_OPEN', 'Door Open'],
   ['DOOR_OPEN_BACK', 'Door Open (Back)'],
-  ['FUEL_FILLING', 'Fuel Filling'],
-  ['FUEL_DRAIN', 'Fuel Drain'],
-  ['FUEL_MAX_THRESHOLD', 'Fuel Max Threshold'],
-  ['FUEL_MIN_THRESHOLD', 'Fuel Min Threshold'],
+  // The fuel types are in TYPES (with their own look), so they are not repeated here.
 ];
 
 /** Alert names for the filter, in the original's order. */
@@ -176,6 +221,8 @@ const CONFIG_ALIASES: Record<string, string> = {
   powercut: 'POWER_CUT',
   notransmission: 'DEVICE_OFFLINE',
   harshacceleration: 'HARSH_ACCELERATION',
+  // Alert Configuration's fuel alert names (IT-0085) that differ from this page's.
+  fuelsensordisconnected: 'FUEL_SENSOR_OFFLINE',
 };
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 /** Which alert type an alert_configs row's `alert_type` is about. */

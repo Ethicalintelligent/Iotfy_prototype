@@ -20,6 +20,7 @@ import {
   STATUS_PILL,
   type GridVehicle,
 } from './model';
+import { FUEL_OFF, TONE } from './fuel';
 
 export interface IndicatorLook {
   key: string;
@@ -174,12 +175,26 @@ export function indicatorsOf(v: Pick<GridVehicle, IndicatorFields>): IndicatorLo
   ];
 }
 
+/** The fuel design's fuel indicator (colour by the fuel tone, grey without a sensor or a reading). */
+export function fuelIndicator(v: Pick<GridVehicle, 'fuel'>): IndicatorLook {
+  const f = v.fuel;
+  return {
+    key: 'fuel',
+    title:
+      'Fuel: ' + (!f?.hasSensor ? 'No sensor fitted' : f.noData ? 'No data' : `${f.levelText} (${f.status})`),
+    color: !f?.hasSensor || f.noData || f.offline ? FUEL_OFF : TONE[f.tone],
+    icon: { line: 'fuel' },
+  };
+}
+
 export function cardLook(v: GridVehicle): CardLook {
   const look = STATUS_LOOK[v.status] ?? STATUS_LOOK['Yet to Transmit'];
   const [pillColor, pillSoft] = STATUS_PILL[v.status] ?? STATUS_PILL['Yet to Transmit'];
   const gps = v.gps + (v.gpsSat ? ` · ${v.gpsSat}` : '');
   const ext = v.extBat + (v.extV ? ` · ${v.extV}` : '');
-  const indicators = indicatorsOf(v);
+  // Grid View only (Map View keeps indicatorsOf): the fuel indicator before the alert bell
+  const base = indicatorsOf(v);
+  const indicators = v.fuel ? [...base.slice(0, -1), fuelIndicator(v), ...base.slice(-1)] : base;
   return {
     vehicle: v,
     grad: look.grad,

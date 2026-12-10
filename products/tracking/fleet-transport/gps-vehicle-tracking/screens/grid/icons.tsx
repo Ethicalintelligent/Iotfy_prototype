@@ -46,6 +46,9 @@ const PATHS = {
   belt: '<circle cx="12" cy="4.5" r="2.5"/><path d="M8 22v-8a4 4 0 0 1 8 0v8"/><path d="M7 10l10 9"/>',
   alert:
     '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  /* fuel design (EIT Fuel monitoring prototype, Grid View): fuel pump and edit pencil */
+  fuel: '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
 } as const;
 
 /** Filled indicator icons (12 px, no stroke). */

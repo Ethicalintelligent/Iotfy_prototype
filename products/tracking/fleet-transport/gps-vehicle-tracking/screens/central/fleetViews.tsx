@@ -13,6 +13,7 @@ import {
 } from './analysis';
 import { historyPoints, type Profile, type Telemetry } from './demo';
 import type { Row } from './fleet';
+import { dayRecord, fuelBadge, fuelPins, fuelTitle, levelAt, progressOf, trayFuel } from './fuel';
 import { FleetMap, type MapLine, type MapPin } from './map';
 import { statusMarks } from './marks';
 import { Empty, Img, Share } from './parts';
@@ -99,9 +100,13 @@ export function LiveFleet({
       moving: r.status.id === 'moving' || r.status.id === 'overspeed' || r.status.id === 'towed',
       selected: r.id === focused?.id,
       title: name,
-      sub: `${r.status.label} · ${Math.round(p.speed ?? 0)} km/h`,
+      sub: [`${r.status.label} · ${Math.round(p.speed ?? 0)} km/h`, fuelTitle(r.fuel)]
+        .filter(Boolean)
+        .join(' · '),
       label: name,
       image: r.vehicle.image,
+      // Fuel design (8 Dec 2026): the tank level badge after the plate
+      fuel: fuelBadge(r.fuel),
       // IT-0082: a pin click only selects the vehicle; its card's button opens the full view
       onClick: () => {
         pick(r.id);
@@ -197,6 +202,10 @@ export function LiveFleet({
                   <span>
                     <b>Speed:</b> {Math.round(p.speed ?? 0)} km/h
                   </span>
+                  {/* Fuel design (8 Dec 2026): the tank level, coloured by its state */}
+                  <span className="mt-vcard__fuel" style={{ color: trayFuel(r.fuel).color }}>
+                    <b>Fuel:</b> {trayFuel(r.fuel).text}
+                  </span>
                   <span className="mt-vcard__status">{r.status.label}</span>
                 </span>
                 <span className="mt-vcard__strip">
@@ -220,6 +229,8 @@ export function LiveFleet({
           odometerKm={telemetryOf(focused.id)?.odometerKm ?? focused.vehicle.odometerKm}
           telemetry={telemetryOf(focused.id)}
           summary={day?.summary ?? null}
+          fuelPct={focused.fuel?.hasSensor && !focused.fuel.noData ? focused.fuel.levelPct : undefined}
+          fuel={focused.fuel}
           openKey={openKey}
         />
       )}
@@ -295,6 +306,9 @@ export function HistoryFleet({
     const t = playOf(it.row.id)?.t ?? day.trips[0]!.start;
     const at = positionAt(day, t);
     const name = it.code || it.row.name;
+    // Fuel design (8 Dec 2026): the day's fuel record, its level at the replay moment
+    const rec = dayRecord(it.row.fuel, it.row.fuelYesterday, date);
+    const level = levelAt(rec, day, t);
     day.trips.forEach((tr) =>
       lines.push({
         id: `${it.row.id}-${tr.id}`,
@@ -314,6 +328,15 @@ export function HistoryFleet({
     lines.unshift(...marks.lines);
     pins.push(...marks.pins);
     if (it.row.id === focusId) {
+      // Fuel design: refuel / theft / leakage pins along the selected vehicle's route
+      for (const f of fuelPins(rec, day, t))
+        pins.push({
+          id: `${it.row.id}-${f.id}`,
+          at: f.at,
+          heading: null,
+          title: f.title,
+          fuelDrop: { color: f.color, done: f.done },
+        });
       const first = day.trips[0]!;
       const last = day.trips[day.trips.length - 1]!;
       pins.push({
@@ -348,10 +371,16 @@ export function HistoryFleet({
       moving: at.moving,
       selected: it.row.id === focusId,
       title: name,
-      sub: at.moving ? `${at.speed} km/h` : 'Stopped',
+      sub: [
+        at.moving ? `${at.speed} km/h` : 'Stopped',
+        rec && level != null ? `Fuel ${Math.round((rec.capacity * level) / 100)} L · ${level}%` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
       // IT-0082: the vehicle's picture and plate chip in its pin, as on the Live single map
       image: it.image,
       label: name,
+      fuel: rec ? fuelBadge(rec, level) : undefined,
       onClick: () => {
         // IT-0082: a pin click only selects the vehicle; its card's button opens the full view
         onFocus(it.row.id);
@@ -420,6 +449,12 @@ export function HistoryFleet({
             odometerKm={telemetryOf(focused.row.id)?.odometerKm ?? focused.row.vehicle.odometerKm}
             telemetry={telemetryOf(focused.row.id)}
             summary={fday.summary}
+            fuelPct={levelAt(dayRecord(focused.row.fuel, focused.row.fuelYesterday, date), fday, t)}
+            fuel={
+              dayRecord(focused.row.fuel, focused.row.fuelYesterday, date) ??
+              (focused.row.fuel && !focused.row.fuel.hasSensor ? focused.row.fuel : undefined)
+            }
+            fuelProgress={progressOf(fday, t)}
             openKey={openKey}
           />
         ))}

@@ -94,6 +94,34 @@
   flex: 1 1 0;
   min-width: 0;
 }
+/* Fuel design (8 Dec 2026), Vehicle List: the "Low fuel" chip at the right of its own row under the search (the design's
+   tool row; Map View has no tool icons, so only the chip), and each card's fuel tag (17px, 10px text). */
+.st-map .vt-map-fuelrow {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.st-map .vt-map-lowfuel {
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.st-map .vt-mini.vt-map-fueltag {
+  height: 17px;
+  box-sizing: border-box;
+  padding: 0 7px;
+  font-size: 10px;
+}
 .st-map .vt-map-filter {
   display: inline-flex;
   flex: none;
@@ -257,6 +285,32 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: var(--fw-semibold);
+}
+/* Fuel design (8 Dec 2026): the Vehicle Telemetry Card's Fuel tile as a card line: level in the fuel colour, litres used
+   today after it, and the design's 4px level bar under the value. */
+.st-map .vh-mapview .vh-mapview__pickedfuel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.st-map .vh-mapview .vh-mapview__pickedfuel .vh-mapview__pickedline > small {
+  flex: none;
+  color: #6B7685;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.st-map .vh-mapview .vh-mapview__fuelbar {
+  display: block;
+  height: 4px;
+  margin-left: 108px;
+  border-radius: 3px;
+  background: #EEF0F3;
+  overflow: hidden;
+}
+.st-map .vh-mapview .vh-mapview__fuelbar > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
 }
 .st-map .vh-mapview .vh-mapview__pickedbtns {
   display: grid;

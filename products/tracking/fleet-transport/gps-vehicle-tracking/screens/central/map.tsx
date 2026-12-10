@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import { useScope } from '../smart-track/kit';
 import type { LatLng } from './analysis';
+import { PUMP_PATHS, type FuelBadge } from './fuel';
 
 /* ------------------------------------------------------------------ tile layers */
 
@@ -294,14 +295,29 @@ function labelPin(p: {
   moving?: boolean;
   label: string;
   image?: string;
+  fuel?: FuelBadge;
 }) {
   const img = p.image ? `<img src="${esc(p.image)}" alt="" draggable="false" />` : TRUCK_SVG;
+  // Fuel design (8 Dec 2026): the tank level badge after the plate (design: Live Vehicle Marker)
+  const fuel = p.fuel
+    ? `<span class="mt-vpin__fuel" style="background:${esc(p.fuel.bg)};color:${esc(p.fuel.fg)}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PUMP_PATHS}</svg>${esc(p.fuel.pct)}</span>`
+    : '';
   const cls = `mt-vpin tone-${esc(p.tone)}${p.selected ? ' is-selected' : ''}${p.moving ? ' is-moving' : ''}`;
   return L.divIcon({
     className: 'mt-vpin-box',
-    html: `<span class="${cls}"><span class="mt-vpin__label"><i></i>${esc(p.label ?? '')}</span><span class="mt-vpin__ring">${img}</span></span>`,
+    html: `<span class="${cls}"><span class="mt-vpin__label"><i></i>${esc(p.label ?? '')}${fuel}</span><span class="mt-vpin__ring">${img}</span></span>`,
     iconSize: [44, 44],
     iconAnchor: [22, 22],
+  });
+}
+
+/** A refuel / theft / leakage pin on the History route (design: Track History Route Layer). */
+function fuelDropPin(color: string, done: boolean) {
+  return L.divIcon({
+    className: 'mt-fuelpin-box',
+    html: `<span class="mt-fuelpin" style="opacity:${done ? 1 : 0.55}"><svg viewBox="0 0 24 30" width="26" height="32" aria-hidden="true"><path d="M12 29s9-9.2 9-16A9 9 0 0 0 3 13c0 6.8 9 16 9 16Z" fill="${esc(color)}" stroke="#fff" stroke-width="2"/><path d="M12 6.5c-.3 1.6-1.3 3-2.5 4S8 12.5 8 13.6a4 4 0 0 0 8 0c0-1.1-.5-2.2-1.5-3.1S12.3 8.1 12 6.5z" fill="#fff"/></svg></span>`,
+    iconSize: [26, 32],
+    iconAnchor: [13, 32],
   });
 }
 
@@ -836,6 +852,10 @@ export interface MapPin {
   size?: number;
   label?: string;
   image?: string;
+  /** Fuel design: the tank level badge after the plate on a labelled pin. */
+  fuel?: FuelBadge;
+  /** Fuel design: a fuel event pin on the History route (colour; played or still ahead). */
+  fuelDrop?: { color: string; done: boolean };
 }
 const isVehicle = (p: MapPin) => p.plate !== undefined;
 
@@ -846,10 +866,15 @@ function iconFor(p: MapPin): { key: string; make: () => L.DivIcon } {
       make: () =>
         vehicleIcon({ plate: p.plate!, status: p.status!, speed: p.speed ?? 0, img: p.img }),
     };
+  if (p.fuelDrop) {
+    const { color, done } = p.fuelDrop;
+    return { key: `fuel|${color}|${done}`, make: () => fuelDropPin(color, done) };
+  }
   const arrow = p.moving && p.heading != null;
   const rot = arrow ? Math.round(p.heading! / 5) * 5 : null;
+  const fuel = p.fuel ? `${p.fuel.pct}|${p.fuel.bg}` : '';
   return {
-    key: `${p.tone}|${arrow}|${rot}|${p.selected}|${p.glyph ?? ''}|${p.label ?? ''}|${p.image ?? ''}|${p.moving}`,
+    key: `${p.tone}|${arrow}|${rot}|${p.selected}|${p.glyph ?? ''}|${p.label ?? ''}|${p.image ?? ''}|${p.moving}|${fuel}`,
     make: () =>
       p.label != null
         ? labelPin({
@@ -858,6 +883,7 @@ function iconFor(p: MapPin): { key: string; make: () => L.DivIcon } {
             moving: p.moving,
             label: p.label,
             image: p.image,
+            fuel: p.fuel,
           })
         : p.glyph
           ? glyphIcon({ tone: p.tone!, glyph: p.glyph, size: p.size ?? 22 })

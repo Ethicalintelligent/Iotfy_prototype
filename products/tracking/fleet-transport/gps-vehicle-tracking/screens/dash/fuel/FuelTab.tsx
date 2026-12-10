@@ -1,0 +1,286 @@
+// IT-0086. Dashboard › Fuel tab, from the approved "EIT Fuel monitoring — Full Prototype" design
+// ("Dashboard Fuel Tab"), rebuilt in React with the design's markup and class names (root CLAUDE.md
+// §3a). Vehicles and their fuel setup come from Neon; readings, events and positions are demo
+// activity (shared/fuel.ts), labelled. Event statuses are kept in this browser.
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { usePortalRoot } from '../../smart-track/kit';
+import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
+import { FUEL_TYPE, rateRange } from '../../shared/fuel';
+import type { FuelData } from './data';
+import { STATUS_KEY, loadSaved, makeModel } from './model';
+import { OpenVeh } from './parts';
+import { F0, computeView, type Ctx, type State } from './view';
+import '../fuel.css';
+
+const FONT = "'Instrument Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+const S0: State = {
+  f: { ...F0 },
+  cp: '7',
+  op: '7',
+  rp: 'y',
+  xd: 0,
+  xs: 0,
+  pp: 'y',
+  cby: 'veh',
+  perf: 'best',
+  act: 'all',
+  kft: '',
+  lft: '',
+  lp: '30',
+  lvm: 'map',
+  cft: '',
+  vft: '',
+  xft: '',
+  cm: 'l',
+  lvl: 'all',
+  h24d: '24',
+  dv: null,
+  dtab: 'fill',
+  full: null,
+};
+/** Grid View opens this vehicle when it supports it (set by "Open in Grid View"). */
+export const GRID_OPEN_KEY = 'iotify-grid-open-vehicle';
+
+export type PriceFor = { plate: string | null } | null;
+
+/** The Avg fuel price chip at the right of the Overview / Fuel tab row. */
+export function FuelTabRight({ data, onEdit }: { data: FuelData; onEdit: () => void }) {
+  return (
+    <span
+      data-dft="1"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 8,
+        height: 30,
+        padding: '0 4px 0 10px',
+        borderRadius: 8,
+        background: '#fff',
+        boxShadow: 'inset 0 0 0 1px #E3E7EC',
+        fontSize: 10.5,
+        fontWeight: 600,
+        color: '#4B5563',
+        whiteSpace: 'nowrap',
+        fontFamily: FONT,
+      }}
+    >
+      Avg fuel price <b style={{ color: '#0B1B2B' }}>{rateRange(data.rates)}</b>
+      <button
+        type="button"
+        onClick={onEdit}
+        style={{
+          height: 24,
+          padding: '0 9px',
+          border: 'none',
+          borderRadius: 6,
+          background: '#E6F5EF',
+          color: '#0B7A55',
+          fontFamily: 'inherit',
+          fontSize: 10.5,
+          fontWeight: 700,
+          cursor: 'pointer',
+        }}
+        title="Average fuel price per litre by region"
+      >
+        Edit
+      </button>
+    </span>
+  );
+}
+
+export const FuelTab = memo(function FuelTab({
+  data,
+  price,
+  setPrice,
+  onNavigate,
+}: {
+  data: FuelData;
+  price: PriceFor;
+  setPrice: (p: PriceFor) => void;
+  onNavigate?: (key: string) => void;
+}) {
+  const [s, setS] = useState<State>(S0);
+  const [saved, setSaved] = useState(loadSaved);
+  const portal = usePortalRoot();
+  const set = useCallback((p: Partial<State>) => setS((o) => ({ ...o, ...p })), []);
+  const model = useMemo(() => makeModel(), [data.fuel]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ctx: Ctx = useMemo(
+    () => ({
+      s,
+      set,
+      saved,
+      model,
+      fleet: data.fleet,
+      fuel: data.fuel,
+      costOf: data.costOf,
+      positions: data.positions,
+      open: (plate) => set({ dv: plate, dtab: 'fill' }),
+      onFull: (k) =>
+        setS((o) => ({ ...o, full: k, pp: k === 'cons' ? o.cp : k === 'odo' ? o.op : 'y' })),
+      onRates: (plate) => setPrice({ plate: plate ?? null }),
+      onDetailed: (plate) => {
+        set({ dv: null });
+        const v = data.fleet.find((x) => x.plate === plate);
+        try {
+          if (v) sessionStorage.setItem(GRID_OPEN_KEY, v.id);
+        } catch {
+          /* storage blocked: Grid View opens without the vehicle */
+        }
+        onNavigate?.('grid');
+      },
+      onStatus: (id, v) =>
+        setSaved((o) => {
+          const next = { ...o, [id]: v };
+          try {
+            localStorage.setItem(STATUS_KEY, JSON.stringify(next));
+          } catch {
+            /* keep it for this page only */
+          }
+          return next;
+        }),
+    }),
+    [s, saved, model, data, set, setPrice, onNavigate],
+  );
+
+  // The tab shows yesterday. Fuel Filled vs Consumed (cp), the open pop-up (pp) and the loss card
+  // (lp) and Fuel vs Odometer (op) each have their own period; vehicle details opened from a pop-up follow that pop-up.
+  const views = useMemo(() => {
+    const base = computeView('y', ctx);
+    const card = s.cp === 'y' ? base : computeView(s.cp, ctx);
+    const pop = s.pp === 'y' ? base : s.pp === s.cp ? card : computeView(s.pp, ctx);
+    const loss =
+      s.lp === 'y' ? base : s.lp === s.cp ? card : s.lp === s.pp ? pop : computeView(s.lp, ctx);
+    // Fuel vs Odometer (design 9 Dec) has its own period too (op).
+    const odo =
+      s.op === 'y'
+        ? base
+        : s.op === s.cp
+          ? card
+          : s.op === s.lp
+            ? loss
+            : s.op === s.pp
+              ? pop
+              : computeView(s.op, ctx);
+    // Vehicles by Fuel Consumption has its own period too (rp).
+    const rp = s.rp || 'y';
+    const bandsV =
+      rp === 'y'
+        ? base
+        : rp === s.cp
+          ? card
+          : rp === s.op
+            ? odo
+            : rp === s.lp
+              ? loss
+              : rp === s.pp
+                ? pop
+                : computeView(rp, ctx);
+    return { base, card, pop, loss, odo, bandsV };
+  }, [ctx, s.cp, s.pp, s.lp, s.op, s.rp]);
+
+  // Esc closes the vehicle details first, then the View all pop-up (the price pop-up handles its own).
+  const sRef = useRef(s);
+  sRef.current = s;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.getElementById('eit-fuel-rates-pop')) return;
+      if (sRef.current.dv) set({ dv: null });
+      else if (sRef.current.full) set({ full: null });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [set]);
+
+  // Focus: the pop-up's close button when it opens, its View all button when it closes.
+  const lastFull = useRef<string | null>(null);
+  useEffect(() => {
+    const was = lastFull.current;
+    lastFull.current = s.full;
+    if (s.full === was) return;
+    const el = s.full
+      ? document.querySelector<HTMLElement>('[data-dft] .vpx')
+      : document.querySelector<HTMLElement>(`[data-dft] [data-dfa="full"][data-v="${was}"]`);
+    el?.focus({ preventScroll: true });
+  }, [s.full]);
+
+  const { base, card, pop, loss, odo, bandsV } = views;
+  const overlay = (
+    <>
+      {pop.fullPanel}
+      {(s.full ? pop : base).drill}
+    </>
+  );
+  const priceVehicles = useMemo(
+    () =>
+      data.inputs.map((i) => {
+        const f = data.fuel.get(i.id);
+        return {
+          id: i.id,
+          plate: i.plate,
+          fuelType: f?.yesterday.fuelType || FUEL_TYPE,
+          ownRate: i.ownRate,
+        };
+      }),
+    [data],
+  );
+  return (
+    <OpenVeh.Provider value={ctx.open}>
+      <div
+        data-dft="1"
+        data-screen-label="Dashboard Fuel Tab"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          padding: '0 0 4px',
+          fontFamily: FONT,
+          color: '#0B1B2B',
+        }}
+      >
+        {base.kpis}
+        {/* Layout of the design of 10 Dec 2026 */}
+        <div className="g64 g442">
+          {base.vLive}
+          {loss.vLoss}
+          {base.vAlerts}
+        </div>
+        <div className="g64 g55">
+          {base.vH24}
+          {card.vConsumption}
+        </div>
+        <div className="g64 g55">
+          {base.vCost}
+          {odo.vOdo}
+        </div>
+        <div className="g3">
+          {base.vPerf}
+          {base.vBreak}
+          {bandsV.vBands}
+        </div>
+        <div className="g3">
+          {base.vTheft}
+          {base.vDrain}
+          {base.vIdle}
+        </div>
+      </div>
+      {portal &&
+        (s.full || s.dv) &&
+        createPortal(
+          <div data-dft="1" style={{ fontFamily: FONT, color: '#0B1B2B' }}>
+            {overlay}
+          </div>,
+          portal,
+        )}
+      {price && (
+        <FuelPriceDialog
+          vehicles={priceVehicles}
+          plate={price.plate}
+          onClose={() => setPrice(null)}
+          onSaveOwn={data.saveOwnRate}
+        />
+      )}
+    </OpenVeh.Provider>
+  );
+});

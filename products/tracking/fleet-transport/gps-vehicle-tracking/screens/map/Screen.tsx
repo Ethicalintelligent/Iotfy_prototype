@@ -60,6 +60,8 @@ import { useThemedTooltips } from '../grid/useThemedTooltips';
 import type { DemoRecord } from '../grid/model';
 import { VehiclePopups, type OpenPopup } from '../grid/popups';
 import { PickedCard, withMapLive, type PickedInfo } from './PickedCard';
+import { fuelBadge, fuelTag, fuelTile, fuelWords, isLowFuel, lowFuelChip, useFuelRecords } from './fuel';
+import type { Fuel } from '../shared/fuel';
 
 /* ------------------------------------------------------------------ pictures */
 
@@ -286,7 +288,16 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     () => new Map([...grid.byId.values()].map((r) => [r.name, r])),
     [grid.byId],
   );
-  const gridRecord = (id: string, name: string) => grid.byId.get(id) ?? gridByName.get(name);
+  // Fuel design (8 Dec 2026): the Grid View records with today's fuel (Grid View's own withFuel, same numbers), also
+  // given to the Grid View popups the details card opens.
+  const fuelRecs = useFuelRecords(companyId, assetGroup, grid.byId);
+  const gridRecord = (id: string, name: string) => {
+    const rec = grid.byId.get(id) ?? gridByName.get(name);
+    return rec ? (fuelRecs.get(String(rec.id)) ?? rec) : undefined;
+  };
+  const fuelOf = (r: Row): Fuel | undefined => gridRecord(r.id, r.name)?.fuel;
+  // The design's "Low fuel" chip in the Vehicle List: only vehicles with low fuel or a fuel drain.
+  const [lowFuel, setLowFuel] = useState(false);
 
   const byId = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
   // Every vehicle is a row, also one that has not sent a position yet: Yet to Transmit, listed without a map pin
@@ -408,6 +419,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const statusFilter = status === 'all' ? null : status;
   const shown = matching
     .filter((r) => !statusFilter || r.status.id === statusFilter)
+    .filter((r) => !lowFuel || isLowFuel(fuelOf(r)))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   // The picked vehicle (bug sheet 4 Dec 2026, #38): clicking it again, × on its chip, a click on the map or Escape
   // unselect it, and it is unselected when the search, a filter or a status pill takes it out of the list, so the chip
@@ -560,7 +572,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
       lng: p.lng,
       tone: r.status.tone,
       title: r.name,
-      sub: `${r.status.label} · ${fmt(speed)} km/h · ${ago(p.ts, now)}`,
+      sub: `${r.status.label} · ${fmt(speed)} km/h · ${ago(p.ts, now)}${fuelWords(fuelOf(r))}`,
       indicators: deviceIndicators(live.records.get(r.id)),
       vehicle: {
         plate: plate(r.id) ?? byId.get(r.id)?.name ?? '',
@@ -571,6 +583,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
         selected: selected === r.id,
         statusLabel: r.status.label,
         plain: true,
+        fuel: fuelBadge(fuelOf(r)),
       },
     };
   });
@@ -613,6 +626,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
       ignition: attrs(picked).ignition ?? 'Not reported',
       odometer: km != null && km > 0 ? `${fmt(Math.round(km))} km` : '—',
       driver: driverOf(picked.id),
+      fuel: fuelTile(fuelOf(picked)),
     };
   }
 
@@ -706,6 +720,11 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                     />
                   )}
                 </div>
+                <LowFuelChip
+                  on={lowFuel}
+                  count={rows.filter((r) => isLowFuel(fuelOf(r))).length}
+                  onToggle={() => setLowFuel((x) => !x)}
+                />
                 {filtered && (
                   <p
                     className="td-tpage__filtered"
@@ -724,6 +743,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                         vehicle={byId.get(r.id)}
                         driver={driverText(driverOf(r.id))}
                         record={live.records.get(r.id)}
+                        fuel={fuelOf(r)}
                         active={selected === r.id}
                         onSelect={() => toggleSelected(r.id)}
                         now={now}
@@ -732,7 +752,11 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                   ))}
                   {!shown.length && (
                     <li className="td-trk__none">
-                      {rows.length ? 'No vehicles match the search or filters.' : 'No vehicles yet.'}
+                      {!rows.length
+                        ? 'No vehicles yet.'
+                        : lowFuel
+                          ? 'No vehicles with low fuel or a fuel drain match.'
+                          : 'No vehicles match the search or filters.'}
                     </li>
                   )}
                 </ul>
@@ -825,6 +849,7 @@ function VehicleItem({
   vehicle,
   driver,
   record,
+  fuel,
   active,
   onSelect,
   now,
@@ -833,6 +858,7 @@ function VehicleItem({
   vehicle: Vehicle | undefined;
   driver: string;
   record: DemoRecord | undefined;
+  fuel: Fuel | undefined;
   active: boolean;
   onSelect: () => void;
   now: number;
@@ -846,6 +872,7 @@ function VehicleItem({
   const fallback = <EntityMedia v={vehicle} size={30} />;
   const s = Math.round(30 * 0.8);
   const tags = cardTags(record);
+  const ft = fuelTag(fuel);
   return (
     <button
       type="button"
@@ -882,22 +909,45 @@ function VehicleItem({
         <i className="td-dot" />
         {row.status.label}
       </span>
-      {/* IT-0053 (owner's request, reverses IT-0044's icon row): Tracking's AC / Belt tags */}
-      {tags.length > 0 && (
-        <span className="td-tpage__extra">
-          {tags.map((t) => (
-            <span
-              key={t.key}
-              className="vt-mini"
-              title={t.title}
-              style={{ background: TAG_LOOK[t.tone][0], color: TAG_LOOK[t.tone][1] }}
-            >
-              <Icon name={t.icon} size={11} />
-              {t.text}
-            </span>
-          ))}
+      {/* IT-0053 (owner's request, reverses IT-0044's icon row): Tracking's AC / Belt tags, after the fuel design's
+          fuel tag (8 Dec 2026: level, "No sensor" or "No data", in the fuel colour; demo) */}
+      <span className="td-tpage__extra">
+        <span className="vt-mini vt-map-fueltag" title={ft.tip} style={{ background: ft.bg, color: ft.fg }}>
+          <Icon name="FuelPump" size={11} />
+          {ft.text}
         </span>
-      )}
+        {tags.map((t) => (
+          <span
+            key={t.key}
+            className="vt-mini"
+            title={t.title}
+            style={{ background: TAG_LOOK[t.tone][0], color: TAG_LOOK[t.tone][1] }}
+          >
+            <Icon name={t.icon} size={11} />
+            {t.text}
+          </span>
+        ))}
+      </span>
     </button>
+  );
+}
+
+/** The fuel design's "Low fuel" chip (Vehicle List, side layout): toggles the list to low fuel and fuel drain vehicles. */
+function LowFuelChip({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
+  const look = lowFuelChip(on);
+  return (
+    <div className="vt-map-fuelrow">
+      <button
+        type="button"
+        className="vt-map-lowfuel"
+        aria-pressed={on}
+        title={look.title}
+        onClick={onToggle}
+        style={{ background: look.background, color: look.color, boxShadow: look.boxShadow }}
+      >
+        <Icon name="FuelPump" size={12} />
+        Low fuel {fmt(count)}
+      </button>
+    </div>
   );
 }

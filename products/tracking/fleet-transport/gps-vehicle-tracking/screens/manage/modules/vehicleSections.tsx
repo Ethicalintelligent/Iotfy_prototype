@@ -229,10 +229,24 @@ const DASHCAMS: Record<string, string[]> = {
   Jimi: ['JC400'],
 };
 const CHANNELS = ['2', '4', '8'];
+/** Fuel tank shapes offered in the vehicle form (more can be added with "+ Add"). */
+export const TANK_SHAPES = [
+  'Rectangle Tank',
+  'Fuel Sensor',
+  'Co-Efficient',
+  'Oval Tank',
+  'Vertical Cylinder',
+  'Vertical Capsule',
+  'Horizontal Cylinder',
+  'Horizontal Capsule',
+];
 const FUEL_SENSORS: Record<string, string[]> = {
   Teltonika: ['Capacitive Fuel Probe (Analog)', 'Capacitive Fuel Probe (RS-485)'],
   Mechatronics: ['Eurosens Dominator', 'Eurosens Dominator BT', 'Eurosens Dominator Mini'],
 };
+// The Fuel Monitoring block: these fields plus Device Manufacturer / Model (after Fuel Sensor
+// Type) and Calibrate Fuel (switch and calibration matrix). The thresholds and the reporting
+// interval were removed on 8 Dec 2026 and put back on 10 Dec 2026 (the developer's requests).
 const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: string }[] = [
   {
     key: 'sensorType',
@@ -240,20 +254,7 @@ const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: stri
     options: ['Ultrasonic', 'Capacitive', 'Float', 'OEM Sensor'],
   },
   { key: 'sensorId', label: 'Fuel Sensor ID' },
-  {
-    key: 'tankShape',
-    label: 'Fuel Tank Shape / Type',
-    options: [
-      'Rectangle Tank',
-      'Fuel Sensor',
-      'Co-Efficient',
-      'Oval Tank',
-      'Vertical Cylinder',
-      'Vertical Capsule',
-      'Horizontal Cylinder',
-      'Horizontal Capsule',
-    ],
-  },
+  { key: 'tankShape', label: 'Fuel Tank Shape / Type', options: TANK_SHAPES },
   { key: 'levelThreshold', label: 'Fuel Level Threshold (%)', unit: '%' },
   { key: 'theftThreshold', label: 'Fuel Theft Detection Threshold (L)', unit: 'L' },
   { key: 'refuelThreshold', label: 'Refuelling Detection Threshold (L)', unit: 'L' },
@@ -320,6 +321,14 @@ export const emptyTracker = (): TrackerConfig => ({
   rs232: [''],
   rs485: [''],
 });
+/**
+ * Whether the tracker has a fuel sensor configured: Analog type "Fuel Level Sensor (analog)",
+ * a Bluetooth "Fuel Level Sensor" or an RS485 "Fuel Level Sensor (LLS)".
+ */
+export const hasFuelSensor = (t: TrackerConfig) =>
+  t.analog.some((r) => r.type === FUEL_ANALOG) ||
+  t.bluetooth.some((r) => r.input === BLUETOOTH[0]) ||
+  t.rs485.includes(SERIAL.rs485[0]!);
 const listOf = <T,>(v: unknown, f: (x: Record<string, unknown>) => T): T[] =>
   Array.isArray(v) ? v.map((x) => f((x ?? {}) as Record<string, unknown>)) : [];
 /** A tracker configuration from stored values (original `SA`). */
@@ -564,6 +573,7 @@ export function TrackingOptions(
   };
   const imei = str(values.deviceImei);
   const holders = lists.deviceHolders ?? [];
+  const shapes = (lists.tankShapes ?? []).map((x) => x.label);
   const [freed, setFreed] = useState<string[]>([]);
   const heldElsewhere = holders.find(
     (h) => h.id === imei && h.parent !== str(values.vehicleId) && !freed.includes(h.id),
@@ -662,6 +672,7 @@ export function TrackingOptions(
             cfg={cfg}
             catalogue={catalogue}
             onChange={setCfg}
+            tankShapes={shapes}
             tankCapacity={positive(values.fuelCapacity)}
             imei={multi ? undefined : imeiPick}
             errors={{ make: ctx.errors?.trackerMake, model: ctx.errors?.trackerModel }}
@@ -680,6 +691,7 @@ export function TrackingOptions(
             cfg={trailers[trailerAt]!}
             catalogue={catalogue}
             onChange={(p) => setTrailer(trailerAt, p)}
+            tankShapes={shapes}
             imei={{
               value: trailers[trailerAt]!.imei,
               options: deviceOpts(trailers[trailerAt]!.imei),
@@ -774,6 +786,7 @@ function TrackerPane({
   onChange,
   head,
   tankCapacity,
+  tankShapes = TANK_SHAPES,
   imei,
   errors,
 }: {
@@ -783,6 +796,7 @@ function TrackerPane({
   onChange: (p: Partial<TrackerConfig>) => void;
   head?: ReactNode;
   tankCapacity?: number | null;
+  tankShapes?: string[];
   imei?: {
     value: string;
     onChange: (v: string) => void;
@@ -931,6 +945,7 @@ function TrackerPane({
                   value={cfg.fuelMonitoring}
                   unit={a.unit}
                   capacity={tankCapacity ?? null}
+                  tankShapes={tankShapes}
                   onChange={(f) => onChange({ fuelMonitoring: f })}
                 />
               )}
@@ -1143,11 +1158,13 @@ function FuelMonitoring({
   value,
   unit,
   capacity,
+  tankShapes,
   onChange,
 }: {
   value: Record<string, unknown>;
   unit: string;
   capacity: number | null;
+  tankShapes: string[];
   onChange: (v: Record<string, unknown>) => void;
 }) {
   const [editing, setEditing] = useState<'first' | 'edit' | null>(null);
@@ -1166,12 +1183,24 @@ function FuelMonitoring({
         label={f.label}
         id={`vt-fuel-${f.key}`}
         error={f.key === 'calibration' ? calErr : undefined}
+        extra={
+          f.key === 'tankShape' && (
+            <AddLink
+              name="Fuel Tank Shape / Type"
+              onAdd={async (x) => {
+                const t = x.trim();
+                if (!t) throw new Error('Enter a fuel tank shape / type.');
+                up({ tankShape: t });
+              }}
+            />
+          )
+        }
       >
         {f.options ? (
           <Select
             value={v}
             onChange={(x) => up({ [f.key]: x })}
-            options={opts(f.options, v)}
+            options={opts(f.key === 'tankShape' ? tankShapes : f.options, v)}
             placeholder="Select..."
           />
         ) : (

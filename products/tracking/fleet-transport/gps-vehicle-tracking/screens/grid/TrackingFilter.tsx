@@ -18,6 +18,7 @@ import {
 } from '../map/FilterPanel';
 import { extrasCount, NO_EXTRAS, passesExtras, type Extras } from '../shared/gridExtras';
 import type { GridVehicle, StatusChoice } from './model';
+import { fuelBand } from './fuel';
 import '../map/map.css';
 import '../map/map.fix.css';
 import '../map/icons';
@@ -73,7 +74,9 @@ function attrsOf(v: GridVehicle): Record<string, string> {
 export function passesTrackingFilter(v: GridVehicle, s: TrackingFilterState): boolean {
   return (
     passes({ id: v.id, name: v.name, code: v.plate, attrs: attrsOf(v), status: v.status }, s.applied) &&
-    passesExtras(v, s.extras)
+    passesExtras(v, s.extras) &&
+    // fuel design (8 Dec 2026): any of the ticked "Fuel level" chips
+    (!s.extras.fuel?.length || s.extras.fuel.some((b) => fuelBand(v.fuel, b)))
   );
 }
 
@@ -82,7 +85,8 @@ export const trackingFilterCount = (s: TrackingFilterState) =>
   (s.applied.statuses?.length ? 1 : 0) +
   Object.values(s.applied.fields).filter((v) => v.length > 0).length +
   (s.applied.picked !== null ? 1 : 0) +
-  extrasCount(s.extras);
+  extrasCount(s.extras) +
+  (s.extras.fuel?.length ? 1 : 0);
 
 export function TrackingFilter({
   vehicles,
@@ -148,7 +152,7 @@ export function TrackingFilter({
         anchor={anchor}
         section={() => anchor.current}
         placeAt={placeAt}
-        extras={{ applied: state.extras, geofences }}
+        extras={{ applied: state.extras, geofences, fuel: true }}
         onApply={(f, s, x) => onApply({ applied: f, extras: x }, s as StatusChoice)}
         onReset={onReset}
         onClose={onClose}

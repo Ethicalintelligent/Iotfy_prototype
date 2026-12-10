@@ -1,8 +1,10 @@
-// Grid View list layout (approved design's listHtml): one row per vehicle, 10 columns.
+// Grid View list layout (approved design's listHtml): one row per vehicle, 10 columns, plus the fuel
+// design's Fuel column after Odometer (8 Dec 2026).
 import type { ReactNode } from 'react';
 import { cardLook } from './cardLook';
 import { Indicator } from './icons';
 import type { GridVehicle } from './model';
+import { fuelFg, fuelText } from './fuel';
 
 function Th({ children, pad = '10px 8px' }: { children: ReactNode; pad?: string }) {
   return (
@@ -13,6 +15,7 @@ function Th({ children, pad = '10px 8px' }: { children: ReactNode; pad?: string 
 }
 
 export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
+  const hasFuel = vehicles.some((v) => v.fuel);
   return (
     <div
       className="vgv-scroll"
@@ -23,7 +26,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
         boxShadow: 'inset 0 0 0 1px #E9ECEF',
       }}
     >
-      <table style={{ width: '100%', minWidth: 1180, borderCollapse: 'collapse', fontSize: 12.5 }}>
+      <table style={{ width: '100%', minWidth: hasFuel ? 1280 : 1180, borderCollapse: 'collapse', fontSize: 12.5 }}>
         <thead>
           <tr style={{ background: '#F4F6F8', textAlign: 'left' }}>
             <Th pad="10px 12px">Vehicle</Th>
@@ -33,6 +36,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
             <Th>Speed</Th>
             <Th>Location</Th>
             <Th>Odometer</Th>
+            {hasFuel && <Th>Fuel</Th>}
             <Th>Sensors</Th>
             <Th>Vehicle Status</Th>
             <Th pad="10px 12px 10px 8px">Last update</Th>
@@ -147,6 +151,11 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                   {v.location}
                 </td>
                 <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>{v.odometer}</td>
+                {hasFuel && (
+                  <td style={{ padding: '6px 8px', fontWeight: 600, color: fuelFg(v.fuel), whiteSpace: 'nowrap' }}>
+                    {fuelText(v.fuel)}
+                  </td>
+                )}
                 <td style={{ padding: '6px 8px' }}>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                     {c.sensorChips.map((s, i) => (

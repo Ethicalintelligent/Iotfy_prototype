@@ -10,6 +10,9 @@ import { zoned } from '../shared/time';
 import { updatedText } from '../central/analysis';
 import { CallButton, type Driver, type Row } from './Nearby';
 import type { StatusId } from './model';
+import type { fuelTile } from './fuel';
+
+type FuelTile = ReturnType<typeof fuelTile>;
 
 /** What the card shows for the selected vehicle. */
 export interface PickedInfo {
@@ -20,6 +23,8 @@ export interface PickedInfo {
   ignition: string;
   odometer: string;
   driver: Driver;
+  /** Fuel design (8 Dec 2026): the Vehicle Telemetry Card's Fuel tile (map/fuel.ts fuelTile; demo). */
+  fuel?: FuelTile;
 }
 
 const ACTIONS: { kind: PopupKind; label: string; icon: string }[] = [
@@ -98,6 +103,19 @@ export function PickedCard({
         <Line icon="MapPin" label="Address" value={info.address} title={info.addressTitle} />
         <Line icon="KeyRound" label="Ignition" value={info.ignition} />
         <Line icon="Gauge" label="Odometer" value={info.odometer} />
+        {info.fuel && (
+          <div className="vh-mapview__pickedfuel" title={info.fuel.title}>
+            <div className="vh-mapview__pickedline">
+              <Icon name="FuelPump" size={14} />
+              <span>Fuel</span>
+              <b style={{ color: info.fuel.color }}>{info.fuel.text}</b>
+              {info.fuel.used && <small>{info.fuel.used}</small>}
+            </div>
+            <i className="vh-mapview__fuelbar" aria-hidden="true">
+              <i style={{ width: `${info.fuel.w}%`, background: info.fuel.color }} />
+            </i>
+          </div>
+        )}
         <Line
           icon="Clock"
           label="Last update"

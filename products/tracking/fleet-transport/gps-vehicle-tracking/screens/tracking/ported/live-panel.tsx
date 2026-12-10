@@ -4,6 +4,7 @@
 /* eslint-disable */
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { Icon } from '../icon';
+import { PumpIcon } from '../fuel';
 import { MOVING_KMH, formatLatLng, localIso } from './format';
 import { GAUGE_COLORS, GAUGE_STATUS_LABEL, Speedometer, gaugeColor, gaugeStatus } from './speedometer';
 import { useThemedTooltips } from '../../grid/useThemedTooltips';
@@ -1082,6 +1083,52 @@ Status: ${v.name}`,
               } as any
             }
           />
+          {e.fuel && (
+            // Fuel (8 Dec 2026, the fuel design's Vehicle Telemetry Card): level, bar and litres used.
+            <>
+              <div
+                title={e.fuel.title}
+                style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0, minWidth: 78 }}
+              >
+                <span style={CAPTION as any}>Fuel</span>
+                <span
+                  style={
+                    {
+                      ...VALUE,
+                      whiteSpace: 'nowrap',
+                      fontVariantNumeric: 'tabular-nums',
+                      color: e.fuel.color,
+                    } as any
+                  }
+                >
+                  {e.fuel.text}
+                </span>
+                <span
+                  style={{
+                    display: 'block',
+                    height: 4,
+                    borderRadius: 3,
+                    background: '#EEF0F3',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'block',
+                      height: '100%',
+                      width: e.fuel.w,
+                      background: e.fuel.color,
+                      borderRadius: 3,
+                    }}
+                  />
+                </span>
+                <span style={{ ...(CAPTION as any), color: '#6B7685', whiteSpace: 'nowrap' }}>
+                  {e.fuel.used}
+                </span>
+              </div>
+              <div style={{ width: 1, background: '#E3E6EA', flexShrink: 0 }} />
+            </>
+          )}
           <div
             style={
               {
@@ -1275,18 +1322,22 @@ Status: ${v.name}`,
                 </svg>
               </span>
               <span
-                title={w.fuel}
+                title={e.fuelSensor ? e.fuelSensor.title : w.fuel}
                 style={
                   {
                     display: 'grid',
                     placeItems: 'center',
                     width: 12,
                     height: 12,
-                    color: e.fuelPct == null ? DOOR_COLORS.notconfigured : '#0E7F5E',
+                    color: e.fuelSensor
+                      ? e.fuelSensor.color
+                      : e.fuelPct == null
+                        ? DOOR_COLORS.notconfigured
+                        : '#0E7F5E',
                   } as any
                 }
               >
-                <FuelIcon pct={e.fuelPct} />
+                {e.fuelSensor ? <PumpIcon size={12} width={2.5} /> : <FuelIcon pct={e.fuelPct} />}
               </span>
               <span
                 title={w.front}

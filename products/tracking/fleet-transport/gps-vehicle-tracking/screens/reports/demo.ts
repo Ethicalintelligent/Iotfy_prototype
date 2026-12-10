@@ -3,6 +3,7 @@
 // random numbers per vehicle and day, so a report shows the same figures every time it runs.
 // Where Neon knows a vehicle's type, model, operator, IMEI or SIM, that real value is shown
 // instead of the generator's invented one.
+import { FUEL_CODES, fuelOfDay, runFuelReport } from './fuelDemo';
 
 export interface ReportVehicle {
   id: string;
@@ -575,6 +576,8 @@ function summaryRows(
               lastOff: iso(stopAt - 6e4),
               endLocation: place(),
               alerts: Math.floor(r() * 4),
+              // IT-0085: the fuel design adds Fuel Used and Mileage (km/L) per plate.
+              ...fuelOfDay(v, day),
               maxSpeed: Math.round(50 + r() * 80),
               odometerKm: 12e3 + Math.round(r() * 4e4),
               distanceKm,
@@ -633,6 +636,7 @@ export function runVehicleReport(
   to: number,
   params: Record<string, string>,
 ): DemoRow[] {
+  if (FUEL_CODES.has(code)) return runFuelReport(code, vehicles, from, to);
   return DAILY.has(code)
     ? vehicles.flatMap((v) => vehicleRows(code, v, from, to, params))
     : summaryRows(code, vehicles, from, to, params);

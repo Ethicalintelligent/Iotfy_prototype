@@ -1,11 +1,12 @@
 // IT-0036. The company's vehicles from Neon (core.tracked_asset + vehicle_details, operators, users,
 // devices, groups; IT-0040) joined with the demo live positions, as the rows the page shows.
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import {
   useOperators,
   useVehicleDetails,
 } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
+import { fleetFuel, type Fuel, type FuelInput } from '../shared/fuel';
 import {
   profileFor,
   statusOf,
@@ -158,7 +159,20 @@ export interface Row {
   vehicle: Vehicle;
   position: Position | null;
   status: Status;
+  /** Fuel design (8 Dec 2026): today's fuel from the shared fuel data (shared/fuel.ts, demo). */
+  fuel?: Fuel;
+  /** Yesterday's fuel (History replays of yesterday). */
+  fuelYesterday?: Fuel;
 }
+
+/** Heavy vehicles get the fuel data's 300 L / 4.5 km/L defaults (as Grid View's fuel). */
+const HEAVY =
+  /bus|truck|tanker|heavy|lorry|trailer|mixer|dumper|tipper|loader|excavator|compactor|roller|crane|lift|sweeper/i;
+const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+const obj = (x: unknown): Record<string, unknown> =>
+  x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+const fuelFlag = (s: Status | undefined) =>
+  s?.id === 'offline' ? 'notrans' : s?.id === 'never' ? 'ytt' : null;
 
 /** A user limited to a group sees its sub-groups' vehicles too. */
 function groupScope(
@@ -232,16 +246,61 @@ export function useFleetRows(companyId: string, assetGroup: string | null) {
   const positions = usePositions(reporting);
   const now = useNow();
 
-  const rows: Row[] = vehicles.map((v) => {
-    const p = positions.get(v.id) ?? null;
-    return {
-      id: v.id,
-      name: v.name,
-      vehicle: v,
-      position: p,
-      status: p ? statusOf(p, now, v.profile) : STATUS.never,
-    };
-  });
+  const statuses = new Map(
+    vehicles.map((v) => {
+      const p = positions.get(v.id) ?? null;
+      return [v.id, p ? statusOf(p, now, v.profile) : STATUS.never] as const;
+    }),
+  );
+
+  // Fuel design (8 Dec 2026): today's fuel for the company's whole vehicle list, so every vehicle
+  // keeps the same case as on Grid View and the Dashboard. The records follow only the status
+  // (No Transmit → sensor offline, Yet to Transmit → no reading) and the first location seen, so
+  // they stay put while the demo positions move.
+  const fuelKey = vehicles.map((v) => `${v.id}:${fuelFlag(statuses.get(v.id)) ?? ''}`).join('|');
+  const locs = useRef(new Map<string, string>());
+  for (const [id, p] of positions)
+    if (p && !locs.current.has(id))
+      locs.current.set(id, p.locationName?.trim() || `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
+  const statusRef = useRef(statuses);
+  statusRef.current = statuses;
+  const fuel = useMemo(() => {
+    const det = new Map((details.data ?? []).map((d) => [String(d.asset_id), d] as const));
+    const shown = new Map(vehicles.map((v) => [v.id, v]));
+    const inputs = (assets.data ?? []).map((a): FuelInput => {
+      const d = det.get(a.id);
+      const fm = obj(obj(a.attributes).fuelMonitoring);
+      return {
+        id: a.id,
+        plate: a.plate_serial ?? a.name ?? a.id,
+        heavy: HEAVY.test(
+          [d?.category, d?.vehicle_type, shown.get(a.id)?.typeLabel].filter(Boolean).join(' '),
+        ),
+        status: fuelFlag(statusRef.current.get(a.id)),
+        loc: locs.current.get(a.id) ?? null,
+        fuelType: d?.fuel_type ?? null,
+        capacity: d?.tank_capacity_l ?? null,
+        mileage: d?.mileage_km_l ?? null,
+        ownRate: d?.cost_per_l ?? null,
+        sensorType: text(fm.sensorType),
+        sensorId: text(fm.sensorId),
+        calibration: text(fm.calibration),
+      };
+    });
+    return fleetFuel(inputs);
+    // the statuses are read through fuelKey (only No Transmit / Yet to Transmit matter)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assets.data, details.data, vehicles, fuelKey]);
+
+  const rows: Row[] = vehicles.map((v) => ({
+    id: v.id,
+    name: v.name,
+    vehicle: v,
+    position: positions.get(v.id) ?? null,
+    status: statuses.get(v.id)!,
+    fuel: fuel.get(v.id)?.today,
+    fuelYesterday: fuel.get(v.id)?.yesterday,
+  }));
 
   const pending = assets.isPending || details.isPending;
   const error = assets.error ?? details.error ?? null;

@@ -8,6 +8,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type CSSProperties,
@@ -20,6 +21,7 @@ import {
   useRuleSettings,
   useSaveBatch,
   useUserProfiles,
+  useVehicleDetails,
   type Batch,
   type NotificationRecipientsRow,
   type RuleSettingsRow,
@@ -39,6 +41,14 @@ import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { VehiclePicker, vehicleTree } from '../geo/GeoAssocModule';
 import { Check, Confirm, Drawer, Select, ViewOnly, useToast } from '../ui';
 import { ALERT_DATA } from './alertData';
+import {
+  FUEL_ALERTS,
+  FUEL_CODES,
+  fuelSuggestion,
+  suggestionMissing,
+  suggests,
+  type VehicleFuel,
+} from './fuelAlerts';
 import {
   CHANNEL_LABEL,
   Checks,
@@ -83,6 +93,9 @@ type Field = {
   };
   unitFrom?: { field: string; keyFor: Record<string, string>; unitFor: Record<string, string> };
   metricUnit?: boolean;
+  /** IT-0085: lowest / highest allowed value (fuel alerts, the design's "Minimum" / "Maximum"). */
+  atLeast?: number;
+  atMost?: number;
 };
 interface Rule {
   fields: Field[];
@@ -109,10 +122,15 @@ interface AlertType {
   }[];
 }
 // Bug #48: remove Maintenance category; move ENGINE_STATUS into Vehicle Movement.
+// IT-0085: Fuel Monitoring holds the seven fuel alerts of the fuel design (fuelAlerts.ts).
 const CATEGORIES = (ALERT_DATA.k0 as unknown as { title: string; codes: string[] }[])
   .filter((c) => c.title !== 'Maintenance')
   .map((c) =>
-    c.title === 'Vehicle Movement' ? { ...c, codes: [...c.codes, 'ENGINE_STATUS'] } : c,
+    c.title === 'Vehicle Movement'
+      ? { ...c, codes: [...c.codes, 'ENGINE_STATUS'] }
+      : c.title === 'Fuel Monitoring'
+        ? { ...c, codes: FUEL_CODES }
+        : c,
   );
 /** The original page's "Not available yet" alert (Unauthorized Operator); available since IT-0067. */
 const UNAVAILABLE = ALERT_DATA.il as unknown as {
@@ -146,20 +164,62 @@ const _EXCL48 = new Set([
   'TEMP_1', 'TEMP_2', 'TEMP_3', 'TEMP_4',
   'BT_TEMP_1', 'BT_TEMP_2', 'BT_TEMP_3', 'BT_TEMP_4',
 ]);
+/** IT-0085: the fuel note above a fuel alert's fields (first selected vehicle's suggestion). */
+interface FuelHint {
+  plate: string | null;
+  many: boolean;
+  values: Record<string, string> | null;
+}
+const NO_FUEL: VehicleFuel = {
+  capacity: null,
+  maxLevel: null,
+  levelThreshold: null,
+  theftThreshold: null,
+  refuelThreshold: null,
+};
+/** IT-0085: the fuel design's fuel alerts replace the generated four (same codes kept). Fuel Consumption High removed. */
+const FUEL_TYPES: AlertType[] = FUEL_ALERTS.map((a) => ({
+  code: a.code,
+  label: a.name,
+  icon: a.icon,
+  colors: a.colors,
+  desc: a.desc,
+  defaultSeverity: a.severity,
+  fields: [],
+}));
+const GENERATED_RULES = ALERT_DATA.MK as unknown as Record<
+  string,
+  Omit<Rule, 'fields'> & { fields?: Field[] }
+>;
+const FUEL_RULES = Object.fromEntries(
+  FUEL_ALERTS.map((a) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { fields: _old, ...rest } = GENERATED_RULES[a.code] ?? {};
+    return [a.code, { ...rest, fields: a.fields as Field[] }];
+  }),
+);
 const TYPES = [
-  ...(ALERT_DATA.types as unknown as AlertType[]).filter((t) => !_EXCL48.has(t.code)),
+  ...(ALERT_DATA.types as unknown as AlertType[]).filter(
+    (t) => !_EXCL48.has(t.code) && !t.code.startsWith('FUEL_'),
+  ),
+  ...FUEL_TYPES,
   UNAUTHORIZED_OPERATOR,
 ] as AlertType[];
 const LOOK = {
   ...(ALERT_DATA.TK as unknown as Record<string, { name?: string; kind?: string; desc?: string }>),
+  ...Object.fromEntries(
+    FUEL_ALERTS.map((a) => [a.code, { name: a.name, kind: a.kind, desc: a.desc }]),
+  ),
   [UNAVAILABLE.key]: { name: UNAVAILABLE.name, kind: 'Persisting state' },
 } as Record<string, { name?: string; kind?: string; desc?: string }>;
 const COLORS = {
   ...(ALERT_DATA.SK as unknown as Record<string, string[]>),
+  ...Object.fromEntries(FUEL_ALERTS.map((a) => [a.code, [...a.colors]])),
   [UNAVAILABLE.key]: UNAVAILABLE.colors,
 } as Record<string, string[]>;
 const RULES = {
-  ...(ALERT_DATA.MK as unknown as Record<string, Omit<Rule, 'fields'> & { fields?: Field[] }>),
+  ...GENERATED_RULES,
+  ...FUEL_RULES,
   [UNAVAILABLE.key]: {
     fields: [
       {
@@ -258,7 +318,9 @@ function ruleOf(t: AlertType): Rule {
         api: true,
       });
   // IT-0063: No Transmission (DEVICE_OFFLINE) keeps its Interval field showing.
-  const noInterval = t.code === 'DEVICE_OFFLINE' ? false : r?.noInterval;
+  // These fuel alerts fire on their own detection settings: no Interval field.
+  const NO_INTERVAL = new Set(['FUEL_FILL', 'FUEL_THEFT', 'FUEL_MAX', 'FUEL_MIN', 'FUEL_DRAIN']);
+  const noInterval = t.code === 'DEVICE_OFFLINE' ? false : NO_INTERVAL.has(t.code) ? true : r?.noInterval;
   // Bug #45: these alerts fire instantly or as a state — Seconds to Ignore does not apply.
   const NO_IGNORE = new Set([
     'HARSH_ACCELERATION', 'HARSH_BRAKING',
@@ -589,6 +651,11 @@ function problems(t: AlertType, v: Values) {
     // IT-0067: an optional number (Identification Timeout) may be empty, but not text.
     else if ((f.kind === 'num' || f.kind === 'dur') && s && !(Number(s) >= 0))
       e[f.key] = 'A number, 0 or more';
+    // IT-0085: the fuel design's limits (its messages "Minimum 0.1", "Maximum 300").
+    if (!e[f.key] && s !== '' && Number.isFinite(Number(s))) {
+      if (f.atLeast != null && Number(s) < f.atLeast) e[f.key] = `Minimum ${f.atLeast}`;
+      else if (f.atMost != null && Number(s) > f.atMost) e[f.key] = `Maximum ${f.atMost}`;
+    }
   }
   if (!r.noInterval) {
     const u = UNITS.find((x) => x.label === v.unit) ?? UNITS[0]!;
@@ -610,6 +677,72 @@ function problems(t: AlertType, v: Values) {
   return e;
 }
 
+/* ------------------------------------------------------------------ default fuel alerts */
+
+/** Created with a new vehicle that has a fuel sensor (9 Dec 2026, the developer's request). */
+export const DEFAULT_FUEL_ALERTS = ['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN'] as const;
+
+/**
+ * The alert_configs and rule_settings rows of the default fuel alerts for one new vehicle:
+ * exactly what Add Alert would submit with the form's starting values (on, every day, all day,
+ * Forever, push, no escalation, default severity), with the thresholds suggested from the
+ * vehicle's own fuel settings ("Use suggested value").
+ */
+export function defaultFuelAlertRows(companyId: string, assetNo: number, fuel: VehicleFuel) {
+  const now = new Date().toISOString();
+  const configs: Record<string, unknown>[] = [];
+  const settings: Record<string, unknown>[] = [];
+  for (const code of DEFAULT_FUEL_ALERTS) {
+    const t = TYPES.find((x) => x.code === code);
+    if (!t) continue;
+    const r = ruleOf(t);
+    const base = defaults(t);
+    const v: Values = { ...base, fields: { ...base.fields, ...(fuelSuggestion(code, fuel) ?? {}) } };
+    const main = mainField(r);
+    const unit = UNITS.find((u) => u.label === v.unit) ?? UNITS[0]!;
+    const env = envelope(v.days, v.slots);
+    const value = main ? (v.fields[fieldKey(main, v.fields)] ?? '') : '';
+    const id = `AC-${companyId}-${crypto.randomUUID().slice(0, 8)}`;
+    configs.push({
+      id,
+      company_id: Number(companyId),
+      asset_id: assetNo,
+      alert_type: t.label,
+      enabled: v.enabled,
+      severity: SEV_LABEL[v.severity] ?? 'Medium',
+      threshold: value !== '' ? Number(value) : null,
+      threshold_unit: main
+        ? fieldUnit(main, v.fields) ||
+          (main.unitChoice ? v.fields[main.unitChoice.unitKey] || main.unitChoice.def : null)
+        : null,
+      ignore_seconds: r.noIgnore
+        ? null
+        : r.ignoreMinutes
+          ? Math.round(Number(v.ignore) * 60)
+          : Number(v.ignore),
+      interval_value: r.noInterval ? null : Number(v.interval),
+      interval_unit: r.noInterval ? null : unit.label === 'Days' ? 'Hours' : unit.label,
+      effective_till: until(v),
+      days: DAYS.filter((d) => v.days.includes(d)).map((d) => DAY_SHORT[d]),
+      start_time: env.from,
+      end_time: env.to,
+      notify_push: v.modes.includes('PUSH'),
+      notify_sms: v.modes.includes('SMS'),
+      notify_email: v.modes.includes('EMAIL'),
+      escalate_after_min: null,
+      escalate_to: null,
+      updated_at: now,
+    });
+    settings.push({
+      source_table: ALERT_SOURCE,
+      source_id: id,
+      company_id: Number(companyId),
+      settings: settingsFrom(v),
+    });
+  }
+  return { configs, settings };
+}
+
 /* ------------------------------------------------------------------ module */
 
 export function AlertConfigModule({
@@ -628,6 +761,29 @@ export function AlertConfigModule({
   const settingsQ = useRuleSettings({ source_table: ALERT_SOURCE });
   const recipientsQ = useNotificationRecipients({ source_table: ALERT_SOURCE });
   const assets = useVehicleAssets(companyId);
+  // IT-0085: each vehicle's fuel settings, for the fuel alerts' suggested thresholds.
+  const detailsQ = useVehicleDetails();
+  const fuelOf = useMemo(() => {
+    const det = new Map((detailsQ.data ?? []).map((d) => [String(d.asset_id), d]));
+    const n = (x: unknown) => (x === '' || x == null || !(Number(x) > 0) ? null : Number(x));
+    return new Map(
+      (assets.data ?? []).map((a): [string, VehicleFuel] => {
+        const d = det.get(a.id);
+        const fm = ((a.attributes as Record<string, unknown> | null)?.fuelMonitoring ??
+          {}) as Record<string, unknown>;
+        return [
+          a.id,
+          {
+            capacity: n(d?.tank_capacity_l),
+            maxLevel: n(d?.max_fuel_level_l),
+            levelThreshold: n(fm.levelThreshold),
+            theftThreshold: n(fm.theftThreshold),
+            refuelThreshold: n(fm.refuelThreshold),
+          },
+        ];
+      }),
+    );
+  }, [assets.data, detailsQ.data]);
   const groups = useFleetGroups(companyId);
   const operatorsQ = useOperators({ company_id: Number(companyId) });
   const operatorNames = useMemo(
@@ -878,6 +1034,7 @@ export function AlertConfigModule({
             plate: a.plate_serial ?? a.name ?? a.id,
             group: a.asset_group ?? null,
           }))}
+          fuelOf={fuelOf}
           groups={(groups.data ?? []).map((g) => ({
             id: g.id,
             name: g.name,
@@ -1353,6 +1510,8 @@ function Settings({
   onAddContact,
   onChange,
   onEscalation,
+  fuelHint,
+  onUseSuggested,
 }: {
   t: AlertType;
   v: Values;
@@ -1363,6 +1522,8 @@ function Settings({
   onAddContact: (c: Contact) => void;
   onChange: (p: Partial<Values>) => void;
   onEscalation: () => void;
+  fuelHint?: FuelHint | null;
+  onUseSuggested?: () => void;
 }) {
   const levelsOn = v.escalation.levels.filter((l) => l.enabled).length;
   const r = ruleOf(t);
@@ -1396,6 +1557,27 @@ function Settings({
         <p className="vm-acx__desc" title={l.desc}>
           {l.desc}
         </p>
+      )}
+      {fuelHint && (
+        <div className="vm-acx__fuelnote">
+          <Icon name="Fuel" size={14} />
+          <span>
+            {fuelHint.plate ? (
+              <>
+                Suggested from the tank size and fuel history of <b>{fuelHint.plate}</b>
+                {fuelHint.many ? ' (first selected vehicle)' : ''}. Change the value to set your
+                own.
+              </>
+            ) : (
+              'Pick a vehicle and a suggested threshold fills in.'
+            )}
+          </span>
+          {fuelHint.plate && (
+            <button type="button" className="vm-acx__fuellink" onClick={onUseSuggested}>
+              Use suggested value
+            </button>
+          )}
+        </div>
       )}
       {r.fields.map((f) => (
         <FieldInput
@@ -1570,6 +1752,7 @@ function AlertForm({
   rule,
   existing,
   vehicles,
+  fuelOf,
   groups,
   onClose,
   onEditExisting,
@@ -1581,6 +1764,8 @@ function AlertForm({
   rule: ConfigRow | null;
   existing: ConfigRow[];
   vehicles: { id: string; plate: string; group: string | null }[];
+  /** IT-0085: each vehicle's fuel settings (suggested fuel thresholds). */
+  fuelOf: Map<string, VehicleFuel>;
   groups: { id: string; name: string; parentId: string | null }[];
   onClose: () => void;
   /** Opens an already-saved configuration in Edit Alert (duplicate check). */
@@ -1714,6 +1899,25 @@ function AlertForm({
   const rank = (t: AlertType) => ORDER.get(t.code) ?? ORDER.size + TYPES.indexOf(t);
   const selected = TYPES.filter((t) => picked.includes(t.code)).sort((a, b) => rank(a) - rank(b));
   const current = selected.find((t) => t.code === focus) ?? selected[0];
+  // IT-0085: fuel alerts start from the first selected vehicle's fuel settings (design
+  // `acFuelFill`): the suggested value fills an empty field; "Use suggested value" puts it back.
+  const fuelVehicle = [...chosen][0];
+  const fuelHint: FuelHint | null =
+    current && suggests(current.code)
+      ? {
+          plate: fuelVehicle ? (plates.get(fuelVehicle) ?? fuelVehicle) : null,
+          many: chosen.size > 1,
+          values: fuelVehicle
+            ? fuelSuggestion(current.code, fuelOf.get(fuelVehicle) ?? NO_FUEL)
+            : null,
+        }
+      : null;
+  useEffect(() => {
+    if (!current || !fuelHint?.values) return;
+    const f = valueOf(current).fields;
+    if (suggestionMissing(current.code, f)) update(current, { fields: { ...f, ...fuelHint.values } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.code, fuelVehicle]);
   const byCode = new Map(shown.map((t) => [t.code, t]));
   const groupsList = [
     ...CATEGORIES.map((c) => ({
@@ -2361,6 +2565,11 @@ function AlertForm({
                   onAddContact={addContact}
                   onChange={(p) => update(current, p)}
                   onEscalation={() => setView('esc')}
+                  fuelHint={fuelHint}
+                  onUseSuggested={() =>
+                    fuelHint?.values &&
+                    update(current, { fields: { ...v.fields, ...fuelHint.values } })
+                  }
                 />
               )}
             </div>

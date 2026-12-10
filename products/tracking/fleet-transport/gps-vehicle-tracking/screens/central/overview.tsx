@@ -301,7 +301,18 @@ function LiveTracker({ row }: { row: Row }) {
       icon: 'Milestone',
       value: odo == null ? '—' : `${Math.round(odo).toLocaleString('en-IN')} km`,
     },
-    { label: 'Fuel', icon: 'Fuel', value: '—' },
+    // Fuel design (8 Dec 2026): today's level from the shared fuel data (demo)
+    {
+      label: 'Fuel',
+      icon: 'Fuel',
+      value: row.fuel?.hasSensor ? row.fuel.levelText : 'No sensor',
+      tone:
+        row.fuel?.hasSensor && !row.fuel.noData && !row.fuel.offline
+          ? row.fuel.tone === 'grey'
+            ? 'gray'
+            : row.fuel.tone
+          : undefined,
+    },
     ...doors,
   ];
   const kpis = [

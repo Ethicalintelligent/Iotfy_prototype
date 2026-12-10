@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import { Icon } from '../../smart-track/kit';
 import { Check, Select } from '../ui';
+import { FUEL_ALERTS } from './fuelAlerts';
 
 export const CHANNELS = ['PUSH', 'EMAIL', 'SMS'] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -69,8 +70,8 @@ export interface AlertCtx {
 const THRESHOLDS: Record<string, { key: string; label: string; up: boolean }> = {
   OVERSPEED: { key: 'speedLimit', label: 'Speed', up: true },
   LOW_BATTERY: { key: 'battLevel', label: 'Battery level', up: false },
-  FUEL_MAX: { key: 'fuelMax', label: 'Fuel level', up: true },
-  FUEL_MIN: { key: 'fuelMin', label: 'Fuel level', up: false },
+  // IT-0085: Fuel Max / Min step on their threshold (the fuel design's `p`).
+  ...Object.fromEntries(FUEL_ALERTS.flatMap((a) => (a.threshold ? [[a.code, a.threshold]] : []))),
 };
 export const thresholdOf = (code: string) => THRESHOLDS[code];
 const ALL = ['ACTIVE_FOR', 'OCCURS', 'NOT_ACKNOWLEDGED', 'UNRESOLVED', 'IMMEDIATELY'];
@@ -81,8 +82,7 @@ const EVENT_CODES = new Set([
   'PANIC',
   'HARSH_BRAKING',
   'HARSH_ACCELERATION',
-  'FUEL_FILL',
-  'FUEL_THEFT',
+  ...FUEL_ALERTS.filter((a) => a.eventOnly).map((a) => a.code),
 ]);
 const DATE_CODES = new Set(['MAINTENANCE_DUE', 'SCHEDULED_MAINTENANCE']);
 /** The condition types a level of this alert can use (original `vv`). */

@@ -28,7 +28,8 @@ const VEHICLE_LISTS = {
   ],
   colors: ['White', 'Black', 'Silver', 'Grey', 'Red', 'Blue', 'Green', 'Yellow', 'Orange', 'Brown'],
   ownership: ['Owned', 'Leased', 'Rented', 'Contractor'],
-  fuelTypes: ['Diesel', 'Petrol', 'CNG', 'LPG', 'Electric', 'Hybrid'],
+  // One fuel type (fuel design of 10 Dec 2026, 16:22).
+  fuelTypes: ['Fuel'],
   trackingTypes: ['Tracking', 'Tracking + Dashcam', 'Tracking + Waste', 'Dashcam'],
   makes: [
     'Tata',
@@ -308,6 +309,9 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             list: 'fuelTypes',
             required: true,
             placeholder: 'Select fuel type...',
+            // Always "Fuel" and greyed out: greyed out since the developer's request of 10 Dec 2026
+            // (then Diesel); one fuel type "Fuel" since the fuel design of 10 Dec 2026, 16:22.
+            fixed: 'Fuel',
           },
           {
             key: 'fuelCapacity',
@@ -329,12 +333,21 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             key: 'oilTankCapacity',
             label: 'Oil Capacity (Litre)',
             type: 'number',
+            required: true,
             placeholder: '0',
             inputMode: 'decimal',
           },
-          { key: 'costPerLiter', label: 'Cost/Liter', type: 'number', placeholder: '0.00' },
-          { key: 'maxFuelLevel', label: 'Max Fuel Level (Ltr)', type: 'number' },
-          { key: 'fuelCalibration', label: 'Fuel Calibration Value', type: 'number' },
+          {
+            key: 'costPerLiter',
+            label: 'Cost/Liter',
+            type: 'number',
+            required: true,
+            placeholder: '0.00',
+            inputMode: 'decimal',
+          },
+          // "Max Fuel Level (Ltr)" and "Fuel Calibration Value" removed from Add / Edit Vehicle
+          // (8 Dec 2026, the developer's request). Stored values stay: source.ts still reads and
+          // writes them back unchanged.
         ],
       },
       {
@@ -615,9 +628,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
     removeFrom: 'your operators',
     links: (r) =>
       text(r.plateNo)
-        ? [
-            `${String(r.plateNo).includes(",") ? "vehicles" : "vehicle"} ${text(r.plateNo)}`,
-          ]
+        ? [`${String(r.plateNo).includes(',') ? 'vehicles' : 'vehicle'} ${text(r.plateNo)}`]
         : [],
     lists: OPERATOR_LISTS,
     name: (v) => text(v.name),

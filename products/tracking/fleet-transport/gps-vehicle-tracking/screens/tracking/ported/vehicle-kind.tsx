@@ -10,9 +10,11 @@ import React, {
   useCallback,
   memo,
   createElement,
+  Fragment,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../icon';
+import { FuelTag, fuelTile, listFuel, useFleetFuel } from '../fuel';
 import { api, useCan, useGroups, useOperators, useTelemetry, useVehicles } from '../runtime';
 import {
   VEHICLE_PROFILE,
@@ -763,6 +765,11 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
     a = i.byId,
     l = useRef<any>(a);
   l.current = a;
+  // Fuel (8 Dec 2026): each vehicle's demo fuel (Screen.tsx), for the list's fuel tag and Low fuel chip.
+  const fuelAll = useFleetFuel(),
+    fuelRef = useRef<any>(fuelAll);
+  fuelRef.current = fuelAll;
+  const fuelOf = useCallback((id?: any) => fuelRef.current.get(String(id))?.today, []);
   const c = useOperators(t),
     f = useRef<any>(c.byId);
   f.current = c.byId;
@@ -918,17 +925,25 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
             {
               label: 'Fuel',
               icon: 'Fuel',
-              value: '—',
+              value: fuelTile(fuelOf(O.id)).text,
             },
             ...doorFields(l.current.get(O.id), O.position?.ignition ?? null),
           ];
         },
+        // Fuel (8 Dec 2026): the design's fuel tag first, then Tracking's AC / Belt tags (IT-0053).
         listExtra: (O?: any) => {
-          return createElement(MiniChips, {
-            t: l.current.get(O.id),
-            ignition: O.position?.ignition ?? null,
-          });
+          return createElement(
+            Fragment,
+            null,
+            createElement(FuelTag, { f: fuelOf(O.id) }),
+            createElement(MiniChips, {
+              t: l.current.get(O.id),
+              ignition: O.position?.ignition ?? null,
+            }),
+          );
         },
+        fuelOf,
+        fuelLow: (O?: any) => listFuel(fuelOf(O)).low,
         info: (O?: any, C?: any) => {
           const k = O && s.get(O.id);
           return [
@@ -1014,7 +1029,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           };
         },
       }),
-      [s, E, w, x, p],
+      [s, E, w, x, p, fuelAll],
     ),
     W = useCallback(
       (O?: any, C?: any) => {

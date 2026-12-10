@@ -95,6 +95,12 @@ const ICONS = {
       <line x1="10" x2="10" y1="11" y2="13" />
     </>,
   ),
+  fuel: svg(
+    <>
+      <path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" />
+      <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5" />
+    </>,
+  ),
   fence: svg(
     <>
       <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" />
@@ -216,15 +222,29 @@ export function PeopleExtras({ id, x, set }: { id: string; x: Extras; set: Set }
   );
 }
 
-/** Sensors section (inside its toggle grid): installed sensors (several, All = none) and out-of-range. */
-export function SensorExtras({ id, x, set }: { id: string; x: Extras; set: Set }) {
+/**
+ * Sensors section (inside its toggle grid): installed sensors (several, All = none) and out-of-range. `fuel` (Grid
+ * View, fuel design 8 Dec 2026): Fuel among the installed sensors and the design's "Fuel level" chips.
+ */
+export function SensorExtras({
+  id,
+  x,
+  set,
+  fuel,
+}: {
+  id: string;
+  x: Extras;
+  set: Set;
+  fuel?: boolean;
+}) {
+  const installed: string[] = fuel ? [...INSTALLED_CHOICES, 'Fuel'] : INSTALLED_CHOICES;
   return (
     <>
       <Seg
         id={`${id}-installed`}
         label="Installed sensors"
         icon={ICONS.sensor}
-        options={[['', 'All'], ...INSTALLED_CHOICES.map((s): [string, string] => [s, s])]}
+        options={[['', 'All'], ...installed.map((s): [string, string] => [s, s])]}
         isOn={(v) => (v === '' ? !x.installed.length : x.installed.includes(v as never))}
         onPick={(v) => set({ ...x, installed: pickInstalled(x, v) })}
         full
@@ -238,7 +258,65 @@ export function SensorExtras({ id, x, set }: { id: string; x: Extras; set: Set }
         isOn={(v) => x.outOfRange === v}
         onPick={(v) => set({ ...x, outOfRange: v })}
       />
+      {fuel && <FuelLevelChips id={`${id}-fuel`} x={x} set={set} />}
     </>
+  );
+}
+
+/** The fuel design's "Fuel level" filter (Grid View's filter panel): several chips, none = every level. */
+const FUEL_LEVELS: [string, string, string][] = [
+  ['low', 'Low fuel', '#E1181B'],
+  ['theft', 'Theft detected', '#B42318'],
+  ['leak', 'Fuel leakage', '#BE185D'],
+  ['drain', 'Fuel drain', '#E8590C'],
+  ['0-25', '0–25%', '#E8590C'],
+  ['25-50', '25–50%', '#F59E0B'],
+  ['50-75', '50–75%', '#3AA7B5'],
+  ['75-100', '75–100%', '#0B9467'],
+];
+function FuelLevelChips({ id, x, set }: { id: string; x: Extras; set: Set }) {
+  const on = x.fuel ?? [];
+  return (
+    <div className="td-trkf__toggle" style={{ gridColumn: '1/-1' }}>
+      <span className="td-trkf__tlabel" id={id}>
+        <span className="td-trkf__ticon tone-brand" aria-hidden="true">
+          {ICONS.fuel}
+        </span>
+        Fuel level
+      </span>
+      <div role="group" aria-labelledby={id} style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {FUEL_LEVELS.map(([k, label, dot]) => {
+          const picked = on.includes(k);
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={picked}
+              onClick={() => set({ ...x, fuel: picked ? on.filter((b) => b !== k) : [...on, k] })}
+              style={{
+                height: 28,
+                padding: '0 11px',
+                border: 'none',
+                borderRadius: 999,
+                background: picked ? '#E6F5EF' : '#fff',
+                boxShadow: picked ? 'inset 0 0 0 1.5px #03AD86' : 'inset 0 0 0 1px #D5DAE0',
+                color: picked ? '#0B9467' : '#0B1B2B',
+                fontFamily: 'inherit',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: dot }} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

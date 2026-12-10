@@ -153,3 +153,31 @@
   margin-top: 2px;
   color: var(--brand);
 }
+
+/* IT-0085: the fuel alerts' suggested-threshold note (the fuel design's `.acnote` / `.aclink`). */
+.st-manage .vm-acx__fuelnote {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #eef7f3;
+  color: #005965;
+  font-size: 11px;
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.st-manage .vm-acx__fuelnote > span {
+  flex: 1;
+}
+.st-manage .vm-acx__fuellink {
+  border: 0;
+  background: none;
+  color: var(--g1, #0b9467);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}

@@ -40,7 +40,11 @@ import {
 import { localStamp, today, formatStamp } from './time';
 import { vehicleImage } from './vehicle-image';
 import { PAGE_ICONS } from './icons';
+import { fuelSeverity, useFuelAlerts, FUEL_VALUED, type FuelDemoAlert } from './fuel';
+import { FuelCard, fuelLevels, fuelLitres } from './FuelCard';
+import { fuelCost, SAR, useFuelRates } from '../shared/fuel';
 import './alerts.css';
+import './fuel.css';
 
 registerIcons(PAGE_ICONS);
 
@@ -167,15 +171,28 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
     .map((f) => f.name)
     .filter(Boolean)
     .join('|');
+  const midnight = useMemo(() => localMidnight(), [day]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Fuel monitoring alerts (demo) from the shared fuel data, for vehicles with a fuel sensor.
+  const fuel = useFuelAlerts(companyId, fleet.rows, midnight);
   const history = useMemo(
     () =>
-      alertHistory(
-        trackedIds ? trackedIds.split(',') : [],
-        fenceNames ? fenceNames.split('|') : [],
-        localMidnight(),
-      ),
-    [trackedIds, fenceNames, day],
+      [
+        ...alertHistory(
+          trackedIds ? trackedIds.split(',') : [],
+          fenceNames ? fenceNames.split('|') : [],
+          midnight,
+        ),
+        ...fuel.alerts,
+      ].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)),
+    [trackedIds, fenceNames, midnight, fuel.alerts],
   );
+  /** The fuel vehicles, for the fuel price pop-up's Vehicles column. */
+  const priceVehicles = useMemo(() => {
+    const m = new Map<string, { id: string; plate: string; fuelType: string; ownRate: number | null }>();
+    for (const a of fuel.alerts) m.set(a.assetId, { ...a.fuel.vehicle, fuelType: a.fuel.record.fuelType });
+    return [...m.values()];
+  }, [fuel.alerts]);
+  const rates = useFuelRates();
 
   /** Severity set for this vehicle and alert type in Manage › Alert Configuration (Neon). */
   const severity = useMemo(() => {
@@ -207,6 +224,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
     const rows = inRange.slice(0, PAGE_SIZE).map((a): AlertRow => {
       const style = alertStyle(a.type);
       const v = vehicles.get(a.assetId);
+      const f = 'fuel' in a ? (a as FuelDemoAlert).fuel : undefined;
       return {
         id: a.id,
         at: localStamp(new Date(a.ts)),
@@ -215,11 +233,13 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
         description: a.message || style.about,
         plateNo: v?.plate ?? `Vehicle ${a.assetId.slice(0, 8)}`,
         assetId: a.assetId,
-        location: null,
+        location: f?.at ?? null,
         lat: a.lat,
         lng: a.lng,
         speed: a.speed,
-        severity: severity.get(`${a.assetId}|${a.type}`) ?? null,
+        // The company's setting in Alert Configuration, else the fuel design's severity.
+        severity: severity.get(`${a.assetId}|${a.type}`) ?? (f ? fuelSeverity(a.type, f) : null),
+        fuel: f,
       };
     });
     return { rows, more: inRange.length > rows.length };
@@ -229,7 +249,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   const rows = q
     ? all.filter((a) => {
         const s = severityOf(a.severity);
-        return `${a.plateNo} ${a.label} ${a.description || ''} ${s ? SEVERITY_LABEL[s] : ''}`
+        return `${a.plateNo} ${a.label} ${a.description || ''} ${s ? SEVERITY_LABEL[s] : ''} ${a.fuel?.status ?? ''}`
           .toLowerCase()
           .includes(q);
       })
@@ -328,6 +348,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
               selected={selected}
               onSelect={(a) => setPicked(alertKey(a))}
               empty={empty}
+              rates={rates}
             />
           </div>
         </section>
@@ -335,6 +356,14 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
           {selected ? (
             <>
               <VehicleInfo alert={selected} vehicle={vehicles.get(selected.assetId)} />
+              {selected.fuel && (
+                <FuelCard
+                  key={`fuel:${alertKey(selected)}`}
+                  alert={{ ...selected, fuel: selected.fuel }}
+                  vehicles={priceVehicles}
+                  onSaveOwn={fuel.saveOwnRate}
+                />
+              )}
               <AlertCard key={alertKey(selected)} alert={selected} />
             </>
           ) : (
@@ -356,12 +385,16 @@ function AlertTable({
   selected,
   onSelect,
   empty,
+  rates,
 }: {
   rows: AlertRow[];
   selected: AlertRow | null;
   onSelect: (a: AlertRow) => void;
   empty: string;
+  rates: ReturnType<typeof useFuelRates>;
 }) {
+  // The fuel design's fuel columns, shown when every listed alert is a fuel alert.
+  const fuelCols = rows.length > 0 && rows.every((a) => a.fuel);
   const choose = (e: MouseEvent | KeyboardEvent, a: AlertRow) => {
     if (e.type === 'click' || ('key' in e && (e.key === 'Enter' || e.key === ' '))) {
       e.preventDefault();
@@ -370,13 +403,20 @@ function AlertTable({
   };
   return (
     <div className="td-alerts__table">
-      <table className="td-alerts__grid">
+      <table className={`td-alerts__grid ${fuelCols ? 'is-fuel' : ''}`}>
         <thead>
           <tr>
             <th>Plate Number</th>
             <th>Alert Name</th>
             <th>Severity</th>
             <th>Description</th>
+            {fuelCols && (
+              <>
+                <th>Litres</th>
+                <th>Fuel Value</th>
+                <th>Level Before → After</th>
+              </>
+            )}
             <th>Date &amp; Time</th>
             <th>Location</th>
           </tr>
@@ -410,6 +450,7 @@ function AlertTable({
                 <td className="td-alerts__desc" title={a.description || ''}>
                   {a.description || '—'}
                 </td>
+                {fuelCols && a.fuel && <FuelCells a={a as AlertRow & { fuel: NonNullable<AlertRow['fuel']> }} rates={rates} />}
                 <td className="td-alerts__time">{formatStamp(a.at)}</td>
                 <td className="td-alerts__loc" title={where || ''}>
                   {where || '—'}
@@ -427,6 +468,35 @@ function AlertTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Litres, Fuel Value and Level Before → After of a fuel alert (the fuel design's columns). */
+function FuelCells({
+  a,
+  rates,
+}: {
+  a: AlertRow & { fuel: NonNullable<AlertRow['fuel']> };
+  rates: ReturnType<typeof useFuelRates>;
+}) {
+  const f = a.fuel;
+  const litres = fuelLitres(a.type, f);
+  const cost = fuelCost(f.vehicle, f.record.fuelType, rates);
+  const value =
+    cost.rate && f.litres != null && FUEL_VALUED.has(a.type) ? SAR(f.litres * cost.rate) : '—';
+  return (
+    <>
+      <td className="td-alerts__litres" style={{ color: litres.color }}>
+        {litres.text}
+      </td>
+      <td
+        className="td-alerts__value"
+        title={cost.rate ? `${SAR(cost.rate)} / L · ${cost.basis}` : 'No fuel price set'}
+      >
+        {value}
+      </td>
+      <td className="td-alerts__levels">{fuelLevels(f)}</td>
+    </>
   );
 }
 

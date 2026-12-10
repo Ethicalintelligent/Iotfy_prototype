@@ -708,7 +708,12 @@ export function FilterPanel({
   /** IT-0053: fixed place for the panel (else it floats beside the list as before). */
   placeAt?: () => PanelBox | null;
   /** IT-0053: Grid View's added options (applied values and the company's geofences). */
-  extras?: { applied: Extras; geofences: [string, string][] };
+  extras?: {
+    applied: Extras;
+    geofences: [string, string][];
+    /** Grid View (fuel design): also the Fuel installed sensor and the "Fuel level" chips. */
+    fuel?: boolean;
+  };
   onApply: (f: Applied, status: string, extras: Extras) => void;
   onReset: () => void;
   onClose: () => void;
@@ -891,7 +896,7 @@ export function FilterPanel({
                     <div className="td-trkf__toggles">
                       {keys.map((k) => special(k) ?? toggleRow(byId.get(k)!))}
                       {extras && s.title === 'Sensors' && (
-                        <SensorExtras id={`td-trkf-${id}-x`} x={x} set={setX} />
+                        <SensorExtras id={`td-trkf-${id}-x`} x={x} set={setX} fuel={extras.fuel} />
                       )}
                     </div>
                   ) : (

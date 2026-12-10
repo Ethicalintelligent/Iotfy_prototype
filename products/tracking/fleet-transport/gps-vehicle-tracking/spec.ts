@@ -21,7 +21,13 @@ export const vehicleSpec: ProductSpec = {
         ['alerts', 'Alerts'],
       ],
     ],
-    ['Manage', [['manage', 'Manage']]],
+    [
+      'Manage',
+      [
+        ['manage', 'Manage'],
+        ['fuelpricing', 'Fuel Pricing'],
+      ],
+    ],
     ['Reports', [['reports', 'Reports']]],
     [
       'Administration',
@@ -147,6 +153,11 @@ export const vehicleSpec: ProductSpec = {
         ['central', 'Centralized Tracking', 'Several vehicles on one screen.'],
         ['alerts', 'Alerts', 'Every alert in detail.'],
         ['manage', 'Manage', 'Vehicles, devices, operators, SIM cards, users, alerts and zones.'],
+        [
+          'fuelpricing',
+          'Fuel Pricing',
+          'Fuel price list for Saudi Arabia: price per litre by region and fuel type.',
+        ],
         ['reports', 'Reports', 'Fleet reports.'],
         ['groups', 'Groups', 'Vehicle and user groups.'],
         ['tickets', 'Ticket Management', 'Raise, assign and track support tickets.'],
@@ -161,6 +172,7 @@ export const vehicleSpec: ProductSpec = {
     central: 'hub',
     alerts: 'bell',
     manage: 'users',
+    fuelpricing: 'fuel',
     reports: 'chart',
     groups: 'list',
     tickets: 'support',

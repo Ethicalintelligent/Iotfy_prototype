@@ -296,6 +296,8 @@
 /* one section shadow for every popup (the Vehicle Overview panel's); bodies let it show instead of cropping it */
 .pp-scrim .pp-body{overflow:visible!important}
 .pp-scrim.pp--report .pp-body{overflow:auto!important;padding-top:6px!important;padding-bottom:16px!important}
+/* Fuel Details: its sections are taller than the popup, so its body scrolls (as Vehicle Details) */
+.pp-scrim.pp--fuel .pp-body{overflow:auto!important;position:relative;padding-bottom:12px!important}
 .pp-scrim .pp-body > .pp-card,.pp-scrim .pp-im3 > .pp-card,.pp-scrim .pp-sgrid > .pp-card,.pp-scrim .pp-out .pp-card,.pp-scrim .pp-kpi,.pp-scrim .pp-rhead{box-shadow:inset 0 0 0 1px #E8EBEE,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 .pp-scrim .pp-vgreen{box-shadow:0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 .pp-scrim .pp-imp{box-shadow:inset 0 0 0 1px #F5B5B5,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}

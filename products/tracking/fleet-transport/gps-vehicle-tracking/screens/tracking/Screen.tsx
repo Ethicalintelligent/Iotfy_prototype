@@ -14,7 +14,9 @@ import {
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import type { ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
-import { setDemoFleet } from './demo';
+import { demoPositions, setDemoFleet } from './demo';
+import { fleetFuel, type FuelInput, type VehicleFuel } from '../shared/fuel';
+import { TrackFuelContext } from './fuel';
 import { DemoProvider, operatorNameOf, type Fleet, type FleetVehicle } from './runtime';
 import { VehicleTracking } from './ported/vehicle-kind';
 import { setTimeZone } from './ported/format';
@@ -24,6 +26,8 @@ import './tracking.css';
 import './tracking.fix.css';
 // IT-0055: redesigned info card, map chips, timeline, date field and history panels
 import './it0055.css';
+// Fuel (8 Dec 2026): list fuel tag and Low fuel chip, route fuel pins, Playback Fuel Panel
+import './fuel.css';
 // IT-0053: header search 26px, like Grid View and Map View
 import '../shared/header-26.css';
 
@@ -64,7 +68,17 @@ const categoryId = (label: string | null | undefined) =>
         .replace(/^_+|_+$/g, '')
     : null;
 
-function useNeonFleet(companyId: string, assetGroup: string | null): Fleet {
+const obj = (x: unknown): Record<string, unknown> =>
+  x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+const str = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+const num = (x: unknown) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
+const HEAVY = /bus|truck|tanker|trailer|heavy|lorry|tipper|mixer|crane|dumper|prime mover/i;
+const DAY_MS = 864e5;
+
+function useNeonFleet(
+  companyId: string,
+  assetGroup: string | null,
+): Fleet & { fuel: Map<string, VehicleFuel> } {
   const assets = useFleetAssets(companyId);
   const details = useVehicleDetails();
   const operators = useOperators({ company_id: Number(companyId) });
@@ -113,8 +127,34 @@ function useNeonFleet(companyId: string, assetGroup: string | null): Fleet {
       })),
       (id) => vehicles.find((v) => v.id === id)?.groupId ?? null,
     );
+    // Fuel (8 Dec 2026): each vehicle's demo fuel from the shared fuel data, with its tank, mileage,
+    // own price and fuel type from vehicle_details and its sensor from asset_info.fuelMonitoring.
+    // Never reported → "Yet to Transmit", no report for a day → "No Transmit" (sensor offline).
+    const pos = new Map(demoPositions().map((p) => [p.assetId, p] as const));
+    const attrsOf = new Map(list.map((a) => [a.id, obj(a.attributes)] as const));
+    const inputs: FuelInput[] = vehicles.map((v) => {
+      const d = det.get(v.id)!;
+      const fm = obj(attrsOf.get(v.id)?.fuelMonitoring);
+      const p = pos.get(v.id);
+      return {
+        id: v.id,
+        plate: v.plateNo ?? v.name,
+        heavy: HEAVY.test(`${d.category ?? ''} ${v.name}`),
+        status: !p ? 'ytt' : Date.now() - Date.parse(p.ts) > DAY_MS ? 'notrans' : null,
+        loc: p?.locationName ?? null,
+        fuelType: str(d.fuel_type),
+        capacity: num(d.tank_capacity_l),
+        mileage: num(d.mileage_km_l),
+        ownRate: num(d.cost_per_l),
+        sensorType: str(fm.sensorType),
+        sensorId: str(fm.sensorId),
+        calibration: str(fm.calibration),
+      };
+    });
+    const fuel = fleetFuel(inputs);
     const error = assets.error ?? details.error ?? operators.error ?? null;
     return {
+      fuel,
       vehicles,
       operators: (operators.data ?? []).map((o) => ({
         id: o.id,
@@ -162,7 +202,9 @@ export default function TrackingScreen({ companyId, assetGroup }: ScreenContext)
   return (
     <SmartTrackPage scope="st-tracking">
       <DemoProvider value={fleet}>
-        <VehicleTracking gridExtras={gridExtras} />
+        <TrackFuelContext.Provider value={fleet.fuel}>
+          <VehicleTracking gridExtras={gridExtras} />
+        </TrackFuelContext.Provider>
       </DemoProvider>
     </SmartTrackPage>
   );

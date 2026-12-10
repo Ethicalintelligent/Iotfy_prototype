@@ -31,6 +31,8 @@ import {
   typeOf,
   type PV,
 } from './kit';
+import { fuelAlerts } from '../fuel';
+import { FUEL_ICON } from './FuelSection';
 import './popups-details.css';
 
 const ATYPES = [
@@ -381,7 +383,15 @@ function ViAddr({ t }: { t: string }) {
 }
 type AccKey = 'trip' | 'op' | 'veh';
 
-function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colour: string }) {
+function VehInfoCard({
+  v,
+  c,
+  colour,
+}: {
+  v: PV;
+  c: [number, number] | null;
+  colour: string;
+}) {
   const moved = ['Running', 'Idle', 'Overspeed', 'Stopped'].includes(v.status);
   const d = useMemo(() => {
     const tr = rng(v.plate + 'trip');
@@ -543,7 +553,7 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
           <ViRow l="Make" val={mk.split(' ')[0]!} />
           <ViRow l="Model" val={mk.split(' ').slice(1).join(' ') || '—'} />
           <ViRow l="Year" val={yearOf(v)} />
-          <ViRow l="Fuel Type" val="Diesel" />
+          {/* Fuel type, region and fuel cost per litre are in the Fuel Details tab (design of 10 Dec 2026) */}
         </>,
       )}
     </div>
@@ -614,6 +624,8 @@ export function DetailsPopup({
     return ['White', 'Silver', 'Blue'][Math.floor(r() * 3)]!;
   }, [v.plate, v.status]);
   const al = todayAlerts(v);
+  // fuel design: today's fuel events first in the alerts list, then the other alerts
+  const fuelAl = fuelAlerts(v.fuel);
   return (
     <Frame
       kind="details"
@@ -660,9 +672,24 @@ export function DetailsPopup({
               <b>Alerts</b>
               <small>Today</small>
             </div>
-            {al.length > 0 && <span className="pp-badge">{al.length}</span>}
+            {al.length + fuelAl.length > 0 && <span className="pp-badge">{al.length + fuelAl.length}</span>}
           </div>
-          {al.length ? (
+          {fuelAl.map((a, i) => (
+            <div key={'f' + i} className="pp-alert">
+              <span className="pp-aic" style={{ background: a.hue }}>
+                <I d={FUEL_ICON} size={17} />
+              </span>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <b>{a.title}</b>
+                <small title={a.desc}>{a.desc}</small>
+              </div>
+              <em>
+                <I d={IC.clock} size={13} />
+                {a.time}
+              </em>
+            </div>
+          ))}
+          {al.length || fuelAl.length ? (
             al.map((a, i) => (
               <div key={i} className="pp-alert">
                 <span className="pp-aic" style={{ background: a.ty.bg }}>
@@ -699,6 +726,7 @@ export function DetailsPopup({
           )}
         </div>
       </div>
+      {/* the Fuel section moved to the Fuel Details tab (design of 10 Dec 2026) */}
       <Extras v={v} key={v.plate} />
       <div className="dt-demo">Charts, device readings and sensors: demo data</div>
       {/* the prototype's (empty) chart tooltip box: it adds the same space at the end of the body */}

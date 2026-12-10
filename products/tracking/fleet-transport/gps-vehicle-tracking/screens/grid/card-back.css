@@ -82,6 +82,9 @@
 .st-grid .fs-ic--load {
   color: #7c3aed;
 }
+.st-grid .fs-ic--fuel {
+  color: #12955f;
+}
 .st-grid .fs-ic--other {
   color: #0e7f5e;
 }
