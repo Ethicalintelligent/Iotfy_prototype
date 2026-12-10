@@ -7,6 +7,7 @@ import { cardLook, type CardLook } from './cardLook';
 import { statusText, type GridVehicle } from './model';
 import { ActionIcon, type PopupKind } from './popups/Frame';
 import { BACK_CATEGORIES, backTiles, type BackCategory } from './cardBack';
+import { fuelFg, fuelText } from './fuel';
 import './card-back.css';
 
 /** Card actions: each opens its popup on the Grid View page (IT-0055; was: the matching page). */
@@ -20,6 +21,8 @@ export interface CardAction {
 export function actionsOf(v: GridVehicle): CardAction[] {
   const list: CardAction[] = [
     { label: 'Vehicle details', icon: 'details', kind: 'details' },
+    // design of 10 Dec 2026: Fuel details, second, right after Vehicle details
+    { label: 'Fuel details', icon: 'fuel', kind: 'fuel' },
     { label: 'Live monitor', icon: 'live', kind: 'live' },
     // IT-0055 (30 Nov): Track History has its own card icon, right after Live Monitor
     { label: 'Track history', icon: 'history', kind: 'history' },
@@ -116,19 +119,22 @@ function DateTab({ look, inRow }: { look: CardLook; inRow?: boolean }) {
   );
 }
 
-/** Speed / Odometer / Location box. `fit` = sized to its content, never cut off. */
+/** Speed / Odometer / Fuel / Location box. `fit` = sized to its content, never cut off. */
 function Metric({
   title,
   icon,
   label,
   value,
   fit,
+  fg = '#0B1B2B',
 }: {
   title: string;
   icon: IconName;
   label: string;
   value: string;
   fit?: boolean;
+  /** the value's colour (the fuel design colours the fuel level by its tone) */
+  fg?: string;
 }) {
   return (
     <div
@@ -141,7 +147,8 @@ function Metric({
         flexDirection: 'column',
         justifyContent: 'center',
         gap: 2,
-        padding: '0 9px',
+        // fuel design: four boxes, 8px inside (was 9px with three)
+        padding: '0 8px',
         borderRadius: 8,
         background: 'var(--stx-bg-f5f7f9, #F5F7F9)',
         boxShadow: 'inset 0 0 0 1px var(--stx-ln-edf0f3, #EDF0F3)',
@@ -168,7 +175,7 @@ function Metric({
         style={{
           fontSize: 12,
           fontWeight: 600,
-          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
+          color: fg,
           lineHeight: '16px',
           whiteSpace: 'nowrap',
           ...(fit ? {} : { overflow: 'hidden', textOverflow: 'ellipsis' }),
@@ -317,8 +324,11 @@ function CardFront({
             top: 80,
             height: 38,
             display: 'grid',
-            gridTemplateColumns: 'max-content max-content minmax(0, 1fr)',
-            gap: 8,
+            // fuel design: Speed, Odometer, Fuel, Location, 6px apart
+            gridTemplateColumns: v.fuel
+              ? 'max-content max-content max-content minmax(0, 1fr)'
+              : 'max-content max-content minmax(0, 1fr)',
+            gap: v.fuel ? 6 : 8,
           }}
         >
           <Metric title={`Speed: ${v.speed}`} icon="speed" label="Speed" value={v.speed} fit />
@@ -329,6 +339,16 @@ function CardFront({
             value={v.odometer}
             fit
           />
+          {v.fuel && (
+            <Metric
+              title={`Fuel: ${fuelText(v.fuel)}`}
+              icon="fuel"
+              label="Fuel"
+              value={fuelText(v.fuel)}
+              fg={fuelFg(v.fuel)}
+              fit
+            />
+          )}
           <Metric
             title={`Location: ${v.location}`}
             icon="pin"
@@ -442,6 +462,12 @@ const CATEGORY_ICON: Record<BackCategory, ReactNode> = {
   bt: <path d="m7 7 10 10-5 5V2l5 5L7 17" />,
   hum: (
     <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
+  ),
+  fuel: (
+    <>
+      <path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" />
+      <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5" />
+    </>
   ),
   load: (
     <>

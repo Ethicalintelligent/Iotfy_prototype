@@ -269,6 +269,9 @@ export interface PV {
   updatedAt: number | null;
   /** IT-0077: the vehicle's own position (Centralized Tracking); else a seeded spot in Riyadh */
   home?: [number, number];
+  /** fuel design (8 Dec 2026): today's fuel (demo) and the vehicle's own price per litre (Grid View only) */
+  fuel?: GridVehicle['fuel'];
+  fuelOwnRate?: number | null;
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -298,6 +301,8 @@ export function toPV(v: GridVehicle): PV {
     sensors: v.sensors,
     updatedAt: v.updatedAt,
     home: v.home,
+    fuel: v.fuel,
+    fuelOwnRate: v.fuelOwnRate,
   };
 }
 

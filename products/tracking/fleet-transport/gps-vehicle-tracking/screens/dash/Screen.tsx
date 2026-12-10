@@ -48,10 +48,15 @@ import {
   type WidgetHead,
 } from './widgets';
 import { fmt } from './controls';
+import { useFuelData } from './fuel/data';
+import { FuelTab, FuelTabRight, type PriceFor } from './fuel/FuelTab';
+import { FUEL_TICKER_ICONS, TabIcon } from './fuel/tabIcons';
+import { dayStr } from '../shared/fuel';
 import './dash.css';
 import './dash.fix.css';
 
 registerIcons(PAGE_ICONS);
+registerIcons(FUEL_TICKER_ICONS);
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -289,21 +294,45 @@ export default function DashboardScreen({ companyId, assetGroup, onNavigate }: S
       ) : fleet.error ? (
         <ErrorState message={fleet.error.message} onRetry={fleet.refetch} />
       ) : (
-        <Dashboard fleet={fleet} onNavigate={onNavigate} />
+        <Dashboard fleet={fleet} companyId={companyId} onNavigate={onNavigate} />
       )}
     </SmartTrackPage>
   );
 }
 
+/** The Overview / Fuel tabs (IT-0089, the fuel design's Dashboard module); remembered per browser tab. */
+const TAB_KEY = 'iotify-dash-tab';
+type DashTab = 'overview' | 'fuel';
+const readTab = (): DashTab => {
+  try {
+    return sessionStorage.getItem(TAB_KEY) === 'fuel' ? 'fuel' : 'overview';
+  } catch {
+    return 'overview';
+  }
+};
+
 function Dashboard({
   fleet,
+  companyId,
   onNavigate,
 }: {
   fleet: ReturnType<typeof useFleet>;
+  companyId: string;
   onNavigate?: (key: string) => void;
 }) {
   const { vehicles, zones, zoneLinks, hasGroups } = fleet;
   const { rows, now } = useLive(vehicles);
+  const fuel = useFuelData(companyId, vehicles, rows);
+  const [tab, setTabState] = useState<DashTab>(readTab);
+  const setTab = (t: DashTab) => {
+    try {
+      sessionStorage.setItem(TAB_KEY, t);
+    } catch {
+      /* storage blocked: the tab is not remembered */
+    }
+    setTabState(t);
+  };
+  const [price, setPrice] = useState<PriceFor>(null);
   const [statusFilter, setStatusFilter] = useState('all');
 
   // Period pickers (Live allowed where the original allows it).
@@ -899,9 +928,51 @@ function Dashboard({
         items={TICKER_TYPES.map((id) => {
           const t = ALERT_TYPES.find((a) => a.id === id)!;
           return { label: t.label, value: todayCounts[id] ?? 0, tone: t.tone, icon: t.icon };
-        })}
+        }).concat([
+          // IT-0089: the fuel design's fuel alerts (today's demo fuel events).
+          { label: 'Fuel Theft', value: fuel.today.theft, tone: 'red', icon: 'FuelTheft' },
+          { label: 'Fuel Drain', value: fuel.today.drain, tone: 'amber', icon: 'FuelDrain' },
+          { label: 'Fuel Filling', value: fuel.today.fill, tone: 'teal', icon: 'FuelFill' },
+          { label: 'Low Fuel', value: fuel.today.low, tone: 'amber', icon: 'FuelLow' },
+          { label: 'Fuel Sensor Offline', value: fuel.today.offline, tone: 'blue', icon: 'FuelOffline' },
+        ])}
         onPick={() => onNavigate?.('alerts')}
       />
+      <div className="dft-tabrow">
+        <div className="dft-tabs" role="tablist" aria-label="Dashboard view">
+          {(
+            [
+              ['overview', 'Overview'],
+              ['fuel', 'Fuel'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              className={tab === id ? 'is-on' : undefined}
+              onClick={() => setTab(id)}
+            >
+              <TabIcon k={id} />
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="dft-tabnote">
+          {tab === 'fuel'
+            ? 'Demo data'
+            : `Fleet status and activity · Today, ${dayStr(0)}`}
+        </span>
+        {tab === 'fuel' && (
+          <span className="dft-tabright">
+            <FuelTabRight data={fuel} onEdit={() => setPrice({ plate: null })} />
+          </span>
+        )}
+      </div>
+      {tab === 'fuel' ? (
+        <FuelTab data={fuel} price={price} setPrice={setPrice} onNavigate={onNavigate} />
+      ) : (
       <div className="td-grid">
         {cell(
           'vehicle-status',
@@ -1270,6 +1341,7 @@ function Dashboard({
           ),
         )}
       </div>
+      )}
     </>
   );
 }

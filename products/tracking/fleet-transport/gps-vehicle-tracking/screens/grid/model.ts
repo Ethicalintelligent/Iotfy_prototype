@@ -1,5 +1,6 @@
 // Grid View (approved design, Vehicle-Grid-View-standalone.html): the page's types, colour rules,
 // status table, filters and sorting, exactly as in the design's script.
+import type { Fuel } from '../shared/fuel';
 
 export type Status =
   'Running' | 'Stopped' | 'Idle' | 'Overspeed' | 'Towed' | 'No Transmit' | 'Yet to Transmit';
@@ -65,6 +66,9 @@ export interface GridVehicle extends Omit<DemoRecord, 'plate'> {
   updatedAt: number | null;
   /** IT-0077: where the popups centre the vehicle (Centralized Tracking passes its own position). */
   home?: [number, number];
+  /** Fuel design (8 Dec 2026): today's fuel (shared/fuel.ts, demo) and the vehicle's own price per litre. */
+  fuel?: Fuel;
+  fuelOwnRate?: number | null;
 }
 
 /* ---------- colour rules ---------- */
@@ -173,13 +177,15 @@ const STATUS_ORDER: Status[] = [
   'Yet to Transmit',
 ];
 
-export type SortKey = 'no' | 'status' | 'speed' | 'odo' | 'recent';
+export type SortKey = 'no' | 'status' | 'speed' | 'odo' | 'recent' | 'fuel';
 export const SORTS: [SortKey, string][] = [
   ['no', 'Vehicle no.'],
   ['status', 'Status'],
   ['speed', 'Highest speed'],
   ['odo', 'Highest odometer'],
   ['recent', 'Recently updated'],
+  // fuel design: lowest fuel level first; vehicles without a sensor or a reading last
+  ['fuel', 'Fuel level (low first)'],
 ];
 export const PAGE_SIZE = 12;
 /** Cards per page choices (9 Dec 2026, Heeba): multiples of 12 fill 2, 3 or 4 card columns. */
@@ -207,7 +213,8 @@ export function outOfRange(s: SensorReading): boolean {
 }
 
 /* ---------- filters ---------- */
-export type InstalledSensor = 'Temperature' | 'Load' | 'Door' | 'AC';
+/** 'Fuel' is offered only by Grid View's filter (fuel design); Map View and Tracking keep the four. */
+export type InstalledSensor = 'Temperature' | 'Load' | 'Door' | 'AC' | 'Fuel';
 export const INSTALLED_SENSORS: InstalledSensor[] = ['Temperature', 'Load', 'Door', 'AC'];
 
 export interface Filters {
@@ -285,6 +292,7 @@ export function matches(v: GridVehicle, f: Filters): boolean {
     )
       return false;
     if (s === 'AC' && !['On', 'Off'].includes(v.ac)) return false;
+    if (s === 'Fuel' && !v.fuel?.hasSensor) return false;
   }
   if (f.ac !== 'Any' && v.ac !== f.ac) return false;
   if (f.seatbelt !== 'Any' && v.seatbelt !== f.seatbelt) return false;
@@ -329,4 +337,9 @@ export const SORTERS: Record<SortKey, (a: GridVehicle, b: GridVehicle) => number
   speed: (a, b) => (num(b.speed) ?? 0) - (num(a.speed) ?? 0),
   odo: (a, b) => (num(b.odometer) ?? 0) - (num(a.odometer) ?? 0),
   recent: (a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || a.order - b.order,
+  fuel: (a, b) => fuelSortValue(a) - fuelSortValue(b) || a.order - b.order,
 };
+function fuelSortValue(v: GridVehicle): number {
+  const f = v.fuel;
+  return f && f.hasSensor && !f.noData ? f.levelPct : 999;
+}

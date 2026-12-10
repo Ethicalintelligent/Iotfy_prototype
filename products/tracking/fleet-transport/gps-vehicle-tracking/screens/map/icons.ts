@@ -9,6 +9,11 @@ registerIcons({
     ],
   ],
   Square: [['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }]],
+  // the fuel design's fuel pump (list tag, Low fuel chip, details card); own name: other pages register "Fuel"
+  FuelPump: [
+    ['path', { d: 'M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18' }],
+    ['path', { d: 'M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5' }],
+  ],
   Gauge: [
     ['path', { d: 'm12 14 4-4' }],
     ['path', { d: 'M3.34 19a10 10 0 1 1 17.32 0' }],

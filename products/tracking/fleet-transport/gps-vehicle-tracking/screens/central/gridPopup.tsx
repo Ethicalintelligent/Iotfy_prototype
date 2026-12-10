@@ -65,6 +65,8 @@ export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
     geofenceIds: [],
     updatedAt: ts,
     home: p ? [p.lat, p.lng] : undefined,
+    // Fuel design (8 Dec 2026): the same fuel as on the page (and Grid View)
+    fuel: r.fuel,
   };
 }
 

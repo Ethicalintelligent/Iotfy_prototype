@@ -2,6 +2,8 @@
 // (tracking/ported/live-panel.tsx PlaybackPanel, the IT-0055 design: status-coloured date tab,
 // picture + Plate Number, Operator, location, speedometer, Odometer, Vehicle Sensors, Running /
 // Stopped / Idle), fed with Centralized Tracking's row, telemetry and day summary.
+import type { Fuel } from '../shared/fuel';
+import { fuelSensor, fuelTile } from '../tracking/fuel';
 import { LivePanel, PANEL_STATUS } from '../tracking/ported/live-panel';
 import { doorState } from '../tracking/ported/vehicle-kind';
 import type { Summary } from './analysis';
@@ -25,6 +27,9 @@ export function TrackingCard({
   activeDate,
   onDate,
   legend = false,
+  fuelPct,
+  fuel,
+  fuelProgress = null,
 }: {
   mode: 'live' | 'history';
   row: Row;
@@ -49,6 +54,14 @@ export function TrackingCard({
   activeDate?: number;
   onDate?: (i: number) => void;
   legend?: boolean;
+  /** Fuel design (8 Dec 2026): the tank level (live: now, history: at the replay moment); lights
+   *  the card's fuel sensor icon. None without a sensor or a reading. */
+  fuelPct?: number;
+  /** The vehicle's fuel record for the shown day: Tracking's Fuel figure and pump icon (same
+   *  card as Tracking). Undefined = no figure (e.g. a History day the shared data has no record for). */
+  fuel?: Fuel;
+  /** History: how far through the day the replay is (0–1); live: null */
+  fuelProgress?: number | null;
 }) {
   const k = telemetry;
   const op = row.vehicle.operator;
@@ -89,6 +102,9 @@ export function TrackingCard({
               ? { historyDates: dates, mergedDates: true }
               : { historyDates: dates, activeDateIndex: activeDate ?? 0, onSelectDate: onDate }
             : {}),
+          fuelPct,
+          fuel: fuel ? fuelTile(fuel, fuelProgress) : undefined,
+          fuelSensor: fuel ? fuelSensor(fuel) : undefined,
         }}
       />
       {onExpand && (

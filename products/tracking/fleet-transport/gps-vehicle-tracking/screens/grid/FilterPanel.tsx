@@ -46,6 +46,7 @@ const INSTALLED_ICON: Record<InstalledSensor, IconName> = {
   Load: 'load',
   Door: 'door',
   AC: 'acStar',
+  Fuel: 'fuel',
 };
 
 type StringKey = { [K in FilterKey]: Filters[K] extends string ? K : never }[FilterKey];

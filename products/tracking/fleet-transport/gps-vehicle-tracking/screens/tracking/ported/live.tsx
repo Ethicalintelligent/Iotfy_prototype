@@ -21,6 +21,7 @@ import { analyzeTrack, useHistory } from './history-data';
 import { Pill, Segmented } from './kit';
 import { EmptyState, Kpis, LivePanel, panelStatus } from './live-panel';
 import { TrackMap, VehicleMarker } from './map';
+import { FuelBadge, fuelSensor, fuelTile, useVehicleFuel } from '../fuel';
 
 export const HEAD_STEPS: any = ['full', 'compact', 'notype'];
 
@@ -242,6 +243,8 @@ export function LiveTrack({
   hidden = [],
   head,
 }: any) {
+  // Fuel (8 Dec 2026): the vehicle's demo fuel now (info card Fuel figure and sensor, marker badge).
+  const fuelNow = useVehicleFuel(row.id);
   const l = useOnline(),
     [c, f] = useState<any>(() => ({
       from: todayStart(),
@@ -433,6 +436,7 @@ export function LiveTrack({
               {' · '}
               {$}
               {' km/h'}
+              <FuelBadge f={fuelNow} />
             </span>
           </>
         ),
@@ -488,6 +492,8 @@ export function LiveTrack({
                   idleMin: Z.idleMin,
                   noVehicle: !!head,
                   location: [b.lat, b.lng],
+                  fuel: fuelTile(fuelNow),
+                  fuelSensor: fuelSensor(fuelNow),
                 }
               }
             >

@@ -1,0 +1,642 @@
+// Tracking fuel (8 Dec 2026, dev/irfan, the developer's request "implement tracking all modules … fuel
+// related data"; reference: the developer's `Documents/fuel/EIT Fuel monitoring — Full Prototype.html`
+// › Tracking (Live Track, Track History), only its fuel parts): the vehicle list's fuel tag and
+// "Low fuel" chip (Vehicle List), the info card's Fuel figure and fuel sensor icon (Vehicle Telemetry
+// Card), the marker's fuel badge (Live Vehicle Marker), the route's fuel pins (Track History Route
+// Layer) and the Fuel Monitoring panel over the playback map (Playback Fuel Panel). Every number comes
+// from the shared fuel data (screens/shared/fuel.ts: the design's demo cases run on the company's
+// Neon vehicles, the same figures as Grid View and the Dashboard), labelled demo on the page.
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Fuel, FuelEvent, FuelRecord, VehicleFuel } from '../shared/fuel';
+
+/** Each company vehicle's fuel (today and yesterday), set by Screen.tsx. */
+export const TrackFuelContext = createContext<Map<string, VehicleFuel>>(new Map());
+export const useFleetFuel = () => useContext(TrackFuelContext);
+/** A vehicle's fuel today (live and playback views use today's record, as the design). */
+export const useVehicleFuel = (id: string | number | null | undefined): Fuel | undefined => {
+  const all = useContext(TrackFuelContext);
+  return id == null ? undefined : all.get(String(id))?.today;
+};
+
+const hasData = (f: Fuel | undefined): f is FuelRecord => !!f && f.hasSensor && !f.noData;
+
+/* ------------------------------------------------------------------ icons */
+
+const PUMP_D = [
+  'M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18',
+  'M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5',
+];
+/** The design's fuel pump icon. */
+export function PumpIcon({ size = 12, width = 2 }: { size?: number; width?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ display: 'block', flexShrink: 0 }}
+      aria-hidden="true"
+    >
+      {PUMP_D.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ vehicle list */
+
+/** The list card's fuel (design `cardFuel`). */
+export function listFuel(f: Fuel | undefined) {
+  if (!f || !f.hasSensor)
+    return { color: '#C9CFD6', tip: 'Fuel sensor: not fitted', short: 'No sensor', low: false };
+  if (f.noData || f.offline)
+    return {
+      color: '#8A94A6',
+      tip: `Fuel sensor ${f.offline ? 'offline' : 'not reported'}${f.offline ? ' · last ' + f.levelText : ''}`,
+      short: f.noData ? 'No data' : f.levelText,
+      low: false,
+    };
+  const color = f.tone === 'red' ? '#E1181B' : f.tone === 'amber' ? '#E8590C' : '#12955F';
+  return {
+    color,
+    tip: `Fuel: ${f.levelText}${f.status !== 'Normal' ? ' · ' + f.status : ''}`,
+    short: f.levelText,
+    low: f.tone === 'red',
+  };
+}
+
+const TAG_BG: Record<string, string> = { '#12955F': '#E6F5EF', '#E8590C': '#FFF1E6', '#E1181B': '#FDECEC' };
+
+/** The list card's fuel tag ("186 L · 62%", "No sensor", "No data"). */
+export function FuelTag({ f }: { f: Fuel | undefined }) {
+  const c = listFuel(f);
+  const plain = !f || !f.hasSensor || f.noData || f.offline;
+  return (
+    <span
+      title={c.tip}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        height: 17,
+        boxSizing: 'border-box',
+        padding: '0 7px',
+        borderRadius: 999,
+        background: TAG_BG[c.color] ?? '#F1F3F5',
+        color: plain ? '#6B7685' : c.color === '#12955F' ? '#0B7A55' : c.color,
+        fontSize: 10,
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      <PumpIcon />
+      {c.short}
+    </span>
+  );
+}
+
+/** The list's "Low fuel" toggle chip with its count. */
+export function LowFuelChip({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      title={on ? 'Showing low fuel and fuel drain vehicles only' : 'Show only vehicles with low fuel or a fuel drain'}
+      aria-pressed={on}
+      style={{
+        height: 24,
+        border: 'none',
+        borderRadius: 6,
+        background: on ? 'linear-gradient(135deg,#E1181B 0%,#FF6A6A 100%)' : '#fff',
+        boxShadow: on ? 'inset 0 0 0 1.5px #FF8A8A' : 'inset 0 0 0 1px #F5C2C3',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        padding: '0 7px',
+        cursor: 'pointer',
+        color: on ? '#fff' : '#C21416',
+        fontFamily: 'inherit',
+        fontSize: 10.5,
+        fontWeight: 700,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      <PumpIcon />
+      Low fuel {count}
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ info card */
+
+/** The level and litres used up to series index `i` (drops at refuel / theft / leak points left out). */
+function usedUntil(f: FuelRecord, i: number) {
+  const s = f.series;
+  let used = 0;
+  for (let k = 1; k <= i; k++)
+    if (!f.events.some((e) => e.t === k && e.kind !== 'low'))
+      used += Math.max(0, ((s[k - 1]! - s[k]!) / 100) * f.capacity);
+  return Math.round(used * 10) / 10;
+}
+
+export interface FuelTile {
+  text: string;
+  color: string;
+  w: string;
+  title: string;
+  used: string;
+}
+/** The info card's Fuel figure (design `fuel`): live = now, playback = at `progress` (0..1). */
+export function fuelTile(f: Fuel | undefined, progress: number | null = null): FuelTile {
+  if (!f || !f.hasSensor)
+    return { text: 'No sensor', color: '#8A94A6', w: '0%', title: 'No fuel sensor fitted', used: '' };
+  if (f.noData)
+    return {
+      text: '—',
+      color: '#8A94A6',
+      w: '0%',
+      title: 'Fuel sensor has not reported yet',
+      used: 'Used today —',
+    };
+  const hist = progress != null;
+  let pct = f.levelPct;
+  let used = f.consumed;
+  if (hist && f.series.length) {
+    const i = Math.max(0, Math.min(f.series.length - 1, Math.round(progress * (f.series.length - 1))));
+    pct = f.series[i]!;
+    used = usedUntil(f, i);
+  }
+  const L = Math.round((f.capacity * pct) / 100);
+  const color = f.offline ? '#8A94A6' : pct < f.threshold ? '#E1181B' : pct < 30 ? '#E8590C' : '#0B9467';
+  return {
+    text: `${L} L · ${pct}%`,
+    color,
+    w: pct + '%',
+    used: `Used ${hist ? 'so far' : 'today'} ${used} L`,
+    title: `Fuel: ${L} L of ${f.capacity} L (${pct}%)${f.offline ? ' · sensor offline, last reading' : ''}\nThreshold: ${f.threshold}% · ${f.fuelType}`,
+  };
+}
+
+/** The info card's fuel sensor icon colour and tooltip (design `sensors.fuel`). */
+export function fuelSensor(f: Fuel | undefined) {
+  if (!f || !f.hasSensor) return { color: '#C9CFD6', title: 'Fuel sensor: not fitted' };
+  if (f.offline || f.noData)
+    return { color: '#8A94A6', title: `Fuel sensor: ${f.offline ? 'offline' : 'no data'} (${f.sensorId})` };
+  return {
+    color: f.tone === 'red' ? '#E0161A' : f.tone === 'amber' ? '#F76C09' : '#0E7F5E',
+    title: `Fuel sensor: ${f.sensorType} (${f.sensorId})\nLevel: ${f.levelText}`,
+  };
+}
+
+/* ------------------------------------------------------------------ map marker */
+
+/** The marker's fuel badge (design Live Vehicle Marker); null without a sensor or a reading. */
+export function fuelBadge(f: Fuel | undefined) {
+  if (!hasData(f)) return null;
+  const low = f.tone === 'red';
+  const off = f.offline;
+  return {
+    pct: f.levelPct + '%',
+    bg: off ? '#EEF0F3' : low ? '#E1181B' : f.tone === 'amber' ? '#FFF0E8' : '#E6F5EF',
+    fg: off ? '#6B7685' : low ? '#fff' : f.tone === 'amber' ? '#C2410C' : '#0B7A55',
+    text: `Fuel ${f.levelText}${f.status !== 'Normal' ? ' (' + f.status + ')' : ''}`,
+  };
+}
+export function FuelBadge({ f }: { f: Fuel | undefined }) {
+  const b = fuelBadge(f);
+  if (!b) return null;
+  return (
+    <span
+      className="td-fuelbadge"
+      title={b.text}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 2,
+        height: 16,
+        padding: '0 5px',
+        borderRadius: 4,
+        background: b.bg,
+        color: b.fg,
+        fontWeight: 700,
+        fontSize: 10,
+      }}
+    >
+      <PumpIcon size={10} width={2.5} />
+      {b.pct}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ route fuel pins */
+
+const PIN_COLOR = (k: FuelEvent['kind']) => (k === 'refuel' ? '#0B9467' : k === 'leak' ? '#BE185D' : '#E1181B');
+const routeEvents = (f: Fuel | undefined) =>
+  hasData(f) ? f.events.filter((e) => e.kind !== 'low' && e.kind !== 'drain') : [];
+
+/**
+ * The route's fuel pins (design Track History Route Layer): each refuel / theft / leak at its share
+ * of the playback window, reached (opacity 1) or ahead (0.55). `at(fr)` gives the route point.
+ */
+export function fuelPins(f: Fuel | undefined, progress: number, at: (fr: number) => [number, number]) {
+  if (!hasData(f)) return [];
+  const n = f.series.length - 1 || 12;
+  return routeEvents(f).map((e, i) => {
+    const fr = e.t / n;
+    const title = `${e.kind === 'refuel' ? 'Refuel +' : e.kind === 'leak' ? 'Fuel leakage while moving −' : 'Fuel theft −'}${e.litres} L · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`;
+    return {
+      id: `fuel-${i}`,
+      at: at(fr),
+      className: `td-fuelpin ${fr <= progress ? '' : 'is-ahead'}`,
+      children: (
+        <span title={title} style={{ display: 'block' }}>
+          <svg viewBox="0 0 24 30" width="26" height="32" style={{ display: 'block' }} aria-hidden="true">
+            <path
+              d="M12 29s9-9.2 9-16A9 9 0 0 0 3 13c0 6.8 9 16 9 16Z"
+              fill={PIN_COLOR(e.kind)}
+              stroke="#fff"
+              strokeWidth="2"
+            />
+            <path
+              d="M12 6.5c-.3 1.6-1.3 3-2.5 4S8 12.5 8 13.6a4 4 0 0 0 8 0c0-1.1-.5-2.2-1.5-3.1S12.3 8.1 12 6.5z"
+              fill="#fff"
+            />
+          </svg>
+        </span>
+      ),
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ Playback Fuel Panel */
+
+const hhmm = (t: number) => {
+  const m = Math.round(t * 60) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+};
+const GRAD = 'linear-gradient(90deg,#005965,#009863)';
+const closeBtn: CSSProperties = {
+  width: 28,
+  height: 28,
+  border: 'none',
+  borderRadius: 8,
+  background: 'rgba(255,255,255,.16)',
+  color: '#fff',
+  display: 'grid',
+  placeItems: 'center',
+  cursor: 'pointer',
+  flexShrink: 0,
+  padding: 0,
+};
+
+function Shell({ head, children }: { head: ReactNode; children: ReactNode }) {
+  return (
+    <div style={{ minHeight: 0, maxHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          minHeight: 0,
+          maxHeight: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          background: '#fff',
+          borderRadius: 14,
+          overflow: 'hidden',
+          boxShadow: '0 10px 30px rgba(1,29,50,.18),inset 0 0 0 1px #E3E9EE',
+        }}
+      >
+        {head}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflow: 'auto',
+            padding: 8,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            background: '#F7F9FA',
+          }}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The design's Fuel Monitoring panel over the Track History map: the 12 h fuel series laid over the
+ * playback window (which starts at `startHour`), the level following the playback `progress` (0..1),
+ * refuel / theft / leak marks, and "has not reported" / "no fuel sensor" states. Close shows the
+ * "Fuel · <level>" button that opens it again.
+ */
+export function PlaybackFuelPanel({
+  f,
+  plate,
+  progress,
+  startHour,
+}: {
+  f: Fuel | undefined;
+  plate: string;
+  progress: number;
+  startHour: number;
+}) {
+  const [open, setOpen] = useState(true);
+  const pct = Math.min(1, Math.max(0, progress || 0));
+  const at = (t: number) => hhmm(startHour + t);
+  const axis = [0, 3, 6, 9, 12].map(at);
+  let curText = '—';
+  let panel: ReactNode;
+  if (!hasData(f)) {
+    panel = (
+      <Shell
+        head={
+          <div
+            style={{
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '14px 14px 14px 16px',
+              background: GRAD,
+              color: '#fff',
+            }}
+          >
+            <span style={{ fontSize: 13, fontWeight: 700 }}>Fuel Monitoring</span>
+            <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 700 }}>{plate}</span>
+            <button type="button" aria-label="Close fuel monitoring" style={closeBtn} onClick={() => setOpen(false)}>
+              ✕
+            </button>
+          </div>
+        }
+      >
+        <div
+          style={{
+            padding: '28px 16px',
+            textAlign: 'center',
+            color: '#6B7685',
+            fontSize: 12,
+            background: '#fff',
+            borderRadius: 12,
+            boxShadow: 'inset 0 0 0 1px #E9ECEF',
+          }}
+        >
+          {f?.hasSensor ? 'The fuel sensor on this vehicle has not reported yet.' : 'This vehicle has no fuel sensor fitted.'}
+        </div>
+      </Shell>
+    );
+  } else {
+    const s = f.series;
+    const n = s.length;
+    const tNow = pct * (n - 1);
+    const i0 = Math.floor(tNow);
+    const i1 = Math.min(n - 1, i0 + 1);
+    const lvl = Math.round(s[i0]! + (s[i1]! - s[i0]!) * (tNow - i0));
+    const W = 400;
+    const H = 86;
+    const X = (t: number) => 4 + (t / (n - 1)) * (W - 8);
+    const Y = (p: number) => 4 + ((100 - p) / 100) * (H - 8);
+    const pts = s.map((p, t) => `${X(t).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
+    const donePts = s
+      .slice(0, i0 + 1)
+      .map((p, t) => `${X(t).toFixed(1)},${Y(p).toFixed(1)}`)
+      .concat([`${X(tNow).toFixed(1)},${Y(lvl).toFixed(1)}`])
+      .join(' ');
+    const evs = routeEvents(f);
+    const L = Math.round((f.capacity * lvl) / 100);
+    const passed = evs.filter((e) => e.t <= tNow);
+    const last = passed[passed.length - 1];
+    const word = (e: FuelEvent, past: boolean) =>
+      e.kind === 'refuel' ? (past ? 'Refuelled +' : 'Refuel +') : e.kind === 'leak' ? (past ? 'Leakage −' : 'Leakage while moving −') : 'Theft −';
+    const evNote = last
+      ? `${word(last, true)}${last.litres} L at ${at(last.t)}`
+      : evs.length
+        ? `${evs.length} fuel event${evs.length > 1 ? 's' : ''} ahead`
+        : 'No refuel, theft or leakage';
+    const col = f.offline ? '#8A94A6' : lvl < f.threshold ? '#E1181B' : lvl < 30 ? '#E8590C' : '#0B9467';
+    const thY = Y(f.threshold);
+    curText = `${L} L · ${lvl}%`;
+    const legend = (mark: ReactNode, label: string) => (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+        {mark}
+        {label}
+      </span>
+    );
+    const dot = (c: string) => <span style={{ width: 8, height: 8, borderRadius: '50%', background: c }} />;
+    panel = (
+      <Shell
+        head={
+          <div
+            style={{
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '9px 10px 9px 12px',
+              background: GRAD,
+              color: '#fff',
+            }}
+          >
+            <PumpIcon size={18} />
+            <span style={{ fontSize: 13, fontWeight: 700 }}>Fuel Monitoring</span>
+            <span
+              style={{
+                marginLeft: 'auto',
+                paddingLeft: 12,
+                borderLeft: '1px solid rgba(255,255,255,.35)',
+                fontSize: 12,
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {plate}
+            </span>
+            <button
+              type="button"
+              title="Close"
+              aria-label="Close fuel monitoring"
+              style={closeBtn}
+              onClick={() => setOpen(false)}
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        }
+      >
+        <div style={{ background: '#fff', borderRadius: 12, padding: '10px 12px', boxShadow: 'inset 0 0 0 1px #E9ECEF' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 12, fontWeight: 700 }}>Fuel level during playback</div>
+              <div style={{ fontSize: 10.5, color: '#6B7685', marginTop: 2 }}>
+                {f.fuelType} · {f.capacity} L tank{f.offline ? ' · sensor offline' : ''}
+              </div>
+            </div>
+            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: col, whiteSpace: 'nowrap' }}>
+                {L} L · {lvl}%
+              </div>
+              <div style={{ fontSize: 10, color: '#6B7685' }}>at {at(tNow)}</div>
+            </div>
+          </div>
+          <div
+            style={{
+              position: 'relative',
+              height: 84,
+              borderRadius: 8,
+              boxShadow: 'inset 0 0 0 1px #EEF0F3',
+              overflow: 'hidden',
+              marginTop: 8,
+            }}
+          >
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              width="100%"
+              height="100%"
+              preserveAspectRatio="none"
+              style={{ position: 'absolute', inset: 0, display: 'block' }}
+              aria-hidden="true"
+            >
+              {[25, 50, 75].map((p) => (
+                <line key={p} x1="0" x2={W} y1={Y(p)} y2={Y(p)} stroke="#EEF0F3" vectorEffect="non-scaling-stroke" />
+              ))}
+              <rect x="0" y={thY} width={W} height={H - thY} fill="#FDECEC" opacity=".6" />
+              <line x1="0" x2={W} y1={thY} y2={thY} stroke="#E1181B" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+              <polyline points={pts} fill="none" stroke="#B3B9C0" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <polyline points={donePts} fill="none" stroke="#0B1B2B" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              {evs.map((e, k) => (
+                <g key={k}>
+                  {e.kind === 'leak' && (
+                    <rect x={X(e.t)} y="0" width={X(e.tEnd ?? e.t) - X(e.t)} height={H} fill="#BE185D" opacity=".1" />
+                  )}
+                  <line
+                    x1={X(e.t)}
+                    x2={X(e.t)}
+                    y1="0"
+                    y2={H}
+                    stroke={PIN_COLOR(e.kind)}
+                    strokeWidth="1.5"
+                    strokeDasharray="3 3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              ))}
+              <line x1={X(tNow)} x2={X(tNow)} y1="0" y2={H} stroke="#03AD86" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {evs.map((e, k) => (
+              <span
+                key={k}
+                title={`${word(e, false)}${e.litres} L at ${at(e.t)} (${e.before}% → ${e.after}%)`}
+                style={{
+                  position: 'absolute',
+                  left: `${(X(e.t) / W) * 100}%`,
+                  top: `${(Y(e.after) / H) * 100}%`,
+                  width: 10,
+                  height: 10,
+                  margin: '-5px 0 0 -5px',
+                  borderRadius: '50%',
+                  background: PIN_COLOR(e.kind),
+                  boxShadow: '0 0 0 2px #fff',
+                }}
+              />
+            ))}
+            <span
+              style={{
+                position: 'absolute',
+                left: `${(X(tNow) / W) * 100}%`,
+                top: `${(Y(lvl) / H) * 100}%`,
+                width: 12,
+                height: 12,
+                margin: '-6px 0 0 -6px',
+                borderRadius: '50%',
+                background: '#fff',
+                boxShadow: '0 0 0 3px #03AD86',
+              }}
+            />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#6B7685', marginTop: 4 }}>
+            {axis.map((a, k) => (
+              <span key={k}>{a}</span>
+            ))}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 10, color: '#4B5563', marginTop: 6 }}>
+            {legend(<span style={{ width: 12, borderTop: '2px solid #0B1B2B' }} />, 'Level')}
+            {legend(dot('#0B9467'), 'Refuel')}
+            {legend(dot('#E1181B'), 'Theft')}
+            {legend(<span style={{ width: 12, borderTop: '2px dashed #E1181B' }} />, `Threshold ${f.threshold}%`)}
+          </div>
+          <div
+            style={{
+              borderTop: '1px dashed #E3E6EA',
+              marginTop: 8,
+              paddingTop: 7,
+              fontSize: 10,
+              color: '#4B5563',
+              fontWeight: 600,
+            }}
+          >
+            {evNote}
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+  return (
+    <div className="td-fuelpanel">
+      {open ? (
+        <div
+          style={{
+            position: 'absolute',
+            right: 0,
+            bottom: 0,
+            width: 300,
+            maxWidth: '100%',
+            maxHeight: '100%',
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            pointerEvents: 'auto',
+          }}
+        >
+          {panel}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          title="Show fuel monitoring"
+          aria-label="Show fuel monitoring"
+          style={{
+            pointerEvents: 'auto',
+            position: 'absolute',
+            right: 0,
+            bottom: 0,
+            height: 32,
+            padding: '0 12px',
+            border: 'none',
+            borderRadius: 8,
+            background: GRAD,
+            color: '#fff',
+            fontFamily: 'inherit',
+            fontSize: 11,
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            cursor: 'pointer',
+            boxShadow: '0 4px 12px rgba(1,29,50,.18)',
+          }}
+        >
+          <PumpIcon size={14} />
+          Fuel · {curText}
+        </button>
+      )}
+    </div>
+  );
+}

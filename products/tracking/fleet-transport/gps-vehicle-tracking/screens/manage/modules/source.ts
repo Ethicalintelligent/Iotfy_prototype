@@ -61,11 +61,14 @@ import {
   extraErrors,
   extrasOf,
   trackerFrom,
+  hasFuelSensor,
   CATEGORY_DETAIL_KEYS,
   calibrationError,
+  TANK_SHAPES,
   type Catalogue,
   type ZoneItem,
 } from './vehicleSections';
+import { defaultFuelAlertRows } from '../alerts/AlertConfigModule';
 
 type Rec = Record<string, unknown>;
 const PLATE_TAKEN = 'This plate number already exists.';
@@ -563,6 +566,17 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         colors: merge(VEHICLE_BASE.colors, lookup('color'), fromDetails('color')),
         makes: merge(VEHICLE_BASE.makes, lookup('make'), fromDetails('make')),
         models: merge(VEHICLE_BASE.models, lookup('model'), fromDetails('model')),
+        // Fuel tank shapes: the design's list plus any shape added on a vehicle ("+ Add" keeps it
+        // with that vehicle in asset_info.fuelMonitoring; vehicle_lookups has no kind for it).
+        tankShapes: merge(
+          TANK_SHAPES,
+          [],
+          A.flatMap((a) => {
+            const at = obj(a.attributes);
+            const trailers = Array.isArray(at.trailers) ? at.trailers.map(obj) : [];
+            return [at, ...trailers].map((x) => str(obj(x.fuelMonitoring).tankShape));
+          }),
+        ),
         fleetManagers: US.map((u) => ({ id: u.id, label: u.name ?? u.email ?? u.id })),
         supervisors: US.map((u) => ({ id: u.id, label: u.name ?? u.email ?? u.id })),
         devices: U.filter((u) => UD.get(u.id)?.active !== false || u.asset_id).map((u) => {
@@ -666,6 +680,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
             'fuelType',
             'fuelCapacity',
             'mileage',
+            'oilTankCapacity',
+            'costPerLiter',
             'trackingType',
           ] as const
         )
@@ -858,6 +874,23 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         kind: 'document',
         files: (v.documents as FileRef[]) ?? [],
       });
+      // A new vehicle with a fuel sensor gets the default fuel alerts (Fuel Filling, Fuel Theft,
+      // Fuel Drain) in the same transaction; without a fuel sensor, none (9 Dec 2026).
+      if (!id && type !== 'Dashcam' && hasFuelSensor(tracker)) {
+        const fm = tracker.fuelMonitoring;
+        const pos = (x: unknown) => (Number(x) > 0 ? Number(x) : null);
+        const alerts = defaultFuelAlertRows(companyId, assetNo, {
+          capacity: pos(v.fuelCapacity),
+          maxLevel: pos(v.maxFuelLevel),
+          levelThreshold: pos(fm.levelThreshold),
+          theftThreshold: pos(fm.theftThreshold),
+          refuelThreshold: pos(fm.refuelThreshold),
+        });
+        batch.upserts!.push(
+          { table: 'alert_configs', rows: alerts.configs as Rec[] },
+          { table: 'rule_settings', rows: alerts.settings as Rec[] },
+        );
+      }
       await run(batch);
       return { id: assetId };
     };
@@ -1310,6 +1343,8 @@ const LABEL = {
   fuelType: 'Type of fuel',
   fuelCapacity: 'Fuel tank capacity (litre)',
   mileage: 'Mileage (km/L)',
+  oilTankCapacity: 'Oil capacity (litre)',
+  costPerLiter: 'Cost/Liter',
   trackingType: 'Tracking type',
 };
 const OP_LABEL = {

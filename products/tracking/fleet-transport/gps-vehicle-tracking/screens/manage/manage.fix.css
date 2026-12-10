@@ -1033,3 +1033,32 @@
 .st-manage .vm-acx__k {
   text-transform: none;
 }
+}
+
+/* IT-0088: the fuel alerts' suggested-threshold note (the fuel design's `.acnote` / `.aclink`). */
+.st-manage .vm-acx__fuelnote {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--stx-bg-eef7f3, #eef7f3);
+  color: var(--stx-fg-005965, #005965);
+  font-size: 11px;
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.st-manage .vm-acx__fuelnote > span {
+  flex: 1;
+}
+.st-manage .vm-acx__fuellink {
+  border: 0;
+  background: none;
+  color: var(--g1, #0b9467);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}

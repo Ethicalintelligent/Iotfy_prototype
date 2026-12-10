@@ -35,6 +35,7 @@ import {
   useTrackRows,
 } from './rows';
 import { VehicleFilterPanel, useCentralFilter } from './vehicle-filter';
+import { LowFuelChip } from '../fuel';
 
 export const TRACK_TABS: any = [
   {
@@ -218,6 +219,8 @@ export function TrackingPage({
   // options (applied with the panel's Submit; part of the filter key above).
   const [pill, setPill] = useState<any>('all'),
     [extras, setExtras] = useState<any>(NO_EXTRAS),
+    // Fuel (8 Dec 2026): the list's "Low fuel" chip (low fuel or a fuel drain only).
+    [lowFuel, setLowFuel] = useState<any>(false),
     listRef = useRef<any>(null),
     placePanel = useCallback(() => {
       // IT-0055 (Heeba's approved prototype): the panel opens to the LEFT of the filter button,
@@ -295,7 +298,9 @@ export function TrackingPage({
                 ...kind.filters?.attrs(R.id),
               },
               A,
-            )) && Q(R)
+            )) &&
+        (!lowFuel || !kind.fuelLow || kind.fuelLow(R.id)) &&
+        Q(R)
       );
     }),
     H = Object.values(A).filter(Boolean).length;
@@ -496,6 +501,19 @@ export function TrackingPage({
                 </button>
               </span>
             </div>
+            {kind.fuelLow && (
+              <div className="td-tpage__fuelrow">
+                <LowFuelChip
+                  on={lowFuel}
+                  count={k.filter((R?: any) => kind.fuelLow(R.id)).length}
+                  onToggle={() => {
+                    setLowFuel((x?: any) => !x);
+                    const ul = listRef.current?.querySelector('.td-tpage__items');
+                    if (ul) ul.scrollTop = 0;
+                  }}
+                />
+              </div>
+            )}
             {filteredLine}
             {itemList}
           </div>

@@ -25,7 +25,16 @@ import {
   formatMinutes,
   inRange,
   isMissingEndpoint,
+  zonedParts,
 } from './format';
+import {
+  FuelBadge,
+  PlaybackFuelPanel,
+  fuelPins,
+  fuelSensor,
+  fuelTile,
+  useVehicleFuel,
+} from '../fuel';
 import {
   analyzeTrack,
   ignitionAt,
@@ -783,6 +792,8 @@ export function TrackHistory({
   vehicleStep,
 }: any) {
   var vl: any;
+  // Fuel (8 Dec 2026): the vehicle's demo fuel (route fuel pins, info card Fuel figure, Fuel Monitoring panel).
+  const fuelNow = useVehicleFuel(row.id);
   const h = dayKey(new Date()),
     [A, v] = useState<any>(() => {
       const ve = initialDate && initialDate <= h ? initialDate : h;
@@ -1096,6 +1107,12 @@ export function TrackHistory({
       : undefined,
     odoAt = odometerAt(se, F.t),
     bn = pathUntil(lt, F.t, xe.at),
+    // Fuel (the fuel design): the 12 h fuel series is laid over the playback window, from its start.
+    fuelPct = Qe > _t ? Math.min(1, Math.max(0, (F.t - _t) / (Qe - _t))) : 0,
+    fuelStart = (() => {
+      const z = zonedParts(_t);
+      return z.h + z.mi / 60;
+    })(),
     lo = lt[0],
     Er = lt[lt.length - 1],
     la = row.status.tone,
@@ -1194,6 +1211,7 @@ export function TrackHistory({
               ),
             },
           ]),
+      ...fuelPins(fuelNow, fuelPct, (fr: number) => positionAt(se, _t + fr * (Qe - _t)).at),
       {
         id: 'vehicle',
         at: xe.at,
@@ -1232,6 +1250,7 @@ export function TrackHistory({
               </strong>
               {PLAYBACK_WORD[st]}
               {xe.moving ? ` · ${xe.speed} km/h` : ''}
+              <FuelBadge f={fuelNow} />
             </span>
           </>
         ),
@@ -1351,6 +1370,14 @@ export function TrackHistory({
               {re}
               {head && !head.bare && <MapStats stats={Pe} />}
               {head?.bare && <MapChips stats={Pe} />}
+              {marker && (
+                <PlaybackFuelPanel
+                  f={fuelNow}
+                  plate={marker.plate}
+                  progress={fuelPct}
+                  startHour={fuelStart}
+                />
+              )}
               <LivePanel
                 tone={xe.speed > profile.overspeedKmh ? 'red' : xe.moving ? 'green' : 'gray'}
                 speed={xe.speed}
@@ -1378,6 +1405,8 @@ export function TrackHistory({
                     ...timesUntil(se, F.t),
                     noVehicle: !!head,
                     location: xe.at,
+                    fuel: fuelTile(fuelNow, fuelPct),
+                    fuelSensor: fuelSensor(fuelNow),
                     ...(Ee
                       ? {
                           historyDates: G.map((ve?: any, nt?: any) =>

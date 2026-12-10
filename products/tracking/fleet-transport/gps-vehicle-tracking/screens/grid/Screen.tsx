@@ -6,8 +6,9 @@
 // Vehicles, operators, people, groups and geofences come from Neon through @iotify/data; status,
 // speed, location, indicators, sensors, alerts and last update are the design's demo activity
 // applied to those vehicles (demo.ts), labelled "Demo data" (root CLAUDE.md §8).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
+import { useSaveBatch } from '@iotify/data';
 import { ViewControls, type Menu } from './Controls';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
 import { withDemoActivity } from './demo';
@@ -26,6 +27,12 @@ import { VehicleList } from './VehicleList';
 import { PAGE_TEXT, PageFrame } from './PageFrame';
 import { VehiclePopups, type OpenPopup } from './popups';
 import { ScopeAs, stTheme } from '../smart-track/kit';
+import { useFuelRates } from '../shared/fuel';
+import { FuelPriceDialog } from '../shared/FuelPriceDialog';
+import { FuelPriceContext, priceVehiclesOf, withFuel, type FuelPrice } from './fuel';
+import { FuelFooter } from './FuelFooter';
+/** Set by the Dashboard's Fuel tab "Open in Grid View" (dash/fuel/FuelTab.tsx). */
+const GRID_OPEN_KEY = 'iotify-grid-open-vehicle';
 import {
   PAGE_SIZE,
   PAGE_SIZES,
@@ -38,6 +45,7 @@ import './grid-font.css';
 import './grid.css';
 import '../shared/header-26.css';
 import './dropdown.css';
+import './fuel.css';
 
 const SCOPE = 'st-grid';
 
@@ -82,9 +90,24 @@ const LINK_BUTTON = {
 export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   const data = useFleetData(companyId, assetGroup);
   const [now] = useState(() => Date.now());
+  // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
   const vehicles = useMemo(
-    () => withDemoActivity(data.vehicles, data.fencesOf, now),
+    () => withFuel(withDemoActivity(data.vehicles, data.fencesOf, now), data.vehicles),
     [data.vehicles, data.fencesOf, now],
+  );
+  const rates = useFuelRates();
+  const [priceOpen, setPriceOpen] = useState(false);
+  const save = useSaveBatch();
+  const saveOwn = useCallback(
+    async (vehicleId: string, rate: number | null) => {
+      // the vehicle's own price per litre (Manage > Vehicle > Fuel > Cost/Liter)
+      await save.mutateAsync({ upserts: [{ table: 'vehicle_details', rows: [{ asset_id: Number(vehicleId), cost_per_l: rate }] }] });
+    },
+    [save],
+  );
+  const fuelPrice = useMemo<FuelPrice>(
+    () => ({ vehicles: priceVehiclesOf(vehicles), saveOwn }),
+    [vehicles, saveOwn],
   );
 
   const [status, setStatus] = useState<StatusChoice>('all');
@@ -106,6 +129,24 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   const toTop = useRef(false);
 
   useThemedTooltips(`.${SCOPE}`);
+
+  // Opened from the Dashboard's Fuel tab ("Open in Grid View"): show that vehicle's details pop-up
+  // (the design's 'eit-open-plate' hand-off), once its record has loaded.
+  useEffect(() => {
+    let id: string | null = null;
+    try {
+      id = sessionStorage.getItem(GRID_OPEN_KEY);
+    } catch {
+      /* storage blocked */
+    }
+    if (!id || !vehicles.some((v) => v.id === id)) return;
+    try {
+      sessionStorage.removeItem(GRID_OPEN_KEY);
+    } catch {
+      /* storage blocked */
+    }
+    setPopup({ kind: 'details', id });
+  }, [vehicles]);
 
   // Esc closes the open menu or the filter drawer.
   useEffect(() => {
@@ -338,22 +379,24 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
               >
                 {content}
               </div>
-              {list.length > 0 && (
-                <Pagination
-                  page={shownPage}
-                  pageCount={pageCount}
-                  total={list.length}
-                  onPage={(i) => jumpTo(() => setPage(i))}
-                  pageSize={pageSize}
-                  pageSizes={PAGE_SIZES}
-                  onPageSize={(n) =>
-                    jumpTo(() => {
-                      setPageSize(n);
-                      setPage(0);
-                    })
-                  }
-                />
-              )}
+              <FuelFooter rates={rates} onEdit={() => setPriceOpen(true)}>
+                {list.length > 0 && (
+                  <Pagination
+                    page={shownPage}
+                    pageCount={pageCount}
+                    total={list.length}
+                    onPage={(i) => jumpTo(() => setPage(i))}
+                    pageSize={pageSize}
+                    pageSizes={PAGE_SIZES}
+                    onPageSize={(n) =>
+                      jumpTo(() => {
+                        setPageSize(n);
+                        setPage(0);
+                      })
+                    }
+                  />
+                )}
+              </FuelFooter>
             </section>
             {menu === 'filter' && (
               <TrackingFilter
@@ -384,7 +427,16 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
           </div>
         </div>
       </div>
-      <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={() => setPopup(null)} />
+      <FuelPriceContext.Provider value={fuelPrice}>
+        <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={() => setPopup(null)} />
+      </FuelPriceContext.Provider>
+      {priceOpen && (
+        <FuelPriceDialog
+          vehicles={fuelPrice.vehicles}
+          onClose={() => setPriceOpen(false)}
+          onSaved={() => setToast('Fuel price saved')}
+        />
+      )}
       {toast && (
         <div
           role="status"

@@ -6,7 +6,7 @@
 // sensors are seeded demo data.
 //
 // Opening: onOpen({ kind, id }) with kind one of PopupKind (details, live, history, nearby, report,
-// immob, settings). { kind: 'live', mode: 'history' } still opens Track History (older callers).
+// immob, settings; 'fuel' = Fuel Details, design of 10 Dec 2026). { kind: 'live', mode: 'history' } still opens Track History (older callers).
 import 'leaflet/dist/leaflet.css';
 import './popups.css';
 import '../../dash/dash.css';
@@ -14,6 +14,7 @@ import '../../dash/dash.fix.css';
 import { useCallback, useMemo } from 'react';
 import type { GridVehicle } from '../model';
 import { DetailsPopup } from './Details';
+import { FuelDetailsPopup } from './FuelDetails';
 import { PopupShell, type PopupKind } from './Frame';
 import { ImmobPopup } from './Immob';
 import { LivePopup, type LiveMode } from './Live';
@@ -81,6 +82,9 @@ export function VehiclePopups({
   switch (tab) {
     case 'details':
       popup = <DetailsPopup key={key} v={v} onNav={nav} onClose={onClose} />;
+      break;
+    case 'fuel':
+      popup = <FuelDetailsPopup key={key} v={v} onNav={nav} onClose={onClose} />;
       break;
     case 'live':
     case 'history':

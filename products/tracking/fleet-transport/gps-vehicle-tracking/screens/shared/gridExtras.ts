@@ -31,7 +31,11 @@ export const GEOFENCE_WHERE_CHOICES: [GeofenceWhere, string][] = [
   ['inside', 'Inside'],
   ['outside', 'Outside'],
 ];
-export type Extras = Pick<Filters, ExtraKey> & { geofenceWhere: GeofenceWhere };
+export type Extras = Pick<Filters, ExtraKey> & {
+  geofenceWhere: GeofenceWhere;
+  /** Grid View only (fuel design, 8 Dec 2026): the "Fuel level" chips ticked (grid/fuel.tsx FUEL_BANDS keys). */
+  fuel?: string[];
+};
 
 export const NO_EXTRAS: Extras = {
   unassigned: DEFAULT_FILTERS.unassigned,

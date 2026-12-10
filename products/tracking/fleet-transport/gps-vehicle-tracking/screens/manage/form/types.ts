@@ -36,6 +36,8 @@ export interface FieldDef {
   half?: boolean;
   /** Not offered in Multi-Edit (each record has its own value). */
   perRecord?: boolean;
+  /** Always this value: the field shows it, can't be changed, and saves it. */
+  fixed?: string;
   options?: string[];
   maxMb?: number;
   images?: boolean;

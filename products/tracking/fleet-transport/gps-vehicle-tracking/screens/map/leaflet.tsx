@@ -327,7 +327,15 @@ export interface VehicleMarker {
    * size. (The selected pin's ripple was removed on 30 Nov: only the Nearby popup's selected pin ripples.)
    */
   plain?: boolean;
+  /**
+   * Fuel design (8 Dec 2026): the Live Vehicle Marker's fuel badge after the speed in the label (level %, coloured by
+   * the fuel tone; none without a fuel sensor or a reading).
+   */
+  fuel?: { pct: string; bg: string; fg: string };
 }
+
+const FUEL_SVG =
+  '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>';
 
 /** The original's vehicle marker: plate label, halo and a round badge with the vehicle image. */
 export function vehicleMarkerElement(v: VehicleMarker) {
@@ -344,8 +352,11 @@ export function vehicleMarkerElement(v: VehicleMarker) {
     sel && v.statusLabel
       ? `<span style="padding:0 6px;height:16px;display:inline-flex;align-items:center;border-radius:999px;background:${colour};color:#fff;font-size:10px;font-weight:700">${esc(v.statusLabel)}</span>`
       : '';
+  const fuel = v.fuel
+    ? `<span style="display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 5px;border-radius:4px;background:${esc(v.fuel.bg)};color:${esc(v.fuel.fg)};font-size:10px;font-weight:700">${FUEL_SVG}${esc(v.fuel.pct)}</span>`
+    : '';
   const label = v.label
-    ? `<div style="position:absolute;left:50%;right:auto;top:auto;bottom:${labelBottom}px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;gap:5px;height:${sel ? 26 : 22}px;padding:0 8px;border-radius:6px;background:#fff;white-space:nowrap;box-shadow:0 3px 10px rgba(1,29,50,.22),inset 0 0 0 ${sel ? `2px ${colour}` : '1px #E9ECEF'};font-size:${sel ? 12 : 11}px;font-weight:700;color:#0B1B2B"><span style="width:7px;height:7px;border-radius:50%;background:${colour}"></span>${esc(v.plate)}${state}<span style="font-weight:400;color:#6B7685">${speed} km/h</span></div>`
+    ? `<div style="position:absolute;left:50%;right:auto;top:auto;bottom:${labelBottom}px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;gap:5px;height:${sel ? 26 : 22}px;padding:0 8px;border-radius:6px;background:#fff;white-space:nowrap;box-shadow:0 3px 10px rgba(1,29,50,.22),inset 0 0 0 ${sel ? `2px ${colour}` : '1px #E9ECEF'};font-size:${sel ? 12 : 11}px;font-weight:700;color:#0B1B2B"><span style="width:7px;height:7px;border-radius:50%;background:${colour}"></span>${esc(v.plate)}${state}<span style="font-weight:400;color:#6B7685">${speed} km/h</span>${fuel}</div>`
     : '';
   // Without a vehicle image the original falls back to a truck icon in the status colour.
   const imgW = sel && !rip ? 32 : 26;

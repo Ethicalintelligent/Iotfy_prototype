@@ -13,6 +13,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType<ScreenConte
   central: () => import('./central/Screen'),
   alerts: () => import('./alerts/Screen'),
   manage: () => import('./manage/Screen'),
+  fuelpricing: () => import('./fuelpricing/Screen'),
   reports: () => import('./reports/Screen'),
   groups: () => import('./groups/Screen'),
   tickets: () => import('./tickets/Screen'),

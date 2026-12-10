@@ -1,0 +1,407 @@
+// IT-0088. Demo fuel figures for the Fuel Reports (root CLAUDE.md §8: the page labels them
+// "Demo data"). Ported from the approved "EIT Fuel monitoring — Full Prototype" design's shared
+// fuel data (`EIT_FUEL` / `EIT_FUEL_DAY`): one deterministic record per vehicle and completed
+// day, run on the company's real vehicles from Neon, so a report shows the same figures every
+// time. Theft = a sudden drop in the tank level while parked or stopped; leakage = the level
+// falling faster than the distance driven explains while moving; drain = the level staying flat
+// after it fell below the low fuel threshold.
+import type { ReportVehicle } from './demo';
+
+const DAY = 864e5;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+/** String hash (FNV-1a, as the other report demo data, `seeded` in demo.ts) with a final mix, so
+ *  vehicle ids that differ in one digit get unrelated figures. */
+const hsh = (s: string) => {
+  let x = 2166136261;
+  for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619);
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return (x ^ (x >>> 16)) >>> 0;
+};
+const STATIONS = [
+  'Aldrees Station, Olaya',
+  'SASCO, King Fahd Rd',
+  'Petromin, Exit 9',
+  'Naft Station, Al Malaz',
+  'Aldrees Station, Makkah Rd',
+];
+const PLACES = [
+  'Depot 3, Al Sulay',
+  'Eastern Ring Road',
+  'Olaya Street, Riyadh',
+  'King Fahd Road, Riyadh',
+  'Industrial City 2, Riyadh',
+  'Al Kharj Road, Riyadh',
+];
+
+export type FuelEventKind = 'refuel' | 'theft' | 'leak' | 'low' | 'drain';
+export interface FuelEvent {
+  kind: FuelEventKind;
+  /** Hour of the day (0-24). */
+  t: number;
+  tEnd?: number;
+  litres: number | null;
+  before: number;
+  after: number;
+  at: string;
+  expected?: number;
+  rate?: number;
+  hours?: number;
+}
+
+export interface FuelDay {
+  hasSensor: boolean;
+  fuelType: 'Diesel' | 'Petrol';
+  noData: boolean;
+  offline: boolean;
+  capacity: number;
+  /** Low fuel threshold (%), the vehicle's Fuel tab. */
+  threshold: number;
+  maxPct: number;
+  mileageTarget: number;
+  sensorType: string;
+  calibration: string;
+  distance: number;
+  consumed: number;
+  kmpl: number | null;
+  idleL: number;
+  refuel: number;
+  theft: number;
+  leak: number;
+  /** Tank level (%) at each hour 0..24. */
+  series: number[];
+  events: FuelEvent[];
+  levelPct: number;
+  levelL: number;
+  status: string;
+  /** Where the vehicle stood (theft report's "Vehicle Status"). */
+  parked: 'Parked' | 'Stopped' | 'Towed';
+}
+
+const HEAVY = /heavy|truck|trailer|bus|tanker|tipper|lorry/i;
+
+/** The vehicle's fixed fuel set-up (design `EIT_FUEL`). */
+function setup(v: ReportVehicle) {
+  const h = hsh(`${v.id}:${v.name}`);
+  const heavy = v.vehicleType ? HEAVY.test(v.vehicleType) : h % 2 === 0;
+  return {
+    h,
+    heavy,
+    hasSensor: h % 9 !== 4,
+    offline: h % 13 === 7,
+    noData: h % 17 === 3,
+    capacity: heavy ? 300 : 80,
+    mileageTarget: heavy ? 4.5 : 12,
+    sensorType: heavy ? 'Capacitive (LLS)' : 'Ultrasonic',
+    calibration: h % 5 === 0 ? 'Not Calibrated' : 'Calibrated',
+    /** Like the design's hand-picked vehicles, so every fuel state shows: 0 theft, 1 leakage, 2 drain. */
+    kind: (h >>> 8) % 5,
+  };
+}
+
+/** One completed day of a vehicle (design `EIT_FUEL_DAY`, for the day starting at `day`). */
+export function fuelDay(v: ReportVehicle, day: number): FuelDay {
+  const s = setup(v);
+  const fuelType = s.heavy ? 'Diesel' : 'Petrol';
+  const threshold = 15;
+  const base = {
+    hasSensor: s.hasSensor,
+    fuelType,
+    noData: s.noData,
+    offline: s.offline,
+    capacity: s.capacity,
+    threshold,
+    maxPct: 95,
+    mileageTarget: s.mileageTarget,
+    sensorType: s.sensorType,
+    calibration: s.calibration,
+  } as const;
+  const empty: FuelDay = {
+    ...base,
+    distance: 0,
+    consumed: 0,
+    kmpl: null,
+    idleL: 0,
+    refuel: 0,
+    theft: 0,
+    leak: 0,
+    series: [],
+    events: [],
+    levelPct: 0,
+    levelL: 0,
+    status: s.noData ? 'No data' : 'Normal',
+    parked: 'Parked',
+  };
+  if (!s.hasSensor || s.noData) return empty;
+
+  const key = `${v.id}:${new Date(day).toISOString().slice(0, 10)}`;
+  const hd = hsh(key);
+  const h = hsh(`${key}y`);
+  const cap = s.capacity;
+  const at = PLACES[hd % PLACES.length]!;
+  // Drain: below the low threshold and not moving since some hour of the day.
+  const drainSince = s.kind === 2 && hd % 3 !== 0 ? 8 + (hd % 12) : null;
+  const flat = drainSince != null;
+  const distance = flat ? 0 : 60 + (hd % 260);
+  const kmpl = r1(s.mileageTarget * (0.8 + (hd % 28) / 100));
+  const consumed = flat ? 0 : r1(distance / kmpl);
+  const refuel = !flat && hd % 3 === 0 ? Math.round(cap * 0.5) : 0;
+  const theft =
+    !flat && (s.kind === 0 ? hd % 2 === 0 : hd % 23 === 0)
+      ? s.heavy
+        ? 20 + (hd % 30)
+        : 8 + (hd % 15)
+      : 0;
+  const leak = !flat && (s.kind === 1 ? hd % 2 === 1 : hd % 29 === 5) ? 6 + (hd % 15) : 0;
+  const endPct = flat ? threshold - 4 - (hd % 6) : 10 + (hd % 88);
+  const refAt = refuel ? 7 + (h % 9) : -1;
+  const thAt = theft ? 1 + (h % 4) : -1;
+  const lkAt = refAt >= 6 && refAt <= 13 ? 15 : 9;
+  const lkH = 3;
+
+  let lv = Math.max(8, Math.min(100, endPct + ((consumed + theft + leak - refuel) / cap) * 100));
+  const series: number[] = [];
+  const events: FuelEvent[] = [];
+  for (let t = 0; t <= 24; t++) {
+    if (t === thAt) {
+      const b = lv;
+      lv = Math.max(2, lv - (theft / cap) * 100);
+      events.push({ kind: 'theft', t, litres: theft, before: Math.round(b), after: Math.round(lv), at });
+    }
+    if (t === refAt) {
+      const b = lv;
+      lv = Math.min(100, lv + (refuel / cap) * 100);
+      events.push({
+        kind: 'refuel',
+        t,
+        litres: refuel,
+        before: Math.round(b),
+        after: Math.round(lv),
+        at: STATIONS[h % STATIONS.length]!,
+      });
+    }
+    series.push(Math.max(0, Math.round(lv)));
+    if (t >= 6 && t < 22) lv = Math.max(2, lv - (consumed / cap) * (100 / 16));
+    if (leak && t >= lkAt && t < lkAt + lkH) lv = Math.max(2, lv - (leak / lkH / cap) * 100);
+  }
+  series[24] = endPct;
+  if (leak)
+    events.push({
+      kind: 'leak',
+      t: lkAt,
+      tEnd: lkAt + lkH,
+      hours: lkH,
+      litres: leak,
+      expected: r1((consumed / 16) * lkH),
+      rate: r1(leak / lkH),
+      before: series[lkAt]!,
+      after: series[lkAt + lkH]!,
+      at: PLACES[(hd + 1) % PLACES.length]!,
+    });
+  if (flat) {
+    for (let t = 0; t <= 24; t++)
+      series[t] = t < drainSince ? Math.round(threshold + (drainSince - t) * 2.5) : endPct;
+    events.push({
+      kind: 'drain',
+      t: drainSince,
+      litres: null,
+      before: endPct,
+      after: endPct,
+      hours: 24 - drainSince,
+      at,
+    });
+  }
+  const lowT = series.findIndex((p) => p < threshold);
+  if (lowT >= 0 && !flat)
+    events.push({
+      kind: 'low',
+      t: lowT,
+      litres: Math.round((cap * series[lowT]!) / 100),
+      before: series[lowT]!,
+      after: series[lowT]!,
+      at,
+    });
+  const idleL = r1(consumed * (0.06 + ((h >>> 5) % 10) / 100));
+  const status = s.offline
+    ? 'Sensor offline'
+    : flat
+      ? 'Fuel drain'
+      : leak
+        ? 'Fuel leakage'
+        : endPct < threshold
+          ? 'Low fuel'
+          : theft
+            ? 'Theft detected'
+            : 'Normal';
+  return {
+    ...base,
+    distance,
+    consumed,
+    kmpl,
+    idleL,
+    refuel,
+    theft,
+    leak,
+    series,
+    events,
+    levelPct: endPct,
+    levelL: Math.round((cap * endPct) / 100),
+    status,
+    parked: h % 7 === 0 ? 'Towed' : h % 3 === 0 ? 'Stopped' : 'Parked',
+  };
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Row = Record<string, any>;
+const iso = (ms: number) => new Date(ms).toISOString();
+const dayOf = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+export const FUEL_CODES = new Set([
+  'VEHICLE_FUEL',
+  'FUEL_CONSUMPTION',
+  'FUEL_REFUEL',
+  'FUEL_IDLE',
+  'FUEL_THEFT',
+  'FUEL_LEAKAGE',
+  'FUEL_DRAIN',
+]);
+
+/** Rows of a fuel report for [from, to): completed days only, vehicles with a fuel sensor. */
+export function runFuelReport(
+  code: string,
+  vehicles: ReportVehicle[],
+  from: number,
+  to: number,
+): Row[] {
+  const rows: Row[] = [];
+  const end = Math.min(to, Date.now());
+  for (const v of vehicles) {
+    if (!setup(v).hasSensor) continue;
+    for (let day = from; day + DAY <= end + 1; day += DAY) {
+      const f = fuelDay(v, day);
+      const base = { assetId: v.id, asset: v.name, group: v.group ?? undefined, day: dayOf(day) };
+      const hour = (t: number) => iso(day + t * 36e5);
+      switch (code) {
+        case 'VEHICLE_FUEL': {
+          const ts = f.noData
+            ? 'No data'
+            : f.levelPct < f.threshold
+              ? 'Below Min'
+              : f.levelPct >= f.maxPct
+                ? 'Above Max'
+                : 'Within limits';
+          rows.push({
+            ...base,
+            noData: f.noData,
+            levelText: f.noData ? null : `${f.levelL} L · ${f.levelPct}%`,
+            levelL: f.noData ? null : f.levelL,
+            beginPct: f.noData ? null : f.series[0],
+            endPct: f.noData ? null : f.levelPct,
+            limits: `${f.threshold}% / ${f.maxPct}%`,
+            thresholdStatus: ts,
+            distance: f.noData ? null : f.distance,
+            consumed: f.consumed,
+            kmpl: f.noData || !f.kmpl ? null : f.kmpl,
+            mileageTarget: f.mileageTarget,
+            refuel: f.refuel,
+            theft: f.theft,
+            leak: f.leak,
+            sensor: `${f.sensorType} · ${f.calibration}`,
+            status: f.status,
+          });
+          break;
+        }
+        case 'FUEL_CONSUMPTION':
+          if (f.noData) break;
+          rows.push({
+            ...base,
+            fuelType: f.fuelType,
+            distance: f.distance,
+            consumed: f.consumed,
+            kmpl: f.kmpl,
+            mileageTarget: f.mileageTarget,
+            vsTarget: (f.kmpl ?? 0) >= f.mileageTarget ? 'On target' : 'Below target',
+            idleL: f.idleL,
+          });
+          break;
+        case 'FUEL_REFUEL':
+          for (const e of f.events.filter((x) => x.kind === 'refuel'))
+            rows.push({
+              ...base,
+              at: hour(e.t),
+              location: e.at,
+              litres: e.litres,
+              before: e.before,
+              after: e.after,
+              status: 'Normal',
+            });
+          break;
+        case 'FUEL_IDLE': {
+          if (f.noData) break;
+          const pc = Math.round((f.idleL / (f.consumed || 1)) * 100);
+          rows.push({
+            ...base,
+            idleL: f.idleL,
+            consumed: f.consumed,
+            share: pc,
+            status: pc > 12 ? 'Excessive' : 'Normal',
+          });
+          break;
+        }
+        case 'FUEL_THEFT':
+          for (const e of f.events.filter((x) => x.kind === 'theft'))
+            rows.push({
+              ...base,
+              at: hour(e.t),
+              location: e.at,
+              litres: e.litres,
+              before: e.before,
+              after: e.after,
+              vehicleStatus: f.parked,
+              severity: (e.litres ?? 0) >= 30 ? 'High' : 'Medium',
+            });
+          break;
+        case 'FUEL_LEAKAGE':
+          for (const e of f.events.filter((x) => x.kind === 'leak'))
+            rows.push({
+              ...base,
+              start: hour(e.t),
+              end: hour(e.tEnd ?? e.t),
+              location: e.at,
+              litres: e.litres,
+              expected: e.expected,
+              rate: e.rate,
+              before: e.before,
+              after: e.after,
+              severity: (e.litres ?? 0) >= 10 ? 'High' : 'Medium',
+            });
+          break;
+        case 'FUEL_DRAIN':
+          for (const e of f.events.filter((x) => x.kind === 'drain'))
+            rows.push({
+              ...base,
+              since: hour(e.t),
+              location: e.at,
+              level: e.after,
+              litres: Math.round((f.capacity * e.after) / 100),
+              threshold: f.threshold,
+              hours: e.hours,
+              severity: (e.hours ?? 0) >= 12 ? 'High' : 'Medium',
+            });
+          break;
+      }
+    }
+  }
+  return rows;
+}
+
+/** Fuel Used and km/L for the Executive Summary (design: "No sensor" when none is fitted). */
+export function fuelOfDay(v: ReportVehicle, day: number) {
+  const f = fuelDay(v, day);
+  if (!f.hasSensor) return { fuelUsed: 'No sensor', kmpl: '—' };
+  if (f.noData) return { fuelUsed: '—', kmpl: '—' };
+  return { fuelUsed: `${f.consumed} L`, kmpl: String(f.kmpl) };
+}

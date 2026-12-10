@@ -13,6 +13,7 @@ import {
   type Status,
 } from './demo';
 import { LayersButton, useLeaflet } from './map';
+import type { FuelAlert } from './fuel';
 import { formatStamp } from './time';
 import operatorIcon from './operator-icon.png';
 
@@ -31,6 +32,8 @@ export interface AlertRow {
   severity: string | null;
   /** IT-0085: the severity is Alert Configuration's default for the type (the vehicle has no rule). */
   severityDefault?: boolean;
+  /** Fuel alerts only: the fuel facts for the fuel columns and the "Fuel at this alert" card. */
+  fuel?: FuelAlert;
 }
 
 export interface VehicleRow {

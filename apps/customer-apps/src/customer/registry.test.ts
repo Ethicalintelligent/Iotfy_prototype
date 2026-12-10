@@ -51,7 +51,8 @@ describe('product registry', () => {
   });
 
   it('GPS Vehicle Tracking has exactly the approved design menu, with its own screens', () => {
-    // Approved GPS Vehicle Tracking design (Desktop/vs, IT-0012), plus Ticket Management (IT-0030).
+    // Approved GPS Vehicle Tracking design (Desktop/vs, IT-0012), plus Ticket Management (IT-0030)
+    // and Fuel Pricing under Manage (IT-0092, the fuel design).
     const s = specFor('N004');
     expect(s.menu.flatMap(([, i]) => i.map(([, label]) => label))).toEqual([
       'Dashboard',
@@ -61,6 +62,7 @@ describe('product registry', () => {
       'Centralized Tracking',
       'Alerts',
       'Manage',
+      'Fuel Pricing',
       'Reports',
       'Support Centre',
     ]);
