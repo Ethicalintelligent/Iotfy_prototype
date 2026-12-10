@@ -439,11 +439,11 @@ function AlertTable({
       <table className="td-alerts__grid">
         <thead>
           <tr>
-            <th>Plate Number</th>
-            <th>Alert Name</th>
+            <th>Plate number</th>
+            <th>Alert name</th>
             <th>Severity</th>
             <th>Description</th>
-            <th>Date &amp; Time</th>
+            <th>Date &amp; time</th>
           </tr>
         </thead>
         <tbody>

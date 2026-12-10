@@ -23,8 +23,8 @@ export interface PickedInfo {
 }
 
 const ACTIONS: { kind: PopupKind; label: string; icon: string }[] = [
-  { kind: 'history', label: 'Track History', icon: 'Route' },
-  { kind: 'live', label: 'Live Track', icon: 'Navigation' },
+  { kind: 'history', label: 'Track history', icon: 'Route' },
+  { kind: 'live', label: 'Live track', icon: 'Navigation' },
   { kind: 'details', label: 'Details', icon: 'Info' },
 ];
 
@@ -92,7 +92,7 @@ export function PickedCard({
         <Line
           icon="UserRound"
           label="Driver"
-          value={info.driver.name ?? 'Not Assigned'}
+          value={info.driver.name ?? 'Not assigned'}
           title={info.driver.phone ? `${info.driver.name} · ${info.driver.phone}` : undefined}
           extra={<CallButton {...info.driver} />}
         />

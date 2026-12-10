@@ -311,19 +311,19 @@ const LAYERS: Layer[] = [
   },
   {
     id: 'esri-street',
-    name: 'Esri Street',
+    name: 'Esri street',
     url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-topo',
-    name: 'Esri Topographic',
+    name: 'Esri topographic',
     url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-gray',
-    name: 'Esri Light Gray',
+    name: 'Esri light gray',
     url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
     maxNativeZoom: 16,
@@ -345,7 +345,7 @@ const LAYERS: Layer[] = [
   },
   {
     id: 'google-satellite',
-    name: 'Google Satellite',
+    name: 'Google satellite',
     url: google('s'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -354,7 +354,7 @@ const LAYERS: Layer[] = [
   },
   {
     id: 'google-hybrid',
-    name: 'Google Hybrid',
+    name: 'Google hybrid',
     url: google('y'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -363,7 +363,7 @@ const LAYERS: Layer[] = [
   },
   {
     id: 'google-terrain',
-    name: 'Google Terrain',
+    name: 'Google terrain',
     url: google('p'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -371,7 +371,7 @@ const LAYERS: Layer[] = [
   },
   {
     id: 'google-traffic',
-    name: 'Google Traffic',
+    name: 'Google traffic',
     url: google('m,traffic'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -949,7 +949,7 @@ function MapControls({
             style={pos}
             onClick={(e) => e.stopPropagation()}
           >
-            <strong className="gp-layers__head">Map layer</strong>
+            <strong className="gp-layers__head">Map Layer</strong>
             <div className="gp-layers__grid">
               {LAYERS.map((l) => (
                 <button
@@ -1112,7 +1112,7 @@ function FilterPanel({
               <MultiSelect
                 id={`td-trkf-${id}-${f.id}`}
                 value={values[f.id] ?? []}
-                placeholder={f.placeholder ?? `Select ${f.label}`}
+                placeholder={f.placeholder ?? `Select ${/^[A-Z][a-z]/.test(f.label) ? f.label.toLowerCase() : f.label}`}
                 searchPlaceholder={`Search ${f.label.toLowerCase()}...`}
                 aria-label={f.label}
                 disabled={!f.options.length}
@@ -1125,13 +1125,13 @@ function FilterPanel({
           {row(
             'status',
             'Activity',
-            'Vehicle Status',
+            'Vehicle status',
             <MultiSelect
               id={`td-trkf-${id}-status`}
               value={picked}
-              placeholder="Select vehicle Status"
+              placeholder="Select vehicle status"
               searchPlaceholder="Search vehicle status..."
-              aria-label="Vehicle Status"
+              aria-label="Vehicle status"
               onChange={setPicked}
               options={statuses.map((s) => ({ value: s.id, label: s.label }))}
             />,
@@ -1394,7 +1394,7 @@ function Tree({
             mixed={shownOn > 0}
             onChange={(on) => set(shownIds, on)}
           >
-            <b>Select All</b>
+            <b>Select all</b>
           </Check>
         )}
         {list.map((g) => {

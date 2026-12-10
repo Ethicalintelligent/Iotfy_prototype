@@ -291,7 +291,7 @@ export function DaySummaryPanel({ day, ...t }: any) {
               <span className="td-badge td-badge--sm">
                 <Icon name="Route" size={13} />
               </span>
-              <small>Distance Covered</small>
+              <small>Distance covered</small>
               <b>
                 {n.distanceKm}
                 {' km'}
@@ -308,7 +308,7 @@ export function DaySummaryPanel({ day, ...t }: any) {
               <span className="td-badge td-badge--sm">
                 <Icon name="Gauge" size={13} />
               </span>
-              <small>Max Speed</small>
+              <small>Max speed</small>
               <b>
                 {n.maxSpeed}
                 {' km/h'}
@@ -340,7 +340,7 @@ export function DaySummaryPanel({ day, ...t }: any) {
                     <span className="td-badge td-badge--sm">
                       <Icon name="Route" size={13} />
                     </span>
-                    <small>Distance Covered</small>
+                    <small>Distance covered</small>
                     <b>
                       {s.distanceKm}
                       {' km'}
@@ -412,7 +412,7 @@ export function AlertsPanel({ assetType, from, to: n, operator, ...r }: any) {
               <p>{c.message || f.about}</p>
               <div className="hp-op">
                 <Icon name="IdCard" size={15} />
-                <span>{operator?.name || 'Not Assigned'}</span>
+                <span>{operator?.name || 'Not assigned'}</span>
                 <b>
                   <i>ID:</i> {operator?.id || '—'}
                 </b>
@@ -956,7 +956,7 @@ export function TrackHistory({
       <span ref={B} className="td-trk__filteraction">
         <button type="button" className="td-btn td-btn--ghost" aria-pressed={k} onClick={ye}>
           <Icon name="Funnel" size={14} />
-          History Filter
+          History filter
         </button>
       </span>
     ),
@@ -981,12 +981,7 @@ export function TrackHistory({
         label: 'Stops',
         value: se ? be.length : '—',
       },
-      {
-        label: 'Max speed',
-        value: we
-          ? `${te ? Math.max(0, ...lt.map((ve?: any) => ve.maxSpeed)) : we.maxSpeed} km/h`
-          : '—',
-      },
+      // 10 Dec 2026 (Heeba): no Max speed chip on the map
     ],
     // IT-0055: the header timeline (Tracking with header controls) drives the playback.
     // IT-0055 (2 Dec 2026): switching vehicle keeps the open panel and the shown day.
@@ -1330,7 +1325,7 @@ export function TrackHistory({
                   >
                     <FilterButton
                       size={32}
-                      title="History Filter"
+                      title="History filter"
                       open={k}
                       count={filterCount(S) + (O.length ? 1 : 0)}
                       onClick={ye}
@@ -1351,7 +1346,7 @@ export function TrackHistory({
                     plate: marker.plate,
                     img: marker.img,
                     model: info?.model,
-                    operator: H.data ? (opAt ?? 'Not Assigned') : info?.operator,
+                    operator: H.data ? (opAt ?? 'Not assigned') : info?.operator,
                     operatorId: H.data
                       ? opAt && opAt === info?.operator
                         ? info?.operatorId
@@ -1446,7 +1441,7 @@ export function TrackHistory({
           plate={marker?.plate}
           // IT-0055: the operator at the playback time, as on the info card
           operator={{
-            name: (H.data ? opAt : info?.operator) || 'Not Assigned',
+            name: (H.data ? opAt : info?.operator) || 'Not assigned',
             id:
               (H.data ? (opAt && opAt === info?.operator ? info?.operatorId : undefined) : info?.operatorId) ||
               '—',

@@ -330,7 +330,7 @@ export function ViewControls({
           <>
             <Backdrop onClose={() => onMenu(null)} />
             <div role="listbox" aria-label="Sort by" style={{ ...POPUP, right: 0, width: 200 }}>
-              <span style={POPUP_TITLE}>SORT BY</span>
+              <span style={POPUP_TITLE}>Sort by</span>
               {SORTS.map(([k, label]) => {
                 const on = sort === k;
                 return (

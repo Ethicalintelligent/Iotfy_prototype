@@ -136,28 +136,28 @@ export function indicators(e?: any, t: any = null) {
       .join(' · '),
     c =
       a == null
-        ? indicatorNA('internalBattery', 'Internal Battery', 'BatteryMedium')
+        ? indicatorNA('internalBattery', 'Internal battery', 'BatteryMedium')
         : (a === 'red' ? indicatorOff : indicatorOn)(
             'internalBattery',
-            'Internal Battery',
+            'Internal battery',
             BATTERY_ICONS[a] ?? 'BatteryMedium',
             a,
             l,
           ),
     f =
       e.externalPower == null
-        ? indicatorNA('externalBattery', 'External Battery', 'BatteryCharging')
+        ? indicatorNA('externalBattery', 'External battery', 'BatteryCharging')
         : e.externalPower
           ? indicatorOn(
               'externalBattery',
-              'External Battery',
+              'External battery',
               'BatteryCharging',
               'green',
               `Connected${e.externalPowerV != null ? ` · ${formatReading(e.externalPowerV, 2)} V` : ''}`,
             )
           : indicatorOff(
               'externalBattery',
-              'External Battery',
+              'External battery',
               'BatteryCharging',
               'red',
               'Disconnected',
@@ -187,7 +187,7 @@ export function indicators(e?: any, t: any = null) {
     p(
       'FRONT_DOOR',
       'frontDoor',
-      'Front Door',
+      'Front door',
       e.frontDoor,
       ['DoorOpen', 'orange', 'Open'],
       ['DoorClosed', 'gray', 'Closed'],
@@ -195,7 +195,7 @@ export function indicators(e?: any, t: any = null) {
     p(
       'BACK_DOOR',
       'backDoor',
-      'Back Door',
+      'Back door',
       e.backDoor,
       ['DoorOpen', 'orange', 'Open'],
       ['DoorClosed', 'gray', 'Closed'],
@@ -367,10 +367,10 @@ export function doorFields(e?: any, t: any = null) {
 }
 
 export const MINI_VALUES: any = {
-  On: 'On',
-  Off: 'Off',
-  Fastened: 'Fastened',
-  Unfastened: 'Unfastened',
+  On: 'on',
+  Off: 'off',
+  Fastened: 'fastened',
+  Unfastened: 'unfastened',
 };
 
 export function miniChips(e?: any, t: any = null) {
@@ -401,7 +401,7 @@ export const SENSOR_FILTERS: any = [
   },
   {
     id: 'seatbelt',
-    label: 'Seat Belt',
+    label: 'Seat belt',
     icon: 'Armchair',
     options: ['Fastened', 'Unfastened'],
   },
@@ -724,7 +724,7 @@ export const operatorFields = (e?: any) => [
   {
     label: 'Operator',
     icon: 'UserRound',
-    value: e?.name || 'Not Assigned',
+    value: e?.name || 'Not assigned',
   },
   {
     label: 'Operator ID',
@@ -823,10 +823,10 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
         fields: [
           G(
             'manager',
-            'Fleet Manager',
+            'Fleet manager',
             'Network',
             B(($?: any) => k($, 'fleetManager')),
-            'Select Fleet Manager',
+            'Select fleet manager',
             NONE_ASSIGNED.manager,
           ),
           G(
@@ -834,20 +834,20 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
             'Supervisor',
             'Users',
             B(($?: any) => k($, 'supervisor')),
-            'Select Supervisor',
+            'Select supervisor',
             NONE_ASSIGNED.supervisor,
           ),
           G(
             'operator',
-            'Vehicle Operator',
+            'Vehicle operator',
             'UserRound',
             B(z),
-            'Select vehicle Operator',
+            'Select vehicle operator',
             NONE_ASSIGNED.operator,
           ),
           {
             id: 'type',
-            label: 'Vehicle Type',
+            label: 'Vehicle type',
             icon: 'Box',
             options: J,
           },
@@ -902,7 +902,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
             return s.get(O)?.speedLimitKmh;
           },
         },
-        codeLabel: 'Vehicle No',
+        codeLabel: 'Vehicle no',
         code: (O?: any) => {
           return s.get(O.id)?.plateNo ?? undefined;
         },
@@ -933,20 +933,20 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           const k = O && s.get(O.id);
           return [
             {
-              label: 'Plate Number',
+              label: 'Plate number',
               value: C,
               strong: true,
             },
             {
-              label: 'Vehicle Model',
+              label: 'Vehicle model',
               value: [k?.make, k?.model].filter(Boolean).join(' ') || null,
             },
             {
-              label: 'Vehicle Type',
+              label: 'Vehicle type',
               value: null,
             },
             {
-              label: 'Total Odometer',
+              label: 'Total odometer',
               value: null,
             },
           ];
@@ -1001,7 +1001,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
             B = typeof z == 'string' && z ? f.current.get(z) : undefined;
           return {
             model: [C?.make, C?.model].filter(Boolean).join(' ') || undefined,
-            operator: B?.name ?? (typeof z == 'string' && z ? '—' : 'Not Assigned'),
+            operator: B?.name ?? (typeof z == 'string' && z ? '—' : 'Not assigned'),
             operatorId: B?.tagId || undefined,
             odometerKm: odometerOf(k, C?.odometerKm) ?? undefined,
             gpsSatellites: k?.gps === false ? 0 : (k?.satellites ?? undefined),
@@ -1029,7 +1029,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           driver:
             c.byId
               .get(typeof k?.details?.operatorId == 'string' ? k.details.operatorId : '')
-              ?.name?.trim() || 'Not Assigned',
+              ?.name?.trim() || 'Not assigned',
           odometer: formatKm(B),
           odoKm: B ?? -1,
           updated: O.position ? formatDateTime(Date.parse(O.position.ts)) : C.updated,

@@ -282,12 +282,12 @@ export function HistoryDateField({
     body = (
       <div ref={pop} className="hf-pop" role="dialog" aria-label="Choose dates">
         <div className="hf-row">
-          {label('from', 'From Date', s.from)}
-          {label('to', 'To Date', s.to)}
+          {label('from', 'From date', s.from)}
+          {label('to', 'To date', s.to)}
         </div>
         <div className="hf-row">
-          {time('From Time', s.ft, 'ft')}
-          {time('To Time', s.tt, 'tt')}
+          {time('From time', s.ft, 'ft')}
+          {time('To time', s.tt, 'tt')}
         </div>
         <div className="hf-cal">
           <div className="hf-mh">

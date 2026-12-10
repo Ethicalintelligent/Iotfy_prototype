@@ -6,7 +6,7 @@
 // Minimize button. Markup sizes and colours are the reference's own.
 // 9 Dec 2026 (Heeba): no Highest Speed; every text (date pills too) in the size of the mini map's
 // figures (the History Duration, 11px); Minimize in the open strip's top-right corner; the open strip
-// draws over the map's tool stack (Share); closed: an info / details button with the operator's name.
+// draws over the map's tool stack (Share); closed: a double up arrow button with the operator's name.
 import { useState, type CSSProperties } from 'react';
 import { clock12s } from './analysis';
 import { fmtIsoDate, fmtLocalDate } from '../shared/time';
@@ -50,7 +50,7 @@ export function TileDetails({
   onDay?: (d: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const name = operator?.name.trim() || 'Not Assigned';
+  const name = operator?.name.trim() || 'Not assigned';
   // A full day ends at the next midnight; shown as "11:59:00 PM" of the day itself (the reference).
   const end = rawRange ? new Date(rawRange.to) : null;
   const range =
@@ -98,7 +98,7 @@ export function TileDetails({
             cursor: 'pointer',
           }}
         >
-          {/* an info / details mark (clearer than the former ^ arrow) */}
+          {/* 10 Dec 2026 (Heeba): a double up arrow (the strip opens upward) instead of the info mark */}
           <svg
             viewBox="0 0 24 24"
             width="14"
@@ -111,9 +111,8 @@ export function TileDetails({
             style={{ display: 'block', flexShrink: 0 }}
             aria-hidden="true"
           >
-            <circle cx="12" cy="12" r="9.5" />
-            <path d="M12 11v6" />
-            <path d="M12 7.5v.01" strokeWidth="3" />
+            <path d="m17 11-5-5-5 5" />
+            <path d="m17 18-5-5-5 5" />
           </svg>
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
         </button>
@@ -180,7 +179,7 @@ export function TileDetails({
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 7v5l3 2" />
                   </svg>
-                  <span style={{ flexShrink: 0 }}>Time Range:</span>
+                  <span style={{ flexShrink: 0 }}>Time range:</span>
                   <span
                     style={{
                       minWidth: 0,
@@ -291,7 +290,7 @@ export function TileDetails({
               </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
-              <span style={SMALL}>Total Odometer</span>
+              <span style={SMALL}>Total odometer</span>
               <span style={VALUE}>{odometerKm != null ? `${Math.round(odometerKm)} km` : '—'}</span>
             </div>
           </div>

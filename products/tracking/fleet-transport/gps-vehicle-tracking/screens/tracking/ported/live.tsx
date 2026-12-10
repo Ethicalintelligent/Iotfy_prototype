@@ -165,7 +165,7 @@ export function MapStats({ stats }: any) {
 /** IT-0055: the day's figures as small chips on the map (Distance, Idle Count, Stop Count, Max speed),
  * used when the map has no figures strip (Tracking with header controls). Styles: .td-mchips in
  * it0055.css. */
-const CHIP_LABEL: Record<string, string> = { Idle: 'Idle Count', Stops: 'Stop Count' };
+const CHIP_LABEL: Record<string, string> = { Idle: 'Idle count', Stops: 'Stop count' };
 export function MapChips({ stats }: any) {
   return (
     <div className="td-mchips" role="group" aria-label="The day's figures">
@@ -321,10 +321,7 @@ export function LiveTrack({
         label: 'Stops',
         value: S ? x.stops.length : '—',
       },
-      {
-        label: 'Max speed',
-        value: S ? `${x.summary.maxSpeed} km/h` : '—',
-      },
+      // 10 Dec 2026 (Heeba): no Max speed chip on the map
     ],
     O = (j?: any) =>
       head ? (

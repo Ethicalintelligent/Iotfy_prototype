@@ -22,6 +22,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Dropdown, Icon, usePortalRoot, type Option } from '../smart-track/kit';
 import './icons';
+import { lowerNoun } from './form/types';
 
 /** Floating menus are portaled; clicks inside them never close the pop-over they came from. */
 export const FLOAT = 'td-pop__menu--float';
@@ -981,7 +982,7 @@ export function AddLink({
         <span
           className="td-addlink__pop"
           role="dialog"
-          aria-label={`Add ${name}`}
+          aria-label={`Add ${lowerNoun(name)}`}
           onKeyDown={(e) => {
             // Esc closes this box only, not the drawer behind it.
             if (e.key === 'Escape') {
@@ -992,12 +993,12 @@ export function AddLink({
           }}
         >
           <span className="td-addlink__head">
-            <span>Add {name}</span>
+            <span>Add {lowerNoun(name)}</span>
             <button
               type="button"
               className="td-addlink__close"
               onClick={close}
-              aria-label={`Close Add ${name}`}
+              aria-label={`Close add ${lowerNoun(name)}`}
               title="Close"
             >
               <Icon name="X" size={13} />
@@ -1006,7 +1007,7 @@ export function AddLink({
           <input
             autoFocus
             value={text}
-            placeholder={`New ${name.toLowerCase()}`}
+            placeholder={`New ${lowerNoun(name)}`}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -1021,7 +1022,7 @@ export function AddLink({
               <Dropdown
                 value={parent}
                 onChange={setParent}
-                aria-label={`Parent ${name.toLowerCase()}`}
+                aria-label={`Parent ${lowerNoun(name)}`}
                 options={[
                   { value: '', label: 'Top level' },
                   ...parents.map((p) => ({
@@ -1188,7 +1189,7 @@ export function Files({
         disabled={disabled}
       >
         <Icon name="CloudUpload" size={16} />
-        {images ? 'Attach Photos' : 'Attach Files'}
+        {images ? 'Attach photos' : 'Attach files'}
       </button>
       <input
         ref={input}
@@ -1266,7 +1267,7 @@ export function FileInput({
         disabled={disabled}
       >
         <Icon name="CloudUpload" size={16} />
-        <span>{value?.name || 'Choose File'}</span>
+        <span>{value?.name || 'Choose file'}</span>
       </button>
       <input
         ref={input}

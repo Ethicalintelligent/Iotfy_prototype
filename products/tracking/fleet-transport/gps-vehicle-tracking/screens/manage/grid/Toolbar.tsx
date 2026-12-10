@@ -27,7 +27,7 @@ export function ModulePicker({
   const shown = modules.filter((m) => matches(m.label, q));
   return (
     <div className="td-manage__module">
-      <span className="td-manage__module-k">Manage Module</span>
+      <span className="td-manage__module-k">Manage module</span>
       <div className="td-pop" ref={ref}>
         <button
           type="button"
@@ -98,7 +98,7 @@ export function FreezeMenu({
       >
         {/* lucide class name kept: the stylesheet hides this button beside the Geo Association map */}
         <Icon name="PanelLeft" size={16} className="lucide-panel-left" />
-        <span>{n ? `Freeze ${n} Col${n > 1 ? 's' : ''}` : 'Freeze Columns'}</span>
+        <span>{n ? `Freeze ${n} col${n > 1 ? 's' : ''}` : 'Freeze columns'}</span>
       </button>
       {open && (
         <div className="td-pop__menu td-pop__menu--freeze" role="group" aria-label="Freeze columns">

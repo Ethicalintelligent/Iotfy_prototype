@@ -152,7 +152,7 @@ export const CHANNELS: Record<ChannelId, Channel> = {
     title: 'Call Support',
     desc: 'Reach our team for urgent issues',
     sub: 'For urgent VTS issues',
-    button: 'Call Support',
+    button: 'Call support',
     action: 'Call now',
     rows: [
       ['Support number', 'Not configured'],
@@ -165,7 +165,7 @@ export const CHANNELS: Record<ChannelId, Channel> = {
     title: 'Live Chat',
     desc: 'Message the support team directly',
     sub: 'Message the support team directly',
-    button: 'Start Chat',
+    button: 'Start chat',
     action: 'Start chat',
     rows: [
       ['Chat provider', 'Not connected'],
@@ -178,7 +178,7 @@ export const CHANNELS: Record<ChannelId, Channel> = {
     title: 'Email Support',
     desc: 'Send detailed queries and files',
     sub: 'Send detailed queries and technical information',
-    button: 'Email Support',
+    button: 'Email support',
     action: 'Compose email',
     rows: [
       ['Support email', 'Not configured'],

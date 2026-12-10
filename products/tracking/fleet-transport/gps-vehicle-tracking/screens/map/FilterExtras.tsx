@@ -270,7 +270,7 @@ export function DeviceLocationExtras({
           />
           <Seg
             id={`${id}-extBat`}
-            label="External Battery"
+            label="External battery"
             icon={ICONS.plug}
             options={EXTBAT_CHOICES}
             isOn={(v) => x.extBat === v}
@@ -279,7 +279,7 @@ export function DeviceLocationExtras({
           />
           <Seg
             id={`${id}-watch`}
-            label="Watch Mode"
+            label="Watch mode"
             icon={ICONS.watch}
             options={WATCH_CHOICES}
             isOn={(v) => x.watch === v}
@@ -297,7 +297,7 @@ export function DeviceLocationExtras({
         />
         <Select
           id={`${id}-intBat`}
-          label="Internal Battery"
+          label="Internal battery"
           icon={ICONS.battery}
           value={x.intBat}
           placeholder={NO_EXTRAS.intBat}

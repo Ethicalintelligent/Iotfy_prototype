@@ -179,7 +179,7 @@ export function ShareControl({
               <div
                 style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: 1 }}
               >
-                <span style={{ fontSize: 12, fontWeight: 700 }}>Share tracking</span>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>Share Tracking</span>
                 <span
                   style={{
                     fontSize: 10,

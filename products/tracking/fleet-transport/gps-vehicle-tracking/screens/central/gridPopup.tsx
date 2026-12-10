@@ -54,7 +54,7 @@ export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
     updated: ts == null ? '—' : `${DATE.format(ts)}, ${clock12s(ts)}`,
     lastReport: ts == null ? 'No report yet' : ago(ts),
     engine: p?.ignition == null ? rec.engine : p.ignition ? 'On' : 'Off',
-    operator: r.vehicle.operator?.name.trim() || 'Not Assigned',
+    operator: r.vehicle.operator?.name.trim() || 'Not assigned',
     odometer: odo != null && odo > 0 ? `${Math.round(odo).toLocaleString('en-IN')} km` : '—',
     group: r.vehicle.group ?? '',
     typeLabel: r.vehicle.typeLabel,

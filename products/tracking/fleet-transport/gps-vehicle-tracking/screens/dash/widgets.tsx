@@ -457,7 +457,7 @@ export function HeatTableWidget({
           </tbody>
           <tfoot>
             <tr>
-              <td>Total Alerts</td>
+              <td>Total alerts</td>
               {totals.map((t, i) => (
                 <td key={i} className={`num tone-${totalTones[i]} td-total`}>
                   {fmt(t)}
@@ -636,7 +636,7 @@ export function TimelineWidget({
         </div>
       </div>
       <div className="td-tl__legend">
-        <span className="td-tl__axis-label">Time (Hours)</span>
+        <span className="td-tl__axis-label">Time (hours)</span>
         {statuses.map((s) => (
           <span key={s.id} className={`tone-${s.tone}`}>
             <i className="td-dot" />

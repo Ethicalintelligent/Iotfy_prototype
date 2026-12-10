@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import type { DemoAlert } from '../../tickets';
 import { Portal } from './dialogs';
-import { AGENTS, CATEGORIES, PRIORITIES, fmt, fmtTime, shortId, size } from './format';
+import { AGENTS, CATEGORIES, PRIORITIES, fmt, fmtTime, sentence, shortId, size } from './format';
 import { Dropdown, MultiSelect, RIcon } from './ref-ui';
 import {
   MAX_VEHICLES,
@@ -125,7 +125,7 @@ export function TicketDrawer({
   const tooMany = multi && d.asset_ids.length > MAX_VEHICLES;
   const missing = [
     !d.subject.trim() && 'Subject',
-    (multi ? !d.asset_ids.length : !d.asset_id) && 'Plate Number',
+    (multi ? !d.asset_ids.length : !d.asset_id) && 'Plate number',
     !d.category && 'Category',
     d.source === 'Alert' && !ticket && !d.alertId && 'Alert',
   ].filter(Boolean) as string[];
@@ -223,7 +223,7 @@ export function TicketDrawer({
   const vehicleOpts = data.vehicles.map((v) => ({ value: v.id, label: v.plate }));
   const alertOpts = data.alerts.map((a) => ({
     value: a.id,
-    label: `${a.type} · ${a.plate}`,
+    label: `${sentence(a.type)} · ${a.plate}`,
     hint: fmtTime(a.at),
   }));
 
@@ -286,21 +286,21 @@ export function TicketDrawer({
               </div>
               <div className={`tr-field${bad('Alert') ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
-                  Alert Type{d.source === 'Alert' && !ticket && <em> *</em>}
+                  Alert type{d.source === 'Alert' && !ticket && <em> *</em>}
                 </span>
                 {ticket ? (
                   <Dropdown
                     value="x"
-                    label="Alert Type"
+                    label="Alert type"
                     placeholder="—"
                     disabled
-                    options={[{ value: 'x', label: ticket.alert_type || '—' }]}
+                    options={[{ value: 'x', label: sentence(ticket.alert_type) || '—' }]}
                     onChange={() => undefined}
                   />
                 ) : (
                   <Dropdown
                     value={d.alertId}
-                    label="Alert Type"
+                    label="Alert type"
                     placeholder={
                       d.source === 'Alert'
                         ? alertOpts.length
@@ -317,9 +317,9 @@ export function TicketDrawer({
                   />
                 )}
               </div>
-              <div className={`tr-field${bad('Plate Number') || tooMany ? ' is-bad' : ''}`}>
+              <div className={`tr-field${bad('Plate number') || tooMany ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
-                  Plate Number <em>*</em>
+                  Plate number <em>*</em>
                   {multi && (
                     <small
                       className="tr-field__note"
@@ -335,7 +335,7 @@ export function TicketDrawer({
                 </span>
                 {multi ? (
                   <MultiSelect
-                    label="Plate Number"
+                    label="Plate number"
                     allText="Select vehicles"
                     search="Search vehicle"
                     options={vehicleOpts}
@@ -345,7 +345,7 @@ export function TicketDrawer({
                 ) : (
                   <Dropdown
                     value={d.asset_id}
-                    label="Plate Number"
+                    label="Plate number"
                     placeholder="Select vehicle"
                     options={vehicleOpts}
                     onChange={(v) => set({ asset_id: v })}
@@ -357,7 +357,7 @@ export function TicketDrawer({
                   <RIcon name="siren" size={15} />
                   <span>
                     <b>
-                      {picked.type} alert · {picked.plate}
+                      {sentence(picked.type)} alert · {picked.plate}
                     </b>
                     {fmt(picked.at)} · {picked.location} ·{' '}
                     <span className="tr-demo">Demo alert</span>
@@ -372,7 +372,7 @@ export function TicketDrawer({
                   value={d.category}
                   label="Category"
                   placeholder="Select category"
-                  options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+                  options={CATEGORIES.map((c) => ({ value: c, label: sentence(c) }))}
                   onChange={(v) => set({ category: v })}
                 />
               </div>
@@ -394,10 +394,10 @@ export function TicketDrawer({
               </div>
               {agent && (
                 <div className="tr-field">
-                  <span className="tr-field__label">Assign To</span>
+                  <span className="tr-field__label">Assign to</span>
                   <Dropdown
                     value={AGENTS.includes(d.assignee) ? d.assignee : AGENTS[0]!}
-                    label="Assign To"
+                    label="Assign to"
                     placeholder="Select"
                     options={AGENTS.map((a) => ({ value: a, label: a }))}
                     onChange={(v) => set({ assignee: v })}
@@ -444,7 +444,7 @@ export function TicketDrawer({
                       }
                     >
                       <RIcon name="clip" size={14} />
-                      Attach Files
+                      Attach files
                       <input
                         type="file"
                         multiple
@@ -502,7 +502,7 @@ export function TicketDrawer({
             disabled={busy}
             onClick={submit}
           >
-            {ticket ? 'Save' : 'Submit Ticket'}
+            {ticket ? 'Save' : 'Submit ticket'}
           </button>
         </div>
       </div>

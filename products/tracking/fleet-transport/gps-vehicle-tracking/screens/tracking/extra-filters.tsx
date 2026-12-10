@@ -248,11 +248,11 @@ export function DeviceLocationExtras({ id, d }: { id: string; d: ExtrasDraft }) 
         <h4 className="td-trkf__sechead">Device</h4>
         <div className="td-trkf__toggles">
           <Toggle id={id} k="gps" label="GPS" icon={ICON.gps} options={GPS_CHOICES} full d={d} />
-          <Toggle id={id} k="extBat" label="External Battery" icon={ICON.plug} options={EXTBAT_CHOICES} full d={d} />
-          <Toggle id={id} k="watch" label="Watch Mode" icon={ICON.watch} options={WATCH_CHOICES} d={d} />
+          <Toggle id={id} k="extBat" label="External battery" icon={ICON.plug} options={EXTBAT_CHOICES} full d={d} />
+          <Toggle id={id} k="watch" label="Watch mode" icon={ICON.watch} options={WATCH_CHOICES} d={d} />
         </div>
         <Select id={id} k="gsm" label="GSM" icon={ICON.gsm} options={GSM_CHOICES} d={d} />
-        <Select id={id} k="intBat" label="Internal Battery" icon={ICON.battery} options={INTBAT_CHOICES} d={d} />
+        <Select id={id} k="intBat" label="Internal battery" icon={ICON.battery} options={INTBAT_CHOICES} d={d} />
       </section>
       <section className="td-trkf__sec" aria-label="Location">
         <h4 className="td-trkf__sechead">Location</h4>

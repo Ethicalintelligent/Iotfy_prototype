@@ -276,22 +276,22 @@ function Summary({ zones }: { zones: Zone[] }) {
   return (
     <div ref={row} className="vm-zkpi" role="group" aria-label="Zone summary">
       <section className="vm-zkpi__card">
-        <Kpi label="Total Geofences" value={zones.length} glyph="total" />
+        <Kpi label="Total geofences" value={zones.length} glyph="total" />
       </section>
       <section className="vm-zkpi__card">
-        <Kpi label="Active Zones" value={n((z) => z.status === 'ACTIVE')} glyph="active" />
+        <Kpi label="Active zones" value={n((z) => z.status === 'ACTIVE')} glyph="active" />
         <i className="vm-zkpi__sep" />
-        <Kpi label="Inactive Zones" value={n((z) => z.status !== 'ACTIVE')} glyph="inactive" />
+        <Kpi label="Inactive zones" value={n((z) => z.status !== 'ACTIVE')} glyph="inactive" />
       </section>
       <section className="vm-zkpi__card">
         <Kpi
-          label="Restricted Zones"
+          label="Restricted zones"
           value={n((z) => z.category === 'RESTRICTED')}
           glyph="restricted"
         />
         <i className="vm-zkpi__sep" />
         <Kpi
-          label="Preferred Zones"
+          label="Preferred zones"
           value={n((z) => z.category === 'PREFERRED')}
           glyph="preferred"
         />
@@ -417,8 +417,8 @@ function ZoneHead({ zone }: { zone: Zone }) {
   const box = useRef<HTMLSpanElement>(null);
   const title =
     zone.category === 'GENERAL'
-      ? 'Time Intervals'
-      : `${zoneTypeLabel(zone.category)} Time Intervals`;
+      ? 'Time intervals'
+      : `${zoneTypeLabel(zone.category)} time intervals`;
   const tone = zone.category === 'RESTRICTED' ? 'is-restricted' : '';
   useEffect(() => {
     if (!open) return;
@@ -437,12 +437,12 @@ function ZoneHead({ zone }: { zone: Zone }) {
     <>
       <span className="vm-zhead__item">
         <PathIcon path={PATHS.speedometer} className="vm-zhead__speed" />
-        Speed Limit: <b>{zone.speedLimitKmh ? `${zone.speedLimitKmh} km/h` : '—'}</b>
+        Speed limit: <b>{zone.speedLimitKmh ? `${zone.speedLimitKmh} km/h` : '—'}</b>
       </span>
       <i className="vm-zhead__sep" />
       <span className="vm-zhead__item">
         <PathIcon path={PATHS.heightLimit} className="vm-zhead__height" />
-        Height Limit: <b>{zone.heightM ? `${zone.heightM.toFixed(1)} m` : '—'}</b>
+        Height limit: <b>{zone.heightM ? `${zone.heightM.toFixed(1)} m` : '—'}</b>
       </span>
       <i className="vm-zhead__sep" />
       <span ref={box} className="vm-zhead__intervals">
@@ -555,7 +555,7 @@ export function GeoConfigModule({
             }}
           >
             <Icon name="Plus" size={17} />
-            Add Zone
+            Add zone
           </button>
         )}
       </div>
@@ -583,7 +583,7 @@ export function GeoConfigModule({
                   onChange={setShape}
                   aria-label="Shape"
                   options={[
-                    { value: 'all', label: 'All Shapes' },
+                    { value: 'all', label: 'All shapes' },
                     { value: 'CIRCLE', label: 'Circle' },
                     { value: 'POLYGON', label: 'Freeform' },
                     { value: 'ROADMAP', label: 'Roadmap' },
@@ -596,7 +596,7 @@ export function GeoConfigModule({
                   onChange={setType}
                   aria-label="Zone type"
                   options={[
-                    { value: 'all', label: 'All Types' },
+                    { value: 'all', label: 'All types' },
                     { value: 'PREFERRED', label: 'Preferred' },
                     { value: 'RESTRICTED', label: 'Restricted' },
                     { value: 'GENERAL', label: 'General' },
@@ -608,7 +608,7 @@ export function GeoConfigModule({
                   onChange={setStatus}
                   aria-label="Status"
                   options={[
-                    { value: 'all', label: 'All Status' },
+                    { value: 'all', label: 'All status' },
                     { value: 'ACTIVE', label: 'Active' },
                     { value: 'INACTIVE', label: 'Inactive' },
                   ]}
@@ -646,7 +646,7 @@ export function GeoConfigModule({
                     {zones.length
                       ? 'No matching geofences. Try a different search term.'
                       : canEdit
-                        ? 'No geofences yet. Use “Add Zone” to draw one.'
+                        ? 'No geofences yet. Use “Add zone” to draw one.'
                         : 'No geofences yet.'}
                   </p>
                 )}
@@ -971,7 +971,7 @@ function ZoneForm({
     if (height != null && !(height >= 0.5 && height <= 20)) err.height = '0.5 to 20 m';
     const times = v.intervals.filter((t) => t.from || t.to);
     if (times.some((t) => !t.from || !t.to)) err.intervals = 'Give a start and an end time';
-    else if (times.some((t) => t.to <= t.from)) err.intervals = 'End Time must be after Start Time';
+    else if (times.some((t) => t.to <= t.from)) err.intervals = 'End time must be after start time';
     else if (overlaps(times)) err.intervals = 'Time intervals must not overlap';
     setErrors(err);
     setBanner(null);
@@ -1035,7 +1035,7 @@ function ZoneForm({
         setErrors({});
         setBanner(null);
       } : undefined}
-      submitLabel={zone ? 'Save Changes' : 'Add Zone'}
+      submitLabel={zone ? 'Save changes' : 'Add zone'}
       submitting={save.isPending}
       formId="vm-zone-form"
     >
@@ -1049,7 +1049,7 @@ function ZoneForm({
               Zone Details
             </h3>
             <div className="vm-zf__top">
-              <Fx label="Geozone Name" required error={errors.name}>
+              <Fx label="Geozone name" required error={errors.name}>
                 <input
                   value={v.name}
                   maxLength={120}
@@ -1057,7 +1057,7 @@ function ZoneForm({
                   autoFocus
                 />
               </Fx>
-              <Fx label="Geozone Shape">
+              <Fx label="Geozone shape">
                 <Select
                   value={draft.kind}
                   options={[
@@ -1090,7 +1090,7 @@ function ZoneForm({
                 <div className="vm-zf__foot">
                   <div className="vm-zf__foot-main">
                     {draft.kind === 'CIRCLE' ? (
-                      <Fx label="Zone Radius" id="vm-zone-radius" className="td-zone__foot vm-radius">
+                      <Fx label="Zone radius" id="vm-zone-radius" className="td-zone__foot vm-radius">
                         <input
                           id="vm-zone-radius"
                           type="range"
@@ -1109,7 +1109,7 @@ function ZoneForm({
                         <strong>{km(radius)}</strong>
                       </Fx>
                     ) : draft.kind === 'LANDMARK' ? null : (
-                      <Fx label="Points Plotted" className="td-zone__foot" group>
+                      <Fx label="Points plotted" className="td-zone__foot" group>
                         <span className="td-zone__points">
                           <strong>
                             {draft.points.length} point{draft.points.length === 1 ? '' : 's'}
@@ -1139,7 +1139,7 @@ function ZoneForm({
                 </div>
               </div>
               <div className="vm-zf__side">
-                <Fx label="Speed Limit" error={errors.speed}>
+                <Fx label="Speed limit" error={errors.speed}>
                   <input
                     type="number"
                     min={0}
@@ -1150,7 +1150,7 @@ function ZoneForm({
                     onChange={(e) => setV((x) => ({ ...x, speed: e.target.value }))}
                   />
                 </Fx>
-                <Fx label="Height Limit" error={errors.height}>
+                <Fx label="Height limit" error={errors.height}>
                   <input
                     type="number"
                     min={0}
@@ -1161,7 +1161,7 @@ function ZoneForm({
                     onChange={(e) => setV((x) => ({ ...x, height: e.target.value }))}
                   />
                 </Fx>
-                <Fx label="Geozone Type">
+                <Fx label="Geozone type">
                   <Select
                     value={v.category}
                     onChange={(c) => setV((x) => ({ ...x, category: c as ZoneCategory }))}
@@ -1175,10 +1175,10 @@ function ZoneForm({
                 <Fx
                   label={
                     v.category === 'RESTRICTED'
-                      ? 'Restricted Time Intervals'
+                      ? 'Restricted time intervals'
                       : v.category === 'PREFERRED'
-                        ? 'Preferred Time Intervals'
-                        : 'Time Intervals'
+                        ? 'Preferred time intervals'
+                        : 'Time intervals'
                   }
                   group
                   className="vm-zf__times"
@@ -1191,15 +1191,15 @@ function ZoneForm({
                           <div key={i} className="vm-zf__trow">
                             <input
                               type="time"
-                              aria-label="Start Time"
-                              title="Start Time"
+                              aria-label="Start time"
+                              title="Start time"
                               value={t.from}
                               onChange={(e) => setInterval(i, { from: e.target.value })}
                             />
                             <input
                               type="time"
-                              aria-label="End Time"
-                              title="End Time"
+                              aria-label="End time"
+                              title="End time"
                               value={t.to}
                               onChange={(e) => setInterval(i, { to: e.target.value })}
                             />
@@ -1235,7 +1235,7 @@ function ZoneForm({
                       }
                     >
                       <Icon name="Plus" size={12} />
-                      Add Interval
+                      Add interval
                     </button>
                   </div>
                 </Fx>

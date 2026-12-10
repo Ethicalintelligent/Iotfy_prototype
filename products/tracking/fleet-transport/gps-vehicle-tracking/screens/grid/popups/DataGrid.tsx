@@ -115,7 +115,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
         </label>
         <button type="button" className={'rg-tbtn rg-freeze' + (freeze ? ' on' : '')} onClick={() => setFreeze(!freeze)}>
           <I d={IC.freeze} size={15} />
-          Freeze Columns
+          Freeze columns
         </button>
         <div className="rg-colwrap">
           <button

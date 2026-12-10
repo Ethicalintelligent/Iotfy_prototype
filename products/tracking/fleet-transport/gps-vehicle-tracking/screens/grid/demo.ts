@@ -6,7 +6,7 @@
 // next record in order; a vehicle without a device has not transmitted yet.
 import { fmtDate, zoned } from '../shared/time';
 import { DEMO_RECORDS } from './demoRecords';
-import type { DemoRecord, GridVehicle } from './model';
+import { NOT_ASSIGNED, type DemoRecord, type GridVehicle } from './model';
 import truckPicture from './pictures/truck.png';
 import vanPicture from './pictures/van.png';
 import pickupPicture from './pictures/pickup.png';
@@ -96,7 +96,7 @@ export function withDemoActivity(
       order: v.index,
       name: v.name,
       plate: v.plate ?? '—',
-      operator: v.operator?.name.trim() || 'Not Assigned',
+      operator: v.operator?.name.trim() || NOT_ASSIGNED,
       odometer: v.odometerKm != null && v.odometerKm > 0 ? formatKm(v.odometerKm) : '—',
       group: v.groupName ?? '',
       typeLabel: v.type.label,

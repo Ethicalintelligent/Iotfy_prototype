@@ -1023,3 +1023,12 @@
 .st-manage .td-mg__head th {
   height: 32px;
 }
+
+/* Capitalization standard (Heeba, 10 Dec 2026): normal UI text is shown as written (headings Title
+   Case, labels Sentence case), never forced to ALL CAPS by manage.css: the Map Layer heading, the
+   Alert form's "1 of 3" line and the Escalation step's labels (Escalation conditions, Notify, Channels). */
+.st-manage .gp-layers__head,
+.st-manage .vm-acx__eyebrow,
+.st-manage .vm-acx__k {
+  text-transform: none;
+}

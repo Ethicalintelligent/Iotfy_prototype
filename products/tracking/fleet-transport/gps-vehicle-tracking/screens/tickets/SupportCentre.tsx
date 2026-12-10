@@ -5,7 +5,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Portal } from './dialogs';
 import { StatusPill } from './ref-ui';
-import { shortId } from './format';
+import { sentence, shortId } from './format';
 import { CHANNELS, TOPICS, type ChannelId } from './helpTopics';
 import type { Ticket } from './useTicketData';
 import banner from './pictures/support-banner.jpg';
@@ -181,7 +181,7 @@ export function SupportCentre({
             title={canCreate ? undefined : 'View only: you cannot create tickets'}
           >
             <ScIcon name="plus" size={15} stroke={2.2} />
-            Create Ticket
+            Create ticket
           </button>
         </article>
       );
@@ -305,7 +305,7 @@ export function SupportCentre({
                             <span className="sc-result__text">
                               <b>{t.subject}</b>
                               <small>
-                                {shortId(t.id)} · {t.status}
+                                {shortId(t.id)} · {sentence(t.status)}
                               </small>
                             </span>
                           </button>
@@ -343,7 +343,7 @@ export function SupportCentre({
             <div className="sc-card__head">
               <h2 id="sc-topics-h">Popular Help Topics</h2>
               <button type="button" className="sc-more" onClick={() => openTopic('all')}>
-                View All Topics <ScIcon name="chev" size={13} stroke={2.4} />
+                View all topics <ScIcon name="chev" size={13} stroke={2.4} />
               </button>
             </div>
             <div className="sc-topics">
@@ -370,7 +370,7 @@ export function SupportCentre({
             <div className="sc-card__head">
               <h2 id="sc-tk-h">My Support Tickets</h2>
               <button type="button" className="sc-more" onClick={onViewAll}>
-                View All Tickets <ScIcon name="chev" size={13} stroke={2.4} />
+                View all tickets <ScIcon name="chev" size={13} stroke={2.4} />
               </button>
             </div>
             <div role="table" aria-label="Latest support tickets" className="sc-tk">
@@ -494,7 +494,7 @@ export function SupportCentre({
               <span>Didn't find an answer?</span>
               {canCreate && (
                 <button type="button" className="sc-primary" onClick={create}>
-                  <ScIcon name="plus" size={15} stroke={2.6} /> Create Support Ticket
+                  <ScIcon name="plus" size={15} stroke={2.6} /> Create support ticket
                 </button>
               )}
             </div>
@@ -530,7 +530,7 @@ export function SupportCentre({
                 <div key={k} className="sc-dlg__row">
                   <span>{k}</span>
                   <span>{v}</span>
-                  <span className="sc-cfg">CONFIGURABLE</span>
+                  <span className="sc-cfg">Configurable</span>
                 </div>
               ))}
             </div>

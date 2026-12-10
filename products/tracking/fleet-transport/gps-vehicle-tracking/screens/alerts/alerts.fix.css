@@ -964,3 +964,20 @@
 .st-alerts .td-alerts__grid tbody tr:focus-visible td:last-child {
   box-shadow: inset -0.5px 0.5px 0 var(--tone), inset 0 -0.5px 0 var(--tone);
 }
+
+/* Capitalization standard (Heeba, 10 Dec 2026): normal UI text shows as written (Title Case headings,
+   sentence case labels), never forced to capitals by the generated alerts.css. Same selectors, loaded later. */
+.st-alerts .lg__live,
+.st-alerts .td-brand__text small,
+.st-alerts .td-nav__section,
+.st-alerts .td-card__title.is-caps,
+.st-alerts .td-dist__sum small,
+.st-alerts .td-dist__label,
+.st-alerts .gp-layers__head,
+.st-alerts .td-trk__h,
+.st-alerts .gp-rpt__section,
+.st-alerts .td-trkf__sechead,
+.st-alerts .dspec-devgrid__maker,
+.st-alerts .vt-back__title {
+  text-transform: none;
+}

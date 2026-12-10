@@ -36,7 +36,7 @@ export interface NearbyKind {
 const kmText = nearbyDistance;
 const LAST_STEP = NEARBY_STEPS.length - 1;
 
-export const driverText = (d: Driver) => (d.name ? `${d.name} (ID: ${d.id || '—'})` : 'Not Assigned');
+export const driverText = (d: Driver) => (d.name ? `${d.name} (ID: ${d.id || '—'})` : 'Not assigned');
 
 function Pill({ tone, children }: { tone: string; children: ReactNode }) {
   return (

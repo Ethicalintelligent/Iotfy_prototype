@@ -8,6 +8,7 @@ import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Frame, type PopupKind } from './Frame';
+import { NOT_ASSIGNED } from '../model';
 import {
   I,
   IC,
@@ -101,8 +102,8 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
     state === null
       ? ['na', 'Not set · no command confirmed']
       : dis
-        ? ['on', 'Immobilizer ON · engine disabled']
-        : ['off', 'Immobilizer OFF · engine enabled'];
+        ? ['on', 'Immobilizer on · engine disabled']
+        : ['off', 'Immobilizer off · engine enabled'];
   const send = (s: 'on' | 'off') => {
     setAsk(null);
     const item: Cmd = { s, t: new Date(), st: 'Sent', by: 'You' };
@@ -190,10 +191,10 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
               </div>
             </div>
             <div className="im5-info">
-              {row(IC.truck, 'Vehicle Number', v.plate, `${modelOf(v)} · ${yearOf(v)} · Diesel`, true, <TintChip s={v.status} />)}
-              {row(IC.user, 'Operator', hasDriver(v) ? v.operator : 'Not Assigned', `${contactOf(v)} · ID ${opId(v)}`, true)}
-              {row(IC.pin, 'Last Location', loc, c ? `Lat ${c[0].toFixed(4)}, Long ${c[1].toFixed(4)}` : '—')}
-              {row(IC.clock, 'Last Update', when, lastUpdateText(v))}
+              {row(IC.truck, 'Vehicle number', v.plate, `${modelOf(v)} · ${yearOf(v)} · Diesel`, true, <TintChip s={v.status} />)}
+              {row(IC.user, 'Operator', hasDriver(v) ? v.operator : NOT_ASSIGNED, `${contactOf(v)} · ID ${opId(v)}`, true)}
+              {row(IC.pin, 'Last location', loc, c ? `Lat ${c[0].toFixed(4)}, Long ${c[1].toFixed(4)}` : '—')}
+              {row(IC.clock, 'Last update', when, lastUpdateText(v))}
             </div>
             <div className="im5-side">
               <div className="im5-art" data-k={dis ? 'on' : 'off'}>
@@ -222,8 +223,8 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                   onClick={() => setAsk(dis ? 'off' : 'on')}
                 >
                   <span className="knob" />
-                  <span className="lb-off">OFF</span>
-                  <span className="lb-on">ON</span>
+                  <span className="lb-off">Off</span>
+                  <span className="lb-on">On</span>
                 </button>
               </div>
             </div>
@@ -245,11 +246,11 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                 <I d={IC.history} size={16} />
               </span>
               <div>
-                <b>Command history</b>
+                <b>Command History</b>
                 <small>Immobilizer commands of this device, newest first · demo data</small>
               </div>
               <button type="button" className="pp-btn out im4-all" onClick={() => toast('Full command log opens in Reports (demo)')}>
-                View All
+                View all
               </button>
             </div>
             <div className="pp-hist">

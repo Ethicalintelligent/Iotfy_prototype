@@ -6,6 +6,7 @@
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Frame, type PopupKind } from './Frame';
+import { NOT_ASSIGNED } from '../model';
 import { VehPanel } from './VehPanel';
 import {
   I,
@@ -325,7 +326,7 @@ export function NearbyPopup({
                       <b>{p.v.plate}</b>
                       <small>
                         <I d={IC.shield} size={12} />
-                        {hasDriver(p.v) ? p.v.operator : 'Not Assigned'}
+                        {hasDriver(p.v) ? p.v.operator : NOT_ASSIGNED}
                       </small>
                       <TintChip s={p.v.status} />
                     </div>

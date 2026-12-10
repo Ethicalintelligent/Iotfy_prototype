@@ -289,7 +289,7 @@ export function DistanceDrawer({ day, ...p }: Common & { day: Day }) {
               <span className="td-badge td-badge--sm">
                 <Icon name="Route" size={13} />
               </span>
-              <small>Distance Covered</small>
+              <small>Distance covered</small>
               <b>{s.distanceKm} km</b>
             </div>
             <div className="tone-blue">
@@ -303,7 +303,7 @@ export function DistanceDrawer({ day, ...p }: Common & { day: Day }) {
               <span className="td-badge td-badge--sm">
                 <Icon name="Gauge" size={13} />
               </span>
-              <small>Max Speed</small>
+              <small>Max speed</small>
               <b>{s.maxSpeed} km/h</b>
             </div>
           </div>
@@ -333,7 +333,7 @@ export function DistanceDrawer({ day, ...p }: Common & { day: Day }) {
                     <span className="td-badge td-badge--sm">
                       <Icon name="Route" size={13} />
                     </span>
-                    <small>Distance Covered</small>
+                    <small>Distance covered</small>
                     <b>{x.distanceKm} km</b>
                   </div>
                 )}
@@ -361,19 +361,19 @@ const ALERT_KIND: Record<string, { label: string; icon: string; tone: string; ab
     about: 'Faster than the speed limit',
   },
   HARSH_BRAKING: {
-    label: 'Harsh Braking',
+    label: 'Harsh braking',
     icon: 'OctagonX',
     tone: 'red',
     about: 'Sudden deceleration',
   },
   HARSH_ACCELERATION: {
-    label: 'Harsh Driving',
+    label: 'Harsh driving',
     icon: 'TriangleAlert',
     tone: 'orange',
     about: 'Sudden acceleration',
   },
   HARSH_CORNERING: {
-    label: 'Harsh Cornering',
+    label: 'Harsh cornering',
     icon: 'TriangleAlert',
     tone: 'amber',
     about: 'Took a turn too sharply',
@@ -385,19 +385,19 @@ const ALERT_KIND: Record<string, { label: string; icon: string; tone: string; ab
     about: 'Engine on without moving for too long',
   },
   GEOFENCE_ENTER: {
-    label: 'Geofence Entry',
+    label: 'Geofence entry',
     icon: 'MapPinned',
     tone: 'teal',
     about: 'Entered a geofence',
   },
   GEOFENCE_EXIT: {
-    label: 'Geofence Exit',
+    label: 'Geofence exit',
     icon: 'MapPinned',
     tone: 'orange',
     about: 'Left a geofence',
   },
   POWER_CUT: {
-    label: 'Power Cut',
+    label: 'Power cut',
     icon: 'Zap',
     tone: 'amber',
     about: 'Tracker lost external power',
@@ -405,19 +405,19 @@ const ALERT_KIND: Record<string, { label: string; icon: string; tone: string; ab
   TOWED: { label: 'Towed', icon: 'Truck', tone: 'teal', about: 'Moved with the ignition off' },
   SOS: { label: 'SOS', icon: 'Siren', tone: 'red', about: 'Panic button pressed' },
   LOW_BATTERY: {
-    label: 'Low Battery',
+    label: 'Low battery',
     icon: 'BatteryLow',
     tone: 'amber',
     about: 'Device battery is low',
   },
   DEVICE_OFFLINE: {
-    label: 'Device Offline',
+    label: 'Device offline',
     icon: 'WifiOff',
     tone: 'dark',
     about: 'No report for a long time',
   },
   MOCK_LOCATION: {
-    label: 'Fake Location',
+    label: 'Fake location',
     icon: 'ShieldAlert',
     tone: 'purple',
     about: 'The phone reported a mock location',

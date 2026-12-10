@@ -177,7 +177,7 @@ export function StatusChips({
   className: string;
 }) {
   return (
-    <div className={className} role="group" aria-label="Vehicle Status">
+    <div className={className} role="group" aria-label="Vehicle status">
       {VEHICLE_STATUSES.map(([id, label]) => {
         const on = value.includes(id);
         return (
@@ -341,7 +341,7 @@ export function MapHistoryFilter({
         <span className="mt-vf__icon" aria-hidden="true">
           <Icon name="Activity" size={15} />
         </span>
-        <span className="mt-hrow__lbl">Vehicle Status</span>
+        <span className="mt-hrow__lbl">Vehicle status</span>
       </div>
       <StatusChips
         className="mt-hchips mt-hchips--map"

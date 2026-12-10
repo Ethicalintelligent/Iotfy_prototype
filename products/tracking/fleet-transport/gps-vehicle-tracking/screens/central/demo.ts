@@ -47,14 +47,14 @@ export const STATUS: Record<StatusId, Status> = {
   },
   offline: {
     id: 'offline',
-    label: 'No Transmit',
+    label: 'No transmit',
     tone: 'dark',
     icon: 'WifiOff',
     about: 'No report in 24 h',
   },
   never: {
     id: 'never',
-    label: 'Yet to Transmit',
+    label: 'Yet to transmit',
     tone: 'gray',
     icon: 'Hourglass',
     about: 'No position received yet',
@@ -447,7 +447,7 @@ export function telemetryOf(
     satellites: has ? 4 + Math.floor(stable(id, 'sat', 6e4) * 10) : null,
     gsm: has ? Math.floor(stable(id, 'gsm', 3e5) * 6) : null,
     internalBattery: has
-      ? ['Very High', 'High', 'High', 'Medium', 'Low'][Math.floor(stable(id, 'bat', 6e5) * 5)]!
+      ? ['Very high', 'High', 'High', 'Medium', 'Low'][Math.floor(stable(id, 'bat', 6e5) * 5)]!
       : null,
     internalBatteryMv: null,
     externalPower: ext,
@@ -549,26 +549,26 @@ export function sensorsOf(t: Telemetry, ignition: boolean | null): Sensor[] {
     .join(' · ');
   const battery =
     bt == null
-      ? none('internalBattery', 'Internal Battery', 'BatteryMedium')
+      ? none('internalBattery', 'Internal battery', 'BatteryMedium')
       : (bt === 'red' ? off : on)(
           'internalBattery',
-          'Internal Battery',
+          'Internal battery',
           BATTERY_ICON[bt] ?? 'BatteryMedium',
           bt,
           btText,
         );
   const ext =
     t.externalPower == null
-      ? none('externalBattery', 'External Battery', 'BatteryCharging')
+      ? none('externalBattery', 'External battery', 'BatteryCharging')
       : t.externalPower
         ? on(
             'externalBattery',
-            'External Battery',
+            'External battery',
             'BatteryCharging',
             'green',
             `Connected${t.externalPowerV != null ? ` · ${fmt(t.externalPowerV, 2)} V` : ''}`,
           )
-        : off('externalBattery', 'External Battery', 'BatteryCharging', 'red', 'Disconnected');
+        : off('externalBattery', 'External battery', 'BatteryCharging', 'red', 'Disconnected');
   const input = (
     input: string,
     key: string,
@@ -601,7 +601,7 @@ export function sensorsOf(t: Telemetry, ignition: boolean | null): Sensor[] {
     input(
       'FRONT_DOOR',
       'frontDoor',
-      'Front Door',
+      'Front door',
       t.frontDoor,
       ['DoorOpen', 'orange', 'Open'],
       ['DoorClosed', 'gray', 'Closed'],
@@ -609,7 +609,7 @@ export function sensorsOf(t: Telemetry, ignition: boolean | null): Sensor[] {
     input(
       'BACK_DOOR',
       'backDoor',
-      'Back Door',
+      'Back door',
       t.backDoor,
       ['DoorOpen', 'orange', 'Open'],
       ['DoorClosed', 'gray', 'Closed'],

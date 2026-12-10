@@ -214,13 +214,13 @@ const TAG_LOOK = {
 function cardTags(r: DemoRecord | undefined) {
   if (!r) return [];
   const tags: { key: string; icon: string; text: string; tone: keyof typeof TAG_LOOK; title: string }[] = [];
-  if (r.ac === 'On') tags.push({ key: 'ac', icon: 'Snowflake', text: 'AC On', tone: 'blue', title: 'AC: On' });
+  if (r.ac === 'On') tags.push({ key: 'ac', icon: 'Snowflake', text: 'AC on', tone: 'blue', title: 'AC: On' });
   else if (r.ac === 'Off')
-    tags.push({ key: 'ac', icon: 'Snowflake', text: 'AC Off', tone: 'gray', title: 'AC: Off' });
+    tags.push({ key: 'ac', icon: 'Snowflake', text: 'AC off', tone: 'gray', title: 'AC: Off' });
   if (r.seatbelt === 'Fastened')
-    tags.push({ key: 'belt', icon: 'Armchair', text: 'Belt Fastened', tone: 'green', title: 'Seatbelt: Fastened' });
+    tags.push({ key: 'belt', icon: 'Armchair', text: 'Belt fastened', tone: 'green', title: 'Seatbelt: Fastened' });
   else if (r.seatbelt === 'Unfastened')
-    tags.push({ key: 'belt', icon: 'Armchair', text: 'Belt Unfastened', tone: 'red', title: 'Seatbelt: Unfastened' });
+    tags.push({ key: 'belt', icon: 'Armchair', text: 'Belt unfastened', tone: 'red', title: 'Seatbelt: Unfastened' });
   return tags;
 }
 
@@ -343,33 +343,33 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     return [
       person(
         'manager',
-        'Fleet Manager',
+        'Fleet manager',
         'Network',
         sortedUnique(vehicles.map((v) => v.fleetManager)),
-        'Select Fleet Manager',
+        'Select fleet manager',
       ),
       person(
         'supervisor',
         'Supervisor',
         'Users',
         sortedUnique(vehicles.map((v) => v.supervisor)),
-        'Select Supervisor',
+        'Select supervisor',
       ),
       person(
         'operator',
-        'Vehicle Operator',
+        'Vehicle operator',
         'UserRound',
         sortedUnique(vehicles.map((v) => v.operator?.name.trim() ?? '')),
-        'Select vehicle Operator',
+        'Select vehicle operator',
       ),
       {
         id: 'type',
-        label: 'Vehicle Type',
+        label: 'Vehicle type',
         icon: 'Box',
         options: [...new Set(vehicles.map((v) => guessCategory(v).label))].sort(),
       },
       { id: 'ac', label: 'AC', icon: 'Snowflake', options: ['On', 'Off'] },
-      { id: 'seatbelt', label: 'Seat Belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
+      { id: 'seatbelt', label: 'Seat belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
       { id: 'door', label: 'Door', icon: 'DoorOpen', options: ['Open', 'Closed'] },
       {
         id: 'ignition',
@@ -647,7 +647,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                       count={filterCount}
                       open={filterOpen}
                       onClick={() => setFilterOpen((o) => !o)}
-                      title="Vehicle Filters"
+                      title="Vehicle filters"
                       height={34}
                       iconSize={14}
                     />

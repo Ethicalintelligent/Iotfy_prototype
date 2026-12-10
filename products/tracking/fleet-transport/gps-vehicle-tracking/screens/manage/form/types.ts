@@ -138,3 +138,7 @@ export class FieldProblem extends Error {
     this.fields = fields;
   }
 }
+
+/** Lower-case words for use inside a sentence; acronyms keep their capitals ("SIM Cards" → "SIM cards"). */
+export const lowerNoun = (noun: string) =>
+  noun.replace(/\b\w+\b/g, (w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()));

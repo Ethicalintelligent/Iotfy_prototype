@@ -57,24 +57,24 @@ const CATEGORY_GROUP: Record<string, string> = {
 };
 const CATEGORY_FIELDS: Record<string, { key: string; label: string; number?: boolean }[]> = {
   'Goods Carrier': [
-    { key: 'loadCapacity', label: 'Load Capacity (Kg)', number: true },
-    { key: 'bodyType', label: 'Body Type' },
+    { key: 'loadCapacity', label: 'Load capacity (kg)', number: true },
+    { key: 'bodyType', label: 'Body type' },
   ],
   'Staff Transport': [
-    { key: 'seatingCapacity', label: 'Seating Capacity', number: true },
-    { key: 'routeName', label: 'Route Name' },
+    { key: 'seatingCapacity', label: 'Seating capacity', number: true },
+    { key: 'routeName', label: 'Route name' },
   ],
   Passenger: [
-    { key: 'seatingCapacity', label: 'Seating Capacity', number: true },
-    { key: 'permitType', label: 'Permit Type' },
+    { key: 'seatingCapacity', label: 'Seating capacity', number: true },
+    { key: 'permitType', label: 'Permit type' },
   ],
   'Service Vehicle': [
-    { key: 'serviceKitId', label: 'Service Kit Id' },
-    { key: 'coverageArea', label: 'Coverage Area' },
+    { key: 'serviceKitId', label: 'Service kit ID' },
+    { key: 'coverageArea', label: 'Coverage area' },
   ],
   'Last Mile': [
-    { key: 'parcelCapacity', label: 'Parcel Capacity', number: true },
-    { key: 'deliveryZone', label: 'Delivery Zone' },
+    { key: 'parcelCapacity', label: 'Parcel capacity', number: true },
+    { key: 'deliveryZone', label: 'Delivery zone' },
   ],
 };
 export const CATEGORY_DETAIL_KEYS = [
@@ -90,7 +90,7 @@ export function CategoryDetails({ values, set, can }: FormContext) {
   if (!group) return null;
   return (
     <div className="vc-cat">
-      <h4>{group} details</h4>
+      <h4>{group.charAt(0) + group.slice(1).toLowerCase()} details</h4>
       <FormCols cols={3}>
         {CATEGORY_FIELDS[group]!.map((f) => (
           <Fx key={f.key} label={f.label} id={`td-f-${f.key}`} field={f.key}>
@@ -193,7 +193,7 @@ export function GeofencePicker({
           })}
         </div>
       </Fx>
-      <Fx label="Fence Map Area" group>
+      <Fx label="Fence map area" group>
         <div className="td-gpick__map">
           <div ref={el} className="td-gpick__leaflet" />
           <MapControls map={map} fit={() => map.current && fitTo(map.current, drawn.current)} />
@@ -236,13 +236,13 @@ const FUEL_SENSORS: Record<string, string[]> = {
 const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: string }[] = [
   {
     key: 'sensorType',
-    label: 'Fuel Sensor Type',
+    label: 'Fuel sensor type',
     options: ['Ultrasonic', 'Capacitive', 'Float', 'OEM Sensor'],
   },
-  { key: 'sensorId', label: 'Fuel Sensor ID' },
+  { key: 'sensorId', label: 'Fuel sensor ID' },
   {
     key: 'tankShape',
-    label: 'Fuel Tank Shape / Type',
+    label: 'Fuel tank shape / type',
     options: [
       'Rectangle Tank',
       'Fuel Sensor',
@@ -254,22 +254,22 @@ const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: stri
       'Horizontal Capsule',
     ],
   },
-  { key: 'levelThreshold', label: 'Fuel Level Threshold (%)', unit: '%' },
-  { key: 'theftThreshold', label: 'Fuel Theft Detection Threshold (L)', unit: 'L' },
-  { key: 'refuelThreshold', label: 'Refuelling Detection Threshold (L)', unit: 'L' },
+  { key: 'levelThreshold', label: 'Fuel level threshold (%)', unit: '%' },
+  { key: 'theftThreshold', label: 'Fuel theft detection threshold (L)', unit: 'L' },
+  { key: 'refuelThreshold', label: 'Refuelling detection threshold (L)', unit: 'L' },
   {
     key: 'consumptionSource',
-    label: 'Fuel Consumption Source',
+    label: 'Fuel consumption source',
     options: ['Fuel Sensor', 'ECU / CAN Bus', 'Calculated from Mileage'],
   },
   {
     key: 'reportInterval',
-    label: 'Fuel Level Reporting Interval',
+    label: 'Fuel level reporting interval',
     options: ['30 sec', '1 min', '5 min', '10 min', '30 min'],
   },
   {
     key: 'calibration',
-    label: 'Fuel Sensor Calibration Status',
+    label: 'Fuel sensor calibration status',
     options: ['Not Calibrated', 'In Progress', 'Calibrated'],
   },
 ];
@@ -417,7 +417,7 @@ export function calibrationError(fuel: Record<string, unknown>, capacity: number
   return fuel.calibration !== 'Calibrated' ||
     (fuel.calibrate === true && checkMatrix(matrixOf(fuel.matrix), capacity).ok)
     ? null
-    : 'Fill the Fuel Calibration Matrix first: turn on Calibrate Fuel and add at least 2 valid rows.';
+    : 'Fill the fuel calibration matrix first: turn on Calibrate fuel and add at least 2 valid rows.';
 }
 
 function Switch({
@@ -653,7 +653,7 @@ export function TrackingOptions(
           {!multi && (
             <button type="button" className="vt-tabs__add" onClick={addTrailer}>
               <Icon name="Plus" size={12} />
-              Add Trailer
+              Add trailer
             </button>
           )}
         </div>
@@ -688,7 +688,7 @@ export function TrackingOptions(
             head={
               <Sub title={`Trailer ${trailerAt + 1}`} icon="Truck">
                 <FormCols cols={3}>
-                  <Fx label="Trailer Plate Number" id={`vt-tr${trailerAt + 1}-plate`}>
+                  <Fx label="Trailer plate number" id={`vt-tr${trailerAt + 1}-plate`}>
                     <input
                       value={trailers[trailerAt]!.plate}
                       placeholder="e.g. TN 09 TR 1024"
@@ -725,9 +725,9 @@ function DashcamPane({
 }) {
   const models = value.make ? (DASHCAMS[value.make] ?? []) : Object.values(DASHCAMS).flat();
   return (
-    <Sub title="Dashcam Device" icon="Camera">
+    <Sub title="Dashcam device" icon="Camera">
       <FormCols cols={3}>
-        <Fx label="Device Manufacturer" id="vt-dc-make">
+        <Fx label="Device manufacturer" id="vt-dc-make">
           <Select
             value={value.make}
             onChange={(v) =>
@@ -737,7 +737,7 @@ function DashcamPane({
             placeholder="Select manufacturer..."
           />
         </Fx>
-        <Fx label="Device Model" id="vt-dc-model">
+        <Fx label="Device model" id="vt-dc-model">
           <Select
             value={value.model}
             onChange={(v) => onChange({ model: v })}
@@ -754,7 +754,7 @@ function DashcamPane({
           />
         </Fx>
         {devices && (
-          <Fx label="IMEI No." id="vt-dc-imei">
+          <Fx label="IMEI no." id="vt-dc-imei">
             <Select
               value={value.imei}
               onChange={(v) => onChange({ imei: v })}
@@ -810,7 +810,7 @@ function TrackerPane({
       <Sub title="Device" icon="Cpu">
         <FormCols cols={3}>
           <Fx
-            label="Device Manufacturer"
+            label="Device manufacturer"
             id="vt-make"
             required
             error={errors?.make}
@@ -830,7 +830,7 @@ function TrackerPane({
             />
           </Fx>
           <Fx
-            label="Device Model"
+            label="Device model"
             id="vt-model"
             required
             hint={portsHint(spec)}
@@ -846,7 +846,7 @@ function TrackerPane({
           </Fx>
           {imei && (
             <Fx
-              label="IMEI No."
+              label="IMEI no."
               id="vt-imei"
               extra={imei.onAdd && <AddLink name="Device" onOpen={imei.onAdd} />}
             >
@@ -859,7 +859,7 @@ function TrackerPane({
               />
             </Fx>
           )}
-          <Fx label="Debugging Mode" id="vt-debug">
+          <Fx label="Debugging mode" id="vt-debug">
             <Select
               value={cfg.debugMode}
               onChange={(v) => onChange({ debugMode: v })}
@@ -892,8 +892,8 @@ function TrackerPane({
           return (
             <div key={i}>
               <div className="vt-row vt-row--analog">
-                <ReadOnly label="Analog No" value={`Analog ${i + 1}`} />
-                <Fx label="Analog Type" id={`vt-an${i}-type`}>
+                <ReadOnly label="Analog no" value={`Analog ${i + 1}`} />
+                <Fx label="Analog type" id={`vt-an${i}-type`}>
                   <Select
                     value={a.type}
                     onChange={(v) => up({ type: v })}
@@ -901,7 +901,7 @@ function TrackerPane({
                     placeholder="Select analog type..."
                   />
                 </Fx>
-                <Fx label="Analog Input" id={`vt-an${i}-unit`}>
+                <Fx label="Analog input" id={`vt-an${i}-unit`}>
                   <Select
                     value={a.unit}
                     onChange={(v) => up({ unit: v })}
@@ -937,19 +937,19 @@ function TrackerPane({
             </div>
           );
         })}
-        {badRange && <p className="td-fx__err">Min must be lower than Max.</p>}
+        {badRange && <p className="td-fx__err">Min must be lower than max.</p>}
       </Sub>
       {size.oneWire && (
         <Sub title="1-Wire" icon="CircleDot">
           <RangeRows
             rows={cfg.oneWire}
             list={ONE_WIRE}
-            labels={['1-Wire Input', 'Min °C', 'Max °C']}
+            labels={['1-Wire input', 'Min °C', 'Max °C']}
             onChange={(r) => onChange({ oneWire: r })}
           />
         </Sub>
       )}
-      <Sub title="Bluetooth Sensor" icon="Satellite">
+      <Sub title="Bluetooth sensor" icon="Satellite">
         <RangeRows
           rows={cfg.bluetooth}
           list={BLUETOOTH}
@@ -992,7 +992,7 @@ function DigitalRows({
 }) {
   return (
     <>
-      <p className="vt-cap">Digital {label}</p>
+      <p className="vt-cap">Digital {label.toLowerCase()}</p>
       {rows.map((r, i) => {
         const others = exclusive ? rows.filter((_, j) => j !== i).map((x) => x.sensor) : [];
         const up = (p: Partial<IoRow>) =>
@@ -1000,7 +1000,7 @@ function DigitalRows({
         return (
           <div key={i} className="vt-row vt-row--io">
             <ReadOnly label={`${label} No`} value={`${label} ${i + 1}`} />
-            <Fx label={`Digital ${label}`} id={`vt-d${label}${i}`}>
+            <Fx label={`Digital ${label.toLowerCase()}`} id={`vt-d${label}${i}`}>
               <Select
                 value={r.sensor}
                 onChange={(v) => up({ sensor: v })}
@@ -1116,7 +1116,7 @@ function SerialRows({
       {rows.map((r, i) => (
         <div key={i} className="vt-row vt-row--serial">
           <ReadOnly label={`${name} No`} value={`${name} ${i + 1}`} />
-          <Fx label={`${name} Input`} id={`vt-${name}-${i}`}>
+          <Fx label={`${name} input`} id={`vt-${name}-${i}`}>
             <Select
               value={r}
               onChange={(v) => onChange(rows.map((x, j) => (j === i ? v : x)))}
@@ -1191,11 +1191,11 @@ function FuelMonitoring({
     <div className="vt-fuel">
       <h4>
         <Icon name="Fuel" size={14} />
-        Fuel Monitoring
+        Fuel monitoring
       </h4>
       <FormCols cols={3}>
         {field(FUEL_FIELDS[0]!)}
-        <Fx label="Device Manufacturer" id="vt-fuel-make">
+        <Fx label="Device manufacturer" id="vt-fuel-make">
           <Select
             value={make}
             options={opts(Object.keys(FUEL_SENSORS), make)}
@@ -1205,7 +1205,7 @@ function FuelMonitoring({
             }
           />
         </Fx>
-        <Fx label="Device Model" id="vt-fuel-model">
+        <Fx label="Device model" id="vt-fuel-model">
           <Select
             value={model}
             options={opts(models, model)}
@@ -1215,12 +1215,12 @@ function FuelMonitoring({
           />
         </Fx>
         {FUEL_FIELDS.slice(1).map(field)}
-        <Fx label="Calibrate Fuel" group>
+        <Fx label="Calibrate fuel" group>
           <span className="vt-cal__sum">
             <Switch
               on={on}
               showState={false}
-              label="Calibrate Fuel"
+              label="Calibrate fuel"
               onChange={(v) => {
                 up({ calibrate: v });
                 if (v) setEditing('first');
@@ -1233,7 +1233,7 @@ function FuelMonitoring({
                 className="td-btn td-btn--primary vt-cal__edit"
                 onClick={() => setEditing('edit')}
               >
-                Edit Matrix
+                Edit matrix
               </button>
             )}
           </span>
@@ -1266,9 +1266,9 @@ const blankMatrix = () => [
 const decimal = (s: string) => s.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
 function steps(empty: number, full: number, step: number, capacity: number | null) {
-  if (!(full > empty)) throw new Error('Enter an Empty Reading lower than the Full Reading.');
+  if (!(full > empty)) throw new Error('Enter an empty reading lower than the full reading.');
   if (!capacity || !(capacity > 0))
-    throw new Error('Enter the Fuel Tank Capacity (Litre) in the Fuel section first.');
+    throw new Error('Enter the fuel tank capacity (litre) in the Fuel section first.');
   if (!(step > 0)) throw new Error('Enter a step above 0 litres.');
   if (capacity / step > 500)
     throw new Error('That step makes more than 500 rows. Use a larger step.');
@@ -1352,8 +1352,8 @@ function MatrixEditor({
               <thead>
                 <tr>
                   <th aria-label="Row" />
-                  <th>Sensor Reading{unit ? ` (${unit})` : ''}</th>
-                  <th>Fuel (Litre)</th>
+                  <th>Sensor reading{unit ? ` (${unit})` : ''}</th>
+                  <th>Fuel (litre)</th>
                   <th aria-label="Remove" />
                 </tr>
               </thead>
@@ -1399,7 +1399,7 @@ function MatrixEditor({
                 onClick={() => setRows((rs) => [...rs, ['', '']])}
               >
                 <Icon name="Plus" size={14} />
-                Add Row
+                Add row
               </button>
               <button
                 type="button"
@@ -1407,7 +1407,7 @@ function MatrixEditor({
                 aria-expanded={gen.open}
                 onClick={() => setGen((g) => ({ ...g, open: !g.open, error: null }))}
               >
-                Generate Steps
+                Generate steps
               </button>
               <button
                 type="button"
@@ -1419,7 +1419,7 @@ function MatrixEditor({
             </div>
             {gen.open && (
               <div className="vt-cal__gen">
-                <Fx label="Empty Reading" id="vt-cal-r0">
+                <Fx label="Empty reading" id="vt-cal-r0">
                   <input
                     inputMode="decimal"
                     placeholder="0"
@@ -1427,7 +1427,7 @@ function MatrixEditor({
                     onChange={(e) => setGen((g) => ({ ...g, empty: decimal(e.target.value) }))}
                   />
                 </Fx>
-                <Fx label="Full Reading" id="vt-cal-r1">
+                <Fx label="Full reading" id="vt-cal-r1">
                   <input
                     inputMode="decimal"
                     placeholder="0"
@@ -1435,7 +1435,7 @@ function MatrixEditor({
                     onChange={(e) => setGen((g) => ({ ...g, full: decimal(e.target.value) }))}
                   />
                 </Fx>
-                <Fx label="Step (Litre)" id="vt-cal-st">
+                <Fx label="Step (litre)" id="vt-cal-st">
                   <input
                     inputMode="decimal"
                     placeholder="10"
@@ -1465,7 +1465,7 @@ function MatrixEditor({
                     }
                   }}
                 >
-                  Create Rows
+                  Create rows
                 </button>
                 {gen.error && (
                   <p className="td-fx__err" role="alert">
@@ -1629,8 +1629,8 @@ export interface ExtraDevice {
   expiryReminder: string;
   status: string;
 }
-export const PRIMARY = 'Primary Device';
-export const SECONDARY = 'Secondary Device';
+export const PRIMARY = 'Primary device';
+export const SECONDARY = 'Secondary device';
 export const blankExtra = (): ExtraDevice => ({
   deviceName: '',
   imei: '',
@@ -1666,15 +1666,15 @@ export function extraErrors(
   return list.map((d, i) => {
     const e: Record<string, string> = {};
     const k = imeiKey(d.imei);
-    if (!d.deviceName.trim()) e.deviceName = 'Device Name is required';
-    if (!k) e.imei = 'IMEI No is required';
-    else if (!IMEI_RE.test(k)) e.imei = 'IMEI No must be 8–20 letters or digits';
-    else if (k === imeiKey(values.imei)) e.imei = 'IMEI No is the primary device’s';
+    if (!d.deviceName.trim()) e.deviceName = 'Device name is required';
+    if (!k) e.imei = 'IMEI no is required';
+    else if (!IMEI_RE.test(k)) e.imei = 'IMEI no must be 8–20 letters or digits';
+    else if (k === imeiKey(values.imei)) e.imei = 'IMEI no is the primary device’s';
     else if (list.some((x, j) => j < i && imeiKey(x.imei) === k))
-      e.imei = 'IMEI No is on another additional device';
+      e.imei = 'IMEI no is on another additional device';
     else if (elsewhere(d).some((o) => imeiKey(o.imei) === k))
-      e.imei = 'IMEI No is already another device';
-    if (!d.manufacturer) e.manufacturer = 'Manufacturer Name is required';
+      e.imei = 'IMEI no is already another device';
+    if (!d.manufacturer) e.manufacturer = 'Manufacturer name is required';
     if (!d.model) e.model = 'Model is required';
     if (d.simNo) {
       if (d.simNo === str(values.simNo)) e.simNo = 'This SIM is in the primary device';
@@ -1745,7 +1745,7 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
         return (
           <fieldset key={d.id ?? `new-${i}`} className="iot-adddev__card" disabled={off}>
             <div className="iot-adddev__head">
-              <b>{i + 1} - Secondary Device</b>
+              <b>{i + 1} - Secondary device</b>
               <button
                 type="button"
                 className="td-link iot-adddev__rm"
@@ -1761,13 +1761,13 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
               </button>
             </div>
             <FormCols cols={3}>
-              <Fx label="Device Type" id={fid('type')}>
-                <input value="Secondary Device" readOnly tabIndex={-1} />
+              <Fx label="Device type" id={fid('type')}>
+                <input value="Secondary device" readOnly tabIndex={-1} />
               </Fx>
-              {text('deviceName', 'Device Name', 'e.g. Truck 12 Dashcam', true)}
-              {text('imei', 'IMEI No', '8–20 letters or digits', true)}
-              {text('serialNo', 'Serial Number', '—')}
-              <Fx label="SIM Card Number" id={fid('simNo')} error={e.simNo}>
+              {text('deviceName', 'Device name', 'e.g. Truck 12 Dashcam', true)}
+              {text('imei', 'IMEI no', '8–20 letters or digits', true)}
+              {text('serialNo', 'Serial number', '—')}
+              <Fx label="SIM card number" id={fid('simNo')} error={e.simNo}>
                 <Select
                   value={d.simNo}
                   onChange={(v) => up(i, { simNo: v })}
@@ -1775,7 +1775,7 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
                   placeholder="Select SIM number..."
                 />
               </Fx>
-              <Fx label="Manufacturer Name" id={fid('manufacturer')} required>
+              <Fx label="Manufacturer name" id={fid('manufacturer')} required>
                 <Select
                   value={d.manufacturer}
                   placeholder="Select manufacturer..."
@@ -1802,10 +1802,10 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
                   onChange={(v) => up(i, { model: v })}
                 />
               </Fx>
-              {date('purchaseDate', 'Date of Purchase')}
-              {date('warrantyExpiry', 'Warranty Expiry Date')}
-              {date('extendedWarranty', 'Extended Warranty Date')}
-              <Fx label="Expiry Reminder" id={fid('reminder')}>
+              {date('purchaseDate', 'Date of purchase')}
+              {date('warrantyExpiry', 'Warranty expiry date')}
+              {date('extendedWarranty', 'Extended warranty date')}
+              <Fx label="Expiry reminder" id={fid('reminder')}>
                 <Select
                   value={d.expiryReminder}
                   onChange={(v) => up(i, { expiryReminder: v })}
@@ -1844,7 +1844,7 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
           onClick={() => set('additionalDevices', [...list, blankExtra()])}
         >
           <Icon name="Plus" size={14} />
-          Add Device
+          Add device
         </button>
       )}
     </div>

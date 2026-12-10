@@ -24,10 +24,10 @@ import '../dropdown.css';
 export type PopupKind = 'details' | 'live' | 'history' | 'nearby' | 'report' | 'immob' | 'settings';
 export const NAV: [PopupKind, string][] = [
   ['details', 'Vehicle details'],
-  ['live', 'Live Monitor'],
-  ['history', 'Track History'],
-  ['nearby', 'Nearby Vehicles'],
-  ['report', 'Vehicle Report'],
+  ['live', 'Live monitor'],
+  ['history', 'Track history'],
+  ['nearby', 'Nearby vehicles'],
+  ['report', 'Vehicle report'],
   ['immob', 'Immobilizer'],
   ['settings', 'Settings'],
 ];
@@ -204,7 +204,8 @@ function FrameContent({
         <div className={'nb-htitle' + hin}>
           <span className="pp-htxt">{title}</span>{' '}
           <span className="nb-hsub">
-            · {v.name} ({v.plate})
+            {/* 10 Dec 2026 (Heeba): only the vehicle number, no name / category */}
+            · {v.plate}
           </span>
         </div>
         {extra}

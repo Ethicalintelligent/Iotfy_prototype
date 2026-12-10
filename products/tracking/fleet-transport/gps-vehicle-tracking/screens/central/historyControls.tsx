@@ -544,9 +544,9 @@ export function HistoryFilterForm({
       >
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            {cap('From Date')}
+            {cap('From date')}
             {box(from, focus === 'from')}
-            {cap('From Time')}
+            {cap('From time')}
             <TimePick
               value={cal.fromT}
               onChange={(x) => setCal({ ...cal, fromT: x })}
@@ -557,9 +557,9 @@ export function HistoryFilterForm({
             />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            {cap('To Date')}
+            {cap('To date')}
             {box(to, focus === 'to')}
-            {cap('To Time')}
+            {cap('To time')}
             <TimePick
               value={cal.toT}
               onChange={(x) => setCal({ ...cal, toT: x })}
@@ -671,7 +671,7 @@ export function HistoryFilterForm({
       ? picked.length === 1
         ? picked[0]
         : `${picked.length} operators selected`
-      : 'Select Operator';
+      : 'Select operator';
     operatorRow = (
       <div
         style={{
@@ -1255,7 +1255,7 @@ export function HistoryFilterForm({
             <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
           </Svg>
         }
-        label="Vehicle Status"
+        label="Vehicle status"
       />
       <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
         {STATUSES.map((s) => {
@@ -1578,7 +1578,7 @@ export function PlaybackControls(p: {
         n.cg,
         <>
           <MapButton
-            title="Distance & Duration"
+            title="Distance & duration"
             size={size}
             on={p.distanceOn}
             onClick={p.onDistance}

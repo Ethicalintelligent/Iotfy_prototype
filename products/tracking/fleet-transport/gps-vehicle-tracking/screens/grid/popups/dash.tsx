@@ -18,8 +18,8 @@ const LEGEND = [
   ['blue', 'Idle'],
   ['orange', 'Overspeed'],
   ['teal', 'Towed'],
-  ['dark', 'No Transmit'],
-  ['gray', 'Yet to Transmit'],
+  ['dark', 'No transmit'],
+  ['gray', 'Yet to transmit'],
 ] as const;
 const HOURS = Array.from({ length: 12 }, (_, i) => pad(i * 2) + ':00');
 const html = (s: string) => ({ __html: s });
@@ -125,7 +125,7 @@ export function dashAlerts(v: PV, r: Rnd) {
             </tbody>
             <tfoot>
               <tr>
-                <td>Total Alerts</td>
+                <td>Total alerts</td>
                 {tot.map((t, i) => (
                   <td key={i} className={`num tone-${tt[i]} td-total`}>
                     {t}
@@ -184,7 +184,7 @@ export function dashActivity(
       />
       <div className="td-card__body ">
         <div className="td-tl__legend">
-          <span className="td-tl__axis-label">Time (Hours)</span>
+          <span className="td-tl__axis-label">Time (hours)</span>
           {LEGEND.map(([t, l]) => (
             <span key={t} className={'tone-' + t}>
               <i className="td-dot" />
@@ -249,12 +249,12 @@ export function dashSpeed(v: PV, r: Rnd) {
     <section className="td-card td-card--fixed  vs-speed" style={{ height: 400 }}>
       <DashHead k="speed" tone="orange" title="Speedometer Summary" sub="Trips of this vehicle by speed ranges" />
       <div className="td-card__body ">
-        <h3 className="td-subhead td-subhead--lg">Trips by Highest Recorded Speed (km/h)</h3>
+        <h3 className="td-subhead td-subhead--lg">Trips by highest recorded speed (km/h)</h3>
         <div className="td-hbars">
           <div className="td-hbars__axis" aria-hidden="true">
-            <span>Lower Speed</span>
+            <span>Lower speed</span>
             <i />
-            <span>Higher Speed</span>
+            <span>Higher speed</span>
           </div>
           <ul>
             {ranges.map((x, i) => (
@@ -308,7 +308,7 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
       };
     })
     .sort((a, b) => b.s - a.s);
-  const tag = (s: number) => (s >= 95 ? 'Excellent' : s >= 90 ? 'Very Good' : s >= 80 ? 'Good' : 'Needs Review');
+  const tag = (s: number) => (s >= 95 ? 'Excellent' : s >= 90 ? 'Very good' : s >= 80 ? 'Good' : 'Needs review');
   return (
     <section className="td-card td-card--fixed  vs-rank" style={{ height: 380 }}>
       <DashHead
@@ -324,11 +324,11 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
             <thead>
               <tr>
                 <th className="center">Rank</th>
-                <th className="">Driver Details</th>
-                <th className="center">Driving Hours</th>
-                <th className="center">Harsh Braking</th>
+                <th className="">Driver details</th>
+                <th className="center">Driving hours</th>
+                <th className="center">Harsh braking</th>
                 <th className="center">Overspeed</th>
-                <th className="center">Safety Score</th>
+                <th className="center">Safety score</th>
               </tr>
             </thead>
             <tbody>
@@ -463,7 +463,7 @@ const VT_ST: Record<VtKey, [string, string]> = {
   stopped: ['Stopped', '<rect x="5" y="5" width="14" height="14" rx="2"/>'],
   idle: ['Idle', CLOCK],
   notrans: [
-    'No Transmit',
+    'No transmit',
     '<path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.39"/><path d="M2 8.82a15 15 0 0 1 4.18-2.65"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/>',
   ],
   overspeed: ['Overspeed', GAUGE_ICON],
@@ -726,8 +726,8 @@ export function OdoOverview({ v }: { v: PV }) {
           <I d={GAUGE_ICON} size={16} />
         </span>
         <div className="vt-titles">
-          <h3 className="vt-title">Odometer overview</h3>
-          <p className="vt-sub">Odometer History (Last 6 Days)</p>
+          <h3 className="vt-title">Odometer Overview</h3>
+          <p className="vt-sub">Odometer history (last 6 days)</p>
         </div>
         <div className="vt-right">
           <div className="vd-odo__today" title="Distance today so far">

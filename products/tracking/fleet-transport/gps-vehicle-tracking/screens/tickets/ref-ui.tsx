@@ -3,6 +3,7 @@
 // calendar, with the reference's markup sizes (styles in ref.css).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { dateText, fmtDate, zoned } from '../shared/time';
+import { sentence } from './format';
 
 const P: Record<string, string> = {
   chev: '<path d="m6 9 6 6 6-6"/>',
@@ -74,7 +75,7 @@ export function StatusPill({ status, small }: { status?: string | null; small?: 
   return (
     <span className={`tr-pill is-${k}${small ? ' tr-pill--sm' : ''}`}>
       <RIcon name={`s_${k}`} size={small ? 11 : 12} stroke={2.4} />
-      <span>{status ?? 'Open'}</span>
+      <span>{sentence(status ?? 'Open')}</span>
     </span>
   );
 }

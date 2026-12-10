@@ -17,6 +17,7 @@ import {
 import { Dropdown, Icon } from '../../smart-track/kit';
 import { FLOAT, Portal, Radios, SearchBox, Toast, inFloat } from '../ui';
 import { exportCsv, exportExcel, exportPdf } from './export';
+import { lowerNoun } from '../form/types';
 import {
   EMPTY_LAYOUT,
   NUMBER_OPS,
@@ -117,7 +118,7 @@ export function DataGrid<R>(p: DataGridProps<R>) {
       fn(p.plural, visible, viewRows);
     } catch (e) {
       setExportError(
-        `Could not load ${p.plural.toLowerCase()}: ${e instanceof Error ? e.message : 'Request failed.'}`,
+        `Could not load ${lowerNoun(p.plural)}: ${e instanceof Error ? e.message : 'Request failed.'}`,
       );
       setTimeout(() => setExportError(null), 5000);
     }
@@ -657,7 +658,7 @@ function GridTable<R>(p: TableProps<R>) {
                 <th className="td-mg__select" style={stickSel}>
                   <input
                     type="checkbox"
-                    aria-label={`Select the ${p.plural.toLowerCase()} on this page`}
+                    aria-label={`Select the ${lowerNoun(p.plural)} on this page`}
                     disabled={!pageKeys.length}
                     checked={pageKeys.length > 0 && pageOn === pageKeys.length}
                     ref={(el) => {
@@ -770,7 +771,7 @@ function GridTable<R>(p: TableProps<R>) {
             {p.error && !p.rows.length ? (
               <tr>
                 <td colSpan={span} className="td-mg__empty">
-                  Could not load {p.plural.toLowerCase()}: {errorText}{' '}
+                  Could not load {lowerNoun(p.plural)}: {errorText}{' '}
                   {p.onRetry && (
                     <button type="button" className="td-link" onClick={p.onRetry}>
                       Retry
@@ -796,9 +797,9 @@ function GridTable<R>(p: TableProps<R>) {
               <tr>
                 <td colSpan={span} className="td-mg__empty">
                   {p.rows.length || anyFilter
-                    ? `No ${p.plural.toLowerCase()} match these filters.`
+                    ? `No ${lowerNoun(p.plural)} match these filters.`
                     : (p.emptyText ??
-                      `No ${p.plural.toLowerCase()} yet.${p.addLabel ? ` Use “${p.addLabel}” to create one.` : ''}`)}
+                      `No ${lowerNoun(p.plural)} yet.${p.addLabel ? ` Use “${p.addLabel}” to create one.` : ''}`)}
                 </td>
               </tr>
             )}
@@ -1117,7 +1118,7 @@ function ColumnMenu({
   } else if (view === 'pin') {
     content = (
       <>
-        <MenuBack title="Pin Column" onBack={() => onView('main')} />
+        <MenuBack title="Pin column" onBack={() => onView('main')} />
         <ul className="td-pop__menu td-pop__list" role="menu" aria-label="Pin column">
           <MenuItem
             icon="Pin"
@@ -1125,10 +1126,10 @@ function ColumnMenu({
             disabled={!pin.pinned && !pin.canPin}
             onClick={act(() => pin.onChange(true))}
           >
-            Pin Left
+            Pin left
           </MenuItem>
           <MenuItem icon="PinOff" checked={!pin.pinned} onClick={act(() => pin.onChange(false))}>
-            No Pin
+            No pin
           </MenuItem>
         </ul>
       </>
@@ -1138,14 +1139,14 @@ function ColumnMenu({
     content = (
       <ul className="td-pop__menu td-pop__list" role="menu" aria-label="Column menu">
         <MenuItem icon="ArrowUp" active={sort === 'asc'} onClick={act(() => onSort('asc'))}>
-          Sort Ascending
+          Sort ascending
         </MenuItem>
         <MenuItem icon="ArrowDown" active={sort === 'desc'} onClick={act(() => onSort('desc'))}>
-          Sort Descending
+          Sort descending
         </MenuItem>
         {sort && (
           <MenuItem icon="ArrowDownUp" onClick={act(() => onSort(null))}>
-            Clear Sort
+            Clear sort
           </MenuItem>
         )}
         <li role="separator" className="td-mg__menu-sep" />
@@ -1165,11 +1166,11 @@ function ColumnMenu({
           hint={pin.pinned ? 'Left' : undefined}
           onClick={() => onView('pin')}
         >
-          Pin Column
+          Pin column
         </MenuItem>
         <li role="separator" className="td-mg__menu-sep" />
         <MenuItem icon="RotateCcw" onClick={act(onReset)}>
-          Reset Columns
+          Reset columns
         </MenuItem>
       </ul>
     );
@@ -1234,7 +1235,7 @@ function FilterForm({
         <div className="td-mg__filter-foot">
           <button type="button" className="td-link" onClick={() => onChange(undefined)}>
             <Icon name="RotateCcw" size={12} />
-            Clear Filter
+            Clear filter
           </button>
         </div>
       )}

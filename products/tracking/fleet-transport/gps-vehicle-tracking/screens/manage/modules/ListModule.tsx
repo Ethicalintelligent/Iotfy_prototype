@@ -6,6 +6,7 @@ import { fmtIsoDate } from '../../shared/time';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { ModuleForm } from '../form/ModuleForm';
 import {
+  lowerNoun,
   moduleById,
   type ColumnDef,
   type ModuleDef,
@@ -27,9 +28,6 @@ const cellText = (c: ColumnDef, r: Row) => {
   const v = r[c.key];
   return v == null || v === '' ? '' : c.kind === 'date' ? showDate(v) : String(v);
 };
-/** "SIM card" stays "SIM card" (acronyms keep their capitals); "Vehicle" → "vehicle". */
-const lowerNoun = (noun: string) =>
-  noun.replace(/\b\w+\b/g,(w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()));
 /** The delete popup names what the record is linked to (bug sheet #49). */
 function inUse(m: ModuleDef, r: Row) {
   const links = m.links?.(r) ?? [];
@@ -46,7 +44,7 @@ function inUse(m: ModuleDef, r: Row) {
   );
 }
 const done = (noun: string, what: string) =>
-  `${noun.replace(/\b\w/g, (x) => x.toUpperCase())} ${what} Successfully`;
+  `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${what.toLowerCase()} successfully`;
 
 function toColumn(c: ColumnDef): GridColumn<Row> {
   return {
@@ -158,11 +156,11 @@ export function ListModule({
             className={`td-manage__icon ${selected.size ? 'is-on' : ''}`}
             disabled={selected.size < 2}
             onClick={() => setMulti(true)}
-            aria-label={selected.size ? `Multi-Edit (${selected.size} selected)` : 'Multi-Edit'}
+            aria-label={selected.size ? `Multi-edit (${selected.size} selected)` : 'Multi-edit'}
             title={
               selected.size < 2
-                ? `Multi-Edit: tick two or more ${m.plural.toLowerCase()} to edit them together`
-                : 'Multi-Edit'
+                ? `Multi-edit: tick two or more ${lowerNoun(m.plural)} to edit them together`
+                : 'Multi-edit'
             }
           >
             <Icon name="MultiEdit" size={17} />
@@ -218,7 +216,7 @@ export function ListModule({
             onSaved: (n) => {
               setMulti(false);
               setSelected(new Set());
-              flash(`${n} ${m.plural.toLowerCase()} updated.`);
+              flash(`${n} ${lowerNoun(m.plural)} updated.`);
             },
           }}
         />
@@ -228,7 +226,7 @@ export function ListModule({
           title={`Delete this ${lowerNoun(m.noun)}?`}
           message={
             <>
-              {`This will permanently remove ${m.name(deleting.row) || 'this record'} from ${m.removeFrom ?? m.plural.toLowerCase()}. This action cannot be undone.`}
+              {`This will permanently remove ${m.name(deleting.row) || 'this record'} from ${m.removeFrom ?? lowerNoun(m.plural)}. This action cannot be undone.`}
               {inUse(m, deleting.row)}
             </>
           }

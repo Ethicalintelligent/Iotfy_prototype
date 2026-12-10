@@ -35,7 +35,7 @@ const NO_VEHICLE_IN: Record<string, string> = {
   idle: 'No vehicle is idle right now.',
   overspeed: 'No vehicle is overspeeding right now.',
   towed: 'No vehicle is being towed right now.',
-  offline: 'No vehicle is in No Transmit right now.',
+  offline: 'No vehicle is in no transmit right now.',
   never: 'Every vehicle has sent a position.',
 };
 

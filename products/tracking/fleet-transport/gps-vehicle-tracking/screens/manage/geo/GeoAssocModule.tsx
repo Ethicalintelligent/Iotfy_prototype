@@ -175,21 +175,21 @@ function columnsFor(zoneOf: (r: Assoc) => Zone | undefined): GridColumn<Assoc>[]
     render: (r) => <Flag on={f(r) !== null} detail={f(r)} />,
   });
   return [
-    { key: 'plate', label: 'Plate No.', width: 88, strong: true, value: (r) => r.plateNo },
-    { key: 'zone', label: 'Geozone Name', width: 112, value: (r) => r.geofenceName },
+    { key: 'plate', label: 'Plate no.', width: 88, strong: true, value: (r) => r.plateNo },
+    { key: 'zone', label: 'Geozone name', width: 112, value: (r) => r.geofenceName },
     flag('speed', 'Speed', 56, speed),
     flag('height', 'Height', 58, height),
     flag('time', 'Time', 50, time),
     {
       key: 'enter',
-      label: 'On Enter',
+      label: 'On enter',
       width: 64,
       value: (r) => yesNo(r.onEnter),
       render: (r) => <Flag on={r.onEnter} />,
     },
     {
       key: 'leave',
-      label: 'On Leave',
+      label: 'On leave',
       width: 66,
       value: (r) => yesNo(r.onLeave),
       render: (r) => <Flag on={r.onLeave} />,
@@ -197,14 +197,14 @@ function columnsFor(zoneOf: (r: Assoc) => Zone | undefined): GridColumn<Assoc>[]
     { key: 'days', label: 'Days', width: 130, value: (r) => daysText(r.days) },
     {
       key: 'valid',
-      label: 'Valid Till',
+      label: 'Valid till',
       width: 130,
       value: (r) => showDate(r.validUntil),
       sortValue: (r) => r.validUntil ?? '9999',
     },
     {
       key: 'type',
-      label: 'Zone Type',
+      label: 'Zone type',
       width: 82,
       value: (r) => zoneTypeLabel(zoneOf(r)?.category ?? r.zoneType),
     },
@@ -307,7 +307,7 @@ export function GeoAssocModule({
       columns={columns}
       plural="Geo Associations"
       searchPlaceholder="Search plate or geozone..."
-      addLabel="Associate Geofence"
+      addLabel="Associate geofence"
       layout={layout}
       onLayout={setLayout}
       selection={{ selected: new Set(selectedRows.map((r) => r.id)), onChange: setPicked }}
@@ -427,10 +427,10 @@ function AssocStats({
   const of = (c: string) => (rows ? rows.filter((r) => categoryOf(r) === c).length : null);
   const groups = [
     [
-      { label: 'Total Vehicles', value: vehicleIds?.size ?? null, icon: 'Truck', tone: 'blue' },
-      { label: 'Mapped Vehicles', value: mapped, icon: 'Link', tone: 'green' },
+      { label: 'Total vehicles', value: vehicleIds?.size ?? null, icon: 'Truck', tone: 'blue' },
+      { label: 'Mapped vehicles', value: mapped, icon: 'Link', tone: 'green' },
       {
-        label: 'Unmapped Vehicles',
+        label: 'Unmapped vehicles',
         value: mapped === null || !vehicleIds ? null : vehicleIds.size - mapped,
         icon: 'Unlink',
         tone: 'amber',
@@ -438,12 +438,12 @@ function AssocStats({
     ],
     [
       {
-        label: 'Preferred Zone Associations',
+        label: 'Preferred zone associations',
         value: of('PREFERRED'),
         icon: 'Hexagon',
         tone: 'purple',
       },
-      { label: 'Restricted Zone Associations', value: of('RESTRICTED'), icon: 'Ban', tone: 'red' },
+      { label: 'Restricted zone associations', value: of('RESTRICTED'), icon: 'Ban', tone: 'red' },
     ],
   ];
   return (
@@ -663,7 +663,7 @@ export function VehiclePicker({
   selected,
   onChange,
   disabled,
-  placeholder = 'Search Plate Number',
+  placeholder = 'Search plate number',
 }: {
   groups: GroupNode[];
   selected: Set<string>;
@@ -860,20 +860,20 @@ function DaysPicker({
 }
 
 const SHAPES = [
-  { value: 'all', label: 'All Shapes' },
+  { value: 'all', label: 'All shapes' },
   { value: 'CIRCLE', label: 'Circle' },
   { value: 'POLYGON', label: 'Freeform' },
   { value: 'ROADMAP', label: 'Roadmap' },
   { value: 'LANDMARK', label: 'Landmark' },
 ];
 const TYPES = [
-  { value: 'all', label: 'All Types' },
+  { value: 'all', label: 'All types' },
   { value: 'PREFERRED', label: 'Preferred' },
   { value: 'RESTRICTED', label: 'Restricted' },
   { value: 'GENERAL', label: 'General' },
 ];
 const STATUSES = [
-  { value: 'all', label: 'All Status' },
+  { value: 'all', label: 'All status' },
   { value: 'ACTIVE', label: 'Active' },
   { value: 'INACTIVE', label: 'Inactive' },
 ];
@@ -1077,7 +1077,7 @@ function AssocForm({
         setErrors({});
         save.reset();
       } : undefined}
-      submitLabel={row ? 'Save Changes' : 'Save Association'}
+      submitLabel={row ? 'Save changes' : 'Save association'}
       submitting={save.isPending}
       formId="vm-assoc-form"
     >
@@ -1089,11 +1089,11 @@ function AssocForm({
               <section className="vm-assoc__card vm-assoc__info" aria-label="Association">
                 <CardHead icon="Link" title="Association" />
                 <dl className="vm-assoc__facts">
-                  <dt>Plate No</dt>
+                  <dt>Plate no</dt>
                   <dd>{row.plateNo}</dd>
                   <dt>Geozone</dt>
                   <dd>{row.geofenceName}</dd>
-                  <dt>Zone Type</dt>
+                  <dt>Zone type</dt>
                   <dd>{zoneTypeLabel(zone?.category ?? row.zoneType)}</dd>
                 </dl>
               </section>
@@ -1188,16 +1188,19 @@ function AssocForm({
               <section className="vm-assoc__card vm-assoc__cfg" aria-label="Configuration">
                 <CardHead icon="SlidersHorizontal" title="Configuration" />
                 <div className="vm-assoc__rows">
-                  <Row label="Valid For" error={errors.validFor}>
+                  <Row label="Valid for" error={errors.validFor}>
                     <Select
                       value={v.validFor}
                       onChange={(x) => put('validFor', x)}
-                      options={VALID_FOR.map((x) => ({ value: x.label, label: x.label }))}
+                      options={VALID_FOR.map((x) => ({
+                        value: x.label,
+                        label: x.label.charAt(0) + x.label.slice(1).toLowerCase(),
+                      }))}
                       aria-label="Valid for"
                     />
                   </Row>
                   {v.validFor === 'Custom Date' && (
-                    <Row label="Valid Till">
+                    <Row label="Valid till">
                       <input
                         type="date"
                         value={v.customDate}
@@ -1218,10 +1221,10 @@ function AssocForm({
                   <Row label="Alert">
                     <div className="vm-checks">
                       <Check checked={v.onEnter} onChange={(b) => put('onEnter', b)}>
-                        On Enter
+                        On enter
                       </Check>
                       <Check checked={v.onLeave} onChange={(b) => put('onLeave', b)}>
-                        On Leave
+                        On leave
                       </Check>
                     </div>
                   </Row>

@@ -217,14 +217,14 @@ export const STATUS_VOCABULARY: any = {
   },
   offline: {
     id: 'offline',
-    label: 'No Transmit',
+    label: 'No transmit',
     tone: 'dark',
     icon: 'WifiOff',
     about: 'No report in 24 h',
   },
   never: {
     id: 'never',
-    label: 'Yet to Transmit',
+    label: 'Yet to transmit',
     tone: 'gray',
     icon: 'Hourglass',
     about: 'No position received yet',
@@ -329,21 +329,21 @@ export const ALERT_TYPES: any = [
   },
   {
     id: 'HARSH_BRAKING',
-    label: 'Harsh Braking',
+    label: 'Harsh braking',
     icon: 'OctagonX',
     tone: 'red',
     about: 'Sudden deceleration',
   },
   {
     id: 'HARSH_ACCELERATION',
-    label: 'Harsh Driving',
+    label: 'Harsh driving',
     icon: 'TriangleAlert',
     tone: 'orange',
     about: 'Sudden acceleration',
   },
   {
     id: 'HARSH_CORNERING',
-    label: 'Harsh Cornering',
+    label: 'Harsh cornering',
     icon: 'TriangleAlert',
     tone: 'amber',
     about: 'Took a turn too sharply',
@@ -357,21 +357,21 @@ export const ALERT_TYPES: any = [
   },
   {
     id: 'GEOFENCE_ENTER',
-    label: 'Geofence Entry',
+    label: 'Geofence entry',
     icon: 'MapPinned',
     tone: 'teal',
     about: 'Entered a geofence',
   },
   {
     id: 'GEOFENCE_EXIT',
-    label: 'Geofence Exit',
+    label: 'Geofence exit',
     icon: 'MapPinned',
     tone: 'orange',
     about: 'Left a geofence',
   },
   {
     id: 'POWER_CUT',
-    label: 'Power Cut',
+    label: 'Power cut',
     icon: 'Zap',
     tone: 'amber',
     about: 'Tracker lost external power',
@@ -392,21 +392,21 @@ export const ALERT_TYPES: any = [
   },
   {
     id: 'LOW_BATTERY',
-    label: 'Low Battery',
+    label: 'Low battery',
     icon: 'BatteryLow',
     tone: 'amber',
     about: 'Device battery is low',
   },
   {
     id: 'DEVICE_OFFLINE',
-    label: 'Device Offline',
+    label: 'Device offline',
     icon: 'WifiOff',
     tone: 'dark',
     about: 'No report for a long time',
   },
   {
     id: 'MOCK_LOCATION',
-    label: 'Fake Location',
+    label: 'Fake location',
     icon: 'ShieldAlert',
     tone: 'purple',
     about: 'The phone reported a mock location',
@@ -439,7 +439,7 @@ export const vehicleImage = (e?: any) => assetUrl(`assets/vehicles/${e}`);
 export const VEHICLE_CATEGORIES: any = [
   {
     id: 'FORKLIFT',
-    label: 'ForkLifts',
+    label: 'Forklifts',
     image: vehicleImage('fork_lifts_img.png'),
   },
   {
@@ -454,7 +454,7 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'SMALL_TRUCK_COVERED',
-    label: 'Small Truck Covered',
+    label: 'Small truck covered',
     image: vehicleImage('small_truck_covered_img.png'),
   },
   {
@@ -489,22 +489,22 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'DUMPER_TRUCK',
-    label: 'Dumper Truck',
+    label: 'Dumper truck',
     image: vehicleImage('dumper_truck.png'),
   },
   {
     id: 'STREET_SWEEPER',
-    label: 'Street Sweeper',
+    label: 'Street sweeper',
     image: vehicleImage('street_sweeper_img.png'),
   },
   {
     id: 'TOWED_STREET_SWEEPER',
-    label: 'Towed Street Sweeper',
+    label: 'Towed street sweeper',
     image: vehicleImage('towed_street_sweeper_img.png'),
   },
   {
     id: 'ROAD_ROLLER_COMPACTOR',
-    label: 'Road Roller Compactor',
+    label: 'Road roller compactor',
     image: vehicleImage('road_roller_compactor_img.png'),
   },
   {
@@ -514,7 +514,7 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'SMALL_TRUCK_UNCOVERED',
-    label: 'Small Truck Uncovered',
+    label: 'Small truck uncovered',
     image: vehicleImage('small_truck_uncovered_img.png'),
   },
   {
@@ -524,17 +524,17 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'CONCRETE_CARRIER',
-    label: 'Concrete Carrier',
+    label: 'Concrete carrier',
     image: vehicleImage('concrete_carrier_img.png'),
   },
   {
     id: 'CONCRETE_MIXER',
-    label: 'Concrete Mixer',
+    label: 'Concrete mixer',
     image: vehicleImage('concrete_mixer_img.png'),
   },
   {
     id: 'GARBAGE_COMPACTOR',
-    label: 'Garbage Compactor',
+    label: 'Garbage compactor',
     image: vehicleImage('garbage_compactor_img.png'),
   },
   {
@@ -549,7 +549,7 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'VAN_DELIVERY',
-    label: 'Van Delivery',
+    label: 'Van delivery',
     image: vehicleImage('van_delivery_img.png'),
   },
   {
@@ -559,7 +559,7 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'HEAVY_TRUCK',
-    label: 'Heavy Truck',
+    label: 'Heavy truck',
     image: vehicleImage('heavy_truck_img.png'),
   },
   {
@@ -579,12 +579,12 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'FLATBED_TRUCK',
-    label: 'Flatbed Truck',
+    label: 'Flatbed truck',
     image: vehicleImage('flatbed_truck_img.png'),
   },
   {
     id: 'FIRE_RESCUE_TRUCK',
-    label: 'Fire&Rescue Truck',
+    label: 'Fire&rescue truck',
     image: vehicleImage('fire_rescue_truck_img.png'),
   },
 ];

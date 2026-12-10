@@ -2277,3 +2277,26 @@ body:has(.st-central :is(.td-confirm, .td-modal)) .st-central :is(.mt-mhf, .mt-s
   outline: 2px solid #03ad86;
   outline-offset: 2px;
 }
+
+/* Capitalization standard (Heeba, 10 Dec 2026): normal UI text shows as written (Title Case headings,
+   sentence case labels), never forced to capitals by the generated central.css. Same selectors, loaded later. */
+.st-central .lg__live,
+.st-central .td-brand__text small,
+.st-central .td-nav__section,
+.st-central .td-card__title.is-caps,
+.st-central .td-dist__sum small,
+.st-central .td-dist__label,
+.st-central .gp-layers__head,
+.st-central .td-trk__h,
+.st-central .gp-rpt__section,
+.st-central .td-trkf__sechead,
+.st-central .dspec-devgrid__maker,
+.st-central .vt-back__title,
+.st-central .mt-tile__stats dt {
+  text-transform: none;
+}
+/* 10 Dec 2026 (Heeba): the vehicle picture in every mini map header (Live and History) is lit up
+   (brighter, as under a white light), no glow around it. */
+.st-central .mt-tile__head > .td-entity-media {
+  filter: brightness(1.25) contrast(1.05);
+}

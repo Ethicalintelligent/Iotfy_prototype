@@ -272,6 +272,21 @@ const alertLabel = (stored: string) =>
     .replace(/_/g, ' ')
     .toLowerCase()
     .replace(/^\w/, (c) => c.toUpperCase());
+/** Sentence case for display (capitalization standard, 10 Dec 2026): the generated alert names,
+ *  field labels and categories stay as they are (saved / matched); only what is shown changes.
+ *  Later words lower-case, acronyms (SOS, BT) kept. */
+const sentence = (s: string) =>
+  s
+    .split(' ')
+    .map((w, i) =>
+      w.length > 1 && w === w.toUpperCase()
+        ? w
+        : i === 0
+          ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+          : w.toLowerCase(),
+    )
+    .join(' ');
+const alertText = (stored: string) => sentence(alertLabel(stored));
 
 /* ------------------------------------------------------------------ days and slots */
 
@@ -674,9 +689,9 @@ export function AlertConfigModule({
   // #47 — apply category filter
   const catOptions = useMemo(
     () => [
-      { value: '', label: 'All Categories' },
-      ...CATEGORIES.map((c) => ({ value: c.title, label: c.title })),
-      { value: OTHER, label: 'Other Alerts' },
+      { value: '', label: 'All categories' },
+      ...CATEGORIES.map((c) => ({ value: c.title, label: sentence(c.title) })),
+      { value: OTHER, label: 'Other alerts' },
     ],
     [],
   );
@@ -693,12 +708,12 @@ export function AlertConfigModule({
     [rows, catFilter],
   );
   const columns: GridColumn<ConfigRow>[] = [
-    { key: 'plate', label: 'Plate Number', width: 160, strong: true, value: (r) => r.plateNo },
+    { key: 'plate', label: 'Plate number', width: 160, strong: true, value: (r) => r.plateNo },
     {
       key: 'type',
-      label: 'Alert Name',
+      label: 'Alert name',
       width: 190,
-      value: (r) => alertLabel(r.type),
+      value: (r) => alertText(r.type),
       render: (r) => {
         const t = typeOf(r.type);
         return (
@@ -717,7 +732,7 @@ export function AlertConfigModule({
             >
               <Icon name={t?.icon ?? 'Bell'} size={13} />
             </span>
-            {alertLabel(r.type)}
+            {alertText(r.type)}
           </span>
         );
       },
@@ -735,33 +750,33 @@ export function AlertConfigModule({
     },
     {
       key: 'interval',
-      label: 'Interval Time',
+      label: 'Interval time',
       width: 130,
       value: (r) =>
-        r.intervalValue == null ? '——' : `${r.intervalValue} ${r.intervalUnit ?? 'Minutes'}`,
+        r.intervalValue == null ? '——' : `${r.intervalValue} ${(r.intervalUnit ?? 'Minutes').toLowerCase()}`,
       sortValue: (r) =>
         (r.intervalValue ?? 0) * (UNITS.find((u) => u.label === r.intervalUnit)?.s ?? 60),
     },
     {
       key: 'effective',
-      label: 'Effective Till',
+      label: 'Effective till',
       width: 140,
       value: (r) =>
         r.validUntil ? fmtLocalDate(new Date(r.validUntil)) : 'Forever',
       sortValue: (r) => r.validUntil ?? '9999',
     },
     { key: 'days', label: 'Days', width: 130, value: (r) => daysText(r.days) },
-    { key: 'start', label: 'Start Time', width: 110, value: (r) => r.from },
-    { key: 'end', label: 'End Time', width: 110, value: (r) => r.to },
+    { key: 'start', label: 'Start time', width: 110, value: (r) => r.from },
+    { key: 'end', label: 'End time', width: 110, value: (r) => r.to },
     {
       key: 'mode',
-      label: 'Notification Mode',
+      label: 'Notification mode',
       width: 170,
       value: (r) =>
         [
           ['PUSH', 'Push'],
           ['EMAIL', 'Email'],
-          ['SMS', 'Sms'],
+          ['SMS', 'SMS'],
         ]
           .filter(([k]) => r.modes.includes(k!))
           .map(([, l]) => l)
@@ -803,11 +818,11 @@ export function AlertConfigModule({
       picker={picker}
       rows={visibleRows}
       rowKey={(r) => r.id}
-      rowLabel={(r) => `${r.plateNo} · ${alertLabel(r.type)}`}
+      rowLabel={(r) => `${r.plateNo} · ${alertText(r.type)}`}
       columns={columns}
       plural="Alert Rules"
       searchPlaceholder="Search plate or alert..."
-      addLabel="Add Alert"
+      addLabel="Add alert"
       actions={
         <div className="vm-acx-filter">
           <Select
@@ -888,7 +903,7 @@ export function AlertConfigModule({
           title="Delete this alert rule?"
           busy={save.isPending}
           error={save.error ? save.error.message : null}
-          message={`${alertLabel(deleting.type)} alerts for ${deleting.plateNo} stop. This action cannot be undone.`}
+          message={`${alertText(deleting.type)} alerts for ${deleting.plateNo} stop. This action cannot be undone.`}
           onCancel={() => {
             setDeleting(null);
             save.reset();
@@ -1070,7 +1085,7 @@ function FieldInput({
     );
   }
   return (
-    <Row label={f.label} help={f.help} error={error} required={!!f.required && f.kind !== 'info'}>
+    <Row label={sentence(f.label)} help={f.help} error={error} required={!!f.required && f.kind !== 'info'}>
       {ctl}
     </Row>
   );
@@ -1274,13 +1289,13 @@ function EffectiveTill({
         value={v.effective}
         onChange={(o) => onChange({ effective: o })}
         aria-label="Effective till"
-        options={options.map((o) => ({ value: o, label: o }))}
+        options={options.map((o) => ({ value: o, label: sentence(o) }))}
       />
       {hint && <span className="vm-acx__hint">{hint}</span>}
       {v.effective === 'Custom Date Range' && (
         <div className="vm-acx__tillr">
           <label>
-            <span>Start Date</span>
+            <span>Start date</span>
             <input
               type="date"
               value={v.rangeFrom}
@@ -1290,7 +1305,7 @@ function EffectiveTill({
             />
           </label>
           <label>
-            <span>End Date</span>
+            <span>End date</span>
             <input
               type="date"
               value={v.rangeTo}
@@ -1389,11 +1404,11 @@ function Settings({
       ))}
       {!r.noIgnore && (
         <Row
-          label={r.ignoreMinutes ? 'Minutes to Ignore' : 'Seconds to Ignore'}
+          label={r.ignoreMinutes ? 'Minutes to ignore' : 'Seconds to ignore'}
           help={
             // IT-0065: Overspeed's own description (the developer's request); other alerts unchanged.
             t.code === 'OVERSPEED'
-              ? 'Wait for the configured duration before generating the Overspeed alert.'
+              ? 'Wait for the configured duration before generating the overspeed alert.'
               : 'Ignore repeat triggers within this window.'
           }
           error={errors.ignore}
@@ -1443,7 +1458,7 @@ function Settings({
       </Row>
       <Row
         label="Notification period"
-        help="Alert and escalation Email/SMS notifications will be sent only during the configured days and time slots."
+        help="Alert and escalation e-mail/SMS notifications will be sent only during the configured days and time slots."
         error={errors.days ?? errors.time}
       >
         <Period name={l.name} days={v.days} slots={v.slots} tried={tried} onChange={onChange} />
@@ -1687,7 +1702,7 @@ function AlertForm({
     const c = ctxOf(t, x);
     if (th)
       return c.base == null
-        ? `${th.label} not set`
+        ? `${sentence(th.label)} not set`
         : `Fires when ${th.label.toLowerCase()} ${th.up ? '>' : '<'} ${c.base}${c.unit ? ` ${c.unit}` : ''}`;
     const kind = LOOK[t.code]?.kind;
     return kind ? `Fires on ${kind.toLowerCase()}` : 'Fires on the alert condition';
@@ -1900,7 +1915,7 @@ function AlertForm({
     const rows: [string, ReactNode][] = [
       ['Alert', l.name],
       ['Severity', SEV_LABEL[x.severity]],
-      ['Alert On/Off', x.enabled ? 'On' : 'Off'],
+      ['Alert on/off', x.enabled ? 'On' : 'Off'],
       [
         'Vehicles',
         plateList.length ? (
@@ -1911,7 +1926,7 @@ function AlertForm({
       ],
       ...(l.desc ? ([['Description', l.desc]] as [string, ReactNode][]) : []),
       ...r.fields.map((f): [string, ReactNode] => [
-        f.label,
+        sentence(f.label),
         f.kind === 'info'
           ? (f.def ?? '')
           : `${x.fields[fieldKey(f, x.fields)] || '—'}${fieldUnit(f, x.fields) ? ` ${fieldUnit(f, x.fields)}` : ''}`,
@@ -1920,7 +1935,7 @@ function AlertForm({
         ? []
         : ([
             [
-              r.ignoreMinutes ? 'Minutes to Ignore' : 'Seconds to Ignore',
+              r.ignoreMinutes ? 'Minutes to ignore' : 'Seconds to ignore',
               `${x.ignore} ${r.ignoreMinutes ? 'minutes' : 'seconds'}`,
             ],
           ] as [string, ReactNode][])),
@@ -1937,7 +1952,7 @@ function AlertForm({
             ? x.rangeFrom && x.rangeTo
               ? `${fmt(x.rangeFrom)} – ${fmt(x.rangeTo)}`
               : 'Custom date range not set'
-            : x.effective,
+            : sentence(x.effective),
       ],
       ['Notification period', `${daysText(x.days)} · ${clock(env.from)} – ${clock(env.to)}`],
       [
@@ -2053,7 +2068,7 @@ function AlertForm({
             {busy
               ? `Submitting ${look(TYPES.find((t) => t.code === busy)!).name}…`
               : rule
-                ? 'Save Changes'
+                ? 'Save changes'
                 : selected.length > 1
                   ? `Submit ${name}`
                   : 'Submit'}
@@ -2073,7 +2088,7 @@ function AlertForm({
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search Alert Name"
+                placeholder="Search alert name"
                 aria-label="Search alert name"
               />
             </label>
@@ -2091,7 +2106,7 @@ function AlertForm({
                   {picked.length} / {TYPES.length}
                 </label>
                 <button type="button" className="td-link" onClick={() => selectAll(!allShown)}>
-                  {allShown ? 'Clear All' : 'Select All'}
+                  {allShown ? 'Clear all' : 'Select all'}
                 </button>
               </div>
             )}
@@ -2104,7 +2119,7 @@ function AlertForm({
               {groupsList.map((g) => (
                 <div key={g.title} className="vm-acx__group" role="group" aria-label={g.title}>
                   <div className="vm-acx__group-title" aria-hidden="true">
-                    {g.title}
+                    {sentence(g.title)}
                   </div>
                   {g.items.map((it) => {
                     const t = it.type;
@@ -2132,7 +2147,7 @@ function AlertForm({
                         onClick={() => clickType(t.code)}
                       >
                         <Icon name={t.icon} size={15} />
-                        <span>{l.name}</span>
+                        <span>{sentence(l.name)}</span>
                         {on && (
                           <i className="vm-acx__pill-check" aria-hidden="true">
                             <Icon name="Check" size={11} strokeWidth={3.4} />
@@ -2161,7 +2176,7 @@ function AlertForm({
           <section className="vm-acx__col vm-acx__cfg" aria-label="Alert settings">
             <div className="vm-acx__tabbar">
               <div className="vm-acx__tabhead">
-                Selected Alerts: <b>{selected.length}</b> · Submitted <b>{doneCount}</b> of{' '}
+                Selected alerts: <b>{selected.length}</b> · Submitted <b>{doneCount}</b> of{' '}
                 {selected.length}
               </div>
               <div className="vm-acx__tabs" role="tablist" aria-label="Selected alerts">

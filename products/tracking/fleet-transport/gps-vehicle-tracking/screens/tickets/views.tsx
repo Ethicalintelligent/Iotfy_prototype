@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import type { SettingsLike } from '../../tickets';
 import { TkIcon } from './icons';
 import { Dropdown, RIcon } from './ref-ui';
-import { AGENTS, PRIORITY, STATUS, fmtCsv, isActive, shortId } from './format';
+import { AGENTS, PRIORITY, STATUS, fmtCsv, isActive, sentence, shortId } from './format';
 import type { TicketAction, TicketData } from './useTicketData';
 
 /**
@@ -41,10 +41,13 @@ function Bars({
   title,
   rows,
   toneOf,
+  names,
 }: {
   title: string;
   rows: [string, number][];
   toneOf: (k: string) => string;
+  /** The rows are people's names: shown as they are (else stored values in sentence case). */
+  names?: boolean;
 }) {
   const max = Math.max(...rows.map((r) => r[1]), 1);
   return (
@@ -58,7 +61,7 @@ function Bars({
         <ul className="tk-bars">
           {rows.map(([label, n]) => (
             <li key={label} className={`tone-${toneOf(label)}`}>
-              <span>{label}</span>
+              <span>{names ? label : sentence(label)}</span>
               <span className="tk-track">
                 <i style={{ width: `${Math.round((n / max) * 100)}%` }} />
               </span>
@@ -75,18 +78,18 @@ function exportCsv(data: TicketData) {
   const cols = [
     'Ticket ID',
     'Subject',
-    'Plate Number',
+    'Plate number',
     'Category',
     'Priority',
     'Status',
     'Source',
     'Alert',
-    'Assigned To',
-    'Reported By',
+    'Assigned to',
+    'Reported by',
     'Created',
-    'SLA Due',
+    'SLA due',
     'Overdue',
-    'Escalation Level',
+    'Escalation level',
     'Reopened',
     'Resolved',
     'Resolution',
@@ -139,17 +142,17 @@ export function ReportsView({
 }) {
   const r = data.report;
   const tiles: [string, string | number, string, string, string][] = [
-    ['Total Tickets', r.total, 'brand', 'ticket', 'In your view'],
-    ['Still Open', r.open, 'blue', 'open', 'Not resolved yet'],
+    ['Total tickets', r.total, 'brand', 'ticket', 'In your view'],
+    ['Still open', r.open, 'blue', 'open', 'Not resolved yet'],
     [
-      'SLA Met',
+      'SLA met',
       r.slaMetPct == null ? '—' : `${r.slaMetPct}%`,
       'green',
       'done',
       'Within the deadline',
     ],
     [
-      'Avg Resolution',
+      'Avg resolution',
       r.avgResolutionH == null ? '—' : `${r.avgResolutionH} h`,
       'purple',
       'clock',
@@ -157,7 +160,7 @@ export function ReportsView({
     ],
     ['Escalated', r.escalated, 'red', 'up', 'SLA breached once or more'],
     ['Reopened', r.reopened, 'orange', 'reopen', 'Fix did not hold'],
-    ['From Alerts', r.fromAlerts, 'teal', 'siren', 'Raised from an alert'],
+    ['From alerts', r.fromAlerts, 'teal', 'siren', 'Raised from an alert'],
   ];
   return (
     <div id="view-reports">
@@ -207,7 +210,7 @@ export function ReportsView({
         <Bars title="By Status" rows={r.byStatus} toneOf={(s) => STATUS[s]?.tone ?? 'gray'} />
         <Bars title="By Priority" rows={r.byPriority} toneOf={(p) => PRIORITY[p] ?? 'gray'} />
         <Bars title="By Category" rows={r.byCategory} toneOf={() => 'brand'} />
-        <Bars title="By Assignee" rows={r.byAssignee} toneOf={() => 'teal'} />
+        <Bars title="By Assignee" rows={r.byAssignee} toneOf={() => 'teal'} names />
       </div>
     </div>
   );
@@ -340,7 +343,7 @@ export function SettingsView({
             <section className="tr-scard">
               <div className="tr-scard__head">
                 <TkIcon name="clock" size={16} />
-                SLA: hours to resolve, per priority
+                SLA: Hours to Resolve, per Priority
               </div>
               <div className="tr-sfields">
                 {SLA_FIELDS.map(([name, label]) => (
@@ -368,7 +371,7 @@ export function SettingsView({
             <section className="tr-scard">
               <label className="tr-scard__head tr-swhead">
                 <TkIcon name="up" size={16} />
-                Automatic escalation
+                Automatic Escalation
                 <input
                   type="checkbox"
                   name="escalation_enabled"
@@ -394,7 +397,7 @@ export function SettingsView({
             <section className="tr-scard">
               <div className="tr-scard__head">
                 <TkIcon name="done" size={16} />
-                Auto-close
+                Auto-Close
               </div>
               <label className="tr-sfield">
                 <span className="tr-slbl">Close resolved tickets after (days, 0 = never)</span>

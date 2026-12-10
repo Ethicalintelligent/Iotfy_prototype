@@ -375,3 +375,8 @@
   left: auto;
   right: 0;
 }
+/* Capitalization standard (10 Dec 2026): the report picker's group names show as written
+   (sentence case), not in capitals (reports.css is generated, so the override is here). */
+.st-reports .gp-rpt__section {
+  text-transform: none;
+}

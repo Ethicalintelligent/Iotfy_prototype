@@ -452,7 +452,7 @@ function VehicleTree({
                 </small>
               </>
             ) : (
-              <b>Select All</b>
+              <b>Select all</b>
             )}
           </Check>
         )}
@@ -748,13 +748,13 @@ export function FilterPanel({
       <span className="td-badge tone-brand" aria-hidden="true">
         <Icon name="Activity" size={15} />
       </span>
-      <label htmlFor={`td-trkf-${id}-status`}>{entity} Status</label>
+      <label htmlFor={`td-trkf-${id}-status`}>{entity} status</label>
       <MultiSelect
         id={`td-trkf-${id}-status`}
         value={chosenStatuses}
-        placeholder={`Select ${entity.toLowerCase()} Status`}
+        placeholder={`Select ${entity.toLowerCase()} status`}
         searchPlaceholder={`Search ${entity.toLowerCase()} status...`}
-        ariaLabel={`${entity} Status`}
+        ariaLabel={`${entity} status`}
         onChange={setChosenStatuses}
         options={statuses.map((s) => ({ value: s.id, label: s.label }))}
       />
@@ -769,7 +769,7 @@ export function FilterPanel({
       <MultiSelect
         id={`td-trkf-${id}-${f.id}`}
         value={values[f.id] ?? []}
-        placeholder={f.placeholder ?? `Select ${f.label}`}
+        placeholder={f.placeholder ?? `Select ${/^[A-Z][a-z]/.test(f.label) ? f.label.toLowerCase() : f.label}`}
         searchPlaceholder={`Search ${f.label.toLowerCase()}...`}
         ariaLabel={f.label}
         disabled={!f.options.length}

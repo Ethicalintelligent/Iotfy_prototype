@@ -523,7 +523,7 @@ export function CheckTree({
             mixed={shownOn > 0}
             onChange={(v) => set(shownIds, v)}
           >
-            <b>Select All</b>
+            <b>Select all</b>
             {/* IT-0069: ticked / total, as Tracking's filter */}
             <small>
               {shownOn} / {shownIds.length}
@@ -682,8 +682,8 @@ const GAUGE_LABEL: Record<string, string> = {
   idle: 'Idle',
   overspeed: 'Overspeed',
   towed: 'Towed',
-  notrans: 'No Transmit',
-  ytt: 'Yet to Transmit',
+  notrans: 'No transmit',
+  ytt: 'Yet to transmit',
 };
 const GAUGE_MOVING = new Set(['running', 'overspeed', 'towed']);
 
@@ -1032,7 +1032,7 @@ export function Share({
           >
             <div className="mt-share__head">
               <span>
-                <strong>Share tracking</strong>
+                <strong>Share Tracking</strong>
                 <small>{subject}</small>
               </span>
               <button

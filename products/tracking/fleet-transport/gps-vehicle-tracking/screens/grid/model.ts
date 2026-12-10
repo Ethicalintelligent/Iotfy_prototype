@@ -4,6 +4,14 @@
 export type Status =
   'Running' | 'Stopped' | 'Idle' | 'Overspeed' | 'Towed' | 'No Transmit' | 'Yet to Transmit';
 
+/** A status as shown on screen (sentence case, 10 Dec 2026 capitalization standard); the values stay as they are. */
+export const statusText = (s: string): string =>
+  s === 'No Transmit' ? 'No transmit' : s === 'Yet to Transmit' ? 'Yet to transmit' : s;
+
+/** The operator shown when nobody is assigned; `isUnassigned` also accepts the older "Not Assigned" spelling. */
+export const NOT_ASSIGNED = 'Not assigned';
+export const isUnassigned = (s: string | null | undefined): boolean => /^not assigned$/i.test(String(s ?? '').trim());
+
 export interface SensorReading {
   name: string;
   value: string;
@@ -149,7 +157,7 @@ export const STATUS_CHOICES: [StatusChoice, string][] = [
   ['Running', 'Running'],
   ['Stopped', 'Stopped'],
   ['Idle', 'Idle'],
-  ['No Transmit', 'No Trans'],
+  ['No Transmit', 'No trans'],
   ['Overspeed', 'Overspeed'],
   ['Towed', 'Towed'],
   ['Yet to Transmit', 'YTT'],
@@ -265,7 +273,7 @@ export function matches(v: GridVehicle, f: Filters): boolean {
   if (f.manager && v.fleetManager !== f.manager) return false;
   if (f.supervisor && v.supervisor !== f.supervisor) return false;
   if (f.operator && v.operator !== f.operator) return false;
-  if (f.unassigned && v.operator !== 'Not Assigned') return false;
+  if (f.unassigned && !isUnassigned(v.operator)) return false;
   if (f.ignition !== 'Any' && v.engine !== f.ignition) return false;
   for (const s of f.installed) {
     if (s === 'Temperature' && !v.sensors.some((x) => /temp/i.test(x.name))) return false;
