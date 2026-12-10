@@ -49,6 +49,11 @@ export interface ProductSpec {
    * packages don't.
    */
   plainMenu?: boolean;
+  /**
+   * Show the menu as one list: no section headings and no gaps between sections (the sections still
+   * decide what fleet roles see and how editions and packages compose the menu). Editions inherit it.
+   */
+  flatMenu?: boolean;
   /** Rail look: `grouped` = full-width dividers and a brand-pill active item. Look only. */
   railLook?: 'default' | 'grouped';
   /** Name beside the logo in the open rail; default is the product name. */

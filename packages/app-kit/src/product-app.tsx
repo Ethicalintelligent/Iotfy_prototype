@@ -123,8 +123,11 @@ export function productMenu(spec: ProductSpec, opts: { fleet?: boolean } = {}): 
         : []),
     ],
   }));
-  if (opts.fleet) return sections.filter((s) => s.heading !== 'Reports');
-  if (spec.plainMenu) return sections;
+  // flatMenu: one list without headings, after the fleet roles' filter (which works on the sections)
+  const flat = (list: RailSection[]): RailSection[] =>
+    spec.flatMenu ? [{ heading: '', items: list.flatMap((s) => s.items) }] : list;
+  if (opts.fleet) return flat(sections.filter((s) => s.heading !== 'Reports'));
+  if (spec.plainMenu) return flat(sections);
   return [
     ...sections,
     {
