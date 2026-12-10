@@ -18,6 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:types": "pnpm --filter @iotify/data db:types",
+    "db:status": "node packages/data/scripts/migrate.mjs status",
+    "db:migrate": "node packages/data/scripts/migrate.mjs migrate",
     "e2e": "playwright test",
     "iter": "node tools/iterations/it.js",
     "dev:setup": "node tools/dev-setup/setup.js",

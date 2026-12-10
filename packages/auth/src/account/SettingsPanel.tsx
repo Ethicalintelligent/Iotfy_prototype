@@ -1,11 +1,13 @@
 // IT-0077: Application Settings, from the account menu, as the approved reference. Stored per user
 // in gps.user_settings (one row per user, an upsert on user_id). Save Changes writes the row; Reset
-// goes back to the saved values (or the defaults), on the page too; a failed save explains itself and
-// shows Neon's exact error. Theme mode (Light / Dark / System) and the primary colour apply at once in
+// goes back to the saved values (or the defaults), on the page too; a failed save shows a plain
+// message with Try again, and Neon's exact error under Details (and in the console in development).
+// Theme mode (Light / Dark / System) and the primary colour apply at once in
 // the Customer Apps (theme controller in @iotify/ui; dev/britney, 10 Dec 2026); elsewhere the
 // Appearance card is hidden. Landing page, map type and units are stored only (applying them is a
 // later step).
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -347,24 +349,51 @@ export function SettingsPanel({ userId, onClose }: { userId: number; onClose: ()
         userId={userId}
         saved={saved}
         hasRow={!!row}
-        loadError={q.error?.message ?? null}
+        loadError={q.error ?? null}
+        onRetryLoad={() => void q.refetch()}
         onClose={onClose}
       />
     </RefPanel>
   );
 }
 
-/** A friendly sentence for a failed load or save, followed by Neon's exact text (root CLAUDE.md §4). */
-function friendly(raw: string): string {
-  if (/gps\.user_settings" does not exist/.test(raw))
-    return (
-      'Settings can’t be saved on this database yet (its settings table is missing; migration 024). ' +
-      'Your theme is kept in this browser meanwhile. Neon: ' +
-      raw
-    );
-  if (/user_settings_theme_mode_check/.test(raw))
-    return 'This database doesn’t accept the System theme yet (migration 032). Neon: ' + raw;
-  return 'Your settings couldn’t be saved. Please try again. Neon: ' + raw;
+/** A failed load or save, in plain words; `raw` is Neon's exact text (root CLAUDE.md §4), shown
+ *  only under Details. */
+type Problem = { kind: 'unavailable' | 'offline' | 'other'; text: string; raw: string };
+
+/** The database is behind the code: table or column missing (42P01, 42703), or the theme_mode
+ *  rule without System (migration 032 not run). */
+const BEHIND = new Set(['42P01', '42703']);
+
+function explain(err: unknown, loading = false): Problem {
+  const e = (err ?? {}) as { message?: string; code?: string; constraint?: string };
+  const raw = String(e.message ?? err);
+  if (e.code === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false))
+    return {
+      kind: 'offline',
+      raw,
+      text: 'No connection. Your changes are saved on this device and will sync when you’re back online.',
+    };
+  if (BEHIND.has(e.code ?? '') || e.constraint === 'user_settings_theme_mode_check')
+    return {
+      kind: 'unavailable',
+      raw,
+      text: loading
+        ? 'We couldn’t load your account settings right now. Your theme is still saved on this device. Please try again later.'
+        : 'We couldn’t save your settings to your account right now. Your theme is still saved on this device. Please try again later.',
+    };
+  return {
+    kind: 'other',
+    raw,
+    text: loading
+      ? 'Your saved settings couldn’t be loaded. Please try again.'
+      : 'Your settings couldn’t be saved. Please try again.',
+  };
+}
+
+/** Technical details in the console, in development only. */
+function logDev(what: string, err: unknown) {
+  if (import.meta.env.DEV) console.error(`[Application Settings] ${what}:`, err);
 }
 
 /** Arrow keys, Home and End move the choice in a radio group (WAI-ARIA radio group pattern). */
@@ -398,21 +427,36 @@ function radioKeys<T extends string>(
 
 const MODES = ['Light', 'Dark', 'System'] as const;
 
+/** "Try again" under a failed save: a text button in the accent colour. */
+const linkBtn: CSSProperties = {
+  padding: 0,
+  border: 'none',
+  background: 'none',
+  fontFamily: 'inherit',
+  fontSize: 12,
+  fontWeight: 700,
+  color: 'var(--eit-mint)',
+  textDecoration: 'underline',
+  cursor: 'pointer',
+};
+
 function SettingsForm({
   userId,
   saved,
   hasRow,
   loadError,
+  onRetryLoad,
   onClose,
 }: {
   userId: number;
   saved: Settings;
   hasRow: boolean;
-  loadError: string | null;
+  loadError: Error | null;
+  onRetryLoad: () => void;
   onClose: () => void;
 }) {
   const [s, setS] = useState<Settings>(saved);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Problem | null>(null);
   const save = useSaveRecord();
   const toast = useToast();
   // Light / dark / system and the accent apply at once in the apps that offer them (Customer Apps);
@@ -466,11 +510,25 @@ function SettingsForm({
       toast('Settings saved');
       onClose();
     } catch (e) {
-      setError(friendly((e as Error).message));
+      logDev('save failed', e);
+      setError(explain(e));
     }
   };
 
-  const shownError = error ?? (loadError ? friendly(loadError) : null);
+  // Offline: save by itself once the connection is back.
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  useEffect(() => {
+    if (error?.kind !== 'offline') return;
+    const retry = () => void submitRef.current();
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [error]);
+  useEffect(() => {
+    if (loadError) logDev('load failed', loadError);
+  }, [loadError]);
+
+  const shownError = error ?? (loadError ? explain(loadError, true) : null);
   return (
     <>
       <div
@@ -739,8 +797,27 @@ function SettingsForm({
 
       <div style={{ ...S.foot, padding: '16px 20px' }}>
         {shownError && (
-          <div role="alert" style={S.error}>
-            {shownError}
+          <div
+            role="alert"
+            style={{ ...S.error, display: 'flex', flexDirection: 'column', gap: 4 }}
+          >
+            <span>{shownError.text}</span>
+            <span style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+              {shownError.kind !== 'offline' && (
+                <button
+                  type="button"
+                  style={linkBtn}
+                  disabled={save.isPending}
+                  onClick={() => (error ? void submit() : onRetryLoad())}
+                >
+                  Try again
+                </button>
+              )}
+              <details style={{ fontWeight: 400, color: 'var(--text-muted)' }}>
+                <summary style={{ cursor: 'pointer' }}>Details</summary>
+                {shownError.raw}
+              </details>
+            </span>
           </div>
         )}
         <div style={S.footGrid}>
