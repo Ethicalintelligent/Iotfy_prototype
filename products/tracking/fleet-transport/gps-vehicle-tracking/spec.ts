@@ -37,6 +37,8 @@ export const vehicleSpec: ProductSpec = {
   // rail shows only the menu above.
   ownScreensFirst: true,
   plainMenu: true,
+  // One list without the Monitor / Manage / Reports headings (Heeba, 10 Dec 2026: the grouping was a UX issue)
+  flatMenu: true,
   // Sidebar and header like the partner portal's (IT-0026): the standard rail look.
   railBrand: 'EIT Smart Track',
   kpis: (c) => [
