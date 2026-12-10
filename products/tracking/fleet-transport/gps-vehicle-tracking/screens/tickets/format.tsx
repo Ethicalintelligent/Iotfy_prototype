@@ -31,6 +31,24 @@ export const CATEGORIES = [
   'Billing',
   'Other',
 ] as const;
+/** Display label of a stored Title Case value (status, priority, category, alert type) in
+ *  sentence case, abbreviations kept: "In Progress" → "In progress", "SIM / Connectivity" →
+ *  "SIM / connectivity", "GPS Not Updating" → "GPS not updating" (capitalization standard,
+ *  10 Dec 2026). Only for showing: the stored value, filters and comparisons keep the original.
+ *  `mid`: inside a sentence, so the first word is lower case too ("is now in progress"). */
+export function sentence(v?: string | null, mid = false): string {
+  if (!v) return v ?? '';
+  let first = !mid;
+  return v.replace(/[A-Za-z][A-Za-z0-9'-]*/g, (w) => {
+    const keep = /^[A-Z0-9]{2,}$/.test(w) || /[a-z][A-Z]/.test(w);
+    if (first) {
+      first = false;
+      return w;
+    }
+    return keep ? w : w.toLowerCase();
+  });
+}
+
 export const AGENTS = [
   'Support Desk',
   'Omar Haddad',

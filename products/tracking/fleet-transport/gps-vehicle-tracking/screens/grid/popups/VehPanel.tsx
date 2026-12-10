@@ -8,6 +8,7 @@ import {
   GREEN,
   NEUTRAL,
   RED,
+  statusText,
 } from '../model';
 import { useThemedTooltips } from '../useThemedTooltips';
 import { I, IC, Pic, stopMap, gaugeOf, hasDriver, hm, opId, rng, st, type PV } from './kit';
@@ -75,7 +76,7 @@ function Sensors({ v }: { v: PV }) {
           true,
         )}
       </span>
-      <span className="pp-sens" title={`GSM Signal: ${val('gsm')}`} style={SENS_BOX}>
+      <span className="pp-sens" title={`GSM signal: ${val('gsm')}`} style={SENS_BOX}>
         <span style={{ display: 'block', width: 12, height: 12, background: fillOf(col('gsm')), WebkitMask: GSM_MASK, mask: GSM_MASK }} />
       </span>
       <span className="pp-sens" title={`Ignition: ${val('ignition')}`} style={{ ...SENS_BOX, color: col('ignition') === GREEN ? 'rgb(18, 149, 95)' : col('ignition') }}>
@@ -120,9 +121,9 @@ function Speedo({ s, status }: { s: number; status: string }) {
   return (
     <div style={{ position: 'relative', width: 126, height: 82, flexShrink: 0, margin: '0px 8px 0px 10px' }}>
       <div
-        title={`Status: ${status} · ${s} km/hr`}
+        title={`Status: ${statusText(status)} · ${s} km/hr`}
         role="img"
-        aria-label={`Speed ${s} km/hr, status ${status}`}
+        aria-label={`Speed ${s} km/hr, status ${statusText(status)}`}
         style={{ position: 'absolute', width: 124, height: 86.8, flexShrink: 0, left: 1, top: -2.7 }}
       >
         <div style={{ position: 'absolute', left: 0, top: 0, width: 160, height: 112, transform: 'scale(0.775)', transformOrigin: '0px 0px' }}>
@@ -329,7 +330,7 @@ export function VehPanel({
           }}
         >
           {v.img && <Pic src={v.img} style={{ width: 62, height: 34, objectFit: 'contain', margin: '0 0 4px 6px' }} />}
-          <span style={LAB}>Plate Number</span>
+          <span style={LAB}>Plate number</span>
           <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, color: '#0B1B2B', whiteSpace: 'nowrap' }}>{v.plate}</span>
         </div>
         <div
@@ -401,7 +402,7 @@ export function VehPanel({
           <div className="pp-dates">
             <div className="pp-dh">
               <I d={IC.cal2} size={12} />
-              <span>Selected History Dates</span>
+              <span>Selected history dates</span>
             </div>
             <div className="pp-dl" ref={list}>
               {dates.map((x, i) => (
@@ -432,7 +433,7 @@ export function VehPanel({
             </div>
             <div style={{ width: 1, background: 'rgb(227, 230, 234)', flexShrink: 0 }} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-              <span style={{ ...LAB, fontWeight: 400, whiteSpace: 'nowrap' }}>Vehicle Sensors:</span>
+              <span style={{ ...LAB, fontWeight: 400, whiteSpace: 'nowrap' }}>Vehicle sensors:</span>
               <Sensors v={v} />
             </div>
           </div>
@@ -490,7 +491,7 @@ export function VehPanel({
             }}
           />
         </button>
-        <span className="pp-minispd" style={{ color: st(status).dot }} title={`${status} · ${speed} km/h`}>
+        <span className="pp-minispd" style={{ color: st(status).dot }} title={`${statusText(status)} · ${speed} km/h`}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="m12 14 4-4" />
             <path d="M3.34 19a10 10 0 1 1 17.32 0" />

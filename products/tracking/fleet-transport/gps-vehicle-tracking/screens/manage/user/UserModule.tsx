@@ -40,17 +40,17 @@ const ISO_TO_CALLING: Record<string, { code: string; digits: number }> = {
 };
 const ADMIN = 'Company Admin';
 const PROFILE: { key: string; col: string; label: string; placeholder?: string; max: number }[] = [
-  { key: 'username', col: 'user_name', label: 'User Name', placeholder: 'e.g. areyes', max: 60 },
+  { key: 'username', col: 'user_name', label: 'User name', placeholder: 'e.g. areyes', max: 60 },
   {
     key: 'mobile',
     col: 'mobile',
-    label: 'Mobile Number',
+    label: 'Mobile number',
     placeholder: 'e.g. +91 98400 11220',
     max: 30,
   },
-  { key: 'pincode', col: 'postal_code', label: 'Postal/Pin Code', max: 20 },
-  { key: 'addressLine1', col: 'address_line1', label: 'Address Line 1', max: 200 },
-  { key: 'addressLine2', col: 'address_line2', label: 'Address Line 2', max: 200 },
+  { key: 'pincode', col: 'postal_code', label: 'Postal/PIN code', max: 20 },
+  { key: 'addressLine1', col: 'address_line1', label: 'Address line 1', max: 200 },
+  { key: 'addressLine2', col: 'address_line2', label: 'Address line 2', max: 200 },
   { key: 'city', col: 'city', label: 'City', max: 100 },
   { key: 'state', col: 'state', label: 'State', max: 100 },
   { key: 'country', col: 'country', label: 'Country', max: 100 },
@@ -224,8 +224,8 @@ export function UserModule({
     );
 
   const columns: GridColumn<UserRow>[] = [
-    { key: 'email', label: 'Login E-mail', width: 230, strong: true, value: (u) => u.email },
-    { key: 'name', label: 'Full Name', width: 190, value: (u) => u.name },
+    { key: 'email', label: 'Login e-mail', width: 230, strong: true, value: (u) => u.email },
+    { key: 'name', label: 'Full name', width: 190, value: (u) => u.name },
     {
       key: 'role',
       label: 'Role',
@@ -272,11 +272,11 @@ export function UserModule({
     maxRows: 200,
     secret: ['password'],
     columns: [
-      { key: 'firstName', label: 'First Name', required: true },
-      { key: 'lastName', label: 'Last Name' },
+      { key: 'firstName', label: 'First name', required: true },
+      { key: 'lastName', label: 'Last name' },
       {
         key: 'email',
-        label: 'Email Id',
+        label: 'Email ID',
         required: true,
         hint: 'The login e-mail; must not belong to another user',
       },
@@ -296,13 +296,13 @@ export function UserModule({
       },
       {
         key: 'username',
-        label: 'User Name',
+        label: 'User name',
         hint: 'No @ or spaces; must not belong to another user',
       },
-      { key: 'mobile', label: 'Mobile Number', hint: 'Digits, spaces and + ( ) -' },
-      { key: 'pincode', label: 'Postal/Pin Code' },
-      { key: 'addressLine1', label: 'Address Line 1' },
-      { key: 'addressLine2', label: 'Address Line 2' },
+      { key: 'mobile', label: 'Mobile number', hint: 'Digits, spaces and + ( ) -' },
+      { key: 'pincode', label: 'Postal/PIN code' },
+      { key: 'addressLine1', label: 'Address line 1' },
+      { key: 'addressLine2', label: 'Address line 2' },
       { key: 'city', label: 'City' },
       { key: 'state', label: 'State' },
       { key: 'country', label: 'Country' },
@@ -362,7 +362,7 @@ export function UserModule({
         ) : undefined
       }
       searchPlaceholder="Search user..."
-      addLabel="Add User"
+      addLabel="Add user"
       onAdd={
         canEdit
           ? () => {
@@ -637,7 +637,7 @@ function UserForm({
         setErrors({});
         setBanner(null);
       } : undefined}
-      submitLabel={user ? 'Save Changes' : 'Add User'}
+      submitLabel={user ? 'Save changes' : 'Add user'}
       submitting={save.isPending}
       formId="um-user-form"
     >
@@ -645,10 +645,10 @@ function UserForm({
         <form id="um-user-form" className="td-form" onSubmit={(e) => void submit(e)} noValidate>
           {banner && <Banner>{banner}</Banner>}
           <FormSection title="User Information" icon="Info" cols={3}>
-            <Fx label="First Name" required error={errors.firstName}>
+            <Fx label="First name" required error={errors.firstName}>
               <input value={v.firstName} onChange={field('firstName')} maxLength={100} autoFocus />
             </Fx>
-            <Fx label="Last Name" error={errors.lastName}>
+            <Fx label="Last name" error={errors.lastName}>
               <input value={v.lastName} onChange={field('lastName')} maxLength={100} />
             </Fx>
             <Fx
@@ -666,7 +666,7 @@ function UserForm({
               />
             </Fx>
             <Fx
-              label="Email Id"
+              label="Email ID"
               required
               error={errors.email}
               hint={user ? 'The login e-mail cannot be changed.' : undefined}
@@ -687,7 +687,7 @@ function UserForm({
                 placeholder={user ? 'Leave empty to keep current' : PASSWORD_HINT}
               />
             </Fx>
-            <Fx label="Confirm Password" required={!user} error={errors.confirm}>
+            <Fx label="Confirm password" required={!user} error={errors.confirm}>
               <Password
                 value={v.confirm}
                 onChange={(p) => setV((x) => ({ ...x, confirm: p }))}

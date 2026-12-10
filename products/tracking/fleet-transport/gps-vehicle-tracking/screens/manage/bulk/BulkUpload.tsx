@@ -9,7 +9,7 @@ import { useFleetAssets } from '../../fleet-rows';
 import { ErrorState, Icon, Loading, Modal, Table } from '../../smart-track/kit';
 import { exportCsv } from '../grid/export';
 import { OPERATOR_LISTS, operatorDateErrors } from '../modules/defs';
-import type { ModuleSource, Values } from '../form/types';
+import { lowerNoun, type ModuleSource, type Values } from '../form/types';
 import { Pill } from '../ui';
 
 export type Fail = (key: string, message: string) => void;
@@ -118,13 +118,13 @@ const VEHICLES: BulkConfig = {
   noun: 'vehicle',
   partial: false,
   columns: [
-    { key: 'plateNo', label: 'Plate Number', required: true },
-    { key: 'name', label: 'Call Sign', required: true },
+    { key: 'plateNo', label: 'Plate number', required: true },
+    { key: 'name', label: 'Call sign', required: true },
     { key: 'make', label: 'Make' },
     { key: 'model', label: 'Model' },
     { key: 'year', label: 'Year' },
     { key: 'odometerKm', label: 'Odometer (km)' },
-    { key: 'fuelType', label: 'Type of Fuel' },
+    { key: 'fuelType', label: 'Type of fuel' },
   ],
   toValues(c, fail) {
     const fuel = c.fuelType!.toUpperCase();
@@ -148,30 +148,30 @@ const OPERATORS: BulkConfig = {
   noun: 'operator',
   partial: true,
   columns: [
-    { key: 'name', label: 'Operator Name', required: true },
-    { key: 'tagId', label: 'Tag Id', hint: "e.g. OPR-1042; not yet another operator's" },
+    { key: 'name', label: 'Operator name', required: true },
+    { key: 'tagId', label: 'Tag ID', hint: "e.g. OPR-1042; not yet another operator's" },
     { key: 'designation', label: 'Designation', hint: OPERATOR_LISTS.designations.join(', ') },
-    { key: 'email', label: 'Email Address' },
-    { key: 'contactNo', label: 'Contact No', required: true, hint: 'e.g. +91 98400 22110' },
-    { key: 'emergencyContact', label: 'Emergency Contact No' },
-    { key: 'address1', label: 'Address Line 1', required: true },
-    { key: 'address2', label: 'Address Line 2' },
+    { key: 'email', label: 'Email address' },
+    { key: 'contactNo', label: 'Contact no', required: true, hint: 'e.g. +91 98400 22110' },
+    { key: 'emergencyContact', label: 'Emergency contact no' },
+    { key: 'address1', label: 'Address line 1', required: true },
+    { key: 'address2', label: 'Address line 2' },
     { key: 'city', label: 'City', required: true },
     { key: 'state', label: 'State', required: true },
     { key: 'country', label: 'Country', required: true, hint: OPERATOR_LISTS.countries.join(', ') },
-    { key: 'postalCode', label: 'Postal/Pin Code', required: true },
-    { key: 'branchLocation', label: 'Branch Location' },
-    { key: 'dob', label: 'Date of Birth', hint: DATE_HINT },
-    { key: 'doj', label: 'Date of Joining', hint: DATE_HINT },
-    { key: 'dol', label: 'Date of Leaving', hint: DATE_HINT },
-    { key: 'insuranceNo', label: 'Insurance Number' },
-    { key: 'licenseNo', label: 'License Number' },
+    { key: 'postalCode', label: 'Postal/PIN code', required: true },
+    { key: 'branchLocation', label: 'Branch location' },
+    { key: 'dob', label: 'Date of birth', hint: DATE_HINT },
+    { key: 'doj', label: 'Date of joining', hint: DATE_HINT },
+    { key: 'dol', label: 'Date of leaving', hint: DATE_HINT },
+    { key: 'insuranceNo', label: 'Insurance number' },
+    { key: 'licenseNo', label: 'License number' },
     {
       key: 'licenseCategory',
-      label: 'License Category',
+      label: 'License category',
       hint: OPERATOR_LISTS.licenseCategories.join(', '),
     },
-    { key: 'licenseExpiry', label: 'License Expiry Date', hint: DATE_HINT },
+    { key: 'licenseExpiry', label: 'License expiry date', hint: DATE_HINT },
     { key: 'status', label: 'Status', hint: 'Active or Inactive; empty = Active' },
   ],
   toValues(c, fail) {
@@ -188,9 +188,9 @@ const OPERATORS: BulkConfig = {
       dol: date(c.dol!, 'dol', fail),
     };
     operatorDateErrors(dates).forEach((m) => {
-      const key = m.startsWith('Date of Birth')
+      const key = m.startsWith('Date of birth')
         ? 'dob'
-        : m.startsWith('Date of Joining')
+        : m.startsWith('Date of joining')
           ? 'doj'
           : 'dol';
       fail(key, m.replace(/^Date of \w+ /, '').replace(/\.$/, ''));
@@ -225,30 +225,30 @@ function devicesConfig(source: ModuleSource): BulkConfig {
     noun: 'device',
     partial: true,
     columns: [
-      { key: 'deviceName', label: 'Device Name', hint: 'e.g. Truck 12 Tracker' },
+      { key: 'deviceName', label: 'Device name', hint: 'e.g. Truck 12 Tracker' },
       {
         key: 'imei',
-        label: 'IMEI No',
+        label: 'IMEI no',
         required: true,
         hint: '8–20 letters or digits; a device not yet in Manage › Device',
       },
-      { key: 'serialNo', label: 'Serial Number' },
+      { key: 'serialNo', label: 'Serial number' },
       {
         key: 'simNumber',
-        label: 'SIM Card Number',
+        label: 'SIM card number',
         hint: 'The phone number or ICCID of a SIM card already added in Manage › SIM Card and not in another device. Empty = no SIM',
       },
       {
         key: 'protocol',
-        label: 'Manufacturer Name',
+        label: 'Manufacturer name',
         required: true,
         hint: 'The tracker type, e.g. GT06, Teltonika, Queclink',
       },
       { key: 'model', label: 'Model', required: true, hint: 'e.g. GT06N, FMB920' },
-      { key: 'purchaseDate', label: 'Date of Purchase', hint: DATE_HINT },
-      { key: 'warrantyExpiry', label: 'Warranty Expiry Date', hint: DATE_HINT },
-      { key: 'extendedWarranty', label: 'Extended Warranty Date', hint: DATE_HINT },
-      { key: 'expiryReminder', label: 'Expiry Reminder', hint: REMINDER_LIST },
+      { key: 'purchaseDate', label: 'Date of purchase', hint: DATE_HINT },
+      { key: 'warrantyExpiry', label: 'Warranty expiry date', hint: DATE_HINT },
+      { key: 'extendedWarranty', label: 'Extended warranty date', hint: DATE_HINT },
+      { key: 'expiryReminder', label: 'Expiry reminder', hint: REMINDER_LIST },
       { key: 'status', label: 'Status', hint: 'Active or Inactive; empty = Active' },
     ],
     toValues(c, fail) {
@@ -315,26 +315,26 @@ function simsConfig(source: ModuleSource): BulkConfig {
     columns: [
       {
         key: 'msisdn',
-        label: 'SIM Card No',
+        label: 'SIM card no',
         required: true,
         hint: 'The phone number: 6–15 digits, + optional; not yet in Manage › SIM Card',
       },
       {
         key: 'iccid',
-        label: 'Serial Number',
+        label: 'Serial number',
         required: true,
         hint: 'The 18–22 digit ICCID; not yet in Manage › SIM Card',
       },
-      { key: 'pinCode', label: 'Pin Code', hint: '4–8 digits' },
-      { key: 'pukCode', label: 'Puk Code', hint: '4–16 digits' },
-      { key: 'supportNo', label: 'Support Number', hint: 'e.g. 1800 425 1900' },
+      { key: 'pinCode', label: 'PIN code', hint: '4–8 digits' },
+      { key: 'pukCode', label: 'PUK code', hint: '4–16 digits' },
+      { key: 'supportNo', label: 'Support number', hint: 'e.g. 1800 425 1900' },
       { key: 'provider', label: 'Provider', required: true, hint: 'e.g. Airtel, Jio, STC' },
       { key: 'plan', label: 'Plan', required: true },
-      { key: 'purchaseDate', label: 'Date of Purchase', hint: DATE_HINT },
-      { key: 'subscriptionDate', label: 'Subscription Date', hint: DATE_HINT },
+      { key: 'purchaseDate', label: 'Date of purchase', hint: DATE_HINT },
+      { key: 'subscriptionDate', label: 'Subscription date', hint: DATE_HINT },
       {
         key: 'expiryReminder',
-        label: 'Expiry Reminder',
+        label: 'Expiry reminder',
         hint: `One or more of ${REMINDER_LIST}, comma-separated; empty = none`,
       },
       { key: 'status', label: 'Status', hint: 'Active or Inactive; empty = Active' },
@@ -468,7 +468,7 @@ export function BulkUploadButton({
             ? simsConfig(source)
             : null;
   if (!cfg) return null;
-  const label = `Bulk upload ${cfg.plural === 'SIM Cards' ? 'SIM cards' : cfg.plural.toLowerCase()}`;
+  const label = `Bulk upload ${lowerNoun(cfg.plural)}`;
   const done = (n: number) => {
     setOpen(false);
     onDone(n, cfg.noun);
@@ -710,7 +710,7 @@ function VehicleImport({
   const ready = !!result && !result.errors.length && result.valid > 0;
   return (
     <Modal
-      title={`Import ${cfg.plural.toLowerCase()}`}
+      title={`Import ${cfg.plural}`}
       onClose={busy ? () => {} : onClose}
       width={720}
       footer={
@@ -732,7 +732,7 @@ function VehicleImport({
             {busy === 'COMMIT'
               ? 'Importing…'
               : ready
-                ? `Import ${result!.valid} ${cfg.plural.toLowerCase()}`
+                ? `Import ${result!.valid} ${lowerNoun(cfg.plural)}`
                 : 'Import'}
           </button>
         </>
@@ -819,7 +819,6 @@ export function PartialImport({
   const [busy, setBusy] = useState<'VALIDATE' | 'COMMIT' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [imported, setImported] = useState(0);
-  const word = cfg.plural.toLowerCase();
   const pending = rows.filter((r) => !r.saved && !hasErrors(r));
   const failed = rows.filter(hasErrors);
   const savedCount = rows.filter((r) => r.saved).length;
@@ -881,7 +880,7 @@ export function PartialImport({
           value: (r: Parsed) => (cfg.secret?.includes(c.key) ? '' : (r.cells[c.key] ?? '')),
         })),
         {
-          label: 'Upload Errors',
+          label: 'Upload errors',
           value: (r: Parsed) =>
             Object.entries(r.errors)
               .map(([k, m]) => `${columnName(cfg, k)}: ${m}`)
@@ -892,7 +891,7 @@ export function PartialImport({
     );
   return (
     <Modal
-      title={`Bulk upload ${word}`}
+      title={`Bulk Upload ${cfg.plural}`}
       onClose={busy ? () => {} : close}
       width={760}
       footer={

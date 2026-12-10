@@ -674,7 +674,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       ];
       const speed = str(v.speedLimit);
       if (speed && (!Number.isInteger(Number(speed)) || Number(speed) < 1 || Number(speed) > 300))
-        errs.push('Speed Limit must be a whole number from 1 to 300 km/h.');
+        errs.push('Speed limit must be a whole number from 1 to 300 km/h.');
       // Errors that belong to a field are also shown on it (bug sheet, Manage #52 / #75).
       const onField: Record<string, string> = {};
       const plate = str(v.plateNo).toUpperCase();
@@ -688,11 +688,11 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const tracker = trackerFrom({ ...v, make: v.trackerMake, model: v.trackerModel });
       const type = str(v.trackingType);
       if (type && type !== 'Dashcam') {
-        if (!tracker.make) onField.trackerMake = 'Device Manufacturer is required';
-        if (!tracker.model) onField.trackerModel = 'Device Model is required';
+        if (!tracker.make) onField.trackerMake = 'Device manufacturer is required';
+        if (!tracker.model) onField.trackerModel = 'Device model is required';
         const miss = [
-          !tracker.make && 'Device Manufacturer',
-          !tracker.model && 'Device Model',
+          !tracker.make && 'device manufacturer',
+          !tracker.model && 'device model',
         ].filter(Boolean);
         if (miss.length)
           errs.push(`Tracking: ${miss.join(' and ')} ${miss.length > 1 ? 'are' : 'is'} required.`);
@@ -1304,21 +1304,21 @@ const VEHICLE_BASE = {
 };
 const LABEL = {
   category: 'Category',
-  plateNo: 'Plate Number',
-  callSign: 'Call Sign',
+  plateNo: 'Plate number',
+  callSign: 'Call sign',
   model: 'Model',
-  fuelType: 'Type of Fuel',
-  fuelCapacity: 'Fuel Tank Capacity (Litre)',
+  fuelType: 'Type of fuel',
+  fuelCapacity: 'Fuel tank capacity (litre)',
   mileage: 'Mileage (km/L)',
-  trackingType: 'Tracking Type',
+  trackingType: 'Tracking type',
 };
 const OP_LABEL = {
-  name: 'Operator Name',
-  contactNo: 'Contact No',
-  address1: 'Address Line 1',
+  name: 'Operator name',
+  contactNo: 'Contact no',
+  address1: 'Address line 1',
   city: 'City',
   state: 'State',
   country: 'Country',
-  postalCode: 'Postal/Pin Code',
+  postalCode: 'Postal/PIN code',
 };
 export { CATEGORY_DETAIL_KEYS };

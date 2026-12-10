@@ -49,31 +49,35 @@ const RI = {
   fuel: '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2 2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
   temp: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
 };
+/** A report name as a heading (Title Case); the lists show it in sentence case. */
+const titleCase = (t: string) =>
+  t.replace(/\b([a-z])([a-z]*)/g, (w, c: string, r: string, i: number) =>
+    i && /^(a|an|the|and|or|of|for|to|in|on|by|with|at|per)$/.test(w) ? w : c.toUpperCase() + r);
 /** The 23 report types in the prototype's order (RLIST): id, name, demo table kind, icon. */
 const RLIST: [string, string, RKind, string][] = [
   ['activity', 'Activity summary', 'activity', IC.activity],
-  ['executive', 'Executive Summary Report', 'activity', RI.clip],
-  ['status', 'Status Summary Report', 'activity', RI.clip],
-  ['ovsdur', 'Overspeed Duration Report', 'overspeed', RI.warn],
-  ['speed', 'Speed Report', 'overspeed', RI.gauge],
-  ['stop', 'Stop Report', 'stops', RI.xcirc],
-  ['alert', 'Alert Report', 'stops', RI.siren],
-  ['movement', 'Vehicle Movement Report', 'trips', RI.route],
-  ['actcons', 'Vehicle Activity Consolidate Report', 'activity', RI.bars],
-  ['notrans', 'No Transmission Report', 'stops', RI.wifioff],
-  ['idlev', 'Idle Violation Report', 'idle', RI.pause],
-  ['fleet', 'Fleet Summary Report', 'activity', RI.grid],
-  ['cons', 'Consolidate Summary Report', 'activity', RI.clipok],
-  ['engine', 'Engine Hours Summary Report', 'activity', RI.timer],
-  ['driver', 'Driver Behaviour Report', 'overspeed', RI.shield],
-  ['fence', 'Fence Report', 'stops', RI.hex],
-  ['daily', 'Daily Movement Report', 'activity', RI.cal],
-  ['trips', 'Trip Report', 'trips', RI.way],
-  ['operator', 'Operator Report', 'trips', RI.idcard],
-  ['alertmail', 'Alert Mail Report', 'stops', RI.mail],
-  ['util', 'Utilization Report', 'activity', RI.pie],
-  ['fuel', 'Fuel Report', 'activity', RI.fuel],
-  ['tempr', 'Temperature Report', 'activity', RI.temp],
+  ['executive', 'Executive summary report', 'activity', RI.clip],
+  ['status', 'Status summary report', 'activity', RI.clip],
+  ['ovsdur', 'Overspeed duration report', 'overspeed', RI.warn],
+  ['speed', 'Speed report', 'overspeed', RI.gauge],
+  ['stop', 'Stop report', 'stops', RI.xcirc],
+  ['alert', 'Alert report', 'stops', RI.siren],
+  ['movement', 'Vehicle movement report', 'trips', RI.route],
+  ['actcons', 'Vehicle activity consolidate report', 'activity', RI.bars],
+  ['notrans', 'No transmission report', 'stops', RI.wifioff],
+  ['idlev', 'Idle violation report', 'idle', RI.pause],
+  ['fleet', 'Fleet summary report', 'activity', RI.grid],
+  ['cons', 'Consolidate summary report', 'activity', RI.clipok],
+  ['engine', 'Engine hours summary report', 'activity', RI.timer],
+  ['driver', 'Driver behaviour report', 'overspeed', RI.shield],
+  ['fence', 'Fence report', 'stops', RI.hex],
+  ['daily', 'Daily movement report', 'activity', RI.cal],
+  ['trips', 'Trip report', 'trips', RI.way],
+  ['operator', 'Operator report', 'trips', RI.idcard],
+  ['alertmail', 'Alert mail report', 'stops', RI.mail],
+  ['util', 'Utilization report', 'activity', RI.pie],
+  ['fuel', 'Fuel report', 'activity', RI.fuel],
+  ['tempr', 'Temperature report', 'activity', RI.temp],
 ];
 const RTYPES: Record<string, { n: string; k: RKind; ic: string }> = Object.fromEntries(
   RLIST.map(([id, n, k, ic]) => [id, { n, k, ic }]),
@@ -224,7 +228,7 @@ function rcCharts(days: Day[]) {
         <RcCard
           tone="blue"
           icon='<path d="M12 13v8M12 3v3"/><path d="M4 6a1 1 0 0 0-.7 1.7l1.3 1.3a1 1 0 0 0 .7.3H18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"/>'
-          title="Distance per day"
+          title="Distance per Day"
           sub="Kilometres driven each day"
           legend={[['dist', 'Distance (km)']]}
         >
@@ -233,7 +237,7 @@ function rcCharts(days: Day[]) {
         <RcCard
           tone="purple"
           icon='<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'
-          title="Time split per day"
+          title="Time Split per Day"
           sub="Hours running, idling and stopped"
           legend={[
             ['run', 'Running (h)'],
@@ -545,14 +549,14 @@ function RangeCal({
     <div className="hf-pop rf-cal" role="dialog" aria-label="Choose dates">
       <div className="hf-row">
         <label className="on">
-          <span>From Date</span>
+          <span>From date</span>
           <b>
             <I d={IC.cal2} size={14} />
             {fd(s.from)}
           </b>
         </label>
         <label>
-          <span>To Date</span>
+          <span>To date</span>
           <b>
             <I d={IC.cal2} size={14} />
             {fd(s.to)}
@@ -732,7 +736,7 @@ export function ReportPopup({
         <I d={RTYPES[res.type]!.ic} size={28} />
       </span>
       <div>
-        <b>{RTYPES[res.type]!.n}</b>
+        <b>{titleCase(RTYPES[res.type]!.n)}</b>
         <small>{res.v.plate}</small>
       </div>
       <span className="pp-dpill">

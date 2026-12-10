@@ -20,15 +20,15 @@ import { MAX_PICKED } from './tiles';
 
 type FieldId = 'manager' | 'supervisor' | 'operator' | 'type';
 const FIELDS: { id: FieldId; label: string; icon: string; placeholder: string }[] = [
-  { id: 'manager', label: 'Fleet Manager', icon: 'Network', placeholder: 'Select Fleet Manager' },
-  { id: 'supervisor', label: 'Supervisor', icon: 'Users', placeholder: 'Select Supervisor' },
+  { id: 'manager', label: 'Fleet manager', icon: 'Network', placeholder: 'Select fleet manager' },
+  { id: 'supervisor', label: 'Supervisor', icon: 'Users', placeholder: 'Select supervisor' },
   {
     id: 'operator',
-    label: 'Vehicle Operator',
+    label: 'Vehicle operator',
     icon: 'UserRound',
-    placeholder: 'Select Vehicle Operator',
+    placeholder: 'Select vehicle operator',
   },
-  { id: 'type', label: 'Vehicle Type', icon: 'Box', placeholder: 'Select Vehicle Type' },
+  { id: 'type', label: 'Vehicle type', icon: 'Box', placeholder: 'Select vehicle type' },
 ];
 export type FieldValues = Partial<Record<FieldId, string[]>>;
 
@@ -271,10 +271,10 @@ function SplitSwitch({
 }
 
 const H_FIELDS: { id: FieldId; label: string; icon: string; placeholder: string }[] = [
-  { id: 'manager', label: 'Fleet Manager', icon: 'Network', placeholder: 'Select Fleet Manager' },
-  { id: 'supervisor', label: 'Supervisor', icon: 'Users', placeholder: 'Select Supervisor' },
-  { id: 'operator', label: 'Operator', icon: 'UserRound', placeholder: 'Select Operator' },
-  { id: 'type', label: 'Vehicle Type', icon: 'Box', placeholder: 'Select Vehicle Type' },
+  { id: 'manager', label: 'Fleet manager', icon: 'Network', placeholder: 'Select fleet manager' },
+  { id: 'supervisor', label: 'Supervisor', icon: 'Users', placeholder: 'Select supervisor' },
+  { id: 'operator', label: 'Operator', icon: 'UserRound', placeholder: 'Select operator' },
+  { id: 'type', label: 'Vehicle type', icon: 'Box', placeholder: 'Select vehicle type' },
 ];
 
 /**
@@ -414,7 +414,7 @@ export function HistoryFilter({
             <MultiSelect
               id="mt-hf-vehicles"
               value={ids}
-              placeholder="Select Vehicles"
+              placeholder="Select vehicles"
               searchPlaceholder="Search vehicle or plate…"
               aria-label="Vehicles"
               max={MAX_PICKED}
@@ -458,7 +458,7 @@ export function HistoryFilter({
             <span className="mt-vf__icon" aria-hidden="true">
               <Icon name="Activity" size={15} />
             </span>
-            <span className="mt-hrow__lbl">Vehicle Status</span>
+            <span className="mt-hrow__lbl">Vehicle status</span>
           </div>
           <StatusChips className="mt-hchips" value={statuses} onChange={setStatuses} />
           {/* 9 Dec 2026 (Heeba's approved preview): Split, only for one vehicle over several days */}

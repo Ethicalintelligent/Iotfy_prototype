@@ -7,8 +7,8 @@ import { Frame, type PopupKind } from './Frame';
 import { I, IC, useToast, type PV } from './kit';
 import './popups-settings.css';
 
-const WATCH = ['Power Cut', 'Engine Turned On', 'SOS'];
-const ECO = ['Harsh Acceleration', 'Harsh Braking', 'Harsh Cornering'];
+const WATCH = ['Power cut', 'Engine turned on', 'SOS'];
+const ECO = ['Harsh acceleration', 'Harsh braking', 'Harsh cornering'];
 
 function Head({ ic, t }: { ic: string; t: string }) {
   return (
@@ -78,10 +78,10 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
             <button
               type="button"
               className={'pp-sw pp-watch' + (watch ? ' on' : '')}
-              aria-label="Watch Mode"
+              aria-label="Watch mode"
               onClick={() => {
                 setWatch(!watch);
-                toast('Watch Mode' + (!watch ? ' on' : ' off'));
+                toast('Watch mode' + (!watch ? ' on' : ' off'));
               }}
             />
           </div>

@@ -73,7 +73,7 @@ export const WATCH_CHOICES: [string, string][] = [
 ];
 /** Grid View's own dropdown texts. */
 export const GSM_CHOICES: [string, string][] = [
-  ['any', 'Any gsm'],
+  ['any', 'Any GSM'],
   ['strong', 'Strong signal'],
   ['weak', 'Weak signal'],
   ['none', 'No signal'],
@@ -81,7 +81,7 @@ export const GSM_CHOICES: [string, string][] = [
 ];
 export const INTBAT_CHOICES: [string, string][] = [
   ['any', 'Any internal battery'],
-  ['Very High', 'Very High'],
+  ['Very High', 'Very high'],
   ['High', 'High'],
   ['Medium', 'Medium'],
   ['Low', 'Low'],

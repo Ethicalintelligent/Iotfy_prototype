@@ -2,7 +2,7 @@
 // Live data and actions only: the ticket's history (useTicketData events) as messages, comments and
 // attachments through apply(), status / assign / resolve / reopen / edit / delete as before.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { AGENTS, PRIORITY, ROLE_TEXT, isActive, left, ms, shortId, size } from './format';
+import { AGENTS, PRIORITY, ROLE_TEXT, isActive, left, ms, sentence, shortId, size } from './format';
 import { Dropdown, Kv, RIcon, StatusPill, whenLong, whenShort } from './ref-ui';
 import type { Ticket, TicketAction, TicketData } from './useTicketData';
 import type { TicketEventsRow, TicketAttachmentsRow } from '@iotify/data';
@@ -149,7 +149,7 @@ export function Chat({
         <div className="tr-chat__titles">
           <span className="tr-chat__subj">{t.subject}</span>
           <span className="tr-chat__type">
-            {t.category}
+            {sentence(t.category)}
             {t.plate && t.plate !== '—' ? ` · ${t.plate}` : ''}
           </span>
         </div>
@@ -200,7 +200,7 @@ export function Chat({
               </div>,
               t.source === 'Alert' && (
                 <div key={`${e.id}-alert`} className="tr-sys is-alert">
-                  Raised from a {t.alert_type} alert · {whenShort(t.alert_at)}
+                  Raised from a {sentence(t.alert_type, true)} alert · {whenShort(t.alert_at)}
                   {t.alert_location ? ` · ${t.alert_location}` : ''}
                   <small>Demo alert</small>
                 </div>
@@ -277,7 +277,7 @@ export function Chat({
           <div className="tr-foot__btns">
             {t.can.reopen && (
               <button type="button" className="tr-btn tr-btn--ghost" onClick={() => onReopen(t)}>
-                Reopen Ticket
+                Reopen ticket
               </button>
             )}
             {t.next.includes('Closed') && (
@@ -287,11 +287,11 @@ export function Chat({
                 onClick={() =>
                   void run(
                     { kind: 'status', id: t.id, status: 'Closed' },
-                    `${shortId(t.id)} is now Closed`,
+                    `${shortId(t.id)} is now closed`,
                   )
                 }
               >
-                Confirm Resolution
+                Confirm resolution
               </button>
             )}
           </div>
@@ -306,12 +306,12 @@ export function Chat({
           <div className="tr-foot__btns">
             {t.can.reopen && (
               <button type="button" className="tr-link" onClick={() => onReopen(t)}>
-                Reopen Ticket
+                Reopen ticket
               </button>
             )}
             {data.can.create && (
               <button type="button" className="tr-link" onClick={() => onFollowUp(t)}>
-                Create Follow-up Ticket
+                Create follow-up ticket
               </button>
             )}
           </div>
@@ -386,9 +386,9 @@ export function Info({
   const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
   const moves = t.next.filter((s) => s !== 'Closed' || t.status !== 'Resolved');
   const LABEL: Record<string, string> = {
-    Open: 'Back to Open',
-    'In Progress': 'Start Progress',
-    'On Hold': 'Put On Hold',
+    Open: 'Back to open',
+    'In Progress': 'Start progress',
+    'On Hold': 'Put on hold',
     Resolved: 'Resolve',
     Closed: 'Close',
   };
@@ -398,7 +398,7 @@ export function Info({
         <Kv label="Ticket ID">{shortId(t.id)}</Kv>
         <StatusPill status={t.status} />
       </div>
-      <Kv label="Requested By">
+      <Kv label="Requested by">
         {t.reporter || '—'}
         {mine ? ' (You)' : ''}
       </Kv>
@@ -413,12 +413,12 @@ export function Info({
         <Kv label="Vehicle">{t.plate}</Kv>
         <div className="tr-kv">
           <span>Source</span>
-          <b>{t.source === 'Alert' ? `Alert · ${t.alert_type ?? ''}` : 'Manual'}</b>
+          <b>{t.source === 'Alert' ? `Alert · ${sentence(t.alert_type)}` : 'Manual'}</b>
         </div>
       </div>
-      <Kv label="Category">{t.category}</Kv>
+      <Kv label="Category">{sentence(t.category)}</Kv>
       <div className="tr-kv">
-        <span>Assigned To</span>
+        <span>Assigned to</span>
         {t.can.assign ? (
           <Dropdown
             value={t.assignee ?? ''}
@@ -444,7 +444,7 @@ export function Info({
       </div>
       {asg && (
         <div className="tr-kv">
-          <span>Assigned By</span>
+          <span>Assigned by</span>
           <b>
             {asg.by}
             {asg.at && <small className="tr-kv__when">{whenLong(asg.at)}</small>}
@@ -452,7 +452,7 @@ export function Info({
         </div>
       )}
       <div className="tr-kv">
-        <span>SLA Due</span>
+        <span>SLA due</span>
         <b className={t.overdue ? 'is-late' : undefined}>
           {isActive(t) ? `${whenLong(t.due_at)} · ${left(t)}` : '—'}
         </b>
@@ -468,10 +468,10 @@ export function Info({
         )}
       </div>
       <div className="tr-grid2">
-        <Kv label="Created By">{t.reporter || '—'}</Kv>
-        <Kv label="Created On">{whenLong(t.created_at)}</Kv>
-        <Kv label="Last Updated By">{last.by}</Kv>
-        <Kv label="Last Updated On">{whenLong(last.at)}</Kv>
+        <Kv label="Created by">{t.reporter || '—'}</Kv>
+        <Kv label="Created on">{whenLong(t.created_at)}</Kv>
+        <Kv label="Last updated by">{last.by}</Kv>
+        <Kv label="Last updated on">{whenLong(last.at)}</Kv>
       </div>
       <div className="tr-rule" />
       <div className="tr-steps" aria-label="Progress">
@@ -481,7 +481,7 @@ export function Info({
               <span className="tr-step__num">{i + 1}</span>
               {i < STEPS.length - 1 && <span className="tr-step__line" />}
             </div>
-            <b>{i === 1 && t.status === 'On Hold' ? 'On Hold' : s}</b>
+            <b>{i === 1 && t.status === 'On Hold' ? 'On hold' : sentence(s)}</b>
           </div>
         ))}
       </div>
@@ -490,7 +490,7 @@ export function Info({
           <div className="tr-rule" />
           <div className="tr-acts">
             <div className="tr-kv">
-              <span>Change Status</span>
+              <span>Change status</span>
             </div>
             <div className="tr-acts__row">
               {moves.map((s) => (
@@ -503,7 +503,7 @@ export function Info({
                       ? onResolve(t)
                       : void run(
                           { kind: 'status', id: t.id, status: s },
-                          `${shortId(t.id)} is now ${s}`,
+                          `${shortId(t.id)} is now ${sentence(s, true)}`,
                         )
                   }
                 >

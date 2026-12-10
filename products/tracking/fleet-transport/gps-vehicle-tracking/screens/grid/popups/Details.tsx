@@ -9,6 +9,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { Indicator, type IndicatorIcon } from '../icons';
 import { ActivityTimeline, DriversCard, OdoOverview, dashAlerts, dashSpeed, vtKm } from './dash';
 import { Frame, type PopupKind } from './Frame';
+import { NOT_ASSIGNED } from '../model';
 import {
   I,
   IC,
@@ -34,10 +35,10 @@ import {
 import './popups-details.css';
 
 const ATYPES = [
-  { n: 'Device Offline', ic: IC.offline, bg: '#1F2328', d: 'No data for 30 min (limit 30 min)' },
+  { n: 'Device offline', ic: IC.offline, bg: '#1F2328', d: 'No data for 30 min (limit 30 min)' },
   { n: 'Overspeed', ic: IC.gauge, bg: '#F90507', d: '132 km/h in a 120 km/h limit' },
-  { n: 'Harsh Braking', ic: IC.warn, bg: '#FF5A1F', d: 'Speed dropped 42 km/h in 2 s' },
-  { n: 'Geofence Exit', ic: IC.pin, bg: '#0363FF', d: 'Left Riyadh Depot' },
+  { n: 'Harsh braking', ic: IC.warn, bg: '#FF5A1F', d: 'Speed dropped 42 km/h in 2 s' },
+  { n: 'Geofence exit', ic: IC.pin, bg: '#0363FF', d: 'Left Riyadh Depot' },
 ];
 function todayAlerts(v: PV) {
   const r = rng(v.plate + 'ta');
@@ -68,16 +69,16 @@ function healthTone(k: string, val: string): Tone {
 const DH_ICON: Record<string, [string, IndicatorIcon]> = {
   GPS: ['gps', { line: 'gps' }],
   GSM: ['gsm', { filled: 'gsm' }],
-  'Internal Battery': ['internal battery', { filled: 'battery' }],
-  'External Battery': ['external power', { filled: 'power' }],
+  'Internal battery': ['internal battery', { filled: 'battery' }],
+  'External battery': ['external power', { filled: 'power' }],
   Engine: ['ignition', { line: 'key' }],
   AC: ['ac', { line: 'ac' }],
   Seatbelt: ['seat belt', { line: 'belt' }],
-  'Front Door': ['front door', { filled: 'front' }],
-  'Back Door': ['back door', { filled: 'back' }],
+  'Front door': ['front door', { filled: 'front' }],
+  'Back door': ['back door', { filled: 'back' }],
 };
 /** The health tiles, left to right (Connectivity, Power, then Cabin & Doors; no group boxes or headings). */
-const DH_ORDER = ['GPS', 'GSM', 'Internal Battery', 'External Battery', 'Engine', 'AC', 'Seatbelt', 'Front Door', 'Back Door'];
+const DH_ORDER = ['GPS', 'GSM', 'Internal battery', 'External battery', 'Engine', 'AC', 'Seatbelt', 'Front door', 'Back door'];
 const DEV_CHIP = '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>';
 const BARCODE = '<path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/>';
 const PHONE = '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>';
@@ -135,12 +136,12 @@ function DeviceHealth({ v }: { v: PV }) {
   const items: [string, string, string, string][] = [
     ['GPS', IC.gps, find(/^gps/), 'gps'],
     ['GSM', IC.gsm, find(/^gsm/), 'gsm'],
-    ['Internal Battery', IC.batt, find(/internal battery/), 'int'],
-    ['External Battery', IC.power, find(/external/), 'ext'],
+    ['Internal battery', IC.batt, find(/internal battery/), 'int'],
+    ['External battery', IC.power, find(/external/), 'ext'],
     ['AC', IC.snow, find(/^ac$/), 'ac'],
     ['Seatbelt', IC.seat, find(/seat/), 'seatbelt'],
-    ['Front Door', IC.door, find(/front door/), 'door'],
-    ['Back Door', IC.door, find(/back door/), 'door'],
+    ['Front door', IC.door, find(/front door/), 'door'],
+    ['Back door', IC.door, find(/back door/), 'door'],
     ['Engine', IC.key, find(/ignition/), 'engine'],
   ];
   const by = Object.fromEntries(items.map((x) => [x[0], x]));
@@ -478,13 +479,13 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
       </div>
       <div className="vi-odo">
         <span className="vi-odo-pill">
-          Total Odometer: <b>{String(v.odometer).replace(/,/g, '')}</b>
+          Total odometer: <b>{String(v.odometer).replace(/,/g, '')}</b>
         </span>
       </div>
       {acc(
         'trip',
         VI.clip,
-        'Trip Summary',
+        'Trip summary',
         <>
           <div className="vi-stats">
             <div className="vi-stat">
@@ -492,7 +493,7 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
                 <I d={VI.route} size={15} />
               </span>
               <span>
-                <small>Today's Distance</small>
+                <small>Today's distance</small>
                 <b>{Math.round(d.km * 10) / 10} km</b>
               </span>
             </div>
@@ -502,7 +503,7 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
                 <I d={VI.gauge} size={15} />
               </span>
               <span>
-                <small>Max Speed</small>
+                <small>Max speed</small>
                 <b>{d.mx} km/h</b>
               </span>
             </div>
@@ -510,14 +511,14 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
           <div className="vi-trip">
             <div>
               <span className="vi-chip">
-                <b>First Start:</b> {d.first || '—'}
+                <b>First start:</b> {d.first || '—'}
               </span>
               <ViAddr t={d.a1} />
             </div>
             <i />
             <div>
               <span className="vi-chip">
-                <b>Last Stop:</b> {d.last || '—'}
+                <b>Last stop:</b> {d.last || '—'}
               </span>
               <ViAddr t={d.a2} />
             </div>
@@ -527,23 +528,23 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
       {acc(
         'op',
         VI.shield,
-        'Operator Info',
+        'Operator info',
         <>
-          <ViRow l="Operator" val={hasDriver(v) ? v.operator : 'Not Assigned'} />
+          <ViRow l="Operator" val={hasDriver(v) ? v.operator : NOT_ASSIGNED} />
           <ViRow l="Operator ID" val={opId(v)} />
-          <ViRow l="Contact No." val={contactOf(v)} />
+          <ViRow l="Contact no." val={contactOf(v)} />
         </>,
       )}
       {acc(
         'veh',
         VI.truck,
-        'Vehicle Details',
+        'Vehicle details',
         <>
           <ViRow l="Colour" val={colour} />
           <ViRow l="Make" val={mk.split(' ')[0]!} />
           <ViRow l="Model" val={mk.split(' ').slice(1).join(' ') || '—'} />
           <ViRow l="Year" val={yearOf(v)} />
-          <ViRow l="Fuel Type" val="Diesel" />
+          <ViRow l="Fuel type" val="Diesel" />
         </>,
       )}
     </div>

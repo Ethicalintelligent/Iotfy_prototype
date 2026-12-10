@@ -4,7 +4,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Icon, Indicator, OperatorIcon, type IconName } from './icons';
 import { cardLook, type CardLook } from './cardLook';
-import type { GridVehicle } from './model';
+import { statusText, type GridVehicle } from './model';
 import { ActionIcon, type PopupKind } from './popups/Frame';
 import { BACK_CATEGORIES, backTiles, type BackCategory } from './cardBack';
 import './card-back.css';
@@ -20,11 +20,11 @@ export interface CardAction {
 export function actionsOf(v: GridVehicle): CardAction[] {
   const list: CardAction[] = [
     { label: 'Vehicle details', icon: 'details', kind: 'details' },
-    { label: 'Live Monitor', icon: 'live', kind: 'live' },
+    { label: 'Live monitor', icon: 'live', kind: 'live' },
     // IT-0055 (30 Nov): Track History has its own card icon, right after Live Monitor
-    { label: 'Track History', icon: 'history', kind: 'history' },
-    { label: 'Nearby Vehicles', icon: 'nearby', kind: 'nearby' },
-    { label: 'Vehicle Report', icon: 'report', kind: 'report' },
+    { label: 'Track history', icon: 'history', kind: 'history' },
+    { label: 'Nearby vehicles', icon: 'nearby', kind: 'nearby' },
+    { label: 'Vehicle report', icon: 'report', kind: 'report' },
   ];
   if (v.immobilizer) list.push({ label: 'Immobilizer', icon: 'immob', kind: 'immob', danger: true });
   list.push({ label: 'Settings', icon: 'settings', kind: 'settings' });
@@ -64,7 +64,7 @@ export function StatusPill({ look, style }: { look: CardLook; style: CSSProperti
   const status = look.vehicle.status;
   return (
     <span
-      title={`Status: ${status}`}
+      title={`Status: ${statusText(status)}`}
       style={{
         ...style,
         height: 18,
@@ -81,7 +81,7 @@ export function StatusPill({ look, style }: { look: CardLook; style: CSSProperti
       }}
     >
       <span style={{ width: 6, height: 6, borderRadius: '50%', background: look.pillColor }} />
-      {status}
+      {statusText(status)}
     </span>
   );
 }
@@ -413,7 +413,7 @@ function CardFront({
           type="button"
           className="h-sens"
           aria-label="More details: sensors and device"
-          title="Sensors & Device"
+          title="Sensors & device"
           onClick={onFlip}
           style={{
             flexShrink: 0,

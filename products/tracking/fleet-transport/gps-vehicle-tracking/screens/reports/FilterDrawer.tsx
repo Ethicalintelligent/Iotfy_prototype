@@ -232,7 +232,7 @@ export function FilterDrawer({
       icon="Funnel"
       onClose={onClose}
       formId="gp-rpt-filters"
-      submitLabel="Generate Report"
+      submitLabel="Generate report"
       onReset={() => setV({ ...value, assets: null, h24: false, params: initialParams(paramDefs) })}
     >
       <div className="td-form__scroll">
@@ -240,7 +240,7 @@ export function FilterDrawer({
           {/* 9 Dec 2026 (Heeba: "put them in a single section"): every group in one card */}
           <FormSection title="Filters" icon="Funnel">
             {!noAssets && (
-              <FormSection title={`Groups & ${noun.many}`} icon="Layers">
+              <FormSection title={`Groups & ${noun.many.toLowerCase()}`} icon="Layers">
                 <FormField
                   label={`Pick ${noun.many.toLowerCase()} to report on`}
                   error={noneLeft ? `Pick at least one ${noun.one.toLowerCase()}.` : null}

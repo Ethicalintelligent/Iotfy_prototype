@@ -446,7 +446,7 @@ export function MapControlStack(e?: any) {
   }
   if (e.showNearby && !e.nearbySeparate) {
     r.push({
-      title: 'Nearby Vehicles',
+      title: 'Nearby vehicles',
       icon: CONTROL_ICONS.nearby(n.i),
       on: !!e.nearbyOn,
       onClick: () => {
@@ -495,7 +495,7 @@ export function MapControlStack(e?: any) {
       </div>
       {e.showNearby && e.nearbySeparate && (
         <ControlButton
-          title="Nearby Vehicles"
+          title="Nearby vehicles"
           size={t}
           radius={10}
           hoverable={false}
@@ -537,7 +537,7 @@ export function MapControlRow(e?: any) {
       {e.filterButton ??
         (!e.hideFilter && e.onFilter && (
           <ControlButton
-            title="History Filter"
+            title="History filter"
             size={t}
             hoverable={false}
             look={e.filterOpen ? CONTROL_LOOK_ON : CONTROL_LOOK_DEFAULT}
@@ -604,7 +604,7 @@ export function MapControlRow(e?: any) {
         }
       >
         <ControlButton
-          title="Distance & Duration"
+          title="Distance & duration"
           size={t}
           on={!!e.distanceOn}
           onClick={e.onDistance}
@@ -1111,19 +1111,19 @@ export const MAP_LAYERS: any = [
   },
   {
     id: 'esri-street',
-    name: 'Esri Street',
+    name: 'Esri street',
     url: `${ARCGIS_URL}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-topo',
-    name: 'Esri Topographic',
+    name: 'Esri topographic',
     url: `${ARCGIS_URL}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-gray',
-    name: 'Esri Light Gray',
+    name: 'Esri light gray',
     url: `${ARCGIS_URL}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
     maxNativeZoom: 16,
@@ -1145,7 +1145,7 @@ export const MAP_LAYERS: any = [
   },
   {
     id: 'google-satellite',
-    name: 'Google Satellite',
+    name: 'Google satellite',
     url: googleTiles('s'),
     attribution: GOOGLE_ATTRIBUTION,
     subdomains: '0123',
@@ -1154,7 +1154,7 @@ export const MAP_LAYERS: any = [
   },
   {
     id: 'google-hybrid',
-    name: 'Google Hybrid',
+    name: 'Google hybrid',
     url: googleTiles('y'),
     attribution: GOOGLE_ATTRIBUTION,
     subdomains: '0123',
@@ -1163,7 +1163,7 @@ export const MAP_LAYERS: any = [
   },
   {
     id: 'google-terrain',
-    name: 'Google Terrain',
+    name: 'Google terrain',
     url: googleTiles('p'),
     attribution: GOOGLE_ATTRIBUTION,
     subdomains: '0123',
@@ -1171,7 +1171,7 @@ export const MAP_LAYERS: any = [
   },
   {
     id: 'google-traffic',
-    name: 'Google Traffic',
+    name: 'Google traffic',
     url: googleTiles('m,traffic'),
     attribution: GOOGLE_ATTRIBUTION,
     subdomains: '0123',
@@ -1558,7 +1558,7 @@ export function useLayerPicker({ map, value, onPick }: any) {
           style={l as any}
           onClick={(y?: any) => y.stopPropagation()}
         >
-          <strong className="gp-layers__head">Map layer</strong>
+          <strong className="gp-layers__head">Map Layer</strong>
           <div className="gp-layers__grid">
             {MAP_LAYERS.map((y?: any) => (
               <button

@@ -38,9 +38,9 @@ export const DEFAULT_FILTER: AlertFilter = {
 export const PRESETS = [
   { id: 'TODAY', label: 'Today' },
   { id: 'YESTERDAY', label: 'Yesterday' },
-  { id: 'WEEK', label: 'Last 7 Days' },
-  { id: 'MONTH', label: 'Last 30 Days' },
-  { id: CUSTOM, label: 'Custom Date' },
+  { id: 'WEEK', label: 'Last 7 days' },
+  { id: 'MONTH', label: 'Last 30 days' },
+  { id: CUSTOM, label: 'Custom date' },
 ];
 const PRESET_DAYS: Record<string, [number, number]> = {
   TODAY: [0, 0],
@@ -291,7 +291,7 @@ export function AlertFilters({
         <div className="td-afilter__pick">
           <TreeChecklist
             id="td-afilter-type"
-            label="Alert Name"
+            label="Alert name"
             placeholder="Search alert name…"
             groups={typeTree}
             selected={types}
@@ -317,7 +317,7 @@ export function AlertFilters({
           disabled={badDates || nothingPicked}
           onClick={apply}
         >
-          Apply Filters
+          Apply filters
         </button>
       </div>
     </div>

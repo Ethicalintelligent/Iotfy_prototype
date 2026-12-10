@@ -83,7 +83,7 @@ export const batteryLevel = (e?: any) => {
       }
     : {
         key: 'grey',
-        name: 'Not Available',
+        name: 'Not available',
       };
 };
 
@@ -91,7 +91,7 @@ export const percentLevel = (e?: any) =>
   e == null
     ? {
         key: 'grey',
-        name: 'Not Available',
+        name: 'Not available',
       }
     : e < 25
       ? {
@@ -110,14 +110,14 @@ export const percentLevel = (e?: any) =>
             }
           : {
               key: 'green',
-              name: 'Very High',
+              name: 'Very high',
             };
 
 export const gsmLevel = (e?: any) =>
   e == null
     ? {
         key: 'grey',
-        name: 'Not Available',
+        name: 'Not available',
       }
     : e <= 10
       ? {
@@ -396,7 +396,7 @@ export function PlaybackPanel(e?: any) {
     E = e.frontDoor ?? 'notconfigured',
     b = e.backDoor ?? 'notconfigured',
     w: any = {
-      gps: p == null ? 'GPS: Not Available' : p === 0 ? 'GPS: No fix' : `GPS: ${p} satellites`,
+      gps: p == null ? 'GPS: Not available' : p === 0 ? 'GPS: No fix' : `GPS: ${p} satellites`,
       battery:
         e.batteryPct == null
           ? `Battery: ${A.name}`
@@ -408,16 +408,16 @@ Status: ${A.name}`,
           ? `Vehicle battery: ${e.vehicleBatteryV.toFixed(1)} V`
           : e.externalPower
             ? 'Vehicle battery: Connected'
-            : 'Vehicle battery: Not Available',
+            : 'Vehicle battery: Not available',
       gsm:
         h == null
-          ? `GSM Signal: —
-Status: Not Available`
-          : `GSM Signal: ${h}
+          ? `GSM signal: —
+Status: Not available`
+          : `GSM signal: ${h}
 Status: ${v.name}`,
       ign:
         e.ignition == null
-          ? 'Ignition: Not Available'
+          ? 'Ignition: Not available'
           : e.ignition
             ? 'Ignition: On'
             : 'Ignition: Off',
@@ -431,7 +431,7 @@ Status: ${v.name}`,
       stop: e.stoppedMin,
       idle: e.idleMin,
     },
-    S = e.operator && e.operator.trim() ? e.operator : 'Not Assigned',
+    S = e.operator && e.operator.trim() ? e.operator : 'Not assigned',
     W = e.location ? formatLatLng(e.location[0], e.location[1]) : null,
     O = (J?: any) => (
       <div
@@ -616,7 +616,7 @@ Status: ${v.name}`,
           >
             {e.img && <TrimmedImg src={e.img} />}
             <span style={{ fontSize: 11, lineHeight: '13px', color: '#6B7685' } as any}>
-              Plate Number
+              Plate number
             </span>
             <span
               style={
@@ -796,7 +796,7 @@ Status: ${v.name}`,
                 } as any
               }
             >
-              Plate Number
+              Plate number
             </span>
             <span
               style={
@@ -891,7 +891,7 @@ Status: ${v.name}`,
                   } as any
                 }
               >
-                Selected History Dates
+                Selected history dates
               </span>
             </div>
             <div
@@ -1101,7 +1101,7 @@ Status: ${v.name}`,
                 } as any
               }
             >
-              Vehicle Sensors:
+              Vehicle sensors:
             </span>
             <div
               className="td-sensors"

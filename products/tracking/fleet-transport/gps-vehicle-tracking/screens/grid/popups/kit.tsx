@@ -16,7 +16,7 @@ import {
 import { createPortal } from 'react-dom';
 import { fmtDate, fmtLocalDate, zoned } from '../../shared/time';
 import { cardLook } from '../cardLook';
-import type { GridVehicle, Status } from '../model';
+import { isUnassigned, statusText, type GridVehicle, type Status } from '../model';
 
 /* ================================================================ icons */
 export const IC = {
@@ -238,7 +238,7 @@ export function TintChip({ s }: { s: string }) {
   return (
     <span className="nb-tchip" style={{ background: t[0], color: t[1] }}>
       <i style={{ background: t[1] }} />
-      {s}
+      {statusText(s)}
     </span>
   );
 }
@@ -366,7 +366,7 @@ export function modelOf(v: PV) {
     Math.floor(r() * 6)
   ]!;
 }
-export const hasDriver = (v: PV) => !!v.operator && v.operator !== 'Not Assigned' && v.operator !== '—';
+export const hasDriver = (v: PV) => !!v.operator && !isUnassigned(v.operator) && v.operator !== '—';
 export function contactOf(v: PV) {
   const r = rng(v.plate + 'c');
   return !hasDriver(v)

@@ -20,7 +20,7 @@ import {
 import type { ScreenContext } from '@iotify/app-kit';
 import { Icon, SmartTrackPage, useScope } from '../smart-track/kit';
 import { addDays, formats, startOfDay, todayIn } from './dates';
-import { REPORTS, filledParams, initialParams, type Report } from './definitions';
+import { REPORTS, filledParams, initialParams, titleCase, type Report } from './definitions';
 import {
   COMMON_LIMIT,
   runUserReport,
@@ -41,7 +41,7 @@ import { FilterCount } from '../shared/FilterCount';
 import '../shared/compact-spacing.css';
 
 const NOUN = { one: 'Vehicle', many: 'Vehicles' };
-const CODE_LABEL = 'Vehicle No';
+const CODE_LABEL = 'Vehicle no.';
 const MAX_DAYS = 31;
 
 /** The vehicles, groups and users the reports run on (Neon). */
@@ -336,7 +336,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
           <>
             <div className="gp-rpt__title">
               <Icon name={report.icon} size={16} />
-              <h2>{report.label}</h2>
+              <h2>{titleCase(report.label)}</h2>
             </div>
             <span className="gp-rpt__demo">Demo data</span>
             {!report.noDates && (

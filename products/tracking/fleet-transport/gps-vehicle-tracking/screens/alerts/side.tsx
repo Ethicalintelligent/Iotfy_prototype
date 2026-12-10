@@ -44,6 +44,13 @@ export interface VehicleRow {
   operator: { name: string; tagId: string | null; contact: string | null } | null;
 }
 
+/** The alert name as the alert card's heading (Title Case; tables and filters use sentence case). */
+const SMALL = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'for', 'to', 'in', 'on', 'by', 'with', 'at', 'per']);
+const headingCase = (s: string) =>
+  s.replace(/[A-Za-z]+/g, (w, i: number) =>
+    i > 0 && SMALL.has(w.toLowerCase()) ? w : w.charAt(0).toUpperCase() + w.slice(1),
+  );
+
 export const alertKey = (a: AlertRow | null) => (a ? `${a.id}@${a.at}` : null);
 export const coords = (a: { lat: number | null; lng: number | null }) =>
   a.lat != null && a.lng != null ? `${a.lat.toFixed(5)}, ${a.lng.toFixed(5)}` : null;
@@ -120,12 +127,12 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
         <div className="td-avd__vehicle">
           <span className="td-avd__media">{vehicle && <VehiclePicture src={vehicle.image} />}</span>
           <dl className="td-avd__fields">
-            <Field label="Plate Number" strong>
+            <Field label="Plate number" strong>
               {alert.plateNo}
             </Field>
-            <Field label="Vehicle Model">{vehicle?.model}</Field>
-            <Field label="Vehicle Type">{vehicle?.type}</Field>
-            <Field label="Total Odometer">{vehicle?.odometer}</Field>
+            <Field label="Vehicle model">{vehicle?.model}</Field>
+            <Field label="Vehicle type">{vehicle?.type}</Field>
+            <Field label="Total odometer">{vehicle?.odometer}</Field>
           </dl>
           <dl
             className={`td-avd__speed tone-${vehicle?.status.tone || 'gray'}`}
@@ -136,7 +143,7 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
               <dd>{alert.speed != null ? `${Math.round(alert.speed)} km/h` : '—'}</dd>
             </div>
             <div>
-              <dt>Today's Distance</dt>
+              <dt>Today's distance</dt>
               <dd>—</dd>
             </div>
           </dl>
@@ -154,9 +161,9 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
           <h2>Operator Info</h2>
         </header>
         <dl className="td-avd__fields td-avd__fields--operator">
-          <Field label="Operator Name">{vehicle?.operator?.name}</Field>
+          <Field label="Operator name">{vehicle?.operator?.name}</Field>
           <Field label="ID">{vehicle?.operator?.tagId}</Field>
-          <Field label="Contact Number">{vehicle?.operator?.contact}</Field>
+          <Field label="Contact number">{vehicle?.operator?.contact}</Field>
         </dl>
       </div>
     </section>
@@ -254,7 +261,7 @@ export function AlertCard({ alert }: { alert: AlertRow }) {
           <Icon name={style.icon} size={16} />
         </span>
         <div>
-          <strong>{alert.label}</strong>
+          <strong>{headingCase(alert.label)}</strong>
           <p>{style.about || alert.description || formatStamp(alert.at)}</p>
         </div>
         <SeverityPill value={alert.severity} />

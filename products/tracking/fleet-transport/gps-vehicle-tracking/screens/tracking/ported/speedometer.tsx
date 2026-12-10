@@ -38,8 +38,8 @@ export const GAUGE_STATUS_LABEL: any = {
   idle: 'Idle',
   overspeed: 'Overspeed',
   towed: 'Towed',
-  notrans: 'No Transmit',
-  ytt: 'Yet to Transmit',
+  notrans: 'No transmit',
+  ytt: 'Yet to transmit',
 };
 
 export const GAUGE_COLORS: any = {

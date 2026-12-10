@@ -30,7 +30,7 @@ export function ReportPicker({
   const groups = byGroup(reports.filter((r) => matches(r.label, q)));
   return (
     <div className="td-manage__module">
-      <span className="td-manage__module-k">Select Report</span>
+      <span className="td-manage__module-k">Select report</span>
       <div className="td-pop" ref={ref}>
         <button
           type="button"

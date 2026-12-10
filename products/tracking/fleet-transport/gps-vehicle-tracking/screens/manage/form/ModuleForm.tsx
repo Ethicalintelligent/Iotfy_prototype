@@ -24,6 +24,7 @@ import {
 import {
   FieldProblem,
   fieldsOf,
+  lowerNoun,
   moduleById,
   strList,
   type FieldDef,
@@ -274,14 +275,16 @@ export function ModuleForm({
         ? `Edit ${m.label}`
         : (m.formTitle ?? m.addLabel);
   const submitLabel = multi
-    ? `Save ${ids.length} ${m.plural}`
+    ? `Save ${ids.length} ${lowerNoun(m.plural)}`
     : id
-      ? 'Save Changes'
+      ? 'Save changes'
       : m.submitLabel || m.addLabel;
   const subtitle = multi
     ? 'Only the fields you change here are saved; the rest stay as each one has them.'
     : id
-      ? `${readOnly ? '' : 'Update '}${m.label.toLowerCase()} ${m.name(values) || ''}`.trim()
+      ? readOnly
+        ? `${m.label.charAt(0)}${lowerNoun(m.label).slice(1)} ${m.name(values) || ''}`.trim()
+        : `Update ${lowerNoun(m.label)} ${m.name(values) || ''}`.trim()
       : m.formSubtitle;
 
   return (

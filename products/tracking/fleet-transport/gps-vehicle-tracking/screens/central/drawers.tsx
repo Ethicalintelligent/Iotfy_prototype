@@ -102,7 +102,7 @@ export function AlertsDrawer({ from, to, ...p }: Common & { from: Date; to: Date
     // newest first, as Tracking's list
     .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
   const op = p.row.vehicle.operator;
-  const operator = { name: op?.name.trim() || 'Not Assigned', id: op?.tagId || '—' };
+  const operator = { name: op?.name.trim() || 'Not assigned', id: op?.tagId || '—' };
   return (
     <SidePanel
       title={`Alerts (${list.length})`}

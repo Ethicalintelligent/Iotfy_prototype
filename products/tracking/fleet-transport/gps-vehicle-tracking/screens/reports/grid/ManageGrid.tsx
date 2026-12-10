@@ -254,8 +254,8 @@ function FreezeMenu({
         className={`td-manage__icon ${count ? 'is-on' : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        title={count ? `Freeze Columns (${count} frozen)` : 'Freeze Columns'}
-        aria-label={count ? `Freeze Columns, ${count} frozen` : 'Freeze Columns'}
+        title={count ? `Freeze columns (${count} frozen)` : 'Freeze columns'}
+        aria-label={count ? `Freeze columns, ${count} frozen` : 'Freeze columns'}
       >
         <Icon name="Snowflake" size={16} />
       </button>

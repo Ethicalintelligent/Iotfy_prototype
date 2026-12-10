@@ -64,7 +64,7 @@ export const vehicleSpec: ProductSpec = {
     trips: {
       title: 'Trips',
       hint: 'Every journey from ignition on to off.',
-      columns: ['Vehicle', 'Driver', 'Start', 'From → To', 'Distance', 'Duration', 'Max speed'],
+      columns: ['Vehicle', 'Driver', 'Start', 'From → to', 'Distance', 'Duration', 'Max speed'],
       row: (c, i) => {
         const max = c.i(60, 104);
         return [

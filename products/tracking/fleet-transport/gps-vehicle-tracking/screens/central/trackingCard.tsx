@@ -66,7 +66,7 @@ export function TrackingCard({
           mode,
           plate: row.vehicle.code || row.name,
           img: row.vehicle.image,
-          operator: op?.name.trim() || 'Not Assigned',
+          operator: op?.name.trim() || 'Not assigned',
           operatorId: op?.tagId || undefined,
           date: at ?? undefined,
           status: PANEL_STATUS[status],

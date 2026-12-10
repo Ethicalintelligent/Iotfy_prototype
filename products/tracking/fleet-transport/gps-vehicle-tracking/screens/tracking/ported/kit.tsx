@@ -951,7 +951,7 @@ export function TreeChecklist({
                 </small>
               </>
             ) : (
-              <b>Select All</b>
+              <b>Select all</b>
             )}
           </Checkbox>
         )}

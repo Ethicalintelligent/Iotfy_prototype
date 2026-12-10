@@ -22,7 +22,7 @@ export const PILL_LOOK: Record<
   running: { label: 'Running', dot: '#009863', fg: '#009863', grad: 'linear-gradient(90deg,#005965 0%,#009863 100%)', ring: '#03AD86' },
   stopped: { label: 'Stopped', dot: '#F90507', fg: '#F90507', grad: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)', ring: '#FF8A8A' },
   idle: { label: 'Idle', dot: '#0363FF', fg: '#0363FF', grad: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)', ring: '#8BB8FF' },
-  notrans: { label: 'No Trans', dot: '#1F2328', fg: '#111827', grad: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)', ring: '#6B7280' },
+  notrans: { label: 'No trans', dot: '#1F2328', fg: '#111827', grad: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)', ring: '#6B7280' },
   over: { label: 'Overspeed', dot: '#FF6B2C', fg: '#FF5A1F', grad: 'linear-gradient(90deg,#FF5A14 0%,#FF6F2A 55%,#FF9447 100%)', ring: '#FFA36B' },
   towed: { label: 'Towed', dot: '#4BA9B5', fg: '#11636A', grad: 'linear-gradient(90deg,#2B98A5 0%,#4FB3BE 55%,#86D0D6 100%)', ring: '#6FE0E0' },
   ytt: { label: 'YTT', dot: '#9AA3B2', fg: '#8A94A6', grad: 'linear-gradient(90deg,#7C8798 0%,#9AA3B2 55%,#C3C9D2 100%)', ring: '#C3C9D2' },

@@ -245,7 +245,7 @@ function GroupForm({
 
   return (
     <Modal
-      title={group ? `Edit ${group.name}` : 'Add group'}
+      title={group ? `Edit ${group.name}` : 'Add Group'}
       onClose={onClose}
       width={520}
       footer={
@@ -334,7 +334,7 @@ function DeleteGroup({
 
   return (
     <Modal
-      title="Delete group"
+      title="Delete Group"
       onClose={onClose}
       width={440}
       footer={

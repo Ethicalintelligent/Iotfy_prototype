@@ -31,6 +31,13 @@ export interface OpenPopup {
   mode?: LiveMode;
   /** IT-0077: Track History opens on this day (yyyy-mm-dd; Centralized Tracking's selected date) */
   day?: string;
+  /**
+   * 10 Dec 2026 (Heeba): opened from a Centralized Tracking mini map: its header figures (distance, running
+   * time) go into the popup header with the speed, and the map has no figure chips (feels like the mini map, expanded)
+   */
+  figures?: { distance: string; running: string };
+  /** 10 Dec 2026: the mini map filter's Vehicle Status choices (which count chips the map shows) */
+  statuses?: string[];
 }
 
 /** The tab an OpenPopup shows ('live' + mode 'history' = 'history'). */
@@ -77,7 +84,7 @@ export function VehiclePopups({
       break;
     case 'live':
     case 'history':
-      popup = <LivePopup key={key} v={v} mode={tab} day={open.day} onNav={nav} onClose={onClose} />;
+      popup = <LivePopup key={key} v={v} mode={tab} day={open.day} figures={open.figures} statuses={open.statuses} onNav={nav} onClose={onClose} />;
       break;
     case 'nearby':
       popup = <NearbyPopup key={key} v={v} all={everyone} onNav={nav} onClose={onClose} />;

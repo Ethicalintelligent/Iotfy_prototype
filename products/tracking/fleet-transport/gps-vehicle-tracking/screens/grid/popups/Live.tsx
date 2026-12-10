@@ -9,11 +9,12 @@
 // demo activity (labelled).
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Dropdown } from '../../smart-track/kit';
+import { Dropdown, Icon } from '../../smart-track/kit';
 import { MS_PER_EVENT } from '../../shared/playback';
 import { FilterCount } from '../../shared/FilterCount';
 import { dateRangeText, fmtLocalDate } from '../../shared/time';
 import { Frame, type PopupKind } from './Frame';
+import { isUnassigned } from '../model';
 import { VehPanel, type DateItem } from './VehPanel';
 import {
   I,
@@ -47,21 +48,50 @@ const stopIcon = () =>
     html: `<div class="pp-stop"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:none">${IC.stops}</svg></div>`,
   });
 
-function MapStats({ d, idle, stops, max }: { d: string | number; idle: number; stops: number; max: number }) {
+/**
+ * The map's figure chips. 10 Dec 2026 (Heeba): opened from a Centralized Tracking mini map (`only` given) there is
+ * no Distance chip (it is in the header) and Idle / Stop / Overspeed counts show only for the statuses ticked in the
+ * filter; Grid View keeps Distance, Idle count and Stop count.
+ */
+function MapStats({
+  d,
+  idle,
+  stops,
+  over,
+  only,
+}: {
+  d: string | number;
+  idle: number;
+  stops: number;
+  over?: number;
+  only?: string[];
+}) {
+  const show = (s: string) => !only || only.includes(s);
+  if (only && !['Idle', 'Stopped', 'Overspeed'].some((s) => only.includes(s) && (s !== 'Overspeed' || over != null)))
+    return null;
   return (
     <div className="pp-mstats" ref={stopMap}>
-      <span>
-        <em>Distance:</em> <b>{d} km</b>
-      </span>
-      <span>
-        <em>Idle Count:</em> <b>{idle}</b>
-      </span>
-      <span>
-        <em>Stop Count:</em> <b>{stops}</b>
-      </span>
-      <span>
-        <em>Max speed:</em> <b>{max} km/h</b>
-      </span>
+      {!only && (
+        <span>
+          <em>Distance:</em> <b>{d} km</b>
+        </span>
+      )}
+      {show('Idle') && (
+        <span>
+          <em>Idle count:</em> <b>{idle}</b>
+        </span>
+      )}
+      {show('Stopped') && (
+        <span>
+          <em>Stop count:</em> <b>{stops}</b>
+        </span>
+      )}
+      {only && over != null && show('Overspeed') && (
+        <span>
+          <em>Overspeed count:</em> <b>{over}</b>
+        </span>
+      )}
+      {/* 10 Dec 2026 (Heeba): no Max speed chip on the map */}
     </div>
   );
 }
@@ -100,6 +130,8 @@ function hfFieldText(r: Range) {
 }
 type DateMode = 'today' | 'yesterday' | 'last7' | 'custom';
 const STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
+/** 10 Dec 2026: the popup's overspeed limit (km/h): playback status, red speed and the Overspeed count */
+const OVERSPEED_KMH = 90;
 interface HFState extends Range {
   mode: DateMode;
   op: string;
@@ -116,8 +148,8 @@ const hfInit = (): HFState => {
   return { mode: 'today', op: '', stop: 0, st: [...STATUSES], from: t, to: t, ft: '00:00', tt: '23:59' };
 };
 /** IT-0077: the filter for a given day (Today / Yesterday, else Custom on that day). */
-function hfFor(day?: string): HFState {
-  const f = hfInit();
+function hfFor(day?: string, st?: string[]): HFState {
+  const f = st ? { ...hfInit(), st: STATUSES.filter((s) => st.includes(s)) } : hfInit();
   if (!day || day === iso(f.from)) return f;
   const d = new Date(day + 'T00:00');
   const y = addDays(f.from, -1);
@@ -156,7 +188,7 @@ function TimeSelect({ value, onChange, cls }: { value: string; onChange: (v: str
       {/* The styled list over the box, not the browser's own (bug sheet 4 Dec 2026, #10). */}
       <Dropdown
         className={'td-ddl--ghost ' + cls}
-        aria-label={cls === 'hf-tt' ? 'To Time' : 'From Time'}
+        aria-label={cls === 'hf-tt' ? 'To time' : 'From time'}
         value={value}
         onChange={onChange}
         options={opts.map((o) => ({ value: o, label: hf12(o) }))}
@@ -214,7 +246,7 @@ function HFCalendar({ F, onDone }: { F: HFState; onDone: (r: Range) => void }) {
         setS({ ...s, which: w, view: new Date(b0.getFullYear(), b0.getMonth(), 1) });
       }}
     >
-      <span>{w === 'from' ? 'From Date' : 'To Date'}</span>
+      <span>{w === 'from' ? 'From date' : 'To date'}</span>
       <b>
         <I d={IC.cal2} size={14} />
         {hfFmt(w === 'from' ? s.from : s.to)}
@@ -229,11 +261,11 @@ function HFCalendar({ F, onDone }: { F: HFState; onDone: (r: Range) => void }) {
       </div>
       <div className="hf-row">
         <label>
-          <span>From Time</span>
+          <span>From time</span>
           <TimeSelect cls="hf-ft" value={s.ft} onChange={(ft) => setS({ ...s, ft })} />
         </label>
         <label>
-          <span>To Time</span>
+          <span>To time</span>
           <TimeSelect cls="hf-tt" value={s.tt} onChange={(tt) => setS({ ...s, tt })} />
         </label>
       </div>
@@ -344,7 +376,7 @@ function HistoryFilter({
   const [open, setOpen] = useState(false);
   const [cal, setCal] = useState(false);
   const ops = [v.operator, 'Bilal Rahman', 'Yousef Saleh', 'Shiju V', 'Omar Haddad', 'Murugan S'].filter(
-    (x, i, a) => x && x !== '—' && x !== 'Not Assigned' && a.indexOf(x) === i,
+    (x, i, a) => x && x !== '—' && !isUnassigned(x) && a.indexOf(x) === i,
   );
   const r = rangeOf(F, F.mode);
   const close = () => {
@@ -357,8 +389,8 @@ function HistoryFilter({
         ref={stopEl}
         type="button"
         className={`ph-fbtn${count > 0 ? ' is-on' : ''}`}
-        title={count > 0 ? `History Filter (${count} applied)` : 'History Filter'}
-        aria-label="History Filter"
+        title={count > 0 ? `History filter (${count} applied)` : 'History filter'}
+        aria-label="History filter"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
@@ -375,12 +407,12 @@ function HistoryFilter({
           </div>
           <PhRow icon={IC.user} label="Operator">
             <label className="ph-sel">
-              <span className={F.op ? '' : 'ph-ph'}>{F.op || 'Select Operator'}</span>
+              <span className={F.op ? '' : 'ph-ph'}>{F.op || 'Select operator'}</span>
               <I d={IC.chev} size={13} />
               <Dropdown
                 className="td-ddl--ghost ph-op"
                 aria-label="Operator"
-                placeholder="Select Operator"
+                placeholder="Select operator"
                 value={F.op}
                 onChange={(op) => setF({ ...F, op })}
                 options={ops.map((o) => ({ value: o, label: o }))}
@@ -453,7 +485,7 @@ function HistoryFilter({
               />
             </label>
           </PhRow>
-          <PhRow icon={IC.activity} label="Vehicle Status" />
+          <PhRow icon={IC.activity} label="Vehicle status" />
           <div className="ph-chips">
             {STATUSES.map((x) => {
               const on = F.st.includes(x);
@@ -504,6 +536,8 @@ export function LivePopup({
   v,
   mode,
   day: openDay,
+  figures,
+  statuses,
   onNav,
   onClose,
 }: {
@@ -512,6 +546,10 @@ export function LivePopup({
   mode: LiveMode;
   /** IT-0077: Track History starts on this day (Centralized Tracking's selected date) */
   day?: string;
+  /** 10 Dec 2026: the mini map's header figures (Centralized Tracking expand) */
+  figures?: { distance: string; running: string };
+  /** 10 Dec 2026: the mini map filter's Vehicle Status choices (Stopped, Idle, Overspeed…) */
+  statuses?: string[];
   onNav: (k: PopupKind, v: PV) => void;
   onClose: () => void;
 }) {
@@ -628,7 +666,9 @@ export function LivePopup({
   const [hFrom, setHFrom] = useState(() => (openDay ?? iso(new Date())) + 'T00:00');
   const [hTo, setHTo] = useState(() => (openDay ?? iso(new Date())) + 'T23:59');
   const [hDay, setHDay] = useState<string | null>(null);
-  const [hf, setHf] = useState<HFState>(() => hfFor(openDay));
+  const [hf, setHf] = useState<HFState>(() => hfFor(openDay, statuses));
+  /** the statuses as of the last Submit (the map's count chips follow them, not the unsubmitted ticks) */
+  const [hfSt, setHfSt] = useState<string[]>(() => hf.st);
   /** How many History Filter choices differ from the start, as of the last Submit (the button's count). */
   const [hfCount, setHfCount] = useState(0);
   const days = useMemo(() => {
@@ -656,7 +696,9 @@ export function LivePopup({
       stopIdx.push(si);
     }
     const hsp = pts.map((_, i) => (stopAt[i] || i === 0 || i === pts.length - 1 ? 0 : 25 + Math.floor(hr() * 70)));
-    return { ...p, hStops, hIdle, hMax, stopIdx, hsp };
+    // overspeed stretches: runs of points over the limit
+    const hOver = hsp.filter((s, i) => s > OVERSPEED_KMH && !(hsp[i - 1]! > OVERSPEED_KMH)).length;
+    return { ...p, hStops, hIdle, hMax, stopIdx, hsp, hOver };
   }, [v, base, day]);
   const timeAt = (i: number) => clock12(plan.t0 + ((plan.t1 - plan.t0) * i) / (plan.pts.length - 1));
   const [idx, setIdx] = useState(0);
@@ -734,7 +776,7 @@ export function LivePopup({
   const last = plan.pts.length - 1;
   const fill = (idx / last) * 100;
   const hs = plan.hsp[idx]!;
-  const hStatus = hs > 120 ? 'Overspeed' : hs > 0 ? 'Running' : 'Stopped';
+  const hStatus = hs > OVERSPEED_KMH ? 'Overspeed' : hs > 0 ? 'Running' : 'Stopped';
   const dateItems: DateItem[] = days.map((dy) => {
     const pl = dayPlan(v, base, dy);
     return { day: fmtDay(new Date(dy + 'T00:00')), range: clock12(pl.t0) + ' – ' + clock12(pl.t1), active: dy === day };
@@ -782,9 +824,28 @@ export function LivePopup({
       icon={<I d={hist ? IC.history : IC.send} size={14} />}
       title={hist ? 'Track History' : 'Live Tracking'}
       extra={
-        <span className="pp-hchip">
-          <TintChip s={v.status} />
-        </span>
+        <>
+          <span className="pp-hchip">
+            <TintChip s={v.status} />
+          </span>
+          {figures && (
+            // 10 Dec 2026 (Heeba): the mini map's three figures in the header, as on the mini map
+            <span className="pp-figs" aria-label="Figures">
+              <span title="Distance">
+                <Icon name="Route" size={13} />
+                {figures.distance}
+              </span>
+              <span title="Running time">
+                <Icon name="Clock" size={13} />
+                {figures.running}
+              </span>
+              <span title="Speed" className={(hist ? hs : liveSpd) > OVERSPEED_KMH ? 'is-warn' : ''}>
+                <Icon name="Gauge" size={13} />
+                {hist ? hs : liveSpd} km/h
+              </span>
+            </span>
+          )}
+        </>
       }
       play={playback || undefined}
       headClass={hist ? 'pp-head--hist' : undefined}
@@ -801,7 +862,7 @@ export function LivePopup({
       >
         {!hist ? (
           <>
-            <MapStats d={live.tKm} idle={live.tIdle} stops={live.tStops} max={live.tMax} />
+            <MapStats d={live.tKm} idle={live.tIdle} stops={live.tStops} only={figures ? ['Idle', 'Stopped'] : undefined} />
             <span className="pp-lkp">
               {noTx ? (
                 <>
@@ -830,7 +891,13 @@ export function LivePopup({
           </>
         ) : (
           <>
-            <MapStats d={(plan.pts.length * 0.13).toFixed(1)} idle={plan.hIdle} stops={plan.hStops} max={plan.hMax} />
+            <MapStats
+              d={(plan.pts.length * 0.13).toFixed(1)}
+              idle={plan.hIdle}
+              stops={plan.hStops}
+              over={plan.hOver}
+              only={figures ? hfSt : undefined}
+            />
             <VehPanel
               v={v}
               speed={hs}
@@ -853,7 +920,8 @@ export function LivePopup({
               setF={setHf}
               count={hfCount}
               onSubmit={(r) => {
-                setHfCount(hfChanged(hf, hfFor(openDay)));
+                setHfCount(hfChanged(hf, hfFor(openDay, statuses)));
+                setHfSt(hf.st);
                 setHFrom(iso(r.from) + 'T' + r.ft);
                 setHTo(iso(r.to) + 'T' + r.tt);
                 setHDay(null);

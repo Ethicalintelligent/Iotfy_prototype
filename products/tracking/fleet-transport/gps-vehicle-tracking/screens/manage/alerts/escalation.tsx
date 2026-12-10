@@ -941,7 +941,7 @@ export function EscalationView({
       </div>
       <p className="vm-acx__info" role="note">
         <Icon name="Info" size={14} />
-        Escalation notifications follow the Notification Period configured in Alert Settings.
+        Escalation notifications follow the notification period configured in Alert Settings.
         Notifications triggered outside the permitted period will remain pending until the next
         available time slot, subject to alert validity.
       </p>
@@ -1037,7 +1037,7 @@ export function EscalationView({
               </li>
               <li>
                 4 · <b>Recovered</b>: when the condition clears, the incident closes and pending levels
-                are cancelled, including Email/SMS held for the next time slot.
+                are cancelled, including e-mail/SMS held for the next time slot.
               </li>
             </ol>
           </section>

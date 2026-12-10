@@ -83,19 +83,19 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'esri-street',
-    name: 'Esri Street',
+    name: 'Esri street',
     url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-topo',
-    name: 'Esri Topographic',
+    name: 'Esri topographic',
     url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-gray',
-    name: 'Esri Light Gray',
+    name: 'Esri light gray',
     url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
     maxNativeZoom: 16,
@@ -117,7 +117,7 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'google-satellite',
-    name: 'Google Satellite',
+    name: 'Google satellite',
     url: google('s'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -126,7 +126,7 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'google-hybrid',
-    name: 'Google Hybrid',
+    name: 'Google hybrid',
     url: google('y'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -135,7 +135,7 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'google-terrain',
-    name: 'Google Terrain',
+    name: 'Google terrain',
     url: google('p'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -143,7 +143,7 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'google-traffic',
-    name: 'Google Traffic',
+    name: 'Google traffic',
     url: google('m,traffic'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -703,7 +703,7 @@ function useLayerMenu(map: RefObject<L.Map | null>) {
             style={pos}
             onClick={(e) => e.stopPropagation()}
           >
-            <strong className="gp-layers__head">Map layer</strong>
+            <strong className="gp-layers__head">Map Layer</strong>
             <div className="gp-layers__grid">
               {LAYERS.map((l) => (
                 <button

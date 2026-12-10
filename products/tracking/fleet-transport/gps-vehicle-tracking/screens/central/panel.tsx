@@ -39,21 +39,21 @@ const LEVEL: Record<string, string> = {
 };
 const batteryLevel = (v?: string) => {
   const k = v ? LEVEL[v.trim().toLowerCase()] : undefined;
-  return k && v ? { key: k, name: v.trim() } : { key: 'grey', name: 'Not Available' };
+  return k && v ? { key: k, name: v.trim() } : { key: 'grey', name: 'Not available' };
 };
 const batteryPct = (p: number | null | undefined) =>
   p == null
-    ? { key: 'grey', name: 'Not Available' }
+    ? { key: 'grey', name: 'Not available' }
     : p < 25
       ? { key: 'red', name: 'Low' }
       : p < 50
         ? { key: 'orange', name: 'Medium' }
         : p < 80
           ? { key: 'yellow', name: 'High' }
-          : { key: 'green', name: 'Very High' };
+          : { key: 'green', name: 'Very high' };
 const gsmLevel = (g: number | null | undefined) =>
   g == null
-    ? { key: 'grey', name: 'Not Available' }
+    ? { key: 'grey', name: 'Not available' }
     : g <= 10
       ? { key: 'red', name: 'Low' }
       : g <= 20
@@ -236,7 +236,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
   const back = e.backDoor ?? 'notconfigured';
   const tip = {
     gps:
-      sats == null ? 'GPS: Not Available' : sats === 0 ? 'GPS: No fix' : `GPS: ${sats} satellites`,
+      sats == null ? 'GPS: Not available' : sats === 0 ? 'GPS: No fix' : `GPS: ${sats} satellites`,
     battery:
       e.batteryPct == null
         ? `Battery: ${bat.name}`
@@ -247,14 +247,14 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
         ? `Vehicle battery: ${e.vehicleBatteryV.toFixed(1)} V`
         : e.externalPower
           ? 'Vehicle battery: Connected'
-          : 'Vehicle battery: Not Available',
+          : 'Vehicle battery: Not available',
     gsm:
       gsm == null
-        ? 'GSM Signal: —\nStatus: Not Available'
-        : `GSM Signal: ${gsm}\nStatus: ${sig.name}`,
+        ? 'GSM signal: —\nStatus: Not available'
+        : `GSM signal: ${gsm}\nStatus: ${sig.name}`,
     ign:
       e.ignition == null
-        ? 'Ignition: Not Available'
+        ? 'Ignition: Not available'
         : e.ignition
           ? 'Ignition: On'
           : 'Ignition: Off',
@@ -264,7 +264,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
     back: `Back door: ${DOOR_TEXT[back]}`,
   };
   const minutes = { running: e.runningMin, stop: e.stoppedMin, idle: e.idleMin };
-  const operator = e.operator && e.operator.trim() ? e.operator : 'Not Assigned';
+  const operator = e.operator && e.operator.trim() ? e.operator : 'Not assigned';
   const where = e.location ? latLngText(e.location) : null;
   const dateBlock = (style: CSSProperties) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, ...style }}>
@@ -451,7 +451,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
               transform: 'translateY(6px)',
             }}
           >
-            <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Plate Number</span>
+            <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Plate number</span>
             <span style={{ ...VALUE, whiteSpace: 'nowrap' }}>{e.plate}</span>
           </div>
           {operatorBlock({ transform: 'translateY(-4px)' })}
@@ -499,7 +499,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                 <rect x="3" y="4" width="18" height="18" rx="2" />
                 <path d="M16 2v4M8 2v4M3 10h18" />
               </svg>
-              <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Selected History Dates</span>
+              <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Selected history dates</span>
             </div>
             <div
               style={{
@@ -621,7 +621,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
           </div>
           <div style={{ width: 1, background: '#E3E6EA', flexShrink: 0 }} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-            <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Vehicle Sensors:</span>
+            <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Vehicle sensors:</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
               {sq(
                 tip.gps,

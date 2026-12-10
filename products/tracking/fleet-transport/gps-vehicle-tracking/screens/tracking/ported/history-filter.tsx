@@ -964,7 +964,7 @@ export function HistoryFilter({
               ? R.length === 1
                 ? R[0]
                 : `${R.length} operators selected`
-              : 'Select Operator',
+              : 'Select operator',
             Ue = (Qe?: any) =>
               g({
                 operators: R.includes(Qe) ? R.filter((F?: any) => F !== Qe) : [...R, Qe],
@@ -1612,7 +1612,7 @@ export function HistoryFilter({
             <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
           </Svg>
         }
-        label="Vehicle Status"
+        label="Vehicle status"
       />
       <div
         style={

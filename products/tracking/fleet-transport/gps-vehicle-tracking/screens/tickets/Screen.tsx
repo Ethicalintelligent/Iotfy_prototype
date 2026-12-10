@@ -11,7 +11,7 @@ import { useDetailTitle, type ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
 import { TkIcon } from './icons';
 import { DeleteConfirm, NoteDialog, Portal } from './dialogs';
-import { CATEGORIES, PRIORITIES, PRIORITY, STATUSES, eventLook, isActive, shortId } from './format';
+import { CATEGORIES, PRIORITIES, PRIORITY, STATUSES, eventLook, isActive, sentence, shortId } from './format';
 import { useTicketData, type Ticket } from './useTicketData';
 import { ReportsView, SettingsView } from './views';
 import { TicketDrawer } from './TicketDrawer';
@@ -259,8 +259,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     return {
       req: uniq(data.tickets.map((t) => t.reporter || '—')),
       veh: data.vehicles.map((v) => ({ value: v.id, label: v.plate })),
-      status: [...STATUSES, 'Overdue'].map((s) => ({ value: s, label: s })),
-      cat: CATEGORIES.map((c) => ({ value: c, label: c })),
+      status: [...STATUSES, 'Overdue'].map((s) => ({ value: s, label: sentence(s) })),
+      cat: CATEGORIES.map((c) => ({ value: c, label: sentence(c) })),
       prio: PRIORITIES.map((p) => ({ value: p, label: p })),
       src: ['Manual', 'Alert'].map((s) => ({ value: s, label: s })),
       asg: uniq(data.tickets.map((t) => t.assignee || 'Unassigned')),
@@ -278,10 +278,10 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           className="tr-dd--scope"
           value={sc}
           label="Ticket scope"
-          placeholder="My Tickets"
+          placeholder="My tickets"
           options={[
-            { value: 'mine', label: 'My Tickets' },
-            { value: 'all', label: "All Users' Tickets" },
+            { value: 'mine', label: 'My tickets' },
+            { value: 'all', label: "All users' tickets" },
           ]}
           onChange={(v) => setScope(v as 'mine' | 'all')}
         />
@@ -457,7 +457,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             onClick={() => setDialog({ kind: 'form', ticket: null })}
           >
             <RIcon name="plus" size={14} />
-            <span>Create Support Ticket</span>
+            <span>Create support ticket</span>
           </button>
         )}
       </div>
@@ -483,13 +483,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           <div className="tr-filter__col">
             <DateFilter
               icon="calendar"
-              title="Created Date"
+              title="Created date"
               value={fd.created}
               onChange={(r) => setFd({ created: r })}
             />
             <DateFilter
               icon="calendar"
-              title="Updated Date"
+              title="Updated date"
               value={fd.updated}
               onChange={(r) => setFd({ updated: r })}
             />
@@ -509,13 +509,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             </div>
             {(
               [
-                ['req', 'user', 'Requested By', 'All requesters', 'Search requester'],
+                ['req', 'user', 'Requested by', 'All requesters', 'Search requester'],
                 ['veh', 'truck', 'Vehicle', 'All vehicles', 'Search vehicle'],
                 ['status', 'status', 'Status', 'All statuses', 'Search status'],
                 ['cat', 'tag', 'Category', 'All categories', 'Search category'],
                 ['prio', 'flag', 'Priority', 'All priorities', 'Search priority'],
                 ['src', 'siren', 'Source', 'All sources', 'Search source'],
-                ['asg', 'user', 'Assigned To', 'Everyone', 'Search assignee'],
+                ['asg', 'user', 'Assigned to', 'Everyone', 'Search assignee'],
               ] as const
             ).map(([k, icon, label, all, search]) => (
               <div key={k} className="tr-frow">
@@ -616,7 +616,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                   <div className="tr-item__row">
                     {nNew > 0 && <span className="tr-dot" role="img" aria-label="Unread ticket" />}
                     <span className="tr-item__id">{shortId(t.id)}</span>
-                    {sc === 'all' && isMine(t) && <span className="tr-own">My Ticket</span>}
+                    {sc === 'all' && isMine(t) && <span className="tr-own">My ticket</span>}
                     {nNew > 0 && (
                       <span
                         className="tr-replies"

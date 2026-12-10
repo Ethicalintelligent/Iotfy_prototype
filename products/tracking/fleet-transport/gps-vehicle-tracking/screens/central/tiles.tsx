@@ -56,7 +56,8 @@ export interface TileActions {
   /** The drawer that is open, and for which vehicle (its tile button shows the active look). */
   drawer?: { id: string | null; kind: DrawerKind | null };
   /** IT-0077: a click on a tile's vehicle pin (opens Grid View's vehicle popup). */
-  onPin?: (id: string) => void;
+  /** 10 Dec 2026: figs = the mini map header figures, shown in the popup header */
+  onPin?: (id: string, figs?: { distance: string; running: string }) => void;
 }
 /** IT-0077: a History tile's own History Filter (round 6/8). */
 export interface TileFilter {
@@ -361,6 +362,7 @@ export function LiveTile({
   const kmh = Math.round(p.speed ?? 0);
   const at: LatLng = [p.lat, p.lng];
   const ts = Date.parse(p.ts);
+  const liveFigs = { distance: `${day.summary.distanceKm} km`, running: hm(day.summary.runningMin) };
   return (
     <Tile
       item={item}
@@ -388,7 +390,7 @@ export function LiveTile({
         ownLayer
         // IT-0082 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Live Tracking); it replaces the "Open large" corner button
-        onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
+        onExpand={actions.onPin ? () => actions.onPin?.(row.id, liveFigs) : undefined}
         expandTitle={`Open full view · ${item.code ?? row.name}`}
         lines={[
           { id: 'trail', tone: 'slate', variant: 'done', points: day.points.map((x) => x.at) },
@@ -403,7 +405,7 @@ export function LiveTile({
             img: item.image,
             title: row.name,
             sub: `${st.label} · ${kmh} km/h`,
-            onClick: actions.onPin ? () => actions.onPin?.(row.id) : undefined,
+            onClick: actions.onPin ? () => actions.onPin?.(row.id, liveFigs) : undefined,
           },
         ]}
         overlay={
@@ -643,8 +645,8 @@ function FilterTool({ item, filter }: { item: Item; filter: TileFilter }) {
     <>
       <MapTool
         btnRef={btn}
-        title="History Filter"
-        label={`History Filter · ${plate}`}
+        title="History filter"
+        label={`History filter · ${plate}`}
         icon="Funnel"
         on={open}
         className={`is-filter ${filter.isSet ? 'is-set' : ''}`}
@@ -736,6 +738,7 @@ export function HistoryTile({
       </Tile>
     );
   const s = day.summary;
+  const histFigs = { distance: `${s.distanceKm} km`, running: hm(s.runningMin) };
   const t = play?.t ?? day.trips[0]!.start;
   const at = positionAt(day, t);
   const status = replayStatusAt(day, at, t, profile.overspeedKmh);
@@ -801,7 +804,7 @@ export function HistoryTile({
         ownLayer
         // IT-0082 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Track History); it replaces the playback row's "Open large"
-        onExpand={actions.onPin ? () => actions.onPin?.(key) : undefined}
+        onExpand={actions.onPin ? () => actions.onPin?.(key, histFigs) : undefined}
         expandTitle={`Open full view · ${name}`}
         pins={[
           ...marks.pins,
@@ -814,7 +817,7 @@ export function HistoryTile({
             img: item.image,
             title: row.name,
             sub: `${REPLAY_WORD[status]} · ${at.speed} km/h`,
-            onClick: actions.onPin ? () => actions.onPin?.(key) : undefined,
+            onClick: actions.onPin ? () => actions.onPin?.(key, histFigs) : undefined,
           },
         ]}
         overlay={
@@ -823,7 +826,7 @@ export function HistoryTile({
               {filterTool}
               {actions.onDrawer && (
                 <>
-                  {drawerBtn('distance', 'Timer', 'Distance & Duration')}
+                  {drawerBtn('distance', 'Timer', 'Distance & duration')}
                   {drawerBtn('alerts', 'Bell', 'Alerts')}
                 </>
               )}
@@ -912,7 +915,7 @@ export function TrackCard(p: {
           </strong>
         </div>
         <div className="mt-tcard__field">
-          <small>Plate Number</small>
+          <small>Plate number</small>
           <strong>
             <bdi>{p.code || p.name}</bdi>
           </strong>
@@ -944,7 +947,7 @@ export function TrackCard(p: {
           </div>
           <span className="mt-tcard__sep" aria-hidden="true" />
           <div className="mt-tcard__field">
-            <small>Vehicle Sensors</small>
+            <small>Vehicle sensors</small>
             {sensors.length ? (
               <span className="mt-tcard__sensors">
                 {sensors.map((s) => (

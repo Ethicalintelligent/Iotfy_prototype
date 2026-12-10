@@ -137,7 +137,7 @@ export function ColumnMenu({
   } else if (view === 'pin' && pin) {
     body = (
       <>
-        <BackButton title="Pin Column" onBack={() => onView('main')} />
+        <BackButton title="Pin column" onBack={() => onView('main')} />
         <ul className="td-pop__menu td-pop__list" role="menu" aria-label="Pin column">
           <Item
             icon="Pin"
@@ -145,10 +145,10 @@ export function ColumnMenu({
             disabled={!pin.pinned && !pin.canPin}
             onClick={act(() => pin.onChange(true))}
           >
-            Pin Left
+            Pin left
           </Item>
           <Item icon="PinOff" checked={!pin.pinned} onClick={act(() => pin.onChange(false))}>
-            No Pin
+            No pin
           </Item>
         </ul>
       </>
@@ -157,7 +157,7 @@ export function ColumnMenu({
     const sections: ReactNode[][] = [
       [
         <Item key="asc" icon="ArrowUp" active={sort === 'asc'} onClick={act(() => onSort('asc'))}>
-          Sort Ascending
+          Sort ascending
         </Item>,
         <Item
           key="desc"
@@ -165,11 +165,11 @@ export function ColumnMenu({
           active={sort === 'desc'}
           onClick={act(() => onSort('desc'))}
         >
-          Sort Descending
+          Sort descending
         </Item>,
         sort && (
           <Item key="clear" icon="ArrowDownUp" onClick={act(() => onSort(null))}>
-            Clear Sort
+            Clear sort
           </Item>
         ),
       ],
@@ -196,14 +196,14 @@ export function ColumnMenu({
             hint={pin.pinned ? 'Left' : undefined}
             onClick={() => onView('pin')}
           >
-            Pin Column
+            Pin column
           </Item>
         ),
       ],
       [
         onReset && (
           <Item key="reset" icon="RotateCcw" onClick={act(onReset)}>
-            Reset Columns
+            Reset columns
           </Item>
         ),
       ],
@@ -334,7 +334,7 @@ function FilterForm({
         <div className="td-mg__filter-foot">
           <button type="button" className="td-link" onClick={() => onChange(undefined)}>
             <Icon name="RotateCcw" size={12} />
-            Clear Filter
+            Clear filter
           </button>
         </div>
       )}

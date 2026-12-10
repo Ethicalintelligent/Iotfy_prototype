@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { cardLook } from './cardLook';
 import { Indicator } from './icons';
-import type { GridVehicle } from './model';
+import { statusText, type GridVehicle } from './model';
 
 function Th({ children, pad = '10px 8px' }: { children: ReactNode; pad?: string }) {
   return (
@@ -34,7 +34,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
             <Th>Location</Th>
             <Th>Odometer</Th>
             <Th>Sensors</Th>
-            <Th>Vehicle Status</Th>
+            <Th>Vehicle status</Th>
             <Th pad="10px 12px 10px 8px">Last update</Th>
           </tr>
         </thead>
@@ -77,7 +77,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     <span
                       style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff' }}
                     />
-                    {v.status}
+                    {statusText(v.status)}
                   </span>
                 </td>
                 <td style={{ padding: '6px 8px' }}>

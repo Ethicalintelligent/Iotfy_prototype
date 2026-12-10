@@ -17,7 +17,7 @@ import {
   type FilterSection,
 } from '../map/FilterPanel';
 import { extrasCount, NO_EXTRAS, passesExtras, type Extras } from '../shared/gridExtras';
-import type { GridVehicle, StatusChoice } from './model';
+import { isUnassigned, statusText, type GridVehicle, type StatusChoice } from './model';
 import '../map/map.css';
 import '../map/map.fix.css';
 import '../map/icons';
@@ -47,7 +47,7 @@ const STATUS_ORDER: Exclude<StatusChoice, 'all'>[] = [
 
 const sortedUnique = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-const operatorOf = (v: GridVehicle) => (v.operator === 'Not Assigned' ? '' : v.operator);
+const operatorOf = (v: GridVehicle) => (isUnassigned(v.operator) ? '' : v.operator);
 const doorOf = (v: GridVehicle) =>
   v.frontDoor === 'Open' || v.backDoor === 'Open'
     ? 'Open'
@@ -113,18 +113,18 @@ export function TrackingFilter({
     placeholder: values.length ? placeholder : NONE_YET,
   });
   const fields: FilterField[] = [
-    person('manager', 'Fleet Manager', 'Network', sortedUnique(vehicles.map((v) => v.fleetManager)), 'Select Fleet Manager'),
-    person('supervisor', 'Supervisor', 'Users', sortedUnique(vehicles.map((v) => v.supervisor)), 'Select Supervisor'),
-    person('operator', 'Vehicle Operator', 'UserRound', sortedUnique(vehicles.map(operatorOf)), 'Select vehicle Operator'),
-    { id: 'type', label: 'Vehicle Type', icon: 'Box', options: sortedUnique(vehicles.map((v) => v.typeLabel)) },
+    person('manager', 'Fleet manager', 'Network', sortedUnique(vehicles.map((v) => v.fleetManager)), 'Select fleet manager'),
+    person('supervisor', 'Supervisor', 'Users', sortedUnique(vehicles.map((v) => v.supervisor)), 'Select supervisor'),
+    person('operator', 'Vehicle operator', 'UserRound', sortedUnique(vehicles.map(operatorOf)), 'Select vehicle operator'),
+    { id: 'type', label: 'Vehicle type', icon: 'Box', options: sortedUnique(vehicles.map((v) => v.typeLabel)) },
     { id: 'ac', label: 'AC', icon: 'Snowflake', options: ['On', 'Off'] },
-    { id: 'seatbelt', label: 'Seat Belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
+    { id: 'seatbelt', label: 'Seat belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
     { id: 'door', label: 'Door', icon: 'DoorOpen', options: ['Open', 'Closed'] },
     { id: 'ignition', label: 'Ignition', icon: 'KeyRound', options: ['On', 'Off', 'Not reported'] },
   ];
   const statuses = STATUS_ORDER.map((id) => ({
     id,
-    label: `${id} (${vehicles.filter((v) => v.status === id).length.toLocaleString()})`,
+    label: `${statusText(id)} (${vehicles.filter((v) => v.status === id).length.toLocaleString()})`,
   }));
   // Tracking's place: the panel's top 8px inside the cards area, its right edge 16px from the window's
   // right edge, down to 8px above the window's bottom (at most Tracking's 833px).

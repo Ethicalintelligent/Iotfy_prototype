@@ -56,10 +56,10 @@ type Mode = 'live' | 'history';
 type Layout = '1' | '2' | '4' | '6';
 
 const LAYOUTS: { id: Layout; label: string; sub: string; cols: number; rows: number }[] = [
-  { id: '1', label: '1 Map', sub: 'Every vehicle on one map', cols: 1, rows: 1 },
-  { id: '2', label: '2 Maps', sub: '2 columns', cols: 2, rows: 1 },
-  { id: '4', label: '4 Maps', sub: '2 × 2 grid', cols: 2, rows: 2 },
-  { id: '6', label: '6 Maps', sub: '3 columns × 2 rows', cols: 3, rows: 2 },
+  { id: '1', label: '1 map', sub: 'Every vehicle on one map', cols: 1, rows: 1 },
+  { id: '2', label: '2 maps', sub: '2 columns', cols: 2, rows: 1 },
+  { id: '4', label: '4 maps', sub: '2 × 2 grid', cols: 2, rows: 2 },
+  { id: '6', label: '6 maps', sub: '3 columns × 2 rows', cols: 3, rows: 2 },
 ];
 const layoutFor = (n: number): Layout => (n <= 2 ? '2' : n <= 4 ? '4' : '6');
 /** 9 Dec 2026 (Heeba's approved preview): Clear stays in the 6-map layout (empty "Add vehicle"
@@ -396,13 +396,13 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     },
     drawer: { id: drawer ? focusHist : null, kind: drawer },
     // IT-0077: a vehicle pin opens Grid View's vehicle popup (Live Tracking / Track History)
-    onPin: (id: string) => openPopup(id),
+    onPin: (id: string, figs?: { distance: string; running: string }) => openPopup(id, figs),
   };
-  const openPopup = (id: string) =>
+  const openPopup = (id: string, figures?: { distance: string; running: string }) =>
     setPopup(
       mode === 'history'
-        ? { kind: 'history', id: idOf(id), day: isoDay(windowOf(id).from) }
-        : { kind: 'live', id },
+        ? { kind: 'history', id: idOf(id), day: isoDay(windowOf(id).from), figures, statuses: (maps[id]?.st ?? v.st).map((s) => s.charAt(0).toUpperCase() + s.slice(1)) }
+        : { kind: 'live', id, figures },
     );
   /** IT-0077: the page's own filter as a map filter (where every map's own filter starts). */
   const pageFilter: MapFilter = {
@@ -817,7 +817,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   focusedItem && (
                     <>
                       <MapTool
-                        title={`Distance & Duration · ${focusedItem.code || focusedItem.row.name}`}
+                        title={`Distance & duration · ${focusedItem.code || focusedItem.row.name}`}
                         label="Distance and duration"
                         icon="Timer"
                         on={drawer === 'distance'}
@@ -969,7 +969,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         )}
         {clearing && (
           <Confirm
-            title="Clear tracking selection?"
+            title="Clear Tracking Selection?"
             icon="RotateCcw"
             confirmLabel="Clear all"
             message="This removes every picked vehicle and resets the status filter and the history period."

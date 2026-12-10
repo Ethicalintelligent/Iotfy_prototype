@@ -157,7 +157,7 @@ function vehicleInfo(row: Row, tel: Telemetry | undefined) {
   const v = row.vehicle;
   return {
     model: [v.make, v.model].filter(Boolean).join(' ') || undefined,
-    operator: v.operator?.name ?? 'Not Assigned',
+    operator: v.operator?.name ?? 'Not assigned',
     operatorId: v.operator?.tagId || undefined,
     odometerKm: tel?.odometerKm ?? v.odometerKm ?? undefined,
     gpsSatellites: tel?.gps === false ? 0 : (tel?.satellites ?? undefined),
@@ -295,7 +295,7 @@ function LiveTracker({ row }: { row: Row }) {
     : [];
   const odo = tel?.odometerKm ?? row.vehicle.odometerKm;
   const fields: { label: string; icon: string; value: string; tone?: string; warn?: boolean }[] = [
-    { label: 'Operator', icon: 'UserRound', value: row.vehicle.operator?.name || 'Not Assigned' },
+    { label: 'Operator', icon: 'UserRound', value: row.vehicle.operator?.name || 'Not assigned' },
     { label: 'Operator ID', icon: 'IdCard', value: row.vehicle.operator?.tagId || '—' },
     {
       label: 'Odometer',
@@ -748,7 +748,7 @@ function HistoryTracker({
         onClick={() => setFilterOpen((o) => !o)}
       >
         <Icon name="Funnel" size={14} />
-        History Filter
+        History filter
       </button>
     </span>
   );
@@ -979,7 +979,7 @@ function HistoryTracker({
                   <span ref={anchor} style={{ display: 'block' }}>
                     <MapFilterButton
                       size={32}
-                      title="History Filter"
+                      title="History filter"
                       open={filterOpen}
                       count={changedCount(settings) + (ops.length ? 1 : 0)}
                       onClick={() => setFilterOpen((o) => !o)}

@@ -13,8 +13,8 @@ import type { MapLine, MapPin } from './map';
  */
 function eventRows(start: number, end: number | null, min: number, at: LatLng): [string, string][] {
   return [
-    ['Start Time', clock12(start)],
-    ['End Time', end == null ? 'Ongoing' : clock12(end)],
+    ['Start time', clock12(start)],
+    ['End time', end == null ? 'Ongoing' : clock12(end)],
     ['Duration', hm(Math.max(0, Math.round(min)))],
     ['Location', latLngText(at)],
   ];

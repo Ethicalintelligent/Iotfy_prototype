@@ -73,15 +73,15 @@ interface Range {
 
 const PERIODS = [
   { id: 'YESTERDAY', label: 'Yesterday' },
-  { id: 'LAST_7', label: 'Last 7 Days' },
-  { id: 'LAST_30', label: 'Last 30 Days' },
-  { id: 'LAST_MONTH', label: 'Last Month' },
+  { id: 'LAST_7', label: 'Last 7 days' },
+  { id: 'LAST_30', label: 'Last 30 days' },
+  { id: 'LAST_MONTH', label: 'Last month' },
 ];
 const DIST_PERIODS = [
   { id: 'TODAY', label: 'Today' },
   { id: 'YESTERDAY', label: 'Yesterday' },
-  { id: 'LAST_7', label: 'Last 7 Days' },
-  { id: 'LAST_30', label: 'Last 30 Days' },
+  { id: 'LAST_7', label: 'Last 7 days' },
+  { id: 'LAST_30', label: 'Last 30 days' },
 ];
 const LIVE = 'LIVE';
 
@@ -178,9 +178,9 @@ const pct = (part: number, total: number) => (total ? Math.round((part / total) 
 const shareOf = (n: number, total: number) =>
   total ? `${Math.round((n / total) * 1000) / 10}% of total` : '0% of total';
 const utilisation = (s: number) =>
-  s >= 90 ? 'Excellent' : s >= 75 ? 'Very Good' : s >= 50 ? 'Good' : s >= 25 ? 'Fair' : 'Low';
+  s >= 90 ? 'Excellent' : s >= 75 ? 'Very good' : s >= 50 ? 'Good' : s >= 25 ? 'Fair' : 'Low';
 const safety = (s: number) =>
-  s >= 95 ? 'Excellent' : s >= 90 ? 'Very Good' : s >= 80 ? 'Good' : 'Needs Review';
+  s >= 95 ? 'Excellent' : s >= 90 ? 'Very good' : s >= 80 ? 'Good' : 'Needs review';
 // "3 Dec 2026" (the one date look, 9 Dec 2026), on the browser's calendar like the page's day boundaries.
 const dateMeta = () => `Today, ${fmtLocalDate(new Date())}`;
 const dayLabel = (t: number) => fmtLocalDate(new Date(t));
@@ -195,27 +195,6 @@ function axisStep(max: number, parts: number) {
 const withMissing = (counts: number[], missing: number) =>
   counts.map((c, i) => (i === 0 ? c + Math.max(0, missing) : c));
 
-/** "Yet to Transmit: 5 · No reading: 3 (in 0 - 10k)" */
-function missingNote(
-  rows: Row[],
-  have: Set<string>,
-  words: { offline: string | null; other: string },
-  where: string,
-) {
-  const n = { never: 0, offline: 0, other: 0 };
-  for (const r of rows)
-    if (!have.has(r.v.id)) {
-      if (r.status.id === 'never') n.never++;
-      else if (r.status.id === 'offline') n.offline++;
-      else n.other++;
-    }
-  if (!(n.never + n.offline + n.other)) return undefined;
-  const other = words.offline ? n.other : n.other + n.offline;
-  const parts = [`Yet to Transmit: ${n.never}`];
-  if (words.offline && n.offline) parts.push(`${words.offline}: ${n.offline}`);
-  if (other) parts.push(`${words.other}: ${other}`);
-  return `${parts.join(' · ')} (in ${where})`;
-}
 
 /* ------------------------------------------------------------------ constants of the original */
 
@@ -252,7 +231,7 @@ const TICKER_TYPES = [
 ];
 const SENSOR_FIELDS: FilterField[] = [
   { id: 'ac', label: 'AC', icon: 'Snowflake', options: ['On', 'Off'] },
-  { id: 'seatbelt', label: 'Seat Belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
+  { id: 'seatbelt', label: 'Seat belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
   { id: 'door', label: 'Door', icon: 'DoorOpen', options: ['Open', 'Closed'] },
 ];
 
@@ -431,28 +410,28 @@ function Dashboard({
   const filterFields: FilterField[] = [
     field(
       'manager',
-      'Fleet Manager',
+      'Fleet manager',
       'Network',
       options((v) => v.manager),
-      'Select Fleet Manager',
+      'Select fleet manager',
     ),
     field(
       'supervisor',
       'Supervisor',
       'Users',
       options((v) => v.supervisor),
-      'Select Supervisor',
+      'Select supervisor',
     ),
     field(
       'operator',
-      'Vehicle Operator',
+      'Vehicle operator',
       'UserRound',
       options((v) => v.operator?.name ?? ''),
-      'Select vehicle Operator',
+      'Select vehicle operator',
     ),
     {
       id: 'type',
-      label: 'Vehicle Type',
+      label: 'Vehicle type',
       icon: 'Box',
       options: [...new Set(vehicles.map((v) => v.typeLabel))].sort(),
     },
@@ -489,17 +468,17 @@ function Dashboard({
   const restrIds = new Set(zones.filter((z) => z.type === 'Restricted').map((z) => z.id));
   const zoneBars = [
     {
-      label: 'Preferred Zone Entries',
+      label: 'Preferred zone entries',
       value: zoneEvents('GEOFENCE_ENTER', prefIds),
       icon: 'LogIn',
     },
-    { label: 'Preferred Zone Exits', value: zoneEvents('GEOFENCE_EXIT', prefIds), icon: 'LogOut' },
+    { label: 'Preferred zone exits', value: zoneEvents('GEOFENCE_EXIT', prefIds), icon: 'LogOut' },
     {
-      label: 'Restricted Zone Entries',
+      label: 'Restricted zone entries',
       value: zoneEvents('GEOFENCE_ENTER', restrIds),
       icon: 'Ban',
     },
-    { label: 'Restricted Zone Exits', value: zoneEvents('GEOFENCE_EXIT', restrIds), icon: 'Ban' },
+    { label: 'Restricted zone exits', value: zoneEvents('GEOFENCE_EXIT', restrIds), icon: 'Ban' },
   ];
 
   /* ---------- 4. alert summary */
@@ -570,12 +549,7 @@ function Dashboard({
     icon: 'Gauge',
     title: 'Odometer Summary',
     subtitle: 'Distribution of vehicles by odometer reading',
-    meta: missingNote(
-      rows,
-      new Set(odoReadings.map((r) => r.id)),
-      { offline: null, other: 'No reading' },
-      bucketLabel(odoBuckets[0]!),
-    ),
+    // 10 Dec 2026 (Heeba): no "Yet to transmit · No reading" line under the date dropdown
     period: odoP.control,
     fixedHeight: SIZES.summary,
   };
@@ -596,14 +570,7 @@ function Dashboard({
     icon: 'Gauge',
     title: 'Speedometer Summary',
     subtitle: 'Distribution of vehicles by speed ranges',
-    meta: missingNote(
-      rows,
-      new Set(speeds.map((s) => s.id)),
-      speedP.isLive
-        ? { offline: 'No Transmit', other: 'Not reporting' }
-        : { offline: null, other: 'No report in period' },
-      SPEED_BUCKETS[0]![0],
-    ),
+    // 10 Dec 2026 (Heeba): no "Yet to transmit · No report" line under the date dropdown
     period: speedP.control,
     fixedHeight: SIZES.summary,
   };
@@ -948,7 +915,7 @@ function Dashboard({
               {
                 label: 'All',
                 value: Math.max(vehicles.length, rows.length),
-                caption: 'Total Vehicles',
+                caption: 'Total vehicles',
                 tone: 'gray',
                 icon: 'Truck',
                 filter: 'all',
@@ -988,32 +955,32 @@ function Dashboard({
           6,
           <KpiBarsWidget
             w={head.geofence}
-            headline={`Active Geofences - ${activeZones.length}`}
+            headline={`Active geofences - ${activeZones.length}`}
             badges={[
-              `Preferred Zone - ${preferred.length}`,
-              `Restricted Zone - ${restricted.length}`,
+              `Preferred zone - ${preferred.length}`,
+              `Restricted zone - ${restricted.length}`,
             ]}
             kpis={[
               {
-                label: 'Preferred Zone Mapped Vehicles',
+                label: 'Preferred zone mapped vehicles',
                 value: new Set(prefLinks.map((l) => l.vehicleId)).size,
                 tone: 'purple',
                 icon: 'Truck',
               },
               {
-                label: 'Vehicle Outside Preferred Zone',
+                label: 'Vehicle outside preferred zone',
                 value: outsidePreferred,
                 tone: 'red',
                 icon: 'Truck',
               },
               {
-                label: 'Restricted Zone Mapped Vehicles',
+                label: 'Restricted zone mapped vehicles',
                 value: new Set(linksOf('Restricted').map((l) => l.vehicleId)).size,
                 tone: 'purple',
                 icon: 'Truck',
               },
               {
-                label: 'Vehicle Inside Restricted Zone',
+                label: 'Vehicle inside restricted zone',
                 value: insideRestricted,
                 tone: 'red',
                 icon: 'Truck',
@@ -1050,7 +1017,7 @@ function Dashboard({
               value: who,
               onChange: setWho,
               options: [
-                { value: 'all', label: 'All Vehicles' },
+                { value: 'all', label: 'All vehicles' },
                 ...vehicles.map((v) => ({
                   value: v.id,
                   label: v.plate && v.plate !== v.name ? `${v.name} · ${v.plate}` : v.name,
@@ -1078,31 +1045,31 @@ function Dashboard({
             <BarChartWidget
               w={odoW}
               kpis={[
-                { label: 'Total Vehicles', value: total, icon: 'Truck' },
+                { label: 'Total vehicles', value: total, icon: 'Truck' },
                 {
-                  label: 'Avg. Odometer (km)',
+                  label: 'Avg. odometer (km)',
                   value: kms.length ? Math.round(kms.reduce((s, k) => s + k, 0) / kms.length) : '—',
-                  unit: 'Km',
+                  unit: 'km',
                   icon: 'Gauge',
                 },
                 {
-                  label: 'Lowest Range',
+                  label: 'Lowest range',
                   value: kms.length ? Math.round(Math.min(...kms)) : '—',
-                  unit: 'Km',
+                  unit: 'km',
                   icon: 'ArrowDown',
                 },
                 {
-                  label: 'Highest Range',
+                  label: 'Highest range',
                   value: kms.length ? Math.round(highest) : '—',
-                  unit: 'Km',
+                  unit: 'km',
                   icon: 'ArrowUp',
                 },
               ]}
-              edges={['Highest Odometer', 'Lowest Odometer']}
+              edges={['Highest odometer', 'Lowest odometer']}
               markerIcon="Truck"
               height={244}
               tip={{ unit: 'km', one: 'vehicle', other: 'vehicles' }}
-              xTitle="Vehicles by Odometer Range (km)"
+              xTitle="Vehicles by odometer range (km)"
               categories={odoBuckets.map((b) => ({
                 label: bucketLabel(b),
                 short: thousands(b.from),
@@ -1128,10 +1095,10 @@ function Dashboard({
               w={speedW}
               heading={
                 speedP.isLive
-                  ? 'Vehicles by Current Speed (km/h)'
-                  : 'Vehicles by Highest Recorded Speed (km/h)'
+                  ? 'Vehicles by current speed (km/h)'
+                  : 'Vehicles by highest recorded speed (km/h)'
               }
-              axis={['Lower Speed', 'Higher Speed']}
+              axis={['Lower speed', 'Higher speed']}
               rowIcon="Gauge"
               rows={SPEED_BUCKETS.map(([label], i) => ({ label, value: speedCounts[i]! }))}
             />
@@ -1146,9 +1113,9 @@ function Dashboard({
             <DistributionWidget
               w={head.dist}
               summary={[
-                { label: 'Total Hours', value: hrs(all4), icon: 'Clock' },
+                { label: 'Total hours', value: hrs(all4), icon: 'Clock' },
                 {
-                  label: 'Total Vehicles',
+                  label: 'Total vehicles',
                   value: `${distList.filter((t) => t.days > 0).length}`,
                   icon: 'Users',
                 },
@@ -1227,10 +1194,10 @@ function Dashboard({
               name: plateOf(id),
               image: byId.get(id)?.image,
               highlight: {
-                label: 'Max Speed',
+                label: 'Max speed',
                 icon: 'TriangleAlert',
                 value: Math.round(o.max),
-                unit: 'Kmph',
+                unit: 'km/h',
                 caption: `Limit ${limitOf(id)} km/h`,
               },
               footer:
@@ -1261,11 +1228,11 @@ function Dashboard({
               topRanks={3}
               columns={[
                 { key: 'rank', label: 'Rank', type: 'rank' },
-                { key: 'driver', label: 'Driver Details', type: 'entity' },
-                { key: 'hours', label: 'Driving Hours' },
-                { key: 'harsh', label: 'Harsh Braking' },
+                { key: 'driver', label: 'Driver details', type: 'entity' },
+                { key: 'hours', label: 'Driving hours' },
+                { key: 'harsh', label: 'Harsh braking' },
                 { key: 'over', label: 'Overspeed' },
-                { key: 'score', label: 'Safety Score', type: 'score' },
+                { key: 'score', label: 'Safety score', type: 'score' },
               ]}
               rows={driverRows}
             />
@@ -1290,11 +1257,11 @@ function Dashboard({
               columns={[
                 { key: 'rank', label: 'Rank', type: 'rank' },
                 { key: 'vehicle', label: 'Vehicle details', type: 'entity' },
-                { key: 'running', label: 'Running Time' },
-                { key: 'idle', label: 'Idle Time' },
-                { key: 'stopped', label: 'Stopped Time' },
-                { key: 'towed', label: 'Towed Time' },
-                { key: 'score', label: 'Utilization Score', type: 'score' },
+                { key: 'running', label: 'Running time' },
+                { key: 'idle', label: 'Idle time' },
+                { key: 'stopped', label: 'Stopped time' },
+                { key: 'towed', label: 'Towed time' },
+                { key: 'score', label: 'Utilization score', type: 'score' },
               ]}
               rows={vehicleRows}
             />

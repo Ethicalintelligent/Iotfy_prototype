@@ -26,6 +26,7 @@ import {
   type TicketsRow,
 } from '@iotify/data';
 import { sid, useFleetAssets, useFleetGroups } from '../fleet-rows';
+import { sentence } from './format';
 import {
   DEFAULT_SETTINGS,
   autoCloses,
@@ -492,7 +493,9 @@ export function useTicketData(
         batch = { updates: [update(clean(a.fields))], upserts: [log('Edited', a.note)] };
       } else if (a.kind === 'status') {
         if (!a.status || !nextStatuses(role, t.status).includes(a.status))
-          return refuse(`A ticket that is ${t.status} cannot be set to ${a.status} by you.`);
+          return refuse(
+            `A ticket that is ${sentence(t.status, true)} cannot be set to ${sentence(a.status, true)} by you.`,
+          );
         if (a.status === 'Resolved' && !a.resolution?.trim())
           return refuse('Write how the issue was resolved.');
         const row: Partial<TicketsRow> = { status: a.status };
