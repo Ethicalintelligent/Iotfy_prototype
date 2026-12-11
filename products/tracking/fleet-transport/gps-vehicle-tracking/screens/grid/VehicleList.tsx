@@ -6,9 +6,9 @@ import { Indicator } from './icons';
 import { statusText, type GridVehicle } from './model';
 import { fuelFg, fuelText } from './fuel';
 
-function Th({ children, pad = '10px 8px' }: { children: ReactNode; pad?: string }) {
+function Th({ children, pad = '10px 12px' }: { children: ReactNode; pad?: string }) {
   return (
-    <th scope="col" style={{ padding: pad, fontSize: 12, fontWeight: 700, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
+    <th scope="col" style={{ padding: pad }}>
       {children}
     </th>
   );
@@ -24,11 +24,16 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
         borderRadius: 10,
         background: 'var(--stx-bg-ffffff, #fff)',
         boxShadow: 'inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
+        padding: 6,
       }}
     >
-      <table style={{ width: '100%', minWidth: hasFuel ? 1280 : 1180, borderCollapse: 'collapse', fontSize: 12.5 }}>
+      {/* Heading row: the one table heading look of every page (shared/table-head.css). */}
+      <table
+        className="vgv-list"
+        style={{ width: '100%', minWidth: hasFuel ? 1400 : 1300, borderCollapse: 'separate', borderSpacing: 0, fontSize: 12.5 }}
+      >
         <thead>
-          <tr style={{ background: 'var(--stx-bg-f4f6f8, #F4F6F8)', textAlign: 'left' }}>
+          <tr style={{ textAlign: 'left' }}>
             <Th pad="10px 12px">Vehicle</Th>
             <Th>Status</Th>
             <Th>Indicators</Th>
@@ -39,7 +44,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
             {hasFuel && <Th>Fuel</Th>}
             <Th>Sensors</Th>
             <Th>Vehicle status</Th>
-            <Th pad="10px 12px 10px 8px">Last update</Th>
+            <Th pad="10px 12px">Last update</Th>
           </tr>
         </thead>
         <tbody>
@@ -61,7 +66,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     </span>
                   </div>
                 </td>
-                <td style={{ padding: '6px 8px' }}>
+                <td style={{ padding: '6px 12px' }}>
                   <span
                     style={{
                       display: 'inline-flex',
@@ -84,17 +89,24 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     {statusText(v.status)}
                   </span>
                 </td>
-                <td style={{ padding: '6px 8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                <td style={{ padding: '6px 12px' }}>
+                  {/* Each indicator in the card's outlined box (VehicleCard), 11 Dec 2026. */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     {c.indicators.map((i) => (
                       <span
                         key={i.key}
                         title={i.title}
                         style={{
                           position: 'relative',
-                          display: 'block',
-                          width: 12,
-                          height: 12,
+                          flexShrink: 0,
+                          width: 20,
+                          height: 20,
+                          boxSizing: 'border-box',
+                          borderRadius: 6,
+                          background: 'var(--stx-bg-ffffff, #fff)',
+                          boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
+                          display: 'grid',
+                          placeItems: 'center',
                           color: i.color,
                         }}
                       >
@@ -103,8 +115,8 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                           <span
                             style={{
                               position: 'absolute',
-                              top: -6,
-                              right: -7,
+                              top: -5,
+                              right: -5,
                               minWidth: 12,
                               height: 12,
                               padding: '0 2px',
@@ -125,12 +137,12 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     ))}
                   </div>
                 </td>
-                <td style={{ padding: '6px 8px', color: c.opFg, whiteSpace: 'nowrap' }}>
+                <td style={{ padding: '6px 12px', color: c.opFg, whiteSpace: 'nowrap' }}>
                   {v.operator}
                 </td>
                 <td
                   style={{
-                    padding: '6px 8px',
+                    padding: '6px 12px',
                     fontWeight: 700,
                     color: c.speedFg,
                     whiteSpace: 'nowrap',
@@ -141,7 +153,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                 <td
                   title={v.location}
                   style={{
-                    padding: '6px 8px',
+                    padding: '6px 12px',
                     maxWidth: 220,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
@@ -150,13 +162,13 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                 >
                   {v.location}
                 </td>
-                <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>{v.odometer}</td>
+                <td style={{ padding: '6px 12px', whiteSpace: 'nowrap' }}>{v.odometer}</td>
                 {hasFuel && (
-                  <td style={{ padding: '6px 8px', fontWeight: 600, color: fuelFg(v.fuel), whiteSpace: 'nowrap' }}>
+                  <td style={{ padding: '6px 12px', fontWeight: 600, color: fuelFg(v.fuel), whiteSpace: 'nowrap' }}>
                     {fuelText(v.fuel)}
                   </td>
                 )}
-                <td style={{ padding: '6px 8px' }}>
+                <td style={{ padding: '6px 12px' }}>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                     {c.sensorChips.map((s, i) => (
                       <span
@@ -179,8 +191,8 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     {!c.sensors.length && <span style={{ color: 'var(--stx-fg-94a0af, #94A0AF)' }}>—</span>}
                   </div>
                 </td>
-                <td style={{ padding: '6px 8px', fontWeight: 700, color: c.vsFg }}>{v.vstatus}</td>
-                <td style={{ padding: '6px 12px 6px 8px', whiteSpace: 'nowrap', color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
+                <td style={{ padding: '6px 12px', fontWeight: 700, color: c.vsFg }}>{v.vstatus}</td>
+                <td style={{ padding: '6px 12px', whiteSpace: 'nowrap', color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
                   {v.updated}
                 </td>
               </tr>
