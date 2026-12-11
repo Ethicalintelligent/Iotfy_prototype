@@ -22,7 +22,7 @@ import { AlertsDrawer, DistanceDrawer, type VehicleStep } from './drawers';
 import { useFleetRows } from './fleet';
 import { CentralHeader, CHIP_OF, PILL_OF } from './header-controls';
 import type { PillKey } from '../shared/StatusPills';
-import { HistoryFleet, LiveFleet } from './fleetViews';
+import { HistoryFleet, LiveFleet, noVehicleIn } from './fleetViews';
 import {
   DEFAULT_STATUSES,
   HistoryFilter,
@@ -918,9 +918,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   ),
                 )}
               {mode === 'live' && v.chip !== 'all' && !onGridByChip.length && (
-                <p className="mt-grid__none">
-                  {v.chip === 'never' ? ct('screen.noneYtt') : ct('screen.noneStatus')}
-                </p>
+                // bug #24 (11 Dec 2026): the same message as the "1 Map" layout, naming the status
+                <p className="mt-grid__none">{noVehicleIn(v.chip)}</p>
               )}
             </div>
           )}

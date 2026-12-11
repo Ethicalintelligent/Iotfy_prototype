@@ -32,8 +32,10 @@ const cardTime = (ms: number) =>
   );
 const cardDay = (ms: number) => fmtLocalDate(new Date(ms));
 
-/** The live map's message when the picked status chip has no vehicle (bug sheet 4 Dec 2026, #24). */
-const NO_VEHICLE_IN = (chip: string) =>
+/** The live view's message when the picked status chip has no vehicle (bug sheet 4 Dec 2026, #24):
+ *  the "1 Map" layout and, since 11 Dec 2026, the 2 / 4 / 6 map layouts (`noVehicleIn`). Texts in
+ *  locales (`fleet.noVehicleIn.<chip>`, English and Arabic). */
+export const noVehicleIn = (chip: string) =>
   ct(`fleet.noVehicleIn.${chip}`, { defaultValue: ct('fleet.noVehicleInStatusText') });
 
 export function LiveFleet({
@@ -131,7 +133,7 @@ export function LiveFleet({
           <Empty
             icon="MapPinOff"
             title={ct('fleet.noVehicleInStatus')}
-            text={NO_VEHICLE_IN(chip)}
+            text={noVehicleIn(chip)}
           />
         ) : (
           <Empty
