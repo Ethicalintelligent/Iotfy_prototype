@@ -47,6 +47,7 @@ export const ar: Translation<typeof en> = {
     demoData: 'بيانات تجريبية',
     demoTitle: 'الحالة والسرعة والموقع والمؤشرات وأجهزة الاستشعار والتنبيهات وآخر تحديث هي نشاط تجريبي مُولَّد',
     cardsPerPage: 'البطاقات لكل صفحة',
+    rowsPerPage: 'الصفوف لكل صفحة',
     pagination: 'التنقل بين الصفحات',
     first: 'الأولى',
     back: 'السابق',

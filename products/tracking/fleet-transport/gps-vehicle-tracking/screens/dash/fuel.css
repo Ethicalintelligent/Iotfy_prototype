@@ -484,6 +484,19 @@
 /* the first card's rank badge: the bars' gradient (gr() of the fuel colour in fuel/model.ts) */
 .st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#970F14 0%,#C8595D 100%)}
 .st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#A7380A 0%,#D47A55 100%)}
+/* Top 10 cards at a third of the row (11 Dec 2026, the developer's request "fix this ui"): the Overview's
+   carousel sizes its middle column to content, which collapsed the 3 vehicle cards into thin overlapping
+   strips. Here the middle column stretches and the 3 vehicle cards share it evenly. */
+.st-dash .vs-top.vs-ftop .td-carousel{grid-template-columns:24px minmax(0,1fr) 24px;justify-content:stretch;column-gap:8px;padding:0 12px}
+.st-dash .vs-top.vs-ftop .td-carousel__arrow{display:grid}
+.st-dash .vs-top.vs-ftop .td-carousel__track{grid-column:2;--vs-gap:10px;width:100%;max-width:none;min-width:0;overflow:visible}
+.st-dash .vs-top.vs-ftop .td-carousel__track>.td-pcard{flex:1 1 0;min-width:0;max-width:140px}
+.st-dash .vs-top.vs-ftop .td-pcard{padding:19px 6px 8px}
+.st-dash .vs-top.vs-ftop .td-pcard__hl small{max-width:100%}
+.st-dash .vs-top.vs-ftop .td-pcard__title:before{width:70%}
+/* selected page number in the gradient of the card's own header icon (dash.fix.css pager rule) */
+.st-dash .vs-top.vs-top--over:is(.vs-ftop--drain,.vs-ftop--idle) .td-pager__pages button.is-active{background:var(--vs-badge-grad);box-shadow:none}
+.st-dash .vs-top.vs-ftop .td-pcard__foot small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
 /* Today / Yesterday cards, compact (10 Dec 2026, the developer's request: "reduce card height, proper UI"):
    one-line title in dark bold beside a 28px icon tile, sentence-case "Today" / "Yesterday" (no forced

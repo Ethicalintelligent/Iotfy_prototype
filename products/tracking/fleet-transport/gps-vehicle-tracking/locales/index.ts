@@ -8,6 +8,7 @@ const en = {
   menu: {
     dash: 'Dashboard',
     grid: 'Grid View',
+    table: 'List View',
     map: 'Map View',
     tracking: 'Tracking',
     central: 'Centralized Tracking',
@@ -21,6 +22,7 @@ const en = {
   screens: {
     dash: 'Fleet overview, status summary and today’s activity.',
     grid: 'Every vehicle as a card, with filters.',
+    table: 'Every vehicle as a list row, with filters.',
     map: 'Every vehicle on the map.',
     tracking: 'Follow one vehicle live and replay its history.',
     central: 'Several vehicles on one screen.',
@@ -37,6 +39,7 @@ const ar: Translation<typeof en> = {
   menu: {
     dash: 'لوحة المعلومات',
     grid: 'عرض الشبكة',
+    table: 'عرض القائمة',
     map: 'عرض الخريطة',
     tracking: 'التتبع',
     central: 'التتبع المركزي',
@@ -50,6 +53,7 @@ const ar: Translation<typeof en> = {
   screens: {
     dash: 'نظرة عامة على الأسطول وملخص الحالة ونشاط اليوم.',
     grid: 'كل مركبة في بطاقة، مع عوامل التصفية.',
+    table: 'كل مركبة في صف قائمة، مع عوامل التصفية.',
     map: 'جميع المركبات على الخريطة.',
     tracking: 'تتبّع مركبة واحدة مباشرةً وأعد تشغيل سجلها.',
     central: 'عدة مركبات على شاشة واحدة.',

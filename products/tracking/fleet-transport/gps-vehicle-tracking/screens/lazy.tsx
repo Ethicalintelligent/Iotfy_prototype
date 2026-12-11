@@ -8,6 +8,7 @@ import type { ScreenContext } from '@iotify/app-kit';
 const LOADERS: Record<string, () => Promise<{ default: ComponentType<ScreenContext> }>> = {
   dash: () => import('./dash/Screen'),
   grid: () => import('./grid/Screen'),
+  table: () => import('./table/Screen'),
   map: () => import('./map/Screen'),
   tracking: () => import('./tracking/Screen'),
   central: () => import('./central/Screen'),

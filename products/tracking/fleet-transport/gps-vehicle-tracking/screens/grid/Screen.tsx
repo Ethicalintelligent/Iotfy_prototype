@@ -89,7 +89,8 @@ const LINK_BUTTON = {
   cursor: 'pointer',
 } as const;
 
-export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
+/** tableOnly: the List View menu item (11 Dec 2026, Aravind's request): Grid View's list section on its own page. */
+export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext & { tableOnly?: boolean }) {
   const t = useT(NS);
   const data = useFleetData(companyId, assetGroup);
   const [now] = useState(() => Date.now());
@@ -114,7 +115,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   );
 
   const [status, setStatus] = useState<StatusChoice>('all');
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [view, setView] = useState<'grid' | 'list'>(tableOnly ? 'list' : 'grid');
   const [sort, setSort] = useState<SortKey>('no');
   const [page, setPage] = useState(0);
   // 9 Dec 2026 (Heeba): cards per page, as Reports / Manage offer rows per page
@@ -364,6 +365,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
               })
             }
             onView={setView}
+            hideView
           />
         </section>
       </HeaderSlot>
@@ -429,6 +431,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
                     total={list.length}
                     onPage={(i) => jumpTo(() => setPage(i))}
                     pageSize={pageSize}
+                    sizeLabel={tableOnly ? t('pager.rowsPerPage') : undefined}
                     pageSizes={PAGE_SIZES}
                     onPageSize={(n) =>
                       jumpTo(() => {
@@ -505,3 +508,5 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
     </ScopeAs>
   );
 }
+
+export default GridScreen;

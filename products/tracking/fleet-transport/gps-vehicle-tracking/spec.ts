@@ -16,6 +16,7 @@ export const vehicleSpec: ProductSpec = {
       [
         ['dash', 'Dashboard'],
         ['grid', 'Grid View'],
+        ['table', 'List View'],
         ['map', 'Map View'],
         ['tracking', 'Tracking'],
         ['central', 'Centralized Tracking'],
@@ -155,6 +156,7 @@ export const vehicleSpec: ProductSpec = {
       [
         ['dash', 'Dashboard', 'Fleet overview, status summary and today’s activity.'],
         ['grid', 'Grid View', 'Every vehicle as a card, with filters.'],
+        ['table', 'List View', 'Every vehicle as a list row, with filters.'],
         ['map', 'Map View', 'Every vehicle on the map.'],
         ['tracking', 'Tracking', 'Follow one vehicle live and replay its history.'],
         ['central', 'Centralized Tracking', 'Several vehicles on one screen.'],
@@ -173,7 +175,8 @@ export const vehicleSpec: ProductSpec = {
   ),
   icons: {
     dash: 'dashboard',
-    grid: 'list',
+    grid: 'grid',
+    table: 'list',
     map: 'map',
     tracking: 'navigate',
     central: 'hub',
