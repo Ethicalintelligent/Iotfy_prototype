@@ -1051,8 +1051,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 2px;
+  min-height: 44px;
+  padding: 4px 2px 0;
 }
 .ui-ph__lead {
   display: flex;
@@ -2284,7 +2284,8 @@
   display: none;
 }
 .ui-page {
-  padding: 4px 16px 24px;
+  /* the 4px above the header is the header's own padding, so it stays when the header is fixed */
+  padding: 0 16px 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;

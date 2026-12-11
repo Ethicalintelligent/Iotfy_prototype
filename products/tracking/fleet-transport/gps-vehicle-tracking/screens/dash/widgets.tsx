@@ -282,6 +282,8 @@ export function Ticker({
 
 export interface Tile {
   label: string;
+  /** Full name shown as the label's tooltip when the label is shortened. */
+  full?: string;
   value: number;
   caption?: string;
   tone: string;
@@ -313,7 +315,9 @@ export function StatsWidget({
               <span className={`td-badge td-badge--solid td-badge--lg tone-${t.tone}`}>
                 <Icon name={t.icon} size={20} />
               </span>
-              <span className="td-tile__label">{t.label}</span>
+              <span className="td-tile__label" title={t.full}>
+                {t.label}
+              </span>
               <span className="td-tile__value">{fmt(t.value)}</span>
               {t.caption && <span className="td-tile__caption">{t.caption}</span>}
             </>

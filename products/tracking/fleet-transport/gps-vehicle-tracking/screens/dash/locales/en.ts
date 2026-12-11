@@ -66,6 +66,7 @@ export const en = {
     title: 'Vehicle Status Summary',
     all: 'All',
     totalVehicles: 'Total vehicles',
+    yttShort: 'Yet to trans',
     shareOf: '{{n}}% of total',
   },
   tracking: {

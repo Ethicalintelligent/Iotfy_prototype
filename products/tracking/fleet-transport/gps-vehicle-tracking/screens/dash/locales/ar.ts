@@ -68,6 +68,7 @@ export const ar: Translation<typeof en> = {
     title: 'ملخص حالة المركبات',
     all: 'الكل',
     totalVehicles: 'إجمالي المركبات',
+    yttShort: 'لم يُرسل بعد',
     shareOf: '{{n}}% من الإجمالي',
   },
   tracking: {

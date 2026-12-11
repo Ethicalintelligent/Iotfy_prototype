@@ -227,7 +227,7 @@ const withMissing = (counts: number[], missing: number) =>
 
 /* ------------------------------------------------------------------ constants of the original */
 
-const SIZES = { tracking: 318, alerts: 460, ranked: 400, summary: 400, top: 380 };
+const SIZES = { tracking: 318, alerts: 460, ranked: 400, summary: 400, top: 380, pair: 340 };
 const PER_PAGE = 5;
 const UNUSED_BUCKETS: [string, number, number][] = [
   ['48+ hrs', 48, Infinity],
@@ -422,7 +422,9 @@ function Dashboard({
 
   /* ---------- 1. status tiles */
   const tile = (s: StatusId, filter?: string) => ({
-    label: statusLabel(STATUS[s].label),
+    // "Yet to trans" in the tile (Heeba, 11 Dec 2026: fits beside the bigger text); full name on hover
+    label: s === 'never' ? dt('status.yttShort') : statusLabel(STATUS[s].label),
+    full: s === 'never' ? statusLabel(STATUS[s].label) : undefined,
     value: count(s),
     caption: shareOf(count(s), rows.length),
     tone: STATUS[s].tone,
@@ -888,6 +890,7 @@ function Dashboard({
     dist: {
       id: 'distribution',
       className: 'vs-dist',
+      fixedHeight: SIZES.pair,
       tone: 'amber',
       icon: 'ChartPie',
       title: dt('dist.title'),
@@ -897,6 +900,7 @@ function Dashboard({
     unused: {
       id: 'unused',
       className: 'vs-unused',
+      fixedHeight: SIZES.pair,
       tone: 'orange',
       icon: 'TimerOff',
       title: dt('unused.title'),
