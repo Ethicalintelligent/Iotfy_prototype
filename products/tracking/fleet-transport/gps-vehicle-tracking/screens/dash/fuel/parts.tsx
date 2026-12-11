@@ -18,7 +18,7 @@ import {
   BAND,
   GRAD,
   PILL,
-  PERIODS,
+  periods,
   STRIPE,
   T,
   ftCol,
@@ -31,6 +31,7 @@ import {
   type FV,
   type TKey,
 } from './model';
+import { evName, ft, fv, locTime, uL } from './locales';
 
 /* ------------------------------------------------------------------ icons */
 const P: Record<string, string> = {
@@ -121,7 +122,7 @@ export function useVehAttr() {
     plate
       ? {
           onClick: () => open(plate),
-          title: `Open fuel details for ${plate}`,
+          title: ft('openDetails', { plate }),
           'data-dfa': 'veh',
           'data-v': plate,
         }
@@ -140,13 +141,13 @@ export function Pill({ t, tone }: { t: ReactNode; tone: string }) {
 export const TPill = ({ k }: { k: TKey }) => (
   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: T[k].hue }}>
     <Ic k={T[k].icon} s={14} />
-    <span style={{ color: '#0B1B2B' }}>{T[k].name}</span>
+    <span style={{ color: '#0B1B2B' }}>{evName(k, T[k].name)}</span>
   </span>
 );
-export const BandPill = ({ b }: { b: Band }) => <Pill t={BAND[b][0]} tone={BAND[b][2]} />;
+export const BandPill = ({ b }: { b: Band }) => <Pill t={fv(BAND[b][0])} tone={BAND[b][2]} />;
 export const SensorPill = ({ s }: { s: string }) => (
   <Pill
-    t={s}
+    t={fv(s)}
     tone={s === 'Connected' || s === 'Healthy' ? 'green' : s === 'Disconnected' ? 'grey' : 'amber'}
   />
 );
@@ -275,7 +276,7 @@ export interface Row {
 }
 export function DTable({ cols, rows, empty }: { cols: Col[]; rows: Row[]; empty?: string }) {
   const attr = useVehAttr();
-  if (!rows.length) return <div className="empty">{empty || 'Nothing to show for these filters.'}</div>;
+  if (!rows.length) return <div className="empty">{empty || ft('empty.filters')}</div>;
   return (
     <div className="tw">
       <table className="dt">
@@ -311,8 +312,8 @@ export type Opt = [string, string, number?];
 export function Dd({
   id,
   cur,
-  opts = PERIODS,
-  label = 'Period',
+  opts: optsIn,
+  label: labelIn,
   icon = 'cal',
   onPick,
 }: {
@@ -323,6 +324,8 @@ export function Dd({
   icon?: 'cal' | 'fuel' | 'ddlist';
   onPick: (v: string) => void;
 }) {
+  const opts = optsIn ?? periods();
+  const label = labelIn ?? ft('period.label');
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -443,7 +446,7 @@ export function Dd({
                 }}
               >
                 {l}
-                {n != null && <span className="ddn">{n + (n === 1 ? ' vehicle' : ' vehicles')}</span>}
+                {n != null && <span className="ddn">{ft(n === 1 ? 'n.vehicle' : 'n.vehicles', { n })}</span>}
               </button>
             ))}
           </div>,
@@ -585,6 +588,8 @@ export function BarChart({
         display: 'flex',
         flexDirection: 'column',
         paddingLeft: 40,
+        // A chart keeps its left-to-right time axis in Arabic too.
+        direction: 'ltr',
       }}
     >
       <div style={{ position: 'relative', flex: 1, minHeight: 0, marginTop: 14 }}>
@@ -863,7 +868,7 @@ export function BLegend({ segs, onPick }: { segs: DSeg[]; onPick: (k: string) =>
       {segs.map((x) => {
         const p = Math.round((x.v / tot) * 100);
         return (
-          <button key={x.l} type="button" className="lgbr" title={`Show ${x.l}`} onClick={() => onPick(x.k ?? '')}>
+          <button key={x.l} type="button" className="lgbr" title={ft('showX', { x: x.l })} onClick={() => onPick(x.k ?? '')}>
             <span className="lgbt">
               <span className="dot" style={{ background: gr(x.c) }} />
               <span className="tr">{x.l}</span>
@@ -908,7 +913,7 @@ export interface HBar {
 }
 export function HBars({ rows, empty }: { rows: HBar[]; empty?: string }) {
   const attr = useVehAttr();
-  if (!rows.length) return <div className="empty">{empty || 'Nothing to show.'}</div>;
+  if (!rows.length) return <div className="empty">{empty || ft('empty.nothing')}</div>;
   return (
     <div className="vb2">
       {rows.map((r, i) => (
@@ -927,7 +932,7 @@ export function HBars({ rows, empty }: { rows: HBar[]; empty?: string }) {
           </div>
           <div className="trk">
             <i style={{ width: `${Math.max(1.5, Math.min(100, r.pct))}%`, background: gr(r.c) }} />
-            {r.mark != null && <u style={{ left: `calc(${Math.min(100, r.mark)}% - 1px)` }} title={r.markTip || ''} />}
+            {r.mark != null && <u style={{ insetInlineStart: `calc(${Math.min(100, r.mark)}% - 1px)` }} title={r.markTip || ''} />}
           </div>
         </div>
       ))}
@@ -937,7 +942,7 @@ export function HBars({ rows, empty }: { rows: HBar[]; empty?: string }) {
 /** Legend groups: [measure, label, [[fuel type, litres], …]]. */
 export function FtLegend({
   groups,
-  fv,
+  fv: fmtV,
 }: {
   groups: [string, ReactNode, [string, number][]][];
   fv?: (v: number) => string;
@@ -950,8 +955,8 @@ export function FtLegend({
           {parts.map(([t, v]) => (
             <span key={t} className="lsi">
               <span className="lsd" style={{ background: gr(ftCol(m, t)) }} />
-              {t}
-              <b>{fv ? fv(v) : fmt(r1(v)) + ' L'}</b>
+              {fv(t)}
+              <b>{fmtV ? fmtV(v) : fmt(r1(v)) + ' ' + uL()}</b>
             </span>
           ))}
         </span>
@@ -1004,7 +1009,7 @@ export function Spark({ f }: { f: FuelRecord }) {
             vectorEffect="non-scaling-stroke"
           >
             <title>
-              {e.kind === 'refuel' ? 'Filling' : 'Loss'} {e.litres} L at {hhmm(e.t)}
+              {ft(e.kind === 'refuel' ? 'spark.filling' : 'spark.loss', { l: e.litres, t: locTime(hhmm(e.t)) })}
             </title>
           </line>
         ))}

@@ -5,10 +5,14 @@ import { useState, type ReactNode } from 'react';
 import { Icon } from '../../smart-track/kit';
 import { Check, Select } from '../ui';
 import { FUEL_ALERTS } from './fuelAlerts';
+import { activeLanguage } from '@iotify/ui';
+import { catText, ta } from './locales';
 
 export const CHANNELS = ['PUSH', 'EMAIL', 'SMS'] as const;
 export type Channel = (typeof CHANNELS)[number];
 export const CHANNEL_LABEL: Record<string, string> = { PUSH: 'Push', EMAIL: 'Email', SMS: 'SMS' };
+/** A channel's name as shown (the ids stay as stored). */
+const chText = (c: string) => ta(`channel.${c}`, { defaultValue: CHANNEL_LABEL[c] ?? c });
 const MAX_LEVELS = 5;
 const MAX_CONDITIONS = 3;
 export const OCCURRENCE_HOURS = 24;
@@ -93,17 +97,19 @@ export function conditionTypes(code: string) {
 function conditionLabel(type: string, t?: { label: string; up: boolean }) {
   switch (type) {
     case 'THRESHOLD':
-      return `${t?.label ?? 'Threshold'} ${t?.up === false ? 'falls to' : 'reaches'}`;
+      return ta(t?.up === false ? 'esc.fallsTo' : 'esc.reaches', {
+        label: t ? catText(t.label) : ta('esc.threshold'),
+      });
     case 'ACTIVE_FOR':
-      return 'Active for';
+      return ta('esc.activeFor');
     case 'OCCURS':
-      return 'Occurs';
+      return ta('esc.occurs');
     case 'NOT_ACKNOWLEDGED':
-      return 'Not acknowledged for';
+      return ta('esc.notAckFor');
     case 'UNRESOLVED':
-      return 'Unresolved for';
+      return ta('esc.unresolvedFor');
     default:
-      return 'Immediately';
+      return ta('esc.immediately');
   }
 }
 const DEFAULT_VALUE: Record<string, number | null> = {
@@ -186,17 +192,17 @@ export function describe(x: Condition, c: AlertCtx, hours = OCCURRENCE_HOURS) {
   const th = THRESHOLDS[c.code];
   switch (x.type) {
     case 'THRESHOLD':
-      return `${th?.up === false ? '≤' : '≥'} ${x.value ?? '—'}${c.unit ? ` ${c.unit}` : ''}`;
+      return `${th?.up === false ? '≤' : '≥'} ${x.value ?? '—'}${c.unit ? ` ${catText(c.unit)}` : ''}`;
     case 'ACTIVE_FOR':
-      return `active ${x.value ?? '—'} min`;
+      return ta('esc.dActive', { v: x.value ?? '—' });
     case 'OCCURS':
-      return `${x.value ?? '—'}× in ${hours} h`;
+      return ta('esc.dOccurs', { v: x.value ?? '—', h: hours });
     case 'NOT_ACKNOWLEDGED':
-      return `not acknowledged ${x.value ?? '—'} min`;
+      return ta('esc.dNotAck', { v: x.value ?? '—' });
     case 'UNRESOLVED':
-      return `unresolved ${x.value ?? '—'} min`;
+      return ta('esc.dUnresolved', { v: x.value ?? '—' });
     default:
-      return 'immediately';
+      return ta('esc.dImmediately');
   }
 }
 const low = (s?: string | null) => (s ?? '').trim().toLowerCase();
@@ -208,7 +214,7 @@ export const keyOf = (r: Recipient) =>
 const userOf = (r: Recipient, users: Person[]) =>
   r.userId ? users.find((u) => u.id === r.userId) : undefined;
 export const nameOf = (r: Recipient, users: Person[]) =>
-  r.contact ? r.contact.name : (userOf(r, users)?.name ?? 'Unknown user');
+  r.contact ? r.contact.name : (userOf(r, users)?.name ?? ta('esc.unknownUser'));
 function reachable(r: Recipient, users: Person[]): Record<string, boolean> {
   if (r.contact) return { PUSH: false, EMAIL: !!r.contact.email, SMS: !!r.contact.mobile };
   const u = userOf(r, users);
@@ -223,21 +229,22 @@ export function recipientProblems(list: Recipient[], modes: string[], users: Per
   const out: string[] = [];
   for (const r of list) {
     const n = nameOf(r, users);
-    if (userOf(r, users)?.active === false) out.push(`${n} is inactive; remove them.`);
-    if (!(r.channels ?? []).some((c) => modes.includes(c))) out.push(`Choose a channel for ${n}.`);
+    if (userOf(r, users)?.active === false) out.push(ta('esc.inactiveRemove', { name: n }));
+    if (!(r.channels ?? []).some((c) => modes.includes(c)))
+      out.push(ta('esc.chooseChannelFor', { name: n }));
   }
   return out;
 }
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE = /^\+?[0-9 ()-]{6,20}$/;
 function contactProblem(c: Contact) {
-  if (!c.name.trim()) return 'Enter a name.';
-  if (c.name.trim().length > 100) return 'The name is at most 100 characters.';
-  if (!c.email?.trim() && !c.mobile?.trim()) return 'Give an e-mail address or a mobile number.';
+  if (!c.name.trim()) return ta('esc.enterName');
+  if (c.name.trim().length > 100) return ta('esc.nameMax');
+  if (!c.email?.trim() && !c.mobile?.trim()) return ta('esc.emailOrMobile');
   if (c.email?.trim() && (!EMAIL.test(c.email.trim()) || c.email.trim().length > 150))
-    return 'Enter a valid e-mail address.';
+    return ta('esc.validEmail');
   if (c.mobile?.trim() && !MOBILE.test(c.mobile.trim()))
-    return 'Enter the mobile number with its country code, e.g. +91 98400 12345.';
+    return ta('esc.validMobile');
   return null;
 }
 export type CheckItem = { state: 'ok' | 'bad' | 'warn'; text: string };
@@ -256,7 +263,7 @@ const ORDERED = ['THRESHOLD', 'ACTIVE_FOR', 'OCCURS', 'NOT_ACKNOWLEDGED', 'UNRES
 export function checkEscalation(e: Escalation, first: Recipient[], c: AlertCtx): EscalationCheck {
   const th = THRESHOLDS[c.code];
   const n = { value: 0, order: 0, dup: 0, level: 0 };
-  const seen = new Map(first.map((r) => [keyOf(r), 'Level 0']));
+  const seen = new Map(first.map((r) => [keyOf(r), ta('esc.levelN', { n: 0 })]));
   const warnings: string[] = [];
   const prev: Record<string, { n: number; v: number }> = {};
   const levels = e.levels.map((l, li) => {
@@ -268,17 +275,25 @@ export function checkEscalation(e: Escalation, first: Recipient[], c: AlertCtx):
       let m = '';
       if (x.type === 'THRESHOLD') {
         if (c.base == null)
-          m = `Enter the ${(th?.label ?? 'threshold').toLowerCase()} in step 1 first.`;
+          m = ta('esc.enterFirst', {
+            label: th
+              ? activeLanguage() === 'ar'
+                ? catText(th.label)
+                : th.label.toLowerCase()
+              : ta('esc.thresholdLower'),
+          });
         else if (th?.up === false ? !(v < c.base) : !(v > c.base))
-          m = `Must be ${th?.up === false ? 'below' : 'above'} ${c.base}${c.unit ? ` ${c.unit}` : ''}, the level at which this alert already fires.`;
+          m = ta(th?.up === false ? 'esc.mustBeBelow' : 'esc.mustBeAbove', {
+            value: `${c.base}${c.unit ? ` ${catText(c.unit)}` : ''}`,
+          });
       } else if (x.type === 'OCCURS') {
         if (!(v >= 2) || v % 1)
-          m = 'Whole number of 2 or more (the first occurrence is Level 0).';
-      } else if (x.type !== 'IMMEDIATELY' && !(v >= 1)) m = 'Enter at least 1 minute.';
+          m = ta('esc.wholeTwo');
+      } else if (x.type !== 'IMMEDIATELY' && !(v >= 1)) m = ta('esc.oneMinute');
       if (m) n.value++;
       const k = `${x.type}:${x.type === 'IMMEDIATELY' ? '' : v}`;
       if (!m && keys.has(k)) {
-        m = 'Duplicate trigger in this level.';
+        m = ta('esc.dupTrigger');
         n.dup++;
       }
       keys.add(k);
@@ -294,51 +309,50 @@ export function checkEscalation(e: Escalation, first: Recipient[], c: AlertCtx):
       if (p && (down ? v >= p.v : v <= p.v)) {
         const i = at[vals.indexOf(v)]!;
         if (!res.conditions[i]) {
-          res.conditions[i] = `Must be ${down ? 'lower' : 'higher'} than Level ${p.n} (${p.v}).`;
+          res.conditions[i] = ta(down ? 'esc.mustBeLower' : 'esc.mustBeHigher', { n: p.n, v: p.v });
           n.order++;
         }
       }
       prev[type] = { n: li + 1, v };
     }
     if (!l.conditions.length) {
-      res.messages.push('Add at least one trigger.');
+      res.messages.push(ta('esc.addTrigger'));
       n.level++;
     }
     if (!l.recipients.length) {
-      res.messages.push('Add at least one recipient.');
+      res.messages.push(ta('esc.addRecipient'));
       n.level++;
     }
     if (!l.channels.length) {
-      res.messages.push('Choose at least one channel.');
+      res.messages.push(ta('esc.chooseChannel'));
       n.level++;
     }
     for (const r of l.recipients) {
       const nm = nameOf(r, c.users);
       if (userOf(r, c.users)?.active === false) {
-        res.messages.push(`${nm} is inactive; remove them.`);
+        res.messages.push(ta('esc.inactiveRemove', { name: nm }));
         n.level++;
       }
       const at = seen.get(keyOf(r));
-      if (at) warnings.push(`${nm} is notified in ${at} and Level ${li + 1}.`);
-      else seen.set(keyOf(r), `Level ${li + 1}`);
+      if (at)
+        warnings.push(ta('esc.notifiedTwice', { name: nm, a: at, b: ta('esc.levelN', { n: li + 1 }) }));
+      else seen.set(keyOf(r), ta('esc.levelN', { n: li + 1 }));
     }
     return res;
   });
   const noneOn = e.enabled && !e.levels.some((l) => l.enabled) ? 1 : 0;
   const checks: CheckItem[] = [
-    mark('Thresholds are beyond the configured trigger', n.value),
-    mark('Each type gets stricter with each level', n.order),
-    mark('No duplicate triggers', n.dup),
-    mark('Every level has a trigger, recipients and a channel', n.level),
-    ...(noneOn
-      ? [{ state: 'bad' as const, text: 'Turn on at least one level, or switch escalation off' }]
-      : []),
+    mark(ta('esc.chkBeyond'), n.value),
+    mark(ta('esc.chkStricter'), n.order),
+    mark(ta('esc.chkNoDup'), n.dup),
+    mark(ta('esc.chkEvery'), n.level),
+    ...(noneOn ? [{ state: 'bad' as const, text: ta('esc.chkTurnOn') }] : []),
     warnings.length
       ? {
           state: 'warn',
-          text: `${warnings.length} person notified at more than one level`,
+          text: ta('esc.chkMulti', { n: warnings.length }),
         }
-      : { state: 'ok', text: 'No level notifies the same person twice' },
+      : { state: 'ok', text: ta('esc.chkNoTwice') },
   ];
   return {
     levels,
@@ -368,7 +382,7 @@ function Switch({
       className={`ui-switch ${on ? 'is-on' : ''}`}
       onClick={() => onChange(!on)}
     >
-      <span>On</span>
+      <span>{ta('esc.on')}</span>
       <span className="ui-switch__track">
         <span className="ui-switch__knob" />
       </span>
@@ -405,16 +419,16 @@ function PeoplePicker({
   const options = [
     ...people.users
       .filter((u) => u.active && !taken.has(`u:${u.id}`))
-      .map((u) => ({ value: `u:${u.id}`, label: `${u.name} · user` })),
+      .map((u) => ({ value: `u:${u.id}`, label: ta('esc.userTag', { name: u.name }) })),
     ...people.contacts
       .filter((c) => !taken.has(contactKey(c)))
-      .map((c) => ({ value: contactKey(c), label: `${c.name} · ${c.organisation || 'external'}` })),
+      .map((c) => ({ value: contactKey(c), label: `${c.name} · ${c.organisation || ta('esc.external')}` })),
   ];
   return (
     <Select
       value=""
       placeholder={
-        people.loading ? 'Loading people…' : options.length ? label : 'Nobody else to add'
+        people.loading ? ta('esc.loadingPeople') : options.length ? label : ta('esc.nobodyElse')
       }
       aria-label={label}
       disabled={!options.length}
@@ -447,34 +461,39 @@ function ContactForm({
   const field = (k: keyof Contact) => (e: { target: { value: string } }) =>
     setC((x) => ({ ...x, [k]: e.target.value }));
   return (
-    <div className="vm-acx__contact" role="group" aria-label={editing ? 'Edit external contact' : 'New external contact'}>
-      <input value={c.name} onChange={field('name')} placeholder="Name *" aria-label="Name" />
+    <div className="vm-acx__contact" role="group" aria-label={editing ? ta('esc.editContact') : ta('esc.newContact')}>
+      <input
+        value={c.name}
+        onChange={field('name')}
+        placeholder={ta('esc.namePh')}
+        aria-label={ta('esc.name')}
+      />
       <input
         value={c.email ?? ''}
         onChange={field('email')}
-        placeholder="Email"
-        aria-label="Email"
+        placeholder={ta('esc.email')}
+        aria-label={ta('esc.email')}
         inputMode="email"
       />
       <input
         value={c.mobile ?? ''}
         onChange={field('mobile')}
-        placeholder="Mobile with country code, +91…"
-        aria-label="Mobile"
+        placeholder={ta('esc.mobilePh')}
+        aria-label={ta('esc.mobile')}
         inputMode="tel"
       />
       <input
         value={c.organisation ?? ''}
         onChange={field('organisation')}
-        placeholder="Organisation"
-        aria-label="Organisation"
+        placeholder={ta('esc.organisation')}
+        aria-label={ta('esc.organisation')}
       />
       <div className="vm-acx__contact-foot">
         <small className={err ? 'is-bad' : ''}>
-          {err ?? 'External contacts get e-mail or SMS only.'}
+          {err ?? ta('esc.externalOnly')}
         </small>
         <button type="button" className="td-btn td-btn--ghost" onClick={onCancel}>
-          Cancel
+          {ta('esc.cancel')}
         </button>
         <button
           type="button"
@@ -485,7 +504,7 @@ function ContactForm({
             if (!p) onSave(c);
           }}
         >
-          {editing ? 'Save' : 'Add contact'}
+          {editing ? ta('esc.save') : ta('esc.addContact')}
         </button>
       </div>
     </div>
@@ -499,10 +518,10 @@ function Who({ r, users }: { r: Recipient; users: Person[] }) {
   return (
     <div className="vm-acx__who">
       <b>{nameOf(r, users)}</b>
-      <span className="vm-acx__tag">{r.contact ? 'external' : 'user'}</span>
-      {u && !u.active && <span className="vm-acx__tag is-bad">inactive</span>}
+      <span className="vm-acx__tag">{r.contact ? ta('esc.external') : ta('esc.user')}</span>
+      {u && !u.active && <span className="vm-acx__tag is-bad">{ta('esc.inactive')}</span>}
       <small>
-        {[r.contact?.organisation, email || 'no email', mobile || 'no mobile']
+        {[r.contact?.organisation, email || ta('esc.noEmail'), mobile || ta('esc.noMobile')]
           .filter(Boolean)
           .join(' · ')}
       </small>
@@ -532,13 +551,11 @@ export function InitialRecipients({
   const add = (r: Recipient) =>
     onChange([...recipients, { ...r, channels: firstChannels(r, modes, people.users) }]);
   return (
-    <section className="vm-acx__people" aria-label="Initial notification recipients">
+    <section className="vm-acx__people" aria-label={ta('esc.initialTitle')}>
       <h4>
         <Icon name="Users" size={15} />
-        Initial notification recipients ({recipients.length})
-        <small>
-          Who else gets the first alert, and by which channel. You get it by the modes above.
-        </small>
+        {ta('esc.initialHead', { n: recipients.length })}
+        <small>{ta('esc.initialHelp')}</small>
       </h4>
       {recipients.map((r, i) => {
         const ok = reachable(r, people.users);
@@ -577,7 +594,7 @@ export function InitialRecipients({
                         )
                       }
                     >
-                      {CHANNEL_LABEL[c]}
+                      {chText(c)}
                     </Check>
                   ))}
                 </div>
@@ -585,7 +602,7 @@ export function InitialRecipients({
                   <button
                     type="button"
                     className="vm-acx__edit"
-                    aria-label={`Edit ${nameOf(r, people.users)}`}
+                    aria-label={ta('esc.editName', { name: nameOf(r, people.users) })}
                     onClick={() => setEditingIdx(i)}
                   >
                     <Icon name="Pencil" size={13} />
@@ -594,7 +611,7 @@ export function InitialRecipients({
                 <button
                   type="button"
                   className="vm-acx__x"
-                  aria-label={`Remove ${nameOf(r, people.users)}`}
+                  aria-label={ta('esc.removeName', { name: nameOf(r, people.users) })}
                   onClick={() => onChange(recipients.filter((_, j) => j !== i))}
                 >
                   <Icon name="X" size={13} />
@@ -610,13 +627,13 @@ export function InitialRecipients({
         </em>
       ))}
       {recipients.length >= MAX_CONTACTS && (
-        <small className="vm-acx__err">Maximum {MAX_CONTACTS} contacts reached.</small>
+        <small className="vm-acx__err">{ta('esc.maxContacts', { n: MAX_CONTACTS })}</small>
       )}
       {recipients.length < MAX_CONTACTS && (
         <div className="vm-acx__add">
-          <PeoplePicker people={people} used={recipients} label="Add from directory…" onPick={add} />
+          <PeoplePicker people={people} used={recipients} label={ta('esc.addFromDirectory')} onPick={add} />
           <button type="button" className="td-link" onClick={() => setAdding(true)}>
-            + New external contact
+            {ta('esc.plusNewContact')}
           </button>
         </div>
       )}
@@ -638,10 +655,11 @@ function valueHint(type: string, v: number | null, c: AlertCtx, hours: number) {
   if (v == null) return '';
   if (type === 'THRESHOLD' && c.base != null)
     return THRESHOLDS[c.code]?.up === false
-      ? `(${c.base - v} below the ${c.base} trigger)`
-      : `(+${v - c.base} over the ${c.base} trigger)`;
-  if (type === 'OCCURS') return `in ${hours} h`;
-  if (type !== 'IMMEDIATELY' && v >= 60) return `= ${(v / 60).toFixed(v % 60 ? 1 : 0)} h`;
+      ? ta('esc.hintBelow', { d: c.base - v, base: c.base })
+      : ta('esc.hintOver', { d: v - c.base, base: c.base });
+  if (type === 'OCCURS') return ta('esc.hintIn', { h: hours });
+  if (type !== 'IMMEDIATELY' && v >= 60)
+    return ta('esc.hintHours', { h: (v / 60).toFixed(v % 60 ? 1 : 0) });
   return '';
 }
 
@@ -678,19 +696,19 @@ function LevelEditor({
     });
   const addPerson = (r: Recipient) => onChange({ ...level, recipients: [...level.recipients, r] });
   return (
-    <section className={`vm-acx__level ${level.enabled ? '' : 'is-off'}`} aria-label={`Level ${n}`}>
+    <section className={`vm-acx__level ${level.enabled ? '' : 'is-off'}`} aria-label={ta('esc.levelN', { n })}>
       <h4>
-        Level {n}
+        {ta('esc.levelN', { n })}
         <span className="vm-acx__level-tools">
           <Switch
             on={level.enabled}
-            label={`Level ${n} on or off`}
+            label={ta('esc.levelOnOff', { n })}
             onChange={(on) => onChange({ ...level, enabled: on })}
           />
           <button
             type="button"
             className="vm-acx__x"
-            aria-label={`Remove level ${n}`}
+            aria-label={ta('esc.removeLevel', { n })}
             onClick={onRemove}
           >
             <Icon name="X" size={13} />
@@ -698,9 +716,10 @@ function LevelEditor({
         </span>
       </h4>
       <div className="vm-acx__k">
-        Escalation conditions<small>Any one condition reaches this level</small>
+        {ta('esc.conditions')}
+        <small>{ta('esc.conditionsHelp')}</small>
       </div>
-      <ul className="vm-acx__conds" aria-label={`Level ${n} escalation conditions`}>
+      <ul className="vm-acx__conds" aria-label={ta('esc.levelConditions', { n })}>
         {level.conditions.map((x, i) => {
           const err = check.conditions[i];
           const hint = valueHint(x.type, x.value, ctx, hours);
@@ -710,7 +729,7 @@ function LevelEditor({
               <div className="vm-acx__cond">
                 <Select
                   value={x.type}
-                  aria-label={`Condition ${i + 1} type`}
+                  aria-label={ta('esc.condType', { n: i + 1 })}
                   options={types.map((t) => ({ value: t, label: conditionLabel(t, th) }))}
                   onChange={(t) => setCond(i, newCondition(t, ctx))}
                 />
@@ -720,7 +739,7 @@ function LevelEditor({
                       type="number"
                       min={0}
                       value={x.value ?? ''}
-                      aria-label={`Condition ${i + 1} value`}
+                      aria-label={ta('esc.condValue', { n: i + 1 })}
                       aria-invalid={!!err}
                       onChange={(e) =>
                         setCond(i, { value: e.target.value === '' ? null : Number(e.target.value) })
@@ -728,10 +747,10 @@ function LevelEditor({
                     />
                     <span className="vm-acx__unit">
                       {x.type === 'THRESHOLD'
-                        ? ctx.unit
+                        ? catText(ctx.unit)
                         : x.type === 'OCCURS'
-                          ? 'times'
-                          : 'minutes'}
+                          ? ta('esc.times')
+                          : ta('esc.minutes')}
                     </span>
                   </>
                 )}
@@ -748,10 +767,10 @@ function LevelEditor({
                   disabled={level.conditions.length < 2}
                   title={
                     level.conditions.length < 2
-                      ? 'A level needs at least one condition'
-                      : 'Remove this condition'
+                      ? ta('esc.needOne')
+                      : ta('esc.removeCond')
                   }
-                  aria-label={`Remove condition ${i + 1}: ${describe(x, ctx, hours)}`}
+                  aria-label={ta('esc.removeCondAria', { n: i + 1, text: describe(x, ctx, hours) })}
                   onClick={() => setConfirming(i)}
                 >
                   <Icon name="Trash" size={14} />
@@ -761,9 +780,9 @@ function LevelEditor({
                 <div
                   className="vm-acx__confirm"
                   role="group"
-                  aria-label={`Confirm removing condition ${i + 1}`}
+                  aria-label={ta('esc.confirmRemoveAria', { n: i + 1 })}
                 >
-                  <span>Remove this condition? Other conditions in Level {n} stay.</span>
+                  <span>{ta('esc.confirmRemove', { n })}</span>
                   <button
                     type="button"
                     className="td-btn gp-btn-danger"
@@ -775,14 +794,14 @@ function LevelEditor({
                       });
                     }}
                   >
-                    Remove
+                    {ta('esc.remove')}
                   </button>
                   <button
                     type="button"
                     className="td-btn td-btn--ghost"
                     onClick={() => setConfirming(null)}
                   >
-                    Cancel
+                    {ta('esc.cancel')}
                   </button>
                 </div>
               )}
@@ -799,17 +818,17 @@ function LevelEditor({
             onChange({ ...level, conditions: [...level.conditions, extraCondition(ctx)] })
           }
         >
-          + Add condition
+          {ta('esc.addCondition')}
         </button>
       )}
-      <div className="vm-acx__k">Notify</div>
+      <div className="vm-acx__k">{ta('esc.notify')}</div>
       <div className="vm-acx__chips">
         {level.recipients.map((r, i) => (
           <span key={keyOf(r)} className="vm-acx__chip">
-            {nameOf(r, people.users)} · {r.contact ? 'external' : 'user'}
+            {nameOf(r, people.users)} · {r.contact ? ta('esc.external') : ta('esc.user')}
             <button
               type="button"
-              aria-label={`Remove ${nameOf(r, people.users)}`}
+              aria-label={ta('esc.removeName', { name: nameOf(r, people.users) })}
               onClick={() =>
                 onChange({ ...level, recipients: level.recipients.filter((_, j) => j !== i) })
               }
@@ -823,11 +842,11 @@ function LevelEditor({
         <PeoplePicker
           people={people}
           used={level.recipients}
-          label="Select + add recipients…"
+          label={ta('esc.selectRecipients')}
           onPick={addPerson}
         />
         <button type="button" className="td-link" onClick={() => setAdding(true)}>
-          + New external contact
+          {ta('esc.plusNewContact')}
         </button>
       </div>
       {adding && (
@@ -840,7 +859,7 @@ function LevelEditor({
           }}
         />
       )}
-      <div className="vm-acx__k">Channels</div>
+      <div className="vm-acx__k">{ta('esc.channels')}</div>
       <div className="vm-acx__modes">
         {CHANNELS.map((c) => (
           <Check
@@ -853,7 +872,7 @@ function LevelEditor({
               })
             }
           >
-            {CHANNEL_LABEL[c]}
+            {chText(c)}
           </Check>
         ))}
       </div>
@@ -910,21 +929,33 @@ export function EscalationView({
     <div className="vm-acx__esc">
       <div className="vm-acx__banner">
         <b>{name}</b>
-        <span className={`vm-acx__sevpill tone-${severityTone}`}>Severity: {severityLabel}</span>
-        <span>{vehicles === 1 ? '1 vehicle' : `${vehicles} vehicles`}</span>
+        <span className={`vm-acx__sevpill tone-${severityTone}`}>
+          {ta('esc.severity', { label: severityLabel })}
+        </span>
+        <span>{ta(vehicles === 1 ? 'esc.vehicles_one' : 'esc.vehicles_other', { n: vehicles })}</span>
         <span>{trigger}</span>
-        <span>Ticket: off</span>
+        <span>{ta('esc.ticketOff')}</span>
         <button type="button" className="td-link" onClick={onEditTrigger}>
-          Edit trigger
+          {ta('esc.editTrigger')}
         </button>
       </div>
-      <div className="vm-acx__lvchips" aria-label="Levels">
+      <div className="vm-acx__lvchips" aria-label={ta('esc.levels')}>
         <div className="vm-acx__lvchip">
-          <b>Level 0</b>Initial alert ·{' '}
-          {firstNeeded ? `${first.length} recipient${first.length === 1 ? '' : 's'}` : 'push only'}
+          <b>{ta('esc.level0')}</b>
+          {ta('esc.initialAlert')}
+          {firstNeeded
+            ? ta(first.length === 1 ? 'esc.recipients_one' : 'esc.recipients_other', {
+                n: first.length,
+              })
+            : ta('esc.pushOnly')}
           {' · '}
-          <button type="button" className="td-link" onClick={onEditTrigger} title="Configure Level 0 recipients in Alert Settings">
-            Configure →
+          <button
+            type="button"
+            className="td-link"
+            onClick={onEditTrigger}
+            title={ta('esc.configureL0')}
+          >
+            {ta('esc.configure')}
           </button>
         </div>
         {escalation.levels.map((l, i) => (
@@ -933,17 +964,16 @@ export function EscalationView({
               <div
                 className={`vm-acx__lvchip ${l.enabled ? '' : 'is-off'} ${check.levels[i]?.conditions.some(Boolean) || check.levels[i]?.messages.length ? 'is-bad' : ''}`}
               >
-                <b>Level {i + 1}</b>
-                {l.conditions.map((x) => describe(x, ctx, hours)).join(' · ') || 'no condition'}
+                <b>{ta('esc.levelN', { n: i + 1 })}</b>
+                {l.conditions.map((x) => describe(x, ctx, hours)).join(' · ') ||
+                  ta('esc.noCondition')}
               </div>
             </span>
           ))}
       </div>
       <p className="vm-acx__info" role="note">
         <Icon name="Info" size={14} />
-        Escalation notifications follow the notification period configured in Alert Settings.
-        Notifications triggered outside the permitted period will remain pending until the next
-        available time slot, subject to alert validity.
+        {ta('esc.info')}
       </p>
       <div className="vm-acx__escbody">
         <div className="vm-acx__esclevels">
@@ -977,7 +1007,7 @@ export function EscalationView({
                       })
                     }
                   >
-                    + Add level ({escalation.levels.length} of {MAX_LEVELS})
+                    {ta('esc.addLevel', { n: escalation.levels.length, max: MAX_LEVELS })}
                   </button>
                 )}
                 <button
@@ -985,7 +1015,7 @@ export function EscalationView({
                   className="td-btn td-btn--ghost"
                   onClick={() => onChange({ ...escalation, enabled: false })}
                 >
-                  Turn off escalation
+                  {ta('esc.turnOff')}
                 </button>
               </div>
             </>
@@ -993,26 +1023,23 @@ export function EscalationView({
             <section className="vm-acx__level">
               <h4>
                 <Icon name="Layers" size={15} />
-                Escalation is off
+                {ta('esc.isOff')}
               </h4>
-              <p className="vm-acx__hint">
-                Only the Level 0 recipients are notified. Turn escalation on, or start from a
-                template, to notify more people when this alert is not handled.
-              </p>
+              <p className="vm-acx__hint">{ta('esc.offHint')}</p>
               <button type="button" className="td-btn td-btn--primary" onClick={onTurnOn}>
-                Turn on escalation
+                {ta('esc.turnOn')}
               </button>
             </section>
           )}
         </div>
         <div className="vm-acx__escside">
           <section className="vm-acx__level">
-            <h4>Checks</h4>
+            <h4>{ta('esc.checks')}</h4>
             <Checks
               checks={
                 escalation.enabled
                   ? check.checks
-                  : [{ state: 'ok', text: 'Escalation is off (allowed)' }]
+                  : [{ state: 'ok', text: ta('esc.offAllowed') }]
               }
             />
             {check.warnings.map((w) => (
@@ -1022,22 +1049,23 @@ export function EscalationView({
             ))}
           </section>
           <section className="vm-acx__level">
-            <h4>What happens</h4>
+            <h4>{ta('esc.whatHappens')}</h4>
             <ol className="vm-acx__steps">
               <li>
-                1 · <b>Triggered</b>: Level 0 is notified and the incident opens.
+                1 · <b>{ta('esc.step1b')}</b>
+                {ta('esc.step1')}
               </li>
               <li>
-                2 · <b>Not acknowledged</b>: levels with a “not acknowledged” trigger fire at their
-                time. Acknowledging stops only those.
+                2 · <b>{ta('esc.step2b')}</b>
+                {ta('esc.step2')}
               </li>
               <li>
-                3 · <b>Acknowledged ≠ resolved</b>: “unresolved” and threshold or duration levels keep
-                running.
+                3 · <b>{ta('esc.step3b')}</b>
+                {ta('esc.step3')}
               </li>
               <li>
-                4 · <b>Recovered</b>: when the condition clears, the incident closes and pending levels
-                are cancelled, including e-mail/SMS held for the next time slot.
+                4 · <b>{ta('esc.step4b')}</b>
+                {ta('esc.step4')}
               </li>
             </ol>
           </section>

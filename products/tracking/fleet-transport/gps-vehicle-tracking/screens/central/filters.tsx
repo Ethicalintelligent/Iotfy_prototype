@@ -15,20 +15,17 @@ import {
 import type { Row } from './fleet';
 import { CheckTree, inFloating, MultiSelect, type TreeGroup } from './parts';
 import { MAX_PICKED } from './tiles';
+import { ct, minText } from './locales';
 
 /* ------------------------------------------------------------------ vehicle filters (live) */
 
 type FieldId = 'manager' | 'supervisor' | 'operator' | 'type';
-const FIELDS: { id: FieldId; label: string; icon: string; placeholder: string }[] = [
-  { id: 'manager', label: 'Fleet manager', icon: 'Network', placeholder: 'Select fleet manager' },
-  { id: 'supervisor', label: 'Supervisor', icon: 'Users', placeholder: 'Select supervisor' },
-  {
-    id: 'operator',
-    label: 'Vehicle operator',
-    icon: 'UserRound',
-    placeholder: 'Select vehicle operator',
-  },
-  { id: 'type', label: 'Vehicle type', icon: 'Box', placeholder: 'Select vehicle type' },
+// k: the field's text keys (filters.field / placeholder / searchField / noneRecorded), read at render
+const FIELDS: { id: FieldId; k: string; icon: string }[] = [
+  { id: 'manager', k: 'manager', icon: 'Network' },
+  { id: 'supervisor', k: 'supervisor', icon: 'Users' },
+  { id: 'operator', k: 'vehicleOperator', icon: 'UserRound' },
+  { id: 'type', k: 'type', icon: 'Box' },
 ];
 export type FieldValues = Partial<Record<FieldId, string[]>>;
 
@@ -98,7 +95,7 @@ export function VehicleFilter({
   const groups: TreeGroup[] = useMemo(() => {
     const m = new Map<string, { id: string; label: string }[]>();
     for (const r of passing) {
-      const g = (hasGroups ? r.vehicle.group || 'Ungrouped' : '') || 'All vehicles';
+      const g = (hasGroups ? r.vehicle.group || ct('filters.ungrouped') : '') || ct('filters.allVehicles');
       m.set(g, [...(m.get(g) ?? []), { id: r.id, label: r.vehicle.code || r.name }]);
     }
     return [...m.entries()]
@@ -115,8 +112,8 @@ export function VehicleFilter({
   return (
     <div ref={panel} className="mt-vf" role="dialog" aria-labelledby="mt-vf-title">
       <div className="mt-vf__head">
-        <h3 id="mt-vf-title">Vehicle Filters</h3>
-        <button type="button" className="mt-vf__close" aria-label="Close filters" onClick={onClose}>
+        <h3 id="mt-vf-title">{ct('filters.vehicleFilters')}</h3>
+        <button type="button" className="mt-vf__close" aria-label={ct('filters.closeFilters')} onClick={onClose}>
           <Icon name="X" size={15} />
         </button>
       </div>
@@ -133,16 +130,16 @@ export function VehicleFilter({
               <span className="mt-vf__icon" aria-hidden="true">
                 <Icon name={f.icon} size={16} />
               </span>
-              <label htmlFor={`mt-vf-${f.id}`}>{f.label}</label>
+              <label htmlFor={`mt-vf-${f.id}`}>{ct(`filters.field.${f.k}`)}</label>
               <MultiSelect
                 id={`mt-vf-${f.id}`}
                 value={fields[f.id] ?? []}
-                placeholder={f.placeholder}
-                searchPlaceholder={`Search ${f.label.toLowerCase()}...`}
-                aria-label={f.label}
+                placeholder={ct(`filters.placeholder.${f.k}`)}
+                searchPlaceholder={ct(`filters.searchField.${f.k}`)}
+                aria-label={ct(`filters.field.${f.k}`)}
                 disabled={!options[f.id].length}
                 title={
-                  options[f.id].length ? undefined : `No ${f.label.toLowerCase()} recorded yet`
+                  options[f.id].length ? undefined : ct(`filters.noneRecorded.${f.k}`)
                 }
                 onChange={(v) => setFields((x) => ({ ...x, [f.id]: v }))}
                 options={options[f.id].map((o) => ({ value: o, label: o }))}
@@ -153,8 +150,8 @@ export function VehicleFilter({
         <CheckTree
           id="mt-vf-pick"
           className="mt-vf__tree"
-          label="Vehicles"
-          placeholder="Search vehicles..."
+          label={ct('filters.vehicles')}
+          placeholder={ct('filters.searchVehicles')}
           groups={groups}
           selected={selected}
           max={MAX_PICKED}
@@ -163,10 +160,10 @@ export function VehicleFilter({
         <div className="mt-vf__foot">
           <p className="mt-vf__note" role="status">
             {chosen.length
-              ? `${chosen.length} of ${MAX_PICKED} vehicles selected`
+              ? ct('filters.noteSelected', { n: chosen.length, max: MAX_PICKED })
               : anyField
-                ? `Select up to ${MAX_PICKED} vehicles`
-                : `All vehicles · select up to ${MAX_PICKED}`}
+                ? ct('filters.noteUpTo', { max: MAX_PICKED })
+                : ct('filters.noteAll', { max: MAX_PICKED })}
           </p>
           <div className="mt-vf__actions">
             <button
@@ -177,14 +174,14 @@ export function VehicleFilter({
                 setPicked(new Set());
               }}
             >
-              Reset
+              {ct('common.reset')}
             </button>
             <button
               type="submit"
               className="td-btn td-btn--primary"
               disabled={anyField && !chosen.length}
             >
-              Submit
+              {ct('common.submit')}
             </button>
           </div>
         </div>
@@ -217,7 +214,7 @@ export interface HistoryValue {
 export type SplitMode = 'individual' | 'grouped';
 
 /** Split is offered only for ONE vehicle over several days (From and To on different days). */
-export const SPLIT_HINT = 'Split is available only for a single vehicle with multiple dates.';
+export const splitHint = () => ct('filters.splitHint');
 export const splitAvailable = (ids: string[], from: string, to: string) =>
   ids.length === 1 && !!from && !!to && from !== to;
 
@@ -257,7 +254,7 @@ function SplitSwitch({
       aria-disabled={disabled || undefined}
       aria-labelledby="mt-hf-split"
       className={`mt-split-sw ${on ? 'is-on' : ''} ${disabled ? 'is-disabled' : ''}`}
-      title={disabled ? SPLIT_HINT : undefined}
+      title={disabled ? splitHint() : undefined}
       onClick={() => !disabled && onChange(!on)}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -270,11 +267,11 @@ function SplitSwitch({
   );
 }
 
-const H_FIELDS: { id: FieldId; label: string; icon: string; placeholder: string }[] = [
-  { id: 'manager', label: 'Fleet manager', icon: 'Network', placeholder: 'Select fleet manager' },
-  { id: 'supervisor', label: 'Supervisor', icon: 'Users', placeholder: 'Select supervisor' },
-  { id: 'operator', label: 'Operator', icon: 'UserRound', placeholder: 'Select operator' },
-  { id: 'type', label: 'Vehicle type', icon: 'Box', placeholder: 'Select vehicle type' },
+const H_FIELDS: { id: FieldId; k: string; icon: string }[] = [
+  { id: 'manager', k: 'manager', icon: 'Network' },
+  { id: 'supervisor', k: 'supervisor', icon: 'Users' },
+  { id: 'operator', k: 'operator', icon: 'UserRound' },
+  { id: 'type', k: 'type', icon: 'Box' },
 ];
 
 /**
@@ -330,7 +327,7 @@ export function HistoryFilter({
   const vehicleTree: TreeGroup[] = useMemo(() => {
     const m = new Map<string, { id: string; label: string }[]>();
     for (const r of passing) {
-      const g = (hasGroups ? r.vehicle.group || 'Ungrouped' : '') || 'All vehicles';
+      const g = (hasGroups ? r.vehicle.group || ct('filters.ungrouped') : '') || ct('filters.allVehicles');
       m.set(g, [...(m.get(g) ?? []), { id: r.id, label: r.vehicle.code || r.name }]);
     }
     return [...m.entries()]
@@ -361,8 +358,8 @@ export function HistoryFilter({
       aria-labelledby="mt-hf-title"
     >
       <div className="mt-vf__head">
-        <h3 id="mt-hf-title">History Filter</h3>
-        <button type="button" className="mt-vf__close" aria-label="Close filter" onClick={onClose}>
+        <h3 id="mt-hf-title">{ct('filters.historyFilter')}</h3>
+        <button type="button" className="mt-vf__close" aria-label={ct('filters.closeFilter')} onClick={onClose}>
           <Icon name="X" size={15} />
         </button>
       </div>
@@ -390,16 +387,16 @@ export function HistoryFilter({
               <span className="mt-vf__icon" aria-hidden="true">
                 <Icon name={f.icon} size={16} />
               </span>
-              <label htmlFor={`mt-hf-${f.id}`}>{f.label}</label>
+              <label htmlFor={`mt-hf-${f.id}`}>{ct(`filters.field.${f.k}`)}</label>
               <MultiSelect
                 id={`mt-hf-${f.id}`}
                 value={fields[f.id] ?? []}
-                placeholder={f.placeholder}
-                searchPlaceholder={`Search ${f.label.toLowerCase()}...`}
-                aria-label={f.label}
+                placeholder={ct(`filters.placeholder.${f.k}`)}
+                searchPlaceholder={ct(`filters.searchField.${f.k}`)}
+                aria-label={ct(`filters.field.${f.k}`)}
                 disabled={!options[f.id].length}
                 title={
-                  options[f.id].length ? undefined : `No ${f.label.toLowerCase()} recorded yet`
+                  options[f.id].length ? undefined : ct(`filters.noneRecorded.${f.k}`)
                 }
                 onChange={(v) => setField(f.id, v)}
                 options={options[f.id].map((o) => ({ value: o, label: o }))}
@@ -410,13 +407,13 @@ export function HistoryFilter({
             <span className="mt-vf__icon" aria-hidden="true">
               <Icon name="Truck" size={16} />
             </span>
-            <label htmlFor="mt-hf-vehicles">Vehicles</label>
+            <label htmlFor="mt-hf-vehicles">{ct('filters.vehicles')}</label>
             <MultiSelect
               id="mt-hf-vehicles"
               value={ids}
-              placeholder="Select vehicles"
-              searchPlaceholder="Search vehicle or plate…"
-              aria-label="Vehicles"
+              placeholder={ct('filters.selectVehicles')}
+              searchPlaceholder={ct('filters.searchVehiclePlate')}
+              aria-label={ct('filters.vehicles')}
               max={MAX_PICKED}
               onChange={(v) => setIds(v.slice(0, MAX_PICKED))}
               tree={vehicleTree}
@@ -433,54 +430,54 @@ export function HistoryFilter({
             <span className="mt-vf__icon" aria-hidden="true">
               <Icon name="CalendarDays" size={15} />
             </span>
-            <span className="mt-hrow__lbl">Date</span>
+            <span className="mt-hrow__lbl">{ct('filters.date')}</span>
           </div>
           <DateBlock value={date} today={today} onChange={setDate} />
           {bad && (
-            <p className="mt-hf2__err">Choose up to {MAX_DAYS} days, ending today at the latest.</p>
+            <p className="mt-hf2__err">{ct('filters.badDays', { max: MAX_DAYS })}</p>
           )}
           <div className="mt-hrow is-stop">
             <span className="mt-vf__icon" aria-hidden="true">
               <StopLimitIcon />
             </span>
-            <span className="mt-hrow__lbl">Stop limit</span>
+            <span className="mt-hrow__lbl">{ct('filters.stopLimit')}</span>
             {/* The page's themed dropdown, as Fleet Manager etc. (9 Dec 2026, Heeba: no browser list) */}
             <Dropdown
               className="mt-stop-ddl"
               menuClassName="td-pop__menu--over"
-              aria-label="Stop limit"
+              aria-label={ct('filters.stopLimit')}
               value={String(stopLimit)}
               onChange={(v) => setStopLimit(Number(v))}
-              options={STOP_LIMITS.map((n) => ({ value: String(n), label: `${n} min` }))}
+              options={STOP_LIMITS.map((n) => ({ value: String(n), label: minText(n) }))}
             />
           </div>
           <div className="mt-hrow is-status">
             <span className="mt-vf__icon" aria-hidden="true">
               <Icon name="Activity" size={15} />
             </span>
-            <span className="mt-hrow__lbl">Vehicle status</span>
+            <span className="mt-hrow__lbl">{ct('filters.vehicleStatus')}</span>
           </div>
           <StatusChips className="mt-hchips" value={statuses} onChange={setStatuses} />
           {/* 9 Dec 2026 (Heeba's approved preview): Split, only for one vehicle over several days */}
           <div
             className={`mt-hrow is-split ${canSplit ? '' : 'is-disabled'}`}
-            title={canSplit ? undefined : SPLIT_HINT}
+            title={canSplit ? undefined : splitHint()}
           >
             <span className="mt-vf__icon" aria-hidden="true">
               <SplitIcon />
             </span>
             <span className="mt-hrow__lbl" id="mt-hf-split">
-              Split
+              {ct('filters.split')}
             </span>
             <SplitSwitch on={canSplit && split} disabled={!canSplit} onChange={setSplit} />
           </div>
           {/* 9 Dec 2026 (Heeba): how the dates are shown (Individual | Grouped), only while Split is on */}
           {canSplit && split && (
-            <div className="mt-split-mode" role="radiogroup" aria-label="Split view">
+            <div className="mt-split-mode" role="radiogroup" aria-label={ct('filters.splitView')}>
               {(
                 [
-                  ['individual', 'Individual'],
-                  ['grouped', 'Grouped'],
+                  ['individual', 'filters.individual'],
+                  ['grouped', 'filters.grouped'],
                 ] as const
               ).map(([v, label]) => (
                 <label key={v}>
@@ -491,7 +488,7 @@ export function HistoryFilter({
                     checked={splitMode === v}
                     onChange={() => setSplitMode(v)}
                   />
-                  {label}
+                  {ct(label)}
                 </label>
               ))}
             </div>
@@ -500,8 +497,8 @@ export function HistoryFilter({
         <div className="mt-vf__foot">
           <p className="mt-vf__note" role="status">
             {ids.length
-              ? `${ids.length} of ${MAX_PICKED} vehicles selected`
-              : `Select up to ${MAX_PICKED} vehicles`}
+              ? ct('filters.noteSelected', { n: ids.length, max: MAX_PICKED })
+              : ct('filters.noteUpTo', { max: MAX_PICKED })}
           </p>
           <div className="mt-vf__actions">
             <button
@@ -517,7 +514,7 @@ export function HistoryFilter({
                 setSplitMode('individual');
               }}
             >
-              Reset
+              {ct('common.reset')}
             </button>
             <button
               type="submit"
@@ -526,12 +523,12 @@ export function HistoryFilter({
               title={
                 ids.length
                   ? bad
-                    ? `Choose up to ${MAX_DAYS} days`
+                    ? ct('filters.chooseDays', { max: MAX_DAYS })
                     : undefined
-                  : 'Pick at least one vehicle'
+                  : ct('filters.pickVehicle')
               }
             >
-              Submit
+              {ct('common.submit')}
             </button>
           </div>
         </div>

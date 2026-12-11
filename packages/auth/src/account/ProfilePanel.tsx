@@ -5,6 +5,8 @@
 import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useAppUser, useSaveBatch, useUserProfiles, type Batch } from '@iotify/data';
 import { hashPassword } from '../password';
+import { tr, useLanguage, useT } from '@iotify/ui';
+import { COUNTRY_KEYS, NS } from '../locales';
 import {
   ID_CARD,
   INFO,
@@ -65,6 +67,7 @@ export function ProfilePanel({
   fallback: { name?: string | null; email?: string | null; mobile?: string | null };
   onClose: () => void;
 }) {
+  const t = useT(NS);
   const [mode, setMode] = useState<'view' | 'edit'>('view');
   // Read when the panel opens (DataProvider re-reads on mount), so changes made elsewhere show up.
   const userQ = useAppUser({ id: userId });
@@ -94,7 +97,10 @@ export function ProfilePanel({
     (((values.first || '')[0] ?? '') + ((values.last || '')[0] ?? '')).toUpperCase() || '?';
 
   return (
-    <RefPanel label={mode === 'edit' ? 'Edit Profile' : 'My Profile'} onClose={onClose}>
+    <RefPanel
+      label={mode === 'edit' ? t('profile.editTitle') : t('profile.title')}
+      onClose={onClose}
+    >
       {mode === 'view' ? (
         <ProfileView
           v={values}
@@ -165,7 +171,7 @@ function Field({ label, value, span }: { label: string; value: string; span: num
           ...(long ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } : null),
         }}
       >
-        {value || '—'}
+        <bdi>{value || '—'}</bdi>
       </span>
     </div>
   );
@@ -225,6 +231,8 @@ function ProfileView({
   onClose: () => void;
   onEdit: () => void;
 }) {
+  const t = useT(NS);
+  const { dir } = useLanguage();
   return (
     <>
       <RefHead
@@ -234,8 +242,8 @@ function ProfileView({
             <path d="M4 21a8 8 0 0 1 16 0" />
           </RefIcon>
         }
-        title="My Profile"
-        subtitle="View and manage your profile details"
+        title={t('profile.title')}
+        subtitle={t('profile.subtitle')}
         onClose={onClose}
       />
       <div style={S.body}>
@@ -263,7 +271,7 @@ function ProfileView({
             {roleName && (
               <span
                 style={{
-                  marginLeft: 'auto',
+                  ...(dir === 'rtl' ? { marginRight: 'auto' } : { marginLeft: 'auto' }),
                   flexShrink: 0,
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -284,24 +292,24 @@ function ProfileView({
             )}
           </div>
         </div>
-        <SectionCard icon={INFO} title="Profile Details">
+        <SectionCard icon={INFO} title={t('profile.details')}>
           <div style={sixCols}>
-            <Field span={2} label="Company Name" value={v.company} />
-            <Field span={2} label="Username" value={v.username || v.email} />
-            <Field span={2} label="Password" value="••••••••" />
-            <Field span={2} label="First Name" value={v.first} />
-            <Field span={2} label="Last Name" value={v.last} />
-            <Field span={2} label="Mobile Number" value={v.mobile} />
+            <Field span={2} label={t('profile.company')} value={v.company} />
+            <Field span={2} label={t('profile.username')} value={v.username || v.email} />
+            <Field span={2} label={t('profile.password')} value="••••••••" />
+            <Field span={2} label={t('profile.first')} value={v.first} />
+            <Field span={2} label={t('profile.last')} value={v.last} />
+            <Field span={2} label={t('profile.mobile')} value={v.mobile} />
           </div>
         </SectionCard>
-        <SectionCard icon={ID_CARD} title="Address">
+        <SectionCard icon={ID_CARD} title={t('profile.address')}>
           <div style={sixCols}>
-            <Field span={3} label="Address Line 1" value={v.addr1} />
-            <Field span={3} label="Address Line 2" value={v.addr2} />
-            <Field span={2} label="City" value={v.city} />
-            <Field span={2} label="State" value={v.state} />
-            <Field span={2} label="Country" value={v.country} />
-            <Field span={2} label="Pincode" value={v.pincode} />
+            <Field span={3} label={t('profile.addr1')} value={v.addr1} />
+            <Field span={3} label={t('profile.addr2')} value={v.addr2} />
+            <Field span={2} label={t('profile.city')} value={v.city} />
+            <Field span={2} label={t('profile.state')} value={v.state} />
+            <Field span={2} label={t('profile.country')} value={countryLabel(v.country)} />
+            <Field span={2} label={t('profile.pincode')} value={v.pincode} />
           </div>
         </SectionCard>
       </div>
@@ -312,7 +320,7 @@ function ProfileView({
             style={{ ...S.btnSecondary, boxShadow: 'inset 0 0 0 1.5px var(--eit-border-soft)' }}
             onClick={onClose}
           >
-            Close
+            {t('common.close')}
           </button>
           <button
             type="button"
@@ -326,7 +334,7 @@ function ProfileView({
             onClick={onEdit}
           >
             <RefIcon>{PENCIL}</RefIcon>
-            Edit Profile
+            {t('profile.edit')}
           </button>
         </div>
       </div>
@@ -350,6 +358,7 @@ function Input({
   title,
   type,
   autoComplete,
+  ltr,
 }: {
   label: string;
   value: string;
@@ -358,8 +367,11 @@ function Input({
   title?: string;
   type?: string;
   autoComplete?: string;
+  /** Phone numbers and e-mails read left to right also in Arabic. */
+  ltr?: boolean;
 }) {
   const id = useId();
+  const rtl = useLanguage().dir === 'rtl';
   return (
     <div style={{ minWidth: 0 }}>
       <label htmlFor={id} style={S.label}>
@@ -373,7 +385,7 @@ function Input({
         title={title}
         autoComplete={autoComplete}
         onChange={(e) => onChange?.(e.target.value)}
-        style={S.input}
+        style={ltr && rtl ? { ...S.input, direction: 'ltr', textAlign: 'right' } : S.input}
       />
     </div>
   );
@@ -383,10 +395,10 @@ function Input({
 function readPhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const rd = new FileReader();
-    rd.onerror = () => reject(new Error('The image could not be read.'));
+    rd.onerror = () => reject(new Error(tr(NS, 'profile.errors.readImage')));
     rd.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error('The file is not an image this browser can show.'));
+      img.onerror = () => reject(new Error(tr(NS, 'profile.errors.notImage')));
       img.onload = () => {
         const k = Math.min(1, PHOTO_PX / Math.max(img.width, img.height));
         const c = document.createElement('canvas');
@@ -416,6 +428,9 @@ function ProfileEdit({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useT(NS);
+  const { dir } = useLanguage();
+  const rtl = dir === 'rtl';
   const [f, setF] = useState<Values>(v);
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -432,10 +447,10 @@ function ProfileEdit({
 
   const choose = async (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) return setError('Choose an image file for the photo.');
+    if (!file.type.startsWith('image/')) return setError(tr(NS, 'profile.errors.chooseImage'));
     try {
       const url = await readPhoto(file);
-      if (url.length > PHOTO_MAX) return setError('The photo is larger than 1 MB.');
+      if (url.length > PHOTO_MAX) return setError(tr(NS, 'profile.errors.tooLarge'));
       setError(null);
       setF((x) => ({ ...x, photo: url }));
     } catch (e) {
@@ -448,8 +463,8 @@ function ProfileEdit({
     const first = f.first.trim();
     const last = f.last.trim();
     const email = f.email.trim();
-    if (!first) return setError('First Name is required.');
-    if (!email) return setError('Email ID is required.');
+    if (!first) return setError(tr(NS, 'profile.errors.firstRequired'));
+    if (!email) return setError(tr(NS, 'profile.errors.emailRequired'));
     setBusy(true);
     try {
       const nil = (s: string) => s.trim() || null;
@@ -504,13 +519,13 @@ function ProfileEdit({
     <>
       <RefHead
         icon={<RefIcon>{PENCIL}</RefIcon>}
-        title="Edit Profile"
-        subtitle="Update your profile details"
+        title={t('profile.editTitle')}
+        subtitle={t('profile.editSubtitle')}
         onClose={onClose}
       />
       <div style={S.body}>
         <div
-          title="Change photo"
+          title={t('profile.changePhoto')}
           onClick={(e) => {
             if (!(e.target as HTMLElement).closest('input')) fileIn.current?.click();
           }}
@@ -542,13 +557,13 @@ function ProfileEdit({
             />
             <button
               type="button"
-              title="Change photo"
-              aria-label="Change photo"
+              title={t('profile.changePhoto')}
+              aria-label={t('profile.changePhoto')}
               className="scpk"
               style={{
                 position: 'absolute',
                 bottom: -4,
-                right: -4,
+                ...(rtl ? { left: -4 } : { right: -4 }),
                 width: 26,
                 height: 26,
                 padding: 0,
@@ -570,7 +585,7 @@ function ProfileEdit({
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
             <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
-              Profile Photo
+              {t('profile.photoTitle')}
             </span>
             <span
               style={{
@@ -580,7 +595,7 @@ function ProfileEdit({
                 lineHeight: 1.5,
               }}
             >
-              Drag and drop an image, or click to browse.
+              {t('profile.photoHelp')}
             </span>
           </div>
           <input
@@ -595,18 +610,18 @@ function ProfileEdit({
           />
         </div>
 
-        <SectionCard icon={INFO} title="Profile Details" edit>
+        <SectionCard icon={INFO} title={t('profile.details')} edit>
           <div style={threeCols}>
             <Input
-              label="Company Name"
+              label={t('profile.company')}
               value={f.company}
               readOnly
-              title="The company name is kept by your administrator"
+              title={t('profile.companyHint')}
             />
-            <Input label="Username" value={f.username} onChange={set('username')} />
+            <Input label={t('profile.username')} value={f.username} onChange={set('username')} />
             <div style={{ minWidth: 0 }}>
               <label htmlFor={pwId} style={S.label}>
-                Password
+                {t('profile.password')}
               </label>
               <div style={{ position: 'relative', minWidth: 0 }}>
                 <input
@@ -615,21 +630,21 @@ function ProfileEdit({
                   value={password}
                   placeholder="••••••••"
                   autoComplete="new-password"
-                  title="Leave empty to keep your current password"
+                  title={t('profile.passwordHint')}
                   onChange={(e) => setPassword(e.target.value)}
-                  style={{ ...S.input, padding: '0px 34px 0px 12px' }}
+                  style={{ ...S.input, padding: rtl ? '0px 12px 0px 34px' : '0px 34px 0px 12px' }}
                 />
                 <button
                   type="button"
-                  aria-label={showPw ? 'Hide password' : 'Show password'}
-                  title={showPw ? 'Hide password' : 'Show password'}
+                  aria-label={showPw ? t('profile.hidePassword') : t('profile.showPassword')}
+                  title={showPw ? t('profile.hidePassword') : t('profile.showPassword')}
                   onClick={(e) => {
                     e.preventDefault();
                     setShowPw((s) => !s);
                   }}
                   style={{
                     position: 'absolute',
-                    right: 5,
+                    ...(rtl ? { left: 5 } : { right: 5 }),
                     top: '50%',
                     transform: 'translateY(-50%)',
                     width: 24,
@@ -661,14 +676,20 @@ function ProfileEdit({
                 </button>
               </div>
             </div>
-            <Input label="First Name" value={f.first} onChange={set('first')} />
-            <Input label="Last Name" value={f.last} onChange={set('last')} />
-            <Input label="Mobile Number" value={f.mobile} onChange={set('mobile')} />
-            <Input label="Email ID" value={f.email} onChange={set('email')} type="email" />
+            <Input label={t('profile.first')} value={f.first} onChange={set('first')} />
+            <Input label={t('profile.last')} value={f.last} onChange={set('last')} />
+            <Input label={t('profile.mobile')} value={f.mobile} onChange={set('mobile')} ltr />
+            <Input
+              label={t('profile.email')}
+              ltr
+              value={f.email}
+              onChange={set('email')}
+              type="email"
+            />
           </div>
         </SectionCard>
 
-        <SectionCard icon={ID_CARD} title="Address" edit>
+        <SectionCard icon={ID_CARD} title={t('profile.address')} edit>
           <div style={threeCols}>
             <div
               style={{
@@ -678,20 +699,20 @@ function ProfileEdit({
                 gap: 18,
               }}
             >
-              <Input label="Address Line 1" value={f.addr1} onChange={set('addr1')} />
-              <Input label="Address Line 2" value={f.addr2} onChange={set('addr2')} />
+              <Input label={t('profile.addr1')} value={f.addr1} onChange={set('addr1')} />
+              <Input label={t('profile.addr2')} value={f.addr2} onChange={set('addr2')} />
             </div>
-            <Input label="City" value={f.city} onChange={set('city')} />
-            <Input label="State" value={f.state} onChange={set('state')} />
+            <Input label={t('profile.city')} value={f.city} onChange={set('city')} />
+            <Input label={t('profile.state')} value={f.state} onChange={set('state')} />
             <div>
-              <span style={S.label}>Country</span>
+              <span style={S.label}>{t('profile.country')}</span>
               <div style={{ position: 'relative', minWidth: 0, flex: '1 1 0%' }}>
                 <button
                   ref={countryBtn}
                   type="button"
                   aria-haspopup="listbox"
                   aria-expanded={countryOpen}
-                  aria-label="Country"
+                  aria-label={t('profile.country')}
                   onClick={() => setCountryOpen((o) => !o)}
                   style={{
                     background: 'var(--eit-surface-sub)',
@@ -710,7 +731,7 @@ function ProfileEdit({
                     fontSize: 12,
                     fontWeight: 400,
                     color: 'var(--text-primary)',
-                    textAlign: 'left',
+                    textAlign: rtl ? 'right' : 'left',
                   }}
                 >
                   <span
@@ -723,7 +744,7 @@ function ProfileEdit({
                       ...(f.country ? null : { color: 'var(--text-muted)' }),
                     }}
                   >
-                    {f.country || 'Select country'}
+                    {f.country ? countryLabel(f.country) : t('profile.selectCountry')}
                   </span>
                   <span
                     style={{ flexShrink: 0, display: 'inline-flex', color: 'var(--text-muted)' }}
@@ -736,7 +757,7 @@ function ProfileEdit({
                 {countryOpen && countryBtn.current && (
                   <RefList
                     anchor={countryBtn.current}
-                    options={countries.map((c) => ({ value: c, label: c }))}
+                    options={countries.map((c) => ({ value: c, label: countryLabel(c) }))}
                     current={f.country}
                     onPick={set('country')}
                     onClose={() => setCountryOpen(false)}
@@ -744,7 +765,7 @@ function ProfileEdit({
                 )}
               </div>
             </div>
-            <Input label="Pincode" value={f.pincode} onChange={set('pincode')} />
+            <Input label={t('profile.pincode')} value={f.pincode} onChange={set('pincode')} />
           </div>
         </SectionCard>
       </div>
@@ -764,7 +785,7 @@ function ProfileEdit({
             }}
             onClick={onDone}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -772,10 +793,16 @@ function ProfileEdit({
             style={{ ...S.btnPrimary, letterSpacing: '0.02em', opacity: busy ? 0.7 : 1 }}
             onClick={() => void submit()}
           >
-            {busy ? 'Saving…' : 'Save Changes'}
+            {busy ? t('common.saving') : t('common.saveChanges')}
           </button>
         </div>
       </div>
     </>
   );
+}
+
+/** A stored country (English) in the language shown; names outside the list stay as stored. */
+function countryLabel(c: string): string {
+  const k = COUNTRY_KEYS[c];
+  return k ? tr(NS, `countries.${k}`) : c;
 }

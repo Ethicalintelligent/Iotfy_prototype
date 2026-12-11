@@ -69,10 +69,12 @@ import {
   type ZoneItem,
 } from './vehicleSections';
 import { defaultFuelAlertRows } from '../alerts/AlertConfigModule';
+import { t } from '../locales';
 
 type Rec = Record<string, unknown>;
-const PLATE_TAKEN = 'This plate number already exists.';
-const IMEI_TAKEN = 'This IMEI is already used by another device.';
+// The app's own messages, in the shown language when the save is checked.
+const PLATE_TAKEN = () => t('src.plateTaken');
+const IMEI_TAKEN = () => t('src.imeiTaken');
 const newId = (prefix: string, company: string) =>
   `${prefix}-${company}-${crypto.randomUUID().slice(0, 8)}`;
 /** A gps id given as text (option lists, form values) → the number to save, or null. */
@@ -658,7 +660,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       } catch (e) {
         // The database's duplicate-plate refusal in plain words, on the field (bug sheet #75).
         if (/tracked_asset_code/.test(errText(e)))
-          throw new FieldProblem(PLATE_TAKEN, { plateNo: PLATE_TAKEN });
+          throw new FieldProblem(PLATE_TAKEN(), { plateNo: PLATE_TAKEN() });
         throw e;
       }
     };
@@ -686,11 +688,11 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           ] as const
         )
           .filter((k) => !str(v[k]))
-          .map((k) => `${LABEL[k]} is required.`),
+          .map((k) => t('src.required', { label: t(`src.label.${k}`) })),
       ];
       const speed = str(v.speedLimit);
       if (speed && (!Number.isInteger(Number(speed)) || Number(speed) < 1 || Number(speed) > 300))
-        errs.push('Speed limit must be a whole number from 1 to 300 km/h.');
+        errs.push(t('src.speedLimit'));
       // Errors that belong to a field are also shown on it (bug sheet, Manage #52 / #75).
       const onField: Record<string, string> = {};
       const plate = str(v.plateNo).toUpperCase();
@@ -698,23 +700,20 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         plate &&
         A.some((a) => a.id !== id && (a.plate_serial ?? '').trim().toUpperCase() === plate)
       ) {
-        onField.plateNo = PLATE_TAKEN;
-        errs.push(PLATE_TAKEN);
+        onField.plateNo = PLATE_TAKEN();
+        errs.push(PLATE_TAKEN());
       }
       const tracker = trackerFrom({ ...v, make: v.trackerMake, model: v.trackerModel });
       const type = str(v.trackingType);
       if (type && type !== 'Dashcam') {
-        if (!tracker.make) onField.trackerMake = 'Device manufacturer is required';
-        if (!tracker.model) onField.trackerModel = 'Device model is required';
-        const miss = [
-          !tracker.make && 'device manufacturer',
-          !tracker.model && 'device model',
-        ].filter(Boolean);
-        if (miss.length)
-          errs.push(`Tracking: ${miss.join(' and ')} ${miss.length > 1 ? 'are' : 'is'} required.`);
+        if (!tracker.make) onField.trackerMake = t('src.trackerMakeRequired');
+        if (!tracker.model) onField.trackerModel = t('src.trackerModelRequired');
+        if (!tracker.make && !tracker.model) errs.push(t('src.trackingBothMissing'));
+        else if (!tracker.make) errs.push(t('src.trackingMakeMissing'));
+        else if (!tracker.model) errs.push(t('src.trackingModelMissing'));
       }
       const cal = calibrationError(tracker.fuelMonitoring, Number(v.fuelCapacity) || null);
-      if (cal) errs.push(`Tracking: ${cal}`);
+      if (cal) errs.push(t('src.tracking', { msg: cal }));
       if (errs.length) throw new FieldProblem(errs.join(' '), onField);
       // New vehicles get their id from core.tracked_asset's sequence.
       const assetNo = id ? Number(id) : (await nextIds('tracked_asset'))[0]!;
@@ -949,20 +948,25 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     };
     const saveDevice = async (id: string | null, v: Values) => {
       if (!modelIdOf(v.manufacturer, v.model))
-        throw new Error('Pick a manufacturer and model from the list.');
+        throw new Error(t('src.pickModel'));
       const extras = str(v.deviceType) === SECONDARY ? [] : extrasOf(v.additionalDevices);
       const others = U.map((u) => ({ id: u.id, imei: u.imei ?? '', simId: simOf.get(u.id)?.id }));
       const bad = extraErrors(v, extras, others, id)
         .flatMap((e, i) =>
           Object.keys(e).length
-            ? [`Additional device ${i + 1}: ${Object.values(e).join(', ')}.`]
+            ? [
+                t('src.additionalDevice', {
+                  n: i + 1,
+                  list: Object.values(e).join(t('list.comma')),
+                }),
+              ]
             : [],
         )
         .slice(0, 3);
       if (bad.length) throw new Error(bad.join(' '));
       const imei = str(v.imei).replace(/\s/g, '').toUpperCase();
       if (U.some((u) => u.id !== id && (u.imei ?? '').toUpperCase() === imei))
-        throw new FieldProblem(IMEI_TAKEN, { imei: IMEI_TAKEN });
+        throw new FieldProblem(IMEI_TAKEN(), { imei: IMEI_TAKEN() });
       // New devices get their ids from core.device's sequence.
       const fresh = (id ? 0 : 1) + extras.filter((x) => !x.id).length;
       const ids = fresh ? await nextIds('device', fresh) : [];
@@ -1051,7 +1055,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const errs = [
         ...(['name', 'contactNo', 'address1', 'city', 'state', 'country', 'postalCode'] as const)
           .filter((k) => !str(v[k]))
-          .map((k) => `${OP_LABEL[k]} is required.`),
+          .map((k) => t('src.required', { label: t(`src.opLabel.${k}`) })),
         ...Object.values(dates),
       ];
       if (errs.length) throw new FieldProblem(errs.join(' '), dates);
@@ -1232,7 +1236,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         });
         return { id: v, label: v };
       }
-      throw new Error('This list can’t be added to.');
+      throw new Error(t('src.listClosed'));
     };
 
     const source: ModuleSource = {
@@ -1334,26 +1338,5 @@ const VEHICLE_BASE = {
     'Force Traveller',
     'JCB 3DX',
   ],
-};
-const LABEL = {
-  category: 'Category',
-  plateNo: 'Plate number',
-  callSign: 'Call sign',
-  model: 'Model',
-  fuelType: 'Type of fuel',
-  fuelCapacity: 'Fuel tank capacity (litre)',
-  mileage: 'Mileage (km/L)',
-  oilTankCapacity: 'Oil capacity (litre)',
-  costPerLiter: 'Cost/Liter',
-  trackingType: 'Tracking type',
-};
-const OP_LABEL = {
-  name: 'Operator name',
-  contactNo: 'Contact no',
-  address1: 'Address line 1',
-  city: 'City',
-  state: 'State',
-  country: 'Country',
-  postalCode: 'Postal/PIN code',
 };
 export { CATEGORY_DETAIL_KEYS };

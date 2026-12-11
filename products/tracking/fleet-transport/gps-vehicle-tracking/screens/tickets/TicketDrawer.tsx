@@ -9,6 +9,8 @@ import type { DemoAlert } from '../../tickets';
 import { Portal } from './dialogs';
 import { AGENTS, CATEGORIES, PRIORITIES, fmt, fmtTime, sentence, shortId, size } from './format';
 import { Dropdown, MultiSelect, RIcon } from './ref-ui';
+import { useT } from '@iotify/ui';
+import { NS, alertDescText, vocabAr } from './locales';
 import {
   MAX_VEHICLES,
   type Fields,
@@ -18,6 +20,8 @@ import {
 } from './useTicketData';
 
 const MAX_FILE = 1048576;
+/** Marker of the "Please fill in" message (shown with the fields still missing). */
+const FILL_IN = '\u0000fill-in';
 const MAX_FILES = 5;
 type Apply = (action: TicketAction) => Promise<{ id?: string; ids?: string[] }>;
 interface Draft {
@@ -61,16 +65,21 @@ export function TicketDrawer({
   onCreated: (id: string, ids: string[]) => void;
   onSaved: (t: Ticket) => void;
 }) {
+  const tx = useT(NS);
   const agent = data.role === 'agent';
   const fromAlert = (a: DemoAlert): Partial<Draft> => ({
     source: 'Alert',
     alertId: a.id,
-    subject: `${a.type} · ${a.plate}`,
+    subject: `${vocabAr(a.type) ?? a.type} · ${a.plate}`,
     asset_id: a.asset_id,
     asset_ids: [a.asset_id],
     category: a.category,
     priority: a.priority,
-    description: `${a.description} at ${fmt(a.at)} (${a.location}).`,
+    description: tx('drawer.alertDesc', {
+      description: alertDescText(a.description),
+      at: fmt(a.at),
+      location: a.location,
+    }),
   });
   const initial: Draft = ticket
     ? {
@@ -130,19 +139,23 @@ export function TicketDrawer({
     d.source === 'Alert' && !ticket && !d.alertId && 'Alert',
   ].filter(Boolean) as string[];
   const bad = (k: string) => tried && missing.includes(k);
+  const FIELD: Record<string, string> = {
+    Subject: 'drawer.subject',
+    'Plate number': 'drawer.plate',
+    Category: 'drawer.category',
+    Alert: 'drawer.alert',
+  };
+  const fillIn = () =>
+    tx('drawer.fillIn', { fields: missing.map((k) => tx(FIELD[k] ?? k)).join(', ') });
   // The 'Please fill in' message follows the fields as they are filled; Neon's errors stay as given.
-  const shownError = error?.startsWith('Please fill in')
-    ? missing.length
-      ? `Please fill in: ${missing.join(', ')}.`
-      : null
-    : error;
+  const shownError = error === FILL_IN ? (missing.length ? fillIn() : null) : error;
 
   const addFiles = (list: FileList | null) => {
     const all = [...(list ?? [])];
     for (const f of all) {
-      if (files.length >= MAX_FILES) return toast(`Up to ${MAX_FILES} files`, true);
+      if (files.length >= MAX_FILES) return toast(tx('toast.upToFiles', { n: MAX_FILES }), true);
       if (f.size > MAX_FILE) {
-        toast(`${f.name} is larger than 1 MB`, true);
+        toast(tx('toast.tooLarge', { name: f.name }), true);
         continue;
       }
       const rd = new FileReader();
@@ -152,16 +165,15 @@ export function TicketDrawer({
             ? p
             : [...p, { name: f.name, type: f.type, size: f.size, dataUrl: String(rd.result) }],
         );
-      rd.onerror = () => toast(`${f.name} could not be read`, true);
+      rd.onerror = () => toast(tx('toast.unreadable', { name: f.name }), true);
       rd.readAsDataURL(f);
     }
   };
 
   const submit = () => {
     setTried(true);
-    if (missing.length) return setError(`Please fill in: ${missing.join(', ')}.`);
-    if (tooMany)
-      return setError(`Pick up to ${MAX_VEHICLES} vehicles: one ticket is raised for each.`);
+    if (missing.length) return setError(FILL_IN);
+    if (tooMany) return setError(tx('drawer.pickUpTo', { n: MAX_VEHICLES }));
     const fields: Fields = {
       subject: d.subject.trim(),
       asset_id: multi ? (d.asset_ids[0] ?? '') : d.asset_id,
@@ -234,7 +246,7 @@ export function TicketDrawer({
         className="tr-drawer"
         role="dialog"
         aria-modal="true"
-        aria-label={ticket ? 'Edit ticket' : 'Create Support Ticket'}
+        aria-label={ticket ? tx('drawer.edit') : tx('drawer.create')}
       >
         <div className="tr-drawer__head">
           <span className="tr-drawer__icon">
@@ -242,15 +254,13 @@ export function TicketDrawer({
           </span>
           <div style={{ minWidth: 0 }}>
             <div className="tr-drawer__title">
-              {ticket ? `Edit ${shortId(ticket.id)}` : 'Create Support Ticket'}
+              {ticket ? tx('drawer.editTitle', { id: shortId(ticket.id) }) : tx('drawer.create')}
             </div>
             <div className="tr-drawer__sub">
-              {ticket
-                ? 'Change the ticket details and save'
-                : 'Tell us about the issue and our team will get back to you'}
+              {ticket ? tx('drawer.editSub') : tx('drawer.createSub')}
             </div>
           </div>
-          <button type="button" className="tr-x" aria-label="Close" onClick={onClose}>
+          <button type="button" className="tr-x" aria-label={tx('common.close')} onClick={onClose}>
             <RIcon name="x" size={14} />
           </button>
         </div>
@@ -263,21 +273,21 @@ export function TicketDrawer({
           <section className="tr-sec">
             <div className="tr-sec__head">
               <RIcon name="info" size={16} />
-              Ticket Details
+              {tx('drawer.details')}
             </div>
             <div className="tr-fgrid">
               <div className="tr-field">
                 <span className="tr-field__label">
-                  Source <em>*</em>
+                  {tx('drawer.source')} <em>*</em>
                 </span>
                 <Dropdown
                   value={d.source}
-                  label="Source"
-                  placeholder="Select source"
+                  label={tx('drawer.source')}
+                  placeholder={tx('drawer.selectSource')}
                   disabled={!!ticket}
                   options={[
-                    { value: 'Manual', label: 'Manual' },
-                    { value: 'Alert', label: 'Alert' },
+                    { value: 'Manual', label: sentence('Manual') },
+                    { value: 'Alert', label: sentence('Alert') },
                   ]}
                   onChange={(v) =>
                     set(v === 'Manual' ? { source: 'Manual', alertId: '' } : { source: 'Alert' })
@@ -286,12 +296,13 @@ export function TicketDrawer({
               </div>
               <div className={`tr-field${bad('Alert') ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
-                  Alert type{d.source === 'Alert' && !ticket && <em> *</em>}
+                  {tx('drawer.alertType')}
+                  {d.source === 'Alert' && !ticket && <em> *</em>}
                 </span>
                 {ticket ? (
                   <Dropdown
                     value="x"
-                    label="Alert type"
+                    label={tx('drawer.alertType')}
                     placeholder="—"
                     disabled
                     options={[{ value: 'x', label: sentence(ticket.alert_type) || '—' }]}
@@ -300,13 +311,13 @@ export function TicketDrawer({
                 ) : (
                   <Dropdown
                     value={d.alertId}
-                    label="Alert type"
+                    label={tx('drawer.alertType')}
                     placeholder={
                       d.source === 'Alert'
                         ? alertOpts.length
-                          ? 'Select alert'
-                          : 'No alerts for your vehicles today'
-                        : 'Select source "Alert" first'
+                          ? tx('drawer.selectAlert')
+                          : tx('drawer.noAlerts')
+                        : tx('drawer.alertFirst')
                     }
                     disabled={d.source !== 'Alert' || !alertOpts.length}
                     options={alertOpts}
@@ -319,25 +330,22 @@ export function TicketDrawer({
               </div>
               <div className={`tr-field${bad('Plate number') || tooMany ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
-                  Plate number <em>*</em>
+                  {tx('drawer.plate')} <em>*</em>
                   {multi && (
-                    <small
-                      className="tr-field__note"
-                      title="One ticket is raised for each vehicle you pick"
-                    >
+                    <small className="tr-field__note" title={tx('drawer.perVehicle')}>
                       {tooMany
-                        ? `Max ${MAX_VEHICLES}`
+                        ? tx('drawer.max', { n: MAX_VEHICLES })
                         : d.asset_ids.length > 1
-                          ? `${d.asset_ids.length} tickets`
-                          : `1 ticket each · max ${MAX_VEHICLES}`}
+                          ? tx('drawer.nTickets', { n: d.asset_ids.length })
+                          : tx('drawer.eachMax', { n: MAX_VEHICLES })}
                     </small>
                   )}
                 </span>
                 {multi ? (
                   <MultiSelect
-                    label="Plate number"
-                    allText="Select vehicles"
-                    search="Search vehicle"
+                    label={tx('drawer.plate')}
+                    allText={tx('drawer.selectVehicles')}
+                    search={tx('drawer.searchVehicle')}
                     options={vehicleOpts}
                     value={d.asset_ids}
                     onChange={(v) => set({ asset_ids: v })}
@@ -345,8 +353,8 @@ export function TicketDrawer({
                 ) : (
                   <Dropdown
                     value={d.asset_id}
-                    label="Plate number"
-                    placeholder="Select vehicle"
+                    label={tx('drawer.plate')}
+                    placeholder={tx('drawer.selectVehicle')}
                     options={vehicleOpts}
                     onChange={(v) => set({ asset_id: v })}
                   />
@@ -356,49 +364,47 @@ export function TicketDrawer({
                 <div className="tr-alertbox">
                   <RIcon name="siren" size={15} />
                   <span>
-                    <b>
-                      {sentence(picked.type)} alert · {picked.plate}
-                    </b>
+                    <b>{tx('drawer.alertBox', { type: sentence(picked.type), plate: picked.plate })}</b>
                     {fmt(picked.at)} · {picked.location} ·{' '}
-                    <span className="tr-demo">Demo alert</span>
+                    <span className="tr-demo">{tx('common.demoAlert')}</span>
                   </span>
                 </div>
               )}
               <div className={`tr-field${bad('Category') ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
-                  Category <em>*</em>
+                  {tx('drawer.category')} <em>*</em>
                 </span>
                 <Dropdown
                   value={d.category}
-                  label="Category"
-                  placeholder="Select category"
+                  label={tx('drawer.category')}
+                  placeholder={tx('drawer.selectCategory')}
                   options={CATEGORIES.map((c) => ({ value: c, label: sentence(c) }))}
                   onChange={(v) => set({ category: v })}
                 />
               </div>
               <div className="tr-field">
                 <span className="tr-field__label">
-                  Priority <em>*</em>
+                  {tx('drawer.priority')} <em>*</em>
                 </span>
                 <Dropdown
                   value={d.priority}
-                  label="Priority"
-                  placeholder="Select priority"
+                  label={tx('drawer.priority')}
+                  placeholder={tx('drawer.selectPriority')}
                   options={PRIORITIES.map((p) => ({
                     value: p,
-                    label: p,
-                    hint: `SLA ${String(sla[p])} h`,
+                    label: sentence(p),
+                    hint: tx('drawer.slaHint', { h: String(sla[p]) }),
                   }))}
                   onChange={(v) => set({ priority: v })}
                 />
               </div>
               {agent && (
                 <div className="tr-field">
-                  <span className="tr-field__label">Assign to</span>
+                  <span className="tr-field__label">{tx('drawer.assignTo')}</span>
                   <Dropdown
                     value={AGENTS.includes(d.assignee) ? d.assignee : AGENTS[0]!}
-                    label="Assign to"
-                    placeholder="Select"
+                    label={tx('drawer.assignTo')}
+                    placeholder={tx('common.select')}
                     options={AGENTS.map((a) => ({ value: a, label: a }))}
                     onChange={(v) => set({ assignee: v })}
                   />
@@ -406,24 +412,24 @@ export function TicketDrawer({
               )}
               <div className={`tr-field is-wide${bad('Subject') ? ' is-bad' : ''}`}>
                 <label htmlFor="tr-subject">
-                  Subject <em>*</em>
+                  {tx('drawer.subject')} <em>*</em>
                 </label>
                 <input
                   id="tr-subject"
                   maxLength={120}
                   value={d.subject}
-                  placeholder="Briefly describe your issue"
+                  placeholder={tx('drawer.subjectPlaceholder')}
                   autoFocus
                   onChange={(e) => set({ subject: e.target.value })}
                 />
               </div>
               <div className="tr-field is-wide">
-                <label htmlFor="tr-desc">Message</label>
+                <label htmlFor="tr-desc">{tx('drawer.message')}</label>
                 <textarea
                   id="tr-desc"
                   maxLength={2000}
                   value={d.description}
-                  placeholder="Tell us more about the issue: what happened, when, and what has been tried"
+                  placeholder={tx('drawer.messagePlaceholder')}
                   onChange={(e) => set({ description: e.target.value })}
                 />
                 <span className="tr-field__count">
@@ -433,18 +439,20 @@ export function TicketDrawer({
               {!ticket && (
                 <div className="tr-field is-wide">
                   <span className="tr-field__label">
-                    Attachments{' '}
-                    <small className="tr-field__note">Up to {MAX_FILES} files · 1 MB each</small>
+                    {tx('drawer.attachments')}{' '}
+                    <small className="tr-field__note">{tx('drawer.upTo', { n: MAX_FILES })}</small>
                   </span>
                   <div className="tr-upfiles">
                     <label
                       className="tr-upload"
                       title={
-                        files.length >= MAX_FILES ? `Up to ${MAX_FILES} files` : 'Attach files'
+                        files.length >= MAX_FILES
+                          ? tx('drawer.upToFiles', { n: MAX_FILES })
+                          : tx('drawer.attachFiles')
                       }
                     >
                       <RIcon name="clip" size={14} />
-                      Attach files
+                      {tx('drawer.attachFiles')}
                       <input
                         type="file"
                         multiple
@@ -467,7 +475,7 @@ export function TicketDrawer({
                           <b>{f.name}</b>
                           <button
                             type="button"
-                            aria-label={`Remove ${f.name}`}
+                            aria-label={tx('drawer.remove', { name: f.name })}
                             onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}
                           >
                             <RIcon name="x" size={10} />
@@ -475,7 +483,7 @@ export function TicketDrawer({
                         </span>
                       ))
                     ) : (
-                      <span className="tr-upfiles__none">No files attached yet</span>
+                      <span className="tr-upfiles__none">{tx('drawer.noFiles')}</span>
                     )}
                   </div>
                 </div>
@@ -494,7 +502,7 @@ export function TicketDrawer({
               setTried(false);
             }}
           >
-            Reset
+            {tx('common.reset')}
           </button>
           <button
             type="button"
@@ -502,7 +510,7 @@ export function TicketDrawer({
             disabled={busy}
             onClick={submit}
           >
-            {ticket ? 'Save' : 'Submit ticket'}
+            {ticket ? tx('common.save') : tx('drawer.submit')}
           </button>
         </div>
       </div>

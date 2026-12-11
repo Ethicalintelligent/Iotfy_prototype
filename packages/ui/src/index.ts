@@ -30,3 +30,5 @@ export * from './components/pickers';
 export * from './components/FilterPanel';
 export * from './components/AssetCard';
 export * from './components/SettingsForm';
+export * from './i18n';
+export * from './components/LanguageSwitch';

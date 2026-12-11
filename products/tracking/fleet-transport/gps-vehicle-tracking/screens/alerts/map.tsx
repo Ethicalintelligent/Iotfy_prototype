@@ -2,6 +2,8 @@
 // (remembered in the browser under the original's key) and the layer picker pop-up.
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { tr } from '@iotify/ui';
+import { NS, layerText } from './locales';
 import L from 'leaflet';
 import { Icon, usePortalRoot } from '../smart-track/kit';
 
@@ -314,8 +316,8 @@ export function LayersButton({ map }: { map: RefObject<L.Map | null> }) {
       <button
         type="button"
         onClick={(e) => toggle(e.currentTarget)}
-        aria-label={`Map layer: ${layer.name}`}
-        title="Map layers"
+        aria-label={tr(NS, 'map.layerLabel', { name: layerText(layer.name) })}
+        title={tr(NS, 'map.layers')}
         aria-haspopup="menu"
         aria-expanded={!!pos}
       >
@@ -328,11 +330,11 @@ export function LayersButton({ map }: { map: RefObject<L.Map | null> }) {
             ref={menu}
             className="gp-layers"
             role="menu"
-            aria-label="Map layers"
+            aria-label={tr(NS, 'map.layers')}
             style={pos}
             onClick={(e) => e.stopPropagation()}
           >
-            <strong className="gp-layers__head">Map Layer</strong>
+            <strong className="gp-layers__head">{tr(NS, 'map.layerHead')}</strong>
             <div className="gp-layers__grid">
               {LAYERS.map((l) => (
                 <button
@@ -363,7 +365,7 @@ export function LayersButton({ map }: { map: RefObject<L.Map | null> }) {
                       />
                     ))}
                   </span>
-                  <span>{l.name}</span>
+                  <span>{layerText(l.name)}</span>
                 </button>
               ))}
             </div>

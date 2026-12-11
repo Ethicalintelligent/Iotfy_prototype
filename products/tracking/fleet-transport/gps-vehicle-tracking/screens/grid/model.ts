@@ -1,17 +1,23 @@
 // Grid View (approved design, Vehicle-Grid-View-standalone.html): the page's types, colour rules,
 // status table, filters and sorting, exactly as in the design's script.
 import type { Fuel } from '../shared/fuel';
+import { statusLabel } from '../shared/status';
 
 export type Status =
   'Running' | 'Stopped' | 'Idle' | 'Overspeed' | 'Towed' | 'No Transmit' | 'Yet to Transmit';
 
-/** A status as shown on screen (sentence case, 10 Dec 2026 capitalization standard); the values stay as they are. */
+/**
+ * A status as shown on screen (sentence case, 10 Dec 2026 capitalization standard; in Arabic the shared
+ * status names); the values stay as they are. Call at render time.
+ */
 export const statusText = (s: string): string =>
-  s === 'No Transmit' ? 'No transmit' : s === 'Yet to Transmit' ? 'Yet to transmit' : s;
+  statusLabel(s === 'No Transmit' ? 'No transmit' : s === 'Yet to Transmit' ? 'Yet to transmit' : s);
 
 /** The operator shown when nobody is assigned; `isUnassigned` also accepts the older "Not Assigned" spelling. */
 export const NOT_ASSIGNED = 'Not assigned';
 export const isUnassigned = (s: string | null | undefined): boolean => /^not assigned$/i.test(String(s ?? '').trim());
+/** An operator as shown: "Not assigned" in the language on screen, names as they are (render time). */
+export const operatorText = (s: string): string => (isUnassigned(s) ? statusLabel(NOT_ASSIGNED) : s);
 
 export interface SensorReading {
   name: string;

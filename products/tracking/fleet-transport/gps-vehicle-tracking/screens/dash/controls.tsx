@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, usePortalRoot } from '../smart-track/kit';
+import { dt, isRtl } from './locales';
 
 /** The original's number format (`toLocaleString()`), "—" for nothing. */
 export const fmt = (v: number | string | null | undefined): string =>
@@ -93,6 +94,15 @@ export function Ddl({
     const el = menu.current;
     const b = btn.current;
     if (!pos || !el || !b) return;
+    // Right to left: the menu lines up with the button's start edge (its right) by default, and
+    // with its end edge (left) where the left-to-right page lines up the right edges.
+    if (isRtl()) {
+      const r = b.getBoundingClientRect();
+      const left = alignRight ? r.left : r.right - el.offsetWidth;
+      el.style.left = `${Math.max(8, Math.min(left, window.innerWidth - 8 - el.offsetWidth))}px`;
+      if (alignRight && pos.top !== undefined) el.style.top = `${r.bottom + 5}px`;
+      return;
+    }
     if (alignRight) {
       const r = b.getBoundingClientRect();
       el.style.left = `${Math.max(8, r.right - el.offsetWidth)}px`;
@@ -207,8 +217,8 @@ export function Ddl({
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search…"
-                  aria-label={`Search ${ariaLabel ?? 'options'}`}
+                  placeholder={dt('tracking.search')}
+                  aria-label={dt('widget.searchOptions', { x: ariaLabel ?? dt('widget.options') })}
                   autoComplete="off"
                 />
               </label>
@@ -230,7 +240,7 @@ export function Ddl({
               ))}
               {!shown.length && (
                 <li className="td-pop__none" role="presentation">
-                  No results found
+                  {dt('tracking.noResults')}
                 </li>
               )}
             </ul>
@@ -308,10 +318,14 @@ export function Pager({
   return (
     <div className="td-pager">
       <small>
-        Showing {total ? page * size + 1 : 0}-{Math.min(total, page * size + size)} of {fmt(total)}
+        {dt('widget.pagerShowing', {
+          a: total ? page * size + 1 : 0,
+          b: Math.min(total, page * size + size),
+          n: fmt(total),
+        })}
       </small>
       <span className="td-pager__pages">
-        <button type="button" onClick={() => go(page - 1)} aria-label="Previous page">
+        <button type="button" onClick={() => go(page - 1)} aria-label={dt('widget.prevPage')}>
           <Icon name="ChevronLeft" size={13} />
         </button>
         {Array.from({ length: Math.min(pages, 5) }, (_, i) => first + i).map((p) => (
@@ -325,7 +339,7 @@ export function Pager({
             {p + 1}
           </button>
         ))}
-        <button type="button" onClick={() => go(page + 1)} aria-label="Next page">
+        <button type="button" onClick={() => go(page + 1)} aria-label={dt('widget.nextPage')}>
           <Icon name="ChevronRight" size={13} />
         </button>
       </span>

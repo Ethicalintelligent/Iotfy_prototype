@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { FuelHistoryDay, FuelRecord } from '../../shared/fuel';
 import { num } from '../model';
 import { I } from './kit';
+import { pt } from './locales';
+import { unitText } from '../locales';
 // The period dropdown's styles; imported here too because Map View and Centralized Tracking open these popups.
 import '../fuel.css';
 
@@ -13,9 +15,9 @@ const ODO_ICON = '<path d="M3 12h4l3 8 4-16 3 8h4"/>';
 const FUEL_ICON =
   '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/>';
 const OPTS: [string, string][] = [
-  ['7', 'Last 7 days'],
-  ['15', 'Last 15 days'],
-  ['30', 'Last 30 days'],
+  ['7', 'p7'],
+  ['15', 'p15'],
+  ['30', 'p30'],
 ];
 const fmt = (n: number) => n.toLocaleString('en-US');
 const noYear = (d: string) => d.replace(/ \d{4}$/, '');
@@ -74,7 +76,7 @@ function OdoChart({ days }: { days: OdoDay[] }) {
       width="100%"
       style={{ display: 'block', height: 'auto' }}
       role="img"
-      aria-label="Fuel filled and odometer distance per day"
+      aria-label={pt('fuel.odoChartAria')}
     >
       <defs>
         <linearGradient id="gvof" x1="0" y1="0" x2="0" y2="1">
@@ -101,10 +103,10 @@ function OdoChart({ days }: { days: OdoDay[] }) {
         );
       })}
       <text x={4} y={T - 14} style={{ fill: '#0B9467', fontSize: 12, fontWeight: 700 }}>
-        Litres
+        {pt('fuel.litres')}
       </text>
       <text x={W - R + 7} y={T - 14} style={{ fill: '#0E7490', fontSize: 12, fontWeight: 700 }}>
-        km
+        {pt('fuel.km')}
       </text>
       {days.map((d, i) => {
         const cx = L + slot * i + slot / 2;
@@ -118,7 +120,7 @@ function OdoChart({ days }: { days: OdoDay[] }) {
               </text>
             )}
             <rect x={L + slot * i} y={T} width={slot} height={ih} fill="transparent" style={{ cursor: 'default' }}>
-              <title>{`${d.full}\nFuel filled: ${d.fl} L\nOdometer: ${d.km.toLocaleString('en-US')} km`}</title>
+              <title>{pt('fuel.tipOdo', { d: d.full, fl: unitText(d.fl + ' L'), km: unitText(d.km.toLocaleString('en-US') + ' km') })}</title>
             </rect>
           </g>
         );
@@ -172,7 +174,7 @@ function MgChart({ days }: { days: MgDay[] }) {
       width="100%"
       style={{ display: 'block', height: 'auto' }}
       role="img"
-      aria-label="Average mileage per day"
+      aria-label={pt('fuel.mgAria')}
     >
       {lines}
       <line x1={L} x2={L} y1={T} y2={T + ih} stroke="#E6E9EE" />
@@ -181,7 +183,7 @@ function MgChart({ days }: { days: MgDay[] }) {
         textAnchor="middle"
         style={{ fill: '#4B5563', fontSize: 13 }}
       >
-        Mileage (kmpl)
+        {pt('fuel.mgAxis')}
       </text>
       {days.map((d, i) => {
         const cx = L + slot * i + slot / 2;
@@ -193,7 +195,7 @@ function MgChart({ days }: { days: MgDay[] }) {
               {d.lab}
             </text>
             <rect x={L + slot * i} y={T} width={slot} height={ih} fill="transparent">
-              <title>{`${d.lab}\nMileage: ${d.kmpl} kmpl\nDistance: ${d.km} km · Fuel used: ${d.l} L`}</title>
+              <title>{pt('fuel.tipMg', { d: d.lab, m: d.kmpl, km: unitText(d.km + ' km'), l: unitText(d.l + ' L') })}</title>
             </rect>
           </g>
         );
@@ -236,7 +238,7 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
   const days: OdoDay[] = src.map((d, i) => ({
     fl: d.refuelled || 0,
     km: d.distance || 0,
-    lab: i === src.length - 1 ? 'Yesterday' : noYear(d.date).replace(/^0/, ''),
+    lab: i === src.length - 1 ? pt('fuel.yesterday') : noYear(d.date).replace(/^0/, ''),
     full: d.date,
   }));
   const fl = days.reduce((x, d) => x + d.fl, 0);
@@ -244,7 +246,7 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
   const fills = days.filter((d) => d.fl > 0).length;
   const end = Math.max(0, Math.round((num(odometer) ?? 0) - (fu.distToday || 0)));
   const start = Math.max(0, end - km);
-  const label = OPTS.find((o) => o[0] === odoP)![1];
+  const label = pt('fuel.' + OPTS.find((o) => o[0] === odoP)![1]);
   // Average Fleet Mileage: last 7 days.
   const lab = (ds: string) => {
     const p = ds.split(' ');
@@ -256,7 +258,7 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
     .map((d) => ({ lab: lab(d.date), kmpl: d.kmpl || 0, km: d.distance || 0, l: d.consumed || 0 }));
   const mgKm = mg.reduce((x, d) => x + d.km, 0);
   const mgL = mg.reduce((x, d) => x + d.l, 0);
-  const avg = (mgL ? +(mgKm / mgL).toFixed(2) : 0) + ' KMPL';
+  const avg = pt('fuel.kmpl', { v: mgL ? +(mgKm / mgL).toFixed(2) : 0 });
 
   const swatch = (bg: string) => <span style={{ width: 11, height: 11, borderRadius: 3, background: bg }} />;
   return (
@@ -275,17 +277,16 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
           icon={ODO_ICON}
           bg="#E5F6F7"
           fg="#0E7490"
-          title="Fuel vs Odometer"
+          title={pt('fuel.fvo')}
           sub={
-            'Fuel filled and distance driven per day, ' +
-            (days.length ? noYear(days[0]!.full) + ' to yesterday' : 'no history')
+            days.length ? pt('fuel.fvoSub', { d: noYear(days[0]!.full) }) : pt('fuel.fvoNone')
           }
           right={
             <div ref={box} style={{ position: 'relative' }}>
               <button
                 type="button"
                 className="gvf-odo-btn"
-                aria-label="Select period"
+                aria-label={pt('fuel.period')}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 onClick={() => setOpen((o) => !o)}
@@ -305,7 +306,7 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
                   <rect x="3" y="4" width="18" height="18" rx="2" />
                   <path d="M16 2v4M8 2v4M3 10h18" />
                 </svg>
-                <span style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                <span style={{ flex: 1, minWidth: 0, textAlign: 'start', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
                   {label}
                 </span>
                 <svg
@@ -324,7 +325,7 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
                 </svg>
               </button>
               {open && (
-                <div className="gvf-odo-menu" role="listbox" aria-label="Period">
+                <div className="gvf-odo-menu" role="listbox" aria-label={pt('fuel.periodList')}>
                   {OPTS.map(([k, l]) => (
                     <button
                       key={k}
@@ -341,7 +342,7 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
                         setOpen(false);
                       }}
                     >
-                      {l}
+                      {pt('fuel.' + l)}
                     </button>
                   ))}
                 </div>
@@ -351,17 +352,17 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
         />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div style={{ padding: '12px 14px', borderRadius: 12, background: '#E6F5EF', minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#2B3644' }}>Total fuel filled</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#0B9467' }}>{fmt(fl)} L</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#2B3644' }}>{pt('fuel.totalFilled')}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#0B9467' }}>{unitText(fmt(fl) + ' L')}</div>
             <div style={{ ...TRUNC, fontSize: 12.5, color: '#4B5563' }}>
-              {fills + (fills === 1 ? ' refuel' : ' refuels') + ' in ' + n + ' days'}
+              {pt(fills === 1 ? 'fuel.refuels1' : 'fuel.refuelsN', { n: fills, d: n })}
             </div>
           </div>
           <div style={{ padding: '12px 14px', borderRadius: 12, background: '#E5F6F7', minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#2B3644' }}>Odometer distance</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#0E7490' }}>{fmt(km)} km</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#2B3644' }}>{pt('fuel.odoDist')}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#0E7490' }}>{unitText(fmt(km) + ' km')}</div>
             <div style={{ ...TRUNC, fontSize: 12.5, color: '#4B5563' }}>
-              Odometer {fmt(start)} → {fmt(end)} km
+              {pt('fuel.odoRange', { a: fmt(start), b: unitText(fmt(end) + ' km') })}
             </div>
           </div>
         </div>
@@ -381,11 +382,11 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             {swatch('#0B9467')}
-            Fuel filled (L)
+            {pt('fuel.filledL')}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             {swatch('#2B98A5')}
-            Odometer (km)
+            {pt('fuel.odoKm')}
           </span>
         </div>
       </div>
@@ -394,8 +395,8 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
           icon={FUEL_ICON}
           bg="#E1F3FD"
           fg="#0284C7"
-          title="Average Fleet Mileage"
-          sub="Mileage per day, last 7 days"
+          title={pt('fuel.avgMileage')}
+          sub={pt('fuel.avgSub')}
           right={
             <div
               style={{

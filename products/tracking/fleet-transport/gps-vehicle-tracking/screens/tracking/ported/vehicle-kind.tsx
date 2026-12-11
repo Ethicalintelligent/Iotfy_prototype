@@ -28,6 +28,7 @@ import {
 import { Img, SEVERITIES, SEVERITY_TONE, normalSeverity } from './kit';
 import { TrackingPage } from './tracking-page';
 import { STATUS_FIELD } from './vehicle-filter';
+import { T, Tor, val } from '../locales';
 
 export const reportsApi: any = {
   available: (e?: any) =>
@@ -385,9 +386,9 @@ export function miniChips(e?: any, t: any = null) {
           {
             key: indicator.key,
             icon: indicator.icon,
-            text: `${i} ${s}`,
+            text: T('mini.' + i + s, { defaultValue: `${i} ${s}` }),
             tone: tone ?? 'gray',
-            title: `${indicator.label}: ${indicator.value}`,
+            title: `${Tor('ind.' + indicator.key, indicator.label)}: ${val(indicator.value)}`,
           },
         ];
       })
@@ -397,21 +398,30 @@ export function miniChips(e?: any, t: any = null) {
 export const SENSOR_FILTERS: any = [
   {
     id: 'ac',
-    label: 'AC',
+    get label() {
+      return T('kind.ac');
+    },
     icon: 'Snowflake',
     options: ['On', 'Off'],
+    optionText: val,
   },
   {
     id: 'seatbelt',
-    label: 'Seat belt',
+    get label() {
+      return T('kind.seatbelt');
+    },
     icon: 'Armchair',
     options: ['Fastened', 'Unfastened'],
+    optionText: val,
   },
   {
     id: 'door',
-    label: 'Door',
+    get label() {
+      return T('kind.door');
+    },
     icon: 'DoorOpen',
     options: ['Open', 'Closed'],
+    optionText: val,
   },
 ];
 
@@ -720,25 +730,31 @@ export function MiniChips({ t: e, ignition }: any) {
 }
 
 export const formatKm = (e?: any) =>
-  e == null ? '—' : `${Math.round(e).toLocaleString('en-IN')} km`;
+  e == null ? '—' : T('units.km', { v: Math.round(e).toLocaleString('en-IN') });
 
 export const operatorFields = (e?: any) => [
   {
-    label: 'Operator',
+    label: T('panel.operator'),
     icon: 'UserRound',
-    value: e?.name || 'Not assigned',
+    value: e?.name || T('common.notAssigned'),
   },
   {
-    label: 'Operator ID',
+    label: T('kind.operatorId'),
     icon: 'IdCard',
     value: e?.tagId || '—',
   },
 ];
 
 export const NONE_ASSIGNED: any = {
-  manager: 'None assigned yet',
-  supervisor: 'None assigned yet',
-  operator: 'None assigned yet',
+  get manager() {
+    return T('kind.noneAssigned');
+  },
+  get supervisor() {
+    return T('kind.noneAssigned');
+  },
+  get operator() {
+    return T('kind.noneAssigned');
+  },
 };
 
 export const MOTION_STATES: any = {
@@ -826,37 +842,38 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           placeholder: P.length ? H : Y,
         });
       return {
-        title: 'Vehicle Filters',
+        title: T('kind.vehicleFilters'),
         fields: [
           G(
             'manager',
-            'Fleet manager',
+            T('kind.fleetManager'),
             'Network',
             B(($?: any) => k($, 'fleetManager')),
-            'Select fleet manager',
+            T('kind.selectFleetManager'),
             NONE_ASSIGNED.manager,
           ),
           G(
             'supervisor',
-            'Supervisor',
+            T('kind.supervisor'),
             'Users',
             B(($?: any) => k($, 'supervisor')),
-            'Select supervisor',
+            T('kind.selectSupervisor'),
             NONE_ASSIGNED.supervisor,
           ),
           G(
             'operator',
-            'Vehicle operator',
+            T('kind.vehicleOperator'),
             'UserRound',
             B(z),
-            'Select vehicle operator',
+            T('kind.selectVehicleOperator'),
             NONE_ASSIGNED.operator,
           ),
           {
             id: 'type',
-            label: 'Vehicle type',
+            label: T('kind.vehicleType'),
             icon: 'Box',
             options: J,
+            optionText: (v?: any) => Tor('cat.' + v, v),
           },
           ...(n ? SENSOR_FILTERS : []),
         ],
@@ -873,19 +890,19 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
         group: ($?: any) => {
           if (!O.size) return;
           const Z = s.get($)?.groupId;
-          return (Z && O.get(Z)) || 'Ungrouped';
+          return (Z && O.get(Z)) || T('filter.ungrouped');
         },
         sections: [
           {
-            title: 'People',
+            title: T('kind.people'),
             fields: ['manager', 'supervisor', 'operator'],
           },
           {
-            title: 'Vehicle',
+            title: T('filter.vehicle'),
             fields: ['type', STATUS_FIELD],
           },
           {
-            title: 'Sensors',
+            title: T('kind.sensors'),
             fields: ['ac', 'ignition', 'seatbelt', 'door'],
             toggles: true,
           },
@@ -1016,7 +1033,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
             B = typeof z == 'string' && z ? f.current.get(z) : undefined;
           return {
             model: [C?.make, C?.model].filter(Boolean).join(' ') || undefined,
-            operator: B?.name ?? (typeof z == 'string' && z ? '—' : 'Not assigned'),
+            operator: B?.name ?? (typeof z == 'string' && z ? '—' : T('common.notAssigned')),
             operatorId: B?.tagId || undefined,
             odometerKm: odometerOf(k, C?.odometerKm) ?? undefined,
             gpsSatellites: k?.gps === false ? 0 : (k?.satellites ?? undefined),

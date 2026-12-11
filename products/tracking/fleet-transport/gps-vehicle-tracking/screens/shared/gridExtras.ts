@@ -4,6 +4,8 @@
 // Grid View: each vehicle's Grid View record (Neon vehicle + Grid View's demo activity, the same one
 // Map View's indicator icons already use) is matched with Grid View's own `matches` rule.
 import { useMemo, useState } from 'react';
+import { tr } from '@iotify/ui';
+import { NS } from './locales';
 import { withDemoActivity } from '../grid/demo';
 import { DEFAULT_FILTERS, INSTALLED_SENSORS, isSet, matches, type Filters, type GridVehicle } from '../grid/model';
 import { useFleetData, type Fence } from '../grid/useFleetData';
@@ -26,10 +28,17 @@ export type ExtraKey = (typeof EXTRA_KEYS)[number];
  * neither inside nor outside.
  */
 export type GeofenceWhere = 'assigned' | 'inside' | 'outside';
+
+/** A [value, label] choice whose label is read in the language on screen each time it is used (render time). */
+function choice<V>(value: V, key: string): [V, string] {
+  const c: [V, string] = [value, ''];
+  Object.defineProperty(c, 1, { get: () => tr(NS, `choice.${key}`), enumerable: true });
+  return c;
+}
 export const GEOFENCE_WHERE_CHOICES: [GeofenceWhere, string][] = [
-  ['assigned', 'Assigned'],
-  ['inside', 'Inside'],
-  ['outside', 'Outside'],
+  choice<GeofenceWhere>('assigned', 'assigned'),
+  choice<GeofenceWhere>('inside', 'inside'),
+  choice<GeofenceWhere>('outside', 'outside'),
 ];
 export type Extras = Pick<Filters, ExtraKey> & {
   geofenceWhere: GeofenceWhere;
@@ -56,40 +65,40 @@ export const extrasCount = (x: Extras) =>
 
 /** Choices, in the panels' own toggle-bar and dropdown style ("All" = Grid View's "Any"). */
 export const ON_OFF: [boolean, string][] = [
-  [false, 'Off'],
-  [true, 'On'],
+  choice(false, 'off'),
+  choice(true, 'on'),
 ];
 export const INSTALLED_CHOICES = INSTALLED_SENSORS;
 export const GPS_CHOICES: [string, string][] = [
-  ['Any', 'All'],
-  ['Available', 'Available'],
-  ['Not available', 'Not available'],
+  choice('Any', 'all'),
+  choice('Available', 'available'),
+  choice('Not available', 'notAvailable'),
 ];
 export const EXTBAT_CHOICES: [string, string][] = [
-  ['Any', 'All'],
-  ['Connected', 'Connected'],
-  ['Disconnected', 'Disconnected'],
+  choice('Any', 'all'),
+  choice('Connected', 'connected'),
+  choice('Disconnected', 'disconnected'),
 ];
 export const WATCH_CHOICES: [string, string][] = [
-  ['Any', 'All'],
-  ['On', 'On'],
-  ['Off', 'Off'],
+  choice('Any', 'all'),
+  choice('On', 'on'),
+  choice('Off', 'off'),
 ];
 /** Grid View's own dropdown texts. */
 export const GSM_CHOICES: [string, string][] = [
-  ['any', 'Any GSM'],
-  ['strong', 'Strong signal'],
-  ['weak', 'Weak signal'],
-  ['none', 'No signal'],
-  ['nodata', 'No data'],
+  choice('any', 'anyGsm'),
+  choice('strong', 'strong'),
+  choice('weak', 'weak'),
+  choice('none', 'noSignal'),
+  choice('nodata', 'noData'),
 ];
 export const INTBAT_CHOICES: [string, string][] = [
-  ['any', 'Any internal battery'],
-  ['Very High', 'Very high'],
-  ['High', 'High'],
-  ['Medium', 'Medium'],
-  ['Low', 'Low'],
-  ['No data', 'No data'],
+  choice('any', 'anyIntBat'),
+  choice('Very High', 'veryHigh'),
+  choice('High', 'high'),
+  choice('Medium', 'medium'),
+  choice('Low', 'low'),
+  choice('No data', 'noData'),
 ];
 
 /** Grid View's record for each vehicle (by vehicle id) and the company's geofences. */
@@ -102,7 +111,7 @@ export function useGridRecords(companyId: string, assetGroup: string | null) {
   );
   const byId = useMemo(() => new Map(records.map((r) => [String(r.id), r])), [records]);
   const geofences = useMemo(
-    () => [['any', 'Any geofence'] as [string, string], ...data.fences.map((f): [string, string] => [f.id, f.name])],
+    () => [choice('any', 'anyGeofence'), ...data.fences.map((f): [string, string] => [f.id, f.name])],
     [data.fences],
   );
   const shapes = useMemo(() => new Map(data.fences.map((f) => [f.id, f.shape])), [data.fences]);

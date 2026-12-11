@@ -202,3 +202,51 @@
 .st-tracking .vt-back__title {
   text-transform: none;
 }
+
+/* Arabic (10 Dec 2026): rules elsewhere that find these parts by their English aria-label (generated
+   tracking.css: the Share pop-over's layer; shared/close-button.css: the filter panels' close ×) find
+   them by a fixed data attribute too, so they apply whatever the language. English is unchanged. */
+.st-tracking .td-tmap > * > .gp-mapctl:has([role='dialog'][data-share]) {
+  z-index: 1001 !important;
+}
+html[dir='rtl'] :is(.st-tracking, .st-central, .st-map, .st-dash, .st-grid, .st-alerts) button[data-close-x] {
+  border: 0 !important;
+  background: var(--stx-bg-ffffff, #fff) !important;
+  box-shadow:
+    0 2px 6px rgba(1, 29, 50, 0.16),
+    inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2) !important;
+  color: var(--stx-fg-3d4a5c, #3d4a5c) !important;
+  padding: 0 !important;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  border-radius: 8px !important;
+}
+html[dir='rtl'] :is(.st-tracking, .st-central, .st-map, .st-dash, .st-grid, .st-alerts) button[data-close-x]:hover {
+  background: var(--stx-bg-f5f7f9, #f5f7f9) !important;
+  color: var(--stx-fg-3d4a5c, #3d4a5c) !important;
+}
+
+/* ---------------------------------------------------------------- Arabic: right to left (10 Dec 2026)
+   Only under [dir='rtl']; English is unchanged. */
+/* direction arrows (chevrons) point the reading way: ‹ › pagers, vehicle steps, month arrows, tree twists */
+[dir='rtl'] :is(.st-tracking, .st-central, .st-alerts) svg:is([data-icon='ChevronLeft'], [data-icon='ChevronRight']),
+[dir='rtl'] .st-tracking .hf-nav svg {
+  transform: scaleX(-1);
+}
+/* side drawers (Distance & Duration, Alerts) open from the left edge */
+[dir='rtl'] .st-tracking .td-drawerx__panel {
+  inset: 0 auto 0 0;
+  animation-name: td-slide-rtl;
+}
+@keyframes td-slide-rtl {
+  0% {
+    transform: translate(-40px);
+    opacity: 0.4;
+  }
+}
+/* History Filter date toggle: the Arabic words are wider; keep "آخر 7 أيام" whole */
+[dir='rtl'] .st-tracking [data-hf-dialog] [role='radiogroup'][data-hf-date] .td-seg__btn {
+  padding-inline: 4px !important;
+}

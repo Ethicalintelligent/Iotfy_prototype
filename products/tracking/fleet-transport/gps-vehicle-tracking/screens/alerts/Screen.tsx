@@ -52,6 +52,9 @@ import { FilterCount } from '../shared/FilterCount';
 import { Pager } from '../manage/grid/DataGrid';
 import { PAGE_SIZES } from '../manage/grid/filters';
 import './fuel.css';
+import { useT } from '@iotify/ui';
+import { NS, descText, typeText } from './locales';
+import { descShown } from './side';
 
 registerIcons(PAGE_ICONS);
 
@@ -61,6 +64,7 @@ const PAGE_SIZE = 200;
 const FEED_MS = 10_000;
 const CLOCK_MS = 5_000;
 
+// Stored-style text ("12,345 km"); its unit is translated where it is shown (side.tsx).
 const km = (n: number | null | undefined) =>
   n == null ? null : `${Math.round(n).toLocaleString('en-IN')} km`;
 
@@ -162,6 +166,7 @@ function useVehicles(companyId: string, assetGroup: string | null) {
 }
 
 export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
+  const t = useT(NS);
   const fleet = useVehicles(companyId, assetGroup);
   const configs = useAlertConfigs({ company_id: Number(companyId) });
   const fences = useGeofences({ company_id: Number(companyId) });
@@ -254,7 +259,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
         type: a.type,
         label: names.get(a.type) ?? style.label,
         description: a.message || style.about,
-        plateNo: v?.plate ?? `Vehicle ${a.assetId.slice(0, 8)}`,
+        plateNo: v?.plate ?? t('page.vehicleFallback', { id: a.assetId.slice(0, 8) }),
         assetId: a.assetId,
         location: f?.at ?? null,
         lat: a.lat,
@@ -274,7 +279,8 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   const rows = q
     ? all.filter((a) => {
         const s = severityOf(a.severity);
-        return `${a.plateNo} ${a.label} ${a.description || ''} ${s ? SEVERITY_LABEL[s] : ''} ${a.fuel?.status ?? ''}`
+        // English values plus the texts shown, so a search in the language on screen finds them too
+        return `${a.plateNo} ${a.label} ${a.description || ''} ${s ? SEVERITY_LABEL[s] : ''} ${a.fuel?.status ?? ''} ${typeText(a.type, a.label)} ${descText(a.description || '')} ${s ? t(`severity.${s}`) : ''} ${a.fuel ? t(`fuel.${a.fuel.status}`) : ''}`
           .toLowerCase()
           .includes(q);
       })
@@ -291,11 +297,11 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   ].filter(Boolean).length;
   const empty = loaded
     ? q || active
-      ? 'No alerts match these filters.'
-      : 'No alerts in this period.'
+      ? t('page.noMatch')
+      : t('page.noAlerts')
     : error
       ? ''
-      : 'Loading alerts…';
+      : t('page.loading');
 
   // IT-0085: the Vehicle filter's tree, one branch per fleet group (sub-groups show their path).
   const filterVehicles = useMemo((): VehicleGroup[] => {
@@ -316,7 +322,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
       const key = v.groupId ?? '';
       const b: VehicleGroup = branches.get(key) ?? {
         id: key || 'none',
-        label: key ? path(key) || 'Ungrouped' : 'Ungrouped',
+        label: key ? path(key) || t('page.ungrouped') : t('page.ungrouped'),
         items: [],
       };
       b.items.push({ id: v.id, label: v.plate });
@@ -329,6 +335,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
           ? -1
           : x.label.localeCompare(y.label, undefined, { numeric: true }),
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fleet.rows, fleet.groups]);
 
   return (
@@ -340,21 +347,21 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
               <Icon name="Bell" size={16} />
             </span>
             <div className="td-card__titles">
-              <h2 className="td-card__title ">{`Live Alerts (${rows.length.toLocaleString()}${more && !q ? '+' : ''})`}</h2>
+              <h2 className="td-card__title ">{t('page.title', { n: `${rows.length.toLocaleString()}${more && !q ? '+' : ''}` })}</h2>
             </div>
             <div className="td-card__right">
               <SearchBox
                 id="td-alerts-q"
                 value={query}
                 onChange={setQuery}
-                placeholder="Search…"
-                label="Search plate, operator, type…"
+                placeholder={t('page.search')}
+                label={t('page.searchLabel')}
               >
                 <span
                   className="td-tpage__demo"
-                  title="The alerts and vehicle status on this page are generated demo activity"
+                  title={t('page.demoTitle')}
                 >
-                  Demo data
+                  {t('page.demo')}
                 </span>
               </SearchBox>
               <div className="td-alerts__filter">
@@ -363,8 +370,8 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
                   className="td-btn td-filter-btn td-alerts__filter-btn td-alerts__filter-btn--icon"
                   aria-expanded={filtersOpen}
                   aria-haspopup="dialog"
-                  aria-label={active > 0 ? `Filters, ${active} active` : 'Filters'}
-                  title="Filters"
+                  aria-label={active > 0 ? t('page.filtersActive', { n: active }) : t('page.filters')}
+                  title={t('page.filters')}
                   onClick={() => setFiltersOpen((o) => !o)}
                 >
                   <Icon name="Funnel" size={14} />
@@ -389,7 +396,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
             {error && (
               <p className="td-alerts__error" role="status">
                 <Icon name="CircleAlert" size={15} />
-                {`Could not load alerts: ${error.message}`}
+                {t('page.loadError', { msg: error.message })}
                 <button
                   type="button"
                   className="td-link"
@@ -399,7 +406,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
                     void fences.refetch();
                   }}
                 >
-                  Retry
+                  {t('page.retry')}
                 </button>
               </p>
             )}
@@ -440,7 +447,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
               <span className="td-badge td-badge--xl tone-gray">
                 <Icon name="Bell" size={22} />
               </span>
-              <p>Select an alert to see the vehicle, its operator and where it happened.</p>
+              <p>{t('page.selectHint')}</p>
             </section>
           )}
         </aside>
@@ -462,6 +469,7 @@ function AlertTable({
   empty: string;
   rates: ReturnType<typeof useFuelRates>;
 }) {
+  const t = useT(NS);
   // The fuel design's fuel columns, shown when every listed alert is a fuel alert.
   const fuelCols = rows.length > 0 && rows.every((a) => a.fuel);
   const choose = (e: MouseEvent | KeyboardEvent, a: AlertRow) => {
@@ -475,18 +483,18 @@ function AlertTable({
       <table className={`td-alerts__grid ${fuelCols ? 'is-fuel' : ''}`}>
         <thead>
           <tr>
-            <th>Plate number</th>
-            <th>Alert name</th>
-            <th>Severity</th>
-            <th>Description</th>
+            <th>{t('table.plate')}</th>
+            <th>{t('table.name')}</th>
+            <th>{t('table.severity')}</th>
+            <th>{t('table.description')}</th>
             {fuelCols && (
               <>
-                <th>Litres</th>
-                <th>Fuel value</th>
-                <th>Level before → after</th>
+                <th>{t('table.litres')}</th>
+                <th>{t('table.value')}</th>
+                <th>{t('table.levels')}</th>
               </>
             )}
-            <th>Date &amp; time</th>
+            <th>{t('table.time')}</th>
           </tr>
         </thead>
         <tbody>
@@ -508,21 +516,21 @@ function AlertTable({
                     <span className="td-badge td-badge--solid td-alerts__icon">
                       <Icon name={style.icon} size={13} />
                     </span>
-                    {a.label}
+                    {typeText(a.type, a.label)}
                   </span>
                 </td>
                 <td
                   className="td-alerts__sev"
                   title={
                     a.severityDefault
-                      ? 'Default severity for this alert type in Alert Configuration (no rule for this vehicle)'
+                      ? t('table.defaultSeverity')
                       : undefined
                   }
                 >
                   {severityOf(a.severity) ? <SeverityPill value={a.severity} /> : '—'}
                 </td>
-                <td className="td-alerts__desc" title={a.description || ''}>
-                  {a.description || '—'}
+                <td className="td-alerts__desc" title={descShown(a)}>
+                  {descShown(a) || '—'}
                 </td>
                 {fuelCols && a.fuel && <FuelCells a={a as AlertRow & { fuel: NonNullable<AlertRow['fuel']> }} rates={rates} />}
                 <td className="td-alerts__time">{formatStamp(a.at)}</td>
@@ -550,6 +558,7 @@ function FuelCells({
   a: AlertRow & { fuel: NonNullable<AlertRow['fuel']> };
   rates: ReturnType<typeof useFuelRates>;
 }) {
+  const t = useT(NS);
   const f = a.fuel;
   const litres = fuelLitres(a.type, f);
   const cost = fuelCost(f.vehicle, f.record.fuelType, rates);
@@ -562,7 +571,7 @@ function FuelCells({
       </td>
       <td
         className="td-alerts__value"
-        title={cost.rate ? `${SAR(cost.rate)} / L · ${cost.basis}` : 'No fuel price set'}
+        title={cost.rate ? t('table.priceTitle', { price: SAR(cost.rate), basis: cost.basis }) : t('table.noPrice')}
       >
         {value}
       </td>

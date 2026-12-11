@@ -18,6 +18,9 @@ import { ScopeAs } from '../../smart-track/kit';
 import { Icon } from '../icons';
 import { I, IC, IcoDetails, IcoNearby, useTextShadows, type PV } from './kit';
 import './popups-frame.css';
+import '../rtl.fix.css';
+import { gt } from '../locales';
+import { pt } from './locales';
 // the themed dropdowns' look and Grid's portal for their menus, wherever a popup opens (9 Dec 2026)
 import '../dropdown.css';
 
@@ -30,7 +33,8 @@ export type PopupKind =
   | 'report'
   | 'immob'
   | 'settings';
-// Fuel Details (design of 10 Dec 2026) is the second tab, right after Vehicle details.
+// Fuel Details (design of 10 Dec 2026) is the second tab, right after Vehicle details. Labels in English;
+// `navText` shows them in the language on screen.
 export const NAV: [PopupKind, string][] = [
   ['details', 'Vehicle details'],
   ['fuel', 'Fuel details'],
@@ -41,6 +45,8 @@ export const NAV: [PopupKind, string][] = [
   ['immob', 'Immobilizer'],
   ['settings', 'Settings'],
 ];
+/** A tab's name in the language shown (render time). */
+export const navText = (k: PopupKind) => gt('actions.' + k, { defaultValue: NAV.find(([x]) => x === k)?.[1] ?? k });
 /** The card action icons (same as the Grid View card buttons; Track History = the history clock). */
 export function ActionIcon({ kind, size = 15 }: { kind: PopupKind; size?: number }) {
   if (kind === 'details') return <IcoDetails size={size} tone="dark" />;
@@ -216,15 +222,17 @@ function FrameContent({
           <span className="pp-htxt">{title}</span>{' '}
           <span className="nb-hsub">
             {/* 10 Dec 2026 (Heeba): only the vehicle number, no name / category */}
-            · {v.plate}
+            · <bdi>{v.plate}</bdi>
           </span>
         </div>
         {extra}
         {play && (
           <div className={'pp-hplay' + (playClass ? ' ' + playClass : '') + hin}>{play}</div>
         )}
-        <div className="pp-nav" role="tablist" aria-label="Vehicle actions">
-          {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k, label]) => (
+        <div className="pp-nav" role="tablist" aria-label={pt('kit.vehicleActions')}>
+          {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k]) => {
+            const label = navText(k);
+            return (
             <button
               key={k}
               type="button"
@@ -239,12 +247,13 @@ function FrameContent({
             >
               <ActionIcon kind={k} />
             </button>
-          ))}
+            );
+          })}
         </div>
         <button
           type="button"
           className="pp-x"
-          aria-label="Close"
+          aria-label={pt('kit.close')}
           onClick={onClose}
           style={closeStyle}
         >

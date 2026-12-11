@@ -36,7 +36,29 @@ import {
   type Values,
 } from './types';
 
+import { choice, t } from '../locales';
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * Lists of fixed choices saved as text: their values stay as stored, only the shown label is
+ * translated (makes, models, groups, people and places from the data are shown as they are).
+ */
+const FIXED_LISTS = new Set([
+  'vehicleTypes',
+  'colors',
+  'ownership',
+  'fuelTypes',
+  'trackingTypes',
+  'assetStatus',
+  'reminders',
+  'designations',
+  'countries',
+  'licenseCategories',
+  'deviceTypes',
+  'categories',
+]);
+const shownLabel = (f: FieldDef, label: string) =>
+  f.list && FIXED_LISTS.has(f.list) ? choice(label) : label;
 const DEFAULT_LISTS: Record<string, (string | ListItem)[]> = {
   years: Array.from({ length: 30 }, (_, i) => String(new Date().getFullYear() - i)),
   assetStatus: ['Active', 'Maintenance', 'Inactive'],
@@ -161,7 +183,7 @@ export function ModuleForm({
         : undefined;
     if (f.parent && !parent) {
       const p = fieldsOf(m).find((x) => x.key === f.parent);
-      throw new Error(`Pick the ${(p?.label ?? f.parent).toLowerCase()} first.`);
+      throw new Error(t('form.pickFirst', { label: (p?.label ?? f.parent).toLowerCase() }));
     }
     const item = await source.addOption(m.id, f.list!, text, parent);
     setAdded((a) => ({
@@ -179,17 +201,17 @@ export function ModuleForm({
       .forEach((f) => {
         const v = values[f.key];
         const empty = v == null || v === '' || (Array.isArray(v) && !v.length);
-        if (isRequired(f) && empty) out[f.key] = `${f.label} is required`;
+        if (isRequired(f) && empty) out[f.key] = t('form.required', { label: f.label });
         else if (
           !empty &&
           f.pattern &&
           !new RegExp(`^${f.pattern}$`).test(String(v).replace(/\s+/g, ''))
         )
-          out[f.key] = `${f.label} must be ${f.hint || 'valid'}`;
+          out[f.key] = t('form.mustBe', { label: f.label, hint: f.hint || t('form.valid') });
         else if (!empty && f.type === 'number' && !(Number(v) >= 0))
-          out[f.key] = `${f.label} must be a number of 0 or more`;
+          out[f.key] = t('form.mustBeNumber', { label: f.label });
         else if (!empty && f.inputType === 'email' && !EMAIL.test(String(v)))
-          out[f.key] = 'Enter a valid e-mail address';
+          out[f.key] = t('form.validEmail');
       });
     return out;
   };
@@ -207,7 +229,7 @@ export function ModuleForm({
       return;
     }
     if (multi && !touched.current.size) {
-      setBanner('Change at least one field to save.');
+      setBanner(t('form.changeOne'));
       return;
     }
     setSaving(true);
@@ -231,7 +253,7 @@ export function ModuleForm({
         if (!failed.length) return multi.onSaved(saved);
         setIds(failed.map((f) => f.id));
         setBanner(
-          `${saved} saved, ${failed.length} not. Save again to retry those. ${failed
+          `${t('form.partlySaved', { saved, failed: failed.length })} ${failed
             .slice(0, 5)
             .map((f) => f.message)
             .join(' · ')}`,
@@ -272,23 +294,23 @@ export function ModuleForm({
   };
   const steps = useMemo(() => m.sections.map((s) => ({ id: s.id, label: s.step ?? s.title })), [m]);
   const title = multi
-    ? `Edit ${ids.length} ${m.plural}`
+    ? t('form.editMany', { n: ids.length, plural: m.plural })
     : readOnly
       ? m.label
       : id
-        ? `Edit ${m.label}`
+        ? t('form.editOne', { label: m.label })
         : (m.formTitle ?? m.addLabel);
   const submitLabel = multi
-    ? `Save ${ids.length} ${lowerNoun(m.plural)}`
+    ? t('form.saveMany', { n: ids.length, plural: lowerNoun(m.plural) })
     : id
-      ? 'Save changes'
+      ? t('form.saveChanges')
       : m.submitLabel || m.addLabel;
   const subtitle = multi
-    ? 'Only the fields you change here are saved; the rest stay as each one has them.'
+    ? t('form.multiSubtitle')
     : id
       ? readOnly
         ? `${m.label.charAt(0)}${lowerNoun(m.label).slice(1)} ${m.name(values) || ''}`.trim()
-        : `Update ${lowerNoun(m.label)} ${m.name(values) || ''}`.trim()
+        : t('form.updateSubtitle', { label: lowerNoun(m.label), name: m.name(values) || '' }).trim()
       : m.formSubtitle;
 
   return (
@@ -433,15 +455,19 @@ function FieldInput({
     case 'select': {
       const opts = (options ?? []).map((o) => {
         const used = !!o.usedBy && o.usedBy !== recordId;
-        return { value: o.id, label: `${o.label}${used ? ' (in use)' : ''}`, disabled: used };
+        return {
+          value: o.id,
+          label: `${shownLabel(f, o.label)}${used ? t('form.inUse') : ''}`,
+          disabled: used,
+        };
       });
       if (text && typeof f.add !== 'string' && !opts.some((o) => o.value === text))
-        opts.unshift({ value: text, label: text, disabled: false });
+        opts.unshift({ value: text, label: shownLabel(f, text), disabled: false });
       const ph =
         f.parent && !opts.length
           ? f.add && !disabled
-            ? 'None yet — use + Add'
-            : 'None yet'
+            ? t('form.noneYetAdd')
+            : t('form.noneYet')
           : f.placeholder || '';
       const select = (
         <Select
@@ -483,7 +509,7 @@ function FieldInput({
           id={id}
           value={strList(value)}
           onChange={onChange}
-          options={(options ?? []).map((o) => ({ value: o.id, label: o.label }))}
+          options={(options ?? []).map((o) => ({ value: o.id, label: shownLabel(f, o.label) }))}
           placeholder={f.placeholder}
           disabled={disabled}
           aria-label={f.label}
@@ -496,7 +522,7 @@ function FieldInput({
           name={id}
           value={text}
           onChange={onChange}
-          options={(f.options ?? []).map((o) => ({ value: o, label: o }))}
+          options={(f.options ?? []).map((o) => ({ value: o, label: choice(o) }))}
           disabled={disabled}
           aria-label={f.label}
         />

@@ -12,6 +12,8 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useLanguage, useT } from '@iotify/ui';
+import { NS } from '../locales';
 
 /** The reference's colour variables (iterations/IT-0077/prototype/ref/vars.json). */
 const REF_VARS = {
@@ -236,6 +238,14 @@ export const S = {
   },
 } satisfies Record<string, CSSProperties>;
 
+/** Right to left (Arabic): the panel sits on the left edge, its shadow and inner edge mirrored. */
+const PANEL_RTL: CSSProperties = {
+  ...S.panel,
+  right: 'auto',
+  left: 0,
+  boxShadow: 'rgba(0, 0, 0, 0.25) 12px 0px 40px, var(--acc-panel-edge) -1px 0px 0px inset',
+};
+
 /** The reference's 15px line icon (stroke 2). */
 export function RefIcon({
   size = 15,
@@ -289,8 +299,15 @@ export const ID_CARD = (
 
 /** The panel's close button (the reference's ".scp4"). */
 export function CloseButton({ onClick, size = 15 }: { onClick: () => void; size?: number }) {
+  const t = useT(NS);
   return (
-    <button type="button" aria-label="Close" className="scp4" style={S.close} onClick={onClick}>
+    <button
+      type="button"
+      aria-label={t('common.close')}
+      className="scp4"
+      style={S.close}
+      onClick={onClick}
+    >
       <RefIcon size={size}>
         <path strokeWidth="2" vectorEffect="non-scaling-stroke" d="M18 6 6 18M6 6l12 12" />
       </RefIcon>
@@ -311,6 +328,7 @@ export function RefPanel({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { dir } = useLanguage();
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -336,7 +354,12 @@ export function RefPanel({
     >
       <style>{REF_CSS}</style>
       <div style={S.scrim} onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={label} style={S.panel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        style={dir === 'rtl' ? PANEL_RTL : S.panel}
+      >
         {children}
       </div>
     </div>,
@@ -406,6 +429,7 @@ export function RefList({
   onPick: (value: string) => void;
   onClose: () => void;
 }) {
+  const t = useT(NS);
   const [q, setQ] = useState('');
   const [box, setBox] = useState(() => anchor.getBoundingClientRect());
   const list = useRef<HTMLDivElement>(null);
@@ -479,8 +503,8 @@ export function RefList({
         <input
           type="text"
           autoFocus
-          placeholder="Search…"
-          aria-label="Search options"
+          placeholder={t('common.search')}
+          aria-label={t('common.searchOptions')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           style={{
@@ -506,7 +530,9 @@ export function RefList({
         }}
       >
         {items.length === 0 && (
-          <div style={{ padding: 8, fontSize: 12, color: 'var(--eit-muted)' }}>No match</div>
+          <div style={{ padding: 8, fontSize: 12, color: 'var(--eit-muted)' }}>
+            {t('common.noMatch')}
+          </div>
         )}
         {items.map((o) => {
           const on = o.value === current;
@@ -589,17 +615,18 @@ export function RefPhoto({
   initials: string;
   style: CSSProperties;
 }) {
+  const t = useT(NS);
   if (photo)
     return (
       <img
         src={photo}
-        alt="Profile photo"
+        alt={t('common.photo')}
         style={{ ...style, objectFit: 'cover', borderRadius: '50%' }}
       />
     );
   return (
     <span
-      aria-label="Profile photo"
+      aria-label={t('common.photo')}
       role="img"
       style={{
         ...style,

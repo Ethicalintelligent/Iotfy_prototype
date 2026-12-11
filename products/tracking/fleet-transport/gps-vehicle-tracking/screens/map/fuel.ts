@@ -9,6 +9,12 @@ import type { Fuel } from '../shared/fuel';
 import { useFleetData } from '../grid/useFleetData';
 import { withFuel } from '../grid/fuel';
 import type { GridVehicle } from '../grid/model';
+import { activeLanguage, tr } from '@iotify/ui';
+import { NS, fuelStatusText } from './locales';
+
+/** The level text ("58 L · 48%") in the language on screen; English is the shared data's own text. */
+const levelOf = (f: Fuel) =>
+  !f.hasSensor ? '' : activeLanguage() === 'ar' ? f.levelText.replace(/ L\b/g, ' لتر') : f.levelText;
 
 /** The company's Grid View records with today's fuel, by vehicle id (the whole list, as Grid View). */
 export function useFuelRecords(
@@ -26,17 +32,20 @@ export function useFuelRecords(
 
 /** The design's fuel colour for a vehicle (cardFuel in the Grid View Cards Panel). */
 function cardFuel(f: Fuel | undefined) {
-  if (!f?.hasSensor) return { color: '#C9CFD6', tip: 'Fuel sensor: not fitted', low: false };
+  if (!f?.hasSensor) return { color: '#C9CFD6', tip: tr(NS, 'fuel.notFitted'), low: false };
   if (f.noData || f.offline)
     return {
       color: '#8A94A6',
-      tip: `Fuel sensor ${f.offline ? 'offline' : 'not reported'}${f.offline ? ' · last ' + f.levelText : ''}`,
+      tip: f.offline ? tr(NS, 'fuel.offline', { level: levelOf(f) }) : tr(NS, 'fuel.notReported'),
       low: false,
     };
   const color = f.tone === 'red' ? '#E1181B' : f.tone === 'amber' ? '#E8590C' : '#12955F';
   return {
     color,
-    tip: `Fuel: ${f.levelText}${f.status !== 'Normal' ? ' · ' + f.status : ''}`,
+    tip:
+      f.status !== 'Normal'
+        ? tr(NS, 'fuel.tipStatus', { level: levelOf(f), status: fuelStatusText(f.status) })
+        : tr(NS, 'fuel.tip', { level: levelOf(f) }),
     low: f.tone === 'red',
   };
 }
@@ -51,7 +60,7 @@ export function fuelTag(f: Fuel | undefined) {
   const c = cardFuel(f);
   const grey = !f?.hasSensor || f.noData || f.offline;
   return {
-    text: !f?.hasSensor ? 'No sensor' : f.noData ? 'No data' : f.levelText,
+    text: !f?.hasSensor ? tr(NS, 'fuel.noSensor') : f.noData ? tr(NS, 'fuel.noData') : levelOf(f),
     bg: TAG_BG[c.color] ?? '#F1F3F5',
     fg: grey ? '#6B7685' : c.color === '#12955F' ? '#0B7A55' : c.color,
     tip: c.tip,
@@ -61,7 +70,7 @@ export function fuelTag(f: Fuel | undefined) {
 /** The "Low fuel" chip's look, off and on. */
 export function lowFuelChip(on: boolean) {
   return {
-    title: on ? 'Showing low fuel and fuel drain vehicles only' : 'Show only vehicles with low fuel or a fuel drain',
+    title: tr(NS, on ? 'fuel.chipOn' : 'fuel.chipOff'),
     background: on ? 'linear-gradient(135deg,#E1181B 0%,#FF6A6A 100%)' : '#fff',
     color: on ? '#fff' : '#C21416',
     boxShadow: on ? 'inset 0 0 0 1.5px #FF8A8A' : 'inset 0 0 0 1px #F5C2C3',
@@ -88,22 +97,24 @@ export function fuelBadge(f: Fuel | undefined): FuelBadge | undefined {
 /** The marker tooltip's fuel words (" · Fuel 38 L · 47% (Low fuel)"), empty without a sensor or a reading. */
 export function fuelWords(f: Fuel | undefined) {
   if (!f?.hasSensor || f.noData) return '';
-  return ` · Fuel ${f.levelText}${f.status !== 'Normal' ? ` (${f.status})` : ''}`;
+  return f.status !== 'Normal'
+    ? tr(NS, 'fuel.wordsStatus', { level: levelOf(f), status: fuelStatusText(f.status) })
+    : tr(NS, 'fuel.words', { level: levelOf(f) });
 }
 
 /** The Vehicle Telemetry Card's Fuel tile (live): level, colour, bar width, litres used today and tooltip. */
 export function fuelTile(f: Fuel | undefined) {
   if (!f?.hasSensor)
-    return { text: 'No sensor', color: '#8A94A6', w: 0, used: '', title: 'No fuel sensor fitted' };
+    return { text: tr(NS, 'fuel.noSensor'), color: '#8A94A6', w: 0, used: '', title: tr(NS, 'fuel.noSensorTitle') };
   if (f.noData)
-    return { text: '—', color: '#8A94A6', w: 0, used: 'Used today —', title: 'Fuel sensor has not reported yet' };
+    return { text: '—', color: '#8A94A6', w: 0, used: tr(NS, 'fuel.usedNone'), title: tr(NS, 'fuel.noReading') };
   const pct = f.levelPct;
   const litres = Math.round((f.capacity * pct) / 100);
   return {
-    text: `${litres} L · ${pct}%`,
+    text: tr(NS, 'fuel.level', { l: litres, pct }),
     color: f.offline ? '#8A94A6' : pct < f.threshold ? '#E1181B' : pct < 30 ? '#E8590C' : '#0B9467',
     w: pct,
-    used: `Used today ${f.consumed} L`,
-    title: `Fuel: ${litres} L of ${f.capacity} L (${pct}%)${f.offline ? ' · sensor offline, last reading' : ''}\nThreshold: ${f.threshold}% · ${f.fuelType}`,
+    used: tr(NS, 'fuel.used', { l: f.consumed }),
+    title: `${tr(NS, 'fuel.title', { l: litres, cap: f.capacity, pct })}${f.offline ? tr(NS, 'fuel.titleOffline') : ''}\n${tr(NS, 'fuel.threshold', { pct: f.threshold, type: fuelStatusText(f.fuelType) })}`,
   };
 }

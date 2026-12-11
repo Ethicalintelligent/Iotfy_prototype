@@ -7,6 +7,7 @@ import React, { useState, useRef, useEffect, createElement, useSyncExternalStore
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import { formatNumber } from './kit';
+import { T, Tor } from '../locales';
 
 export const markerStatusKey = (e?: any) => {
   const t = String(e ?? 'running')
@@ -404,23 +405,23 @@ export function MapControlStack(e?: any) {
     n = CONTROL_SIZES[t],
     r = [
       {
-        title: 'Zoom in',
+        title: T('map.zoomIn'),
         icon: CONTROL_ICONS.plus(n.i),
         onClick: e.onZoomIn,
       },
       {
-        title: 'Zoom out',
+        title: T('map.zoomOut'),
         icon: CONTROL_ICONS.minus(n.i),
         onClick: e.onZoomOut,
       },
       {
-        title: 'Recenter to default view',
+        title: T('map.recenter'),
         icon: CONTROL_ICONS.recenter(n.i),
         onClick: e.onRecenter,
       },
       e.onLayers
         ? {
-            title: 'Map layers',
+            title: T('map.layers'),
             icon: CONTROL_ICONS.layers(n.i),
             on: e.satellite,
             onClick: e.onLayers,
@@ -428,7 +429,7 @@ export function MapControlStack(e?: any) {
             expanded: e.layersOpen,
           }
         : {
-            title: e.satellite ? 'Standard map' : 'Satellite view',
+            title: T(e.satellite ? 'map.standard' : 'map.satellite'),
             icon: CONTROL_ICONS.layers(n.i),
             on: e.satellite,
             onClick: () => {
@@ -438,7 +439,7 @@ export function MapControlStack(e?: any) {
     ];
   if (e.onToggleFullscreen) {
     r.push({
-      title: e.isFullscreen ? 'Exit fullscreen' : 'Fullscreen',
+      title: T(e.isFullscreen ? 'map.exitFullscreen' : 'map.fullscreen'),
       icon: (e.isFullscreen ? CONTROL_ICONS.shrink : CONTROL_ICONS.expand)(n.i),
       on: !!e.isFullscreen,
       onClick: e.onToggleFullscreen,
@@ -446,7 +447,7 @@ export function MapControlStack(e?: any) {
   }
   if (e.showNearby && !e.nearbySeparate) {
     r.push({
-      title: 'Nearby vehicles',
+      title: T('map.nearby'),
       icon: CONTROL_ICONS.nearby(n.i),
       on: !!e.nearbyOn,
       onClick: () => {
@@ -495,7 +496,7 @@ export function MapControlStack(e?: any) {
       </div>
       {e.showNearby && e.nearbySeparate && (
         <ControlButton
-          title="Nearby vehicles"
+          title={T('map.nearby')}
           size={t}
           radius={10}
           hoverable={false}
@@ -537,7 +538,7 @@ export function MapControlRow(e?: any) {
       {e.filterButton ??
         (!e.hideFilter && e.onFilter && (
           <ControlButton
-            title="History filter"
+            title={T('map.historyFilter')}
             size={t}
             hoverable={false}
             look={e.filterOpen ? CONTROL_LOOK_ON : CONTROL_LOOK_DEFAULT}
@@ -561,18 +562,18 @@ export function MapControlRow(e?: any) {
         {!e.hidePlayback && (
         <>
         <ControlButton
-          title={e.playing ? 'Pause' : 'Play'}
+          title={T(e.playing ? 'map.pause' : 'map.play')}
           size={t}
           on={e.playing}
           onClick={e.onTogglePlay}
         >
           {(e.playing ? CONTROL_ICONS.pause : CONTROL_ICONS.play)(n.i)}
         </ControlButton>
-        <ControlButton title="Stop" size={t} on={false} onClick={e.onStop}>
+        <ControlButton title={T('map.stop')} size={t} on={false} onClick={e.onStop}>
           {CONTROL_ICONS.stop(n.i)}
         </ControlButton>
         <ControlButton
-          title={`Playback speed: ${e.speed || 1}x${(e.speed || 1) === 1 ? ' (real time)' : ''}. Click for faster.`}
+          title={T((e.speed || 1) === 1 ? 'map.speedReal' : 'map.speed', { x: e.speed || 1 })}
           size={t}
           on={false}
           onClick={e.onSpeed}
@@ -604,7 +605,7 @@ export function MapControlRow(e?: any) {
         }
       >
         <ControlButton
-          title="Distance & duration"
+          title={T('map.distance')}
           size={t}
           on={!!e.distanceOn}
           onClick={e.onDistance}
@@ -612,7 +613,7 @@ export function MapControlRow(e?: any) {
           {CONTROL_ICONS.timer(n.ti)}
         </ControlButton>
         {e.onAlerts && (
-          <ControlButton title="Alerts" size={t} on={!!e.alertsOn} onClick={e.onAlerts}>
+          <ControlButton title={T('map.alerts')} size={t} on={!!e.alertsOn} onClick={e.onAlerts}>
             {CONTROL_ICONS.bell(n.ti)}
           </ControlButton>
         )}
@@ -800,8 +801,8 @@ export function ShareLocation({
     >
       <button
         type="button"
-        title="Share"
-        aria-label="Share"
+        title={T('share.share')}
+        aria-label={T('share.share')}
         aria-pressed={l}
         aria-haspopup="dialog"
         onClick={(S?: any) => {
@@ -843,7 +844,8 @@ export function ShareLocation({
           />
           <div
             role="dialog"
-            aria-label={'Share ' + plate}
+            aria-label={T('share.shareOf', { plate })}
+            data-share=""
             style={
               {
                 position: 'absolute',
@@ -900,7 +902,7 @@ export function ShareLocation({
                     } as any
                   }
                 >
-                  Share tracking
+                  {T('share.shareTitle')}
                 </span>
                 <span
                   style={
@@ -919,8 +921,8 @@ export function ShareLocation({
               <button
                 type="button"
                 onClick={w}
-                title="Close"
-                aria-label="Close share"
+                title={T('common.close')}
+                aria-label={T('share.closeShare')}
                 className="gvt-x"
                 style={
                   {
@@ -955,6 +957,8 @@ export function ShareLocation({
                 title={A}
                 style={
                   {
+                    direction: 'ltr',
+                    textAlign: 'start',
                     flex: 1,
                     minWidth: 0,
                     fontSize: 10,
@@ -993,7 +997,7 @@ export function ShareLocation({
                   <rect x="9" y="9" width="12" height="12" rx="2" />
                   <path d="M5 15V5a2 2 0 0 1 2-2h10" />
                 </ShareSvg>
-                {f ? 'Copied' : 'Copy link'}
+                {T(f ? 'share.copied' : 'share.copyLink')}
               </button>
             </div>
             <div
@@ -1017,7 +1021,7 @@ export function ShareLocation({
               {x(
                 g.email,
                 '#EA4335',
-                'Email',
+                T('share.email'),
                 <ShareSvg s={17}>
                   <rect x="3" y="5" width="18" height="14" rx="2" />
                   <path d="M3 7l9 6 9-6" />
@@ -1395,7 +1399,7 @@ export function clusterMarkers(
       title: y,
       zIndexOffset: 500,
     })
-      .bindTooltip(markerTooltip(y, 'Click to zoom in'), {
+      .bindTooltip(markerTooltip(y, T('map.clickZoom')), {
         direction: 'top',
         offset: [0, -16],
       })
@@ -1554,11 +1558,11 @@ export function useLayerPicker({ map, value, onPick }: any) {
           ref={a}
           className="gp-layers"
           role="menu"
-          aria-label="Map layers"
+          aria-label={T('map.layers')}
           style={l as any}
           onClick={(y?: any) => y.stopPropagation()}
         >
-          <strong className="gp-layers__head">Map Layer</strong>
+          <strong className="gp-layers__head">{T('map.layerHead')}</strong>
           <div className="gp-layers__grid">
             {MAP_LAYERS.map((y?: any) => (
               <button
@@ -1570,7 +1574,7 @@ export function useLayerPicker({ map, value, onPick }: any) {
                 onClick={() => A(y.id)}
               >
                 <LayerThumb layer={y} view={f} />
-                <span>{y.name}</span>
+                <span>{Tor('layer.' + y.id, y.name)}</span>
               </button>
             ))}
           </div>
@@ -1638,7 +1642,7 @@ export function TrackMap({
   overlay,
   maxFitZoom = 15,
   cluster = false,
-  clusterTitle = (y?: any) => `${y} items`,
+  clusterTitle = (y?: any) => T('map.clusterItems', { n: y }),
   share,
 }: any) {
   const y = useRef<any>(null),

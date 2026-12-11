@@ -8,7 +8,8 @@ import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Frame, type PopupKind } from './Frame';
-import { NOT_ASSIGNED } from '../model';
+import { NOT_ASSIGNED, operatorText } from '../model';
+import { pt } from './locales';
 import {
   I,
   IC,
@@ -20,6 +21,7 @@ import {
   fmtDay,
   hasDriver,
   home,
+  lastUpdateShown,
   lastUpdateText,
   modelOf,
   opId,
@@ -95,19 +97,18 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
     ];
   }, [v]);
   const dis = state === 'on';
-  const sub =
-    state === null ? 'Remotely engine disable' : dis ? 'Engine disabled · vehicle cannot be started' : 'Engine enabled · vehicle can be started';
+  const sub = pt(state === null ? 'immob.subNull' : dis ? 'immob.subOn' : 'immob.subOff');
   const pill: [string, string] =
     state === null
-      ? ['na', 'Not set · no command confirmed']
+      ? ['na', pt('immob.pillNull')]
       : dis
-        ? ['on', 'Immobilizer on · engine disabled']
-        : ['off', 'Immobilizer off · engine enabled'];
+        ? ['on', pt('immob.pillOn')]
+        : ['off', pt('immob.pillOff')];
   const send = (s: 'on' | 'off') => {
     setAsk(null);
     const item: Cmd = { s, t: new Date(), st: 'Sent', by: 'You' };
     setHist((h) => [item, ...h]);
-    toast('Command sent to the device');
+    toast(pt('immob.sent'));
     window.setTimeout(() => {
       if (!live.current) return;
       setHist((h) => h.map((x) => (x === item ? { ...x, st: 'Confirmed' } : x)));
@@ -155,10 +156,10 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
       <div>
         <small>{l}</small>
         <b title={val}>
-          {val}
+          <bdi>{val}</bdi>
           {extra}
         </b>
-        <em>{subLine}</em>
+        <em><bdi>{subLine}</bdi></em>
       </div>
     </div>
   );
@@ -167,11 +168,11 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
       kind="immob"
       head={v}
       icon={<I d={IC.lock} size={14} />}
-      title="Vehicle Immobilizer"
+      title={pt('immob.title')}
       extra={
         <span className="pp-gchip pp-istate" style={{ background: state === null ? 'var(--st-chip-grey, #8A94A6)' : dis ? '#E0161B' : '#009863' }}>
           <i />
-          {state === null ? 'Not set from the platform' : dis ? 'Immobilized' : 'Engine enabled'}
+          {pt(state === null ? 'immob.notSetPlatform' : dis ? 'immob.immobilized' : 'immob.engineEnabled')}
         </span>
       }
       onNav={onNav}
@@ -185,15 +186,15 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                 <I d={IC.warn} size={20} />
               </span>
               <div>
-                <b>Important</b>
-                <p>Ensure the vehicle is in a safe location before immobilizing to avoid any risk or hazard.</p>
+                <b>{pt('immob.important')}</b>
+                <p>{pt('immob.importantText')}</p>
               </div>
             </div>
             <div className="im5-info">
-              {row(IC.truck, 'Vehicle number', v.plate, `${modelOf(v)} · ${yearOf(v)} · Diesel`, true, <TintChip s={v.status} />)}
-              {row(IC.user, 'Operator', hasDriver(v) ? v.operator : NOT_ASSIGNED, `${contactOf(v)} · ID ${opId(v)}`, true)}
-              {row(IC.pin, 'Last location', loc, c ? `Lat ${c[0].toFixed(4)}, Long ${c[1].toFixed(4)}` : '—')}
-              {row(IC.clock, 'Last update', when, lastUpdateText(v))}
+              {row(IC.truck, pt('immob.vehicleNumber'), v.plate, `${modelOf(v)} · ${yearOf(v)} · ${pt('immob.diesel')}`, true, <TintChip s={v.status} />)}
+              {row(IC.user, pt('immob.operator'), operatorText(hasDriver(v) ? v.operator : NOT_ASSIGNED), `${contactOf(v)} · ${pt('immob.id', { id: opId(v) })}`, true)}
+              {row(IC.pin, pt('immob.lastLocation'), loc, c ? pt('immob.latLong', { lat: c[0].toFixed(4), lng: c[1].toFixed(4) }) : '—')}
+              {row(IC.clock, pt('immob.lastUpdate'), when, lastUpdateShown(v))}
             </div>
             <div className="im5-side">
               <div className="im5-art" data-k={dis ? 'on' : 'off'}>
@@ -206,7 +207,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
               </div>
               <div className="im4-stbox im5-ctl">
                 <div className="im4-stt">
-                  <b>Immobilization Status</b>
+                  <b>{pt('immob.status')}</b>
                   <span>{sub}</span>
                 </div>
                 <span className={'im6-state im6-state--' + pill[0]} role="status">
@@ -218,12 +219,12 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                   className={'im2-sw' + (dis ? ' on' : '')}
                   role="switch"
                   aria-checked={dis}
-                  aria-label="Immobilizer"
+                  aria-label={pt('immob.switch')}
                   onClick={() => setAsk(dis ? 'off' : 'on')}
                 >
                   <span className="knob" />
-                  <span className="lb-off">Off</span>
-                  <span className="lb-on">On</span>
+                  <span className="lb-off">{pt('immob.off')}</span>
+                  <span className="lb-on">{pt('immob.on')}</span>
                 </button>
               </div>
             </div>
@@ -233,7 +234,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
           <div className="pp-card im4-map im2-map" ref={mapCard}>
             <PopupMap center={c} zoom={17} onMap={onMap}>
               <div className="pp-mctl im4-fsctl" ref={stopMap}>
-                <button type="button" title="Full screen" onClick={fullScreen}>
+                <button type="button" title={pt('immob.fullScreen')} onClick={fullScreen}>
                   <I d={FULLSCREEN} size={16} />
                 </button>
               </div>
@@ -245,21 +246,21 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                 <I d={IC.history} size={16} />
               </span>
               <div>
-                <b>Command History</b>
-                <small>Immobilizer commands of this device, newest first · demo data</small>
+                <b>{pt('immob.history')}</b>
+                <small>{pt('immob.historySub')}</small>
               </div>
-              <button type="button" className="pp-btn out im4-all" onClick={() => toast('Full command log opens in Reports (demo)')}>
-                View all
+              <button type="button" className="pp-btn out im4-all" onClick={() => toast(pt('immob.fullLog'))}>
+                {pt('immob.viewAll')}
               </button>
             </div>
             <div className="pp-hist">
               <table className="pp-tbl">
                 <thead>
                   <tr>
-                    <th>Command</th>
-                    <th>Sent</th>
-                    <th>Sent by</th>
-                    <th>Status</th>
+                    <th>{pt('immob.command')}</th>
+                    <th>{pt('immob.sentCol')}</th>
+                    <th>{pt('immob.sentBy')}</th>
+                    <th>{pt('immob.statusCol')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -274,20 +275,20 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                             <span className="im6-cic">
                               <I d={x.s === 'on' ? IC.lock : IC.unlock} size={14} />
                             </span>
-                            Immobilizer {x.s}
+                            {pt(x.s === 'on' ? 'immob.cmdOn' : 'immob.cmdOff')}
                           </span>
                         </td>
                         <td>
                           <span className="im6-when">
                             <b>{fmtDay(x.t)}</b>
-                            <small>{x.t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small>
+                            <small><bdi>{x.t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</bdi></small>
                           </span>
                         </td>
-                        <td className="im6-by">{x.by}</td>
+                        <td className="im6-by">{pt('immob.by.' + x.by, { defaultValue: x.by })}</td>
                         <td>
                           <span className={'im6-badge im6-badge--' + bk}>
                             <i />
-                            {stt}
+                            {pt('immob.st.' + stt, { defaultValue: stt })}
                           </span>
                         </td>
                       </tr>
@@ -307,26 +308,26 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                 <span className={'pp-cf-ic pp-cf--' + (ask === 'on' ? 'red' : 'green')}>
                   <I d={ask === 'on' ? IC.lock : IC.unlock} size={18} />
                 </span>
-                <b style={{ fontSize: 15 }}>{ask === 'on' ? 'Turn on the immobilizer?' : 'Turn off the immobilizer?'}</b>
+                <b style={{ fontSize: 15 }}>{pt(ask === 'on' ? 'immob.askOn' : 'immob.askOff')}</b>
               </div>
               <div style={{ color: 'var(--st-text-soft, #4E5A6B)', lineHeight: 1.5, margin: '12px 0 16px' }}>
                 {ask === 'on' && (
                   <div className="im6-cfwarn">
                     <I d={IC.warn} size={16} />
                     <span>
-                      Make sure the vehicle is <b>stationary</b> and in a <b>safe location</b> before you continue.
+                      {pt('immob.warnA')}<b>{pt('immob.warnStationary')}</b>{pt('immob.warnB')}<b>{pt('immob.warnSafe')}</b>{pt('immob.warnC')}
                     </span>
                   </div>
                 )}
-                The engine of{' '}
+                {pt(ask === 'on' ? 'immob.engineOfOn' : 'immob.engineOfOff')}{' '}
                 <b>
-                  {v.name} ({v.plate})
+                  <bdi>{v.name} ({v.plate})</bdi>
                 </b>{' '}
-                {ask === 'on' ? 'will be disabled through its tracking device.' : 'will be enabled again.'}
+                {pt(ask === 'on' ? 'immob.willDisable' : 'immob.willEnable')}
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                 <button type="button" className="pp-btn out" style={{ height: 32 }} onClick={() => setAsk(null)}>
-                  Cancel
+                  {pt('immob.cancel')}
                 </button>
                 <button
                   type="button"
@@ -334,7 +335,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                   style={{ height: 32 }}
                   onClick={() => send(ask)}
                 >
-                  {ask === 'on' ? 'Turn on' : 'Turn off'}
+                  {pt(ask === 'on' ? 'immob.turnOn' : 'immob.turnOff')}
                 </button>
               </div>
             </div>

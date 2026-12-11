@@ -8,6 +8,8 @@
 // applied to those vehicles (demo.ts), labelled "Demo data" (root CLAUDE.md §8).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
+import { useT } from '@iotify/ui';
+import { NS } from './locales';
 import { useSaveBatch } from '@iotify/data';
 import { ViewControls, type Menu } from './Controls';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
@@ -88,6 +90,7 @@ const LINK_BUTTON = {
 } as const;
 
 export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
+  const t = useT(NS);
   const data = useFleetData(companyId, assetGroup);
   const [now] = useState(() => Date.now());
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
@@ -189,7 +192,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   });
 
   const geofences = useMemo<[string, string][]>(
-    () => [['any', 'Any geofence'], ...data.fences.map((f): [string, string] => [f.id, f.name])],
+    () => [['any', t('page.anyGeofence')], ...data.fences.map((f): [string, string] => [f.id, f.name])],
     [data.fences],
   );
 
@@ -221,23 +224,23 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   } as const;
 
   let content;
-  if (data.isPending) content = <div style={MESSAGE}>Loading vehicles…</div>;
+  if (data.isPending) content = <div style={MESSAGE}>{t('page.loading')}</div>;
   else if (data.error && !data.vehicles.length)
     content = (
       <div style={MESSAGE}>
         {data.error.message}{' '}
         <button type="button" onClick={data.refetch} style={LINK_BUTTON}>
-          Retry
+          {t('page.retry')}
         </button>
       </div>
     );
   else if (!list.length)
     content = (
       <div style={MESSAGE}>
-        {vehicles.length ? 'No vehicles match these filters. ' : 'No vehicles yet. '}
+        {vehicles.length ? t('page.noMatch') : t('page.noVehicles')}
         {vehicles.length > 0 && (
           <button type="button" onClick={clearAll} style={LINK_BUTTON}>
-            Clear filters
+            {t('page.clearFilters')}
           </button>
         )}
       </div>
@@ -277,7 +280,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
     <PageFrame scope={SCOPE}>
       <HeaderSlot side="left">
         <section
-          aria-label="Status filter"
+          aria-label={t('page.statusFilter')}
           {...headerScope}
           style={{ ...headerBox, display: 'flex' }}
         >
@@ -300,7 +303,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
       <HeaderSlot side="right">
         <section
           ref={filterAnchor}
-          aria-label="View controls"
+          aria-label={t('page.viewControls')}
           {...headerScope}
           style={{ ...headerBox, display: 'flex', gap: 8 }}
         >
@@ -354,7 +357,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
           {/* vehicles panel (+ filter drawer spanning its full height on the right) */}
           <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
             <section
-              aria-label="Vehicles"
+              aria-label={t('page.vehicles')}
               style={{
                 flex: 1,
                 minWidth: 0,
@@ -373,8 +376,11 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
                   flex: '0 1 auto',
                   minHeight: 0,
                   overflowY: 'auto',
-                  margin: '-3px -8px -3px -3px',
-                  padding: '3px 8px 3px 3px',
+                  // logical sides: the scrollbar's room is on the end side (the left in Arabic)
+                  marginBlock: '-3px',
+                  marginInline: '-3px -8px',
+                  paddingBlock: '3px',
+                  paddingInline: '3px 8px',
                 }}
               >
                 {content}
@@ -434,7 +440,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
         <FuelPriceDialog
           vehicles={fuelPrice.vehicles}
           onClose={() => setPriceOpen(false)}
-          onSaved={() => setToast('Fuel price saved')}
+          onSaved={() => setToast(t('page.fuelPriceSaved'))}
         />
       )}
       {toast && (

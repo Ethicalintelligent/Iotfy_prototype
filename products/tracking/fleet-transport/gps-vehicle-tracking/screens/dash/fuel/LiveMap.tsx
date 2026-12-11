@@ -7,6 +7,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Ic } from './parts';
+import { ft } from './locales';
 
 function markOn(g: L.LayerGroup, plate: string | null) {
   g.eachLayer((l) => {
@@ -120,17 +121,22 @@ export function LiveMap({
       <div className="lvmi" />
       <div ref={box} className="lvleaf" style={{ position: 'absolute', inset: 0 }} />
       <div className="lvzc">
-        <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => zoom('in')}>
+        <button type="button" title={ft('map.zoomIn')} aria-label={ft('map.zoomIn')} onClick={() => zoom('in')}>
           <Ic k="plus" s={14} style={{ display: 'block' }} />
         </button>
-        <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => zoom('out')}>
+        <button type="button" title={ft('map.zoomOut')} aria-label={ft('map.zoomOut')} onClick={() => zoom('out')}>
           <Ic k="minus" s={14} style={{ display: 'block' }} />
         </button>
-        <button type="button" title="Show all vehicles" aria-label="Show all vehicles" onClick={() => zoom('reset')}>
+        <button
+          type="button"
+          title={ft('map.showAll')}
+          aria-label={ft('map.showAll')}
+          onClick={() => zoom('reset')}
+        >
           <Ic k="target" s={14} style={{ display: 'block' }} />
         </button>
       </div>
-      <span className="lvdemo">Demo positions</span>
+      <span className="lvdemo">{ft('map.demo')}</span>
       {shown && card(shown, () => setSel(null))}
     </div>
   );

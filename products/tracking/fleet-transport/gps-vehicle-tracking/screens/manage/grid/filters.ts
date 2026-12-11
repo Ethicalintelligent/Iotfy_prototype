@@ -1,4 +1,9 @@
 // IT-0036. The Manage grid's search, column filters, sort and grouping, as in the original page.
+import { t } from '../locales';
+
+/** The shown name of a filter condition (the labels below are the English ones). */
+export const opLabel = (o: { value: string; label: string }) =>
+  t(`grid.op.${o.value}`, { defaultValue: o.label });
 
 export interface GridColumn<R> {
   key: string;
@@ -165,7 +170,8 @@ function tester(f?: ColumnFilter): ((v: string) => boolean) | null {
 
 const OP_LABEL = new Map([...TEXT_OPS, ...NUMBER_OPS].map((o) => [o.value, o.label]));
 function describe(c: Condition): string {
-  const l = OP_LABEL.get(c.op) ?? c.op;
+  const en = OP_LABEL.get(c.op);
+  const l = en ? opLabel({ value: c.op, label: en }) : c.op;
   if (c.op === 'blank' || c.op === 'notBlank') return l;
   if (c.op === 'between') return `${l} ${c.value?.trim()}–${c.to?.trim()}`;
   if (NUMERIC.has(c.op)) return `${l} ${c.value?.trim()}`;
@@ -175,7 +181,7 @@ function describe(c: Condition): string {
 export const describeFilter = (f?: ColumnFilter) =>
   activeConditions(f)
     .map(describe)
-    .join(f?.join === 'or' ? ' or ' : ' and ');
+    .join(f?.join === 'or' ? t('grid.joinOr') : t('grid.joinAnd'));
 export const activeFilters = (all: Record<string, ColumnFilter> = {}) =>
   Object.fromEntries(Object.entries(all).filter(([, f]) => filterActive(f)));
 

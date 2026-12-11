@@ -344,3 +344,42 @@
 .st-map .td-nb__self-label {
   text-transform: none;
 }
+
+/* ---------------- Arabic, right to left (10 Dec 2026): every rule only under [dir='rtl'] ----------------
+   The vehicle list moves to the left by itself (grid columns follow the direction); the map stays left to right. */
+[dir='rtl'] .st-map .vh-mapview .vh-mapview__pickedhead .td-trk__chipbtn {
+  margin-right: 0;
+  margin-left: -4px;
+}
+[dir='rtl'] .st-map .vh-mapview .vh-mapview__fuelbar {
+  margin-left: 0;
+  margin-right: 108px;
+}
+/* plates, names and addresses keep their own direction (Latin names cut at their end, not their start) */
+[dir='rtl'] .st-map .td-gv-card__who > :is(strong, small),
+[dir='rtl'] .st-map .vh-mapview .vh-mapview__pickedline > b,
+[dir='rtl'] .st-map .vh-mapview .vh-mapview__pickedhead > b,
+[dir='rtl'] .st-map .td-nb__who > strong,
+[dir='rtl'] .st-map .td-nb__who > small:has(> svg),
+[dir='rtl'] .st-map .td-tpage__filtered > b {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+/* tooltips on the map (the map itself is left to right): Arabic text reads right to left */
+[dir='rtl'] .st-map .gp-tip,
+[dir='rtl'] .st-map .td-marker__tip {
+  direction: rtl;
+  text-align: right;
+}
+/* figures with units keep their order ("58 لتر · 48%") */
+[dir='rtl'] .st-map :is(.vt-map-fueltag, .td-nb__km, .td-nb__value) {
+  unicode-bidi: isolate;
+}
+/* directional icons: the tree's collapsed-group chevron points the reading way */
+[dir='rtl'] .st-map .td-afilter__twist[aria-expanded='false'] svg {
+  transform: scaleX(-1);
+}
+/* the Nearby range slider fills from its left end, so it keeps the left-to-right sense */
+[dir='rtl'] .st-map .td-nb__slider {
+  direction: ltr;
+}

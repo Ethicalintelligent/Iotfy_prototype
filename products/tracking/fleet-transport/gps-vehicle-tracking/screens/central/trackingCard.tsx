@@ -9,6 +9,7 @@ import { doorState } from '../tracking/ported/vehicle-kind';
 import type { Summary } from './analysis';
 import type { StatusId, Telemetry } from './demo';
 import type { Row } from './fleet';
+import { ct } from './locales';
 
 export function TrackingCard({
   mode,
@@ -79,7 +80,7 @@ export function TrackingCard({
           mode,
           plate: row.vehicle.code || row.name,
           img: row.vehicle.image,
-          operator: op?.name.trim() || 'Not assigned',
+          operator: op?.name.trim() || ct('common.notAssigned'),
           operatorId: op?.tagId || undefined,
           date: at ?? undefined,
           status: PANEL_STATUS[status],
@@ -113,8 +114,8 @@ export function TrackingCard({
           type="button"
           className="mt-trkcard__open"
           onClick={onExpand}
-          title="Open full view"
-          aria-label={`Open full view · ${row.vehicle.code || row.name}`}
+          title={ct('common.openFullView')}
+          aria-label={ct('common.openFullViewOf', { name: row.vehicle.code || row.name })}
         >
           <svg
             viewBox="0 0 24 24"

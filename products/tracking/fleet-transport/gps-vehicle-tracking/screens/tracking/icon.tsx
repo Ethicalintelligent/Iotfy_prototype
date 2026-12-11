@@ -28,6 +28,7 @@ export function Icon({
       strokeLinejoin="round"
       className={className ? `lucide ${className}` : 'lucide'}
       aria-hidden="true"
+      data-icon={name}
       {...rest}
     >
       {nodes.map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}

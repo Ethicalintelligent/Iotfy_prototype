@@ -35,8 +35,11 @@ import {
   settingsFrom,
   type AlertSettings,
 } from './persist';
+import { activeLanguage, intlLocale } from '@iotify/ui';
 import { Icon } from '../../smart-track/kit';
 import { fmtIsoDate, fmtLocalDate } from '../../shared/time';
+import { catText, ta } from './locales';
+import './alerts-rtl.css';
 import { useVehicleAssets } from '../modules/vehicles';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { VehiclePicker, vehicleTree } from '../geo/GeoAssocModule';
@@ -348,7 +351,28 @@ const sentence = (s: string) =>
           : w.toLowerCase(),
     )
     .join(' ');
-const alertText = (stored: string) => sentence(alertLabel(stored));
+/** A catalogue text as shown: sentence case in English, the Arabic catalogue text in Arabic. */
+const show = (s: string) => (activeLanguage() === 'ar' ? catText(s) : sentence(s));
+const alertText = (stored: string) => show(alertLabel(stored));
+/** List separator and "leads to" arrow in the language shown. */
+const sep = () => (activeLanguage() === 'ar' ? '، ' : ', ');
+const arrow = () => (activeLanguage() === 'ar' ? '←' : '→');
+/** Severity, day and unit names as shown (the stored values stay English). */
+const sevText = (s: string) => ta(`severity.${s}`, { defaultValue: SEV_LABEL[s] ?? s });
+const dayLong = (d: string) => ta(`days.long.${d}`, { defaultValue: DAY_LONG[d] ?? d });
+const dayShort = (d: string) => ta(`days.short.${d}`, { defaultValue: DAY_SHORT[d] ?? d });
+const unitText = (u: string) => ta(`units.${u}`, { defaultValue: u });
+const unitLower = (u: string) => ta(`unitsLower.${u}`, { defaultValue: u.toLowerCase() });
+const chText = (c: string) => ta(`channel.${c}`, { defaultValue: CHANNEL_LABEL[c] ?? c });
+const EFFECTIVE_KEY: Record<string, string> = {
+  'One Week': 'oneWeek',
+  'One Month': 'oneMonth',
+  Forever: 'forever',
+  'Custom Date Range': 'customDateRange',
+  'Custom Date': 'customDate',
+};
+const effectiveText = (e: string) =>
+  EFFECTIVE_KEY[e] ? ta(`effective.${EFFECTIVE_KEY[e]}`, { defaultValue: sentence(e) }) : sentence(e);
 
 /* ------------------------------------------------------------------ days and slots */
 
@@ -379,7 +403,7 @@ function clock(t: string) {
   const [h, m] = t.split(':').map(Number);
   return h == null || m == null || Number.isNaN(h) || Number.isNaN(m)
     ? ''
-    : `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+    : `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? ta('am') : ta('pm')}`;
 }
 const sortSlots = (l: Slot[]) =>
   [...l].sort(
@@ -389,17 +413,17 @@ const sortSlots = (l: Slot[]) =>
 const slotsText = (l: Slot[]) =>
   sortSlots(l.filter((s) => s.from && s.to))
     .map((s) => `${clock(s.from)} – ${clock(s.to)}`)
-    .join(', ') || 'No time slot set';
+    .join(sep()) || ta('slots.none');
 function daysText(days: string[]) {
   const ix = days
     .map((d) => DAYS.indexOf(d))
     .filter((i) => i >= 0)
     .sort((a, b) => a - b);
-  if (ix.length === 7) return 'Every day';
+  if (ix.length === 7) return ta('days.everyDay');
   if (!ix.length) return '—';
   if (ix.length > 2 && ix.every((n, i) => i === 0 || n === ix[i - 1]! + 1))
-    return `${DAY_SHORT[DAYS[ix[0]!]!]}–${DAY_SHORT[DAYS[ix[ix.length - 1]!]!]}`;
-  return ix.map((i) => DAY_SHORT[DAYS[i]!]).join(', ');
+    return `${dayShort(DAYS[ix[0]!]!)}–${dayShort(DAYS[ix[ix.length - 1]!]!)}`;
+  return ix.map((i) => dayShort(DAYS[i]!)).join(sep());
 }
 /** One start/end for all days ("from > to" spans midnight), as the original stores it. */
 const slotsFor = (from: string, to: string): Slot[] =>
@@ -417,21 +441,21 @@ function slotProblems(days: string[], slots: Record<string, Slot[]>) {
     const list = slots[d] ?? [];
     const p = { day: '', slots: list.map(() => '') };
     if (!list.length) {
-      p.day = `Add at least one time slot, or remove ${DAY_LONG[d]}.`;
+      p.day = ta('slots.addOrRemove', { day: dayLong(d) });
       count++;
     }
     list.forEach((s, i) => {
       const e =
         !s.from && !s.to
-          ? 'Start and end time are required.'
+          ? ta('slots.bothRequired')
           : !s.from
-            ? 'Start time is required.'
+            ? ta('slots.startRequired')
             : !s.to
-              ? 'End time is required.'
+              ? ta('slots.endRequired')
               : s.from === s.to
-                ? 'Start and end time cannot be the same.'
+                ? ta('slots.same')
                 : s.to < s.from
-                  ? 'End time must be later than start time.'
+                  ? ta('slots.endEarlier')
                   : '';
       p.slots[i] = e;
       if (e) count++;
@@ -445,9 +469,9 @@ function slotProblems(days: string[], slots: Record<string, Slot[]>) {
       const b = ok[i]!;
       const e =
         a.from === b.from && a.to === b.to
-          ? `Duplicate of ${clock(a.from)} – ${clock(a.to)}.`
+          ? ta('slots.duplicate', { range: `${clock(a.from)} – ${clock(a.to)}` })
           : b.from < a.to
-            ? `Overlaps ${clock(a.from)} – ${clock(a.to)}.`
+            ? ta('slots.overlaps', { range: `${clock(a.from)} – ${clock(a.to)}` })
             : '';
       if (e) {
         p.slots[b.i] = e;
@@ -650,35 +674,35 @@ function problems(t: AlertType, v: Values) {
     const s = (v.fields[k] ?? '').trim();
     if ((f.kind === 'num' || f.kind === 'dur') && f.required !== false && f.required) {
       if (s === '' || !Number.isFinite(Number(s)) || Number(s) < 0)
-        e[f.key] = 'A number, 0 or more';
-    } else if (f.required && f.kind === 'multi' && !s) e[f.key] = 'Select at least one';
-    else if (f.required && !s) e[f.key] = 'Required';
+        e[f.key] = ta('errors.numberZero');
+    } else if (f.required && f.kind === 'multi' && !s) e[f.key] = ta('errors.selectOne');
+    else if (f.required && !s) e[f.key] = ta('errors.required');
     // IT-0067: an optional number (Identification Timeout) may be empty, but not text.
     else if ((f.kind === 'num' || f.kind === 'dur') && s && !(Number(s) >= 0))
-      e[f.key] = 'A number, 0 or more';
+      e[f.key] = ta('errors.numberZero');
     // IT-0088: the fuel design's limits (its messages "Minimum 0.1", "Maximum 300").
     if (!e[f.key] && s !== '' && Number.isFinite(Number(s))) {
-      if (f.atLeast != null && Number(s) < f.atLeast) e[f.key] = `Minimum ${f.atLeast}`;
-      else if (f.atMost != null && Number(s) > f.atMost) e[f.key] = `Maximum ${f.atMost}`;
+      if (f.atLeast != null && Number(s) < f.atLeast) e[f.key] = ta('errors.minimum', { n: f.atLeast });
+      else if (f.atMost != null && Number(s) > f.atMost) e[f.key] = ta('errors.maximum', { n: f.atMost });
     }
   }
   if (!r.noInterval) {
     const u = UNITS.find((x) => x.label === v.unit) ?? UNITS[0]!;
     if (!/^\d+$/.test(v.interval) || Number(v.interval) < 1)
-      e.interval = 'A whole number, 1 or more';
-    else if (Number(v.interval) * u.s > 30 * 86400) e.interval = 'At most 30 days';
+      e.interval = ta('errors.wholeOne');
+    else if (Number(v.interval) * u.s > 30 * 86400) e.interval = ta('errors.max30');
   }
-  if (v.effective === 'Custom Date' && !v.customDate) e.effective = 'Pick the last day';
+  if (v.effective === 'Custom Date' && !v.customDate) e.effective = ta('errors.lastDay');
   if (v.effective === 'Custom Date Range') {
-    if (!v.rangeFrom || !v.rangeTo) e.effective = 'Select a start date and an end date.';
+    if (!v.rangeFrom || !v.rangeTo) e.effective = ta('errors.pickRange');
     else if (v.rangeTo < v.rangeFrom)
-      e.effective = 'End date cannot be earlier than the start date.';
+      e.effective = ta('errors.endBeforeStart');
   }
-  if (!v.days.length) e.days = 'Select at least one day';
+  if (!v.days.length) e.days = ta('errors.selectDay');
   const n = slotProblems(v.days, v.slots).count;
-  if (n) e.time = `${n} time slot problem${n === 1 ? '' : 's'} to fix`;
+  if (n) e.time = ta(n === 1 ? 'errors.slotProblems_one' : 'errors.slotProblems_other', { n });
   if (!r.noIgnore && !(r.ignoreMinutes ? /^\d+(\.\d+)?$/ : /^\d+$/).test(v.ignore))
-    e.ignore = r.ignoreMinutes ? 'Minutes, 0 or more' : 'Seconds, 0 or more';
+    e.ignore = r.ignoreMinutes ? ta('errors.minutesZero') : ta('errors.secondsZero');
   return e;
 }
 
@@ -845,9 +869,9 @@ export function AlertConfigModule({
   // #47 — apply category filter
   const catOptions = useMemo(
     () => [
-      { value: '', label: 'All categories' },
-      ...CATEGORIES.map((c) => ({ value: c.title, label: sentence(c.title) })),
-      { value: OTHER, label: 'Other alerts' },
+      { value: '', label: ta('list.allCategories') },
+      ...CATEGORIES.map((c) => ({ value: c.title, label: show(c.title) })),
+      { value: OTHER, label: ta('list.otherAlerts') },
     ],
     [],
   );
@@ -864,10 +888,10 @@ export function AlertConfigModule({
     [rows, catFilter],
   );
   const columns: GridColumn<ConfigRow>[] = [
-    { key: 'plate', label: 'Plate number', width: 160, strong: true, value: (r) => r.plateNo },
+    { key: 'plate', label: ta('list.colPlate'), width: 160, strong: true, value: (r) => r.plateNo },
     {
       key: 'type',
-      label: 'Alert name',
+      label: ta('list.colAlert'),
       width: 190,
       value: (r) => alertText(r.type),
       render: (r) => {
@@ -895,48 +919,44 @@ export function AlertConfigModule({
     },
     {
       key: 'severity',
-      label: 'Severity',
+      label: ta('list.colSeverity'),
       width: 100,
-      value: (r) => SEV_LABEL[r.severity] ?? r.severity,
+      value: (r) => sevText(r.severity),
       render: (r) => (
         <span className={`vm-sev vm-sev--${SEV_COLOR[r.severity] ?? 'low'}`}>
-          {SEV_LABEL[r.severity] ?? r.severity}
+          {sevText(r.severity)}
         </span>
       ),
     },
     {
       key: 'interval',
-      label: 'Interval time',
+      label: ta('list.colInterval'),
       width: 130,
       value: (r) =>
-        r.intervalValue == null ? '——' : `${r.intervalValue} ${(r.intervalUnit ?? 'Minutes').toLowerCase()}`,
+        r.intervalValue == null ? '——' : `${r.intervalValue} ${unitLower(r.intervalUnit ?? 'Minutes')}`,
       sortValue: (r) =>
         (r.intervalValue ?? 0) * (UNITS.find((u) => u.label === r.intervalUnit)?.s ?? 60),
     },
     {
       key: 'effective',
-      label: 'Effective till',
+      label: ta('list.colEffective'),
       width: 140,
       value: (r) =>
-        r.validUntil ? fmtLocalDate(new Date(r.validUntil)) : 'Forever',
+        r.validUntil ? fmtLocalDate(new Date(r.validUntil)) : ta('list.forever'),
       sortValue: (r) => r.validUntil ?? '9999',
     },
-    { key: 'days', label: 'Days', width: 130, value: (r) => daysText(r.days) },
-    { key: 'start', label: 'Start time', width: 110, value: (r) => r.from },
-    { key: 'end', label: 'End time', width: 110, value: (r) => r.to },
+    { key: 'days', label: ta('list.colDays'), width: 130, value: (r) => daysText(r.days) },
+    { key: 'start', label: ta('list.colStart'), width: 110, value: (r) => r.from },
+    { key: 'end', label: ta('list.colEnd'), width: 110, value: (r) => r.to },
     {
       key: 'mode',
-      label: 'Notification mode',
+      label: ta('list.colMode'),
       width: 170,
       value: (r) =>
-        [
-          ['PUSH', 'Push'],
-          ['EMAIL', 'Email'],
-          ['SMS', 'SMS'],
-        ]
-          .filter(([k]) => r.modes.includes(k!))
-          .map(([, l]) => l)
-          .join(', ') || '——',
+        ['PUSH', 'EMAIL', 'SMS']
+          .filter((k) => r.modes.includes(k))
+          .map((k) => chText(k))
+          .join(sep()) || '——',
     },
   ];
   const remove = (r: ConfigRow) =>
@@ -964,7 +984,7 @@ export function AlertConfigModule({
       },
       {
         onSuccess: () => {
-          toast.show('Alert rule deleted.');
+          toast.show(ta('list.deleted'));
           setDeleting(null);
         },
       },
@@ -976,9 +996,9 @@ export function AlertConfigModule({
       rowKey={(r) => r.id}
       rowLabel={(r) => `${r.plateNo} · ${alertText(r.type)}`}
       columns={columns}
-      plural="Alert Rules"
-      searchPlaceholder="Search plate or alert..."
-      addLabel="Add alert"
+      plural={ta('list.plural')}
+      searchPlaceholder={ta('list.search')}
+      addLabel={ta('list.add')}
       actions={
         <div className="vm-acx-filter">
           <Select
@@ -986,7 +1006,7 @@ export function AlertConfigModule({
             value={catFilter}
             onChange={setCatFilter}
             options={catOptions}
-            aria-label="Filter by category"
+            aria-label={ta('list.filterByCategory')}
           />
         </div>
       }
@@ -1016,11 +1036,11 @@ export function AlertConfigModule({
       onRetry={() => void configs.refetch()}
     >
       {editing && (
-        <ViewOnly title={viewing ? 'View Alert' : null}>
+        <ViewOnly title={viewing ? ta('list.viewTitle') : null}>
         <OperatorNames.Provider value={operatorNames}>
         {editing !== 'new' && (settingsQ.isPending || recipientsQ.isPending) ? (
           <div style={{ padding: '32px', textAlign: 'center', color: 'var(--eit-text-2)' }}>
-            Loading alert settings…
+            {ta('list.loadingSettings')}
           </div>
         ) : (
         <AlertForm
@@ -1048,7 +1068,7 @@ export function AlertConfigModule({
           }}
           onSaved={(n) => {
             setEditing(null);
-            toast.show(n === 1 ? 'Alert configured.' : `${n} alerts configured.`);
+            toast.show(n === 1 ? ta('list.configuredOne') : ta('list.configuredMany', { n }));
           }}
         />
         )}
@@ -1057,10 +1077,10 @@ export function AlertConfigModule({
       )}
       {deleting && (
         <Confirm
-          title="Delete this alert rule?"
+          title={ta('list.deleteTitle')}
           busy={save.isPending}
           error={save.error ? save.error.message : null}
-          message={`${alertText(deleting.type)} alerts for ${deleting.plateNo} stop. This action cannot be undone.`}
+          message={ta('list.deleteMsg', { alert: alertText(deleting.type), plate: deleting.plateNo })}
           onCancel={() => {
             setDeleting(null);
             save.reset();
@@ -1098,7 +1118,7 @@ function Switch({
       <span className="ui-switch__track">
         <span className="ui-switch__knob" />
       </span>
-      {showState && <span>{on ? 'On' : 'Off'}</span>}
+      {showState && <span>{on ? ta('form.on') : ta('form.off')}</span>}
     </button>
   );
 }
@@ -1151,7 +1171,7 @@ function FieldInput({
   const v = values[k] ?? '';
   const unit = fieldUnit(f, values);
   let ctl: ReactNode;
-  if (f.kind === 'info') ctl = <span className="vm-acx__ro">{f.def}</span>;
+  if (f.kind === 'info') ctl = <span className="vm-acx__ro">{catText(f.def)}</span>;
   else if (f.kind === 'num' || f.kind === 'dur')
     ctl = (
       <>
@@ -1160,8 +1180,8 @@ function FieldInput({
           min={0}
           step="any"
           value={v}
-          placeholder={f.placeholder ?? 'Value'}
-          aria-label={f.label}
+          placeholder={f.placeholder ? catText(f.placeholder) : ta('form.value')}
+          aria-label={catText(f.label)}
           aria-invalid={!!error}
           onChange={(e) => onChange({ [k]: e.target.value })}
         />
@@ -1169,12 +1189,12 @@ function FieldInput({
           <Select
             small
             value={values[f.unitChoice.unitKey] || f.unitChoice.def}
-            aria-label={`${f.label} unit`}
-            options={f.unitChoice.options.map((u) => ({ value: u, label: u }))}
+            aria-label={ta('form.unitOf', { label: catText(f.label) })}
+            options={f.unitChoice.options.map((u) => ({ value: u, label: catText(u) }))}
             onChange={(u) => onChange({ [f.unitChoice!.unitKey]: u })}
           />
         ) : (
-          unit && <span className="vm-acx__unit">{unit}</span>
+          unit && <span className="vm-acx__unit">{catText(unit)}</span>
         )}
       </>
     );
@@ -1183,7 +1203,7 @@ function FieldInput({
       <input
         type={f.kind}
         value={v}
-        aria-label={f.label}
+        aria-label={catText(f.label)}
         aria-invalid={!!error}
         onChange={(e) => onChange({ [k]: e.target.value })}
       />
@@ -1192,8 +1212,8 @@ function FieldInput({
     ctl = (
       <Select
         value={v}
-        aria-label={f.label}
-        options={(f.options ?? []).map((o) => ({ value: o, label: o }))}
+        aria-label={catText(f.label)}
+        options={(f.options ?? []).map((o) => ({ value: o, label: catText(o) }))}
         onChange={(o) => onChange({ [k]: o })}
       />
     );
@@ -1204,9 +1224,9 @@ function FieldInput({
       ? [...operators, ...on.filter((o) => !operators.includes(o))]
       : (f.options ?? []);
     ctl = !opts.length ? (
-      <span className="vm-acx__ro">No operators yet. Add them in Manage › Operator.</span>
+      <span className="vm-acx__ro">{ta('form.noOperators')}</span>
     ) : (
-      <div className="vm-acx__multi" role="group" aria-label={f.label}>
+      <div className="vm-acx__multi" role="group" aria-label={catText(f.label)}>
         {opts.map((o) => {
           const sel = on.includes(o);
           return (
@@ -1221,7 +1241,7 @@ function FieldInput({
                 })
               }
             >
-              {o}
+              {f.liveOptions ? o : catText(o)}
             </button>
           );
         })}
@@ -1233,16 +1253,16 @@ function FieldInput({
       <>
         <Switch
           on={on}
-          label={f.label}
+          label={catText(f.label)}
           showState={false}
           onChange={(b) => onChange({ [k]: String(b) })}
         />
-        <span className="vm-acx__unit">{on ? 'Enabled' : 'Disabled'}</span>
+        <span className="vm-acx__unit">{on ? ta('form.enabled') : ta('form.disabled')}</span>
       </>
     );
   }
   return (
-    <Row label={sentence(f.label)} help={f.help} error={error} required={!!f.required && f.kind !== 'info'}>
+    <Row label={show(f.label)} help={f.help ? catText(f.help) : undefined} error={error} required={!!f.required && f.kind !== 'info'}>
       {ctl}
     </Row>
   );
@@ -1263,7 +1283,9 @@ function Period({
 }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const check = slotProblems(days, slots);
-  const quiet = (m: string) => !tried && /required/.test(m);
+  const quiet = (m: string) =>
+    !tried &&
+    [ta('slots.bothRequired'), ta('slots.startRequired'), ta('slots.endRequired')].includes(m);
   const on = DAYS.filter((d) => days.includes(d));
   const off = DAYS.filter((d) => !days.includes(d));
   const setSlots = (d: string, l: Slot[]) => onChange({ slots: { ...slots, [d]: l } });
@@ -1276,21 +1298,21 @@ function Period({
     });
   return (
     <div className="vm-acx__period">
-      <div className="vm-acx__daybox" role="group" aria-label={`${name} days`}>
+      <div className="vm-acx__daybox" role="group" aria-label={ta('form.daysOf', { name })}>
         {on.length ? (
           on.map((d) => (
             <button
               key={d}
               type="button"
               className="vm-acx__day"
-              aria-label={`Remove ${DAY_LONG[d]}`}
+              aria-label={ta('form.removeDay', { day: dayLong(d) })}
               onClick={() => onChange({ days: days.filter((x) => x !== d) })}
             >
-              × {DAY_LONG[d]}
+              × {dayLong(d)}
             </button>
           ))
         ) : (
-          <span className="vm-acx__hint">No days selected</span>
+          <span className="vm-acx__hint">{ta('form.noDays')}</span>
         )}
       </div>
       {off.length > 0 && (
@@ -1299,7 +1321,7 @@ function Period({
             <button
               key={d}
               type="button"
-              aria-label={`Add ${DAY_LONG[d]}`}
+              aria-label={ta('form.addDay', { day: dayLong(d) })}
               onClick={() => {
                 onChange({
                   days: DAYS.filter((x) => x === d || days.includes(x)),
@@ -1308,7 +1330,7 @@ function Period({
                 setOpenDay(d, true);
               }}
             >
-              + {DAY_SHORT[d]}
+              + {dayShort(d)}
             </button>
           ))}
         </div>
@@ -1320,7 +1342,9 @@ function Period({
             const p = check.byDay[d];
             const bad = !!(p && (p.day || p.slots.some((m) => m && !quiet(m))));
             const isOpen = open.has(d) || (tried && !!p);
-            const count = `${list.length} time slot${list.length === 1 ? '' : 's'}`;
+            const count = ta(list.length === 1 ? 'form.slotCount_one' : 'form.slotCount_other', {
+              n: list.length,
+            });
             return (
               <div
                 key={d}
@@ -1330,13 +1354,13 @@ function Period({
                   type="button"
                   className="vm-acx__dwh"
                   aria-expanded={isOpen}
-                  aria-label={`${DAY_LONG[d]}, ${count}${bad ? ', needs attention' : ''}`}
+                  aria-label={`${dayLong(d)}${activeLanguage() === 'ar' ? '، ' : ', '}${count}${bad ? ta('form.needsAttentionSuffix') : ''}`}
                   onClick={() => {
                     if (isOpen) setSlots(d, sortSlots(list));
                     setOpenDay(d, !isOpen);
                   }}
                 >
-                  <span className="vm-acx__dwn">{DAY_LONG[d]}</span>
+                  <span className="vm-acx__dwn">{dayLong(d)}</span>
                   <span className="vm-acx__dwc">{count}</span>
                   <span className="vm-acx__dws-sum" title={slotsText(list)}>
                     {slotsText(list)}
@@ -1363,23 +1387,23 @@ function Period({
                           <input
                             type="time"
                             value={s.from}
-                            aria-label={`${DAY_LONG[d]} slot ${i + 1} start time`}
+                            aria-label={ta('form.slotStart', { day: dayLong(d), n: i + 1 })}
                             aria-invalid={show}
                             onChange={(e) => up({ from: e.target.value })}
                           />
-                          <span>to</span>
+                          <span>{ta('form.to')}</span>
                           <input
                             type="time"
                             value={s.to}
-                            aria-label={`${DAY_LONG[d]} slot ${i + 1} end time`}
+                            aria-label={ta('form.slotEnd', { day: dayLong(d), n: i + 1 })}
                             aria-invalid={show}
                             onChange={(e) => up({ to: e.target.value })}
                           />
                           <button
                             type="button"
                             className="vm-acx__slx"
-                            aria-label={`Delete ${DAY_LONG[d]} slot ${i + 1}`}
-                            title="Delete time slot"
+                            aria-label={ta('form.deleteSlot', { day: dayLong(d), n: i + 1 })}
+                            title={ta('form.deleteSlotTitle')}
                             onClick={() =>
                               setSlots(
                                 d,
@@ -1401,7 +1425,7 @@ function Period({
                           className="td-link"
                           onClick={() => onChange({ days: days.filter((x) => x !== d) })}
                         >
-                          Remove {DAY_LONG[d]}
+                          {ta('form.removeDay', { day: dayLong(d) })}
                         </button>
                       </em>
                     )}
@@ -1411,7 +1435,7 @@ function Period({
                         className="vm-acx__sladd"
                         onClick={() => setSlots(d, [...list, { from: '', to: '' }])}
                       >
-                        + Add Time Slot
+                        {ta('form.addSlot')}
                       </button>
                     )}
                   </div>
@@ -1437,7 +1461,13 @@ function EffectiveTill({
   const options = EFFECTIVE.includes(v.effective) ? EFFECTIVE : [...EFFECTIVE, v.effective];
   const hint =
     v.effective === 'One Week' || v.effective === 'One Month'
-      ? `Active until ${fmtIsoDate(until(v))}, ${new Date(`${until(v)}T23:59:00`).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })} (counted from when you save)`
+      ? ta('form.activeUntil', {
+          date: fmtIsoDate(until(v)),
+          time: new Date(`${until(v)}T23:59:00`).toLocaleTimeString(
+            activeLanguage() === 'ar' ? intlLocale() : 'en-GB',
+            { hour: 'numeric', minute: '2-digit', hour12: true },
+          ),
+        })
       : '';
   const fmt = (d: string) => fmtIsoDate(d);
   return (
@@ -1445,29 +1475,29 @@ function EffectiveTill({
       <Select
         value={v.effective}
         onChange={(o) => onChange({ effective: o })}
-        aria-label="Effective till"
-        options={options.map((o) => ({ value: o, label: sentence(o) }))}
+        aria-label={ta('form.effectiveTill')}
+        options={options.map((o) => ({ value: o, label: effectiveText(o) }))}
       />
       {hint && <span className="vm-acx__hint">{hint}</span>}
       {v.effective === 'Custom Date Range' && (
         <div className="vm-acx__tillr">
           <label>
-            <span>Start date</span>
+            <span>{ta('form.startDate')}</span>
             <input
               type="date"
               value={v.rangeFrom}
-              aria-label="Effective start date"
+              aria-label={ta('form.effectiveStart')}
               aria-invalid={!!error}
               onChange={(e) => onChange({ rangeFrom: e.target.value })}
             />
           </label>
           <label>
-            <span>End date</span>
+            <span>{ta('form.endDate')}</span>
             <input
               type="date"
               value={v.rangeTo}
               min={v.rangeFrom || undefined}
-              aria-label="Effective end date"
+              aria-label={ta('form.effectiveEnd')}
               aria-invalid={!!error}
               onChange={(e) => onChange({ rangeTo: e.target.value })}
             />
@@ -1476,7 +1506,7 @@ function EffectiveTill({
       )}
       {v.effective === 'Custom Date Range' && v.rangeFrom && v.rangeTo && !error && (
         <span className="vm-acx__hint">
-          Active{' '}
+          {ta('form.active')}{' '}
           <b>
             {fmt(v.rangeFrom)} – {fmt(v.rangeTo)}
           </b>
@@ -1487,7 +1517,7 @@ function EffectiveTill({
           type="date"
           value={v.customDate}
           min={new Date().toISOString().slice(0, 10)}
-          aria-label="Last day"
+          aria-label={ta('form.lastDay')}
           aria-invalid={!!error}
           onChange={(e) => onChange({ customDate: e.target.value })}
         />
@@ -1523,7 +1553,8 @@ function Settings({
 }) {
   const levelsOn = v.escalation.levels.filter((l) => l.enabled).length;
   const r = ruleOf(t);
-  const l = look(t);
+  const lk = look(t);
+  const l = { ...lk, name: catText(lk.name), desc: catText(lk.desc) };
   const units = UNITS.slice(0, 2).map((u) => u.label);
   const unitOpts = units.includes(v.unit) ? units : [...units, v.unit];
   return (
@@ -1535,17 +1566,17 @@ function Settings({
         <b>{l.name}</b>
         <Switch
           on={v.enabled}
-          label={`${l.name} alert on or off`}
+          label={ta('form.alertOnOff', { name: l.name })}
           onChange={(b) => onChange({ enabled: b })}
         />
         <span className={`vm-acx__sev tone-${SEV_TONE[v.severity]}`}>
-          <span>Severity:</span>
+          <span>{ta('form.severity')}</span>
           <Select
             small
             value={v.severity}
             onChange={(s) => onChange({ severity: s })}
-            aria-label="Severity"
-            options={SEVERITIES.map((s) => ({ value: s, label: SEV_LABEL[s]! }))}
+            aria-label={ta('form.severityAria')}
+            options={SEVERITIES.map((s) => ({ value: s, label: sevText(s) }))}
           />
         </span>
       </header>
@@ -1560,17 +1591,18 @@ function Settings({
           <span>
             {fuelHint.plate ? (
               <>
-                Suggested from the tank size and fuel history of <b>{fuelHint.plate}</b>
-                {fuelHint.many ? ' (first selected vehicle)' : ''}. Change the value to set your
-                own.
+                {ta('form.fuelSuggestedA')}
+                <b>{fuelHint.plate}</b>
+                {fuelHint.many ? ta('form.fuelFirst') : ''}
+                {ta('form.fuelSuggestedB')}
               </>
             ) : (
-              'Pick a vehicle and a suggested threshold fills in.'
+              ta('form.fuelPick')
             )}
           </span>
           {fuelHint.plate && (
             <button type="button" className="vm-acx__fuellink" onClick={onUseSuggested}>
-              Use suggested value
+              {ta('form.useSuggested')}
             </button>
           )}
         </div>
@@ -1586,12 +1618,12 @@ function Settings({
       ))}
       {!r.noIgnore && (
         <Row
-          label={r.ignoreMinutes ? 'Minutes to ignore' : 'Seconds to ignore'}
+          label={r.ignoreMinutes ? ta('form.minutesToIgnore') : ta('form.secondsToIgnore')}
           help={
             // IT-0065: Overspeed's own description (the developer's request); other alerts unchanged.
             t.code === 'OVERSPEED'
-              ? 'Wait for the configured duration before generating the overspeed alert.'
-              : 'Ignore repeat triggers within this window.'
+              ? ta('form.overspeedIgnoreHelp')
+              : ta('form.ignoreHelp')
           }
           error={errors.ignore}
         >
@@ -1600,17 +1632,17 @@ function Settings({
             min={0}
             step={r.ignoreMinutes ? 'any' : 1}
             value={v.ignore}
-            aria-label={r.ignoreMinutes ? 'Minutes to ignore' : 'Seconds to ignore'}
+            aria-label={r.ignoreMinutes ? ta('form.minutesToIgnore') : ta('form.secondsToIgnore')}
             aria-invalid={!!errors.ignore}
             onChange={(e) => onChange({ ignore: e.target.value })}
           />
-          <span className="vm-acx__unit">{r.ignoreMinutes ? 'minutes' : 'seconds'}</span>
+          <span className="vm-acx__unit">{r.ignoreMinutes ? ta('form.minutes') : ta('form.seconds')}</span>
         </Row>
       )}
       {!r.noInterval && (
         <Row
-          label="Interval"
-          help="The system checks every X minutes to see if the condition still holds and triggers alerts accordingly."
+          label={ta('form.interval')}
+          help={ta('form.intervalHelp')}
           error={errors.interval}
         >
           <input
@@ -1618,40 +1650,36 @@ function Settings({
             min={1}
             step={1}
             value={v.interval}
-            placeholder="Not set"
-            aria-label="Interval"
+            placeholder={ta('form.notSet')}
+            aria-label={ta('form.interval')}
             aria-invalid={!!errors.interval}
             onChange={(e) => onChange({ interval: e.target.value })}
           />
           <Select
             value={v.unit}
             onChange={(u) => onChange({ unit: u })}
-            aria-label="Interval unit"
-            options={unitOpts.map((u) => ({ value: u, label: u }))}
+            aria-label={ta('form.intervalUnit')}
+            options={unitOpts.map((u) => ({ value: u, label: unitText(u) }))}
           />
         </Row>
       )}
       <Row
-        label="Effective till"
-        help="How long should this alert remain active."
+        label={ta('form.effectiveTill')}
+        help={ta('form.effectiveHelp')}
         error={errors.effective}
       >
         <EffectiveTill v={v} error={errors.effective} onChange={onChange} />
       </Row>
       <Row
-        label="Notification period"
-        help="Alert and escalation e-mail/SMS notifications will be sent only during the configured days and time slots."
+        label={ta('form.period')}
+        help={ta('form.periodHelp')}
         error={errors.days ?? errors.time}
       >
         <Period name={l.name} days={v.days} slots={v.slots} tried={tried} onChange={onChange} />
       </Row>
-      <Row label="Notification mode" help="How you want to be notified.">
+      <Row label={ta('form.mode')} help={ta('form.modeHelp')}>
         <div className="vm-acx__modes">
-          {[
-            ['PUSH', 'Push'],
-            ['EMAIL', 'Email'],
-            ['SMS', 'SMS'],
-          ].map(([id, label]) => (
+          {['PUSH', 'EMAIL', 'SMS'].map((id) => [id, chText(id)]).map(([id, label]) => (
             <Check
               key={id}
               checked={v.modes.includes(id!)}
@@ -1664,7 +1692,7 @@ function Settings({
           ))}
           {r.buzzer && (
             <Check checked={v.buzzer} onChange={(b) => onChange({ buzzer: b })}>
-              Buzzer
+              {ta('form.buzzer')}
             </Check>
           )}
         </div>
@@ -1680,15 +1708,17 @@ function Settings({
         />
       )}
       <Row
-        label="Escalation"
-        help="Who is notified next if this alert is not handled."
+        label={ta('form.escalation')}
+        help={ta('form.escalationHelp')}
         error={errors.escalation}
       >
         <span className={`vm-acx__state ${v.escalation.enabled ? 'is-on' : ''}`}>
-          {v.escalation.enabled ? `${levelsOn} level${levelsOn === 1 ? '' : 's'} · On` : 'Off'}
+          {v.escalation.enabled
+            ? ta(levelsOn === 1 ? 'form.levelsOn_one' : 'form.levelsOn_other', { n: levelsOn })
+            : ta('form.off')}
         </span>
         <button type="button" className="td-link" onClick={onEscalation}>
-          {v.escalation.enabled ? 'Open escalation →' : 'Configure escalation →'}
+          {v.escalation.enabled ? ta('form.openEscalation') : ta('form.configureEscalation')}
         </button>
       </Row>
     </div>
@@ -1714,7 +1744,7 @@ function Review({
       <section className="vm-acx__level">
         <h4>
           <Icon name="Check" size={15} />
-          Review · {title}
+          {ta('review.title', { name: title })}
         </h4>
         <dl className="vm-acx__dl">
           {rows.map(([k, v]) => (
@@ -1726,9 +1756,9 @@ function Review({
         </dl>
       </section>
       <section className="vm-acx__level">
-        <h4>Validation</h4>
+        <h4>{ta('review.validation')}</h4>
         <Checks checks={checks as CheckList} />
-        {cant && <small className="vm-acx__hint">Fix the items marked ✖ to submit.</small>}
+        {cant && <small className="vm-acx__hint">{ta('review.fixMarked')}</small>}
       </section>
     </div>
   );
@@ -1840,7 +1870,10 @@ function AlertForm({
   const text = q.trim().toLowerCase();
   const shown = TYPES.filter(
     (t) =>
-      !text || look(t).name.toLowerCase().includes(text) || t.label.toLowerCase().includes(text),
+      !text ||
+      look(t).name.toLowerCase().includes(text) ||
+      t.label.toLowerCase().includes(text) ||
+      catText(look(t).name).toLowerCase().includes(text),
   );
   const shownOn = shown.filter((t) => picked.includes(t.code)).length;
   const allShown = shown.length > 0 && shownOn === shown.length;
@@ -1878,7 +1911,10 @@ function AlertForm({
     const pc = peopleCheck(t, x);
     if (pc.recipients.length) e.recipients = pc.recipients[0]!;
     if (pc.escalation.problems)
-      e.escalation = `${pc.escalation.problems} escalation problem${pc.escalation.problems === 1 ? '' : 's'} to fix`;
+      e.escalation = ta(
+        pc.escalation.problems === 1 ? 'errors.escProblems_one' : 'errors.escProblems_other',
+        { n: pc.escalation.problems },
+      );
     return e;
   };
   const errs = (t: AlertType) => (touched.has(t.code) ? allProblems(t, valueOf(t)) : {});
@@ -1887,10 +1923,18 @@ function AlertForm({
     const c = ctxOf(t, x);
     if (th)
       return c.base == null
-        ? `${sentence(th.label)} not set`
-        : `Fires when ${th.label.toLowerCase()} ${th.up ? '>' : '<'} ${c.base}${c.unit ? ` ${c.unit}` : ''}`;
+        ? ta('drawer.notSetTrigger', { label: show(th.label) })
+        : ta('drawer.firesWhen', {
+            label: activeLanguage() === 'ar' ? catText(th.label) : th.label.toLowerCase(),
+            op: th.up ? '>' : '<',
+            value: `${c.base}${c.unit ? ` ${catText(c.unit)}` : ''}`,
+          });
     const kind = LOOK[t.code]?.kind;
-    return kind ? `Fires on ${kind.toLowerCase()}` : 'Fires on the alert condition';
+    return kind
+      ? ta('drawer.firesOn', {
+          kind: activeLanguage() === 'ar' ? catText(kind) : kind.toLowerCase(),
+        })
+      : ta('drawer.firesOnCondition');
   };
   const rank = (t: AlertType) => ORDER.get(t.code) ?? ORDER.size + TYPES.indexOf(t);
   const selected = TYPES.filter((t) => picked.includes(t.code)).sort((a, b) => rank(a) - rank(b));
@@ -1929,7 +1973,7 @@ function AlertForm({
         .map((t): PillItem => ({ kind: 'type', type: t })),
     },
   ].filter((g) => g.items.length > 0);
-  const vehicleError = touched.size && !chosen.size ? 'Select at least one vehicle.' : undefined;
+  const vehicleError = touched.size && !chosen.size ? ta('drawer.selectVehicle') : undefined;
   /** Add Alert only: the checked vehicles that already have this alert configured. */
   const dupesOf = (t: AlertType) =>
     rule
@@ -1939,8 +1983,8 @@ function AlertForm({
         );
   const dupeText = (d: ConfigRow[]) =>
     d.length === 1
-      ? `This alert is already configured for this vehicle (${d[0]!.plateNo}).`
-      : `This alert is already configured for these vehicles: ${d.map((x) => x.plateNo).join(', ')}.`;
+      ? ta('drawer.dupeOne', { plate: d[0]!.plateNo })
+      : ta('drawer.dupeMany', { plates: d.map((x) => x.plateNo).join(sep()) });
 
   const clickType = (code: string) => {
     if (rule) return;
@@ -2091,7 +2135,10 @@ function AlertForm({
         setView('cfg');
       }
     } catch (x) {
-      setErrorsOf((e) => ({ ...e, [t.code]: x instanceof Error ? x.message : 'Request failed.' }));
+      setErrorsOf((e) => ({
+        ...e,
+        [t.code]: x instanceof Error ? x.message : ta('errors.requestFailed'),
+      }));
     } finally {
       setBusy(null);
     }
@@ -2100,13 +2147,14 @@ function AlertForm({
   const count = picked.length;
   const doneCount = selected.filter(isSaved).length;
   const allDone = selected.length > 1 && doneCount === selected.length;
-  const name = current ? look(current).name : '';
+  const name = current ? catText(look(current).name) : '';
   const v = current ? valueOf(current) : null;
   const curErrors = current ? errs(current) : {};
   const saveError = current ? errorsOf[current.code] : '';
   const curDupes = current ? dupesOf(current) : [];
   const reviewOf = (t: AlertType, x: Values) => {
-    const l = look(t);
+    const lk = look(t);
+    const l = { ...lk, name: catText(lk.name), desc: catText(lk.desc) };
     const r = ruleOf(t);
     const p = problems(t, x);
     const pc = peopleCheck(t, x);
@@ -2117,67 +2165,67 @@ function AlertForm({
     const fmt = (d: string) => fmtIsoDate(d);
     const plateList = [...chosen].map((id) => plates.get(id) ?? id);
     const rows: [string, ReactNode][] = [
-      ['Alert', l.name],
-      ['Severity', SEV_LABEL[x.severity]],
-      ['Alert on/off', x.enabled ? 'On' : 'Off'],
+      [ta('review.alert'), l.name],
+      [ta('review.severity'), sevText(x.severity)],
+      [ta('review.onOff'), x.enabled ? ta('form.on') : ta('form.off')],
       [
-        'Vehicles',
+        ta('review.vehicles'),
         plateList.length ? (
-          plateList.join(', ')
+          plateList.join(sep())
         ) : (
-          <span className="vm-acx__bad">None selected</span>
+          <span className="vm-acx__bad">{ta('review.noneSelected')}</span>
         ),
       ],
-      ...(l.desc ? ([['Description', l.desc]] as [string, ReactNode][]) : []),
+      ...(l.desc ? ([[ta('review.description'), l.desc]] as [string, ReactNode][]) : []),
       ...r.fields.map((f): [string, ReactNode] => [
-        sentence(f.label),
+        show(f.label),
         f.kind === 'info'
-          ? (f.def ?? '')
-          : `${x.fields[fieldKey(f, x.fields)] || '—'}${fieldUnit(f, x.fields) ? ` ${fieldUnit(f, x.fields)}` : ''}`,
+          ? catText(f.def ?? '')
+          : `${(f.kind === 'sel' ? catText(x.fields[fieldKey(f, x.fields)]) : x.fields[fieldKey(f, x.fields)]) || '—'}${fieldUnit(f, x.fields) ? ` ${catText(fieldUnit(f, x.fields))}` : ''}`,
       ]),
       ...(r.noIgnore
         ? []
         : ([
             [
-              r.ignoreMinutes ? 'Minutes to ignore' : 'Seconds to ignore',
-              `${x.ignore} ${r.ignoreMinutes ? 'minutes' : 'seconds'}`,
+              r.ignoreMinutes ? ta('form.minutesToIgnore') : ta('form.secondsToIgnore'),
+              `${x.ignore} ${r.ignoreMinutes ? ta('form.minutes') : ta('form.seconds')}`,
             ],
           ] as [string, ReactNode][])),
       ...(r.noInterval
         ? []
-        : ([['Interval', `${x.interval} ${x.unit.toLowerCase()}`]] as [string, ReactNode][])),
+        : ([[ta('form.interval'), `${x.interval} ${unitLower(x.unit)}`]] as [string, ReactNode][])),
       [
-        'Effective till',
+        ta('form.effectiveTill'),
         x.effective === 'Custom Date'
           ? x.customDate
-            ? `Until ${fmt(x.customDate)}`
-            : 'Custom date not set'
+            ? ta('review.until', { date: fmt(x.customDate) })
+            : ta('review.customDateNotSet')
           : x.effective === 'Custom Date Range'
             ? x.rangeFrom && x.rangeTo
               ? `${fmt(x.rangeFrom)} – ${fmt(x.rangeTo)}`
-              : 'Custom date range not set'
-            : sentence(x.effective),
+              : ta('review.customRangeNotSet')
+            : effectiveText(x.effective),
       ],
-      ['Notification period', `${daysText(x.days)} · ${clock(env.from)} – ${clock(env.to)}`],
+      [ta('form.period'), `${daysText(x.days)} · ${clock(env.from)} – ${clock(env.to)}`],
       [
-        'Notification mode',
+        ta('form.mode'),
         [
-          ...x.modes.map((m) => ({ PUSH: 'Push', EMAIL: 'Email', SMS: 'SMS' })[m]),
-          ...(r.buzzer && x.buzzer ? ['Buzzer'] : []),
-        ].join(', ') || '—',
+          ...x.modes.map((m) => chText(m)),
+          ...(r.buzzer && x.buzzer ? [ta('form.buzzer')] : []),
+        ].join(sep()) || '—',
       ],
       [
-        'Initial recipients',
+        ta('review.initialRecipients'),
         needsPeople(x) ? (
           x.recipients.length ? (
             <>
               {x.recipients.map((rc) => (
                 <div key={keyOf(rc)}>
-                  → {nameOf(rc, users)} ({rc.contact ? 'external' : 'user'}) ·{' '}
+                  {arrow()} {nameOf(rc, users)} ({rc.contact ? ta('review.external') : ta('review.user')}) ·{' '}
                   {(rc.channels ?? [])
                     .filter((c) => x.modes.includes(c))
-                    .map((c) => CHANNEL_LABEL[c])
-                    .join(', ') || 'no channel'}
+                    .map((c) => chText(c))
+                    .join(sep()) || ta('review.noChannel')}
                 </div>
               ))}
             </>
@@ -2185,28 +2233,28 @@ function AlertForm({
             '—'
           )
         ) : (
-          'Not needed (push notification only)'
+          ta('review.notNeeded')
         ),
       ],
       [
-        'Escalation',
+        ta('form.escalation'),
         x.escalation.enabled ? (
           <>
             {x.escalation.levels.map(
               (lv, i) =>
                 lv.enabled && (
                   <div key={i}>
-                    Level {i + 1}:{' '}
+                    {ta('review.level', { n: i + 1 })}{' '}
                     {lv.conditions.map((c) => describe(c, ctx, hours)).join(' · ') ||
-                      'no condition'}{' '}
-                    → {lv.recipients.map((rc) => nameOf(rc, users)).join(', ') || 'nobody'} (
-                    {lv.channels.map((c) => CHANNEL_LABEL[c]).join(', ') || 'no channel'})
+                      ta('review.noCondition')}{' '}
+                    {arrow()} {lv.recipients.map((rc) => nameOf(rc, users)).join(sep()) || ta('review.nobody')} (
+                    {lv.channels.map((c) => chText(c)).join(sep()) || ta('review.noChannel')})
                   </div>
                 ),
             )}
           </>
         ) : (
-          'Off'
+          ta('form.off')
         ),
       ],
     ];
@@ -2214,26 +2262,29 @@ function AlertForm({
       (k) => !['days', 'time', 'effective', 'escalation'].includes(k),
     ).length;
     const mark = (label: string, n: number, ok = label) =>
-      n ? { state: 'bad', text: `${label} (${n} to fix)` } : { state: 'ok', text: ok };
+      n ? { state: 'bad', text: ta('review.toFix', { label, n }) } : { state: 'ok', text: ok };
     const checks = [
-      mark('Trigger conditions', triggers),
-      mark('Notification period', (p.days ? 1 : 0) + (p.time ? 1 : 0)),
-      mark('Effective till', p.effective ? 1 : 0),
+      mark(ta('review.triggerConditions'), triggers),
+      mark(ta('form.period'), (p.days ? 1 : 0) + (p.time ? 1 : 0)),
+      mark(ta('form.effectiveTill'), p.effective ? 1 : 0),
       chosen.size
-        ? { state: 'ok', text: `Vehicles (${chosen.size})` }
-        : { state: 'bad', text: 'Vehicles (none selected)' },
-      mark('Recipients and channels', pc.recipients.length),
+        ? { state: 'ok', text: ta('review.vehiclesN', { n: chosen.size }) }
+        : { state: 'bad', text: ta('review.vehiclesNone') },
+      mark(ta('review.recipientsChannels'), pc.recipients.length),
       x.escalation.enabled
         ? mark(
-            `Escalation (${levelsOn} level${levelsOn === 1 ? '' : 's'} on)`,
+            ta(levelsOn === 1 ? 'review.escLevels_one' : 'review.escLevels_other', { n: levelsOn }),
             pc.escalation.problems,
           )
-        : { state: 'ok', text: 'Escalation is off (allowed)' },
+        : { state: 'ok', text: ta('review.escOff') },
       ...(pc.escalation.warnings.length
         ? [
             {
               state: 'warn',
-              text: `${pc.escalation.warnings.length} warning${pc.escalation.warnings.length === 1 ? '' : 's'}: ${pc.escalation.warnings[0]}`,
+              text: ta(
+                pc.escalation.warnings.length === 1 ? 'review.warnings_one' : 'review.warnings_other',
+                { n: pc.escalation.warnings.length, first: pc.escalation.warnings[0] },
+              ),
             },
           ]
         : []),
@@ -2243,13 +2294,20 @@ function AlertForm({
 
   return (
     <Drawer
-      title={rule ? 'Edit Alert' : 'Add Alert'}
+      title={rule ? ta('drawer.editTitle') : ta('drawer.addTitle')}
       icon={rule ? 'Pencil' : 'BellPlus'}
       onClose={onClose}
       subtitle={
         rule
-          ? `${rule.plateNo} · ${ruleType ? look(ruleType).name : alertLabel(rule.type)}`
-          : `${count === 1 ? '1 alert name' : `${count} alert names`} · ${chosen.size === 1 ? '1 vehicle' : `${chosen.size} vehicles`} selected`
+          ? `${rule.plateNo} · ${catText(ruleType ? look(ruleType).name : alertLabel(rule.type))}`
+          : ta('drawer.selected', {
+              alerts: ta(count === 1 ? 'drawer.alertNames_one' : 'drawer.alertNames_other', {
+                n: count,
+              }),
+              vehicles: ta(chosen.size === 1 ? 'drawer.vehicles_one' : 'drawer.vehicles_other', {
+                n: chosen.size,
+              }),
+            })
       }
       footer={
         <>
@@ -2258,9 +2316,9 @@ function AlertForm({
             className="td-btn td-btn--ghost td-drawerx__reset"
             onClick={() => setResetting(true)}
             disabled={!!busy || !current || !dirty(current)}
-            title={current && !dirty(current) ? `No unsaved changes in ${name}` : undefined}
+            title={current && !dirty(current) ? ta('drawer.noUnsaved', { name }) : undefined}
           >
-            {selected.length > 1 ? `Reset ${name}` : 'Reset'}
+            {selected.length > 1 ? ta('drawer.resetName', { name }) : ta('drawer.reset')}
           </button>
           <button
             type="button"
@@ -2270,30 +2328,32 @@ function AlertForm({
             title={curDupes.length ? dupeText(curDupes) : undefined}
           >
             {busy
-              ? `Submitting ${look(TYPES.find((t) => t.code === busy)!).name}…`
+              ? ta('drawer.submitting', {
+                  name: catText(look(TYPES.find((t) => t.code === busy)!).name),
+                })
               : rule
-                ? 'Save changes'
+                ? ta('drawer.saveChanges')
                 : selected.length > 1
-                  ? `Submit ${name}`
-                  : 'Submit'}
+                  ? ta('drawer.submitName', { name })
+                  : ta('drawer.submit')}
           </button>
         </>
       }
     >
       <div className="vm-acx">
         <div className="vm-acx__body">
-          <section className="vm-acx__col vm-acx__alerts" aria-label="Alerts">
+          <section className="vm-acx__col vm-acx__alerts" aria-label={ta('drawer.alerts')}>
             <h3>
               <Icon name="Bell" size={16} />
-              Alerts
+              {ta('drawer.alerts')}
             </h3>
             <label className="vm-pick__search">
               <Icon name="Search" size={15} />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search alert name"
-                aria-label="Search alert name"
+                placeholder={ta('drawer.searchAlert')}
+                aria-label={ta('drawer.searchAlert')}
               />
             </label>
             {!rule && (
@@ -2310,20 +2370,21 @@ function AlertForm({
                   {picked.length} / {TYPES.length}
                 </label>
                 <button type="button" className="td-link" onClick={() => selectAll(!allShown)}>
-                  {allShown ? 'Clear all' : 'Select all'}
+                  {allShown ? ta('drawer.clearAll') : ta('drawer.selectAll')}
                 </button>
               </div>
             )}
-            <div className="vm-acx__list" role="group" aria-label="Alert names">
+            <div className="vm-acx__list" role="group" aria-label={ta('drawer.alertNames')}>
               {!groupsList.length && (
                 <p className="vm-pick__empty">
-                  <b>No matching alert name</b> Try a different search term.
+                  <b>{ta('drawer.noMatchTitle')}</b>
+                  {ta('drawer.noMatchText')}
                 </p>
               )}
               {groupsList.map((g) => (
-                <div key={g.title} className="vm-acx__group" role="group" aria-label={g.title}>
+                <div key={g.title} className="vm-acx__group" role="group" aria-label={catText(g.title)}>
                   <div className="vm-acx__group-title" aria-hidden="true">
-                    {sentence(g.title)}
+                    {g.title === OTHER ? ta('list.otherAlerts', { defaultValue: sentence(g.title) }) : show(g.title)}
                   </div>
                   {g.items.map((it) => {
                     const t = it.type;
@@ -2331,14 +2392,14 @@ function AlertForm({
                     const on = picked.includes(t.code);
                     const isFocus = current?.code === t.code;
                     const title = rule
-                      ? l.name
+                      ? catText(l.name)
                       : on
                         ? isFocus
                           ? selected.length > 1
-                            ? 'Click again to deselect'
-                            : 'At least one alert stays selected'
-                          : 'Selected · click to edit'
-                        : 'Click to select';
+                            ? ta('drawer.clickAgain')
+                            : ta('drawer.oneStays')
+                          : ta('drawer.selectedEdit')
+                        : ta('drawer.clickSelect');
                     return (
                       <button
                         key={t.code}
@@ -2351,7 +2412,7 @@ function AlertForm({
                         onClick={() => clickType(t.code)}
                       >
                         <Icon name={t.icon} size={15} />
-                        <span>{sentence(l.name)}</span>
+                        <span>{show(l.name)}</span>
                         {on && (
                           <i className="vm-acx__pill-check" aria-hidden="true">
                             <Icon name="Check" size={11} strokeWidth={3.4} />
@@ -2364,12 +2425,12 @@ function AlertForm({
               ))}
             </div>
           </section>
-          <section className="vm-acx__col vm-acx__veh" aria-label="Vehicles">
+          <section className="vm-acx__col vm-acx__veh" aria-label={ta('drawer.vehiclesTitle')}>
             <h3>
               <Icon name="Truck" size={16} />
-              Vehicles
+              {ta('drawer.vehiclesTitle')}
             </h3>
-            <p className="vm-acx__note">The selected alerts apply to every vehicle checked here.</p>
+            <p className="vm-acx__note">{ta('drawer.vehiclesNote')}</p>
             <VehiclePicker groups={tree} selected={chosen} disabled={!!rule} onChange={setChosen} />
             {vehicleError && (
               <small className="td-fx__err" role="alert">
@@ -2377,15 +2438,20 @@ function AlertForm({
               </small>
             )}
           </section>
-          <section className="vm-acx__col vm-acx__cfg" aria-label="Alert settings">
+          <section className="vm-acx__col vm-acx__cfg" aria-label={ta('drawer.alertSettings')}>
             <div className="vm-acx__tabbar">
               <div className="vm-acx__tabhead">
-                Selected alerts: <b>{selected.length}</b> · Submitted <b>{doneCount}</b> of{' '}
+                {ta('drawer.selectedAlerts')}
+                <b>{selected.length}</b>
+                {ta('drawer.submittedOf')}
+                <b>{doneCount}</b>
+                {ta('drawer.of')}
                 {selected.length}
               </div>
-              <div className="vm-acx__tabs" role="tablist" aria-label="Selected alerts">
+              <div className="vm-acx__tabs" role="tablist" aria-label={ta('drawer.selectedAlertsAria')}>
                 {selected.map((t) => {
-                  const l = look(t);
+                  const lk = look(t);
+                  const l = { ...lk, name: catText(lk.name) };
                   const on = t.code === current?.code;
                   const bad =
                     !!errorsOf[t.code] ||
@@ -2395,14 +2461,14 @@ function AlertForm({
                   const changed = !ok && dirty(t);
                   const state =
                     busy === t.code
-                      ? 'Saving…'
+                      ? ta('drawer.saving')
                       : bad
-                        ? 'Needs attention'
+                        ? ta('drawer.needsAttention')
                         : ok
-                          ? 'Submitted'
+                          ? ta('drawer.submitted')
                           : changed
-                            ? 'Unsaved changes'
-                            : 'Not submitted';
+                            ? ta('drawer.unsaved')
+                            : ta('drawer.notSubmitted');
                   return (
                     <button
                       key={t.code}
@@ -2416,17 +2482,17 @@ function AlertForm({
                       <span className="vm-acx__tab-dot" style={grad(l.colors)} aria-hidden="true" />
                       <span className="vm-acx__tab-name">{l.name}</span>
                       {busy === t.code ? (
-                        <span className="vm-acx__spin" aria-label="Saving" />
+                        <span className="vm-acx__spin" aria-label={ta('drawer.savingAria')} />
                       ) : bad ? (
-                        <span className="vm-acx__tab-bad" aria-label="Needs attention">
+                        <span className="vm-acx__tab-bad" aria-label={ta('drawer.needsAttention')}>
                           !
                         </span>
                       ) : ok ? (
-                        <span className="vm-acx__tab-ok" aria-label="Submitted">
+                        <span className="vm-acx__tab-ok" aria-label={ta('drawer.submitted')}>
                           ✓
                         </span>
                       ) : changed ? (
-                        <span className="vm-acx__tab-dirty" aria-label="Unsaved changes" />
+                        <span className="vm-acx__tab-dirty" aria-label={ta('drawer.unsaved')} />
                       ) : null}
                     </button>
                   );
@@ -2437,10 +2503,10 @@ function AlertForm({
               <div className="vm-acx__navrow">
                 <span className="vm-acx__eyebrow">
                   {selected.length > 1
-                    ? `${name} · ${selected.indexOf(current) + 1} of ${selected.length}`
+                    ? ta('drawer.nOfM', { name, i: selected.indexOf(current) + 1, n: selected.length })
                     : ''}
                 </span>
-                <nav className="vm-acx__views" aria-label="Alert sections">
+                <nav className="vm-acx__views" aria-label={ta('drawer.sections')}>
                   {VIEWS.map(([id, label]) => (
                     <button
                       key={id}
@@ -2449,7 +2515,7 @@ function AlertForm({
                       className={view === id ? 'is-on' : ''}
                       onClick={() => setView(id)}
                     >
-                      {label}
+                      {ta(`views.${id}`, { defaultValue: label })}
                     </button>
                   ))}
                 </nav>
@@ -2458,18 +2524,18 @@ function AlertForm({
             <div
               className="vm-acx__settings"
               role="tabpanel"
-              aria-label={current ? `${name} settings` : undefined}
+              aria-label={current ? ta('drawer.settingsOf', { name }) : undefined}
             >
               {allDone && (
                 <div className="vm-acx__done" role="status">
                   <Icon name="CircleCheck" size={15} />
-                  <span>All selected alerts have been configured successfully.</span>
+                  <span>{ta('drawer.allDone')}</span>
                   <button
                     type="button"
                     className="td-btn td-btn--primary"
                     onClick={() => onSaved(selected.length)}
                   >
-                    Done
+                    {ta('drawer.done')}
                   </button>
                 </div>
               )}
@@ -2484,10 +2550,10 @@ function AlertForm({
                         className="td-link"
                         onClick={() => onEditExisting(curDupes[0]!)}
                       >
-                        Edit the existing configuration
+                        {ta('drawer.editExisting')}
                       </button>
                     ) : (
-                      'Uncheck them under Vehicles, or edit their existing configuration from the list.'
+                      ta('drawer.uncheck')
                     )}
                   </span>
                 </div>
@@ -2495,7 +2561,9 @@ function AlertForm({
                 <div className="vm-acx__vbar" role="alert">
                   <Icon name="CircleAlert" size={14} />
                   <span>
-                    Could not save <b>{name}</b>: {saveError} Fix anything needed and submit again.
+                    {ta('drawer.couldNotSaveA')}
+                    <b>{name}</b>
+                    {ta('drawer.couldNotSaveB', { error: saveError })}
                   </span>
                 </div>
               ) : (
@@ -2504,19 +2572,21 @@ function AlertForm({
                   <div className="vm-acx__vbar" role="alert">
                     <Icon name="CircleAlert" size={14} />
                     <span>
-                      Fix the highlighted fields in <b>{name}</b> before submitting.
+                      {ta('drawer.fixFieldsA')}
+                      <b>{name}</b>
+                      {ta('drawer.fixFieldsB')}
                     </span>
                   </div>
                 )
               )}
               {!current || !v ? (
-                <p className="vm-pick__empty">Pick an alert name to configure it.</p>
+                <p className="vm-pick__empty">{ta('drawer.pickAlert')}</p>
               ) : view === 'esc' ? (
                 <EscalationView
                   key={current.code}
                   name={name}
                   severity={v.severity}
-                  severityLabel={SEV_LABEL[v.severity] ?? v.severity}
+                  severityLabel={sevText(v.severity)}
                   severityTone={SEV_TONE[v.severity] ?? 'amber'}
                   vehicles={chosen.size}
                   trigger={triggerText(current, v)}
@@ -2568,10 +2638,10 @@ function AlertForm({
         </div>
         {resetting && current && (
           <Confirm
-            title={`Reset ${name}?`}
-            confirmLabel="Reset"
-            busyLabel="Resetting…"
-            message={`Reset ${name} to its last saved settings? Other selected alerts keep their changes.`}
+            title={ta('drawer.resetTitle', { name })}
+            confirmLabel={ta('drawer.reset')}
+            busyLabel={ta('drawer.resetting')}
+            message={ta('drawer.resetMsg', { name })}
             onCancel={() => setResetting(false)}
             onConfirm={() => {
               setValues((all) => ({ ...all, [current.code]: baseOf(current) }));

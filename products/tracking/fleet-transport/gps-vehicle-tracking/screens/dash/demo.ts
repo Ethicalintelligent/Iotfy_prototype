@@ -3,6 +3,7 @@
 // the daily executive-summary and driver-behaviour report rows and the alert history. There is no
 // table for any of this yet, so it is demo data and labelled on screen (root CLAUDE.md §8).
 // Same rules, ranges and numbers as the original generators; seeded per vehicle so it stays stable.
+import { dt } from './locales';
 
 /* ------------------------------------------------------------------ random numbers */
 
@@ -138,12 +139,12 @@ export function statusOf(p: Position | null, now: number, limitKmh?: number | nu
 export function ago(ts: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - Date.parse(ts)) / 1000));
   return s < 60
-    ? 'just now'
+    ? dt('ago.justNow')
     : s < 3600
-      ? `${Math.round(s / 60)} min ago`
+      ? dt('ago.min', { n: Math.round(s / 60) })
       : s < 86400
-        ? `${Math.floor(s / 3600)} h ago`
-        : `${Math.floor(s / 86400)} d ago`;
+        ? dt('ago.h', { n: Math.floor(s / 3600) })
+        : dt('ago.d', { n: Math.floor(s / 86400) });
 }
 
 /* ------------------------------------------------------------------ day history → timeline */

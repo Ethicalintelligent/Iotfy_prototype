@@ -69,6 +69,20 @@ import {
   type TipAt,
 } from './parts';
 import { LiveMap, type LivePin } from './LiveMap';
+import {
+  dayMonth,
+  evName,
+  ft,
+  fv,
+  locDT,
+  locDate,
+  locTime,
+  uKm,
+  uL,
+  vehN,
+  weekdayLong,
+  weekdayShort,
+} from './locales';
 import type { FuelCost, VehicleFuel } from '../../shared/fuel';
 
 export interface Filters {
@@ -172,7 +186,6 @@ const Trunc = ({ w, children }: { w: number; children: ReactNode }) => (
 const Rate = ({ V, children }: { V: FV; children: ReactNode }) => (
   <span title={V.rateBasis}>{children}</span>
 );
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 interface OdoStep {
   label: string;
@@ -220,7 +233,7 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
   const html = (b: OdoStep) => (
     <div className="ct2">
       <div className="ctt">
-        <span>Filled</span>
+        <span>{ft('odo.filled')}</span>
         <span className="ctb">
           <i
             style={{
@@ -229,11 +242,11 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
             }}
           />
         </span>
-        <b>{fmt(r1(b.fl))} L</b>
+        <b>{fmt(r1(b.fl))} {uL()}</b>
         <em>{SAR0(b.flC)}</em>
       </div>
       <div className="ctt">
-        <span>Odometer</span>
+        <span>{ft('odo.odometer')}</span>
         <span className="ctb">
           <i
             style={{
@@ -242,7 +255,7 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
             }}
           />
         </span>
-        <b>{fmt(Math.round(b.km))} km</b>
+        <b>{fmt(Math.round(b.km))} {uKm()}</b>
         <em />
       </div>
     </div>
@@ -253,7 +266,7 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
         className="odcb"
         viewBox={`0 0 ${OW} ${OH}`}
         role="img"
-        aria-label="Fuel filled (green bars, litres, left axis) and odometer distance (teal bars, km, right axis) per step"
+        aria-label={ft('odo.aria')}
       >
         <defs>
           <linearGradient id="odfg" x1="0" y1="0" x2="0" y2="1">
@@ -425,7 +438,7 @@ function H24Chart({
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
         role="img"
-        aria-label={`Fuel consumed per hour, ${title}: ${fmt(r1(total))} litres`}
+        aria-label={ft('h24.aria', { title, n: fmt(r1(total)) })}
         style={{ display: 'block', overflow: 'visible' }}
       >
         <defs>
@@ -474,7 +487,7 @@ function H24Chart({
             fontWeight="700"
             fill="#0B1B2B"
           >
-            Now
+            {ft('h24.now')}
           </text>
         ) : (
           <text x={xk(23).toFixed(1)} y={H - 8} textAnchor="end" fontSize="12" fill="#6B7685">
@@ -498,7 +511,7 @@ function H24Chart({
               fontWeight="700"
               fill="#4B5563"
             >
-              Now
+              {ft('h24.now')}
             </text>
           </>
         )}
@@ -533,9 +546,12 @@ function H24Chart({
           const html = (
             <div className="ct1r">
               <span>
-                {dLab(sl[2])} · {sl[0]} – {sl[1]}
+                {dLab(sl[2])} ·{' '}
+                <span dir="ltr">
+                  {sl[0]} – {sl[1]}
+                </span>
               </span>
-              <b>{fmt(r1(v))} L</b>
+              <b>{fmt(r1(v))} {uL()}</b>
               <em>{SAR0(costs[k]!)}</em>
             </div>
           );
@@ -696,8 +712,8 @@ export function computeView(range: string, x: Ctx): View {
         <span className="kl w2">{label}</span>
       </div>
       <div className="kd">
-        <KC when="Today" c={cell(kToday)} />
-        <KC when="Yesterday" c={cell(kYest)} />
+        <KC when={ft('period.today')} c={cell(kToday)} />
+        <KC when={ft('period.yesterday')} c={cell(kYest)} />
       </div>
     </div>
   );
@@ -705,13 +721,13 @@ export function computeView(range: string, x: Ctx): View {
   const ftDd = (id: string, key: 'kft' | 'lft' | 'cft' | 'vft' | 'xft', cur: string) => {
     // Design 10 Dec: one fuel type ("Fuel"), so the fuel type choice shows only with two or more.
     if (kTypes.length < 2) return null;
-    const opts: Opt[] = [['', 'All fuel types', kN('')], ...kTypes.map((t): Opt => [t, t, kN(t)])];
+    const opts: Opt[] = [['', ft('allFuelTypes'), kN('')], ...kTypes.map((t): Opt => [t, fv(t), kN(t)])];
     return (
       <Dd
         id={id}
         cur={cur}
         opts={opts}
-        label="Fuel type"
+        label={ft('fuelType')}
         icon="fuel"
         onPick={(v) => set({ [key]: v || '' })}
       />
@@ -721,67 +737,67 @@ export function computeView(range: string, x: Ctx): View {
     <Dd id={id} cur={cur} onPick={(v) => set({ [key]: v })} />
   );
   const kpis = (
-    <section className="kps" aria-label="Today and yesterday">
+    <section className="kps" aria-label={ft('kpi.aria')}>
       <div className="kph">
         <span className="kpd">
           <Ic k="cal" s={13} />
         </span>
-        <b>Today</b>
-        <span>{dayStr(0)} · so far</span>
-        <span className="kvs">vs</span>
-        <b>Yesterday</b>
-        <span>{dayStr(1)} · full day</span>
+        <b>{ft('period.today')}</b>
+        <span>{ft('kpi.soFar', { d: locDate(dayStr(0)) })}</span>
+        <span className="kvs">{ft('kpi.vs')}</span>
+        <b>{ft('period.yesterday')}</b>
+        <span>{ft('kpi.fullDay', { d: locDate(dayStr(1)) })}</span>
         <span className="kftl">{ftDd('kpi-fuel', 'kft', kft)}</span>
       </div>
       <div className="kpis">
         {K2(
-          'Vehicles with Fuel Sensors',
+          ft('kpi.withSensors'),
           'car',
           '#0B1B2B',
           'Vehicles fitted with a fuel level sensor',
           () => [
             String(kSV.length),
-            `of ${kVS.length}`,
-            `${kVS.length - kSV.length} without a sensor`,
+            ft('kpi.ofN', { n: kVS.length }),
+            ft('kpi.withoutSensor', { n: kVS.length - kSV.length }),
           ],
         )}
         {K2(
-          'Total Fuel Consumed',
+          ft('kpi.consumed'),
           'fuel',
           '#0363FF',
           'Litres used today so far and yesterday by vehicles with a fuel sensor, and their cost (litres × each vehicle’s fuel price per litre)',
           (d) => [
             fmt(d.consL),
-            'L',
+            uL(),
             <>
               <b className="kcost">{SAR0(d.consC)}</b>
-              {fmt(d.distT)} km driven
+              {ft('kpi.kmDriven', { n: fmt(d.distT) })}
             </>,
           ],
         )}
         {K2(
-          'Total Fuel Filled',
+          ft('kpi.filled'),
           'refuel',
           '#0B9467',
           'Litres added at fuel filling events, and how many vehicles were fuelled, today so far and yesterday',
           (d) => [
             fmt(d.fillL),
-            'L',
+            uL(),
             <>
               <b className="kcost">{SAR0(d.fillC)}</b>
-              {plural(d.fuelledN, 'vehicle')} fuelled
+              {ft(d.fuelledN === 1 ? 'kpi.fuelledOne' : 'kpi.fuelledMany', { n: d.fuelledN })}
             </>,
           ],
         )}
         {K2(
-          'Total Fuel Lost',
+          ft('kpi.lost'),
           'theft',
           '#E1181B',
           'Litres lost to fuel theft (sudden drop while parked or stopped). Drain is not a loss: it is the level staying flat after reaching the low fuel threshold',
           (d) => [
             fmt(r1(d.theftL)),
-            'L',
-            `Theft ${fmt(d.theftL)} L · ${SAR0(d.lostC)}`,
+            uL(),
+            ft('kpi.theftLine', { n: fmt(d.theftL), sar: SAR0(d.lostC) }),
             d.theftL ? '#C21416' : '',
           ],
         )}
@@ -811,9 +827,9 @@ export function computeView(range: string, x: Ctx): View {
     );
   };
   const LS: ['th' | 'id' | 'hc', string, string][] = [
-    ['th', 'theft', 'Fuel theft'],
-    ['id', 'idle', 'Idle fuel'],
-    ['hc', 'high', 'High consumption'],
+    ['th', 'theft', ft('loss.theft')],
+    ['id', 'idle', ft('loss.idle')],
+    ['hc', 'high', ft('loss.high')],
   ];
   const lsEv = { th: new Set<string>(), hc: new Set<string>() };
   type By3 = Record<string, { th: number; id: number; hc: number }>;
@@ -893,28 +909,28 @@ export function computeView(range: string, x: Ctx): View {
     cost: sum(lsBk, (b) => b.cost),
   };
   const lsDrN = new Set(lsBk.flatMap((b) => b.drP)).size;
-  const vs = (n: number) => plural(n, 'vehicle');
+  const vs = vehN;
   const lsTot = lsT.th + lsT.id + lsT.hc;
   const pct = (v: number) => (lsTot ? Math.round((v / lsTot) * 100) : 0);
   const lsSegs: DSeg[] = LS.flatMap(([k, m, l]) =>
     lTypes.map((t) => ({
-      l: `${l} · ${t}`,
+      l: `${l} · ${fv(t)}`,
       v: lsBy[t]![k],
       c: ftCol(m, t),
-      t: `${l} · ${t}: ${fmt(r1(lsBy[t]![k]))} L (${pct(lsBy[t]![k])}%)`,
+      t: `${l} · ${fv(t)}: ${fmt(r1(lsBy[t]![k]))} ${uL()} (${pct(lsBy[t]![k])}%)`,
     })),
   );
   const lsPie = lsTot ? (
-    <Donut segs={lsSegs} big={fmt(Math.round(lsTot))} small="litres lost" px={172} lab />
+    <Donut segs={lsSegs} big={fmt(Math.round(lsTot))} small={ft('loss.litresLost')} px={172} lab />
   ) : (
-    <div className="empty">No fuel lost or wasted in this range.</div>
+    <div className="empty">{ft('loss.none')}</div>
   );
   const lsIdV = lLIVE.filter((V) => r1(tot(V, 'consumed') * lsIdle(V)) > 0);
   const lsVN = (set_: Set<string>) => new Set([...set_].map((q) => q.split('|')[0])).size;
   const lsMeta: Record<string, [string, string, string]> = {
-    th: ['theft', 'red', vs(lsVN(lsEv.th)) + ' with theft'],
-    id: ['pulse', 'violet', vs(lsIdV.length) + ' idling'],
-    hc: ['high', 'amber', vs(lsVN(lsEv.hc)) + ' over target'],
+    th: ['theft', 'red', ft('loss.withTheft', { v: vs(lsVN(lsEv.th)) })],
+    id: ['pulse', 'violet', ft('loss.idling', { v: vs(lsIdV.length) })],
+    hc: ['high', 'amber', ft('loss.overTarget', { v: vs(lsVN(lsEv.hc)) })],
   };
   const lsKey = LS.map(([k, m, l]) => {
     const [icn, g, how] = lsMeta[k]!;
@@ -931,7 +947,7 @@ export function computeView(range: string, x: Ctx): View {
         <span className="lzv">
           <span>
             {fmt(r1(tv))}
-            <small>L</small>
+            <small>{uL()}</small>
           </span>
           <span className="lzp">{pct(tv)}%</span>
         </span>
@@ -939,7 +955,7 @@ export function computeView(range: string, x: Ctx): View {
           <div className="lzb">
             <div
               className="lzbt"
-              title={`${l}: ${lTypes.map((t) => t + ' ' + fmt(r1(lsBy[t]![k])) + ' L').join(' · ')}`}
+              title={`${l}: ${lTypes.map((t) => fv(t) + ' ' + fmt(r1(lsBy[t]![k])) + ' ' + uL()).join(' · ')}`}
             >
               {lTypes.map((t) => (
                 <i
@@ -952,7 +968,7 @@ export function computeView(range: string, x: Ctx): View {
               {lTypes.map((t) => (
                 <span key={t}>
                   <span className="lsd" style={{ background: gr(ftCol(m, t)) }} />
-                  {t} <b>{fmt(r1(lsBy[t]![k]))} L</b>
+                  {fv(t)} <b>{fmt(r1(lsBy[t]![k]))} {uL()}</b>
                 </span>
               ))}
             </div>
@@ -968,9 +984,9 @@ export function computeView(range: string, x: Ctx): View {
           <Ic k="drain" s={14} />
         </span>
         <div>
-          <span>Fuel drain · no fuel lost, not in the pie</span>
+          <span>{ft('loss.drainNote')}</span>
           <b>
-            {vs(lsDrN)} · {fmt(lsT.drH)} h flat
+            {vs(lsDrN)} · {ft('loss.hFlat', { h: fmt(lsT.drH) })}
           </b>
         </div>
       </div>
@@ -979,8 +995,8 @@ export function computeView(range: string, x: Ctx): View {
           <Ic k="fuel" s={14} />
         </span>
         <div>
-          <span>Total lost or wasted</span>
-          <b>{fmt(r1(lsTot))} L</b>
+          <span>{ft('loss.total')}</span>
+          <b>{fmt(r1(lsTot))} {uL()}</b>
         </div>
       </div>
     </div>
@@ -989,11 +1005,12 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="theft" />}
       g="red"
-      title="Fuel Theft, Idle & Drain"
+      title={ft('loss.title')}
       sub={
-        'Share of fuel lost or wasted, litres · ' +
+        ft('loss.sub') +
+        ' · ' +
         rangeLabel +
-        (lft ? ' · ' + lft + ' vehicles' : '')
+        (lft ? ' · ' + ft('typeVehicles', { t: fv(lft) }) : '')
       }
       right={
         <>
@@ -1048,9 +1065,9 @@ export function computeView(range: string, x: Ctx): View {
   const ftBarC = (b: (typeof bkvT)[number], k: 'fill' | 'cons', m: string, label: string): Bar => ({
     v: b[k],
     tip:
-      `${b.name || b.label} · ${label}: ${fmt(r1(b[k]))} L` +
+      `${b.name || b.label} · ${label}: ${fmt(r1(b[k]))} ${uL()}` +
       (kTypes.length > 1
-        ? ` (${kTypes.map((t) => t + ' ' + fmt(r1(b.by[t]![k])) + ' L').join(' · ')})`
+        ? ` (${kTypes.map((t) => fv(t) + ' ' + fmt(r1(b.by[t]![k])) + ' ' + uL()).join(' · ')})`
         : ''),
     segs: kTypes.map((t) => ({ v: b.by[t]![k], c: ftCol(m, t) })),
   });
@@ -1060,8 +1077,8 @@ export function computeView(range: string, x: Ctx): View {
         label: b.label,
         bold: b.bold,
         bars: [
-          ftBarC(b, 'fill', 'fill', 'Fuel filled'),
-          ftBarC(b, 'cons', 'cons', 'Fuel consumed'),
+          ftBarC(b, 'fill', 'fill', ft('col.fuelFilled')),
+          ftBarC(b, 'cons', 'cons', ft('col.fuelConsumed')),
         ],
       }))}
       barW={bk.length > 12 ? 12 : 26}
@@ -1102,21 +1119,21 @@ export function computeView(range: string, x: Ctx): View {
   const actTable = (
     <DTable
       cols={[
-        { h: 'Vehicle' },
+        { h: ft('col.vehicle') },
         {
           h:
             range === 't'
-              ? 'Tank level today, 00:00 to 12:00'
+              ? ft('col.tankToday')
               : yOnly
-                ? 'Tank level yesterday, 00:00 to 24:00'
-                : 'Filled vs consumed',
+                ? ft('col.tankYesterday')
+                : ft('col.filledVsConsumed'),
         },
-        { h: 'Fuel filled', r: true },
-        { h: 'Fuel consumed', r: true },
-        { h: 'Fuel cost', r: true },
-        { h: 'Fillings', r: true },
-        { h: 'Last filling' },
-        { h: 'Level now' },
+        { h: ft('col.fuelFilled'), r: true },
+        { h: ft('col.fuelConsumed'), r: true },
+        { h: ft('col.fuelCost'), r: true },
+        { h: ft('col.fillings'), r: true },
+        { h: ft('col.lastFilling') },
+        { h: ft('col.levelNow') },
       ]}
       rows={actRows.map((r): Row => {
         const mx = Math.max(r.fill, r.cons, 1);
@@ -1151,16 +1168,16 @@ export function computeView(range: string, x: Ctx): View {
           cells: [
             <VbName V={r.V} />,
             viz,
-            fmt(r.fill) + ' L',
-            fmt(r.cons) + ' L',
+            fmt(r.fill) + ' ' + uL(),
+            fmt(r.cons) + ' ' + uL(),
             <Rate V={r.V}>{SAR(r.cons * r.V.rate)}</Rate>,
             r.fills,
-            r.last ? `${r.last.date}, ${r.last.time}` : <Mu />,
+            r.last ? locDT(`${r.last.date}, ${r.last.time}`) : <Mu />,
             <LvBar V={r.V} />,
           ],
         };
       })}
-      empty="No vehicles match this view."
+      empty={ft('empty.noMatch')}
     />
   );
 
@@ -1187,37 +1204,39 @@ export function computeView(range: string, x: Ctx): View {
   const aggL = Object.values(agg).sort((a, b) => b.c - a.c);
   const aggMax = aggL.length ? aggL[0]!.c : 1;
   const CBY: Record<string, string> = {
-    veh: 'Vehicle',
-    drv: 'Driver',
-    grp: 'Vehicle group',
-    fuel: 'Fuel type',
-    rgn: 'Region',
+    veh: ft('col.vehicle'),
+    drv: ft('col.driver'),
+    grp: ft('col.vehicleGroup'),
+    fuel: ft('fuelType'),
+    rgn: ft('col.region'),
   };
   const consumption = (
     <Card
       icon={<Ic k="trend" />}
       g="blue"
-      title="Fuel Consumption & Refuelling"
-      sub={'Fuel filled vs consumed, trend and breakdown · ' + rangeLabel}
+      title={ft('cons.fullTitle')}
+      sub={ft('cons.fullSub') + ' · ' + rangeLabel}
     >
       <Stats
         list={[
           [
-            range === 't' ? 'Average per vehicle so far' : 'Average per vehicle per day',
-            fmt(r1(consL / (vehDays || 1))) + ' L',
+            range === 't' ? ft('cons.avgSoFar') : ft('cons.avgPerDay'),
+            fmt(r1(consL / (vehDays || 1))) + ' ' + uL(),
           ],
-          ['Fuel consumption per 100 km', fmt(r1((consL / (distT || 1)) * 100)) + ' L'],
-          ['Fuel cost per 100 km', SAR((consC / (distT || 1)) * 100)],
+          [ft('cons.per100'), fmt(r1((consL / (distT || 1)) * 100)) + ' ' + uL()],
+          [ft('cons.cost100'), SAR((consC / (distT || 1)) * 100)],
           range === 't'
             ? [
-                `of yesterday’s full-day use (${fmt(prevCons)} L)`,
+                ft('cons.ofYesterday', { n: fmt(prevCons) }),
                 Math.round((consL / (prevCons || 1)) * 100) + '%',
                 '',
               ]
             : [
                 prevNs.length
-                  ? `vs previous ${range === 'm' ? 'month' : plural(len, 'day')} (${fmt(prevCons)} L)`
-                  : 'vs previous period',
+                  ? range === 'm'
+                    ? ft('cons.vsPrevMonth', { n: fmt(prevCons) })
+                    : ft(len === 1 ? 'cons.vsPrevDay' : 'cons.vsPrevDays', { d: len, n: fmt(prevCons) })
+                  : ft('cons.vsPrevPeriod'),
                 prevNs.length ? (chg > 0 ? '+' : '') + chg + '%' : '—',
                 chg > 5 ? '#FDECEC' : chg < -5 ? '#E6F5EF' : '',
               ],
@@ -1235,7 +1254,7 @@ export function computeView(range: string, x: Ctx): View {
             }}
           >
             <span className="ct" style={{ fontSize: 12 }}>
-              Fuel filled vs consumed
+              {ft('cons.filledVsConsumed')}
             </span>
             {ddl('pop-cons', 'pp', range)}
           </div>
@@ -1244,19 +1263,19 @@ export function computeView(range: string, x: Ctx): View {
               groups={[
                 [
                   'fill',
-                  'Fuel filled',
+                  ft('col.fuelFilled'),
                   kTypes.map((t): [string, number] => [t, sum(bkvT, (b) => b.by[t]!.fill)]),
                 ],
                 [
                   'cons',
-                  'Fuel consumed',
+                  ft('col.fuelConsumed'),
                   kTypes.map((t): [string, number] => [t, sum(bkvT, (b) => b.by[t]!.cons)]),
                 ],
               ]}
             />
           </div>
           {actChart}
-          <span className="ks">Litres {stepText(range)}</span>
+          <span className="ks">{ft('cons.litresStep', { s: stepText(range) })}</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
           <div
@@ -1269,14 +1288,14 @@ export function computeView(range: string, x: Ctx): View {
             }}
           >
             <span className="ct" style={{ fontSize: 12 }}>
-              Fuel consumption comparison
+              {ft('cons.comparison')}
             </span>
             <Seg
               items={[
-                ['veh', 'Vehicle'],
-                ['drv', 'Driver'],
-                ['grp', 'Vehicle group'],
-                ['rgn', 'Region'],
+                ['veh', ft('col.vehicle')],
+                ['drv', ft('col.driver')],
+                ['grp', ft('col.vehicleGroup')],
+                ['rgn', ft('col.region')],
               ]}
               cur={s.cby}
               onPick={(v) => set({ cby: v })}
@@ -1287,8 +1306,8 @@ export function computeView(range: string, x: Ctx): View {
             style={{ height: 22, fontSize: 10, fontWeight: 700, color: '#6B7685' }}
           >
             <span>{CBY[s.cby]}</span>
-            <span>Litres consumed</span>
-            <span style={{ textAlign: 'right' }}>L · L/100 km · cost</span>
+            <span>{ft('cons.litresConsumed')}</span>
+            <span style={{ textAlign: 'end' }}>{ft('cons.colsHead')}</span>
           </div>
           {aggL.length ? (
             aggL.slice(0, 10).map((a) => (
@@ -1298,13 +1317,13 @@ export function computeView(range: string, x: Ctx): View {
                 {...(s.cby === 'veh'
                   ? {
                       onClick: vOpen(a.k),
-                      title: `Open fuel details for ${a.k}`,
+                      title: ft('openDetails', { plate: a.k }),
                       style: { cursor: 'pointer' },
                     }
                   : {})}
               >
                 <span className="tr" style={{ fontSize: 11, fontWeight: 700 }}>
-                  {a.k}
+                  {s.cby === 'fuel' ? fv(a.k) : a.k}
                   {s.cby !== 'veh' && (
                     <>
                       {' '}
@@ -1329,13 +1348,13 @@ export function computeView(range: string, x: Ctx): View {
                 </span>
                 <span
                   style={{
-                    textAlign: 'right',
+                    textAlign: 'end',
                     fontSize: 11,
                     fontWeight: 600,
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {fmt(r1(a.c))} L{' '}
+                  {fmt(r1(a.c))} {uL()}{' '}
                   <span className="mu" style={{ fontWeight: 500 }}>
                     · {fmt(r1((a.c / (a.d || 1)) * 100))} · {SAR0(a.m)}
                   </span>
@@ -1343,7 +1362,7 @@ export function computeView(range: string, x: Ctx): View {
               </div>
             ))
           ) : (
-            <div className="empty">No consumption in this range.</div>
+            <div className="empty">{ft('cons.none')}</div>
           )}
         </div>
       </div>
@@ -1351,16 +1370,16 @@ export function computeView(range: string, x: Ctx): View {
         style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}
       >
         <span className="ct" style={{ fontSize: 12 }}>
-          Vehicle-wise fuel activity
+          {ft('cons.vehicleActivity')}
         </span>
         <Seg
           items={[
-            ['all', 'All'],
-            ['fill', 'Filled'],
-            ['theft', 'Theft'],
-            ['leak', 'Leakage'],
-            ['drain', 'Drain'],
-            ['low', 'Low level'],
+            ['all', ft('act.all')],
+            ['fill', ft('act.filled')],
+            ['theft', ft('act.theft')],
+            ['leak', ft('act.leakage')],
+            ['drain', ft('act.drain')],
+            ['low', ft('act.lowLevel')],
           ]}
           cur={act}
           onPick={(v) => set({ act: v })}
@@ -1415,17 +1434,14 @@ export function computeView(range: string, x: Ctx): View {
     <Card
       icon={<Ic k="leaf" />}
       g="green"
-      title="Vehicle Fuel Performance"
-      sub={
-        'Most and least efficient vehicles against their Mileage target, and the biggest consumers · ' +
-        rangeLabel
-      }
+      title={ft('perf.title')}
+      sub={ft('perf.fullSub') + ' · ' + rangeLabel}
       right={
         <Seg
           items={[
-            ['best', 'Most efficient'],
-            ['worst', 'Least efficient'],
-            ['cons', 'Highest consumption'],
+            ['best', ft('perf.best')],
+            ['worst', ft('perf.worst')],
+            ['cons', ft('perf.highest')],
           ]}
           cur={perfV}
           onPick={(v) => set({ perf: v })}
@@ -1434,31 +1450,31 @@ export function computeView(range: string, x: Ctx): View {
     >
       <Stats
         list={[
-          ['Best performing vehicle', best ? `${best.V.plate} · ${best.ach}%` : '—', '#E6F5EF'],
+          [ft('perf.bestVehicle'), best ? `${best.V.plate} · ${best.ach}%` : '—', '#E6F5EF'],
           [
-            'Lowest performing vehicle',
+            ft('perf.worstVehicle'),
             worst ? `${worst.V.plate} · ${worst.ach}%` : '—',
             '#FFF0E8',
           ],
-          ['Fleet average mileage', fmt(fleetMil) + ' km/L'],
-          ['Vehicles meeting mileage target', meet],
-          ['Vehicles below mileage target', effL.length - meet],
+          [ft('perf.fleetMileage'), fmt(fleetMil) + ' ' + ft('unit.kmL')],
+          [ft('perf.meeting'), meet],
+          [ft('perf.below'), effL.length - meet],
         ]}
       />
       <DTable
         cols={[
-          { h: 'Rank' },
-          { h: 'Vehicle number' },
-          { h: 'Vehicle name' },
-          { h: 'Driver' },
-          { h: 'Distance', r: true },
-          { h: 'Fuel consumed', r: true },
-          { h: 'Fuel cost', r: true },
-          { h: 'L/100 km', r: true },
-          { h: 'Actual mileage', r: true },
-          { h: 'Mileage target', r: true },
-          { h: 'Difference', r: true },
-          { h: 'Achievement' },
+          { h: ft('col.rank') },
+          { h: ft('col.vehicleNumber') },
+          { h: ft('col.vehicleName') },
+          { h: ft('col.driver') },
+          { h: ft('col.distance'), r: true },
+          { h: ft('col.fuelConsumed'), r: true },
+          { h: ft('col.fuelCost'), r: true },
+          { h: ft('col.per100'), r: true },
+          { h: ft('col.actualMileage'), r: true },
+          { h: ft('col.mileageTarget'), r: true },
+          { h: ft('col.difference'), r: true },
+          { h: ft('col.achievement') },
         ]}
         rows={pList.map((p, i) => ({
           plate: p.V.plate,
@@ -1471,12 +1487,12 @@ export function computeView(range: string, x: Ctx): View {
             <Vb p={p.V.plate} />,
             p.V.name,
             p.V.driver,
-            fmt(p.d) + ' km',
-            perfV === 'cons' ? <b>{fmt(p.c)} L</b> : fmt(p.c) + ' L',
+            fmt(p.d) + ' ' + uKm(),
+            perfV === 'cons' ? <b>{fmt(p.c)} {uL()}</b> : fmt(p.c) + ' ' + uL(),
             <Rate V={p.V}>{SAR(p.c * p.V.rate)}</Rate>,
             fmt(p.per100),
-            <b>{fmt(p.kmpl)} km/L</b>,
-            fmt(p.V.target) + ' km/L',
+            <b>{fmt(p.kmpl)} {ft('unit.kmL')}</b>,
+            fmt(p.V.target) + ' ' + ft('unit.kmL'),
             <span style={{ color: p.diff >= 0 ? '#0B7A55' : '#C2410C', fontWeight: 700 }}>
               {p.diff >= 0 ? '+' : ''}
               {fmt(p.diff)}
@@ -1484,7 +1500,7 @@ export function computeView(range: string, x: Ctx): View {
             <Pill t={p.ach + '%'} tone={p.ach >= 100 ? 'green' : p.ach >= 90 ? 'amber' : 'red'} />,
           ],
         }))}
-        empty="No vehicles with fuel used in this range."
+        empty={ft('empty.noFuelUsed')}
       />
     </Card>
   );
@@ -1510,38 +1526,34 @@ export function computeView(range: string, x: Ctx): View {
     <Card
       icon={<Ic k="pulse" />}
       g="violet"
-      title="Idle Fuel"
-      sub={
-        'Fuel burnt while the engine was on and the vehicle was not moving · ' +
-        rangeLabel +
-        ' · more than 12% of fuel used is flagged'
-      }
+      title={ft('idle.title')}
+      sub={ft('idle.sub') + ' · ' + rangeLabel + ' · ' + ft('idle.flagged')}
     >
       <Stats
         list={[
-          ['Idle fuel', fmt(idleT) + ' L', '#F1ECFF'],
-          ['Cost of idle fuel', SAR0(idleC)],
-          ['Share of fuel used', idleSh + '%'],
-          ['Vehicles idling too much', idleX, idleX ? '#FDECEC' : ''],
+          [ft('loss.idle'), fmt(idleT) + ' ' + uL(), '#F1ECFF'],
+          [ft('idle.cost'), SAR0(idleC)],
+          [ft('idle.share'), idleSh + '%'],
+          [ft('idle.tooMuch'), idleX, idleX ? '#FDECEC' : ''],
         ]}
       />
       <DTable
         cols={[
-          { h: 'Vehicle' },
-          { h: 'Driver' },
-          { h: 'Fuel used', r: true },
-          { h: 'Idle fuel', r: true },
-          { h: 'Idle share' },
-          { h: 'Idle cost', r: true },
-          { h: 'Status' },
+          { h: ft('col.vehicle') },
+          { h: ft('col.driver') },
+          { h: ft('col.fuelUsed'), r: true },
+          { h: ft('loss.idle'), r: true },
+          { h: ft('col.idleShare') },
+          { h: ft('col.idleCost'), r: true },
+          { h: ft('col.status') },
         ]}
         rows={idleRows.map((r) => ({
           plate: r.V.plate,
           cells: [
             <VbName V={r.V} />,
             r.V.driver,
-            fmt(r.c) + ' L',
-            <b>{fmt(r.il)} L</b>,
+            fmt(r.c) + ' ' + uL(),
+            <b>{fmt(r.il)} {uL()}</b>,
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 160 }}>
               <span
                 style={{
@@ -1561,15 +1573,15 @@ export function computeView(range: string, x: Ctx): View {
                   }}
                 />
               </span>
-              <span style={{ fontSize: 11, fontWeight: 600, width: 34, textAlign: 'right' }}>
+              <span style={{ fontSize: 11, fontWeight: 600, width: 34, textAlign: 'end' }}>
                 {r.sh}%
               </span>
             </div>,
             SAR(r.il * r.V.rate),
-            <Pill t={r.sh > 12 ? 'Excessive' : 'Normal'} tone={r.sh > 12 ? 'amber' : 'green'} />,
+            <Pill t={fv(r.sh > 12 ? 'Excessive' : 'Normal')} tone={r.sh > 12 ? 'amber' : 'green'} />,
           ],
         }))}
-        empty="No fuel used in this range."
+        empty={ft('empty.noFuel')}
       />
     </Card>
   );
@@ -1589,11 +1601,11 @@ export function computeView(range: string, x: Ctx): View {
   const hiLoss = pvL.slice().sort((a, b) => b.l - a.l)[0];
   const repList = (l: typeof pvL, k: 't' | 'd'): ReactNode =>
     !l.length ? (
-      'None'
+      ft('none')
     ) : l.length === 1 ? (
       `${l[0]!.k} (${l[0]![k]})`
     ) : (
-      <span title={l.map((q) => `${q.k} (${q[k]})`).join(', ')}>{l.length} vehicles</span>
+      <span title={l.map((q) => `${q.k} (${q[k]})`).join(', ')}>{vehN(l.length)}</span>
     );
   const repT = pvL.filter((q) => q.t >= 2);
   const repD = pvL.filter((q) => q.d >= 2);
@@ -1647,9 +1659,9 @@ export function computeView(range: string, x: Ctx): View {
   const ftBar = (b: LB, k: 'th' | 'lk' | 'id', m: string, label: string): Bar => ({
     v: b[k],
     tip:
-      `${b.name || b.label} · ${label}: ${fmt(r1(b[k]))} L` +
+      `${b.name || b.label} · ${label}: ${fmt(r1(b[k]))} ${uL()}` +
       (kTypes.length > 1
-        ? ` (${kTypes.map((t) => t + ' ' + fmt(r1(b.by[t]![k])) + ' L').join(' · ')})`
+        ? ` (${kTypes.map((t) => fv(t) + ' ' + fmt(r1(b.by[t]![k])) + ' ' + uL()).join(' · ')})`
         : ''),
     segs: kTypes.map((t) => ({ v: b.by[t]![k], c: ftCol(m, t) })),
   });
@@ -1668,7 +1680,7 @@ export function computeView(range: string, x: Ctx): View {
     </a>
   );
   const evRow = (e: FEv): ReactNode[] => [
-    `${e.date}, ${e.time}`,
+    locDT(`${e.date}, ${e.time}`),
     vLink(e),
     <Trunc w={240}>{e.loc}</Trunc>,
   ];
@@ -1681,7 +1693,9 @@ export function computeView(range: string, x: Ctx): View {
       style={{ color: PILL[stTone(e.status)]![1], fontWeight: 700 }}
     >
       {['Open', 'Investigating', 'Resolved'].map((o) => (
-        <option key={o}>{o}</option>
+        <option key={o} value={o}>
+          {fv(o)}
+        </option>
       ))}
     </select>
   );
@@ -1689,56 +1703,56 @@ export function computeView(range: string, x: Ctx): View {
     <Card
       icon={<Ic k="theft" />}
       g="red"
-      title="Fuel Theft"
-      sub={'A sudden drop in the tank level while the vehicle is parked or stopped · ' + rangeLabel}
+      title={ft('theft.title')}
+      sub={ft('theft.sub') + ' · ' + rangeLabel}
       right={ddl('pop-theft', 'pp', range)}
     >
       <Stats
         list={[
-          ['Fuel theft events', byT.theft.length, byT.theft.length ? '#FDECEC' : ''],
-          ['Fuel lost to theft', fmt(lossL) + ' L'],
-          ['Value of fuel lost', SAR0(lossC), lossC ? '#FDECEC' : ''],
+          [ft('theft.events'), byT.theft.length, byT.theft.length ? '#FDECEC' : ''],
+          [ft('theft.lost'), fmt(lossL) + ' ' + uL()],
+          [ft('valueLost'), SAR0(lossC), lossC ? '#FDECEC' : ''],
           [
-            'Vehicle with highest loss',
-            hiLoss && hiLoss.l ? `${hiLoss.k} · ${fmt(hiLoss.l)} L` : '—',
+            ft('theft.highest'),
+            hiLoss && hiLoss.l ? `${hiLoss.k} · ${fmt(hiLoss.l)} ${uL()}` : '—',
           ],
-          ['Repeated theft', repList(repT, 't')],
+          [ft('theft.repeated'), repList(repT, 't')],
         ]}
       />
-      {ftKey('theft', 'Fuel stolen', lbk, 'th')}
+      {ftKey('theft', ft('theft.stolen'), lbk, 'th')}
       <BarChart
         groups={lbk.map((b) => ({
           label: b.label,
           bold: b.bold,
-          bars: [ftBar(b, 'th', 'theft', 'Fuel stolen')],
+          bars: [ftBar(b, 'th', 'theft', ft('theft.stolen'))],
         }))}
         barW={lbk.length > 12 ? 12 : 24}
         h={180}
       />
       <DTable
         cols={[
-          { h: 'Date and time' },
-          { h: 'Vehicle' },
-          { h: 'Location' },
-          { h: 'Level before', r: true },
-          { h: 'Level after', r: true },
-          { h: 'Fuel lost', r: true },
-          { h: 'Value lost', r: true },
-          { h: 'Severity' },
-          { h: 'Event status' },
+          { h: ft('col.dateTime') },
+          { h: ft('col.vehicle') },
+          { h: ft('col.location') },
+          { h: ft('col.levelBefore'), r: true },
+          { h: ft('col.levelAfter'), r: true },
+          { h: ft('col.fuelLost'), r: true },
+          { h: ft('col.valueLost'), r: true },
+          { h: ft('col.severity') },
+          { h: ft('col.eventStatus') },
         ]}
         rows={byT.theft.map((e) => ({
           cells: [
             ...evRow(e),
-            e.before + ' L',
-            e.after + ' L',
-            <b style={{ color: '#C21416' }}>−{e.litres} L</b>,
+            e.before + ' ' + uL(),
+            e.after + ' ' + uL(),
+            <b style={{ color: '#C21416' }}>−{e.litres} {uL()}</b>,
             <Rate V={e.V}>{SAR(lit(e) * e.V.rate)}</Rate>,
-            <Pill t={e.sev} tone={sevTone(e.sev)} />,
+            <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
             stSel(e),
           ],
         }))}
-        empty="No fuel theft in this range."
+        empty={ft('theft.none')}
       />
     </Card>
   );
@@ -1749,61 +1763,58 @@ export function computeView(range: string, x: Ctx): View {
     <Card
       icon={<Ic k="leak" />}
       g="cyan"
-      title="Fuel Leakage"
-      sub={
-        'Fuel lost while the vehicle was moving: the tank level fell faster than the distance driven explains · ' +
-        rangeLabel
-      }
+      title={ft('leak.title')}
+      sub={ft('leak.sub') + ' · ' + rangeLabel}
       right={ddl('pop-leak', 'pp', range)}
     >
       <Stats
         list={[
-          ['Fuel leakage events', byT.leak.length, byT.leak.length ? '#E0F3F7' : ''],
-          ['Fuel lost to leakage', fmt(leakL) + ' L'],
-          ['Value of fuel lost', SAR0(leakC), leakC ? '#E0F3F7' : ''],
-          ['Vehicles affected', lkV],
+          [ft('leak.events'), byT.leak.length, byT.leak.length ? '#E0F3F7' : ''],
+          [ft('leak.lost'), fmt(leakL) + ' ' + uL()],
+          [ft('valueLost'), SAR0(leakC), leakC ? '#E0F3F7' : ''],
+          [ft('affected'), lkV],
         ]}
       />
-      {ftKey('leak', 'Fuel leaked', lbk, 'lk')}
+      {ftKey('leak', ft('leak.leaked'), lbk, 'lk')}
       <BarChart
         groups={lbk.map((b) => ({
           label: b.label,
           bold: b.bold,
-          bars: [ftBar(b, 'lk', 'leak', 'Fuel leaked')],
+          bars: [ftBar(b, 'lk', 'leak', ft('leak.leaked'))],
         }))}
         barW={lbk.length > 12 ? 12 : 24}
         h={180}
       />
       <DTable
         cols={[
-          { h: 'Date' },
-          { h: 'Vehicle' },
-          { h: 'Location' },
-          { h: 'From – to' },
-          { h: 'Level before', r: true },
-          { h: 'Level after', r: true },
-          { h: 'Fuel lost', r: true },
-          { h: 'Expected use', r: true },
-          { h: 'Value lost', r: true },
-          { h: 'Severity' },
-          { h: 'Event status' },
+          { h: ft('col.date') },
+          { h: ft('col.vehicle') },
+          { h: ft('col.location') },
+          { h: ft('col.fromTo') },
+          { h: ft('col.levelBefore'), r: true },
+          { h: ft('col.levelAfter'), r: true },
+          { h: ft('col.fuelLost'), r: true },
+          { h: ft('col.expectedUse'), r: true },
+          { h: ft('col.valueLost'), r: true },
+          { h: ft('col.severity') },
+          { h: ft('col.eventStatus') },
         ]}
         rows={byT.leak.map((e) => ({
           cells: [
-            e.date,
+            locDate(e.date),
             vLink(e),
             <Trunc w={240}>{e.loc}</Trunc>,
-            `${hhmm(e.t)} – ${hhmm(e.tEnd ?? e.t)}`,
-            e.before + ' L',
-            e.after + ' L',
-            <b style={{ color: '#006F86' }}>−{e.litres} L</b>,
-            e.expected + ' L',
+            <span dir="ltr">{locTime(`${hhmm(e.t)} – ${hhmm(e.tEnd ?? e.t)}`)}</span>,
+            e.before + ' ' + uL(),
+            e.after + ' ' + uL(),
+            <b style={{ color: '#006F86' }}>−{e.litres} {uL()}</b>,
+            e.expected + ' ' + uL(),
             <Rate V={e.V}>{SAR(lit(e) * e.V.rate)}</Rate>,
-            <Pill t={e.sev} tone={sevTone(e.sev)} />,
+            <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
             stSel(e),
           ],
         }))}
-        empty="No fuel leakage in this range."
+        empty={ft('leak.none')}
       />
     </Card>
   );
@@ -1811,42 +1822,41 @@ export function computeView(range: string, x: Ctx): View {
     <Card
       icon={<Ic k="drain" />}
       g="orange"
-      title="Fuel Drain"
-      sub={
-        'The level staying flat after it fell below the low fuel threshold · no fuel is lost · ' +
-        rangeLabel
-      }
+      title={ft('drain.title')}
+      sub={ft('drain.sub') + ' · ' + rangeLabel}
     >
       <Stats
         list={[
-          ['Fuel drain events', byT.drain.length, byT.drain.length ? '#FFF0E8' : ''],
-          ['Vehicles affected', drainV],
-          ['Total time flat', fmt(drainH) + ' h'],
-          ['Repeated drain', repList(repD, 'd')],
+          [ft('drain.events'), byT.drain.length, byT.drain.length ? '#FFF0E8' : ''],
+          [ft('affected'), drainV],
+          [ft('drain.totalFlat'), fmt(drainH) + ' ' + ft('unit.h')],
+          [ft('drain.repeated'), repList(repD, 'd')],
         ]}
       />
       <DTable
         cols={[
-          { h: 'Flat since' },
-          { h: 'Vehicle' },
-          { h: 'Location' },
-          { h: 'Level', r: true },
-          { h: 'Low threshold', r: true },
-          { h: 'Flat for', r: true },
-          { h: 'Severity' },
-          { h: 'Event status' },
+          { h: ft('col.flatSince') },
+          { h: ft('col.vehicle') },
+          { h: ft('col.location') },
+          { h: ft('col.level'), r: true },
+          { h: ft('col.lowThreshold'), r: true },
+          { h: ft('col.flatFor'), r: true },
+          { h: ft('col.severity') },
+          { h: ft('col.eventStatus') },
         ]}
         rows={byT.drain.map((e) => ({
           cells: [
             ...evRow(e),
-            e.after + ' L',
-            Math.round((e.V.cap * MINP) / 100) + ' L / ' + MINP + '%',
-            <b style={{ color: '#C2410C' }}>{e.hours} h</b>,
-            <Pill t={e.sev} tone={sevTone(e.sev)} />,
+            e.after + ' ' + uL(),
+            Math.round((e.V.cap * MINP) / 100) + ' ' + uL() + ' / ' + MINP + '%',
+            <b style={{ color: '#C2410C' }}>
+              {e.hours} {ft('unit.h')}
+            </b>,
+            <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
             stSel(e),
           ],
         }))}
-        empty="No fuel drain in this range."
+        empty={ft('drain.none')}
       />
     </Card>
   );
@@ -1876,23 +1886,21 @@ export function computeView(range: string, x: Ctx): View {
       </div>
     );
     const info: [string, ReactNode][] = [
-      ['Vehicle number', D.plate],
-      ['Vehicle name', D.name],
-      ['Vehicle type', D.vtype],
-      ['Vehicle group', D.group],
-      ['Driver name', D.driver],
-      ['Fuel type', D.fuelType],
+      [ft('col.vehicleNumber'), D.plate],
+      [ft('col.vehicleName'), D.name],
+      [ft('col.vehicleType'), D.vtype],
+      [ft('col.vehicleGroup'), D.group],
+      [ft('col.driverName'), D.driver],
+      [ft('fuelType'), fv(D.fuelType)],
     ];
     let inner: ReactNode;
     if (!D.sensed)
       inner = (
         <>
-          <Sec title="Vehicle information">
+          <Sec title={ft('dv.info')}>
             <Kv list={info} />
           </Sec>
-          <div className="empty">
-            No fuel sensor is fitted on this vehicle. Add one in Manage &gt; Vehicle &gt; Fuel.
-          </div>
+          <div className="empty">{ft('dv.noSensor')}</div>
         </>
       );
     else {
@@ -1910,38 +1918,38 @@ export function computeView(range: string, x: Ctx): View {
           <>
             {e.loc}{' '}
             <span className="mu" style={{ fontWeight: 500 }}>
-              · {e.date}, {e.time}
+              · {locDT(e.date + ', ' + e.time)}
             </span>
           </>
         ) : (
-          <span className="mu">None in this range</span>
+          <span className="mu">{ft('dv.noneInRange')}</span>
         );
       };
       const evTbl = (list: FEv[]) => (
         <DTable
           cols={[
-            { h: 'Date' },
-            { h: 'Time' },
-            { h: 'Event' },
-            { h: 'Before', r: true },
-            { h: 'After', r: true },
-            { h: 'Quantity', r: true },
-            { h: 'Location' },
-            { h: 'Status' },
+            { h: ft('col.date') },
+            { h: ft('col.time') },
+            { h: ft('col.event') },
+            { h: ft('col.before'), r: true },
+            { h: ft('col.after'), r: true },
+            { h: ft('col.quantity'), r: true },
+            { h: ft('col.location') },
+            { h: ft('col.status') },
           ]}
           rows={list.map((e) => ({
             cells: [
-              e.date,
-              e.time,
+              locDate(e.date),
+              locTime(e.time),
               <TPill k={e.type} />,
-              e.before == null ? '—' : e.before + ' L',
-              e.after == null ? '—' : e.after + ' L',
-              e.litres == null ? '—' : (e.type === 'fill' ? '+' : '−') + e.litres + ' L',
+              e.before == null ? '—' : e.before + ' ' + uL(),
+              e.after == null ? '—' : e.after + ' ' + uL(),
+              e.litres == null ? '—' : (e.type === 'fill' ? '+' : '−') + e.litres + ' ' + uL(),
               <Trunc w={170}>{e.loc}</Trunc>,
-              <Pill t={e.status} tone={stTone(e.status)} />,
+              <Pill t={fv(e.status)} tone={stTone(e.status)} />,
             ],
           }))}
-          empty="None in this range."
+          empty={ft('dv.noneInRangeDot')}
         />
       );
       const hist: Record<string, () => ReactNode> = {
@@ -1954,22 +1962,22 @@ export function computeView(range: string, x: Ctx): View {
         cons: () => (
           <DTable
             cols={[
-              { h: 'Date' },
-              { h: 'Distance', r: true },
-              { h: 'Fuel consumed', r: true },
-              { h: 'Filled', r: true },
-              { h: 'Mileage', r: true },
-              { h: 'vs target' },
+              { h: ft('col.date') },
+              { h: ft('col.distance'), r: true },
+              { h: ft('col.fuelConsumed'), r: true },
+              { h: ft('odo.filled'), r: true },
+              { h: ft('col.mileage'), r: true },
+              { h: ft('col.vsTarget') },
             ]}
             rows={ns
               .map((n) => dayRec(D, n))
               .map((d) => ({
                 cells: [
-                  d.date,
-                  fmt(d.distance) + ' km',
-                  fmt(d.consumed) + ' L',
-                  d.refuelled ? '+' + d.refuelled + ' L' : '—',
-                  d.kmpl ? d.kmpl + ' km/L' : '—',
+                  locDate(d.date),
+                  fmt(d.distance) + ' ' + uKm(),
+                  fmt(d.consumed) + ' ' + uL(),
+                  d.refuelled ? '+' + d.refuelled + ' ' + uL() : '—',
+                  d.kmpl ? d.kmpl + ' ' + ft('unit.kmL') : '—',
                   d.kmpl ? (
                     <Pill
                       t={Math.round((d.kmpl / D.target) * 100) + '%'}
@@ -1985,8 +1993,8 @@ export function computeView(range: string, x: Ctx): View {
       };
       inner = (
         <>
-          <Sec title="Vehicle information">
-            <Kv list={[...info, ['Tank capacity', D.cap + ' L'], ['Region', D.region]]} />
+          <Sec title={ft('dv.info')}>
+            <Kv list={[...info, [ft('dv.tankCapacity'), D.cap + ' ' + uL()], [ft('col.region'), D.region]]} />
             <div
               style={{
                 display: 'flex',
@@ -1999,9 +2007,9 @@ export function computeView(range: string, x: Ctx): View {
               }}
             >
               <span style={{ fontSize: 10, fontWeight: 500, color: '#6B7685' }}>
-                Fuel cost / litre
+                {ft('dv.costPerLitre')}
               </span>
-              <b style={{ fontSize: 12 }}>{D.rate ? SAR(D.rate) : 'Not set'}</b>
+              <b style={{ fontSize: 12 }}>{D.rate ? SAR(D.rate) : ft('notSet')}</b>
               <span className="mu" style={{ fontSize: 10.5, flex: 1 }}>
                 {D.rateBasis}
               </span>
@@ -2011,35 +2019,35 @@ export function computeView(range: string, x: Ctx): View {
                 onClick={() => x.onRates(D.plate)}
                 style={{ height: 26, padding: '0 10px' }}
               >
-                Edit
+                {ft('edit')}
               </button>
             </div>
           </Sec>
           <Sec
             title={
               <>
-                Current fuel status{' '}
+                {ft('dv.currentStatus')}{' '}
                 <span className="mu" style={{ fontWeight: 500 }}>
-                  · {range === 't' ? 'today, 12:00' : 'end of yesterday'}
+                  · {range === 't' ? ft('dv.today12') : ft('dv.endOfYesterday')}
                 </span>
               </>
             }
           >
             <Kv
               list={[
-                ['Fuel level (L)', D.disc ? '—' : D.f.levelL + ' L'],
-                ['Fuel level (%)', D.disc ? '—' : D.f.levelPct + '%'],
-                ['Fuel level status', <BandPill b={D.band} />],
-                ['Minimum threshold', `${Math.round((D.cap * MINP) / 100)} L / ${MINP}%`],
-                ['Maximum threshold', `${Math.round((D.cap * MAXP) / 100)} L / ${MAXP}%`],
-                ['Last updated', D.lastUpd],
+                [ft('dv.levelL'), D.disc ? '—' : D.f.levelL + ' ' + uL()],
+                [ft('dv.levelPct'), D.disc ? '—' : D.f.levelPct + '%'],
+                [ft('dv.levelStatus'), <BandPill b={D.band} />],
+                [ft('dv.minThreshold'), `${Math.round((D.cap * MINP) / 100)} ${uL()} / ${MINP}%`],
+                [ft('dv.maxThreshold'), `${Math.round((D.cap * MAXP) / 100)} ${uL()} / ${MAXP}%`],
+                [ft('dv.lastUpdated'), D.lastUpd],
               ]}
             />
           </Sec>
           <Sec
             title={
               <>
-                Fuel performance{' '}
+                {ft('dv.performance')}{' '}
                 <span className="mu" style={{ fontWeight: 500 }}>
                   · {rangeLabel}
                 </span>
@@ -2048,41 +2056,41 @@ export function computeView(range: string, x: Ctx): View {
           >
             <Kv
               list={[
-                ['Total fuel filled', fmt(dF) + ' L'],
-                ['Total fuel consumed', fmt(dC) + ' L'],
-                ['Total fuel lost', fmt(dL) + ' L'],
-                ['Fuel cost', SAR(dC * D.rate)],
-                ['Value of fuel lost', SAR(dL * D.rate)],
-                ['Total distance travelled', fmt(dD) + ' km'],
-                ['Actual mileage', fmt(r1(dD / (dC || 1))) + ' km/L'],
-                ['Mileage target', D.target + ' km/L'],
+                [ft('dv.totalFilled'), fmt(dF) + ' ' + uL()],
+                [ft('dv.totalConsumed'), fmt(dC) + ' ' + uL()],
+                [ft('dv.totalLost'), fmt(dL) + ' ' + uL()],
+                [ft('col.fuelCost'), SAR(dC * D.rate)],
+                [ft('valueLost'), SAR(dL * D.rate)],
+                [ft('dv.totalDistance'), fmt(dD) + ' ' + uKm()],
+                [ft('col.actualMileage'), fmt(r1(dD / (dC || 1))) + ' ' + ft('unit.kmL')],
+                [ft('col.mileageTarget'), D.target + ' ' + ft('unit.kmL')],
               ]}
             />
           </Sec>
-          <Sec title="Fuel history">
+          <Sec title={ft('dv.history')}>
             <Seg
               items={[
-                ['fill', 'Refuelling'],
-                ['theft', 'Fuel theft'],
-                ['leak', 'Fuel leakage'],
-                ['drain', 'Fuel drain'],
-                ['cons', 'Consumption'],
-                ['thr', 'Threshold alerts'],
-                ['disc', 'Sensor disconnection'],
+                ['fill', ft('dv.refuelling')],
+                ['theft', ft('loss.theft')],
+                ['leak', ft('dv.leakage')],
+                ['drain', ft('dv.drain')],
+                ['cons', ft('dv.consumption')],
+                ['thr', ft('dv.thresholdAlerts')],
+                ['disc', ft('dv.sensorDisc')],
               ]}
               cur={s.dtab}
               onPick={(v) => set({ dtab: v })}
             />
             {(hist[s.dtab] ?? hist.fill!)()}
           </Sec>
-          <Sec title="Location information">
+          <Sec title={ft('dv.locInfo')}>
             <Kv
               list={[
-                ['Current vehicle location', D.loc],
-                ['Location during fuel filling', lastAt('fill')],
-                ['Location during fuel theft', lastAt('theft')],
-                ['Location during fuel leakage', lastAt('leak')],
-                ['Location during fuel drain', lastAt('drain')],
+                [ft('dv.locNow'), D.loc],
+                [ft('dv.locFill'), lastAt('fill')],
+                [ft('dv.locTheft'), lastAt('theft')],
+                [ft('dv.locLeak'), lastAt('leak')],
+                [ft('dv.locDrain'), lastAt('drain')],
               ]}
             />
           </Sec>
@@ -2096,7 +2104,7 @@ export function computeView(range: string, x: Ctx): View {
           if (e.target === e.currentTarget) set({ dv: null });
         }}
       >
-        <div className="pn" role="dialog" aria-label={`Fuel details for ${D.plate}`}>
+        <div className="pn" role="dialog" aria-label={ft('dv.aria', { plate: D.plate })}>
           <div className="pnh">
             <span className="ci" style={{ background: GRAD.green }}>
               <Ic k="car" />
@@ -2105,15 +2113,17 @@ export function computeView(range: string, x: Ctx): View {
               <div className="ct">
                 {D.plate} · {D.name}
               </div>
-              <div className="cs">Vehicle-wise fuel details · {rangeLabel}</div>
+              <div className="cs">
+                {ft('dv.sub')} · {rangeLabel}
+              </div>
             </div>
             <button type="button" className="btn" onClick={() => x.onDetailed(D.plate)}>
-              Open in Grid View
+              {ft('dv.openGrid')}
             </button>
             <button
               type="button"
               className="btn"
-              aria-label="Close"
+              aria-label={ft('close')}
               style={{ padding: '0 8px' }}
               onClick={() => set({ dv: null })}
             >
@@ -2169,19 +2179,19 @@ export function computeView(range: string, x: Ctx): View {
   const cK = (k: 'fill' | 'cons') => (cm === 'c' ? (`${k}C` as const) : k);
   const cT = (k: 'fill' | 'cons' | 'fillC' | 'consC') => sum(cbk, (b) => b[k]);
   const cTip = (b: CB, k: 'fill' | 'cons') =>
-    `${fmt(r1(b[k]))} L, ${SAR0(b[`${k}C`])}` +
+    `${fmt(r1(b[k]))} ${uL()}, ${SAR0(b[`${k}C`])}` +
     (cTypes.length > 1
       ? ' (' +
         cTypes
-          .map((t) => `${t} ${fmt(r1(b.by[t]![k]))} L, ${SAR0(b.by[t]![`${k}C`])}`)
+          .map((t) => `${fv(t)} ${fmt(r1(b.by[t]![k]))} ${uL()}, ${SAR0(b.by[t]![`${k}C`])}`)
           .join(' · ') +
         ')'
       : '');
   // Tooltip (design 10 Dec): one line, litres and SAR of the hovered bar.
   const cHtml = (b: CB, k: 'fill' | 'cons') => (
     <div className="ct1r">
-      <span>{k === 'fill' ? 'Fuel filled' : 'Fuel consumed'}</span>
-      <b>{fmt(r1(b[k] || 0))} L</b>
+      <span>{k === 'fill' ? ft('col.fuelFilled') : ft('col.fuelConsumed')}</span>
+      <b>{fmt(r1(b[k] || 0))} {uL()}</b>
       <em>{SAR0(b[`${k}C`])}</em>
     </div>
   );
@@ -2196,7 +2206,7 @@ export function computeView(range: string, x: Ctx): View {
     cTypes.length > 1
       ? cTy(k).map((q) => (
           <u key={q.t}>
-            {q.t} {fmt(r1(q.l))} L
+            {fv(q.t)} {fmt(r1(q.l))} {uL()}
           </u>
         ))
       : null;
@@ -2204,55 +2214,53 @@ export function computeView(range: string, x: Ctx): View {
   const cAvg = cT('cons') ? cT('consC') / cT('cons') : 0;
   const cStats = (
     <div className="cfs">
-      <div title="Litres added at fuel filling events and their value">
-        <span>Total fuel filled</span>
+      <div title={ft('cf.filledTip')}>
+        <span>{ft('dv.totalFilled')}</span>
         <b>
           {fmt(r1(cT('fill')))}
-          <small>L</small>
+          <small>{uL()}</small>
         </b>
         <em>
           {SAR0(cT('fillC'))}
           {cSplit('fill')}
         </em>
       </div>
-      <div title="Litres used by the vehicles and their value">
-        <span>Total fuel consumed</span>
+      <div title={ft('cf.consumedTip')}>
+        <span>{ft('dv.totalConsumed')}</span>
         <b>
           {fmt(r1(cT('cons')))}
-          <small>L</small>
+          <small>{uL()}</small>
         </b>
         <em>
           {SAR0(cT('consC'))}
           {cSplit('cons')}
         </em>
       </div>
-      <div title="Cost of fuel consumed ÷ litres consumed">
-        <span>Average fuel cost</span>
+      <div title={ft('cf.avgCostTip')}>
+        <span>{ft('cf.avgCost')}</span>
         <b>
           {SAR(cAvg)}
-          <small>/ L</small>
+          <small>/ {uL()}</small>
         </b>
         <em>
           {cTypes.length > 1
             ? cTy('cons').map((q) => (
                 <u key={q.t}>
-                  {q.t} {q.l ? SAR(q.c / q.l) : SAR(0)} / L
+                  {fv(q.t)} {q.l ? SAR(q.c / q.l) : SAR(0)} / {uL()}
                 </u>
               ))
-            : 'Filled at ' + (cT('fill') ? SAR(cT('fillC') / cT('fill')) : SAR(0)) + ' / L'}
+            : ft('cf.filledAt', { sar: cT('fill') ? SAR(cT('fillC') / cT('fill')) : SAR(0) })}
         </em>
       </div>
-      <div title="Fuel consumed ÷ days in the period">
-        <span>Avg consumed per day</span>
+      <div title={ft('cf.perDayTip')}>
+        <span>{ft('cf.perDay')}</span>
         <b>
           {fmt(r1(cT('cons') / cDays))}
-          <small>L</small>
+          <small>{uL()}</small>
         </b>
         <em>
-          {SAR0(cT('consC') / cDays)} per day
-          <u>
-            over {cDays} day{cDays === 1 ? '' : 's'}
-          </u>
+          {ft('cf.sarPerDay', { sar: SAR0(cT('consC') / cDays) })}
+          <u>{ft(cDays === 1 ? 'cf.overDay' : 'cf.overDays', { n: cDays })}</u>
         </em>
       </div>
     </div>
@@ -2261,17 +2269,17 @@ export function computeView(range: string, x: Ctx): View {
     <div className="cflg">
       <span>
         <i style={{ background: gr('#8A94A6', 0) }} />
-        Fuel filled · solid bar
+        {ft('cf.solid')}
       </span>
       <span>
         <i style={{ background: STRIPE + ',' + gr('#8A94A6', 0) }} />
-        Fuel consumed · striped bar
+        {ft('cf.striped')}
       </span>
       <i className="cfsep" />
       {cTypes.map((t) => (
         <span key={t}>
           <i style={{ background: gr('#0B9467', 0) }} />
-          {t}
+          {fv(t)}
         </span>
       ))}
     </div>
@@ -2280,19 +2288,18 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="trend" />}
       g="green"
-      title="Fuel Filled vs Consumed"
+      title={ft('cf.title')}
       sub={
-        (cm === 'c' ? 'Fuel cost (SAR) ' : 'Litres ') +
-        stepText(range) +
+        (cm === 'c' ? ft('cf.costStep', { s: stepText(range) }) : ft('cons.litresStep', { s: stepText(range) })) +
         ' · ' +
         rangeLabel +
-        (cft ? ' · ' + cft + ' vehicles' : '')
+        (cft ? ' · ' + ft('typeVehicles', { t: fv(cft) }) : '')
       }
       right={
         <>
           <Seg
             items={[
-              ['l', 'Litres'],
+              ['l', ft('cf.litres')],
               ['c', 'SAR'],
             ]}
             cur={cm}
@@ -2309,18 +2316,18 @@ export function computeView(range: string, x: Ctx): View {
           groups={cbk.map((b) => ({
             label: b.label,
             bold: b.bold,
-            tip: `${b.name || b.label}: filled ${cTip(b, 'fill')} · consumed ${cTip(b, 'cons')}`,
+            tip: ft('cf.groupTip', { b: b.name || b.label, f: cTip(b, 'fill'), c: cTip(b, 'cons') }),
             bars: (['fill', 'cons'] as const).map((k): Bar => ({
               v: b[cK(k)],
               html: cHtml(b, k),
               tip:
-                `${b.name || b.label} · ${k === 'fill' ? 'Fuel filled' : 'Fuel consumed'}: ` +
+                `${b.name || b.label} · ${k === 'fill' ? ft('col.fuelFilled') : ft('col.fuelConsumed')}: ` +
                 (cm === 'c'
-                  ? `${SAR0(b[`${k}C`])}, ${fmt(r1(b[k]))} L` +
+                  ? `${SAR0(b[`${k}C`])}, ${fmt(r1(b[k]))} ${uL()}` +
                     (cTypes.length > 1
                       ? ' (' +
                         cTypes
-                          .map((t) => `${t} ${SAR0(b.by[t]![`${k}C`])}, ${fmt(r1(b.by[t]![k]))} L`)
+                          .map((t) => `${fv(t)} ${SAR0(b.by[t]![`${k}C`])}, ${fmt(r1(b.by[t]![k]))} ${uL()}`)
                           .join(' · ') +
                         ')'
                       : '')
@@ -2345,22 +2352,18 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="leaf" />}
       g="green"
-      title="Vehicle Fuel Performance"
-      sub={
-        perfV === 'cons'
-          ? 'Litres consumed · top 5'
-          : 'Mileage against target · line = 100% of target'
-      }
+      title={ft('perf.title')}
+      sub={perfV === 'cons' ? ft('perf.subCons') : ft('perf.subMileage')}
       right={
         <Dd
           id="perf-view"
           cur={perfV}
           opts={[
-            ['best', 'Best'],
-            ['worst', 'Worst'],
-            ['cons', 'Highest use'],
+            ['best', ft('perf.optBest')],
+            ['worst', ft('perf.optWorst')],
+            ['cons', ft('perf.optHighest')],
           ]}
-          label="Show"
+          label={ft('show')}
           icon="ddlist"
           onPick={(v) => set({ perf: v })}
         />
@@ -2373,23 +2376,23 @@ export function computeView(range: string, x: Ctx): View {
                 plate: p.V.plate,
                 label: p.V.plate,
                 sub: p.V.driver,
-                val: fmt(p.c) + ' L',
+                val: fmt(p.c) + ' ' + uL(),
                 pct: (p.c / pMax) * 100,
                 c: '#0363FF',
               }
             : {
                 plate: p.V.plate,
                 label: p.V.plate,
-                sub: fmt(p.kmpl) + ' of ' + fmt(p.V.target) + ' km/L',
+                sub: ft('perf.ofTarget', { a: fmt(p.kmpl), b: fmt(p.V.target) }),
                 val: p.ach + '%',
                 vc: p.ach >= 100 ? '#0B7A55' : p.ach >= 90 ? '#B45309' : '#C21416',
                 pct: (p.ach / Math.max(130, pMax)) * 100,
                 mark: (100 / Math.max(130, pMax)) * 100,
-                markTip: 'Mileage target',
+                markTip: ft('col.mileageTarget'),
                 c: p.ach >= 100 ? '#0B9467' : p.ach >= 90 ? '#F59E0B' : '#E1181B',
               },
         )}
-        empty="No vehicles with fuel used in this range."
+        empty={ft('empty.noFuelUsed')}
       />
     </VCard>
   );
@@ -2400,28 +2403,28 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="pulse" />}
       g="violet"
-      title="Idle Fuel"
-      sub="Litres used with the engine on and the vehicle not moving"
+      title={ft('idle.title')}
+      sub={ft('idle.cardSub')}
       full="idle"
       onFull={x.onFull}
     >
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 18, flexWrap: 'wrap' }}>
         <div>
           <div className="big">
-            {fmt(idleT)} <span style={{ fontSize: 12, color: '#6B7685' }}>L</span>
+            {fmt(idleT)} <span style={{ fontSize: 12, color: '#6B7685' }}>{uL()}</span>
           </div>
           <span className="ks">
-            {idleSh}% of fuel used · {SAR0(idleC)}
+            {ft('idle.pctUsed', { p: idleSh })} · {SAR0(idleC)}
           </span>
         </div>
-        <Mini list={[['Idling too much', plural(idleX, 'vehicle'), idleX ? '#C2410C' : '']]} />
+        <Mini list={[[ft('idle.idlingTooMuch'), vehN(idleX), idleX ? '#C2410C' : '']]} />
       </div>
-      {ftKey('idle', 'Last 7 days', lbk7, 'id')}
+      {ftKey('idle', ft('last7'), lbk7, 'id')}
       <BarChart
         groups={lbk7.map((b) => ({
           label: b.label,
           bold: b.bold,
-          bars: [ftBar(b, 'id', 'idle', 'Idle fuel')],
+          bars: [ftBar(b, 'id', 'idle', ft('loss.idle'))],
         }))}
         barW={lbk7.length > 12 ? 10 : 18}
         h={210}
@@ -2433,24 +2436,24 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="theft" />}
       g="red"
-      title="Fuel Theft"
-      sub="Sudden drops in the tank level · litres stolen per day"
+      title={ft('theft.title')}
+      sub={ft('theft.cardSub')}
       full="theft"
       onFull={x.onFull}
     >
       <Mini
         list={[
-          ['Theft events', byT.theft.length, byT.theft.length ? '#C21416' : ''],
-          ['Fuel stolen', fmt(lossL) + ' L', lossL ? '#C21416' : ''],
-          ['Value lost', SAR0(lossC)],
+          [ft('theft.cardEvents'), byT.theft.length, byT.theft.length ? '#C21416' : ''],
+          [ft('theft.stolen'), fmt(lossL) + ' ' + uL(), lossL ? '#C21416' : ''],
+          [ft('col.valueLost'), SAR0(lossC)],
         ]}
       />
-      {ftKey('theft', 'Last 7 days', lbk7, 'th')}
+      {ftKey('theft', ft('last7'), lbk7, 'th')}
       <BarChart
         groups={lbk7.map((b) => ({
           label: b.label,
           bold: b.bold,
-          bars: [ftBar(b, 'th', 'theft', 'Fuel stolen')],
+          bars: [ftBar(b, 'th', 'theft', ft('theft.stolen'))],
         }))}
         barW={lbk7.length > 12 ? 10 : 18}
         h={210}
@@ -2461,16 +2464,16 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="drain" />}
       g="orange"
-      title="Fuel Drain"
-      sub="Level flat below the low threshold · no fuel lost"
+      title={ft('drain.title')}
+      sub={ft('drain.cardSub')}
       full="drain"
       onFull={x.onFull}
     >
       <Mini
         list={[
-          ['Drain events', byT.drain.length, byT.drain.length ? '#C2410C' : ''],
-          ['Vehicles affected', drainV],
-          ['Total time flat', fmt(drainH) + ' h'],
+          [ft('drain.cardEvents'), byT.drain.length, byT.drain.length ? '#C2410C' : ''],
+          [ft('affected'), drainV],
+          [ft('drain.totalFlat'), fmt(drainH) + ' ' + ft('unit.h')],
         ]}
       />
       <div className="lsl">
@@ -2478,11 +2481,11 @@ export function computeView(range: string, x: Ctx): View {
           groups={[
             [
               'drain',
-              'Last 7 days · hours flat',
+              ft('drain.legend'),
               kTypes.map((t): [string, number] => [t, sum(lbk7, (b) => b.by[t]!.dr)]),
             ],
           ]}
-          fv={(v) => fmt(r1(v)) + ' h'}
+          fv={(v) => fmt(r1(v)) + ' ' + ft('unit.h')}
         />
       </div>
       <BarChart
@@ -2493,9 +2496,9 @@ export function computeView(range: string, x: Ctx): View {
             {
               v: b.dr,
               tip:
-                `${b.name || b.label} · Fuel drain: ${fmt(b.dr)} h flat, ${plural(b.drV, 'vehicle')}` +
+                `${b.name || b.label} · ${ft('drain.tip', { h: fmt(b.dr), v: vehN(b.drV) })}` +
                 (kTypes.length > 1
-                  ? ` (${kTypes.map((t) => t + ' ' + fmt(b.by[t]!.dr) + ' h').join(' · ')})`
+                  ? ` (${kTypes.map((t) => fv(t) + ' ' + fmt(b.by[t]!.dr) + ' ' + ft('unit.h')).join(' · ')})`
                   : ''),
               segs: kTypes.map((t) => ({ v: b.by[t]!.dr, c: ftCol('drain', t) })),
             },
@@ -2513,18 +2516,19 @@ export function computeView(range: string, x: Ctx): View {
     grp: 'Group',
     rgn: 'Region',
   };
+  const cbyKey = (k: string) => (k in cbyL ? k : 'veh');
   const vBreak = (
     <VCard
       icon={<Ic k="list" />}
       g="blue"
-      title="Top Fuel Consumption"
-      sub={'Litres consumed by ' + (cbyL[s.cby] ?? 'Vehicle').toLowerCase() + ' · top 6'}
+      title={ft('top.title')}
+      sub={ft('top.sub.' + cbyKey(s.cby))}
       right={
         <Dd
           id="cons-by"
           cur={s.cby}
-          opts={Object.keys(cbyL).map((k): Opt => [k, 'By ' + cbyL[k]!.toLowerCase()])}
-          label="Group by"
+          opts={Object.keys(cbyL).map((k): Opt => [k, ft('top.by.' + k)])}
+          label={ft('top.groupBy')}
           icon="ddlist"
           onPick={(v) => set({ cby: v })}
         />
@@ -2533,16 +2537,16 @@ export function computeView(range: string, x: Ctx): View {
       <HBars
         rows={aggL.slice(0, 6).map((a) => ({
           plate: s.cby === 'veh' ? a.k : undefined,
-          label: a.k,
+          label: s.cby === 'fuel' ? fv(a.k) : a.k,
           sub:
             s.cby !== 'veh'
-              ? plural(a.n, 'vehicle')
-              : fmt(r1((a.c / (a.d || 1)) * 100)) + ' L/100 km',
-          val: `${fmt(r1(a.c))} L · ${SAR0(a.m)}`,
+              ? vehN(a.n)
+              : fmt(r1((a.c / (a.d || 1)) * 100)) + ' ' + ft('col.per100'),
+          val: `${fmt(r1(a.c))} ${uL()} · ${SAR0(a.m)}`,
           pct: (a.c / aggMax) * 100,
           c: consCol(a.k),
         }))}
-        empty="No consumption in this range."
+        empty={ft('cons.none')}
       />
     </VCard>
   );
@@ -2553,12 +2557,12 @@ export function computeView(range: string, x: Ctx): View {
      until devices report), for vehicles with a fuel sensor that have reported, after the tab's
      filters. A range includes its lower limit: 20 L counts in 20–40. */
   const BANDS: [string, number, number][] = [
-    ['0–20 L', 0, 20],
-    ['20–40 L', 20, 40],
-    ['40–60 L', 40, 60],
-    ['60–80 L', 60, 80],
-    ['80–100 L', 80, 100],
-    ['100+ L', 100, Infinity],
+    ['0–20 ' + uL(), 0, 20],
+    ['20–40 ' + uL(), 20, 40],
+    ['40–60 ' + uL(), 40, 60],
+    ['60–80 ' + uL(), 60, 80],
+    ['80–100 ' + uL(), 80, 100],
+    ['100+ ' + uL(), 100, Infinity],
   ];
   const usedL = LIVE.map((V) => ({ V, l: r1(tot(V, 'consumed')) }));
   const bands = BANDS.map(([label, lo, hi]) => {
@@ -2574,31 +2578,31 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="ddlist" />}
       g="blue"
-      title="Vehicles by Fuel Consumption"
-      sub="Vehicle count per litres consumed"
+      title={ft('bands.title')}
+      sub={ft('bands.sub')}
       right={ddl('card-bands', 'rp', range)}
     >
       <Mini
         list={[
-          ['Vehicles counted', usedL.length],
+          [ft('bands.counted'), usedL.length],
           [
-            'Average per vehicle',
-            usedL.length ? fmt(r1(sum(usedL, (u) => u.l) / usedL.length)) + ' L' : '—',
+            ft('bands.avg'),
+            usedL.length ? fmt(r1(sum(usedL, (u) => u.l) / usedL.length)) + ' ' + uL() : '—',
           ],
-          ['Highest', bandTop ? fmt(bandTop.l) + ' L' : '—'],
+          [ft('bands.highest'), bandTop ? fmt(bandTop.l) + ' ' + uL() : '—'],
         ]}
       />
       {usedL.length ? (
-        <div className="fcb" role="list" aria-label="Vehicle count per fuel consumption range">
+        <div className="fcb" role="list" aria-label={ft('bands.aria')}>
           {bands.map((b) => {
-            const who = b.vs.map((u) => `${u.V.plate} · ${fmt(u.l)} L`).join('\n');
+            const who = b.vs.map((u) => `${u.V.plate} · ${fmt(u.l)} ${uL()}`).join('\n');
             return (
               <div
                 key={b.label}
                 className="fcb-r"
                 role="listitem"
                 title={
-                  b.n ? `${b.label}: ${plural(b.n, 'vehicle')}\n${who}` : `${b.label}: no vehicles`
+                  b.n ? `${b.label}: ${vehN(b.n)}\n${who}` : `${b.label}: ${ft('bands.noVehicles')}`
                 }
               >
                 <span className="fcb-l">{b.label}</span>
@@ -2616,11 +2620,10 @@ export function computeView(range: string, x: Ctx): View {
           })}
         </div>
       ) : (
-        <div className="empty">No fuel readings in this range.</div>
+        <div className="empty">{ft('bands.none')}</div>
       )}
       <span className="fcb-note">
-        Litres consumed by each vehicle with a fuel sensor in the period · hover a bar for its
-        vehicles · demo data
+        {ft('bands.note')}
       </span>
     </VCard>
   );
@@ -2671,29 +2674,29 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="odo" />}
       g="teal"
-      title="Fuel vs Odometer"
-      sub={'Fuel filled and odometer distance · ' + rangeLabel}
+      title={ft('odo.title')}
+      sub={ft('odo.sub') + ' · ' + rangeLabel}
       right={ddl('card-odo', 'op', range)}
     >
       <div className="odtt">
         <div>
-          <span>Total fuel filled</span>
+          <span>{ft('dv.totalFilled')}</span>
           <b>
             {fmt(r1(oFill))}
-            <small>L</small>
+            <small>{uL()}</small>
           </b>
         </div>
         <div>
-          <span>Odometer distance</span>
+          <span>{ft('odo.distance')}</span>
           <b>
             {fmt(Math.round(oKmT))}
-            <small>km</small>
+            <small>{uKm()}</small>
           </b>
         </div>
       </div>
       {!LIVE.length ? (
         <div className="mu" style={{ padding: '40px 0', textAlign: 'center' }}>
-          No vehicles with a fuel sensor.
+          {ft('odo.noSensor')}
         </div>
       ) : (
         <>
@@ -2701,11 +2704,11 @@ export function computeView(range: string, x: Ctx): View {
           <div className="cflg">
             <span>
               <i style={{ background: gr('#0B9467', 0) }} />
-              Fuel filled (L) · left axis
+              {ft('odo.legFill')}
             </span>
             <span>
               <i style={{ background: gr('#2B98A5', 0) }} />
-              Odometer distance (km) · right axis
+              {ft('odo.legKm')}
             </span>
           </div>
         </>
@@ -2716,36 +2719,32 @@ export function computeView(range: string, x: Ctx): View {
     <Card
       icon={<Ic k="odo" />}
       g="teal"
-      title="Fuel vs Odometer"
-      sub={
-        'Odometer readings and fuel used per vehicle, against the fuel expected at its Mileage target · ' +
-        rangeLabel +
-        ' · odometer readings are demo values'
-      }
+      title={ft('odo.title')}
+      sub={ft('odo.fullSub') + ' · ' + rangeLabel + ' · ' + ft('odo.demo')}
     >
       <Stats
         list={[
-          ['Odometer distance', fmt(oKm) + ' km'],
-          ['Fuel used', fmt(oL) + ' L'],
-          ['Fuel expected at target', fmt(r1(oExpL)) + ' L'],
-          ['Extra fuel used', fmt(r1(Math.max(0, oL - oExpL))) + ' L', oL > oExpL ? '#FDECEC' : ''],
-          ['Vehicles over 10% more fuel', oRows.filter((p) => p.st === 'bad').length],
+          [ft('odo.distance'), fmt(oKm) + ' ' + uKm()],
+          [ft('col.fuelUsed'), fmt(oL) + ' ' + uL()],
+          [ft('odo.expected'), fmt(r1(oExpL)) + ' ' + uL()],
+          [ft('odo.extra'), fmt(r1(Math.max(0, oL - oExpL))) + ' ' + uL(), oL > oExpL ? '#FDECEC' : ''],
+          [ft('odo.over10'), oRows.filter((p) => p.st === 'bad').length],
         ]}
       />
       <DTable
         cols={[
-          { h: 'Vehicle number' },
-          { h: 'Vehicle name' },
-          { h: 'Driver' },
-          { h: 'Odometer start', r: true },
-          { h: 'Odometer end', r: true },
-          { h: 'Distance', r: true },
-          { h: 'Fuel used', r: true },
-          { h: 'Expected fuel', r: true },
-          { h: 'Difference', r: true },
-          { h: 'Actual mileage', r: true },
-          { h: 'Mileage target', r: true },
-          { h: 'Status' },
+          { h: ft('col.vehicleNumber') },
+          { h: ft('col.vehicleName') },
+          { h: ft('col.driver') },
+          { h: ft('col.odoStart'), r: true },
+          { h: ft('col.odoEnd'), r: true },
+          { h: ft('col.distance'), r: true },
+          { h: ft('col.fuelUsed'), r: true },
+          { h: ft('col.expectedFuel'), r: true },
+          { h: ft('col.difference'), r: true },
+          { h: ft('col.actualMileage'), r: true },
+          { h: ft('col.mileageTarget'), r: true },
+          { h: ft('col.status') },
         ]}
         rows={oList.map((p): Row => ({
           plate: p.V.plate,
@@ -2753,21 +2752,21 @@ export function computeView(range: string, x: Ctx): View {
             <Vb p={p.V.plate} />,
             p.V.name,
             p.V.driver,
-            fmt(p.o0) + ' km',
-            fmt(p.o1) + ' km',
-            fmt(p.d) + ' km',
-            <b>{fmt(p.c)} L</b>,
-            fmt(p.exp) + ' L',
+            fmt(p.o0) + ' ' + uKm(),
+            fmt(p.o1) + ' ' + uKm(),
+            fmt(p.d) + ' ' + uKm(),
+            <b>{fmt(p.c)} {uL()}</b>,
+            fmt(p.exp) + ' ' + uL(),
             <span style={{ color: p.xs > 0 ? '#C2410C' : '#0B7A55', fontWeight: 700 }}>
               {p.xs > 0 ? '+' : ''}
-              {fmt(p.xs)} L
+              {fmt(p.xs)} {uL()}
             </span>,
-            fmt(p.kmpl) + ' km/L',
-            fmt(p.V.target) + ' km/L',
-            <Pill t={OST[p.st][1]} tone={OST[p.st][2]} />,
+            fmt(p.kmpl) + ' ' + ft('unit.kmL'),
+            fmt(p.V.target) + ' ' + ft('unit.kmL'),
+            <Pill t={ft('odo.st.' + p.st)} tone={OST[p.st][2]} />,
           ],
         }))}
-        empty="No vehicles with fuel used in this range."
+        empty={ft('empty.noFuelUsed')}
       />
     </Card>
   );
@@ -2782,15 +2781,15 @@ export function computeView(range: string, x: Ctx): View {
     drain,
   };
   const FULL_POP: Record<string, [string, number]> = {
-    cons: ['Fuel Consumption & Refuelling', 1140],
-    perf: ['Vehicle Fuel Performance', 1140],
-    odo: ['Fuel vs Odometer', 1180],
-    idle: ['Idle Fuel', 980],
-    theft: ['Fuel Theft', 940],
-    leak: ['Fuel Leakage', 1000],
-    drain: ['Fuel Drain', 940],
+    cons: [ft('cons.fullTitle'), 1140],
+    perf: [ft('perf.title'), 1140],
+    odo: [ft('odo.title'), 1180],
+    idle: [ft('idle.title'), 980],
+    theft: [ft('theft.title'), 940],
+    leak: [ft('leak.title'), 1000],
+    drain: [ft('drain.title'), 940],
   };
-  const fp = (s.full && FULL_POP[s.full]) || ['Details', 960];
+  const fp = (s.full && FULL_POP[s.full]) || [ft('details'), 960];
   const fullPanel =
     s.full && FULL[s.full] ? (
       <div
@@ -2807,12 +2806,12 @@ export function computeView(range: string, x: Ctx): View {
           style={{ ['--vpw' as string]: `${fp[1]}px` }}
         >
           {FULL[s.full]}
-          <div className="vpf">Click a vehicle to see its fuel details.</div>
+          <div className="vpf">{ft('clickVehicle')}</div>
           <button
             type="button"
             className="vpx"
-            title="Close"
-            aria-label="Close"
+            title={ft('close')}
+            aria-label={ft('close')}
             onClick={() => set({ full: null })}
           >
             <Ic k="x" s={16} />
@@ -2857,13 +2856,15 @@ export function computeView(range: string, x: Ctx): View {
           <i style={{ width: `${p}%`, background: gr(c) }} />
         </span>
         <span className="lvp">
-          {p}% · {fmt(r.t.levelL)} L
+          {p}% · {fmt(r.t.levelL)} {uL()}
         </span>
       </>
     );
   };
   const lvUpd = (r: LvRow) =>
-    !r.V.sensed || r.t.noData ? '—' : r.t.offline ? hhmm(9) : hhmm(12 - (r.V.h % 25) / 60);
+    !r.V.sensed || r.t.noData
+      ? '—'
+      : locTime(r.t.offline ? hhmm(9) : hhmm(12 - (r.V.h % 25) / 60));
   const lvN = lvRows.filter((r) => r.o <= 3).length;
   const lvMap = s.lvm !== 'list';
   const LVGR: Record<string, string> = {
@@ -2877,12 +2878,12 @@ export function computeView(range: string, x: Ctx): View {
     'No fuel sensor': '#8A94A6',
   };
   const lvToggle = (
-    <div className="lvtg" role="group" aria-label="Map or list view">
+    <div className="lvtg" role="group" aria-label={ft('live.mapOrList')}>
       <button
         type="button"
         aria-pressed={lvMap}
-        title="Map view"
-        aria-label="Map view"
+        title={ft('live.mapView')}
+        aria-label={ft('live.mapView')}
         onClick={() => set({ lvm: 'map' })}
       >
         <Ic k="map" s={14} style={{ display: 'block' }} />
@@ -2890,8 +2891,8 @@ export function computeView(range: string, x: Ctx): View {
       <button
         type="button"
         aria-pressed={!lvMap}
-        title="List view"
-        aria-label="List view"
+        title={ft('live.listView')}
+        aria-label={ft('live.listView')}
         onClick={() => set({ lvm: 'list' })}
       >
         <Ic k="rows" s={14} style={{ display: 'block' }} />
@@ -2908,15 +2909,15 @@ export function computeView(range: string, x: Ctx): View {
     .flatMap((r) => {
       const at = x.positions.get(r.V.id);
       if (!at) return [];
-      const lvl = !r.V.sensed || r.t.noData ? '' : ` · ${r.t.levelPct}% · ${fmt(r.t.levelL)} L`;
+      const lvl = !r.V.sensed || r.t.noData ? '' : ` · ${r.t.levelPct}% · ${fmt(r.t.levelL)} ${uL()}`;
       return [
         {
           plate: r.V.plate,
           at,
           alert: r.o <= 3,
           color: gr(LVGR[r.st]!, 135),
-          label: `${r.V.plate} · ${r.st}${lvl}`,
-          aria: `${r.V.plate}: ${r.st}${lvl}. Show live fuel`,
+          label: `${r.V.plate} · ${fv(r.st)}${lvl}`,
+          aria: `${r.V.plate}: ${fv(r.st)}${lvl}. ${ft('live.showLive')}`,
         },
       ];
     });
@@ -2928,7 +2929,7 @@ export function computeView(range: string, x: Ctx): View {
     const { V, t } = r;
     const cap = V.cap || 0;
     const [fg, bg] = LVST[r.st]!;
-    const Lp = (p: number) => fmt(Math.round((cap * p) / 100)) + ' L · ' + p + '%';
+    const Lp = (p: number) => fmt(Math.round((cap * p) / 100)) + ' ' + uL() + ' · ' + p + '%';
     const has = V.sensed && !t.noData;
     const p = has ? t.levelPct : 0;
     const bar = p < MINP ? '#E1181B' : p >= MAXP ? '#0363FF' : '#0B9467';
@@ -2938,43 +2939,43 @@ export function computeView(range: string, x: Ctx): View {
           <span className="lvpt">
             <b>{V.plate}</b>
             <em>
-              {V.name} · Updated {lvUpd(r)}
+              {V.name} · {ft('live.updated', { t: lvUpd(r) })}
             </em>
           </span>
           <span className="lvs" style={{ background: bg, color: fg }}>
             <i style={{ background: fg }} />
-            {r.st}
+            {fv(r.st)}
           </span>
-          <button type="button" title="Close" aria-label="Close" onClick={close}>
+          <button type="button" title={ft('close')} aria-label={ft('close')} onClick={close}>
             <Ic k="x" s={13} />
           </button>
         </div>
         <div className="lvpl">
-          <span>Live fuel</span>
+          <span>{ft('live.liveFuel')}</span>
           {has ? (
             <b>
-              {fmt(t.levelL)} L <small>{p}%</small>
+              {fmt(t.levelL)} {uL()} <small>{p}%</small>
             </b>
           ) : (
             <b className="mu" style={{ fontSize: 13 }}>
-              {V.sensed ? 'No data' : 'No fuel sensor'}
+              {fv(V.sensed ? 'No data' : 'No fuel sensor')}
             </b>
           )}
         </div>
         {has && (
           <div className="lvpb">
             <i style={{ width: `${Math.min(100, p)}%`, background: bar }} />
-            <s style={{ left: `${MINP}%` }} title="Min threshold" />
-            <s style={{ left: `${MAXP}%` }} title="Max threshold" />
+            <s style={{ insetInlineStart: `${MINP}%` }} title={ft('live.min')} />
+            <s style={{ insetInlineStart: `${MAXP}%` }} title={ft('live.max')} />
           </div>
         )}
         <div className="lvpg">
-          <span>Min threshold</span>
+          <span>{ft('live.min')}</span>
           <b>{cap ? Lp(MINP) : '—'}</b>
-          <span>Max threshold</span>
+          <span>{ft('live.max')}</span>
           <b>{cap ? Lp(MAXP) : '—'}</b>
-          <span>Tank capacity</span>
-          <b>{cap ? fmt(cap) + ' L' : '—'}</b>
+          <span>{ft('dv.tankCapacity')}</span>
+          <b>{cap ? fmt(cap) + ' ' + uL() : '—'}</b>
         </div>
       </div>
     );
@@ -2983,8 +2984,8 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="fuel" />}
       g="green"
-      title="Real-Time Fuel Status"
-      sub={`${lvMap ? 'Live position, tank level and fuel status' : 'Live tank level and fuel status'} · ${lvN} vehicle${lvN === 1 ? '' : 's'} need${lvN === 1 ? 's' : ''} attention`}
+      title={ft('live.title')}
+      sub={`${lvMap ? ft('live.subMap') : ft('live.subList')} · ${ft(lvN === 1 ? 'live.needOne' : 'live.needMany', { n: lvN })}`}
       right={
         <>
           {ftDd('live-fuel', 'vft', vft)}
@@ -3001,7 +3002,7 @@ export function computeView(range: string, x: Ctx): View {
               .map((k) => (
                 <span key={k}>
                   <i style={{ background: gr(LVGR[k]!, 135) }} />
-                  {k} <b>{lvCnt[k]}</b>
+                  {fv(k)} <b>{lvCnt[k]}</b>
                 </span>
               ))}
           </div>
@@ -3018,10 +3019,10 @@ export function computeView(range: string, x: Ctx): View {
               </colgroup>
               <thead>
                 <tr>
-                  <th>Vehicle</th>
-                  <th>Fuel level</th>
-                  <th>Status</th>
-                  <th className="r">Updated</th>
+                  <th>{ft('col.vehicle')}</th>
+                  <th>{ft('live.fuelLevel')}</th>
+                  <th>{ft('col.status')}</th>
+                  <th className="r">{ft('live.updatedCol')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -3032,13 +3033,13 @@ export function computeView(range: string, x: Ctx): View {
                       <tr
                         key={r.V.id}
                         onClick={vOpen(r.V.plate)}
-                        title={`Open fuel details for ${r.V.plate}`}
+                        title={ft('openDetails', { plate: r.V.plate })}
                       >
                         <td>
                           <div className="lvv">
                             <b>{r.V.plate}</b>
                             <span>
-                              {r.V.name} · {r.V.fuelType}
+                              {r.V.name} · {fv(r.V.fuelType)}
                             </span>
                           </div>
                         </td>
@@ -3048,7 +3049,7 @@ export function computeView(range: string, x: Ctx): View {
                         <td>
                           <span className="lvs" style={{ background: bg, color: fg }}>
                             <i style={{ background: fg }} />
-                            {r.st}
+                            {fv(r.st)}
                           </span>
                         </td>
                         <td className="r mu">{lvUpd(r)}</td>
@@ -3058,7 +3059,7 @@ export function computeView(range: string, x: Ctx): View {
                 ) : (
                   <tr>
                     <td colSpan={4} className="mu">
-                      No vehicles of this fuel type.
+                      {ft('live.noneOfType')}
                     </td>
                   </tr>
                 )}
@@ -3150,23 +3151,19 @@ export function computeView(range: string, x: Ctx): View {
     return d;
   };
   const xLbl = (n: number) =>
-    n === 0
-      ? 'Today'
-      : n === 1
-        ? 'Yesterday'
-        : xDate(n).toLocaleDateString('en-GB', { weekday: 'long' });
-  const xSD = (n: number) =>
-    xDate(n).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-  const xn = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`;
+    n === 0 ? ft('period.today') : n === 1 ? ft('period.yesterday') : weekdayLong(xDate(n));
+  const xSD = (n: number) => dayMonth(xDate(n));
+  const xn = (k: number, w: 'vehicle' | 'event') =>
+    ft(k === 1 ? 'x.' + w + 'One' : 'x.' + w + 'Many', { n: k });
   // Day tabs (5 at a time, arrows for earlier days) and the selected day's cost with one tile per
   // measure; changes are against the day before.
   const XVIEW = 5;
   const XMAXS = XDAYS - XVIEW;
   const xw = Math.min(xd, XMAXS);
   const xs = Math.max(xw, Math.min(xw + XVIEW - 1, s.xs ?? 0));
-  const xShort = (n: number) => (n <= 1 ? xLbl(n) : xLbl(n).slice(0, 3));
+  const xShort = (n: number) => (n <= 1 ? xLbl(n) : weekdayShort(xDate(n)));
   const xChg = (a: number, b: number, bad?: boolean) => {
-    if (!b) return <span className="xtc">{a ? 'new' : 'no change'}</span>;
+    if (!b) return <span className="xtc">{a ? ft('x.new') : ft('x.noChange')}</span>;
     const p = Math.round(((a - b) / b) * 100);
     const cl = !p || !bad ? '' : p > 0 ? ' bad' : ' good';
     return (
@@ -3202,7 +3199,7 @@ export function computeView(range: string, x: Ctx): View {
         data-dfa="xsel"
         data-v={n}
         aria-pressed={n === xs}
-        title={`${xLbl(n)}, ${dayStr(n)}${n === 0 ? ' (so far)' : ''}: ${SAR0(z.cons)}`}
+        title={`${xLbl(n)}, ${locDate(dayStr(n))}${n === 0 ? ' ' + ft('x.soFar') : ''}: ${SAR0(z.cons)}`}
         onClick={() => set({ xs: n })}
       >
         <span>{xShort(n)}</span>
@@ -3231,9 +3228,9 @@ export function computeView(range: string, x: Ctx): View {
   );
   const xTabs = (
     <div className="xtabs">
-      {xArrow('newer', xw === 0, 'Later days', 'm15 18-6-6 6-6')}
+      {xArrow('newer', xw === 0, ft('x.later'), 'm15 18-6-6 6-6')}
       <div className="xtl">{Array.from({ length: XVIEW }, (_, i) => xw + i).map(xTab)}</div>
-      {xArrow('older', xw >= XMAXS, 'Earlier days', 'm9 18 6-6-6-6')}
+      {xArrow('older', xw >= XMAXS, ft('x.earlier'), 'm9 18 6-6-6-6')}
     </div>
   );
   const Z = xDay(xs, xTypes);
@@ -3244,15 +3241,15 @@ export function computeView(range: string, x: Ctx): View {
     <div className="xhero">
       <div className="xhm">
         <span className="xhl">
-          Fuel cost · {xLbl(xs)}, {dayStr(xs)}
-          {xs === 0 ? ' · so far' : ''}
+          {ft('x.cost')} · {xLbl(xs)}, {locDate(dayStr(xs))}
+          {xs === 0 ? ' · ' + ft('x.soFarPlain') : ''}
         </span>
         <b>{SAR0(Z.cons)}</b>
         <span className="xhu">
-          {fmt(r1(Z.consL))} L used · {zPerL(Z)} / L
+          {ft('x.used', { l: fmt(r1(Z.consL)), per: zPerL(Z) })}
         </span>
         <span className="xhv">
-          {xChg(Z.cons, PZ.cons)} vs {pLow} ({SAR0(PZ.cons)})
+          {xChg(Z.cons, PZ.cons)} {ft('x.vs', { d: pLow, sar: SAR0(PZ.cons) })}
         </span>
       </div>
       {xTypes.length > 1 && (
@@ -3263,7 +3260,7 @@ export function computeView(range: string, x: Ctx): View {
               <div key={t}>
                 <span>
                   <span className="lsd" style={{ background: gr(ftyCol(t)) }} />
-                  {t}
+                  {fv(t)}
                 </span>
                 <span className="xhb">
                   <i
@@ -3274,7 +3271,9 @@ export function computeView(range: string, x: Ctx): View {
                   />
                 </span>
                 <b>{SAR0(z.cons)}</b>
-                <em>{fmt(r1(z.consL))} L</em>
+                <em>
+                  {fmt(r1(z.consL))} {uL()}
+                </em>
               </div>
             );
           })}
@@ -3299,68 +3298,68 @@ export function computeView(range: string, x: Ctx): View {
   ];
   const XT: XTile[] = [
     [
-      'Fuel filled',
+      ft('col.fuelFilled'),
       'refuel',
       'green',
       '#E6F5EF',
       '#CDEBDD',
       fmt(r1(Z.fillL)),
-      'L',
+      uL(),
       SAR0(Z.fill),
-      `${xn(Z.fillN, 'vehicle')} fuelled`,
+      ft(Z.fillN === 1 ? 'kpi.fuelledOne' : 'kpi.fuelledMany', { n: Z.fillN }),
       xChg(Z.fill, PZ.fill),
       'fill',
     ],
     [
-      'Fuel theft',
+      ft('loss.theft'),
       'theft',
       'red',
       '#FDECEC',
       '#F9D2D2',
       fmt(r1(Z.thL)),
-      'L',
+      uL(),
       SAR0(Z.th),
       xn(Z.thN, 'event'),
       xChg(Z.th, PZ.th, true),
       'th',
     ],
     [
-      'Idle fuel',
+      ft('loss.idle'),
       'pulse',
       'violet',
       '#F1ECFF',
       '#E1D7FF',
       fmt(r1(Z.idL)),
-      'L',
+      uL(),
       SAR0(Z.id),
-      'engine on, not moving',
+      ft('x.engineOn'),
       xChg(Z.id, PZ.id, true),
       'id',
     ],
     [
-      'Fuel drain',
+      ft('dv.drain'),
       'drain',
       'orange',
       '#FFF0E8',
       '#FFD9C4',
       String(Z.drV),
-      Z.drV === 1 ? 'vehicle' : 'vehicles',
-      `${fmt(Z.drH)} h flat`,
-      'no fuel lost',
+      Z.drV === 1 ? ft('x.vehicleWord') : ft('x.vehiclesWord'),
+      ft('loss.hFlat', { h: fmt(Z.drH) }),
+      ft('x.noFuelLost'),
       xChg(Z.drH, PZ.drH, true),
       'drV',
       true,
     ],
     [
-      'Total lost',
+      ft('x.totalLost'),
       'cost',
       'red',
       '#FBE3E3',
       '#F4C4C4',
       fmt(r1(Z.lostL)),
-      'L',
+      uL(),
       SAR0(Z.lost),
-      'theft + idle',
+      ft('x.theftIdle'),
       xChg(Z.lost, PZ.lost, true),
       'lost',
     ],
@@ -3388,7 +3387,7 @@ export function computeView(range: string, x: Ctx): View {
         {xTy.map(([t, z]) => (
           <span key={t}>
             <span className="lsd" style={{ background: gr(ftyCol(t)) }} />
-            {t}
+            {fv(t)}
             <b>{veh ? xn(z[k] || 0, 'vehicle') : SAR0(z[k])}</b>
           </span>
         ))}
@@ -3428,10 +3427,8 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="cost" />}
       g="grey"
-      title="Fuel Cost by Day"
-      sub={
-        'Pick a day · changes are against the day before' + (xft ? ' · ' + xft + ' vehicles' : '')
-      }
+      title={ft('x.title')}
+      sub={ft('x.sub') + (xft ? ' · ' + ft('typeVehicles', { t: fv(xft) }) : '')}
       right={ftDd('cost-fuel', 'xft', xft)}
     >
       {xTabs}
@@ -3459,7 +3456,8 @@ export function computeView(range: string, x: Ctx): View {
     return w ? ((dayRec(V, n).consumed || 0) * h24W(V.plate, hd)) / w : 0;
   };
   const h24Sel = s.h24d === '0' ? '0' : '24';
-  const dLab = (n: number) => (n === 0 ? 'Today' : n === 1 ? 'Yesterday' : dayStr(n));
+  const dLab = (n: number) =>
+    n === 0 ? ft('period.today') : n === 1 ? ft('period.yesterday') : locDate(dayStr(n));
   const slots: H24Slot[] =
     h24Sel === '24'
       ? Array.from({ length: 24 }, (_, k): H24Slot => {
@@ -3480,8 +3478,9 @@ export function computeView(range: string, x: Ctx): View {
   const h24Tot = sum(h24Shown, (q) => q[0]);
   const h24Cost = sum(h24C, (c) => c);
   const h24Pk = h24Shown.length ? h24Shown.reduce((m, q) => (q[0] > m[0] ? q : m))[1] : 0;
-  const h24Title = h24Sel === '24' ? 'Last 24 Hours' : 'Today';
-  const h24Span = h24Sel === '24' ? hh2(h24Now - 23) + ' yesterday – now' : '00:00 – now';
+  const h24Title = h24Sel === '24' ? ft('h24.last24Title') : ft('period.today');
+  const h24Span =
+    h24Sel === '24' ? ft('h24.spanYesterday', { t: hh2(h24Now - 23) }) : ft('h24.spanToday');
   const h24St = (l: string, v: ReactNode, u: string, sub: ReactNode) => (
     <div className="h24st">
       <span>{l}</span>
@@ -3501,17 +3500,17 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="trend" />}
       g="green"
-      title={'Fuel Consumption · ' + h24Title}
-      sub={'Litres used per hour · all ' + LIVE.length + ' vehicles · ' + h24Span}
+      title={ft('h24.title') + ' · ' + h24Title}
+      sub={ft('h24.sub', { n: LIVE.length }) + ' · ' + h24Span}
       right={
         <Dd
           id="h24-day"
           cur={h24Sel}
           opts={[
-            ['24', 'Last 24 hours'],
-            ['0', 'Today'],
+            ['24', ft('h24.last24')],
+            ['0', ft('period.today')],
           ]}
-          label="Day"
+          label={ft('h24.day')}
           icon="ddlist"
           onPick={(v) => set({ h24d: v })}
         />
@@ -3520,23 +3519,27 @@ export function computeView(range: string, x: Ctx): View {
       <div>
         <div className="h24sts">
           {h24St(
-            'Total consumed',
+            ft('h24.total'),
             fmt(r1(h24Tot)),
-            'L',
-            h24Sel === '24' ? 'last 24 hours' : 'today so far',
+            uL(),
+            h24Sel === '24' ? ft('h24.last24Lower') : ft('h24.todaySoFar'),
           )}
-          {h24St('Fuel cost', SAR0(h24Cost), '', 'litres × fuel price')}
+          {h24St(ft('col.fuelCost'), SAR0(h24Cost), '', ft('h24.costNote'))}
           {h24St(
-            'Average per hour',
+            ft('h24.avg'),
             fmt(r1(h24Shown.length ? h24Tot / h24Shown.length : 0)),
-            'L',
-            h24Shown.length + ' hours',
+            uL(),
+            ft('h24.hours', { n: h24Shown.length }),
           )}
           {h24St(
-            'Peak hour',
-            h24Shown.length ? slots[h24Pk]![0] + ' – ' + slots[h24Pk]![1] : '—',
+            ft('h24.peak'),
+            h24Shown.length ? (
+              <span dir="ltr">{slots[h24Pk]![0] + ' – ' + slots[h24Pk]![1]}</span>
+            ) : (
+              '—'
+            ),
             '',
-            h24Shown.length ? fmt(r1(h24L[h24Pk] ?? 0)) + ' L' : '',
+            h24Shown.length ? fmt(r1(h24L[h24Pk] ?? 0)) + ' ' + uL() : '',
           )}
         </div>
         <H24Chart
@@ -3550,8 +3553,7 @@ export function computeView(range: string, x: Ctx): View {
           total={h24Tot}
         />
         <div style={{ marginTop: 6, fontSize: 11, color: '#6B7685' }}>
-          Demo data · hourly split of each day&apos;s litres follows a typical driving pattern.
-          Hover a point for that hour.
+          {ft('h24.note')}
         </div>
       </div>
     </VCard>
@@ -3571,16 +3573,16 @@ export function computeView(range: string, x: Ctx): View {
   const faTxt = (e: FEv) => {
     const p = (q: number | null) => (q == null ? '' : Math.round((q / (e.V.cap || 1)) * 100) + '%');
     return e.type === 'fill'
-      ? '+' + fmt(e.litres) + ' L · ' + p(e.before) + ' → ' + p(e.after)
+      ? '+' + fmt(e.litres) + ' ' + uL() + ' · ' + p(e.before) + ' → ' + p(e.after)
       : e.type === 'theft'
-        ? '−' + fmt(e.litres) + ' L · ' + p(e.before) + ' → ' + p(e.after)
+        ? '−' + fmt(e.litres) + ' ' + uL() + ' · ' + p(e.before) + ' → ' + p(e.after)
         : e.type === 'drain'
-          ? 'Level flat at ' + e.pct + '%' + (e.hours ? ' · ' + e.hours + ' h' : '')
+          ? ft('fa.flatAt', { p: e.pct }) + (e.hours ? ' · ' + e.hours + ' ' + ft('unit.h') : '')
           : e.type === 'min'
-            ? 'Level ' + e.pct + '% · below ' + MINP + '%'
+            ? ft('fa.below', { p: e.pct, m: MINP })
             : e.type === 'max'
-              ? 'Tank at ' + e.pct + '%'
-              : 'No reading from the fuel sensor';
+              ? ft('fa.tankAt', { p: e.pct })
+              : ft('fa.noReading');
   };
   const faNowD = new Date();
   const faNow = faNowD.getHours() + faNowD.getMinutes() / 60;
@@ -3595,11 +3597,11 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="bell" />}
       g="red"
-      title="Fuel Alerts"
-      sub="Today"
+      title={ft('fa.title')}
+      sub={ft('period.today')}
       right={
         faList.length ? (
-          <span className="falc" title={`${faList.length} fuel alerts today`}>
+          <span className="falc" title={ft('fa.count', { n: faList.length })}>
             {faList.length}
           </span>
         ) : null
@@ -3614,19 +3616,19 @@ export function computeView(range: string, x: Ctx): View {
                   <Ic k={T[e.type].icon} s={16} />
                 </span>
                 <span className="fm">
-                  <b title={T[e.type].name}>{T[e.type].name}</b>
+                  <b title={evName(e.type, T[e.type].name)}>{evName(e.type, T[e.type].name)}</b>
                   <span title={e.V.plate + ' · ' + faTxt(e) + (e.loc ? ' · ' + e.loc : '')}>
                     {e.V.plate} · {faTxt(e)}
                   </span>
                 </span>
                 <span className="fw">
                   <Ic k="clock" s={12} />
-                  {e.time}
+                  {locTime(e.time)}
                 </span>
               </div>
             ))
           ) : (
-            <div className="empty">No fuel alerts today.</div>
+            <div className="empty">{ft('fa.none')}</div>
           )}
         </div>
       </div>

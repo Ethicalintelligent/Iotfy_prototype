@@ -23,15 +23,17 @@ import {
   ViewOnly,
   errText,
 } from '../ui';
+import { t } from '../locales';
+import './user.rtl.css';
 
 const MIN_PASSWORD = 8;
-const PASSWORD_HINT = `Min ${MIN_PASSWORD} chars, uppercase, number & special char`;
+const passwordHint = () => t('user.ph.passwordHint', { n: MIN_PASSWORD });
 function validatePassword(p: string): string | null {
-  if (p.length < MIN_PASSWORD) return `At least ${MIN_PASSWORD} characters`;
-  if (!/[A-Z]/.test(p)) return 'Must include at least one uppercase letter';
-  if (!/[a-z]/.test(p)) return 'Must include at least one lowercase letter';
-  if (!/\d/.test(p)) return 'Must include at least one number';
-  if (!/[^A-Za-z0-9]/.test(p)) return 'Must include at least one special character';
+  if (p.length < MIN_PASSWORD) return t('user.err.minChars', { n: MIN_PASSWORD });
+  if (!/[A-Z]/.test(p)) return t('user.err.upper');
+  if (!/[a-z]/.test(p)) return t('user.err.lower');
+  if (!/\d/.test(p)) return t('user.err.number');
+  if (!/[^A-Za-z0-9]/.test(p)) return t('user.err.special');
   return null;
 }
 const ISO_TO_CALLING: Record<string, { code: string; digits: number }> = {
@@ -39,6 +41,7 @@ const ISO_TO_CALLING: Record<string, { code: string; digits: number }> = {
   SA: { code: '+966', digits: 9 },
 };
 const ADMIN = 'Company Admin';
+// (label / placeholder are read in the language shown through `fieldLabel` / `fieldPlaceholder`)
 const PROFILE: { key: string; col: string; label: string; placeholder?: string; max: number }[] = [
   { key: 'username', col: 'user_name', label: 'User name', placeholder: 'e.g. areyes', max: 60 },
   {
@@ -55,6 +58,10 @@ const PROFILE: { key: string; col: string; label: string; placeholder?: string; 
   { key: 'state', col: 'state', label: 'State', max: 100 },
   { key: 'country', col: 'country', label: 'Country', max: 100 },
 ];
+const fieldLabel = (f: { key: string; label: string }) =>
+  t(`user.field.${f.key}`, { defaultValue: f.label });
+const fieldPlaceholder = (f: { key: string; placeholder?: string }) =>
+  f.placeholder && t(`user.ph.${f.key}`, { defaultValue: f.placeholder });
 
 interface UserRow {
   id: string;
@@ -89,14 +96,14 @@ function Switch({
       <span className="ui-switch__track">
         <span className="ui-switch__knob" />
       </span>
-      <span>{on ? 'Active' : 'Inactive'}</span>
+      <span>{on ? t('user.status.active') : t('user.status.inactive')}</span>
     </button>
   );
 }
 
 function Password(props: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [show, setShow] = useState(false);
-  const label = show ? 'Hide password' : 'Show password';
+  const label = show ? t('user.hidePassword') : t('user.showPassword');
   return (
     <span className="gp-pwd">
       <input
@@ -197,7 +204,7 @@ export function UserModule({
       {
         onSuccess: () => {
           setDeleting(null);
-          flash(`User ${u.name} deleted.`);
+          flash(t('user.toast.deleted', { name: u.name }));
         },
         onError: () => setDeleting(null),
       },
@@ -218,56 +225,56 @@ export function UserModule({
       {
         onSuccess: () => {
           setSuspending(null);
-          flash(`${u.name} ${on ? 'suspended' : 'reactivated'}.`);
+          flash(t(on ? 'user.toast.suspended' : 'user.toast.reactivated', { name: u.name }));
         },
       },
     );
 
   const columns: GridColumn<UserRow>[] = [
-    { key: 'email', label: 'Login e-mail', width: 230, strong: true, value: (u) => u.email },
-    { key: 'name', label: 'Full name', width: 190, value: (u) => u.name },
+    { key: 'email', label: t('user.col.email'), width: 230, strong: true, value: (u) => u.email },
+    { key: 'name', label: t('user.col.name'), width: 190, value: (u) => u.name },
     {
       key: 'role',
-      label: 'Role',
+      label: t('user.col.role'),
       width: 190,
-      value: (u) => roleText(u) || 'No role yet',
+      value: (u) => roleText(u) || t('user.noRole'),
       render: (u) =>
         !u.admin && !u.roleId ? (
-          <span className="td-tag tone-amber">No role yet</span>
+          <span className="td-tag tone-amber">{t('user.noRole')}</span>
         ) : (
           roleText(u)
         ),
     },
     {
       key: 'status',
-      label: 'Status',
+      label: t('user.col.status'),
       width: 130,
-      value: (u) => (u.suspended ? 'Suspended' : 'Active'),
+      value: (u) => (u.suspended ? t('user.status.suspended') : t('user.status.active')),
       render: (u) => (
-        <Pill tone={u.suspended ? 'gray' : 'green'}>{u.suspended ? 'Suspended' : 'Active'}</Pill>
+        <Pill tone={u.suspended ? 'gray' : 'green'}>{u.suspended ? t('user.status.suspended') : t('user.status.active')}</Pill>
       ),
     },
     {
       key: 'suspend',
-      label: 'Suspend',
+      label: t('user.col.suspend'),
       width: 120,
-      value: (u) => (u.suspended ? 'Inactive' : 'Active'),
+      value: (u) => (u.suspended ? t('user.status.inactive') : t('user.status.active')),
       render: (u) =>
         canEdit && u.id !== String(me?.id) ? (
           <Switch
             on={!u.suspended}
-            label={`Suspend ${u.name}`}
+            label={t('user.suspendOf', { name: u.name })}
             onChange={(on) => (on ? setSuspended(u, false) : setSuspending(u))}
           />
         ) : (
-          <span className="td-mg__text">{u.suspended ? 'Inactive' : 'Active'}</span>
+          <span className="td-mg__text">{u.suspended ? t('user.status.inactive') : t('user.status.active')}</span>
         ),
     },
   ];
 
   const bulk: BulkConfig = {
-    plural: 'Users',
-    noun: 'user',
+    plural: t('user.plural'),
+    noun: t('user.noun'),
     partial: true,
     maxRows: 200,
     secret: ['password'],
@@ -278,28 +285,28 @@ export function UserModule({
         key: 'email',
         label: 'Email ID',
         required: true,
-        hint: 'The login e-mail; must not belong to another user',
+        hint: t('user.bulk.emailHint'),
       },
       {
         key: 'password',
         label: 'Password',
         required: true,
-        hint: `${PASSWORD_HINT}, not the e-mail address`,
+        hint: t('user.bulk.passwordHint', { hint: passwordHint() }),
       },
       {
         key: 'role',
         label: 'Role',
         required: true,
         hint: companyRoles.length
-          ? `One of: ${companyRoles.map((r) => r.name).join(', ')}`
-          : 'A role of the company (the company has none yet: add them in Administration › Roles)',
+          ? t('user.bulk.roleOneOf', { list: companyRoles.map((r) => r.name).join(', ') })
+          : t('user.bulk.roleNone'),
       },
       {
         key: 'username',
         label: 'User name',
-        hint: 'No @ or spaces; must not belong to another user',
+        hint: t('user.bulk.usernameHint'),
       },
-      { key: 'mobile', label: 'Mobile number', hint: 'Digits, spaces and + ( ) -' },
+      { key: 'mobile', label: 'Mobile number', hint: t('user.bulk.mobileHint') },
       { key: 'pincode', label: 'Postal/PIN code' },
       { key: 'addressLine1', label: 'Address line 1' },
       { key: 'addressLine2', label: 'Address line 2' },
@@ -308,13 +315,13 @@ export function UserModule({
       { key: 'country', label: 'Country' },
     ],
     toValues(c, fail) {
-      if (!c.firstName) fail('firstName', 'is required');
-      if (!/^\S+@\S+\.\S+$/.test(c.email ?? '')) fail('email', 'must be a valid e-mail address');
+      if (!c.firstName) fail('firstName', t('user.bulk.isRequired'));
+      if (!/^\S+@\S+\.\S+$/.test(c.email ?? '')) fail('email', t('user.bulk.validEmail'));
       else if (rows.some((u) => u.email.toLowerCase() === c.email!.toLowerCase()))
-        fail('email', 'belongs to another user');
+        fail('email', t('user.bulk.emailTaken'));
       const bulkPwdErr = validatePassword(c.password ?? '');
       if (bulkPwdErr) fail('password', bulkPwdErr.toLowerCase());
-      else if (c.password === c.email) fail('password', 'must not be the e-mail address');
+      else if (c.password === c.email) fail('password', t('user.bulk.notEmail'));
       const role = companyRoles.find(
         (r) => (r.name ?? '').toLowerCase() === (c.role ?? '').toLowerCase(),
       );
@@ -322,10 +329,10 @@ export function UserModule({
         fail(
           'role',
           companyRoles.length
-            ? `must be one of ${companyRoles.map((r) => r.name).join(', ')}`
-            : 'the company has no roles yet',
+            ? t('user.bulk.roleMustBe', { list: companyRoles.map((r) => r.name).join(', ') })
+            : t('user.bulk.noRoles'),
         );
-      if (c.username && /[@\s]/.test(c.username)) fail('username', 'must have no @ or spaces');
+      if (c.username && /[@\s]/.test(c.username)) fail('username', t('user.bulk.usernameBad'));
       if (c.mobile) {
         if (countryPrefix) {
           const mob = c.mobile.trim();
@@ -333,9 +340,12 @@ export function UserModule({
             ? mob.slice(countryPrefix.code.length).replace(/\D/g, '')
             : mob.replace(/\D/g, '');
           if (digits.length !== countryPrefix.digits)
-            fail('mobile', `must be ${countryPrefix.code} followed by ${countryPrefix.digits} digits`);
+            fail(
+              'mobile',
+              t('user.bulk.mobilePrefix', { code: countryPrefix.code, digits: countryPrefix.digits }),
+            );
         } else if (!/^[\d\s+()-]+$/.test(c.mobile)) {
-          fail('mobile', 'must be digits, spaces and + ( ) -');
+          fail('mobile', t('user.bulk.mobileChars'));
         }
       }
       return { ...c, roleId: role?.id ?? '' };
@@ -349,7 +359,7 @@ export function UserModule({
       rowKey={(u) => u.id}
       rowLabel={(u) => u.name}
       columns={columns}
-      plural="Users"
+      plural={t('user.plural')}
       upload={
         canEdit ? (
           <UsersUpload
@@ -357,12 +367,12 @@ export function UserModule({
             save={(v) =>
               saveUser(save.mutateAsync, nextIds, companyId, null, v as unknown as UserValues)
             }
-            onDone={(n) => flash(`${n} user${n === 1 ? '' : 's'} imported.`)}
+            onDone={(n) => flash(t(n === 1 ? 'user.toast.importedOne' : 'user.toast.importedMany', { n }))}
           />
         ) : undefined
       }
-      searchPlaceholder="Search user..."
-      addLabel="Add user"
+      searchPlaceholder={t('user.search')}
+      addLabel={t('user.add')}
       onAdd={
         canEdit
           ? () => {
@@ -398,7 +408,7 @@ export function UserModule({
       onLayout={onLayout}
     >
       {editing && (
-        <ViewOnly title={viewing ? 'View User' : null}>
+        <ViewOnly title={viewing ? t('user.viewTitle') : null}>
         <UserForm
           key={`${editing === 'new' ? 'new' : editing.id}:${viewing}`}
           companyId={companyId}
@@ -410,19 +420,19 @@ export function UserModule({
           onClose={() => setEditing(null)}
           onSaved={(name, added) => {
             setEditing(null);
-            flash(`User ${name} ${added ? 'added' : 'updated'}.`);
+            flash(t(added ? 'user.toast.added' : 'user.toast.updated', { name }));
           }}
         />
         </ViewOnly>
       )}
       {suspending && (
         <Confirm
-          title="Suspend this user?"
-          confirmLabel="Suspend"
-          busyLabel="Suspending…"
+          title={t('user.suspendDlg.title')}
+          confirmLabel={t('user.suspendDlg.confirm')}
+          busyLabel={t('user.suspendDlg.busy')}
           busy={save.isPending}
           error={save.error ? save.error.message : null}
-          message={`${suspending.name} is signed out everywhere and cannot sign in until reactivated.`}
+          message={t('user.suspendDlg.message', { name: suspending.name })}
           onCancel={() => {
             setSuspending(null);
             save.reset();
@@ -432,12 +442,12 @@ export function UserModule({
       )}
       {deleting && (
         <Confirm
-          title="Delete this user?"
-          confirmLabel="Delete"
-          busyLabel="Deleting…"
+          title={t('user.deleteDlg.title')}
+          confirmLabel={t('user.deleteDlg.confirm')}
+          busyLabel={t('user.deleteDlg.busy')}
           busy={save.isPending}
           error={save.error ? save.error.message : null}
-          message={`${deleting.name} and all their profile data will be permanently removed.`}
+          message={t('user.deleteDlg.message', { name: deleting.name })}
           onCancel={() => {
             setDeleting(null);
             save.reset();
@@ -465,8 +475,8 @@ function UsersUpload({
       <button
         type="button"
         className="td-manage__icon"
-        title="Bulk upload users"
-        aria-label="Bulk upload users"
+        title={t('user.bulkUpload')}
+        aria-label={t('user.bulkUpload')}
         onClick={() => setOpen(true)}
       >
         <Icon name="BulkUpload" size={17} />
@@ -580,20 +590,20 @@ function UserForm({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const err: Record<string, string> = {};
-    if (!`${v.firstName.trim()} ${v.lastName.trim()}`.trim()) err.firstName = 'Required';
-    if (!admin && !v.roleId) err.roleId = 'Role is required';
-    if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) err.email = 'A valid e-mail address';
+    if (!`${v.firstName.trim()} ${v.lastName.trim()}`.trim()) err.firstName = t('user.err.required');
+    if (!admin && !v.roleId) err.roleId = t('user.err.roleRequired');
+    if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) err.email = t('user.err.email');
     else if (!user && existing.some((u) => u.email.toLowerCase() === v.email.trim().toLowerCase()))
-      err.email = 'This e-mail already belongs to another user';
+      err.email = t('user.err.emailTaken');
     if (!user) {
       const pwdErr = validatePassword(v.password);
       if (pwdErr) err.password = pwdErr;
-      if (!v.confirm) err.confirm = 'Required';
-      else if (v.confirm !== v.password) err.confirm = 'Passwords do not match';
+      if (!v.confirm) err.confirm = t('user.err.required');
+      else if (v.confirm !== v.password) err.confirm = t('user.err.mismatch');
     } else if (v.password) {
       const pwdErr = validatePassword(v.password);
       if (pwdErr) err.password = pwdErr;
-      if (v.confirm !== v.password) err.confirm = 'Passwords do not match';
+      if (v.confirm !== v.password) err.confirm = t('user.err.mismatch');
     }
     const rawMobile = profile.mobile ?? '';
     let cleanMobile = rawMobile;
@@ -605,7 +615,10 @@ function UserForm({
         cleanMobile = '';
       } else {
         if (digits.length !== countryPrefix.digits)
-          err.mobile = `${countryPrefix.code} followed by ${countryPrefix.digits} digits`;
+          err.mobile = t('user.err.mobile', {
+            code: countryPrefix.code,
+            digits: countryPrefix.digits,
+          });
         cleanMobile = countryPrefix.code + digits;
       }
     }
@@ -625,9 +638,9 @@ function UserForm({
   };
   return (
     <Drawer
-      title={user ? 'Edit User' : 'Add User'}
+      title={user ? t('user.editTitle') : t('user.addTitle')}
       subtitle={
-        user ? [user.name, roleText].filter(Boolean).join(' · ') : 'Add and configure a portal user'
+        user ? [user.name, roleText].filter(Boolean).join(' · ') : t('user.addSubtitle')
       }
       icon={user ? 'Pencil' : 'Plus'}
       onClose={onClose}
@@ -637,39 +650,39 @@ function UserForm({
         setErrors({});
         setBanner(null);
       } : undefined}
-      submitLabel={user ? 'Save changes' : 'Add user'}
+      submitLabel={user ? t('user.saveChanges') : t('user.add')}
       submitting={save.isPending}
       formId="um-user-form"
     >
       <div className="td-form__scroll">
         <form id="um-user-form" className="td-form" onSubmit={(e) => void submit(e)} noValidate>
           {banner && <Banner>{banner}</Banner>}
-          <FormSection title="User Information" icon="Info" cols={3}>
-            <Fx label="First name" required error={errors.firstName}>
+          <FormSection title={t('user.section.info')} icon="Info" cols={3}>
+            <Fx label={t('user.field.firstName')} required error={errors.firstName}>
               <input value={v.firstName} onChange={field('firstName')} maxLength={100} autoFocus />
             </Fx>
-            <Fx label="Last name" error={errors.lastName}>
+            <Fx label={t('user.field.lastName')} error={errors.lastName}>
               <input value={v.lastName} onChange={field('lastName')} maxLength={100} />
             </Fx>
             <Fx
-              label="Role"
+              label={t('user.field.role')}
               required={!admin}
               error={errors.roleId}
-              hint={admin ? 'Company Admins have every permission; roles do not apply.' : undefined}
+              hint={admin ? t('user.hint.admin') : undefined}
             >
               <Select
                 value={v.roleId}
                 onChange={(r) => setV((x) => ({ ...x, roleId: r }))}
                 disabled={admin}
-                placeholder={roles.length ? 'Select role...' : 'No roles yet'}
+                placeholder={roles.length ? t('user.ph.selectRole') : t('user.ph.noRoles')}
                 options={roles}
               />
             </Fx>
             <Fx
-              label="Email ID"
+              label={t('user.field.email')}
               required
               error={errors.email}
-              hint={user ? 'The login e-mail cannot be changed.' : undefined}
+              hint={user ? t('user.hint.emailFixed') : undefined}
             >
               <input
                 type="email"
@@ -680,22 +693,22 @@ function UserForm({
                 autoComplete="off"
               />
             </Fx>
-            <Fx label="Password" required={!user} error={errors.password}>
+            <Fx label={t('user.field.password')} required={!user} error={errors.password}>
               <Password
                 value={v.password}
                 onChange={(p) => setV((x) => ({ ...x, password: p }))}
-                placeholder={user ? 'Leave empty to keep current' : PASSWORD_HINT}
+                placeholder={user ? t('user.ph.keepCurrent') : passwordHint()}
               />
             </Fx>
-            <Fx label="Confirm password" required={!user} error={errors.confirm}>
+            <Fx label={t('user.field.confirm')} required={!user} error={errors.confirm}>
               <Password
                 value={v.confirm}
                 onChange={(p) => setV((x) => ({ ...x, confirm: p }))}
-                placeholder={user ? 'Leave empty to keep current' : undefined}
+                placeholder={user ? t('user.ph.keepCurrent') : undefined}
               />
             </Fx>
           </FormSection>
-          <FormSection title="Profile" icon="UserRound" cols={3}>
+          <FormSection title={t('user.section.profile')} icon="UserRound" cols={3}>
             {PROFILE.map((f) => {
               if (f.key === 'mobile') {
                 const rawMobile = profile.mobile ?? '';
@@ -704,7 +717,7 @@ function UserForm({
                     ? rawMobile.slice(countryPrefix.code.length)
                     : rawMobile.replace(/\D/g, '');
                   return (
-                    <Fx key={f.key} label={f.label} error={errors[f.key]}>
+                    <Fx key={f.key} label={fieldLabel(f)} error={errors[f.key]}>
                       <span className="vm-mobile">
                         <span className="vm-mobile__fixed">{countryPrefix.code}</span>
                         <input
@@ -722,10 +735,10 @@ function UserForm({
                   );
                 }
                 return (
-                  <Fx key={f.key} label={f.label} error={errors[f.key]}>
+                  <Fx key={f.key} label={fieldLabel(f)} error={errors[f.key]}>
                     <input
                       type="tel"
-                      placeholder={f.placeholder}
+                      placeholder={fieldPlaceholder(f)}
                       maxLength={f.max}
                       value={rawMobile}
                       onChange={(e) => setProfile((p) => ({ ...p, mobile: e.target.value }))}
@@ -734,9 +747,9 @@ function UserForm({
                 );
               }
               return (
-                <Fx key={f.key} label={f.label} error={errors[f.key]}>
+                <Fx key={f.key} label={fieldLabel(f)} error={errors[f.key]}>
                   <input
-                    placeholder={f.placeholder}
+                    placeholder={fieldPlaceholder(f)}
                     maxLength={f.max}
                     value={profile[f.key] ?? ''}
                     onChange={(e) => setProfile((p) => ({ ...p, [f.key]: e.target.value }))}

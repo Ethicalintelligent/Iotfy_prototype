@@ -10,6 +10,9 @@
 // faster than the distance driven explains while moving. Drain = the level staying flat after it
 // fell below the low fuel threshold (no fuel lost).
 import { useEffect, useState } from 'react';
+import { tr } from '@iotify/ui';
+import { NS } from './locales';
+import { monthShort } from './time';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 /** The design's string hash. */
@@ -25,12 +28,11 @@ export const hhmm = (h: number) => {
   const ap = H >= 12 ? 'PM' : 'AM';
   return `${String(((H + 11) % 12) + 1).padStart(2, '0')}:${String(M).padStart(2, '0')} ${ap}`;
 };
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** n days ago → "08 Dec 2026" (0 = today, 1 = yesterday; the design's EIT_FUEL_DATE). */
 export const dayStr = (n: number) => {
   const t = new Date();
   const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
-  return `${String(d.getDate()).padStart(2, '0')} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+  return `${String(d.getDate()).padStart(2, '0')} ${monthShort(d.getMonth() + 1)} ${d.getFullYear()}`;
 };
 export const STATIONS = [
   'Aldrees Station, Olaya',
@@ -256,7 +258,7 @@ function today(v: FuelInput, sp: Special): Fuel {
   const drainFlat = flat
     ? {
         sinceT: sp.drainFlat!,
-        since: 'Yesterday ' + hhmm(sp.drainFlat!),
+        since: tr(NS, 'fuel.yesterdayAt', { t: hhmm(sp.drainFlat!) }),
         hours: 24 - sp.drainFlat! + 12,
         pct: levelPct,
         litres: levelL,
@@ -337,7 +339,7 @@ function today(v: FuelInput, sp: Special): Fuel {
     lastRefuel: refuel
       ? { time: hhmm(refuelAt), litres: refuel, at: STATIONS[h % STATIONS.length]! }
       : {
-          time: `${1 + (h % 4)} days ago`,
+          time: tr(NS, 'fuel.daysAgo', { n: 1 + (h % 4) }),
           litres: Math.round(capacity * 0.5),
           at: STATIONS[(h + 1) % STATIONS.length]!,
         },
@@ -635,7 +637,7 @@ export function fuelCost(
       region,
       fuel,
       source: 'vehicle',
-      basis: "Vehicle's own price (Manage)",
+      basis: tr(NS, 'fuel.basisOwn'),
     };
   const row = rates.findIndex((r) => r.region === region);
   if (row >= 0)
@@ -645,26 +647,45 @@ export function fuelCost(
       region,
       fuel,
       source: 'region',
-      basis: `${region} average fuel price`,
+      basis: tr(NS, 'fuel.basisRegion', { region: regionLabel(region) }),
     };
-  return { rate: 0, region, fuel, source: 'none', basis: `No price set for ${region}` };
+  return { rate: 0, region, fuel, source: 'none', basis: tr(NS, 'fuel.basisNone', { region: regionLabel(region) }) };
 }
 
 export const SAR = (n: number) =>
-  'SAR ' +
-  (Math.round((n || 0) * 100) / 100).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+  tr(NS, 'fuel.sar', {
+    n: (Math.round((n || 0) * 100) / 100).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
   });
-export const SAR0 = (n: number) => 'SAR ' + Math.round(n || 0).toLocaleString('en-US');
+export const SAR0 = (n: number) => tr(NS, 'fuel.sar', { n: Math.round(n || 0).toLocaleString('en-US') });
 /** "SAR 1.66 – 2.24 / L" for the price chips. */
 export function rateRange(rates: FuelRate[]) {
   const r = rates.map((x) => Number(x.rate)).filter((x) => x > 0);
-  if (!r.length) return 'Not set';
+  if (!r.length) return tr(NS, 'fuel.notSet');
   const lo = Math.min(...r);
   const hi = Math.max(...r);
-  return lo === hi ? `${SAR(lo)} / L` : `${SAR(lo)} – ${hi.toFixed(2)} / L`;
+  return tr(NS, 'fuel.perL', { v: lo === hi ? SAR(lo) : `${SAR(lo)} – ${hi.toFixed(2)}` });
 }
 /** "· 3 regions" beside the price range. */
 export const rateNote = (rates: FuelRate[]) =>
-  `· ${new Set(rates.map((r) => r.region)).size} regions`;
+  tr(NS, 'fuel.regions', { n: new Set(rates.map((r) => r.region)).size });
+
+/** A region name as shown (the stored name stays English). */
+export const regionLabel = (region: string) =>
+  tr(NS, `fuel.region.${region.replace(/\s+/g, '')}`, { defaultValue: region });
+/** A fuel type as shown ('Fuel', 'Diesel', 'Petrol'; others unchanged). */
+export const fuelTypeLabel = (type: string) => tr(NS, `fuel.type.${type}`, { defaultValue: type });
+const FUEL_STATUS_KEY: Record<FuelStatus, string> = {
+  'No data': 'noData',
+  'Sensor offline': 'sensorOffline',
+  'Fuel drain': 'fuelDrain',
+  'Fuel leakage': 'fuelLeakage',
+  'Low fuel': 'lowFuel',
+  'Theft detected': 'theftDetected',
+  Normal: 'normal',
+};
+/** A fuel status as shown (the compared value stays English). */
+export const fuelStatusLabel = (s: string) =>
+  s in FUEL_STATUS_KEY ? tr(NS, `fuel.status.${FUEL_STATUS_KEY[s as FuelStatus]}`) : s;

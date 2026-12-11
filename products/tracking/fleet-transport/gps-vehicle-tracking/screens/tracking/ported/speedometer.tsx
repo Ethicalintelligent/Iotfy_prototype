@@ -4,6 +4,7 @@
 /* eslint-disable */
 import React, { useId } from 'react';
 import { api } from '../runtime';
+import { T } from '../locales';
 
 export const UNTRUSTED_FLAG = 15;
 
@@ -32,15 +33,16 @@ export const GAUGE_STATUS_KEYS: any = {
   'yet to transmit': 'ytt',
 };
 
-export const GAUGE_STATUS_LABEL: any = {
-  running: 'Running',
-  stop: 'Stopped',
-  idle: 'Idle',
-  overspeed: 'Overspeed',
-  towed: 'Towed',
-  notrans: 'No transmit',
-  ytt: 'Yet to transmit',
-};
+// Read in the active language each time (getters).
+export const GAUGE_STATUS_LABEL: any = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    ['running', 'stop', 'idle', 'overspeed', 'towed', 'notrans', 'ytt'].map((k) => [
+      k,
+      { get: () => T('gauge.' + k), enumerable: true },
+    ]),
+  ),
+);
 
 export const GAUGE_COLORS: any = {
   running: {
@@ -223,11 +225,13 @@ export function Speedometer({
   return (
     <div
       className={className}
-      title={`Status: ${GAUGE_STATUS_LABEL[f]} · ${v} km/hr`}
+      title={T('panel.gaugeTitle', { status: GAUGE_STATUS_LABEL[f], n: v })}
       role="img"
-      aria-label={`Speed ${v} km/hr, status ${GAUGE_STATUS_LABEL[f]}`}
+      aria-label={T('panel.gaugeAria', { status: GAUGE_STATUS_LABEL[f], n: v })}
       style={
         {
+          // the gauge is a picture: it keeps its left-to-right drawing in Arabic too
+          direction: 'ltr',
           position: 'relative',
           width,
           height: 112 * S,
@@ -408,7 +412,7 @@ export function Speedometer({
               } as any
             }
           >
-            km/hr
+            {T('units.kmhr')}
           </span>
         </div>
       </div>

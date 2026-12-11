@@ -5,7 +5,9 @@
 // IT-0049 (Heeba, 26 Nov 2026): all header controls 26px tall, the height of the profile circle,
 // with smaller icons; the header search matches through header-26.css.
 import type { ReactNode } from 'react';
+import { useT } from '@iotify/ui';
 import { Icon } from './icons';
+import { NS } from './locales';
 import { GRAD, SORTS, type SortKey } from './model';
 
 export type Menu = 'search' | 'sort' | 'filter' | null;
@@ -65,7 +67,7 @@ function Option({
         fontSize: 12.5,
         fontWeight: on ? 700 : 500,
         color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
-        textAlign: 'left',
+        textAlign: 'start',
         background: on ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'transparent',
       }}
     >
@@ -89,14 +91,15 @@ function VehicleSearch({
   onMenu: (m: Menu) => void;
   onQuery: (q: string) => void;
 }) {
+  const t = useT(NS);
   const on = open || query.trim() !== '';
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
       <button
         type="button"
-        aria-label="Search vehicles"
+        aria-label={t('controls.searchVehicles')}
         aria-expanded={open}
-        title={query.trim() ? `Searching: ${query.trim()}` : 'Search vehicles'}
+        title={query.trim() ? t('controls.searching', { q: query.trim() }) : t('controls.searchVehicles')}
         onClick={() => onMenu(open ? null : 'search')}
         style={{
           width: 26,
@@ -118,12 +121,13 @@ function VehicleSearch({
       {open && (
         <>
           <Backdrop onClose={() => onMenu(null)} />
-          <div role="search" style={{ ...POPUP, right: 0, width: 260 }}>
+          <div role="search" style={{ ...POPUP, insetInlineEnd: 0, width: 260 }}>
             <label
               style={{
                 height: 30,
                 boxSizing: 'border-box',
-                padding: '0 6px 0 10px',
+                paddingBlock: 0,
+                paddingInline: '10px 6px',
                 borderRadius: 8,
                 background: 'var(--stx-bg-f9f9fb, #F9F9FB)',
                 boxShadow: 'inset 0 0 0 1px var(--stx-ln-d7d8db, #D7D8DB)',
@@ -139,8 +143,8 @@ function VehicleSearch({
                 autoFocus
                 value={query}
                 onChange={(e) => onQuery(e.target.value)}
-                placeholder="Search vehicles…"
-                aria-label="Search vehicles"
+                placeholder={t('controls.searchPlaceholder')}
+                aria-label={t('controls.searchVehicles')}
                 autoComplete="off"
                 style={{
                   flex: 1,
@@ -156,8 +160,8 @@ function VehicleSearch({
               {query && (
                 <button
                   type="button"
-                  aria-label="Clear search"
-                  title="Clear"
+                  aria-label={t('controls.clearSearch')}
+                  title={t('controls.clear')}
                   onClick={() => onQuery('')}
                   style={{
                     width: 20,
@@ -244,20 +248,21 @@ export function ViewControls({
   onSort,
   onView,
 }: ViewControlsProps) {
+  const t = useT(NS);
   const filterOn = menu === 'filter' || activeCount > 0;
   const sortOpen = menu === 'sort';
   const sortOn = sortOpen || sort !== 'no';
-  const sortLabel = SORTS.find(([k]) => k === sort)?.[1] ?? 'Vehicle no.';
+  const sortLabel = t('sort.' + (SORTS.find(([k]) => k === sort)?.[0] ?? 'no'));
   const filterTitle = activeCount
-    ? `${activeCount} filter${activeCount > 1 ? 's' : ''} applied`
-    : 'Vehicle filters';
+    ? t(activeCount > 1 ? 'controls.filtersAppliedN' : 'controls.filtersApplied1', { n: activeCount })
+    : t('controls.vehicleFilters');
   return (
     <>
       <VehicleSearch open={menu === 'search'} query={query} onMenu={onMenu} onQuery={onQuery} />
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <button
           type="button"
-          aria-label="Vehicle filters"
+          aria-label={t('controls.vehicleFilters')}
           aria-expanded={menu === 'filter'}
           title={filterTitle}
           onClick={() => onMenu(menu === 'filter' ? null : 'filter')}
@@ -306,10 +311,10 @@ export function ViewControls({
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <button
           type="button"
-          aria-label="Sort vehicles"
+          aria-label={t('controls.sortVehicles')}
           aria-haspopup="listbox"
           aria-expanded={sortOpen}
-          title={`Sort: ${sortLabel}`}
+          title={t('controls.sortTitle', { label: sortLabel })}
           onClick={() => onMenu(sortOpen ? null : 'sort')}
           style={{
             width: 26,
@@ -333,9 +338,10 @@ export function ViewControls({
         {sortOpen && (
           <>
             <Backdrop onClose={() => onMenu(null)} />
-            <div role="listbox" aria-label="Sort by" style={{ ...POPUP, right: 0, width: 200 }}>
-              <span style={POPUP_TITLE}>Sort by</span>
-              {SORTS.map(([k, label]) => {
+            <div role="listbox" aria-label={t('controls.sortBy')} style={{ ...POPUP, insetInlineEnd: 0, width: 200 }}>
+              <span style={POPUP_TITLE}>{t('controls.sortBy')}</span>
+              {SORTS.map(([k]) => {
+                const label = t('sort.' + k);
                 const on = sort === k;
                 return (
                   <Option key={k} on={on} onPick={() => onSort(k)}>
@@ -358,7 +364,7 @@ export function ViewControls({
       </div>
       <div
         role="group"
-        aria-label="Layout"
+        aria-label={t('controls.layout')}
         style={{
           flexShrink: 0,
           height: 26,
@@ -373,15 +379,15 @@ export function ViewControls({
       >
         <ViewButton
           on={view === 'grid'}
-          label="Grid"
-          title="Grid view"
+          label={t('controls.grid')}
+          title={t('controls.gridView')}
           icon="grid"
           onClick={() => onView('grid')}
         />
         <ViewButton
           on={view === 'list'}
-          label="List"
-          title="List view"
+          label={t('controls.list')}
+          title={t('controls.listView')}
           icon="list"
           onClick={() => onView('list')}
         />

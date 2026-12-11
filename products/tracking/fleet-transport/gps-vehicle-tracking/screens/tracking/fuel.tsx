@@ -8,6 +8,10 @@
 // Neon vehicles, the same figures as Grid View and the Dashboard), labelled demo on the page.
 import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Fuel, FuelEvent, FuelRecord, VehicleFuel } from '../shared/fuel';
+import { T, Tor } from './locales';
+
+/** A fuel status from the shared data, in the language shown. */
+const statusText = (s: string) => Tor('fuel.status.' + s.replace(/\s+/g, ''), s);
 
 /** Each company vehicle's fuel (today and yesterday), set by Screen.tsx. */
 export const TrackFuelContext = createContext<Map<string, VehicleFuel>>(new Map());
@@ -53,18 +57,18 @@ export function PumpIcon({ size = 12, width = 2 }: { size?: number; width?: numb
 /** The list card's fuel (design `cardFuel`). */
 export function listFuel(f: Fuel | undefined) {
   if (!f || !f.hasSensor)
-    return { color: '#C9CFD6', tip: 'Fuel sensor: not fitted', short: 'No sensor', low: false };
+    return { color: '#C9CFD6', tip: T('fuel.notFitted'), short: T('fuel.noSensor'), low: false };
   if (f.noData || f.offline)
     return {
       color: '#8A94A6',
-      tip: `Fuel sensor ${f.offline ? 'offline' : 'not reported'}${f.offline ? ' · last ' + f.levelText : ''}`,
-      short: f.noData ? 'No data' : f.levelText,
+      tip: f.offline ? T('fuel.offlineLast', { v: f.levelText }) : T('fuel.notReported'),
+      short: f.noData ? T('common.noData') : f.levelText,
       low: false,
     };
   const color = f.tone === 'red' ? '#E1181B' : f.tone === 'amber' ? '#E8590C' : '#12955F';
   return {
     color,
-    tip: `Fuel: ${f.levelText}${f.status !== 'Normal' ? ' · ' + f.status : ''}`,
+    tip: T('fuel.tip', { v: f.levelText }) + (f.status !== 'Normal' ? ' · ' + statusText(f.status) : ''),
     short: f.levelText,
     low: f.tone === 'red',
   };
@@ -95,7 +99,7 @@ export function FuelTag({ f }: { f: Fuel | undefined }) {
       }}
     >
       <PumpIcon />
-      {c.short}
+      <bdi>{c.short}</bdi>
     </span>
   );
 }
@@ -106,7 +110,7 @@ export function LowFuelChip({ on, count, onToggle }: { on: boolean; count: numbe
     <button
       type="button"
       onClick={onToggle}
-      title={on ? 'Showing low fuel and fuel drain vehicles only' : 'Show only vehicles with low fuel or a fuel drain'}
+      title={T(on ? 'fuel.lowOn' : 'fuel.lowOff')}
       aria-pressed={on}
       style={{
         height: 24,
@@ -127,7 +131,7 @@ export function LowFuelChip({ on, count, onToggle }: { on: boolean; count: numbe
       }}
     >
       <PumpIcon />
-      Low fuel {count}
+      {T('fuel.lowN', { n: count })}
     </button>
   );
 }
@@ -154,14 +158,14 @@ export interface FuelTile {
 /** The info card's Fuel figure (design `fuel`): live = now, playback = at `progress` (0..1). */
 export function fuelTile(f: Fuel | undefined, progress: number | null = null): FuelTile {
   if (!f || !f.hasSensor)
-    return { text: 'No sensor', color: '#8A94A6', w: '0%', title: 'No fuel sensor fitted', used: '' };
+    return { text: T('fuel.noSensor'), color: '#8A94A6', w: '0%', title: T('fuel.noSensorFitted'), used: '' };
   if (f.noData)
     return {
       text: '—',
       color: '#8A94A6',
       w: '0%',
-      title: 'Fuel sensor has not reported yet',
-      used: 'Used today —',
+      title: T('fuel.notReportedYet'),
+      used: T('fuel.usedTodayNone'),
     };
   const hist = progress != null;
   let pct = f.levelPct;
@@ -177,19 +181,23 @@ export function fuelTile(f: Fuel | undefined, progress: number | null = null): F
     text: `${L} L · ${pct}%`,
     color,
     w: pct + '%',
-    used: `Used ${hist ? 'so far' : 'today'} ${used} L`,
-    title: `Fuel: ${L} L of ${f.capacity} L (${pct}%)${f.offline ? ' · sensor offline, last reading' : ''}\nThreshold: ${f.threshold}% · ${f.fuelType}`,
+    used: T(hist ? 'fuel.usedSoFar' : 'fuel.usedToday', { v: used }),
+    title:
+      T('fuel.tileTitle', { l: L, cap: f.capacity, pct }) +
+      (f.offline ? T('fuel.offlineLastReading') : '') +
+      '\n' +
+      T('fuel.threshold', { v: f.threshold, type: Tor('fuel.type.' + f.fuelType, f.fuelType) }),
   };
 }
 
 /** The info card's fuel sensor icon colour and tooltip (design `sensors.fuel`). */
 export function fuelSensor(f: Fuel | undefined) {
-  if (!f || !f.hasSensor) return { color: '#C9CFD6', title: 'Fuel sensor: not fitted' };
+  if (!f || !f.hasSensor) return { color: '#C9CFD6', title: T('fuel.notFitted') };
   if (f.offline || f.noData)
-    return { color: '#8A94A6', title: `Fuel sensor: ${f.offline ? 'offline' : 'no data'} (${f.sensorId})` };
+    return { color: '#8A94A6', title: T(f.offline ? 'fuel.sensorOffline' : 'fuel.sensorNoData', { id: f.sensorId }) };
   return {
     color: f.tone === 'red' ? '#E0161A' : f.tone === 'amber' ? '#F76C09' : '#0E7F5E',
-    title: `Fuel sensor: ${f.sensorType} (${f.sensorId})\nLevel: ${f.levelText}`,
+    title: T('fuel.sensorTitle', { type: f.sensorType, id: f.sensorId, v: f.levelText }),
   };
 }
 
@@ -204,7 +212,7 @@ export function fuelBadge(f: Fuel | undefined) {
     pct: f.levelPct + '%',
     bg: off ? '#EEF0F3' : low ? '#E1181B' : f.tone === 'amber' ? '#FFF0E8' : '#E6F5EF',
     fg: off ? '#6B7685' : low ? '#fff' : f.tone === 'amber' ? '#C2410C' : '#0B7A55',
-    text: `Fuel ${f.levelText}${f.status !== 'Normal' ? ' (' + f.status + ')' : ''}`,
+    text: T('fuel.badge', { v: f.levelText }) + (f.status !== 'Normal' ? ' (' + statusText(f.status) + ')' : ''),
   };
 }
 export function FuelBadge({ f }: { f: Fuel | undefined }) {
@@ -248,7 +256,7 @@ export function fuelPins(f: Fuel | undefined, progress: number, at: (fr: number)
   const n = f.series.length - 1 || 12;
   return routeEvents(f).map((e, i) => {
     const fr = e.t / n;
-    const title = `${e.kind === 'refuel' ? 'Refuel +' : e.kind === 'leak' ? 'Fuel leakage while moving −' : 'Fuel theft −'}${e.litres} L · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`;
+    const title = `${T(e.kind === 'refuel' ? 'fuel.pinRefuel' : e.kind === 'leak' ? 'fuel.pinLeak' : 'fuel.pinTheft')}${e.litres} L · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`;
     return {
       id: `fuel-${i}`,
       at: at(fr),
@@ -367,9 +375,9 @@ export function PlaybackFuelPanel({
               color: '#fff',
             }}
           >
-            <span style={{ fontSize: 13, fontWeight: 700 }}>Fuel Monitoring</span>
-            <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 700 }}>{plate}</span>
-            <button type="button" aria-label="Close fuel monitoring" style={closeBtn} onClick={() => setOpen(false)}>
+            <span style={{ fontSize: 13, fontWeight: 700 }}>{T('fuel.title')}</span>
+            <span style={{ marginInlineStart: 'auto', fontSize: 12, fontWeight: 700 }}>{plate}</span>
+            <button type="button" aria-label={T('fuel.closePanel')} style={closeBtn} onClick={() => setOpen(false)}>
               ✕
             </button>
           </div>
@@ -386,7 +394,7 @@ export function PlaybackFuelPanel({
             boxShadow: 'inset 0 0 0 1px #E9ECEF',
           }}
         >
-          {f?.hasSensor ? 'The fuel sensor on this vehicle has not reported yet.' : 'This vehicle has no fuel sensor fitted.'}
+          {T(f?.hasSensor ? 'fuel.panelNotReported' : 'fuel.panelNoSensor')}
         </div>
       </Shell>
     );
@@ -412,12 +420,12 @@ export function PlaybackFuelPanel({
     const passed = evs.filter((e) => e.t <= tNow);
     const last = passed[passed.length - 1];
     const word = (e: FuelEvent, past: boolean) =>
-      e.kind === 'refuel' ? (past ? 'Refuelled +' : 'Refuel +') : e.kind === 'leak' ? (past ? 'Leakage −' : 'Leakage while moving −') : 'Theft −';
+      T(e.kind === 'refuel' ? (past ? 'fuel.refuelled' : 'fuel.pinRefuel') : e.kind === 'leak' ? (past ? 'fuel.leakage' : 'fuel.leakMoving') : 'fuel.theft');
     const evNote = last
-      ? `${word(last, true)}${last.litres} L at ${at(last.t)}`
+      ? `${word(last, true)}${T('fuel.litresAt', { l: last.litres, t: at(last.t) })}`
       : evs.length
-        ? `${evs.length} fuel event${evs.length > 1 ? 's' : ''} ahead`
-        : 'No refuel, theft or leakage';
+        ? T(evs.length > 1 ? 'fuel.eventsAhead' : 'fuel.eventAhead', { n: evs.length })
+        : T('fuel.noEvents');
     const col = f.offline ? '#8A94A6' : lvl < f.threshold ? '#E1181B' : lvl < 30 ? '#E8590C' : '#0B9467';
     const thY = Y(f.threshold);
     curText = `${L} L · ${lvl}%`;
@@ -443,12 +451,12 @@ export function PlaybackFuelPanel({
             }}
           >
             <PumpIcon size={18} />
-            <span style={{ fontSize: 13, fontWeight: 700 }}>Fuel Monitoring</span>
+            <span style={{ fontSize: 13, fontWeight: 700 }}>{T('fuel.title')}</span>
             <span
               style={{
-                marginLeft: 'auto',
-                paddingLeft: 12,
-                borderLeft: '1px solid rgba(255,255,255,.35)',
+                marginInlineStart: 'auto',
+                paddingInlineStart: 12,
+                borderInlineStart: '1px solid rgba(255,255,255,.35)',
                 fontSize: 12,
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
@@ -458,8 +466,8 @@ export function PlaybackFuelPanel({
             </span>
             <button
               type="button"
-              title="Close"
-              aria-label="Close fuel monitoring"
+              title={T('common.close')}
+              aria-label={T('fuel.closePanel')}
               style={closeBtn}
               onClick={() => setOpen(false)}
             >
@@ -473,16 +481,19 @@ export function PlaybackFuelPanel({
         <div style={{ background: '#fff', borderRadius: 12, padding: '10px 12px', boxShadow: 'inset 0 0 0 1px #E9ECEF' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 700 }}>Fuel level during playback</div>
+              <div style={{ fontSize: 12, fontWeight: 700 }}>{T('fuel.levelDuring')}</div>
               <div style={{ fontSize: 10.5, color: '#6B7685', marginTop: 2 }}>
-                {f.fuelType} · {f.capacity} L tank{f.offline ? ' · sensor offline' : ''}
+                {Tor('fuel.type.' + f.fuelType, f.fuelType)} · {T('fuel.tank', { v: f.capacity })}
+                {f.offline ? T('fuel.offlineShort') : ''}
               </div>
             </div>
-            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+            <div style={{ textAlign: 'end', flexShrink: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: col, whiteSpace: 'nowrap' }}>
-                {L} L · {lvl}%
+                <bdi>
+                  {L} L · {lvl}%
+                </bdi>
               </div>
-              <div style={{ fontSize: 10, color: '#6B7685' }}>at {at(tNow)}</div>
+              <div style={{ fontSize: 10, color: '#6B7685' }}>{T('fuel.at', { t: at(tNow) })}</div>
             </div>
           </div>
           <div
@@ -532,7 +543,7 @@ export function PlaybackFuelPanel({
             {evs.map((e, k) => (
               <span
                 key={k}
-                title={`${word(e, false)}${e.litres} L at ${at(e.t)} (${e.before}% → ${e.after}%)`}
+                title={`${word(e, false)}${T('fuel.litresAt', { l: e.litres, t: at(e.t) })} (${e.before}% → ${e.after}%)`}
                 style={{
                   position: 'absolute',
                   left: `${(X(e.t) / W) * 100}%`,
@@ -560,16 +571,16 @@ export function PlaybackFuelPanel({
               }}
             />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#6B7685', marginTop: 4 }}>
+          <div style={{ display: 'flex', direction: 'ltr', justifyContent: 'space-between', fontSize: 10, color: '#6B7685', marginTop: 4 }}>
             {axis.map((a, k) => (
               <span key={k}>{a}</span>
             ))}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 10, color: '#4B5563', marginTop: 6 }}>
-            {legend(<span style={{ width: 12, borderTop: '2px solid #0B1B2B' }} />, 'Level')}
-            {legend(dot('#0B9467'), 'Refuel')}
-            {legend(dot('#E1181B'), 'Theft')}
-            {legend(<span style={{ width: 12, borderTop: '2px dashed #E1181B' }} />, `Threshold ${f.threshold}%`)}
+            {legend(<span style={{ width: 12, borderTop: '2px solid #0B1B2B' }} />, T('fuel.lgLevel'))}
+            {legend(dot('#0B9467'), T('fuel.lgRefuel'))}
+            {legend(dot('#E1181B'), T('fuel.lgTheft'))}
+            {legend(<span style={{ width: 12, borderTop: '2px dashed #E1181B' }} />, T('fuel.lgThreshold', { v: f.threshold }))}
           </div>
           <div
             style={{
@@ -610,8 +621,8 @@ export function PlaybackFuelPanel({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          title="Show fuel monitoring"
-          aria-label="Show fuel monitoring"
+          title={T('fuel.showPanel')}
+          aria-label={T('fuel.showPanel')}
           style={{
             pointerEvents: 'auto',
             position: 'absolute',
@@ -634,7 +645,7 @@ export function PlaybackFuelPanel({
           }}
         >
           <PumpIcon size={14} />
-          Fuel · {curText}
+          {T('fuel.btn', { v: curText })}
         </button>
       )}
     </div>

@@ -6,7 +6,8 @@
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Frame, type PopupKind } from './Frame';
-import { NOT_ASSIGNED } from '../model';
+import { NOT_ASSIGNED, operatorText } from '../model';
+import { pt } from './locales';
 import { VehPanel } from './VehPanel';
 import {
   I,
@@ -61,11 +62,11 @@ function CallOperator({ v, toast }: { v: PV; toast: (msg: string) => void }) {
       <a
         className="nb-call"
         href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-        title={`Call ${v.operator} · ${phone}`}
-        aria-label={`Call ${v.operator}`}
+        title={pt('nearby.callTitle', { name: v.operator, phone })}
+        aria-label={pt('nearby.call', { name: v.operator })}
         onClick={(e) => {
           e.stopPropagation();
-          toast(`Calling ${v.operator} · ${phone} (demo)`);
+          toast(pt('nearby.calling', { name: v.operator, phone }));
         }}
       >
         <I d={IC.phone} size={14} />
@@ -75,11 +76,11 @@ function CallOperator({ v, toast }: { v: PV; toast: (msg: string) => void }) {
     <button
       type="button"
       className="nb-call"
-      title="No operator assigned"
-      aria-label="No operator assigned"
+      title={pt('nearby.noOperator')}
+      aria-label={pt('nearby.noOperator')}
       onClick={(e) => {
         e.stopPropagation();
-        toast('No operator assigned');
+        toast(pt('nearby.noOperator'));
       }}
     >
       <I d={IC.phone} size={14} />
@@ -137,7 +138,7 @@ export function NearbyPopup({
     // the selected vehicle: the only pin that ripples
     const me = pinMarker(c, sel, true, { zIndexOffset: 1000 })
       .addTo(map)
-      .bindTooltip(`<span class="nb-lab"><i style="background:${st(sel.status).dot}"></i>${sel.plate}</span>`, {
+      .bindTooltip(`<span class="nb-lab"><i style="background:${st(sel.status).dot}"></i><bdi>${sel.plate}</bdi></span>`, {
         permanent: true,
         direction: 'top',
         offset: [0, -16],
@@ -157,7 +158,7 @@ export function NearbyPopup({
       list.forEach((p) => {
         const m = pinMarker(p.ll, p.v, false)
           .addTo(map)
-          .bindTooltip(p.v.plate + ' · ' + fmtD(p.d) + ' away');
+          .bindTooltip(p.v.plate + ' · ' + pt('nearby.away', { d: fmtD(p.d) }));
         m.on('click', () => {
           setSelNear(p.v.id);
           listBox.current
@@ -210,12 +211,12 @@ export function NearbyPopup({
 
   const radius = (
     <div className="pp-hplay nb-hrad">
-      <div className="pp-tl" role="group" aria-label="Search radius">
+      <div className="pp-tl" role="group" aria-label={pt('nearby.radiusAria')}>
         <span className="nb-radic" aria-hidden="true">
           <I d={IC.radar} size={14} />
         </span>
-        <span className="nb-radlb">Radius</span>
-        <b className="pp-tl-now nb-km">{km} km</b>
+        <span className="nb-radlb">{pt('nearby.radius')}</span>
+        <b className="pp-tl-now nb-km">{pt('nearby.km', { n: km })}</b>
         <div className="pp-tl-track nb-rtrack">
           <i className="pp-tl-fill" style={{ width: pct }} />
           {NB_STEPS.map((s, i) => (
@@ -228,7 +229,7 @@ export function NearbyPopup({
             max={4}
             step={1}
             value={stepI}
-            aria-label="Search radius"
+            aria-label={pt('nearby.radiusAria')}
             onChange={(e) => setStep(+e.target.value)}
           />
           <div className="nb-steps">
@@ -256,7 +257,7 @@ export function NearbyPopup({
       head={v}
       navV={sel}
       icon={<IcoNearby size={16} tone="white" />}
-      title="Nearby Vehicles"
+      title={pt('nearby.title')}
       extra={
         <>
           <span className="pp-hchip">
@@ -296,19 +297,19 @@ export function NearbyPopup({
                 <IcoNearby size={18} tone="green" />
               </span>
               <div className="nb-hd2">
-                <b>Nearby Vehicles</b>
+                <b>{pt('nearby.title')}</b>
                 <small className="nb-cnt">
-                  {list.length} vehicle{list.length === 1 ? '' : 's'} within {km} km
+                  {pt(list.length === 1 ? 'nearby.count1' : 'nearby.countN', { n: list.length, km })}
                 </small>
               </div>
             </div>
             <div className="nb-row1" style={{ margin: '10px 0 4px' }}>
-              <span style={{ color: 'var(--st-text-soft, #3A4654)' }}>Show nearby vehicles on map</span>
+              <span style={{ color: 'var(--st-text-soft, #3A4654)' }}>{pt('nearby.showOnMap')}</span>
               <button
                 type="button"
                 className={'pp-sw nb-show' + (show ? ' on' : '')}
-                style={{ marginLeft: 'auto' }}
-                aria-label="Show nearby vehicles on map"
+                style={{ marginInlineStart: 'auto' }}
+                aria-label={pt('nearby.showOnMap')}
                 onClick={() => setShow(!show)}
               />
             </div>
@@ -323,21 +324,21 @@ export function NearbyPopup({
                   >
                     {p.v.img ? <Pic src={p.v.img} /> : <span style={{ width: 52 }} />}
                     <div className="t">
-                      <b>{p.v.plate}</b>
+                      <b><bdi>{p.v.plate}</bdi></b>
                       <small>
                         <I d={IC.shield} size={12} />
-                        {hasDriver(p.v) ? p.v.operator : NOT_ASSIGNED}
+                        {operatorText(hasDriver(p.v) ? p.v.operator : NOT_ASSIGNED)}
                       </small>
                       <TintChip s={p.v.status} />
                     </div>
                     <div className="r">
-                      <span>{fmtD(p.d)} away</span>
+                      <span>{pt('nearby.away', { d: fmtD(p.d) })}</span>
                       <CallOperator v={p.v} toast={toast} />
                     </div>
                   </div>
                 ))
               ) : (
-                <div style={{ textAlign: 'center', color: 'var(--st-text-muted, #6B7685)', padding: '18px 6px' }}>No vehicles within {km} km.</div>
+                <div style={{ textAlign: 'center', color: 'var(--st-text-muted, #6B7685)', padding: '18px 6px' }}>{pt('nearby.none', { km })}</div>
               )}
             </div>
           </div>

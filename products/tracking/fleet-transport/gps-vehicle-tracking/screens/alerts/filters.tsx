@@ -8,6 +8,8 @@ import { Dropdown, Icon } from '../smart-track/kit';
 import { HistoryDateField } from '../tracking/ported/date-field';
 import { TreeChecklist } from '../tracking/ported/kit';
 import { addDays, localStamp, startOfDay, today } from './time';
+import { useT } from '@iotify/ui';
+import { NS, typeText } from './locales';
 
 /* ------------------------------------------------------------------ filter value */
 
@@ -34,13 +36,13 @@ export const DEFAULT_FILTER: AlertFilter = {
   types: null,
 };
 
-/** The Date toggle, in this order (IT-0085). */
+/** The Date toggle, in this order (IT-0085). `key`: its text under 'filter.' (translated where shown). */
 export const PRESETS = [
-  { id: 'TODAY', label: 'Today' },
-  { id: 'YESTERDAY', label: 'Yesterday' },
-  { id: 'WEEK', label: 'Last 7 days' },
-  { id: 'MONTH', label: 'Last 30 days' },
-  { id: CUSTOM, label: 'Custom date' },
+  { id: 'TODAY', label: 'Today', key: 'today' },
+  { id: 'YESTERDAY', label: 'Yesterday', key: 'yesterday' },
+  { id: 'WEEK', label: 'Last 7 days', key: 'week' },
+  { id: 'MONTH', label: 'Last 30 days', key: 'month' },
+  { id: CUSTOM, label: 'Custom date', key: 'custom' },
 ];
 const PRESET_DAYS: Record<string, [number, number]> = {
   TODAY: [0, 0],
@@ -140,6 +142,7 @@ type Range = Pick<AlertFilter, 'range' | 'from' | 'to' | 'ft' | 'tt'>;
 
 /** Track History's Date toggle and date field (IT-0085). */
 function DateFilter({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
+  const t = useT(NS);
   const now = today();
   const [openKey, setOpenKey] = useState(0);
   const custom = value.range === CUSTOM;
@@ -152,7 +155,7 @@ function DateFilter({ value, onChange }: { value: Range; onChange: (r: Range) =>
   return (
     <div className="td-afilter__field td-afilter__date">
       <span className="td-afilter__label" id="td-afilter-date-l">
-        Date
+        {t('filter.date')}
       </span>
       <div className="td-afilter__seg" role="radiogroup" aria-labelledby="td-afilter-date-l">
         {PRESETS.map((p) => {
@@ -171,7 +174,7 @@ function DateFilter({ value, onChange }: { value: Range; onChange: (r: Range) =>
                 } else onChange({ range: p.id, from: '', to: '', ft: '', tt: '' });
               }}
             >
-              {p.label}
+              {t(`filter.${p.key}`)}
             </button>
           );
         })}
@@ -214,10 +217,14 @@ export function AlertFilters({
   onApply: (f: AlertFilter) => void;
   onClose: () => void;
 }) {
+  const t = useT(NS);
   const box = useRef<HTMLDivElement>(null);
   const vehicleIds = useMemo(() => vehicles.flatMap((g) => g.items.map((v) => v.id)), [vehicles]);
   const typeIds = useMemo(() => alertNames.map((t) => t.id), [alertNames]);
-  const typeTree = useMemo(() => [{ id: 'types', label: '', items: alertNames }], [alertNames]);
+  const typeTree = useMemo(
+    () => [{ id: 'types', label: '', items: alertNames.map((n) => ({ id: n.id, label: typeText(n.id, n.label) })) }],
+    [alertNames],
+  );
   const [draft, setDraft] = useState(value);
   const patch = (p: Partial<AlertFilter>) => setDraft((d) => ({ ...d, ...p }));
   const vins = draft.vins ?? new Set(vehicleIds);
@@ -260,46 +267,46 @@ export function AlertFilters({
     });
 
   return (
-    <div ref={box} className="td-afilter" role="dialog" aria-label="Alert filters">
+    <div ref={box} className="td-afilter" role="dialog" aria-label={t('filter.dialog')}>
       <DateFilter value={draft} onChange={patch} />
       <div className="td-afilter__field">
-        <span className="td-afilter__label">Operator</span>
+        <span className="td-afilter__label">{t('filter.operator')}</span>
         <Dropdown
           id="td-afilter-op"
           icon="UserRound"
-          aria-label="Operator"
+          aria-label={t('filter.operator')}
           value={draft.operator}
           onChange={(operator) => patch({ operator })}
-          options={[{ value: '', label: 'All operators' }]}
+          options={[{ value: '', label: t('filter.allOperators') }]}
         />
       </div>
       <div className="td-afilter__row">
         <div className="td-afilter__pick">
           <TreeChecklist
             id="td-afilter-veh"
-            label="Vehicle"
-            placeholder="Search vehicle or group…"
+            label={t('filter.vehicle')}
+            placeholder={t('filter.searchVehicle')}
             groups={vehicles}
             selected={vins}
             counts
             onChange={(s: Set<string>) => patch({ vins: s })}
           />
           {vehicleIds.length > 0 && vins.size === 0 && (
-            <small className="td-afilter__warn">Pick at least one.</small>
+            <small className="td-afilter__warn">{t('filter.pickOne')}</small>
           )}
         </div>
         <div className="td-afilter__pick">
           <TreeChecklist
             id="td-afilter-type"
-            label="Alert name"
-            placeholder="Search alert name…"
+            label={t('filter.alertName')}
+            placeholder={t('filter.searchAlert')}
             groups={typeTree}
             selected={types}
             counts
             onChange={(s: Set<string>) => patch({ types: s })}
           />
           {typeIds.length > 0 && types.size === 0 && (
-            <small className="td-afilter__warn">Pick at least one.</small>
+            <small className="td-afilter__warn">{t('filter.pickOne')}</small>
           )}
         </div>
       </div>
@@ -309,7 +316,7 @@ export function AlertFilters({
           className="td-btn td-btn--ghost"
           onClick={() => onApply(DEFAULT_FILTER)}
         >
-          Reset
+          {t('filter.reset')}
         </button>
         <button
           type="button"
@@ -317,7 +324,7 @@ export function AlertFilters({
           disabled={badDates || nothingPicked}
           onClick={apply}
         >
-          Apply filters
+          {t('filter.apply')}
         </button>
       </div>
     </div>

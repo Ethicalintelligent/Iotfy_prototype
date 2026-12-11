@@ -15,7 +15,9 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { tr, useLanguage } from '@iotify/ui';
 import { ICONS, type IconNode } from './icons';
+import { NS } from './locales';
 import './shell-fit.css';
 // one close (×) button look on every page (9 Dec 2026, Heeba's request)
 import '../shared/close-button.css';
@@ -304,7 +306,7 @@ export function Table<R>({
   columns,
   rows,
   rowKey,
-  empty = 'No rows.',
+  empty,
   onRowClick,
 }: {
   columns: Column<R>[];
@@ -333,7 +335,7 @@ export function Table<R>({
           {rows.length === 0 ? (
             <tr>
               <td className="td-empty" colSpan={columns.length}>
-                {empty}
+                {empty ?? tr(NS, 'noRows')}
               </td>
             </tr>
           ) : (
@@ -393,7 +395,7 @@ export function Modal({
             type="button"
             className="td-icon-btn td-icon-btn--sm td-modal__close"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={tr(NS, 'close')}
           >
             <Icon name="X" size={15} />
           </button>
@@ -490,14 +492,16 @@ export function Dropdown({
   const [pos, setPos] = useState<{
     top?: number;
     bottom?: number;
-    left: number;
+    left?: number;
+    right?: number;
     minWidth: number;
     maxHeight: number;
   } | null>(null);
   const [query, setQuery] = useState('');
+  const { dir } = useLanguage();
   const all =
     placeholder !== undefined
-      ? [{ value: '', label: placeholder || 'Select…' }, ...options]
+      ? [{ value: '', label: placeholder || tr(NS, 'select') }, ...options]
       : options;
   const current = all.find((o) => o.value === value);
   const isPlaceholder = value === '' && placeholder !== undefined;
@@ -512,7 +516,8 @@ export function Dropdown({
     const up = below < 240 && above > below;
     setPos({
       ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
-      left: r.left,
+      // right to left: the menu's right edge on the field's right edge
+      ...(dir === 'rtl' ? { right: window.innerWidth - r.right } : { left: r.left }),
       minWidth: r.width,
       maxHeight: Math.max(120, Math.min(320, (up ? above : below) - 6)),
     });
@@ -526,8 +531,13 @@ export function Dropdown({
   useLayoutEffect(() => {
     const el = menu.current;
     if (!pos || !el) return;
+    if (pos.right !== undefined) {
+      const under = 8 - el.getBoundingClientRect().left;
+      if (under > 0) el.style.right = `${Math.max(8, pos.right - under)}px`;
+      return;
+    }
     const over = el.getBoundingClientRect().right - (window.innerWidth - 8);
-    if (over > 0) el.style.left = `${Math.max(8, pos.left - over)}px`;
+    if (over > 0) el.style.left = `${Math.max(8, (pos.left ?? 0) - over)}px`;
   }, [pos]);
 
   useEffect(() => {
@@ -635,7 +645,8 @@ export function Dropdown({
             style={{
               top: pos.top,
               bottom: pos.bottom,
-              left: pos.left,
+              left: pos.left ?? 'auto',
+              right: pos.right,
               minWidth: fit ? pos.minWidth : Math.max(pos.minWidth, 220),
               width: fit ? pos.minWidth : undefined,
               maxHeight: pos.maxHeight,
@@ -649,8 +660,8 @@ export function Dropdown({
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search…"
-                  aria-label={`Search ${ariaLabel ?? 'options'}`}
+                  placeholder={tr(NS, 'search')}
+                  aria-label={tr(NS, 'searchIn', { what: ariaLabel ?? tr(NS, 'options') })}
                   autoComplete="off"
                 />
               </label>
@@ -674,7 +685,7 @@ export function Dropdown({
               ))}
               {!shown.length && (
                 <li className="td-pop__none" role="presentation">
-                  No results found
+                  {tr(NS, 'noResults')}
                 </li>
               )}
             </ul>
@@ -687,10 +698,10 @@ export function Dropdown({
 
 /* ------------------------------------------------------------------ states */
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
   return (
     <p className="gp-state" role="status">
-      <Icon name="Loader" size={18} className="gp-spin" /> {label}
+      <Icon name="Loader" size={18} className="gp-spin" /> {label ?? tr(NS, 'loading')}
     </p>
   );
 }
@@ -703,7 +714,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
       {onRetry && (
         <button type="button" className="td-link" onClick={onRetry}>
           <Icon name="RotateCcw" size={13} />
-          Retry
+          {tr(NS, 'retry')}
         </button>
       )}
     </div>

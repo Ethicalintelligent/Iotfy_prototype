@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { cx } from '../cx';
 import { Chip, EmptyState, Icon } from './basics';
 import type { IconName } from '../icons';
+import { useT } from '../i18n';
 
 /** Calls `onEscape` when Esc is pressed while `active`. */
 export function useEscape(active: boolean, onEscape: () => void) {
@@ -111,6 +112,7 @@ interface ToastItem extends Required<Pick<ToastOptions, 'type' | 'title'>> {
 
 /** Wrap the app once; then call `useToast()` anywhere. */
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const tShell = useT('shell');
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -162,7 +164,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   className="ui-toast__x"
-                  aria-label="Dismiss"
+                  aria-label={tShell('common.dismiss')}
                   onClick={() => dismiss(t.id)}
                 >
                   <Icon name="close" size={14} />
@@ -424,9 +426,10 @@ export function HeaderSearch({
   query,
   onQueryChange,
   results,
-  placeholder = 'Search…',
-  hint = 'Type to search pages, vehicles and more.',
+  placeholder,
+  hint,
 }: HeaderSearchProps) {
+  const t = useT('shell');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
@@ -479,7 +482,7 @@ export function HeaderSearch({
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
-        title="Search everything (Ctrl+K)"
+        title={t('search.everything')}
         onMouseDown={(e) => {
           if (e.target !== input.current && !(e.target as Element).closest('button')) {
             e.preventDefault();
@@ -492,10 +495,10 @@ export function HeaderSearch({
           ref={input}
           type="search"
           value={query}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('search.placeholder')}
           autoComplete="off"
           spellCheck={false}
-          aria-label="Search"
+          aria-label={t('search.label')}
           aria-autocomplete="list"
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
@@ -523,7 +526,7 @@ export function HeaderSearch({
           <button
             type="button"
             className="ui-hsearch__x"
-            aria-label="Clear search"
+            aria-label={t('search.clear')}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               onQueryChange('');
@@ -542,18 +545,18 @@ export function HeaderSearch({
             ref={list}
             className="ui-hsearch__dd"
             role="listbox"
-            aria-label="Search suggestions"
+            aria-label={t('search.suggestionsLabel')}
             style={{ left: pos.left, top: pos.top, width: pos.width }}
             // Keep the cursor in the field while picking with the mouse.
             onMouseDown={(e) => e.preventDefault()}
           >
             {!q ? (
-              <div className="ui-hsearch__empty">{hint}</div>
+              <div className="ui-hsearch__empty">{hint ?? t('search.hint')}</div>
             ) : !results.length ? (
-              <div className="ui-hsearch__empty">No results for “{q}”</div>
+              <div className="ui-hsearch__empty">{t('search.noResults', { q })}</div>
             ) : (
               <>
-                <div className="ui-hsearch__hd">Suggestions</div>
+                <div className="ui-hsearch__hd">{t('search.suggestions')}</div>
                 {results.map((r, i) => (
                   <button
                     key={r.id}

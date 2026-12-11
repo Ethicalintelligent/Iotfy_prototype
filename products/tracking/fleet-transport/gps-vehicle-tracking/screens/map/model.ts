@@ -7,6 +7,8 @@
 // the same status on both pages (e.g. Overspeed in Grid View is Overspeed here).
 import { demoRecordFor, demoUpdatedAt } from '../grid/demo';
 import { num, type DemoRecord, type Status as GridStatus } from '../grid/model';
+import { tr } from '@iotify/ui';
+import { NS } from './locales';
 
 /* ------------------------------------------------------------------ vehicles */
 
@@ -244,12 +246,12 @@ export const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLo
 export function ago(ts: string, now = Date.now()) {
   const s = Math.max(0, Math.round((now - Date.parse(ts)) / 1000));
   return s < 60
-    ? 'just now'
+    ? tr(NS, 'ago.now')
     : s < 3600
-      ? `${Math.round(s / 60)} min ago`
+      ? tr(NS, 'ago.min', { n: Math.round(s / 60) })
       : s < 86400
-        ? `${Math.floor(s / 3600)} h ago`
-        : `${Math.floor(s / 86400)} d ago`;
+        ? tr(NS, 'ago.h', { n: Math.floor(s / 3600) })
+        : tr(NS, 'ago.d', { n: Math.floor(s / 86400) });
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -262,7 +264,7 @@ export const clock = (ms: number) => {
 export const clock12 = (ms: number) => {
   const d = new Date(ms);
   const h = d.getHours();
-  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${tr(NS, h < 12 ? 'unit.am' : 'unit.pm')}`;
 };
 
 export const coords = (lat: number, lng: number) => `${lat.toFixed(5)}, ${lng.toFixed(5)}`;

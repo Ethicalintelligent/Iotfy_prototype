@@ -2,7 +2,9 @@
 // Live data and actions only: the ticket's history (useTicketData events) as messages, comments and
 // attachments through apply(), status / assign / resolve / reopen / edit / delete as before.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { AGENTS, PRIORITY, ROLE_TEXT, isActive, left, ms, sentence, shortId, size } from './format';
+import { useT } from '@iotify/ui';
+import { AGENTS, PRIORITY, isActive, left, ms, roleText, sentence, shortId, size } from './format';
+import { NS, authorText, historyText, tt } from './locales';
 import { Dropdown, Kv, RIcon, StatusPill, whenLong, whenShort } from './ref-ui';
 import type { Ticket, TicketAction, TicketData } from './useTicketData';
 import type { TicketEventsRow, TicketAttachmentsRow } from '@iotify/data';
@@ -41,14 +43,14 @@ export function assignedBy(t: Ticket, data: TicketData): { by: string; at: strin
         (x.kind === 'Edited' && /assignee to /i.test(x.body ?? '')),
     )
     .pop();
-  if (!e) return { by: 'Set when raised', at: t.created_at ?? null };
+  if (!e) return { by: tt('info.setWhenRaised'), at: t.created_at ?? null };
   const by =
     e.author === 'System'
       ? e.kind === 'Escalated'
-        ? 'System (SLA escalation)'
-        : 'System (automatic)'
+        ? tt('info.systemSla')
+        : tt('info.systemAuto')
       : e.author;
-  return { by: by === data.user ? `${by} (You)` : by, at: e.created_at ?? null };
+  return { by: by === data.user ? `${by}${tt('common.youSuffix')}` : by, at: e.created_at ?? null };
 }
 export const eventsOf = (data: TicketData, id: string) =>
   data.events.filter((e) => e.ticket_id === id).sort((a, b) => ms(a.created_at) - ms(b.created_at));
@@ -81,6 +83,7 @@ export function Chat({
   onReopen: (t: Ticket) => void;
   onFollowUp: (t: Ticket) => void;
 }) {
+  const tx = useT(NS);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -110,7 +113,7 @@ export function Chat({
       () => {
         setSending(false);
         setReply('');
-        toast('Comment added');
+        toast(tx('toast.commentAdded'));
       },
       (msg: string) => {
         setSending(false);
@@ -122,7 +125,7 @@ export function Chat({
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    if (f.size > MAX_FILE) return toast(`${f.name} is larger than 1 MB`, true);
+    if (f.size > MAX_FILE) return toast(tx('toast.tooLarge', { name: f.name }), true);
     const rd = new FileReader();
     rd.onload = () =>
       void run(
@@ -131,9 +134,9 @@ export function Chat({
           id: t.id,
           file: { name: f.name, type: f.type, size: f.size, dataUrl: String(rd.result) },
         },
-        `${f.name} attached`,
+        tx('toast.attached', { name: f.name }),
       );
-    rd.onerror = () => toast(`${f.name} could not be read`, true);
+    rd.onerror = () => toast(tx('toast.unreadable', { name: f.name }), true);
     rd.readAsDataURL(f);
   };
 
@@ -141,16 +144,23 @@ export function Chat({
     const name = e.body.replace(/^Attached\s+/, '');
     return files.find((f) => f.file_name === name);
   };
-  const who = (name: string) => (name === data.user ? 'You' : name);
+  const who = (name: string) => (name === data.user ? tx('common.you') : authorText(name));
 
   return (
-    <section className="tr-card tr-chat" aria-label="Conversation">
+    <section className="tr-card tr-chat" aria-label={tx('chat.label')}>
       <header className="tr-chat__head">
         <div className="tr-chat__titles">
           <span className="tr-chat__subj">{t.subject}</span>
           <span className="tr-chat__type">
             {sentence(t.category)}
-            {t.plate && t.plate !== '—' ? ` · ${t.plate}` : ''}
+            {t.plate && t.plate !== '—' ? (
+              <>
+                {' · '}
+                <bdi>{t.plate}</bdi>
+              </>
+            ) : (
+              ''
+            )}
           </span>
         </div>
         {(t.can.edit || t.can.delete) && (
@@ -159,8 +169,8 @@ export function Chat({
               <button
                 type="button"
                 className="tr-ibtn"
-                aria-label="Edit ticket"
-                title="Edit ticket"
+                aria-label={tx('chat.edit')}
+                title={tx('chat.edit')}
                 onClick={() => onEdit(t)}
               >
                 <RIcon name="edit" size={13} />
@@ -170,8 +180,8 @@ export function Chat({
               <button
                 type="button"
                 className="tr-ibtn is-danger"
-                aria-label="Delete ticket"
-                title="Delete ticket"
+                aria-label={tx('chat.delete')}
+                title={tx('chat.delete')}
                 onClick={() => onDelete(t)}
               >
                 <RIcon name="trash" size={13} />
@@ -186,7 +196,9 @@ export function Chat({
           const isNew = e.id === firstNew;
           const divider = isNew && (
             <div key={`${e.id}-new`} className="tr-new" role="separator">
-              {newIds.size === 1 ? '1 new message' : `${newIds.size} new messages`}
+              {newIds.size === 1
+                ? tx('chat.newMessage')
+                : tx('chat.newMessages', { n: newIds.size })}
             </div>
           );
           if (e.kind === 'Created') {
@@ -200,9 +212,12 @@ export function Chat({
               </div>,
               t.source === 'Alert' && (
                 <div key={`${e.id}-alert`} className="tr-sys is-alert">
-                  Raised from a {sentence(t.alert_type, true)} alert · {whenShort(t.alert_at)}
+                  {tx('chat.raisedFrom', {
+                    type: sentence(t.alert_type, true),
+                    at: whenShort(t.alert_at),
+                  })}
                   {t.alert_location ? ` · ${t.alert_location}` : ''}
-                  <small>Demo alert</small>
+                  <small>{tx('common.demoAlert')}</small>
                 </div>
               ),
             ];
@@ -223,7 +238,7 @@ export function Chat({
                         className="tr-file"
                         href={f.data_url}
                         download={f.file_name}
-                        title={`Download ${f.file_name}`}
+                        title={tx('chat.download', { name: f.file_name })}
                       >
                         <span className="tr-file__icon">
                           <RIcon name="file" size={14} />
@@ -243,7 +258,7 @@ export function Chat({
           return [
             divider,
             <div key={e.id} className="tr-sys">
-              {e.body}
+              {historyText(e.body)}
               <small>
                 {who(e.author)} · {whenShort(e.created_at)}
               </small>
@@ -252,7 +267,7 @@ export function Chat({
         })}
         {t.resolution && !isActive(t) && (
           <div className="tr-sys">
-            Resolution: {t.resolution}
+            {tx('chat.resolution', { text: t.resolution })}
             <small>{whenShort(t.resolved_at)}</small>
           </div>
         )}
@@ -263,21 +278,22 @@ export function Chat({
           <div className="tr-warn" role="note">
             <RIcon name="clock" size={14} />
             <div>
-              <b>Awaiting confirmation</b>
+              <b>{tx('chat.awaiting')}</b>
               <span>
-                This ticket closes automatically {data.settings.auto_close_days} days after it was
-                resolved. <b>Auto-closure date: {autoClose(t, data.settings.auto_close_days)}</b>
+                {tx('chat.closesAfter', { days: data.settings.auto_close_days })}{' '}
+                <b>
+                  {tx('chat.autoCloseDate', {
+                    date: autoClose(t, data.settings.auto_close_days),
+                  })}
+                </b>
               </span>
             </div>
           </div>
-          <span className="tr-foot__msg">
-            The support team has marked this ticket as resolved. Confirm whether the issue has been
-            fixed.
-          </span>
+          <span className="tr-foot__msg">{tx('chat.resolvedMsg')}</span>
           <div className="tr-foot__btns">
             {t.can.reopen && (
               <button type="button" className="tr-btn tr-btn--ghost" onClick={() => onReopen(t)}>
-                Reopen ticket
+                {tx('chat.reopen')}
               </button>
             )}
             {t.next.includes('Closed') && (
@@ -287,11 +303,11 @@ export function Chat({
                 onClick={() =>
                   void run(
                     { kind: 'status', id: t.id, status: 'Closed' },
-                    `${shortId(t.id)} is now closed`,
+                    tx('toast.nowClosed', { id: shortId(t.id) }),
                   )
                 }
               >
-                Confirm resolution
+                {tx('chat.confirm')}
               </button>
             )}
           </div>
@@ -300,18 +316,18 @@ export function Chat({
         <div className="tr-foot">
           <span className="tr-foot__msg">
             {t.status === 'Closed'
-              ? 'This ticket is closed. If the issue returns, reopen it or create a new ticket.'
-              : 'This ticket is resolved.'}
+              ? tx('chat.closedMsg')
+              : tx('chat.isResolved')}
           </span>
           <div className="tr-foot__btns">
             {t.can.reopen && (
               <button type="button" className="tr-link" onClick={() => onReopen(t)}>
-                Reopen ticket
+                {tx('chat.reopen')}
               </button>
             )}
             {data.can.create && (
               <button type="button" className="tr-link" onClick={() => onFollowUp(t)}>
-                Create follow-up ticket
+                {tx('chat.followUp')}
               </button>
             )}
           </div>
@@ -319,8 +335,8 @@ export function Chat({
       ) : t.can.comment ? (
         <div className="tr-compose">
           <textarea
-            placeholder="Type your message"
-            aria-label="Message"
+            placeholder={tx('chat.placeholder')}
+            aria-label={tx('chat.message')}
             maxLength={2000}
             value={reply}
             onChange={(e) => setReply(e.target.value)}
@@ -329,7 +345,7 @@ export function Chat({
             }}
           />
           {t.can.attach && (
-            <label className="tr-attach" title="Attach file (max 1 MB)" aria-label="Attach file">
+            <label className="tr-attach" title={tx('chat.attach')} aria-label={tx('chat.attachAria')}>
               <RIcon name="clip" size={15} />
               <input type="file" hidden onChange={attach} />
             </label>
@@ -337,7 +353,7 @@ export function Chat({
           <button
             type="button"
             className="tr-send"
-            aria-label="Send"
+            aria-label={tx('chat.send')}
             disabled={!reply.trim() || sending}
             onClick={send}
           >
@@ -346,7 +362,7 @@ export function Chat({
         </div>
       ) : (
         <div className="tr-foot">
-          <span className="tr-foot__msg">{ROLE_TEXT[data.role] ?? ''}</span>
+          <span className="tr-foot__msg">{roleText(data.role)}</span>
         </div>
       )}
     </section>
@@ -374,6 +390,7 @@ export function Info({
   toast: (text: string, isError?: boolean) => void;
   onResolve: (t: Ticket) => void;
 }) {
+  const tx = useT(NS);
   const run = (action: TicketAction, done: string) =>
     apply(action).then(
       () => toast(done),
@@ -386,43 +403,49 @@ export function Info({
   const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
   const moves = t.next.filter((s) => s !== 'Closed' || t.status !== 'Resolved');
   const LABEL: Record<string, string> = {
-    Open: 'Back to open',
-    'In Progress': 'Start progress',
-    'On Hold': 'Put on hold',
-    Resolved: 'Resolve',
-    Closed: 'Close',
+    Open: tx('info.toOpen'),
+    'In Progress': tx('info.toProgress'),
+    'On Hold': tx('info.toHold'),
+    Resolved: tx('info.toResolved'),
+    Closed: tx('info.toClosed'),
   };
   return (
-    <aside className="tr-card tr-info" aria-label="Ticket details">
+    <aside className="tr-card tr-info" aria-label={tx('info.label')}>
       <div className="tr-info__top">
-        <Kv label="Ticket ID">{shortId(t.id)}</Kv>
+        <Kv label={tx('info.ticketId')}>{shortId(t.id)}</Kv>
         <StatusPill status={t.status} />
       </div>
-      <Kv label="Requested by">
+      <Kv label={tx('info.requestedBy')}>
         {t.reporter || '—'}
-        {mine ? ' (You)' : ''}
+        {mine ? tx('common.youSuffix') : ''}
       </Kv>
       {/* Priority, Vehicle and Source on one row (Heeba, 9 Dec 2026) */}
       <div className="tr-grid3">
         <div className="tr-kv">
-          <span>Priority</span>
+          <span>{tx('info.priority')}</span>
           <b>
-            <span className={`tr-prio tone-${pt}`}>{t.priority}</span>
+            <span className={`tr-prio tone-${pt}`}>{sentence(t.priority)}</span>
           </b>
         </div>
-        <Kv label="Vehicle">{t.plate}</Kv>
+        <Kv label={tx('info.vehicle')}>
+          <bdi>{t.plate}</bdi>
+        </Kv>
         <div className="tr-kv">
-          <span>Source</span>
-          <b>{t.source === 'Alert' ? `Alert · ${sentence(t.alert_type)}` : 'Manual'}</b>
+          <span>{tx('info.source')}</span>
+          <b>
+            {t.source === 'Alert'
+              ? tx('info.alertSource', { type: sentence(t.alert_type) })
+              : sentence('Manual')}
+          </b>
         </div>
       </div>
-      <Kv label="Category">{sentence(t.category)}</Kv>
+      <Kv label={tx('info.category')}>{sentence(t.category)}</Kv>
       <div className="tr-kv">
-        <span>Assigned to</span>
+        <span>{tx('info.assignedTo')}</span>
         {t.can.assign ? (
           <Dropdown
             value={t.assignee ?? ''}
-            label="Assign to"
+            label={tx('info.assignTo')}
             placeholder="—"
             options={[
               ...(t.assignee && !AGENTS.includes(t.assignee)
@@ -434,7 +457,7 @@ export function Info({
               who !== t.assignee &&
               void run(
                 { kind: 'assign', id: t.id, assignee: who },
-                `${shortId(t.id)} assigned to ${who}`,
+                tx('toast.assigned', { id: shortId(t.id), who }),
               )
             }
           />
@@ -444,7 +467,7 @@ export function Info({
       </div>
       {asg && (
         <div className="tr-kv">
-          <span>Assigned by</span>
+          <span>{tx('info.assignedBy')}</span>
           <b>
             {asg.by}
             {asg.at && <small className="tr-kv__when">{whenLong(asg.at)}</small>}
@@ -452,36 +475,36 @@ export function Info({
         </div>
       )}
       <div className="tr-kv">
-        <span>SLA due</span>
+        <span>{tx('info.slaDue')}</span>
         <b className={t.overdue ? 'is-late' : undefined}>
           {isActive(t) ? `${whenLong(t.due_at)} · ${left(t)}` : '—'}
         </b>
         {(!!t.escalation_level || !!t.reopen_count) && (
           <div className="tr-kv__tags">
             {!!t.escalation_level && (
-              <span className="tr-tag">Escalated L{t.escalation_level}</span>
+              <span className="tr-tag">{tx('info.escalated', { n: t.escalation_level })}</span>
             )}
             {!!t.reopen_count && (
-              <span className="tr-tag is-orange">Reopened ×{t.reopen_count}</span>
+              <span className="tr-tag is-orange">{tx('info.reopened', { n: t.reopen_count })}</span>
             )}
           </div>
         )}
       </div>
       <div className="tr-grid2">
-        <Kv label="Created by">{t.reporter || '—'}</Kv>
-        <Kv label="Created on">{whenLong(t.created_at)}</Kv>
-        <Kv label="Last updated by">{last.by}</Kv>
-        <Kv label="Last updated on">{whenLong(last.at)}</Kv>
+        <Kv label={tx('info.createdBy')}>{t.reporter || '—'}</Kv>
+        <Kv label={tx('info.createdOn')}>{whenLong(t.created_at)}</Kv>
+        <Kv label={tx('info.lastBy')}>{authorText(last.by)}</Kv>
+        <Kv label={tx('info.lastOn')}>{whenLong(last.at)}</Kv>
       </div>
       <div className="tr-rule" />
-      <div className="tr-steps" aria-label="Progress">
+      <div className="tr-steps" aria-label={tx('info.progress')}>
         {STEPS.map((s, i) => (
           <div key={s} className={`tr-step${i < at ? ' is-done' : i === at ? ' is-cur' : ''}`}>
             <div className="tr-step__rail">
               <span className="tr-step__num">{i + 1}</span>
               {i < STEPS.length - 1 && <span className="tr-step__line" />}
             </div>
-            <b>{i === 1 && t.status === 'On Hold' ? 'On hold' : sentence(s)}</b>
+            <b>{i === 1 && t.status === 'On Hold' ? tx('info.onHold') : sentence(s)}</b>
           </div>
         ))}
       </div>
@@ -490,7 +513,7 @@ export function Info({
           <div className="tr-rule" />
           <div className="tr-acts">
             <div className="tr-kv">
-              <span>Change status</span>
+              <span>{tx('info.changeStatus')}</span>
             </div>
             <div className="tr-acts__row">
               {moves.map((s) => (
@@ -503,7 +526,7 @@ export function Info({
                       ? onResolve(t)
                       : void run(
                           { kind: 'status', id: t.id, status: s },
-                          `${shortId(t.id)} is now ${sentence(s, true)}`,
+                          tx('toast.nowStatus', { id: shortId(t.id), status: sentence(s, true) }),
                         )
                   }
                 >

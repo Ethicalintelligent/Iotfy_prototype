@@ -956,3 +956,14 @@ body:has(.st-tickets .tr) .ui-ph__back::first-letter {
 body:has(.st-tickets .tr) .ui-ph__sep {
   margin: 0 2px;
 }
+
+/* Arabic (right-to-left), 10 Dec 2026: the banner picture moves to the left edge (mirrored, so
+   its fade still faces the text) and the "›" arrows point left. Only under [dir='rtl']. */
+[dir='rtl'] .st-tickets .sc-visual img {
+  right: auto;
+  left: 0;
+  transform: scaleX(-1);
+}
+[dir='rtl'] .st-tickets :is(.sc-more, .sc-topic__chev) svg {
+  transform: scaleX(-1);
+}

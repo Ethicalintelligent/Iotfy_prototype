@@ -40,10 +40,11 @@ import { Empty, Img, Pill, Seg, cssVars } from './parts';
 import { MARKER_STATUS, liveChip, useTodayTrack } from './tiles';
 import { TrackerMap, VehicleMarkerIcon, type ShareInfo, type TrackerPin } from './trackerMap';
 import { stepEvents } from '../shared/playback';
+import { ct, kmhText, kmText, statusText } from './locales';
 
 const TABS = [
-  { id: 'live' as const, label: 'Live Track', icon: 'Navigation' },
-  { id: 'history' as const, label: 'Track History', icon: 'Route' },
+  { id: 'live' as const, label: 'overview.tabLive', icon: 'Navigation' },
+  { id: 'history' as const, label: 'overview.tabHistory', icon: 'Route' },
 ];
 const MAX_DAYS = 7;
 
@@ -100,7 +101,7 @@ export function Overview({
         aria-labelledby={titleId}
       >
         <h2 id={titleId} className="td-sr">
-          Live Monitor: {row.name}
+          {ct('overview.liveMonitor', { name: row.name })}
         </h2>
         <header className="td-tracker__head">
           <Img
@@ -115,16 +116,22 @@ export function Overview({
             <strong>{row.name}</strong>
             <small>{row.vehicle.code}</small>
           </span>
-          <Pill tone={row.status.tone}>{row.status.label}</Pill>
+          <Pill tone={row.status.tone}>{statusText(row.status.id, row.status.label)}</Pill>
           <NearbyButton row={row} rows={rows} />
           <span className="td-tracker__tabs">
-            <Seg label="Tracking view" size="sm" value={view} onChange={setView} options={TABS} />
+            <Seg
+              label={ct('overview.trackingView')}
+              size="sm"
+              value={view}
+              onChange={setView}
+              options={TABS.map((t) => ({ ...t, label: ct(t.label) }))}
+            />
           </span>
           <button
             type="button"
             className="td-icon-btn td-icon-btn--sm td-modal__close"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={ct('common.close')}
             autoFocus
           >
             <Icon name="X" size={15} />
@@ -157,7 +164,7 @@ function vehicleInfo(row: Row, tel: Telemetry | undefined) {
   const v = row.vehicle;
   return {
     model: [v.make, v.model].filter(Boolean).join(' ') || undefined,
-    operator: v.operator?.name ?? 'Not assigned',
+    operator: v.operator?.name ?? ct('common.notAssigned'),
     operatorId: v.operator?.tagId || undefined,
     odometerKm: tel?.odometerKm ?? v.odometerKm ?? undefined,
     gpsSatellites: tel?.gps === false ? 0 : (tel?.satellites ?? undefined),
@@ -182,13 +189,14 @@ function liveShare(
 ): ShareInfo | null {
   if (statusId === 'never') return null;
   const moving = statusId === 'moving' || statusId === 'overspeed' || statusId === 'towed';
+  const name = statusText(statusId, label);
   const line = moving
-    ? `${label} · ${kmh} km/h · at ${clock12(ts)}`
+    ? ct('overview.shareMoving', { label: name, kmh: kmhText(kmh), time: clock12(ts) })
     : statusId === 'offline'
-      ? `Last seen at ${clock12(ts)}`
+      ? ct('overview.shareLastSeen', { time: clock12(ts) })
       : since != null
-        ? `${label} since ${clock12(since)}`
-        : `${label} · at ${clock12(ts)}`;
+        ? ct('overview.shareSince', { label: name, time: clock12(since) })
+        : ct('overview.shareAt', { label: name, time: clock12(ts) });
   return { plate, lat: at[0], lng: at[1], statusLine: line };
 }
 /** When the vehicle stopped moving (original: EU). */
@@ -207,8 +215,8 @@ function LiveTracker({ row }: { row: Row }) {
       <div className="td-trk td-trk--live">
         <Empty
           icon="Hourglass"
-          title="No live position yet"
-          text={`${row.name} has not transmitted any location today.`}
+          title={ct('tile.noLive')}
+          text={ct('tile.noLiveText', { name: row.name })}
         />
       </div>
     );
@@ -219,7 +227,7 @@ function LiveTracker({ row }: { row: Row }) {
   const moving = st.id === 'moving' || st.id === 'overspeed' || st.id === 'towed';
   const last = day.trips[day.trips.length - 1];
   const since = moving ? (last?.ongoing ? last.start : ts) : stoppedSince(day.points, ts);
-  const sinceLabel = moving ? 'Moving since' : st.id === 'idle' ? 'Idle since' : 'Stopped since';
+  const sinceKey = moving ? 'overview.movingSince' : st.id === 'idle' ? 'overview.idleSince' : 'overview.stoppedSince';
   const s = day.summary;
   const tel = telemetryOf(row.id, row.vehicle.index, row.vehicle.odometerKm);
   const info = vehicleInfo(row, tel);
@@ -237,7 +245,7 @@ function LiveTracker({ row }: { row: Row }) {
                 <Icon name="Flag" size={11} />
                 <span className="td-marker__tip">
                   {/* IT-0056 (Live track #69): no trip count on the live map. */}
-                  <strong>Start of day</strong>
+                  <strong>{ct('overview.startOfDay')}</strong>
                   {clock12(first.t)}
                 </span>
               </>
@@ -255,7 +263,7 @@ function LiveTracker({ row }: { row: Row }) {
           <>
             <Icon name="SquareParking" size={11} />
             <span className="td-marker__tip">
-              <strong>Stopped {hm(x.durationMin)}</strong>
+              <strong>{ct('overview.stoppedFor', { d: hm(x.durationMin) })}</strong>
               {clock12(x.start)} · {latLngText(x.at)}
             </span>
           </>
@@ -276,7 +284,7 @@ function LiveTracker({ row }: { row: Row }) {
           />
           <span className="td-marker__tip">
             <strong>{row.name}</strong>
-            {st.label} · {kmh} km/h
+            {statusText(st.id, st.label)} · {kmhText(kmh)}
           </span>
         </>
       ),
@@ -295,18 +303,18 @@ function LiveTracker({ row }: { row: Row }) {
     : [];
   const odo = tel?.odometerKm ?? row.vehicle.odometerKm;
   const fields: { label: string; icon: string; value: string; tone?: string; warn?: boolean }[] = [
-    { label: 'Operator', icon: 'UserRound', value: row.vehicle.operator?.name || 'Not assigned' },
-    { label: 'Operator ID', icon: 'IdCard', value: row.vehicle.operator?.tagId || '—' },
+    { label: ct('overview.operator'), icon: 'UserRound', value: row.vehicle.operator?.name || ct('common.notAssigned') },
+    { label: ct('overview.operatorId'), icon: 'IdCard', value: row.vehicle.operator?.tagId || '—' },
     {
-      label: 'Odometer',
+      label: ct('overview.odometer'),
       icon: 'Milestone',
-      value: odo == null ? '—' : `${Math.round(odo).toLocaleString('en-IN')} km`,
+      value: odo == null ? '—' : kmText(Math.round(odo).toLocaleString('en-IN')),
     },
     // Fuel design (8 Dec 2026): today's level from the shared fuel data (demo)
     {
-      label: 'Fuel',
+      label: ct('overview.fuel'),
       icon: 'Fuel',
-      value: row.fuel?.hasSensor ? row.fuel.levelText : 'No sensor',
+      value: row.fuel?.hasSensor ? row.fuel.levelText : ct('common.noSensor'),
       tone:
         row.fuel?.hasSensor && !row.fuel.noData && !row.fuel.offline
           ? row.fuel.tone === 'grey'
@@ -317,12 +325,12 @@ function LiveTracker({ row }: { row: Row }) {
     ...doors,
   ];
   const kpis = [
-    { label: 'Distance', value: `${s.distanceKm} km`, icon: 'Milestone', tone: 'blue' },
+    { label: ct('overview.distance'), value: kmText(s.distanceKm), icon: 'Milestone', tone: 'blue' },
     // IT-0056 (Live track #69): no Trips figure in live tracking.
-    { label: 'Stops', value: day.stops.length, icon: 'SquareParking', tone: 'amber' },
+    { label: ct('overview.stops'), value: day.stops.length, icon: 'SquareParking', tone: 'amber' },
     {
-      label: 'Max speed',
-      value: `${s.maxSpeed} km/h`,
+      label: ct('overview.maxSpeed'),
+      value: kmhText(s.maxSpeed),
       icon: 'Gauge',
       tone: s.maxSpeed > profile.overspeedKmh ? 'red' : 'orange',
     },
@@ -349,7 +357,7 @@ function LiveTracker({ row }: { row: Row }) {
           <div>
             <dt>
               <Icon name="MapPin" size={13} />
-              Location
+              {ct('overview.location')}
             </dt>
             <dd title={latLngText([p.lat, p.lng])}>
               {p.locationName?.trim() || latLngText([p.lat, p.lng])}
@@ -358,10 +366,10 @@ function LiveTracker({ row }: { row: Row }) {
           <div>
             <dt>
               <Icon name="KeyRound" size={13} />
-              Ignition
+              {ct('overview.ignition')}
             </dt>
             <dd className={p.ignition ? 'is-on' : ''}>
-              {p.ignition == null ? '—' : p.ignition ? 'On' : 'Off'}
+              {p.ignition == null ? '—' : p.ignition ? ct('common.on') : ct('common.off')}
             </dd>
           </div>
           {fields.map((f) => (
@@ -378,7 +386,7 @@ function LiveTracker({ row }: { row: Row }) {
           ))}
         </dl>
         <div className="td-live__today">
-          <h3 className="td-trk__h">Today</h3>
+          <h3 className="td-trk__h">{ct('overview.today')}</h3>
           <div className="td-trk__kpis">
             {kpis.map((k) => (
               <div key={k.label} className={`td-trk__kpi tone-${k.tone}`}>
@@ -405,7 +413,7 @@ function LiveTracker({ row }: { row: Row }) {
             <div className="td-live__top">
               <div className={liveChip(stale, true)}>
                 {stale ? <Icon name="WifiOff" size={14} /> : <i className="td-live-dot" />}
-                <span>{stale ? 'Last known position' : 'Live'}</span>
+                <span>{stale ? ct('overview.lastKnown') : ct('overview.live')}</span>
               </div>
             </div>
             <SpeedHud
@@ -416,16 +424,19 @@ function LiveTracker({ row }: { row: Row }) {
               panel={panel}
             >
               <div className="td-trk__state">
-                <Pill tone={st.tone}>{st.label}</Pill>
+                <Pill tone={st.tone}>{statusText(st.id, st.label)}</Pill>
                 {/* IT-0056 (Live track #71/#72): how long, not since when. */}
                 {!stale && (
-                  <small title={`${sinceLabel} ${clock12(since)}`}>
-                    {st.id === 'moving' ? 'Running' : st.label} for {hm(Math.max(0, Date.now() - since) / 6e4)}
+                  <small title={ct(sinceKey, { time: clock12(since) })}>
+                    {ct('overview.forDuration', {
+                      status: statusText(st.id, st.label),
+                      d: hm(Math.max(0, Date.now() - since) / 6e4),
+                    })}
                   </small>
                 )}
                 <small className={stale ? 'is-warn' : ''}>
                   <Icon name="Clock" size={12} />
-                  Updated {updatedText(ts)}
+                  {ct('overview.updated', { when: updatedText(ts) })}
                 </small>
               </div>
             </SpeedHud>
@@ -467,7 +478,7 @@ function daysOf(span: { first: string; last: string }, w: Settings['window']) {
 const shortDay = (d: string) => fmtIsoDate(d);
 const ampm = (t: string) => {
   const [h = 0, m = 0] = t.split(':').map(Number);
-  return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? ct('unit.am') : ct('unit.pm')}`;
 };
 const allStatuses = (s: string[]) => STATUSES.every((x) => s.includes(x));
 function segStatus(a: Point, b: Point, limit: number) {
@@ -759,7 +770,7 @@ function HistoryTracker({
         onClick={() => setFilterOpen((o) => !o)}
       >
         <Icon name="Funnel" size={14} />
-        History filter
+        {ct('overview.historyFilter')}
       </button>
     </span>
   );
@@ -800,17 +811,19 @@ function HistoryTracker({
           icon="Route"
           title={
             byOperator
-              ? 'No trips by the selected operators'
+              ? ct('overview.noTripsOps')
               : multi
-                ? 'No trips on these days'
-                : 'No trips on this day'
+                ? ct('overview.noTripsDays')
+                : ct('common.noTripsOnDay')
           }
           text={
             byOperator
-              ? `${ops.join(', ')} did not drive ${row.name} ${multi ? `from ${longDay(span.first)} to ${longDay(span.last)}` : `on ${longDay(dayKey)}`}. Change the operators in the History Filter.`
+              ? multi
+                ? ct('overview.textOpsRange', { ops: ops.join(', '), name: row.name, from: longDay(span.first), to: longDay(span.last) })
+                : ct('overview.textOpsDay', { ops: ops.join(', '), name: row.name, day: longDay(dayKey) })
               : multi
-                ? `${row.name} did not move from ${longDay(span.first)} to ${longDay(span.last)}. Pick other days in the History Filter.`
-                : `${row.name} did not move on ${longDay(dayKey)}. Pick another day in the History Filter.`
+                ? ct('overview.textRange', { name: row.name, from: longDay(span.first), to: longDay(span.last) })
+                : ct('overview.textDay', { name: row.name, day: longDay(dayKey) })
           }
         >
           {filterAction}
@@ -844,7 +857,7 @@ function HistoryTracker({
         <>
           <Icon name="Flag" size={11} />
           <span className="td-marker__tip">
-            <strong>Start · {clock12(first.start)}</strong>
+            <strong>{ct('overview.startAt', { time: clock12(first.start) })}</strong>
             {latLngText(first.points[0]!.at)}
           </span>
         </>
@@ -867,8 +880,7 @@ function HistoryTracker({
             <Icon name="SquareParking" size={11} />
             <span className="td-marker__tip">
               <strong>
-                Stop · {hm(x.durationMin)}
-                {x.ongoing ? ' (ongoing)' : ''}
+                {ct(x.ongoing ? 'overview.stopForOngoing' : 'overview.stopFor', { d: hm(x.durationMin) })}
               </strong>
               {clock12(x.start)} – {clock12(x.end)} · {latLngText(x.at)}
             </span>
@@ -886,7 +898,7 @@ function HistoryTracker({
               <>
                 <EndPin />
                 <span className="td-marker__tip">
-                  <strong>End · {clock12(last.end)}</strong>
+                  <strong>{ct('overview.endAt', { time: clock12(last.end) })}</strong>
                   {latLngText(last.points[last.points.length - 1]!.at)}
                 </span>
               </>
@@ -910,7 +922,7 @@ function HistoryTracker({
             <strong>
               {row.name} · {clock12(player.t)}
             </strong>
-            {at.moving ? `${at.speed} km/h` : 'Stopped'}
+            {at.moving ? kmhText(at.speed) : statusText('stopped')}
           </span>
         </>
       ),
@@ -923,7 +935,10 @@ function HistoryTracker({
         plate,
         lat: at.at[0],
         lng: at.at[1],
-        statusLine: `History · ${shortDay(isoDay(new Date(player.t))).replace(/^0/, '')} · at ${clock12(player.t)}`,
+        statusLine: ct('overview.shareHistory', {
+          date: shortDay(isoDay(new Date(player.t))).replace(/^0/, ''),
+          time: clock12(player.t),
+        }),
       }
     : null;
   const panel: PanelInfo = {
@@ -990,7 +1005,7 @@ function HistoryTracker({
                   <span ref={anchor} style={{ display: 'block' }}>
                     <MapFilterButton
                       size={32}
-                      title="History filter"
+                      title={ct('overview.historyFilter')}
                       open={filterOpen}
                       count={changedCount(settings) + (ops.length ? 1 : 0)}
                       onClick={() => setFilterOpen((o) => !o)}
@@ -1008,10 +1023,12 @@ function HistoryTracker({
               >
                 <div className="td-trk__state">
                   <strong>{clock12(player.t)}</strong>
-                  <small>{tripNow ? `Trip ${tripNow.index}` : stopNow ? 'Stopped' : '—'}</small>
+                  <small>
+                    {tripNow ? ct('overview.trip', { n: tripNow.index }) : stopNow ? statusText('stopped') : '—'}
+                  </small>
                   <small>
                     <Icon name="Milestone" size={12} />
-                    {s.distanceKm} km · {s.trips} trip{s.trips === 1 ? '' : 's'}
+                    {ct(s.trips === 1 ? 'overview.tripsOne' : 'overview.tripsMany', { km: s.distanceKm, n: s.trips })}
                   </small>
                 </div>
               </SpeedHud>
@@ -1027,7 +1044,7 @@ function HistoryTracker({
             max={end}
             step={15e3}
             value={player.t}
-            aria-label="Playback position"
+            aria-label={ct('overview.playbackPosition')}
             onChange={(e) => player.seek(Number(e.target.value))}
             style={cssVars({
               '--pct': `${end > start ? ((player.t - start) / (end - start)) * 100 : 0}%`,

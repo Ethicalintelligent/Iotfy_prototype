@@ -7,6 +7,8 @@ import { FuelPriceDialog, type PriceVehicle } from '../shared/FuelPriceDialog';
 import { fuelCost, SAR, useFuelRates } from '../shared/fuel';
 import { FUEL_LOSS, FUEL_VALUED, type FuelAlert } from './fuel';
 import type { AlertRow } from './side';
+import { tr, useT } from '@iotify/ui';
+import { NS, litresText, placeText } from './locales';
 
 /** The design's colour per fuel alert (ALERT_META), for the chart's alert line and fill. */
 export const FUEL_HUE: Record<string, string> = {
@@ -26,7 +28,7 @@ export function fuelLitres(type: string, f: FuelAlert) {
   const loss = FUEL_LOSS.has(type);
   const gain = type === 'FUEL_FILLING';
   return {
-    text: `${loss ? '−' : gain ? '+' : ''}${f.litres} L`,
+    text: `${loss ? '−' : gain ? '+' : ''}${tr(NS, 'fuel.litres', { n: f.litres })}`,
     color: loss ? RED : gain ? '#0B7A55' : '#0B1B2B',
   };
 }
@@ -93,6 +95,7 @@ export function FuelCard({
   vehicles: PriceVehicle[];
   onSaveOwn: (vehicleId: string, rate: number | null) => Promise<void>;
 }) {
+  const t = useT(NS);
   const rates = useFuelRates();
   const [priceOpen, setPriceOpen] = useState(false);
   const fu = alert.fuel;
@@ -104,28 +107,29 @@ export function FuelCard({
   const loss = FUEL_LOSS.has(type);
   const stats = [
     type === 'FUEL_DRAIN'
-      ? { label: 'Flat for', value: fu.hours != null ? `${fu.hours} h` : '—', color: '#B45309' }
+      ? { label: t('fuel.flatFor'), value: fu.hours != null ? t('fuel.hours', { n: fu.hours }) : '—', color: '#B45309' }
       : {
-          label:
+          label: t(
             type === 'FUEL_THEFT'
-              ? 'Removed'
+              ? 'fuel.removed'
               : type === 'FUEL_LEAKAGE'
-                ? 'Leaked'
+                ? 'fuel.leaked'
                 : type === 'FUEL_FILLING'
-                  ? 'Filled'
-                  : 'Tank',
-          value: fu.litres != null ? `${fu.litres} L` : `${f.capacity} L`,
+                  ? 'fuel.filled'
+                  : 'fuel.tank',
+          ),
+          value: t('fuel.litres', { n: fu.litres != null ? fu.litres : f.capacity }),
           color: loss ? RED : type === 'FUEL_FILLING' ? '#0B7A55' : '#0B1B2B',
         },
-    { label: 'Before → After', value: fuelLevels(fu), color: '#0B1B2B' },
+    { label: t('fuel.beforeAfter'), value: fuelLevels(fu), color: '#0B1B2B' },
     {
-      label: type === 'FUEL_THEFT' || type === 'FUEL_LEAKAGE' ? 'Value lost' : 'Fuel value',
+      label: t(type === 'FUEL_THEFT' || type === 'FUEL_LEAKAGE' ? 'fuel.valueLost' : 'fuel.value'),
       value,
       color: loss ? RED : '#0B1B2B',
     },
     {
-      label: 'Level now',
-      value: f.levelText,
+      label: t('fuel.levelNow'),
+      value: litresText(f.levelText),
       color: f.tone === 'red' ? RED : f.tone === 'amber' ? '#C2410C' : '#0B1B2B',
     },
   ];
@@ -136,12 +140,12 @@ export function FuelCard({
         <span className="td-badge td-badge--sm tone-brand">
           <Icon name="AlertFuelLow" size={13} />
         </span>
-        <h2>Fuel at this alert</h2>
+        <h2>{t('fuel.title')}</h2>
         <span
           className={`td-avd__fuel-status ${fu.status === 'Active' ? 'is-active' : ''}`}
-          title="Alert status"
+          title={t('fuel.statusTitle')}
         >
-          {fu.status}
+          {t(`fuel.${fu.status}`)}
         </span>
         <span className="td-avd__fuel-sensor">{`${f.sensorType} · ${f.sensorId}`}</span>
       </header>
@@ -155,23 +159,23 @@ export function FuelCard({
       </div>
       <div className="td-avd__fuel-price">
         <span>
-          Fuel price <b>{cost.rate ? `${SAR(cost.rate)} / L` : 'not set'}</b> · {cost.basis}
+          {t('fuel.price')} <b>{cost.rate ? t('fuel.perL', { price: SAR(cost.rate) }) : t('fuel.notSet')}</b> · {cost.basis}
         </span>
         <button type="button" onClick={() => setPriceOpen(true)}>
-          Edit
+          {t('fuel.edit')}
         </button>
       </div>
       {fu.today && f.series.length > 1 && (
         <div className="td-avd__fuel-chart">
           <div className="td-avd__fuel-legend">
-            <span>Tank level today (%)</span>
+            <span>{t('fuel.tankToday')}</span>
             <span>
               <i style={{ borderTopColor: hue }} />
-              Alert
+              {t('fuel.alert')}
             </span>
             <span>
               <i style={{ borderTopColor: '#E1181B' }} />
-              {`Threshold ${f.threshold}%`}
+              {t('fuel.threshold', { pct: f.threshold })}
             </span>
           </div>
           <div className="td-avd__fuel-plot">
@@ -188,7 +192,7 @@ export function FuelCard({
       )}
       <p className="td-avd__fuel-at">
         <Icon name="MapPin" size={14} />
-        {fu.at || '—'}
+        {(fu.at && placeText(fu.at)) || '—'}
       </p>
       {priceOpen && (
         <FuelPriceDialog

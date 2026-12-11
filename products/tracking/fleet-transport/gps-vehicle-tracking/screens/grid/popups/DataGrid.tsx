@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Dropdown } from '../../smart-track/kit';
 import { I, IC, useToast } from './kit';
+import { pt } from './locales';
 
 export interface GridRow {
   /** cell contents as shown */
@@ -93,7 +94,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
     a.download = title.replace(/\s+/g, '-').toLowerCase() + '.csv';
     a.click();
     URL.revokeObjectURL(a.href);
-    toast(`${title} · CSV downloaded (${list.length} rows, demo)`);
+    toast(pt('grid.csvDone', { title, n: list.length }));
   };
   const go = (g: string | number) =>
     setPage(g === 'first' ? 0 : g === 'back' ? cur - 1 : g === 'next' ? cur + 1 : g === 'last' ? pages - 1 : +g);
@@ -105,7 +106,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
           <I d={IC.search} size={15} />
           <input
             type="search"
-            placeholder="Search days"
+            placeholder={pt('grid.searchDays')}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -115,7 +116,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
         </label>
         <button type="button" className={'rg-tbtn rg-freeze' + (freeze ? ' on' : '')} onClick={() => setFreeze(!freeze)}>
           <I d={IC.freeze} size={15} />
-          Freeze columns
+          {pt('grid.freeze')}
         </button>
         <div className="rg-colwrap">
           <button
@@ -127,7 +128,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
             }}
           >
             <I d={IC.sliders} size={15} />
-            Columns
+            {pt('grid.columns')}
           </button>
           {pop === 'cols' && (
             <div className="rg-pop" onClick={(e) => e.stopPropagation()}>
@@ -145,7 +146,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
             </div>
           )}
         </div>
-        <button type="button" className="rg-tbtn rg-ico rg-dl" title="Download CSV" onClick={csv}>
+        <button type="button" className="rg-tbtn rg-ico rg-dl" title={pt('grid.csv')} onClick={csv}>
           <I d={IC.download} />
         </button>
       </div>
@@ -167,13 +168,13 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
           <I d={IC.stack} size={15} />
           {group != null ? (
             <span className="rg-gchip">
-              Grouped by <b>{cols[group]}</b>
-              <button type="button" className="rg-ungroup" title="Remove grouping" onClick={() => setGroup(null)}>
+              {pt('grid.groupedBy')} <b>{cols[group]}</b>
+              <button type="button" className="rg-ungroup" title={pt('grid.ungroup')} onClick={() => setGroup(null)}>
                 <I d={IC.close} size={12} />
               </button>
             </span>
           ) : (
-            <span>Drag a column header here to group rows</span>
+            <span>{pt('grid.dragHere')}</span>
           )}
         </div>
         <div className="rg-scroll">
@@ -204,7 +205,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
                       <button
                         type="button"
                         className="rg-dots"
-                        aria-label="Column menu"
+                        aria-label={pt('grid.colMenu')}
                         onClick={(e) => {
                           e.stopPropagation();
                           setPop(pop === i ? null : i);
@@ -228,22 +229,22 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
                           }}
                         >
                           <button type="button" data-a="asc">
-                            Sort ascending
+                            {pt('grid.asc')}
                           </button>
                           <button type="button" data-a="desc">
-                            Sort descending
+                            {pt('grid.desc')}
                           </button>
                           {sort && sort.i === i && (
                             <button type="button" data-a="clear">
-                              Clear sort
+                              {pt('grid.clearSort')}
                             </button>
                           )}
                           <button type="button" data-a="group">
-                            Group by this column
+                            {pt('grid.group')}
                           </button>
                           {i > 0 && (
                             <button type="button" data-a="hide">
-                              Hide column
+                              {pt('grid.hide')}
                             </button>
                           )}
                         </div>
@@ -257,7 +258,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
                   <th key={i} className={frz(n)}>
                     <input
                       value={f[i]}
-                      aria-label={`Filter ${cols[i]}`}
+                      aria-label={pt('grid.filterCol', { c: cols[i] })}
                       onChange={(e) => {
                         const nf = f.slice();
                         nf[i] = e.target.value;
@@ -275,7 +276,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
               ) : (
                 <tr>
                   <td className="rg-none" colSpan={vis.length}>
-                    No rows match.
+                    {pt('grid.none')}
                   </td>
                 </tr>
               )}
@@ -284,17 +285,17 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
         </div>
         <div className="rg-foot">
           <span className="rg-count">
-            Page <b>{cur + 1}</b> of <b>{pages}</b> · {list.length} total
+            {pt('grid.page')} <b>{cur + 1}</b> {pt('grid.of')} <b>{pages}</b> · {pt('grid.total', { n: list.length })}
           </span>
           <span className="rg-per">
-            Rows per page{' '}
+            {pt('grid.perPage')}{' '}
             <label>
               {per}
               <I d={IC.chev} size={13} />
               {/* The styled list over the box, not the browser's own (bug sheet 4 Dec 2026, #10). */}
               <Dropdown
                 className="td-ddl--ghost"
-                aria-label="Rows per page"
+                aria-label={pt('grid.perPage')}
                 searchable={false}
                 value={String(per)}
                 onChange={(n) => {
@@ -307,10 +308,10 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
           </span>
           <span className="rg-pager">
             <button type="button" disabled={!cur} onClick={() => go('first')}>
-              « First
+              {pt('grid.first')}
             </button>
             <button type="button" disabled={!cur} onClick={() => go('back')}>
-              ‹ Back
+              {pt('grid.back')}
             </button>
             {Array.from({ length: pages }, (_, k) => (
               <button key={k} type="button" className={k === cur ? 'on' : ''} onClick={() => go(k)}>
@@ -318,14 +319,14 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
               </button>
             ))}
             <button type="button" disabled={cur >= pages - 1} onClick={() => go('next')}>
-              Next ›
+              {pt('grid.next')}
             </button>
             <button type="button" disabled={cur >= pages - 1} onClick={() => go('last')}>
-              Last »
+              {pt('grid.last')}
             </button>
           </span>
         </div>
-        <div className="rg-demo">Demo data</div>
+        <div className="rg-demo">{pt('grid.demo')}</div>
       </div>
     </div>
   );

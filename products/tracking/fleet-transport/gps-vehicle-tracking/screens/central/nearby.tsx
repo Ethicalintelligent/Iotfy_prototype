@@ -10,6 +10,7 @@ import '../map/map.fix.css';
 import '../map/icons';
 import type { Row } from './fleet';
 import { Img } from './parts';
+import { ct } from './locales';
 
 function useNearbyKind(rows: Row[]): NearbyKind {
   return useMemo(() => {
@@ -53,10 +54,10 @@ export function NearbyButton({ row, rows }: { row: Row; rows: Row[] }) {
         type="button"
         className="td-btn td-btn--ghost td-tracker__nearby"
         onClick={() => setOpen(true)}
-        title={`Vehicles near ${row.vehicle.code || row.name}`}
+        title={ct('nearby.near', { name: row.vehicle.code || row.name })}
       >
         <Icon name="Radar" size={14} />
-        <span>Nearby</span>
+        <span>{ct('nearby.nearby')}</span>
       </button>
       {open && (
         <ScopeAs scope="st-map">

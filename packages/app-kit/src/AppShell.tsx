@@ -18,6 +18,7 @@ import {
   type IconName,
   type RailSection,
   type SearchResult,
+  useT,
 } from '@iotify/ui';
 import { EditSessionProvider, useLeaveGuard } from './edit';
 import { HeaderSlotTarget } from './header-slot';
@@ -56,6 +57,8 @@ export interface AppShellProps {
   userMenu?: ReactNode;
   /** Extra header tools before the avatar. */
   tools?: ReactNode;
+  /** Language switcher (LanguageSwitch), shown before the bell. Omit where languages are not offered. */
+  languageSwitch?: ReactNode;
   /** Bell menu. Omit to hide the bell. */
   notifications?: ShellNotification[];
   /** Search results beyond the menu pages (assets, products…). */
@@ -77,6 +80,7 @@ export function AppShell(p: AppShellProps) {
 
 function Shell(p: AppShellProps) {
   const guard = useLeaveGuard();
+  const t = useT('shell');
   const [mobile, setMobile] = useState(false);
   const [menu, setMenu] = useState<'notif' | null>(null);
   const [q, setQ] = useState('');
@@ -92,7 +96,7 @@ function Shell(p: AppShellProps) {
     s.items.map((it) => ({
       id: 'page:' + it.key,
       title: it.label,
-      subtitle: `Page · ${s.heading}`,
+      subtitle: t('search.pageIn', { heading: s.heading }),
       icon: it.icon,
       onSelect: () => go(it.key),
     })),
@@ -149,10 +153,11 @@ function Shell(p: AppShellProps) {
             <HeaderSearch query={q} onQueryChange={setQ} results={results} />
             <HeaderSlotTarget side="right" />
             {p.tools}
+            {p.languageSwitch}
             {notes && (
               <IconButton
                 icon="bell"
-                label="Notifications"
+                label={t('notifications.title')}
                 badge={notes.length}
                 active={menu === 'notif'}
                 onClick={() => setMenu(menu === 'notif' ? null : 'notif')}
@@ -163,8 +168,8 @@ function Shell(p: AppShellProps) {
         }
       />
       {p.children}
-      <Popover open={menu === 'notif'} onClose={() => setMenu(null)} label="Notifications">
-        <PopoverHeader label="Notifications">
+      <Popover open={menu === 'notif'} onClose={() => setMenu(null)} label={t('notifications.title')}>
+        <PopoverHeader label={t('notifications.title')}>
           <Chip>{notes?.length ?? 0}</Chip>
         </PopoverHeader>
         {notes?.length ? (
@@ -181,7 +186,7 @@ function Shell(p: AppShellProps) {
             />
           ))
         ) : (
-          <EmptyState>You are all caught up.</EmptyState>
+          <EmptyState>{t('notifications.empty')}</EmptyState>
         )}
       </Popover>
     </ShellFrame>

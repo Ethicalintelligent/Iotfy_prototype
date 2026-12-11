@@ -164,3 +164,305 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+
+/* Last rows (Heeba, 10 Dec 2026): Top 10 Unused Vehicles stands alone in its row with the right
+   half left empty, so Top Drivers and Top Performing Vehicles sit together as the last row. */
+@media (min-width: 1280px) {
+  .st-dash .td-grid__cell:has(> .vs-top--unused) + .td-grid__cell {
+    grid-column: 1 / span var(--span-lg);
+  }
+}
+/* Top Drivers / Top Performing Vehicles end right after their last row (no empty space under the
+   table); a long list still scrolls inside the card from the former fixed height. */
+.st-dash .td-card--fixed.vs-rank {
+  height: auto !important;
+  max-height: 400px;
+}
+
+/* ------------------------------------------------------------------ Arabic, right to left (only under
+   [dir='rtl'], so English is unchanged). Cards, headers, legends and tables follow RTL; time axes and
+   chart data keep their left-to-right order. */
+/* Activity timeline: the hour axis and the status bars run 00:00 → 24:00 left to right (the bars are
+   placed with `left: %`); the vehicle column moves to the right. */
+[dir='rtl'] .st-dash .td-tl__hours,
+[dir='rtl'] .st-dash .td-tl__track {
+  direction: ltr;
+}
+[dir='rtl'] .st-dash .vs-act.td-card .td-tl {
+  padding-right: 0;
+  padding-left: 26px;
+}
+/* The legend: the Arabic day tabs are wider and leave no room for statuses beside them, so every
+   status goes to the row under the tabs; "Time (hours)" starts that row from the right, as it starts
+   it from the left in English. */
+@container vs-act (min-width: 600px) {
+  [dir='rtl'] .st-dash .vs-act .td-card__body > .td-tl__legend {
+    column-gap: 10px;
+    padding-top: 32px;
+  }
+  [dir='rtl'] .st-dash .vs-act .td-tl__legend > span:nth-child(n + 2):nth-child(-n + 5) {
+    order: 3;
+    height: 22px;
+  }
+  [dir='rtl'] .st-dash .vs-act .td-tl__legend > span {
+    gap: 3px;
+  }
+  [dir='rtl'] .st-dash .vs-act .td-tl__legend > .td-tl__axis-label {
+    margin-right: 0;
+    margin-left: auto;
+  }
+}
+/* Odometer chart: the SVG is drawn left to right; its range labels ("0 - 10k") and the two edge notes
+   above it stay where they are in English, so each note still sits over its end of the chart. */
+[dir='rtl'] .st-dash .td-chart svg,
+[dir='rtl'] .st-dash .td-edges {
+  direction: ltr;
+}
+/* Ranges and figures with "+" / "-" keep their reading order ("60+", "0-10"). */
+[dir='rtl'] .st-dash .td-hbars__label,
+[dir='rtl'] .st-dash .td-pcard__hl strong,
+[dir='rtl'] .st-dash .td-kpistrip strong,
+[dir='rtl'] .st-dash .td-pager small {
+  unicode-bidi: isolate;
+}
+[dir='rtl'] .st-dash .td-hbars__label {
+  direction: ltr;
+}
+/* Directional arrows point the reading way: day tabs, carousels and pagers. */
+[dir='rtl'] .st-dash :is(.td-seg-arrow, .td-carousel__arrow, .td-pager__pages button) svg {
+  transform: scaleX(-1);
+}
+/* Map card list: the last heading is drawn by the page's stylesheet as the text "Updated". */
+[dir='rtl'] .st-dash .vs-track .td-track__list thead th:last-child:after {
+  content: attr(data-short);
+}
+
+/* Vehicle Status Summary, larger text (Heeba, 11 Dec 2026): bigger title, labels, numbers and
+   captions than the reference, on one line and never cut with "…", and the tiles keep their
+   height (75px): the icon tile and gaps are a little smaller to make room. */
+.st-dash .vs-status .td-card__title {
+  font-size: 14px;
+}
+.st-dash .vs-status .td-card__meta {
+  font-size: 13px;
+}
+.st-dash .vs-status .td-tile {
+  gap: 0 8px;
+  padding: 10px 6px 10px 8px;
+}
+.st-dash .vs-status .td-tile > .td-badge {
+  width: 40px;
+  height: 40px;
+}
+.st-dash .vs-status .td-tile > .td-badge > svg {
+  width: 22px;
+  height: 22px;
+}
+.st-dash .vs-status .td-tile__label {
+  font-size: 12.5px;
+  line-height: 14px;
+  font-weight: 600;
+  overflow: visible;
+  text-overflow: clip;
+}
+.st-dash .vs-status .td-tile__value {
+  font-size: 27px;
+  line-height: 28px;
+}
+.st-dash .vs-status .td-tile__caption {
+  font-size: 11px;
+  line-height: 13px;
+  overflow: visible;
+  text-overflow: clip;
+}
+@media (max-width: 1365px) {
+  .st-dash .vs-status .td-tile__label {
+    font-size: 12px;
+  }
+  .st-dash .vs-status .td-tile__caption {
+    font-size: 10.5px;
+  }
+}
+
+/* The running "Today Alerts" strip stays fixed under the header while the Dashboard scrolls
+   (Heeba, 11 Dec 2026); a band in the page colour around it hides the content passing under it.
+   The page may be zoomed to fit, so the header height is given in page pixels. */
+.st-dash .td-ticker {
+  position: sticky;
+  top: calc(48px * var(--st-unzoom, 1));
+  z-index: 30;
+}
+/* The space under the header search equals the space above it: 8px (Heeba, 11 Dec 2026; keep it).
+   Search 8px from the top, 32px high; the strip starts 48px from the top, scrolled or not. */
+@media (min-width: 640px) {
+  .st-dash .td-content > .td-ticker:is(:has(+ .td-grid .vs-track), :has(+ .dft-tabrow)) {
+    margin-top: calc(-10px - 6px * var(--st-unzoom, 1));
+  }
+}
+/* The header's fill continues down to the strip, over the full page width, so nothing shows
+   between them while scrolled (Heeba, 11 Dec 2026). Only the gap above is filled: the strip keeps its
+   whole white band, alerts centred with equal space above and below. */
+.st-dash .td-ticker::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -16px;
+  right: -16px;
+  bottom: 100%;
+  height: 6px;
+  background: var(--page);
+  pointer-events: none;
+}
+
+/* Vehicle Activity Overview (Heeba, 11 Dec 2026): a little larger vehicle pictures (34 × 22 → 40 × 26;
+   the vehicle column 6px wider to keep the names whole), and every status of the legend on ONE line
+   under the date tabs ("Time (hours)" at its start), in both languages. The card keeps its size: the
+   legend still shares the first grid row with the tabs, as before. */
+.st-dash .vs-act .td-tl__img {
+  width: 40px;
+  height: 26px;
+}
+.st-dash .vs-act.td-card :is(.td-tl__head, .td-tl__row) {
+  grid-template-columns: 106px minmax(0, 1fr);
+}
+@container vs-act (min-width: 600px) {
+  .st-dash .vs-act .td-card__body > .td-tl__legend {
+    column-gap: 10px;
+    padding-top: 32px;
+    flex-wrap: nowrap;
+  }
+  .st-dash .vs-act .td-tl__legend > span:nth-child(n + 2):nth-child(-n + 5) {
+    order: 3;
+    height: 22px;
+  }
+  .st-dash .vs-act .td-tl__legend > span {
+    gap: 3px;
+  }
+  .st-dash .vs-act .td-tl__legend:before {
+    display: none;
+  }
+}
+/* The status legend centred on the card (Heeba, 11 Dec 2026); "Time (hours)" stays at the start. */
+@container vs-act (min-width: 600px) {
+  .st-dash .vs-act .td-card__body > .td-tl__legend {
+    position: relative;
+    justify-content: center;
+  }
+  .st-dash .vs-act .td-tl__legend > .td-tl__axis-label {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    margin: 0;
+  }
+  [dir='rtl'] .st-dash .vs-act .td-tl__legend > .td-tl__axis-label {
+    left: auto;
+    right: 0;
+  }
+}
+/* Unused Vehicle Summary: square cards centred in the card (Heeba's screenshot, 11 Dec 2026).
+   The card takes the row's height (Top Odometer beside it); each square is the largest that fits two rows. */
+.st-dash .vs-unused .td-card__body {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.st-dash .vs-unused .td-buckets-wrap,
+.st-dash .vs-unused .td-buckets-group {
+  width: auto;
+  height: auto;
+}
+.st-dash .vs-unused .td-buckets {
+  --sq: min(119px, calc((100cqh - 14px) / 2), calc((100cqw - 3 * 18px) / 4));
+  grid-template-columns: repeat(4, var(--sq));
+  grid-auto-rows: var(--sq);
+  gap: 14px 18px;
+}
+.st-dash .vs-unused .td-bucket,
+.st-dash .vs-unused .td-bucket.has-art {
+  min-height: 0;
+  padding: 14px 14px 0;
+}
+.st-dash .vs-unused .td-bucket__range {
+  font-size: 13px;
+  line-height: 16px;
+  gap: 10px;
+}
+.st-dash .vs-unused .td-bucket:before {
+  margin-top: 10px;
+}
+.st-dash .vs-unused .td-bucket strong {
+  font-size: 28px;
+  line-height: 32px;
+  margin-top: 10px;
+}
+.st-dash .vs-unused .td-bucket__unit {
+  font-size: 14px;
+  line-height: 18px;
+  margin-top: 4px;
+}
+.st-dash .vs-unused .td-bucket:after {
+  height: 36px;
+}
+/* Vehicle Activity Overview (Heeba, 11 Dec 2026): a slimmer pager row (22px arrows, less space above and
+   under it) and that room given to the status legend, 6px more above and below it; same card height. */
+@container vs-act (min-width: 600px) {
+  .st-dash .vs-act .td-card__body > .td-tl__legend,
+  [dir='rtl'] .st-dash .vs-act .td-card__body > .td-tl__legend {
+    padding-top: 38px;
+    padding-bottom: 6px;
+  }
+  .st-dash .vs-act .td-tl__legend > .td-tl__axis-label {
+    bottom: 6px;
+  }
+  .st-dash .vs-act .td-card__body {
+    padding-bottom: 8px;
+  }
+  .st-dash .vs-act .td-card__body > .td-tl__foot {
+    margin-top: -4px;
+  }
+}
+.st-dash .vs-act .td-tl__foot .td-seg-arrow {
+  width: 22px;
+  height: 22px;
+}
+/* Top Drivers and Top Performing Vehicles (Heeba, 11 Dec 2026): slimmer table headers (two-line titles
+   kept, tighter lines), rows the same height in both tables, so both cards end with the same space
+   under the last row and lose the extra height. */
+.st-dash .vs-rank .td-rank-table th {
+  height: 38px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  line-height: 14px;
+}
+.st-dash .vs-rank .td-rank-table td {
+  height: 56px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.st-dash .vs-rank .td-card__body {
+  padding: 6px 14px;
+}
+/* Pagination (Heeba, 11 Dec 2026): only the selected page number is filled, with the gradient of its own
+   card's header icon (Odometer green, Overspeed red, Unused blue); arrows and other page numbers keep their look. */
+.st-dash .td-pager__pages button.is-active,
+.st-dash .vs-top .td-pager__pages button.is-active {
+  background: var(--grad-brand);
+  box-shadow: var(--ring-brand);
+  color: #fff;
+}
+.st-dash .vs-top--over .td-pager__pages button.is-active {
+  background: var(--vs-stop-grad);
+  box-shadow: var(--ring-danger);
+}
+.st-dash .vs-top--unused .td-pager__pages button.is-active {
+  background: var(--vs-idle-grad);
+  box-shadow: none;
+}
+/* Top Drivers / Top Performing Vehicles: a little more space under the table header (Heeba, 11 Dec 2026). */
+.st-dash .vs-rank .td-rank-table thead::after {
+  content: '';
+  display: table-row;
+  height: 4px;
+}

@@ -1,0 +1,103 @@
+/* Centralized Tracking, right to left (Arabic), hand-written: every rule is scoped to [dir='rtl'], so the
+   English page is unchanged. The maps stay left to right inside (Leaflet), and the tools drawn on a map
+   (its controls, last-update chip, tool stack, Share, details strip) keep their places on the map. */
+
+/* page tools: the tool group sits at the bar's end (left), the pop-ups line up with its left edge */
+[dir='rtl'] .st-central .vh-multitrack .mt-bar__tools {
+  margin: 0 auto 0 0;
+}
+[dir='rtl'] .st-central .mt-vf,
+[dir='rtl'] .st-central .mt-layout__menu {
+  right: auto;
+  left: 0;
+}
+[dir='rtl'] .st-central .mt-demo-note {
+  right: auto;
+  left: 20px;
+}
+[dir='rtl'] .st-central .vh-multitrack .mt-demo-note--bar {
+  left: auto;
+}
+
+/* picked-vehicle chips */
+[dir='rtl'] .st-central .mt-chips .mt-chip {
+  padding-left: 0;
+  padding-right: 10px;
+}
+[dir='rtl'] .st-central .vh-multitrack.is-picked .mt-bar .mt-chip.mt-chip--split {
+  padding-right: 0;
+  padding-left: 9px;
+}
+
+/* Vehicle Filters / History Filter */
+[dir='rtl'] .st-central .mt-vf__head h3 {
+  padding-left: 0;
+  padding-right: 4px;
+}
+[dir='rtl'] .st-central .mt-vf__tree .td-check.is-all {
+  padding-left: 0;
+  padding-right: 30px;
+}
+[dir='rtl'] .st-central .mt-vf__tree .td-check.is-leaf {
+  padding-left: 0;
+  padding-right: 56px;
+}
+[dir='rtl'] .st-central .mt-vf__tree .td-check.is-all > small {
+  right: auto;
+  left: 8px;
+}
+[dir='rtl'] .st-central .mt-vf__tree .td-afilter__group-head {
+  padding-left: 0;
+  padding-right: 4px;
+}
+[dir='rtl'] .st-central .mt-vf__tree .td-afilter__group-head > small {
+  padding-right: 0;
+  padding-left: 8px;
+}
+[dir='rtl'] .st-central :is(.mt-vf__row, .mt-hrow) .td-ddl .td-ddl__label {
+  text-align: right;
+}
+[dir='rtl'] .st-central :is(.mt-vf__row, .mt-hrow) .td-ddl .td-ddl__chev {
+  right: auto;
+  left: 11px;
+}
+[dir='rtl'] .st-central :is(.mt-hf2__stop, .td-msel__note, .mt-mhf__x, .mt-mhf__sel),
+[dir='rtl'] .st-central .mt-hrow .td-ddl.mt-stop-ddl,
+[dir='rtl'] .st-central .mt-split-sw,
+[dir='rtl'] .st-central .td-msel.mt-msel .td-msel__list .td-check.td-msel__all > small {
+  margin-left: 0;
+  margin-right: auto;
+}
+[dir='rtl'] .st-central .td-msel__note {
+  padding-left: 0;
+  padding-right: 6px;
+}
+[dir='rtl'] .st-central .mt-split-sw > i {
+  left: auto;
+  right: 2px;
+}
+[dir='rtl'] .st-central .mt-split-sw.is-on > i {
+  left: auto;
+  right: 18px;
+}
+[dir='rtl'] .st-central .mt-split-mode {
+  padding-left: 0;
+  padding-right: 38px;
+}
+
+/* the Share pop-up's link stays left to right */
+[dir='rtl'] .st-central .mt-share__link > span {
+  direction: ltr;
+  text-align: left;
+}
+
+/* plates, times and figures with units keep their own order */
+[dir='rtl'] .st-central :is(.mt-figs > span, .mt-upd, .mt-pb__time, .mt-dchip, .mt-date button) {
+  unicode-bidi: isolate;
+}
+
+/* hover cards of the map marks (inside the left-to-right map) read right to left */
+[dir='rtl'] .st-central .gp-tip {
+  direction: rtl;
+  text-align: right;
+}

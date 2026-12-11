@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import type { LatLng } from './analysis';
+import { ct } from './locales';
 import {
   FONT,
   MapControls,
@@ -117,8 +118,8 @@ export function ShareControl({
     <div style={{ position: 'relative', width: size, height: size, fontFamily: FONT }}>
       <button
         type="button"
-        title="Share"
-        aria-label="Share"
+        title={ct('share.share')}
+        aria-label={ct('share.share')}
         aria-pressed={open}
         aria-haspopup="dialog"
         onClick={(e) => {
@@ -154,7 +155,7 @@ export function ShareControl({
           <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 5 }} />
           <div
             role="dialog"
-            aria-label={`Share ${plate}`}
+            aria-label={ct('share.shareOf', { subject: plate })}
             style={{
               position: 'absolute',
               top: 0,
@@ -179,7 +180,7 @@ export function ShareControl({
               <div
                 style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: 1 }}
               >
-                <span style={{ fontSize: 12, fontWeight: 700 }}>Share Tracking</span>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>{ct('share.title')}</span>
                 <span
                   style={{
                     fontSize: 10,
@@ -195,8 +196,8 @@ export function ShareControl({
               <button
                 type="button"
                 onClick={close}
-                title="Close"
-                aria-label="Close share"
+                title={ct('common.close')}
+                aria-label={ct('share.closeShare')}
                 className="gvt-x"
                 style={{
                   width: 22,
@@ -261,7 +262,7 @@ export function ShareControl({
                   <rect x="9" y="9" width="12" height="12" rx="2" />
                   <path d="M5 15V5a2 2 0 0 1 2-2h10" />
                 </Ico>
-                {copied ? 'Copied' : 'Copy link'}
+                {copied ? ct('share.copied') : ct('share.copyLink')}
               </button>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -278,7 +279,7 @@ export function ShareControl({
               {app(
                 href.email,
                 '#EA4335',
-                'Email',
+                ct('share.email'),
                 <Ico s={17}>
                   <rect x="3" y="5" width="18" height="14" rx="2" />
                   <path d="M3 7l9 6 9-6" />

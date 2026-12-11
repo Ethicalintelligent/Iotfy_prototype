@@ -19,6 +19,7 @@ import {
 import type { PriceVehicle } from '../shared/FuelPriceDialog';
 import type { GridVehicle } from './model';
 import type { Vehicle } from './useFleetData';
+import { gt, unitText } from './locales';
 
 /** The design's tone colours. */
 export const TONE: Record<FuelTone, string> = {
@@ -30,7 +31,7 @@ export const TONE: Record<FuelTone, string> = {
 /** The design's indicator "off" grey. */
 export const FUEL_OFF = '#B3B9C0';
 
-/** The filter's "Fuel level" chips: key, label, dot colour. */
+/** The filter's "Fuel level" chips: key, label, dot colour (labels in English; `fuelBandText` shows them). */
 export const FUEL_BANDS: [string, string, string][] = [
   ['low', 'Low fuel', '#E1181B'],
   ['theft', 'Theft detected', '#B42318'],
@@ -41,6 +42,9 @@ export const FUEL_BANDS: [string, string, string][] = [
   ['50-75', '50–75%', '#3AA7B5'],
   ['75-100', '75–100%', '#0B9467'],
 ];
+/** A "Fuel level" chip's label in the language shown (render time). */
+export const fuelBandText = (key: string, label: string) =>
+  /^\d/.test(key) ? label : gt('fuel.band.' + key, { defaultValue: label });
 /** Is a vehicle's fuel in a band? (No sensor or no reading: never.) */
 export function fuelBand(f: Fuel | undefined, b: string): boolean {
   if (!f || !f.hasSensor || f.noData) return false;
@@ -54,10 +58,10 @@ export function fuelBand(f: Fuel | undefined, b: string): boolean {
 }
 
 /** "25 L · 31%" or "No sensor" (card, list). */
-export const fuelText = (f: Fuel | undefined) => (f?.hasSensor ? f.levelText : 'No sensor');
+export const fuelText = (f: Fuel | undefined) => (f?.hasSensor ? unitText(f.levelText) : gt('fuel.noSensor'));
 export const fuelFg = (f: Fuel | undefined) => (f?.hasSensor && !f.noData ? TONE[f.tone] : '#4B5563');
 
-/** Fuel event names and colours (alerts list, events today). */
+/** Fuel event names and colours (alerts list, events today); names in English, `fevName` shows them. */
 export const FEV: Record<FuelEventKind, [string, string]> = {
   refuel: ['Fuel Filling', '#0B9467'],
   theft: ['Fuel Theft', '#E1181B'],
@@ -65,14 +69,17 @@ export const FEV: Record<FuelEventKind, [string, string]> = {
   drain: ['Fuel Drain', '#E8590C'],
   low: ['Fuel Min Threshold', '#E8590C'],
 };
+/** A fuel event's name in the language shown (render time). */
+export const fevName = (kind: FuelEventKind) => gt('fuel.event.' + kind, { defaultValue: FEV[kind][0] });
 export function fevDesc(f: FuelRecord, e: FuelEvent, short = false): string {
+  const at = e.at;
   if (e.kind === 'low')
-    return short ? `${e.after}% left, below ${f.threshold}%` : `Level ${e.after}% is below ${f.threshold}% threshold`;
+    return gt(short ? 'fuel.descLowShort' : 'fuel.descLow', { after: e.after, threshold: f.threshold });
   if (e.kind === 'leak')
-    return `−${e.litres} L over ${e.hours} h while moving (${e.expected} L expected for the distance) · ${e.before}% → ${e.after}% · ${e.at}`;
+    return gt('fuel.descLeak', { litres: e.litres, hours: e.hours, expected: e.expected, before: e.before, after: e.after, at });
   if (e.kind === 'drain')
-    return `Flat at ${e.after}% below the ${f.threshold}% threshold since ${e.since} (${e.hours} h) · ${e.at}`;
-  return `${e.kind === 'refuel' ? '+' : '−'}${e.litres} L · ${e.before}% → ${e.after}% · ${e.at}`;
+    return gt('fuel.descDrain', { after: e.after, threshold: f.threshold, since: e.since, hours: e.hours, at });
+  return gt('fuel.descMove', { sign: e.kind === 'refuel' ? '+' : '−', litres: e.litres, before: e.before, after: e.after, at });
 }
 /** Today's fuel events as alerts, newest first (prepended to the Vehicle Details alerts). */
 export function fuelAlerts(f: Fuel | undefined) {
@@ -80,7 +87,7 @@ export function fuelAlerts(f: Fuel | undefined) {
   return f.events
     .slice()
     .reverse()
-    .map((e) => ({ title: FEV[e.kind][0], desc: fevDesc(f, e), hue: FEV[e.kind][1], time: hhmm(e.t) }));
+    .map((e) => ({ title: fevName(e.kind), desc: fevDesc(f, e), hue: FEV[e.kind][1], time: hhmm(e.t) }));
 }
 
 const HEAVY = /bus|truck|tanker|heavy|lorry|trailer|mixer|dumper|tipper|loader|excavator|compactor|roller|crane|lift|sweeper/i;
@@ -169,7 +176,7 @@ export function FuelChart({ f }: { f: FuelRecord }) {
                 strokeDasharray="6 3"
               />
               <text x={(x(e.t) + x(end)) / 2} y={T + 12} fontSize={12} fontWeight={700} textAnchor="middle" fill="#00849E">
-                Leakage −{e.litres} L
+                {gt('fuel.leakage', { litres: e.litres })}
               </text>
             </g>
           );
@@ -183,7 +190,7 @@ export function FuelChart({ f }: { f: FuelRecord }) {
               <circle cx={x(e.t)} cy={y(e.after)} r={6} fill="#fff" stroke={c} strokeWidth={3} />
               <text x={x(e.t)} y={y(e.after) - 11} fontSize={12} fontWeight={700} textAnchor="middle" fill={c}>
                 {e.kind === 'refuel' ? '+' : '−'}
-                {e.litres} L
+                {gt('fuel.litres', { n: e.litres })}
               </text>
             </g>
           );

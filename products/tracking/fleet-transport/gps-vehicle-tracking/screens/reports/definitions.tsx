@@ -4,6 +4,11 @@ import type { ReactNode } from 'react';
 import { duration, type Formats } from './dates';
 import type { Column, Row } from './grid/model';
 import { Pill } from './ui';
+import { codeText, rt, tx } from './locales';
+
+/** A unit after a number in the language shown (" km" → " كم"). */
+const unitText = (unit: string) =>
+  unit === ' km' ? rt('unit.km') : unit === ' L' ? rt('unit.l') : unit === ' h' ? rt('unit.hours') : unit;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Get<T> = (r: any) => T;
@@ -82,10 +87,10 @@ const col = {
     extra: Partial<Column> = {},
   ): Column => ({
     key,
-    label,
+    label: tx('col', label),
     width,
     value: (r: Row) => get(r) ?? '',
-    ...extra,
+    ...(extra === words ? { render: (r: Row) => textCell(tx('values', get(r) ?? '')) } : extra),
   }),
   num: (
     key: string,
@@ -95,11 +100,11 @@ const col = {
     unit = '',
   ): Column => ({
     key,
-    label,
+    label: tx('col', label),
     width,
     value: (r: Row) => {
       const v = get(r);
-      return v == null ? '' : `${v.toLocaleString('en-IN')}${unit}`;
+      return v == null ? '' : `${v.toLocaleString('en-IN')}${unitText(unit)}`;
     },
     sortValue: (r: Row) => get(r) ?? -Infinity,
   }),
@@ -110,7 +115,7 @@ const col = {
     get: Get<number | null | undefined>,
   ): Column => ({
     key,
-    label,
+    label: tx('col', label),
     width,
     value: (r: Row) => duration(get(r)),
     sortValue: (r: Row) => get(r) ?? -1,
@@ -124,11 +129,11 @@ const col = {
     none = '',
   ): Column => ({
     key,
-    label,
+    label: tx('col', label),
     width,
     value: (r: Row) => {
       const v = get(r);
-      return v ? fmt(v) : none;
+      return v ? fmt(v) : tx('values', none);
     },
     sortValue: (r: Row) => get(r) ?? '',
   }),
@@ -140,7 +145,7 @@ const col = {
     f: Formats,
   ): Column => ({
     key,
-    label,
+    label: tx('col', label),
     width,
     value: (r: Row) => f.day(get(r)),
     sortValue: (r: Row) => get(r) ?? '',
@@ -152,16 +157,24 @@ const col = {
     get: Get<string | null | undefined>,
   ): Column => ({
     key,
-    label,
+    label: tx('col', label),
     width,
     value: (r: Row) => humanize(get(r)),
     render: (r: Row): ReactNode => {
       const v = get(r);
-      return v ? <Pill tone={TONES[v] ?? 'gray'}>{humanize(v)}</Pill> : '—';
+      return v ? <Pill tone={TONES[v] ?? 'gray'}>{codeText(v)}</Pill> : '—';
     },
   }),
 };
 
+/** A text cell whose words are fixed vocabulary: shown translated, kept as is for search and export. */
+const words: Partial<Column> = {};
+/** The grid's own text cell markup, for a translated text. */
+const textCell = (s: string) => (
+  <span className="td-mg__text" title={s}>
+    {s || '—'}
+  </span>
+);
 const asset = (f: Formats): Column => ({
   key: 'asset',
   label: f.assetLabel,
@@ -208,7 +221,7 @@ const exceeds = (): Column => {
   const tone = (n: number) => (n <= 0 ? 'tone-green' : n <= 10 ? 'tone-orange' : 'tone-red');
   return {
     key: 'exceeds',
-    label: 'Limit exceeds (km/h)',
+    label: tx('col', 'Limit exceeds (km/h)'),
     width: 160,
     value: (r: Row) => String(r.exceeds),
     sortValue: (r: Row) => r.exceeds as number,
@@ -278,8 +291,13 @@ const COMMON_REPORTS: Report[] = [
     ],
     columns: (f) => [
       col.text('companyCode', 'Company ID', 120, (r) => r.companyCode),
-      col.text('module', 'Module name', 130, (r) => r.module, { strong: true }),
-      col.text('action', 'Action', 180, (r) => humanize(r.action)),
+      col.text('module', 'Module name', 130, (r) => r.module, {
+        strong: true,
+        render: (r: Row) => textCell(tx('options', String(r.module ?? ''))),
+      }),
+      col.text('action', 'Action', 180, (r) => humanize(r.action), {
+        render: (r: Row) => textCell(codeText(r.action as string)),
+      }),
       col.text('oldValue', 'Old value', 180, (r) => r.oldValue),
       col.text('newValue', 'New value', 180, (r) => r.newValue),
       col.at('at', 'Activity date & time', 190, (r) => r.at, f.stamp),
@@ -343,7 +361,7 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
       col.num('alerts', 'Alerts count', 110, (r) => r.alerts),
       group(),
       // IT-0088: the fuel design adds Fuel Used and Mileage (km/L) for each plate.
-      col.text('fuelUsed', 'Fuel Used', 110, (r) => r.fuelUsed),
+      col.text('fuelUsed', 'Fuel Used', 110, (r) => r.fuelUsed, words),
       col.text('kmpl', 'Mileage (km/L)', 130, (r) => r.kmpl),
     ],
   },
@@ -451,7 +469,7 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
       asset(f),
       vehicleType(),
       operator(),
-      col.text('alertName', 'Alert type', 170, (r) => r.alertName),
+      col.text('alertName', 'Alert type', 170, (r) => r.alertName, words),
       col.at('at', 'Date & time', 190, (r) => r.at, f.stamp),
       coords('coords', 'Location (lat, long)', (r) => r.coords ?? r.location),
       col.text('details', 'Alert details', 260, (r) => r.details),
@@ -665,7 +683,7 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
       operator(),
       col.text('geofence', 'Zone / fence name', 180, (r) => r.geofence),
       col.dur('insideSeconds', 'Time inside zone', 130, (r) => r.insideSeconds),
-      col.text('alertName', 'Alert type', 150, (r) => r.alertName),
+      col.text('alertName', 'Alert type', 150, (r) => r.alertName, words),
       col.text('details', 'Alert details', 240, (r) => r.details),
       col.at('at', 'Alert date & time', 190, (r) => r.at, f.stamp),
       coords('coords', 'Entry / exit location', (r) => r.location ?? r.coords),
@@ -753,7 +771,7 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
     subtitle: 'Alert emails sent for the vehicles and whether they arrived',
     columns: (f) => [
       asset(f),
-      col.text('alertName', 'Alert type', 170, (r) => r.alertName),
+      col.text('alertName', 'Alert type', 170, (r) => r.alertName, words),
       col.text('details', 'Alert details', 240, (r) => r.details),
       col.at('at', 'Alert date & time', 190, (r) => r.at, f.stamp),
       col.text('recipient', 'Recipient email', 220, (r) => r.recipient),
@@ -808,12 +826,12 @@ const FUEL_TONES: Record<string, string> = {
 const fuelPill = (key: string, label: string, width: number, get: Get<string | null | undefined>) =>
   ({
     key,
-    label,
+    label: tx('col', label),
     width,
     value: (r: Row) => get(r) ?? '',
     render: (r: Row): ReactNode => {
       const v = get(r);
-      return v ? <Pill tone={FUEL_TONES[v] ?? 'gray'}>{v}</Pill> : '—';
+      return v ? <Pill tone={FUEL_TONES[v] ?? 'gray'}>{tx('values', v)}</Pill> : '—';
     },
   }) as Column;
 /** A number shown with its unit, "—" when missing (the design's cells). */
@@ -821,7 +839,7 @@ const qty = (key: string, label: string, width: number, get: Get<number | null |
   const c = col.num(key, label, width, get, unit);
   return { ...c, value: (r: Row) => (get(r) == null ? '—' : c.value(r)) } as Column;
 };
-const plateNo = (f: Formats, label = 'Plate No') => ({ ...asset(f), label });
+const plateNo = (f: Formats, label = 'Plate No') => ({ ...asset(f), label: tx('col', label) });
 const fuelDay = (f: Formats) => col.day('day', 'Date', 120, (r) => r.day, f);
 
 const FUEL_REPORTS: Report[] = [
@@ -922,7 +940,7 @@ const FUEL_REPORTS: Report[] = [
       qty('litres', 'Litres Lost', 110, (r) => r.litres, ' L'),
       qty('before', 'Level Before', 120, (r) => r.before, '%'),
       qty('after', 'Level After', 120, (r) => r.after, '%'),
-      col.text('vehicleStatus', 'Vehicle Status', 130, (r) => r.vehicleStatus),
+      col.text('vehicleStatus', 'Vehicle Status', 130, (r) => r.vehicleStatus, words),
       fuelPill('severity', 'Severity', 110, (r) => r.severity),
     ],
   },
@@ -949,7 +967,7 @@ const FUEL_REPORTS: Report[] = [
 ];
 
 const range = (r: { low?: number | null; high?: number | null }) =>
-  r.low == null && r.high == null ? '' : `${r.low ?? '—'} to ${r.high ?? '—'} °C`;
+  r.low == null && r.high == null ? '' : rt('unit.rangeTo', { low: r.low ?? '—', high: r.high ?? '—' });
 
 const TEMPERATURE_REPORT: Report = {
   id: 'temperature_report',
@@ -1050,12 +1068,36 @@ export const filledParams = (values: Record<string, string>) =>
 /** Check of one condition (same messages as the original). */
 export function paramError(p: Param, raw: string, all: Record<string, string> = {}): string | null {
   const v = raw.trim();
-  if (!v && p.pairedWith && (all[p.pairedWith] ?? '').trim())
-    return `Enter ${p.label.toLowerCase()} too, or clear both.`;
-  if (!v) return p.required ? `Enter ${p.label.toLowerCase()}.` : null;
-  if (p.type === 'number' && !(Number(v) >= 0)) return 'Enter a number of 0 or more.';
-  if (p.type === 'time' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return 'Enter a time as hh:mm.';
+  const label = paramLabel(p).toLowerCase();
+  if (!v && p.pairedWith && (all[p.pairedWith] ?? '').trim()) return rt('check.tooBoth', { label });
+  if (!v) return p.required ? rt('check.enter', { label }) : null;
+  if (p.type === 'number' && !(Number(v) >= 0)) return rt('check.number');
+  if (p.type === 'time' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return rt('check.time');
   if (p.type === 'select' && p.options && !p.options.some((o) => o.id === v))
-    return 'Pick one of the choices.';
+    return rt('check.pick');
   return null;
+}
+
+/* ------------------------------------------------------------------ shown texts (render time) */
+
+const GROUP_KEYS: Record<string, string> = {
+  [COMMON]: 'common',
+  [VEHICLE]: 'vehicle',
+  [FUEL]: 'fuel',
+  'Temperature monitoring': 'temperature',
+};
+/** A report's name in the language shown (as stored: sentence case). */
+export const reportLabel = (r: Report) => rt(`reports.${r.id}.label`, { defaultValue: r.label });
+/** A report group's heading in the language shown. */
+export const groupLabel = (g: string) =>
+  GROUP_KEYS[g] ? rt(`groups.${GROUP_KEYS[g]}`) : g;
+/** A condition's label, unit and placeholder in the language shown. */
+export const paramLabel = (p: Param) => tx('params', p.label);
+export const paramUnit = (p: Param) => (p.unit ? tx('params', p.unit) : '');
+export const paramPlaceholder = (p: Param) => (p.placeholder ? tx('params', p.placeholder) : undefined);
+/** A condition choice in the language shown (comparisons, modules, actions, alert types). */
+export function optionLabel(o: { id: string; label: string }): string {
+  const byText = tx('options', o.label);
+  if (byText !== o.label) return byText;
+  return rt(`alertTypes.${o.id}`, { defaultValue: rt(`codes.${o.id}`, { defaultValue: o.label }) });
 }

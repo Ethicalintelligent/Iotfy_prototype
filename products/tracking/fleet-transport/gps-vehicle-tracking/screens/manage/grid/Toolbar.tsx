@@ -3,6 +3,7 @@
 import { Icon } from '../../smart-track/kit';
 import { Check, PopSearch, SEARCH_FROM, matches, usePop } from '../ui';
 import { useState } from 'react';
+import { t } from '../locales';
 
 export interface ModuleChoice {
   id: string;
@@ -27,7 +28,7 @@ export function ModulePicker({
   const shown = modules.filter((m) => matches(m.label, q));
   return (
     <div className="td-manage__module">
-      <span className="td-manage__module-k">Manage module</span>
+      <span className="td-manage__module-k">{t('grid.manageModule')}</span>
       <div className="td-pop" ref={ref}>
         <button
           type="button"
@@ -45,8 +46,10 @@ export function ModulePicker({
         </button>
         {open && (
           <div className={`td-pop__menu ${withSearch ? 'has-search' : ''}`}>
-            {withSearch && <PopSearch value={q} onChange={setQ} label="Search Manage module" />}
-            <ul className="td-pop__list" role="listbox" aria-label="Manage module">
+            {withSearch && (
+              <PopSearch value={q} onChange={setQ} label={t('grid.searchManageModule')} />
+            )}
+            <ul className="td-pop__list" role="listbox" aria-label={t('grid.manageModule')}>
               {shown.map((m) => (
                 <li key={m.id}>
                   <button
@@ -65,7 +68,7 @@ export function ModulePicker({
                   </button>
                 </li>
               ))}
-              {!shown.length && <li className="td-pop__none">No results found</li>}
+              {!shown.length && <li className="td-pop__none">{t('ui.noResults')}</li>}
             </ul>
           </div>
         )}
@@ -98,18 +101,26 @@ export function FreezeMenu({
       >
         {/* lucide class name kept: the stylesheet hides this button beside the Geo Association map */}
         <Icon name="PanelLeft" size={16} className="lucide-panel-left" />
-        <span>{n ? `Freeze ${n} col${n > 1 ? 's' : ''}` : 'Freeze columns'}</span>
+        <span>
+          {n
+            ? t(n > 1 ? 'grid.freezeCols' : 'grid.freezeCol', { n })
+            : t('grid.freezeColumns')}
+        </span>
       </button>
       {open && (
-        <div className="td-pop__menu td-pop__menu--freeze" role="group" aria-label="Freeze columns">
-          <span className="td-freeze__k">Freeze columns</span>
+        <div
+          className="td-pop__menu td-pop__menu--freeze"
+          role="group"
+          aria-label={t('grid.freezeColumns')}
+        >
+          <span className="td-freeze__k">{t('grid.freezeColumns')}</span>
           <div className="td-freeze__row">
-            <span>Columns frozen from left</span>
+            <span>{t('grid.frozenFromStart')}</span>
             <span className="td-freeze__stepper">
               <button
                 type="button"
                 className="td-freeze__step"
-                aria-label="Freeze one column less"
+                aria-label={t('grid.freezeLess')}
                 disabled={n === 0}
                 onClick={() => set(n - 1)}
               >
@@ -121,7 +132,7 @@ export function FreezeMenu({
               <button
                 type="button"
                 className="td-freeze__step"
-                aria-label="Freeze one more column"
+                aria-label={t('grid.freezeMore')}
                 disabled={n >= max}
                 onClick={() => set(n + 1)}
               >
@@ -165,7 +176,7 @@ export function ColumnsMenu({
         aria-expanded={open}
       >
         <Icon name="SlidersVertical" size={16} />
-        <span>Columns</span>
+        <span>{t('grid.columns')}</span>
         {hidden.length > 0 && (
           <em>
             {columns.length - hidden.length}/{columns.length}
@@ -176,12 +187,12 @@ export function ColumnsMenu({
         <div
           className="td-pop__menu td-pop__menu--checks"
           role="group"
-          aria-label="Visible columns"
+          aria-label={t('grid.visibleColumns')}
         >
           {columns.length > SEARCH_FROM && (
-            <PopSearch value={q} onChange={setQ} label="Search columns" />
+            <PopSearch value={q} onChange={setQ} label={t('grid.searchColumns')} />
           )}
-          {!shown.length && <span className="td-pop__none">No results found</span>}
+          {!shown.length && <span className="td-pop__none">{t('ui.noResults')}</span>}
           {shown.map((c) => (
             <Check
               key={c.key}
@@ -195,13 +206,13 @@ export function ColumnsMenu({
           {hidden.length > 0 && (
             <button type="button" className="td-link" onClick={() => onChange([])}>
               <Icon name="RotateCcw" size={12} />
-              Show all
+              {t('grid.showAll')}
             </button>
           )}
           {onResetOrder && (
             <button type="button" className="td-link" onClick={onResetOrder}>
               <Icon name="RotateCcw" size={12} />
-              Reset column order
+              {t('grid.resetColumnOrder')}
             </button>
           )}
         </div>
@@ -231,8 +242,8 @@ export function ExportMenu({
       <button
         type="button"
         className="td-manage__icon"
-        title="Export"
-        aria-label="Export"
+        title={t('grid.export')}
+        aria-label={t('grid.export')}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-busy={busy}
@@ -242,14 +253,14 @@ export function ExportMenu({
         <Icon name="Download" size={17} />
       </button>
       {open && (
-        <div className="td-pop__menu td-pop__menu--export" role="menu" aria-label="Export">
+        <div className="td-pop__menu td-pop__menu--export" role="menu" aria-label={t('grid.export')}>
           <button type="button" role="menuitem" onClick={run(onExcel)}>
             <Icon name="FileSpreadsheet" size={16} />
             Excel<small>.xlsx</small>
           </button>
           <button type="button" role="menuitem" onClick={run(onPdf)}>
             <Icon name="FileText" size={16} />
-            PDF<small>Save as PDF</small>
+            PDF<small>{t('grid.saveAsPdf')}</small>
           </button>
         </div>
       )}

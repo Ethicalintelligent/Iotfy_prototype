@@ -4,12 +4,16 @@
 // Cost/Liter in gps.vehicle_details, saved through the caller's onSaveOwn.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '@iotify/ui';
+import { NS } from './locales';
 import {
   FUEL_REGIONS,
   FUEL_TYPE,
   FUEL_TYPES,
   fuelCost,
+  fuelTypeLabel,
   loadRates,
+  regionLabel,
   regionOf,
   saveRates,
   SAR,
@@ -67,6 +71,7 @@ export function FuelPriceDialog({
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const t = useT(NS);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -97,12 +102,12 @@ export function FuelPriceDialog({
     let bad = '';
     rows.forEach((r) => {
       const k = r.region;
-      if (seen.has(k)) bad = `${r.region} is listed twice.`;
+      if (seen.has(k)) bad = t('priceDialog.errTwice', { region: regionLabel(r.region) });
       seen.add(k);
-      if (!(Number(r.rate) > 0)) bad = bad || 'Every row needs a price above 0.';
+      if (!(Number(r.rate) > 0)) bad = bad || t('priceDialog.errPrice');
     });
     if (own !== '' && !(Number(own) > 0))
-      bad = bad || "The vehicle's own rate must be above 0, or left blank.";
+      bad = bad || t('priceDialog.errOwn');
     if (bad) return setErr(bad);
     setBusy(true);
     try {
@@ -125,7 +130,7 @@ export function FuelPriceDialog({
   if (veh) {
     const c2 =
       own && Number(own) > 0
-        ? { rate: Number(own), basis: 'own rate for this vehicle' }
+        ? { rate: Number(own), basis: t('priceDialog.basisOwnHere') }
         : fuelCost(veh, veh.fuelType, pr, true);
     vehBox = (
       <div
@@ -143,10 +148,11 @@ export function FuelPriceDialog({
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 700 }}>{veh.plate}</div>
           <div style={{ fontSize: 11.5, color: '#2B3644', marginTop: 2 }}>
-            {regionOf(veh)} · {veh.fuelType || FUEL_TYPE}
+            {regionLabel(regionOf(veh))} · {fuelTypeLabel(veh.fuelType || FUEL_TYPE)}
           </div>
           <div style={{ fontSize: 12, marginTop: 8 }}>
-            Rate in use: <b>{c2.rate ? SAR(c2.rate) + ' / L' : 'not set'}</b>{' '}
+            {t('priceDialog.rateInUse')}{' '}
+            <b>{c2.rate ? t('fuel.perL', { v: SAR(c2.rate) }) : t('priceDialog.notSet')}</b>{' '}
             <span style={{ color: '#4B5563' }}>({c2.basis})</span>
           </div>
         </div>
@@ -160,14 +166,14 @@ export function FuelPriceDialog({
             color: '#2B3644',
           }}
         >
-          Own rate for this vehicle (SAR / L)
+          {t('priceDialog.ownRate')}
           <input
             data-own="1"
             type="number"
             min="0"
             step="0.01"
             value={own}
-            placeholder="Use region price"
+            placeholder={t('priceDialog.useRegion')}
             onChange={(e) => {
               setOwn(e.target.value);
               setErr('');
@@ -212,7 +218,7 @@ export function FuelPriceDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Fuel price per litre"
+        aria-label={t('priceDialog.aria')}
         style={{
           position: 'relative',
           width: 'min(860px, calc(100vw - 32px))',
@@ -261,15 +267,15 @@ export function FuelPriceDialog({
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 700 }}>Fuel Price per Litre</div>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>{t('priceDialog.title')}</div>
             <div style={{ fontSize: 11.5, color: '#4B5563' }}>
-              Average price per litre in each region. Each vehicle uses its region&apos;s price.
+              {t('priceDialog.subtitle')}
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('priceDialog.close')}
             style={{
               width: 36,
               height: 36,
@@ -305,10 +311,10 @@ export function FuelPriceDialog({
               padding: '0 2px',
             }}
           >
-            <span>Region</span>
-            <span>Fuel</span>
-            <span>Avg SAR / Litre</span>
-            <span>Vehicles</span>
+            <span>{t('priceDialog.colRegion')}</span>
+            <span>{t('priceDialog.colFuel')}</span>
+            <span>{t('priceDialog.colAvg')}</span>
+            <span>{t('priceDialog.colVehicles')}</span>
             <span />
           </div>
           {rows.map((r, i) => (
@@ -317,20 +323,24 @@ export function FuelPriceDialog({
                 value={r.region}
                 onChange={(e) => set(i, 'region', e.target.value)}
                 style={selStyle}
-                aria-label="Region"
+                aria-label={t('priceDialog.ariaRegion')}
               >
                 {[...new Set([...FUEL_REGIONS, r.region])].map((x) => (
-                  <option key={x}>{x}</option>
+                  <option key={x} value={x}>
+                    {regionLabel(x)}
+                  </option>
                 ))}
               </select>
               <select
                 value={r.fuel}
                 onChange={(e) => set(i, 'fuel', e.target.value)}
                 style={selStyle}
-                aria-label="Fuel type"
+                aria-label={t('priceDialog.ariaFuelType')}
               >
                 {[...new Set([...FUEL_TYPES, r.fuel])].map((x) => (
-                  <option key={x}>{x}</option>
+                  <option key={x} value={x}>
+                    {fuelTypeLabel(x)}
+                  </option>
                 ))}
               </select>
               <input
@@ -339,7 +349,7 @@ export function FuelPriceDialog({
                 min="0"
                 step="0.01"
                 value={r.rate}
-                aria-label="Average SAR per litre"
+                aria-label={t('priceDialog.ariaRate')}
                 onChange={(e) => set(i, 'rate', e.target.value)}
                 style={{
                   width: '100%',
@@ -363,7 +373,9 @@ export function FuelPriceDialog({
                   color: used[i] ? '#0B9467' : '#8A94A6',
                 }}
               >
-                {used[i] ? `${used[i]} vehicle${used[i]! > 1 ? 's' : ''}` : 'None'}
+                {used[i]
+                  ? t(used[i]! > 1 ? 'priceDialog.vehicleMany' : 'priceDialog.vehicleOne', { n: used[i] })
+                  : t('priceDialog.none')}
               </span>
               <button
                 type="button"
@@ -371,8 +383,8 @@ export function FuelPriceDialog({
                   setRows((rs) => rs.filter((_, j) => j !== i));
                   setErr('');
                 }}
-                aria-label="Delete price"
-                title="Delete price"
+                aria-label={t('priceDialog.deletePrice')}
+                title={t('priceDialog.deletePrice')}
                 style={{
                   width: 34,
                   height: 34,
@@ -429,11 +441,10 @@ export function FuelPriceDialog({
               cursor: 'pointer',
             }}
           >
-            + Add region price
+            {t('priceDialog.addRegion')}
           </button>
           <div style={{ fontSize: 11, color: '#4B5563' }}>
-            Fuel cost on the Dashboard, Alerts and Grid View = litres × the vehicle&apos;s region
-            price. A vehicle&apos;s own Fuel Cost/Litre (Manage, or the field above) overrides it.
+            {t('priceDialog.note')}
           </div>
           {err && (
             <div
@@ -477,7 +488,7 @@ export function FuelPriceDialog({
               cursor: 'pointer',
             }}
           >
-            Cancel
+            {t('priceDialog.cancel')}
           </button>
           <button
             type="button"
@@ -497,7 +508,7 @@ export function FuelPriceDialog({
               cursor: 'pointer',
             }}
           >
-            Save
+            {t('priceDialog.save')}
           </button>
         </div>
       </div>

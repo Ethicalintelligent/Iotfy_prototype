@@ -1,6 +1,8 @@
 // Date helpers of the original Alerts page: days and times are shown in the company's time zone.
 // Demo company uses Asia/Kolkata (IST, UTC+5:30) to match the Grid View's browser-local timestamps.
 import { fmtIsoDate } from '../shared/time';
+import { tr } from '@iotify/ui';
+import { NS } from './locales';
 
 export const ZONE = 'Asia/Kolkata';
 
@@ -73,7 +75,7 @@ export function formatStamp(stamp: string | null | undefined): string {
   if (!stamp) return '—';
   const [date, time = '00:00:00'] = stamp.split('T');
   const [h = 0, mi = 0, s = 0] = time.split(':').map(Number);
-  return `${fmtIsoDate(date)} ${pad(h % 12 || 12)}:${pad(mi)}:${pad(Math.floor(s || 0))} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${fmtIsoDate(date)} ${pad(h % 12 || 12)}:${pad(mi)}:${pad(Math.floor(s || 0))} ${tr(NS, h < 12 ? 'unit.am' : 'unit.pm')}`;
 }
 
 /** "2026-11-25" → "25 Nov 2026". */

@@ -5,6 +5,8 @@
 // stores how much header room its own controls take ("extent"), and every page leaves room for the
 // widest one. Below the smallest step the line scrolls sideways.
 import { useLayoutEffect, useRef, useState } from 'react';
+import { tr, useLanguage } from '@iotify/ui';
+import { NS } from './locales';
 
 export type PillKey = 'all' | 'running' | 'stopped' | 'idle' | 'notrans' | 'over' | 'towed' | 'ytt';
 /** IT-0069: Centralized Tracking uses the pills too, with its own size step (its longer title would
@@ -28,6 +30,9 @@ export const PILL_LOOK: Record<
   towed: { label: 'Towed', dot: '#4BA9B5', fg: 'var(--stx-fg-11636a, #11636A)', grad: 'linear-gradient(90deg,var(--stx-fg-2b98a5, #2B98A5) 0%,#4FB3BE 55%,#86D0D6 100%)', ring: 'var(--stx-ln-6fe0e0, #6FE0E0)' },
   ytt: { label: 'YTT', dot: '#9AA3B2', fg: 'var(--stx-fg-8a94a6, #8A94A6)', grad: 'linear-gradient(90deg,var(--stx-fg-7c8798, #7C8798) 0%,var(--stx-fg-9aa3b2, #9AA3B2) 55%,var(--stx-fg-c3c9d2, #C3C9D2) 100%)', ring: '#C3C9D2' },
 };
+// The labels above are the English texts; each label is read in the language on screen when it is used.
+for (const k of PILL_ORDER)
+  Object.defineProperty(PILL_LOOK[k], 'label', { get: () => tr(NS, `pill.${k}`), enumerable: true });
 
 /** Size steps, largest first; all 26px tall (the profile circle's height). */
 const TIERS = [
@@ -63,6 +68,7 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
   const [tier, setTier] = useState(0);
   const [width, setWidth] = useState(0);
   const [scroll, setScroll] = useState<number | null>(null);
+  const { dir } = useLanguage();
 
   // Start again from the largest step when the window size changes.
   useLayoutEffect(() => {
@@ -84,9 +90,17 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
     const lead = header?.querySelector('.ui-ph__lead');
     const title = header?.querySelector('.ui-ph__title');
     if (!search || !lead) return;
-    const gr = g.getBoundingClientRect();
-    const sr = search.getBoundingClientRect();
-    const buttons = bell ? bell.getBoundingClientRect().left - sr.right : 0;
+    // Right to left: the header is mirrored, so measure from the right edge (same numbers as left to right).
+    const W = document.documentElement.clientWidth;
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return dir === 'rtl'
+        ? { left: W - r.right, right: W - r.left, top: r.top, bottom: r.bottom }
+        : { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    const gr = box(g);
+    const sr = box(search);
+    const buttons = bell ? box(bell).left - sr.right : 0;
     const mine = Math.round(gr.left + buttons);
     const ext = readExtents();
     ext[page] = mine;
@@ -99,24 +113,24 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
     // Centralized Tracking keeps its title and pills on one line (central.fix.css), so its pills may
     // use the room up to 8px before the header search.
     const limit =
-      (page === 'central' ? sr.left - 8 : Math.min(sr.left - 8, lead.getBoundingClientRect().right)) -
+      (page === 'central' ? sr.left - 8 : Math.min(sr.left - 8, box(lead).right)) -
       reserve;
-    const wrapped = title ? gr.top >= title.getBoundingClientRect().bottom - 1 : false;
+    const wrapped = title ? gr.top >= box(title).bottom - 1 : false;
     if (gr.right > limit || wrapped) {
       if (tier < TIERS.length - 1) setTier(tier + 1);
       else if (scroll === null) {
         const info = header?.querySelector('.ui-ph__info') ?? title;
-        setScroll(Math.max(120, limit - (info ? info.getBoundingClientRect().right : gr.left) - 8));
+        setScroll(Math.max(120, limit - (info ? box(info).right : gr.left) - 8));
       }
     }
-  }, [tier, width, page, scroll, counts]);
+  }, [tier, width, page, scroll, counts, dir]);
 
   const T = TIERS[Math.min(tier, TIERS.length - 1)]!;
   return (
     <div
       ref={ref}
       role="group"
-      aria-label="Vehicle status"
+      aria-label={tr(NS, 'pill.group')}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -140,7 +154,7 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
               flex: '0 0 auto',
               height: 26,
               boxSizing: 'border-box',
-              padding: T.pad,
+              padding: dir === 'rtl' ? T.pad.split(' ').map((v, i, a) => (i === 1 ? a[3] : i === 3 ? a[1] : v)).join(' ') : T.pad,
               border: 'none',
               borderRadius: 8,
               background: on ? s.grad : 'var(--stx-bg-ffffff, #fff)',
@@ -172,7 +186,7 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
             {s.label}
             <span
               style={{
-                marginLeft: 'auto',
+                marginInlineStart: 'auto',
                 height: T.ph,
                 lineHeight: `${T.ph}px`,
                 minWidth: T.ph,

@@ -1,0 +1,24 @@
+/* Alert Configuration: right-to-left (Arabic) overrides. Hand-written; manage.css stays generated.
+   Only under [dir='rtl'], so the English (left-to-right) look is unchanged. */
+[dir='rtl'] .st-manage .vm-acx__pill,
+[dir='rtl'] .st-manage .vm-acx__dwh {
+  text-align: right;
+}
+[dir='rtl'] .st-manage .vm-acx__pill {
+  padding: 0 10px 0 8px;
+}
+/* Category chevron points to the reading direction when closed, down when open. */
+[dir='rtl'] .st-manage .vm-acx__dwv {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .st-manage .vm-acx__dw.is-open .vm-acx__dwv {
+  transform: rotate(90deg);
+}
+/* Escalation level chain: arrows between level chips follow the reading direction. */
+[dir='rtl'] .st-manage .vm-acx__lvstep > svg {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .st-manage .vm-acx__level-tools {
+  margin-left: 0;
+  margin-right: auto;
+}

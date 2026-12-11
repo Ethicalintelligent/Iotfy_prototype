@@ -1037,13 +1037,22 @@
 
 /* ---- PageHeader (one thin line) ---- */
 .ui-ph {
-  position: relative;
+  /* Fixed at the top while the page scrolls (Heeba, 10 Dec 2026); the page colour (also over the
+     page's side padding) hides the content scrolling under it. */
+  position: sticky;
+  top: 0;
+  /* under the side menu (.ui-rail, 40), which opens over the page */
+  z-index: calc(var(--z-dropdown) - 1);
+  background: var(--page);
+  box-shadow:
+    calc(-1 * var(--space-6)) 0 0 var(--page),
+    var(--space-6) 0 0 var(--page);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 2px;
+  min-height: 44px;
+  padding: 4px 2px 0;
 }
 .ui-ph__lead {
   display: flex;
@@ -2275,7 +2284,8 @@
   display: none;
 }
 .ui-page {
-  padding: 4px 16px 24px;
+  /* the 4px above the header is the header's own padding, so it stays when the header is fixed */
+  padding: 0 16px 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;

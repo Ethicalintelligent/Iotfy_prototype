@@ -3,9 +3,12 @@
 // "Cards per page" box on the left; « First, ‹ Back, page numbers (current outlined in green), Next ›,
 // Last » on the right. Styles in pagination.css. Centralized Tracking reuses it under its mini maps.
 import { Fragment } from 'react';
+import { useT } from '@iotify/ui';
 import { Dropdown, Icon } from '../smart-track/kit';
 import { PAGE_SIZE } from './model';
+import { NS } from './locales';
 import './pagination.css';
+import './rtl.fix.css';
 
 export function Pagination({
   page,
@@ -16,7 +19,7 @@ export function Pagination({
   demo = true,
   pageSizes,
   onPageSize,
-  sizeLabel = 'Cards per page',
+  sizeLabel,
 }: {
   page: number;
   pageCount: number;
@@ -31,6 +34,8 @@ export function Pagination({
   onPageSize?: (n: number) => void;
   sizeLabel?: string;
 }) {
+  const t = useT(NS);
+  const sizeText = sizeLabel ?? t('pager.cardsPerPage');
   const pages = Math.max(1, pageCount);
   const go = (n: number) => onPage(Math.max(0, Math.min(pages - 1, n)));
   const nums = [...new Set([0, page - 1, page, page + 1, pages - 1])]
@@ -39,22 +44,20 @@ export function Pagination({
   return (
     <div className="vgp-pager">
       <span className="vgp-pager__info">
-        Page <b>{total ? page + 1 : 0}</b> of <b>{total ? pages : 0}</b> · {total.toLocaleString()} total
+        {t('pager.page')} <b>{total ? page + 1 : 0}</b> {t('pager.of')} <b>{total ? pages : 0}</b> · {total.toLocaleString()} {t('pager.total')}
         {demo && (
           <>
             {' · '}
-            <span title="Status, speed, location, indicators, sensors, alerts and last update are generated demo activity">
-              Demo data
-            </span>
+            <span title={t('pager.demoTitle')}>{t('pager.demoData')}</span>
           </>
         )}
       </span>
       {pageSizes && onPageSize && (
         <span className="vgp-pager__size">
-          <span>{sizeLabel}</span>
+          <span>{sizeText}</span>
           <Dropdown
             className="td-ddl--sm"
-            aria-label={sizeLabel}
+            aria-label={sizeText}
             value={String(pageSize)}
             onChange={(v) => onPageSize(Number(v))}
             options={pageSizes.map((n) => ({ value: String(n), label: String(n) }))}
@@ -62,20 +65,20 @@ export function Pagination({
         </span>
       )}
       <span className="vgp-pager__spacer" />
-      <nav className="vgp-pager__pages" aria-label="Pagination">
+      <nav className="vgp-pager__pages" aria-label={t('pager.pagination')}>
         <button type="button" className="vgp-pager__step" onClick={() => go(0)} disabled={page === 0}>
           <Icon name="ChevronsLeft" size={14} />
-          <span>First</span>
+          <span>{t('pager.first')}</span>
         </button>
         <button
           type="button"
           className="vgp-pager__step"
-          aria-label="Previous page"
+          aria-label={t('pager.previousPage')}
           onClick={() => go(page - 1)}
           disabled={page === 0}
         >
           <Icon name="ChevronLeft" size={14} />
-          <span>Back</span>
+          <span>{t('pager.back')}</span>
         </button>
         {nums.map((n, i) => (
           <Fragment key={n}>
@@ -93,11 +96,11 @@ export function Pagination({
         <button
           type="button"
           className="vgp-pager__step"
-          aria-label="Next page"
+          aria-label={t('pager.nextPage')}
           onClick={() => go(page + 1)}
           disabled={page >= pages - 1}
         >
-          <span>Next</span>
+          <span>{t('pager.next')}</span>
           <Icon name="ChevronRight" size={14} />
         </button>
         <button
@@ -106,7 +109,7 @@ export function Pagination({
           onClick={() => go(pages - 1)}
           disabled={page >= pages - 1}
         >
-          <span>Last</span>
+          <span>{t('pager.last')}</span>
           <Icon name="ChevronsRight" size={14} />
         </button>
       </nav>

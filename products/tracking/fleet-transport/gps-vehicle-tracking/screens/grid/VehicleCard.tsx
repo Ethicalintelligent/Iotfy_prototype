@@ -2,16 +2,20 @@
 // Speed / Odometer / Location, date tab, actions, Sensors button) and back (IT-0055: the vehicle's
 // eligible sensors as tiles by category, flip-back button). Sizes and colours are the design's own, inline.
 import type { CSSProperties, ReactNode } from 'react';
+import { useT } from '@iotify/ui';
 import { Icon, Indicator, OperatorIcon, type IconName } from './icons';
 import { cardLook, type CardLook } from './cardLook';
-import { statusText, type GridVehicle } from './model';
+import { operatorText, statusText, type GridVehicle } from './model';
 import { ActionIcon, type PopupKind } from './popups/Frame';
 import { BACK_CATEGORIES, backTiles, type BackCategory } from './cardBack';
 import { fuelFg, fuelText } from './fuel';
 import './card-back.css';
+import './rtl.fix.css';
+import { gt, NS, unitText, valueText } from './locales';
 
 /** Card actions: each opens its popup on the Grid View page (IT-0055; was: the matching page). */
 export interface CardAction {
+  /** the English name (also the React key); shown through `actionText` */
   label: string;
   icon: IconName;
   /** the popup (tab) to open; 'history' = the vehicle popup on its Track History tab */
@@ -33,6 +37,8 @@ export function actionsOf(v: GridVehicle): CardAction[] {
   list.push({ label: 'Settings', icon: 'settings', kind: 'settings' });
   return list;
 }
+/** A card action's name in the language shown (render time). */
+export const actionText = (a: Pick<CardAction, 'kind' | 'label'>) => gt('actions.' + a.kind, { defaultValue: a.label });
 
 const LIGHT: CSSProperties = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
 
@@ -41,11 +47,11 @@ export function NamePlate({ v }: { v: Pick<GridVehicle, 'name' | 'plate'> }) {
   const hasPlate = !!v.plate && v.plate !== '—';
   return hasPlate ? (
     <>
-      {v.plate} <span style={LIGHT}>· {v.name}</span>
+      <bdi>{v.plate}</bdi> <span style={LIGHT}>· <bdi>{v.name}</bdi></span>
     </>
   ) : (
     <>
-      {v.name} <span style={LIGHT}>· —</span>
+      <bdi>{v.name}</bdi> <span style={LIGHT}>· —</span>
     </>
   );
 }
@@ -67,7 +73,7 @@ export function StatusPill({ look, style }: { look: CardLook; style: CSSProperti
   const status = look.vehicle.status;
   return (
     <span
-      title={`Status: ${statusText(status)}`}
+      title={gt('card.status', { status: statusText(status) })}
       style={{
         ...style,
         height: 18,
@@ -92,17 +98,20 @@ export function StatusPill({ look, style }: { look: CardLook; style: CSSProperti
 /** The last-update tab in the bottom-left corner (in the action row on the front). */
 function DateTab({ look, inRow }: { look: CardLook; inRow?: boolean }) {
   const place: CSSProperties = inRow
-    ? { alignSelf: 'flex-end', flexShrink: 0, marginRight: 2 }
-    : { position: 'absolute', left: 0, bottom: 0 };
+    ? { alignSelf: 'flex-end', flexShrink: 0, marginInlineEnd: 2 }
+    : { position: 'absolute', insetInlineStart: 0, bottom: 0 };
   return (
     <div
-      title={`Last update · ${look.vehicle.lastReport}`}
+      title={gt('card.lastUpdate', { when: valueText(look.vehicle.lastReport) })}
       style={{
         ...place,
         height: 16,
-        padding: '0 12px 0 13px',
+        paddingBlock: 0,
+        paddingInline: '13px 12px',
         boxSizing: 'border-box',
-        borderRadius: '0 8px 0 0',
+        // logical corner: the top corner away from the card edge (top-right in English)
+        borderRadius: 0,
+        borderStartEndRadius: 8,
         background: look.grad,
         display: 'flex',
         alignItems: 'center',
@@ -113,8 +122,8 @@ function DateTab({ look, inRow }: { look: CardLook; inRow?: boolean }) {
         textShadow: '0 1px 2px rgba(1,29,50,.35)',
       }}
     >
-      <b style={{ fontWeight: 700 }}>{look.dateShort}</b>
-      {look.timeShort}
+      <b style={{ fontWeight: 700 }}>{look.dateShort || gt('card.noUpdate')}</b>
+      <bdi>{look.timeShort}</bdi>
     </div>
   );
 }
@@ -196,6 +205,7 @@ function CardFront({
   onAction: (a: CardAction) => void;
   onFlip: () => void;
 }) {
+  const t = useT(NS);
   const v = look.vehicle;
   return (
     <>
@@ -203,9 +213,10 @@ function CardFront({
         <img
           src={v.image}
           alt=""
+          className="vgv-card__pic"
           style={{
             position: 'absolute',
-            left: 10,
+            insetInlineStart: 10,
             top: 18,
             width: 60,
             height: 44,
@@ -213,13 +224,13 @@ function CardFront({
             objectPosition: 'left center',
           }}
         />
-        <StatusPill look={look} style={{ position: 'absolute', top: 10, right: 10 }} />
+        <StatusPill look={look} style={{ position: 'absolute', top: 10, insetInlineEnd: 10 }} />
         <div
           style={{
             position: 'absolute',
-            left: 80,
+            insetInlineStart: 80,
             top: 10,
-            right: 10,
+            insetInlineEnd: 10,
             display: 'flex',
             flexDirection: 'column',
             gap: 4,
@@ -229,7 +240,7 @@ function CardFront({
             style={{
               height: 17,
               lineHeight: '17px',
-              paddingRight: look.pillSpace,
+              paddingInlineEnd: look.pillSpace,
               fontSize: 12.5,
               fontWeight: 700,
               color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
@@ -241,7 +252,7 @@ function CardFront({
             <NamePlate v={v} />
           </span>
           <span
-            title={`Operator: ${v.operator}`}
+            title={t('card.operator', { name: operatorText(v.operator) })}
             style={{
               height: 17,
               minWidth: 0,
@@ -263,11 +274,11 @@ function CardFront({
                 textOverflow: 'ellipsis',
               }}
             >
-              {v.operator}
+              {operatorText(v.operator)}
             </span>
           </span>
           <div
-            aria-label="Vehicle indicators"
+            aria-label={t('card.indicators')}
             style={{ height: 20, display: 'flex', alignItems: 'center', gap: 4 }}
           >
             {look.indicators.map((i) => (
@@ -294,7 +305,7 @@ function CardFront({
                     style={{
                       position: 'absolute',
                       top: -5,
-                      right: -5,
+                      insetInlineEnd: -5,
                       minWidth: 12,
                       height: 12,
                       padding: '0 2px',
@@ -316,7 +327,7 @@ function CardFront({
           </div>
         </div>
         <div
-          aria-label="Vehicle metrics"
+          aria-label={t('card.metrics')}
           style={{
             position: 'absolute',
             left: 10,
@@ -331,28 +342,28 @@ function CardFront({
             gap: v.fuel ? 6 : 8,
           }}
         >
-          <Metric title={`Speed: ${v.speed}`} icon="speed" label="Speed" value={v.speed} fit />
+          <Metric title={`${t('card.speed')}: ${unitText(v.speed)}`} icon="speed" label={t('card.speed')} value={unitText(v.speed)} fit />
           <Metric
-            title={`Odometer: ${v.odometer}`}
+            title={`${t('card.odometer')}: ${unitText(v.odometer)}`}
             icon="odo"
-            label="Odometer"
-            value={v.odometer}
+            label={t('card.odometer')}
+            value={unitText(v.odometer)}
             fit
           />
           {v.fuel && (
             <Metric
-              title={`Fuel: ${fuelText(v.fuel)}`}
+              title={`${t('card.fuel')}: ${fuelText(v.fuel)}`}
               icon="fuel"
-              label="Fuel"
+              label={t('card.fuel')}
               value={fuelText(v.fuel)}
               fg={fuelFg(v.fuel)}
               fit
             />
           )}
           <Metric
-            title={`Location: ${v.location}`}
+            title={`${t('card.location')}: ${v.location}`}
             icon="pin"
-            label="Location"
+            label={t('card.location')}
             value={v.location}
           />
         </div>
@@ -369,11 +380,11 @@ function CardFront({
         />
         {look.maintenance && (
           <span
-            title="Vehicle status"
+            title={t('card.vehicleStatus')}
             style={{
               position: 'absolute',
               top: 32,
-              right: 10,
+              insetInlineEnd: 10,
               height: 18,
               lineHeight: '18px',
               padding: '0 7px',
@@ -384,7 +395,7 @@ function CardFront({
               fontWeight: 700,
             }}
           >
-            Maintenance
+            {t('card.maintenance')}
           </span>
         )}
       </div>
@@ -393,7 +404,8 @@ function CardFront({
         style={{
           height: 42,
           boxSizing: 'border-box',
-          padding: '0 10px 0 0',
+          paddingBlock: 0,
+          paddingInline: '0 10px',
           display: 'flex',
           alignItems: 'center',
           // IT-0055: 3px (was 6px) so the seven action icons and Sensors fit the row
@@ -406,8 +418,8 @@ function CardFront({
             key={a.label}
             type="button"
             className="h-act"
-            aria-label={`${a.label}: ${v.name}`}
-            title={a.label}
+            aria-label={`${actionText(a)}: ${v.name}`}
+            title={actionText(a)}
             onClick={() => onAction(a)}
             style={{
               flexShrink: 0,
@@ -432,8 +444,8 @@ function CardFront({
         <button
           type="button"
           className="h-sens"
-          aria-label="More details: sensors and device"
-          title="Sensors & device"
+          aria-label={t('card.moreDetails')}
+          title={t('card.sensorsDevice')}
           onClick={onFlip}
           style={{
             flexShrink: 0,
@@ -441,7 +453,8 @@ function CardFront({
             boxSizing: 'border-box',
             height: 26,
             lineHeight: 1,
-            padding: '0 9px 0 7px',
+            paddingBlock: 0,
+            paddingInline: '7px 9px',
             display: 'flex',
             alignItems: 'center',
             gap: 5,
@@ -449,14 +462,13 @@ function CardFront({
           }}
         >
           <Icon name="sensor" size={14} />
-          <span className="vgv-sens-label">Sensors</span>
+          <span className="vgv-sens-label">{t('card.sensors')}</span>
         </button>
       </div>
     </>
   );
 }
 
-const CATEGORY_NAME = Object.fromEntries(BACK_CATEGORIES) as Record<BackCategory, string>;
 const CATEGORY_ICON: Record<BackCategory, ReactNode> = {
   temp: <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />,
   bt: <path d="m7 7 10 10-5 5V2l5 5L7 17" />,
@@ -488,9 +500,10 @@ const CATEGORY_ICON: Record<BackCategory, ReactNode> = {
 
 /** IT-0055 (2 Dec 2026): the back's sensor panel (styles in card-back.css). */
 function SensorTiles({ vehicle }: { vehicle: GridVehicle }) {
+  const tt = useT(NS);
   const tiles = backTiles(vehicle);
   return (
-    <div className="fs-back" aria-label="Sensors">
+    <div className="fs-back" aria-label={tt('card.sensors')}>
       {tiles.length ? (
         tiles.map((t, i) => (
           <div key={i} className={`fs-t fs-t--${t.tone}`} title={t.title}>
@@ -510,11 +523,11 @@ function SensorTiles({ vehicle }: { vehicle: GridVehicle }) {
                   {CATEGORY_ICON[t.category]}
                 </svg>
               </span>
-              <span className="fs-cat">{CATEGORY_NAME[t.category]}</span>
+              <span className="fs-cat">{gt('back.' + t.category, { defaultValue: BACK_CATEGORIES.find(([k]) => k === t.category)?.[1] })}</span>
               <span className="fs-src">{t.label}</span>
             </div>
             <div className="fs-v">
-              <b>{t.value}</b>
+              <b><bdi>{t.value}</bdi></b>
               <span className="fs-st">
                 <i />
                 {t.status}
@@ -523,7 +536,7 @@ function SensorTiles({ vehicle }: { vehicle: GridVehicle }) {
           </div>
         ))
       ) : (
-        <div className="fs-none">No sensors are installed on this vehicle.</div>
+        <div className="fs-none">{tt('card.noSensors')}</div>
       )}
     </div>
   );
@@ -589,12 +602,12 @@ function CardBack({
       <button
         type="button"
         className="h-sens"
-        aria-label="Vehicle info: back to the card"
-        title="Vehicle info"
+        aria-label={gt('card.backToCard')}
+        title={gt('card.vehicleInfo')}
         onClick={onFlip}
         style={{
           position: 'absolute',
-          right: 10,
+          insetInlineEnd: 10,
           bottom: 8,
           boxSizing: 'border-box',
           width: 30,

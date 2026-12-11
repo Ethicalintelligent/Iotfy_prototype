@@ -9,6 +9,8 @@ import { Dropdown } from '../../smart-track/kit';
 import { Icon } from '../icon';
 import { hasFilters } from './rows';
 import { FilterCount } from '../../shared/FilterCount';
+import { T, isRtl } from '../locales';
+import '../locales';
 
 export const FLOAT_MENU_CLASS = 'td-pop__menu--float';
 
@@ -18,7 +20,7 @@ export function PopSearch({
   value,
   onChange,
   label,
-  placeholder = 'Search…',
+  placeholder = T('common.searchDots'),
   autoFocus = true,
 }: any) {
   return (
@@ -145,7 +147,7 @@ export function Segmented({ options, value, onChange, size = 'md', label, arrows
   return (
     <div className="td-seg-wrap">
       {arrows && (
-        <button type="button" className="td-seg-arrow" onClick={() => c(-1)} aria-label="Previous">
+        <button type="button" className="td-seg-arrow" onClick={() => c(-1)} aria-label={T('common.previous')}>
           <Icon name="ChevronLeft" size={14} />
         </button>
       )}
@@ -170,7 +172,7 @@ export function Segmented({ options, value, onChange, size = 'md', label, arrows
         })}
       </div>
       {arrows && (
-        <button type="button" className="td-seg-arrow" onClick={() => c(1)} aria-label="Next">
+        <button type="button" className="td-seg-arrow" onClick={() => c(1)} aria-label={T('common.next')}>
           <Icon name="ChevronRight" size={14} />
         </button>
       )}
@@ -285,7 +287,7 @@ export function SidePanel({
             <h2>{title}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button type="button" className="td-drawerx__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="td-drawerx__close" onClick={onClose} aria-label={T('common.close')}>
             <Icon name="X" size={18} />
           </button>
         </header>
@@ -301,7 +303,7 @@ export function SidePanel({
               onClick={onReset}
               disabled={submitting || !onReset}
             >
-              Reset
+              {T('common.reset')}
             </button>
             <button
               type="submit"
@@ -309,7 +311,7 @@ export function SidePanel({
               className="td-btn td-btn--primary td-drawerx__submit"
               disabled={submitting}
             >
-              {submitting ? 'Saving…' : submitLabel}
+              {submitting ? T('common.saving') : submitLabel}
             </button>
           </footer>
         )}
@@ -329,10 +331,18 @@ export const SEVERITY_TONE: any = {
 };
 
 export const SEVERITY_LABEL: any = {
-  CRITICAL: 'Critical',
-  HIGH: 'High',
-  MEDIUM: 'Medium',
-  LOW: 'Low',
+  get CRITICAL() {
+    return T('severity.CRITICAL');
+  },
+  get HIGH() {
+    return T('severity.HIGH');
+  },
+  get MEDIUM() {
+    return T('severity.MEDIUM');
+  },
+  get LOW() {
+    return T('severity.LOW');
+  },
 };
 
 export function normalSeverity(e?: any) {
@@ -410,9 +420,9 @@ export function PeriodSelect({ id: e, period }: any) {
     <Dropdown
       id={`td-period-${e}`}
       className={`td-ddl--period ${n ? 'is-live' : ''}`}
-      title={n ? 'Live data' : 'Past period: live updates paused'}
+      title={n ? T('common.liveData') : T('common.pastPeriod')}
       icon={(n ? <i className="td-live-dot" aria-hidden="true" /> : 'CalendarDays') as any}
-      aria-label="Date filter"
+      aria-label={T('common.dateFilter')}
       value={period.value}
       onChange={period.onChange}
       options={period.options.map((r?: any) => ({
@@ -448,7 +458,7 @@ export function FilterButton({
   count = 0,
   open = false,
   onClick,
-  title = 'Filters',
+  title = T('common.filters'),
   className,
   size,
 }: any) {
@@ -473,7 +483,7 @@ export function FilterButton({
       type="button"
       className={className}
       onClick={onClick}
-      title={a ? `${title} (${count} applied)` : title}
+      title={a ? T('common.filtersApplied', { title, n: count }) : title}
       aria-label={title}
       aria-pressed={open}
       style={
@@ -695,7 +705,7 @@ export function MultiSelect({
   value,
   onChange,
   options,
-  placeholder = 'Select…',
+  placeholder = T('common.selectDots'),
   searchPlaceholder,
   id: s,
   disabled,
@@ -725,7 +735,8 @@ export function MultiSelect({
           : {
               top: G.bottom + 4,
             }),
-        left: G.right - 272,
+        // right to left: the menu's left edge on the button's left edge (LTR: right edges lined up)
+        left: isRtl() ? G.left : G.right - 272,
       });
       y('');
     },
@@ -850,8 +861,8 @@ export function MultiSelect({
             <PopSearch
               value={v}
               onChange={y}
-              label={searchPlaceholder ?? 'Search'}
-              placeholder={searchPlaceholder ?? 'Search…'}
+              label={searchPlaceholder ?? T('common.search')}
+              placeholder={searchPlaceholder ?? T('common.searchDots')}
               autoFocus={false}
             />
             <div className="td-msel__list">
@@ -862,7 +873,7 @@ export function MultiSelect({
                   mixed={w > 0}
                   onChange={C}
                 >
-                  <b>Select all</b>
+                  <b>{T('common.selectAll')}</b>
                 </Checkbox>
               )}
               {b.map((G?: any) => (
@@ -876,15 +887,12 @@ export function MultiSelect({
                   </span>
                 </Checkbox>
               ))}
-              {!b.length && <span className="td-msel__none">No results found</span>}
+              {!b.length && <span className="td-msel__none">{T('common.noResults')}</span>}
             </div>
             <div className="td-msel__foot">
-              <span>
-                {value.length}
-                {' selected'}
-              </span>
+              <span>{T('common.selectedN', { n: value.length })}</span>
               <button type="button" className="td-btn td-btn--primary" onClick={() => S(true)}>
-                Done
+                {T('common.done')}
               </button>
             </div>
           </div>,
@@ -943,7 +951,7 @@ export function TreeChecklist({
           >
             {counts ? (
               <>
-                <b>Select all</b>
+                <b>{T('common.selectAll')}</b>
                 <small>
                   {formatNumber(x)}
                   {' / '}
@@ -951,7 +959,7 @@ export function TreeChecklist({
                 </small>
               </>
             ) : (
-              <b>Select all</b>
+              <b>{T('common.selectAll')}</b>
             )}
           </Checkbox>
         )}
@@ -978,7 +986,7 @@ export function TreeChecklist({
                   type="button"
                   className="td-afilter__twist"
                   aria-expanded={!!C}
-                  aria-label={`${C ? 'Collapse' : 'Expand'} ${S.label}`}
+                  aria-label={T(C ? 'common.collapse' : 'common.expand', { name: S.label })}
                   onClick={() =>
                     A((z?: any) => ({
                       ...z,
@@ -1003,18 +1011,18 @@ export function TreeChecklist({
         })}
         {!w.length && (
           <p className="td-afilter__none">
-            {v ? `Nothing matches “${f}”.` : 'Nothing to choose from.'}
+            {v ? T('common.nothingMatches', { q: f }) : T('common.nothingToChoose')}
           </p>
         )}
       </div>
-      {y.length > 0 && E(y) === 0 && <small className="td-afilter__warn">Pick at least one.</small>}
+      {y.length > 0 && E(y) === 0 && <small className="td-afilter__warn">{T('common.pickOne')}</small>}
     </fieldset>
   );
 }
 
 export function ListFilters({ id: e, fields, values, onChange, stacked = false }: any) {
   return (
-    <div className={`gp-lfilters ${stacked ? 'is-stacked' : ''}`} role="group" aria-label="Filters">
+    <div className={`gp-lfilters ${stacked ? 'is-stacked' : ''}`} role="group" aria-label={T('common.filters')}>
       {fields.map((s?: any) => (
         <div key={s.id} className="td-field">
           <label htmlFor={`${e}-${s.id}`}>{s.label}</label>
@@ -1022,10 +1030,10 @@ export function ListFilters({ id: e, fields, values, onChange, stacked = false }
             block={true}
             id={`${e}-${s.id}`}
             value={values[s.id] ?? ''}
-            placeholder="All"
+            placeholder={T('common.all')}
             options={s.options}
             disabled={!s.options.length}
-            title={s.options.length ? undefined : `No ${s.label.toLowerCase()} recorded yet`}
+            title={s.options.length ? undefined : T('common.noneRecorded', { what: s.label.toLowerCase() })}
             onChange={(a?: any) =>
               onChange({
                 ...values,
@@ -1037,7 +1045,7 @@ export function ListFilters({ id: e, fields, values, onChange, stacked = false }
       ))}
       {hasFilters(values) && (
         <button type="button" className="td-link gp-lfilters__clear" onClick={() => onChange({})}>
-          Clear filters
+          {T('common.clearFilters')}
         </button>
       )}
     </div>

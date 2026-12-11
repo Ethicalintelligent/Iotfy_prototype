@@ -1,0 +1,41 @@
+/* Geo Configuration and Geo Association: right-to-left (Arabic) overrides. Hand-written;
+   manage.css stays generated. Only under [dir='rtl'], so the English look is unchanged. */
+[dir='rtl'] .st-manage .vm-zhead__menu {
+  left: auto;
+  right: 0;
+}
+[dir='rtl'] .st-manage .vm-zhead__btn > svg:last-child {
+  margin-left: 0;
+  margin-right: -4px;
+}
+[dir='rtl'] .st-manage .vm-geoconfig .td-manage__add {
+  margin-left: 0;
+  margin-right: auto;
+}
+/* KPI tile separators on the reading side. */
+[dir='rtl'] .st-manage .td-geo__stat--2 .td-geo__tile + .td-geo__tile,
+[dir='rtl'] .st-manage .vm-geo-stats .td-geo__stat--3 .td-geo__tile + .td-geo__tile {
+  border-left: 0;
+  padding-left: 0;
+  border-right: 1px solid var(--line);
+  padding-right: 14px;
+}
+/* Vehicle tree (Geo Association and Alert Configuration): indent from the right. */
+[dir='rtl'] .st-manage .vm-pick__node {
+  padding-left: 6px;
+  padding-right: calc(4px + var(--indent, 0px));
+}
+[dir='rtl'] .st-manage .vm-pick__leaf {
+  padding-left: 8px;
+  padding-right: calc(8px + var(--indent, 0px));
+}
+[dir='rtl'] .st-manage .vm-pick__leaf small {
+  margin-left: 0;
+  margin-right: auto;
+}
+[dir='rtl'] .st-manage .vm-pick__chev[aria-expanded='false'] > svg {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .st-manage .vm-assoc__veh .vm-pick__tree .vm-pick__leaf {
+  background-position: calc(100% - var(--indent, 0px) + 21px) 0;
+}

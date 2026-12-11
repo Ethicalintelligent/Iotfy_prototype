@@ -11,6 +11,13 @@ import {
   type FuelRecord,
   type VehicleFuel,
 } from '../../shared/fuel';
+import { dayMonth, ft as tx, isAr, locDT, locDate } from './locales';
+
+const daysAgo = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d;
+};
 
 export const fmt = (n: number | null | undefined) =>
   Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 1 });
@@ -251,7 +258,7 @@ export function buildVehicles(
       vstatus: v.vstatus,
       fuelType,
       sensed,
-      loc: v.loc || 'Last known position',
+      loc: v.loc || tx('val.lastKnownPosition'),
       h: hsh(v.plate),
       rate: C.rate,
       region: C.region,
@@ -278,11 +285,12 @@ export function buildVehicles(
         ? 'Needs calibration'
         : 'Connected';
     V.band = V.disc ? 'disc' : f.levelPct < 30 ? 'low' : f.levelPct >= HIGHP ? 'high' : 'normal';
+    // Shown text only (never compared): in the language shown.
     V.lastUpd = f.noData
-      ? 'Never reported'
+      ? tx('val.neverReported')
       : f.offline
-        ? hhmm(9) + ', ' + dayStr(today ? 0 : 1)
-        : hhmm(today ? 12 : 23.98) + ', ' + dayStr(today ? 0 : 1);
+        ? locDT(hhmm(9) + ', ' + dayStr(today ? 0 : 1))
+        : locDT(hhmm(today ? 12 : 23.98) + ', ' + dayStr(today ? 0 : 1));
     const sh = V.h >>> 4;
     V.signal = f.noData ? 'No signal' : f.offline ? 'Lost' : sh % 4 === 0 ? 'Weak' : 'Good';
     V.invalid = !V.disc && sh % 7 === 3;
@@ -579,12 +587,13 @@ export function makeModel(): Model {
 // The Vehicle Tracking dashboard's rules: t = today so far, y = yesterday, 7 / 30 = the last 7 / 30
 // completed days, m = the previous calendar month. A day is a number: 0 = today, 1 = yesterday…
 
-export const PERIODS: [string, string][] = [
-  ['t', 'Today'],
-  ['y', 'Yesterday'],
-  ['7', 'Last 7 Days'],
-  ['30', 'Last 30 Days'],
-  ['m', 'Last Month'],
+/** The period choices, in the language shown (call at render time). */
+export const periods = (): [string, string][] => [
+  ['t', tx('period.today')],
+  ['y', tx('period.yesterday')],
+  ['7', tx('period.last7')],
+  ['30', tx('period.last30')],
+  ['m', tx('period.lastMonth')],
 ];
 export function periodDays(range: string): number[] {
   if (range === 't') return [0];
@@ -609,11 +618,16 @@ export function periodBefore(range: string, ns: number[]): number[] {
 }
 export const periodLabel = (range: string, ns: number[]) =>
   range === 't'
-    ? 'Today so far, ' + dayStr(0)
+    ? tx('period.todaySoFarOn', { d: locDate(dayStr(0)) })
     : range === 'y'
-      ? 'Yesterday, ' + dayStr(1)
-      : dayStr(ns[ns.length - 1]!) + ' – ' + dayStr(ns[0]!) + ` (${ns.length} days)`;
-export const stepText = (range: string) => (range === 't' || range === 'y' ? 'per 2 hours' : 'per day');
+      ? tx('period.yesterdayOn', { d: locDate(dayStr(1)) })
+      : tx('period.range', {
+          a: locDate(dayStr(ns[ns.length - 1]!)),
+          b: locDate(dayStr(ns[0]!)),
+          n: ns.length,
+        });
+export const stepText = (range: string) =>
+  range === 't' || range === 'y' ? tx('period.per2h') : tx('period.perDay');
 
 export interface Bucket {
   label: string;
@@ -640,7 +654,7 @@ export function buckets(range: string, ns: number[]): Bucket[] {
     .slice()
     .sort((a, b) => b - a)
     .map((n) => ({
-      label: n === 1 ? 'Yesterday' : dayStr(n).slice(0, 6),
+      label: n === 1 ? tx('period.yesterday') : isAr() ? dayMonth(daysAgo(n)) : dayStr(n).slice(0, 6),
       days: [n],
       bold: n === 1,
       from: 0,

@@ -9,10 +9,12 @@ import type { ScreenContext } from '@iotify/app-kit';
 import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
 import './central.css';
 import './central.fix.css';
+import './central.rtl.css';
 import '../shared/header-26.css';
 import { FilterCount } from '../shared/FilterCount';
 import { fmtIsoDate } from '../shared/time';
 import './icons';
+import { ct } from './locales';
 import { analyse, dayWindow, daysBetween, isoDay, longDay, shortDay, type Day } from './analysis';
 import { rangeChip } from '../tracking/ported/history';
 import { historyPoints, PROFILE } from './demo';
@@ -55,11 +57,12 @@ import {
 type Mode = 'live' | 'history';
 type Layout = '1' | '2' | '4' | '6';
 
+// label / sub: text keys (screen.layout.*), read at render
 const LAYOUTS: { id: Layout; label: string; sub: string; cols: number; rows: number }[] = [
-  { id: '1', label: '1 map', sub: 'Every vehicle on one map', cols: 1, rows: 1 },
-  { id: '2', label: '2 maps', sub: '2 columns', cols: 2, rows: 1 },
-  { id: '4', label: '4 maps', sub: '2 × 2 grid', cols: 2, rows: 2 },
-  { id: '6', label: '6 maps', sub: '3 columns × 2 rows', cols: 3, rows: 2 },
+  { id: '1', label: 'one', sub: 'oneSub', cols: 1, rows: 1 },
+  { id: '2', label: 'two', sub: 'twoSub', cols: 2, rows: 1 },
+  { id: '4', label: 'four', sub: 'fourSub', cols: 2, rows: 2 },
+  { id: '6', label: 'six', sub: 'sixSub', cols: 3, rows: 2 },
 ];
 const layoutFor = (n: number): Layout => (n <= 2 ? '2' : n <= 4 ? '4' : '6');
 /** 9 Dec 2026 (Heeba's approved preview): Clear stays in the 6-map layout (empty "Add vehicle"
@@ -314,14 +317,14 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   if (fleet.isPending)
     return (
       <SmartTrackPage scope="st-central">
-        <Loading label="Loading vehicles…" />
+        <Loading label={ct('screen.loading')} />
       </SmartTrackPage>
     );
   if (fleet.isError && !fleet.rows.length)
     return (
       <SmartTrackPage scope="st-central">
         <ErrorState
-          message={fleet.error?.message ?? 'Something went wrong.'}
+          message={fleet.error?.message ?? ct('screen.error')}
           onRetry={fleet.refetch}
         />
       </SmartTrackPage>
@@ -447,7 +450,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         else next[id] = f;
         return next;
       });
-      toast.show(`${code}: history filter applied to this map`);
+      toast.show(ct('screen.toast.mapFilter', { code }));
     },
   });
   // IT-0069: header status pills (counts of the vehicles in view) and the Live / History switch.
@@ -490,8 +493,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     setTileDay({});
     toast.show(
       h.ids.length
-        ? `History filter applied · ${h.ids.length} ${h.ids.length === 1 ? 'vehicle' : 'vehicles'}`
-        : 'History filter reset',
+        ? ct(h.ids.length === 1 ? 'screen.toast.historyOne' : 'screen.toast.historyMany', { n: h.ids.length })
+        : ct('screen.toast.historyReset'),
     );
   };
   // Back to the default view (bug sheet 4 Dec 2026, #27, went to one map with every vehicle); since 9 Dec 2026
@@ -516,7 +519,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     setTileDay({});
     setClearing(false);
     setDrawer(null);
-    toast.show('Tracking selection cleared');
+    toast.show(ct('screen.toast.cleared'));
   };
   const pickDate = (d: string) => {
     if (!d || d > today) return;
@@ -581,7 +584,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
           {/* IT-0077: in the 2/4/6-map layouts the selected date shows at the left end of the
               vehicle bar (several days: the day buttons, which still switch the day) */}
           {mode === 'history' && shownIds.length > 0 && !split && (
-            <span className="mt-date" aria-label="Selected date">
+            <span className="mt-date" aria-label={ct('screen.selectedDate')}>
               <Icon name="CalendarDays" size={13} />
               {days.length > 1 ? (
                 days.map((d) => (
@@ -600,12 +603,12 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
               )}
             </span>
           )}
-          <ul className="mt-chips" aria-label="Picked vehicles">
+          <ul className="mt-chips" aria-label={ct('screen.pickedVehicles')}>
             {picked.length > MAX_PICKED ? (
               <li className="mt-chip mt-chip--sum">
                 <Icon name="Truck" size={13} />
                 <span className="mt-chip__pick">
-                  <bdi className="mt-chip__name">{picked.length} vehicles</bdi>
+                  <bdi className="mt-chip__name">{ct('screen.nVehicles', { n: picked.length })}</bdi>
                 </span>
                 <button
                   type="button"
@@ -613,7 +616,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                     set({ ids: [], layout: START.layout });
                     setFields({});
                   }}
-                  aria-label="Show every vehicle"
+                  aria-label={ct('screen.showEvery')}
                 >
                   <Icon name="X" size={12} />
                 </button>
@@ -625,7 +628,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   <li
                     key={row.id}
                     className={`mt-chip tone-${tone} ${row.id === (mode === 'history' ? focusHist && idOf(focusHist) : focusLive) ? 'is-focus' : ''} ${shown ? '' : 'is-off'}`}
-                    title={shown ? undefined : 'On another page of maps: click to show it'}
+                    title={shown ? undefined : ct('screen.otherPage')}
                   >
                     <button
                       type="button"
@@ -636,14 +639,14 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                         set({ focus: row.id });
                         setMapPage(pageOf(row.id));
                       }}
-                      title={`Select ${row.name}`}
+                      title={ct('screen.selectName', { name: row.name })}
                     >
                       <bdi className="mt-chip__name">{row.vehicle.code || row.name}</bdi>
                     </button>
                     <button
                       type="button"
                       onClick={() => set({ ids: picked.filter((x) => x !== row.id), split: false })}
-                      aria-label={`Remove ${row.name}`}
+                      aria-label={ct('screen.removeName', { name: row.name })}
                     >
                       <Icon name="X" size={12} />
                     </button>
@@ -653,16 +656,16 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
             )}
             {/* 9 Dec 2026 (Heeba's approved preview): "Split · N dates" after the vehicle chip */}
             {split && (
-              <li className="mt-chip mt-chip--split" title="Split: one map (or colour) per date">
+              <li className="mt-chip mt-chip--split" title={ct('screen.splitTitle')}>
                 <span className="mt-chip__pick">
-                  <bdi className="mt-chip__name">Split · {days.length} dates</bdi>
+                  <bdi className="mt-chip__name">{ct('screen.splitChip', { n: days.length })}</bdi>
                 </span>
               </li>
             )}
           </ul>
           {/* IT-0069: with picked vehicles the "Demo data" label (root CLAUDE.md §8) sits in the slim
               bar, so it never covers a tile's figures */}
-          {picked.length > 0 && <span className="mt-demo-note mt-demo-note--bar">Demo data</span>}
+          {picked.length > 0 && <span className="mt-demo-note mt-demo-note--bar">{ct('common.demoData')}</span>}
           <span className="mt-bar__tools">
             <LayoutPicker value={v.layout} onChange={(l) => set({ layout: l })} />
             {/* 9 Dec 2026 (Heeba): one Map layer button for every Live and History map of the page;
@@ -680,8 +683,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 className={`mt-tool-btn mt-filter-btn ${histFilter || liveFilter || picked.length ? 'is-on' : ''}`}
                 aria-haspopup="dialog"
                 aria-expanded={histFilter || liveFilter}
-                aria-label={picked.length ? `Filters, ${picked.length} vehicles picked` : 'Filters'}
-                title={mode === 'history' ? 'History filter' : 'Vehicle filters'}
+                aria-label={picked.length ? ct('screen.filtersPicked', { n: picked.length }) : ct('screen.filters')}
+                title={mode === 'history' ? ct('screen.historyFilter') : ct('screen.vehicleFilters')}
                 onClick={() =>
                   mode === 'history' ? setHistFilter((o) => !o) : setLiveFilter((o) => !o)
                 }
@@ -718,8 +721,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                     set({ ids: f.ids ?? [], layout: fitLayout(f.ids?.length ?? 0, v.layout) });
                     toast.show(
                       f.ids
-                        ? `Vehicle filter applied · ${f.ids.length} ${f.ids.length === 1 ? 'vehicle' : 'vehicles'}`
-                        : 'Showing every vehicle',
+                        ? ct(f.ids.length === 1 ? 'screen.toast.vehicleOne' : 'screen.toast.vehicleMany', { n: f.ids.length })
+                        : ct('screen.toast.everyVehicle'),
                     );
                   }}
                 />
@@ -732,7 +735,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
               onClick={() => setClearing(true)}
             >
               <Icon name="RotateCcw" size={14} />
-              Clear
+              {ct('common.clear')}
             </button>
           </span>
         </div>
@@ -740,23 +743,21 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         {/* IT-0082: no date + tools row in the "1 Map" layout either: the date is in the vehicle bar,
             Distance & Duration, Alerts and Share are on the map (as on the mini maps) */}
         <div className={`mt-work td-card ${v.layout === '1' ? 'is-single' : ''}`}>
-          {!picked.length && <span className="mt-demo-note">Demo data</span>}
+          {!picked.length && <span className="mt-demo-note">{ct('common.demoData')}</span>}
           {mode === 'history' && !shownIds.length ? (
             <div className="mt-empty">
               <span className="mt-slot__art" aria-hidden="true">
                 <Icon name="History" size={28} />
               </span>
-              <strong>Pick vehicles to replay their history</strong>
-              <small>
-                Choose up to {MAX_PICKED} vehicles and up to 7 days in the History filter.
-              </small>
+              <strong>{ct('screen.emptyTitle')}</strong>
+              <small>{ct('screen.emptyText', { max: MAX_PICKED })}</small>
               <button
                 type="button"
                 className="td-btn td-btn--primary"
                 onClick={() => setHistFilter(true)}
               >
                 <Icon name="Funnel" size={14} />
-                Open history filter
+                {ct('screen.openHistoryFilter')}
               </button>
             </div>
           ) : v.layout === '1' ? (
@@ -817,16 +818,16 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                   focusedItem && (
                     <>
                       <MapTool
-                        title={`Distance & duration · ${focusedItem.code || focusedItem.row.name}`}
-                        label="Distance and duration"
+                        title={ct('screen.distanceOf', { name: focusedItem.code || focusedItem.row.name })}
+                        label={ct('screen.distanceLabel')}
                         icon="Timer"
                         on={drawer === 'distance'}
                         className="mt-tile__dbtn"
                         onClick={() => setDrawer(drawer === 'distance' ? null : 'distance')}
                       />
                       <MapTool
-                        title={`Alerts · ${focusedItem.code || focusedItem.row.name}`}
-                        label="Alerts"
+                        title={ct('screen.alertsOf', { name: focusedItem.code || focusedItem.row.name })}
+                        label={ct('common.alerts')}
                         icon="Bell"
                         on={drawer === 'alerts'}
                         className="mt-tile__dbtn"
@@ -918,8 +919,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 )}
               {mode === 'live' && v.chip !== 'all' && !onGridByChip.length && (
                 <p className="mt-grid__none">
-                  None of the picked vehicles is{' '}
-                  {v.chip === 'never' ? 'yet to transmit' : 'in this status'} now.
+                  {v.chip === 'never' ? ct('screen.noneYtt') : ct('screen.noneStatus')}
                 </p>
               )}
             </div>
@@ -969,10 +969,10 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
         )}
         {clearing && (
           <Confirm
-            title="Clear Tracking Selection?"
+            title={ct('screen.confirmTitle')}
             icon="RotateCcw"
-            confirmLabel="Clear all"
-            message="This removes every picked vehicle and resets the status filter and the history period."
+            confirmLabel={ct('screen.confirmLabel')}
+            message={ct('screen.confirmMessage')}
             onConfirm={clearAll}
             onCancel={() => setClearing(false)}
           />
@@ -1026,8 +1026,8 @@ function LayoutPicker({ value, onChange }: { value: Layout; onChange: (l: Layout
         className={`mt-tool-btn ${open || value !== '1' ? 'is-on' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Map layout: ${cur.label}`}
-        title={`Map layout: ${cur.label}`}
+        aria-label={ct('screen.layout.title', { label: ct(`screen.layout.${cur.label}`) })}
+        title={ct('screen.layout.title', { label: ct(`screen.layout.${cur.label}`) })}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="LayoutGrid" size={15} />
@@ -1061,8 +1061,8 @@ function LayoutPicker({ value, onChange }: { value: Layout; onChange: (l: Layout
                   ))}
                 </span>
                 <span className="mt-layout__text">
-                  <strong>{l.label}</strong>
-                  <small>{l.sub}</small>
+                  <strong>{ct(`screen.layout.${l.label}`)}</strong>
+                  <small>{ct(`screen.layout.${l.sub}`)}</small>
                 </span>
                 {on && <Icon name="Check" size={14} />}
               </button>

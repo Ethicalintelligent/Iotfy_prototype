@@ -13,7 +13,9 @@ import {
 import { createPortal } from 'react-dom';
 import { usePortalRoot } from '../smart-track/kit';
 import { FilterCount } from '../shared/FilterCount';
-import { dateText } from '../shared/time';
+import { dateText, monthShort } from '../shared/time';
+import { activeLanguage } from '@iotify/ui';
+import { ct, statusLabelText } from './locales';
 import { BTN_ICONS, FONT, MapButton, SIZES } from './map';
 
 export const STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
@@ -251,7 +253,7 @@ function TimePick({
           fontWeight: 600,
           color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
           cursor: 'pointer',
-          textAlign: 'left',
+          textAlign: 'start',
         }}
       >
         <span style={{ color: 'var(--stx-fg-6b7685, #6B7685)' }}>
@@ -341,11 +343,11 @@ export function HistoryFilterForm({
     !!maxDays && !!a && !!b && spanDays(a.slice(0, 10), b.slice(0, 10)) > maxDays;
   const error =
     !v.from || !v.to
-      ? 'Select both From and To.'
+      ? ct('hc.errBoth')
       : v.to < v.from
-        ? 'To cannot be earlier than From.'
+        ? ct('hc.errOrder')
         : tooLong(v.from, v.to)
-          ? `Pick at most ${maxDays} days.`
+          ? ct('hc.errDays', { n: maxDays })
           : '';
   const W = 185;
   const day = (n: number) => shift(today, n);
@@ -509,13 +511,13 @@ export function HistoryFilterForm({
     );
     const hint = from
       ? badTime
-        ? 'To time must be after from time'
+        ? ct('hc.hintTime')
         : long
-          ? `At most ${maxDays} days`
+          ? ct('hc.hintDays', { n: maxDays })
           : single
-            ? 'Single date · pick another for a range'
-            : 'Date range selected'
-      : 'Select a date';
+            ? ct('hc.hintSingle')
+            : ct('hc.hintRange')
+      : ct('hc.hintSelect');
     const nav = (n: number, label: string, d: string) => (
       <button
         type="button"
@@ -533,9 +535,12 @@ export function HistoryFilterForm({
           color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
         }}
       >
-        <Svg s={12} w={2.4}>
-          <path d={d} />
-        </Svg>
+        {/* right to left: the month arrows point the other way (the row is mirrored) */}
+        <span style={{ display: 'grid', transform: document.documentElement.dir === 'rtl' ? 'scaleX(-1)' : undefined }}>
+          <Svg s={12} w={2.4}>
+            <path d={d} />
+          </Svg>
+        </span>
       </button>
     );
     calendar = (
@@ -558,9 +563,9 @@ export function HistoryFilterForm({
       >
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            {cap('From date')}
+            {cap(ct('hc.fromDate'))}
             {box(from, focus === 'from')}
-            {cap('From time')}
+            {cap(ct('hc.fromTime'))}
             <TimePick
               value={cal.fromT}
               onChange={(x) => setCal({ ...cal, fromT: x })}
@@ -571,9 +576,9 @@ export function HistoryFilterForm({
             />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            {cap('To date')}
+            {cap(ct('hc.toDate'))}
             {box(to, focus === 'to')}
-            {cap('To time')}
+            {cap(ct('hc.toTime'))}
             <TimePick
               value={cal.toT}
               onChange={(x) => setCal({ ...cal, toT: x })}
@@ -595,14 +600,16 @@ export function HistoryFilterForm({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            {nav(-1, 'Previous month', 'm15 18-6-6 6-6')}
+            {nav(-1, ct('hc.prevMonth'), 'm15 18-6-6 6-6')}
             <span style={{ fontSize: 12.5, fontWeight: 700 }}>
-              {first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+              {activeLanguage() === 'ar'
+                ? `${monthShort(cal.m + 1)} ${cal.y}`
+                : first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
             </span>
-            {nav(1, 'Next month', 'm9 18 6-6-6-6')}
+            {nav(1, ct('hc.nextMonth'), 'm9 18 6-6-6-6')}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', rowGap: 2 }}>
-            {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
+            {['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'].map((d) => ct(`hc.week.${d}`)).map((d) => (
               <span
                 key={d}
                 style={{
@@ -654,7 +661,7 @@ export function HistoryFilterForm({
               cursor: 'pointer',
             }}
           >
-            Clear
+            {ct('hc.clear')}
           </button>
           <button
             type="button"
@@ -676,7 +683,7 @@ export function HistoryFilterForm({
               textShadow: '0 1px 2px rgba(1,29,50,.35)',
             }}
           >
-            Done
+            {ct('common.done')}
           </button>
         </div>
       </div>
@@ -693,8 +700,8 @@ export function HistoryFilterForm({
     const label = picked.length
       ? picked.length === 1
         ? picked[0]
-        : `${picked.length} operators selected`
-      : 'Select operator';
+        : ct('hc.nOperators', { n: picked.length })
+      : ct('hc.selectOperator');
     operatorRow = (
       <div
         style={{
@@ -712,7 +719,7 @@ export function HistoryFilterForm({
             <path d="M20 21a8 8 0 0 0-16 0" />
           </Svg>
         </Badge>
-        <span style={{ flex: 1, fontSize: 12, fontWeight: 700 }}>Operator</span>
+        <span style={{ flex: 1, fontSize: 12, fontWeight: 700 }}>{ct('hc.operator')}</span>
         <button
           type="button"
           onClick={() => {
@@ -721,7 +728,7 @@ export function HistoryFilterForm({
             setTimeOpen(null);
             setStopOpen(false);
           }}
-          aria-label="Select operator"
+          aria-label={ct('hc.selectOperator')}
           aria-expanded={opOpen}
           title={picked.join(', ') || undefined}
           style={{
@@ -743,7 +750,7 @@ export function HistoryFilterForm({
               ? 'var(--stx-fg-0b1b2b, #0B1B2B)'
               : 'var(--stx-fg-6b7685, #6B7685)',
             cursor: 'pointer',
-            textAlign: 'left',
+            textAlign: 'start',
           }}
         >
           <span
@@ -806,8 +813,8 @@ export function HistoryFilterForm({
                 <input
                   value={opQ}
                   onChange={(e) => setOpQ(e.target.value)}
-                  placeholder="Search operators..."
-                  aria-label="Search operators"
+                  placeholder={ct('hc.searchOperators')}
+                  aria-label={ct('hc.searchOperatorsAria')}
                   style={{
                     flex: 1,
                     minWidth: 0,
@@ -858,7 +865,7 @@ export function HistoryFilterForm({
                       background: 'var(--stx-bg-f2f4f6, #F2F4F6)',
                       fontFamily: 'inherit',
                       cursor: 'pointer',
-                      textAlign: 'left',
+                      textAlign: 'start',
                     }}
                   >
                     <span style={{ width: 18, flexShrink: 0 }} />
@@ -871,7 +878,7 @@ export function HistoryFilterForm({
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      Select all
+                      {ct('parts.selectAll')}
                     </span>
                   </button>
                 )}
@@ -899,7 +906,7 @@ export function HistoryFilterForm({
                         background: 'transparent',
                         fontFamily: 'inherit',
                         cursor: 'pointer',
-                        textAlign: 'left',
+                        textAlign: 'start',
                       }}
                     >
                       <Box state={on ? 'on' : 'off'} />
@@ -929,7 +936,7 @@ export function HistoryFilterForm({
                       color: 'var(--stx-fg-748093, #748093)',
                     }}
                   >
-                    No operators found
+                    {ct('hc.noOperators')}
                   </span>
                 )}
               </div>
@@ -962,7 +969,7 @@ export function HistoryFilterForm({
                     textShadow: '0 1px 2px rgba(1,29,50,.35)',
                   }}
                 >
-                  Done
+                  {ct('common.done')}
                 </button>
               </div>
             </div>
@@ -975,7 +982,7 @@ export function HistoryFilterForm({
   return (
     <div
       role="dialog"
-      aria-label="History Filter"
+      aria-label={ct('filters.historyFilter')}
       style={{
         width: 362,
         boxSizing: 'border-box',
@@ -1008,13 +1015,13 @@ export function HistoryFilterForm({
             whiteSpace: 'nowrap',
           }}
         >
-          History Filter
+          {ct('filters.historyFilter')}
         </span>
         <button
           type="button"
           onClick={onDismiss}
-          title="Close"
-          aria-label="Close filter"
+          title={ct('common.close')}
+          aria-label={ct('filters.closeFilter')}
           style={{
             width: 26,
             height: 26,
@@ -1043,18 +1050,18 @@ export function HistoryFilterForm({
             <path d="M16 2v4M8 2v4M3 10h18" />
           </Svg>
         }
-        label="Date"
+        label={ct('filters.date')}
       >
         <div
           role="radiogroup"
-          aria-label="Date range"
+          aria-label={ct('hc.dateRange')}
           style={{ display: 'flex', alignItems: 'center', gap: 14 }}
         >
           {(
             [
-              ['today', 'Today'],
-              ['yesterday', 'Yesterday'],
-              ['custom', 'Custom'],
+              ['today', 'filters.today'],
+              ['yesterday', 'filters.yesterday'],
+              ['custom', 'filters.custom'],
             ] as const
           ).map(([id, label]) => {
             const on = v.mode === id;
@@ -1098,7 +1105,7 @@ export function HistoryFilterForm({
                     }}
                   />
                 </span>
-                {label}
+                {ct(label)}
               </button>
             );
           })}
@@ -1116,13 +1123,13 @@ export function HistoryFilterForm({
         <span
           style={{ fontSize: 11.5, lineHeight: '13px', color: 'var(--stx-fg-1f2937, #1F2937)' }}
         >
-          Date range
+          {ct('hc.dateRange')}
         </span>
         <button
           type="button"
           onClick={toggleCal}
           disabled={fixed}
-          aria-label="Select date range"
+          aria-label={ct('hc.selectDateRange')}
           style={{
             height: 30,
             boxSizing: 'border-box',
@@ -1138,7 +1145,7 @@ export function HistoryFilterForm({
             fontSize: 12,
             color: fixed ? 'var(--stx-fg-94a0af, #94A0AF)' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
             cursor: fixed ? 'default' : 'pointer',
-            textAlign: 'left',
+            textAlign: 'start',
           }}
         >
           <span style={{ color: 'var(--stx-fg-6b7685, #6B7685)' }}>
@@ -1171,7 +1178,7 @@ export function HistoryFilterForm({
             <rect x="5" y="5" width="14" height="14" rx="3" />
           </Svg>
         }
-        label="Stop limit"
+        label={ct('filters.stopLimit')}
       >
         <div style={{ position: 'relative', width: W, height: 29, flexShrink: 0 }}>
           <button
@@ -1181,7 +1188,7 @@ export function HistoryFilterForm({
               setCal(null);
               setOpOpen(false);
             }}
-            aria-label="Stop limit in minutes"
+            aria-label={ct('hc.stopLimitMinutes')}
             aria-haspopup="listbox"
             aria-expanded={stopOpen}
             style={{
@@ -1202,7 +1209,7 @@ export function HistoryFilterForm({
               color: 'var(--stx-fg-011d32, #011D32)',
               cursor: 'pointer',
               outline: 'none',
-              textAlign: 'left',
+              textAlign: 'start',
             }}
           >
             <span style={{ flex: 1, minWidth: 0 }}>{v.stopLimit}</span>
@@ -1216,7 +1223,7 @@ export function HistoryFilterForm({
                 color: 'var(--stx-fg-6b7685, #6B7685)',
               }}
             >
-              min
+              {ct('hc.minUnit')}
               <Chevron open={stopOpen} />
             </span>
           </button>
@@ -1228,7 +1235,7 @@ export function HistoryFilterForm({
               />
               <div
                 role="listbox"
-                aria-label="Stop limit options"
+                aria-label={ct('hc.stopLimitOptions')}
                 style={{
                   position: 'absolute',
                   right: 0,
@@ -1297,7 +1304,7 @@ export function HistoryFilterForm({
             <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
           </Svg>
         }
-        label="Vehicle status"
+        label={ct('filters.vehicleStatus')}
       />
       <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
         {STATUSES.map((s) => {
@@ -1328,7 +1335,7 @@ export function HistoryFilterForm({
                 whiteSpace: 'nowrap',
               }}
             >
-              {s}
+              {statusLabelText(s)}
             </button>
           );
         })}
@@ -1360,7 +1367,7 @@ export function HistoryFilterForm({
             cursor: 'pointer',
           }}
         >
-          Reset
+          {ct('common.reset')}
         </button>
         <button
           type="button"
@@ -1381,7 +1388,7 @@ export function HistoryFilterForm({
             textShadow: '0 1px 2px rgba(1,29,50,.35)',
           }}
         >
-          Submit
+          {ct('common.submit')}
         </button>
       </div>
     </div>
@@ -1485,7 +1492,7 @@ export function MapFilterButton({
   count = 0,
   open = false,
   onClick,
-  title = 'Filters',
+  title = ct('hc.filters'),
   size,
 }: {
   count?: number;
@@ -1514,7 +1521,7 @@ export function MapFilterButton({
     <button
       type="button"
       onClick={onClick}
-      title={has ? `${title} (${count} applied)` : title}
+      title={has ? ct('hc.filtersApplied', { title, n: count }) : title}
       aria-label={title}
       aria-pressed={open}
       style={{
@@ -1599,17 +1606,17 @@ export function PlaybackControls(p: {
         n.cg,
         <>
           <MapButton
-            title={p.playing ? 'Pause' : 'Play'}
+            title={p.playing ? ct('playback.pause') : ct('playback.play')}
             size={size}
             on={p.playing}
             onClick={p.onTogglePlay}
           >
             {(p.playing ? BTN_ICONS.pause : BTN_ICONS.play)(n.i)}
           </MapButton>
-          <MapButton title="Stop" size={size} on={false} onClick={p.onStop}>
+          <MapButton title={ct('playback.stop')} size={size} on={false} onClick={p.onStop}>
             {BTN_ICONS.stop(n.i)}
           </MapButton>
-          <MapButton title="Playback speed" size={size} on={false} onClick={p.onSpeed}>
+          <MapButton title={ct('hc.playbackSpeed')} size={size} on={false} onClick={p.onSpeed}>
             <span
               style={{
                 fontSize: n.fs,
@@ -1625,7 +1632,7 @@ export function PlaybackControls(p: {
         n.cg,
         <>
           <MapButton
-            title="Distance & duration"
+            title={ct('common.distanceDuration')}
             size={size}
             on={p.distanceOn}
             onClick={p.onDistance}
@@ -1633,7 +1640,7 @@ export function PlaybackControls(p: {
             {BTN_ICONS.timer(n.ti)}
           </MapButton>
           {p.onAlerts && (
-            <MapButton title="Alerts" size={size} on={p.alertsOn} onClick={p.onAlerts}>
+            <MapButton title={ct('common.alerts')} size={size} on={p.alertsOn} onClick={p.onAlerts}>
               {BTN_ICONS.bell(n.ti)}
             </MapButton>
           )}
