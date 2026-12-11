@@ -10,6 +10,8 @@ export interface GridColumn<R> {
   filter?: 'number' | 'text';
   /** The quick filter box is hidden when the list is paged on a server (kept for parity). */
   noServerFilter?: boolean;
+  /** The quick filter matches from the start ("Active" does not match "Inactive": #20). */
+  prefixFilter?: boolean;
   value: (row: R) => string;
   sortValue?: (row: R) => string | number;
   render?: (row: R) => React.ReactNode;
@@ -208,7 +210,10 @@ export function applyView<R>(
     if (!tests.every(({ col, t }) => t(col.value(r)))) return false;
     return quick.every(([k, s]) => {
       const col = cols.find((c) => c.key === k);
-      return !col || col.value(r).toLowerCase().includes(s.trim().toLowerCase());
+      if (!col) return true;
+      const cell = col.value(r).toLowerCase();
+      const want = s.trim().toLowerCase();
+      return col.prefixFilter ? cell.startsWith(want) : cell.includes(want);
     });
   });
   const sortCol = v.sort ? cols.find((c) => c.key === v.sort!.key) : undefined;

@@ -12,6 +12,8 @@ export interface ListItem {
   image?: string;
   /** Set when another record already uses it (shown "(in use)", disabled). */
   usedBy?: string;
+  /** Shown but cannot be picked (e.g. an inactive operator); the current value stays pickable. */
+  disabled?: boolean;
 }
 export type Lists = Record<string, ListItem[]>;
 
@@ -40,6 +42,10 @@ export interface FieldDef {
   maxMb?: number;
   images?: boolean;
   iconPicker?: { title: string; icons?: Record<string, string>; fallback: string };
+  /** Shown only when this returns true (e.g. Primary Device only for a secondary device). */
+  showIf?: (v: Values) => boolean;
+  /** Required only when this returns true (overrides `required`). */
+  requiredIf?: (v: Values) => boolean;
 }
 
 export interface FormContext {
@@ -90,6 +96,12 @@ export interface ModuleDef {
   /** What the record is linked to, named in the delete popup (bug sheet #49); empty = no links. */
   links?: (r: Row) => string[];
   multiEdit?: boolean;
+  /** Multi-Edit adds to these list fields instead of replacing them (files, geofences). */
+  mergeOnMulti?: string[];
+  /** A reason the record cannot be deleted (the popup says it and offers no Delete). */
+  blockDelete?: (r: Row) => string | null;
+  /** The delete button's text when deleting also unlinks things (e.g. "Unlink and Delete"). */
+  deleteLabel?: (r: Row) => string | null;
   lists?: Record<string, (string | ListItem)[]>;
   name: (v: Values) => string | undefined;
   columns: ColumnDef[];
@@ -108,7 +120,15 @@ export interface ModuleSource {
   rows: (module: string) => { rows: Row[]; loading: boolean; error: unknown };
   get: (module: string, id: string) => Values;
   options: (module: string) => Lists;
-  save: (module: string, id: string | null, values: Values) => Promise<{ id: string }>;
+  /** `touched`: Multi-Edit saves only these fields, so only they are checked. */
+  save: (
+    module: string,
+    id: string | null,
+    values: Values,
+    opts?: { touched?: string[] },
+  ) => Promise<{ id: string }>;
+  /** Checks that need the other records or several fields (duplicates, dates, ranges), by field. */
+  check?: (module: string, id: string | null, values: Values) => Record<string, string>;
   remove: (module: string, id: string) => Promise<void>;
   addOption: (module: string, list: string, value: string, parent?: string) => Promise<ListItem>;
   /** Field keys that can be changed; null = all. Others are disabled. */

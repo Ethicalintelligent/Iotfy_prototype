@@ -30,28 +30,30 @@ function lazyScreen(
 }
 
 export const fleetSpec: ProductSpec = {
-  // Menu of the approved Fleet Overview Dashboard design (its sidebar, same order and labels).
-  // Dashboard is the design, in React (screens/dash). Fleet Management, Maintenance & Costs,
-  // Documents & Compliance, Alerts & Notifications and Reports & Analytics open the existing demo
-  // screens until their designs come; Detailed View, Planning & Scheduling, Vendors & Workshops,
-  // Ticket Management and Administration show "Coming soon". Fuel log, Drivers and Expenses stay
-  // reachable by URL.
+  // Menu of the approved Fleet Overview Dashboard design (its sidebar), regrouped on Azeem's request
+  // (7 Dec 2026). Every Manage item edits its records in Neon with the Vehicle Tracking Manage kit
+  // (screens/manage): Fleet Management (Vehicle, Driver / Operator), Expense Management (costs
+  // only), Documents & Compliance (Vehicle Documents), Incident Management, Planning & Scheduling
+  // (Service Plans, Service Calendar), Vendors & Workshops; Ticket Management is Vehicle Tracking's
+  // own screen; Administration holds configuration only (Alert Configuration, Document Types, Setup
+  // Lists). Each form lives in one menu only. Detailed View shows "Coming soon".
   menu: [
     [
       'Monitor',
       [
         ['dash', 'Dashboard'],
         ['grid', 'Detailed View'],
+        ['alerts', 'Alerts & Notifications'],
       ],
     ],
     [
       'Manage',
       [
         ['vehicles', 'Fleet Management'],
-        ['maintenance', 'Maintenance & Costs'],
+        ['expense', 'Expense Management'],
         ['documents', 'Documents & Compliance'],
+        ['incidents', 'Incident Management'],
         ['planning', 'Planning & Scheduling'],
-        ['alerts', 'Alerts & Notifications'],
         ['vendors', 'Vendors & Workshops'],
         ['tickets', 'Ticket Management'],
       ],
@@ -62,25 +64,91 @@ export const fleetSpec: ProductSpec = {
   ownScreensFirst: true,
   plainMenu: true,
   screens: {
+    vehicles: {
+      title: 'Fleet Management',
+      description: 'Vehicles (vehicle details only) and drivers / operators with their licences.',
+      component: lazyScreen(() =>
+        import('./screens/manage/screens').then((m) => m.loadManageScreen('vehicles')()),
+      ),
+    },
     dash: {
       title: 'Dashboard',
       description: 'Fleet overview: status, expenses, documents, service, incidents and rankings.',
       component: lazyScreen(() => import('./screens/dash/Screen')),
     },
     grid: comingSoon('Detailed View'),
-    planning: comingSoon('Planning & Scheduling'),
-    vendors: comingSoon('Vendors & Workshops'),
-    tickets: comingSoon('Ticket Management'),
-    admin: comingSoon('Administration'),
+    alerts: {
+      title: 'Alerts & Notifications',
+      description:
+        'Expiring documents and insurance, due services, open incidents and vehicles in the workshop.',
+      component: lazyScreen(() =>
+        import('./screens/manage/insights').then((m) => m.loadAlertsScreen()),
+      ),
+    },
+    expense: {
+      title: 'Expense Management',
+      description: 'Fuel, maintenance, tyre, insurance and other expenses.',
+      component: lazyScreen(() =>
+        import('./screens/manage/screens').then((m) => m.loadManageScreen('expenses')()),
+      ),
+    },
+    documents: {
+      title: 'Documents & Compliance',
+      description: 'Vehicle documents with their validity and files.',
+      component: lazyScreen(() =>
+        import('./screens/manage/screens').then((m) => m.loadManageScreen('documents')()),
+      ),
+    },
+    incidents: {
+      title: 'Incident Management',
+      description: 'Accidents, theft, damage, breakdowns and violations, with claims and costs.',
+      component: lazyScreen(() =>
+        import('./screens/manage/screens').then((m) => m.loadManageScreen('incidents')()),
+      ),
+    },
+    planning: {
+      title: 'Planning & Scheduling',
+      description: 'Service, repair and inspection plans per vehicle, on a calendar and in a list.',
+      component: lazyScreen(() =>
+        import('./screens/manage/screens').then((m) => m.loadManageScreen('planning')()),
+      ),
+    },
+    vendors: {
+      title: 'Vendors & Workshops',
+      description: 'Workshops, fuel stations, tyre dealers, insurers and parts suppliers.',
+      component: lazyScreen(() =>
+        import('./screens/manage/screens').then((m) => m.loadManageScreen('vendors')()),
+      ),
+    },
+    tickets: {
+      title: 'Ticket Management',
+      description: 'Support tickets for vehicles: raise, assign, comment and resolve (Vehicle Tracking).',
+      component: lazyScreen(() => import('../gps-vehicle-tracking').then((m) => m.loadTicketsScreen())),
+    },
+    admin: {
+      title: 'Administration',
+      description: 'Configuration: alert settings, document types and the lists the forms offer.',
+      component: lazyScreen(() =>
+        import('./screens/manage/screens').then((m) => m.loadManageScreen('admin')()),
+      ),
+    },
+    reports: {
+      title: 'Reports & Analytics',
+      description: 'Expense, compliance, incident and alert reports from the managed records.',
+      component: lazyScreen(() =>
+        import('./screens/manage/insights').then((m) => m.loadReportsScreen()),
+      ),
+    },
   },
   icons: {
     dash: 'dashboard',
     grid: 'list',
-    vehicles: 'vehicles',
-    maintenance: 'hardware',
-    documents: 'certs',
-    planning: 'calendar',
     alerts: 'bell',
+    vehicles: 'vehicles',
+    expense: 'pricing',
+    documents: 'certs',
+    incidents: 'warn',
+    planning: 'calendar',
     vendors: 'sites',
     tickets: 'support',
     reports: 'chart',

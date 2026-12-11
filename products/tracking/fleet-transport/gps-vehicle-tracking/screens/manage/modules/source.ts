@@ -24,6 +24,8 @@ import {
   useNextIds,
   useOperators,
   useSaveBatch,
+  useSimCard,
+  useSubscriptions,
   useVehicleDetails,
   useVehicleGeofences,
   useVehicleIo,
@@ -54,7 +56,7 @@ import {
   useFleetUsers,
 } from '../../fleet-rows';
 import { CATEGORIES, categoryOf } from './categories';
-import { OPERATOR_LISTS, operatorDateFieldErrors } from './defs';
+import { OPERATOR_LISTS, operatorDateFieldErrors, recordChecks } from './defs';
 import {
   PRIMARY,
   SECONDARY,
@@ -68,6 +70,10 @@ import {
 } from './vehicleSections';
 
 type Rec = Record<string, unknown>;
+const SUBSCRIBED = 'This vehicle has an active subscription, so it cannot be deleted.';
+const PRIMARY_NEEDED = 'Pick the primary device of this secondary device.';
+const HAS_EXTRAS = (imeis: string[]) =>
+  `This device has additional devices (${imeis.join(', ')}). Remove them from its Additional Device list first.`;
 const PLATE_TAKEN = 'This plate number already exists.';
 const IMEI_TAKEN = 'This IMEI is already used by another device.';
 const newId = (prefix: string, company: string) =>
@@ -107,6 +113,7 @@ function attributesFrom(v: Values, fuelMonitoring: Rec): Rec {
     trailers: Array.isArray(v.trailers) ? v.trailers : [],
     dashcam: obj(v.dashcam),
     fuelMonitoring,
+    tracker: { make: str(v.trackerMake), model: str(v.trackerModel) },
   };
 }
 const names = (v: unknown) => (Array.isArray(v) ? (v as FileRef[]).map((f) => f.name) : []);
@@ -153,6 +160,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   const lookups = useVehicleLookups();
   const coreLookups = useLookups();
   const documents = useDocuments({ company_id: company });
+  // The company's own SIMs (dealer stock is not listed: bug sheet #16) and subscriptions (#30).
+  const ownSims = useSimCard({ company_id: company });
+  const subs = useSubscriptions({ buyer_id: String(company) });
   const save = useSaveBatch();
   const nextIds = useNextIds();
 
@@ -171,6 +181,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     lookups,
     coreLookups,
     documents,
+    ownSims,
+    subs,
   ];
   const loading = all.some((q) => q.isPending);
   const error = all.find((q) => q.error)?.error ?? null;
@@ -185,9 +197,13 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         ? [{ table: 'documents' as const, keys: gone.map((x) => ({ id: x.id })) }]
         : [];
     };
+    // "+ Add" values carry their company in the id ("…@C1-…", bug sheet #19): each company sees
+    // its own and the shared ones (no company mark).
+    const TAG = `@C${company}-`;
+    const mine = (lookupId: string) => !/@C\d+-/.test(lookupId) || lookupId.includes(TAG);
     const coreList = (list: string) =>
       (coreLookups.data ?? [])
-        .filter((l) => l.list === list && l.active !== false && l.value)
+        .filter((l) => l.list === list && l.active !== false && l.value && mine(l.id))
         .map((l) => ({ id: l.value!, label: l.value! }));
     // vehicle_details, vehicle_io and vehicle_geofences point to gps ids (numbers): as text here.
     const detailRows = (details.data ?? []).map((d) => ({
@@ -225,9 +241,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     };
     const userName = (id?: string | null) => US.find((u) => u.id === id)?.name ?? '';
     const opName = new Map(O.map((o) => [o.id, o.name]));
-    const groupByName = new Map(G.map((g) => [g.name, g]));
     const lookup = (kind: string) =>
-      LK.filter((l) => l.kind === kind).map((l) => ({
+      LK.filter((l) => l.kind === kind && mine(l.id)).map((l) => ({
         id: l.value,
         label: l.value,
         parent: l.parent ?? undefined,
@@ -242,9 +257,13 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     const status = (active?: boolean) => (active === false ? 'Inactive' : 'Active');
 
     /* ---------------------------------------------------------------- rows */
+    const subscribed = new Set(
+      (subs.data ?? []).filter((x) => x.asset_id != null).map((x) => String(x.asset_id)),
+    );
     const vehicleRows: Row[] = A.map((a) => {
       const d = D.get(a.id);
       const cat = categoryOf(d?.category);
+      const fuel = obj(obj(a.attributes).fuelMonitoring);
       return {
         id: a.id,
         group: a.asset_group ?? '',
@@ -262,8 +281,10 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         status: a.status ?? '',
         fuelType: d?.fuel_type ?? '',
         fuelCapacity: d?.tank_capacity_l == null ? '' : String(d.tank_capacity_l),
-        fuelSensorId: '',
-        calibrationStatus: '',
+        // Saved in Tracking › Fuel Monitoring (bug sheet #21).
+        fuelSensorId: str(fuel.sensorId),
+        calibrationStatus: str(fuel.calibration),
+        subscribed: subscribed.has(a.id),
       };
     });
     const deviceRows: Row[] = U.map((u) => {
@@ -279,9 +300,14 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         warrantyExpiry: d?.warranty_expiry ?? '',
         simNo: simOf.get(u.id)?.number ?? '',
         status: status(d?.active),
+        // Its additional devices (the delete popup names them and unlinks them: #31).
+        extras: U.filter((x) => x.primary_unit_id === u.id)
+          .map((x) => x.imei ?? x.id)
+          .join(', '),
       };
     });
-    const simRows: Row[] = C.map((c) => {
+    const owned = new Set((ownSims.data ?? []).map((x) => String(x.id)));
+    const simRows: Row[] = C.filter((c) => owned.has(c.id)).map((c) => {
       const d = SD.get(c.id);
       return {
         id: c.id,
@@ -417,7 +443,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         fleetManager: d?.fleet_manager_id ?? '',
         supervisor: d?.supervisor_id ?? '',
         operatorId: d?.operator_id ?? '',
-        group: (a?.asset_group && groupByName.get(a.asset_group)?.id) || '',
+        // By id, not name: two groups may share a name (bug sheet #14).
+        group: a?.group_id ?? '',
         geofences: L.filter((l) => l.asset_id === id).map((l) => l.geofence_id),
         fuelType: d?.fuel_type ?? '',
         fuelCapacity: d?.tank_capacity_l == null ? '' : String(d.tank_capacity_l),
@@ -430,8 +457,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         debugMode:
           d?.debugging_mode === 'On' ? 'Enabled' : d?.debugging_mode === 'Off' ? 'Disabled' : '',
         deviceImei: unit?.id ?? '',
-        trackerMake: spec?.maker ?? '',
-        trackerModel: spec?.model ?? '',
+        // Saved with the vehicle too, so they stay without an IMEI (bug sheet #13).
+        trackerMake: spec?.maker ?? str(obj(obj(a?.attributes).tracker).make),
+        trackerModel: spec?.model ?? str(obj(obj(a?.attributes).tracker).model),
       };
     };
     const getDevice = (id: string): Values => {
@@ -442,6 +470,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       return {
         deviceType: d?.device_type === 'Additional Device' ? SECONDARY : PRIMARY,
         primaryImei: primary?.imei ?? '',
+        primaryDevice: d?.primary_unit_id ?? '',
         deviceName: d?.device_name ?? '',
         imei: u?.imei ?? '',
         serialNo: d?.serial_number ?? '',
@@ -549,10 +578,38 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         ms.map((m) => ({ id: m, label: m, parent: mk })),
       ),
       sims: C.map((c) => ({ id: c.id, label: simLabel(c), usedBy: c.device_unit_id ?? undefined })),
+      // A secondary device's primary (bug sheet #29): primary devices only.
+      primaryDevices: U.filter((u) => UD.get(u.id)?.device_type !== 'Additional Device').map(
+        (u) => ({ id: u.id, label: u.imei ?? u.id }),
+      ),
     });
     const vehicleOptions = (): Lists => {
       const fromDetails = (k: 'vehicle_type' | 'color' | 'make' | 'model') =>
         [...D.values()].map((d) => d[k]).filter(Boolean) as string[];
+      const makes = merge(VEHICLE_BASE.makes, lookup('make'), fromDetails('make'));
+      // Each model belongs to a make (bug sheet #28): an added model keeps the make it was added
+      // under, a vehicle's model its make, a standard model the make its name starts with.
+      const first = (x: string) => x.trim().split(/\s+/)[0]!.toLowerCase();
+      const guessMake = (model: string) =>
+        makes.find((mk) => model.toLowerCase().startsWith(mk.id.toLowerCase()))?.id ??
+        makes.find((mk) => first(mk.id) === first(model))?.id;
+      const models: ListItem[] = [];
+      const addModel = (id: string, parent?: string) => {
+        if (id && !models.some((x) => x.id === id))
+          models.push({ id, label: id, parent: parent || guessMake(id) });
+      };
+      lookup('model').forEach((x) => addModel(x.id, x.parent));
+      [...D.values()].forEach((d) => d.model && addModel(d.model, d.make ?? undefined));
+      VEHICLE_BASE.models.forEach((x) => addModel(x));
+      // IMEIs that other vehicles hold as dashcam or trailer devices (bug sheet #24).
+      const reserved = new Map<string, string>();
+      for (const a of A) {
+        const at = obj(a.attributes);
+        const dc = str(obj(at.dashcam).imei);
+        if (dc) reserved.set(dc, a.id);
+        if (Array.isArray(at.trailers))
+          for (const t of at.trailers) if (str(obj(t).imei)) reserved.set(str(obj(t).imei), a.id);
+      }
       return {
         categories: CATEGORIES.map((c) => ({ id: c.id, label: c.label, image: c.image })),
         vehicleTypes: merge(
@@ -561,16 +618,25 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           fromDetails('vehicle_type'),
         ),
         colors: merge(VEHICLE_BASE.colors, lookup('color'), fromDetails('color')),
-        makes: merge(VEHICLE_BASE.makes, lookup('make'), fromDetails('make')),
-        models: merge(VEHICLE_BASE.models, lookup('model'), fromDetails('model')),
-        fleetManagers: US.map((u) => ({ id: u.id, label: u.name ?? u.email ?? u.id })),
-        supervisors: US.map((u) => ({ id: u.id, label: u.name ?? u.email ?? u.id })),
+        makes,
+        models,
+        // Only users with that role (bug sheet #26): R4 Fleet Manager, R5 Fleet Supervisor.
+        fleetManagers: US.filter((u) => u.role_id === 'R4').map((u) => ({
+          id: u.id,
+          label: u.name ?? u.email ?? u.id,
+        })),
+        supervisors: US.filter((u) => u.role_id === 'R5').map((u) => ({
+          id: u.id,
+          label: u.name ?? u.email ?? u.id,
+        })),
+        // usedBy = the vehicle that holds the device (tracker, dashcam or trailer): the form lists
+        // only free devices (bug sheet #7, #24).
         devices: U.filter((u) => UD.get(u.id)?.active !== false || u.asset_id).map((u) => {
-          const on = u.asset_id ? plateOf(u.asset_id) : '';
           const m = modelLabel(u);
           return {
             id: u.id,
-            label: `${u.imei ?? u.id}${m?.model ? ` · ${m.model}` : ''}${on ? ` (on ${on})` : ''}`,
+            label: `${u.imei ?? u.id}${m?.model ? ` · ${m.model}` : ''}`,
+            usedBy: u.asset_id ?? reserved.get(u.id),
           };
         }),
         deviceHolders: U.filter((u) => u.asset_id).map((u) => ({
@@ -584,9 +650,11 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           parent: modelLabel(u)?.maker ?? '',
         })),
         groups: G.map((g) => ({ id: g.id, label: g.name, parent: g.parent_id ?? undefined })),
+        // An inactive operator is shown but cannot be newly assigned (bug sheet #27).
         operators: O.map((o) => ({
           id: o.id,
           label: o.status === 'Inactive' ? `${o.name} (Inactive)` : o.name,
+          disabled: o.status === 'Inactive',
         })),
         geofences: F.map((f): ZoneItem =>
           f.shape === 'Circle'
@@ -655,7 +723,19 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       (models.data ?? []).find((m) => m.maker === str(maker) && m.model === str(model))?.model ??
       null;
 
-    const saveVehicle = async (id: string | null, v: Values) => {
+    const norm = (x: unknown) => str(x).replace(/\s+/g, '').toUpperCase();
+    /** Plates are compared without spaces or case, over every vehicle (bug sheet #37). */
+    const plateTaken = (id: string | null, plate: unknown) =>
+      !!norm(plate) && A.some((a) => a.id !== id && norm(a.plate_serial) === norm(plate));
+    const unlink = (u: { id: string }) => ({
+      id: Number(u.id),
+      primary_unit_id: null,
+      device_type: 'Primary Device',
+    });
+    const saveVehicle = async (id: string | null, v: Values, touched?: string[]) => {
+      // Multi-Edit checks only the fields it changes (bug sheet #12).
+      const need = (k: string) => !touched || touched.includes(k);
+      const electric = str(v.fuelType) === 'Electric';
       const errs = [
         ...(
           [
@@ -669,7 +749,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
             'trackingType',
           ] as const
         )
-          .filter((k) => !str(v[k]))
+          // Electric vehicles need no tank capacity or mileage (bug sheet #44).
+          .filter((k) => !(electric && (k === 'fuelCapacity' || k === 'mileage')))
+          .filter((k) => need(k) && !str(v[k]))
           .map((k) => `${LABEL[k]} is required.`),
       ];
       const speed = str(v.speedLimit);
@@ -677,17 +759,14 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         errs.push('Speed Limit must be a whole number from 1 to 300 km/h.');
       // Errors that belong to a field are also shown on it (bug sheet, Manage #52 / #75).
       const onField: Record<string, string> = {};
-      const plate = str(v.plateNo).toUpperCase();
-      if (
-        plate &&
-        A.some((a) => a.id !== id && (a.plate_serial ?? '').trim().toUpperCase() === plate)
-      ) {
+      if (need('plateNo') && plateTaken(id, v.plateNo)) {
         onField.plateNo = PLATE_TAKEN;
         errs.push(PLATE_TAKEN);
       }
       const tracker = trackerFrom({ ...v, make: v.trackerMake, model: v.trackerModel });
       const type = str(v.trackingType);
-      if (type && type !== 'Dashcam') {
+      const trackerTouched = ['trackingType', 'trackerMake', 'trackerModel'].some(need);
+      if (type && type !== 'Dashcam' && trackerTouched) {
         if (!tracker.make) onField.trackerMake = 'Device Manufacturer is required';
         if (!tracker.model) onField.trackerModel = 'Device Model is required';
         const miss = [
@@ -697,7 +776,10 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         if (miss.length)
           errs.push(`Tracking: ${miss.join(' and ')} ${miss.length > 1 ? 'are' : 'is'} required.`);
       }
-      const cal = calibrationError(tracker.fuelMonitoring, Number(v.fuelCapacity) || null);
+      const cal =
+        need('fuelMonitoring') || need('fuelCapacity')
+          ? calibrationError(tracker.fuelMonitoring, Number(v.fuelCapacity) || null)
+          : null;
       if (cal) errs.push(`Tracking: ${cal}`);
       if (errs.length) throw new FieldProblem(errs.join(' '), onField);
       // New vehicles get their id from core.tracked_asset's sequence.
@@ -930,6 +1012,17 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const imei = str(v.imei).replace(/\s/g, '').toUpperCase();
       if (U.some((u) => u.id !== id && (u.imei ?? '').toUpperCase() === imei))
         throw new FieldProblem(IMEI_TAKEN, { imei: IMEI_TAKEN });
+      const secondary = str(v.deviceType) === SECONDARY;
+      const children = id ? U.filter((u) => u.primary_unit_id === id) : [];
+      // A primary with additional devices can't become secondary (bug sheet #8).
+      if (secondary && children.length) {
+        const msg = HAS_EXTRAS(children.map((u) => u.imei ?? u.id));
+        throw new FieldProblem(msg, { deviceType: msg });
+      }
+      // A secondary device keeps / gets its primary (bug sheet #9, #29).
+      const primaryNo = secondary ? num(v.primaryDevice) : null;
+      if (secondary && !primaryNo)
+        throw new FieldProblem(PRIMARY_NEEDED, { primaryDevice: PRIMARY_NEEDED });
       // New devices get their ids from core.device's sequence.
       const fresh = (id ? 0 : 1) + extras.filter((x) => !x.id).length;
       const ids = fresh ? await nextIds('device', fresh) : [];
@@ -938,8 +1031,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         deviceRowsFor(
           unitNo,
           v,
-          str(v.deviceType) === SECONDARY ? 'Additional Device' : 'Primary Device',
-          null,
+          secondary ? 'Additional Device' : 'Primary Device',
+          primaryNo,
           !id,
         ),
       ];
@@ -956,12 +1049,13 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const removed = U.filter(
         (u) => u.primary_unit_id === String(unitNo) && !extras.some((x) => x.id === u.id),
       );
+      // Devices taken out of the Additional Device list are unlinked, never deleted (#8).
       const batch: Batch = {
         upserts: parts.flatMap((p) => p.upserts ?? []),
-        updates: parts.flatMap((p) => p.updates ?? []),
-        deletes: removed.length
-          ? [{ table: 'device', keys: removed.map((u) => ({ id: Number(u.id) })) }]
-          : [],
+        updates: [
+          ...parts.flatMap((p) => p.updates ?? []),
+          ...(removed.length ? [{ table: 'device' as const, rows: removed.map(unlink) }] : []),
+        ],
       };
       await run(batch);
       return { id: String(unitNo) };
@@ -982,8 +1076,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         iccid: str(v.serialNo) || old?.identifier || number || `SIM-${cid}`,
         provider: orNull(v.provider),
         identifier_type: 'ICCID',
-        pin_code: str(v.pinCode) || old?.pin_code || null,
-        puk_code: str(v.pukCode) || old?.puk_code || null,
+        // An emptied PIN / PUK is removed (bug sheet #23): the form shows the saved value.
+        pin_code: orNull(v.pinCode),
+        puk_code: orNull(v.pukCode),
         support_no: orNull(v.supportNo),
         plan: orNull(v.plan),
         purchase_date: orNull(v.purchaseDate),
@@ -1081,6 +1176,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
 
     const remove = async (m: string, id: string) => {
       if (m === 'vehicle') {
+        if (subscribed.has(id)) throw new Error(SUBSCRIBED);
         const unit = unitOf.get(id);
         const no = Number(id);
         await run({
@@ -1111,7 +1207,12 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         });
       } else if (m === 'device') {
         // The SIM link is a column of the device: deleting the device frees the SIM.
-        await run({ deletes: [{ table: 'device', keys: [{ id: Number(id) }] }] });
+        // Its additional devices are unlinked first (bug sheet #31; the popup says so).
+        const kids = U.filter((u) => u.primary_unit_id === id);
+        await run({
+          updates: kids.length ? [{ table: 'device', rows: kids.map(unlink) }] : [],
+          deletes: [{ table: 'device', keys: [{ id: Number(id) }] }],
+        });
       } else if (m === 'sim') {
         const holder = C.find((c) => c.id === id)?.device_unit_id;
         await run({
@@ -1168,7 +1269,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
               table: 'vehicle_lookups',
               rows: [
                 {
-                  id: `LK-${kind}-${crypto.randomUUID().slice(0, 8)}`,
+                  id: `LK-${kind}${TAG}${crypto.randomUUID().slice(0, 8)}`,
                   kind,
                   value: v,
                   parent: parent ?? null,
@@ -1188,7 +1289,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
               table: 'lookups',
               rows: [
                 {
-                  id: `LK-${kindName.toUpperCase()}-${slug(v)}`,
+                  id: `LK-${kindName.toUpperCase()}${TAG}${slug(v)}`,
                   list: kindName,
                   value: v,
                   active: true,
@@ -1213,9 +1314,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
               ? getSim(id)
               : getOperator(id),
       options,
-      save: (m, id, v) =>
+      save: (m, id, v, opts) =>
         m === 'vehicle'
-          ? saveVehicle(id, v)
+          ? saveVehicle(id, v, opts?.touched)
           : m === 'device'
             ? saveDevice(id, v)
             : m === 'sim'
@@ -1223,16 +1324,24 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
               : saveOperator(id, v),
       remove,
       addOption,
+      check: (m, id, v) => {
+        const digits = (x: unknown) => norm(x).replace(/^\+/, '');
+        return recordChecks(m, id, v, {
+          plateTaken: (x) => plateTaken(id, x),
+          imeiTaken: (x) => !!norm(x) && U.some((u) => u.id !== id && norm(u.imei) === norm(x)),
+          simTaken: (x) =>
+            !!digits(x) && C.some((c) => c.id !== id && digits(c.number) === digits(x)),
+          iccidTaken: (x) =>
+            !!norm(x) && C.some((c) => c.id !== id && norm(c.identifier) === norm(x)),
+          tagTaken: (x) => !!norm(x) && O.some((o) => o.id !== id && norm(o.tag_id) === norm(x)),
+          extrasOf: (deviceId) =>
+            U.filter((u) => u.primary_unit_id === deviceId).map((u) => u.imei ?? u.id),
+        });
+      },
       canEdit: () => !readOnly,
       refresh: refreshAll,
     };
-    const unassignDevice = async (deviceId: string) =>
-      run({
-        updates: [
-          { table: 'device', rows: [{ id: Number(deviceId), asset_id: null, status: 'IN_STOCK' }] },
-        ],
-      });
-    return { source, catalogue, unassignDevice, data: { A, D, U, O, US, G, F, L, C, unitOf } };
+    return { source, catalogue, data: { A, D, U, O, US, G, F, L, C, unitOf } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     assets.data,
@@ -1249,6 +1358,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     lookups.data,
     coreLookups.data,
     documents.data,
+    ownSims.data,
+    subs.data,
     loading,
     error,
     companyId,

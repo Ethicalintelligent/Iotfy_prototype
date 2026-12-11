@@ -30,6 +30,12 @@ export interface BulkConfig {
   columns: BulkColumn[];
   /** Checks one row and turns it into the module's form values. */
   toValues: (cells: Record<string, string>, fail: Fail) => Values;
+  /** The form's own checks on a row (duplicates, formats, dates: bug sheet #48), by form field. */
+  check?: (v: Values) => Record<string, string>;
+  /** Form field → column key, where they differ. */
+  columnOf?: Record<string, string>;
+  /** Columns that must not repeat inside the file (besides the first required one). */
+  unique?: string[];
 }
 
 const DATE_HINT = 'A date: YYYY-MM-DD or DD/MM/YYYY';
@@ -113,7 +119,9 @@ function number(v: string, key: string, fail: Fail, whole = false) {
   return String(n);
 }
 
-const VEHICLES: BulkConfig = {
+const vehiclesConfig = (source: ModuleSource): BulkConfig => ({
+  check: (v) => source.check?.('vehicle', null, v) ?? {},
+  columnOf: { callSign: 'name', odometer: 'odometerKm' },
   plural: 'Vehicles',
   noun: 'vehicle',
   partial: false,
@@ -136,14 +144,28 @@ const VEHICLES: BulkConfig = {
       callSign: c.name,
       make: c.make,
       model: c.model,
-      year: number(c.year!, 'year', fail, true),
-      odometer: number(c.odometerKm!, 'odometerKm', fail),
+      year: inRange(
+        number(c.year!, 'year', fail, true),
+        1950,
+        new Date().getFullYear() + 1,
+        'year',
+        fail,
+      ),
+      odometer: inRange(number(c.odometerKm!, 'odometerKm', fail), 0, 9_999_999, 'odometerKm', fail),
       fuelType: fuel ? fuel[0] + fuel.slice(1).toLowerCase() : '',
     };
   },
-};
+});
+/** A number within the range the database allows (bug sheet #48). */
+function inRange(v: string, min: number, max: number, key: string, fail: Fail) {
+  if (v !== '' && (Number(v) < min || Number(v) > max)) fail(key, `must be from ${min} to ${max}`);
+  return v;
+}
 
-const OPERATORS: BulkConfig = {
+const operatorsConfig = (source: ModuleSource): BulkConfig => ({
+  // Same checks as the form: Tag Id not used yet, name, phone, postal code, dates (bug sheet #48).
+  check: (v) => source.check?.('operator', null, v) ?? {},
+  unique: ['tagId'],
   plural: 'Operators',
   noun: 'operator',
   partial: true,
@@ -182,6 +204,8 @@ const OPERATORS: BulkConfig = {
     };
     for (const k of ['name', 'contactNo', 'address1', 'city', 'state', 'country', 'postalCode'])
       if (!c[k]) fail(k, 'is required');
+    if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email))
+      fail('email', 'must be a valid e-mail address');
     const dates = {
       dob: date(c.dob!, 'dob', fail),
       doj: date(c.doj!, 'doj', fail),
@@ -209,7 +233,7 @@ const OPERATORS: BulkConfig = {
       documents: [],
     };
   },
-};
+});
 
 function reminder(v: string, fail: Fail) {
   const s = v.toLowerCase();
@@ -418,17 +442,23 @@ function readFile(
     cfg.columns.forEach((c, j) => (cells[c.key] = at[j]! >= 0 ? (r[at[j]!] ?? '').trim() : ''));
     const errors: Record<string, string> = {};
     const values = cfg.toValues(cells, (k, m) => (errors[k] ??= m));
+    for (const [k, m] of Object.entries(cfg.check?.(values) ?? {})) {
+      const col = cfg.columnOf?.[k] ?? k;
+      if (cfg.columns.some((c) => c.key === col)) errors[col] ??= m;
+    }
     return { row: i + 1, cells, values, errors, saved: false };
   });
   // Duplicates inside the file itself.
   const firstKey = cfg.columns.find((c) => c.required)!.key;
-  const seen = new Map<string, number>();
-  rows.forEach((r) => {
-    const k = r.cells[firstKey]!.toLowerCase();
-    if (!k) return;
-    if (seen.has(k)) r.errors[firstKey] ??= `is also on row ${seen.get(k)}`;
-    else seen.set(k, r.row);
-  });
+  for (const key of [firstKey, ...(cfg.unique ?? [])]) {
+    const seen = new Map<string, number>();
+    rows.forEach((r) => {
+      const k = (r.cells[key] ?? '').replace(/\s+/g, '').toLowerCase();
+      if (!k) return;
+      if (seen.has(k)) r.errors[key] ??= `is also on row ${seen.get(k)}`;
+      else seen.set(k, r.row);
+    });
+  }
   const ignored = head.filter((h, i) => h.trim() && !at.includes(i) && i !== errorsCol);
   return { rows, problem: null, ignored };
 }
@@ -459,9 +489,9 @@ export function BulkUploadButton({
   const [open, setOpen] = useState(false);
   const cfg =
     module === 'vehicle'
-      ? VEHICLES
+      ? vehiclesConfig(source)
       : module === 'operator'
-        ? OPERATORS
+        ? operatorsConfig(source)
         : module === 'device'
           ? devicesConfig(source)
           : module === 'sim'

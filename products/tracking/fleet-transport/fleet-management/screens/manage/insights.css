@@ -1,0 +1,80 @@
+/* Fleet Management Alerts & Reports: summary tiles above the Manage grid and the filter pair in its
+   tool bar. Uses the Manage page's own variables (tone colours, surface, line, radius, shadow). */
+.st-manage .fm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.st-manage .fm-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.st-manage .fm-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow), var(--border-inset-card);
+  min-width: 0;
+}
+.st-manage .fm-tile__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-lg);
+  color: var(--tone);
+  background: var(--tone-bg);
+}
+.st-manage .fm-tile__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.st-manage .fm-tile__label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.st-manage .fm-tile__value {
+  color: var(--fg);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-manage .fm-tile--green {
+  --tone: var(--green);
+  --tone-bg: var(--green-bg);
+}
+.st-manage .fm-tile--teal {
+  --tone: var(--teal);
+  --tone-bg: var(--teal-bg);
+}
+.st-manage .fm-tile--amber {
+  --tone: var(--amber);
+  --tone-bg: var(--amber-bg);
+}
+.st-manage .fm-tile--red {
+  --tone: var(--red);
+  --tone-bg: var(--red-bg);
+}
+.st-manage .fm-tile--blue {
+  --tone: var(--blue);
+  --tone-bg: var(--blue-bg);
+}
+.st-manage .fm-tile--purple {
+  --tone: var(--purple);
+  --tone-bg: var(--purple-bg);
+}
+.st-manage .fm-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

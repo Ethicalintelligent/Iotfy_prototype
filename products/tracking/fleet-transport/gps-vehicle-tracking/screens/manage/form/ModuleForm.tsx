@@ -126,8 +126,13 @@ export function ModuleForm({
 
   const editable = readOnly ? [] : (source.editable?.(m.id) ?? null);
   const can = (k: string) => editable === null || editable.includes(k);
+  const shown = (f: FieldDef) => !f.showIf || f.showIf(values);
   const isRequired = (f: FieldDef) =>
-    can(f.key) && !(id && f.keepOnEdit) && (!multi || touched.current.has(f.key)) && !!f.required;
+    can(f.key) &&
+    shown(f) &&
+    !(id && f.keepOnEdit) &&
+    (!multi || touched.current.has(f.key)) &&
+    (f.requiredIf ? f.requiredIf(values) : !!f.required);
 
   const set = (k: string, v: unknown) => {
     touched.current.add(k);
@@ -142,7 +147,14 @@ export function ModuleForm({
         });
       return next;
     });
-    setErrors((e) => (e[k] ? { ...e, [k]: null } : e));
+    // Changing a field clears its error (and its parts', e.g. dashcam.make).
+    setErrors((e) =>
+      Object.keys(e).some((x) => (x === k || x.startsWith(`${k}.`)) && e[x])
+        ? Object.fromEntries(
+            Object.entries(e).map(([x, m]) => [x, x === k || x.startsWith(`${k}.`) ? null : m]),
+          )
+        : e,
+    );
   };
   const optionsFor = (f: FieldDef): ListItem[] => {
     const all = lists[f.list!] ?? asItems(m.lists?.[f.list!] ?? DEFAULT_LISTS[f.list!] ?? []);
@@ -170,10 +182,14 @@ export function ModuleForm({
   const validate = () => {
     const out: Record<string, string> = {};
     fieldsOf(m)
-      .filter((f) => can(f.key) && (!multi || touched.current.has(f.key)))
+      .filter((f) => can(f.key) && shown(f) && (!multi || touched.current.has(f.key)))
       .forEach((f) => {
         const v = values[f.key];
-        const empty = v == null || v === '' || (Array.isArray(v) && !v.length);
+        // Only spaces count as empty too (bug sheet #42).
+        const empty =
+          v == null ||
+          (typeof v === 'string' && !v.trim()) ||
+          (Array.isArray(v) && !v.length);
         if (isRequired(f) && empty) out[f.key] = `${f.label} is required`;
         else if (
           !empty &&
@@ -186,6 +202,11 @@ export function ModuleForm({
         else if (!empty && f.inputType === 'email' && !EMAIL.test(String(v)))
           out[f.key] = 'Enter a valid e-mail address';
       });
+    // Checks that need other records or several fields (duplicates, dates, ranges: bug sheet
+    // #35–#47); in Multi-Edit only for the changed fields.
+    if (!readOnly)
+      for (const [k, msg] of Object.entries(source.check?.(m.id, multi ? null : id, values) ?? {}))
+        if (!out[k] && (!multi || touched.current.has(k))) out[k] = msg;
     return out;
   };
 
@@ -196,9 +217,14 @@ export function ModuleForm({
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
-      body.current
-        ?.querySelector(`[data-field="${first}"]`)
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // Errors without a field of their own (e.g. analog Min / Max) go in the banner.
+      const loose = Object.entries(found)
+        .filter(([k]) => !body.current?.querySelector(`[data-field="${k}"]`))
+        .map(([, msg]) => msg);
+      setBanner(loose.length ? loose.join(' ') : null);
+      const el = body.current?.querySelector(`[data-field="${first}"]`);
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      else body.current?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     if (multi && !touched.current.size) {
@@ -210,6 +236,20 @@ export function ModuleForm({
     try {
       if (multi) {
         const patch = Object.fromEntries([...touched.current].map((k) => [k, values[k]]));
+        const merged = (current: Values) => {
+          // Files and geofences are added to each record's own, not replacing them (#10, #11).
+          const out: Values = { ...patch };
+          for (const k of m.mergeOnMulti ?? []) {
+            if (!(k in patch)) continue;
+            const mine = Array.isArray(current[k]) ? (current[k] as unknown[]) : [];
+            const extra = Array.isArray(patch[k]) ? (patch[k] as unknown[]) : [];
+            const key = (x: unknown) =>
+              typeof x === 'object' && x ? JSON.stringify([(x as { id?: string }).id, (x as { name?: string }).name]) : String(x);
+            const have = new Set(mine.map(key));
+            out[k] = [...mine, ...extra.filter((x) => !have.has(key(x)))];
+          }
+          return out;
+        };
         let saved = 0;
         const failed: { id: string; message: string }[] = [];
         for (const rid of ids) {
@@ -217,7 +257,9 @@ export function ModuleForm({
           try {
             const current = source.get(m.id, rid);
             label = m.name(current) || rid;
-            await source.save(m.id, rid, { ...current, ...patch });
+            await source.save(m.id, rid, { ...current, ...merged(current) }, {
+              touched: [...touched.current],
+            });
             saved++;
           } catch (err) {
             failed.push({ id: rid, message: `${label}: ${errText(err)}` });
@@ -293,6 +335,8 @@ export function ModuleForm({
         onClose={onClose}
         outsideClose
         isDirty={isDirty}
+        // Editing a record: Cancel closes the form (the developer's request); adding keeps Reset.
+        cancelInstead={!!id && !multi}
         onReset={() => {
           touched.current.clear();
           setValues(initial);
@@ -320,14 +364,20 @@ export function ModuleForm({
                 cols={s.cols || 3}
                 after={
                   s.render && (
-                    <Fieldset disabled={s.lockedUnless !== undefined && !can(s.lockedUnless)}>
+                    <Fieldset
+                      // In View the drawer itself disables the inputs but keeps tabs and group
+                      // headers usable (bug sheet #34, #54), so no fieldset lock there.
+                      disabled={
+                        !readOnly && s.lockedUnless !== undefined && !can(s.lockedUnless)
+                      }
+                    >
                       {s.render(ctx)}
                     </Fieldset>
                   )
                 }
               >
                 {s.fields &&
-                  pairUp(s.fields.filter((f) => !multi || !f.perRecord)).map((f) => {
+                  pairUp(s.fields.filter((f) => (!multi || !f.perRecord) && shown(f))).map((f) => {
                     const one = (x: FieldDef) => (
                       <FieldInput
                         key={x.key}
@@ -426,7 +476,11 @@ function FieldInput({
     case 'select': {
       const opts = (options ?? []).map((o) => {
         const used = !!o.usedBy && o.usedBy !== recordId;
-        return { value: o.id, label: `${o.label}${used ? ' (in use)' : ''}`, disabled: used };
+        return {
+          value: o.id,
+          label: `${o.label}${used ? ' (in use)' : ''}`,
+          disabled: used || (!!o.disabled && o.id !== text),
+        };
       });
       if (text && typeof f.add !== 'string' && !opts.some((o) => o.value === text))
         opts.unshift({ value: text, label: text, disabled: false });

@@ -1,7 +1,7 @@
 // IT-0036. The custom parts of the Add / Edit Vehicle form (original `e8`, `CJ`, `YJ` with its
 // tracker panes, fuel monitoring and calibration matrix, `OJ`): category details, the geofence
 // picker with its map, and the Tracking Options tabs (tracker, dashcam, trailers).
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import { Icon } from '../../smart-track/kit';
 import { AddLink, Check, Fieldset, FormCols, Fx, Pill, Portal, Select } from '../ui';
@@ -501,7 +501,7 @@ const fit = <T,>(rows: T[], n: number, make: () => T) =>
 export type Catalogue = Record<string, string[]>;
 
 export function TrackingOptions(
-  ctx: FormContext & { catalogue: Catalogue; unassign?: (deviceId: string) => Promise<void> },
+  ctx: FormContext & { catalogue: Catalogue },
 ) {
   const { values, set, lists, multi, catalogue } = ctx;
   const type = str(values.trackingType);
@@ -518,9 +518,13 @@ export function TrackingOptions(
   const [tab, setTab] = useState('tracking');
   // A save error on the device fields opens the Tracking tab so the field can be seen.
   const deviceErr = !!(ctx.errors?.trackerMake || ctx.errors?.trackerModel);
+  const dashErr = Object.entries(ctx.errors ?? {}).some(
+    ([k, e]) => k.startsWith('dashcam.') && !!e,
+  );
   useEffect(() => {
     if (deviceErr) setTab('tracking');
-  }, [deviceErr]);
+    else if (dashErr) setTab('dashcam');
+  }, [deviceErr, dashErr]);
   const cfg = trackerFrom({
     ...values,
     make: values.trackerMake,
@@ -563,20 +567,11 @@ export function TrackingOptions(
     setTab('tracking');
   };
   const imei = str(values.deviceImei);
-  const holders = lists.deviceHolders ?? [];
-  const [freed, setFreed] = useState<string[]>([]);
-  const heldElsewhere = holders.find(
-    (h) => h.id === imei && h.parent !== str(values.vehicleId) && !freed.includes(h.id),
-  );
-  const before = useRef(imei);
-  useEffect(() => {
-    if (!heldElsewhere) before.current = imei;
-  }, [heldElsewhere, imei]);
   // Picking a device fills the tracker make / model from it (original behaviour).
   const specs = lists.deviceSpecs ?? [];
   const lastImei = useRef(imei);
   useEffect(() => {
-    if (heldElsewhere || imei === lastImei.current) return;
+    if (imei === lastImei.current) return;
     const spec = specs.find((s) => s.id === imei);
     if (imei && !spec) return;
     lastImei.current = imei;
@@ -585,18 +580,19 @@ export function TrackingOptions(
         make: spec.parent ?? '',
         ...resized(spec.label, cfg, portsOf(spec.parent ?? '', spec.label)),
       });
-  }, [heldElsewhere, imei, specs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [imei, specs]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Bug sheet #7 / #24 (the developer's rule): the IMEI lists offer only devices that are free:
+  // not on another vehicle (tracker, dashcam or trailer) and not picked elsewhere in this form.
+  // A device that is in use is not listed at all, so it can't be taken from another vehicle here.
   const devices = lists.devices ?? [];
+  const self = str(values.vehicleId);
   const taken = [imei, dash.imei, ...trailers.map((t) => t.imei)].filter(Boolean);
   const deviceOpts = (own: string) =>
-    devices.map((d) => {
-      const used =
-        d.id !== own &&
-        (taken.includes(d.id) ||
-          !!d.usedBy ||
-          holders.some((h) => h.id === d.id && !freed.includes(h.id)));
-      return { value: d.id, label: `${d.label}${used ? ' (in use)' : ''}`, disabled: used };
-    });
+    devices
+      .filter(
+        (d) => d.id === own || ((!d.usedBy || d.usedBy === self) && !taken.includes(d.id)),
+      )
+      .map((d) => ({ value: d.id, label: d.label }));
   const imeiPick = {
     value: imei,
     onChange: (v: string) => set('deviceImei', v),
@@ -605,10 +601,7 @@ export function TrackingOptions(
       ctx.can('deviceImei') && ctx.canNest('device')
         ? () => ctx.openNested('device', 'deviceImei')
         : undefined,
-    options: devices.map((d) => {
-      const used = d.id !== imei && (taken.includes(d.id) || !!d.usedBy);
-      return { value: d.id, label: `${d.label}${used ? ' (in use)' : ''}`, disabled: used };
-    }),
+    options: deviceOpts(imei),
   };
   const tabs = [
     ...(tracking ? [{ id: 'tracking', label: 'Tracking', icon: 'Cpu' }] : []),
@@ -672,6 +665,12 @@ export function TrackingOptions(
             value={dash}
             onChange={(p) => set('dashcam', { ...dash, ...p })}
             devices={multi ? undefined : deviceOpts(dash.imei)}
+            errors={{
+              make: ctx.errors?.['dashcam.make'],
+              model: ctx.errors?.['dashcam.model'],
+              channels: ctx.errors?.['dashcam.channels'],
+              imei: ctx.errors?.['dashcam.imei'],
+            }}
           />
         )}
         {trailerAt >= 0 && trailers[trailerAt] && (
@@ -701,15 +700,6 @@ export function TrackingOptions(
           />
         )}
       </Fieldset>
-      {heldElsewhere && (
-        <InUseDialog
-          plate={heldElsewhere.label}
-          deviceId={heldElsewhere.id}
-          onCancel={() => set('deviceImei', before.current)}
-          onUnassigned={() => setFreed((f) => [...f, heldElsewhere.id])}
-          unassign={ctx.unassign}
-        />
-      )}
     </div>
   );
 }
@@ -718,7 +708,10 @@ function DashcamPane({
   value,
   onChange,
   devices,
+  errors,
 }: {
+  /** Errors by part (make / model / channels / imei): bug sheet #46. */
+  errors?: Record<string, string | null | undefined>;
   value: { make: string; model: string; channels: string; imei: string };
   onChange: (p: Partial<{ make: string; model: string; channels: string; imei: string }>) => void;
   devices?: { value: string; label: string; disabled?: boolean }[];
@@ -727,7 +720,13 @@ function DashcamPane({
   return (
     <Sub title="Dashcam Device" icon="Camera">
       <FormCols cols={3}>
-        <Fx label="Device Manufacturer" id="vt-dc-make">
+        <Fx
+          label="Device Manufacturer"
+          id="vt-dc-make"
+          required
+          error={errors?.make}
+          field="dashcam.make"
+        >
           <Select
             value={value.make}
             onChange={(v) =>
@@ -737,7 +736,13 @@ function DashcamPane({
             placeholder="Select manufacturer..."
           />
         </Fx>
-        <Fx label="Device Model" id="vt-dc-model">
+        <Fx
+          label="Device Model"
+          id="vt-dc-model"
+          required
+          error={errors?.model}
+          field="dashcam.model"
+        >
           <Select
             value={value.model}
             onChange={(v) => onChange({ model: v })}
@@ -745,7 +750,13 @@ function DashcamPane({
             placeholder="Select model..."
           />
         </Fx>
-        <Fx label="Channels" id="vt-dc-ch">
+        <Fx
+          label="Channels"
+          id="vt-dc-ch"
+          required
+          error={errors?.channels}
+          field="dashcam.channels"
+        >
           <Select
             value={value.channels}
             onChange={(v) => onChange({ channels: v })}
@@ -754,7 +765,13 @@ function DashcamPane({
           />
         </Fx>
         {devices && (
-          <Fx label="IMEI No." id="vt-dc-imei">
+          <Fx
+            label="IMEI No."
+            id="vt-dc-imei"
+            required
+            error={errors?.imei}
+            field="dashcam.imei"
+          >
             <Select
               value={value.imei}
               onChange={(v) => onChange({ imei: v })}
@@ -1496,122 +1513,6 @@ function MatrixEditor({
   );
 }
 
-/** "IMEI already assigned" (original `OJ`): unassign the device from the other vehicle now. */
-function InUseDialog({
-  plate,
-  deviceId,
-  onCancel,
-  onUnassigned,
-  unassign,
-}: {
-  plate: string;
-  deviceId: string;
-  onCancel: () => void;
-  onUnassigned: () => void;
-  unassign?: (deviceId: string) => Promise<void>;
-}) {
-  const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const fields = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    fields.current?.querySelector('input')?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        if (!busy) onCancel();
-      }
-    };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, [busy, onCancel]);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!password || !unassign) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await unassign(deviceId);
-      onUnassigned();
-    } catch (err) {
-      setBusy(false);
-      setError(err instanceof Error ? err.message : 'The device could not be unassigned.');
-    }
-  };
-  return (
-    <Portal>
-      <div className="td-confirm">
-        <div className="td-confirm__scrim" onClick={() => !busy && onCancel()} />
-        <form
-          className="td-confirm__box vt-inuse"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="vt-inuse-title"
-          onSubmit={(e) => void submit(e)}
-          noValidate
-        >
-          <div className="td-confirm__head">
-            <span className="vt-inuse__icon">
-              <Icon name="TriangleAlert" size={18} />
-            </span>
-            <h2 id="vt-inuse-title">IMEI already assigned</h2>
-          </div>
-          <p>
-            This IMEI is assigned to vehicle <b>{plate}</b>. Unassign it from that vehicle first, or
-            enter your password to unassign it now.
-          </p>
-          <p className="vt-inuse__note">
-            {plate} stops being tracked at once, even if you do not save this form.
-          </p>
-          <div ref={fields} className="vt-inuse__fields">
-            <Fx label="Password" required>
-              <span className="gp-pwd">
-                <input
-                  type={show ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
-                  autoComplete="current-password"
-                  disabled={busy}
-                />
-                <button
-                  type="button"
-                  className="gp-pwd__eye"
-                  onClick={() => setShow((s) => !s)}
-                  aria-label={show ? 'Hide password' : 'Show password'}
-                  title={show ? 'Hide password' : 'Show password'}
-                  disabled={busy}
-                >
-                  <Icon name={show ? 'EyeOff' : 'Eye'} size={16} />
-                </button>
-              </span>
-            </Fx>
-          </div>
-          {error && (
-            <p className="td-confirm__error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="td-confirm__actions">
-            <button
-              type="button"
-              className="td-btn td-btn--ghost"
-              onClick={onCancel}
-              disabled={busy}
-            >
-              Cancel
-            </button>
-            <button type="submit" className="td-btn gp-btn-danger" disabled={busy || !password}>
-              {busy ? 'Unassigning…' : 'Unassign'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Portal>
-  );
-}
 
 /* ------------------------------------------------------------------ additional devices (Device form) */
 

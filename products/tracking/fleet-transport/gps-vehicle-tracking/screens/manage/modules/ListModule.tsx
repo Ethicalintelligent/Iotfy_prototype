@@ -56,6 +56,7 @@ function toColumn(c: ColumnDef): GridColumn<Row> {
     width: c.width,
     strong: c.strong,
     noServerFilter: c.noServerFilter,
+    prefixFilter: c.kind === 'status',
     value: (r) => cellText(c, r),
     sortValue: (r) =>
       c.kind === 'date' ? String(r[c.key] ?? '') : cellText(c, r).replace(/,/g, ''),
@@ -226,10 +227,17 @@ export function ListModule({
       )}
       {deleting && (
         <Confirm
-          title={`Delete this ${lowerNoun(m.noun)}?`}
+          title={
+            m.blockDelete?.(deleting.row)
+              ? `This ${lowerNoun(m.noun)} cannot be deleted`
+              : `Delete this ${lowerNoun(m.noun)}?`
+          }
+          blocked={!!m.blockDelete?.(deleting.row)}
+          confirmLabel={m.deleteLabel?.(deleting.row) ?? undefined}
           message={
             <>
-              {`This will permanently remove ${m.name(deleting.row) || 'this record'} from ${m.removeFrom ?? m.plural.toLowerCase()}. This action cannot be undone.`}
+              {m.blockDelete?.(deleting.row) ??
+                `This will permanently remove ${m.name(deleting.row) || 'this record'} from ${m.removeFrom ?? m.plural.toLowerCase()}. This action cannot be undone.`}
               {inUse(m, deleting.row)}
             </>
           }

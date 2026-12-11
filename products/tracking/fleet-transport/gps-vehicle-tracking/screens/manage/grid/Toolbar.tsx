@@ -14,10 +14,13 @@ export function ModulePicker({
   modules,
   value,
   onChange,
+  label = 'Manage Module',
 }: {
   modules: ModuleChoice[];
   value: string;
   onChange: (id: string) => void;
+  /** The text before the picker (Fleet Management's Reports say "Report"). */
+  label?: string;
 }) {
   const { open, setOpen, ref } = usePop();
   const [q, setQ] = useState('');
@@ -27,7 +30,7 @@ export function ModulePicker({
   const shown = modules.filter((m) => matches(m.label, q));
   return (
     <div className="td-manage__module">
-      <span className="td-manage__module-k">Manage Module</span>
+      <span className="td-manage__module-k">{label}</span>
       <div className="td-pop" ref={ref}>
         <button
           type="button"

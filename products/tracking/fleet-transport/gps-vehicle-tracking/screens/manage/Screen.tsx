@@ -34,11 +34,11 @@ const EXTRA: ModuleChoice[] = [
 export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
   const reload = useReloadData();
   const refresh = () => void reload();
-  const { source, catalogue, unassignDevice } = useManageSource(companyId, !!readOnly, refresh);
+  const { source, catalogue } = useManageSource(companyId, !!readOnly, refresh);
   // The tracker pane lists Neon's device models plus the original catalogue (with its ports).
   const modules = useMemo(
-    () => buildModules({ catalogue: trackerCatalogue(catalogue), unassignDevice }),
-    [catalogue, unassignDevice],
+    () => buildModules({ catalogue: trackerCatalogue(catalogue) }),
+    [catalogue],
   );
   // The chosen menu survives a page refresh (bug sheet, Manage #53): kept for this browser tab.
   const memo = `iotify.manage.module.${companyId}`;

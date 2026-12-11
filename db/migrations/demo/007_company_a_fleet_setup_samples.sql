@@ -1,0 +1,106 @@
+-- Sample data for Fleet Management's Vendors & Workshops, Administration (alert settings, setup
+-- lists) and Planning & Scheduling (repair / inspection plans), Sample Company A (gps company 1),
+-- dev/azeem, 7 Dec 2026. Invented demo records only; vendor names match the earlier expense samples
+-- (db/migrations/demo/004). Tables: db/migrations/core/033_fleet_management_setup.sql. Safe to run twice.
+SET ROLE iotify_dev;
+
+insert into gps.fleet_vendors (id, company_id, name, vendor_type, contact_person, phone, email, address, city, services, tax_no, payment_terms, rating, status, notes) values
+  ('C1-VEN-1001', 1, 'Main Depot Service Bay', 'Workshop', 'Suresh Nair', '+91 9812340000', 'contact1@example.com', '10, Industrial Estate Road', 'Chennai', 'General service, engine, brakes, electrical, tyres', 'GSTDEMO1000', '30 days credit', 5, 'Active', null),
+  ('C1-VEN-1002', 1, 'Exit 9 Workshop', 'Workshop', 'Faisal Rahim', '+91 9812413519', 'contact2@example.com', '13, Industrial Estate Road', 'Bengaluru', 'Engine and gearbox repair, body work', 'GSTDEMO1001', '30 days credit', 4, 'Active', null),
+  ('C1-VEN-1003', 1, 'Prime Auto Care', 'Workshop', 'Divya Menon', '+91 9812487038', 'contact3@example.com', '16, Industrial Estate Road', 'Hyderabad', 'AC service, electrical, diagnostics', 'GSTDEMO1002', '30 days credit', 4, 'Active', null),
+  ('C1-VEN-1004', 1, 'Quick Fix Garage', 'Workshop', 'Arjun Pillai', '+91 9812560557', 'contact4@example.com', '19, Industrial Estate Road', 'Coimbatore', 'Breakdown repair, suspension, clutch', 'GSTDEMO1003', '30 days credit', 3, 'Active', null),
+  ('C1-VEN-1005', 1, 'Metro Truck Services', 'Workshop', 'Hamid Ali', '+91 9812634076', 'contact5@example.com', '22, Industrial Estate Road', 'Chennai', 'Heavy truck service, transmission', 'GSTDEMO1004', '30 days credit', 4, 'Active', null),
+  ('C1-VEN-1006', 1, 'Highway Fuels Exit 9', 'Fuel Station', 'Station manager', '+91 9812707595', 'contact6@example.com', '25, Industrial Estate Road', 'Bengaluru', 'Diesel, petrol, AdBlue', 'GSTDEMO1005', 'Fuel card, monthly', 4, 'Active', null),
+  ('C1-VEN-1007', 1, 'City Fuel Point', 'Fuel Station', 'Station manager', '+91 9812781114', 'contact7@example.com', '28, Industrial Estate Road', 'Hyderabad', 'Diesel, petrol', 'GSTDEMO1006', 'Fuel card, monthly', 4, 'Active', null),
+  ('C1-VEN-1008', 1, 'Ring Road Petro Station', 'Fuel Station', 'Station manager', '+91 9812854633', 'contact8@example.com', '31, Industrial Estate Road', 'Coimbatore', 'Diesel, petrol, CNG', 'GSTDEMO1007', 'Fuel card, monthly', 3, 'Active', null),
+  ('C1-VEN-1009', 1, 'Depot Fuel Bay', 'Fuel Station', 'Depot supervisor', '+91 9812928152', 'contact9@example.com', '34, Industrial Estate Road', 'Chennai', 'In-house diesel bay', 'GSTDEMO1008', 'Fuel card, monthly', 5, 'Active', null),
+  ('C1-VEN-1010', 1, 'Northgate Fuels', 'Fuel Station', 'Station manager', '+91 9813001671', 'contact10@example.com', '37, Industrial Estate Road', 'Bengaluru', 'Diesel, petrol', 'GSTDEMO1009', 'Fuel card, monthly', 3, 'Inactive', null),
+  ('C1-VEN-1011', 1, 'Wheel World Tyres', 'Tyre Dealer', 'Kiran Das', '+91 9813075190', 'contact11@example.com', '40, Industrial Estate Road', 'Hyderabad', 'New tyres, retreading, alignment', 'GSTDEMO1010', '30 days credit', 4, 'Active', null),
+  ('C1-VEN-1012', 1, 'City Tyre House', 'Tyre Dealer', 'Noor Hassan', '+91 9813148709', 'contact12@example.com', '43, Industrial Estate Road', 'Coimbatore', 'Tyres, puncture repair, balancing', 'GSTDEMO1011', '30 days credit', 4, 'Active', null),
+  ('C1-VEN-1013', 1, 'Shield General Insurance', 'Insurer', 'Ravi Menon', '+91 9813222228', 'contact13@example.com', '46, Industrial Estate Road', 'Chennai', 'Comprehensive and third-party motor cover', 'GSTDEMO1012', 'Annual premium', 4, 'Active', null),
+  ('C1-VEN-1014', 1, 'SafeRoad Assurance', 'Insurer', 'Sara Thomas', '+91 9813295747', 'contact14@example.com', '49, Industrial Estate Road', 'Bengaluru', 'Fleet motor insurance', 'GSTDEMO1013', 'Annual premium', 4, 'Active', null),
+  ('C1-VEN-1015', 1, 'Unity Motor Insurance', 'Insurer', 'Kiran Rao', '+91 9813369266', 'contact15@example.com', '52, Industrial Estate Road', 'Hyderabad', 'Motor insurance, zero depreciation', 'GSTDEMO1014', 'Annual premium', 3, 'Active', null),
+  ('C1-VEN-1016', 1, 'Crescent Insurance Co.', 'Insurer', 'Nadia Farooq', '+91 9813442785', 'contact16@example.com', '55, Industrial Estate Road', 'Coimbatore', 'Commercial vehicle insurance', 'GSTDEMO1015', 'Annual premium', 4, 'Active', null),
+  ('C1-VEN-1017', 1, 'Auto Parts Hub', 'Parts Supplier', 'Manoj Kumar', '+91 9813516304', 'contact17@example.com', '58, Industrial Estate Road', 'Chennai', 'Spare parts and accessories', 'GSTDEMO1016', '30 days credit', 4, 'Active', null),
+  ('C1-VEN-1018', 1, 'Sparkle Car Wash', 'Other', 'Front desk', '+91 9813589823', 'contact18@example.com', '61, Industrial Estate Road', 'Bengaluru', 'Vehicle washing and interior cleaning', 'GSTDEMO1017', '30 days credit', 3, 'Active', null),
+  ('C1-VEN-1019', 1, 'Rapid Towing Services', 'Towing', 'Control room', '+91 9813663342', 'contact19@example.com', '64, Industrial Estate Road', 'Hyderabad', '24 h towing and recovery', 'GSTDEMO1018', '30 days credit', 4, 'Active', null)
+on conflict (id) do nothing;
+
+insert into gps.fleet_alert_settings (id, company_id, alert_type, category, enabled, severity, days_before, threshold, applies_to, vehicle_ids, channels, recipients, notes) values
+  ('C1-ALS-01', 1, 'Document Expiry', 'Documents', 'Yes', 'High', 30, null, 'All Vehicles', null, array['In-App', 'Email', 'SMS']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-02', 1, 'Missing Mandatory Document', 'Documents', 'Yes', 'High', null, null, 'All Vehicles', null, array['In-App', 'Email']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-03', 1, 'Insurance Renewal', 'Insurance', 'Yes', 'High', 30, null, 'All Vehicles', null, array['In-App', 'Email']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-04', 1, 'Service Due', 'Planning', 'Yes', 'Medium', 15, null, 'All Vehicles', null, array['In-App', 'Email', 'SMS']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-05', 1, 'Service Overdue', 'Planning', 'Yes', 'High', null, null, 'All Vehicles', null, array['In-App', 'Email']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-06', 1, 'Incident Reported', 'Incidents', 'Yes', 'High', null, null, 'All Vehicles', null, array['In-App', 'Email']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-07', 1, 'Vehicle in Workshop', 'Maintenance', 'Yes', 'Low', null, null, 'All Vehicles', null, array['In-App', 'Email', 'SMS']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-08', 1, 'Driver Licence Expiry', 'Drivers', 'Yes', 'High', 30, null, 'All Vehicles', null, array['In-App', 'Email']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-09', 1, 'Tyre Warranty Expiry', 'Tyres', 'No', 'Low', 30, null, 'All Vehicles', null, array['In-App', 'Email']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-10', 1, 'Fuel Expense Limit', 'Expenses', 'Yes', 'Medium', null, 25000, 'All Vehicles', null, array['In-App', 'Email', 'SMS']::text[], 'fleet.manager@example.com', null),
+  ('C1-ALS-11', 1, 'Maintenance Cost Limit', 'Expenses', 'Yes', 'Medium', null, 30000, 'All Vehicles', null, array['In-App', 'Email']::text[], 'fleet.manager@example.com', null)
+on conflict (id) do nothing;
+
+insert into gps.fleet_setup_lists (id, company_id, list, value, sort, status, description) values
+  ('C1-LST-001', 1, 'Expense Categories', 'Toll', 1, 'Active', null),
+  ('C1-LST-002', 1, 'Expense Categories', 'Parking', 2, 'Active', null),
+  ('C1-LST-003', 1, 'Expense Categories', 'Traffic Fine', 3, 'Active', null),
+  ('C1-LST-004', 1, 'Expense Categories', 'Permit / Tax', 4, 'Active', null),
+  ('C1-LST-005', 1, 'Expense Categories', 'Cleaning', 5, 'Active', null),
+  ('C1-LST-006', 1, 'Expense Categories', 'Driver Allowance', 6, 'Active', null),
+  ('C1-LST-007', 1, 'Expense Categories', 'Accessories', 7, 'Active', null),
+  ('C1-LST-008', 1, 'Expense Categories', 'Miscellaneous', 8, 'Active', null),
+  ('C1-LST-009', 1, 'Maintenance Types', 'Preventive Service', 1, 'Active', null),
+  ('C1-LST-010', 1, 'Maintenance Types', 'Engine Repair', 2, 'Active', null),
+  ('C1-LST-011', 1, 'Maintenance Types', 'Brake Repair', 3, 'Active', null),
+  ('C1-LST-012', 1, 'Maintenance Types', 'Electrical', 4, 'Active', null),
+  ('C1-LST-013', 1, 'Maintenance Types', 'Body Work', 5, 'Active', null),
+  ('C1-LST-014', 1, 'Maintenance Types', 'Suspension', 6, 'Active', null),
+  ('C1-LST-015', 1, 'Maintenance Types', 'Clutch & Gearbox', 7, 'Active', null),
+  ('C1-LST-016', 1, 'Maintenance Types', 'AC Repair', 8, 'Active', null),
+  ('C1-LST-017', 1, 'Maintenance Types', 'Breakdown', 9, 'Active', null),
+  ('C1-LST-018', 1, 'Maintenance Types', 'Accident Repair', 10, 'Active', null),
+  ('C1-LST-019', 1, 'Maintenance Types', 'Other', 11, 'Active', null),
+  ('C1-LST-020', 1, 'Service Tasks', 'Engine Oil Change', 1, 'Active', null),
+  ('C1-LST-021', 1, 'Service Tasks', 'Oil & Air Filter', 2, 'Active', null),
+  ('C1-LST-022', 1, 'Service Tasks', 'Brake Inspection', 3, 'Active', null),
+  ('C1-LST-023', 1, 'Service Tasks', 'Wheel Alignment & Balancing', 4, 'Active', null),
+  ('C1-LST-024', 1, 'Service Tasks', 'Coolant Flush', 5, 'Active', null),
+  ('C1-LST-025', 1, 'Service Tasks', 'Battery Health Check', 6, 'Active', null),
+  ('C1-LST-026', 1, 'Service Tasks', 'General Service', 7, 'Active', null),
+  ('C1-LST-027', 1, 'Service Tasks', 'Transmission Oil', 8, 'Active', null),
+  ('C1-LST-028', 1, 'Service Tasks', 'AC Service', 9, 'Active', null),
+  ('C1-LST-029', 1, 'Service Tasks', 'Annual Fitness Inspection', 10, 'Active', null),
+  ('C1-LST-030', 1, 'Service Tasks', 'Clutch Replacement', 11, 'Active', null),
+  ('C1-LST-031', 1, 'Incident Types', 'Accident', 1, 'Active', null),
+  ('C1-LST-032', 1, 'Incident Types', 'Breakdown', 2, 'Active', null),
+  ('C1-LST-033', 1, 'Incident Types', 'Theft', 3, 'Active', null),
+  ('C1-LST-034', 1, 'Incident Types', 'Vandalism', 4, 'Active', null),
+  ('C1-LST-035', 1, 'Incident Types', 'Fire', 5, 'Active', null),
+  ('C1-LST-036', 1, 'Incident Types', 'Injury', 6, 'Active', null),
+  ('C1-LST-037', 1, 'Incident Types', 'Traffic Violation', 7, 'Active', null),
+  ('C1-LST-038', 1, 'Incident Types', 'Other', 8, 'Active', null),
+  ('C1-LST-039', 1, 'Payment Modes', 'Cash', 1, 'Active', null),
+  ('C1-LST-040', 1, 'Payment Modes', 'Company Account', 2, 'Active', null),
+  ('C1-LST-041', 1, 'Payment Modes', 'Credit Card', 3, 'Active', null),
+  ('C1-LST-042', 1, 'Payment Modes', 'Fuel Card', 4, 'Active', null),
+  ('C1-LST-043', 1, 'Payment Modes', 'FASTag', 5, 'Active', null),
+  ('C1-LST-044', 1, 'Payment Modes', 'UPI', 6, 'Active', null),
+  ('C1-LST-045', 1, 'Payment Modes', 'Cheque', 7, 'Active', null),
+  ('C1-LST-046', 1, 'Fuel Types', 'Diesel', 1, 'Active', null),
+  ('C1-LST-047', 1, 'Fuel Types', 'Petrol', 2, 'Active', null),
+  ('C1-LST-048', 1, 'Fuel Types', 'CNG', 3, 'Active', null),
+  ('C1-LST-049', 1, 'Fuel Types', 'LPG', 4, 'Active', null),
+  ('C1-LST-050', 1, 'Fuel Types', 'Electric Charge', 5, 'Active', null),
+  ('C1-LST-051', 1, 'Fuel Types', 'AdBlue', 6, 'Active', null),
+  ('C1-LST-052', 1, 'Tyre Brands', 'Roadmax', 1, 'Active', null),
+  ('C1-LST-053', 1, 'Tyre Brands', 'TrackGrip', 2, 'Active', null),
+  ('C1-LST-054', 1, 'Tyre Brands', 'DuraTread', 3, 'Active', null),
+  ('C1-LST-055', 1, 'Tyre Brands', 'Highway Pro', 4, 'Active', null)
+on conflict (id) do nothing;
+
+insert into gps.fleet_preventive_maintenance (id, company_id, asset_id, service_task, plan_type, interval_km, interval_days, last_service_date, last_service_km, next_due_date, next_due_km, estimated_cost, actual_cost, workshop, status, reminder_days, notes) values
+  ('C1-PMS-1019', 1, 59, 'Clutch Replacement', 'Repair', null, null, null, null, '2026-12-11', null, 18500, null, 'Exit 9 Workshop', 'Due', 15, null),
+  ('C1-PMS-1020', 1, 65, 'Annual Fitness Inspection', 'Inspection', null, 365, null, null, '2026-12-15', null, 3500, null, 'Main Depot Service Bay', 'Due', 15, null),
+  ('C1-PMS-1021', 1, 61, 'AC Service', 'Repair', null, null, null, null, '2026-12-09', null, 6200, null, 'Prime Auto Care', 'Due', 15, null),
+  ('C1-PMS-1022', 1, 57, 'Annual Fitness Inspection', 'Inspection', null, 365, null, null, '2026-12-22', null, 3500, null, 'Main Depot Service Bay', 'Due', 15, null)
+on conflict (id) do nothing;
