@@ -55,6 +55,7 @@ There are no other schemas: no `telematics` (removed in IT-0042) and no `proto_<
 | Alert setup | `alert_rules`, `alert_rule_templates`, `alert_configs`, `alert_recipients`, `alert_tickets`, `notification_recipients`, `rule_settings` | Which alerts are switched on, their limits, schedules and recipients, and the tickets raised from them. `alert_rules.asset_group` links to `core.asset_group`. |
 | Geofences | `geofences`, `geofence_assignments`, `vehicle_geofences` | Zones drawn on the map, and which assets they apply to, on which days, with which enter and leave alerts |
 | Tickets | `tickets`, `ticket_events`, `ticket_attachments`, `ticket_settings`, `ticket_notification_reads`, `ticket_reads` | Support tickets, their history and files, service-level settings, each user's read marks (all tickets; per ticket since core change request 015) |
+| Fleet Management (N003) | `fleet_fuel_expenses`, `fleet_maintenance_expenses`, `fleet_preventive_maintenance`, `fleet_tyre_expenses`, `fleet_insurance_policies`, `fleet_document_types`, `fleet_vehicle_documents`, `fleet_incidents`, `fleet_vendors`, `fleet_alert_settings`, `fleet_setup_lists` | Fleet Management's Manage records (running costs, documents, incidents, service plans), vendors and Administration setup (dev/azeem; migrations 034 and 035, core change requests 019 and 020) |
 
 **Ids:** `alert_rules` has a number id that the database gives (IT-0045); `alert_recipients.alert_rule_id` and `alert_tickets.alert_id` are numbers too. The app reserves new ids with `useNextIds`.
 

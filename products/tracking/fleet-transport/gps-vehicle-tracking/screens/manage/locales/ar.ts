@@ -334,6 +334,7 @@ export const ar: Translation<typeof en> = {
       vehicle: 'المركبة {{x}}',
       vehicles: 'المركبات {{x}}',
       simCard: 'شريحة SIM {{x}}',
+      extras: 'الأجهزة الإضافية {{x}} (سيُفك ربطها ولن تُحذف)',
       device: 'الجهاز {{x}}',
     },
     err: {
@@ -375,6 +376,7 @@ export const ar: Translation<typeof en> = {
     viewTitle: 'عرض {{label}}',
     manyUpdated: 'تم تحديث {{plural}} ({{n}}).',
     deleteTitle: 'هل تريد حذف {{noun}}؟',
+    cannotDeleteTitle: 'لا يمكن حذف {{noun}} هذا',
     deleteMessage: 'سيؤدي هذا إلى إزالة {{name}} نهائيًا من {{from}}. لا يمكن التراجع عن هذا الإجراء.',
     thisRecord: 'هذا السجل',
   },
@@ -681,6 +683,9 @@ export const ar: Translation<typeof en> = {
   },
   src: {
     plateTaken: 'رقم اللوحة هذا موجود مسبقًا.',
+    subscribed: 'لهذه المركبة اشتراك نشط، لذلك لا يمكن حذفها.',
+    primaryNeeded: 'اختر الجهاز الأساسي لهذا الجهاز الثانوي.',
+    hasExtras: 'لهذا الجهاز أجهزة إضافية ({{list}}). أزلها من قائمة الأجهزة الإضافية أولًا.',
     imeiTaken: 'رقم IMEI هذا مستخدم لجهاز آخر.',
     required: '{{label}} مطلوب.',
     speedLimit: 'يجب أن يكون حد السرعة عددًا صحيحًا من 1 إلى 300 كم/س.',

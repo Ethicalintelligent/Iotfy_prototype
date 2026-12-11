@@ -336,6 +336,7 @@ export const en = {
         vehicle: 'vehicle {{x}}',
         vehicles: 'vehicles {{x}}',
         simCard: 'SIM card {{x}}',
+        extras: 'additional devices {{x}} (they will be unlinked, not deleted)',
         device: 'device {{x}}',
       },
       err: {
@@ -379,6 +380,7 @@ export const en = {
     viewTitle: 'View {{label}}',
     manyUpdated: '{{n}} {{plural}} updated.',
     deleteTitle: 'Delete this {{noun}}?',
+    cannotDeleteTitle: 'This {{noun}} cannot be deleted',
     deleteMessage:
       'This will permanently remove {{name}} from {{from}}. This action cannot be undone.',
     thisRecord: 'this record',
@@ -689,6 +691,9 @@ export const en = {
   /** Save checks written by the app (source.ts); Neon's own errors are shown as they come. */
   src: {
     plateTaken: 'This plate number already exists.',
+    subscribed: 'This vehicle has an active subscription, so it cannot be deleted.',
+    primaryNeeded: 'Pick the primary device of this secondary device.',
+    hasExtras: 'This device has additional devices ({{list}}). Remove them from its Additional Device list first.',
     imeiTaken: 'This IMEI is already used by another device.',
     required: '{{label}} is required.',
     speedLimit: 'Speed limit must be a whole number from 1 to 300 km/h.',

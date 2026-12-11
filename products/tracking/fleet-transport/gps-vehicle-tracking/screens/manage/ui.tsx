@@ -181,7 +181,10 @@ export function Confirm({
   error,
   onConfirm,
   onCancel,
+  blocked,
 }: {
+  /** The action is not possible: only a Close button (the message says why). */
+  blocked?: boolean;
   title: string;
   message: ReactNode;
   icon?: string;
@@ -230,16 +233,18 @@ export function Confirm({
               onClick={onCancel}
               disabled={busy}
             >
-              {t('ui.cancel')}
+              {blocked ? t('ui.close') : t('ui.cancel')}
             </button>
-            <button
-              type="button"
-              className="td-btn td-confirm__danger"
-              onClick={onConfirm}
-              disabled={busy}
-            >
-              {busy ? busyLabel : confirmLabel}
-            </button>
+            {!blocked && (
+              <button
+                type="button"
+                className="td-btn td-confirm__danger"
+                onClick={onConfirm}
+                disabled={busy}
+              >
+                {busy ? busyLabel : confirmLabel}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -306,8 +311,8 @@ export function AlertDialog({
  */
 const ViewOnlyCtx = createContext<string | null>(null);
 // (.td-files__open: opening / downloading an attached file stays possible while viewing, #51 (Azeem);
-// .td-geo-ctl button: the geofence map's own controls (Jameel))
-const VIEW_NAV = '[role="tab"], nav button, .td-files__open, .td-geo-ctl button';
+// .td-geo-ctl button: the geofence map's own controls (Jameel); .td-gpick__head: the picker's header)
+const VIEW_NAV = '[role="tab"], nav button, .td-files__open, .td-geo-ctl button, .td-gpick__head';
 export function ViewOnly({ title, children }: { title: string | null; children: ReactNode }) {
   return <ViewOnlyCtx.Provider value={title}>{children}</ViewOnlyCtx.Provider>;
 }
@@ -328,7 +333,10 @@ export function Drawer({
   children,
   outsideClose,
   isDirty,
+  cancelInstead,
 }: {
+  /** The footer's left button is Cancel (closes the form at once) instead of Reset. */
+  cancelInstead?: boolean;
   title: string;
   subtitle?: ReactNode;
   icon?: string;
@@ -472,10 +480,10 @@ export function Drawer({
               <button
                 type="button"
                 className="td-btn td-btn--ghost td-drawerx__reset"
-                onClick={onReset}
-                disabled={submitting || !onReset}
+                onClick={cancelInstead ? onClose : onReset}
+                disabled={submitting || (!cancelInstead && !onReset)}
               >
-                {t('ui.reset')}
+                {cancelInstead ? t('ui.cancel') : t('ui.reset')}
               </button>
               <button
                 type="submit"
