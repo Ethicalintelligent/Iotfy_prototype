@@ -57,6 +57,7 @@ import { dt, vehicleTypeText } from './locales';
 import { locDate } from './fuel/locales';
 import './dash.css';
 import './dash.fix.css';
+import '../shared/header-26.css';
 
 registerIcons(PAGE_ICONS);
 registerIcons(FUEL_TICKER_ICONS);

@@ -377,6 +377,7 @@ export const en = {
     topics: 'Popular Help Topics',
     viewAllTopics: 'View all topics',
     myTicketsTitle: 'My Support Tickets',
+    allTicketsTitle: 'Support Tickets',
     viewAllTickets: 'View all tickets',
     latest: 'Latest support tickets',
     colId: 'Ticket ID',

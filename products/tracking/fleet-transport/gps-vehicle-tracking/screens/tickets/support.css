@@ -967,3 +967,76 @@ body:has(.st-tickets .tr) .ui-ph__sep {
 [dir='rtl'] .st-tickets :is(.sc-more, .sc-topic__chev) svg {
   transform: scaleX(-1);
 }
+
+/* 11 Dec 2026, Heeba: no banner at all (no picture, colour band, icon or heading). The help search sits
+   on the page in the standard page-search size of this product (Tracking's list search: 34px high,
+   8px corners, white with a 1px #E6E9ED outline, 12px side padding, 13px text, 14px icon), and
+   everything under it moves up. Its results list opens under it as before. */
+.st-tickets .sc-hero {
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.st-tickets .sc-hero-text {
+  max-width: none;
+  gap: 0;
+}
+.st-tickets .sc-searchbox {
+  width: 360px;
+  max-width: 100%;
+}
+.st-tickets .sc-search {
+  height: 34px;
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e6e9ed, #e6e9ed);
+}
+.st-tickets .sc-search:focus-within {
+  box-shadow: inset 0 0 0 1px #03ad86;
+}
+.st-tickets .sc-search input {
+  font-size: 13px;
+}
+.st-tickets .sc-search__x {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+/* 11 Dec 2026, Heeba: Popular Help Topics and My Support Tickets fill the page's empty space below them.
+   Both cards reach the bottom of the page; the topic tiles keep their size (56px, at the top of
+   their card; Heeba: "keep this content in its old dimensions"); the ticket rows take the rest of their card and scroll under the fixed column headings. */
+.st-tickets .sc-bottom {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.st-tickets .sc-bottom > .sc-card {
+  min-height: 0;
+}
+.st-tickets .sc-tk {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* only the rows scroll: the column headings stay fixed above them, the scrollbar starts under them */
+.st-tickets .sc-tk__rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.st-tickets .sc-tk-row--head {
+  flex: none;
+}
+/* the headings reserve the same scrollbar room as the rows, so Status and Updated stay over their columns */
+.st-tickets .sc-tk__rows,
+.st-tickets .sc-tk-row--head {
+  scrollbar-gutter: stable;
+}
+.st-tickets .sc-tk-row--head {
+  overflow-y: hidden;
+}

@@ -201,10 +201,18 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data],
   );
+  // every ticket the user can see, newest change first (the Support Centre card lists them all)
+  const allSorted = useMemo(
+    () => [...data.tickets].sort((a, b) => Date.parse(updatedAt(b) ?? '') - Date.parse(updatedAt(a) ?? '')),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data],
+  );
   const showTicket = (id: string) => {
     setLanding(false);
     setView('tickets');
-    setScope('mine');
+    // a ticket that is not the user's own opens in All Users' Tickets, so it is in the list
+    const tk = data.tickets.find((t) => t.id === id);
+    setScope(tk && !isMine(tk) ? 'all' : 'mine');
     setTab('all');
     setRead('all');
     setQ('');
@@ -680,6 +688,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
       {landing ? (
         <SupportCentre
           tickets={mine}
+          allTickets={allSorted}
           loading={data.loading}
           error={data.error}
           unread={unread}
