@@ -135,7 +135,7 @@ function Metric({
   label,
   value,
   fit,
-  fg = '#0B1B2B',
+  fg = 'var(--stx-fg-0b1b2b, #0B1B2B)',
 }: {
   title: string;
   icon: IconName;

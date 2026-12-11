@@ -68,16 +68,17 @@ export function FuelTabRight({ data, onEdit }: { data: FuelData; onEdit: () => v
         height: 30,
         padding: '0 4px 0 10px',
         borderRadius: 8,
-        background: '#fff',
-        boxShadow: 'inset 0 0 0 1px #E3E7EC',
+        background: 'var(--dft-chip-bg, #fff)',
+        boxShadow: 'inset 0 0 0 1px var(--dft-chip-line, #E3E7EC)',
         fontSize: 10.5,
         fontWeight: 600,
-        color: '#4B5563',
+        color: 'var(--dft-chip-fg, #4B5563)',
         whiteSpace: 'nowrap',
         fontFamily: FONT,
       }}
     >
-      {ft('price.avg')} <b style={{ color: '#0B1B2B' }}>{priceText(rateRange(data.rates))}</b>
+      {ft('price.avg')}{' '}
+      <b style={{ color: 'var(--dft-chip-ink, #0B1B2B)' }}>{priceText(rateRange(data.rates))}</b>
       <button
         type="button"
         onClick={onEdit}
@@ -86,8 +87,8 @@ export function FuelTabRight({ data, onEdit }: { data: FuelData; onEdit: () => v
           padding: '0 9px',
           border: 'none',
           borderRadius: 6,
-          background: '#E6F5EF',
-          color: '#0B7A55',
+          background: 'var(--dft-edit-bg, #E6F5EF)',
+          color: 'var(--dft-edit-fg, #0B7A55)',
           fontFamily: 'inherit',
           fontSize: 10.5,
           fontWeight: 700,

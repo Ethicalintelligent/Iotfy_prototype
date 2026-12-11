@@ -197,6 +197,8 @@ export interface ViewControlsProps {
   onMenu: (m: Menu) => void;
   onSort: (k: SortKey) => void;
   onView: (v: 'grid' | 'list') => void;
+  /** 11 Dec 2026: no Grid / List switch (Grid View always cards, List View always the table) */
+  hideView?: boolean;
 }
 
 function ViewButton({
@@ -247,6 +249,7 @@ export function ViewControls({
   onMenu,
   onSort,
   onView,
+  hideView,
 }: ViewControlsProps) {
   const t = useT(NS);
   const filterOn = menu === 'filter' || activeCount > 0;
@@ -362,6 +365,7 @@ export function ViewControls({
           </>
         )}
       </div>
+      {!hideView && (
       <div
         role="group"
         aria-label={t('controls.layout')}
@@ -392,6 +396,7 @@ export function ViewControls({
           onClick={() => onView('list')}
         />
       </div>
+      )}
     </>
   );
 }

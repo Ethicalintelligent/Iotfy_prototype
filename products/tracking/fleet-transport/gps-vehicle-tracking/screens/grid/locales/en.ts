@@ -46,6 +46,7 @@ export const en = {
     demoData: 'Demo data',
     demoTitle: 'Status, speed, location, indicators, sensors, alerts and last update are generated demo activity',
     cardsPerPage: 'Cards per page',
+    rowsPerPage: 'Rows per page',
     pagination: 'Pagination',
     first: 'First',
     back: 'Back',

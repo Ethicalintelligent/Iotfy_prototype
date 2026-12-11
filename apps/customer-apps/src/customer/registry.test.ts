@@ -57,6 +57,7 @@ describe('product registry', () => {
     expect(s.menu.flatMap(([, i]) => i.map(([, label]) => label))).toEqual([
       'Dashboard',
       'Grid View',
+      'List View',
       'Map View',
       'Tracking',
       'Centralized Tracking',
@@ -154,9 +155,10 @@ describe('screens per product (legacy parity: 11–17 each, packages more)', () 
   // modules inside Manage.
   const DESIGN_MENU = ['N004', 'N009'];
 
-  it.each(DESIGN_MENU)('%s has 9–12 menu items (approved design)', (id) => {
+  it.each(DESIGN_MENU)('%s has 9–13 menu items (approved design)', (id) => {
     expect(count(id)).toBeGreaterThanOrEqual(9);
-    expect(count(id)).toBeLessThanOrEqual(12);
+    // 13 since List View (11 Dec 2026): the AIS 140 edition has 12 + List View
+    expect(count(id)).toBeLessThanOrEqual(13);
   });
 
   it.each(ALL.filter((id) => ![...DESIGN_MENU, 'N051', 'N052'].includes(id)))(
