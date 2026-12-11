@@ -35,6 +35,7 @@ import {
   pinMarker,
   rng,
   stopMap,
+  updateStamp,
   useToast,
   type PV,
 } from './kit';
@@ -593,7 +594,6 @@ export function LivePopup({
     }
     return { moved, tKm, tStops, tIdle, tMax, back };
   }, [v, c, running]);
-  const now = useMemo(() => new Date(), []);
   const [liveSpd, setLiveSpd] = useState(() => parseInt(v.speed, 10) || 0);
   const [livePos, setLivePos] = useState<[number, number] | null>(c);
 
@@ -883,10 +883,9 @@ export function LivePopup({
               v={v}
               speed={liveSpd}
               status={v.status}
-              stamp={{
-                d: fmtDay(now),
-                t: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-              }}
+              // 11 Dec 2026: the vehicle's last update in company time, as the Grid card and the Centralized
+              // Tracking mini map's chip (was the moment the popup opened, in the browser's zone)
+              stamp={updateStamp(v)}
               loc={livePos}
               mini={mini}
               onMini={toggleMini}
