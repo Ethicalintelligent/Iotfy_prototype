@@ -37,12 +37,11 @@ import {
   useTrackedAsset,
   useDealers,
   useSaveBatch,
-  useSubscriptions,
   type DealersRow,
   type DeviceRow,
   type SimCardRow,
 } from '@iotify/data';
-import { Toolbar } from '@iotify/app-kit';
+import { Toolbar, useCoreRules } from '@iotify/app-kit';
 import { DeviceForm, deviceStatus } from '../inventory/DeviceInventory';
 import { SimForm, SIM_STATUS, operatorList, simAssignment } from '../inventory/SimInventory';
 import { usePartnerLog } from './activity';
@@ -314,7 +313,11 @@ function SimsList({
   );
 }
 
-const ACTIVE_ASSIGNMENT = ['Active', 'Trial'];
+/** Only an Active partner can receive stock (Inactive / Suspended can't sign in or sell). */
+const inactiveNote = (dealer: DealersRow) =>
+  (dealer.status ?? 'Active') !== 'Active'
+    ? `${dealer.name ?? dealer.id} is ${dealer.status}. Set the partner to Active before allocating stock to it.`
+    : null;
 
 /** Allocate Device: unassigned devices from Device Inventory whose product the partner has
  *  (Active or Trial), the same rule as Device Inventory's Partner field. Tick one or more, then
@@ -335,23 +338,17 @@ function AllocateDevicesDialog({
   onClose: () => void;
 }) {
   const devices = useDevice();
-  const subs = useSubscriptions();
+  const { rules } = useCoreRules();
   const batch = useSaveBatch();
   const log = usePartnerLog();
   const toast = useToast();
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<(string | number)[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const products = new Set(
-    (subs.data ?? [])
-      .filter(
-        (s) =>
-          s.seller_id === 'PLATFORM' &&
-          s.buyer_id === dealer.id &&
-          ACTIVE_ASSIGNMENT.includes(s.status ?? 'Active'),
-      )
-      .map((s) => s.product_id ?? ''),
-  );
+  // The products the partner may sell: Active / Trial assignments plus the products they include,
+  // the same rule the Partner Portal uses (rules.dealerProducts).
+  const products = rules?.dealerProducts(dealer.id) ?? new Set<string>();
+  const inactive = inactiveNote(dealer);
   const free = all.filter((d) => deviceStatus(d) === 'Unassigned');
   const available = free.filter((d) => !!d.product_id && products.has(d.product_id));
   const hidden = free.length - available.length;
@@ -428,7 +425,7 @@ function AllocateDevicesDialog({
           <Button onClick={onClose}>Cancel</Button>
           <Button
             variant="primary"
-            disabled={!picked.length || batch.isPending || !subs.data}
+            disabled={!picked.length || batch.isPending || !rules || !!inactive}
             onClick={confirm}
           >
             Confirm Allocation{picked.length ? ` (${picked.length})` : ''}
@@ -437,6 +434,11 @@ function AllocateDevicesDialog({
       }
     >
       <Stack dir="col" gap={10} align="stretch">
+        {inactive && (
+          <Note tone="red" role="alert" title="Partner not active">
+            {inactive}
+          </Note>
+        )}
         <SearchInput
           value={q}
           onChange={setQ}
@@ -449,7 +451,7 @@ function AllocateDevicesDialog({
           rowKey={(d) => d.id ?? d.imei}
           selection={{ selected: picked, onChange: setPicked, rowLabel: (d) => `IMEI ${d.imei}` }}
           empty={
-            !subs.data
+            !rules
               ? 'Loading…'
               : available.length
                 ? 'No available device matches the search.'
@@ -499,6 +501,7 @@ function AllocateSimsDialog({
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<(string | number)[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const inactive = inactiveNote(dealer);
   const fittedIn = (list: DeviceRow[]) =>
     new Set(
       list.flatMap((d) => [d.sim_card_id, d.secondary_sim_card_id]).filter((x) => x != null),
@@ -575,7 +578,7 @@ function AllocateSimsDialog({
           <Button onClick={onClose}>Cancel</Button>
           <Button
             variant="primary"
-            disabled={!picked.length || batch.isPending || !devices.data}
+            disabled={!picked.length || batch.isPending || !devices.data || !!inactive}
             onClick={confirm}
           >
             Confirm Allocation{picked.length ? ` (${picked.length})` : ''}
@@ -584,6 +587,11 @@ function AllocateSimsDialog({
       }
     >
       <Stack dir="col" gap={10} align="stretch">
+        {inactive && (
+          <Note tone="red" role="alert" title="Partner not active">
+            {inactive}
+          </Note>
+        )}
         <SearchInput
           value={q}
           onChange={setQ}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Avatar,
   IconButton,
@@ -8,12 +8,19 @@ import {
   PopoverSection,
   PopoverSeparator,
   Chip,
+  accentFromSetting,
+  applyTheme,
+  modeFromSetting,
+  setLanguage,
+  themeSwitchable,
+  useT,
 } from '@iotify/ui';
-import { useConnectionInfo } from '@iotify/data';
+import { useConnectionInfo, useUserSettings } from '@iotify/data';
 import { useAuth } from './AuthProvider';
 import { ROLE_NAMES, ROLE_TONE, accountOf, companyById } from './logic';
 import { ProfilePanel } from './account/ProfilePanel';
 import { SettingsPanel } from './account/SettingsPanel';
+import { NS, roleKey } from './locales';
 
 /**
  * The avatar button (top right) and its menu: who is signed in, the role switcher (demo only; not
@@ -22,12 +29,17 @@ import { SettingsPanel } from './account/SettingsPanel';
  */
 export function UserMenu({ children }: { children?: ReactNode }) {
   const auth = useAuth();
+  const t = useT(NS);
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<'profile' | 'settings' | null>(null);
   const neon = useNeonStatus();
+  useSavedTheme(auth.user?.id ?? null);
   if (!auth.user || !auth.role) return null;
-  const roleName =
+  const roleStored =
     auth.directory?.roles.find((r) => r.id === auth.user!.role_id)?.name || ROLE_NAMES[auth.role];
+  // the known role names in the language shown; other names from the database stay as they are
+  const rk = roleKey(roleStored);
+  const roleName = rk ? t(`roles.${rk}`) : roleStored;
   // The company (or dealer) the user belongs to, for My Profile's Company Name.
   const dir = auth.directory;
   const company =
@@ -52,7 +64,7 @@ export function UserMenu({ children }: { children?: ReactNode }) {
     <>
       <IconButton
         icon="user"
-        label="Account"
+        label={t('menu.account')}
         title={`${auth.user.name ?? ''} · ${neon.text}`}
         data-neon={neon.state}
         active={open}
@@ -65,8 +77,8 @@ export function UserMenu({ children }: { children?: ReactNode }) {
           status={neon.color}
         />
       </IconButton>
-      <Popover open={open} onClose={() => setOpen(false)} label="Account">
-        <PopoverHeader label={auth.support ? 'Support session' : 'Signed in'}>
+      <Popover open={open} onClose={() => setOpen(false)} label={t('menu.account')}>
+        <PopoverHeader label={auth.support ? t('menu.supportSession') : t('menu.signedIn')}>
           <Chip tone="green">{roleName}</Chip>
         </PopoverHeader>
         <PopoverItem
@@ -79,7 +91,7 @@ export function UserMenu({ children }: { children?: ReactNode }) {
         {others.length > 0 && (
           <>
             <PopoverSeparator />
-            <PopoverSection>Switch user (demo)</PopoverSection>
+            <PopoverSection>{t('menu.switchUser')}</PopoverSection>
             {others.map((u) => (
               <PopoverItem
                 key={u.id}
@@ -98,7 +110,7 @@ export function UserMenu({ children }: { children?: ReactNode }) {
             <PopoverSeparator />
             <PopoverItem
               icon="user"
-              title="My Profile"
+              title={t('menu.profile')}
               onClick={() => {
                 setOpen(false);
                 setPanel('profile');
@@ -106,7 +118,7 @@ export function UserMenu({ children }: { children?: ReactNode }) {
             />
             <PopoverItem
               icon="sliders"
-              title="Application Settings"
+              title={t('menu.settings')}
               onClick={() => {
                 setOpen(false);
                 setPanel('settings');
@@ -115,7 +127,7 @@ export function UserMenu({ children }: { children?: ReactNode }) {
             <PopoverSeparator />
             <PopoverItem
               icon="out"
-              title="Sign out"
+              title={t('menu.signOut')}
               danger
               onClick={() => {
                 setOpen(false);
@@ -144,13 +156,61 @@ export function UserMenu({ children }: { children?: ReactNode }) {
 /** The avatar dot: green when Neon answers, amber while connecting, red with Neon's error. */
 function useNeonStatus() {
   const info = useConnectionInfo();
+  const t = useT(NS);
   if (info.isError)
     return {
       state: 'error',
       color: 'var(--danger)',
-      text: `Neon not reachable: ${info.error.message}`,
+      text: t('neon.error', { msg: info.error.message }),
     };
   if (!info.data)
-    return { state: 'connecting', color: 'var(--warning)', text: 'Connecting to Neon…' };
-  return { state: 'live', color: 'var(--success)', text: `Live from Neon (${info.data.database})` };
+    return { state: 'connecting', color: 'var(--warning)', text: t('neon.connecting') };
+  return {
+    state: 'live',
+    color: 'var(--success)',
+    text: t('neon.live', { db: info.data.database }),
+  };
+}
+
+/**
+ * After sign-in, the signed-in user's saved Application Settings (theme mode, primary colour) win
+ * over this browser's choice: applied and cached once they arrive, so the same look follows the
+ * account to every browser and device. Nothing saved yet (or the table missing): this browser's
+ * choice stays. Only in apps that offer the choice (Customer Apps).
+ */
+function useSavedTheme(userId: number | null) {
+  const switchable = themeSwitchable();
+  const q = useUserSettings({ user_id: userId ?? -1 }, { enabled: switchable && userId != null });
+  const row = q.data?.[0];
+  const mode = row?.theme_mode;
+  const color = row?.theme_color;
+  const language = row?.language;
+  // The saved language (English / Arabic) is restored the same way, once per sign-in; it shows
+  // only in products that offer languages (GPS Vehicle Tracking).
+  useEffect(() => {
+    if (!switchable || !language || userId == null) return;
+    const key = 'app-language-synced';
+    const stamp = `${userId}:${language}`;
+    try {
+      if (sessionStorage.getItem(key) === stamp) return;
+      sessionStorage.setItem(key, stamp);
+    } catch {
+      /* no session storage: apply every time */
+    }
+    setLanguage(language);
+  }, [switchable, language, userId]);
+  useEffect(() => {
+    if (!switchable || !mode || userId == null) return;
+    // Once per sign-in (this tab's session): afterwards a choice made in this browser and not yet
+    // saved stays, even across a reload. A save changes the row, so it applies again.
+    const key = 'app-theme-synced';
+    const stamp = `${userId}:${mode}:${color}`;
+    try {
+      if (sessionStorage.getItem(key) === stamp) return;
+      sessionStorage.setItem(key, stamp);
+    } catch {
+      /* no session storage: apply every time */
+    }
+    applyTheme(modeFromSetting(mode), accentFromSetting(color));
+  }, [switchable, mode, color, userId]);
 }

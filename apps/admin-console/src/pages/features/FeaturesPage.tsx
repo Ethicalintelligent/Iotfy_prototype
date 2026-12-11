@@ -4,15 +4,16 @@
 // current features by priority and its future enhancements, and two columns show each feature's
 // availability and where it comes from.
 // + App feature opens NewFeatureModal (Feature Name, Product, Type, Priority, Release): one global
-// feature and its link to the chosen product. "Used By" lists every product linked to a feature; a
+// feature and its link to the chosen product. Associate products (on a feature's card) links it to
+// more products at once. "Used By" lists every product linked to a feature; a
 // feature edited here changes for all of them (one record).
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Chip, MenuSelect, Stack } from '@iotify/ui';
+import { Button, Chip, MenuSelect, Stack } from '@iotify/ui';
 import { TablePage, useCoreRules, type TablePageConfig } from '@iotify/app-kit';
 import type { FeaturesRow } from '@iotify/data';
 import { FEATURES } from '../catalogue';
-import { NewFeatureModal } from './featureForms';
+import { AssociateProductsModal, NewFeatureModal } from './featureForms';
 
 const ALL = '';
 const KEY = 'iotify.features.product';
@@ -21,6 +22,7 @@ export function FeaturesPage() {
   const { rules } = useCoreRules();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  const [associating, setAssociating] = useState<FeaturesRow | null>(null);
   const [product, setProductState] = useState<string>(() => sessionStorage.getItem(KEY) ?? ALL);
   const setProduct = (v: string) => {
     setProductState(v);
@@ -75,7 +77,12 @@ export function FeaturesPage() {
     const list = usedBy.get(r.id) ?? [];
     return (
       <Stack dir="col" gap={6} align="start">
-        <b>Associated products ({list.length})</b>
+        <Stack gap={10} align="center">
+          <b>Associated products ({list.length})</b>
+          <Button size="sm" icon="plus" onClick={() => setAssociating(r)}>
+            Associate products
+          </Button>
+        </Stack>
         {list.length ? (
           <Stack gap={6} wrap>
             {list.map((n) => (
@@ -85,8 +92,8 @@ export function FeaturesPage() {
         ) : null}
         <span className="ui-muted ak-hint">
           {list.length
-            ? 'One global feature: changes saved here show for every product above. Associate or remove it per product in Product Tree › App Features. Deleting it removes it from all of them.'
-            : 'Not associated with any product yet. Associate it in Product Tree › App Features › Add Existing Feature.'}
+            ? 'One global feature: changes saved here show for every product above. Associate it with more products here; remove it per product in Product Tree › App Features. Deleting it removes it from all of them.'
+            : 'Not associated with any product yet. Use Associate products to link it to one or more.'}
         </span>
       </Stack>
     );
@@ -173,6 +180,9 @@ export function FeaturesPage() {
       )}
       {/* key: a new product starts a fresh list (search and chosen record reset). */}
       <TablePage key={picked || 'all'} config={config} />
+      {associating && (
+        <AssociateProductsModal feature={associating} onClose={() => setAssociating(null)} />
+      )}
       {adding && (
         <NewFeatureModal
           product={picked}

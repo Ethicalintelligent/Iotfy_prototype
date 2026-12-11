@@ -14,25 +14,45 @@ import {
   type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { ScopeAs } from '../../smart-track/kit';
 import { Icon } from '../icons';
 import { I, IC, IcoDetails, IcoNearby, useTextShadows, type PV } from './kit';
 import './popups-frame.css';
+import '../rtl.fix.css';
+import { gt } from '../locales';
+import { pt } from './locales';
+// the themed dropdowns' look and Grid's portal for their menus, wherever a popup opens (9 Dec 2026)
+import '../dropdown.css';
 
-export type PopupKind = 'details' | 'live' | 'history' | 'nearby' | 'report' | 'immob' | 'settings';
+export type PopupKind =
+  | 'details'
+  | 'fuel'
+  | 'live'
+  | 'history'
+  | 'nearby'
+  | 'report'
+  | 'immob'
+  | 'settings';
+// Fuel Details (design of 10 Dec 2026) is the second tab, right after Vehicle details. Labels in English;
+// `navText` shows them in the language on screen.
 export const NAV: [PopupKind, string][] = [
   ['details', 'Vehicle details'],
-  ['live', 'Live Monitor'],
-  ['history', 'Track History'],
-  ['nearby', 'Nearby Vehicles'],
-  ['report', 'Vehicle Report'],
+  ['fuel', 'Fuel details'],
+  ['live', 'Live monitor'],
+  ['history', 'Track history'],
+  ['nearby', 'Nearby vehicles'],
+  ['report', 'Vehicle report'],
   ['immob', 'Immobilizer'],
   ['settings', 'Settings'],
 ];
+/** A tab's name in the language shown (render time). */
+export const navText = (k: PopupKind) => gt('actions.' + k, { defaultValue: NAV.find(([x]) => x === k)?.[1] ?? k });
 /** The card action icons (same as the Grid View card buttons; Track History = the history clock). */
 export function ActionIcon({ kind, size = 15 }: { kind: PopupKind; size?: number }) {
   if (kind === 'details') return <IcoDetails size={size} tone="dark" />;
   if (kind === 'nearby') return <IcoNearby size={size} tone="dark" />;
   if (kind === 'history') return <I d={IC.history} size={size} />;
+  if (kind === 'fuel') return <Icon name="fuel" size={size} />;
   const name = ({ live: 'live', report: 'report', immob: 'immob', settings: 'settings' } as const)[
     kind
   ];
@@ -86,7 +106,9 @@ export function PopupShell({
     >
       <div className="pp-modal" role="dialog" aria-modal="true" aria-label={label || undefined}>
         <Shell.Provider value={{ tab, switched: switched.current, setLabel }}>
-          {children}
+          {/* 9 Dec 2026: themed dropdown menus open in Grid's portal (dropdown.css: Grid's look, above
+              the popup) also when the popup opens on Centralized Tracking or Map View */}
+          <ScopeAs scope="st-grid">{children}</ScopeAs>
         </Shell.Provider>
       </div>
     </div>,
@@ -102,6 +124,10 @@ function useEscClose(onClose: () => void, on = true) {
       // an open confirm box, History Filter or calendar handles Esc itself first; so does any open
       // layer marked [data-pp-esc] (Vehicle Report's filter drawer: calendar, type menu, then drawer)
       if (document.querySelector('.pp-confirm, .pp-scrim [data-pp-esc]')) return;
+      // an open themed dropdown menu closes itself first (9 Dec 2026: Esc closes only the menu)
+      if (document.querySelector('.td-pop__menu--float')) return;
+      // 11 Dec 2026: an open Distance & duration / Alerts side panel (Tracking's) closes itself first
+      if (document.querySelector('#st-tracking-portal .td-drawerx')) return;
       e.stopPropagation();
       onClose();
     };
@@ -128,11 +154,23 @@ export interface FrameProps {
   headClass?: string;
   onNav: (kind: PopupKind, v: PV) => void;
   onClose: () => void;
+  /**
+   * 11 Dec 2026 (Heeba): previous / next vehicle (the Distance & duration / Alerts panels' ‹ ›); the header
+   * arrows around the plate were removed the same day (Heeba)
+   */
+  step?: PopupStep;
   bodyClass?: string;
   bodyStyle?: CSSProperties;
   bodyRef?: Ref<HTMLDivElement>;
   closeStyle?: CSSProperties;
   children: ReactNode;
+}
+
+/** The ‹ › vehicle arrows: the previous / next vehicle's label (null: none), and the step itself. */
+export interface PopupStep {
+  prev: string | null;
+  next: string | null;
+  go: (dir: -1 | 1) => void;
 }
 
 export function Frame(p: FrameProps) {
@@ -197,15 +235,18 @@ function FrameContent({
         <div className={'nb-htitle' + hin}>
           <span className="pp-htxt">{title}</span>{' '}
           <span className="nb-hsub">
-            · {v.name} ({v.plate})
+            {/* 10 Dec 2026 (Heeba): only the vehicle number, no name / category */}
+            · <bdi>{v.plate}</bdi>
           </span>
         </div>
         {extra}
         {play && (
           <div className={'pp-hplay' + (playClass ? ' ' + playClass : '') + hin}>{play}</div>
         )}
-        <div className="pp-nav" role="tablist" aria-label="Vehicle actions">
-          {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k, label]) => (
+        <div className="pp-nav" role="tablist" aria-label={pt('kit.vehicleActions')}>
+          {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k]) => {
+            const label = navText(k);
+            return (
             <button
               key={k}
               type="button"
@@ -220,12 +261,13 @@ function FrameContent({
             >
               <ActionIcon kind={k} />
             </button>
-          ))}
+            );
+          })}
         </div>
         <button
           type="button"
           className="pp-x"
-          aria-label="Close"
+          aria-label={pt('kit.close')}
           onClick={onClose}
           style={closeStyle}
         >

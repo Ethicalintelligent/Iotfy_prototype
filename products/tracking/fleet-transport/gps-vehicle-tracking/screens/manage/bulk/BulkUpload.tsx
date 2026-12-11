@@ -8,9 +8,11 @@ import { useNextIds, useSaveBatch, type Batch } from '@iotify/data';
 import { useFleetAssets } from '../../fleet-rows';
 import { ErrorState, Icon, Loading, Modal, Table } from '../../smart-track/kit';
 import { exportCsv } from '../grid/export';
-import { OPERATOR_LISTS, operatorDateErrors } from '../modules/defs';
-import type { ModuleSource, Values } from '../form/types';
+import { OPERATOR_LISTS, operatorDateFieldErrors } from '../modules/defs';
+import { lowerNoun, type ModuleSource, type Values } from '../form/types';
 import { Pill } from '../ui';
+import { activeLanguage } from '@iotify/ui';
+import { t } from '../locales';
 
 export type Fail = (key: string, message: string) => void;
 interface BulkColumn {
@@ -30,9 +32,19 @@ export interface BulkConfig {
   columns: BulkColumn[];
   /** Checks one row and turns it into the module's form values. */
   toValues: (cells: Record<string, string>, fail: Fail) => Values;
+  /** The form's own checks on a row (duplicates, formats, dates: bug sheet #48), by form field. */
+  check?: (v: Values) => Record<string, string>;
+  /** Form field → column key, where they differ. */
+  columnOf?: Record<string, string>;
+  /** Columns that must not repeat inside the file (besides the first required one). */
+  unique?: string[];
 }
 
-const DATE_HINT = 'A date: YYYY-MM-DD or DD/MM/YYYY';
+/** Help and error texts are read at render time (the language can change). */
+const dateHint = () => t('bulk.hint.date');
+const statusHint = () => t('bulk.hint.status');
+/** English values (lists, makers) inside an Arabic sentence keep their own order (bidi isolate). */
+const iso = (s: string) => (activeLanguage() === 'ar' ? `\u2068${s}\u2069` : s);
 const MAX_ROWS = 1000;
 
 const SHOWN = 200;
@@ -92,7 +104,7 @@ function date(v: string, key: string, fail: Fail): string {
     dt.getUTCMonth() !== Number(m) - 1 ||
     dt.getUTCDate() !== Number(d)
   ) {
-    fail(key, 'must be a date: YYYY-MM-DD or DD/MM/YYYY');
+    fail(key, t('bulk.err.date'));
     return '';
   }
   return `${y}-${pad(Number(m))}-${pad(Number(d))}`;
@@ -100,101 +112,115 @@ function date(v: string, key: string, fail: Fail): string {
 function oneOf(v: string, list: string[], key: string, fail: Fail) {
   if (!v) return undefined;
   const hit = list.find((x) => x.toLowerCase() === v.toLowerCase());
-  if (!hit) fail(key, `must be one of ${list.join(', ')}`);
+  if (!hit) fail(key, t('bulk.err.oneOf', { list: iso(list.join(', ')) }));
   return hit;
 }
 function number(v: string, key: string, fail: Fail, whole = false) {
   if (!v) return '';
   const n = Number(v.replace(/\s/g, '').replace(',', '.'));
   if (!Number.isFinite(n) || (whole && !Number.isInteger(n))) {
-    fail(key, whole ? 'must be a whole number' : 'must be a number');
+    fail(key, whole ? t('bulk.err.wholeNumber') : t('bulk.err.number'));
     return '';
   }
   return String(n);
 }
 
-const VEHICLES: BulkConfig = {
-  plural: 'Vehicles',
+const vehiclesConfig = (source: ModuleSource): BulkConfig => ({
+  check: (v) => source.check?.('vehicle', null, v) ?? {},
+  columnOf: { callSign: 'name', odometer: 'odometerKm' },
+  plural: t('bulk.plural.vehicles'),
   noun: 'vehicle',
   partial: false,
   columns: [
-    { key: 'plateNo', label: 'Plate Number', required: true },
-    { key: 'name', label: 'Call Sign', required: true },
+    { key: 'plateNo', label: 'Plate number', required: true },
+    { key: 'name', label: 'Call sign', required: true },
     { key: 'make', label: 'Make' },
     { key: 'model', label: 'Model' },
     { key: 'year', label: 'Year' },
     { key: 'odometerKm', label: 'Odometer (km)' },
-    { key: 'fuelType', label: 'Type of Fuel' },
+    { key: 'fuelType', label: 'Type of fuel' },
   ],
   toValues(c, fail) {
     const fuel = c.fuelType!.toUpperCase();
-    if (fuel && !FUELS.includes(fuel)) fail('fuelType', `must be one of ${FUELS.join(', ')}`);
-    if (!c.plateNo) fail('plateNo', 'is required');
-    if (!c.name) fail('name', 'is required');
+    if (fuel && !FUELS.includes(fuel))
+      fail('fuelType', t('bulk.err.oneOf', { list: iso(FUELS.join(', ')) }));
+    if (!c.plateNo) fail('plateNo', t('bulk.err.required'));
+    if (!c.name) fail('name', t('bulk.err.required'));
     return {
       plateNo: c.plateNo,
       callSign: c.name,
       make: c.make,
       model: c.model,
-      year: number(c.year!, 'year', fail, true),
-      odometer: number(c.odometerKm!, 'odometerKm', fail),
+      year: inRange(
+        number(c.year!, 'year', fail, true),
+        1950,
+        new Date().getFullYear() + 1,
+        'year',
+        fail,
+      ),
+      odometer: inRange(number(c.odometerKm!, 'odometerKm', fail), 0, 9_999_999, 'odometerKm', fail),
       fuelType: fuel ? fuel[0] + fuel.slice(1).toLowerCase() : '',
     };
   },
-};
+});
+/** A number within the range the database allows (bug sheet #48). */
+function inRange(v: string, min: number, max: number, key: string, fail: Fail) {
+  if (v !== '' && (Number(v) < min || Number(v) > max)) fail(key, t('bulk.err.range', { min, max }));
+  return v;
+}
 
-const OPERATORS: BulkConfig = {
-  plural: 'Operators',
+const operatorsConfig = (source: ModuleSource): BulkConfig => ({
+  // Same checks as the form: Tag Id not used yet, name, phone, postal code, dates (bug sheet #48).
+  check: (v) => source.check?.('operator', null, v) ?? {},
+  unique: ['tagId'],
+  plural: t('bulk.plural.operators'),
   noun: 'operator',
   partial: true,
   columns: [
-    { key: 'name', label: 'Operator Name', required: true },
-    { key: 'tagId', label: 'Tag Id', hint: "e.g. OPR-1042; not yet another operator's" },
+    { key: 'name', label: 'Operator name', required: true },
+    { key: 'tagId', label: 'Tag ID', hint: t('bulk.hint.tagId') },
     { key: 'designation', label: 'Designation', hint: OPERATOR_LISTS.designations.join(', ') },
-    { key: 'email', label: 'Email Address' },
-    { key: 'contactNo', label: 'Contact No', required: true, hint: 'e.g. +91 98400 22110' },
-    { key: 'emergencyContact', label: 'Emergency Contact No' },
-    { key: 'address1', label: 'Address Line 1', required: true },
-    { key: 'address2', label: 'Address Line 2' },
+    { key: 'email', label: 'Email address' },
+    { key: 'contactNo', label: 'Contact no', required: true, hint: t('bulk.hint.contactNo') },
+    { key: 'emergencyContact', label: 'Emergency contact no' },
+    { key: 'address1', label: 'Address line 1', required: true },
+    { key: 'address2', label: 'Address line 2' },
     { key: 'city', label: 'City', required: true },
     { key: 'state', label: 'State', required: true },
     { key: 'country', label: 'Country', required: true, hint: OPERATOR_LISTS.countries.join(', ') },
-    { key: 'postalCode', label: 'Postal/Pin Code', required: true },
-    { key: 'branchLocation', label: 'Branch Location' },
-    { key: 'dob', label: 'Date of Birth', hint: DATE_HINT },
-    { key: 'doj', label: 'Date of Joining', hint: DATE_HINT },
-    { key: 'dol', label: 'Date of Leaving', hint: DATE_HINT },
-    { key: 'insuranceNo', label: 'Insurance Number' },
-    { key: 'licenseNo', label: 'License Number' },
+    { key: 'postalCode', label: 'Postal/PIN code', required: true },
+    { key: 'branchLocation', label: 'Branch location' },
+    { key: 'dob', label: 'Date of birth', hint: dateHint() },
+    { key: 'doj', label: 'Date of joining', hint: dateHint() },
+    { key: 'dol', label: 'Date of leaving', hint: dateHint() },
+    { key: 'insuranceNo', label: 'Insurance number' },
+    { key: 'licenseNo', label: 'License number' },
     {
       key: 'licenseCategory',
-      label: 'License Category',
+      label: 'License category',
       hint: OPERATOR_LISTS.licenseCategories.join(', '),
     },
-    { key: 'licenseExpiry', label: 'License Expiry Date', hint: DATE_HINT },
-    { key: 'status', label: 'Status', hint: 'Active or Inactive; empty = Active' },
+    { key: 'licenseExpiry', label: 'License expiry date', hint: dateHint() },
+    { key: 'status', label: 'Status', hint: statusHint() },
   ],
   toValues(c, fail) {
     const phone = (k: string) => {
       if (c[k] && !PHONE.test(c[k]!.replace(/\s+/g, '')))
-        fail(k, 'must be a phone number, e.g. +91 98400 22110');
+        fail(k, t('bulk.err.phone'));
       return c[k];
     };
     for (const k of ['name', 'contactNo', 'address1', 'city', 'state', 'country', 'postalCode'])
-      if (!c[k]) fail(k, 'is required');
+      if (!c[k]) fail(k, t('bulk.err.required'));
+    if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email))
+      fail('email', t('bulk.err.email'));
     const dates = {
       dob: date(c.dob!, 'dob', fail),
       doj: date(c.doj!, 'doj', fail),
       dol: date(c.dol!, 'dol', fail),
     };
-    operatorDateErrors(dates).forEach((m) => {
-      const key = m.startsWith('Date of Birth')
-        ? 'dob'
-        : m.startsWith('Date of Joining')
-          ? 'doj'
-          : 'dol';
-      fail(key, m.replace(/^Date of \w+ /, '').replace(/\.$/, ''));
-    });
+    Object.entries(operatorDateFieldErrors(dates)).forEach(([key, m]) =>
+      fail(key, m.replace(/^Date of \w+ /, '').replace(/\.$/, '')),
+    );
     return {
       ...c,
       ...dates,
@@ -209,58 +235,58 @@ const OPERATORS: BulkConfig = {
       documents: [],
     };
   },
-};
+});
 
 function reminder(v: string, fail: Fail) {
   const s = v.toLowerCase();
   if (!s) return '';
   const r = REMINDERS.find((x) => x.label.toLowerCase() === s || x.id === s);
-  if (!r) fail('expiryReminder', `must be one of ${REMINDER_LIST}`);
+  if (!r) fail('expiryReminder', t('bulk.err.oneOf', { list: iso(REMINDER_LIST) }));
   return r?.id ?? '';
 }
 
 function devicesConfig(source: ModuleSource): BulkConfig {
   return {
-    plural: 'Devices',
+    plural: t('bulk.plural.devices'),
     noun: 'device',
     partial: true,
     columns: [
-      { key: 'deviceName', label: 'Device Name', hint: 'e.g. Truck 12 Tracker' },
+      { key: 'deviceName', label: 'Device name', hint: t('bulk.hint.deviceName') },
       {
         key: 'imei',
-        label: 'IMEI No',
+        label: 'IMEI no',
         required: true,
-        hint: '8–20 letters or digits; a device not yet in Manage › Device',
+        hint: t('bulk.hint.imei'),
       },
-      { key: 'serialNo', label: 'Serial Number' },
+      { key: 'serialNo', label: 'Serial number' },
       {
         key: 'simNumber',
-        label: 'SIM Card Number',
-        hint: 'The phone number or ICCID of a SIM card already added in Manage › SIM Card and not in another device. Empty = no SIM',
+        label: 'SIM card number',
+        hint: t('bulk.hint.simNumber'),
       },
       {
         key: 'protocol',
-        label: 'Manufacturer Name',
+        label: 'Manufacturer name',
         required: true,
-        hint: 'The tracker type, e.g. GT06, Teltonika, Queclink',
+        hint: t('bulk.hint.protocol'),
       },
-      { key: 'model', label: 'Model', required: true, hint: 'e.g. GT06N, FMB920' },
-      { key: 'purchaseDate', label: 'Date of Purchase', hint: DATE_HINT },
-      { key: 'warrantyExpiry', label: 'Warranty Expiry Date', hint: DATE_HINT },
-      { key: 'extendedWarranty', label: 'Extended Warranty Date', hint: DATE_HINT },
-      { key: 'expiryReminder', label: 'Expiry Reminder', hint: REMINDER_LIST },
-      { key: 'status', label: 'Status', hint: 'Active or Inactive; empty = Active' },
+      { key: 'model', label: 'Model', required: true, hint: t('bulk.hint.model') },
+      { key: 'purchaseDate', label: 'Date of purchase', hint: dateHint() },
+      { key: 'warrantyExpiry', label: 'Warranty expiry date', hint: dateHint() },
+      { key: 'extendedWarranty', label: 'Extended warranty date', hint: dateHint() },
+      { key: 'expiryReminder', label: 'Expiry reminder', hint: REMINDER_LIST },
+      { key: 'status', label: 'Status', hint: statusHint() },
     ],
     toValues(c, fail) {
       const imei = c.imei!.replace(/\s/g, '').toUpperCase();
-      if (!imei) fail('imei', 'is required');
-      else if (!/^[0-9A-Z]{8,20}$/.test(imei)) fail('imei', 'must be 8–20 letters or digits');
+      if (!imei) fail('imei', t('bulk.err.required'));
+      else if (!/^[0-9A-Z]{8,20}$/.test(imei)) fail('imei', t('bulk.err.imeiFormat'));
       else if (source.rows('device').rows.some((r) => String(r.imei).toUpperCase() === imei))
-        fail('imei', 'is already in Manage › Device');
+        fail('imei', t('bulk.err.imeiTaken'));
       const sim = c.simNumber!.replace(/[\s()-]/g, '');
       let simId = '';
       if (sim && !/^\+?\d{6,22}$/.test(sim))
-        fail('simNumber', "must be the SIM's number or ICCID: 6–22 digits, + optional");
+        fail('simNumber', t('bulk.err.simFormat'));
       else if (sim) {
         const all = source.rows('sim').rows;
         const hit = all.find(
@@ -268,25 +294,27 @@ function devicesConfig(source: ModuleSource): BulkConfig {
             String(r.simNo).replace(/[\s()-]/g, '') === sim ||
             String(source.get('sim', r.id).serialNo) === sim,
         );
-        if (!hit) fail('simNumber', 'is not in Manage › SIM Card');
-        else if (hit.imei) fail('simNumber', 'is in another device');
+        if (!hit) fail('simNumber', t('bulk.err.simMissing'));
+        else if (hit.imei) fail('simNumber', t('bulk.err.simInDevice'));
         else simId = hit.id;
       }
       const lists = source.options('device');
       const maker = lists.manufacturers?.find(
         (m) => m.label.toLowerCase() === c.protocol!.toLowerCase(),
       )?.id;
-      if (!c.protocol) fail('protocol', 'is required');
+      if (!c.protocol) fail('protocol', t('bulk.err.required'));
       else if (!maker)
         fail(
           'protocol',
-          `must be one of ${(lists.manufacturers ?? []).map((m) => m.label).join(', ')}`,
+          t('bulk.err.oneOf', {
+            list: iso((lists.manufacturers ?? []).map((m) => m.label).join(', ')),
+          }),
         );
       const model = lists.deviceModels?.find(
         (m) => m.parent === maker && m.label.toLowerCase() === c.model!.toLowerCase(),
       )?.id;
-      if (!c.model) fail('model', 'is required');
-      else if (maker && !model) fail('model', `is not a ${maker} model`);
+      if (!c.model) fail('model', t('bulk.err.required'));
+      else if (maker && !model) fail('model', t('bulk.err.notModelOf', { maker: iso(maker) }));
       return {
         deviceType: 'Primary Device',
         deviceName: c.deviceName,
@@ -309,58 +337,58 @@ function devicesConfig(source: ModuleSource): BulkConfig {
 function simsConfig(source: ModuleSource): BulkConfig {
   const clean = (s: string) => s.replace(/[\s()-]/g, '');
   return {
-    plural: 'SIM Cards',
+    plural: t('bulk.plural.sims'),
     noun: 'SIM card',
     partial: true,
     columns: [
       {
         key: 'msisdn',
-        label: 'SIM Card No',
+        label: 'SIM card no',
         required: true,
-        hint: 'The phone number: 6–15 digits, + optional; not yet in Manage › SIM Card',
+        hint: t('bulk.hint.msisdn'),
       },
       {
         key: 'iccid',
-        label: 'Serial Number',
+        label: 'Serial number',
         required: true,
-        hint: 'The 18–22 digit ICCID; not yet in Manage › SIM Card',
+        hint: t('bulk.hint.iccid'),
       },
-      { key: 'pinCode', label: 'Pin Code', hint: '4–8 digits' },
-      { key: 'pukCode', label: 'Puk Code', hint: '4–16 digits' },
-      { key: 'supportNo', label: 'Support Number', hint: 'e.g. 1800 425 1900' },
-      { key: 'provider', label: 'Provider', required: true, hint: 'e.g. Airtel, Jio, STC' },
+      { key: 'pinCode', label: 'PIN code', hint: t('bulk.hint.pin') },
+      { key: 'pukCode', label: 'PUK code', hint: t('bulk.hint.puk') },
+      { key: 'supportNo', label: 'Support number', hint: t('bulk.hint.supportNo') },
+      { key: 'provider', label: 'Provider', required: true, hint: t('bulk.hint.provider') },
       { key: 'plan', label: 'Plan', required: true },
-      { key: 'purchaseDate', label: 'Date of Purchase', hint: DATE_HINT },
-      { key: 'subscriptionDate', label: 'Subscription Date', hint: DATE_HINT },
+      { key: 'purchaseDate', label: 'Date of purchase', hint: dateHint() },
+      { key: 'subscriptionDate', label: 'Subscription date', hint: dateHint() },
       {
         key: 'expiryReminder',
-        label: 'Expiry Reminder',
-        hint: `One or more of ${REMINDER_LIST}, comma-separated; empty = none`,
+        label: 'Expiry reminder',
+        hint: t('bulk.hint.simReminder', { list: iso(REMINDER_LIST) }),
       },
-      { key: 'status', label: 'Status', hint: 'Active or Inactive; empty = Active' },
+      { key: 'status', label: 'Status', hint: statusHint() },
     ],
     toValues(c, fail) {
       const msisdn = clean(c.msisdn!);
-      if (!msisdn) fail('msisdn', 'is required');
-      else if (!/^\+?\d{6,15}$/.test(msisdn)) fail('msisdn', 'must be 6–15 digits, + optional');
+      if (!msisdn) fail('msisdn', t('bulk.err.required'));
+      else if (!/^\+?\d{6,15}$/.test(msisdn)) fail('msisdn', t('bulk.err.msisdnFormat'));
       else if (source.rows('sim').rows.some((r) => clean(String(r.simNo)) === msisdn))
-        fail('msisdn', 'is already in Manage › SIM Card');
+        fail('msisdn', t('bulk.err.msisdnTaken'));
       const iccid = clean(c.iccid!);
-      if (!iccid) fail('iccid', 'is required');
-      else if (!/^\d{18,22}$/.test(iccid)) fail('iccid', 'must be the 18–22 digit ICCID');
+      if (!iccid) fail('iccid', t('bulk.err.required'));
+      else if (!/^\d{18,22}$/.test(iccid)) fail('iccid', t('bulk.err.iccidFormat'));
       const pin = clean(c.pinCode!);
-      if (pin && !/^\d{4,8}$/.test(pin)) fail('pinCode', 'must be 4–8 digits');
+      if (pin && !/^\d{4,8}$/.test(pin)) fail('pinCode', t('bulk.err.pinFormat'));
       const puk = clean(c.pukCode!);
-      if (puk && !/^\d{4,16}$/.test(puk)) fail('pukCode', 'must be 4–16 digits');
-      if (!c.provider) fail('provider', 'is required');
-      if (!c.plan) fail('plan', 'is required');
+      if (puk && !/^\d{4,16}$/.test(puk)) fail('pukCode', t('bulk.err.pukFormat'));
+      if (!c.provider) fail('provider', t('bulk.err.required'));
+      if (!c.plan) fail('plan', t('bulk.err.required'));
       const reminders = new Set<string>();
       for (const part of c.expiryReminder!.split(/[,;]/)) {
         const s = part.trim().toLowerCase();
         if (!s) continue;
         const r = REMINDERS.find((x) => x.label.toLowerCase() === s || x.id === s);
         if (r) reminders.add(r.id);
-        else fail('expiryReminder', `must be one or more of ${REMINDER_LIST} (comma-separated)`);
+        else fail('expiryReminder', t('bulk.err.reminders', { list: iso(REMINDER_LIST) }));
       }
       return {
         simNo: msisdn,
@@ -392,7 +420,7 @@ function readFile(
 ): { rows: Parsed[]; problem: string | null; ignored: string[] } {
   const none = (problem: string) => ({ rows: [], problem, ignored: [] });
   const [head, ...body] = parseCsv(text);
-  if (!head) return none('The file is empty.');
+  if (!head) return none(t('bulk.file.empty'));
   const names = head.map((h) => h.trim().replace(/\*$/, '').trim().toLowerCase());
   const at = cfg.columns.map((c) =>
     names.findIndex((n) => n === c.label.toLowerCase() || n === c.key.toLowerCase()),
@@ -400,45 +428,47 @@ function readFile(
   const missing = cfg.columns.filter((c, i) => c.required && at[i]! < 0).map((c) => c.label);
   if (missing.length)
     return none(
-      `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}. Download the template to see the columns.`,
+      t(missing.length > 1 ? 'bulk.file.missingMany' : 'bulk.file.missingOne', {
+        list: iso(missing.join(', ')),
+      }),
     );
-  if (!body.length) return none('The file has no rows under the header.');
-  const verb = cfg.partial ? 'upload' : 'import';
-  if (body.length > MAX_ROWS)
-    return none(
-      `The file has ${body.length} rows; one ${verb} takes up to ${MAX_ROWS}. Split the file and ${verb} each part.`,
-    );
+  if (!body.length) return none(t('bulk.file.noRows'));
+  const tooMany = cfg.partial ? 'bulk.file.tooManyUpload' : 'bulk.file.tooManyImport';
+  if (body.length > MAX_ROWS) return none(t(tooMany, { n: body.length, max: MAX_ROWS }));
   if (cfg.maxRows && body.length > cfg.maxRows)
-    return none(
-      `The file has ${body.length} rows; one ${verb} takes up to ${cfg.maxRows}. Split the file and ${verb} each part.`,
-    );
+    return none(t(tooMany, { n: body.length, max: cfg.maxRows }));
   const errorsCol = names.indexOf('upload errors');
   const rows = body.map((r, i) => {
     const cells: Record<string, string> = {};
     cfg.columns.forEach((c, j) => (cells[c.key] = at[j]! >= 0 ? (r[at[j]!] ?? '').trim() : ''));
     const errors: Record<string, string> = {};
     const values = cfg.toValues(cells, (k, m) => (errors[k] ??= m));
+    for (const [k, m] of Object.entries(cfg.check?.(values) ?? {})) {
+      const col = cfg.columnOf?.[k] ?? k;
+      if (cfg.columns.some((c) => c.key === col)) errors[col] ??= m;
+    }
     return { row: i + 1, cells, values, errors, saved: false };
   });
   // Duplicates inside the file itself.
   const firstKey = cfg.columns.find((c) => c.required)!.key;
-  const seen = new Map<string, number>();
-  rows.forEach((r) => {
-    const k = r.cells[firstKey]!.toLowerCase();
-    if (!k) return;
-    if (seen.has(k)) r.errors[firstKey] ??= `is also on row ${seen.get(k)}`;
-    else seen.set(k, r.row);
-  });
+  for (const key of [firstKey, ...(cfg.unique ?? [])]) {
+    const seen = new Map<string, number>();
+    rows.forEach((r) => {
+      const k = (r.cells[key] ?? '').replace(/\s+/g, '').toLowerCase();
+      if (!k) return;
+      if (seen.has(k)) r.errors[key] ??= t('bulk.err.alsoOnRow', { row: seen.get(k) });
+      else seen.set(k, r.row);
+    });
+  }
   const ignored = head.filter((h, i) => h.trim() && !at.includes(i) && i !== errorsCol);
   return { rows, problem: null, ignored };
 }
 const hasErrors = (r: Parsed) => Object.keys(r.errors).length > 0;
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const columnName = (cfg: BulkConfig, k: string) =>
-  k === 'row' ? 'Whole row' : (cfg.columns.find((c) => c.key === k)?.label ?? k);
+  k === 'row' ? t('bulk.wholeRow') : (cfg.columns.find((c) => c.key === k)?.label ?? k);
 const template = (cfg: BulkConfig) =>
   exportCsv(
-    `${cfg.plural} import template`,
+    t('bulk.file.template', { plural: cfg.plural }),
     cfg.columns.map((c) => ({ label: c.required ? `${c.label} *` : c.label, value: () => '' })),
     [],
   );
@@ -459,16 +489,16 @@ export function BulkUploadButton({
   const [open, setOpen] = useState(false);
   const cfg =
     module === 'vehicle'
-      ? VEHICLES
+      ? vehiclesConfig(source)
       : module === 'operator'
-        ? OPERATORS
+        ? operatorsConfig(source)
         : module === 'device'
           ? devicesConfig(source)
           : module === 'sim'
             ? simsConfig(source)
             : null;
   if (!cfg) return null;
-  const label = `Bulk upload ${cfg.plural === 'SIM Cards' ? 'SIM cards' : cfg.plural.toLowerCase()}`;
+  const label = t('bulk.button', { plural: lowerNoun(cfg.plural) });
   const done = (n: number) => {
     setOpen(false);
     onDone(n, cfg.noun);
@@ -520,17 +550,17 @@ function FilePicker({
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <button type="button" className="td-btn td-btn--ghost" onClick={onTemplate}>
         <Icon name="Download" size={16} />
-        Download template
+        {t('bulk.downloadTemplate')}
       </button>
       <button
         type="button"
         className="td-btn td-btn--primary"
         onClick={() => input.current?.click()}
         disabled={busy || !!name}
-        title={name ? 'Clear the current file first to choose a different one' : undefined}
+        title={name ? t('bulk.chooseTitle') : undefined}
       >
         <Icon name="FileText" size={16} />
-        Choose CSV file
+        {t('bulk.chooseCsv')}
       </button>
       {name && (
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -551,8 +581,8 @@ function FilePicker({
               cursor: 'pointer',
               flexShrink: 0,
             }}
-            aria-label="Clear file"
-            title="Clear file"
+            aria-label={t('bulk.clearFile')}
+            title={t('bulk.clearFile')}
             disabled={busy}
             onClick={() => onFile(undefined)}
           >
@@ -636,7 +666,7 @@ function VehicleImport({
     const taken = new Set((assets.data ?? []).map((a) => (a.plate_serial ?? '').toLowerCase()));
     r.rows.forEach((x) => {
       if (taken.has(String(x.values.plateNo).toLowerCase()))
-        x.errors.plateNo ??= 'is already in the fleet';
+        x.errors.plateNo ??= t('bulk.err.inFleet');
     });
     setRows(r.rows);
     setProblem(r.problem);
@@ -694,7 +724,7 @@ function VehicleImport({
       await save.mutateAsync(batch);
       onDone(items.length);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Request failed.');
+      setError(e instanceof Error ? e.message : t('bulk.err.requestFailed'));
     } finally {
       setBusy(null);
     }
@@ -710,7 +740,7 @@ function VehicleImport({
   const ready = !!result && !result.errors.length && result.valid > 0;
   return (
     <Modal
-      title={`Import ${cfg.plural.toLowerCase()}`}
+      title={t('bulk.importTitle', { plural: cfg.plural })}
       onClose={busy ? () => {} : onClose}
       width={720}
       footer={
@@ -721,7 +751,7 @@ function VehicleImport({
             onClick={onClose}
             disabled={!!busy}
           >
-            Cancel
+            {t('bulk.cancel')}
           </button>
           <button
             type="button"
@@ -730,18 +760,17 @@ function VehicleImport({
             onClick={() => void commit()}
           >
             {busy === 'COMMIT'
-              ? 'Importing…'
+              ? t('bulk.importing')
               : ready
-                ? `Import ${result!.valid} ${cfg.plural.toLowerCase()}`
-                : 'Import'}
+                ? t('bulk.importN', { n: result!.valid, plural: lowerNoun(cfg.plural) })
+                : t('bulk.import')}
           </button>
         </>
       }
     >
       <div className="gp-stack">
         <p style={{ margin: 0 }}>
-          Fill the template in Excel, save it as CSV, then choose the file. Every row is checked
-          first; nothing is saved until you press Import, and then all rows are saved or none.
+          {t('bulk.vehicleIntro')}
         </p>
         <FilePicker
           name={name}
@@ -756,41 +785,39 @@ function VehicleImport({
           </p>
         )}
         {ignored.length > 0 && (
-          <Note icon="Info">Not imported (unknown column): {ignored.join(', ')}</Note>
+          <Note icon="Info">{t('bulk.unknownColumns', { list: iso(ignored.join(', ')) })}</Note>
         )}
-        {busy === 'VALIDATE' && <Loading label={`Checking ${rows.length} rows…`} />}
+        {busy === 'VALIDATE' && <Loading label={t('bulk.checking', { n: rows.length })} />}
         {error && <ErrorState message={error} />}
         {result && !busy && (
           <>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Pill tone="gray">{result.total} rows</Pill>
-              <Pill tone="green">{result.valid} ready</Pill>
+              <Pill tone="gray">{t('bulk.rows', { n: result.total })}</Pill>
+              <Pill tone="green">{t('bulk.ready', { n: result.valid })}</Pill>
               {result.errors.length > 0 && (
-                <Pill tone="red">{result.errors.length} with errors</Pill>
+                <Pill tone="red">{t('bulk.withErrors', { n: result.errors.length })}</Pill>
               )}
             </div>
             {result.errors.length > 0 ? (
               <>
                 <Note error icon="CircleAlert">
-                  Fix these rows in the file and choose it again.
+                  {t('bulk.fixRows')}
                 </Note>
                 <Table
                   rowKey={(r) => r.id}
                   rows={problems.slice(0, SHOWN)}
                   columns={[
-                    { key: 'line', header: 'Line', width: 70, render: (r) => r.line },
-                    { key: 'column', header: 'Column', width: 160, render: (r) => r.column },
-                    { key: 'message', header: 'Problem', render: (r) => r.message },
+                    { key: 'line', header: t('bulk.col.line'), width: 70, render: (r) => r.line },
+                    { key: 'column', header: t('bulk.col.column'), width: 160, render: (r) => <bdi>{r.column}</bdi> },
+                    { key: 'message', header: t('bulk.col.problem'), render: (r) => r.message },
                   ]}
                 />
                 {problems.length > SHOWN && (
-                  <small>
-                    First {SHOWN} of {problems.length} problems shown.
-                  </small>
+                  <small>{t('bulk.firstShown', { shown: SHOWN, total: problems.length })}</small>
                 )}
               </>
             ) : (
-              <Note icon="CircleCheck">All rows are valid.</Note>
+              <Note icon="CircleCheck">{t('bulk.allValid')}</Note>
             )}
           </>
         )}
@@ -819,7 +846,6 @@ export function PartialImport({
   const [busy, setBusy] = useState<'VALIDATE' | 'COMMIT' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [imported, setImported] = useState(0);
-  const word = cfg.plural.toLowerCase();
   const pending = rows.filter((r) => !r.saved && !hasErrors(r));
   const failed = rows.filter(hasErrors);
   const savedCount = rows.filter((r) => r.saved).length;
@@ -863,7 +889,7 @@ export function PartialImport({
         r.saved = true;
         n++;
       } catch (e) {
-        r.errors.row = e instanceof Error ? e.message : 'Request failed.';
+        r.errors.row = e instanceof Error ? e.message : t('bulk.err.requestFailed');
       }
     }
     setRows(next);
@@ -874,14 +900,14 @@ export function PartialImport({
   };
   const downloadFailed = () =>
     exportCsv(
-      `${cfg.plural} failed rows`,
+      t('bulk.file.failed', { plural: cfg.plural }),
       [
         ...cfg.columns.map((c) => ({
           label: c.required ? `${c.label} *` : c.label,
           value: (r: Parsed) => (cfg.secret?.includes(c.key) ? '' : (r.cells[c.key] ?? '')),
         })),
         {
-          label: 'Upload Errors',
+          label: 'Upload errors',
           value: (r: Parsed) =>
             Object.entries(r.errors)
               .map(([k, m]) => `${columnName(cfg, k)}: ${m}`)
@@ -892,13 +918,13 @@ export function PartialImport({
     );
   return (
     <Modal
-      title={`Bulk upload ${word}`}
+      title={t('bulk.bulkTitle', { plural: cfg.plural })}
       onClose={busy ? () => {} : close}
       width={760}
       footer={
         <>
           <button type="button" className="td-btn td-btn--ghost" onClick={close} disabled={!!busy}>
-            {imported > 0 ? 'Close' : 'Cancel'}
+            {imported > 0 ? t('bulk.close') : t('bulk.cancel')}
           </button>
           <button
             type="button"
@@ -907,19 +933,19 @@ export function PartialImport({
             onClick={() => void commit()}
           >
             {busy === 'COMMIT'
-              ? 'Importing…'
+              ? t('bulk.importing')
               : checked && pending.length
-                ? `Import ${plural(pending.length, 'valid row')}`
-                : 'Import'}
+                ? t(pending.length === 1 ? 'bulk.importValidOne' : 'bulk.importValidMany', {
+                    n: pending.length,
+                  })
+                : t('bulk.import')}
           </button>
         </>
       }
     >
       <div className="gp-stack">
         <p style={{ margin: 0 }}>
-          Fill the template in Excel, save it as CSV, then choose the file. Every row is checked
-          first and nothing is saved until you press Import. Import saves the valid rows and skips
-          the rows with errors: download those, fix them and upload that file again.
+          {t('bulk.partialIntro')}
         </p>
         <FilePicker
           name={name}
@@ -929,7 +955,7 @@ export function PartialImport({
         />
         <details>
           <summary style={{ cursor: 'pointer' }}>
-            Template columns ({cfg.columns.filter((c) => c.required).length} required, marked *)
+            {t('bulk.templateColumns', { n: cfg.columns.filter((c) => c.required).length })}
           </summary>
           <Table
             rowKey={(c) => c.key}
@@ -937,14 +963,15 @@ export function PartialImport({
             columns={[
               {
                 key: 'label',
-                header: 'Column',
+                header: t('bulk.col.column'),
                 width: 190,
-                render: (c) => (c.required ? `${c.label} *` : c.label),
+                render: (c) => <bdi>{c.required ? `${c.label} *` : c.label}</bdi>,
               },
               {
                 key: 'hint',
-                header: 'What to enter',
-                render: (c) => c.hint ?? (c.required ? 'Required' : 'Optional'),
+                header: t('bulk.col.whatToEnter'),
+                render: (c) =>
+                  c.hint ? <bdi>{c.hint}</bdi> : c.required ? t('bulk.required') : t('bulk.optional'),
               },
             ]}
           />
@@ -956,17 +983,23 @@ export function PartialImport({
           </p>
         )}
         {ignored.length > 0 && (
-          <Note icon="Info">Not imported (unknown column): {ignored.join(', ')}</Note>
+          <Note icon="Info">{t('bulk.unknownColumns', { list: iso(ignored.join(', ')) })}</Note>
         )}
-        {busy === 'COMMIT' && <Loading label={`Importing ${plural(pending.length, 'row')}…`} />}
+        {busy === 'COMMIT' && <Loading
+            label={t(pending.length === 1 ? 'bulk.importingOne' : 'bulk.importingMany', {
+              n: pending.length,
+            })}
+          />}
         {error && <ErrorState message={error} />}
         {checked && !busy && (
           <>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} aria-live="polite">
-              <Pill tone="gray">{plural(rows.length, 'row')}</Pill>
-              {savedCount > 0 && <Pill tone="green">{savedCount} imported</Pill>}
-              {pending.length > 0 && <Pill tone="blue">{pending.length} ready to import</Pill>}
-              {failed.length > 0 && <Pill tone="red">{failed.length} with errors</Pill>}
+              <Pill tone="gray">
+                {t(rows.length === 1 ? 'bulk.rowOne' : 'bulk.rowMany', { n: rows.length })}
+              </Pill>
+              {savedCount > 0 && <Pill tone="green">{t('bulk.imported', { n: savedCount })}</Pill>}
+              {pending.length > 0 && <Pill tone="blue">{t('bulk.readyToImport', { n: pending.length })}</Pill>}
+              {failed.length > 0 && <Pill tone="red">{t('bulk.withErrors', { n: failed.length })}</Pill>}
             </div>
             {failed.length > 0 ? (
               <>
@@ -980,40 +1013,32 @@ export function PartialImport({
                   }}
                 >
                   <Note error icon="CircleAlert">
-                    {savedCount > 0
-                      ? 'These rows were not imported.'
-                      : 'These rows will not be imported.'}{' '}
-                    Row 1 is the first row under the header.
+                    {savedCount > 0 ? t('bulk.wereNot') : t('bulk.willNot')}{' '}
+                    {t('bulk.rowOneNote')}
                   </Note>
                   <button type="button" className="td-btn td-btn--ghost" onClick={downloadFailed}>
                     <Icon name="Download" size={16} />
-                    Download failed rows
+                    {t('bulk.downloadFailed')}
                   </button>
                 </div>
                 {!!cfg.secret?.length && (
-                  <small>
-                    Passwords are left out of the downloaded file: type them again before uploading
-                    it.
-                  </small>
+                  <small>{t('bulk.passwords')}</small>
                 )}
                 <Table
                   rowKey={(r) => r.id}
                   rows={problems.slice(0, SHOWN)}
                   columns={[
-                    { key: 'row', header: 'Row', width: 70, render: (r) => r.row },
-                    { key: 'column', header: 'Column', width: 170, render: (r) => r.column },
-                    { key: 'message', header: 'Problem', render: (r) => r.message },
+                    { key: 'row', header: t('bulk.col.row'), width: 70, render: (r) => r.row },
+                    { key: 'column', header: t('bulk.col.column'), width: 170, render: (r) => <bdi>{r.column}</bdi> },
+                    { key: 'message', header: t('bulk.col.problem'), render: (r) => r.message },
                   ]}
                 />
                 {problems.length > SHOWN && (
-                  <small>
-                    First {SHOWN} of {problems.length} problems shown; the downloaded file has them
-                    all.
-                  </small>
+                  <small>{t('bulk.firstShownAll', { shown: SHOWN, total: problems.length })}</small>
                 )}
               </>
             ) : savedCount === 0 ? (
-              <Note icon="CircleCheck">All rows are valid.</Note>
+              <Note icon="CircleCheck">{t('bulk.allValid')}</Note>
             ) : null}
           </>
         )}

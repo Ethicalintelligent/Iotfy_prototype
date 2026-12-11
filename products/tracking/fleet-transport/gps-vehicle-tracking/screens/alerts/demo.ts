@@ -24,21 +24,21 @@ const TYPES: AlertStyle[] = [
   },
   {
     id: 'HARSH_BRAKING',
-    label: 'Harsh Braking',
+    label: 'Harsh braking',
     icon: 'OctagonX',
     tone: 'red',
     about: 'Sudden deceleration',
   },
   {
     id: 'HARSH_ACCELERATION',
-    label: 'Harsh Driving',
+    label: 'Harsh driving',
     icon: 'TriangleAlert',
     tone: 'orange',
     about: 'Sudden acceleration',
   },
   {
     id: 'HARSH_CORNERING',
-    label: 'Harsh Cornering',
+    label: 'Harsh cornering',
     icon: 'TriangleAlert',
     tone: 'amber',
     about: 'Took a turn too sharply',
@@ -52,21 +52,21 @@ const TYPES: AlertStyle[] = [
   },
   {
     id: 'GEOFENCE_ENTER',
-    label: 'Geofence Entry',
+    label: 'Geofence entry',
     icon: 'MapPinned',
     tone: 'teal',
     about: 'Entered a geofence',
   },
   {
     id: 'GEOFENCE_EXIT',
-    label: 'Geofence Exit',
+    label: 'Geofence exit',
     icon: 'MapPinned',
     tone: 'orange',
     about: 'Left a geofence',
   },
   {
     id: 'POWER_CUT',
-    label: 'Power Cut',
+    label: 'Power cut',
     icon: 'Zap',
     tone: 'amber',
     about: 'Tracker lost external power',
@@ -81,17 +81,65 @@ const TYPES: AlertStyle[] = [
   { id: 'SOS', label: 'SOS', icon: 'Siren', tone: 'red', about: 'Panic button pressed' },
   {
     id: 'LOW_BATTERY',
-    label: 'Low Battery',
+    label: 'Low battery',
     icon: 'BatteryLow',
     tone: 'amber',
     about: 'Device battery is low',
   },
   {
     id: 'DEVICE_OFFLINE',
-    label: 'Device Offline',
+    label: 'Device offline',
     icon: 'WifiOff',
     tone: 'dark',
     about: 'No report for a long time',
+  },
+  // Fuel monitoring alerts (the fuel design's Alerts page): labels, icons, colours and texts from
+  // its FUEL_TYPES / ALERT_META / TYPE_DESC. Generated from the shared fuel demo data (fuel.ts).
+  {
+    id: 'FUEL_FILLING',
+    label: 'Fuel Filling',
+    icon: 'AlertFuelUp',
+    tone: 'green',
+    about:
+      'Triggers an alert when the tank level rises by more than the Fuel Filling limit set on the vehicle.',
+  },
+  {
+    id: 'FUEL_THEFT',
+    label: 'Fuel Theft',
+    icon: 'AlertFuelTheft',
+    tone: 'red',
+    about:
+      'Triggers an alert when the tank level drops suddenly while the vehicle is parked or stopped (fuel removed from the tank).',
+  },
+  {
+    id: 'FUEL_DRAIN',
+    label: 'Fuel Drain',
+    icon: 'AlertFuelLow',
+    tone: 'amber',
+    about:
+      'Triggers an alert when the tank level stays flat after falling below the low fuel threshold (the vehicle is running on empty and has not been refuelled).',
+  },
+  {
+    id: 'FUEL_MIN_THRESHOLD',
+    label: 'Fuel Min Threshold',
+    icon: 'AlertFuelLow',
+    tone: 'orange',
+    about:
+      'Triggers an alert when the tank level falls below the threshold set in Manage > Alert Configuration.',
+  },
+  {
+    id: 'FUEL_MAX_THRESHOLD',
+    label: 'Fuel Max Threshold',
+    icon: 'AlertFuelMax',
+    tone: 'teal',
+    about: 'Triggers an alert when the tank level goes above the maximum level set on the vehicle.',
+  },
+  {
+    id: 'FUEL_SENSOR_OFFLINE',
+    label: 'Fuel Sensor Offline',
+    icon: 'AlertFuelOff',
+    tone: 'gray',
+    about: 'Triggers an alert when the fuel sensor stops sending readings.',
   },
 ];
 const BY_ID = new Map(TYPES.map((t) => [t.id, t]));
@@ -100,32 +148,29 @@ const BY_ID = new Map(TYPES.map((t) => [t.id, t]));
 const EVENT_TYPES: [string, string][] = [
   ['MOVEMENT', 'Movement'],
   ['STOP', 'Stop'],
-  ['ENGINE_STATUS', 'Engine Status'],
+  ['ENGINE_STATUS', 'Engine status'],
   ['SEATBELT', 'Seatbelt'],
-  ['WOKEUP', 'WokeUp'],
+  ['WOKEUP', 'Woke up'],
   ['DRIFT', 'Drift'],
-  ['OPERATION_TIME', 'Operation Time'],
+  ['OPERATION_TIME', 'Operation time'],
   ['PANIC', 'Panic'],
-  ['PANEL_ALARM', 'Panel Alarm'],
+  ['PANEL_ALARM', 'Panel alarm'],
   ['FATIGUE', 'Fatigue'],
-  ['PREVENTIVE_MAINTENANCE', 'Preventive Maintenance'],
-  ['SCHEDULED_MAINTENANCE', 'Scheduled Maintenance'],
-  ['ANTI_THEFT', 'Anti-Theft'],
-  ['BATTERY_DRAIN', 'Battery Drain'],
+  ['PREVENTIVE_MAINTENANCE', 'Preventive maintenance'],
+  ['SCHEDULED_MAINTENANCE', 'Scheduled maintenance'],
+  ['ANTI_THEFT', 'Anti-theft'],
+  ['BATTERY_DRAIN', 'Battery drain'],
   ['TEMPERATURE_1', 'Temperature 1'],
   ['TEMPERATURE_2', 'Temperature 2'],
   ['TEMPERATURE_3', 'Temperature 3'],
   ['TEMPERATURE_4', 'Temperature 4'],
-  ['BT_TEMPERATURE_1', 'BT Temperature 1'],
-  ['BT_TEMPERATURE_2', 'BT Temperature 2'],
-  ['BT_TEMPERATURE_3', 'BT Temperature 3'],
-  ['BT_TEMPERATURE_4', 'BT Temperature 4'],
-  ['DOOR_OPEN', 'Door Open'],
-  ['DOOR_OPEN_BACK', 'Door Open (Back)'],
-  ['FUEL_FILLING', 'Fuel Filling'],
-  ['FUEL_DRAIN', 'Fuel Drain'],
-  ['FUEL_MAX_THRESHOLD', 'Fuel Max Threshold'],
-  ['FUEL_MIN_THRESHOLD', 'Fuel Min Threshold'],
+  ['BT_TEMPERATURE_1', 'BT temperature 1'],
+  ['BT_TEMPERATURE_2', 'BT temperature 2'],
+  ['BT_TEMPERATURE_3', 'BT temperature 3'],
+  ['BT_TEMPERATURE_4', 'BT temperature 4'],
+  ['DOOR_OPEN', 'Door open'],
+  ['DOOR_OPEN_BACK', 'Door open (back)'],
+  // The fuel types are in TYPES (with their own look), so they are not repeated here.
 ];
 
 /** Alert names for the filter, in the original's order. */
@@ -176,6 +221,8 @@ const CONFIG_ALIASES: Record<string, string> = {
   powercut: 'POWER_CUT',
   notransmission: 'DEVICE_OFFLINE',
   harshacceleration: 'HARSH_ACCELERATION',
+  // Alert Configuration's fuel alert names (IT-0088) that differ from this page's.
+  fuelsensordisconnected: 'FUEL_SENSOR_OFFLINE',
 };
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 /** Which alert type an alert_configs row's `alert_type` is about. */
@@ -198,8 +245,8 @@ const STATUS: Record<string, Status> = {
   idle: { id: 'idle', label: 'Idle', tone: 'blue' },
   overspeed: { id: 'overspeed', label: 'Overspeed', tone: 'orange' },
   towed: { id: 'towed', label: 'Towed', tone: 'teal' },
-  offline: { id: 'offline', label: 'No Transmit', tone: 'dark' },
-  never: { id: 'never', label: 'Yet to Transmit', tone: 'gray' },
+  offline: { id: 'offline', label: 'No transmit', tone: 'dark' },
+  never: { id: 'never', label: 'Yet to transmit', tone: 'gray' },
 };
 export const NEVER = STATUS.never!;
 

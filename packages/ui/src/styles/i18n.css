@@ -1,0 +1,159 @@
+/* Arabic (i18n.ts): Noto Sans Arabic for the Arabic letters, Instrument Sans for Latin letters and
+   digits, so plates, IDs and figures keep their look. Many design scopes name 'Instrument Sans'
+   directly, so the pair is set on every element while Arabic is shown. English is untouched. */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+html[lang='ar'] {
+  --font: 'Instrument Sans', 'Noto Sans Arabic', -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+html[lang='ar'] body,
+html[lang='ar'] body *:not(svg):not(svg *) {
+  font-family: 'Instrument Sans', 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif !important;
+  letter-spacing: normal;
+}
+
+/* Maps stay left to right inside (tiles, controls, attribution); text in their pop-ups follows the page. */
+html[dir='rtl'] .leaflet-container {
+  direction: ltr;
+}
+html[dir='rtl'] .leaflet-popup-content,
+html[dir='rtl'] .leaflet-tooltip {
+  direction: rtl;
+}
+
+/* Language switcher in the header. */
+.ui-lang {
+  position: relative;
+}
+.ui-lang__btn {
+  height: 26px;
+  min-width: 26px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.ui-lang__btn:hover,
+.ui-lang__btn[aria-expanded='true'] {
+  background: var(--surface-hover);
+}
+.ui-lang__btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ---- Right to left: the shared shell (rail on the right, header tools on the left). Only under
+   [dir='rtl']; the English (LTR) look is unchanged. ---- */
+html[dir='rtl'] .ui-rail {
+  left: auto;
+  right: 0;
+  box-shadow: inset 1px 0 0 var(--nav-hover);
+}
+html[dir='rtl'] .ui-shell {
+  padding-left: 0;
+  padding-right: var(--rail-width);
+}
+html[dir='rtl'] .ui-rail:not(.ui-rail--grouped) .ui-rail__item--on::before {
+  left: auto;
+  right: -10px;
+}
+html[dir='rtl'] .ui-rail--grouped .ui-rail__item--on::before {
+  left: auto;
+  right: -8px;
+}
+html[dir='rtl'] .ui-rail__label {
+  padding-right: 0;
+  padding-left: 10px;
+}
+html[dir='rtl'] .ui-rail__badge {
+  left: auto;
+  right: 18px;
+}
+html[dir='rtl'] .ui-rail--open .ui-rail__badge {
+  margin-right: 0;
+  margin-left: 8px;
+}
+/* 11 Dec 2026 (Heeba): the standard rail mirrors its 10px start padding too, so the icons sit centred under the logo */
+html[dir='rtl'] .ui-rail:not(.ui-rail--grouped) .ui-rail__item {
+  padding-left: 0;
+  padding-right: 10px;
+  text-align: right;
+}
+html[dir='rtl'] .ui-rail--grouped .ui-rail__item {
+  padding-left: 0;
+  padding-right: 18px;
+}
+html[dir='rtl'] .ui-rail--grouped.ui-rail--open .ui-rail__item {
+  padding-right: 12px;
+}
+html[dir='rtl'] .ui-pop {
+  text-align: right;
+}
+html[dir='rtl'] .ui-pop--top-right {
+  right: auto;
+  left: 14px;
+}
+html[dir='rtl'] .ui-pop--rail {
+  left: auto;
+  right: calc(var(--rail-width) + 8px);
+}
+html[dir='rtl'] .ui-ph__desc {
+  left: auto;
+  right: 0;
+}
+html[dir='rtl'] .ui-ph__tools {
+  margin-left: 0;
+  padding-left: 0;
+  margin-right: 6px;
+  padding-right: 8px;
+}
+html[dir='rtl'] .ui-hsearch {
+  margin-right: 0;
+  margin-left: 6px;
+}
+html[dir='rtl'] .ui-badge {
+  right: auto;
+  left: 3px;
+}
+html[dir='rtl'] .ui-avatar__dot {
+  right: auto;
+  left: -1px;
+}
+html[dir='rtl'] .ui-select > select {
+  padding-right: var(--space-5);
+  padding-left: calc(var(--space-5) + 16px + var(--space-3));
+}
+html[dir='rtl'] .ui-select__chev {
+  right: auto;
+  left: var(--space-5);
+}
+html[dir='rtl'] .ui-select.ui-select--sm > select {
+  padding-right: var(--space-3);
+  padding-left: calc(var(--space-2) + 14px + var(--space-1));
+}
+html[dir='rtl'] .ui-select--sm > .ui-select__chev {
+  right: auto;
+  left: var(--space-2);
+}
+/* Directional icons in the shell (back arrow of the breadcrumb) point the other way. */
+html[dir='rtl'] .ui-ph__back svg {
+  transform: scaleX(-1);
+}
+@media (max-width: 900px) {
+  html[dir='rtl'] .ui-shell {
+    padding-right: 0;
+  }
+  html[dir='rtl'] .ui-rail {
+    transform: translateX(100%);
+  }
+  html[dir='rtl'] .ui-rail--mobile-open {
+    transform: none;
+  }
+}

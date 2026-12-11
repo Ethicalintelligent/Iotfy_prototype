@@ -1,6 +1,11 @@
 // Icons only the Alerts page uses, extracted unchanged from the original page (lucide shapes).
 import type { IconNode } from '../smart-track/icons';
 
+const DROP =
+  'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z';
+const PUMP_A = 'M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18';
+const PUMP_B = 'M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5';
+
 export const PAGE_ICONS: Record<string, IconNode> = {
   Gauge: [
     ['path', { d: 'm12 14 4-4' }],
@@ -72,5 +77,33 @@ export const PAGE_ICONS: Record<string, IconNode> = {
     ],
     ['path', { d: 'M12 8v4' }],
     ['path', { d: 'M12 16h.01' }],
+  ],
+  // Fuel alert icons (the fuel design's Alerts page: drop / pump shapes). Named AlertFuel* so they
+  // never replace another page's icons in the shared registry.
+  AlertFuelUp: [
+    ['path', { d: DROP }],
+    ['path', { d: 'M12 12v6M9 15h6' }],
+  ],
+  AlertFuelTheft: [
+    ['path', { d: DROP }],
+    ['path', { d: 'M12 11v4M12 18h.01' }],
+  ],
+  AlertFuelLeak: [
+    ['path', { d: DROP }],
+    ['path', { d: 'M8 14h3M13 17h3' }],
+  ],
+  AlertFuelLow: [
+    ['path', { d: PUMP_A }],
+    ['path', { d: PUMP_B }],
+  ],
+  AlertFuelMax: [
+    ['path', { d: PUMP_A }],
+    ['path', { d: PUMP_B }],
+    ['path', { d: 'M7 6.5h4' }],
+  ],
+  AlertFuelOff: [
+    ['path', { d: 'M2 2l20 20' }],
+    ['path', { d: PUMP_A }],
+    ['path', { d: PUMP_B }],
   ],
 };

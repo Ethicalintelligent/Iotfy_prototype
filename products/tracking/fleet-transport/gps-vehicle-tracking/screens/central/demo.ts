@@ -3,6 +3,7 @@
 // from Neon. Live positions, telemetry, history tracks and alerts have no table yet, so they are
 // generated here and labelled "Demo data" on screen (root CLAUDE.md §8).
 import { useSyncExternalStore } from 'react';
+import { ct } from './locales';
 
 /* ------------------------------------------------------------------ status vocabulary */
 
@@ -47,14 +48,14 @@ export const STATUS: Record<StatusId, Status> = {
   },
   offline: {
     id: 'offline',
-    label: 'No Transmit',
+    label: 'No transmit',
     tone: 'dark',
     icon: 'WifiOff',
     about: 'No report in 24 h',
   },
   never: {
     id: 'never',
-    label: 'Yet to Transmit',
+    label: 'Yet to transmit',
     tone: 'gray',
     icon: 'Hourglass',
     about: 'No position received yet',
@@ -447,7 +448,7 @@ export function telemetryOf(
     satellites: has ? 4 + Math.floor(stable(id, 'sat', 6e4) * 10) : null,
     gsm: has ? Math.floor(stable(id, 'gsm', 3e5) * 6) : null,
     internalBattery: has
-      ? ['Very High', 'High', 'High', 'Medium', 'Low'][Math.floor(stable(id, 'bat', 6e5) * 5)]!
+      ? ['Very high', 'High', 'High', 'Medium', 'Low'][Math.floor(stable(id, 'bat', 6e5) * 5)]!
       : null,
     internalBatteryMv: null,
     externalPower: ext,
@@ -470,7 +471,7 @@ export interface Sensor {
   value: string;
 }
 
-const none = (key: string, label: string, icon: string, value = 'No data'): Sensor => ({
+const none = (key: string, label: string, icon: string, value = ct('sensor.noData')): Sensor => ({
   key,
   label,
   icon,
@@ -522,53 +523,55 @@ export function sensorsOf(t: Telemetry, ignition: boolean | null): Sensor[] {
   const engine = t.engine ?? ignition;
   const gps =
     t.gps == null
-      ? none('gps', 'GPS', 'LocateFixed')
+      ? none('gps', ct('sensor.gps'), 'LocateFixed')
       : t.gps
         ? on(
             'gps',
-            'GPS',
+            ct('sensor.gps'),
             'LocateFixed',
             'green',
-            `Available${t.satellites != null ? ` · ${t.satellites} satellites` : ''}`,
+            t.satellites != null ? ct('sensor.satellites', { n: t.satellites }) : ct('sensor.available'),
           )
-        : off('gps', 'GPS', 'LocateFixed', 'red', 'Not available');
+        : off('gps', ct('sensor.gps'), 'LocateFixed', 'red', ct('sensor.notAvailable'));
   const gsm =
     t.gsm == null
-      ? none('gsm', 'GSM', 'RadioTower')
+      ? none('gsm', ct('sensor.gsm'), 'RadioTower')
       : t.gsm >= 3
-        ? on('gsm', 'GSM', 'RadioTower', 'green', `Strong signal (${t.gsm}/5)`)
+        ? on('gsm', ct('sensor.gsm'), 'RadioTower', 'green', ct('sensor.strong', { n: t.gsm }))
         : t.gsm >= 1
-          ? on('gsm', 'GSM', 'RadioTower', 'orange', `Weak signal (${t.gsm}/5)`)
-          : off('gsm', 'GSM', 'RadioTower', 'red', 'No signal (0/5)');
+          ? on('gsm', ct('sensor.gsm'), 'RadioTower', 'orange', ct('sensor.weak', { n: t.gsm }))
+          : off('gsm', ct('sensor.gsm'), 'RadioTower', 'red', ct('sensor.noSignal'));
   const bt = batteryTone(t.internalBattery, t.internalBatteryMv);
+  const lvl: Record<string, string> = { 'very high': 'veryHigh', high: 'high', medium: 'medium', low: 'low' };
+  const lvlKey = t.internalBattery ? lvl[t.internalBattery.trim().toLowerCase()] : undefined;
   const btText = [
-    t.internalBattery,
+    lvlKey ? ct(`sensor.level.${lvlKey}`) : t.internalBattery,
     t.internalBatteryMv != null ? `${fmt(t.internalBatteryMv / 1e3, 2)} V` : null,
   ]
     .filter(Boolean)
     .join(' · ');
   const battery =
     bt == null
-      ? none('internalBattery', 'Internal Battery', 'BatteryMedium')
+      ? none('internalBattery', ct('sensor.internalBattery'), 'BatteryMedium')
       : (bt === 'red' ? off : on)(
           'internalBattery',
-          'Internal Battery',
+          ct('sensor.internalBattery'),
           BATTERY_ICON[bt] ?? 'BatteryMedium',
           bt,
           btText,
         );
   const ext =
     t.externalPower == null
-      ? none('externalBattery', 'External Battery', 'BatteryCharging')
+      ? none('externalBattery', ct('sensor.externalBattery'), 'BatteryCharging')
       : t.externalPower
         ? on(
             'externalBattery',
-            'External Battery',
+            ct('sensor.externalBattery'),
             'BatteryCharging',
             'green',
-            `Connected${t.externalPowerV != null ? ` · ${fmt(t.externalPowerV, 2)} V` : ''}`,
+            t.externalPowerV != null ? ct('sensor.connectedV', { v: fmt(t.externalPowerV, 2) }) : ct('sensor.connected'),
           )
-        : off('externalBattery', 'External Battery', 'BatteryCharging', 'red', 'Disconnected');
+        : off('externalBattery', ct('sensor.externalBattery'), 'BatteryCharging', 'red', ct('sensor.disconnected'));
   const input = (
     input: string,
     key: string,
@@ -583,41 +586,41 @@ export function sensorsOf(t: Telemetry, ignition: boolean | null): Sensor[] {
         : v
           ? on(key, label, ...yes)
           : off(key, label, ...no)
-      : none(key, label, yes[0], 'Not configured');
+      : none(key, label, yes[0], ct('sensor.notConfigured'));
   return [
     gps,
     gsm,
     battery,
     ext,
-    input('AC', 'ac', 'AC', t.ac, ['Snowflake', 'blue', 'On'], ['Snowflake', 'gray', 'Off']),
+    input('AC', 'ac', ct('sensor.ac'), t.ac, ['Snowflake', 'blue', ct('common.on')], ['Snowflake', 'gray', ct('common.off')]),
     input(
       'SEATBELT',
       'seatbelt',
-      'Seatbelt',
+      ct('sensor.seatbelt'),
       t.seatbelt,
-      ['Armchair', 'green', 'Fastened'],
-      ['Armchair', engine ? 'red' : 'gray', 'Unfastened'],
+      ['Armchair', 'green', ct('sensor.fastened')],
+      ['Armchair', engine ? 'red' : 'gray', ct('sensor.unfastened')],
     ),
     input(
       'FRONT_DOOR',
       'frontDoor',
-      'Front Door',
+      ct('sensor.frontDoor'),
       t.frontDoor,
-      ['DoorOpen', 'orange', 'Open'],
-      ['DoorClosed', 'gray', 'Closed'],
+      ['DoorOpen', 'orange', ct('sensor.open')],
+      ['DoorClosed', 'gray', ct('sensor.closed')],
     ),
     input(
       'BACK_DOOR',
       'backDoor',
-      'Back Door',
+      ct('sensor.backDoor'),
       t.backDoor,
-      ['DoorOpen', 'orange', 'Open'],
-      ['DoorClosed', 'gray', 'Closed'],
+      ['DoorOpen', 'orange', ct('sensor.open')],
+      ['DoorClosed', 'gray', ct('sensor.closed')],
     ),
     engine == null
-      ? none('engine', 'Engine', 'KeyRound')
+      ? none('engine', ct('sensor.engine'), 'KeyRound')
       : engine
-        ? on('engine', 'Engine', 'KeyRound', 'green', 'On')
-        : off('engine', 'Engine', 'KeyRound', 'red', 'Off'),
+        ? on('engine', ct('sensor.engine'), 'KeyRound', 'green', ct('common.on'))
+        : off('engine', ct('sensor.engine'), 'KeyRound', 'red', ct('common.off')),
   ];
 }

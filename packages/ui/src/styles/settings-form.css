@@ -31,7 +31,7 @@
   min-height: 260px;
   padding: 14px 10px 10px;
   border-radius: var(--radius-lg);
-  background: var(--white);
+  background: var(--surface);
   box-shadow: var(--shadow-card-app);
 }
 .ui-dcol__title {
@@ -209,12 +209,12 @@
   width: 15px;
   height: 15px;
   border-radius: var(--radius-pill);
-  background: var(--eit-green);
+  background: var(--green-fill);
   color: var(--white);
   font-size: var(--text-xs);
 }
 .ui-chiptab__bad {
-  background: var(--danger);
+  background: var(--danger-fill);
 }
 .ui-chiptab.is-on .ui-chiptab__ok {
   background: var(--white);
@@ -285,7 +285,7 @@
   background: var(--tint-red);
 }
 .ui-srow__ctl .ui-stack > .ui-iinput,
-.ui-srow__ctl .ui-stack > .ui-iselect {
+.ui-srow__ctl .ui-stack > .ui-iselect-wrap {
   flex: 1;
   min-width: 0;
 }
@@ -299,7 +299,7 @@
 /* ---- DisclosureRow ---- */
 .ui-disc {
   border-radius: var(--radius-sm);
-  background: var(--white);
+  background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--border-input);
 }
 .ui-disc.is-bad {
@@ -368,7 +368,7 @@
 .ui-chkl {
   padding: 12px 12px 6px;
   border-radius: var(--radius-md);
-  background: var(--white);
+  background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--border-soft);
 }
 .ui-kvl__title {

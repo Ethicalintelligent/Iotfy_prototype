@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, usePortalRoot } from '../smart-track/kit';
+import { ct, statusText } from './locales';
 
 const FLOAT = 'td-pop__menu--float';
 /** True for clicks inside a floating pop-up (they must not close the filter panels). */
@@ -109,7 +110,7 @@ export function Confirm({
   title,
   message,
   icon = 'Trash',
-  confirmLabel = 'Delete',
+  confirmLabel = ct('common.delete'),
   onConfirm,
   onCancel,
 }: {
@@ -148,7 +149,7 @@ export function Confirm({
         <p id="td-confirm-msg">{message}</p>
         <div className="td-confirm__actions">
           <button ref={cancel} type="button" className="td-btn td-btn--ghost" onClick={onCancel}>
-            Cancel
+            {ct('common.cancel')}
           </button>
           <button type="button" className="td-btn td-confirm__danger" onClick={onConfirm}>
             {confirmLabel}
@@ -245,7 +246,7 @@ export function MultiSelect({
   value,
   onChange,
   options,
-  placeholder = 'Select…',
+  placeholder = ct('parts.selectPh'),
   searchPlaceholder,
   disabled,
   title,
@@ -378,7 +379,7 @@ export function MultiSelect({
                 id={`${id}-tree`}
                 className="mt-vf__tree"
                 label={ariaLabel}
-                placeholder={searchPlaceholder ?? 'Search…'}
+                placeholder={searchPlaceholder ?? ct('parts.searchPh')}
                 groups={tree}
                 selected={picked}
                 max={max}
@@ -392,8 +393,8 @@ export function MultiSelect({
                     type="search"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
-                    placeholder={searchPlaceholder ?? 'Search…'}
-                    aria-label={searchPlaceholder ?? 'Search'}
+                    placeholder={searchPlaceholder ?? ct('parts.searchPh')}
+                    aria-label={searchPlaceholder ?? ct('parts.search')}
                     autoComplete="off"
                   />
                 </label>
@@ -412,7 +413,7 @@ export function MultiSelect({
                         );
                       }}
                     >
-                      <b>Select all</b>
+                      <b>{ct('parts.selectAll')}</b>
                       <small>
                         {shownPicked} / {shown.length}
                       </small>
@@ -425,7 +426,7 @@ export function MultiSelect({
                       disabled={max !== undefined && !picked.has(o.value) && value.length >= max}
                       title={
                         max !== undefined && !picked.has(o.value) && value.length >= max
-                          ? `Up to ${max}`
+                          ? ct('parts.upTo', { max })
                           : undefined
                       }
                       onChange={(c) =>
@@ -438,14 +439,14 @@ export function MultiSelect({
                       {o.note && <small className="td-msel__note">{o.note}</small>}
                     </Check>
                   ))}
-                  {!shown.length && <span className="td-msel__none">No results found</span>}
+                  {!shown.length && <span className="td-msel__none">{ct('parts.noResults')}</span>}
                 </div>
               </>
             )}
             <div className="td-msel__foot">
-              <span>{value.length} selected</span>
+              <span>{ct('parts.nSelected', { n: value.length })}</span>
               <button type="button" className="td-btn td-btn--primary" onClick={() => close(true)}>
-                Done
+                {ct('common.done')}
               </button>
             </div>
           </div>,
@@ -523,7 +524,7 @@ export function CheckTree({
             mixed={shownOn > 0}
             onChange={(v) => set(shownIds, v)}
           >
-            <b>Select All</b>
+            <b>{ct('parts.selectAll')}</b>
             {/* IT-0069: ticked / total, as Tracking's filter */}
             <small>
               {shownOn} / {shownIds.length}
@@ -542,7 +543,7 @@ export function CheckTree({
                 className={g.label ? 'is-leaf' : ''}
                 checked={selected.has(i.id)}
                 disabled={full && !selected.has(i.id)}
-                title={full && !selected.has(i.id) ? `Up to ${max} vehicles` : undefined}
+                title={full && !selected.has(i.id) ? ct('parts.upToVehicles', { max }) : undefined}
                 onChange={(v) => set([i.id], v)}
               >
                 {i.label}
@@ -555,7 +556,7 @@ export function CheckTree({
                   type="button"
                   className="td-afilter__twist"
                   aria-expanded={!!open}
-                  aria-label={`${open ? 'Collapse' : 'Expand'} ${g.label}`}
+                  aria-label={ct(open ? 'parts.collapse' : 'parts.expand', { name: g.label })}
                   onClick={() => setClosed((c) => ({ ...c, [g.id]: !c[g.id] }))}
                 >
                   <Icon name={open ? 'ChevronDown' : 'ChevronRight'} size={13} />
@@ -575,12 +576,12 @@ export function CheckTree({
         })}
         {!shownIds.length && (
           <p className="td-afilter__none">
-            {needle ? `Nothing matches “${q}”.` : 'Nothing to choose from.'}
+            {needle ? ct('parts.nothingMatches', { q }) : ct('parts.nothingToChoose')}
           </p>
         )}
       </div>
       {max == null && every.length > 0 && countIn(every) === 0 && (
-        <small className="td-afilter__warn">Pick at least one.</small>
+        <small className="td-afilter__warn">{ct('parts.pickOne')}</small>
       )}
     </fieldset>
   );
@@ -643,7 +644,7 @@ const GAUGE: Record<
     glow: 'rgba(7,177,180,.32)',
     shadeA: '#86E3E3',
     shadeB: '#CFF5F5',
-    ring: '#6FE0E0',
+    ring: 'var(--stx-ln-6fe0e0, #6FE0E0)',
   },
   notrans: {
     c1: '#2B333C',
@@ -682,8 +683,8 @@ const GAUGE_LABEL: Record<string, string> = {
   idle: 'Idle',
   overspeed: 'Overspeed',
   towed: 'Towed',
-  notrans: 'No Transmit',
-  ytt: 'Yet to Transmit',
+  notrans: 'No transmit',
+  ytt: 'Yet to transmit',
 };
 const GAUGE_MOVING = new Set(['running', 'overspeed', 'towed']);
 
@@ -727,7 +728,7 @@ export function SpeedGauge({
       y1: 72 - 51 * Math.sin(a),
       x2: 80 + 56 * Math.cos(a),
       y2: 72 - 56 * Math.sin(a),
-      color: i * step <= v && v > 0 ? c.c1 : '#4A5568',
+      color: i * step <= v && v > 0 ? c.c1 : 'var(--stx-fg-4a5568, #4A5568)',
     };
   });
   const marks = [
@@ -742,9 +743,9 @@ export function SpeedGauge({
   const arc = 'M 19.13 91.78 A 64 64 0 1 1 140.87 91.78';
   return (
     <div
-      title={`Status: ${GAUGE_LABEL[kind]} · ${v} km/hr`}
+      title={ct('parts.gaugeTitle', { status: statusText(kind, GAUGE_LABEL[kind]), v })}
       role="img"
-      aria-label={`Speed ${v} km/hr, status ${GAUGE_LABEL[kind]}`}
+      aria-label={ct('parts.gaugeAria', { status: statusText(kind, GAUGE_LABEL[kind]), v })}
       style={{ position: 'relative', width, height: 112 * scale, flexShrink: 0, ...style }}
     >
       <div
@@ -798,7 +799,13 @@ export function SpeedGauge({
             strokeWidth={58}
             style={{ strokeDasharray: dash, transition: `stroke-dasharray ${ease}` }}
           />
-          <path d={arc} fill="none" stroke="#E6E9ED" strokeWidth={9} strokeLinecap="round" />
+          <path
+            d={arc}
+            fill="none"
+            style={{ stroke: 'var(--st-gauge-track, #E6E9ED)' }}
+            strokeWidth={9}
+            strokeLinecap="round"
+          />
           <path
             d={arc}
             pathLength={100}
@@ -861,7 +868,7 @@ export function SpeedGauge({
             background: `linear-gradient(135deg, ${c.c1} 0%, ${c.c2} 100%)`,
             boxShadow: pb
               ? `inset 0 0 0 2px ${c.ring}, 0 6px 14px ${c.glow}`
-              : `0 0 0 3px #fff, 0 6px 14px ${c.glow}`,
+              : `0 0 0 3px var(--stx-ln-ffffff, #fff), 0 6px 14px ${c.glow}`,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -883,7 +890,7 @@ export function SpeedGauge({
           >
             {v}
           </span>
-          <span style={{ fontSize: M.lab, lineHeight: 1.2, fontWeight: 400 }}>km/hr</span>
+          <span style={{ fontSize: M.lab, lineHeight: 1.2, fontWeight: 400 }}>{ct('unit.kmhr')}</span>
         </div>
       </div>
     </div>
@@ -914,7 +921,7 @@ export function Share({
   const portal = usePortalRoot();
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const url = window.location.href;
-  const text = `EIT Track · ${subject} · ${mode === 'live' ? 'Live tracking' : 'History playback'}`;
+  const text = `EIT Track · ${subject} · ${mode === 'live' ? ct('share.liveTracking') : ct('share.historyPlayback')}`;
   useLayoutEffect(() => {
     if (!open || !float) return;
     const place = () => {
@@ -972,7 +979,7 @@ export function Share({
     },
     {
       id: 'email',
-      label: 'Email',
+      label: ct('share.email'),
       icon: 'Mail',
       href: `mailto:?subject=${enc(text)}&body=${enc(url)}`,
       external: false,
@@ -1000,8 +1007,8 @@ export function Share({
         className={`mt-icon-btn ${open ? 'is-on' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Share"
-        title="Share"
+        aria-label={ct('share.share')}
+        title={ct('share.share')}
         onClick={() => {
           setOpen((o) => !o);
           setCopied(false);
@@ -1016,7 +1023,7 @@ export function Share({
             ref={pop}
             className={`mt-share__pop${float ? ' is-float' : ''}`}
             role="dialog"
-            aria-label={`Share ${subject}`}
+            aria-label={ct('share.shareOf', { subject })}
             style={
               float
                 ? {
@@ -1032,13 +1039,13 @@ export function Share({
           >
             <div className="mt-share__head">
               <span>
-                <strong>Share tracking</strong>
+                <strong>{ct('share.title')}</strong>
                 <small>{subject}</small>
               </span>
               <button
                 type="button"
                 className="mt-icon-btn mt-icon-btn--sm"
-                aria-label="Close share"
+                aria-label={ct('share.closeShare')}
                 onClick={() => setOpen(false)}
               >
                 <Icon name="X" size={12} />
@@ -1048,7 +1055,7 @@ export function Share({
               <span title={url}>{url}</span>
               <button type="button" className={copied ? 'is-done' : ''} onClick={copy}>
                 <Icon name={copied ? 'Check' : 'Copy'} size={12} />
-                {copied ? 'Copied' : 'Copy link'}
+                {copied ? ct('share.copied') : ct('share.copyLink')}
               </button>
             </div>
             <div className="mt-share__apps">
@@ -1067,9 +1074,7 @@ export function Share({
                 </a>
               ))}
             </div>
-            <p className="mt-share__note">
-              Opening the link needs sign-in with access to this vehicle.
-            </p>
+            <p className="mt-share__note">{ct('share.note')}</p>
           </div>,
         )}
     </div>

@@ -9,6 +9,7 @@ import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { loadEnv } from 'vite';
 import { DEV_ROLE, createRunner, errorBody } from './runner.js';
 import { handleBranchDb } from './branch-db.js';
+import { migrationStatus } from './migrations.js';
 
 // Node tries each of Neon's addresses for only 250 ms by default. On a slow link (≈0.5 s to
 // connect) every attempt is cut off and all SQL fails with "fetch failed". Give each 2 s.
@@ -54,6 +55,42 @@ export function neonDevSql({ databaseKey = 'DATABASE_URL' } = {}) {
     name: 'iotify-neon-dev-sql',
     apply: 'serve',
     configureServer(server) {
+      const projectRoot = server.config.envDir || process.cwd();
+      const dbUrl = () => (loadEnv(server.config.mode, projectRoot, '')[databaseKey] || '').trim();
+      /** ok | migrations_pending | not_connected | unreachable, plus the files still to run. */
+      const health = async () => {
+        const url = dbUrl();
+        if (!url) return { db: 'not_connected', pending: [] };
+        if (!runner || url !== runnerUrl) {
+          runner = createRunner(url);
+          runnerUrl = url;
+        }
+        try {
+          const { pending } = await migrationStatus(projectRoot, (text) => runner.query(text));
+          return { db: pending.length ? 'migrations_pending' : 'ok', pending };
+        } catch (err) {
+          return { db: 'unreachable', pending: [], error: String(err?.message ?? err) };
+        }
+      };
+
+      // Start-up check: say clearly, in the terminal, when the database is behind the code.
+      void health().then((h) => {
+        if (h.db === 'migrations_pending')
+          server.config.logger.warn(
+            `\n  Database is missing ${h.pending.length} migration(s) (${h.pending[0]}…). ` +
+              'Screens that need them will fail. Run: pnpm db:migrate (or pnpm db:status).\n',
+          );
+      });
+
+      // GET /__health → { db, pending }: is the database up to date with db/migrations?
+      server.middlewares.use('/__health', async (req, res) => {
+        const origin = req.headers.origin;
+        if (origin && !LOCAL_ORIGIN.test(origin))
+          return send(res, 403, { error: 'Not allowed from ' + origin });
+        const h = await health();
+        return send(res, h.db === 'ok' ? 200 : 503, h);
+      });
+
       server.middlewares.use('/__sql', async (req, res) => {
         if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
         if (req.headers['x-iotify-sql'] !== '1')

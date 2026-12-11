@@ -1,0 +1,146 @@
+/* Grid View's and Centralized Tracking's pager in the look of the Reports / Manage pager
+   (9 Dec 2026, Heeba's request: same UI and alignment as `.td-mg__pager` in reports.css / manage.css,
+   the module variant). Grid's stylesheets have no design variables, so the measured values are written
+   out. Hand-written, not generated. */
+
+:is(.st-grid, .st-central) .vgp-pager {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  /* Grid's cards sit on the grey page, not in a white card as the Reports / Manage tables, so the
+     bar carries that card's own look (white, 14px radius, soft shadow, 1px #E9ECEF ring, 10px sides)
+     and sits 8px under the cards (Heeba, 9 Dec 2026: no extra top space, the background fits). */
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow:
+    0 2px 10px rgba(1, 29, 50, 0.06),
+    inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  color: var(--stx-fg-748093, #748093);
+}
+:is(.st-grid, .st-central) .vgp-pager__info b {
+  font-weight: 700;
+  color: var(--stx-fg-011d32, #011d32);
+}
+
+/* "Cards per page 12 ▾" */
+:is(.st-grid, .st-central) .vgp-pager__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  background: var(--stx-bg-f9f9fb, #f9f9fb);
+  box-shadow: inset 0 0 0 1.5px var(--stx-ln-f2f4f6, #f2f4f6);
+  font-size: 11px;
+  line-height: 13.75px;
+}
+:is(.st-grid, .st-central) .vgp-pager__size .td-ddl,
+:is(.st-grid, .st-central) .vgp-pager__size .td-ddl:hover:not(:disabled),
+:is(.st-grid, .st-central) .vgp-pager__size .td-ddl.is-open {
+  gap: 8px;
+  height: 19px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--stx-fg-011d32, #011d32);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+}
+:is(.st-grid, .st-central) .vgp-pager__size .td-ddl:focus-visible {
+  box-shadow: 0 0 0 3px rgba(3, 173, 134, 0.25);
+}
+:is(.st-grid, .st-central) .vgp-pager__size .td-ddl__chev {
+  width: 12px;
+  height: 12px;
+  color: var(--stx-fg-748093, #748093);
+}
+
+:is(.st-grid, .st-central) .vgp-pager__spacer {
+  flex: 1;
+}
+:is(.st-grid, .st-central) .vgp-pager__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* « First, ‹ Back, page numbers, Next ›, Last » */
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__step,
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  min-width: 26px;
+  margin: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1.5px var(--stx-ln-f2f4f6, #f2f4f6);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 15px;
+  cursor: pointer;
+}
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__step {
+  padding: 0 14px;
+  color: var(--stx-fg-748093, #748093);
+  font-weight: 600;
+}
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__step > svg {
+  width: 15px;
+  height: 15px;
+}
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__num {
+  padding: 0 8px;
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+  font-weight: 700;
+}
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__step:hover:not(:disabled),
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__num:hover:not(.is-active) {
+  background: var(--stx-bg-f9f9fb, #f9f9fb);
+}
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__num.is-active {
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+}
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__step:disabled {
+  opacity: 0.5;
+  cursor: not-allowed !important;
+}
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__gap {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--stx-fg-748093, #748093);
+  font-weight: 700;
+}
+
+/* Phones: arrows only, as the Reports / Manage pager */
+@media (max-width: 639px) {
+  :is(.st-grid, .st-central) .vgp-pager .vgp-pager__step > span {
+    display: none;
+  }
+  :is(.st-grid, .st-central) .vgp-pager .vgp-pager__step {
+    padding: 0 6px;
+  }
+}

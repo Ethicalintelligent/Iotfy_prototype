@@ -16,6 +16,8 @@ import {
   WATCH_CHOICES,
   type Extras,
 } from '../shared/gridExtras';
+import { activeLanguage, tr } from '@iotify/ui';
+import { NS, word } from './locales';
 
 /* the prototype's lucide icons, 14px */
 const svg = (children: ReactNode) => (
@@ -95,6 +97,12 @@ const ICONS = {
       <line x1="10" x2="10" y1="11" y2="13" />
     </>,
   ),
+  fuel: svg(
+    <>
+      <path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" />
+      <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5" />
+    </>,
+  ),
   fence: svg(
     <>
       <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" />
@@ -132,7 +140,7 @@ function Seg<V extends string | boolean>({
         <span className="td-trkf__ticon tone-brand" aria-hidden="true">
           {icon}
         </span>
-        {label}
+        {word(label)}
       </span>
       <div className="td-trkf__seg" role={multi ? 'group' : 'radiogroup'} aria-labelledby={id}>
         {options.map(([v, text]) => {
@@ -146,7 +154,7 @@ function Seg<V extends string | boolean>({
               className={on ? 'is-on' : ''}
               onClick={() => onPick(v)}
             >
-              {text}
+              {word(text)}
             </button>
           );
         })}
@@ -179,15 +187,15 @@ function Select({
       <span className="td-badge tone-brand" aria-hidden="true">
         {icon}
       </span>
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{word(label)}</label>
       <Dropdown
         id={id}
         block
         className={value === placeholder ? 'is-placeholder' : ''}
-        aria-label={label}
+        aria-label={word(label)}
         value={value}
         onChange={onPick}
-        options={options.map(([v, text]) => ({ value: v, label: text }))}
+        options={options.map(([v, text]) => ({ value: v, label: word(text) }))}
       />
     </div>
   );
@@ -216,15 +224,29 @@ export function PeopleExtras({ id, x, set }: { id: string; x: Extras; set: Set }
   );
 }
 
-/** Sensors section (inside its toggle grid): installed sensors (several, All = none) and out-of-range. */
-export function SensorExtras({ id, x, set }: { id: string; x: Extras; set: Set }) {
+/**
+ * Sensors section (inside its toggle grid): installed sensors (several, All = none) and out-of-range. `fuel` (Grid
+ * View, fuel design 8 Dec 2026): Fuel among the installed sensors and the design's "Fuel level" chips.
+ */
+export function SensorExtras({
+  id,
+  x,
+  set,
+  fuel,
+}: {
+  id: string;
+  x: Extras;
+  set: Set;
+  fuel?: boolean;
+}) {
+  const installed: string[] = fuel ? [...INSTALLED_CHOICES, 'Fuel'] : INSTALLED_CHOICES;
   return (
     <>
       <Seg
         id={`${id}-installed`}
         label="Installed sensors"
         icon={ICONS.sensor}
-        options={[['', 'All'], ...INSTALLED_CHOICES.map((s): [string, string] => [s, s])]}
+        options={[['', tr(NS, 'filter.all')], ...installed.map((s): [string, string] => [s, s])]}
         isOn={(v) => (v === '' ? !x.installed.length : x.installed.includes(v as never))}
         onPick={(v) => set({ ...x, installed: pickInstalled(x, v) })}
         full
@@ -238,7 +260,65 @@ export function SensorExtras({ id, x, set }: { id: string; x: Extras; set: Set }
         isOn={(v) => x.outOfRange === v}
         onPick={(v) => set({ ...x, outOfRange: v })}
       />
+      {fuel && <FuelLevelChips id={`${id}-fuel`} x={x} set={set} />}
     </>
+  );
+}
+
+/** The fuel design's "Fuel level" filter (Grid View's filter panel): several chips, none = every level. */
+const FUEL_LEVELS: [string, string, string][] = [
+  ['low', 'Low fuel', '#E1181B'],
+  ['theft', 'Theft detected', '#B42318'],
+  ['leak', 'Fuel leakage', '#BE185D'],
+  ['drain', 'Fuel drain', '#E8590C'],
+  ['0-25', '0–25%', '#E8590C'],
+  ['25-50', '25–50%', '#F59E0B'],
+  ['50-75', '50–75%', '#3AA7B5'],
+  ['75-100', '75–100%', '#0B9467'],
+];
+function FuelLevelChips({ id, x, set }: { id: string; x: Extras; set: Set }) {
+  const on = x.fuel ?? [];
+  return (
+    <div className="td-trkf__toggle" style={{ gridColumn: '1/-1' }}>
+      <span className="td-trkf__tlabel" id={id}>
+        <span className="td-trkf__ticon tone-brand" aria-hidden="true">
+          {ICONS.fuel}
+        </span>
+        {word('Fuel level')}
+      </span>
+      <div role="group" aria-labelledby={id} style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {FUEL_LEVELS.map(([k, label, dot]) => {
+          const picked = on.includes(k);
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={picked}
+              onClick={() => set({ ...x, fuel: picked ? on.filter((b) => b !== k) : [...on, k] })}
+              style={{
+                height: 28,
+                padding: '0 11px',
+                border: 'none',
+                borderRadius: 999,
+                background: picked ? '#E6F5EF' : '#fff',
+                boxShadow: picked ? 'inset 0 0 0 1.5px #03AD86' : 'inset 0 0 0 1px #D5DAE0',
+                color: picked ? '#0B9467' : '#0B1B2B',
+                fontFamily: 'inherit',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: dot }} />
+              {word(label)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -256,8 +336,8 @@ export function DeviceLocationExtras({
 }) {
   return (
     <>
-      <section className="td-trkf__sec" aria-label="Device">
-        <h4 className="td-trkf__sechead">Device</h4>
+      <section className="td-trkf__sec" aria-label={word('Device')}>
+        <h4 className="td-trkf__sechead">{word('Device')}</h4>
         <div className="td-trkf__toggles">
           <Seg
             id={`${id}-gps`}
@@ -270,7 +350,7 @@ export function DeviceLocationExtras({
           />
           <Seg
             id={`${id}-extBat`}
-            label="External Battery"
+            label="External battery"
             icon={ICONS.plug}
             options={EXTBAT_CHOICES}
             isOn={(v) => x.extBat === v}
@@ -279,7 +359,7 @@ export function DeviceLocationExtras({
           />
           <Seg
             id={`${id}-watch`}
-            label="Watch Mode"
+            label="Watch mode"
             icon={ICONS.watch}
             options={WATCH_CHOICES}
             isOn={(v) => x.watch === v}
@@ -297,7 +377,7 @@ export function DeviceLocationExtras({
         />
         <Select
           id={`${id}-intBat`}
-          label="Internal Battery"
+          label="Internal battery"
           icon={ICONS.battery}
           value={x.intBat}
           placeholder={NO_EXTRAS.intBat}
@@ -305,8 +385,8 @@ export function DeviceLocationExtras({
           onPick={(v) => set({ ...x, intBat: v })}
         />
       </section>
-      <section className="td-trkf__sec" aria-label="Location">
-        <h4 className="td-trkf__sechead">Location</h4>
+      <section className="td-trkf__sec" aria-label={word('Location')}>
+        <h4 className="td-trkf__sechead">{word('Location')}</h4>
         <Select
           id={`${id}-geofence`}
           label="Geofence"
@@ -337,22 +417,28 @@ export function DeviceLocationExtras({
 
 /** "Inside North Depot", "Outside North Depot" or just the geofence (assigned). */
 const geofenceWord = (x: Extras, name: string) =>
-  x.geofenceWhere === 'inside' ? `Inside ${name}` : x.geofenceWhere === 'outside' ? `Outside ${name}` : name;
+  x.geofenceWhere === 'inside'
+    ? tr(NS, 'filter.extras.inside', { name })
+    : x.geofenceWhere === 'outside'
+      ? tr(NS, 'filter.extras.outside', { name })
+      : name;
 
 /** The added options in words, for the list's "Filtered:" line. */
 export function extrasWords(x: Extras, geofences: [string, string][]): string[] {
   const label = (list: [string, string][], v: string) => list.find(([k]) => k === v)?.[1] ?? v;
+  // English keeps the stored value where it showed it before ("Watch Mode On", "Internal Battery Very High").
+  const ar = activeLanguage() === 'ar';
   return [
-    ...(x.unassigned ? ['Unassigned operator'] : []),
-    ...x.installed.map((s) => `${s} sensor`),
-    ...(x.outOfRange ? ['Out-of-range readings'] : []),
-    ...(x.gps !== NO_EXTRAS.gps ? [`GPS ${label(GPS_CHOICES, x.gps)}`] : []),
+    ...(x.unassigned ? [tr(NS, 'filter.extras.unassigned')] : []),
+    ...x.installed.map((s) => tr(NS, 'filter.extras.sensor', { name: word(s) })),
+    ...(x.outOfRange ? [tr(NS, 'filter.extras.outOfRange')] : []),
+    ...(x.gps !== NO_EXTRAS.gps ? [tr(NS, 'filter.extras.gps', { v: label(GPS_CHOICES, x.gps) })] : []),
     ...(x.extBat !== NO_EXTRAS.extBat
-      ? [`External Battery ${label(EXTBAT_CHOICES, x.extBat)}`]
+      ? [tr(NS, 'filter.extras.extBat', { v: label(EXTBAT_CHOICES, x.extBat) })]
       : []),
-    ...(x.watch !== NO_EXTRAS.watch ? [`Watch Mode ${x.watch}`] : []),
-    ...(x.gsm !== NO_EXTRAS.gsm ? [`GSM ${label(GSM_CHOICES, x.gsm)}`] : []),
-    ...(x.intBat !== NO_EXTRAS.intBat ? [`Internal Battery ${x.intBat}`] : []),
+    ...(x.watch !== NO_EXTRAS.watch ? [tr(NS, 'filter.extras.watch', { v: ar ? label(WATCH_CHOICES, x.watch) : x.watch })] : []),
+    ...(x.gsm !== NO_EXTRAS.gsm ? [tr(NS, 'filter.extras.gsm', { v: label(GSM_CHOICES, x.gsm) })] : []),
+    ...(x.intBat !== NO_EXTRAS.intBat ? [tr(NS, 'filter.extras.intBat', { v: ar ? label(INTBAT_CHOICES, x.intBat) : x.intBat })] : []),
     ...(x.geofence !== NO_EXTRAS.geofence ? [geofenceWord(x, label(geofences, x.geofence))] : []),
   ];
 }

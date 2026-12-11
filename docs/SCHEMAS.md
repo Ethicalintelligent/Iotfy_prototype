@@ -7,7 +7,7 @@ The IoTIFY database has **three schemas**. Each one holds a different **kind** o
 | Schema | Kind of table | In one line | Tables |
 |---|---|---|---|
 | **`core`** | Top-level records | The main things everything else points to: companies, users, assets, devices, models, products. | 46 |
-| **`gps`** | Details and setup | Extra fields for one record, and the settings people configure: vehicle details, personal details, alert setup, geofences, tickets. | 31 |
+| **`gps`** | Details and setup | Extra fields for one record, and the settings people configure: vehicle details, personal details, alert setup, geofences, tickets. | 33 |
 | **`telemetry`** | Big tables | What devices send and what is computed from it: positions, events, alerts, readings, live states, summaries. | 33 |
 
 There are no other schemas: no `telematics` (removed in IT-0042) and no `proto_<name>` (removed in IT-0039).
@@ -50,11 +50,12 @@ There are no other schemas: no `telematics` (removed in IT-0042) and no `proto_<
 | Group | Tables | What they hold |
 |---|---|---|
 | Asset details (one row per asset) | `vehicle_details`, `person_details`, `bin_details`, `generator_details`, `room_details`, `tank_details`, `atm_details`, `dispenser_details`, `inventory_item_details`, `telecom_site_details`, `movable_asset_details`, `camera_view_details` | The fields only that type of asset needs. For example, a bin has bin type, capacity, route and collection frequency; a generator has kVA rating, fuel tank and service interval; a vehicle has VIN, make, model and driver. |
-| Personal details | `user_profiles`, `user_settings` | A user's name, address, mobile, profile photo and other profile fields (the sign-in record itself is `core.app_user`); `user_settings`: one row per user with the account menu's Application Settings (theme, landing page, map type, currency, time zone, units; core change request 008) |
+| Personal details | `user_profiles`, `user_settings` | A user's name, address, mobile, profile photo and other profile fields (the sign-in record itself is `core.app_user`); `user_settings`: one row per user with the account menu's Application Settings (theme Light / Dark / System and accent colour, landing page, map type, currency, time zone, units, language English / Arabic; core change requests 008, 017 and 018) |
 | Other per-asset details | `vehicle_io`, `asset_identifiers`, `certificates` | A vehicle's input/output port setup, extra tags and ids of an asset (RFID, plate history), calibration and inspection certificates |
 | Alert setup | `alert_rules`, `alert_rule_templates`, `alert_configs`, `alert_recipients`, `alert_tickets`, `notification_recipients`, `rule_settings` | Which alerts are switched on, their limits, schedules and recipients, and the tickets raised from them. `alert_rules.asset_group` links to `core.asset_group`. |
 | Geofences | `geofences`, `geofence_assignments`, `vehicle_geofences` | Zones drawn on the map, and which assets they apply to, on which days, with which enter and leave alerts |
-| Tickets | `tickets`, `ticket_events`, `ticket_attachments`, `ticket_settings`, `ticket_notification_reads` | Support tickets, their history and files, service-level settings |
+| Tickets | `tickets`, `ticket_events`, `ticket_attachments`, `ticket_settings`, `ticket_notification_reads`, `ticket_reads` | Support tickets, their history and files, service-level settings, each user's read marks (all tickets; per ticket since core change request 015) |
+| Fleet Management (N003) | `fleet_fuel_expenses`, `fleet_maintenance_expenses`, `fleet_preventive_maintenance`, `fleet_tyre_expenses`, `fleet_insurance_policies`, `fleet_document_types`, `fleet_vehicle_documents`, `fleet_incidents`, `fleet_vendors`, `fleet_alert_settings`, `fleet_setup_lists` | Fleet Management's Manage records (running costs, documents, incidents, service plans), vendors and Administration setup (dev/azeem; migrations 034 and 035, core change requests 019 and 020) |
 
 **Ids:** `alert_rules` has a number id that the database gives (IT-0045); `alert_recipients.alert_rule_id` and `alert_tickets.alert_id` are numbers too. The app reserves new ids with `useNextIds`.
 

@@ -7,6 +7,9 @@ import { PinMap, type Pin } from './LiveMap';
 import { VehicleMarkerView } from './leaflet';
 import { NEARBY_START, NEARBY_STEPS, nearbyDistance } from '../shared/nearby';
 import { MARKER_STATUS, ago, coords, distance, type Status, type Position } from './model';
+import { tr, useT } from '@iotify/ui';
+import { statusLabel } from '../shared/status';
+import { NS } from './locales';
 
 /** A vehicle on the page: its position (if any) and current status. */
 export interface Row {
@@ -36,7 +39,10 @@ export interface NearbyKind {
 const kmText = nearbyDistance;
 const LAST_STEP = NEARBY_STEPS.length - 1;
 
-export const driverText = (d: Driver) => (d.name ? `${d.name} (ID: ${d.id || '—'})` : 'Not Assigned');
+export const driverText = (d: Driver) =>
+  d.name ? tr(NS, 'nearby.driverId', { name: d.name, id: d.id || '—' }) : tr(NS, 'nearby.notAssigned');
+/** A speed with its unit ("42 km/h"). */
+const kmh = (n: number) => tr(NS, 'unit.kmh', { n });
 
 function Pill({ tone, children }: { tone: string; children: ReactNode }) {
   return (
@@ -58,8 +64,8 @@ export function CallButton({ name, phone }: Driver) {
     <a
       className="td-icon-btn td-icon-btn--sm td-nb__call"
       href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-      title={`Call ${name ?? 'operator'} · ${phone}`}
-      aria-label={`Call ${name ?? 'operator'}`}
+      title={tr(NS, 'nearby.callTitle', { name: name ?? tr(NS, 'nearby.operator'), phone })}
+      aria-label={tr(NS, 'nearby.callLabel', { name: name ?? tr(NS, 'nearby.operator') })}
     >
       <Icon name="Phone" size={14} />
     </a>
@@ -68,8 +74,8 @@ export function CallButton({ name, phone }: Driver) {
       type="button"
       className="td-icon-btn td-icon-btn--sm td-nb__call"
       disabled
-      title={name ? `No contact number for ${name}` : 'No operator assigned'}
-      aria-label="Call operator (unavailable)"
+      title={name ? tr(NS, 'nearby.noNumber', { name }) : tr(NS, 'nearby.noOperator')}
+      aria-label={tr(NS, 'nearby.callOff')}
     >
       <Icon name="Phone" size={14} />
     </button>
@@ -90,37 +96,39 @@ export function NearbyChip({
   now: number;
   onClear?: () => void;
 }) {
+  const t = useT(NS);
   const [open, setOpen] = useState(false);
   const portal = usePortalRoot();
   const name = kind.code(row) || row.name;
+  const status = statusLabel(row.status.label);
   return (
     <>
       <div
         className="td-trk__chip vh-mapview__nearby"
-        title={`Selected: ${name} · ${row.status.label}`}
+        title={t('nearby.selectedTitle', { name, status })}
       >
         <span>{name}</span>
         {/* IT-0041 (bug sheet 23-11-2026, Map View #1): the selected vehicle's current status. */}
         <span className={`td-pill tone-${row.status.tone}`}>
           <i className="td-dot" />
-          {row.status.label}
+          {status}
         </span>
         <button
           type="button"
           className="td-link"
           onClick={() => setOpen(true)}
-          title={`Vehicles near ${name}`}
+          title={t('nearby.nearTitle', { name })}
         >
           <Icon name="Radar" size={14} />
-          Nearby
+          {t('nearby.nearby')}
         </button>
         {onClear && (
           <button
             type="button"
             className="td-trk__chipbtn"
             onClick={onClear}
-            aria-label={`Unselect ${name}`}
-            title="Unselect the vehicle"
+            aria-label={t('nearby.unselectLabel', { name })}
+            title={t('nearby.unselectTitle')}
           >
             <Icon name="X" size={13} />
           </button>
@@ -164,12 +172,13 @@ export function NearbyDialog({
   now: number;
   onClose: () => void;
 }) {
+  const t = useT(NS);
   const [step, setStep] = useState(NEARBY_START);
   const range = NEARBY_STEPS[step]!;
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const plate = kind.code(row);
-  const title = `Nearby Vehicles — ${row.name}${plate ? ` (${plate})` : ''}`;
+  const title = t('nearby.title', { name: `${row.name}${plate ? ` (${plate})` : ''}` });
   const p = row.position;
   const at = useMemo<[number, number] | null>(() => (p ? [p.lat, p.lng] : null), [p]);
 
@@ -212,7 +221,7 @@ export function NearbyDialog({
             {marker(r)}
             <span className="td-marker__tip">
               <strong>{r.name}</strong>
-              {r.status.label} · {kmText(km)} away
+              {t('nearby.away', { status: statusLabel(r.status.label), d: kmText(km) })}
             </span>
           </>
         ),
@@ -227,12 +236,13 @@ export function NearbyDialog({
             {marker(row)}
             <span className="td-marker__tip">
               <strong>{row.name}</strong>
-              {row.status.label} · {coords(at[0], at[1])}
+              {statusLabel(row.status.label)} · <bdi>{coords(at[0], at[1])}</bdi>
             </span>
           </>
         ),
       },
     ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, near, row, picked, hovered, kind]);
 
   if (!at)
@@ -242,8 +252,8 @@ export function NearbyDialog({
           <span className="td-badge td-badge--lg tone-gray">
             <Icon name="MapPinOff" size={20} />
           </span>
-          <strong>No location yet</strong>
-          <p>{row.name} has not reported a position, so nearby vehicles cannot be found.</p>
+          <strong>{t('nearby.noLocation')}</strong>
+          <p>{t('nearby.noLocationText', { name: row.name })}</p>
         </div>
       </Modal>
     );
@@ -263,10 +273,10 @@ export function NearbyDialog({
           overlay={
             <div className="td-nb__range">
               <label htmlFor={`td-nb-${row.id}`} className="td-nb__range-label">
-                Range in km
+                {t('nearby.range')}
               </label>
               <div className="td-nb__slider">
-                <span className="td-nb__value">{range} km</span>
+                <span className="td-nb__value">{t('unit.km', { n: range })}</span>
                 {/* Fixed steps, applied at once (no Show button), as Grid View's popup. */}
                 <input
                   id={`td-nb-${row.id}`}
@@ -276,7 +286,7 @@ export function NearbyDialog({
                   max={LAST_STEP}
                   step={1}
                   value={step}
-                  aria-valuetext={`${range} km`}
+                  aria-valuetext={t('unit.km', { n: range })}
                   style={{ ['--pct' as string]: `${(step / LAST_STEP) * 100}%` }}
                   onChange={(e) => {
                     setStep(Number(e.target.value));
@@ -292,34 +302,34 @@ export function NearbyDialog({
             </div>
           }
         />
-        <section className="td-nb__list" aria-label="Nearby vehicles">
+        <section className="td-nb__list" aria-label={t('nearby.list')}>
           <div
             className={`td-nb__self tone-${row.status.tone}`}
             role="group"
-            aria-label="Selected vehicle"
+            aria-label={t('nearby.selected')}
           >
-            <small className="td-nb__self-label">Selected vehicle</small>
+            <small className="td-nb__self-label">{t('nearby.selected')}</small>
             <div className="td-nb__self-main">
               {kind.media(row.id, 34)}
               <span className="td-nb__who">
                 <strong title={plate ?? row.name}>{plate ?? row.name}</strong>
-                <SubLine parts={[plate ? row.name : null, `${speed} km/h`, p && ago(p.ts, now)]} />
+                <SubLine parts={[plate ? row.name : null, kmh(speed), p && ago(p.ts, now)]} />
                 <small title={driverText(self)}>
                   <Icon name="UserRound" size={11} /> {driverText(self)}
                 </small>
               </span>
               <span className="td-nb__meta">
-                <Pill tone={row.status.tone}>{row.status.label}</Pill>
+                <Pill tone={row.status.tone}>{statusLabel(row.status.label)}</Pill>
                 <CallButton {...self} />
               </span>
             </div>
           </div>
           <header className="td-nb__head">
             <strong>
-              {near.length} {near.length === 1 ? 'vehicle' : 'vehicles'}
+              {near.length === 1 ? t('nearby.countOne', { n: 1 }) : t('nearby.countMany', { n: near.length })}
             </strong>
             <small>
-              within {range} km of {row.name}
+              {t('nearby.within', { km: range, name: row.name })}
             </small>
           </header>
           {near.length ? (
@@ -345,14 +355,14 @@ export function NearbyDialog({
                       <SubLine
                         parts={[
                           kind.code(r),
-                          `${r.position ? Math.round(r.position.speed ?? 0) : 0} km/h`,
+                          kmh(r.position ? Math.round(r.position.speed ?? 0) : 0),
                           r.position && ago(r.position.ts, now),
                         ]}
                       />
                     </span>
                     <span className="td-nb__meta">
                       <span className="td-nb__km">{kmText(km)}</span>
-                      <Pill tone={r.status.tone}>{r.status.label}</Pill>
+                      <Pill tone={r.status.tone}>{statusLabel(r.status.label)}</Pill>
                     </span>
                   </button>
                   <CallButton {...kind.driverOf(r.id)} />
@@ -364,8 +374,8 @@ export function NearbyDialog({
               <span className="td-badge td-badge--lg tone-gray">
                 <Icon name="Radar" size={20} />
               </span>
-              <strong>No vehicles nearby</strong>
-              <p>Nothing within {range} km. Widen the range.</p>
+              <strong>{t('nearby.none')}</strong>
+              <p>{t('nearby.noneText', { km: range })}</p>
             </div>
           )}
         </section>

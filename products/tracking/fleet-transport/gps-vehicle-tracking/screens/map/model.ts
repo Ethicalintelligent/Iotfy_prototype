@@ -7,6 +7,8 @@
 // the same status on both pages (e.g. Overspeed in Grid View is Overspeed here).
 import { demoRecordFor, demoUpdatedAt } from '../grid/demo';
 import { num, type DemoRecord, type Status as GridStatus } from '../grid/model';
+import { tr } from '@iotify/ui';
+import { NS } from './locales';
 
 /* ------------------------------------------------------------------ vehicles */
 
@@ -48,36 +50,36 @@ export interface Category {
 
 const CATEGORIES: Category[] = (
   [
-    ['FORKLIFT', 'ForkLifts', 'fork_lifts_img.png'],
+    ['FORKLIFT', 'Forklifts', 'fork_lifts_img.png'],
     ['BUS', 'Bus', 'bus_img.png'],
     ['CAR', 'Car', 'car_img.png'],
-    ['SMALL_TRUCK_COVERED', 'Small Truck Covered', 'small_truck_covered_img.png'],
+    ['SMALL_TRUCK_COVERED', 'Small truck covered', 'small_truck_covered_img.png'],
     ['BIKE', 'Bike', 'bike_img.png'],
     ['AUTO', 'Auto', 'auto_img.png'],
     ['BOBCAT', 'Bobcat', 'bobcat_img.png'],
     ['PICKUP_1_CABIN', 'Pickup-1 cabin', 'pickup_1_cabin_img.png'],
     ['TANKER', 'Tanker', 'tanker_img.png'],
     ['LOADER', 'Loader', 'loader_img.png'],
-    ['DUMPER_TRUCK', 'Dumper Truck', 'dumper_truck.png'],
-    ['STREET_SWEEPER', 'Street Sweeper', 'street_sweeper_img.png'],
-    ['TOWED_STREET_SWEEPER', 'Towed Street Sweeper', 'towed_street_sweeper_img.png'],
-    ['ROAD_ROLLER_COMPACTOR', 'Road Roller Compactor', 'road_roller_compactor_img.png'],
+    ['DUMPER_TRUCK', 'Dumper truck', 'dumper_truck.png'],
+    ['STREET_SWEEPER', 'Street sweeper', 'street_sweeper_img.png'],
+    ['TOWED_STREET_SWEEPER', 'Towed street sweeper', 'towed_street_sweeper_img.png'],
+    ['ROAD_ROLLER_COMPACTOR', 'Road roller compactor', 'road_roller_compactor_img.png'],
     ['HOOKLIFT', 'Hooklift', 'hook_lift_img.png'],
-    ['SMALL_TRUCK_UNCOVERED', 'Small Truck Uncovered', 'small_truck_uncovered_img.png'],
+    ['SMALL_TRUCK_UNCOVERED', 'Small truck uncovered', 'small_truck_uncovered_img.png'],
     ['PICKUP_2_CABIN', 'Pickup-2 cabin', 'pickup_2_cabin_img.png'],
-    ['CONCRETE_CARRIER', 'Concrete Carrier', 'concrete_carrier_img.png'],
-    ['CONCRETE_MIXER', 'Concrete Mixer', 'concrete_mixer_img.png'],
-    ['GARBAGE_COMPACTOR', 'Garbage Compactor', 'garbage_compactor_img.png'],
+    ['CONCRETE_CARRIER', 'Concrete carrier', 'concrete_carrier_img.png'],
+    ['CONCRETE_MIXER', 'Concrete mixer', 'concrete_mixer_img.png'],
+    ['GARBAGE_COMPACTOR', 'Garbage compactor', 'garbage_compactor_img.png'],
     ['VAN', 'Van', 'van_img.png'],
     ['SMALL_BUS', 'Small bus', 'small_bus_img.png'],
-    ['VAN_DELIVERY', 'Van Delivery', 'van_delivery_img.png'],
+    ['VAN_DELIVERY', 'Van delivery', 'van_delivery_img.png'],
     ['SCOOTY', 'Scooty', 'scooty_img.png'],
-    ['HEAVY_TRUCK', 'Heavy Truck', 'heavy_truck_img.png'],
+    ['HEAVY_TRUCK', 'Heavy truck', 'heavy_truck_img.png'],
     ['CONCRETE_PUMP', 'Concrete pumping equipment', 'concrete_pumping_equipment_img.png'],
     ['CEMENT_BULKER', 'Cement bulker', 'cement_bulter_img.png'],
     ['CRAWLER_EXCAVATOR', 'Crawler excavator', 'crawler_excavator_img.png'],
-    ['FLATBED_TRUCK', 'Flatbed Truck', 'flatbed_truck_img.png'],
-    ['FIRE_RESCUE_TRUCK', 'Fire&Rescue Truck', 'fire_rescue_truck_img.png'],
+    ['FLATBED_TRUCK', 'Flatbed truck', 'flatbed_truck_img.png'],
+    ['FIRE_RESCUE_TRUCK', 'Fire&rescue truck', 'fire_rescue_truck_img.png'],
   ] as const
 ).map(([id, label, file]) => ({ id, label, image: img(file) }));
 
@@ -170,8 +172,8 @@ export const STATUSES: Record<StatusId, Status> = {
   idle: { id: 'idle', label: 'Idle', tone: 'blue', icon: 'Clock' },
   overspeed: { id: 'overspeed', label: 'Overspeed', tone: 'orange', icon: 'Gauge' },
   towed: { id: 'towed', label: 'Towed', tone: 'teal', icon: 'Truck' },
-  offline: { id: 'offline', label: 'No Transmit', tone: 'dark', icon: 'WifiOff' },
-  never: { id: 'never', label: 'Yet to Transmit', tone: 'gray', icon: 'Hourglass' },
+  offline: { id: 'offline', label: 'No transmit', tone: 'dark', icon: 'WifiOff' },
+  never: { id: 'never', label: 'Yet to transmit', tone: 'gray', icon: 'Hourglass' },
 };
 
 /** Order of the statuses in the filter's status list. */
@@ -244,12 +246,12 @@ export const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLo
 export function ago(ts: string, now = Date.now()) {
   const s = Math.max(0, Math.round((now - Date.parse(ts)) / 1000));
   return s < 60
-    ? 'just now'
+    ? tr(NS, 'ago.now')
     : s < 3600
-      ? `${Math.round(s / 60)} min ago`
+      ? tr(NS, 'ago.min', { n: Math.round(s / 60) })
       : s < 86400
-        ? `${Math.floor(s / 3600)} h ago`
-        : `${Math.floor(s / 86400)} d ago`;
+        ? tr(NS, 'ago.h', { n: Math.floor(s / 3600) })
+        : tr(NS, 'ago.d', { n: Math.floor(s / 86400) });
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -262,7 +264,7 @@ export const clock = (ms: number) => {
 export const clock12 = (ms: number) => {
   const d = new Date(ms);
   const h = d.getHours();
-  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${tr(NS, h < 12 ? 'unit.am' : 'unit.pm')}`;
 };
 
 export const coords = (lat: number, lng: number) => `${lat.toFixed(5)}, ${lng.toFixed(5)}`;

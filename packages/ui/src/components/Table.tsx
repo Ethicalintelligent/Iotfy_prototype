@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cx } from '../cx';
 import { EmptyState } from './basics';
+import { Select } from './fields';
+import { useT } from '../i18n';
 
 export interface Column<Row> {
   /** Column heading. */
@@ -51,6 +53,7 @@ function SelectAll({
   some: boolean;
   onChange: (on: boolean) => void;
 }) {
+  const t = useT('shell');
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = some && !all;
@@ -61,7 +64,7 @@ function SelectAll({
         ref={ref}
         type="checkbox"
         checked={all}
-        aria-label="Select all rows"
+        aria-label={t('table.selectAll')}
         onChange={(e) => onChange(e.target.checked)}
       />
     </label>
@@ -76,13 +79,14 @@ export function Table<Row>({
   rows,
   rowKey,
   onRowClick,
-  empty = 'Nothing here yet.',
+  empty,
   label,
   bare,
   pageSize = 25,
   isSelected,
   selection,
 }: TableProps<Row>) {
+  const t = useT('shell');
   const [size, setSize] = useState<PageSize>(pageSize);
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(rows.length / size));
@@ -137,7 +141,7 @@ export function Table<Row>({
         {rows.length === 0 ? (
           <tr>
             <td colSpan={columns.length + (selection ? 1 : 0)}>
-              <EmptyState>{empty}</EmptyState>
+              <EmptyState>{empty === undefined ? t('table.empty') : empty}</EmptyState>
             </td>
           </tr>
         ) : (
@@ -156,7 +160,7 @@ export function Table<Row>({
                     <input
                       type="checkbox"
                       checked={picked.has(keyAt(r))}
-                      aria-label={selection.rowLabel?.(r) ?? 'Select row'}
+                      aria-label={selection.rowLabel?.(r) ?? t('table.selectRow')}
                       onChange={(e) => toggle(keyAt(r), e.target.checked)}
                     />
                   </label>
@@ -221,6 +225,7 @@ export function Pagination({
   total,
 }: PaginationProps) {
   // first, last, and the pages around the current one
+  const t = useT('shell');
   const nums = [...new Set([1, page - 1, page, page + 1, pageCount])]
     .filter((n) => n >= 1 && n <= pageCount)
     .sort((a, b) => a - b);
@@ -230,15 +235,16 @@ export function Pagination({
     items.push(n);
   });
   return (
-    <nav className="ui-pager" aria-label="Pages">
+    <nav className="ui-pager" aria-label={t('table.pages')}>
       <span className="ui-pager__side">
         {onPageSize && pageSize && (
           <>
-            Rows per page
-            <select
+            {t('table.rowsPerPage')}
+            <Select
+              size="sm"
               className="ui-input"
               value={pageSize}
-              aria-label="Rows per page"
+              aria-label={t('table.rowsPerPage')}
               onChange={(e) => onPageSize(Number(e.target.value) as PageSize)}
             >
               {PAGE_SIZES.map((s) => (
@@ -246,13 +252,16 @@ export function Pagination({
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </>
         )}
         {total != null && pageSize && (
           <span>
-            {Math.min((page - 1) * pageSize + 1, total)}–{Math.min(page * pageSize, total)} of{' '}
-            {total}
+            {t('table.range', {
+              from: Math.min((page - 1) * pageSize + 1, total),
+              to: Math.min(page * pageSize, total),
+              total,
+            })}
           </span>
         )}
       </span>
@@ -262,7 +271,7 @@ export function Pagination({
           className="ui-pager__btn"
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
-          aria-label="Previous page"
+          aria-label={t('table.prev')}
         >
           ‹
         </button>
@@ -286,7 +295,7 @@ export function Pagination({
           className="ui-pager__btn"
           disabled={page >= pageCount}
           onClick={() => onPage(page + 1)}
-          aria-label="Next page"
+          aria-label={t('table.next')}
         >
           ›
         </button>

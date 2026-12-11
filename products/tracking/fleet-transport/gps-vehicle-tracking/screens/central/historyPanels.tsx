@@ -5,9 +5,10 @@
 // (MapHistoryFilter below: one vehicle's date range, stop limit and Vehicle Status).
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon, usePortalRoot } from '../smart-track/kit';
+import { Dropdown, Icon, usePortalRoot } from '../smart-track/kit';
 import { HistoryDateField } from '../tracking/ported/date-field';
 import { addDays, dayStart, isoDay, MAX_DAYS, shortDay } from './analysis';
+import { ct, minText, statusText } from './locales';
 
 export type DateMode = 'today' | 'yesterday' | 'last7' | 'custom';
 /** A date choice: days (yyyy-mm-dd) and optional times ("HH:MM"; null = start / end of the day). */
@@ -24,11 +25,12 @@ export interface MapFilter extends DateChoice {
   st: string[];
 }
 
+/** The modes and their text keys (filters.*), read at render. */
 export const DATE_MODES: [DateMode, string][] = [
-  ['today', 'Today'],
-  ['yesterday', 'Yesterday'],
-  ['last7', 'Last 7 days'],
-  ['custom', 'Custom'],
+  ['today', 'today'],
+  ['yesterday', 'yesterday'],
+  ['last7', 'last7'],
+  ['custom', 'custom'],
 ];
 /** The History Filter's Vehicle Status chips (Running and Towed added in IT-0077). */
 export const VEHICLE_STATUSES: [string, string][] = [
@@ -43,7 +45,7 @@ export const MAP_STOP_LIMITS = [0, 3, 5, 10, 15, 20, 30, 60];
 const pad = (n: number) => String(n).padStart(2, '0');
 const hm12 = (hm: string) => {
   const h = +hm.slice(0, 2);
-  return `${pad(h % 12 || 12)}:${hm.slice(3, 5)} ${h >= 12 ? 'PM' : 'AM'}`;
+  return `${pad(h % 12 || 12)}:${hm.slice(3, 5)} ${h >= 12 ? ct('unit.pm') : ct('unit.am')}`;
 };
 const nowHm = () => {
   const n = new Date();
@@ -78,13 +80,13 @@ export function modeOf(from: string, to: string, today: string, timed = false): 
 /** The date line: one day with its time span (today: up to now), several days as a range. */
 export function dateLine(c: DateChoice, today: string) {
   const ft = hm12(c.ft ?? '00:00');
-  const tt = c.tt ? hm12(c.tt) : c.to === today ? hm12(nowHm()) : '11:59 PM';
+  const tt = c.tt ? hm12(c.tt) : c.to === today ? hm12(nowHm()) : hm12('23:59');
   if (c.from === c.to) return `${shortDay(c.from)} · ${ft} – ${tt}`;
   return `${shortDay(c.from)}, ${ft} – ${shortDay(c.to)}, ${tt}`;
 }
-/** "04 Dec 2026", or "28 Nov – 04 Dec 2026" for a range (the date under a mini map's plate). */
+/** "4 Dec 2026", or "28 Nov 2026 – 4 Dec 2026" for a range (the date under a mini map's plate). */
 export const rangeText = (from: string, to: string) =>
-  from === to ? shortDay(from) : `${shortDay(from).slice(0, 6)} – ${shortDay(to)}`;
+  from === to ? shortDay(from) : `${shortDay(from)} – ${shortDay(to)}`;
 
 /** The replay window of a date choice: From day + time to To day + time, never after now. */
 export function choiceWindow(c: Pick<DateChoice, 'from' | 'to' | 'ft' | 'tt'>) {
@@ -119,7 +121,7 @@ export function DateBlock({
   const custom = value.mode === 'custom';
   return (
     <>
-      <div className="mt-dseg" role="radiogroup" aria-label="Date">
+      <div className="mt-dseg" role="radiogroup" aria-label={ct('filters.date')}>
         {DATE_MODES.map(([m, label]) => (
           <button
             key={m}
@@ -139,7 +141,7 @@ export function DateBlock({
               } else onChange(presetChoice(m, today));
             }}
           >
-            {label}
+            {ct(`filters.${label}`)}
           </button>
         ))}
       </div>
@@ -177,7 +179,7 @@ export function StatusChips({
   className: string;
 }) {
   return (
-    <div className={className} role="group" aria-label="Vehicle Status">
+    <div className={className} role="group" aria-label={ct('filters.vehicleStatus')}>
       {VEHICLE_STATUSES.map(([id, label]) => {
         const on = value.includes(id);
         return (
@@ -194,11 +196,44 @@ export function StatusChips({
               )
             }
           >
-            {label}
+            {statusText(id, label)}
           </button>
         );
       })}
     </div>
+  );
+}
+
+/**
+ * 9 Dec 2026 (Heeba): the History Filters' Stop limit icon: a filled stop sign with a white clock (an
+ * action / filter icon; the former outlined square looked like a tick box). Same function.
+ */
+export function StopLimitIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      style={{ display: 'block' }}
+    >
+      <path
+        d="M8.1 2h7.8L22 8.1v7.8L15.9 22H8.1L2 15.9V8.1Z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff" strokeWidth="1.9" />
+      <path
+        d="M12 9v3.2l2 1.3"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -207,14 +242,15 @@ export function HRow({
   label,
   children,
 }: {
-  icon: string;
+  /** an icon name, or an icon element (Stop limit) */
+  icon: string | ReactNode;
   label: string;
   children?: ReactNode;
 }) {
   return (
     <div className="mt-hrow">
       <span className="mt-vf__icon" aria-hidden="true">
-        <Icon name={icon} size={15} />
+        {typeof icon === 'string' ? <Icon name={icon} size={15} /> : icon}
       </span>
       <span className="mt-hrow__lbl">{label}</span>
       {children}
@@ -274,13 +310,13 @@ export function MapHistoryFilter({
       ref={panel}
       className="mt-mhf"
       role="dialog"
-      aria-label={`History Filter · ${plate}`}
+      aria-label={ct('filters.mapFilterOf', { plate })}
       style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
     >
       <div className="mt-mhf__h">
-        <b>History Filter</b>
+        <b>{ct('filters.historyFilter')}</b>
         <small>{plate}</small>
-        <button type="button" className="mt-mhf__x" aria-label="Close" onClick={onClose}>
+        <button type="button" className="mt-mhf__x" aria-label={ct('common.close')} onClick={onClose}>
           <Icon name="X" size={13} />
         </button>
       </div>
@@ -288,29 +324,26 @@ export function MapHistoryFilter({
         <span className="mt-vf__icon" aria-hidden="true">
           <Icon name="CalendarDays" size={15} />
         </span>
-        <span className="mt-hrow__lbl">Date</span>
+        <span className="mt-hrow__lbl">{ct('filters.date')}</span>
       </div>
       <DateBlock value={s} today={today} onChange={(c) => setS((x) => ({ ...x, ...c }))} />
       <div style={{ height: 8 }} />
-      <HRow icon="Square" label="Stop limit">
-        <select
-          className="mt-mhf__sel"
-          aria-label="Stop limit"
-          value={s.stop}
-          onChange={(e) => setS((x) => ({ ...x, stop: Number(e.target.value) }))}
-        >
-          {MAP_STOP_LIMITS.map((m) => (
-            <option key={m} value={m}>
-              {m} min
-            </option>
-          ))}
-        </select>
+      <HRow icon={<StopLimitIcon />} label={ct('filters.stopLimit')}>
+        {/* The page's themed dropdown, not the browser's list (9 Dec 2026, Heeba) */}
+        <Dropdown
+          className="mt-stop-ddl"
+          menuClassName="td-pop__menu--over"
+          aria-label={ct('filters.stopLimit')}
+          value={String(s.stop)}
+          onChange={(v) => setS((x) => ({ ...x, stop: Number(v) }))}
+          options={MAP_STOP_LIMITS.map((m) => ({ value: String(m), label: minText(m) }))}
+        />
       </HRow>
       <div className="mt-hrow is-status">
         <span className="mt-vf__icon" aria-hidden="true">
           <Icon name="Activity" size={15} />
         </span>
-        <span className="mt-hrow__lbl">Vehicle Status</span>
+        <span className="mt-hrow__lbl">{ct('filters.vehicleStatus')}</span>
       </div>
       <StatusChips
         className="mt-hchips mt-hchips--map"
@@ -319,16 +352,16 @@ export function MapHistoryFilter({
       />
       <div className="mt-mhf__foot">
         <button type="button" onClick={() => setS(defaults)}>
-          Reset
+          {ct('common.reset')}
         </button>
         <button
           type="button"
           className="is-go"
           disabled={!ok}
-          title={ok ? undefined : `Choose up to ${MAX_DAYS} days, ending today at the latest`}
+          title={ok ? undefined : ct('filters.badDaysTitle', { max: MAX_DAYS })}
           onClick={() => onApply(s)}
         >
-          Submit
+          {ct('common.submit')}
         </button>
       </div>
     </div>,

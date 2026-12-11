@@ -1,8 +1,8 @@
 // MVTS - Configuration (28) › Partner portal › Subscriptions (the design's cdSubsView), as React.
-// By partner type (IT-0082): platform staff assign platform plans (read-only Platform plans);
+// By partner type (IT-0084): platform staff assign platform plans (read-only Platform plans);
 // a partner with its own brand (Falcon Telematics) sees its platform allowance and owns its plans
 // (Your plans: New plan, Edit). The design's platform-managed partner (Requests to the platform) is
-// not used (developer's decision, IT-0082).
+// not used (developer's decision, IT-0084).
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';

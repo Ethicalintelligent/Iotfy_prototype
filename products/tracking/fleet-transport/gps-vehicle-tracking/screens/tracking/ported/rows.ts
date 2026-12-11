@@ -5,6 +5,7 @@
 import React, { useMemo } from 'react';
 import { useCan, useGroups, useLivePositions, useTrackingAssets } from '../runtime';
 import { liveStatus, statusOf, useNow } from './format';
+import { T, val } from '../locales';
 
 export function useTrackRows(e?: any, t: any = true, n: any = 0) {
   const { assetType: r, assets: i, profile: s, lastSeen: a } = e,
@@ -85,7 +86,11 @@ export const SPEED_BANDS: any = [
 
 export const IGNITION_FIELD: any = {
   id: 'ignition',
-  label: 'Ignition',
+  get label() {
+    return T('filter.ignition');
+  },
+  // option labels are the stored filter values (kept English); shown in the active language
+  optionText: (v?: any) => (v === 'Not reported' ? T('filter.notReported') : val(v)),
   options: [
     {
       value: 'on',
@@ -104,7 +109,9 @@ export const IGNITION_FIELD: any = {
 
 export const SPEED_FIELD: any = {
   id: 'speed',
-  label: 'Speed',
+  get label() {
+    return T('filter.speed');
+  },
   options: SPEED_BANDS.map(([e, t]: any) => ({
     value: e,
     label: t,
@@ -135,11 +142,11 @@ export function useListFilterFields(e?: any, t: any = []) {
       const a = new Map<any, any>((n.data ?? []).map((c?: any) => [c.id, c.name]));
       return {
         id: 'group',
-        label: 'Group',
+        label: T('filter.group'),
         options: s
           .map((c?: any) => ({
             value: c,
-            label: c === UNGROUPED ? 'Ungrouped' : (a.get(c) ?? `Group ${c.slice(0, 8)}`),
+            label: c === UNGROUPED ? T('filter.ungrouped') : (a.get(c) ?? T('filter.groupN', { id: c.slice(0, 8) })),
           }))
           .sort((c?: any, f?: any) =>
             c.value === UNGROUPED

@@ -1,6 +1,7 @@
 // Data side of the original's report grid (`td-mg`): column definition, layout, search,
 // per-column text/number conditions, sorting and grouping. Same rules as the original.
 import type { ReactNode } from 'react';
+import { rt } from '../locales';
 
 export type Row = Record<string, unknown> & { __k: string };
 
@@ -170,8 +171,9 @@ function predicate(f?: ColumnFilter): ((v: string) => boolean) | null {
 }
 
 const OP_LABEL = new Map([...TEXT_OPS, ...NUMBER_OPS].map((o) => [o.value, o.label]));
+const opLabel = (op: string) => rt(`ops.${op}`, { defaultValue: OP_LABEL.get(op) ?? op });
 function describe(c: Condition) {
-  const label = OP_LABEL.get(c.op) ?? c.op;
+  const label = opLabel(c.op);
   if (c.op === 'blank' || c.op === 'notBlank') return label;
   if (c.op === 'between') return `${label} ${c.value?.trim()}–${c.to?.trim()}`;
   if (NUMERIC.has(c.op)) return `${label} ${c.value?.trim()}`;
@@ -181,7 +183,7 @@ function describe(c: Condition) {
 export const describeFilter = (f?: ColumnFilter) =>
   activeConditions(f)
     .map(describe)
-    .join(f?.join === 'or' ? ' or ' : ' and ');
+    .join(f?.join === 'or' ? rt('grid.joinOr') : rt('grid.joinAnd'));
 
 export const activeColumnFilters = (f?: Record<string, ColumnFilter>) =>
   Object.fromEntries(Object.entries(f ?? {}).filter(([, v]) => filterActive(v)));

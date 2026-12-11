@@ -1,5 +1,9 @@
 // Day and time helpers of the original Reports page: days are "yyyy-mm-dd" strings in the
 // company's time zone (Sample Company A: Asia/Riyadh, as in the original's demo company).
+import { activeLanguage } from '@iotify/ui';
+import { fmtDate, fmtIsoDate } from '../shared/time';
+import { rt } from './locales';
+
 export const ZONE = 'Asia/Riyadh';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -52,16 +56,17 @@ export function addDays(day: string, n: number): string {
   return `${s.getUTCFullYear()}-${pad(s.getUTCMonth() + 1)}-${pad(s.getUTCDate())}`;
 }
 
-/** "2h 05m", "3d 4h", "45s" (the original's duration format). */
+/** "2h 05m", "3d 4h", "45s" (the original's duration format; Arabic "2س 05د"). */
 export function duration(seconds: number | null | undefined): string {
   if (seconds == null) return '';
-  if (seconds < 60) return `${Math.round(seconds)}s`;
+  const [s, m, hr, d] = ['s', 'm', 'h', 'd'].map((u) => rt(`unit.${u}`));
+  if (seconds < 60) return `${Math.round(seconds)}${s}`;
   const min = Math.floor(seconds / 60);
-  if (min < 60) return `${min}m`;
+  if (min < 60) return `${min}${m}`;
   const h = Math.floor(min / 60);
   return h < 24
-    ? `${h}h ${String(min % 60).padStart(2, '0')}m`
-    : `${Math.floor(h / 24)}d ${h % 24}h`;
+    ? `${h}${hr} ${String(min % 60).padStart(2, '0')}${m}`
+    : `${Math.floor(h / 24)}${d} ${h % 24}${hr}`;
 }
 
 export interface Formats {
@@ -72,25 +77,26 @@ export interface Formats {
 }
 
 export function formats(assetLabel: string, h24: boolean): Formats {
-  const dayFmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: ZONE,
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  // Dates "3 Dec 2026" (the one date look, 9 Dec 2026; ZONE is the company zone of shared/time.ts).
+  const dayFmt = { format: (d: Date) => fmtDate(d) };
   const timeFmt = new Intl.DateTimeFormat(h24 ? 'en-GB' : 'en-US', {
     timeZone: ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hour12: !h24,
   });
-  const time = (iso: string | null | undefined) => (iso ? timeFmt.format(new Date(iso)) : '');
+  const ar = activeLanguage() === 'ar';
+  // Arabic: the same clock with ص / م for AM / PM.
+  const time = (iso: string | null | undefined) => {
+    if (!iso) return '';
+    const t = timeFmt.format(new Date(iso));
+    return ar ? t.replace('AM', 'ص').replace('PM', 'م') : t;
+  };
   return {
     assetLabel,
     day: (day) => {
       if (!day) return '';
-      const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);
-      return dayFmt.format(new Date(Date.UTC(y, m - 1, d, 12)));
+      return fmtIsoDate(day);
     },
     time,
     stamp: (iso) => (iso ? `${dayFmt.format(new Date(iso))}, ${time(iso)}` : ''),

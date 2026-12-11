@@ -1,0 +1,52 @@
+/* IT-0085 (Heeba, 8 Dec 2026): Manage, Reports and Ticket Management use Tracking's compact page spacing
+   (tracking/tracking.fix.css): the content starts 3px above the page frame (10px below the header row),
+   8px from the sides and the bottom, 8px between the page's rows; the frame does not clip it. Their toolbars
+   stay in their own row. The header search is the slim one (shared/header-26.css). */
+:is(.st-manage, .st-reports, .st-tickets)[data-st][data-st][data-st][data-fit] {
+  overflow: visible;
+}
+:is(.st-manage, .st-reports, .st-tickets)[data-fit] .td-content {
+  padding: 0 8px 8px;
+  margin-top: calc(-3px * var(--st-unzoom, 1));
+  gap: 8px;
+}
+
+/* Page search, filters and tool buttons of Manage and Reports: Tracking's sizes (tracking/tracking.fix.css,
+   list search and filter button). Search 34px, 1px grey outline (no shadow), 12px side padding, 13px text,
+   14px icon; filter button 44 × 34 with Tracking's mint look (open: brand gradient); tool buttons 34px with
+   14px icons. (Ticket Management's controls follow its own approved design since IT-0086: tickets/ref.css.) */
+:is(.st-manage, .st-reports)[data-st][data-st] .td-manage__bar.td-manage__bar > .td-gv__search {
+  height: 34px;
+  padding: 0 12px;
+  gap: 8px;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e6e9ed, #e6e9ed);
+}
+:is(.st-manage, .st-reports)[data-st][data-st] .td-manage__bar.td-manage__bar > .td-gv__search input {
+  font-size: 13px;
+}
+:is(.st-manage, .st-reports)[data-st][data-st] .td-manage__bar.td-manage__bar > .td-gv__search > svg,
+:is(.st-manage, .st-reports)[data-st][data-st] .td-manage__bar.td-manage__bar :is(.td-manage__tool, .td-manage__icon, .td-manage__add, .td-filter-btn) svg {
+  width: 14px;
+  height: 14px;
+}
+.st-reports[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn {
+  width: 44px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--stx-bg-e8f5ef, #e8f5ef);
+  box-shadow: inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #a9d8c3);
+  color: var(--stx-fg-12955f, #12955f);
+}
+.st-reports[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn:is([aria-expanded='true'], .is-on) {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow:
+    0 0 0 1.5px #03ad86,
+    0 0 10px rgba(3, 173, 134, 0.45);
+  color: #fff;
+}
+/* the funnel stays white on the gradient (the generic "selected tool" rule made it green on green) */
+.st-reports[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn:is([aria-expanded='true'], .is-on) > svg {
+  color: #fff;
+}

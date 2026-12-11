@@ -8,6 +8,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useNextIds, useSaveBatch, type Batch } from '@iotify/data';
 import { nid, useFleetAssets, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import type { ScreenContext } from '@iotify/app-kit';
+import { useLanguage, useT } from '@iotify/ui';
 import {
   Card,
   ErrorState,
@@ -22,6 +23,7 @@ import {
   Dropdown,
 } from '../smart-track/kit';
 import './groups.css';
+import { NS } from './locales';
 
 interface Group {
   id: string;
@@ -61,12 +63,14 @@ export default function GroupsScreen({ companyId, readOnly }: ScreenContext) {
   const [deleting, setDeleting] = useState<Group | null>(null);
   const rows = tree(groups);
   const names = new Map(groups.map((g) => [g.id, g.name]));
+  const t = useT(NS);
+  const { dir } = useLanguage();
 
   return (
     <SmartTrackPage scope="st-groups">
       <Card
-        title="Groups"
-        subtitle="Branches or teams. A user limited to a group sees its assets and those of its sub-groups."
+        title={t('title')}
+        subtitle={t('subtitle')}
         icon="List"
         tone="orange"
         actions={
@@ -77,7 +81,7 @@ export default function GroupsScreen({ companyId, readOnly }: ScreenContext) {
               onClick={() => setEditing('new')}
             >
               <Icon name="Plus" size={16} />
-              Add group
+              {t('add')}
             </button>
           )
         }
@@ -91,23 +95,23 @@ export default function GroupsScreen({ companyId, readOnly }: ScreenContext) {
             rows={rows}
             rowKey={(r) => r.g.id}
             onRowClick={canEdit ? (r) => setEditing(r.g) : undefined}
-            empty="No groups yet. Without groups every user sees the whole company."
+            empty={t('empty')}
             columns={[
               {
                 key: 'name',
-                header: 'Group',
+                header: t('col.group'),
                 render: ({ g, depth }) => (
-                  <strong style={{ paddingLeft: depth * 20 }}>
-                    {depth > 0 && '└ '}
+                  <strong style={{ paddingInlineStart: depth * 20 }}>
+                    {depth > 0 && (dir === 'rtl' ? '┘ ' : '└ ')}
                     {g.name}
                   </strong>
                 ),
               },
               {
                 key: 'parent',
-                header: 'Parent',
+                header: t('col.parent'),
                 render: ({ g }) =>
-                  g.parentId ? names.get(g.parentId) : <span className="muted">Top level</span>,
+                  g.parentId ? names.get(g.parentId) : <span className="muted">{t('topLevel')}</span>,
               },
               ...(canEdit
                 ? [
@@ -119,7 +123,7 @@ export default function GroupsScreen({ companyId, readOnly }: ScreenContext) {
                         <button
                           type="button"
                           className="td-icon-btn td-icon-btn--sm tone-red"
-                          aria-label={`Delete ${g.name}`}
+                          aria-label={t('deleteNamed', { name: g.name })}
                           onClick={(e) => {
                             e.stopPropagation();
                             setDeleting(g);
@@ -181,6 +185,7 @@ function GroupForm({
   const [name, setName] = useState(group?.name ?? '');
   const [parentId, setParentId] = useState(group?.parentId ?? '');
   const [errors, setErrors] = useState<{ name?: string }>({});
+  const t = useT(NS);
 
   // A group cannot move under itself or one of its own sub-groups.
   const blocked = new Set<string>();
@@ -200,7 +205,7 @@ function GroupForm({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const clean = name.trim();
-    if (!clean) return setErrors({ name: 'Required' });
+    if (!clean) return setErrors({ name: t('required') });
     setErrors({});
     const now = new Date().toISOString();
     const batch: Batch = group
@@ -245,13 +250,13 @@ function GroupForm({
 
   return (
     <Modal
-      title={group ? `Edit ${group.name}` : 'Add group'}
+      title={group ? t('editTitle', { name: group.name }) : t('addTitle')}
       onClose={onClose}
       width={520}
       footer={
         <>
           <button type="button" className="td-btn td-btn--ghost" onClick={onClose}>
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type="submit"
@@ -259,7 +264,7 @@ function GroupForm({
             className="td-btn td-btn--primary"
             disabled={save.isPending}
           >
-            {save.isPending ? 'Saving…' : 'Save'}
+            {save.isPending ? t('saving') : t('save')}
           </button>
         </>
       }
@@ -267,22 +272,22 @@ function GroupForm({
       <form id="group-form" onSubmit={submit} noValidate className="gp-stack">
         {save.isError && <ErrorState message={save.error.message} />}
         <FormGrid>
-          <Field label="Name" required error={errors.name}>
+          <Field label={t('name')} required error={errors.name}>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={120}
               autoFocus
-              placeholder="e.g. Riyadh branch"
+              placeholder={t('namePh')}
             />
           </Field>
-          <Field label="Parent group">
+          <Field label={t('parent')}>
             <Dropdown
               block
               className="gp-ddl"
               value={parentId}
               onChange={setParentId}
-              placeholder="None (top level)"
+              placeholder={t('parentNone')}
               options={tree(all)
                 .filter(({ g }) => !blocked.has(g.id))
                 .map(({ g, depth }) => ({ value: g.id, label: `${'— '.repeat(depth)}${g.name}` }))}
@@ -308,11 +313,12 @@ function DeleteGroup({
   const save = useSaveBatch();
   const namedBy = useNamedBy(companyId);
   const [refused, setRefused] = useState<string | null>(null);
+  const t = useT(NS);
 
   const remove = () => {
     // Same rule as the original: sub-groups must be moved or deleted first.
     if (all.some((g) => g.parentId === group.id))
-      return setRefused('Move or delete the subgroups first');
+      return setRefused(t('subgroupsFirst'));
     setRefused(null);
     const linked = namedBy(group.name);
     const updates: Batch['updates'] = [];
@@ -334,13 +340,13 @@ function DeleteGroup({
 
   return (
     <Modal
-      title="Delete group"
+      title={t('deleteTitle')}
       onClose={onClose}
       width={440}
       footer={
         <>
           <button type="button" className="td-btn td-btn--ghost" onClick={onClose}>
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type="button"
@@ -348,13 +354,15 @@ function DeleteGroup({
             disabled={save.isPending}
             onClick={remove}
           >
-            {save.isPending ? 'Deleting…' : 'Delete'}
+            {save.isPending ? t('deleting') : t('delete')}
           </button>
         </>
       }
     >
       <p style={{ margin: 0 }}>
-        Delete <strong>{group.name}</strong>? Sub-groups must be moved or deleted first.
+        {t('deleteBefore')}
+        <strong>{group.name}</strong>
+        {t('deleteAfter')}
       </p>
       {(refused || save.isError) && <ErrorState message={refused ?? save.error!.message} />}
     </Modal>

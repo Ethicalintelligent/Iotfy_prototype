@@ -247,6 +247,7 @@ export function RecordCard<R extends object>({
   onDelete,
   deleteLabel,
   actions,
+  aside,
 }: {
   title: ReactNode;
   edit: RecordEdit<R>;
@@ -257,33 +258,49 @@ export function RecordCard<R extends object>({
   deleteLabel?: string;
   /** Extra actions beside Edit (button actions that save at once). */
   actions?: ReactNode;
+  /**
+   * Shown under the Edit button, right edges aligned, level with the title's last line
+   * (e.g. the record's status pill).
+   */
+  aside?: ReactNode;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const buttons = (
+    <Stack gap={8}>
+      {!edit.editing && actions}
+      {edit.editing ? (
+        <>
+          <Button onClick={edit.discard}>{edit.dirty ? 'Cancel' : 'Done'}</Button>
+          {edit.dirty && (
+            <Button variant="primary" disabled={edit.saving} onClick={() => void edit.save()}>
+              {edit.saving ? 'Saving…' : edit.error ? 'Try again' : 'Save'}
+            </Button>
+          )}
+        </>
+      ) : (
+        edit.canEdit && (
+          <Button icon="edit" onClick={edit.start}>
+            Edit
+          </Button>
+        )
+      )}
+    </Stack>
+  );
   return (
     <Card
       title={title}
+      className={aside ? 'ak-reccard--aside' : undefined}
       actions={
-        <Stack gap={8}>
-          {!edit.editing && actions}
-          {edit.editing ? (
-            <>
-              <Button onClick={edit.discard}>{edit.dirty ? 'Cancel' : 'Done'}</Button>
-              {edit.dirty && (
-                <Button variant="primary" disabled={edit.saving} onClick={() => void edit.save()}>
-                  {edit.saving ? 'Saving…' : edit.error ? 'Try again' : 'Save'}
-                </Button>
-              )}
-            </>
-          ) : (
-            edit.canEdit && (
-              <Button icon="edit" onClick={edit.start}>
-                Edit
-              </Button>
-            )
-          )}
-        </Stack>
+        aside ? (
+          <div className="ak-recactions">
+            {buttons}
+            {aside}
+          </div>
+        ) : (
+          buttons
+        )
       }
     >
       {children}

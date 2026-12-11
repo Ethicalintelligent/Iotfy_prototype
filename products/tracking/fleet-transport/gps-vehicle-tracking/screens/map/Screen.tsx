@@ -10,7 +10,7 @@
 // options in the filter panel.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
-import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
+import { ErrorState, Icon, Loading, SmartTrackPage, stTheme } from '../smart-track/kit';
 import './map.css';
 import './map.fix.css';
 import '../shared/header-26.css';
@@ -60,6 +60,11 @@ import { useThemedTooltips } from '../grid/useThemedTooltips';
 import type { DemoRecord } from '../grid/model';
 import { VehiclePopups, type OpenPopup } from '../grid/popups';
 import { PickedCard, withMapLive, type PickedInfo } from './PickedCard';
+import { fuelBadge, fuelTag, fuelTile, fuelWords, isLowFuel, lowFuelChip, useFuelRecords } from './fuel';
+import type { Fuel } from '../shared/fuel';
+import { tr, useT } from '@iotify/ui';
+import { SHARED_NS, statusLabel } from '../shared/status';
+import { NS, word } from './locales';
 
 /* ------------------------------------------------------------------ pictures */
 
@@ -134,7 +139,8 @@ function useMapFit() {
       const header = document.querySelector('.ui-ph');
       const tpage = el.querySelector('.td-tpage');
       const ctl = [
-        header?.querySelector('[aria-label="Vehicle status"]'),
+        // the header pills' group (its label is in the language shown)
+        header?.querySelector(`[aria-label="${tr(SHARED_NS, 'pill.group')}"]`),
         header?.querySelector('.ui-hsearch'),
       ]
         .filter((x): x is Element => !!x)
@@ -205,22 +211,24 @@ const HEADER_BOX = {
 /* ------------------------------------------------------------------ AC / belt tags */
 
 /** Tracking's card tags (same colours, icons and words), built from the Grid View record. */
+/* dark-vars: bg, fg (tools/design-import/dark-vars.cjs) */
 const TAG_LOOK = {
-  blue: ['#E8F1FF', '#0363FF'],
-  gray: ['#EEF0F2', '#4B5563'],
-  green: ['#E9F7F0', '#009863'],
-  red: ['#FDECEC', '#F90507'],
+  blue: ['var(--stx-bg-e8f1ff, #E8F1FF)', 'var(--stx-fg-0363ff, #0363FF)'],
+  gray: ['var(--stx-bg-eef0f2, #EEF0F2)', 'var(--stx-fg-4b5563, #4B5563)'],
+  green: ['var(--stx-bg-e9f7f0, #E9F7F0)', 'var(--stx-fg-009863, #009863)'],
+  red: ['var(--stx-bg-fdecec, #FDECEC)', 'var(--stx-fg-f90507, #F90507)'],
 } as const;
 function cardTags(r: DemoRecord | undefined) {
   if (!r) return [];
   const tags: { key: string; icon: string; text: string; tone: keyof typeof TAG_LOOK; title: string }[] = [];
-  if (r.ac === 'On') tags.push({ key: 'ac', icon: 'Snowflake', text: 'AC On', tone: 'blue', title: 'AC: On' });
+  const tx = (k: string) => tr(NS, `tag.${k}`);
+  if (r.ac === 'On') tags.push({ key: 'ac', icon: 'Snowflake', text: tx('acOn'), tone: 'blue', title: tx('acOnTitle') });
   else if (r.ac === 'Off')
-    tags.push({ key: 'ac', icon: 'Snowflake', text: 'AC Off', tone: 'gray', title: 'AC: Off' });
+    tags.push({ key: 'ac', icon: 'Snowflake', text: tx('acOff'), tone: 'gray', title: tx('acOffTitle') });
   if (r.seatbelt === 'Fastened')
-    tags.push({ key: 'belt', icon: 'Armchair', text: 'Belt Fastened', tone: 'green', title: 'Seatbelt: Fastened' });
+    tags.push({ key: 'belt', icon: 'Armchair', text: tx('beltOn'), tone: 'green', title: tx('beltOnTitle') });
   else if (r.seatbelt === 'Unfastened')
-    tags.push({ key: 'belt', icon: 'Armchair', text: 'Belt Unfastened', tone: 'red', title: 'Seatbelt: Unfastened' });
+    tags.push({ key: 'belt', icon: 'Armchair', text: tx('beltOff'), tone: 'red', title: tx('beltOffTitle') });
   return tags;
 }
 
@@ -246,17 +254,21 @@ function filterWords(fields: FilterField[], f: Applied, status: string) {
     ...SECTIONS.flatMap((s) => s.fields),
     ...fields.map((x) => x.id).filter((id) => !SECTIONS.some((s) => s.fields.includes(id))),
   ];
-  const picked = f.picked ? [`${f.picked.length} vehicle${f.picked.length === 1 ? '' : 's'}`] : [];
+  const picked = f.picked
+    ? [f.picked.length === 1 ? tr(NS, 'page.pickedOne', { n: 1 }) : tr(NS, 'page.pickedMany', { n: f.picked.length })]
+    : [];
   return [
     ...order.flatMap((k) => {
       if (k === STATUS_FIELD)
         return (status !== 'all' ? [status] : (f.statuses ?? [])).map(
-          (s) => STATUSES[s as StatusId].label,
+          (s) => statusLabel(STATUSES[s as StatusId].label),
         );
       if (k === VEHICLES_FIELD) return picked;
       const field = byId.get(k);
       return field
-        ? (f.fields[field.id] ?? []).map((v) => (ON_OFF_LABELS.has(v) ? `${field.label} ${v}` : v))
+        ? (f.fields[field.id] ?? []).map((v) =>
+            ON_OFF_LABELS.has(v) ? tr(NS, 'page.fieldValue', { field: word(field.label), value: word(v) }) : word(v),
+          )
         : [];
     }),
     ...picked,
@@ -266,6 +278,7 @@ function filterWords(fields: FilterField[], f: Applied, status: string) {
 /* ------------------------------------------------------------------ page */
 
 export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) {
+  const t = useT(NS);
   const live = useFleetLive(companyId, assetGroup);
   // IT-0044: the indicator icons (marker tooltips) show Grid View's dark tooltip.
   useThemedTooltips('.st-map .vh-mapview__ind');
@@ -286,7 +299,16 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     () => new Map([...grid.byId.values()].map((r) => [r.name, r])),
     [grid.byId],
   );
-  const gridRecord = (id: string, name: string) => grid.byId.get(id) ?? gridByName.get(name);
+  // Fuel design (8 Dec 2026): the Grid View records with today's fuel (Grid View's own withFuel, same numbers), also
+  // given to the Grid View popups the details card opens.
+  const fuelRecs = useFuelRecords(companyId, assetGroup, grid.byId);
+  const gridRecord = (id: string, name: string) => {
+    const rec = grid.byId.get(id) ?? gridByName.get(name);
+    return rec ? (fuelRecs.get(String(rec.id)) ?? rec) : undefined;
+  };
+  const fuelOf = (r: Row): Fuel | undefined => gridRecord(r.id, r.name)?.fuel;
+  // The design's "Low fuel" chip in the Vehicle List: only vehicles with low fuel or a fuel drain.
+  const [lowFuel, setLowFuel] = useState(false);
 
   const byId = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
   // Every vehicle is a row, also one that has not sent a position yet: Yet to Transmit, listed without a map pin
@@ -307,7 +329,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
       if (!byId.has(p.assetId))
         out.push({
           id: p.assetId,
-          name: `Vehicle ${p.assetId.slice(0, 8)}`,
+          name: tr(NS, 'page.vehicleFallback', { id: p.assetId.slice(0, 8) }),
           position: p,
           status: statusOf(p, now, undefined),
         });
@@ -343,33 +365,33 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     return [
       person(
         'manager',
-        'Fleet Manager',
+        'Fleet manager',
         'Network',
         sortedUnique(vehicles.map((v) => v.fleetManager)),
-        'Select Fleet Manager',
+        'Select fleet manager',
       ),
       person(
         'supervisor',
         'Supervisor',
         'Users',
         sortedUnique(vehicles.map((v) => v.supervisor)),
-        'Select Supervisor',
+        'Select supervisor',
       ),
       person(
         'operator',
-        'Vehicle Operator',
+        'Vehicle operator',
         'UserRound',
         sortedUnique(vehicles.map((v) => v.operator?.name.trim() ?? '')),
-        'Select vehicle Operator',
+        'Select vehicle operator',
       ),
       {
         id: 'type',
-        label: 'Vehicle Type',
+        label: 'Vehicle type',
         icon: 'Box',
         options: [...new Set(vehicles.map((v) => guessCategory(v).label))].sort(),
       },
       { id: 'ac', label: 'AC', icon: 'Snowflake', options: ['On', 'Off'] },
-      { id: 'seatbelt', label: 'Seat Belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
+      { id: 'seatbelt', label: 'Seat belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
       { id: 'door', label: 'Door', icon: 'DoorOpen', options: ['Open', 'Closed'] },
       {
         id: 'ignition',
@@ -392,7 +414,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
       ...sensorAttrs(telemetry.get(r.id)),
     };
   };
-  const groupOf = (id: string) => (live.hasGroups ? byId.get(id)?.group || 'Ungrouped' : undefined);
+  const groupOf = (id: string) => (live.hasGroups ? byId.get(id)?.group || t('page.ungrouped') : undefined);
 
   const q = search.trim().toLowerCase();
   const keep = (r: Row) =>
@@ -408,6 +430,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const statusFilter = status === 'all' ? null : status;
   const shown = matching
     .filter((r) => !statusFilter || r.status.id === statusFilter)
+    .filter((r) => !lowFuel || isLowFuel(fuelOf(r)))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   // The picked vehicle (bug sheet 4 Dec 2026, #38): clicking it again, × on its chip, a click on the map or Escape
   // unselect it, and it is unselected when the search, a filter or a status pill takes it out of the list, so the chip
@@ -467,7 +490,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   );
   const statusOptions = PROFILE_ORDER.map((id) => ({
     id,
-    label: `${STATUSES[id].label} (${fmt(rows.filter((r) => r.status.id === id).length)})`,
+    label: `${statusLabel(STATUSES[id].label)} (${fmt(rows.filter((r) => r.status.id === id).length)})`,
   }));
   // Grid View's records with Map View's live data for the popups the details card opens (bug sheet 4 Dec 2026, #19),
   // built when a popup opens (the popups switch between these vehicles), not on every refresh, as Centralized
@@ -487,7 +510,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   if (live.loading)
     return (
       <SmartTrackPage scope="st-map">
-        <Loading label="Loading live vehicles…" />
+        <Loading label={t('page.loading')} />
       </SmartTrackPage>
     );
   if (live.error)
@@ -519,6 +542,8 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     const top = Math.round(r.top);
     return {
       right: Math.round(r.left - 8),
+      // Arabic (right to left): the list is on the left, so the panel opens to the right of the button
+      ...(document.documentElement.dir === 'rtl' ? { left: Math.round(r.right + 8) } : {}),
       top,
       height: Math.round(document.documentElement.clientHeight - top - 12),
     };
@@ -538,7 +563,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
       return cat ? (
         <Img
           src={cat.image}
-          alt={cat.label}
+          alt={word(cat.label)}
           width={33}
           height={33}
           className="vh-nearby__img"
@@ -560,7 +585,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
       lng: p.lng,
       tone: r.status.tone,
       title: r.name,
-      sub: `${r.status.label} · ${fmt(speed)} km/h · ${ago(p.ts, now)}`,
+      sub: `${statusLabel(r.status.label)} · ${t('unit.kmh', { n: fmt(speed) })} · ${ago(p.ts, now)}${fuelWords(fuelOf(r))}`,
       indicators: deviceIndicators(live.records.get(r.id)),
       vehicle: {
         plate: plate(r.id) ?? byId.get(r.id)?.name ?? '',
@@ -569,8 +594,9 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
         speed,
         label: true,
         selected: selected === r.id,
-        statusLabel: r.status.label,
+        statusLabel: statusLabel(r.status.label),
         plain: true,
+        fuel: fuelBadge(fuelOf(r)),
       },
     };
   });
@@ -584,10 +610,10 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     const s = picked.status;
     const statusLine =
       s.id === 'moving' || s.id === 'overspeed' || s.id === 'towed'
-        ? `${s.label} · ${speed} km/h · at ${clock12(at)}`
+        ? t('share.moving', { status: statusLabel(s.label), speed, time: clock12(at) })
         : s.id === 'offline'
-          ? `Last seen at ${clock12(at)}`
-          : `${s.label} · at ${clock12(at)}`;
+          ? t('share.lastSeen', { time: clock12(at) })
+          : t('share.at', { status: statusLabel(s.label), time: clock12(at) });
     share = {
       plate: plate(picked.id) ?? byId.get(picked.id)?.name ?? '',
       lat: p.lat,
@@ -608,18 +634,19 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     const km = byId.get(picked.id)?.odometerKm;
     pickedInfo = {
       plate: plate(picked.id),
-      address: loc && loc !== '—' ? loc : (coords ?? 'No location reported yet'),
+      address: loc && loc !== '—' ? loc : (coords ?? t('page.noLocation')),
       addressTitle: coords,
       ignition: attrs(picked).ignition ?? 'Not reported',
-      odometer: km != null && km > 0 ? `${fmt(Math.round(km))} km` : '—',
+      odometer: km != null && km > 0 ? t('unit.km', { n: fmt(Math.round(km)) }) : '—',
       driver: driverOf(picked.id),
+      fuel: fuelTile(fuelOf(picked)),
     };
   }
 
   return (
     <SmartTrackPage scope="st-map">
       <HeaderSlot side="left">
-        <section aria-label="Status filter" className="st-map" data-st="" style={HEADER_BOX}>
+        <section aria-label={t('page.statusFilter')} className="st-map" data-st="" data-theme={stTheme()} style={HEADER_BOX}>
           <StatusPills page="map" active={activePill} counts={pillCounts} onPick={pickPill} />
         </section>
       </HeaderSlot>
@@ -648,15 +675,15 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                       type="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Search…"
-                      title="Search vehicles"
-                      aria-label="Search vehicles"
+                      placeholder={t('page.search')}
+                      title={t('page.searchVehicles')}
+                      aria-label={t('page.searchVehicles')}
                     />
                     <span
                       className="vt-map-demo"
-                      title="Positions, trips and readings on this page are generated demo activity"
+                      title={t('page.demoTitle')}
                     >
-                      Demo data
+                      {t('page.demo')}
                     </span>
                   </label>
                   <span ref={filterAnchor} className="vt-map-filter">
@@ -664,10 +691,9 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                       count={filterCount}
                       open={filterOpen}
                       onClick={() => setFilterOpen((o) => !o)}
-                      title="Vehicle Filters"
+                      title="Vehicle filters"
                       height={34}
                       iconSize={14}
-                      showCount={false}
                     />
                   </span>
                   {filterOpen && (
@@ -706,14 +732,19 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                     />
                   )}
                 </div>
+                <LowFuelChip
+                  on={lowFuel}
+                  count={rows.filter((r) => isLowFuel(fuelOf(r))).length}
+                  onToggle={() => setLowFuel((x) => !x)}
+                />
                 {filtered && (
                   <p
                     className="td-tpage__filtered"
-                    title={`Filtered: ${words.join(', ')} · ${fmt(shown.length)} shown`}
+                    title={t('page.filteredTitle', { words: words.join(t('page.listSep')), n: fmt(shown.length) })}
                   >
-                    <span>Filtered:</span>
-                    <b>{words.join(', ')}</b>
-                    <span>· {fmt(shown.length)} shown</span>
+                    <span>{t('page.filtered')}</span>
+                    <b>{words.join(t('page.listSep'))}</b>
+                    <span>{t('page.shown', { n: fmt(shown.length) })}</span>
                   </p>
                 )}
                 <ul className="td-tpage__items">
@@ -724,6 +755,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                         vehicle={byId.get(r.id)}
                         driver={driverText(driverOf(r.id))}
                         record={live.records.get(r.id)}
+                        fuel={fuelOf(r)}
                         active={selected === r.id}
                         onSelect={() => toggleSelected(r.id)}
                         now={now}
@@ -732,7 +764,11 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                   ))}
                   {!shown.length && (
                     <li className="td-trk__none">
-                      {rows.length ? 'No vehicles match the search or filters.' : 'No vehicles yet.'}
+                      {!rows.length
+                        ? t('page.noVehicles')
+                        : lowFuel
+                          ? t('page.noLowFuel')
+                          : t('page.noMatch')}
                     </li>
                   )}
                 </ul>
@@ -745,10 +781,10 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                 onSelect={pickFromMap}
                 onMapClick={() => setSelected(null)}
                 height="calc(100dvh - 300px)"
-                label="Live vehicles map"
+                label={t('page.mapLabel')}
                 share={share}
                 zones={shownZones}
-                clusterTitle={(n) => `${fmt(n)} vehicles`}
+                clusterTitle={(n) => t('page.clusterTitle', { n: fmt(n) })}
                 overlay={
                   <>
                     <div className="td-live__top">
@@ -764,16 +800,16 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                       )}
                       <div
                         className="td-trk__chip"
-                        title="Receiving live updates; the map refreshes every 5 seconds"
+                        title={t('page.liveTitle')}
                       >
                         <i className="td-live-dot" />
-                        <span>Live · Updated {updated}</span>
+                        <span>{t('page.liveUpdated', { t: updated })}</span>
                         <button
                           type="button"
                           className="td-trk__chipbtn"
                           onClick={live.flush}
-                          aria-label="Refresh"
-                          title="Show the positions received since the last refresh"
+                          aria-label={t('page.refresh')}
+                          title={t('page.refreshTitle')}
                         >
                           <Icon name="RotateCcw" size={13} />
                         </button>
@@ -817,7 +853,7 @@ function deviceIndicators(r: DemoRecord | undefined) {
 }
 
 /** The vehicle's name after its plate, lighter (as Grid View's cards). */
-const NAME_LOOK: CSSProperties = { fontWeight: 500, color: '#6B7685' };
+const NAME_LOOK: CSSProperties = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
 
 /** One vehicle in the list: picture, plate and name, operator, state and the AC / belt tags. */
 function VehicleItem({
@@ -825,6 +861,7 @@ function VehicleItem({
   vehicle,
   driver,
   record,
+  fuel,
   active,
   onSelect,
   now,
@@ -833,19 +870,22 @@ function VehicleItem({
   vehicle: Vehicle | undefined;
   driver: string;
   record: DemoRecord | undefined;
+  fuel: Fuel | undefined;
   active: boolean;
   onSelect: () => void;
   now: number;
 }) {
+  const t = useT(NS);
   const p = row.position;
   const plateNo = vehicle?.plateNo;
   const last =
     p &&
-    `Last update: ${ago(p.ts, now)}${row.status.id === 'offline' ? '' : ` · ${fmt(Math.round(p.speed ?? 0))} km/h`}`;
+    `${t('page.lastUpdate', { ago: ago(p.ts, now) })}${row.status.id === 'offline' ? '' : ` · ${t('unit.kmh', { n: fmt(Math.round(p.speed ?? 0)) })}`}`;
   const cat = categoryOf(vehicle);
   const fallback = <EntityMedia v={vehicle} size={30} />;
   const s = Math.round(30 * 0.8);
   const tags = cardTags(record);
+  const ft = fuelTag(fuel);
   return (
     <button
       type="button"
@@ -856,7 +896,7 @@ function VehicleItem({
       {cat ? (
         <Img
           src={cat.image}
-          alt={cat.label}
+          alt={word(cat.label)}
           width={s * 1.4}
           height={s}
           className="vh-tracking__img"
@@ -878,26 +918,49 @@ function VehicleItem({
         </strong>
         <small title={driver}>{driver}</small>
       </span>
-      <span className="td-tpage__state" title={last || (p ? undefined : 'No location reported yet')}>
+      <span className="td-tpage__state" title={last || (p ? undefined : t('page.noLocation'))}>
         <i className="td-dot" />
-        {row.status.label}
+        {statusLabel(row.status.label)}
       </span>
-      {/* IT-0053 (owner's request, reverses IT-0044's icon row): Tracking's AC / Belt tags */}
-      {tags.length > 0 && (
-        <span className="td-tpage__extra">
-          {tags.map((t) => (
-            <span
-              key={t.key}
-              className="vt-mini"
-              title={t.title}
-              style={{ background: TAG_LOOK[t.tone][0], color: TAG_LOOK[t.tone][1] }}
-            >
-              <Icon name={t.icon} size={11} />
-              {t.text}
-            </span>
-          ))}
+      {/* IT-0053 (owner's request, reverses IT-0044's icon row): Tracking's AC / Belt tags, after the fuel design's
+          fuel tag (8 Dec 2026: level, "No sensor" or "No data", in the fuel colour; demo) */}
+      <span className="td-tpage__extra">
+        <span className="vt-mini vt-map-fueltag" title={ft.tip} style={{ background: ft.bg, color: ft.fg }}>
+          <Icon name="FuelPump" size={11} />
+          {ft.text}
         </span>
-      )}
+        {tags.map((t) => (
+          <span
+            key={t.key}
+            className="vt-mini"
+            title={t.title}
+            style={{ background: TAG_LOOK[t.tone][0], color: TAG_LOOK[t.tone][1] }}
+          >
+            <Icon name={t.icon} size={11} />
+            {t.text}
+          </span>
+        ))}
+      </span>
     </button>
+  );
+}
+
+/** The fuel design's "Low fuel" chip (Vehicle List, side layout): toggles the list to low fuel and fuel drain vehicles. */
+function LowFuelChip({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
+  const look = lowFuelChip(on);
+  return (
+    <div className="vt-map-fuelrow">
+      <button
+        type="button"
+        className="vt-map-lowfuel"
+        aria-pressed={on}
+        title={look.title}
+        onClick={onToggle}
+        style={{ background: look.background, color: look.color, boxShadow: look.boxShadow }}
+      >
+        <Icon name="FuelPump" size={12} />
+        {tr(NS, 'page.lowFuel', { n: fmt(count) })}
+      </button>
+    </div>
   );
 }

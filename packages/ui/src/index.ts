@@ -13,6 +13,7 @@ export * from './eit';
 //    delete the local one here (two exports with one name would clash).
 export { ICONS, type IconName } from './icons';
 export * from './components/basics';
+export * from './theme';
 export * from './components/fields';
 export * from './components/Table';
 export * from './components/overlays';
@@ -29,3 +30,5 @@ export * from './components/pickers';
 export * from './components/FilterPanel';
 export * from './components/AssetCard';
 export * from './components/SettingsForm';
+export * from './i18n';
+export * from './components/LanguageSwitch';

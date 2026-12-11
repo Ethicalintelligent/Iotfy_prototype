@@ -7,6 +7,7 @@
 // Demo content only (invented places and names).
 import type { ProductSpec } from '@iotify/app-kit';
 import { screenOf } from './screens/lazy';
+import { NS } from './locales';
 
 export const vehicleSpec: ProductSpec = {
   menu: [
@@ -15,19 +16,28 @@ export const vehicleSpec: ProductSpec = {
       [
         ['dash', 'Dashboard'],
         ['grid', 'Grid View'],
+        ['table', 'List View'],
         ['map', 'Map View'],
         ['tracking', 'Tracking'],
         ['central', 'Centralized Tracking'],
         ['alerts', 'Alerts'],
       ],
     ],
-    ['Manage', [['manage', 'Manage']]],
+    [
+      'Manage',
+      [
+        ['manage', 'Manage'],
+        ['fuelpricing', 'Fuel Pricing'],
+      ],
+    ],
     ['Reports', [['reports', 'Reports']]],
     [
-      'Administration',
+      // No heading text (Heeba, 8 Dec 2026: "Administration" removed); the section keeps
+      // its own spacing in the side menu.
+      '',
       [
-        ['groups', 'Groups'],
-        ['tickets', 'Ticket Management'],
+        // Groups is off the menu (Heeba, 8 Dec 2026); its screen stays reachable by address.
+        ['tickets', 'Support Centre'],
       ],
     ],
   ],
@@ -35,6 +45,10 @@ export const vehicleSpec: ProductSpec = {
   // rail shows only the menu above.
   ownScreensFirst: true,
   plainMenu: true,
+  // One list without the Monitor / Manage / Reports headings (Heeba, 10 Dec 2026: the grouping was a UX issue)
+  flatMenu: true,
+  // English and Arabic (right to left), Heeba's request, 10 Dec 2026: texts in locales/ and screens/<key>/locales/
+  i18n: NS,
   // Sidebar and header like the partner portal's (IT-0026): the standard rail look.
   railBrand: 'EIT Smart Track',
   kpis: (c) => [
@@ -62,7 +76,7 @@ export const vehicleSpec: ProductSpec = {
     trips: {
       title: 'Trips',
       hint: 'Every journey from ignition on to off.',
-      columns: ['Vehicle', 'Driver', 'Start', 'From → To', 'Distance', 'Duration', 'Max speed'],
+      columns: ['Vehicle', 'Driver', 'Start', 'From → to', 'Distance', 'Duration', 'Max speed'],
       row: (c, i) => {
         const max = c.i(60, 104);
         return [
@@ -142,25 +156,33 @@ export const vehicleSpec: ProductSpec = {
       [
         ['dash', 'Dashboard', 'Fleet overview, status summary and today’s activity.'],
         ['grid', 'Grid View', 'Every vehicle as a card, with filters.'],
+        ['table', 'List View', 'Every vehicle as a list row, with filters.'],
         ['map', 'Map View', 'Every vehicle on the map.'],
         ['tracking', 'Tracking', 'Follow one vehicle live and replay its history.'],
         ['central', 'Centralized Tracking', 'Several vehicles on one screen.'],
         ['alerts', 'Alerts', 'Every alert in detail.'],
         ['manage', 'Manage', 'Vehicles, devices, operators, SIM cards, users, alerts and zones.'],
+        [
+          'fuelpricing',
+          'Fuel Pricing',
+          'Fuel price list for Saudi Arabia: price per litre by region and fuel type.',
+        ],
         ['reports', 'Reports', 'Fleet reports.'],
         ['groups', 'Groups', 'Vehicle and user groups.'],
-        ['tickets', 'Ticket Management', 'Raise, assign and track support tickets.'],
+        ['tickets', 'Support Centre', 'Raise, assign and track support tickets.'],
       ] as const
     ).map(([key, title, description]) => [key, { title, description, component: screenOf(key) }]),
   ),
   icons: {
     dash: 'dashboard',
-    grid: 'list',
+    grid: 'grid',
+    table: 'list',
     map: 'map',
     tracking: 'navigate',
     central: 'hub',
     alerts: 'bell',
     manage: 'users',
+    fuelpricing: 'fuel',
     reports: 'chart',
     groups: 'list',
     tickets: 'support',

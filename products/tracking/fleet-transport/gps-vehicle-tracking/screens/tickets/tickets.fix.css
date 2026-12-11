@@ -1,49 +1,28 @@
-/* IT-0037 (the admin: pages fit the screen, no page scroll): the ticket list and the detail
-   panel fill the space below the tiles; the ticket cards and the detail panel scroll inside
-   their own card, the pager stays visible under the cards. */
-.st-tickets[data-fit] .td-content > div {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.st-tickets[data-fit] .td-content > div > * {
-  flex: 0 0 auto;
-}
-.st-tickets[data-fit] .td-content > div > .tk-layout {
+/* IT-0037 (the admin: pages fit the screen, no page scroll), for the IT-0086 layout: the bar keeps
+   its height and the three columns fill the rest; the ticket list, the conversation and the details
+   scroll inside their own card. The kept Reports / Settings views scroll under the back bar. */
+.st-tickets[data-fit] .td-content > .tr {
   flex: 1 1 0;
   min-height: 0;
-  align-items: stretch;
 }
-.st-tickets[data-fit] .tk-layout > .td-card {
-  min-height: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  position: static;
-}
-.st-tickets[data-fit] .tk-layout > .td-card > .td-card__head {
-  flex: 0 0 auto;
-}
-.st-tickets[data-fit] .tk-layout > .td-card > .td-card__body {
+.st-tickets[data-fit] .tr > .tr-cols {
   flex: 1 1 0;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
 }
-.st-tickets[data-fit] .tk-layout > .td-card > .td-card__body > .tk-cards {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  align-content: start;
+.st-tickets[data-fit] .tr-list,
+.st-tickets[data-fit] .tr-thread,
+.st-tickets[data-fit] .tr-info,
+.st-tickets[data-fit] .tr-panel {
   scrollbar-width: thin;
 }
-.st-tickets[data-fit] .tk-layout > .td-card > .td-card__body > .tk-pager {
-  flex: 0 0 auto;
+.st-tickets[data-fit] .tr-panel > div > .td-card + .td-card,
+.st-tickets[data-fit] .tr-panel > div > * + * {
+  margin-top: 10px;
 }
-.st-tickets[data-fit] .tk-detail > .td-card__body {
-  overflow-y: auto;
-  display: block;
-  scrollbar-width: thin;
+
+/* Arabic (right-to-left), 10 Dec 2026: only under [dir='rtl'], so the left-to-right look is
+   unchanged (tickets.css is generated). Directional icons point the other way: Back, the
+   calendar's month arrows. */
+[dir='rtl'] .st-tickets :is(.tr-back, .tr-cal__nav button) svg {
+  transform: scaleX(-1);
 }

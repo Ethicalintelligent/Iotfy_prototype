@@ -49,6 +49,17 @@ export interface ProductSpec {
    * packages don't.
    */
   plainMenu?: boolean;
+  /**
+   * Show the menu as one list: no section headings and no gaps between sections (the sections still
+   * decide what fleet roles see and how editions and packages compose the menu). Editions inherit it.
+   */
+  flatMenu?: boolean;
+  /**
+   * The product offers English and Arabic (right to left): the header language switcher and
+   * Application Settings › Language show, and the menu and page titles are read from this
+   * translation namespace (`menu.<key>`, falling back to the English label). Omit: English only.
+   */
+  i18n?: string;
   /** Rail look: `grouped` = full-width dividers and a brand-pill active item. Look only. */
   railLook?: 'default' | 'grouped';
   /** Name beside the logo in the open rail; default is the product name. */

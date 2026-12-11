@@ -1,0 +1,21 @@
+/* Manage › User in Arabic (right-to-left). Hand-written; every rule only under [dir='rtl'],
+   so English is unchanged. */
+
+/* Password boxes: the show / hide eye sits at the start (left) of the box. */
+[dir='rtl'] .st-manage .gp-pwd > .gp-input,
+[dir='rtl'] .st-manage .td-fx .gp-pwd > input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+  padding-right: 12px;
+  padding-left: 36px;
+}
+[dir='rtl'] .st-manage .gp-pwd__eye {
+  right: auto;
+  left: 4px;
+}
+
+/* Mobile number: the country code and the digits read left to right, as a phone number. */
+[dir='rtl'] .st-manage .vm-mobile {
+  direction: ltr;
+}
+[dir='rtl'] .st-manage .vm-mobile input {
+  text-align: left;
+}

@@ -1,7 +1,11 @@
 // The original's toolbar + grid frame (`td-manage`): report picker slot, search, Freeze Columns,
 // Columns (show/hide, reset order), Export CSV and Print, and the grid below.
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HeaderSlot } from '@iotify/app-kit';
+import { activeLanguage, useT } from '@iotify/ui';
+import { NS, rt } from '../locales';
 import { Icon } from '../../smart-track/kit';
+import { localStamp } from '../../shared/time';
 import { CheckRow, PopSearch, SEARCH_FROM, SearchBox, matches, usePop } from '../ui';
 import { DataGrid } from './DataGrid';
 import {
@@ -14,7 +18,25 @@ import {
   type Row,
 } from './model';
 
+/** From this window width the toolbar fits in the header row; narrower windows keep it in its own row. */
+const HEADER_QUERY = '(min-width: 1280px)';
+function useWide() {
+  const [wide, setWide] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(HEADER_QUERY).matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(HEADER_QUERY);
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+const esc = (s: string) =>
+  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const today = () => new Date().toISOString().slice(0, 10);
 
 function exportCsv(name: string, cols: Column[], rows: Row[]) {
@@ -34,12 +56,12 @@ function exportCsv(name: string, cols: Column[], rows: Row[]) {
 function printTable(name: string, cols: Column[], rows: Row[]) {
   const w = window.open('', '_blank', 'width=1100,height=800');
   if (!w) return;
-  const esc = (s: string) =>
-    s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(name)}</title>
+  // Arabic: the printout reads right to left (English unchanged).
+  const ar = activeLanguage() === 'ar';
+  w.document.write(`<!doctype html><html${ar ? ' lang="ar" dir="rtl"' : ''}><head><meta charset="utf-8"><title>${esc(name)}</title>
     <style>body{font:600 12px 'Instrument Sans',system-ui,sans-serif;margin:24px;color:#011D32}h1{font-size:16px;font-weight:700;margin:0 0 4px}p{color:#748093;margin:0 0 16px}
-    table{border-collapse:collapse;width:100%}th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:left}th{background:#E9F7F0;font-weight:700}</style></head>
-    <body><h1>${esc(name)}</h1><p>${rows.length} records · printed ${esc(new Date().toLocaleString())}</p>
+    table{border-collapse:collapse;width:100%}th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:left}th{background:#E9F7F0;font-weight:700}${ar ? "body{font-family:'Instrument Sans','Noto Sans Arabic',system-ui,sans-serif}th,td{text-align:right}" : ''}</style></head>
+    <body><h1>${esc(name)}</h1><p>${esc(rt('grid.printed', { n: rows.length, at: localStamp() }))}</p>
     <table><thead><tr>${cols.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(c.value(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);
   w.document.close();
@@ -76,7 +98,9 @@ export function ManageGrid({
   onLayout: (l: Layout) => void;
   children?: ReactNode;
 }) {
+  const t = useT(NS);
   const [query, setQuery] = useState('');
+  const inHeader = useWide();
   const current = layout ?? EMPTY_LAYOUT;
   const latest = useRef(current);
   latest.current = current;
@@ -96,11 +120,10 @@ export function ManageGrid({
     if (next.length < visible.length) update({ frozen: next });
   };
 
-  return (
-    <div className="td-manage">
-      <div className="td-manage__bar">
-        {picker}
-        <SearchBox value={query} onChange={setQuery} placeholder={searchPlaceholder} />
+  // 9 Dec 2026 (Heeba): the table tools (Freeze, Columns, Export, Print) sit in the report's title
+  // row after the search; the header keeps the report picker and the filter.
+  const tools = (
+      <>
         <FreezeMenu columns={shownCols} frozen={frozen} onChange={(f) => update({ frozen: f })} />
         <ColumnsMenu
           columns={all}
@@ -118,8 +141,8 @@ export function ManageGrid({
         <button
           type="button"
           className="td-manage__icon"
-          title="Export CSV"
-          aria-label="Export CSV"
+          title={t('grid.exportCsv')}
+          aria-label={t('grid.exportCsv')}
           aria-busy={false}
           disabled={!canExport}
           onClick={() => exportCsv(plural, visible, shownRows)}
@@ -129,17 +152,53 @@ export function ManageGrid({
         <button
           type="button"
           className="td-manage__icon"
-          title="Print"
-          aria-label="Print"
+          title={t('grid.print')}
+          aria-label={t('grid.print')}
           aria-busy={false}
           disabled={!canExport}
           onClick={() => printTable(plural, visible, shownRows)}
         >
           <Icon name="Printer" size={17} />
         </button>
+      </>
+  );
+
+  const bar = (
+      <div className="td-manage__bar">
+        {picker}
       </div>
+  );
+
+  return (
+    <div className="td-manage">
+      {inHeader ? (
+        <>
+          {/* 9 Dec 2026 (Heeba): the toolbar sits in the IoTIFY header row after "Reports" (the
+              recorded HeaderSlot exception), wrapped in the page's scope and frame classes so its
+              styles apply unchanged. The hidden stub keeps the grid's "module look" selectors
+              (`.td-manage:has(> .td-manage__bar > .td-manage__module)`) matching. */}
+          <HeaderSlot side="left">
+            <section className="st-reports gp-rpt-head" data-st="" aria-label={t('grid.reportTools')}>
+              <div className="gp-rpt">
+                <div className="td-manage">{bar}</div>
+              </div>
+            </section>
+          </HeaderSlot>
+          <div className="td-manage__bar" style={{ display: 'none' }} aria-hidden="true">
+            <span className="td-manage__module" />
+          </div>
+        </>
+      ) : (
+        bar
+      )}
       <DataGrid
         title={title}
+        search={
+          <>
+            <SearchBox value={query} onChange={setQuery} placeholder={searchPlaceholder} />
+            <span className="rp-ttools">{tools}</span>
+          </>
+        }
         columns={shownCols}
         rows={rows}
         rowKey={(r) => r.__k}
@@ -187,6 +246,7 @@ function FreezeMenu({
   frozen: string[];
   onChange: (keys: string[]) => void;
 }) {
+  const t = useT(NS);
   const { open, setOpen, ref } = usePop();
   const count = columns.filter((c) => frozen.includes(c.key)).length;
   const max = Math.max(0, columns.length - 1);
@@ -194,25 +254,27 @@ function FreezeMenu({
     onChange(columns.slice(0, Math.max(0, Math.min(max, n))).map((c) => c.key));
   return (
     <div className="td-pop" ref={ref}>
+      {/* 9 Dec 2026 (Heeba): icon only, the label in its tooltip */}
       <button
         type="button"
-        className={`td-manage__tool ${count ? 'is-on' : ''}`}
+        className={`td-manage__icon ${count ? 'is-on' : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
+        title={count ? t('grid.freezeN', { n: count }) : t('grid.freeze')}
+        aria-label={count ? t('grid.freezeNAria', { n: count }) : t('grid.freeze')}
       >
-        <Icon name="PanelLeft" size={16} />
-        <span>{count ? `Freeze ${count} Col${count > 1 ? 's' : ''}` : 'Freeze Columns'}</span>
+        <Icon name="Snowflake" size={16} />
       </button>
       {open && (
-        <div className="td-pop__menu td-pop__menu--freeze" role="group" aria-label="Freeze columns">
-          <span className="td-freeze__k">Freeze columns</span>
+        <div className="td-pop__menu td-pop__menu--freeze" role="group" aria-label={t('grid.freeze')}>
+          <span className="td-freeze__k">{t('grid.freeze')}</span>
           <div className="td-freeze__row">
-            <span>Columns frozen from left</span>
+            <span>{t('grid.frozenFromLeft')}</span>
             <span className="td-freeze__stepper">
               <button
                 type="button"
                 className="td-freeze__step"
-                aria-label="Freeze one column less"
+                aria-label={t('grid.freezeLess')}
                 disabled={count === 0}
                 onClick={() => set(count - 1)}
               >
@@ -224,7 +286,7 @@ function FreezeMenu({
               <button
                 type="button"
                 className="td-freeze__step"
-                aria-label="Freeze one more column"
+                aria-label={t('grid.freezeMore')}
                 disabled={count >= max}
                 onClick={() => set(count + 1)}
               >
@@ -249,6 +311,7 @@ function ColumnsMenu({
   onChange: (hidden: string[]) => void;
   onResetOrder?: () => void;
 }) {
+  const t = useT(NS);
   const { open, setOpen, ref } = usePop();
   const [q, setQ] = useState('');
   const toggle = (key: string) => {
@@ -258,33 +321,38 @@ function ColumnsMenu({
   const list = columns.filter((c) => matches(c.label, q));
   return (
     <div className="td-pop" ref={ref}>
+      {/* 9 Dec 2026 (Heeba): icon only, the label (and shown / all count) in its tooltip */}
       <button
         type="button"
-        className={`td-manage__tool ${hidden.length ? 'is-on' : ''}`}
+        className={`td-manage__icon ${hidden.length ? 'is-on' : ''}`}
         onClick={() => {
           setQ('');
           setOpen((o) => !o);
         }}
         aria-expanded={open}
+        title={
+          hidden.length
+            ? t('grid.columnsN', { shown: columns.length - hidden.length, all: columns.length })
+            : t('grid.columns')
+        }
+        aria-label={
+          hidden.length
+            ? t('grid.columnsNAria', { shown: columns.length - hidden.length, all: columns.length })
+            : t('grid.columns')
+        }
       >
-        <Icon name="SlidersVertical" size={16} />
-        <span>Columns</span>
-        {hidden.length > 0 && (
-          <em>
-            {columns.length - hidden.length}/{columns.length}
-          </em>
-        )}
+        <Icon name="Columns3" size={16} />
       </button>
       {open && (
         <div
           className="td-pop__menu td-pop__menu--checks"
           role="group"
-          aria-label="Visible columns"
+          aria-label={t('grid.visibleColumns')}
         >
           {columns.length > SEARCH_FROM && (
-            <PopSearch value={q} onChange={setQ} label="Search columns" />
+            <PopSearch value={q} onChange={setQ} label={t('grid.searchColumns')} />
           )}
-          {!list.length && <span className="td-pop__none">No results found</span>}
+          {!list.length && <span className="td-pop__none">{t('grid.noResults')}</span>}
           {list.map((c) => (
             <CheckRow
               key={c.key}
@@ -298,13 +366,13 @@ function ColumnsMenu({
           {hidden.length > 0 && (
             <button type="button" className="td-link" onClick={() => onChange([])}>
               <Icon name="RotateCcw" size={12} />
-              Show all
+              {t('grid.showAll')}
             </button>
           )}
           {onResetOrder && (
             <button type="button" className="td-link" onClick={onResetOrder}>
               <Icon name="RotateCcw" size={12} />
-              Reset column order
+              {t('grid.resetOrder')}
             </button>
           )}
         </div>

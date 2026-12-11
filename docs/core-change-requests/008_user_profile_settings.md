@@ -33,3 +33,6 @@
   `iotfy_heeba` (see the IT-0077 notes: the app login `iotify_dev` on that branch has no owner rights,
   so it must be run by the database owner there). Then `pnpm db:types` (the generated types were
   updated by hand to match it). Needs the core owner's approval for `main`.
+  **Applied to `main` on 10 Dec 2026** by the admin, together with 032 (change request 017), as the
+  database owner (logged in `public.merge_log`). Also applied to `iotfy_irfan` the same day. Other
+  developer branches get it from `pnpm db:migrate` or a reset from `main`.

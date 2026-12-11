@@ -6,9 +6,13 @@ import { useState } from 'react';
 import { Frame, type PopupKind } from './Frame';
 import { I, IC, useToast, type PV } from './kit';
 import './popups-settings.css';
+import { pt } from './locales';
 
-const WATCH = ['Power Cut', 'Engine Turned On', 'SOS'];
-const ECO = ['Harsh Acceleration', 'Harsh Braking', 'Harsh Cornering'];
+const wName = (n: string) => pt('settings.w.' + n, { defaultValue: n });
+const eName = (n: string) => pt('settings.e.' + n, { defaultValue: n });
+
+const WATCH = ['Power cut', 'Engine turned on', 'SOS'];
+const ECO = ['Harsh acceleration', 'Harsh braking', 'Harsh cornering'];
 
 function Head({ ic, t }: { ic: string; t: string }) {
   return (
@@ -32,8 +36,8 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
   const valCard = (k: 'odo' | 'hrs', ic: string, t: string, unit: string) => (
     <div className="pp-card ps2-val">
       <Head ic={ic} t={t} />
-      <span className="pp-lbl" style={{ fontWeight: 600, color: '#8A94A6' }}>
-        Value ({unit})
+      <span className="pp-lbl" style={{ fontWeight: 600, color: 'var(--stx-fg-8a94a6, #8A94A6)' }}>
+        {pt('settings.value', { unit })}
       </span>
       <div style={{ display: 'flex', gap: 10 }}>
         <input
@@ -41,7 +45,7 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
           type="number"
           min="0"
           value={vals[k]}
-          aria-label={`${t} value (${unit})`}
+          aria-label={pt('settings.valueAria', { t, unit })}
           onChange={(e) => setVals({ ...vals, [k]: e.target.value })}
           style={{ flex: 1, height: 30 }}
         />
@@ -51,51 +55,51 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
           data-push={k}
           onClick={() => {
             const x = vals[k];
-            if (x === '' || +x < 0) return toast('Enter a value of 0 or more');
-            toast((k === 'odo' ? 'Odometer ' + x + ' km' : 'Engine hours ' + x + ' h') + ' sent to the device');
+            if (x === '' || +x < 0) return toast(pt('settings.enterValue'));
+            toast(pt(k === 'odo' ? 'settings.odoSent' : 'settings.hoursSent', { x }));
           }}
         >
-          Push
+          {pt('settings.push')}
         </button>
       </div>
     </div>
   );
   return (
-    <Frame kind="settings" head={v} icon={<I d={IC.sliders} size={14} />} title="Vehicle Settings" onNav={onNav} onClose={onClose}>
+    <Frame kind="settings" head={v} icon={<I d={IC.sliders} size={14} />} title={pt('settings.title')} onNav={onNav} onClose={onClose}>
       <div className="ps2-top">
-        {valCard('odo', IC.gauge, 'Odometer', 'km')}
-        {valCard('hrs', IC.clock, 'Hours', 'hours')}
+        {valCard('odo', IC.gauge, pt('settings.odometer'), pt('settings.km'))}
+        {valCard('hrs', IC.clock, pt('settings.hours'), pt('settings.hoursUnit'))}
       </div>
       <div className="ps2-row">
         <div className="pp-card ps2-watch">
-          <div className="pp-swrow" style={{ borderBottom: '1px solid #EEF0F2', paddingBottom: 6, marginBottom: 4 }}>
+          <div className="pp-swrow" style={{ borderBottom: '1px solid var(--stx-ln-eef0f2, #EEF0F2)', paddingBottom: 6, marginBottom: 4 }}>
             <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
               <span className="ps2-ic">
                 <I d={IC.eye} />
               </span>
-              Watch Mode
+              {pt('settings.watchMode')}
             </b>
             <button
               type="button"
               className={'pp-sw pp-watch' + (watch ? ' on' : '')}
-              aria-label="Watch Mode"
+              aria-label={pt('settings.watchModeAria')}
               onClick={() => {
                 setWatch(!watch);
-                toast('Watch Mode' + (!watch ? ' on' : ' off'));
+                toast(pt(!watch ? 'settings.watchOn' : 'settings.watchOff'));
               }}
             />
           </div>
           <div className="pp-watchrows" style={{ opacity: watch ? 1 : 0.45 }}>
             {WATCH.map((n) => (
               <div key={n} className="pp-swrow">
-                <span>{n}</span>
+                <span>{wName(n)}</span>
                 <button
                   type="button"
                   className={'pp-sw' + (sw[n] ? ' on' : '')}
-                  aria-label={n}
+                  aria-label={wName(n)}
                   onClick={() => {
                     setSw({ ...sw, [n]: !sw[n] });
-                    toast(n + (!sw[n] ? ' on' : ' off'));
+                    toast(pt(!sw[n] ? 'settings.nameOn' : 'settings.nameOff', { n: wName(n) }));
                   }}
                 />
               </div>
@@ -103,19 +107,19 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
           </div>
         </div>
         <div className="pp-card ps2-eco">
-          <Head ic={IC.sliders} t="Eco Driving Configuration" />
+          <Head ic={IC.sliders} t={pt('settings.eco')} />
           <table className="pp-eco" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <th style={{ borderRadius: '8px 0 0 8px' }}>Event</th>
-                <th style={{ width: '58%' }}>Level (0–10)</th>
-                <th style={{ borderRadius: '0 8px 8px 0', width: '1%' }} />
+                <th style={{ borderStartStartRadius: 8, borderEndStartRadius: 8 }}>{pt('settings.event')}</th>
+                <th style={{ width: '58%' }}>{pt('settings.level')}</th>
+                <th style={{ borderStartEndRadius: 8, borderEndEndRadius: 8, width: '1%' }} />
               </tr>
             </thead>
             <tbody>
               {ECO.map((n, i) => (
                 <tr key={n}>
-                  <td style={{ fontWeight: 600 }}>{n}</td>
+                  <td style={{ fontWeight: 600 }}>{eName(n)}</td>
                   <td>
                     <input
                       type="number"
@@ -123,7 +127,7 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
                       min="0"
                       max="10"
                       value={eco[i]}
-                      aria-label={n + ' level'}
+                      aria-label={pt('settings.levelAria', { n: eName(n) })}
                       className={bad(eco[i]!) ? 'bad' : undefined}
                       onChange={(e) => setEco(eco.map((x, j) => (j === i ? e.target.value : x)))}
                     />
@@ -134,10 +138,10 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
                       className="pp-btn pri"
                       data-eco={n}
                       onClick={() =>
-                        toast(bad(eco[i]!) ? n + ': the level must be between 0 and 10' : n + ' level ' + (+eco[i]!).toFixed(1) + ' sent to the device')
+                        toast(bad(eco[i]!) ? pt('settings.levelBad', { n: eName(n) }) : pt('settings.levelSent', { n: eName(n), x: (+eco[i]!).toFixed(1) }))
                       }
                     >
-                      Push
+                      {pt('settings.push')}
                     </button>
                   </td>
                 </tr>
@@ -146,8 +150,8 @@ export function SettingsPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKi
           </table>
         </div>
       </div>
-      <div style={{ color: '#6B7685', marginTop: 6, padding: '0 4px' }}>
-        Digital and analog I/O and temperature sensors are set in the vehicle form: Manage → Vehicle → Tracking Options.
+      <div style={{ color: 'var(--stx-fg-6b7685, #6B7685)', marginTop: 6, padding: '0 4px' }}>
+        {pt('settings.ioNote')}
       </div>
     </Frame>
   );

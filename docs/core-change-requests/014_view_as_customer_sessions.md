@@ -1,9 +1,9 @@
-# Core change request 013: View as Customer sessions (full Company Admin access)
+# Core change request 014: View as Customer sessions (full Company Admin access)
 
-- **Asked by:** aravind (dev/aravind), 7 Dec 2026, IT-0082.
+- **Asked by:** aravind (dev/aravind), 7 Dec 2026, IT-0084.
 - **Why:** View as Customer in the Partner Portal must open the **actual Customer portal** of the selected company, exactly as its Company Admin sees it when signing in directly: same menus, Dashboard, Grid View, modules, settings and data, with no separate copy of the customer screens. The Partner must be able to work in it (not only look), and every change must be recorded under the Partner's own name. The existing support sessions already provide the secure part (logged, one-time link, maximum 2 hours, opens the Customer portal), but by rule they are view-only (root `CLAUDE.md` §7).
 - **What changes**
-  1. **Database** (migration `db/migrations/core/029_support_session_mode.sql`): `core.support_sessions.mode` text, `'support'` (default, view-only, today's behaviour for every existing row) or `'view-as'` (full Company Admin access). Run as the table owner (`iotify_core_admin` or the database owner); `iotify_dev` cannot alter it.
+  1. **Database** (migration `db/migrations/core/030_support_session_mode.sql`): `core.support_sessions.mode` text, `'support'` (default, view-only, today's behaviour for every existing row) or `'view-as'` (full Company Admin access). Run as the table owner (`iotify_core_admin` or the database owner); `iotify_dev` cannot alter it.
   2. **`packages/data`**: regenerate the types (`pnpm db:types`) so `SupportSessionsRow` has `mode`.
   3. **`packages/auth`**:
      - `startSupport({ ..., mode })`: `mode: 'view-as'` is allowed only for level `Company`, only for the signed-in partner's own company (`core.company.dealer_id`) that is `ACTIVE`; it does not need the customer's `support_access_until` (the customer is told instead, see 4). `'support'` keeps every current rule.

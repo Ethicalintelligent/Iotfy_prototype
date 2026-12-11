@@ -3,7 +3,17 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Dropdown, ErrorState, Loading } from '../smart-track/kit';
 import { addDays } from './dates';
-import { initialParams, paramError, type Param } from './definitions';
+import { useT } from '@iotify/ui';
+import {
+  initialParams,
+  optionLabel,
+  paramError,
+  paramLabel,
+  paramPlaceholder,
+  paramUnit,
+  type Param,
+} from './definitions';
+import { NS } from './locales';
 import { Check, Drawer, FormField, FormSection, SearchBox, Segmented } from './ui';
 
 export interface Scope {
@@ -61,6 +71,7 @@ function VehicleTree({
   onChange: (v: string[] | null) => void;
   noun: { one: string; many: string };
 }) {
+  const t = useT(NS);
   const [q, setQ] = useState('');
   const allIds = useMemo(() => scope.assets.map((a) => a.id), [scope.assets]);
   const picked = useMemo(() => new Set(value ?? allIds), [value, allIds]);
@@ -78,7 +89,12 @@ function VehicleTree({
       assets: byGroup.get(g.id) ?? [],
     }));
     if (byGroup.has(NO_GROUP))
-      list.push({ id: NO_GROUP, name: 'No group', depth: 0, assets: byGroup.get(NO_GROUP)! });
+      list.push({
+        id: NO_GROUP,
+        name: t('drawer.noGroup'),
+        depth: 0,
+        assets: byGroup.get(NO_GROUP)!,
+      });
     return list
       .map((g) => {
         const hit = !query || g.name.toLowerCase().includes(query);
@@ -89,6 +105,7 @@ function VehicleTree({
         };
       })
       .filter((g) => (g.hit ? g.assets.length > 0 || !query : g.shown.length > 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, query]);
   const commit = (s: Set<string>) =>
     onChange(s.size === allIds.length ? null : allIds.filter((id) => s.has(id)));
@@ -98,18 +115,23 @@ function VehicleTree({
     commit(s);
   };
   if (!allIds.length)
-    return <p className="gp-rtree__empty">No {noun.many.toLowerCase()} to report on.</p>;
+    return (
+      <p className="gp-rtree__empty">
+        {t('drawer.noneToReport', { many: noun.many.toLowerCase() })}
+      </p>
+    );
+  const many = noun.many.toLowerCase();
   const summary =
     value === null
-      ? `All groups & ${noun.many.toLowerCase()}`
-      : `${value.length} of ${allIds.length} ${noun.many.toLowerCase()}`;
+      ? t('drawer.allGroups', { many })
+      : t('drawer.nOfAll', { n: value.length, all: allIds.length, many });
   return (
     <div className="gp-rtree">
       <div className="gp-rtree__bar">
         <SearchBox
           value={q}
           onChange={setQ}
-          placeholder={`Search groups or ${noun.many.toLowerCase()}`}
+          placeholder={t('drawer.searchGroups', { many })}
         />
         <span className="gp-rtree__summary">{summary}</span>
       </div>
@@ -119,14 +141,14 @@ function VehicleTree({
         mixed={picked.size > 0}
         onChange={(on) => onChange(on ? null : [])}
       >
-        Select all
+        {t('drawer.selectAll')}
       </Check>
       <ul className="gp-rtree__list">
         {groups.map((g) => {
           const ids = g.assets.map((a) => a.id);
           const n = ids.filter((id) => picked.has(id)).length;
           return (
-            <li key={g.id} style={{ paddingLeft: g.depth * 16 }}>
+            <li key={g.id} style={{ paddingInlineStart: g.depth * 16 }}>
               <Check
                 className="gp-rtree__group"
                 checked={ids.length > 0 && n === ids.length}
@@ -186,6 +208,7 @@ export function FilterDrawer({
   noAssets: boolean;
   noDates?: boolean;
 }) {
+  const t = useT(NS);
   const [v, setV] = useState(value);
   const patch = (p: Partial<FilterValue>) => setV((x) => ({ ...x, ...p }));
   const days = (Date.parse(v.to) - Date.parse(v.from)) / 864e5 + 1;
@@ -193,14 +216,14 @@ export function FilterDrawer({
     ? null
     : singleDay
       ? v.day > today
-        ? 'The day is in the future.'
+        ? t('drawer.dayFuture')
         : null
       : v.from > v.to
-        ? 'The start is after the end.'
+        ? t('drawer.startAfterEnd')
         : days > maxDays
-          ? `Pick at most ${maxDays} days.`
+          ? t('drawer.atMostDays', { n: maxDays })
           : v.to > today
-            ? 'The end is in the future.'
+            ? t('drawer.endFuture')
             : null;
   const noneLeft = !noAssets && v.assets !== null && v.assets.length === 0;
   const errors = Object.fromEntries(
@@ -227,123 +250,135 @@ export function FilterDrawer({
 
   return (
     <Drawer
-      title="Report Filters"
+      title={t('drawer.title')}
       subtitle={reportLabel}
       icon="Funnel"
       onClose={onClose}
       formId="gp-rpt-filters"
-      submitLabel="Generate Report"
+      submitLabel={t('drawer.generate')}
       onReset={() => setV({ ...value, assets: null, h24: false, params: initialParams(paramDefs) })}
     >
       <div className="td-form__scroll">
         <form id="gp-rpt-filters" className="td-form" onSubmit={submit} noValidate>
-          {!noAssets && (
-            <FormSection title={`Groups & ${noun.many}`} icon="Layers">
-              <FormField
-                label={`Pick ${noun.many.toLowerCase()} to report on`}
-                error={noneLeft ? `Pick at least one ${noun.one.toLowerCase()}.` : null}
-                group
+          {/* 9 Dec 2026 (Heeba: "put them in a single section"): every group in one card */}
+          <FormSection title={t('drawer.filters')} icon="Funnel">
+            {!noAssets && (
+              <FormSection
+                title={t('drawer.groupsAnd', { many: noun.many.toLowerCase() })}
+                icon="Layers"
               >
-                {scopeError ? (
-                  <ErrorState message={scopeError.message} onRetry={onRetry} />
-                ) : scope ? (
-                  <VehicleTree
-                    scope={scope}
-                    value={v.assets}
-                    onChange={(a) => patch({ assets: a })}
-                    noun={noun}
-                  />
-                ) : (
-                  <Loading label={`Loading ${noun.many.toLowerCase()}…`} />
-                )}
-              </FormField>
-            </FormSection>
-          )}
-          {!noDates && (
-            <FormSection title={singleDay ? 'Day' : 'Date range'} icon="CalendarDays" cols={2}>
-              {singleDay ? (
-                <FormField label="Date" error={dateError}>
-                  <input
-                    type="date"
-                    value={v.day}
-                    max={today}
-                    onChange={(e) => patch({ day: e.target.value })}
-                  />
-                </FormField>
-              ) : (
-                <>
-                  <FormField label="Quick range" className="gp-rpt__quick" group>
-                    <Segmented
-                      label="Quick range"
-                      value={quick}
-                      onChange={pickQuick}
-                      options={QUICK_RANGES.map(({ id, label }) => ({ id, label }))}
-                    />
-                  </FormField>
-                  <FormField label="From date">
-                    <input
-                      type="date"
-                      value={v.from}
-                      max={v.to}
-                      onChange={(e) => patch({ from: e.target.value })}
-                    />
-                  </FormField>
-                  <FormField label="To date" error={dateError}>
-                    <input
-                      type="date"
-                      value={v.to}
-                      min={v.from}
-                      max={today}
-                      onChange={(e) => patch({ to: e.target.value })}
-                    />
-                  </FormField>
-                </>
-              )}
-            </FormSection>
-          )}
-          {paramDefs.length > 0 && (
-            <FormSection title="Report conditions" icon="SlidersHorizontal" cols={2}>
-              {paramDefs.map((p) => (
                 <FormField
-                  key={p.key}
-                  label={p.unit ? `${p.label} (${p.unit})` : p.label}
-                  required={p.required}
-                  error={errors[p.key]}
+                  label={t('drawer.pickToReport', { many: noun.many.toLowerCase() })}
+                  error={
+                    noneLeft ? t('drawer.pickAtLeast', { one: noun.one.toLowerCase() }) : null
+                  }
+                  group
                 >
-                  {p.type === 'select' ? (
-                    <Dropdown
-                      block
-                      className="td-ddl--field"
-                      value={v.params[p.key] ?? ''}
-                      onChange={(x) => setParam(p.key, x)}
-                      aria-label={p.label}
-                      placeholder={p.required ? undefined : (p.placeholder ?? 'Any')}
-                      options={(p.options ?? []).map((o) => ({ value: o.id, label: o.label }))}
+                  {scopeError ? (
+                    <ErrorState message={scopeError.message} onRetry={onRetry} />
+                  ) : scope ? (
+                    <VehicleTree
+                      scope={scope}
+                      value={v.assets}
+                      onChange={(a) => patch({ assets: a })}
+                      noun={noun}
                     />
                   ) : (
-                    <input
-                      type={p.type === 'time' ? 'time' : 'number'}
-                      min={p.type === 'number' ? 0 : undefined}
-                      step="any"
-                      placeholder={p.placeholder}
-                      value={v.params[p.key] ?? ''}
-                      onChange={(e) => setParam(p.key, e.target.value)}
-                    />
+                    <Loading label={t('drawer.loading', { many: noun.many.toLowerCase() })} />
                   )}
                 </FormField>
-              ))}
+              </FormSection>
+            )}
+            {!noDates && (
+              <FormSection
+                title={singleDay ? t('drawer.day') : t('drawer.dateRange')}
+                icon="CalendarDays"
+                cols={2}
+              >
+                {singleDay ? (
+                  <FormField label={t('drawer.date')} error={dateError}>
+                    <input
+                      type="date"
+                      value={v.day}
+                      max={today}
+                      onChange={(e) => patch({ day: e.target.value })}
+                    />
+                  </FormField>
+                ) : (
+                  <>
+                    <FormField label={t('drawer.quickRange')} className="gp-rpt__quick" group>
+                      <Segmented
+                        label={t('drawer.quickRange')}
+                        value={quick}
+                        onChange={pickQuick}
+                        options={QUICK_RANGES.map(({ id }) => ({ id, label: t(`quick.${id}`) }))}
+                      />
+                    </FormField>
+                    <FormField label={t('drawer.fromDate')}>
+                      <input
+                        type="date"
+                        value={v.from}
+                        max={v.to}
+                        onChange={(e) => patch({ from: e.target.value })}
+                      />
+                    </FormField>
+                    <FormField label={t('drawer.toDate')} error={dateError}>
+                      <input
+                        type="date"
+                        value={v.to}
+                        min={v.from}
+                        max={today}
+                        onChange={(e) => patch({ to: e.target.value })}
+                      />
+                    </FormField>
+                  </>
+                )}
+              </FormSection>
+            )}
+            {paramDefs.length > 0 && (
+              <FormSection title={t('drawer.conditions')} icon="SlidersHorizontal" cols={2}>
+                {paramDefs.map((p) => (
+                  <FormField
+                    key={p.key}
+                    label={p.unit ? `${paramLabel(p)} (${paramUnit(p)})` : paramLabel(p)}
+                    required={p.required}
+                    error={errors[p.key]}
+                  >
+                    {p.type === 'select' ? (
+                      <Dropdown
+                        block
+                        className="td-ddl--field"
+                        value={v.params[p.key] ?? ''}
+                        onChange={(x) => setParam(p.key, x)}
+                        aria-label={paramLabel(p)}
+                        placeholder={p.required ? undefined : (paramPlaceholder(p) ?? t('drawer.any'))}
+                        options={(p.options ?? []).map((o) => ({ value: o.id, label: optionLabel(o) }))}
+                      />
+                    ) : (
+                      <input
+                        type={p.type === 'time' ? 'time' : 'number'}
+                        min={p.type === 'number' ? 0 : undefined}
+                        step="any"
+                        placeholder={paramPlaceholder(p)}
+                        value={v.params[p.key] ?? ''}
+                        onChange={(e) => setParam(p.key, e.target.value)}
+                      />
+                    )}
+                  </FormField>
+                ))}
+              </FormSection>
+            )}
+            <FormSection title={t('drawer.timeFormat')} icon="Clock">
+              <Segmented
+                label={t('drawer.timeFormat')}
+                value={v.h24 ? '24h' : '12h'}
+                onChange={(x) => patch({ h24: x === '24h' })}
+                options={[
+                  { id: '12h', label: t('drawer.h12') },
+                  { id: '24h', label: t('drawer.h24') },
+                ]}
+              />
             </FormSection>
-          )}
-          <FormSection title="Time format" icon="Clock">
-            <Segmented
-              label="Time format"
-              value={v.h24 ? '24h' : '12h'}
-              onChange={(x) => patch({ h24: x === '24h' })}
-              options={[
-                { id: '12h', label: '12-hour' },
-                { id: '24h', label: '24-hour' },
-              ]}
-            />
           </FormSection>
         </form>
       </div>

@@ -1,6 +1,7 @@
 // IT-0036. Trip analysis and formatting, ported from the original page (fu, xh, x2 and the date helpers).
-import { clockSec, zoned } from '../shared/time';
+import { clockSec, fmtDate, fmtIsoDate } from '../shared/time';
 import { GAP_MS, MOVING_KMH, PROFILE, type Profile, type TrackPoint } from './demo';
+import { ct } from './locales';
 
 export type LatLng = [number, number];
 
@@ -209,7 +210,7 @@ export function analyse(
     events.push({
       id: `${t.id}-start`,
       t: t.start,
-      label: `Trip ${t.index} started`,
+      label: ct('events.tripStarted', { n: t.index }),
       icon: 'Play',
       tone: 'green',
       at: t.points[0]!.at,
@@ -218,7 +219,7 @@ export function analyse(
       events.push({
         id: `${t.id}-end`,
         t: t.end,
-        label: `Trip ${t.index} ended · ${t.distanceKm} km`,
+        label: ct('events.tripEnded', { n: t.index, km: t.distanceKm }),
         icon: 'Flag',
         tone: 'blue',
         at: t.points[t.points.length - 1]!.at,
@@ -233,7 +234,7 @@ export function analyse(
       events.push({
         id: `os-${b.t}`,
         t: b.t,
-        label: 'Overspeed',
+        label: ct('events.overspeed'),
         icon: 'Gauge',
         tone: 'red',
         at: b.at,
@@ -244,7 +245,7 @@ export function analyse(
       events.push({
         id: `ign-${b.t}`,
         t: b.t,
-        label: b.ignition ? 'Ignition on' : 'Ignition off',
+        label: b.ignition ? ct('events.ignitionOn') : ct('events.ignitionOff'),
         icon: 'KeyRound',
         tone: b.ignition ? 'green' : 'gray',
         at: b.at,
@@ -355,29 +356,21 @@ export const MAX_DAYS = 7;
 export function clock12(ms: number) {
   const d = new Date(ms);
   const h = d.getHours();
-  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? ct('unit.am') : ct('unit.pm')}`;
 }
-/** A vehicle's last update, in company time, always with its date: "04 Dec 15:05:12" (bug sheet 4 Dec 2026, #26: it
+/** A vehicle's last update, in company time, always with its date: "4 Dec 2026 15:05:12" (bug sheet 4 Dec 2026, #26: it
  *  showed the browser's clock with no date; the developer asked for the date every time, not only on older days). */
 export function updatedText(ms: number) {
   if (!Number.isFinite(ms)) return '—';
-  return `${zoned('en-GB', { day: '2-digit', month: 'short' }).format(ms)} ${clockSec(ms)}`;
+  return `${fmtDate(ms)} ${clockSec(ms)}`;
 }
-/** 25 November 2026 */
-export const longDay = (day: string) => {
-  const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(Date.UTC(y, m - 1, d, 12));
-};
+/** 25 Nov 2026 (the one date look, 9 Dec 2026) */
+export const longDay = (day: string) => fmtIsoDate(day);
 /** 2h 5m */
 export function hm(min: number) {
   const t = Math.round(min);
   const h = Math.floor(t / 60);
-  return h ? `${h}h ${t % 60}m` : `${t}m`;
+  return h ? ct('unit.hm', { h, m: t % 60 }) : ct('unit.m', { m: t });
 }
 export const latLngText = (a: LatLng) => `${a[0].toFixed(5)}, ${a[1].toFixed(5)}`;
 export const count = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString());
@@ -421,19 +414,11 @@ export const REPLAY_WORD: Record<string, string> = {
 export function clock12s(ms: number) {
   const d = new Date(ms);
   const h = d.getHours();
-  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h < 12 ? ct('unit.am') : ct('unit.pm')}`;
 }
 
-/** "04 Dec 2026" */
-export const shortDay = (day: string) => {
-  const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(Date.UTC(y, m - 1, d, 12));
-};
+/** "4 Dec 2026" */
+export const shortDay = (day: string) => fmtIsoDate(day);
 
 /**
  * IT-0077 (Vehicle Status chips Running and Towed, the user's decision): the stretches of a day's

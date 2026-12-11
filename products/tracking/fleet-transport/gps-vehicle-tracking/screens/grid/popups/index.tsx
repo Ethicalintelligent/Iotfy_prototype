@@ -6,7 +6,7 @@
 // sensors are seeded demo data.
 //
 // Opening: onOpen({ kind, id }) with kind one of PopupKind (details, live, history, nearby, report,
-// immob, settings). { kind: 'live', mode: 'history' } still opens Track History (older callers).
+// immob, settings; 'fuel' = Fuel Details, design of 10 Dec 2026). { kind: 'live', mode: 'history' } still opens Track History (older callers).
 import 'leaflet/dist/leaflet.css';
 import './popups.css';
 import '../../dash/dash.css';
@@ -14,7 +14,8 @@ import '../../dash/dash.fix.css';
 import { useCallback, useMemo } from 'react';
 import type { GridVehicle } from '../model';
 import { DetailsPopup } from './Details';
-import { PopupShell, type PopupKind } from './Frame';
+import { FuelDetailsPopup } from './FuelDetails';
+import { PopupShell, type PopupKind, type PopupStep } from './Frame';
 import { ImmobPopup } from './Immob';
 import { LivePopup, type LiveMode } from './Live';
 import { NearbyPopup } from './Nearby';
@@ -31,6 +32,15 @@ export interface OpenPopup {
   mode?: LiveMode;
   /** IT-0077: Track History opens on this day (yyyy-mm-dd; Centralized Tracking's selected date) */
   day?: string;
+  /**
+   * 10 Dec 2026 (Heeba): opened from a Centralized Tracking mini map: its header figures (distance, running
+   * time) go into the popup header with the speed, and the map has no figure chips (feels like the mini map, expanded)
+   */
+  figures?: { distance: string; running: string };
+  /** 10 Dec 2026: the mini map filter's Vehicle Status choices (which count chips the map shows) */
+  statuses?: string[];
+  /** 11 Dec 2026: Centralized Tracking's map key the popup was opened from (Split: id|day) */
+  key?: string;
 }
 
 /** The tab an OpenPopup shows ('live' + mode 'history' = 'history'). */
@@ -44,6 +54,7 @@ export function VehiclePopups({
   onOpen,
   onClose,
   bare = false,
+  step,
 }: {
   open: OpenPopup | null;
   /** IT-0082: only the opened view, without the header tabs (Centralized Tracking's pin) */
@@ -57,6 +68,8 @@ export function VehiclePopups({
   fleet: GridVehicle[];
   onOpen: (o: OpenPopup) => void;
   onClose: () => void;
+  /** 11 Dec 2026: previous / next vehicle in Track History (Centralized Tracking) */
+  step?: PopupStep;
 }) {
   const all = useMemo(() => vehicles.map(toPV), [vehicles]);
   const everyone = useMemo(() => fleet.map(toPV), [fleet]);
@@ -69,15 +82,19 @@ export function VehiclePopups({
   const v = all.find((x) => x.id === open.id) ?? everyone.find((x) => x.id === open.id);
   if (!v) return null;
   const tab = tabOf(open);
-  const key = tab + ':' + v.id;
+  // the day too: Centralized Tracking's Split steps between days of the same vehicle
+  const key = tab + ':' + v.id + (open.day ? ':' + open.day : '');
   let popup;
   switch (tab) {
     case 'details':
       popup = <DetailsPopup key={key} v={v} onNav={nav} onClose={onClose} />;
       break;
+    case 'fuel':
+      popup = <FuelDetailsPopup key={key} v={v} onNav={nav} onClose={onClose} />;
+      break;
     case 'live':
     case 'history':
-      popup = <LivePopup key={key} v={v} mode={tab} day={open.day} onNav={nav} onClose={onClose} />;
+      popup = <LivePopup key={key} v={v} mode={tab} day={open.day} figures={open.figures} statuses={open.statuses} step={step} onNav={nav} onClose={onClose} />;
       break;
     case 'nearby':
       popup = <NearbyPopup key={key} v={v} all={everyone} onNav={nav} onClose={onClose} />;

@@ -1,0 +1,51 @@
+/* Tracking fuel (8 Dec 2026, dev/irfan): hand-written, the fuel design's sizes (see fuel.tsx). */
+
+/* Playback Fuel Panel: the design's box over the playback map (left 12, right 56 beside the map
+   tools, top 8, bottom 126 above the info card); the panel sits at its bottom-right. Closed, its
+   "Fuel ·" button is in the map's top-right tool column, left of the Alerts button (11 Dec 2026). */
+.st-tracking .td-fuelpanel {
+  position: absolute;
+  left: 12px;
+  right: 56px;
+  top: 8px;
+  bottom: 126px;
+  z-index: 1000;
+  pointer-events: none;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+}
+
+/* Route fuel pins (refuel / theft / leakage): 26 × 32 pins standing on their point. */
+.st-tracking .td-marker.td-fuelpin {
+  width: 26px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 2px 3px rgba(1, 29, 50, 0.3));
+  z-index: 2;
+  cursor: default;
+}
+.st-tracking .td-marker.td-fuelpin:after {
+  content: none;
+}
+.st-tracking .td-marker.td-fuelpin:hover {
+  transform: translate(-50%, -100%);
+}
+.st-tracking .td-marker.td-fuelpin.is-ahead {
+  opacity: 0.55;
+}
+
+/* The marker's hover tip: the fuel badge on its own line end. */
+.st-tracking .td-marker__tip .td-fuelbadge {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* The vehicle list's "Low fuel" chip row (under the search). */
+.st-tracking .td-tpage__fuelrow {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+}

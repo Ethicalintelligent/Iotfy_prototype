@@ -17,6 +17,7 @@ import {
 import { Dropdown, Icon } from '../../smart-track/kit';
 import { FLOAT, Portal, Radios, SearchBox, Toast, inFloat } from '../ui';
 import { exportCsv, exportExcel, exportPdf } from './export';
+import { lowerNoun } from '../form/types';
 import {
   EMPTY_LAYOUT,
   NUMBER_OPS,
@@ -38,6 +39,12 @@ import {
   type Sort,
 } from './filters';
 import { ColumnsMenu, ExportMenu, FreezeMenu } from './Toolbar';
+import { opLabel } from './filters';
+import { fmtNum } from '@iotify/ui';
+import { t } from '../locales';
+
+/** Right-to-left page (Arabic): frozen columns stick to the right, menus open from the right. */
+const isRtl = () => typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
 
 export type { GridColumn, GridLayout } from './filters';
 export { EMPTY_LAYOUT } from './filters';
@@ -117,7 +124,10 @@ export function DataGrid<R>(p: DataGridProps<R>) {
       fn(p.plural, visible, viewRows);
     } catch (e) {
       setExportError(
-        `Could not load ${p.plural.toLowerCase()}: ${e instanceof Error ? e.message : 'Request failed.'}`,
+        t('grid.couldNotLoad', {
+          plural: lowerNoun(p.plural),
+          error: e instanceof Error ? e.message : t('ui.requestFailed'),
+        }),
       );
       setTimeout(() => setExportError(null), 5000);
     }
@@ -154,8 +164,8 @@ export function DataGrid<R>(p: DataGridProps<R>) {
           <button
             type="button"
             className="td-manage__icon"
-            title="Export CSV"
-            aria-label="Export CSV"
+            title={t('grid.exportCsv')}
+            aria-label={t('grid.exportCsv')}
             aria-busy={false}
             disabled={!canExport}
             onClick={() => runExport(exportCsv)}
@@ -168,8 +178,8 @@ export function DataGrid<R>(p: DataGridProps<R>) {
           <button
             type="button"
             className="td-manage__icon"
-            title="Print"
-            aria-label="Print"
+            title={t('grid.print')}
+            aria-label={t('grid.print')}
             aria-busy={false}
             disabled={!canExport}
             onClick={() => runExport(exportPdf)}
@@ -391,10 +401,12 @@ function GridTable<R>(p: TableProps<R>) {
   const selW = sel ? SELECT_W : 0;
   const lefts: number[] = [];
   p.columns.reduce((x, c, i) => ((lefts[i] = x), x + widthOf(c)), selW);
+  // (Arabic: the table runs right to left, so frozen columns stick to the right edge.)
+  const side = isRtl() ? 'right' : 'left';
   const stick = (i: number): CSSProperties | undefined =>
-    i < p.frozen ? { position: 'sticky', left: lefts[i], zIndex: 2 } : undefined;
+    i < p.frozen ? { position: 'sticky', [side]: lefts[i], zIndex: 2 } : undefined;
   const stickSel: CSSProperties | undefined =
-    p.frozen > 0 ? { position: 'sticky', left: 0, zIndex: 2 } : undefined;
+    p.frozen > 0 ? { position: 'sticky', [side]: 0, zIndex: 2 } : undefined;
   const nFrozen = Math.min(p.frozen, p.columns.length);
   const edge = nFrozen - 1;
   const menuPinned = menuCol ? p.columns.indexOf(menuCol) < nFrozen : false;
@@ -474,7 +486,7 @@ function GridTable<R>(p: TableProps<R>) {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     const r = e.currentTarget.getBoundingClientRect();
-    const after = e.clientX > r.left + r.width / 2;
+    const after = isRtl() ? e.clientX < r.left + r.width / 2 : e.clientX > r.left + r.width / 2;
     if (dropAt?.key !== key || dropAt.after !== after) setDropAt({ key, after });
   };
   const drop = (e: DragEvent<HTMLElement>, key: string) => {
@@ -482,7 +494,11 @@ function GridTable<R>(p: TableProps<R>) {
     if (!from || from === key || isPinned(from) !== isPinned(key)) return;
     e.preventDefault();
     const r = e.currentTarget.getBoundingClientRect();
-    p.onMoveColumn(from, key, e.clientX > r.left + r.width / 2);
+    p.onMoveColumn(
+      from,
+      key,
+      isRtl() ? e.clientX < r.left + r.width / 2 : e.clientX > r.left + r.width / 2,
+    );
     endDrag();
   };
 
@@ -535,7 +551,7 @@ function GridTable<R>(p: TableProps<R>) {
             <input
               type="checkbox"
               checked={sel.selected.has(key)}
-              aria-label={`Select ${p.rowLabel(row)}`}
+              aria-label={t('grid.selectRow', { name: p.rowLabel(row) })}
               onChange={(ev) => selectOne(key, ev.target.checked)}
             />
           </td>
@@ -563,8 +579,8 @@ function GridTable<R>(p: TableProps<R>) {
                   type="button"
                   className="td-mg__act"
                   onClick={() => p.onView!(row)}
-                  title={p.viewTitle ?? 'View'}
-                  aria-label={`${p.viewTitle ?? 'View'}: ${p.rowLabel(row)}`}
+                  title={p.viewTitle ?? t('grid.view')}
+                  aria-label={`${p.viewTitle ?? t('grid.view')}: ${p.rowLabel(row)}`}
                 >
                   <Icon name="RowView" size={15} />
                 </button>
@@ -574,8 +590,8 @@ function GridTable<R>(p: TableProps<R>) {
                   type="button"
                   className="td-mg__act"
                   onClick={() => p.onEdit!(row)}
-                  title="Edit"
-                  aria-label={`Edit ${p.rowLabel(row)}`}
+                  title={t('grid.edit')}
+                  aria-label={t('grid.editRow', { name: p.rowLabel(row) })}
                 >
                   <Icon name="RowEdit" size={15} />
                 </button>
@@ -585,8 +601,8 @@ function GridTable<R>(p: TableProps<R>) {
                   type="button"
                   className="td-mg__act is-danger"
                   onClick={() => p.onDelete!(row)}
-                  title="Delete"
-                  aria-label={`Delete ${p.rowLabel(row)}`}
+                  title={t('ui.delete')}
+                  aria-label={t('grid.deleteRow', { name: p.rowLabel(row) })}
                 >
                   <Icon name="RowDelete" size={15} />
                 </button>
@@ -597,7 +613,7 @@ function GridTable<R>(p: TableProps<R>) {
       </tr>,
     );
   }
-  const errorText = p.error instanceof Error ? p.error.message : 'Request failed.';
+  const errorText = p.error instanceof Error ? p.error.message : t('ui.requestFailed');
 
   return (
     <div className="td-mg">
@@ -620,18 +636,18 @@ function GridTable<R>(p: TableProps<R>) {
                 <button
                   type="button"
                   onClick={() => regroup(p.groupBy.filter((k) => k !== c.key))}
-                  aria-label={`Stop grouping by ${c.label}`}
+                  aria-label={t('grid.stopGrouping', { label: c.label })}
                 >
                   <Icon name="X" size={13} />
                 </button>
               </span>
             ))}
             <button type="button" className="td-mg__clear" onClick={() => regroup([])}>
-              Clear
+              {t('grid.clear')}
             </button>
           </>
         ) : (
-          <span>Drag a column header here to group rows</span>
+          <span>{t('grid.dragToGroup')}</span>
         )}
       </div>
       <div className="td-mg__scroll">
@@ -657,7 +673,7 @@ function GridTable<R>(p: TableProps<R>) {
                 <th className="td-mg__select" style={stickSel}>
                   <input
                     type="checkbox"
-                    aria-label={`Select the ${p.plural.toLowerCase()} on this page`}
+                    aria-label={t('grid.selectPage', { plural: lowerNoun(p.plural) })}
                     disabled={!pageKeys.length}
                     checked={pageKeys.length > 0 && pageOn === pageKeys.length}
                     ref={(el) => {
@@ -702,7 +718,7 @@ function GridTable<R>(p: TableProps<R>) {
                       className="td-mg__th-sort"
                       data-col={c.key}
                       onClick={() => cycleSort(c.key)}
-                      title={`Sort by ${c.label} · drag to move or group`}
+                      title={t('grid.sortBy', { label: c.label })}
                     >
                       <span>
                         {c.label}
@@ -716,10 +732,12 @@ function GridTable<R>(p: TableProps<R>) {
                     <button
                       type="button"
                       className="td-mg__th-menu"
-                      title="Column menu"
+                      title={t('grid.columnMenu')}
                       aria-haspopup="menu"
                       aria-expanded={menu?.key === c.key}
-                      aria-label={`${c.label} column menu${filtered ? ' (filtered)' : ''}`}
+                      aria-label={t(filtered ? 'grid.columnMenuOfFiltered' : 'grid.columnMenuOf', {
+                        label: c.label,
+                      })}
                       onClick={(e) => toggleMenu(c.key, e.currentTarget)}
                     >
                       <Icon name="EllipsisVertical" size={15} />
@@ -729,7 +747,7 @@ function GridTable<R>(p: TableProps<R>) {
               })}
               {hasActions && (
                 <th className="td-mg__actions-cell">
-                  <span className="td-mg__th-text">Actions</span>
+                  <span className="td-mg__th-text">{t('grid.actions')}</span>
                 </th>
               )}
             </tr>
@@ -741,7 +759,7 @@ function GridTable<R>(p: TableProps<R>) {
                     <input
                       type="search"
                       value={p.filters[c.key] ?? ''}
-                      aria-label={`Filter ${c.label}`}
+                      aria-label={t('grid.filterColumn', { label: c.label })}
                       onChange={(e) => p.onFilters({ ...p.filters, [c.key]: e.target.value })}
                     />
                   )}
@@ -759,7 +777,7 @@ function GridTable<R>(p: TableProps<R>) {
                       }}
                     >
                       <Icon name="RotateCcw" size={12} />
-                      Clear
+                      {t('grid.clear')}
                     </button>
                   )}
                 </th>
@@ -770,10 +788,10 @@ function GridTable<R>(p: TableProps<R>) {
             {p.error && !p.rows.length ? (
               <tr>
                 <td colSpan={span} className="td-mg__empty">
-                  Could not load {p.plural.toLowerCase()}: {errorText}{' '}
+                  {t('grid.couldNotLoad', { plural: lowerNoun(p.plural), error: errorText })}{' '}
                   {p.onRetry && (
                     <button type="button" className="td-link" onClick={p.onRetry}>
-                      Retry
+                      {t('grid.retry')}
                     </button>
                   )}
                 </td>
@@ -796,9 +814,9 @@ function GridTable<R>(p: TableProps<R>) {
               <tr>
                 <td colSpan={span} className="td-mg__empty">
                   {p.rows.length || anyFilter
-                    ? `No ${p.plural.toLowerCase()} match these filters.`
+                    ? t('grid.noMatch', { plural: lowerNoun(p.plural) })
                     : (p.emptyText ??
-                      `No ${p.plural.toLowerCase()} yet.${p.addLabel ? ` Use “${p.addLabel}” to create one.` : ''}`)}
+                      `${t('grid.noneYet', { plural: lowerNoun(p.plural) })}${p.addLabel ? t('grid.useAdd', { label: p.addLabel }) : ''}`)}
                 </td>
               </tr>
             )}
@@ -861,7 +879,8 @@ function dragGhost(e: DragEvent, label: string) {
 
 /* ------------------------------------------------------------------ pager */
 
-function Pager({
+/** Also the Alerts list's pager (9 Dec 2026). */
+export function Pager({
   page,
   pages,
   total,
@@ -885,24 +904,24 @@ function Pager({
   return (
     <div className="td-mg__pager">
       <span className="td-mg__pageinfo">
-        Page <b>{entries ? page + 1 : 0}</b> of <b>{entries ? pages : 0}</b> ·{' '}
-        {total.toLocaleString()} total
+        {t('grid.page')} <b>{entries ? page + 1 : 0}</b> {t('grid.of')} <b>{entries ? pages : 0}</b> ·{' '}
+        {t('grid.total', { n: fmtNum(total) })}
       </span>
       <span className="td-mg__size">
-        <span>Rows per page</span>
+        <span>{t('grid.rowsPerPage')}</span>
         <Dropdown
           className="td-ddl--sm"
-          aria-label="Rows per page"
+          aria-label={t('grid.rowsPerPage')}
           value={String(size)}
           onChange={(v) => onSize(Number(v))}
           options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
         />
       </span>
       <span className="td-mg__spacer" />
-      <nav className="td-mg__pages" aria-label="Pages">
+      <nav className="td-mg__pages" aria-label={t('grid.pages')}>
         <button type="button" className="td-mg__step" onClick={() => go(0)} disabled={page === 0}>
           <Icon name="ChevronsLeft" size={14} />
-          <span>First</span>
+          <span>{t('grid.first')}</span>
         </button>
         <button
           type="button"
@@ -911,7 +930,7 @@ function Pager({
           disabled={page === 0}
         >
           <Icon name="ChevronLeft" size={14} />
-          <span>Back</span>
+          <span>{t('grid.back')}</span>
         </button>
         {nums.map((n, i) => (
           <Fragment key={n}>
@@ -932,7 +951,7 @@ function Pager({
           onClick={() => go(page + 1)}
           disabled={page >= pages - 1}
         >
-          <span>Next</span>
+          <span>{t('grid.next')}</span>
           <Icon name="ChevronRight" size={14} />
         </button>
         <button
@@ -941,7 +960,7 @@ function Pager({
           onClick={() => go(pages - 1)}
           disabled={page >= pages - 1}
         >
-          <span>Last</span>
+          <span>{t('grid.last')}</span>
           <Icon name="ChevronsRight" size={14} />
         </button>
       </nav>
@@ -1002,7 +1021,7 @@ function MenuBack({ title, onBack }: { title: string; onBack: () => void }) {
       type="button"
       className="td-mg__menu-back"
       onClick={onBack}
-      aria-label={`${title}: back to the column menu`}
+      aria-label={t('grid.backToMenu', { title })}
     >
       <Icon name="ChevronLeft" size={15} />
       {title}
@@ -1033,7 +1052,14 @@ function ColumnMenu({
   pin: { pinned: boolean; canPin: boolean; onChange: (on: boolean) => void };
   onReset: () => void;
 }) {
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement | null>(null);
+  // The page's pop-up root is found after the first render, so the menu box appears one render
+  // later: this re-runs the placement below once it exists (it stayed at the window's corner).
+  const [mounted, setMounted] = useState(false);
+  const setBox = (n: HTMLDivElement | null) => {
+    box.current = n;
+    if (n) setMounted(true);
+  };
   const close = useRef(onClose);
   useLayoutEffect(() => {
     close.current = onClose;
@@ -1049,7 +1075,9 @@ function ColumnMenu({
     const max = Math.max(MIN_H, up ? above : below);
     el.style.maxHeight = `${max}px`;
     el.style.top = `${up ? Math.max(GAP, r.top - OFFSET - Math.min(h, max)) : r.bottom + OFFSET}px`;
-    el.style.left = `${Math.max(GAP, Math.min(r.left, window.innerWidth - GAP - el.offsetWidth))}px`;
+    // (Arabic: the menu's right edge on the button's right edge)
+    const want = isRtl() ? r.right - el.offsetWidth : r.left;
+    el.style.left = `${Math.max(GAP, Math.min(want, window.innerWidth - GAP - el.offsetWidth))}px`;
   });
   useEffect(() => {
     const el = box.current;
@@ -1057,7 +1085,7 @@ function ColumnMenu({
       .map((s) => el?.querySelector<HTMLElement>(s))
       .find(Boolean);
     first?.focus();
-  }, [view]);
+  }, [view, mounted]);
   useEffect(() => {
     const outside = (t: EventTarget | null) =>
       t instanceof Node && !box.current?.contains(t) && !anchor.contains(t) && !inFloat(t);
@@ -1109,25 +1137,25 @@ function ColumnMenu({
   if (view === 'filter') {
     content = (
       <>
-        <MenuBack title="Filter" onBack={() => onView('main')} />
+        <MenuBack title={t('grid.filter')} onBack={() => onView('main')} />
         <FilterForm {...filter} />
       </>
     );
   } else if (view === 'pin') {
     content = (
       <>
-        <MenuBack title="Pin Column" onBack={() => onView('main')} />
-        <ul className="td-pop__menu td-pop__list" role="menu" aria-label="Pin column">
+        <MenuBack title={t('grid.pinColumn')} onBack={() => onView('main')} />
+        <ul className="td-pop__menu td-pop__list" role="menu" aria-label={t('grid.pinColumn')}>
           <MenuItem
             icon="Pin"
             checked={pin.pinned}
             disabled={!pin.pinned && !pin.canPin}
             onClick={act(() => pin.onChange(true))}
           >
-            Pin Left
+            {t('grid.pinLeft')}
           </MenuItem>
           <MenuItem icon="PinOff" checked={!pin.pinned} onClick={act(() => pin.onChange(false))}>
-            No Pin
+            {t('grid.noPin')}
           </MenuItem>
         </ul>
       </>
@@ -1135,16 +1163,16 @@ function ColumnMenu({
   } else {
     const hint = describeFilter(filter.value);
     content = (
-      <ul className="td-pop__menu td-pop__list" role="menu" aria-label="Column menu">
+      <ul className="td-pop__menu td-pop__list" role="menu" aria-label={t('grid.columnMenu')}>
         <MenuItem icon="ArrowUp" active={sort === 'asc'} onClick={act(() => onSort('asc'))}>
-          Sort Ascending
+          {t('grid.sortAsc')}
         </MenuItem>
         <MenuItem icon="ArrowDown" active={sort === 'desc'} onClick={act(() => onSort('desc'))}>
-          Sort Descending
+          {t('grid.sortDesc')}
         </MenuItem>
         {sort && (
           <MenuItem icon="ArrowDownUp" onClick={act(() => onSort(null))}>
-            Clear Sort
+            {t('grid.clearSort')}
           </MenuItem>
         )}
         <li role="separator" className="td-mg__menu-sep" />
@@ -1155,27 +1183,27 @@ function ColumnMenu({
           active={filterActive(filter.value)}
           onClick={() => onView('filter')}
         >
-          Filter
+          {t('grid.filter')}
         </MenuItem>
         <li role="separator" className="td-mg__menu-sep" />
         <MenuItem
           icon="Pin"
           more
-          hint={pin.pinned ? 'Left' : undefined}
+          hint={pin.pinned ? t('grid.left') : undefined}
           onClick={() => onView('pin')}
         >
-          Pin Column
+          {t('grid.pinColumn')}
         </MenuItem>
         <li role="separator" className="td-mg__menu-sep" />
         <MenuItem icon="RotateCcw" onClick={act(onReset)}>
-          Reset Columns
+          {t('grid.resetColumns')}
         </MenuItem>
       </ul>
     );
   }
   return (
     <Portal>
-      <div ref={box} className={`${FLOAT} td-mg__menu`} onKeyDown={onKey} onBlur={onBlur}>
+      <div ref={setBox} className={`${FLOAT} td-mg__menu`} onKeyDown={onKey} onBlur={onBlur}>
         {content}
       </div>
     </Portal>
@@ -1191,7 +1219,7 @@ function FilterForm({
   numeric: boolean;
   onChange: (f?: ColumnFilter) => void;
 }) {
-  const ops = numeric ? NUMBER_OPS : TEXT_OPS;
+  const ops = (numeric ? NUMBER_OPS : TEXT_OPS).map((o) => ({ ...o, label: opLabel(o) }));
   const norm = (c?: Condition): Condition =>
     c && ops.some((o) => o.value === c.op) ? c : { op: ops[0]!.value };
   const first = norm(value?.first);
@@ -1201,7 +1229,7 @@ function FilterForm({
   return (
     <div className="td-mg__filter">
       <ConditionRow
-        label="Condition 1"
+        label={t('grid.condition1')}
         c={first}
         ops={ops}
         numeric={numeric}
@@ -1212,16 +1240,16 @@ function FilterForm({
         <>
           <Radios
             name="td-mg-join"
-            aria-label="Join conditions"
+            aria-label={t('grid.joinConditions')}
             value={join}
             onChange={(v) => set({ join: v as 'and' | 'or' })}
             options={[
-              { value: 'and', label: 'AND' },
-              { value: 'or', label: 'OR' },
+              { value: 'and', label: t('grid.and') },
+              { value: 'or', label: t('grid.or') },
             ]}
           />
           <ConditionRow
-            label="Condition 2"
+            label={t('grid.condition2')}
             c={second}
             ops={ops}
             numeric={numeric}
@@ -1233,7 +1261,7 @@ function FilterForm({
         <div className="td-mg__filter-foot">
           <button type="button" className="td-link" onClick={() => onChange(undefined)}>
             <Icon name="RotateCcw" size={12} />
-            Clear Filter
+            {t('grid.clearFilter')}
           </button>
         </div>
       )}
@@ -1275,13 +1303,14 @@ function ConditionRow({
       <Dropdown
         block
         searchable={false}
-        aria-label={`${label} type`}
+        aria-label={t('grid.conditionType', { label })}
         value={c.op}
         options={ops}
         onChange={(op) => onChange({ ...c, op })}
       />
-      {needsValue && input('value', c.op === 'between' ? 'From' : 'Filter…', autoFocus)}
-      {c.op === 'between' && input('to', 'To')}
+      {needsValue &&
+        input('value', c.op === 'between' ? t('grid.from') : t('grid.filterPh'), autoFocus)}
+      {c.op === 'between' && input('to', t('grid.to'))}
     </div>
   );
 }

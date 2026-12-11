@@ -14,9 +14,12 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { zoned } from '../../shared/time';
+import { ampmText, fmtDate, fmtLocalDate, zoned } from '../../shared/time';
 import { cardLook } from '../cardLook';
-import type { GridVehicle, Status } from '../model';
+import { isUnassigned, statusText, type GridVehicle, type Status } from '../model';
+import { intlLocale } from '@iotify/ui';
+import { unitText, valueText } from '../locales';
+import { isArabic, pt } from './locales';
 
 /* ================================================================ icons */
 export const IC = {
@@ -138,7 +141,8 @@ export function I({
 export const Ic = ({ k, size }: { k: IconKey; size?: number }) => <I d={IC[k]} size={size} />;
 
 /* developer-provided icons (nearby-vehicles-*.svg, vehicle-details-*.svg) */
-const ICN = { dark: '#01152C', green: '#0B9467', white: '#FFFFFF' } as const;
+/** dark: a variable so the dark theme can lighten it (smart-track/dark-theme.css). */
+const ICN = { dark: 'var(--st-ico-dark, #01152C)', green: '#0B9467', white: '#FFFFFF' } as const;
 type Tone = keyof typeof ICN;
 export function IcoNearby({ size, tone }: { size: number; tone: Tone }) {
   return (
@@ -224,21 +228,22 @@ const GKEY: Record<string, keyof typeof GAUGE> = {
 };
 export const gaugeOf = (s: string) => GAUGE[GKEY[s] ?? 'running'];
 
+/* dark-vars: bg, fg (tools/design-import/dark-vars.cjs) */
 const TINT: Record<string, [string, string]> = {
-  Running: ['#E6F6EF', '#009863'],
-  Stopped: ['#FDECEC', '#E0161B'],
-  Idle: ['#E8F0FF', '#0363FF'],
-  Overspeed: ['#FFF0E8', '#FF5A1F'],
-  Towed: ['#E5F5F6', '#2B98A5'],
-  'No Transmit': ['#ECEDEF', '#1F2328'],
-  'Yet to Transmit': ['#F1F3F5', '#6B7685'],
+  Running: ['var(--stx-bg-e6f6ef, #E6F6EF)', 'var(--stx-fg-009863, #009863)'],
+  Stopped: ['var(--stx-bg-fdecec, #FDECEC)', 'var(--stx-fg-e0161b, #E0161B)'],
+  Idle: ['var(--stx-bg-e8f0ff, #E8F0FF)', 'var(--stx-fg-0363ff, #0363FF)'],
+  Overspeed: ['var(--stx-bg-fff0e8, #FFF0E8)', 'var(--stx-fg-ff5a1f, #FF5A1F)'],
+  Towed: ['var(--stx-bg-e5f5f6, #E5F5F6)', 'var(--stx-fg-2b98a5, #2B98A5)'],
+  'No Transmit': ['var(--stx-bg-ecedef, #ECEDEF)', 'var(--stx-fg-1f2328, #1F2328)'],
+  'Yet to Transmit': ['var(--stx-bg-f1f3f5, #F1F3F5)', 'var(--stx-fg-6b7685, #6B7685)'],
 };
 export function TintChip({ s }: { s: string }) {
   const t = TINT[s] ?? TINT['Yet to Transmit']!;
   return (
     <span className="nb-tchip" style={{ background: t[0], color: t[1] }}>
       <i style={{ background: t[1] }} />
-      {s}
+      {statusText(s)}
     </span>
   );
 }
@@ -267,15 +272,18 @@ export interface PV {
   updatedAt: number | null;
   /** IT-0077: the vehicle's own position (Centralized Tracking); else a seeded spot in Riyadh */
   home?: [number, number];
+  /** fuel design (8 Dec 2026): today's fuel (demo) and the vehicle's own price per litre (Grid View only) */
+  fuel?: GridVehicle['fuel'];
+  fuelOwnRate?: number | null;
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
   const indColor: Record<string, string> = {};
+  // the indicators' English names and stored values (their titles are in the language shown)
   for (const i of cardLook(v).indicators) {
-    const m = i.title.match(/^([^:]+):\s*(.+)$/);
-    if (m) {
-      ind[m[1]!.trim().toLowerCase()] = m[2]!.trim();
-      indColor[m[1]!.trim().toLowerCase()] = i.color;
+    if (i.name && i.value != null) {
+      ind[i.name.toLowerCase()] = i.value.trim();
+      indColor[i.name.toLowerCase()] = i.color;
     }
   }
   return {
@@ -296,6 +304,8 @@ export function toPV(v: GridVehicle): PV {
     sensors: v.sensors,
     updatedAt: v.updatedAt,
     home: v.home,
+    fuel: v.fuel,
+    fuelOwnRate: v.fuelOwnRate,
   };
 }
 
@@ -320,7 +330,7 @@ export function clock12(min: number) {
   min = ((Math.round(min) % 1440) + 1440) % 1440;
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return pad(h % 12 || 12) + ':' + pad(m) + ' ' + (h >= 12 ? 'PM' : 'AM');
+  return ampmText(pad(h % 12 || 12) + ':' + pad(m) + ' ' + (h >= 12 ? 'PM' : 'AM'));
 }
 export function hm(min: number) {
   min = Math.max(0, Math.round(min));
@@ -346,11 +356,13 @@ export function addDays(d: Date, n: number) {
   x.setDate(x.getDate() + n);
   return x;
 }
+// Dates read "3 Dec 2026" (the one date look, 9 Dec 2026; `fmtLocalDate` in shared/time.ts).
 export const fmtLong = (d: Date) =>
-  d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-export const fmtDay = (d: Date) =>
-  d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-export const short = (d: Date) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  intlLocale().startsWith('ar')
+    ? `${d.toLocaleDateString(intlLocale(), { weekday: 'short' })}، ${fmtLocalDate(d)}`
+    : `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${fmtLocalDate(d)}`;
+export const fmtDay = (d: Date) => fmtLocalDate(d);
+export const short = (d: Date) => fmtLocalDate(d);
 export function last7() {
   const out: Date[] = [];
   for (let i = 6; i >= 0; i--) out.push(addDays(new Date(), -i));
@@ -358,7 +370,8 @@ export function last7() {
 }
 export function typeOf(name: string) {
   const n = name.split(' ')[0] ?? '';
-  return ({ Bus: 'Buses', Truck: 'Trucks', Pickup: 'Pickups', Van: 'Vans' } as Record<string, string>)[n] ?? 'Vehicles';
+  // shown on screen: in the language shown (render time)
+  return ['Bus', 'Truck', 'Pickup', 'Van'].includes(n) ? pt('kit.type.' + n) : pt('kit.type.other');
 }
 export function modelOf(v: PV) {
   const r = rng(v.plate + 'm');
@@ -366,7 +379,7 @@ export function modelOf(v: PV) {
     Math.floor(r() * 6)
   ]!;
 }
-export const hasDriver = (v: PV) => !!v.operator && v.operator !== 'Not Assigned' && v.operator !== '—';
+export const hasDriver = (v: PV) => !!v.operator && !isUnassigned(v.operator) && v.operator !== '—';
 export function contactOf(v: PV) {
   const r = rng(v.plate + 'c');
   return !hasDriver(v)
@@ -377,18 +390,27 @@ export function opId(v: PV) {
   const r = rng(v.plate + 'o');
   return !hasDriver(v) ? '—' : 'TAG-' + Math.floor(1000 + r() * 30);
 }
+/** The last report in English ("1 min ago", "No update"; Immobilizer reads its figures). */
 export const lastUpdateText = (v: PV) =>
   v.last && v.last !== '—' ? v.last.replace('Last report ', '') : 'No update';
+/** The last report as shown ("1 min ago" / "منذ 1 د"…), render time. */
+export const lastUpdateShown = (v: PV) => {
+  if (!v.last || v.last === '—') return pt('kit.noUpdate');
+  const en = v.last.replace('Last report ', '');
+  if (!isArabic()) return en;
+  const m = /^(.+) ago$/.exec(en);
+  return m ? pt('kit.ago', { n: unitText(m[1]!) }) : en === 'just now' ? pt('kit.justNow') : valueText(en);
+};
 /**
  * The info card's date tab: the vehicle's last update ("01 Dec 2026" · "03:01:20 AM") in company time, as on the
  * Grid View card; "No update" when it has never reported (bug sheet 4 Dec 2026, #40: it showed the time the popup opened).
  */
 export const updateStamp = (v: Pick<PV, 'updatedAt'>): { d: string; t: string } =>
   v.updatedAt == null
-    ? { d: 'No update', t: '' }
+    ? { d: pt('kit.noUpdate'), t: '' }
     : {
-        d: zoned('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(v.updatedAt),
-        t: zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(v.updatedAt),
+        d: fmtDate(v.updatedAt),
+        t: ampmText(zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(v.updatedAt)),
       };
 
 /* ================================================================ toast */
@@ -622,15 +644,15 @@ export function PopupMap({
     <div className={className} style={style}>
       <div ref={box} style={{ position: 'absolute', inset: 0 }}>
         <div className="pp-mctl" ref={stopMap}>
-          <button type="button" title="Zoom in" onClick={() => map.current?.zoomIn()}>
+          <button type="button" title={pt('kit.zoomIn')} onClick={() => map.current?.zoomIn()}>
             <I d={IC.plus} />
           </button>
-          <button type="button" title="Zoom out" onClick={() => map.current?.zoomOut()}>
+          <button type="button" title={pt('kit.zoomOut')} onClick={() => map.current?.zoomOut()}>
             <I d={IC.minus} />
           </button>
           <button
             type="button"
-            title="Centre on vehicle"
+            title={pt('kit.centre')}
             onClick={() => {
               const m = map.current;
               const to = optsRef.current.center ? optsRef.current.center() : center;
@@ -641,7 +663,7 @@ export function PopupMap({
           </button>
           <button
             type="button"
-            title="Map layers"
+            title={pt('kit.layers')}
             onClick={() => {
               const m = map.current;
               const l = layers.current;
@@ -659,12 +681,12 @@ export function PopupMap({
             <I d={IC.layers} />
           </button>
           {opts.share && (
-            <button type="button" title="Share location" onClick={() => toast('Location link copied (demo)')}>
+            <button type="button" title={pt('kit.share')} onClick={() => toast(pt('kit.linkCopied'))}>
               <I d={IC.share} size={15} />
             </button>
           )}
         </div>
-        {!center && <div className="pp-nopos">No position reported yet</div>}
+        {!center && <div className="pp-nopos">{pt('kit.noPosition')}</div>}
         {children}
       </div>
     </div>

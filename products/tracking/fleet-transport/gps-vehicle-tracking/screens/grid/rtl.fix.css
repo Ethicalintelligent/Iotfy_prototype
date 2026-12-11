@@ -1,0 +1,69 @@
+/* Grid View right to left (Arabic): hand-written overrides, every rule under [dir='rtl'] so English is unchanged. */
+
+/* card picture: anchored to the card's start edge (the right in Arabic) */
+[dir='rtl'] .vgv-card__pic {
+  object-position: right center !important;
+}
+
+/* pager: « First ‹ Back … Next › Last » read right to left, so the arrows turn round */
+[dir='rtl'] .vgp-pager__step svg {
+  transform: scaleX(-1);
+}
+
+/* charts and figures drawn in SVG keep their own left-to-right axes (text anchors, numbers) */
+[dir='rtl'] .st-grid svg text,
+[dir='rtl'] .pp-scrim svg text {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* text overlays drawn on the popup maps (info card, chips, notes) read right to left; the map, its
+   panes and its control column stay left to right */
+[dir='rtl'] .pp-scrim .leaflet-container > :not(.leaflet-pane):not(.leaflet-control-container):not(.pp-mctl) {
+  direction: rtl;
+}
+
+/* time and range sliders, hour axes and day timelines run left to right (time flows the same way as the
+   charts); the native range input inside follows its drawn track */
+[dir='rtl'] .pp-tl-track,
+[dir='rtl'] .nb-rtrack,
+[dir='rtl'] .nb-steps,
+[dir='rtl'] .dt-axis,
+[dir='rtl'] .pp-dash .td-tl,
+[dir='rtl'] .pp-vt .vd-act__axis {
+  direction: ltr;
+}
+
+/* calendar month arrows: previous / next point the reading way */
+[dir='rtl'] .pp-scrim .hf-nav svg {
+  transform: scaleX(-1);
+}
+
+/* Fuel vs Odometer period menu opens under its button's end edge */
+[dir='rtl'] .gvf-odo-menu {
+  right: auto;
+  left: 0;
+}
+
+/* list view: the plate stays on one line */
+[dir='rtl'] .vgl-plate {
+  white-space: nowrap;
+}
+
+/* the day timeline's date cells keep reading right to left inside the left-to-right timeline */
+[dir='rtl'] .pp-dash .td-tl__who {
+  direction: rtl;
+}
+
+/* 11 Dec 2026 (Heeba, Arabic): the Arabic date tab ("11 ديسمبر 2026 01:12:12 م") is wider than the English one, so the
+   action row ran past the card's edge (the Sensors button cut); a slimmer tab keeps the
+   whole row inside the card at every width */
+[dir='rtl'] .st-grid .vgv-actrow > :first-child {padding-inline:8px 7px !important;font-size:10.5px !important}
+
+/* 11 Dec 2026 (Heeba, Arabic): the vehicle popup's header tabs sit at the left end, right beside the close button
+   (the mirror of English, where they sit at the right end beside it) */
+[dir='rtl'] .pp-head .pp-nav {margin-left:0 !important;margin-right:auto !important;padding-left:0 !important;padding-right:10px !important}
+[dir='rtl'] .pp-scrim .pp-head .pp-nav ~ .pp-x {margin-left:0 !important;margin-right:4px !important}
+/* popup opened from a Centralized Tracking mini map / Map View card (bare, no tabs): the close in the
+   header's left corner in Arabic (11 Dec 2026, Heeba; it sat right after the figures box) */
+[dir='rtl'] .pp-scrim.pp--bare .pp-head > .pp-x {margin-left:0 !important;margin-right:auto !important}

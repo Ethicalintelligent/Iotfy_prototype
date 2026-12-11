@@ -12,12 +12,16 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useLanguage, useT } from '@iotify/ui';
+import { NS } from '../locales';
 
 /** The reference's colour variables (iterations/IT-0077/prototype/ref/vars.json). */
 const REF_VARS = {
   '--eit-border-soft': '#F2F4F6',
   '--radius-xl': '12px',
-  '--eit-grad-brand': 'linear-gradient(90deg, #009863 0%, #005965 100%)',
+  // the app's brand gradient and bright tone (the accent colour in the Customer Apps); the
+  // fallbacks are the reference's own values, the same as the EIT green
+  '--eit-grad-brand': 'var(--grad-brand, linear-gradient(90deg, #009863 0%, #005965 100%))',
   '--font-heading':
     '"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
   '--text-primary': '#011D32',
@@ -27,14 +31,50 @@ const REF_VARS = {
   '--eit-success': '#009863',
   '--eit-teal-deep': '#0E7F5E',
   '--radius-md': '8px',
-  '--border-inset-ring': 'inset 0 0 0 1.5px #03AD86',
-  '--glow-brand': '0px 0px 8px 0px #03AD86',
+  '--border-inset-ring': 'inset 0 0 0 1.5px var(--accent-mint, #03AD86)',
+  '--glow-brand': '0px 0px 8px 0px var(--accent-mint, #03AD86)',
   '--eit-muted': '#748093',
   '--eit-surface-sub': '#F9F9FB',
   '--border-inset-control': 'inset 0 0 0 1px #D7D8DB',
   '--eit-border': '#D7D8DB',
-  '--eit-mint': '#03AD86',
+  '--eit-mint': 'var(--accent-mint, #03AD86)',
+  // Panel colours as variables (the reference's literal values), so the dark theme can swap them.
+  '--acc-panel': 'rgba(255, 255, 255, 0.72)',
+  '--acc-panel-edge': 'rgba(255, 255, 255, 0.6)',
+  '--acc-head': 'rgba(255, 255, 255, 0.4)',
+  '--acc-solid': 'rgb(255, 255, 255)',
+  '--acc-card': 'rgba(255, 255, 255, 0.55)',
+  '--acc-card-edge': 'rgba(255, 255, 255, 0.8)',
+  '--acc-foot': 'rgba(255, 255, 255, 0.86)',
+  '--acc-scrim': 'rgba(1, 29, 50, 0.32)',
+  '--acc-soft-fg': 'rgb(75, 85, 99)',
+  '--acc-ink': 'rgb(11, 27, 43)',
+  '--acc-error': '#C62828',
+  '--acc-ring-soft': '#e9ecef',
+  '--acc-ring-tile': 'rgb(221, 225, 230)',
+  '--acc-sel-bg': 'rgb(230, 245, 239)',
+  '--acc-sel-fg': 'rgb(11, 110, 88)',
+  '--acc-tick': '#12955F',
+  '--acc-list-hover': '#f2f7f5',
 } as CSSProperties;
+
+/** Dark theme (Customer Apps): the same variables pointed at the dark tokens (tokens.css). */
+const REF_DARK =
+  "[data-theme='dark'] .acc-ref,[data-theme='dark'] .acc-ref-list{" +
+  '--text-primary:var(--ink)!important;--text-muted:var(--muted)!important;' +
+  '--eit-muted:var(--ink-soft)!important;--eit-surface-sub:var(--input-bg)!important;' +
+  '--eit-border:var(--border)!important;--eit-border-soft:var(--border)!important;' +
+  '--border-inset-control:var(--ring-control)!important;--eit-tint-green:var(--tint-green)!important;' +
+  '--eit-teal-deep:var(--link)!important;' +
+  '--acc-panel:var(--glass-fill)!important;--acc-panel-edge:var(--border)!important;' +
+  '--acc-head:transparent!important;--acc-solid:var(--surface-elevated)!important;' +
+  '--acc-card:var(--surface)!important;--acc-card-edge:var(--border)!important;' +
+  '--acc-foot:var(--surface-elevated)!important;--acc-scrim:var(--scrim)!important;' +
+  '--acc-soft-fg:var(--ink-soft)!important;--acc-ink:var(--ink)!important;' +
+  '--acc-error:var(--danger)!important;--acc-ring-soft:var(--border)!important;' +
+  '--acc-ring-tile:var(--border)!important;--acc-sel-bg:var(--select-bg)!important;' +
+  '--acc-sel-fg:var(--select-fg)!important;--acc-tick:var(--select-icon)!important;' +
+  '--acc-list-hover:var(--surface-hover)!important;color-scheme:dark}';
 
 export const REF_FONT =
   '"Instrument Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -43,11 +83,12 @@ export const REF_FONT =
 const REF_CSS =
   '.acc-ref *{box-sizing:border-box}' +
   '.acc-ref .scp4:hover{background:var(--eit-surface-sub) !important;color:var(--text-primary) !important}' +
-  '.acc-ref :where(button,a,[role=button],[role=option]):focus-visible{outline:#03ad86 solid 2px;outline-offset:2px}' +
+  '.acc-ref :where(button,a,[role=button],[role=option]):focus-visible{outline:var(--accent-mint,#03ad86) solid 2px;outline-offset:2px}' +
   '.acc-ref input,.acc-ref select,.acc-ref textarea{outline:none}' +
   '.acc-ref input:focus,.acc-ref select:focus,.acc-ref textarea:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--eit-mint,#03AD86) !important}' +
-  '.acc-ref-list [role=option]:hover{background:#f2f7f5 !important}' +
-  '.acc-ref-list input{outline:none}';
+  '.acc-ref-list [role=option]:hover{background:var(--acc-list-hover) !important}' +
+  '.acc-ref-list input{outline:none}' +
+  REF_DARK;
 
 const NO_BORDER: CSSProperties = { border: 'none' };
 
@@ -59,18 +100,18 @@ export const S = {
     bottom: 0,
     width: 710,
     maxWidth: '92vw',
-    background: 'rgba(255, 255, 255, 0.72)',
+    background: 'var(--acc-panel)',
     backdropFilter: 'blur(20px) saturate(160%)',
     WebkitBackdropFilter: 'blur(20px) saturate(160%)',
     zIndex: 81,
     display: 'flex',
     flexDirection: 'column',
-    boxShadow: 'rgba(0, 0, 0, 0.25) -12px 0px 40px, rgba(255, 255, 255, 0.6) 1px 0px 0px inset',
+    boxShadow: 'rgba(0, 0, 0, 0.25) -12px 0px 40px, var(--acc-panel-edge) 1px 0px 0px inset',
   },
   scrim: {
     position: 'fixed',
     inset: 0,
-    background: 'rgba(1, 29, 50, 0.32)',
+    background: 'var(--acc-scrim)',
     backdropFilter: 'blur(3px)',
     WebkitBackdropFilter: 'blur(3px)',
     zIndex: 80,
@@ -82,7 +123,7 @@ export const S = {
     gap: 14,
     padding: 12,
     borderBottom: '1px solid var(--eit-border-soft)',
-    background: 'rgba(255, 255, 255, 0.4)',
+    background: 'var(--acc-head)',
   },
   headTile: {
     width: 42,
@@ -108,9 +149,9 @@ export const S = {
     flexShrink: 0,
     ...NO_BORDER,
     borderRadius: 8,
-    background: 'rgb(255, 255, 255)',
+    background: 'var(--acc-solid)',
     boxShadow: 'rgba(1, 29, 50, 0.06) 0px 1px 2px, rgba(1, 29, 50, 0.1) 0px 3px 10px',
-    color: 'rgb(75, 85, 99)',
+    color: 'var(--acc-soft-fg)',
     display: 'grid',
     placeItems: 'center',
     cursor: 'pointer',
@@ -125,15 +166,15 @@ export const S = {
   },
   card: {
     borderRadius: 'var(--radius-lg)',
-    background: 'rgba(255, 255, 255, 0.55)',
-    boxShadow: 'rgba(1, 29, 50, 0.08) 0px 4px 18px, rgba(255, 255, 255, 0.8) 0px 0px 0px 1px inset',
+    background: 'var(--acc-card)',
+    boxShadow: 'rgba(1, 29, 50, 0.08) 0px 4px 18px, var(--acc-card-edge) 0px 0px 0px 1px inset',
     padding: 12,
   },
   foot: {
     flexShrink: 0,
     position: 'relative',
     zIndex: 2,
-    background: 'rgba(255, 255, 255, 0.86)',
+    background: 'var(--acc-foot)',
     backdropFilter: 'blur(20px) saturate(160%)',
     WebkitBackdropFilter: 'blur(20px) saturate(160%)',
     padding: 12,
@@ -159,7 +200,7 @@ export const S = {
     height: 38,
     borderRadius: 'var(--radius-md)',
     ...NO_BORDER,
-    background: 'rgb(255, 255, 255)',
+    background: 'var(--acc-solid)',
     color: 'var(--text-primary)',
     fontFamily: 'inherit',
     fontWeight: 700,
@@ -191,11 +232,19 @@ export const S = {
   error: {
     fontSize: 12,
     fontWeight: 600,
-    color: '#C62828',
+    color: 'var(--acc-error)',
     lineHeight: 1.45,
     overflowWrap: 'anywhere',
   },
 } satisfies Record<string, CSSProperties>;
+
+/** Right to left (Arabic): the panel sits on the left edge, its shadow and inner edge mirrored. */
+const PANEL_RTL: CSSProperties = {
+  ...S.panel,
+  right: 'auto',
+  left: 0,
+  boxShadow: 'rgba(0, 0, 0, 0.25) 12px 0px 40px, var(--acc-panel-edge) -1px 0px 0px inset',
+};
 
 /** The reference's 15px line icon (stroke 2). */
 export function RefIcon({
@@ -250,8 +299,15 @@ export const ID_CARD = (
 
 /** The panel's close button (the reference's ".scp4"). */
 export function CloseButton({ onClick, size = 15 }: { onClick: () => void; size?: number }) {
+  const t = useT(NS);
   return (
-    <button type="button" aria-label="Close" className="scp4" style={S.close} onClick={onClick}>
+    <button
+      type="button"
+      aria-label={t('common.close')}
+      className="scp4"
+      style={S.close}
+      onClick={onClick}
+    >
       <RefIcon size={size}>
         <path strokeWidth="2" vectorEffect="non-scaling-stroke" d="M18 6 6 18M6 6l12 12" />
       </RefIcon>
@@ -272,6 +328,7 @@ export function RefPanel({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { dir } = useLanguage();
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -297,7 +354,12 @@ export function RefPanel({
     >
       <style>{REF_CSS}</style>
       <div style={S.scrim} onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={label} style={S.panel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        style={dir === 'rtl' ? PANEL_RTL : S.panel}
+      >
         {children}
       </div>
     </div>,
@@ -341,9 +403,9 @@ const REF_LIST: CSSProperties = {
   zIndex: 100000,
   boxSizing: 'border-box',
   padding: 8,
-  background: '#fff',
+  background: 'var(--acc-solid)',
   borderRadius: 10,
-  boxShadow: 'rgba(1,29,50,.18) 0 12px 32px, #e9ecef 0 0 0 1px inset',
+  boxShadow: 'rgba(1,29,50,.18) 0 12px 32px, var(--acc-ring-soft) 0 0 0 1px inset',
   display: 'flex',
   flexDirection: 'column',
   gap: 8,
@@ -367,6 +429,7 @@ export function RefList({
   onPick: (value: string) => void;
   onClose: () => void;
 }) {
+  const t = useT(NS);
   const [q, setQ] = useState('');
   const [box, setBox] = useState(() => anchor.getBoundingClientRect());
   const list = useRef<HTMLDivElement>(null);
@@ -406,7 +469,7 @@ export function RefList({
       ref={list}
       className="acc-ref-list"
       role="listbox"
-      style={{ ...REF_LIST, width: box.width, top: box.bottom + 4, left: box.left }}
+      style={{ ...REF_VARS, ...REF_LIST, width: box.width, top: box.bottom + 4, left: box.left }}
     >
       <style>{REF_CSS}</style>
       <div
@@ -419,8 +482,8 @@ export function RefList({
           padding: '0 10px',
           boxSizing: 'border-box',
           borderRadius: 8,
-          background: '#F9F9FB',
-          boxShadow: 'inset 0 0 0 1px #D7D8DB',
+          background: 'var(--eit-surface-sub)',
+          boxShadow: 'var(--border-inset-control)',
         }}
       >
         <svg
@@ -428,7 +491,7 @@ export function RefList({
           height="14"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#748093"
+          stroke="var(--eit-muted)"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -440,8 +503,8 @@ export function RefList({
         <input
           type="text"
           autoFocus
-          placeholder="Search…"
-          aria-label="Search options"
+          placeholder={t('common.search')}
+          aria-label={t('common.searchOptions')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           style={{
@@ -452,7 +515,7 @@ export function RefList({
             background: 'transparent',
             fontFamily: 'inherit',
             fontSize: 12,
-            color: 'rgb(11,27,43)',
+            color: 'var(--acc-ink)',
           }}
         />
       </div>
@@ -467,7 +530,9 @@ export function RefList({
         }}
       >
         {items.length === 0 && (
-          <div style={{ padding: 8, fontSize: 12, color: '#748093' }}>No match</div>
+          <div style={{ padding: 8, fontSize: 12, color: 'var(--eit-muted)' }}>
+            {t('common.noMatch')}
+          </div>
         )}
         {items.map((o) => {
           const on = o.value === current;
@@ -498,9 +563,9 @@ export function RefList({
                 borderRadius: 6,
                 fontSize: 12,
                 cursor: 'pointer',
-                color: on ? 'rgb(11,110,88)' : 'rgb(11,27,43)',
+                color: on ? 'var(--acc-sel-fg)' : 'var(--acc-ink)',
                 fontWeight: on ? 600 : 400,
-                background: on ? 'rgb(230,245,239)' : 'transparent',
+                background: on ? 'var(--acc-sel-bg)' : 'transparent',
               }}
             >
               <span
@@ -515,7 +580,7 @@ export function RefList({
                 {o.label}
               </span>
               {on && (
-                <span style={{ color: '#12955F' }}>
+                <span style={{ color: 'var(--acc-tick)' }}>
                   <svg
                     width="14"
                     height="14"
@@ -550,17 +615,18 @@ export function RefPhoto({
   initials: string;
   style: CSSProperties;
 }) {
+  const t = useT(NS);
   if (photo)
     return (
       <img
         src={photo}
-        alt="Profile photo"
+        alt={t('common.photo')}
         style={{ ...style, objectFit: 'cover', borderRadius: '50%' }}
       />
     );
   return (
     <span
-      aria-label="Profile photo"
+      aria-label={t('common.photo')}
       role="img"
       style={{
         ...style,

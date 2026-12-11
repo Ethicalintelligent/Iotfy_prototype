@@ -4,9 +4,22 @@
 /* eslint-disable */
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { Icon } from '../icon';
+import { PumpIcon } from '../fuel';
 import { MOVING_KMH, formatLatLng, localIso } from './format';
+import { dateText } from '../../shared/time';
 import { GAUGE_COLORS, GAUGE_STATUS_LABEL, Speedometer, gaugeColor, gaugeStatus } from './speedometer';
 import { useThemedTooltips } from '../../grid/useThemedTooltips';
+import { T, ampm, isRtl, km } from '../locales';
+import '../locales';
+
+/** A battery / signal level name (data or the levels below) in the active language. */
+const LEVEL_KEYS: any = { low: 'panel.level.low', medium: 'panel.level.medium', high: 'panel.level.high', 'very high': 'panel.level.veryHigh', 'not available': 'common.notAvailable' };
+const levelText = (e?: any) => {
+  const k = LEVEL_KEYS[String(e ?? '').trim().toLowerCase()];
+  return k && isRtl() ? T(k) : e;
+};
+/** Right to left: the left / right value pair swapped. */
+const lr = (ltr: any, rtl: any) => (isRtl() ? rtl : ltr);
 
 export const PANEL_WIDTH = 716;
 
@@ -39,7 +52,7 @@ export const pad = (e?: any) => String(e).padStart(2, '0');
 
 export const formatHoursMinutes = (e?: any) => {
   const t = Math.max(0, Math.round(e || 0));
-  return `${Math.floor(t / 60)} h ${pad(t % 60)} m`;
+  return T('time.hmSpaced', { h: Math.floor(t / 60), m: pad(t % 60) });
 };
 
 export function splitDateTime(e?: any) {
@@ -53,8 +66,8 @@ export function splitDateTime(e?: any) {
     c = s >= 12 ? 'PM' : 'AM',
     f = s % 12 || 12;
   return {
-    datePart: `${pad(i)} ${PANEL_MONTHS[r - 1]} ${n}`,
-    timePart: `${pad(f)}:${pad(a)}:${pad(l)} ${c}`,
+    datePart: dateText(n, r, i),
+    timePart: ampm(`${pad(f)}:${pad(a)}:${pad(l)} ${c}`),
   };
 }
 
@@ -82,7 +95,7 @@ export const batteryLevel = (e?: any) => {
       }
     : {
         key: 'grey',
-        name: 'Not Available',
+        name: 'Not available',
       };
 };
 
@@ -90,7 +103,7 @@ export const percentLevel = (e?: any) =>
   e == null
     ? {
         key: 'grey',
-        name: 'Not Available',
+        name: 'Not available',
       }
     : e < 25
       ? {
@@ -109,14 +122,14 @@ export const percentLevel = (e?: any) =>
             }
           : {
               key: 'green',
-              name: 'Very High',
+              name: 'Very high',
             };
 
 export const gsmLevel = (e?: any) =>
   e == null
     ? {
         key: 'grey',
-        name: 'Not Available',
+        name: 'Not available',
       }
     : e <= 10
       ? {
@@ -157,9 +170,15 @@ export const DOOR_COLORS: any = {
 };
 
 export const DOOR_LABELS: any = {
-  open: 'Open',
-  closed: 'Closed',
-  notconfigured: 'Not configured',
+  get open() {
+    return T('common.open');
+  },
+  get closed() {
+    return T('common.closed');
+  },
+  get notconfigured() {
+    return T('common.notConfigured');
+  },
 };
 
 export const FuelIcon = ({ pct }: any) => {
@@ -223,17 +242,23 @@ export const DoorIcon = ({ back }: any) => (
 
 export const STATE_TILES: any = {
   running: {
-    label: 'Running',
+    get label() {
+      return T('gauge.running');
+    },
     bg: 'var(--eit-active-gradient)',
     ring: '#03AD86',
   },
   stop: {
-    label: 'Stopped',
+    get label() {
+      return T('gauge.stop');
+    },
     bg: 'linear-gradient(90deg, #F90507 0%, #FF8887 100%)',
     ring: '#FF8887',
   },
   idle: {
-    label: 'Idle',
+    get label() {
+      return T('gauge.idle');
+    },
     bg: 'linear-gradient(90deg, #0363FF 0%, #74AAFF 100%)',
     ring: '#74AAFF',
   },
@@ -332,7 +357,7 @@ export function TrimmedImg({ src, style }: any) {
           width: 62,
           height: 34,
           objectFit: 'contain',
-          margin: '0 0 4px 6px',
+          margin: lr('0 0 4px 6px', '0 6px 4px 0'),
           visibility: url ? undefined : 'hidden',
           ...style,
         } as any
@@ -345,7 +370,7 @@ export const CAPTION: any = {
   fontSize: 11,
   lineHeight: '13px',
   fontWeight: 400,
-  color: '#6B7685',
+  color: 'var(--stx-fg-6b7685, #6B7685)',
 };
 
 export const VALUE: any = {
@@ -367,14 +392,14 @@ export function PlaybackPanel(e?: any) {
     f = i && !e.noVehicle
       ? {
           gridGap: 24,
-          gaugeMargin: '0 12px 0 14px',
-          rightPad: '0 0 0 16px',
+          gaugeMargin: lr('0 12px 0 14px', '0 14px 0 12px'),
+          rightPad: lr('0 0 0 16px', '0 16px 0 0'),
           cardMin: 56,
         }
       : {
           gridGap: 20,
-          gaugeMargin: '0 8px 0 10px',
-          rightPad: '0 0 0 12px',
+          gaugeMargin: lr('0 8px 0 10px', '0 10px 0 8px'),
+          rightPad: lr('0 0 0 12px', '0 12px 0 0'),
           cardMin: 56,
         },
     p = n ? 0 : e.gpsSatellites,
@@ -395,42 +420,33 @@ export function PlaybackPanel(e?: any) {
     E = e.frontDoor ?? 'notconfigured',
     b = e.backDoor ?? 'notconfigured',
     w: any = {
-      gps: p == null ? 'GPS: Not Available' : p === 0 ? 'GPS: No fix' : `GPS: ${p} satellites`,
+      gps: p == null ? T('panel.gpsNA') : p === 0 ? T('panel.gpsNoFix') : T('panel.gpsSat', { n: p }),
       battery:
         e.batteryPct == null
-          ? `Battery: ${A.name}`
-          : `Battery: ${e.batteryPct}%
-Status: ${A.name}`,
+          ? T('panel.battery', { v: levelText(A.name) })
+          : T('panel.batteryPct', { pct: e.batteryPct, v: levelText(A.name) }),
       power: y
-        ? `Vehicle battery: Disconnected${e.vehicleBatteryV == null ? '' : ` (${e.vehicleBatteryV.toFixed(1)} V)`}`
+        ? e.vehicleBatteryV == null
+          ? T('panel.powerOff')
+          : T('panel.powerOffV', { v: e.vehicleBatteryV.toFixed(1) })
         : e.vehicleBatteryV != null
-          ? `Vehicle battery: ${e.vehicleBatteryV.toFixed(1)} V`
+          ? T('panel.powerV', { v: e.vehicleBatteryV.toFixed(1) })
           : e.externalPower
-            ? 'Vehicle battery: Connected'
-            : 'Vehicle battery: Not Available',
-      gsm:
-        h == null
-          ? `GSM Signal: —
-Status: Not Available`
-          : `GSM Signal: ${h}
-Status: ${v.name}`,
-      ign:
-        e.ignition == null
-          ? 'Ignition: Not Available'
-          : e.ignition
-            ? 'Ignition: On'
-            : 'Ignition: Off',
-      ac: e.ac == null ? 'AC: Not configured' : e.ac ? 'AC: On' : 'AC: Off',
-      fuel: e.fuelPct == null ? 'Fuel: Not configured' : `Fuel: ${Math.round(e.fuelPct)}%`,
-      front: `Front door: ${DOOR_LABELS[E]}`,
-      back: `Back door: ${DOOR_LABELS[b]}`,
+            ? T('panel.powerOn')
+            : T('panel.powerNA'),
+      gsm: h == null ? T('panel.gsmNA') : T('panel.gsm', { v: h, s: levelText(v.name) }),
+      ign: e.ignition == null ? T('panel.ignNA') : e.ignition ? T('panel.ignOn') : T('panel.ignOff'),
+      ac: e.ac == null ? T('panel.acNC') : e.ac ? T('panel.acOn') : T('panel.acOff'),
+      fuel: e.fuelPct == null ? T('panel.fuelNC') : T('panel.fuel', { v: Math.round(e.fuelPct) }),
+      front: T('panel.front', { v: DOOR_LABELS[E] }),
+      back: T('panel.back', { v: DOOR_LABELS[b] }),
     },
     x: any = {
       running: e.runningMin,
       stop: e.stoppedMin,
       idle: e.idleMin,
     },
-    S = e.operator && e.operator.trim() ? e.operator : 'Not Assigned',
+    S = e.operator && e.operator.trim() ? e.operator : T('common.notAssigned'),
     W = e.location ? formatLatLng(e.location[0], e.location[1]) : null,
     O = (J?: any) => (
       <div
@@ -443,7 +459,7 @@ Status: ${v.name}`,
           } as any
         }
       >
-        <span style={CAPTION as any}>Date</span>
+        <span style={CAPTION as any}>{T('panel.date')}</span>
         <span
           style={
             {
@@ -458,7 +474,7 @@ Status: ${v.name}`,
             style={
               {
                 fontWeight: 500,
-                color: '#6B7685',
+                color: 'var(--stx-fg-6b7685, #6B7685)',
               } as any
             }
           >
@@ -479,7 +495,7 @@ Status: ${v.name}`,
           } as any
         }
       >
-        <span style={CAPTION as any}>Operator</span>
+        <span style={CAPTION as any}>{T('panel.operator')}</span>
         <span
           style={
             {
@@ -509,7 +525,7 @@ Status: ${v.name}`,
               } as any
             }
           >
-            ID:
+            {T('common.id')}
           </span>{' '}
           {e.operatorId || '—'}
         </span>
@@ -530,18 +546,20 @@ Status: ${v.name}`,
           // IT-0055: the redesigned card is 104px tall (date tab on top, plate column)
           height: e.compact ? 'auto' : e.noVehicle ? 104 : 94,
           boxSizing: 'border-box',
-          background: '#fff',
+          background: 'var(--stx-bg-ffffff, #fff)',
           borderRadius: 16,
           boxShadow:
-            '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+            '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
           display: 'flex',
           flexWrap: e.compact ? 'wrap' : 'nowrap',
           alignItems: 'center',
           justifyContent: e.compact ? 'center' : 'flex-start',
           rowGap: 6,
-          padding: e.noVehicle ? '4px 34px 4px 16px' : '4px 34px 4px 14px',
+          padding: e.noVehicle
+            ? lr('4px 34px 4px 16px', '4px 16px 4px 34px')
+            : lr('4px 34px 4px 14px', '4px 14px 4px 34px'),
           fontFamily: PANEL_FONT,
-          color: '#0B1B2B',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
           ...e.style,
         } as any
       }
@@ -549,19 +567,19 @@ Status: ${v.name}`,
       {e.noVehicle ? (
         <>
           <div
-            title={`Date: ${s} ${a}`}
+            title={T('panel.dateTitle', { date: s, time: a })}
             style={
               {
                 position: 'absolute',
-                left: 0,
+                [lr('left', 'right')]: 0,
                 top: 0,
                 height: 18,
                 boxSizing: 'border-box',
-                padding: '0 10px 0 12px',
+                padding: lr('0 10px 0 12px', '0 12px 0 10px'),
                 display: 'flex',
                 alignItems: 'center',
                 gap: 5,
-                borderRadius: '14px 0 10px 0',
+                borderRadius: lr('14px 0 10px 0', '0 14px 0 10px'),
                 // IT-0041 round 5 (the developer's request): in Track History the time badge takes
                 // the vehicle's status colour at the playback moment, as the speedometer does.
                 // IT-0055: Live Track too: one status colour for the whole card (date tab,
@@ -607,15 +625,15 @@ Status: ${v.name}`,
                 justifyContent: 'center',
                 gap: 1,
                 flexShrink: 0,
-                marginRight: 22,
+                marginInlineEnd: 22,
                 alignSelf: 'stretch',
                 paddingTop: 20,
               } as any
             }
           >
             {e.img && <TrimmedImg src={e.img} />}
-            <span style={{ fontSize: 11, lineHeight: '13px', color: '#6B7685' } as any}>
-              Plate Number
+            <span style={{ fontSize: 11, lineHeight: '13px', color: 'var(--stx-fg-6b7685, #6B7685)' } as any}>
+              {T('panel.plateNumber')}
             </span>
             <span
               style={
@@ -623,7 +641,7 @@ Status: ${v.name}`,
                   fontSize: 13,
                   lineHeight: '17px',
                   fontWeight: 700,
-                  color: '#0B1B2B',
+                  color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                   whiteSpace: 'nowrap',
                 } as any
               }
@@ -654,11 +672,11 @@ Status: ${v.name}`,
                 {
                   fontSize: 11,
                   lineHeight: '13px',
-                  color: '#6B7685',
+                  color: 'var(--stx-fg-6b7685, #6B7685)',
                 } as any
               }
             >
-              Operator
+              {T('panel.operator')}
             </span>
             <span
               title={S}
@@ -668,7 +686,7 @@ Status: ${v.name}`,
                   fontSize: 13,
                   lineHeight: '17px',
                   fontWeight: 700,
-                  color: '#0B1B2B',
+                  color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                 } as any
               }
             >
@@ -680,7 +698,7 @@ Status: ${v.name}`,
                   ...k,
                   fontSize: 11,
                   lineHeight: '14px',
-                  color: '#3D4A5C',
+                  color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 4,
@@ -688,7 +706,7 @@ Status: ${v.name}`,
               }
             >
               <span>
-                <b style={{ fontWeight: 700, color: '#3D4A5C' } as any}>ID:</b>{' '}
+                <b style={{ fontWeight: 700, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' } as any}>{T('common.id')}</b>{' '}
                 {e.operatorId?.trim() || '—'}
               </span>
             </span>
@@ -697,7 +715,7 @@ Status: ${v.name}`,
                 href={`https://www.google.com/maps?q=${e.location[0]},${e.location[1]}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={`Location: ${W}`}
+                title={T('panel.location', { v: W })}
                 style={
                   {
                     display: 'flex',
@@ -707,7 +725,7 @@ Status: ${v.name}`,
                     marginTop: 7,
                     fontSize: 11,
                     lineHeight: '14px',
-                    color: '#0B1B2B',
+                    color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                     fontWeight: 500,
                     textDecoration: 'none',
                     fontVariantNumeric: 'tabular-nums',
@@ -728,7 +746,7 @@ Status: ${v.name}`,
                       display: 'block',
                       flexShrink: 0,
                       // IT-0055: pulled left so the pin's glyph lines up with the text above
-                      marginLeft: -1.5,
+                      marginInlineStart: -1.5,
                     } as any
                   }
                   aria-hidden="true"
@@ -736,7 +754,7 @@ Status: ${v.name}`,
                   <path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0" />
                   <circle cx="12" cy="10" r="3" />
                 </svg>
-                <span style={k as any}>{W}</span>
+                <span style={{ ...k, direction: 'ltr', unicodeBidi: 'isolate' } as any}>{W}</span>
               </a>
             )}
           </div>
@@ -795,7 +813,7 @@ Status: ${v.name}`,
                 } as any
               }
             >
-              Plate Number
+              {T('panel.plateNumber')}
             </span>
             <span
               style={
@@ -822,8 +840,8 @@ Status: ${v.name}`,
                 display: e.compact || e.noVehicle ? 'none' : undefined,
                 width: 1,
                 alignSelf: 'stretch',
-                margin: '12px 0 12px 12px',
-                background: '#E3E6EA',
+                margin: lr('12px 0 12px 12px', '12px 12px 12px 0'),
+                background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
                 flexShrink: 0,
               } as any
             }
@@ -836,7 +854,7 @@ Status: ${v.name}`,
                 alignSelf: 'stretch',
                 maxHeight: e.compact ? 86 : undefined,
                 boxSizing: 'border-box',
-                padding: '3px 0 2px 12px',
+                padding: lr('3px 0 2px 12px', '3px 12px 2px 0'),
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
@@ -844,9 +862,9 @@ Status: ${v.name}`,
                 // IT-0055: 'Selected History Dates' column of the redesigned card
                 ...(e.noVehicle
                   ? {
-                      padding: '8px 10px 8px 12px',
-                      marginLeft: 4,
-                      borderLeft: '1px solid #E3E6EA',
+                      padding: lr('8px 10px 8px 12px', '8px 12px 8px 10px'),
+                      marginInlineStart: 4,
+                      borderInlineStart: '1px solid var(--stx-ln-e3e6ea, #E3E6EA)',
                     }
                   : {}),
               } as any
@@ -890,7 +908,7 @@ Status: ${v.name}`,
                   } as any
                 }
               >
-                Selected History Dates
+                {T('panel.selectedDates')}
               </span>
             </div>
             <div
@@ -903,7 +921,7 @@ Status: ${v.name}`,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 2,
-                  paddingRight: 4,
+                  paddingInlineEnd: 4,
                   scrollbarGutter: e.noVehicle ? 'stable' : undefined,
                   scrollbarWidth: 'thin',
                   scrollbarColor: '#C3CAD3 transparent',
@@ -917,7 +935,7 @@ Status: ${v.name}`,
                   <button
                     key={G}
                     type="button"
-                    title={`${J.day} ${J.noData ? '· No data' : J.range}`}
+                    title={`${J.day} ${J.noData ? `· ${T('common.noData')}` : J.range}`}
                     disabled={J.noData}
                     aria-pressed={$}
                     onClick={() => {
@@ -937,7 +955,7 @@ Status: ${v.name}`,
                         border: 'none',
                         borderRadius: 6,
                         background: Z,
-                        boxShadow: $ ? 'inset 0 0 0 1px #92DBCB' : 'none',
+                        boxShadow: $ ? 'inset 0 0 0 1px var(--stx-ln-92dbcb, #92DBCB)' : 'none',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 4,
@@ -946,7 +964,7 @@ Status: ${v.name}`,
                         fontSize: 11,
                         lineHeight: '14px',
                         whiteSpace: 'nowrap',
-                        textAlign: 'left',
+                        textAlign: 'start',
                       } as any
                     }
                   >
@@ -967,7 +985,7 @@ Status: ${v.name}`,
                       style={
                         {
                           fontWeight: 500,
-                          color: J.noData ? '#94A0AF' : '#0B1B2B',
+                          color: J.noData ? 'var(--stx-fg-94a0af, #94A0AF)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
                         } as any
                       }
                     >
@@ -977,11 +995,11 @@ Status: ${v.name}`,
                       style={
                         {
                           fontWeight: 400,
-                          color: J.noData ? '#94A0AF' : '#6B7685',
+                          color: J.noData ? 'var(--stx-fg-94a0af, #94A0AF)' : 'var(--stx-fg-6b7685, #6B7685)',
                         } as any
                       }
                     >
-                      {J.noData ? 'No data' : J.range}
+                      {J.noData ? T('common.noData') : J.range}
                     </span>
                   </button>
                 );
@@ -1022,7 +1040,7 @@ Status: ${v.name}`,
             width: 1,
             alignSelf: 'stretch',
             margin: '12px 0',
-            background: '#E3E6EA',
+            background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
             flexShrink: 0,
           } as any
         }
@@ -1060,7 +1078,7 @@ Status: ${v.name}`,
               } as any
             }
           >
-            <span style={CAPTION as any}>Odometer</span>
+            <span style={CAPTION as any}>{T('panel.odometer')}</span>
             <span
               style={
                 {
@@ -1070,18 +1088,64 @@ Status: ${v.name}`,
                 } as any
               }
             >
-              {e.odometerKm == null ? '—' : `${Math.round(e.odometerKm)} km`}
+              {e.odometerKm == null ? '—' : km(Math.round(e.odometerKm))}
             </span>
           </div>
           <div
             style={
               {
                 width: 1,
-                background: '#E3E6EA',
+                background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
                 flexShrink: 0,
               } as any
             }
           />
+          {e.fuel && (
+            // Fuel (8 Dec 2026, the fuel design's Vehicle Telemetry Card): level, bar and litres used.
+            <>
+              <div
+                title={e.fuel.title}
+                style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0, minWidth: 78 }}
+              >
+                <span style={CAPTION as any}>{T('panel.fuelLabel')}</span>
+                <span
+                  style={
+                    {
+                      ...VALUE,
+                      whiteSpace: 'nowrap',
+                      fontVariantNumeric: 'tabular-nums',
+                      color: e.fuel.color,
+                    } as any
+                  }
+                >
+                  <bdi>{e.fuel.text}</bdi>
+                </span>
+                <span
+                  style={{
+                    display: 'block',
+                    height: 4,
+                    borderRadius: 3,
+                    background: 'var(--stx-bg-eef0f3, #EEF0F3)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'block',
+                      height: '100%',
+                      width: e.fuel.w,
+                      background: e.fuel.color,
+                      borderRadius: 3,
+                    }}
+                  />
+                </span>
+                <span style={{ ...(CAPTION as any), color: 'var(--stx-fg-6b7685, #6B7685)', whiteSpace: 'nowrap' }}>
+                  {e.fuel.used}
+                </span>
+              </div>
+              <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, #E3E6EA)', flexShrink: 0 }} />
+            </>
+          )}
           <div
             style={
               {
@@ -1100,7 +1164,7 @@ Status: ${v.name}`,
                 } as any
               }
             >
-              Vehicle Sensors:
+              {T('panel.sensors')}
             </span>
             <div
               className="td-sensors"
@@ -1275,18 +1339,22 @@ Status: ${v.name}`,
                 </svg>
               </span>
               <span
-                title={w.fuel}
+                title={e.fuelSensor ? e.fuelSensor.title : w.fuel}
                 style={
                   {
                     display: 'grid',
                     placeItems: 'center',
                     width: 12,
                     height: 12,
-                    color: e.fuelPct == null ? DOOR_COLORS.notconfigured : '#0E7F5E',
+                    color: e.fuelSensor
+                      ? e.fuelSensor.color
+                      : e.fuelPct == null
+                        ? DOOR_COLORS.notconfigured
+                        : 'var(--stx-fg-0e7f5e, #0E7F5E)',
                   } as any
                 }
               >
-                <FuelIcon pct={e.fuelPct} />
+                {e.fuelSensor ? <PumpIcon size={12} width={2.5} /> : <FuelIcon pct={e.fuelPct} />}
               </span>
               <span
                 title={w.front}
@@ -1332,7 +1400,7 @@ Status: ${v.name}`,
           {['running', 'stop', 'idle'].map((J?: any) => (
             <div
               key={J}
-              title={`${STATE_TILES[J].label}: ${formatHoursMinutes(x[J])}`}
+              title={T('panel.tileTitle', { label: STATE_TILES[J].label, v: formatHoursMinutes(x[J]) })}
               style={
                 {
                   flex: '1 1 0',
@@ -1384,20 +1452,20 @@ Status: ${v.name}`,
         <button
           type="button"
           onClick={e.onMinimize}
-          title="Minimize"
-          aria-label="Minimize details"
+          title={T('panel.minimize')}
+          aria-label={T('panel.minimizeDetails')}
           style={
             {
               position: 'absolute',
-              right: 8,
+              [lr('right', 'left')]: 8,
               top: 8,
               width: 20,
               height: 20,
               border: 'none',
               borderRadius: '50%',
-              background: '#fff',
-              boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px #EEF0F2',
-              color: '#3D4A5C',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+              color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
               display: 'grid',
               placeItems: 'center',
               padding: 0,
@@ -1481,20 +1549,20 @@ export function LivePanel({ speed, limit, tone, status, panel, children }: any) 
               width: 'fit-content',
               height: 36,
               boxSizing: 'border-box',
-              background: '#fff',
+              background: 'var(--stx-bg-ffffff, #fff)',
               borderRadius: 16,
               boxShadow:
-                '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+                '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
               display: 'flex',
               alignItems: 'center',
-              padding: '0 34px 0 14px',
+              padding: lr('0 34px 0 14px', '0 14px 0 34px'),
               fontFamily: PANEL_FONT,
-              color: '#0B1B2B',
+              color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
             } as any
           }
         >
           <span
-            title={`${GAUGE_STATUS_LABEL[gaugeStatus(panel.status)]} · ${panel.speed} km/h`}
+            title={T('panel.speedTitle', { status: GAUGE_STATUS_LABEL[gaugeStatus(panel.status)], n: panel.speed })}
             style={
               {
                 display: 'inline-flex',
@@ -1522,25 +1590,25 @@ export function LivePanel({ speed, limit, tone, status, panel, children }: any) 
             <b style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } as any}>
               {panel.speed}
             </b>
-            <small style={{ fontSize: 11, color: '#6B7685' } as any}>km/h</small>
+            <small style={{ fontSize: 11, color: 'var(--stx-fg-6b7685, #6B7685)' } as any}>{T('units.kmhUnit')}</small>
           </span>
           <button
             type="button"
             onClick={() => l(false)}
-            title="Show details"
-            aria-label="Show details"
+            title={T('panel.showDetails')}
+            aria-label={T('panel.showDetails')}
             style={
               {
                 position: 'absolute',
-                right: 8,
+                [lr('right', 'left')]: 8,
                 top: 5,
                 width: 20,
                 height: 20,
                 border: 'none',
                 borderRadius: '50%',
-                background: '#fff',
-                boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px #EEF0F2',
-                color: '#3D4A5C',
+                background: 'var(--stx-bg-ffffff, #fff)',
+                boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+                color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
                 display: 'grid',
                 placeItems: 'center',
                 padding: 0,
@@ -1587,7 +1655,7 @@ export function LivePanel({ speed, limit, tone, status, panel, children }: any) 
         <span className={`td-live__mini ${panel ? '' : `tone-${speedTone(speed, limit)}`}`}>
           <Icon name="Gauge" size={16} />
           <b>{speed}</b>
-          <small>km/h</small>
+          <small>{T('units.kmhUnit')}</small>
         </span>
       ) : (
         <>
@@ -1599,11 +1667,11 @@ export function LivePanel({ speed, limit, tone, status, panel, children }: any) 
         type="button"
         className="td-live__hudbtn"
         aria-expanded={!a}
-        aria-label={a ? 'Show speedometer' : 'Minimise speedometer'}
-        title={a ? 'Show speedometer' : 'Minimise'}
+        aria-label={T(a ? 'panel.showSpeedometer' : 'panel.minimiseSpeedometer')}
+        title={T(a ? 'panel.showSpeedometer' : 'panel.minimise')}
         onClick={() => l((v?: any) => !v)}
       >
-        <Icon name={a ? 'Expand' : 'Minus'} size={13} />
+        <Icon name={a ? 'Maximize2' : 'Minus'} size={13} />
       </button>
     </section>
   );

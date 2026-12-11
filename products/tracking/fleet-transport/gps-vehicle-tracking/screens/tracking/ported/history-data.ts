@@ -5,6 +5,7 @@
 import { keepPreviousData, useQueries, useQuery } from '../runtime';
 import { GAP_MS, MOVING_KMH, VEHICLE_PROFILE, distanceMeters } from './format';
 import { UNTRUSTED_FLAG, historyApi } from './speedometer';
+import { T, km } from '../locales';
 
 export const historyQuery = (e?: any, t?: any, n?: any, r: any = true) => ({
   queryKey: ['tracking', 'history', e, t.toISOString(), n.toISOString()],
@@ -238,7 +239,7 @@ export function analyzeTrack(
     y.push({
       id: `${O.id}-start`,
       t: O.start,
-      label: `Trip ${O.index} started`,
+      label: T('event.tripStarted', { n: O.index }),
       icon: 'Play',
       tone: 'green',
       at: O.points[0].at,
@@ -247,7 +248,7 @@ export function analyzeTrack(
       y.push({
         id: `${O.id}-end`,
         t: O.end,
-        label: `Trip ${O.index} ended · ${O.distanceKm} km`,
+        label: T('event.tripEnded', { n: O.index, d: km(O.distanceKm) }),
         icon: 'Flag',
         tone: 'blue',
         at: O.points[O.points.length - 1].at,
@@ -264,7 +265,7 @@ export function analyzeTrack(
         y.push({
           id: `os-${k.t}`,
           t: k.t,
-          label: 'Overspeed',
+          label: T('gauge.overspeed'),
           icon: 'Gauge',
           tone: 'red',
           at: k.at,
@@ -276,7 +277,7 @@ export function analyzeTrack(
       y.push({
         id: `ign-${k.t}`,
         t: k.t,
-        label: k.ignition ? 'Ignition on' : 'Ignition off',
+        label: T(k.ignition ? 'event.ignitionOn' : 'event.ignitionOff'),
         icon: 'KeyRound',
         tone: k.ignition ? 'green' : 'gray',
         at: k.at,

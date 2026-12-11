@@ -1,10 +1,21 @@
 // A product app: the shared AppShell and screens from @iotify/app-kit, with the company's brand,
 // the app switcher (rail footer, user menu and search), notifications and asset search. The spec
 // comes from the product's manifest (registry.ts); products without a folder yet use the generic one.
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, Modal, PopoverItem, PopoverSection, PopoverSeparator } from '@iotify/ui';
-import { useAssetTypes, type NodesRow } from '@iotify/data';
+import {
+  Button,
+  LanguageSwitch,
+  Modal,
+  PopoverItem,
+  PopoverSection,
+  PopoverSeparator,
+  offerLanguages,
+  tr,
+  useLanguage,
+  useT,
+} from '@iotify/ui';
+import { useAssetTypes, useSaveRecord, type NodesRow } from '@iotify/data';
 import { SupportAccessCard, SupportBanner, UserMenu, useAuth } from '@iotify/auth';
 import {
   AppShell,
@@ -26,6 +37,9 @@ export function ProductApp({ product }: { product: NodesRow }) {
   const screen = pathname.slice(base.length).replace(/^\//, '').split('/')[0] || 'dash';
   const go = (k: string) => navigate(k === 'dash' ? base : `${base}/${k}`);
   const [supportOpen, setSupportOpen] = useState(false);
+  const t = useT('shell');
+  const { lang } = useLanguage();
+  const save = useSaveRecord();
 
   const company = auth.companyId ?? '';
   const companyName = auth.directory?.companies.find((c) => String(c.id) === company)?.name ?? '';
@@ -33,6 +47,18 @@ export function ProductApp({ product }: { product: NodesRow }) {
   const assetGroup = fleet ? (auth.user?.asset_group ?? null) : null;
   const rules = auth.rules;
   const spec = useMemo(() => specFor(product.id, rules), [product.id, rules]);
+  // English / Arabic only in products that offer it (spec.i18n); everywhere else English, LTR.
+  const ns = spec.i18n;
+  useLayoutEffect(() => {
+    offerLanguages(!!ns);
+    return () => offerLanguages(false);
+  }, [ns]);
+  const label = (key: string, english: string) =>
+    ns ? tr(ns, 'menu.' + key, { defaultValue: english }) : english;
+  const menu = productMenu(spec, { fleet }).map((sec) => ({
+    ...sec,
+    items: sec.items.map((it) => ({ ...it, label: label(it.key, it.label) })),
+  }));
   const types = useMemo(
     () => rules?.productAssetTypes(product.id) ?? new Set<string>(),
     [rules, product.id],
@@ -69,14 +95,21 @@ export function ProductApp({ product }: { product: NodesRow }) {
     )
     .map((a) => ({
       id: 'nodev:' + a.id,
-      title: 'No device fitted',
+      title: t('notifications.noDevice'),
       subtitle: a.name ?? a.id,
       tone: 'amber' as const,
       onClick: () => go('live'),
     }));
 
   const apps = auth.support ? [] : (rules?.myApps(company) ?? []);
-  const info = screenInfo(spec, screen, product.name ?? product.id, companyName);
+  const english = screenInfo(spec, screen, product.name ?? product.id, companyName);
+  const info = ns
+    ? {
+        title: label(screen, english.title),
+        description: tr(ns, 'screens.' + screen, { defaultValue: english.description }),
+      }
+    : english;
+  const userId = auth.user?.id ?? null;
   const readOnly = fleet || !!auth.support;
 
   return (
@@ -86,26 +119,39 @@ export function ProductApp({ product }: { product: NodesRow }) {
       logoText={auth.brand.initials}
       logoColor={auth.brand.color}
       logoUrl={auth.brand.logoUrl}
-      sections={productMenu(spec, { fleet })}
+      sections={menu}
       railLook={spec.railLook}
-      railSupport={
-        spec.railLook === 'grouped'
-          ? {
-              title: '24/7 Support',
-              subtitle: 'We are here to help you!',
-              action: 'Contact Support',
-              onAction: () => setSupportOpen(true),
-            }
-          : undefined
-      }
+      railSupport={{
+        // 24/7 Support card at the bottom of the side menu (round headset button when
+        // collapsed; Heeba's design, 8 Dec 2026). Opens the product's Support Centre
+        // when it has one, else the contact pop-up.
+        title: t('support.title'),
+        subtitle: t('support.subtitle'),
+        action: t('support.action'),
+        onAction: () =>
+          spec.menu.some(([, items]) => items.some(([key]) => key === 'tickets'))
+            ? go('tickets')
+            : setSupportOpen(true),
+      }}
       active={screen}
       onSelect={go}
       title={info.title}
       description={info.description}
       notifications={notifications}
+      languageSwitch={
+        ns ? (
+          <LanguageSwitch
+            onChange={(language) => {
+              // Saved for the user (gps.user_settings.language); the switch works even if it fails.
+              if (userId != null && !auth.support)
+                save.mutate('user_settings', { user_id: userId, language });
+            }}
+          />
+        ) : undefined
+      }
       railFooter={
         apps.length > 1
-          ? [{ icon: 'lookups', label: 'All my apps', onClick: () => navigate('/apps') }]
+          ? [{ icon: 'lookups', label: t('apps.all'), onClick: () => navigate('/apps') }]
           : undefined
       }
       search={(q) => [
@@ -115,7 +161,7 @@ export function ProductApp({ product }: { product: NodesRow }) {
           .map((a) => ({
             id: 'asset:' + a.id,
             title: a.name ?? a.id,
-            subtitle: 'Asset',
+            subtitle: t('search.asset'),
             icon: 'assets' as const,
             onSelect: () => go('assets'),
           })),
@@ -124,7 +170,7 @@ export function ProductApp({ product }: { product: NodesRow }) {
           .map((n) => ({
             id: 'app:' + n.id,
             title: n.name ?? n.id,
-            subtitle: 'Switch app',
+            subtitle: t('search.switchApp'),
             icon: 'features' as const,
             onSelect: () => navigate(`/app/${n.id}`),
           })),
@@ -134,7 +180,7 @@ export function ProductApp({ product }: { product: NodesRow }) {
           {apps.length > 0 && (
             <>
               <PopoverSeparator />
-              <PopoverSection>Your apps</PopoverSection>
+              <PopoverSection>{t('apps.yours')}</PopoverSection>
               {apps.map((n) => (
                 <PopoverItem
                   key={n.id}
@@ -144,7 +190,7 @@ export function ProductApp({ product }: { product: NodesRow }) {
                   onClick={() => navigate(`/app/${n.id}`)}
                 />
               ))}
-              <PopoverItem icon="lookups" title="All my apps" onClick={() => navigate('/apps')} />
+              <PopoverItem icon="lookups" title={t('apps.all')} onClick={() => navigate('/apps')} />
             </>
           )}
         </UserMenu>
@@ -152,6 +198,7 @@ export function ProductApp({ product }: { product: NodesRow }) {
       banner={<SupportBanner />}
     >
       <ProductScreen
+        key={lang}
         screen={screen}
         spec={spec}
         product={product.id}
@@ -172,16 +219,15 @@ export function ProductApp({ product }: { product: NodesRow }) {
       <Modal
         open={supportOpen}
         onClose={() => setSupportOpen(false)}
-        title="24/7 Support"
+        title={t('support.title')}
         maxWidth={420}
         footer={
           <Button variant="primary" onClick={() => setSupportOpen(false)}>
-            Close
+            {t('support.close')}
           </Button>
         }
       >
-        Our support team is here around the clock. Demo: support contact details are not set up in
-        this prototype yet.
+        {t('support.body')}
       </Modal>
     </AppShell>
   );

@@ -40,13 +40,12 @@ import {
   useTrackedAsset,
   type DeviceRow,
 } from '@iotify/data';
-import { Toolbar } from '@iotify/app-kit';
+import { Toolbar, useCoreRules } from '@iotify/app-kit';
 import { usePartnerLog } from '../partners/activity';
 import { usePartnerData } from '../partners/data';
 import { KpiCards, type Kpi } from './KpiCards';
 
 const IMEI = /^\d{15}$/;
-const ACTIVE_ASSIGNMENT = ['Active', 'Trial'];
 const STATUSES = [
   'Unassigned',
   'In partner stock',
@@ -306,7 +305,8 @@ export function DeviceForm({
   const [imei, setImei] = useState(device?.imei ?? '');
   const [serial, setSerial] = useState(device?.serial_no ?? '');
   const [product, setProduct] = useState(device?.product_id ?? '');
-  const [partner, setPartner] = useState(device?.owner_dealer_id ?? '');
+  const [partnerPick, setPartner] = useState(device?.owner_dealer_id ?? '');
+  const { rules } = useCoreRules();
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Once a company has the unit, it belongs to that company's partner: partner and IMEI stay.
@@ -315,6 +315,8 @@ export function DeviceForm({
       ? companies.data?.find((c) => c.id === device.company_id)
       : undefined;
   const locked = !!company;
+  // A device at a company always belongs to that company's partner (never another partner's).
+  const partner = locked && company?.dealer_id ? company.dealer_id : partnerPick;
   // The checks below need these lists: no saving until they are loaded (else a quick Save would be
   // refused against an empty list).
   const ready = !!(
@@ -324,7 +326,8 @@ export function DeviceForm({
     dealers.data &&
     companies.data &&
     links.data &&
-    subs.data
+    subs.data &&
+    rules
   );
 
   const modelOptions = (models.data ?? [])
@@ -343,18 +346,23 @@ export function DeviceForm({
     .filter((n) => productIds.has(n.id) || n.id === product)
     .map((n) => ({ value: n.id, label: n.name ?? n.id }))
     .sort((a, b) => a.label.localeCompare(b.label));
+  // Partners that may sell the product: Active / Trial assignments plus the products they include,
+  // the same rule the Partner Portal uses (rules.dealerProducts).
   const assigned = new Set(
-    (subs.data ?? [])
-      .filter(
-        (s) =>
-          s.seller_id === 'PLATFORM' &&
-          s.product_id === product &&
-          ACTIVE_ASSIGNMENT.includes(s.status ?? 'Active'),
-      )
-      .map((s) => s.buyer_id ?? ''),
+    (dealers.data ?? [])
+      .filter((x) => !!product && !!rules?.dealerProducts(x.id)?.has(product))
+      .map((x) => x.id),
   );
+  // Only Active partners receive stock; the device's current partner stays listed.
+  const isActivePartner = (id: string) =>
+    (dealers.data?.find((x) => x.id === id)?.status ?? 'Active') === 'Active';
   const partnerOptions = (dealers.data ?? [])
-    .filter((x) => assigned.has(x.id) || x.id === partner)
+    .filter(
+      (x) =>
+        (assigned.has(x.id) && isActivePartner(x.id)) ||
+        x.id === partner ||
+        x.id === device?.owner_dealer_id,
+    )
     .map((x) => ({ value: x.id, label: x.name ?? x.id }));
 
   const problems: Record<string, string> = {};
@@ -375,6 +383,8 @@ export function DeviceForm({
   if (!partner && locked) problems.partner = 'Choose the partner.';
   else if (partner && !assigned.has(partner) && partner !== device?.owner_dealer_id)
     problems.partner = 'This product is not actively assigned to the partner.';
+  else if (partner && partner !== device?.owner_dealer_id && !isActivePartner(partner))
+    problems.partner = 'This partner is not Active. Set it to Active before giving it stock.';
   const err = (k: string) => (shown ? problems[k] : undefined);
 
   const save = async () => {
@@ -437,6 +447,29 @@ export function DeviceForm({
                 : []),
             ]
           : [];
+      // Changes of IMEI, model or product are logged for the partner holding the device.
+      const holder = partner || device?.owner_dealer_id;
+      if (!isNew && holder) {
+        const changed: string[] = [];
+        if (device.imei !== im) changed.push(`IMEI ${device.imei ?? '—'} → ${im}`);
+        if (device.model_id !== Number(model))
+          changed.push(`model ${device.model ?? device.model_id ?? '—'} → ${m?.name ?? model}`);
+        if ((device.product_id ?? '') !== product) {
+          const pn = (id?: string | null) => nodes.data?.find((n) => n.id === id)?.name ?? id ?? '—';
+          changed.push(`product ${pn(device.product_id)} → ${pn(product)}`);
+        }
+        if (changed.length)
+          entries.push(
+            ...log(holder, [
+              {
+                action: 'Device details changed',
+                description: `${name} · ${changed.join(', ')}`,
+                ref_table: 'device',
+                ref_id: String(id),
+              },
+            ]),
+          );
+      }
       // One transaction: the device (new row, or only these fields) and its log rows.
       await batch.mutateAsync({
         upserts: [

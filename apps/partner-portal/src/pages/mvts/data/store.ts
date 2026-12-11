@@ -157,7 +157,7 @@ export function useMvts(): State {
 
 /* ---------- the signed-in Partner (the design's CMR.sa), from the portal's signed-in dealer ---------- */
 /** Portal dealer → design partner ('' = platform staff, who serve the direct customers). Developer's
- *  choice (IT-0082): EIT Direct is the platform staff and Sample Dealer is Falcon Telematics (own brand
+ *  choice (IT-0084): EIT Direct is the platform staff and Sample Dealer is Falcon Telematics (own brand
  *  and plans). Every other dealer (Gulf Track Solutions included) is the platform staff. The design's
  *  platform-managed partner (Metro Fleet Partners) is not used: the developer removed it. */
 export const DEALER_PARTNER: Record<string, string> = { DL1: '', DL2: 'fal' };
@@ -173,7 +173,7 @@ export function setPartner(dealer: string) {
 }
 /** View as Customer opens the actual Customer portal (apps/customer-apps) of a real company
  *  (core.company id). The design's demo companies are paired with real companies of the same
- *  dealer (developer's choice, IT-0082); a company without a pair has no View as Customer. */
+ *  dealer (developer's choice, IT-0084); a company without a pair has no View as Customer. */
 export const REAL_COMPANY: Record<string, number> = {
   c1: 1, // Demo Logistics → Sample Company A (EIT Direct)
   c2: 2, // Gulf Freight LLC → Sample Company B (Sample Dealer)

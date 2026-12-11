@@ -1,6 +1,14 @@
-import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
+import type {
+  ButtonHTMLAttributes,
+  CSSProperties,
+  HTMLAttributes,
+  KeyboardEvent,
+  ReactNode,
+} from 'react';
 import { ICONS, type IconName } from '../icons';
 import { cx } from '../cx';
+import { useT } from '../i18n';
 
 // ---------------------------------------------------------------- Icon
 export interface IconProps {
@@ -239,16 +247,36 @@ export function Card({
 }
 
 // ---------------------------------------------------------------- Chip
-export type ChipTone = 'neutral' | 'blue' | 'green' | 'amber' | 'red' | 'warn' | 'bad' | 'info';
+export type ChipTone =
+  'neutral' | 'grey' | 'blue' | 'green' | 'amber' | 'red' | 'warn' | 'bad' | 'info';
 export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: ChipTone;
+  /** Small icon before the label (hidden from screen readers; the label carries the meaning). */
+  icon?: IconName;
+  /** 'pill' (default, statuses) or 'tag' (soft rectangle, for a kind or type). */
+  shape?: 'pill' | 'tag';
 }
-export function Chip({ tone = 'neutral', className, ...rest }: ChipProps) {
+export function Chip({
+  tone = 'neutral',
+  icon,
+  shape = 'pill',
+  className,
+  children,
+  ...rest
+}: ChipProps) {
   return (
     <span
-      className={cx('ui-chip', tone !== 'neutral' && `ui-chip--${tone}`, className)}
+      className={cx(
+        'ui-chip',
+        tone !== 'neutral' && `ui-chip--${tone}`,
+        shape === 'tag' && 'ui-chip--tag',
+        className,
+      )}
       {...rest}
-    />
+    >
+      {icon && <Icon name={icon} size={13} />}
+      {children}
+    </span>
   );
 }
 
@@ -260,8 +288,72 @@ export function statusTone(status: string | null | undefined): ChipTone {
   if (/inactive|ended|lost|suspended|expired/i.test(s)) return 'red';
   return 'neutral';
 }
-export function StatusChip({ status }: { status: string | null | undefined }) {
-  return <Chip tone={statusTone(status)}>{status || '—'}</Chip>;
+/**
+ * Lifecycle status → colour and icon, in one place. Used by `<StatusChip icon>` (record headers).
+ * Covers every product status (core.nodes.status: Active, Deferred, Inactive); add a word here
+ * when a new status appears. Unknown words fall back to a neutral pill without an icon.
+ */
+export const STATUS_STYLES: Record<string, { tone: ChipTone; icon: IconName }> = {
+  Active: { tone: 'green', icon: 'check' },
+  Deferred: { tone: 'amber', icon: 'clock' },
+  Inactive: { tone: 'grey', icon: 'minus' },
+};
+/** The product cube: one source for every product marker and the Base tag. */
+export const PRODUCT_ICON: IconName = 'assettypes';
+/**
+ * Product marker (cube). `brand` green (default), `onfill` white on a green button, `off` grey
+ * (inactive), `optional` muted and dashed. Hidden from screen readers: the text beside it names it.
+ */
+export function ProductIcon({
+  tone = 'brand',
+  size = 16,
+}: {
+  tone?: 'brand' | 'onfill' | 'off' | 'optional';
+  size?: number;
+}) {
+  return (
+    <Icon name={PRODUCT_ICON} size={size} className={`ui-producticon ui-producticon--${tone}`} />
+  );
+}
+/**
+ * Kind / type → icon for the soft "tag" chip (`<KindTag>`). Covers every product kind
+ * (Standalone, Base, Edition, Package, Add-on) and the Group folder. Unknown kinds: no icon.
+ */
+export const KIND_ICONS: Record<string, IconName> = {
+  Standalone: 'stock',
+  Base: PRODUCT_ICON,
+  Edition: 'sliders',
+  Package: 'layers',
+  'Add-on': 'plus',
+  Group: 'folder',
+};
+
+/**
+ * Status pill. Tables: colour only (statusTone). `icon`: the header style from STATUS_STYLES,
+ * with an icon so colour is never the only signal.
+ */
+export function StatusChip({
+  status,
+  icon,
+}: {
+  status: string | null | undefined;
+  icon?: boolean;
+}) {
+  if (!icon) return <Chip tone={statusTone(status)}>{status || '—'}</Chip>;
+  const st = STATUS_STYLES[status ?? ''];
+  return (
+    <Chip tone={st?.tone ?? 'neutral'} icon={st?.icon} className="ui-chip--status">
+      {status || '—'}
+    </Chip>
+  );
+}
+/** Soft rectangle with an icon for what something is (Standalone, Package, Group…). */
+export function KindTag({ kind }: { kind: string }) {
+  return (
+    <Chip shape="tag" icon={KIND_ICONS[kind]}>
+      {kind}
+    </Chip>
+  );
 }
 
 /** ✓ Yes / ✗ No in green or red. */
@@ -317,7 +409,9 @@ export function Subhead({
   className,
   ...rest
 }: HTMLAttributes<HTMLElement> & { size?: 13 | 14 | 16 | 18 }) {
-  return <b className={cx('ui-subhead', size !== 13 && `ui-subhead--${size}`, className)} {...rest} />;
+  return (
+    <b className={cx('ui-subhead', size !== 13 && `ui-subhead--${size}`, className)} {...rest} />
+  );
 }
 /** Small grey text (12 px, or 11 px with `xs`). */
 export function SmallText({
@@ -341,28 +435,95 @@ export function Note({
 
 // ---------------------------------------------------------------- Tabs
 export interface TabsProps<K extends string> {
-  tabs: { key: K; label: ReactNode }[];
+  /**
+   * `icon`: small icon before the label. `count`: muted number chip after it ("App Features 3";
+   * a 0 is shown quieter).
+   */
+  tabs: { key: K; label: ReactNode; count?: number | string; icon?: IconName }[];
   value: K;
   onChange: (key: K) => void;
   label?: string;
+  /**
+   * Full width: the tabs share the whole row and adapt to its width: icon + label + count →
+   * label + count → icon + count (the selected tab keeps its label; hidden names stay in the
+   * tooltip and for screen readers). Still too narrow: the bar scrolls sideways and keeps the
+   * selected tab in view.
+   */
+  fill?: boolean;
 }
-export function Tabs<K extends string>({ tabs, value, onChange, label }: TabsProps<K>) {
-  return (
-    <div className="ui-tabs" role="tablist" aria-label={label}>
-      {tabs.map((t) => (
-        <button
-          key={t.key}
-          type="button"
-          role="tab"
-          aria-selected={t.key === value}
-          className={cx('ui-tab', t.key === value && 'ui-tab--on')}
-          onClick={() => onChange(t.key)}
-        >
-          {t.label}
-        </button>
-      ))}
+/** Segmented tabs. Arrow keys, Home and End move between them (WAI-ARIA tabs pattern). */
+export function Tabs<K extends string>({ tabs, value, onChange, label, fill }: TabsProps<K>) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const on = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!fill || !list || !on || list.scrollWidth <= list.clientWidth) return;
+    const left = on.offsetLeft;
+    const right = left + on.offsetWidth;
+    if (left < list.scrollLeft) list.scrollLeft = left;
+    else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth;
+  }, [value, fill]);
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = tabs.findIndex((t) => t.key === value);
+    const last = tabs.length - 1;
+    const next =
+      e.key === 'ArrowRight'
+        ? i >= last
+          ? 0
+          : i + 1
+        : e.key === 'ArrowLeft'
+          ? i <= 0
+            ? last
+            : i - 1
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : -1;
+    if (next < 0 || !tabs[next]) return;
+    e.preventDefault();
+    onChange(tabs[next].key);
+    listRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  };
+  const list = (
+    <div
+      ref={listRef}
+      className={cx('ui-tabs', fill && 'ui-tabs--fill')}
+      role="tablist"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+    >
+      {tabs.map((t) => {
+        const on = t.key === value;
+        return (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            tabIndex={on ? 0 : -1}
+            title={t.icon && typeof t.label === 'string' ? t.label : undefined}
+            className={cx('ui-tab', on && 'ui-tab--on', t.icon && 'ui-tab--icon')}
+            onClick={() => onChange(t.key)}
+          >
+            {t.icon && <Icon name={t.icon} size={15} className="ui-tab__icon" />}
+            <span className="ui-tab__label">{t.label}</span>
+            {t.count !== undefined && (
+              <span
+                className={cx(
+                  'ui-tab__count',
+                  (t.count === 0 || t.count === '0') && 'ui-tab__count--zero',
+                )}
+              >
+                {t.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
+  return fill ? <div className="ui-tabs-wrap">{list}</div> : list;
 }
 
 // ---------------------------------------------------------------- EmptyState / Loading
@@ -382,11 +543,12 @@ export function EmptyState({ title, children, icon, action }: EmptyStateProps) {
     </div>
   );
 }
-export function Loading({ children = 'Loading…' }: { children?: ReactNode }) {
+export function Loading({ children }: { children?: ReactNode }) {
+  const t = useT('shell');
   return (
     <div className="ui-loading" role="status">
       <span className="ui-spin" />
-      {children}
+      {children === undefined ? t('common.loading') : children}
     </div>
   );
 }

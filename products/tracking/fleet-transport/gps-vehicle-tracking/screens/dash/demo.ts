@@ -3,6 +3,7 @@
 // the daily executive-summary and driver-behaviour report rows and the alert history. There is no
 // table for any of this yet, so it is demo data and labelled on screen (root CLAUDE.md §8).
 // Same rules, ranges and numbers as the original generators; seeded per vehicle so it stays stable.
+import { dt } from './locales';
 
 /* ------------------------------------------------------------------ random numbers */
 
@@ -43,8 +44,8 @@ export const STATUS: Record<StatusId, Status> = {
   idle: { id: 'idle', label: 'Idle', tone: 'blue', icon: 'Clock' },
   overspeed: { id: 'overspeed', label: 'Overspeed', tone: 'orange', icon: 'Gauge' },
   towed: { id: 'towed', label: 'Towed', tone: 'teal', icon: 'Truck' },
-  offline: { id: 'offline', label: 'No Transmit', tone: 'dark', icon: 'WifiOff' },
-  never: { id: 'never', label: 'Yet to Transmit', tone: 'gray', icon: 'Hourglass' },
+  offline: { id: 'offline', label: 'No transmit', tone: 'dark', icon: 'WifiOff' },
+  never: { id: 'never', label: 'Yet to transmit', tone: 'gray', icon: 'Hourglass' },
 };
 export const STATUS_ORDER: StatusId[] = [
   'moving',
@@ -138,12 +139,12 @@ export function statusOf(p: Position | null, now: number, limitKmh?: number | nu
 export function ago(ts: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - Date.parse(ts)) / 1000));
   return s < 60
-    ? 'just now'
+    ? dt('ago.justNow')
     : s < 3600
-      ? `${Math.round(s / 60)} min ago`
+      ? dt('ago.min', { n: Math.round(s / 60) })
       : s < 86400
-        ? `${Math.floor(s / 3600)} h ago`
-        : `${Math.floor(s / 86400)} d ago`;
+        ? dt('ago.h', { n: Math.floor(s / 3600) })
+        : dt('ago.d', { n: Math.floor(s / 86400) });
 }
 
 /* ------------------------------------------------------------------ day history → timeline */
@@ -370,17 +371,17 @@ export interface AlertType {
 /** The original's alert types for vehicles (all but Fake Location), in its order. */
 export const ALERT_TYPES: AlertType[] = [
   { id: 'OVERSPEED', label: 'Overspeed', icon: 'Gauge', tone: 'red' },
-  { id: 'HARSH_BRAKING', label: 'Harsh Braking', icon: 'OctagonX', tone: 'red' },
-  { id: 'HARSH_ACCELERATION', label: 'Harsh Driving', icon: 'TriangleAlert', tone: 'orange' },
-  { id: 'HARSH_CORNERING', label: 'Harsh Cornering', icon: 'TriangleAlert', tone: 'amber' },
+  { id: 'HARSH_BRAKING', label: 'Harsh braking', icon: 'OctagonX', tone: 'red' },
+  { id: 'HARSH_ACCELERATION', label: 'Harsh driving', icon: 'TriangleAlert', tone: 'orange' },
+  { id: 'HARSH_CORNERING', label: 'Harsh cornering', icon: 'TriangleAlert', tone: 'amber' },
   { id: 'IDLE', label: 'Idle', icon: 'Clock', tone: 'blue' },
-  { id: 'GEOFENCE_ENTER', label: 'Geofence Entry', icon: 'MapPinned', tone: 'teal' },
-  { id: 'GEOFENCE_EXIT', label: 'Geofence Exit', icon: 'MapPinned', tone: 'orange' },
-  { id: 'POWER_CUT', label: 'Power Cut', icon: 'Zap', tone: 'amber' },
+  { id: 'GEOFENCE_ENTER', label: 'Geofence entry', icon: 'MapPinned', tone: 'teal' },
+  { id: 'GEOFENCE_EXIT', label: 'Geofence exit', icon: 'MapPinned', tone: 'orange' },
+  { id: 'POWER_CUT', label: 'Power cut', icon: 'Zap', tone: 'amber' },
   { id: 'TOWED', label: 'Towed', icon: 'Truck', tone: 'teal' },
   { id: 'SOS', label: 'SOS', icon: 'Siren', tone: 'red' },
-  { id: 'LOW_BATTERY', label: 'Low Battery', icon: 'BatteryLow', tone: 'amber' },
-  { id: 'DEVICE_OFFLINE', label: 'Device Offline', icon: 'WifiOff', tone: 'dark' },
+  { id: 'LOW_BATTERY', label: 'Low battery', icon: 'BatteryLow', tone: 'amber' },
+  { id: 'DEVICE_OFFLINE', label: 'Device offline', icon: 'WifiOff', tone: 'dark' },
 ];
 
 const RAISED = [

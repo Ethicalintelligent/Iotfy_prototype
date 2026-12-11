@@ -50,6 +50,18 @@ export const useDispenserDetails = (filter?: Filter<'dispenser_details'>, option
 export const useDocuments = (filter?: Filter<'documents'>, options?: TableQueryOptions) => useTable('documents', filter, options);
 export const useFeatureDataPoints = (filter?: Filter<'feature_data_points'>, options?: TableQueryOptions) => useTable('feature_data_points', filter, options);
 export const useFeatures = (filter?: Filter<'features'>, options?: TableQueryOptions) => useTable('features', filter, options);
+export const useFleetAlertSettings = (filter?: Filter<'fleet_alert_settings'>, options?: TableQueryOptions) => useTable('fleet_alert_settings', filter, options);
+export const useFleetDocumentTypes = (filter?: Filter<'fleet_document_types'>, options?: TableQueryOptions) => useTable('fleet_document_types', filter, options);
+export const useFleetFuelExpenses = (filter?: Filter<'fleet_fuel_expenses'>, options?: TableQueryOptions) => useTable('fleet_fuel_expenses', filter, options);
+export const useFleetIncidents = (filter?: Filter<'fleet_incidents'>, options?: TableQueryOptions) => useTable('fleet_incidents', filter, options);
+export const useFleetInsurancePolicies = (filter?: Filter<'fleet_insurance_policies'>, options?: TableQueryOptions) => useTable('fleet_insurance_policies', filter, options);
+export const useFleetMaintenanceExpenses = (filter?: Filter<'fleet_maintenance_expenses'>, options?: TableQueryOptions) => useTable('fleet_maintenance_expenses', filter, options);
+export const useFleetOtherExpenses = (filter?: Filter<'fleet_other_expenses'>, options?: TableQueryOptions) => useTable('fleet_other_expenses', filter, options);
+export const useFleetPreventiveMaintenance = (filter?: Filter<'fleet_preventive_maintenance'>, options?: TableQueryOptions) => useTable('fleet_preventive_maintenance', filter, options);
+export const useFleetSetupLists = (filter?: Filter<'fleet_setup_lists'>, options?: TableQueryOptions) => useTable('fleet_setup_lists', filter, options);
+export const useFleetTyreExpenses = (filter?: Filter<'fleet_tyre_expenses'>, options?: TableQueryOptions) => useTable('fleet_tyre_expenses', filter, options);
+export const useFleetVehicleDocuments = (filter?: Filter<'fleet_vehicle_documents'>, options?: TableQueryOptions) => useTable('fleet_vehicle_documents', filter, options);
+export const useFleetVendors = (filter?: Filter<'fleet_vendors'>, options?: TableQueryOptions) => useTable('fleet_vendors', filter, options);
 export const useFuelEntries = (filter?: Filter<'fuel_entries'>, options?: TableQueryOptions) => useTable('fuel_entries', filter, options);
 export const useGeneratorDetails = (filter?: Filter<'generator_details'>, options?: TableQueryOptions) => useTable('generator_details', filter, options);
 export const useGeofenceAssignments = (filter?: Filter<'geofence_assignments'>, options?: TableQueryOptions) => useTable('geofence_assignments', filter, options);
@@ -112,6 +124,7 @@ export const useTelecomSiteDetails = (filter?: Filter<'telecom_site_details'>, o
 export const useTicketAttachments = (filter?: Filter<'ticket_attachments'>, options?: TableQueryOptions) => useTable('ticket_attachments', filter, options);
 export const useTicketEvents = (filter?: Filter<'ticket_events'>, options?: TableQueryOptions) => useTable('ticket_events', filter, options);
 export const useTicketNotificationReads = (filter?: Filter<'ticket_notification_reads'>, options?: TableQueryOptions) => useTable('ticket_notification_reads', filter, options);
+export const useTicketReads = (filter?: Filter<'ticket_reads'>, options?: TableQueryOptions) => useTable('ticket_reads', filter, options);
 export const useTicketSettings = (filter?: Filter<'ticket_settings'>, options?: TableQueryOptions) => useTable('ticket_settings', filter, options);
 export const useTickets = (filter?: Filter<'tickets'>, options?: TableQueryOptions) => useTable('tickets', filter, options);
 export const useTrackedAsset = (filter?: Filter<'tracked_asset'>, options?: TableQueryOptions) => useTable('tracked_asset', filter, options);

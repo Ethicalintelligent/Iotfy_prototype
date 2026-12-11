@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } fro
 import L from 'leaflet';
 import { Icon } from '../smart-track/kit';
 import { Portal } from './ui';
+import { keyOf, t } from './locales';
+import './map.rtl.css';
 
 const OSM =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -79,19 +81,19 @@ export const LAYERS: TileSpec[] = [
   },
   {
     id: 'esri-street',
-    name: 'Esri Street',
+    name: 'Esri street',
     url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-topo',
-    name: 'Esri Topographic',
+    name: 'Esri topographic',
     url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-gray',
-    name: 'Esri Light Gray',
+    name: 'Esri light gray',
     url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
     maxNativeZoom: 16,
@@ -106,7 +108,7 @@ export const LAYERS: TileSpec[] = [
   },
   {
     id: 'google-satellite',
-    name: 'Google Satellite',
+    name: 'Google satellite',
     url: google('s'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -115,7 +117,7 @@ export const LAYERS: TileSpec[] = [
   },
   {
     id: 'google-hybrid',
-    name: 'Google Hybrid',
+    name: 'Google hybrid',
     url: google('y'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -124,7 +126,7 @@ export const LAYERS: TileSpec[] = [
   },
   {
     id: 'google-terrain',
-    name: 'Google Terrain',
+    name: 'Google terrain',
     url: google('p'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -132,13 +134,21 @@ export const LAYERS: TileSpec[] = [
   },
   {
     id: 'google-traffic',
-    name: 'Google Traffic',
+    name: 'Google traffic',
     url: google('m,traffic'),
     attribution: GOOGLE,
     subdomains: '0123',
     maxNativeZoom: 20,
   },
 ];
+// Names are read in the language shown (a getter, so every place that shows `name` follows it).
+LAYERS.forEach((l) => {
+  const en = l.name;
+  Object.defineProperty(l, 'name', {
+    get: () => t(`map.layer.${keyOf(l.id)}`, { defaultValue: en }),
+    enumerable: true,
+  });
+});
 const layerById = (id?: string | null) => LAYERS.find((l) => l.id === id) ?? LAYERS[0]!;
 
 /** The page's home position (Riyadh, as set by the original page). */
@@ -297,8 +307,8 @@ export function LayerButton({ map }: { map: RefObject<L.Map | null> }) {
       <button
         type="button"
         onClick={(e) => toggle(e.currentTarget)}
-        aria-label={`Map layer: ${current.name}`}
-        title="Map layers"
+        aria-label={t('map.mapLayerIs', { name: current.name })}
+        title={t('map.mapLayers')}
         aria-haspopup="menu"
         aria-expanded={!!pos}
       >
@@ -310,11 +320,11 @@ export function LayerButton({ map }: { map: RefObject<L.Map | null> }) {
             ref={menu}
             className="gp-layers"
             role="menu"
-            aria-label="Map layers"
+            aria-label={t('map.mapLayers')}
             style={pos}
             onClick={(e) => e.stopPropagation()}
           >
-            <strong className="gp-layers__head">Map layer</strong>
+            <strong className="gp-layers__head">{t('map.mapLayerHead')}</strong>
             <div className="gp-layers__grid">
               {LAYERS.map((l) => (
                 <button
@@ -364,13 +374,13 @@ export function LayerButton({ map }: { map: RefObject<L.Map | null> }) {
 export function MapControls({ map, fit }: { map: RefObject<L.Map | null>; fit: () => void }) {
   return (
     <div className="td-geo-ctl" onClick={(e) => e.stopPropagation()}>
-      <button type="button" onClick={() => map.current?.zoomIn()} aria-label="Zoom in">
+      <button type="button" onClick={() => map.current?.zoomIn()} aria-label={t('map.zoomIn')}>
         <Icon name="Plus" size={15} />
       </button>
-      <button type="button" onClick={() => map.current?.zoomOut()} aria-label="Zoom out">
+      <button type="button" onClick={() => map.current?.zoomOut()} aria-label={t('map.zoomOut')}>
         <Icon name="Minus" size={15} />
       </button>
-      <button type="button" onClick={fit} aria-label="Recentre">
+      <button type="button" onClick={fit} aria-label={t('map.recentre')}>
         <Icon name="LocateFixed" size={15} />
       </button>
       <LayerButton map={map} />
@@ -399,6 +409,16 @@ export const SHAPES: { id: ZoneShape; label: string; icon: string; tone: string 
   { id: 'roadmap', label: 'Roadmap', icon: 'Waypoints', tone: '#5b6b7c' },
   { id: 'landmark', label: 'Landmark', icon: 'MapPin', tone: '#e5483d' },
 ];
+// Labels are read in the language shown (a getter: geo and the vehicle form read `label`).
+SHAPES.forEach((sh) => {
+  const en = sh.label;
+  Object.defineProperty(sh, 'label', {
+    get: () => t(`map.shape.${sh.id}`, { defaultValue: en }),
+    enumerable: true,
+  });
+});
+/** A zone shape's label in the language shown. */
+export const shapeLabel = (id: string) => shapeOf(id).label;
 export const shapeOf = (id: string) => SHAPES.find((s) => s.id === id) ?? SHAPES[0]!;
 
 export function zoneComplete(shape: ZoneShape, g?: ZoneGeometry): boolean {
@@ -588,21 +608,21 @@ export function GeoControls({ map, onFit }: { map: RefObject<L.Map | null>; onFi
       <button
         type="button"
         onClick={() => map.current?.zoomIn()}
-        aria-label="Zoom in"
-        title="Zoom in"
+        aria-label={t('map.zoomIn')}
+        title={t('map.zoomIn')}
       >
         <Icon name="Plus" size={15} />
       </button>
       <button
         type="button"
         onClick={() => map.current?.zoomOut()}
-        aria-label="Zoom out"
-        title="Zoom out"
+        aria-label={t('map.zoomOut')}
+        title={t('map.zoomOut')}
       >
         <Icon name="Minus" size={15} />
       </button>
       {onFit && (
-        <button type="button" onClick={onFit} aria-label="Recentre" title="Recentre">
+        <button type="button" onClick={onFit} aria-label={t('map.recentre')} title={t('map.recentre')}>
           <Icon name="LocateFixed" size={15} />
         </button>
       )}

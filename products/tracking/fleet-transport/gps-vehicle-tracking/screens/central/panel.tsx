@@ -4,24 +4,25 @@ import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNod
 import { Icon } from '../smart-track/kit';
 import { latLngText, type LatLng } from './analysis';
 import { SpeedGauge, cssVars } from './parts';
+import { fmtLocalDate } from '../shared/time';
+import { ct, kmText, statusText } from './locales';
 
 const PANEL_W = 716;
 const PANEL_W_NO_VEHICLE = 664;
 const DATES_W = 250;
 const FONT = "'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const hhmm = (min: number | undefined) => {
   const t = Math.max(0, Math.round(min || 0));
-  return `${Math.floor(t / 60)} h ${pad(t % 60)} m`;
+  return ct('panel.hhmm', { h: Math.floor(t / 60), m: pad(t % 60) });
 };
 function stamp(v: string | number | Date) {
   const d = v instanceof Date ? v : new Date(v);
   if (Number.isNaN(d.getTime())) return { datePart: String(v ?? ''), timePart: '' };
   const h = d.getHours();
   return {
-    datePart: `${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
-    timePart: `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h >= 12 ? 'PM' : 'AM'}`,
+    datePart: fmtLocalDate(d),
+    timePart: `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h >= 12 ? ct('unit.pm') : ct('unit.am')}`,
   };
 }
 const GRADIENT: Record<string, string> = {
@@ -37,28 +38,39 @@ const LEVEL: Record<string, string> = {
   medium: 'orange',
   low: 'red',
 };
+// level words (texts read at render): sensor.level.*
+const LEVEL_KEY: Record<string, string> = {
+  'very high': 'veryHigh',
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+};
+const levelText = (v: string) => {
+  const k = LEVEL_KEY[v.trim().toLowerCase()];
+  return k ? ct(`sensor.level.${k}`) : v.trim();
+};
 const batteryLevel = (v?: string) => {
   const k = v ? LEVEL[v.trim().toLowerCase()] : undefined;
-  return k && v ? { key: k, name: v.trim() } : { key: 'grey', name: 'Not Available' };
+  return k && v ? { key: k, name: levelText(v) } : { key: 'grey', name: ct('panel.notAvailable') };
 };
 const batteryPct = (p: number | null | undefined) =>
   p == null
-    ? { key: 'grey', name: 'Not Available' }
+    ? { key: 'grey', name: ct('panel.notAvailable') }
     : p < 25
-      ? { key: 'red', name: 'Low' }
+      ? { key: 'red', name: ct('sensor.level.low') }
       : p < 50
-        ? { key: 'orange', name: 'Medium' }
+        ? { key: 'orange', name: ct('sensor.level.medium') }
         : p < 80
-          ? { key: 'yellow', name: 'High' }
-          : { key: 'green', name: 'Very High' };
+          ? { key: 'yellow', name: ct('sensor.level.high') }
+          : { key: 'green', name: ct('sensor.level.veryHigh') };
 const gsmLevel = (g: number | null | undefined) =>
   g == null
-    ? { key: 'grey', name: 'Not Available' }
+    ? { key: 'grey', name: ct('panel.notAvailable') }
     : g <= 10
-      ? { key: 'red', name: 'Low' }
+      ? { key: 'red', name: ct('sensor.level.low') }
       : g <= 20
-        ? { key: 'yellow', name: 'Medium' }
-        : { key: 'green', name: 'High' };
+        ? { key: 'yellow', name: ct('sensor.level.medium') }
+        : { key: 'green', name: ct('sensor.level.high') };
 const mask = (svg: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#000">${svg}</svg>`)}") center / contain no-repeat`;
 const BATTERY_MASK = mask(
@@ -74,10 +86,11 @@ const DOOR_COLOR: Record<string, string> = {
   closed: '#0E7F5E',
   notconfigured: '#B3B9C0',
 };
+// door words: sensor.* text keys, read at render
 const DOOR_TEXT: Record<string, string> = {
-  open: 'Open',
-  closed: 'Closed',
-  notconfigured: 'Not configured',
+  open: 'open',
+  closed: 'closed',
+  notconfigured: 'notConfigured',
 };
 const BOXES = {
   running: { label: 'Running', bg: 'var(--eit-active-gradient)', ring: '#03AD86' },
@@ -92,7 +105,7 @@ const LABEL: CSSProperties = {
   fontSize: 11,
   lineHeight: '13px',
   fontWeight: 400,
-  color: '#6B7685',
+  color: 'var(--stx-fg-6b7685, #6B7685)',
 };
 const VALUE: CSSProperties = { fontSize: 12, lineHeight: '15px', fontWeight: 600 };
 const ELLIPSIS: CSSProperties = {
@@ -236,52 +249,56 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
   const back = e.backDoor ?? 'notconfigured';
   const tip = {
     gps:
-      sats == null ? 'GPS: Not Available' : sats === 0 ? 'GPS: No fix' : `GPS: ${sats} satellites`,
+      sats == null
+        ? ct('panel.tip.gpsNA')
+        : sats === 0
+          ? ct('panel.tip.gpsNoFix')
+          : ct('panel.tip.gpsSats', { n: sats }),
     battery:
       e.batteryPct == null
-        ? `Battery: ${bat.name}`
-        : `Battery: ${e.batteryPct}%\nStatus: ${bat.name}`,
+        ? ct('panel.tip.battery', { name: bat.name })
+        : ct('panel.tip.batteryPct', { pct: e.batteryPct, name: bat.name }),
     power: cut
-      ? `Vehicle battery: Disconnected${e.vehicleBatteryV == null ? '' : ` (${e.vehicleBatteryV.toFixed(1)} V)`}`
+      ? e.vehicleBatteryV == null
+        ? ct('panel.tip.powerCut')
+        : ct('panel.tip.powerCutV', { v: e.vehicleBatteryV.toFixed(1) })
       : e.vehicleBatteryV != null
-        ? `Vehicle battery: ${e.vehicleBatteryV.toFixed(1)} V`
+        ? ct('panel.tip.powerV', { v: e.vehicleBatteryV.toFixed(1) })
         : e.externalPower
-          ? 'Vehicle battery: Connected'
-          : 'Vehicle battery: Not Available',
-    gsm:
-      gsm == null
-        ? 'GSM Signal: —\nStatus: Not Available'
-        : `GSM Signal: ${gsm}\nStatus: ${sig.name}`,
+          ? ct('panel.tip.powerOn')
+          : ct('panel.tip.powerNA'),
+    gsm: gsm == null ? ct('panel.tip.gsmNA') : ct('panel.tip.gsm', { g: gsm, name: sig.name }),
     ign:
       e.ignition == null
-        ? 'Ignition: Not Available'
+        ? ct('panel.tip.ignNA')
         : e.ignition
-          ? 'Ignition: On'
-          : 'Ignition: Off',
-    ac: e.ac == null ? 'AC: Not configured' : e.ac ? 'AC: On' : 'AC: Off',
-    fuel: e.fuelPct == null ? 'Fuel: Not configured' : `Fuel: ${Math.round(e.fuelPct)}%`,
-    front: `Front door: ${DOOR_TEXT[front]}`,
-    back: `Back door: ${DOOR_TEXT[back]}`,
+          ? ct('panel.tip.ignOn')
+          : ct('panel.tip.ignOff'),
+    ac: e.ac == null ? ct('panel.tip.acNA') : e.ac ? ct('panel.tip.acOn') : ct('panel.tip.acOff'),
+    fuel: e.fuelPct == null ? ct('panel.tip.fuelNA') : ct('panel.tip.fuel', { pct: Math.round(e.fuelPct) }),
+    front: ct('panel.tip.front', { state: ct(`sensor.${DOOR_TEXT[front]}`) }),
+    back: ct('panel.tip.back', { state: ct(`sensor.${DOOR_TEXT[back]}`) }),
   };
   const minutes = { running: e.runningMin, stop: e.stoppedMin, idle: e.idleMin };
-  const operator = e.operator && e.operator.trim() ? e.operator : 'Not Assigned';
+  const operator = e.operator && e.operator.trim() ? e.operator : ct('common.notAssigned');
   const where = e.location ? latLngText(e.location) : null;
   const dateBlock = (style: CSSProperties) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, ...style }}>
-      <span style={LABEL}>Date</span>
+      <span style={LABEL}>{ct('panel.date')}</span>
       <span style={{ ...VALUE, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-        {datePart} <span style={{ fontWeight: 500, color: '#6B7685' }}>{timePart}</span>
+        {datePart}{' '}
+        <span style={{ fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' }}>{timePart}</span>
       </span>
     </div>
   );
   const operatorBlock = (style: CSSProperties) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, ...style }}>
-      <span style={LABEL}>Operator</span>
+      <span style={LABEL}>{ct('panel.operator')}</span>
       <span style={{ ...VALUE, maxWidth: 150, ...ELLIPSIS }} title={operator}>
         {operator}
       </span>
       <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>
-        <span style={{ fontWeight: 700 }}>ID:</span> {e.operatorId || '—'}
+        <span style={{ fontWeight: 700 }}>{ct('panel.id')}</span> {e.operatorId || '—'}
       </span>
     </div>
   );
@@ -306,10 +323,10 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
         width: e.compact ? '100%' : multi || e.noVehicle ? 'fit-content' : PANEL_W,
         height: e.compact ? 'auto' : 94,
         boxSizing: 'border-box',
-        background: '#fff',
+        background: 'var(--stx-bg-ffffff, #fff)',
         borderRadius: 16,
         boxShadow:
-          '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px #E9ECEF',
+          '0 12px 32px rgba(1,29,50,.16), 0 2px 6px rgba(1,29,50,.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
         display: 'flex',
         flexWrap: e.compact ? 'wrap' : 'nowrap',
         alignItems: 'center',
@@ -317,13 +334,13 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
         rowGap: 6,
         padding: '4px 34px 4px 14px',
         fontFamily: FONT,
-        color: '#0B1B2B',
+        color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
       }}
     >
       {e.noVehicle ? (
         <>
           <div
-            title={`Date: ${datePart} ${timePart}`}
+            title={ct('panel.dateTitle', { date: datePart, time: timePart })}
             style={{
               position: 'absolute',
               left: 0,
@@ -360,7 +377,11 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
               minWidth: 0,
             }}
           >
-            <span style={{ fontSize: 11, lineHeight: '13px', color: '#6B7685' }}>Operator</span>
+            <span
+              style={{ fontSize: 11, lineHeight: '13px', color: 'var(--stx-fg-6b7685, #6B7685)' }}
+            >
+              {ct('panel.operator')}
+            </span>
             <span
               title={operator}
               style={{
@@ -368,12 +389,19 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                 fontSize: 13,
                 lineHeight: '17px',
                 fontWeight: 600,
-                color: '#0B1B2B',
+                color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
               }}
             >
               {operator}
             </span>
-            <span style={{ ...ELLIPSIS, fontSize: 11, lineHeight: '14px', color: '#6B7685' }}>
+            <span
+              style={{
+                ...ELLIPSIS,
+                fontSize: 11,
+                lineHeight: '14px',
+                color: 'var(--stx-fg-6b7685, #6B7685)',
+              }}
+            >
               ID: {e.operatorId?.trim() || '—'}
             </span>
             {where && e.location && (
@@ -381,7 +409,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                 href={`https://www.google.com/maps?q=${e.location[0]},${e.location[1]}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={`Location: ${where}`}
+                title={ct('panel.locationTitle', { where })}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -389,7 +417,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                   minWidth: 0,
                   fontSize: 11,
                   lineHeight: '14px',
-                  color: '#3D4A5C',
+                  color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
                   textDecoration: 'none',
                   fontVariantNumeric: 'tabular-nums',
                 }}
@@ -451,7 +479,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
               transform: 'translateY(6px)',
             }}
           >
-            <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Plate Number</span>
+            <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>{ct('panel.plate')}</span>
             <span style={{ ...VALUE, whiteSpace: 'nowrap' }}>{e.plate}</span>
           </div>
           {operatorBlock({ transform: 'translateY(-4px)' })}
@@ -465,7 +493,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
               width: 1,
               alignSelf: 'stretch',
               margin: '12px 0 12px 12px',
-              background: '#E3E6EA',
+              background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
               flexShrink: 0,
             }}
           />
@@ -499,7 +527,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                 <rect x="3" y="4" width="18" height="18" rx="2" />
                 <path d="M16 2v4M8 2v4M3 10h18" />
               </svg>
-              <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Selected History Dates</span>
+              <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>{ct('panel.selectedDates')}</span>
             </div>
             <div
               style={{
@@ -522,7 +550,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                   <button
                     key={i}
                     type="button"
-                    title={`${d.day} ${d.noData ? '· No data' : d.range}`}
+                    title={`${d.day} ${d.noData ? ct('panel.noDataSuffix') : d.range}`}
                     disabled={d.noData}
                     aria-pressed={on}
                     onClick={() => e.onSelectDate?.(i)}
@@ -537,7 +565,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                       border: 'none',
                       borderRadius: 6,
                       background: bg,
-                      boxShadow: on ? 'inset 0 0 0 1px #92DBCB' : 'none',
+                      boxShadow: on ? 'inset 0 0 0 1px var(--stx-ln-92dbcb, #92DBCB)' : 'none',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 4,
@@ -546,7 +574,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                       fontSize: 11,
                       lineHeight: '14px',
                       whiteSpace: 'nowrap',
-                      textAlign: 'left',
+                      textAlign: 'start',
                     }}
                   >
                     {d.color && (
@@ -560,11 +588,25 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
                         }}
                       />
                     )}
-                    <span style={{ fontWeight: 500, color: d.noData ? '#94A0AF' : '#0B1B2B' }}>
+                    <span
+                      style={{
+                        fontWeight: 500,
+                        color: d.noData
+                          ? 'var(--stx-fg-94a0af, #94A0AF)'
+                          : 'var(--stx-fg-0b1b2b, #0B1B2B)',
+                      }}
+                    >
                       {d.day}
                     </span>
-                    <span style={{ fontWeight: 400, color: d.noData ? '#94A0AF' : '#6B7685' }}>
-                      {d.noData ? 'No data' : d.range}
+                    <span
+                      style={{
+                        fontWeight: 400,
+                        color: d.noData
+                          ? 'var(--stx-fg-94a0af, #94A0AF)'
+                          : 'var(--stx-fg-6b7685, #6B7685)',
+                      }}
+                    >
+                      {d.noData ? ct('panel.noData') : d.range}
                     </span>
                   </button>
                 );
@@ -596,7 +638,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
           width: 1,
           alignSelf: 'stretch',
           margin: '12px 0',
-          background: '#E3E6EA',
+          background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
           flexShrink: 0,
         }}
       />
@@ -614,14 +656,14 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
       >
         <div style={{ display: 'flex', alignItems: 'stretch', gap: 16 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
-            <span style={LABEL}>Odometer</span>
+            <span style={LABEL}>{ct('panel.odometer')}</span>
             <span style={{ ...VALUE, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-              {e.odometerKm == null ? '—' : `${Math.round(e.odometerKm)} km`}
+              {e.odometerKm == null ? '—' : kmText(Math.round(e.odometerKm))}
             </span>
           </div>
-          <div style={{ width: 1, background: '#E3E6EA', flexShrink: 0 }} />
+          <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, #E3E6EA)', flexShrink: 0 }} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-            <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>Vehicle Sensors:</span>
+            <span style={{ ...LABEL, whiteSpace: 'nowrap' }}>{ct('panel.sensors')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
               {sq(
                 tip.gps,
@@ -723,7 +765,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
           {(['running', 'stop', 'idle'] as const).map((k) => (
             <div
               key={k}
-              title={`${BOXES[k].label}: ${hhmm(minutes[k])}`}
+              title={ct('panel.boxTitle', { label: statusText(k, BOXES[k].label), time: hhmm(minutes[k]) })}
               style={{
                 flex: '1 1 0',
                 minWidth: m.cardMin,
@@ -755,7 +797,7 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
               <span
                 style={{ fontSize: 9.5, lineHeight: 1.2, fontWeight: 400, whiteSpace: 'nowrap' }}
               >
-                {BOXES[k].label}
+                {statusText(k, BOXES[k].label)}
               </span>
             </div>
           ))}
@@ -765,8 +807,8 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
         <button
           type="button"
           onClick={e.onMinimize}
-          title="Minimize"
-          aria-label="Minimize details"
+          title={ct('common.minimize')}
+          aria-label={ct('common.minimizeDetails')}
           style={{
             position: 'absolute',
             right: 8,
@@ -775,9 +817,9 @@ export function VehiclePanel(e: PanelInfo & { compact?: boolean; onMinimize?: ()
             height: 20,
             border: 'none',
             borderRadius: '50%',
-            background: '#fff',
-            boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px #EEF0F2',
-            color: '#3D4A5C',
+            background: 'var(--stx-bg-ffffff, #fff)',
+            boxShadow: '0 2px 6px rgba(1,29,50,.18), inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+            color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
             display: 'grid',
             placeItems: 'center',
             padding: 0,
@@ -872,7 +914,7 @@ export function SpeedHud({
         <span className={`td-live__mini ${panel ? '' : `tone-${speedTone(speed, limit)}`}`}>
           <Icon name="Gauge" size={16} />
           <b>{speed}</b>
-          <small>km/h</small>
+          <small>{ct('unit.kmhUnit')}</small>
         </span>
       ) : (
         <>
@@ -884,11 +926,11 @@ export function SpeedHud({
         type="button"
         className="td-live__hudbtn"
         aria-expanded={!min}
-        aria-label={min ? 'Show speedometer' : 'Minimise speedometer'}
-        title={min ? 'Show speedometer' : 'Minimise'}
+        aria-label={min ? ct('panel.showSpeedo') : ct('panel.minimiseSpeedo')}
+        title={min ? ct('panel.showSpeedo') : ct('panel.minimise')}
         onClick={() => setMin((x) => !x)}
       >
-        <Icon name={min ? 'Expand' : 'Minus'} size={13} />
+        <Icon name={min ? 'Maximize2' : 'Minus'} size={13} />
       </button>
     </section>
   );

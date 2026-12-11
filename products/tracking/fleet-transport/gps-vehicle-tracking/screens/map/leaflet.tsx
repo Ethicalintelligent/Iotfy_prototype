@@ -12,6 +12,8 @@ import {
 import { createPortal } from 'react-dom';
 import { usePortalRoot } from '../smart-track/kit';
 import { RIYADH, fmt } from './model';
+import { tr, useT } from '@iotify/ui';
+import { NS, word } from './locales';
 import { indicatorSvg } from '../grid/icons';
 import type { IndicatorLook } from '../grid/cardLook';
 
@@ -83,19 +85,19 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'esri-street',
-    name: 'Esri Street',
+    name: 'Esri street',
     url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-topo',
-    name: 'Esri Topographic',
+    name: 'Esri topographic',
     url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-gray',
-    name: 'Esri Light Gray',
+    name: 'Esri light gray',
     url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
     maxNativeZoom: 16,
@@ -117,7 +119,7 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'google-satellite',
-    name: 'Google Satellite',
+    name: 'Google satellite',
     url: google('s'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -126,7 +128,7 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'google-hybrid',
-    name: 'Google Hybrid',
+    name: 'Google hybrid',
     url: google('y'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -135,7 +137,7 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'google-terrain',
-    name: 'Google Terrain',
+    name: 'Google terrain',
     url: google('p'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -143,7 +145,7 @@ export const LAYERS: TileLayerDef[] = [
   },
   {
     id: 'google-traffic',
-    name: 'Google Traffic',
+    name: 'Google traffic',
     url: google('m,traffic'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -327,7 +329,15 @@ export interface VehicleMarker {
    * size. (The selected pin's ripple was removed on 30 Nov: only the Nearby popup's selected pin ripples.)
    */
   plain?: boolean;
+  /**
+   * Fuel design (8 Dec 2026): the Live Vehicle Marker's fuel badge after the speed in the label (level %, coloured by
+   * the fuel tone; none without a fuel sensor or a reading).
+   */
+  fuel?: { pct: string; bg: string; fg: string };
 }
+
+const FUEL_SVG =
+  '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>';
 
 /** The original's vehicle marker: plate label, halo and a round badge with the vehicle image. */
 export function vehicleMarkerElement(v: VehicleMarker) {
@@ -344,8 +354,12 @@ export function vehicleMarkerElement(v: VehicleMarker) {
     sel && v.statusLabel
       ? `<span style="padding:0 6px;height:16px;display:inline-flex;align-items:center;border-radius:999px;background:${colour};color:#fff;font-size:10px;font-weight:700">${esc(v.statusLabel)}</span>`
       : '';
+  const fuel = v.fuel
+    ? `<span style="display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 5px;border-radius:4px;background:${esc(v.fuel.bg)};color:${esc(v.fuel.fg)};font-size:10px;font-weight:700">${FUEL_SVG}${esc(v.fuel.pct)}</span>`
+    : '';
+  // 11 Dec 2026 (Heeba): the selected vehicle's label has no status-colour outline (the same light edge as the others)
   const label = v.label
-    ? `<div style="position:absolute;left:50%;right:auto;top:auto;bottom:${labelBottom}px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;gap:5px;height:${sel ? 26 : 22}px;padding:0 8px;border-radius:6px;background:#fff;white-space:nowrap;box-shadow:0 3px 10px rgba(1,29,50,.22),inset 0 0 0 ${sel ? `2px ${colour}` : '1px #E9ECEF'};font-size:${sel ? 12 : 11}px;font-weight:700;color:#0B1B2B"><span style="width:7px;height:7px;border-radius:50%;background:${colour}"></span>${esc(v.plate)}${state}<span style="font-weight:400;color:#6B7685">${speed} km/h</span></div>`
+    ? `<div style="position:absolute;left:50%;right:auto;top:auto;bottom:${labelBottom}px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;gap:5px;height:${sel ? 26 : 22}px;padding:0 8px;border-radius:6px;background:#fff;white-space:nowrap;box-shadow:0 3px 10px rgba(1,29,50,.22),inset 0 0 0 1px #E9ECEF;font-size:${sel ? 12 : 11}px;font-weight:700;color:#0B1B2B"><span style="width:7px;height:7px;border-radius:50%;background:${colour}"></span>${esc(v.plate)}${state}<span style="font-weight:400;color:#6B7685">${esc(tr(NS, 'unit.kmh', { n: speed }))}</span>${fuel}</div>`
     : '';
   // Without a vehicle image the original falls back to a truck icon in the status colour.
   const imgW = sel && !rip ? 32 : 26;
@@ -443,7 +457,7 @@ export function cluster(
       title,
       zIndexOffset: 500,
     })
-      .bindTooltip(tip(title, 'Click to zoom in'), { direction: 'top', offset: [0, -16] })
+      .bindTooltip(tip(title, tr(NS, 'map.clusterHint')), { direction: 'top', offset: [0, -16] })
       .on('click', () => map.fitBounds(bounds.pad(0.3), { maxZoom: CLUSTER_BELOW_ZOOM }))
       .addTo(layer);
   }
@@ -550,6 +564,7 @@ export function MapControls({
   onRecenter: () => void;
   share?: ShareInfo | null;
 }) {
+  const t = useT(NS);
   const layers = useLayerMenu(map);
   const i = SIZE.i;
   return (
@@ -571,17 +586,17 @@ export function MapControls({
         <div
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: SIZE.cg }}
         >
-          <ControlButton title="Zoom in" on={false} onClick={() => map.current?.zoomIn()}>
+          <ControlButton title={t('map.zoomIn')} on={false} onClick={() => map.current?.zoomIn()}>
             <Svg size={i}>
               <path d="M12 5v14M5 12h14" />
             </Svg>
           </ControlButton>
-          <ControlButton title="Zoom out" on={false} onClick={() => map.current?.zoomOut()}>
+          <ControlButton title={t('map.zoomOut')} on={false} onClick={() => map.current?.zoomOut()}>
             <Svg size={i}>
               <path d="M5 12h14" />
             </Svg>
           </ControlButton>
-          <ControlButton title="Recenter to default view" on={false} onClick={onRecenter}>
+          <ControlButton title={t('map.recenter')} on={false} onClick={onRecenter}>
             <Svg size={i}>
               <circle cx="12" cy="12" r="6.5" />
               <circle cx="12" cy="12" r="2.2" fill="currentColor" />
@@ -589,7 +604,7 @@ export function MapControls({
             </Svg>
           </ControlButton>
           <ControlButton
-            title="Map layers"
+            title={t('map.layers')}
             on={/satellite|hybrid/.test(layers.current.id)}
             onClick={layers.toggle}
             popup
@@ -699,11 +714,11 @@ function useLayerMenu(map: RefObject<L.Map | null>) {
             ref={menu}
             className="gp-layers"
             role="menu"
-            aria-label="Map layers"
+            aria-label={tr(NS, 'map.layers')}
             style={pos}
             onClick={(e) => e.stopPropagation()}
           >
-            <strong className="gp-layers__head">Map layer</strong>
+            <strong className="gp-layers__head">{tr(NS, 'map.layerHead')}</strong>
             <div className="gp-layers__grid">
               {LAYERS.map((l) => (
                 <button
@@ -734,7 +749,7 @@ function useLayerMenu(map: RefObject<L.Map | null>) {
                       />
                     ))}
                   </span>
-                  <span>{l.name}</span>
+                  <span>{word(l.name)}</span>
                 </button>
               ))}
             </div>
@@ -786,6 +801,7 @@ function Glyph({ s, w = 2, children }: { s: number; w?: number; children: ReactN
 
 /** Share a selected vehicle's location (WhatsApp, e-mail, SMS, Telegram, copy link). */
 function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
+  const t = useT(NS);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const timer = useRef<number>();
@@ -847,8 +863,8 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
     <div style={{ position: 'relative', width: 32, height: 32, fontFamily: FONT }}>
       <button
         type="button"
-        title="Share"
-        aria-label="Share"
+        title={t('share.button')}
+        aria-label={t('share.button')}
         aria-pressed={open}
         aria-haspopup="dialog"
         onClick={(e) => {
@@ -884,7 +900,7 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
           <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 5 }} />
           <div
             role="dialog"
-            aria-label={'Share ' + plate}
+            aria-label={t('share.dialog', { plate })}
             style={{
               position: 'absolute',
               top: 0,
@@ -909,7 +925,7 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
               <div
                 style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: 1 }}
               >
-                <span style={{ fontSize: 12, fontWeight: 700 }}>Share tracking</span>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>{t('share.title')}</span>
                 <span
                   style={{
                     fontSize: 10,
@@ -925,23 +941,19 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
               <button
                 type="button"
                 onClick={close}
-                title="Close"
-                aria-label="Close share"
+                title={t('share.close')}
+                aria-label={t('share.closeShare')}
+                className="gvt-x"
                 style={{
                   width: 22,
                   height: 22,
                   flexShrink: 0,
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: 0,
                   display: 'grid',
                   placeItems: 'center',
-                  background: '#F2F4F6',
-                  color: '#3D4A5C',
                   cursor: 'pointer',
                 }}
               >
-                <Glyph s={12} w={2.5}>
+                <Glyph s={12} w={2}>
                   <path d="M6 6l12 12M18 6L6 18" />
                 </Glyph>
               </button>
@@ -959,6 +971,7 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
             >
               <span
                 title={link}
+                dir="ltr"
                 style={{
                   flex: 1,
                   minWidth: 0,
@@ -995,14 +1008,14 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
                   <rect x="9" y="9" width="12" height="12" rx="2" />
                   <path d="M5 15V5a2 2 0 0 1 2-2h10" />
                 </Glyph>
-                {copied ? 'Copied' : 'Copy link'}
+                {copied ? t('share.copied') : t('share.copy')}
               </button>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               {target(
                 urls.whatsapp,
                 '#25D366',
-                'WhatsApp',
+                t('share.whatsapp'),
                 <Glyph s={18}>
                   <path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.3l-4.5 1.2Z" />
                   <path d="M9 8.5c0 3.3 3.2 6.5 6.5 6.5l1-1.6-2-1-1 .9c-1-.4-2.4-1.8-2.8-2.8l.9-1-1-2L9 8.5Z" />
@@ -1012,7 +1025,7 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
               {target(
                 urls.email,
                 '#EA4335',
-                'Email',
+                t('share.email'),
                 <Glyph s={17}>
                   <rect x="3" y="5" width="18" height="14" rx="2" />
                   <path d="M3 7l9 6 9-6" />
@@ -1022,7 +1035,7 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
               {target(
                 urls.sms,
                 '#2B7BFF',
-                'SMS',
+                t('share.sms'),
                 <Glyph s={17}>
                   <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z" />
                 </Glyph>,
@@ -1031,7 +1044,7 @@ function ShareButton({ plate, lat, lng, statusLine }: ShareInfo) {
               {target(
                 urls.telegram,
                 '#229ED9',
-                'Telegram',
+                t('share.telegram'),
                 <Glyph s={17}>
                   <path d="M21 4L3 11l6 2 2 6 3-4 5 4 2-15Z" />
                   <path d="M9 13l8-6" />

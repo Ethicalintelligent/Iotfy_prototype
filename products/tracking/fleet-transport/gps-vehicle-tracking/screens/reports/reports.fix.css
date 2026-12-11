@@ -6,3 +6,493 @@
   font-size: var(--fs-md);
   white-space: nowrap;
 }
+
+/* ── Report Filters as Centralized Tracking's Vehicle Filters panel (8 Dec 2026, Heeba's request).
+   The panel is Central's own markup and stylesheet (`.st-central` wrapper, display: contents);
+   here it is anchored under the filter button (left edges lined up) and sized to its contents. */
+.st-reports .rp-fwrap {
+  position: relative;
+  display: inline-flex;
+}
+.st-reports .rp-cf {
+  display: contents;
+}
+.st-reports .rp-cf .mt-vf {
+  left: 0;
+  right: auto;
+  top: calc(100% + 12px);
+  cursor: default;
+}
+.st-reports .rp-cf .mt-vf.is-single {
+  width: min(400px, calc(100vw - 24px));
+}
+.st-reports .rp-cf .mt-vf__head h3 small {
+  margin-left: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--stx-fg-8a94a6, #8a94a6);
+}
+.st-reports .rp-cf .mt-vf__body {
+  height: auto;
+  min-height: 234px;
+}
+.st-reports .rp-cf .mt-vf.is-single .mt-vf__body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'fields' 'foot';
+  min-height: 0;
+}
+.st-reports .rp-cf .mt-vf.is-single .mt-vf__row {
+  grid-template-columns: 28px 112px minmax(0, 1fr);
+}
+/* the vehicle list takes the left column's height and scrolls inside */
+.st-reports .rp-cf .mt-vf__tree {
+  height: 0;
+  min-height: 100%;
+}
+.st-reports .rp-cf__lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+  white-space: nowrap;
+}
+.st-reports .rp-cf__in {
+  width: 100%;
+  min-width: 0;
+  height: 29px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  outline: none;
+  background: var(--stx-bg-f9f9fb, #f9f9fb);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-d7d8db, #d7d8db);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+}
+.st-reports .rp-cf__in:focus {
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+.st-reports .rp-cf__date {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.st-reports .rp-cf .mt-dseg {
+  height: 29px;
+  padding: 2px;
+}
+.st-reports .rp-cf .mt-dseg button {
+  height: 25px;
+  padding: 0 4px;
+  font-size: 11.5px;
+}
+.st-reports .rp-cf__range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.st-reports .rp-cf__range label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.st-reports .rp-cf__range label > span {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--stx-fg-6b7685, #6b7685);
+}
+.st-reports .rp-cf__err {
+  margin: -4px 0 0 38px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--stx-fg-e0161b, #e0161b);
+}
+.st-reports .rp-cf .mt-vf__note.is-bad {
+  color: var(--stx-fg-e0161b, #e0161b);
+}
+.st-reports .rp-cf__none {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 12px;
+  color: var(--stx-fg-6b7685, #6b7685);
+}
+/* a longer condition name ("Distance at least (km)") wraps instead of being cut */
+.st-reports .rp-cf .mt-vf__row {
+  grid-template-columns: 28px 124px minmax(0, 1fr);
+  height: auto;
+  min-height: 29px;
+}
+.st-reports .rp-cf .mt-vf__row > :is(label, .rp-cf__lbl) {
+  white-space: normal;
+  line-height: 1.25;
+}
+
+/* ── Report Filters side drawer in the side-drawer look (9 Dec 2026, Heeba: "report filter is
+   missing inner sectioning, refer the side menu popups"). The generated stylesheet showed its groups
+   as plain text on the panel; here they sit in ONE glass card with an icon title "Filters" (Heeba,
+   the same day: "put them in a single section"), each group a labelled row inside it, and the header / footer take the Manage add / edit
+   drawers' look (56px header, 36px icon tile, 10px body padding, 34px footer buttons). Same
+   selector as the generated rules, so these win by coming later. Fields and checks unchanged. */
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__head {
+  gap: 10px;
+  min-height: 0;
+  padding: 9.5px 12px;
+  background: var(--stx-bg-ffffff66, rgba(255, 255, 255, 0.4));
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__titles h2 {
+  font-size: 16px;
+  line-height: 20px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__titles p {
+  font-size: 11.5px;
+  line-height: 15px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__scroll {
+  padding: 10px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form {
+  gap: 10px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--stx-bg-ffffff8c, rgba(255, 255, 255, 0.55));
+  box-shadow:
+    0 4px 18px rgba(1, 29, 50, 0.08),
+    inset 0 0 0 1px var(--stx-ln-ffffffcc, rgba(255, 255, 255, 0.8));
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section > h3 {
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+  font-size: 13.5px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section > h3 > svg {
+  display: block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--eit-success);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__grid {
+  gap: 12px 14px;
+}
+/* the groups inside the card: a label and their fields, 16px between groups, no card of their own */
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section > .td-form__grid {
+  gap: 16px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section > h3 {
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+  font-size: 12.5px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section > h3 > svg {
+  display: none;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__foot {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--stx-bg-ffffffdb, rgba(255, 255, 255, 0.86));
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__foot .td-btn {
+  min-height: 0;
+  height: 34px;
+}
+
+/* ── Toolbar in the header row, icon-only Freeze / Columns, group zone in the title row, slimmer
+   table header (9 Dec 2026, Heeba's requests; deviations, don't flag them). ── */
+/* The toolbar (Select Report … Print) in the IoTIFY header row after "Reports" from 1280px
+   (`HeaderSlot`, ManageGrid.tsx): the page's scope wraps it, without the page background; its
+   controls take the header tools' 32px height; the search is narrower (120–220px) so the row fits. */
+.st-reports.gp-rpt-head {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  background: transparent;
+  line-height: normal;
+}
+.st-reports.gp-rpt-head > .gp-rpt,
+.st-reports.gp-rpt-head > .gp-rpt > .td-manage {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.st-reports.gp-rpt-head .td-manage__bar {
+  flex-wrap: nowrap;
+}
+.st-reports.gp-rpt-head .gp-rpt .td-manage__module {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 32px;
+}
+.st-reports.gp-rpt-head .gp-rpt .td-manage__picker {
+  min-width: 150px;
+}
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar > .td-gv__search {
+  flex: 0 1 220px;
+  min-width: 120px;
+  max-width: 220px;
+  height: 32px;
+}
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn {
+  flex: none;
+  height: 32px;
+}
+.st-reports.gp-rpt-head .td-manage__bar .td-manage__icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+/* (below 1280px the toolbar stays in its own row; Freeze / Columns are icon buttons there too) */
+
+/* The search sits in the report's title row, right after the "Showing" date (Heeba, 9 Dec 2026:
+   it left the header toolbar); the "Drag a column header here to group rows" zone is on its own
+   line under the title row (chips show there once grouped). */
+.st-reports .td-mg__title > .gp-rpt__range {
+  order: 2;
+}
+.st-reports .td-mg__title > .td-gv__search {
+  order: 3;
+  flex: 0 1 240px;
+  min-width: 160px;
+  height: 30px;
+}
+.st-reports .td-mg__title > .gp-rpt__trunc {
+  order: 4;
+}
+.st-reports .td-mg__title + .td-mg__groupbar {
+  margin: 0 0 -2px;
+}
+
+/* Table header 20% lower: 40px → 32px (text size and icons unchanged, centred as before). */
+.st-reports .td-manage:has(> .td-manage__bar > .td-manage__module) .td-mg__head th,
+.st-reports .td-mg__head th {
+  height: 32px;
+}
+
+/* Header toolbar the size of the shell's header search (26px) (Heeba, 9 Dec 2026): the report
+   picker box, the filter button and the Freeze / Columns / Export / Print icon buttons. */
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-manage__module {
+  height: 26px;
+  padding: 0 2px 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-manage__picker {
+  height: 22px;
+  min-width: 150px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-manage__picker svg {
+  width: 13px;
+  height: 13px;
+}
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn {
+  height: 26px;
+  min-height: 26px;
+  width: auto;
+  min-width: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
+}
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-filter-btn > svg {
+  width: 13px;
+  height: 13px;
+}
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-manage__icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+.st-reports.gp-rpt-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-manage__icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Table tools in the title row after the search (Heeba, 9 Dec 2026): Freeze, Columns, Export,
+   Print as 30px icon buttons (the search's height), white with the search's light ring. */
+.st-reports .td-mg__title > .rp-ttools {
+  order: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.st-reports[data-st] .td-mg__title > .rp-ttools .td-manage__icon {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e1e5ea, #e1e5ea);
+}
+.st-reports[data-st] .td-mg__title > .rp-ttools .td-manage__icon:hover:not(:disabled) {
+  background: var(--stx-bg-f5f7f9, #f5f7f9);
+}
+.st-reports[data-st] .td-mg__title > .rp-ttools .td-manage__icon.is-on {
+  background: var(--eit-select-bg);
+  color: var(--eit-select-fg);
+  box-shadow: inset 0 0 0 1.5px var(--eit-select-icon);
+}
+.st-reports[data-st] .td-mg__title > .rp-ttools .td-manage__icon > svg {
+  width: 14px;
+  height: 14px;
+}
+.st-reports .td-mg__title > .gp-rpt__trunc {
+  order: 5;
+}
+/* their menus open under the button, right-aligned (the buttons sit at the card's right edge) */
+.st-reports .td-mg__title > .rp-ttools .td-pop__menu {
+  left: auto;
+  right: 0;
+}
+/* Capitalization standard (10 Dec 2026): the report picker's group names show as written
+   (sentence case), not in capitals (reports.css is generated, so the override is here). */
+.st-reports .gp-rpt__section {
+  text-transform: none;
+}
+
+/* Arabic (right-to-left), 10 Dec 2026: the table, menus and pager mirrored. Only under
+   [dir='rtl'], so the left-to-right look is unchanged (reports.css is generated). */
+[dir='rtl'] .st-reports .td-mg__head th {
+  --mg-head-lines:
+    inset 0 1px 0 var(--mg-head-line), inset 0 -1px 0 var(--mg-head-line),
+    inset -1px 0 0 var(--mg-head-left, var(--mg-head-line));
+}
+[dir='rtl'] .st-reports .td-mg__head th:last-child {
+  box-shadow:
+    var(--mg-head-lines),
+    inset 1px 0 0 var(--mg-head-line);
+}
+[dir='rtl'] .st-reports .td-mg__head th.is-frozen-edge {
+  box-shadow:
+    var(--mg-head-lines),
+    -6px 0 8px -6px #011d3238;
+}
+[dir='rtl'] .st-reports .td-mg__table .is-frozen-edge {
+  box-shadow: -6px 0 8px -6px #011d3238;
+}
+[dir='rtl'] .st-reports .td-mg__head th:first-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+[dir='rtl'] .st-reports .td-mg__head th:last-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+[dir='rtl'] .st-reports .td-mg__head th:only-child {
+  border-radius: var(--radius-md);
+}
+[dir='rtl'] .st-reports .td-mg__head th.is-drop-before:before {
+  left: auto;
+  right: 0;
+}
+[dir='rtl'] .st-reports .td-mg__head th.is-drop-after:before {
+  right: auto;
+  left: 0;
+}
+[dir='rtl'] .st-reports .td-mg__group button {
+  padding-left: 14px;
+  padding-right: calc(14px + var(--mg-level, 0) * 22px);
+}
+[dir='rtl'] .st-reports .td-mg__table .td-mg__actions-cell {
+  right: auto;
+  left: 0;
+}
+[dir='rtl'] .st-reports .td-manage:has(> .td-manage__bar > .td-manage__module) {
+  --mgx-freeze: -2px 0 6px rgba(1, 29, 50, 0.1);
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  :is(.td-mg__head th, tbody tr:not(.td-mg__group) td):first-child {
+  --mgx-l: inset -1px 0 0 var(--mgx-line);
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  :is(.td-mg__head th, tbody tr:not(.td-mg__group) td):last-child {
+  --mgx-r: inset 1px 0 0 var(--mgx-line);
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  .td-mg__head
+  th:not(.td-mg__select):after {
+  right: auto;
+  left: 3.25px;
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  .td-mg__table
+  tbody
+  tr:not(.td-mg__group)
+  td:first-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  .td-mg__table
+  tbody
+  tr:not(.td-mg__group)
+  td:last-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  .td-mg__table
+  tbody
+  tr:not(.td-mg__group)
+  td:only-child {
+  border-radius: var(--radius-md);
+}
+/* directional icons point the other way: pager steps, the sub-menu arrow, Back, a closed group */
+[dir='rtl'] .st-reports :is(.td-mg__step, .td-mg__menu-back) svg,
+[dir='rtl'] .st-reports .td-mg__menu-more,
+[dir='rtl'] .st-reports .td-mg__group button[aria-expanded='false'] > svg {
+  transform: scaleX(-1);
+}
+/* the title-row tools sit at the card's left edge in Arabic: their menus open left-aligned */
+[dir='rtl'] .st-reports .td-mg__title > .rp-ttools .td-pop__menu {
+  right: auto;
+  left: 0;
+}
+/* the column-menu button sits at the header cell's end (left in Arabic) */
+[dir='rtl'] .st-reports .td-mg__head th .td-mg__th-menu {
+  right: auto;
+  left: 4px;
+}
+[dir='rtl'] .st-reports .td-manage:has(> .td-manage__bar > .td-manage__module) .td-mg__head th .td-mg__th-menu {
+  right: auto;
+  left: 12px;
+}

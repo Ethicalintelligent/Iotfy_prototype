@@ -1,0 +1,3 @@
+/* Manage maps in Arabic (right-to-left). Hand-written; every rule only under [dir='rtl'].
+   The Leaflet map itself stays left-to-right (shared i18n.css); the zoom / recentre / layer
+   buttons stay where they are (map controls, not page tools). */

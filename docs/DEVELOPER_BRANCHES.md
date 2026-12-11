@@ -79,3 +79,4 @@ Developers set up before this change may also have a `neno/<name>` branch and an
    - **`dev/<name>`:** this is the developer's folder. Work here.
 2. Check that `git branch --show-current` equals `iotify.branch`. If it doesn't, switch back before doing anything.
 3. Commit and push only to that branch. Never use `--no-verify` or otherwise get around the branch check. If a request needs another branch, stop and explain.
+4. **Is the database up to date with the code?** Run `pnpm db:status` (the dev server also warns at start-up, and `/__health` answers `{ db: "ok" | "migrations_pending" }`). If migrations are pending, tell the developer in one line and run `pnpm db:migrate` on their own branch (see `db/MIGRATIONS.md`). Files that touch schema `gps` or tables owned by `neondb_owner` need `MIGRATION_DATABASE_URL` (the owner's address of the same branch) in `.env.local`; never print it.

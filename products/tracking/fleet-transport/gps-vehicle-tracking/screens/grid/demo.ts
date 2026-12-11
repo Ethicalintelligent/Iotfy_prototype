@@ -4,9 +4,9 @@
 // demo vehicles (demoRecords.ts): status, speed, location, indicators, sensors, alerts, vehicle
 // status, immobilizer and last update. A vehicle gets the demo record with its plate, otherwise the
 // next record in order; a vehicle without a device has not transmitted yet.
-import { zoned } from '../shared/time';
+import { ampmText, fmtDate, zoned } from '../shared/time';
 import { DEMO_RECORDS } from './demoRecords';
-import type { DemoRecord, GridVehicle } from './model';
+import { NOT_ASSIGNED, type DemoRecord, type GridVehicle } from './model';
 import truckPicture from './pictures/truck.png';
 import vanPicture from './pictures/van.png';
 import pickupPicture from './pictures/pickup.png';
@@ -23,15 +23,16 @@ const DESIGN_PICTURES: Record<string, string> = {
 const DESIGN_NOW = Date.parse('Nov 23, 2026, 02:13 PM');
 
 // In company time, as Tracking shows it (bug sheet 4 Dec 2026, #7: it used the browser's own clock).
-const DATE_FORMAT = zoned('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
+// "23 Nov 2026, 02:13:05 PM": the one date look (9 Dec 2026, `fmtDate`), the time as before.
+const TIME_FORMAT = zoned('en-US', {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
   hour12: true,
 });
+const DATE_FORMAT = { format: (ms: number) => `${fmtDate(ms)}, ${ampmText(TIME_FORMAT.format(ms))}` };
+/** Grid View's last-update text ("23 Nov 2026, 02:13:05 PM", company time), also for Map View and Centralized Tracking. */
+export const updatedStamp = (ms: number) => DATE_FORMAT.format(ms);
 
 /** A vehicle that has not transmitted yet (no device), as the design's "Yet to Transmit" vehicles. */
 function notTransmitted(record: DemoRecord): DemoRecord {
@@ -95,7 +96,7 @@ export function withDemoActivity(
       order: v.index,
       name: v.name,
       plate: v.plate ?? '—',
-      operator: v.operator?.name.trim() || 'Not Assigned',
+      operator: v.operator?.name.trim() || NOT_ASSIGNED,
       odometer: v.odometerKm != null && v.odometerKm > 0 ? formatKm(v.odometerKm) : '—',
       group: v.groupName ?? '',
       typeLabel: v.type.label,

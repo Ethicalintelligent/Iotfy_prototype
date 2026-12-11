@@ -24,23 +24,7 @@ import {
   type Device,
   type State,
 } from './data/store';
-import {
-  Combo,
-  Ic,
-  MvtsRoot,
-  SEV_TONE,
-  VTG,
-  VtBoxes,
-  VtCard,
-  VtLegend,
-  VtRows,
-  VtSevGrid,
-  VtStack,
-  VtStatus,
-  VtStrip,
-  vtPct,
-  vtPl,
-} from './ui';
+import { Combo, Ic, MvtsRoot, SEV_TONE, VTG, vtPl } from './ui';
 
 const VT_VK: [string, string][] = [
   ['Reporting', 'green'],
@@ -48,7 +32,6 @@ const VT_VK: [string, string][] = [
   ['Never connected', 'grey'],
   ['No device', 'dark'],
 ];
-const SEVS = ['Critical', 'High', 'Medium', 'Low'];
 
 /** Open items across the companies (the design's cdDashAtt). */
 function attention(s: State, all: Company[], cos: Company[], devs: Device[]) {
@@ -126,6 +109,7 @@ function Dashboard() {
   const [fc, setFc] = useState(''); // company filter
   const [fs, setFs] = useState(''); // solution filter
   const [rs, setRs] = useState<'v' | 'pct' | 'al' | 'm'>('v');
+  const [showAll, setShowAll] = useState(false);
   const navigate = useNavigate();
   /** Opens the company context on a menu (the design's data-cdctxgo). */
   const coGo = (cid: string, m: string) => () => navigate('/mvts-co/' + cid + '/' + m);
@@ -175,7 +159,6 @@ function Dashboard() {
       const sv = today.find((x) => x.a === +a)?.sev || '';
       return ['Alert ' + a, n, SEV_TONE[sv] || 'blue'];
     });
-  const sev = (list: { sev: string }[]) => SEVS.map((x) => list.filter((y) => y.sev === x).length);
 
   const vc = (k: string) => veh.filter((x) => x.st === k).length;
   const st = (k: string) => cos.filter((c) => c.status === k).length;
@@ -226,16 +209,97 @@ function Dashboard() {
     );
 
   const fcName = fc ? coById(s, fc)?.n || '' : '';
+  // Partner Portal redesign (IT-0087): what needs action → 4 key numbers → fleet health and
+  // subscriptions → companies; the old tiles' other links stay in the cards below.
+  const ATT: Record<string, [string, string, string, () => void]> = {
+    'Customers pending activation': [
+      'Customers pending activation',
+      'Finish onboarding to activate them',
+      'info',
+      cust({ flag: 'pending' }),
+    ],
+    'Subscriptions ending in 30 days': [
+      'Subscriptions ending',
+      'In the next 30 days',
+      'warn',
+      cust({ flag: 'ending' }),
+    ],
+    'Support tickets past their SLA': [
+      'Support tickets past their SLA',
+      'Waiting longer than agreed',
+      'bad',
+      () => navigate('/mvts-help?tab=sup&breach=1'),
+    ],
+    'Alert requests awaiting a decision': [
+      'Alert requests',
+      'Waiting for your decision',
+      'info',
+      () => navigate('/mvts-help?tab=req'),
+    ],
+    'Devices not transmitting': [
+      'Devices not transmitting',
+      'No data received recently',
+      'bad',
+      fleet('dev', '', { mon: 'nt' }),
+    ],
+    'Delivery failures in 24 hours': [
+      'Delivery failures',
+      'Alerts not delivered in 24 hours',
+      'bad',
+      fleet('dev', '', { mon: 'df' }),
+    ],
+    'Customers at 80% or more of a plan limit': [
+      'Customers near a plan limit',
+      'At 80% or more of a limit',
+      'info',
+      subsGo,
+    ],
+    'Subscription requests waiting for the platform': [
+      'Subscription requests',
+      'Waiting for the platform',
+      'neu',
+      subsGo,
+    ],
+    'Settings to review after a platform default change': [
+      'Settings to review',
+      'After a platform default change',
+      'warn',
+      cust(),
+    ],
+  };
+  const withDev = veh.filter((x) => x.st !== 'No device').length;
+  const rep = vc('Reporting');
+  const pctRep = withDev ? Math.round((rep / withDev) * 100) : 0;
+  const top = chips[0];
+  const subN = (k: string) => subs.filter((x) => x === k).length;
+  const near = rank.filter((x) => x.m > 0).sort((a, b) => b.m - a.m)[0];
+  const nearLim = near
+    ? LIMITS.map(([k, lab]) => {
+        const l = limit(s, near.c, k);
+        return [l ? usage(s, near.c)[k]! / l : 0, lab.toLowerCase()] as const;
+      }).sort((a, b) => b[0] - a[0])[0]![1]
+    : '';
+  const hMax = Math.max(1, ...cos.map((c) => veh.filter((x) => x.c.id === c.id).length));
+  const shown = showAll ? rank : rank.slice(0, 6);
+  const bar = (pct: number, color: string) => (
+    <span className="rdbar">
+      <span className="rdbart">
+        <span style={{ width: Math.min(100, pct) + '%', background: color }} />
+      </span>
+      <span className="rdbarn">{pct}%</span>
+    </span>
+  );
   return (
     <MvtsRoot>
-      <div className="vtdash">
-        <div className="vtbar">
-          <div className="vtbart">
-            <small>{cos.length} selected</small>
-          </div>
+      <div className="rddash">
+        <div className="rdhead">
+          <p>
+            Today across your {cos.length} customer compan{cos.length === 1 ? 'y' : 'ies'} · demo
+            data
+          </p>
           <span className="sp" />
-          <label className="cpflt">
-            Companies{' '}
+          <label className="rdlbl">
+            Company
             <Combo
               opts={[['', 'All companies'], ...all.map((c): [string, string] => [c.id, c.n])]}
               value={fc}
@@ -243,8 +307,8 @@ function Dashboard() {
               onChange={setFc}
             />
           </label>
-          <label className="cpflt">
-            Solution{' '}
+          <label className="rdlbl">
+            Solution
             <select className="cmin" value={fs} onChange={(e) => setFs(e.target.value)}>
               <option value="">All solutions</option>
               {solAv.map((k) => (
@@ -255,289 +319,149 @@ function Dashboard() {
             </select>
           </label>
         </div>
-        <VtStrip chips={chips} />
-        <div className="vtpad">
-          {fc ? (
-            <span className="cpshown">
-              <Ic n="building" s={13} />
-              Showing <b>{fcName}</b>
-              <button type="button" className="cplink" onClick={() => setFc('')}>
-                All companies
-              </button>
+        {fc ? (
+          <span className="cpshown">
+            <Ic n="building" s={13} />
+            Showing <b>{fcName}</b>
+            <button type="button" className="cplink" onClick={() => setFc('')}>
+              All companies
+            </button>
+          </span>
+        ) : null}
+        {!veh.length ? (
+          <div className="note">
+            <Ic n="info" s={14} />
+            <span>
+              {fc ? fcName || 'This company' : 'The selected companies'} {fc ? 'has' : 'have'} no
+              vehicles yet.
             </span>
-          ) : null}
-          {!veh.length ? (
-            <div className="note">
-              <Ic n="info" s={14} />
-              <span>
-                {fc ? fcName || 'This company' : 'The selected companies'} {fc ? 'has' : 'have'} no
-                vehicles yet.
-              </span>
+          </div>
+        ) : null}
+
+        <section className="rdcard rdatt" aria-labelledby="rd-att">
+          <h2 id="rd-att">Needs your attention</h2>
+          {att.length ? (
+            <div className="rdattg">
+              {att.map(([l, v]) => {
+                const [t, sub, tone, go] = ATT[l] || [l, '', 'neu', cust()];
+                return (
+                  <button type="button" className="rdact" key={l} onClick={go}>
+                    <span className={'rdn ' + tone}>{v}</span>
+                    <span className="rdactt">
+                      <b>{t}</b>
+                      <span>{sub}</span>
+                    </span>
+                    <span aria-hidden="true" className="rdchev">
+                      ›
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          ) : null}
-          <VtStatus
-            title="Portfolio Status Summary"
-            sub={'Today, across ' + cos.length + ' compan' + (cos.length === 1 ? 'y' : 'ies')}
-            tiles={[
-              ['Companies', cos.length, st('Active') + ' active', 'grey', 'users', cust()],
-              ['Vehicles', veh.length, 'Total vehicles', 'dark', 'truck', fleet('veh')],
+          ) : (
+            <div className="hint">Nothing needs attention right now.</div>
+          )}
+        </section>
+
+        <div className="rdkpis">
+          <button type="button" className="rdcard rdkpi" onClick={cust()}>
+            <span className="rdkl">Companies</span>
+            <span className="rdkv">{cos.length}</span>
+            <span className="rdkn">
+              {st('Active')} active
+              {st('Suspended') ? ' · ' + st('Suspended') + ' suspended' : ''}
+              {st('Pending activation') ? ' · ' + st('Pending activation') + ' pending' : ''}
+            </span>
+          </button>
+          <button type="button" className="rdcard rdkpi" onClick={fleet('veh')}>
+            <span className="rdkl">Vehicles</span>
+            <span className="rdkv">{veh.length.toLocaleString()}</span>
+            <span className="rdkn">{withDev.toLocaleString()} with a device</span>
+          </button>
+          <button type="button" className="rdcard rdkpi" onClick={fleet('veh', 'Reporting')}>
+            <span className="rdkl">Reporting now</span>
+            <span className="rdkv">{pctRep}%</span>
+            <span className="rdkn rdgood">
+              {rep.toLocaleString()} of {withDev.toLocaleString()} vehicles
+            </span>
+          </button>
+          <button type="button" className="rdcard rdkpi" onClick={() => setRs('al')}>
+            <span className="rdkl">Alerts today</span>
+            <span className="rdkv">{today.length}</span>
+            <span className="rdkn">
+              {top ? 'Most: ' + top[0] + ' (' + top[1] + ')' : 'No alerts raised today'}
+            </span>
+          </button>
+        </div>
+
+        <div className="rdrow">
+          <section className="rdcard rdhealth" aria-labelledby="rd-fh">
+            <div className="rdcardh">
+              <h2 id="rd-fh">Fleet health by company</h2>
+              {VT_VK.map(([k], i) => (
+                <button
+                  type="button"
+                  key={k}
+                  className="rdleg"
+                  onClick={k === 'No device' ? fleet('veh') : fleet('veh', k)}
+                >
+                  <span style={{ background: HEALTH[i] }} />
+                  {k === 'No Transmission' ? 'No transmission' : k}
+                </button>
+              ))}
+            </div>
+            {cos.map((c) => {
+              const v = veh.filter((x) => x.c.id === c.id);
+              return (
+                <button type="button" className="rdhrow" key={c.id} onClick={coGo(c.id, 'vehicle')}>
+                  <span className="rdhn">{c.n}</span>
+                  <span className="rdstack">
+                    {VT_VK.map(([k], i) => (
+                      <span
+                        key={k}
+                        style={{
+                          width: (v.filter((x) => x.st === k).length / hMax) * 100 + '%',
+                          background: HEALTH[i],
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <span className="rdht">{v.length} veh.</span>
+                </button>
+              );
+            })}
+          </section>
+          <section className="rdcard rdsubs" aria-labelledby="rd-sb">
+            <h2 id="rd-sb">Subscriptions</h2>
+            {(
               [
-                'Reporting',
-                vc('Reporting'),
-                vtPct(vc('Reporting'), veh.length),
-                'green',
-                'live',
-                fleet('veh', 'Reporting'),
-              ],
-              [
-                'No Transmission',
-                vc('No Transmission'),
-                vtPct(vc('No Transmission'), veh.length),
-                'red',
-                'ban',
-                fleet('veh', 'No Transmission'),
-              ],
-              [
-                'Never connected',
-                vc('Never connected'),
-                vtPct(vc('Never connected'), veh.length),
-                'grey',
-                'minus',
-                fleet('veh', 'Never connected'),
-              ],
-              [
-                'Devices',
-                devs.length,
-                devs.filter((d) => d.status === 'Active').length + ' active',
-                'blue',
-                'cpu',
-                fleet('dev'),
-              ],
-              [
-                'SIMs',
-                sims.length,
-                sims.filter((x) => x.r[7] === 'Active').length + ' active',
-                'teal',
-                'sim',
-                fleet('sim'),
-              ],
-              [
-                'Subscriptions ending',
-                subs.filter((x) => x === 'Ending soon').length,
-                'In the next 30 days',
-                'orange',
-                'layers',
-                cust({ flag: 'ending' }),
-              ],
-            ]}
-          />
-          <div className="vtg2">
-            <VtCard
-              t="Vehicle status"
-              sub="By company · Running, Idle and Stopped need the live status feed"
-              icon="truck"
-              tone="green"
-            >
-              <VtLegend keys={VT_VK} />
-              <VtStack
-                rows={cos.map((c) => [
-                  c.n,
-                  VT_VK.map(([k]) => veh.filter((x) => x.c.id === c.id && x.st === k).length),
-                  coGo(c.id, 'vehicle'),
-                ])}
-                keys={VT_VK}
-                max={Math.max(1, ...cos.map((c) => veh.filter((x) => x.c.id === c.id).length))}
-              />
-            </VtCard>
-            <VtCard t="Devices and SIMs" sub="Connectivity by company" icon="cpu" tone="blue">
-              <VtBoxes
-                bx={[
-                  [
-                    'Active devices',
-                    devs.filter((d) => d.status === 'Active').length,
-                    'green',
-                    'cpu',
-                    fleet('dev'),
-                  ],
-                  [
-                    'No Transmission',
-                    devs.filter((d) => nt(s, d) === 'Not transmitting').length,
-                    'red',
-                    'ban',
-                    fleet('dev', '', { mon: 'nt' }),
-                  ],
-                  [
-                    'SIMs active',
-                    sims.filter((x) => x.r[7] === 'Active').length,
-                    'teal',
-                    'sim',
-                    fleet('sim', 'Active'),
-                  ],
-                  [
-                    'SIMs inactive',
-                    sims.filter((x) => x.r[7] !== 'Active').length,
-                    'grey',
-                    'sim',
-                    fleet('sim', 'Inactive'),
-                  ],
-                ]}
-              />
-              <VtRows
-                tone="blue"
-                rows={cos.map((c) => {
-                  const d = devs.filter((x) => x.co === c.id);
-                  const on = d.filter((x) => ['Online', 'Recent'].includes(nt(s, x))).length;
-                  return [
-                    c.n,
-                    d.length ? Math.round((on / d.length) * 100) : 0,
-                    '% reporting',
-                    fleet('dev', '', { co: c.id }),
-                  ];
-                })}
-              />
-            </VtCard>
-          </div>
-          <div className="vtg2">
-            <VtCard
-              t="Alerts today"
-              sub="By company and severity"
-              icon="bell"
-              tone="red"
-              right={
-                <span className="vtpills">
-                  <span>Alerts today - {today.length}</span>
-                </span>
-              }
-            >
-              <VtSevGrid
-                label="Company"
-                rows={cos
-                  .map((c): [string, number[], () => void] => [
-                    c.n,
-                    sev(today.filter((x) => x.co === c.id)),
-                    coGo(c.id, 'alertconfig'),
-                  ])
-                  .filter((r) => r[1].some(Boolean))}
-              />
-            </VtCard>
-            <VtCard t="Subscriptions" sub="Status and plan usage" icon="layers" tone="violet">
-              <VtBoxes
-                bx={[
-                  [
-                    'Active',
-                    subs.filter((x) => x === 'Active' || x === 'Ending soon').length,
-                    'green',
-                    'check',
-                    subsGo,
-                  ],
-                  [
-                    'Ending in 30 days',
-                    subs.filter((x) => x === 'Ending soon').length,
-                    'orange',
-                    'layers',
-                    cust({ flag: 'ending' }),
-                  ],
-                  [
-                    'Grace period',
-                    subs.filter((x) => x === 'Grace period').length,
-                    'red',
-                    'layers',
-                    cust({ flag: 'expired' }),
-                  ],
-                  [
-                    'Expired',
-                    subs.filter((x) => x === 'Expired').length,
-                    'red',
-                    'ban',
-                    cust({ flag: 'expired' }),
-                  ],
-                ]}
-              />
-              {rank.some((x) => x.m > 0) ? (
-                <VtRows
-                  tone="violet"
-                  rows={rank
-                    .filter((x) => x.m > 0)
-                    .sort((a, b) => b.m - a.m)
-                    .slice(0, 6)
-                    .map((x) => [x.c.n, Math.round(x.m * 100), '% of plan limit', subsGo])}
-                />
-              ) : (
-                <div className="hint">No selected company has a plan with limits.</div>
-              )}
-            </VtCard>
-          </div>
-          <div className="vtg2">
-            <VtCard
-              t="Solutions"
-              sub={`${cos.reduce((n, c) => n + c.sol.length, 0)} assigned · ${
-                cos.filter((c) => c.sol.length > 1).length
-              }${vtPl(cos.filter((c) => c.sol.length > 1).length, 'company')} with 2 or more`}
-              icon="layers"
-              tone="teal"
-            >
-              <VtRows
-                tone="teal"
-                rows={solAv
-                  .map((k): [string, number, string, () => void] => {
-                    const n = cos.filter((c) => c.sol.includes(k)).length;
-                    return [solName(s, k), n, vtPl(n, 'company'), cust({ sol: k })];
-                  })
-                  .sort((a, b) => b[1] - a[1])}
-              />
-            </VtCard>
-            <VtCard
-              t="Needs attention"
-              sub="Open items across your companies"
-              icon="info"
-              tone="orange"
-            >
-              {att.length ? (
-                <div className="vtneed">
-                  {att.map(([l, v]) => (
-                    <button
-                      type="button"
-                      className="cdattr"
-                      key={l}
-                      onClick={
-                        l === 'Devices not transmitting'
-                          ? fleet('dev', '', { mon: 'nt' })
-                          : l === 'Delivery failures in 24 hours'
-                            ? fleet('dev', '', { mon: 'df' })
-                            : l === 'Customers pending activation'
-                              ? cust({ flag: 'pending' })
-                              : l === 'Subscriptions ending in 30 days'
-                                ? cust({ flag: 'ending' })
-                                : l.startsWith('Settings to review')
-                                  ? cust()
-                                  : l === 'Support tickets past their SLA'
-                                    ? () => navigate('/mvts-help?tab=sup&breach=1')
-                                    : l === 'Alert requests awaiting a decision'
-                                      ? () => navigate('/mvts-help?tab=req')
-                                      : l.startsWith('Customers at 80%')
-                                        ? subsGo
-                                        : undefined
-                      }
-                    >
-                      <span>{l}</span>
-                      <b>{v}</b>
-                      <Ic n="chev" s={13} />
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="hint">Nothing needs attention right now.</div>
-              )}
-            </VtCard>
-          </div>
-          <VtCard
-            t="Companies at a glance"
-            sub="Ranked by the selected measure; Manage opens the company"
-            icon="users"
-            tone="green"
-            cls="vtfull"
-          >
-            <div className="vtsegs">
+                ['Active', subN('Active') + subN('Ending soon'), '#009863', subsGo],
+                ['Ending in 30 days', subN('Ending soon'), '#e07b00', cust({ flag: 'ending' })],
+                ['Grace period', subN('Grace period'), '#b42318', cust({ flag: 'expired' })],
+                ['Expired', subN('Expired'), '#3b4754', cust({ flag: 'expired' })],
+              ] as const
+            ).map(([t, n, col, go]) => (
+              <button type="button" className="rdsrow" key={t} onClick={go}>
+                <span className="rddot" style={{ background: col }} />
+                <span className="sp">{t}</span>
+                <b>{n}</b>
+              </button>
+            ))}
+            {near ? (
+              <button type="button" className="rdnear" onClick={subsGo}>
+                Closest to plan limit: <b>{near.c.n}</b> at {Math.round(near.m * 100)}% of {nearLim}
+                .
+              </button>
+            ) : (
+              <span className="rdnear">No selected company has a plan with limits.</span>
+            )}
+          </section>
+        </div>
+
+        <section className="rdcard rdcos" aria-labelledby="rd-co">
+          <div className="rdcardh rdpad">
+            <h2 id="rd-co">Companies</h2>
+            <div role="group" aria-label="Sort companies by" className="rdseg">
               {(
                 [
                   ['v', 'Vehicles'],
@@ -549,62 +473,132 @@ function Dashboard() {
                 <button
                   type="button"
                   key={k}
-                  className={'vtseg' + (rs === k ? ' on' : '')}
+                  aria-pressed={rs === k}
+                  className={rs === k ? 'on' : ''}
                   onClick={() => setRs(k)}
                 >
                   {l}
                 </button>
               ))}
             </div>
-            <div className="gridwrap cmtw">
-              <table className="cmtbl vttbl">
-                <thead>
-                  <tr>
-                    <th>Company</th>
-                    <th>Status</th>
-                    <th>Solutions</th>
-                    <th>Vehicles</th>
-                    <th>Reporting</th>
-                    <th>Alerts today</th>
-                    <th>Plan usage</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {rank.length ? (
-                    rank.map((x) => (
-                      <tr key={x.c.id}>
-                        <td className="key">{x.c.n}</td>
-                        <td>
-                          <span className={'pill ' + (COMPANY_STATUS_TONE[x.c.status] || '')}>
-                            {x.c.status}
-                          </span>
-                        </td>
-                        <td>{x.c.sol.map((k) => solName(s, k)).join(', ')}</td>
-                        <td>{x.v}</td>
-                        <td>{x.pct}%</td>
-                        <td>{x.al}</td>
-                        <td>{x.m ? Math.round(x.m * 100) + '%' : '—'}</td>
-                        <td>
-                          <button type="button" className="btn2" onClick={coGo(x.c.id, 'vehicle')}>
-                            Manage
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={8} className="hint">
-                        No companies
+          </div>
+          <div className="gridwrap">
+            <table className="rdtbl">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>Status</th>
+                  <th className="r">Vehicles</th>
+                  <th style={{ width: 160 }}>Reporting</th>
+                  <th className="r">Alerts today</th>
+                  <th style={{ width: 140 }}>Plan usage</th>
+                  <th>
+                    <span className="rdsr">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.length ? (
+                  shown.map((x) => (
+                    <tr key={x.c.id}>
+                      <td>
+                        <b>{x.c.n}</b>
+                        <div className="rdsub">{x.c.sol.map((k) => solName(s, k)).join(' · ')}</div>
+                      </td>
+                      <td>
+                        <span className={'pill ' + (COMPANY_STATUS_TONE[x.c.status] || '')}>
+                          {x.c.status}
+                        </span>
+                      </td>
+                      <td className="r">{x.v}</td>
+                      <td>{bar(x.pct, x.pct < 85 ? '#e07b00' : '#009863')}</td>
+                      <td className="r">{x.al}</td>
+                      <td>{bar(Math.round(x.m * 100), x.m >= 0.8 ? '#1d4ed8' : '#8296a8')}</td>
+                      <td className="r">
+                        <button type="button" className="btn2" onClick={coGo(x.c.id, 'vehicle')}>
+                          Manage
+                        </button>
                       </td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </VtCard>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={7} className="hint">
+                      No companies
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="rdfoot">
+            Showing {shown.length} of {rank.length} compan{rank.length === 1 ? 'y' : 'ies'}
+            {rank.length > 6 ? (
+              <>
+                {' · '}
+                <button type="button" className="rdlink" onClick={() => setShowAll(!showAll)}>
+                  {showAll ? 'Show fewer' : 'Show all'}
+                </button>
+              </>
+            ) : null}
+            {' · '}
+            <button type="button" className="rdlink" onClick={cust()}>
+              View all customers
+            </button>
+          </div>
+        </section>
+
+        <div className="rdrow">
+          <section className="rdcard rdsubs" aria-labelledby="rd-ds">
+            <h2 id="rd-ds">Devices and SIM cards</h2>
+            {(
+              [
+                ['Active devices', devs.filter((d) => d.status === 'Active').length, fleet('dev')],
+                [
+                  'Devices not transmitting',
+                  devs.filter((d) => nt(s, d) === 'Not transmitting').length,
+                  fleet('dev', '', { mon: 'nt' }),
+                ],
+                [
+                  'SIM cards active',
+                  sims.filter((x) => x.r[7] === 'Active').length,
+                  fleet('sim', 'Active'),
+                ],
+                [
+                  'SIM cards inactive',
+                  sims.filter((x) => x.r[7] !== 'Active').length,
+                  fleet('sim', 'Inactive'),
+                ],
+              ] as const
+            ).map(([t, n, go]) => (
+              <button type="button" className="rdsrow" key={t} onClick={go}>
+                <span className="sp">{t}</span>
+                <b>{n}</b>
+              </button>
+            ))}
+          </section>
+          <section className="rdcard rdsubs" aria-labelledby="rd-sol">
+            <h2 id="rd-sol">Solutions</h2>
+            {solAv
+              .map((k): [string, number, () => void] => [
+                solName(s, k),
+                cos.filter((c) => c.sol.includes(k)).length,
+                cust({ sol: k }),
+              ])
+              .sort((a, b) => b[1] - a[1])
+              .map(([t, n, go]) => (
+                <button type="button" className="rdsrow" key={t} onClick={go}>
+                  <span className="sp">{t}</span>
+                  <b>{n}</b>
+                  <span className="rdsub">{vtPl(n, 'company')}</span>
+                </button>
+              ))}
+          </section>
         </div>
       </div>
     </MvtsRoot>
   );
 }
+
+/** The redesign's fleet-health colours, in VT_VK order. */
+const HEALTH = ['#009863', '#e07b00', '#b8c0c9', '#3b4754'];

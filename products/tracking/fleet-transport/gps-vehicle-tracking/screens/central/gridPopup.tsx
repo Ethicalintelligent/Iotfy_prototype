@@ -9,9 +9,12 @@ import { useMemo } from 'react';
 import { demoRecordFor } from '../grid/demo';
 import type { GridVehicle, Status as GridStatus } from '../grid/model';
 import { VehiclePopups, type OpenPopup } from '../grid/popups';
+import type { PopupStep } from '../grid/popups/Frame';
 import { clock12s, latLngText } from './analysis';
+import { fmtLocalDate } from '../shared/time';
 import type { StatusId, Telemetry } from './demo';
 import type { Row } from './fleet';
+import { ct, kmhText, kmText } from './locales';
 
 const GRID_STATUS: Record<StatusId, GridStatus> = {
   moving: 'Running',
@@ -22,18 +25,15 @@ const GRID_STATUS: Record<StatusId, GridStatus> = {
   offline: 'No Transmit',
   never: 'Yet to Transmit',
 };
-const DATE = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
+// "3 Dec 2026" (the one date look, 9 Dec 2026), on the browser's calendar like clock12s beside it.
+const DATE = { format: (ms: number) => fmtLocalDate(new Date(ms)) };
 
 function ago(ms: number) {
   const min = Math.round((Date.now() - ms) / 6e4);
-  if (min < 1) return 'Last report just now';
-  if (min < 60) return `Last report ${min} min ago`;
+  if (min < 1) return ct('popup.justNow');
+  if (min < 60) return ct('popup.minAgo', { n: min });
   const h = Math.round(min / 60);
-  return h < 48 ? `Last report ${h} h ago` : `Last report ${Math.round(h / 24)} days ago`;
+  return h < 48 ? ct('popup.hAgo', { n: h }) : ct('popup.daysAgo', { n: Math.round(h / 24) });
 }
 
 /** Centralized Tracking's row → the vehicle Grid View's popups show. */
@@ -51,13 +51,13 @@ export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
     name: r.name,
     plate: r.vehicle.code ?? '—',
     status: GRID_STATUS[r.status.id],
-    speed: p ? `${Math.round(p.speed ?? 0)} km/h` : '—',
+    speed: p ? kmhText(Math.round(p.speed ?? 0)) : '—',
     location: p ? (p.locationName ?? latLngText([p.lat, p.lng])) : '—',
     updated: ts == null ? '—' : `${DATE.format(ts)}, ${clock12s(ts)}`,
-    lastReport: ts == null ? 'No report yet' : ago(ts),
+    lastReport: ts == null ? ct('popup.noReport') : ago(ts),
     engine: p?.ignition == null ? rec.engine : p.ignition ? 'On' : 'Off',
-    operator: r.vehicle.operator?.name.trim() || 'Not Assigned',
-    odometer: odo != null && odo > 0 ? `${Math.round(odo).toLocaleString('en-IN')} km` : '—',
+    operator: r.vehicle.operator?.name.trim() || 'Not assigned',
+    odometer: odo != null && odo > 0 ? kmText(Math.round(odo).toLocaleString('en-IN')) : '—',
     group: r.vehicle.group ?? '',
     typeLabel: r.vehicle.typeLabel,
     image: r.vehicle.image ?? '',
@@ -67,6 +67,8 @@ export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
     geofenceIds: [],
     updatedAt: ts,
     home: p ? [p.lat, p.lng] : undefined,
+    // Fuel design (8 Dec 2026): the same fuel as on the page (and Grid View)
+    fuel: r.fuel,
   };
 }
 
@@ -76,12 +78,15 @@ export function CentralPopups({
   telemetryOf,
   onOpen,
   onClose,
+  step,
 }: {
   open: OpenPopup | null;
   rows: Row[];
   telemetryOf: (id: string) => Telemetry | undefined;
   onOpen: (o: OpenPopup) => void;
   onClose: () => void;
+  /** 11 Dec 2026: previous / next shown vehicle in Track History */
+  step?: PopupStep;
 }) {
   // only built while a popup is open (the popups switch between these vehicles)
   const vehicles = useMemo(
@@ -97,6 +102,7 @@ export function CentralPopups({
       fleet={vehicles}
       onOpen={(o) => onOpen({ ...o, day: o.day ?? open?.day })}
       onClose={onClose}
+      step={step}
       // IT-0082 (7 Dec 2026, Heeba): a pin shows only Live (from Live) or only Track History (from
       // History), a full-screen-like view without Grid View's header tabs
       bare

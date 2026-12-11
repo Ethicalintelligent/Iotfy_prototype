@@ -13,8 +13,11 @@ import {
 import { createPortal } from 'react-dom';
 import { Icon, usePortalRoot } from '../smart-track/kit';
 import { NO_EXTRAS, type Extras } from '../shared/gridExtras';
+import { FilterCount } from '../shared/FilterCount';
 import { DeviceLocationExtras, PeopleExtras, SensorExtras } from './FilterExtras';
 import { fmt } from './model';
+import { activeLanguage, tr, useT } from '@iotify/ui';
+import { NS, word } from './locales';
 
 export const STATUS_FIELD = 'status';
 export const VEHICLES_FIELD = 'vehicles';
@@ -92,13 +95,13 @@ export function FilterButton({
         icon: '#fff',
         gap: has && showCount ? 5 : 3,
       }
-    : { bg: '#E8F5EF', shadow: 'inset 0 0 0 1.5px #A9D8C3', icon: '#12955F', gap: 7 };
+    : { bg: 'var(--stx-bg-e8f5ef, #E8F5EF)', shadow: 'inset 0 0 0 1.5px var(--stx-bg-a9d8c3, #A9D8C3)', icon: '#12955F', gap: 7 };
   return (
     <button
       type="button"
       onClick={onClick}
-      title={has ? `${title} (${count} applied)` : title}
-      aria-label={title}
+      title={has ? tr(NS, 'filter.applied', { title: word(title), n: count }) : word(title)}
+      aria-label={word(title)}
       aria-pressed={open}
       style={{
         flexShrink: 0,
@@ -118,7 +121,7 @@ export function FilterButton({
         fontFamily: 'inherit',
         fontSize: 13,
         fontWeight: 700,
-        color: on ? '#fff' : '#0B6E58',
+        color: on ? '#fff' : 'var(--stx-fg-0b6e58, #0B6E58)',
         transition: 'background .15s ease, box-shadow .15s ease',
       }}
     >
@@ -136,28 +139,7 @@ export function FilterButton({
       >
         <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />
       </svg>
-      {has && showCount && (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            width: 16,
-            height: 16,
-            borderRadius: 999,
-            fontSize: 11,
-            fontWeight: 700,
-            lineHeight: 1,
-            fontVariantNumeric: 'tabular-nums',
-            overflow: 'hidden',
-            background: 'rgba(255,255,255,.22)',
-            color: '#fff',
-          }}
-        >
-          {count > 9 ? '9+' : count}
-        </span>
-      )}
+      <FilterCount n={showCount ? count : 0} />
     </button>
   );
 }
@@ -228,7 +210,7 @@ function MultiSelect({
   value,
   onChange,
   options,
-  placeholder = 'Select…',
+  placeholder,
   searchPlaceholder,
   disabled,
   title,
@@ -244,6 +226,7 @@ function MultiSelect({
   title?: string;
   ariaLabel: string;
 }) {
+  const t = useT(NS);
   const portal = usePortalRoot();
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
@@ -259,9 +242,11 @@ function MultiSelect({
     if (!r) return;
     const below = window.innerHeight - r.bottom - 12;
     const up = below < 320 && r.top - 12 > below;
+    // the list lines up with the field's end edge (right; left in Arabic, right to left)
+    const rtl = document.documentElement.dir === 'rtl';
     setPos({
       ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-      left: r.right - 272,
+      left: rtl ? r.left : r.right - 272,
     });
     setQ('');
   };
@@ -304,7 +289,7 @@ function MultiSelect({
   const first = value[0];
   const text =
     first === undefined
-      ? placeholder
+      ? (placeholder ?? t('filter.select'))
       : value.length === 1
         ? labelOf(first)
         : `${labelOf(first)} +${value.length - 1}`;
@@ -362,8 +347,8 @@ function MultiSelect({
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={searchPlaceholder ?? 'Search…'}
-                aria-label={searchPlaceholder ?? 'Search'}
+                placeholder={searchPlaceholder ?? t('filter.search')}
+                aria-label={searchPlaceholder ?? t('filter.searchLabel')}
                 autoComplete="off"
               />
             </label>
@@ -375,7 +360,7 @@ function MultiSelect({
                   mixed={shownChosen > 0}
                   onChange={toggleAll}
                 >
-                  <b>Select all</b>
+                  <b>{t('filter.selectAll')}</b>
                 </Check>
               )}
               {shown.map((o) => (
@@ -389,12 +374,12 @@ function MultiSelect({
                   </span>
                 </Check>
               ))}
-              {!shown.length && <span className="td-msel__none">No results found</span>}
+              {!shown.length && <span className="td-msel__none">{t('filter.noResults')}</span>}
             </div>
             <div className="td-msel__foot">
-              <span>{value.length} selected</span>
+              <span>{t('filter.selected', { n: value.length })}</span>
               <button type="button" className="td-btn td-btn--primary" onClick={() => close(true)}>
-                Done
+                {t('filter.done')}
               </button>
             </div>
           </div>,
@@ -430,6 +415,7 @@ function VehicleTree({
   counts?: boolean;
   className?: string;
 }) {
+  const t = useT(NS);
   const [q, setQ] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const needle = q.trim().toLowerCase();
@@ -466,13 +452,13 @@ function VehicleTree({
           >
             {counts ? (
               <>
-                <b>Select all</b>
+                <b>{t('filter.selectAll')}</b>
                 <small>
                   {fmt(visibleChosen)} / {fmt(visibleIds.length)}
                 </small>
               </>
             ) : (
-              <b>Select All</b>
+              <b>{t('filter.selectAll')}</b>
             )}
           </Check>
         )}
@@ -499,13 +485,13 @@ function VehicleTree({
                   type="button"
                   className="td-afilter__twist"
                   aria-expanded={!!expanded}
-                  aria-label={`${expanded ? 'Collapse' : 'Expand'} ${g.label}`}
+                  aria-label={t(expanded ? 'filter.collapse' : 'filter.expand', { name: word(g.label) })}
                   onClick={() => setCollapsed((c) => ({ ...c, [g.id]: !c[g.id] }))}
                 >
                   <Icon name={expanded ? 'ChevronDown' : 'ChevronRight'} size={13} />
                 </button>
                 <Check checked={n === ids.length} mixed={n > 0} onChange={(on) => set(ids, on)}>
-                  <b>{g.label}</b>
+                  <b>{word(g.label)}</b>
                 </Check>
                 <small>{counts ? `${fmt(n)} / ${fmt(ids.length)}` : g.items.length}</small>
               </div>
@@ -517,12 +503,12 @@ function VehicleTree({
         })}
         {!visibleIds.length && (
           <p className="td-afilter__none">
-            {needle ? `Nothing matches “${q}”.` : 'Nothing to choose from.'}
+            {needle ? t('filter.nothingMatches', { q }) : t('filter.nothing')}
           </p>
         )}
       </div>
       {allIds.length > 0 && countIn(allIds) === 0 && (
-        <small className="td-afilter__warn">Pick at least one.</small>
+        <small className="td-afilter__warn">{t('filter.pickOne')}</small>
       )}
     </fieldset>
   );
@@ -532,9 +518,11 @@ function VehicleTree({
 
 const GAP = 8;
 
-/** Where the page wants the panel (window px): its right edge, top and height. */
+/** Where the page wants the panel (window px): its right edge (or, right to left, its `left` edge), top and height. */
 export interface PanelBox {
   right: number;
+  /** Arabic (right to left): the panel's left edge instead (it opens to the right of its button). */
+  left?: number;
   top: number;
   height: number;
 }
@@ -577,7 +565,11 @@ function useFloating(
         const w = panel?.offsetWidth ?? 0;
         const fixed = {
           side: 'box',
-          left: Math.round(Math.max(GAP, box.right - w)),
+          left: Math.round(
+            box.left != null
+              ? Math.max(GAP, Math.min(box.left, document.documentElement.clientWidth - GAP - w))
+              : Math.max(GAP, box.right - w),
+          ),
           top: Math.round(box.top),
           height: Math.round(box.height),
         };
@@ -708,7 +700,12 @@ export function FilterPanel({
   /** IT-0053: fixed place for the panel (else it floats beside the list as before). */
   placeAt?: () => PanelBox | null;
   /** IT-0053: Grid View's added options (applied values and the company's geofences). */
-  extras?: { applied: Extras; geofences: [string, string][] };
+  extras?: {
+    applied: Extras;
+    geofences: [string, string][];
+    /** Grid View (fuel design): also the Fuel installed sensor and the "Fuel level" chips. */
+    fuel?: boolean;
+  };
   onApply: (f: Applied, status: string, extras: Extras) => void;
   onReset: () => void;
   onClose: () => void;
@@ -732,22 +729,30 @@ export function FilterPanel({
     applied.picked && new Set(applied.picked),
   );
   const plural = `${entity.toLowerCase()}s`;
+  const t = useT(NS);
+  const isAr = activeLanguage() === 'ar';
+  // The page's entity in words: Vehicle has its own texts (the only entity today), others the general pattern.
+  const veh = entity === 'Vehicle';
+  const allGroup = `All ${plural}`;
+  const allGroupText = veh ? t('filter.vehicle.all') : t('filter.allOf', { plural });
+  /** A field label as used inside a sentence (English: lower case, as before). */
+  const inText = (label: string, lower: boolean) => (isAr ? word(label) : lower ? label.toLowerCase() : label);
 
   const tree = useMemo(() => {
     const byGroup = new Map<string, TreeItem[]>();
     for (const m of markers) {
-      const g = m.group || `All ${plural}`;
+      const g = m.group || allGroup;
       byGroup.set(g, [...(byGroup.get(g) ?? []), m]);
     }
     return [...byGroup.entries()]
       .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
       .map(([g, items]) => ({
         id: g,
-        label: g,
+        label: g === allGroup ? allGroupText : g,
         // plate and name, so the search finds either (bug sheet 4 Dec 2026, #36)
         items: items.map((i) => ({ id: i.id, label: i.code ? `${i.code} · ${i.name}` : i.name })),
       }));
-  }, [markers, plural]);
+  }, [markers, allGroup, allGroupText]);
   const allIds = useMemo(() => markers.map((m) => m.id), [markers]);
   const selected = useMemo(() => picked ?? new Set(allIds), [picked, allIds]);
   const noneChosen = allIds.length > 0 && !allIds.some((x) => selected.has(x));
@@ -768,13 +773,19 @@ export function FilterPanel({
       <span className="td-badge tone-brand" aria-hidden="true">
         <Icon name="Activity" size={15} />
       </span>
-      <label htmlFor={`td-trkf-${id}-status`}>{entity} Status</label>
+      <label htmlFor={`td-trkf-${id}-status`}>
+        {veh ? t('filter.vehicle.status') : t('filter.entityStatus', { entity })}
+      </label>
       <MultiSelect
         id={`td-trkf-${id}-status`}
         value={chosenStatuses}
-        placeholder={`Select ${entity.toLowerCase()} Status`}
-        searchPlaceholder={`Search ${entity.toLowerCase()} status...`}
-        ariaLabel={`${entity} Status`}
+        placeholder={
+          veh ? t('filter.vehicle.selectStatus') : t('filter.selectEntityStatus', { entity: entity.toLowerCase() })
+        }
+        searchPlaceholder={
+          veh ? t('filter.vehicle.searchStatus') : t('filter.searchEntityStatus', { entity: entity.toLowerCase() })
+        }
+        ariaLabel={veh ? t('filter.vehicle.status') : t('filter.entityStatus', { entity })}
         onChange={setChosenStatuses}
         options={statuses.map((s) => ({ value: s.id, label: s.label }))}
       />
@@ -785,17 +796,21 @@ export function FilterPanel({
       <span className="td-badge tone-brand" aria-hidden="true">
         {f.icon && <Icon name={f.icon} size={15} />}
       </span>
-      <label htmlFor={`td-trkf-${id}-${f.id}`}>{f.label}</label>
+      <label htmlFor={`td-trkf-${id}-${f.id}`}>{word(f.label)}</label>
       <MultiSelect
         id={`td-trkf-${id}-${f.id}`}
         value={values[f.id] ?? []}
-        placeholder={f.placeholder ?? `Select ${f.label}`}
-        searchPlaceholder={`Search ${f.label.toLowerCase()}...`}
-        ariaLabel={f.label}
+        placeholder={
+          f.placeholder !== undefined
+            ? word(f.placeholder)
+            : t('filter.selectField', { label: inText(f.label, /^[A-Z][a-z]/.test(f.label)) })
+        }
+        searchPlaceholder={t('filter.searchField', { label: inText(f.label, true) })}
+        ariaLabel={word(f.label)}
         disabled={!f.options.length}
-        title={f.options.length ? undefined : `No ${f.label.toLowerCase()} recorded yet`}
+        title={f.options.length ? undefined : t('filter.noneRecorded', { label: inText(f.label, true) })}
         onChange={(v) => setValues((s) => ({ ...s, [f.id]: v }))}
-        options={f.options.map((o) => ({ value: o, label: o }))}
+        options={f.options.map((o) => ({ value: o, label: word(o) }))}
       />
     </div>
   );
@@ -809,7 +824,7 @@ export function FilterPanel({
               <Icon name={f.icon} size={12} />
             </span>
           )}
-          {f.label}
+          {word(f.label)}
         </span>
         <div className="td-trkf__seg" role="radiogroup" aria-labelledby={`td-trkf-${id}-${f.id}`}>
           {['', ...f.options].map((o) => (
@@ -821,7 +836,7 @@ export function FilterPanel({
               className={current === o ? 'is-on' : ''}
               onClick={() => setValues((s) => ({ ...s, [f.id]: o ? [o] : [] }))}
             >
-              {o || 'All'}
+              {o ? word(o) : t('filter.all')}
             </button>
           ))}
         </div>
@@ -847,13 +862,13 @@ export function FilterPanel({
     >
       <div className="td-trkf__head">
         <h3 id={`td-trkf-${id}-title`}>
-          <Icon name="Funnel" size={16} /> {title}
+          <Icon name="Funnel" size={16} /> {word(title)}
         </h3>
         <button
           type="button"
           className="td-icon-btn td-icon-btn--sm"
           onClick={onClose}
-          aria-label="Close filters"
+          aria-label={t('filter.closeFilters')}
         >
           <Icon name="X" size={15} />
         </button>
@@ -884,14 +899,14 @@ export function FilterPanel({
                 <section
                   key={s.title}
                   className={`td-trkf__sec ${s.toggles ? 'is-toggles' : ''}`}
-                  aria-label={s.title}
+                  aria-label={word(s.title)}
                 >
-                  <h4 className="td-trkf__sechead">{s.title}</h4>
+                  <h4 className="td-trkf__sechead">{word(s.title)}</h4>
                   {s.toggles ? (
                     <div className="td-trkf__toggles">
                       {keys.map((k) => special(k) ?? toggleRow(byId.get(k)!))}
                       {extras && s.title === 'Sensors' && (
-                        <SensorExtras id={`td-trkf-${id}-x`} x={x} set={setX} />
+                        <SensorExtras id={`td-trkf-${id}-x`} x={x} set={setX} fuel={extras.fuel} />
                       )}
                     </div>
                   ) : (
@@ -918,8 +933,8 @@ export function FilterPanel({
         <VehicleTree
           id={`td-trkf-${id}-pick`}
           className="td-trkf__tree"
-          label={`${entity}s`}
-          placeholder={`Search ${plural}...`}
+          label={veh ? t('filter.vehicle.plural') : t('filter.entities', { entity })}
+          placeholder={veh ? t('filter.vehicle.search') : t('filter.searchEntities', { plural })}
           counts
           groups={tree}
           selected={selected}
@@ -927,10 +942,10 @@ export function FilterPanel({
         />
         <div className="td-trkf__actions">
           <button type="button" className="td-btn td-btn--ghost" onClick={reset}>
-            Reset
+            {t('filter.reset')}
           </button>
           <button type="submit" className="td-btn td-btn--primary" disabled={noneChosen}>
-            Submit
+            {t('filter.submit')}
           </button>
         </div>
       </form>

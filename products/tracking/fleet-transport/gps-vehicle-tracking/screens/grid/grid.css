@@ -10,7 +10,7 @@
   height: 100%;
 }
 .st-grid {
-  background: #f7f8fa;
+  background: var(--stx-bg-f7f8fa, #f7f8fa);
   font-family:
     'Instrument Sans',
     'Inter',
@@ -18,14 +18,14 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #0b1b2b;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
   overflow: hidden; /* no page scroll: only the card grid scrolls */
 }
 .st-grid a {
-  color: #0e7f5e;
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
 }
 .st-grid a:hover {
-  color: #0a5c4a;
+  color: var(--stx-fg-0a5c4a, #0a5c4a);
 }
 .st-grid :where(button, a, select, input):focus-visible {
   outline: 2px solid #03ad86;
@@ -53,10 +53,28 @@
   container-type: inline-size;
 }
 /* Round 9: the "Sensors" label is decided by card width for the whole grid (all cards share one
-   width, so it is never mixed): from 421px every card shows it, below that every card shows the icon. */
-@container (max-width: 420px) {
+   width, so it is never mixed). Since the Fuel details button (10 Dec 2026) the action row needs
+   about 474px with the label (date tab + 8 actions + Sensors), so from 481px every card shows it,
+   below that every card shows the icon only (it was cut off at 421–480px). */
+@container (max-width: 480px) {
   .st-grid .vgv-sens-label {
     display: none;
+  }
+  /* icon only: a square 26px button like the actions, actions 2px apart */
+  .st-grid .h-sens {
+    padding: 0 6px !important;
+  }
+  .st-grid .vgv-actrow {
+    gap: 2px !important;
+  }
+}
+@container (max-width: 420px) {
+  /* narrowest cards (about 397px on a 1280px screen): 24px actions, slimmer date tab */
+  .st-grid .vgv-actrow .h-act {
+    width: 24px !important;
+  }
+  .st-grid .vgv-actrow > :first-child {
+    padding: 0 9px 0 10px !important;
   }
   .st-grid .vgv-dev {
     width: 42% !important;
@@ -116,11 +134,11 @@
   filter: brightness(0.97);
 }
 .st-grid .h-opt:hover {
-  background: #f2f4f6 !important;
+  background: var(--stx-bg-f2f4f6, #f2f4f6) !important;
 }
 .st-grid .h-row:hover {
-  background: #f9fbfa;
+  background: var(--stx-bg-f9fbfa, #f9fbfa);
 }
 .st-grid .h-close:hover {
-  background: #f9f9fb !important;
+  background: var(--stx-bg-f9f9fb, #f9f9fb) !important;
 }

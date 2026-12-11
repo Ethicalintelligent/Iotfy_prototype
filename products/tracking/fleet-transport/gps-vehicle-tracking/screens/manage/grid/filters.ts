@@ -1,4 +1,9 @@
 // IT-0036. The Manage grid's search, column filters, sort and grouping, as in the original page.
+import { t } from '../locales';
+
+/** The shown name of a filter condition (the labels below are the English ones). */
+export const opLabel = (o: { value: string; label: string }) =>
+  t(`grid.op.${o.value}`, { defaultValue: o.label });
 
 export interface GridColumn<R> {
   key: string;
@@ -10,6 +15,8 @@ export interface GridColumn<R> {
   filter?: 'number' | 'text';
   /** The quick filter box is hidden when the list is paged on a server (kept for parity). */
   noServerFilter?: boolean;
+  /** The quick filter matches from the start ("Active" does not match "Inactive": #20). */
+  prefixFilter?: boolean;
   value: (row: R) => string;
   sortValue?: (row: R) => string | number;
   render?: (row: R) => React.ReactNode;
@@ -165,7 +172,8 @@ function tester(f?: ColumnFilter): ((v: string) => boolean) | null {
 
 const OP_LABEL = new Map([...TEXT_OPS, ...NUMBER_OPS].map((o) => [o.value, o.label]));
 function describe(c: Condition): string {
-  const l = OP_LABEL.get(c.op) ?? c.op;
+  const en = OP_LABEL.get(c.op);
+  const l = en ? opLabel({ value: c.op, label: en }) : c.op;
   if (c.op === 'blank' || c.op === 'notBlank') return l;
   if (c.op === 'between') return `${l} ${c.value?.trim()}–${c.to?.trim()}`;
   if (NUMERIC.has(c.op)) return `${l} ${c.value?.trim()}`;
@@ -175,7 +183,7 @@ function describe(c: Condition): string {
 export const describeFilter = (f?: ColumnFilter) =>
   activeConditions(f)
     .map(describe)
-    .join(f?.join === 'or' ? ' or ' : ' and ');
+    .join(f?.join === 'or' ? t('grid.joinOr') : t('grid.joinAnd'));
 export const activeFilters = (all: Record<string, ColumnFilter> = {}) =>
   Object.fromEntries(Object.entries(all).filter(([, f]) => filterActive(f)));
 
@@ -208,7 +216,10 @@ export function applyView<R>(
     if (!tests.every(({ col, t }) => t(col.value(r)))) return false;
     return quick.every(([k, s]) => {
       const col = cols.find((c) => c.key === k);
-      return !col || col.value(r).toLowerCase().includes(s.trim().toLowerCase());
+      if (!col) return true;
+      const cell = col.value(r).toLowerCase();
+      const want = s.trim().toLowerCase();
+      return col.prefixFilter ? cell.startsWith(want) : cell.includes(want);
     });
   });
   const sortCol = v.sort ? cols.find((c) => c.key === v.sort!.key) : undefined;

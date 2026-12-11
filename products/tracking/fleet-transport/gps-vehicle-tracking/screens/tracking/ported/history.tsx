@@ -6,6 +6,7 @@ import { portalRoot } from '../runtime';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Loading } from '../../smart-track/kit';
+import { dateText, fmtIsoDate } from '../../shared/time';
 import { Icon } from '../icon';
 import { QueryError, useCan, useQuery } from '../runtime';
 import {
@@ -24,7 +25,17 @@ import {
   formatMinutes,
   inRange,
   isMissingEndpoint,
+  zonedParts,
 } from './format';
+import {
+  FuelBadge,
+  PlaybackFuelButton,
+  PlaybackFuelPanel,
+  fuelPins,
+  fuelSensor,
+  fuelTile,
+  useVehicleFuel,
+} from '../fuel';
 import {
   analyzeTrack,
   ignitionAt,
@@ -42,25 +53,49 @@ import { stepEvents } from '../../shared/playback';
 import { MapControlRow, SHARE_POS_RIGHT, TrackMap, VehicleMarker } from './map';
 import { MAX_HISTORY_DAYS } from './speedometer';
 import { HistoryTimeline } from './timeline';
+import { T, ampm, hm, km, kmh } from '../locales';
+import { alertAboutText, alertTypeText } from './format';
+import '../locales';
+
+/** The demo alerts' messages (tracking/demo.ts) in the active language; other texts as they come. */
+export function alertMessage(m?: any) {
+  if (!m) return m;
+  let r: RegExpExecArray | null;
+  if ((r = /^(\d+) km\/h in a (\d+) km\/h limit$/.exec(m))) return T('alertMsg.overspeed', { v: r[1], limit: r[2] });
+  if ((r = /^Engine on, not moving for (\d+) min$/.exec(m))) return T('alertMsg.idle', { n: r[1] });
+  if ((r = /^Entered (.+)$/.exec(m))) return T('alertMsg.entered', { zone: r[1] });
+  if ((r = /^Left (.+)$/.exec(m))) return T('alertMsg.left', { zone: r[1] });
+  if (m === 'External power disconnected') return T('alertMsg.powerCut');
+  if ((r = /^No report for (\d+) h$/.exec(m))) return T('alertMsg.offline', { n: r[1] });
+  return m;
+}
 
 export const latLngText = (e?: any) => formatLatLng(e[0], e[1]);
 
 export const SEGMENT_KINDS: any = {
   running: {
-    label: 'Running',
+    get label() {
+      return T('gauge.running');
+    },
     tone: 'brand',
   },
   overspeed: {
-    label: 'Overspeed',
+    get label() {
+      return T('gauge.overspeed');
+    },
     tone: 'orange',
   },
   stopped: {
-    label: 'Stopped',
+    get label() {
+      return T('gauge.stopped');
+    },
     tone: 'amber',
   },
   // IT-0041 (bug sheet 23-11-2026, Track History #6): idle periods (engine on, not moving).
   idle: {
-    label: 'Idle',
+    get label() {
+      return T('gauge.idle');
+    },
     tone: 'blue',
   },
 };
@@ -148,14 +183,13 @@ export const hpDur = (min?: any) => {
   const t = Math.max(0, Math.round(min)),
     h = Math.floor(t / 60),
     m = t % 60;
-  return `${h}h ${String(m).padStart(2, '0')}m`;
+  return hm(h, String(m).padStart(2, '0'));
 };
 
 /** IT-0055: "27 Nov 2026" for a YYYY-MM-DD day. */
 const hpDay = (d?: any) => {
   if (!d) return '—';
-  const [y = 1970, m = 1, dd = 1] = String(d).split('-').map(Number);
-  return `${String(dd).padStart(2, '0')} ${DAY_MONTHS[m - 1]} ${y}`;
+  return fmtIsoDate(String(d));
 };
 
 /** IT-0055: alert card colours by alert type (others by their tone). */
@@ -174,20 +208,20 @@ export function SegmentEnds({ start, end, from, to: r, tone }: any) {
     <div className={`td-hp__ends tone-${tone}`}>
       <div>
         <span className="td-hp__chip">
-          <b>Start:</b> {start}
+          <b>{T('history.startLabel')}</b> {start}
         </span>
         <small>
           <Icon name="MapPin" size={13} />
-          {from}
+          <bdi>{from}</bdi>
         </small>
       </div>
       <div>
         <span className="td-hp__chip">
-          <b>End:</b> {end}
+          <b>{T('history.endLabel')}</b> {end}
         </span>
         <small>
           <Icon name="MapPin" size={13} />
-          {r}
+          <bdi>{r}</bdi>
         </small>
       </div>
     </div>
@@ -202,8 +236,8 @@ export function SegmentEnds({ start, end, from, to: r, tone }: any) {
 export function VehicleStepButton({ step, dir }: any) {
   const prev = dir < 0,
     to = prev ? step?.prev : step?.next,
-    word = prev ? 'Previous vehicle' : 'Next vehicle',
-    label = to ? `${word}: ${to.name}` : word;
+    word = T(prev ? 'history.prevVehicle' : 'history.nextVehicle'),
+    label = to ? T('history.stepTo', { word, name: to.name }) : word;
   return (
     <button
       type="button"
@@ -218,36 +252,80 @@ export function VehicleStepButton({ step, dir }: any) {
   );
 }
 
-export function HistoryCard({ row, profile, image, date, today, onDate, plate, step, children }: any) {
+/**
+ * 11 Dec 2026 (Heeba): with a History Filter applied, the date is the filter's range: one day = a disabled
+ * dropdown showing it; several days = a dropdown listing them one under another (white menu, the shown day
+ * ticked and highlighted); picking one shows that day. `dates`: the range's days (YYYY-MM-DD);
+ * `onPickDate`: show that day. Without `dates` the native date picker stays.
+ */
+function RangeDates({ date, dates, onPickDate }: any) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const list = [...dates].sort();
+  const one = list.length < 2;
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    document.addEventListener('mousedown', out);
+    window.addEventListener('keydown', esc, true);
+    return () => {
+      document.removeEventListener('mousedown', out);
+      window.removeEventListener('keydown', esc, true);
+    };
+  }, [open]);
+  return (
+    <div className="hp-rd" ref={box}>
+      <button
+        type="button"
+        className="td-dd hp-dd hp-rd__btn"
+        disabled={one}
+        aria-haspopup={one ? undefined : 'listbox'}
+        aria-expanded={one ? undefined : open}
+        aria-label={T('common.date')}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="hp-date">{hpDay(date)}</span>
+        <Icon name="ChevronDown" size={13} />
+      </button>
+      {open && !one && (
+        <ul className="hp-rd__menu" role="listbox" aria-label={T('common.date')}>
+          {list.map((d: string) => (
+            <li key={d}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={d === date}
+                className={d === date ? 'is-on' : undefined}
+                onClick={() => {
+                  setOpen(false);
+                  if (d !== date) onPickDate(d);
+                }}
+              >
+                <span>{hpDay(d)}</span>
+                {d === date && <Icon name="Check" size={13} />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function HistoryCard({ row, profile, image, date, today, onDate, plate, step, children, dates, onPickDate }: any) {
   return (
     <section className="td-hp__card td-hp__head">
       <header className="td-hp__period">
         <Icon name="CalendarDays" size={18} />
-        <h3>Selected Period Summary</h3>
+        <h3>{T('history.periodSummary')}</h3>
         {/* IT-0055: the date as a "27 Nov 2026 ⌄" button that opens the date picker */}
-        <label
-          className="td-dd hp-dd"
-          onClick={(ev?: any) => {
-            const inp = ev.currentTarget.querySelector('input');
-            if (!inp || ev.target === inp) return;
-            ev.preventDefault();
-            try {
-              inp.showPicker();
-            } catch {
-              inp.focus();
-            }
-          }}
-        >
-          <input
-            type="date"
-            value={date}
-            max={today}
-            aria-label="Date"
-            onChange={(l?: any) => onDate(l.target.value)}
-          />
-          <span className="hp-date">{hpDay(date)}</span>
-          <Icon name="ChevronDown" size={13} />
-        </label>
+        {/* 11 Dec 2026 (Heeba): always the themed date: the shown period's days (no filter = that one day, disabled); never the browser's date picker */}
+        <RangeDates date={date} dates={dates?.length ? dates : [date]} onPickDate={onPickDate ?? onDate} />
       </header>
       <div className="td-hp__asset">
         {/* step={false}: a single-vehicle view (Centralized Tracking's Live Monitor) has no ‹ › */}
@@ -280,8 +358,8 @@ export function DaySummaryPanel({ day, clock = formatClock, ...t }: any) {
     i = day.trips[day.trips.length - 1];
   return (
     <SidePanel
-      title="Distance & Duration"
-      subtitle="View total distance and playback duration."
+      title={T('history.distanceTitle')}
+      subtitle={T('history.distanceSub')}
       icon="Timer"
       footer={null}
       onClose={t.onClose}
@@ -294,28 +372,22 @@ export function DaySummaryPanel({ day, clock = formatClock, ...t }: any) {
               <span className="td-badge td-badge--sm">
                 <Icon name="Route" size={13} />
               </span>
-              <small>Distance Covered</small>
-              <b>
-                {n.distanceKm}
-                {' km'}
-              </b>
+              <small>{T('history.distanceCovered')}</small>
+              <b>{km(n.distanceKm)}</b>
             </div>
             <div className="tone-blue">
               <span className="td-badge td-badge--sm">
                 <Icon name="Clock" size={13} />
               </span>
-              <small>Duration</small>
+              <small>{T('history.duration')}</small>
               <b>{hpDur(n.runningMin)}</b>
             </div>
             <div className="tone-orange">
               <span className="td-badge td-badge--sm">
                 <Icon name="Gauge" size={13} />
               </span>
-              <small>Max Speed</small>
-              <b>
-                {n.maxSpeed}
-                {' km/h'}
-              </b>
+              <small>{T('history.maxSpeed')}</small>
+              <b>{kmh(n.maxSpeed)}</b>
             </div>
           </div>
           {/* A day without trips has no first / last trip (it used to throw and blank the page). */}
@@ -323,12 +395,12 @@ export function DaySummaryPanel({ day, clock = formatClock, ...t }: any) {
             <SegmentEnds
               tone="brand"
               start={clock(r.start)}
-              end={i.ongoing ? 'Now' : clock(i.end)}
+              end={i.ongoing ? T('history.now') : clock(i.end)}
               from={latLngText(r.points[0].at)}
               to={latLngText(i.points[i.points.length - 1].at)}
             />
           ) : (
-            <SegmentEnds tone="brand" start="—" end="—" from="No trips on this day" to="—" />
+            <SegmentEnds tone="brand" start="—" end="—" from={T('history.noTripsOnDay')} to="—" />
           )}
         </HistoryCard>
         <div className="td-hp__list">
@@ -339,7 +411,7 @@ export function DaySummaryPanel({ day, clock = formatClock, ...t }: any) {
                 <header className="td-hp__ribbon">
                   <strong>{a.label}</strong>
                   <span>
-                    {'Duration: '}
+                    {T('history.durationLine')}
                     {hpDur((s.end - s.start) / 6e4)}
                   </span>
                 </header>
@@ -348,11 +420,8 @@ export function DaySummaryPanel({ day, clock = formatClock, ...t }: any) {
                     <span className="td-badge td-badge--sm">
                       <Icon name="Route" size={13} />
                     </span>
-                    <small>Distance Covered</small>
-                    <b>
-                      {s.distanceKm}
-                      {' km'}
-                    </b>
+                    <small>{T('history.distanceCovered')}</small>
+                    <b>{km(s.distanceKm)}</b>
                   </div>
                 )}
                 <SegmentEnds
@@ -385,21 +454,22 @@ export function HistoryAlertCard({ alert: c, operator, clock = formatClock }: an
         <span className="td-badge td-badge--solid">
           <Icon name={f.icon} size={16} />
         </span>
-        <strong>{f.label}</strong>
+        <strong>{alertTypeText(f)}</strong>
       </header>
-      <p>{c.message || f.about}</p>
+      <p>{alertMessage(c.message) || alertAboutText(f)}</p>
       <div className="hp-op">
-        <Icon name="IdCard" size={15} />
-        <span>{operator?.name || 'Not Assigned'}</span>
+        {/* 11 Dec 2026 (Heeba): a person icon for the driver (was the ID card) */}
+        <Icon name="UserRound" size={15} />
+        <span>{operator?.name || T('common.notAssigned')}</span>
         <b>
-          <i>ID:</i> {operator?.id || '—'}
+          <i>{T('common.id')}</i> {operator?.id || '—'}
         </b>
       </div>
       <footer>
         {c.lat != null && c.lng != null && (
           <small>
             <Icon name="MapPin" size={13} />
-            {formatLatLng(c.lat, c.lng)}
+            <bdi>{formatLatLng(c.lat, c.lng)}</bdi>
           </small>
         )}
       </footer>
@@ -427,11 +497,11 @@ export function AlertsPanel({ assetType, from, to: n, operator, ...r }: any) {
     s = i.data?.items ?? [];
   let a: any;
   if (i.isPending) {
-    a = <Loading label="Loading alerts…" />;
+    a = <Loading label={T('history.loadingAlerts')} />;
   } else {
     if (i.isError) {
       a = isMissingEndpoint(i.error) ? (
-        <p className="td-trk__none">Alerts are not available on this server yet.</p>
+        <p className="td-trk__none">{T('history.alertsUnavailable')}</p>
       ) : (
         <QueryError error={i.error} onRetry={() => i.refetch()} />
       );
@@ -439,14 +509,14 @@ export function AlertsPanel({ assetType, from, to: n, operator, ...r }: any) {
       if (s.length) {
         a = s.map((c?: any) => <HistoryAlertCard key={c.id} alert={c} operator={operator} />);
       } else {
-        a = <p className="td-trk__none">No alerts on this day.</p>;
+        a = <p className="td-trk__none">{T('history.noAlerts')}</p>;
       }
     }
   }
   return (
     <SidePanel
-      title={`Alerts${i.data ? ` (${i.data.total ?? s.length})` : ''}`}
-      subtitle="View alerts triggered during playback."
+      title={i.data ? T('history.alertsTitleN', { n: i.data.total ?? s.length }) : T('history.alertsTitle')}
+      subtitle={T('history.alertsSub')}
       icon="Bell"
       footer={null}
       onClose={r.onClose}
@@ -517,12 +587,12 @@ export const DAY_MONTHS: any = [
 
 export const dayLabel = (e?: any) => {
   const [t = 1970, n = 1, r = 1] = e.split('-').map(Number);
-  return `${String(r).padStart(2, '0')} ${DAY_MONTHS[n - 1]} ${t}`;
+  return dateText(t, n, r);
 };
 
 export const clockLabel = (e?: any) => {
   const [t = 0, n = 0] = e.split(':').map(Number);
-  return `${String(t % 12 || 12).padStart(2, '0')}:${String(n).padStart(2, '0')} ${t < 12 ? 'AM' : 'PM'}`;
+  return ampm(`${String(t % 12 || 12).padStart(2, '0')}:${String(n).padStart(2, '0')} ${t < 12 ? 'AM' : 'PM'}`);
 };
 
 export const rangeChip = (e?: any, t?: any) => ({
@@ -640,6 +710,8 @@ export function Popover({ anchor, onClose, children }: any) {
     open: true,
     anchor,
     onClose,
+    // 9 Dec 2026: a pick in a themed dropdown menu (portaled; the calendar's time lists) keeps it open
+    keep: '.td-pop__menu--float',
   });
   return createPortal(
     <div ref={r.ref} className="td-hfilter-pop" style={r.style as any}>
@@ -754,13 +826,15 @@ export const playbackStatus = (pos?: any, ignition?: any, limit?: any) =>
       ? 'idle'
       : 'stopped';
 
-export const PLAYBACK_WORD: any = {
-  running: 'Running',
-  overspeed: 'Overspeed',
-  towed: 'Towed',
-  idle: 'Idle',
-  stopped: 'Stopped',
-};
+export const PLAYBACK_WORD: any = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    ['running', 'overspeed', 'towed', 'idle', 'stopped'].map((k) => [
+      k,
+      { get: () => T('gauge.' + k), enumerable: true },
+    ]),
+  ),
+);
 
 /** IT-0041 (Track History #5): a trip driven mostly with the ignition off was towed. */
 export const isTowedTrip = (trip?: any) =>
@@ -781,6 +855,9 @@ export function TrackHistory({
   vehicleStep,
 }: any) {
   var vl: any;
+  // Fuel (8 Dec 2026): the vehicle's demo fuel (route fuel pins, info card Fuel figure, Fuel Monitoring panel).
+  const fuelNow = useVehicleFuel(row.id);
+  const [fuelOpen, setFuelOpen] = useState(true);
   const h = dayKey(new Date()),
     [A, v] = useState<any>(() => {
       const ve = initialDate && initialDate <= h ? initialDate : h;
@@ -795,6 +872,8 @@ export function TrackHistory({
     [S, W] = useState<any>(DEFAULT_FILTER),
     [O, C] = useState<any>([]),
     [k, z] = useState<any>(false),
+    // 11 Dec 2026: a History Filter was submitted: the side panels list its range as their date choice
+    [hfOn, setHfOn] = useState<any>(false),
     B = useRef<any>(null),
     J = useCan(ALERT_VIEW_PERMISSION) && !!assetType,
     G = useMemo<any>(
@@ -884,6 +963,7 @@ export function TrackHistory({
       }
       g(null);
       W(nt.settings);
+      setHfOn(true);
       C(ve.operators ?? []);
       z(false);
     },
@@ -969,7 +1049,7 @@ export function TrackHistory({
       <span ref={B} className="td-trk__filteraction">
         <button type="button" className="td-btn td-btn--ghost" aria-pressed={k} onClick={ye}>
           <Icon name="Funnel" size={14} />
-          History Filter
+          {T('history.filterBtn')}
         </button>
       </span>
     ),
@@ -981,9 +1061,10 @@ export function TrackHistory({
       {
         label: 'Distance',
         value: we
-          ? `${te ? Math.round(lt.reduce((ve?: any, nt?: any) => ve + nt.distanceKm, 0) * 10) / 10 : we.distanceKm} km`
+          ? km(te ? Math.round(lt.reduce((ve?: any, nt?: any) => ve + nt.distanceKm, 0) * 10) / 10 : we.distanceKm)
           : '—',
       },
+      // 11 Dec 2026 (Heeba): Idle / Stop / Overspeed counts always show (the History Filter only decides the pins)
       {
         label: 'Idle',
         value: se
@@ -994,12 +1075,22 @@ export function TrackHistory({
         label: 'Stops',
         value: se ? be.length : '—',
       },
+      // 11 Dec 2026 (Heeba): overspeed count (each stretch above the vehicle's limit counts once)
       {
-        label: 'Max speed',
-        value: we
-          ? `${te ? Math.max(0, ...lt.map((ve?: any) => ve.maxSpeed)) : we.maxSpeed} km/h`
+        label: 'Overspeed',
+        value: se
+          ? lt.reduce(
+              (n?: any, tr?: any) =>
+                n +
+                tr.points.filter(
+                  (pt?: any, i?: any) =>
+                    pt.speed > profile.overspeedKmh && !(tr.points[i - 1]?.speed > profile.overspeedKmh),
+                ).length,
+              0,
+            )
           : '—',
       },
+      // 10 Dec 2026 (Heeba): no Max speed chip on the map
     ],
     // IT-0055: the header timeline (Tracking with header controls) drives the playback.
     // IT-0055 (2 Dec 2026): switching vehicle keeps the open panel and the shown day.
@@ -1039,7 +1130,7 @@ export function TrackHistory({
       </div>
     );
   if ($.isPending)
-    return ge(<Loading label={Ee ? "Loading the days' routes…" : "Loading the day's route…"} />);
+    return ge(<Loading label={T(Ee ? 'history.loadingDays' : 'history.loadingDay')} />);
   if ($.isError)
     return ge(
       <>
@@ -1068,18 +1159,16 @@ export function TrackHistory({
             )
           }
           title={
-            ve
-              ? 'No trips by the selected operators'
-              : Ee
-                ? 'No trips on these days'
-                : 'No trips on this day'
+            T(ve ? 'history.noTripsOperators' : Ee ? 'history.noTripsDays' : 'history.noTripsDay')
           }
           text={
             ve
-              ? `${O.join(', ')} did not drive ${row.name} ${Ee ? `from ${formatLongDay(A.first)} to ${formatLongDay(A.last)}` : `on ${formatLongDay(R)}`}. Change the operators in the History Filter.`
+              ? Ee
+                ? T('history.opsRange', { ops: O.join(', '), name: row.name, from: formatLongDay(A.first), to: formatLongDay(A.last) })
+                : T('history.opsDay', { ops: O.join(', '), name: row.name, day: formatLongDay(R) })
               : Ee
-                ? `${row.name} did not move from ${formatLongDay(A.first)} to ${formatLongDay(A.last)}. Pick other days in the History Filter.`
-                : `${row.name} did not move on ${formatLongDay(R)}. Pick another day in the History Filter.`
+                ? T('history.rangeText', { name: row.name, from: formatLongDay(A.first), to: formatLongDay(A.last) })
+                : T('history.dayText', { name: row.name, day: formatLongDay(R) })
           }
         >
           {ce}
@@ -1099,6 +1188,12 @@ export function TrackHistory({
       : undefined,
     odoAt = odometerAt(se, F.t),
     bn = pathUntil(lt, F.t, xe.at),
+    // Fuel (the fuel design): the 12 h fuel series is laid over the playback window, from its start.
+    fuelPct = Qe > _t ? Math.min(1, Math.max(0, (F.t - _t) / (Qe - _t))) : 0,
+    fuelStart = (() => {
+      const z = zonedParts(_t);
+      return z.h + z.mi / 60;
+    })(),
     lo = lt[0],
     Er = lt[lt.length - 1],
     la = row.status.tone,
@@ -1111,10 +1206,7 @@ export function TrackHistory({
           <>
             <Icon name="Flag" size={11} />
             <span className="td-marker__tip">
-              <strong>
-                {'Start · '}
-                {formatClock(lo.start)}
-              </strong>
+              <strong>{T('history.start', { t: formatClock(lo.start) })}</strong>
               {pinText(lo.points[0].at)}
             </span>
           </>
@@ -1138,14 +1230,15 @@ export function TrackHistory({
                 <Icon name={idle ? 'Hourglass' : 'SquareParking'} size={11} />
                 <span className="td-marker__tip">
                   <strong>
-                    {idle ? 'Idle · ' : 'Stop · '}
-                    {formatMinutes(idle ? ve.idleMin : ve.durationMin)}
-                    {ve.ongoing ? ' (ongoing)' : ''}
+                    {T(idle ? 'history.idlePin' : 'history.stopPin', {
+                      d: formatMinutes(idle ? ve.idleMin : ve.durationMin),
+                    })}
+                    {ve.ongoing ? T('history.ongoing') : ''}
                   </strong>
                   {formatClock(ve.start)}
                   {' – '}
                   {formatClock(ve.end)}
-                  {!idle && ve.idleMin > 0 ? ` · Idle ${formatMinutes(ve.idleMin)}` : ''}
+                  {!idle && ve.idleMin > 0 ? T('history.idleExtra', { d: formatMinutes(ve.idleMin) }) : ''}
                   {' · '}
                   {pinText(ve.at)}
                 </span>
@@ -1162,16 +1255,12 @@ export function TrackHistory({
           <>
             <Icon name="Truck" size={11} />
             <span className="td-marker__tip">
-              <strong>
-                {'Towed · '}
-                {formatMinutes(tr.durationMin)}
-              </strong>
+              <strong>{T('history.towedPin', { d: formatMinutes(tr.durationMin) })}</strong>
               {formatClock(tr.start)}
               {' – '}
               {formatClock(tr.end)}
               {' · '}
-              {tr.distanceKm}
-              {' km'}
+              {km(tr.distanceKm)}
             </span>
           </>
         ),
@@ -1187,16 +1276,14 @@ export function TrackHistory({
                 <>
                   <EndPin />
                   <span className="td-marker__tip">
-                    <strong>
-                      {'End · '}
-                      {formatClock(Er.end)}
-                    </strong>
+                    <strong>{T('history.end', { t: formatClock(Er.end) })}</strong>
                     {pinText(Er.points[Er.points.length - 1].at)}
                   </span>
                 </>
               ),
             },
           ]),
+      ...fuelPins(fuelNow, fuelPct, (fr: number) => positionAt(se, _t + fr * (Qe - _t)).at),
       {
         id: 'vehicle',
         at: xe.at,
@@ -1234,7 +1321,8 @@ export function TrackHistory({
                 {formatClock(F.t)}
               </strong>
               {PLAYBACK_WORD[st]}
-              {xe.moving ? ` · ${xe.speed} km/h` : ''}
+              {xe.moving ? ` · ${kmh(xe.speed)}` : ''}
+              <FuelBadge f={fuelNow} />
             </span>
           </>
         ),
@@ -1245,56 +1333,56 @@ export function TrackHistory({
       {Ce && (
         <p className="gp-note tone-amber">
           <Icon name="TriangleAlert" size={15} />
-          <span>This day has more points than one request returns; the route ends early.</span>
+          <span>{T('history.truncated')}</span>
         </p>
       )}
       {!head && (
         <Kpis
           items={[
             {
-              label: 'Distance',
-              value: `${Ne.distanceKm} km`,
+              label: T('history.kpi.distance'),
+              value: km(Ne.distanceKm),
               icon: 'Milestone',
               tone: 'blue',
             },
             {
-              label: 'Trips',
+              label: T('history.kpi.trips'),
               value: Ne.trips,
               icon: 'Route',
               tone: 'purple',
             },
             {
-              label: 'Running',
+              label: T('history.kpi.running'),
               value: formatMinutes(Ne.runningMin),
               icon: 'Play',
               tone: 'green',
             },
             {
-              label: 'Idle',
+              label: T('history.kpi.idle'),
               value: formatMinutes(Ne.idleMin),
               icon: 'Clock',
               tone: 'blue',
             },
             {
-              label: 'Stopped',
+              label: T('history.kpi.stopped'),
               value: formatMinutes(Ne.stopMin),
               icon: 'Square',
               tone: 'red',
             },
             {
-              label: 'Max speed',
-              value: `${Ne.maxSpeed} km/h`,
+              label: T('history.kpi.maxSpeed'),
+              value: kmh(Ne.maxSpeed),
               icon: 'Gauge',
               tone: 'orange',
             },
             {
-              label: 'Avg speed',
-              value: `${Ne.avgSpeed} km/h`,
+              label: T('history.kpi.avgSpeed'),
+              value: kmh(Ne.avgSpeed),
               icon: 'Activity',
               tone: 'teal',
             },
             {
-              label: 'Overspeed',
+              label: T('history.kpi.overspeed'),
               value: Ne.overspeed,
               icon: 'TriangleAlert',
               tone: Ne.overspeed ? 'red' : 'gray',
@@ -1319,6 +1407,7 @@ export function TrackHistory({
           overlay={
             <>
               <MapControlRow
+                className="td-maptools"
                 style={SHARE_POS_RIGHT as any}
                 hidePlayback={!!head?.bare}
                 playing={F.playing}
@@ -1332,6 +1421,11 @@ export function TrackHistory({
                 onAlerts={
                   J ? () => x((ve?: any) => (ve === 'alerts' ? null : 'alerts')) : undefined
                 }
+                besideAlerts={
+                  marker && !fuelOpen ? (
+                    <PlaybackFuelButton f={fuelNow} progress={fuelPct} onOpen={() => setFuelOpen(true)} />
+                  ) : null
+                }
                 filterButton={
                   <span
                     ref={B}
@@ -1343,7 +1437,7 @@ export function TrackHistory({
                   >
                     <FilterButton
                       size={32}
-                      title="History Filter"
+                      title={T('history.filterBtn')}
                       open={k}
                       count={filterCount(S) + (O.length ? 1 : 0)}
                       onClick={ye}
@@ -1354,6 +1448,16 @@ export function TrackHistory({
               {re}
               {head && !head.bare && <MapStats stats={Pe} />}
               {head?.bare && <MapChips stats={Pe} />}
+              {marker && (
+                <PlaybackFuelPanel
+                  f={fuelNow}
+                  plate={marker.plate}
+                  progress={fuelPct}
+                  startHour={fuelStart}
+                  open={fuelOpen}
+                  setOpen={setFuelOpen}
+                />
+              )}
               <LivePanel
                 tone={xe.speed > profile.overspeedKmh ? 'red' : xe.moving ? 'green' : 'gray'}
                 speed={xe.speed}
@@ -1364,7 +1468,7 @@ export function TrackHistory({
                     plate: marker.plate,
                     img: marker.img,
                     model: info?.model,
-                    operator: H.data ? (opAt ?? 'Not Assigned') : info?.operator,
+                    operator: H.data ? (opAt ?? T('common.notAssigned')) : info?.operator,
                     operatorId: H.data
                       ? opAt && opAt === info?.operator
                         ? info?.operatorId
@@ -1381,6 +1485,8 @@ export function TrackHistory({
                     ...timesUntil(se, F.t),
                     noVehicle: !!head,
                     location: xe.at,
+                    fuel: fuelTile(fuelNow, fuelPct),
+                    fuelSensor: fuelSensor(fuelNow),
                     ...(Ee
                       ? {
                           historyDates: G.map((ve?: any, nt?: any) =>
@@ -1397,15 +1503,13 @@ export function TrackHistory({
                 <div className="td-trk__state">
                   <strong>{formatClock(F.t)}</strong>
                   <small>
-                    {xe.trip ? `Trip ${xe.trip.index}` : xe.stop ? PLAYBACK_WORD[st] : '—'}
+                    {xe.trip ? T('history.trip', { n: xe.trip.index }) : xe.stop ? PLAYBACK_WORD[st] : '—'}
                   </small>
                   <small>
                     <Icon name="Milestone" size={12} />
-                    {Ne.distanceKm}
-                    {' km · '}
-                    {Ne.trips}
-                    {' trip'}
-                    {Ne.trips === 1 ? '' : 's'}
+                    {km(Ne.distanceKm)}
+                    {' · '}
+                    {T(Ne.trips === 1 ? 'history.tripN' : 'history.tripsN', { n: Ne.trips })}
                   </small>
                 </div>
               </LivePanel>
@@ -1422,7 +1526,7 @@ export function TrackHistory({
               max={Qe}
               step={15e3}
               value={F.t}
-              aria-label="Playback position"
+              aria-label={T('history.position')}
               onChange={(ve?: any) => F.seek(Number(ve.target.value))}
               style={
                 identity({
@@ -1446,6 +1550,8 @@ export function TrackHistory({
           date={R}
           today={h}
           onDate={bt}
+          dates={hfOn ? G.map((g0: any) => g0.day) : undefined}
+          onPickDate={(d: string) => g(G.findIndex((g0: any) => g0.day === d))}
           step={step}
           onClose={() => x(null)}
         />
@@ -1459,7 +1565,7 @@ export function TrackHistory({
           plate={marker?.plate}
           // IT-0055: the operator at the playback time, as on the info card
           operator={{
-            name: (H.data ? opAt : info?.operator) || 'Not Assigned',
+            name: (H.data ? opAt : info?.operator) || T('common.notAssigned'),
             id:
               (H.data ? (opAt && opAt === info?.operator ? info?.operatorId : undefined) : info?.operatorId) ||
               '—',
@@ -1469,6 +1575,8 @@ export function TrackHistory({
           date={R}
           today={h}
           onDate={bt}
+          dates={hfOn ? G.map((g0: any) => g0.day) : undefined}
+          onPickDate={(d: string) => g(G.findIndex((g0: any) => g0.day === d))}
           step={step}
           onClose={() => x(null)}
         />

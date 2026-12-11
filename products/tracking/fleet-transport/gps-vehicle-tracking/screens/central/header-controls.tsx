@@ -4,7 +4,8 @@
 // search and the bell, in Tracking's switch style with the labels "Live" and "History".
 import { HeaderSlot } from '@iotify/app-kit';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
-import { Icon } from '../smart-track/kit';
+import { Icon, stTheme } from '../smart-track/kit';
+import { ct } from './locales';
 
 /** The page's status ids → the pill keys (as Tracking's PILL_OF). */
 export const PILL_OF: Record<string, PillKey> = {
@@ -29,7 +30,8 @@ export const CHIP_OF: Record<PillKey, string> = {
 
 // The header controls carry the page's style scope; the scope's page rules (height, background,
 // overflow) must not apply to them (as Tracking's header controls).
-const headerScope = { className: 'st-central', 'data-st': '' };
+// read at each render: the theme can change while the page is open (Application Settings)
+const headerScope = () => ({ className: 'st-central', 'data-st': '', 'data-theme': stTheme() });
 const headerBox = {
   lineHeight: 'normal',
   fontSize: 16,
@@ -45,8 +47,8 @@ const headerBox = {
 
 const GRAD = 'linear-gradient(90deg,#009863 0%,#005965 100%)';
 const TABS = [
-  { id: 'live', label: 'Live', icon: 'Navigation' },
-  { id: 'history', label: 'History', icon: 'Route' },
+  { id: 'live', label: 'header.live', icon: 'Navigation' },
+  { id: 'history', label: 'header.history', icon: 'Route' },
 ] as const;
 
 export function CentralHeader({
@@ -67,8 +69,8 @@ export function CentralHeader({
       {mode === 'live' && (
         <HeaderSlot side="left">
           <section
-            aria-label="Status filter"
-            {...headerScope}
+            aria-label={ct('header.statusFilter')}
+            {...headerScope()}
             style={{ ...headerBox, display: 'flex' }}
           >
             <StatusPills page="central" active={active} counts={counts} onPick={onPick} />
@@ -77,13 +79,13 @@ export function CentralHeader({
       )}
       <HeaderSlot side="right">
         <section
-          aria-label="Tracking mode"
-          {...headerScope}
-          style={{ ...headerBox, display: 'flex', margin: '0 6px 0 0' }}
+          aria-label={ct('header.trackingMode')}
+          {...headerScope()}
+          style={{ ...headerBox, display: 'flex', margin: 0, marginInlineEnd: 6 }}
         >
           <div
             role="group"
-            aria-label="Tracking mode"
+            aria-label={ct('header.trackingMode')}
             style={{
               flexShrink: 0,
               height: 26,
@@ -92,8 +94,8 @@ export function CentralHeader({
               gap: 2,
               padding: 2,
               borderRadius: 8,
-              background: '#fff',
-              boxShadow: 'inset 0 0 0 1.5px #E3E6EA',
+              background: 'var(--stx-bg-ffffff, #fff)',
+              boxShadow: 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
             }}
           >
             {TABS.map((t) => {
@@ -103,7 +105,7 @@ export function CentralHeader({
                   key={t.id}
                   type="button"
                   aria-pressed={on}
-                  title={t.label}
+                  title={ct(t.label)}
                   onClick={() => onMode(t.id)}
                   style={{
                     height: 22,
@@ -120,11 +122,11 @@ export function CentralHeader({
                     fontWeight: on ? 700 : 600,
                     whiteSpace: 'nowrap',
                     background: on ? GRAD : 'transparent',
-                    color: on ? '#fff' : '#3D4A5C',
+                    color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
                   }}
                 >
                   <Icon name={t.icon} size={11} />
-                  {t.label}
+                  {ct(t.label)}
                 </button>
               );
             })}

@@ -95,7 +95,11 @@ Gradients: `--grad-selected` (`#0e8f5e → #0b6e58 → #0a4f55`, selected tiles)
 | `--muted` / `--muted-1` | `#6b7685` / `#748093` | Grey labels, hints |
 | `--page` | `#f7f8fa` | Page background |
 | `--sub` | `#f9f9fb` | Subtle panels |
-| `--white` | `#fff` | Cards, inputs, dialogs |
+| `--white` | `#fff` | Always white: text and icons on green fills, switch knobs, slider thumbs |
+| `--surface` | `#fff` | Cards, panels, tables (dark: `#121821`) |
+| `--surface-elevated` | `#fff` | Dialogs, dropdowns, popovers, tooltips, toasts (dark: `#1e2733`) |
+| `--input-bg` | `#fff` | Inputs, selects, search fields (dark: `#0f151c`) |
+| `--border-strong` | `var(--eit-border-tabs)` | Hovered / focused borders (dark: `#344255`) |
 
 ### 2.7 Lines
 
@@ -116,6 +120,63 @@ Gradients: `--grad-selected` (`#0e8f5e → #0b6e58 → #0a4f55`, selected tiles)
 
 Rail: `--nav-surface` `#01152c`, `--nav-rest` `#b3b9c0`, `--nav-heading` `#7d8794`, `--nav-hover` (white 8%), `--nav-divider` (white 10%), `--nav-active-icon` `#2fe0b4`.
 Charts: `--chart-bar` `#b8e6da`, `--chart-bar-on` (mint), `--chart-value` `#5b6b7a`, `--chart-label` `#8a97a5`. Map background: `--map-bg` `#0d2a4a`.
+
+### 2.9 Dark theme (Customer Apps)
+
+Turned on with `<html data-theme="dark">` (Customer Apps only, since 10 Dec 2026; developer Britney). The **same token names** get dark values (`[data-theme='dark']` block at the end of `tokens.css`), so components never test the theme. The brand green and every status hue are kept, only lighter where they sit on dark. Depth comes from surface steps and borders more than from shadows. A `data-theme="light"` element inside a dark page gets the light values back. Sizes, radii, type, layers, the navigation rail (already dark) and the brand gradient are the same in both themes. Dark-only base styles in `base.css`: dark scrollbars, selection and autofill; `color-scheme: dark` for native controls.
+
+| Role | Tokens | Dark value |
+|---|---|---|
+| Page background | `--page` | `#0b0f14` |
+| Cards, panels | `--surface` | `#121821` |
+| Nested panels, table header, hover row | `--sub`, `--surface-hover`, `--border-soft` | `#18202b` |
+| Dialogs, dropdowns, popovers, tooltips | `--surface-elevated` | `#1e2733` |
+| Inputs | `--input-bg` | `#0f151c` |
+| Borders, dividers | `--border`, `--hairline`, `--divider`, `--card-ring`, `--eit-border-input/chip/map/tile` | `#263140` |
+| Input and control edges | `--eit-border-input` (`--ring-input`), `--ring-control` | `#6b7b93` (3:1 or more on every surface, WCAG 1.4.11); card borders and dividers stay `#263140` (decorative) |
+| Strong border (hover / focus) | `--border-strong`, `--eit-border-tabs` | `#8391a3` |
+| Main text | `--ink`, `--ink-950` (via `--eit-ink-app/dialog`) | `#e6edf3` |
+| Secondary text | `--ink-soft`, `--muted-dialog` | `#a3b1c2` |
+| Muted text, captions, placeholders | `--muted`, `--muted-1`, `--chart-label` | `#8391a3` (4.7:1 or more on every surface) |
+| Links, selected icon / text, active | `--link`, `--select-fg`, `--select-icon`, `--active-fg`, `--hover-fg` | `#2fe0b4` (hover `#03ad86`) |
+| Selected / active background | `--select-bg`, `--active-bg`, `--menu-on` | `rgba(3,173,134,.14)` (ring `.45`, hover `.08`) |
+| Success · warning · danger · info | `--success` · `--warning` · `--danger` (and `--eit-danger-strong`) · `--info` | `#22c55e` · `#f59e0b` · `#f87171` · `#38bdf8` (text and icons; 4.5:1 or more, also on their tints) |
+| Fills that carry white text | `--danger-fill`, `--danger-fill-strong` · `--green-fill`, `--grad-brand` | `#c81e1e` · `#007a50` (gradient `#007a50` → `--eit-teal`); white text 5.4:1 or more. Light values: `--danger`, `--eit-danger-strong`, `--eit-green` (unchanged) |
+| Tints (chip / note backgrounds) | `--tint-*` | the status colour at 14% alpha (violet 16%); their text (`--on-tint-*`) is the status colour |
+| Vehicle status "No Transmit" | `--vs-notrans` | `#d0d7de` (black would vanish on dark) |
+| Vehicle status "Stopped" | `--vs-stop` (also `--hue-red`) | `#ef4444` (`#c3161a` is under 3:1 on dark) |
+| Chart bars (the chart theme) | `--chart-bar` · `--chart-bar-on` · `--chart-value` · `--chart-label` | `#1f7a66` · `#03ad86` · `#a3b1c2` · `#8391a3`; every series colour keeps at least 3:1 against `--surface` |
+| Shadows | `--shadow-*` | `0 8px 24px rgba(0,0,0,.45)` (cards: `0 2px 10px rgba(0,0,0,.3)` + 1px `#263140` ring) |
+| Scrim | `--scrim` | `rgba(0,0,0,.6)` |
+
+### 2.10 Theme mode and accent colour (Customer Apps)
+
+**Theme mode.** Application Settings offers **Light / Dark / System** (System follows the computer's
+setting and changes with it). The choice applies at once: `packages/ui/src/theme.ts` sets
+`<html data-theme>` (and `data-theme-mode`, `color-scheme`, `<meta name="theme-color">`), keeps it in
+this browser (`localStorage`: `app-theme`, `app-primary`) and sends a `themechange` event. An inline
+script in `apps/customer-apps/index.html` applies the same choice before the stylesheets load (no
+flash; keep it in step with `theme.ts`). After sign-in the account's saved settings
+(`gps.user_settings`) win once per sign-in. Only the Customer Apps offer the choice
+(`<html data-theme-switch>`); the Admin Console and Partner Portal stay light and hide the Appearance
+card. Nothing stored: dark and the EIT green.
+
+**Accent colour** (`<html data-accent>`; none = the EIT green of §2.1). Each accent replaces the brand
+tokens (`--eit-green`, `--eit-teal`, `--eit-mint`, the selection and active tokens, `--link`,
+`--focus-ring`, `--glow-brand`, `--chart-bar` / `--chart-bar-on`, `--nav-active-icon`; in dark also
+`--grad-brand` and `--green-fill`). Status colours (§2.2, §2.4) never change. GPS Vehicle Tracking and
+Fleet Management keep their approved designs' brand colours.
+
+| Accent | Light: button / link · deep · focus | Dark: link · bright · chart bar | Checked |
+|---|---|---|---|
+| Green (default) | §2.1 values | §2.9 values | as §2.9 |
+| Blue | `#1d4ed8` · `#1e3a8a` · `#2563eb` | `#8ab4ff` · `#3b82f6` · `#3a68bf` | white on button 6.7:1, links 6.3:1 or more, focus 5.2:1, bar 3.3:1 |
+| Purple | `#6d28d9` · `#4c1d95` · `#7c3aed` | `#c4a7ff` · `#8b5cf6` · `#7655c4` | 7.1:1 · 6.7:1 · 5.7:1 · 3.3:1 |
+| Orange | `#c2410c` · `#9a3412` · `#ea580c` | `#fdba74` · `#f97316` · `#a8582a` | 5.2:1 · 4.9:1 · 3.6:1 · 3.5:1 |
+| Teal | `#0f766e` · `#134e4a` · `#0d9488` | `#5eead4` · `#14b8a6` · `#1b7a71` | 5.5:1 · 5.2:1 · 3.7:1 · 3.5:1 |
+
+Light selection tints: blue `#e8f0ff`, purple `#f3edff`, orange `#fff2e8`, teal `#e7f6f4` (selected text
+on them 6.6:1 or more). Dark selection tints: the bright tone at 16% (ring 45%, hover 8%).
 
 ## 3. Typography
 

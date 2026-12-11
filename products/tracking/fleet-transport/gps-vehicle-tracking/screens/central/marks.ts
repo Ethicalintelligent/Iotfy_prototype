@@ -2,16 +2,48 @@
 // by the "1 Map" layout and every History mini map: Stopped, Idle and Overspeed markers (as before
 // IT-0077) and, new, Running (the driving stretches of the route highlighted) and Towed (stretches
 // where the vehicle moved with the ignition off). Demo activity, labelled on the page.
-import { clock12, hm, stretches, type Day } from './analysis';
+import { clock12, hm, latLngText, stretches, type Day, type LatLng } from './analysis';
+import { PROFILE } from './demo';
 import type { MapLine, MapPin } from './map';
+import { ct, statusText } from './locales';
+
+/**
+ * 9 Dec 2026 (Heeba): the hover card of a status mark: the event type as the title (no vehicle
+ * number), then Start Time, End Time, Duration and Location, from the day's computed stops and
+ * overspeed stretches. The place is the mark's coordinates (the prototype has no address lookup).
+ */
+function eventRows(start: number, end: number | null, min: number, at: LatLng): [string, string][] {
+  return [
+    [ct('marks.startTime'), clock12(start)],
+    [ct('marks.endTime'), end == null ? ct('marks.ongoing') : clock12(end)],
+    [ct('marks.duration'), hm(Math.max(0, Math.round(min)))],
+    [ct('marks.location'), latLngText(at)],
+  ];
+}
+
+/** When an overspeed that began at `t` ended: the first report at or under the limit after it. */
+function overspeedEnd(day: Day, t: number, limit: number): number | null {
+  const after = day.points.find((p) => p.t > t && p.speed <= limit);
+  return after ? after.t : null;
+}
 
 export function statusMarks(
   day: Day,
-  o: { key: string; name: string; statuses: string[]; stopLimit: number; tone: string },
+  o: {
+    key: string;
+    /** no longer shown on the marks (9 Dec 2026); kept for the callers */
+    name: string;
+    statuses: string[];
+    stopLimit: number;
+    tone: string;
+    /** the vehicle's overspeed limit (the overspeed stretch ends at the first report under it) */
+    overspeedKmh?: number;
+  },
 ): { lines: MapLine[]; pins: MapPin[] } {
   const lines: MapLine[] = [];
   const pins: MapPin[] = [];
-  const { key, name, statuses, stopLimit } = o;
+  const { key, statuses, stopLimit } = o;
+  const limit = o.overspeedKmh ?? PROFILE.overspeedKmh;
   if (statuses.includes('running'))
     stretches(day, 'running').forEach((points, i) =>
       lines.push({ id: `${key}-run-${i}`, tone: o.tone, variant: 'running', points }),
@@ -32,8 +64,8 @@ export function statusMarks(
           moving: false,
           glyph: 'stop',
           size: 20,
-          title: `${name} · Stopped`,
-          sub: `${hm(Math.round(s.durationMin - s.idleMin))} · ${clock12(s.start)}`,
+          title: statusText('stopped'),
+          rows: eventRows(s.start, s.ongoing ? null : s.end, s.durationMin - s.idleMin, s.at),
         }),
       );
   if (statuses.includes('idle'))
@@ -48,14 +80,15 @@ export function statusMarks(
           moving: false,
           glyph: 'dot',
           size: 20,
-          title: `${name} · Idle`,
-          sub: `${hm(Math.round(s.idleMin))} · ${clock12(s.start)}`,
+          title: statusText('idle'),
+          rows: eventRows(s.start, s.ongoing ? null : s.end, s.idleMin, s.at),
         }),
       );
   if (statuses.includes('overspeed'))
     day.events
       .filter((e) => e.icon === 'Gauge')
-      .forEach((e) =>
+      .forEach((e) => {
+        const end = overspeedEnd(day, e.t, limit);
         pins.push({
           id: `${key}-os-${e.id}`,
           at: e.at,
@@ -64,9 +97,14 @@ export function statusMarks(
           moving: false,
           glyph: 'alert',
           size: 20,
-          title: `${name} · Overspeed`,
-          sub: `${e.speed ?? '—'} km/h · ${clock12(e.t)}`,
-        }),
-      );
+          title: statusText('overspeed'),
+          rows: eventRows(
+            e.t,
+            end,
+            ((end ?? day.points[day.points.length - 1]?.t ?? e.t) - e.t) / 6e4,
+            e.at,
+          ),
+        });
+      });
   return { lines, pins };
 }

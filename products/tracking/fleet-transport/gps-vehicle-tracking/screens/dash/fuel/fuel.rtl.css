@@ -1,0 +1,75 @@
+/* Dashboard › Fuel tab in Arabic (right to left). Hand-written; ../fuel.css (the fuel design's own
+   stylesheet) is never edited. Every rule is scoped to [dir='rtl'], so English is unchanged. */
+
+/* Charts keep their left-to-right axes and time order (SVG text anchors follow `direction`). */
+[dir='rtl'] [data-dft] svg { direction: ltr; }
+
+/* Dropdown menus (on the page body) */
+[dir='rtl'] .dft-ddm button { text-align: right; }
+[dir='rtl'] .dft-ddm .ddn { margin-left: 0; margin-right: auto; padding-left: 0; padding-right: 16px; }
+
+/* KPI row */
+[dir='rtl'] [data-dft] .ku { margin-left: 0; margin-right: 4px; }
+[dir='rtl'] [data-dft] .kftl { margin-left: 0; margin-right: auto; }
+[dir='rtl'] [data-dft] .seg.kft button b { margin-left: 0; margin-right: 3px; }
+[dir='rtl'] [data-dft] .kdc + .kdc { padding-left: 0; padding-right: 10px; box-shadow: inset -1px 0 0 var(--stx-ln-eef0f3, #EEF0F3); }
+
+/* Tables: first column on the right, number columns on the left */
+[dir='rtl'] [data-dft] table.dt th,
+[dir='rtl'] [data-dft] .lvt th,
+[dir='rtl'] [data-dft] .xt th { text-align: right; }
+[dir='rtl'] [data-dft] table.dt td.r,
+[dir='rtl'] [data-dft] table.dt th.r,
+[dir='rtl'] [data-dft] .lvt .r,
+[dir='rtl'] [data-dft] .xt .r { text-align: left; }
+[dir='rtl'] [data-dft] .xt td .lsd { margin-right: 0; margin-left: 6px; }
+[dir='rtl'] [data-dft] .lv { margin-right: 0; margin-left: 6px; }
+
+/* Bars fill from the right (start of the line) */
+[dir='rtl'] [data-dft] .trk > i,
+[dir='rtl'] [data-dft] .fcb-t > i,
+[dir='rtl'] [data-dft] .lvpb i { left: auto; right: 0; }
+[dir='rtl'] [data-dft] .lvpb s { margin-left: 0; margin-right: -1px; }
+
+/* Legends and figure lists: label first (right), figures at the end (left) */
+[dir='rtl'] [data-dft] .lgbr,
+[dir='rtl'] [data-dft] .lgr { text-align: right; }
+[dir='rtl'] [data-dft] .lgbt b,
+[dir='rtl'] [data-dft] .lgbt em,
+[dir='rtl'] [data-dft] .lgr b,
+[dir='rtl'] [data-dft] .lgr em,
+[dir='rtl'] [data-dft] .lzv,
+[dir='rtl'] [data-dft] .lvpg b,
+[dir='rtl'] [data-dft] .xmb b,
+[dir='rtl'] [data-dft] .xbr b,
+[dir='rtl'] [data-dft] .pzh b,
+[dir='rtl'] [data-dft] .pzr b,
+[dir='rtl'] [data-dft] .pzh em,
+[dir='rtl'] [data-dft] .pzr em,
+[dir='rtl'] [data-dft] .xhs b,
+[dir='rtl'] [data-dft] .xhs em,
+[dir='rtl'] [data-dft] .fcb-n,
+[dir='rtl'] [data-dft] .xfh > span:not(:first-child),
+[dir='rtl'] [data-dft] .xfr > span:not(:first-child) { text-align: left; }
+[dir='rtl'] .dft-ctip .ctt b,
+[dir='rtl'] .dft-ctip .ctt em { text-align: left; }
+[dir='rtl'] [data-dft] .lsg + .lsg { padding-left: 0; padding-right: 14px; box-shadow: inset -1px 0 0 var(--stx-ln-e3e7ec, #E3E7EC); }
+[dir='rtl'] [data-dft] .lst,
+[dir='rtl'] [data-dft] .xtsp b { margin-left: 0; margin-right: auto; }
+[dir='rtl'] [data-dft] .lsh,
+[dir='rtl'] [data-dft] .lst em { margin-left: 0; margin-right: 4px; }
+[dir='rtl'] [data-dft] .pzr { padding-left: 0; padding-right: 2px; }
+[dir='rtl'] [data-dft] .fal > .fals { padding-right: 0; padding-left: 2px; }
+
+/* Unit after a figure: the gap goes on the other side */
+[dir='rtl'] [data-dft] .lvpl small,
+[dir='rtl'] [data-dft] .lzv small { margin-left: 0; margin-right: 2px; }
+[dir='rtl'] [data-dft] .cfs b small,
+[dir='rtl'] [data-dft] .xtv small { margin-left: 0; margin-right: 3px; }
+[dir='rtl'] [data-dft] .odtt small { margin-left: 0; margin-right: 4px; }
+
+/* View all pop-up: close button in the top-left corner */
+[dir='rtl'] [data-dft] .vpx { right: auto; left: 14px; }
+
+/* Fuel Cost by Day: the day arrows point the reading way */
+[dir='rtl'] [data-dft] .xtn svg { transform: scaleX(-1); }

@@ -1,6 +1,6 @@
 -- Sample Company B (company id 2) and Shield Security Services (company id 8), the two companies of
 -- Sample Dealer (DL2), get GPS Vehicle Tracking (N004), sold by DL2 (which has N004 from the platform,
--- SUB011). Why (dev/aravind, IT-0082): the Partner Portal's View as Customer opens the actual Customer
+-- SUB011). Why (dev/aravind, IT-0084): the Partner Portal's View as Customer opens the actual Customer
 -- portal of the real company paired with each MVTS design company; Gulf Freight LLC and Riyadh Cold
 -- Chain are GPS Vehicle Tracking customers paired with these two, which had no GPS Vehicle Tracking.
 -- Data only (no structure change). The id is the next free SUBnnn. Safe to run twice.

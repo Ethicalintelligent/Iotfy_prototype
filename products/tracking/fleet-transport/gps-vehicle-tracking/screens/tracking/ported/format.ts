@@ -5,6 +5,9 @@
 import React, { useState, useEffect } from 'react';
 import { ApiError, api } from '../runtime';
 import { ASSET_URLS } from '../vehicles';
+import { dateText, fmtIsoDate } from '../../shared/time';
+import { statusLabel } from '../../shared/status';
+import { T, Tor, ampm } from '../locales';
 
 export const pad2 = (e?: any) => String(e).padStart(2, '0');
 
@@ -102,7 +105,7 @@ export function dayRange(e?: any) {
 
 export function formatClock(e?: any) {
   const { h: t, mi: n } = zonedParts(e);
-  return `${pad2(t % 12 || 12)}:${pad2(n)} ${t < 12 ? 'AM' : 'PM'}`;
+  return ampm(`${pad2(t % 12 || 12)}:${pad2(n)} ${t < 12 ? 'AM' : 'PM'}`);
 }
 
 export const formatClockSeconds = (e?: any) => {
@@ -110,14 +113,11 @@ export const formatClockSeconds = (e?: any) => {
   return `${pad2(t.h)}:${pad2(t.mi)}:${pad2(t.s)}`;
 };
 
-export const formatDateTime = (e?: any) =>
-  formatter([], {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(e);
+// Dates read "3 Dec 2026" on every page (9 Dec 2026, `dateText` in shared/time.ts); the time keeps its format.
+export const formatDateTime = (e?: any) => {
+  const t = zonedParts(e);
+  return `${dateText(t.y, t.m, t.d)}, ${formatter([], { hour: '2-digit', minute: '2-digit' }).format(e)}`;
+};
 
 export const formatDay = (e?: any, t?: any, n: any = []) => {
   const [r = 1970, i = 1, s = 1] = e.split('-').map(Number);
@@ -127,16 +127,7 @@ export const formatDay = (e?: any, t?: any, n: any = []) => {
   }).format(Date.UTC(r, i - 1, s, 12));
 };
 
-export const formatLongDay = (e?: any) =>
-  formatDay(
-    e,
-    {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    },
-    'en-GB',
-  );
+export const formatLongDay = (e?: any) => fmtIsoDate(e);
 
 export function formatMinutes(e?: any) {
   const t = Math.round(e),
@@ -193,52 +184,80 @@ export function distanceMeters(e?: any, t?: any) {
 export const STATUS_VOCABULARY: any = {
   moving: {
     id: 'moving',
-    label: 'Running',
+    get label() {
+      return statusLabel('Running');
+    },
     tone: 'green',
     icon: 'Play',
-    about: 'Moving at a normal speed',
+    get about() {
+      return T('statusAbout.moving');
+    },
   },
   stopped: {
     id: 'stopped',
-    label: 'Stopped',
+    get label() {
+      return statusLabel('Stopped');
+    },
     tone: 'red',
     icon: 'Square',
-    about: 'Ignition off',
+    get about() {
+      return T('statusAbout.stopped');
+    },
   },
   idle: {
     id: 'idle',
-    label: 'Idle',
+    get label() {
+      return statusLabel('Idle');
+    },
     tone: 'blue',
     icon: 'Clock',
-    about: 'Not moving, not switched off',
+    get about() {
+      return T('statusAbout.idle');
+    },
   },
   overspeed: {
     id: 'overspeed',
-    label: 'Overspeed',
+    get label() {
+      return statusLabel('Overspeed');
+    },
     tone: 'orange',
     icon: 'Gauge',
-    about: 'Above the speed limit now',
+    get about() {
+      return T('statusAbout.overspeed');
+    },
   },
   towed: {
     id: 'towed',
-    label: 'Towed',
+    get label() {
+      return statusLabel('Towed');
+    },
     tone: 'teal',
     icon: 'Truck',
-    about: 'Moving with the ignition off',
+    get about() {
+      return T('statusAbout.towed');
+    },
   },
   offline: {
     id: 'offline',
-    label: 'No Transmit',
+    get label() {
+      return statusLabel('No transmit');
+    },
     tone: 'dark',
     icon: 'WifiOff',
-    about: 'No report in 24 h',
+    get about() {
+      return T('statusAbout.offline');
+    },
   },
   never: {
     id: 'never',
-    label: 'Yet to Transmit',
+    get label() {
+      return statusLabel('Yet to transmit');
+    },
     tone: 'gray',
     icon: 'Hourglass',
-    about: 'No position received yet',
+    get about() {
+      return T('statusAbout.never');
+    },
   },
 };
 
@@ -301,12 +320,12 @@ export function liveStatus(e?: any, t: any = Date.now(), n: any = VEHICLE_PROFIL
 export function ago(e?: any, t: any = Date.now()) {
   const n = Math.max(0, Math.round((t - Date.parse(e)) / 1e3));
   return n < 60
-    ? 'just now'
+    ? T('ago.justNow')
     : n < 3600
-      ? `${Math.round(n / 60)} min ago`
+      ? T('ago.min', { n: Math.round(n / 60) })
       : n < 86400
-        ? `${Math.floor(n / 3600)} h ago`
-        : `${Math.floor(n / 86400)} d ago`;
+        ? T('ago.h', { n: Math.floor(n / 3600) })
+        : T('ago.d', { n: Math.floor(n / 86400) });
 }
 
 export const COMPASS: any = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -340,21 +359,21 @@ export const ALERT_TYPES: any = [
   },
   {
     id: 'HARSH_BRAKING',
-    label: 'Harsh Braking',
+    label: 'Harsh braking',
     icon: 'OctagonX',
     tone: 'red',
     about: 'Sudden deceleration',
   },
   {
     id: 'HARSH_ACCELERATION',
-    label: 'Harsh Driving',
+    label: 'Harsh driving',
     icon: 'TriangleAlert',
     tone: 'orange',
     about: 'Sudden acceleration',
   },
   {
     id: 'HARSH_CORNERING',
-    label: 'Harsh Cornering',
+    label: 'Harsh cornering',
     icon: 'TriangleAlert',
     tone: 'amber',
     about: 'Took a turn too sharply',
@@ -368,21 +387,21 @@ export const ALERT_TYPES: any = [
   },
   {
     id: 'GEOFENCE_ENTER',
-    label: 'Geofence Entry',
+    label: 'Geofence entry',
     icon: 'MapPinned',
     tone: 'teal',
     about: 'Entered a geofence',
   },
   {
     id: 'GEOFENCE_EXIT',
-    label: 'Geofence Exit',
+    label: 'Geofence exit',
     icon: 'MapPinned',
     tone: 'orange',
     about: 'Left a geofence',
   },
   {
     id: 'POWER_CUT',
-    label: 'Power Cut',
+    label: 'Power cut',
     icon: 'Zap',
     tone: 'amber',
     about: 'Tracker lost external power',
@@ -403,26 +422,30 @@ export const ALERT_TYPES: any = [
   },
   {
     id: 'LOW_BATTERY',
-    label: 'Low Battery',
+    label: 'Low battery',
     icon: 'BatteryLow',
     tone: 'amber',
     about: 'Device battery is low',
   },
   {
     id: 'DEVICE_OFFLINE',
-    label: 'Device Offline',
+    label: 'Device offline',
     icon: 'WifiOff',
     tone: 'dark',
     about: 'No report for a long time',
   },
   {
     id: 'MOCK_LOCATION',
-    label: 'Fake Location',
+    label: 'Fake location',
     icon: 'ShieldAlert',
     tone: 'purple',
     about: 'The phone reported a mock location',
   },
 ];
+
+/** An alert type's name / description in the language shown (the stored labels stay English). */
+export const alertTypeText = (e?: any) => Tor('alertType.' + e.id, e.label);
+export const alertAboutText = (e?: any) => (e.about ? Tor('alertAbout.' + e.id, e.about) : e.about);
 
 export const ALERT_TYPE_BY_ID = new Map<any, any>(ALERT_TYPES.map((e?: any) => [e.id, e]));
 
@@ -450,7 +473,7 @@ export const vehicleImage = (e?: any) => assetUrl(`assets/vehicles/${e}`);
 export const VEHICLE_CATEGORIES: any = [
   {
     id: 'FORKLIFT',
-    label: 'ForkLifts',
+    label: 'Forklifts',
     image: vehicleImage('fork_lifts_img.png'),
   },
   {
@@ -465,7 +488,7 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'SMALL_TRUCK_COVERED',
-    label: 'Small Truck Covered',
+    label: 'Small truck covered',
     image: vehicleImage('small_truck_covered_img.png'),
   },
   {
@@ -500,22 +523,22 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'DUMPER_TRUCK',
-    label: 'Dumper Truck',
+    label: 'Dumper truck',
     image: vehicleImage('dumper_truck.png'),
   },
   {
     id: 'STREET_SWEEPER',
-    label: 'Street Sweeper',
+    label: 'Street sweeper',
     image: vehicleImage('street_sweeper_img.png'),
   },
   {
     id: 'TOWED_STREET_SWEEPER',
-    label: 'Towed Street Sweeper',
+    label: 'Towed street sweeper',
     image: vehicleImage('towed_street_sweeper_img.png'),
   },
   {
     id: 'ROAD_ROLLER_COMPACTOR',
-    label: 'Road Roller Compactor',
+    label: 'Road roller compactor',
     image: vehicleImage('road_roller_compactor_img.png'),
   },
   {
@@ -525,7 +548,7 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'SMALL_TRUCK_UNCOVERED',
-    label: 'Small Truck Uncovered',
+    label: 'Small truck uncovered',
     image: vehicleImage('small_truck_uncovered_img.png'),
   },
   {
@@ -535,17 +558,17 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'CONCRETE_CARRIER',
-    label: 'Concrete Carrier',
+    label: 'Concrete carrier',
     image: vehicleImage('concrete_carrier_img.png'),
   },
   {
     id: 'CONCRETE_MIXER',
-    label: 'Concrete Mixer',
+    label: 'Concrete mixer',
     image: vehicleImage('concrete_mixer_img.png'),
   },
   {
     id: 'GARBAGE_COMPACTOR',
-    label: 'Garbage Compactor',
+    label: 'Garbage compactor',
     image: vehicleImage('garbage_compactor_img.png'),
   },
   {
@@ -560,7 +583,7 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'VAN_DELIVERY',
-    label: 'Van Delivery',
+    label: 'Van delivery',
     image: vehicleImage('van_delivery_img.png'),
   },
   {
@@ -570,7 +593,7 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'HEAVY_TRUCK',
-    label: 'Heavy Truck',
+    label: 'Heavy truck',
     image: vehicleImage('heavy_truck_img.png'),
   },
   {
@@ -590,12 +613,12 @@ export const VEHICLE_CATEGORIES: any = [
   },
   {
     id: 'FLATBED_TRUCK',
-    label: 'Flatbed Truck',
+    label: 'Flatbed truck',
     image: vehicleImage('flatbed_truck_img.png'),
   },
   {
     id: 'FIRE_RESCUE_TRUCK',
-    label: 'Fire&Rescue Truck',
+    label: 'Fire&rescue truck',
     image: vehicleImage('fire_rescue_truck_img.png'),
   },
 ];

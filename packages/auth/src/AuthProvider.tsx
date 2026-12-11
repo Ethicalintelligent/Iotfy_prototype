@@ -37,6 +37,7 @@ import {
   companyById,
   companyOfUser,
   dealerSuspended,
+  userDisabled,
   isWhiteLabel,
   loginUsers,
   nextSupportId,
@@ -260,9 +261,11 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
     const u = directory.users.find((x) => String(x.id) === String(stored.userId));
     if (u) {
       const s = sessionFor(u, directory.roles);
-      // Each app lets in only its own roles; a suspended dealer's people are signed out.
+      // Each app lets in only its own roles; a suspended dealer's people and disabled accounts
+      // are signed out on the next directory refresh.
       const blocked =
-        s.role === 'dealer' && dealerSuspended(directory.dealers.find((d) => d.id === s.account));
+        userDisabled(u) ||
+        (s.role === 'dealer' && dealerSuspended(directory.dealers.find((d) => d.id === s.account)));
       if (APPS[app].roles.includes(s.role) && !blocked) {
         user = u;
         role = s.role;
@@ -314,6 +317,12 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
     const home = stored?.home || '/';
     persist(null);
     persistSupport(null);
+    // the next sign-in applies that account's saved theme again (UserMenu's useSavedTheme)
+    try {
+      sessionStorage.removeItem('app-theme-synced');
+    } catch {
+      /* no session storage */
+    }
     navigate(home);
   }, [stored, persist, persistSupport, navigate]);
 

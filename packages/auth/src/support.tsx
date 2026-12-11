@@ -14,12 +14,14 @@ import {
   SupportBar,
   Table,
   TextField,
+  useT,
   useToast,
 } from '@iotify/ui';
 import type { SupportSessionsRow } from '@iotify/data';
 import { useSupportSessions } from '@iotify/data';
 import { useAuth } from './AuthProvider';
 import { APPS, companyById, supportAllowed, supportApp } from './logic';
+import { NS } from './locales';
 
 const nameOfUser = (auth: ReturnType<typeof useAuth>, id: number | null | undefined) =>
   auth.directory?.users.find((u) => u.id === id)?.name ?? (id == null ? '—' : String(id));
@@ -34,6 +36,7 @@ const nameOfNode = (auth: ReturnType<typeof useAuth>, id: string | null | undefi
 /** Amber banner at the top of every page during a support session, with End session. */
 export function SupportBanner() {
   const auth = useAuth();
+  const t = useT(NS);
   const toast = useToast();
   const [ending, setEnding] = useState(false);
   if (!auth.support) return null;
@@ -49,19 +52,23 @@ export function SupportBanner() {
             try {
               await auth.endSupport();
             } catch (e) {
-              toast({ type: 'error', title: 'The session could not be ended', desc: (e as Error).message });
+              toast({ type: 'error', title: t('support.endFailed'), desc: (e as Error).message });
             } finally {
               setEnding(false);
             }
           }}
         >
-          {ending ? 'Ending…' : 'End session'}
+          {ending ? t('support.ending') : t('support.end')}
         </Button>
       }
     >
-      <b>Support session</b> · {auth.support.actor?.name ?? 'Support'} is viewing{' '}
-      {nameOfAccount(auth, s.target_account_id)}
-      {s.product_id ? ` · ${nameOfNode(auth, s.product_id)}` : ''} · view-only · Reason: {s.reason}
+      <b>{t('support.session')}</b> ·{' '}
+      {t('support.viewing', {
+        actor: auth.support.actor?.name ?? t('support.support'),
+        account: nameOfAccount(auth, s.target_account_id),
+      })}
+      {s.product_id ? ` · ${nameOfNode(auth, s.product_id)}` : ''} · {t('support.viewOnly')} ·{' '}
+      {t('support.reason', { reason: s.reason ?? '' })}
     </SupportBar>
   );
 }
@@ -192,38 +199,40 @@ export function SupportDialog({
 /** Support sessions for an account, newest first. */
 export function SupportLog({ account }: { account: string }) {
   const auth = useAuth();
+  const t = useT(NS);
   const sessions = useSupportSessions({ target_account_id: account });
   const rows = [...(sessions.data ?? [])].sort((a, b) =>
     String(b.started_at).localeCompare(String(a.started_at)),
   );
-  if (sessions.isLoading) return <Loading>Loading support log…</Loading>;
+  if (sessions.isLoading) return <Loading>{t('support.loadingLog')}</Loading>;
   if (!rows.length)
     return (
       <p className="ui-muted" style={{ margin: 0 }}>
-        No support sessions yet.
+        {t('support.noSessions')}
       </p>
     );
   return (
     <Table<SupportSessionsRow>
-      label="Support sessions"
+      label={t('support.sessions')}
       rows={rows}
       columns={[
         {
-          header: 'When',
+          header: t('support.when'),
           cell: (r) =>
             String(r.started_at ?? '')
               .slice(0, 16)
               .replace('T', ' '),
         },
-        { header: 'Who', cell: (r) => nameOfUser(auth, r.actor_user_id) },
+        { header: t('support.who'), cell: (r) => nameOfUser(auth, r.actor_user_id) },
         {
-          header: 'App',
-          cell: (r) => (r.product_id ? nameOfNode(auth, r.product_id) : 'Dealer console'),
+          header: t('support.app'),
+          cell: (r) => (r.product_id ? nameOfNode(auth, r.product_id) : t('support.dealerConsole')),
         },
-        { header: 'Reason', cell: 'reason' },
+        { header: t('support.reasonCol'), cell: 'reason' },
         {
-          header: 'Ended',
-          cell: (r) => (r.ended_at ? String(r.ended_at).slice(11, 16) : <Chip>Open</Chip>),
+          header: t('support.ended'),
+          cell: (r) =>
+            r.ended_at ? String(r.ended_at).slice(11, 16) : <Chip>{t('support.open')}</Chip>,
         },
       ]}
     />
@@ -242,6 +251,7 @@ export function SupportAccessCard({
   account: string;
 }) {
   const auth = useAuth();
+  const t = useT(NS);
   const toast = useToast();
   const rec =
     level === 'Company'
@@ -258,35 +268,37 @@ export function SupportAccessCard({
     try {
       await auth.setSupportAccess(level, account, allow);
     } catch (e) {
-      toast({ type: 'error', title: 'Something went wrong', desc: (e as Error).message });
+      toast({ type: 'error', title: t('support.failed'), desc: (e as Error).message });
     } finally {
       setBusy(false);
     }
   };
   return (
     <Card
-      title="Support access"
+      title={t('support.access')}
       actions={
         on ? (
-          <Chip tone="green">Allowed until {String(rec?.support_access_until).slice(0, 10)}</Chip>
+          <Chip tone="green">
+            {t('support.allowedUntil', { date: String(rec?.support_access_until).slice(0, 10) })}
+          </Chip>
         ) : (
-          <Chip>Off</Chip>
+          <Chip>{t('support.off')}</Chip>
         )
       }
     >
       <p className="ui-muted" style={{ margin: 0 }}>
-        Let {level === 'Company' ? `your dealer (${dealerName})` : 'EIT support'} open your{' '}
-        {level === 'Company' ? 'apps' : 'console'} to help you. Sessions are view-only, need a
-        reason, and are listed below.
+        {level === 'Company'
+          ? t('support.letCompany', { dealer: dealerName })
+          : t('support.letDealer')}
       </p>
       <Stack>
         {on ? (
           <Button disabled={busy} onClick={() => run(false)}>
-            Turn off now
+            {t('support.turnOff')}
           </Button>
         ) : (
           <Button variant="primary" disabled={busy} onClick={() => run(true)}>
-            Allow for 7 days
+            {t('support.allow')}
           </Button>
         )}
       </Stack>

@@ -1,8 +1,23 @@
 // Grid View (approved design, Vehicle-Grid-View-standalone.html): the page's types, colour rules,
 // status table, filters and sorting, exactly as in the design's script.
+import type { Fuel } from '../shared/fuel';
+import { statusLabel } from '../shared/status';
 
 export type Status =
   'Running' | 'Stopped' | 'Idle' | 'Overspeed' | 'Towed' | 'No Transmit' | 'Yet to Transmit';
+
+/**
+ * A status as shown on screen (sentence case, 10 Dec 2026 capitalization standard; in Arabic the shared
+ * status names); the values stay as they are. Call at render time.
+ */
+export const statusText = (s: string): string =>
+  statusLabel(s === 'No Transmit' ? 'No transmit' : s === 'Yet to Transmit' ? 'Yet to transmit' : s);
+
+/** The operator shown when nobody is assigned; `isUnassigned` also accepts the older "Not Assigned" spelling. */
+export const NOT_ASSIGNED = 'Not assigned';
+export const isUnassigned = (s: string | null | undefined): boolean => /^not assigned$/i.test(String(s ?? '').trim());
+/** An operator as shown: "Not assigned" in the language on screen, names as they are (render time). */
+export const operatorText = (s: string): string => (isUnassigned(s) ? statusLabel(NOT_ASSIGNED) : s);
 
 export interface SensorReading {
   name: string;
@@ -57,6 +72,9 @@ export interface GridVehicle extends Omit<DemoRecord, 'plate'> {
   updatedAt: number | null;
   /** IT-0077: where the popups centre the vehicle (Centralized Tracking passes its own position). */
   home?: [number, number];
+  /** Fuel design (8 Dec 2026): today's fuel (shared/fuel.ts, demo) and the vehicle's own price per litre. */
+  fuel?: Fuel;
+  fuelOwnRate?: number | null;
 }
 
 /* ---------- colour rules ---------- */
@@ -90,56 +108,57 @@ interface StatusLook {
 export const STATUS_LOOK: Record<Status, StatusLook> = {
   Running: {
     dot: '#009863',
-    fg: '#009863',
+    fg: 'var(--stx-fg-009863, #009863)',
     ring: '#03AD86',
     grad: 'linear-gradient(90deg,#005965 0%,#009863 100%)',
   },
   Stopped: {
     dot: '#F90507',
-    fg: '#F90507',
+    fg: 'var(--stx-fg-f90507, #F90507)',
     ring: '#FF8A8A',
     grad: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)',
   },
   Idle: {
     dot: '#0363FF',
-    fg: '#0363FF',
+    fg: 'var(--stx-fg-0363ff, #0363FF)',
     ring: '#8BB8FF',
     grad: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)',
   },
   Overspeed: {
     dot: '#FF6B2C',
-    fg: '#FF5A1F',
+    fg: 'var(--stx-fg-ff5a1f, #FF5A1F)',
     ring: '#FFA36B',
     grad: 'linear-gradient(90deg,#FF5A14 0%,#FF6F2A 55%,#FF9447 100%)',
   },
   Towed: {
     dot: '#4BA9B5',
-    fg: '#11636A',
-    ring: '#6FE0E0',
+    fg: 'var(--stx-fg-11636a, #11636A)',
+    ring: 'var(--stx-ln-6fe0e0, #6FE0E0)',
     grad: 'linear-gradient(90deg,#2B98A5 0%,#4FB3BE 55%,#86D0D6 100%)',
   },
   'No Transmit': {
     dot: '#1F2328',
-    fg: '#111827',
+    fg: 'var(--stx-fg-111827, #111827)',
     ring: '#6B7280',
     grad: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)',
   },
   'Yet to Transmit': {
     dot: '#9AA3B2',
-    fg: '#8A94A6',
+    fg: 'var(--stx-fg-8a94a6, #8A94A6)',
     ring: '#C3C9D2',
     grad: 'linear-gradient(90deg,#7C8798 0%,#9AA3B2 55%,#C3C9D2 100%)',
   },
 };
 /** Status pill: [text colour, soft background]. */
+/* dark-vars: fg, bg (tools/design-import/dark-vars.cjs) */
 export const STATUS_PILL: Record<Status, [string, string]> = {
-  Running: ['#009863', '#E6F5EF'],
-  Stopped: ['#F90507', '#FDECEC'],
-  Idle: ['#0363FF', '#E8F0FF'],
-  Overspeed: ['#F76C09', '#FFF1E6'],
-  Towed: ['#07B1B4', '#E3F7F7'],
-  'No Transmit': ['#2B333C', '#ECEEF0'],
-  'Yet to Transmit': ['#748093', '#F2F4F6'],
+  Running: ['var(--stx-fg-009863, #009863)', 'var(--stx-bg-e6f5ef, #E6F5EF)'],
+  Stopped: ['var(--stx-fg-f90507, #F90507)', 'var(--stx-bg-fdecec, #FDECEC)'],
+  Idle: ['var(--stx-fg-0363ff, #0363FF)', 'var(--stx-bg-e8f0ff, #E8F0FF)'],
+  Overspeed: ['#F76C09', 'var(--stx-bg-fff1e6, #FFF1E6)'],
+  Towed: ['#07B1B4', 'var(--stx-bg-e3f7f7, #E3F7F7)'],
+  'No Transmit': ['var(--stx-fg-2b333c, #2B333C)', 'var(--stx-bg-eceef0, #ECEEF0)'],
+  'Yet to Transmit': ['var(--stx-fg-748093, #748093)', 'var(--stx-bg-f2f4f6, #F2F4F6)'],
 };
 
 export type StatusChoice = Status | 'all';
@@ -149,7 +168,7 @@ export const STATUS_CHOICES: [StatusChoice, string][] = [
   ['Running', 'Running'],
   ['Stopped', 'Stopped'],
   ['Idle', 'Idle'],
-  ['No Transmit', 'No Trans'],
+  ['No Transmit', 'No trans'],
   ['Overspeed', 'Overspeed'],
   ['Towed', 'Towed'],
   ['Yet to Transmit', 'YTT'],
@@ -164,15 +183,19 @@ const STATUS_ORDER: Status[] = [
   'Yet to Transmit',
 ];
 
-export type SortKey = 'no' | 'status' | 'speed' | 'odo' | 'recent';
+export type SortKey = 'no' | 'status' | 'speed' | 'odo' | 'recent' | 'fuel';
 export const SORTS: [SortKey, string][] = [
   ['no', 'Vehicle no.'],
   ['status', 'Status'],
   ['speed', 'Highest speed'],
   ['odo', 'Highest odometer'],
   ['recent', 'Recently updated'],
+  // fuel design: lowest fuel level first; vehicles without a sensor or a reading last
+  ['fuel', 'Fuel level (low first)'],
 ];
 export const PAGE_SIZE = 12;
+/** Cards per page choices (9 Dec 2026, Heeba): multiples of 12 fill 2, 3 or 4 card columns. */
+export const PAGE_SIZES = [12, 24, 48];
 
 /* ---------- readings ---------- */
 export function num(s: string | null | undefined): number | null {
@@ -196,7 +219,8 @@ export function outOfRange(s: SensorReading): boolean {
 }
 
 /* ---------- filters ---------- */
-export type InstalledSensor = 'Temperature' | 'Load' | 'Door' | 'AC';
+/** 'Fuel' is offered only by Grid View's filter (fuel design); Map View and Tracking keep the four. */
+export type InstalledSensor = 'Temperature' | 'Load' | 'Door' | 'AC' | 'Fuel';
 export const INSTALLED_SENSORS: InstalledSensor[] = ['Temperature', 'Load', 'Door', 'AC'];
 
 export interface Filters {
@@ -263,7 +287,7 @@ export function matches(v: GridVehicle, f: Filters): boolean {
   if (f.manager && v.fleetManager !== f.manager) return false;
   if (f.supervisor && v.supervisor !== f.supervisor) return false;
   if (f.operator && v.operator !== f.operator) return false;
-  if (f.unassigned && v.operator !== 'Not Assigned') return false;
+  if (f.unassigned && !isUnassigned(v.operator)) return false;
   if (f.ignition !== 'Any' && v.engine !== f.ignition) return false;
   for (const s of f.installed) {
     if (s === 'Temperature' && !v.sensors.some((x) => /temp/i.test(x.name))) return false;
@@ -274,6 +298,7 @@ export function matches(v: GridVehicle, f: Filters): boolean {
     )
       return false;
     if (s === 'AC' && !['On', 'Off'].includes(v.ac)) return false;
+    if (s === 'Fuel' && !v.fuel?.hasSensor) return false;
   }
   if (f.ac !== 'Any' && v.ac !== f.ac) return false;
   if (f.seatbelt !== 'Any' && v.seatbelt !== f.seatbelt) return false;
@@ -318,4 +343,9 @@ export const SORTERS: Record<SortKey, (a: GridVehicle, b: GridVehicle) => number
   speed: (a, b) => (num(b.speed) ?? 0) - (num(a.speed) ?? 0),
   odo: (a, b) => (num(b.odometer) ?? 0) - (num(a.odometer) ?? 0),
   recent: (a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || a.order - b.order,
+  fuel: (a, b) => fuelSortValue(a) - fuelSortValue(b) || a.order - b.order,
 };
+function fuelSortValue(v: GridVehicle): number {
+  const f = v.fuel;
+  return f && f.hasSensor && !f.noData ? f.levelPct : 999;
+}

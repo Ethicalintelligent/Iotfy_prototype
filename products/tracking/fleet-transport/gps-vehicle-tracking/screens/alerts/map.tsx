@@ -2,6 +2,8 @@
 // (remembered in the browser under the original's key) and the layer picker pop-up.
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { tr } from '@iotify/ui';
+import { NS, layerText } from './locales';
 import L from 'leaflet';
 import { Icon, usePortalRoot } from '../smart-track/kit';
 
@@ -91,19 +93,19 @@ export const LAYERS: Layer[] = [
   },
   {
     id: 'esri-street',
-    name: 'Esri Street',
+    name: 'Esri street',
     url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-topo',
-    name: 'Esri Topographic',
+    name: 'Esri topographic',
     url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
   },
   {
     id: 'esri-gray',
-    name: 'Esri Light Gray',
+    name: 'Esri light gray',
     url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
     maxNativeZoom: 16,
@@ -125,7 +127,7 @@ export const LAYERS: Layer[] = [
   },
   {
     id: 'google-satellite',
-    name: 'Google Satellite',
+    name: 'Google satellite',
     url: google('s'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -133,7 +135,7 @@ export const LAYERS: Layer[] = [
   },
   {
     id: 'google-hybrid',
-    name: 'Google Hybrid',
+    name: 'Google hybrid',
     url: google('y'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -141,7 +143,7 @@ export const LAYERS: Layer[] = [
   },
   {
     id: 'google-terrain',
-    name: 'Google Terrain',
+    name: 'Google terrain',
     url: google('p'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -149,7 +151,7 @@ export const LAYERS: Layer[] = [
   },
   {
     id: 'google-traffic',
-    name: 'Google Traffic',
+    name: 'Google traffic',
     url: google('m,traffic'),
     attribution: GOOGLE,
     subdomains: '0123',
@@ -314,8 +316,8 @@ export function LayersButton({ map }: { map: RefObject<L.Map | null> }) {
       <button
         type="button"
         onClick={(e) => toggle(e.currentTarget)}
-        aria-label={`Map layer: ${layer.name}`}
-        title="Map layers"
+        aria-label={tr(NS, 'map.layerLabel', { name: layerText(layer.name) })}
+        title={tr(NS, 'map.layers')}
         aria-haspopup="menu"
         aria-expanded={!!pos}
       >
@@ -328,11 +330,11 @@ export function LayersButton({ map }: { map: RefObject<L.Map | null> }) {
             ref={menu}
             className="gp-layers"
             role="menu"
-            aria-label="Map layers"
+            aria-label={tr(NS, 'map.layers')}
             style={pos}
             onClick={(e) => e.stopPropagation()}
           >
-            <strong className="gp-layers__head">Map layer</strong>
+            <strong className="gp-layers__head">{tr(NS, 'map.layerHead')}</strong>
             <div className="gp-layers__grid">
               {LAYERS.map((l) => (
                 <button
@@ -363,7 +365,7 @@ export function LayersButton({ map }: { map: RefObject<L.Map | null> }) {
                       />
                     ))}
                   </span>
-                  <span>{l.name}</span>
+                  <span>{layerText(l.name)}</span>
                 </button>
               ))}
             </div>

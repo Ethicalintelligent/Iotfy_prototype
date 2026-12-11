@@ -1,4 +1,4 @@
--- Sample data for the three partner sign-ins (dev/aravind, IT-0082): EIT Direct (DL1), Sample Dealer
+-- Sample data for the three partner sign-ins (dev/aravind, IT-0084): EIT Direct (DL1), Sample Dealer
 -- (DL2) and Gulf Track Solutions (DL3).
 --   1. Stock: 10 devices and 10 SIM cards per partner, given to the partner by the Platform Admin but
 --      not yet with a customer (Partner Portal › Device inventory has stock to assign).

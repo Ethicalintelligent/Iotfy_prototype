@@ -2,7 +2,7 @@
 // vehicle track card, ported from the original page (BH, uc, GH, XH, fC, FH, AC).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Icon } from '../smart-track/kit';
-import { zoned } from '../shared/time';
+import { fmtDate, fmtLocalDate, zoned } from '../shared/time';
 import {
   analyse,
   clock12,
@@ -33,6 +33,7 @@ import { FleetMap } from './map';
 import { Empty, Img, Pill, Share, SpeedGauge, cssVars } from './parts';
 import { TileDetails } from './tileDetails';
 import { stepEvents } from '../shared/playback';
+import { ampm, ct, kmhText, kmText, statusText } from './locales';
 
 /** A picked vehicle with its colour on the grid. */
 export interface Item {
@@ -40,7 +41,14 @@ export interface Item {
   tone: string;
   code?: string;
   image?: string;
+  /** 9 Dec 2026 (Split): one day of the vehicle per map: the map's own key (`${id}|${day}`), its
+   *  day (yyyy-mm-dd) and that day's colour (the date chip's dot) */
+  key?: string;
+  day?: string;
+  dot?: string;
 }
+/** The map's key: the vehicle id, or `${id}|${day}` for a Split map (one day of the vehicle). */
+export const keyOf = (i: Item) => i.key ?? i.row.id;
 export interface TileActions {
   onExpand?: (id: string) => void;
   onRemove: (id: string) => void;
@@ -49,7 +57,8 @@ export interface TileActions {
   /** The drawer that is open, and for which vehicle (its tile button shows the active look). */
   drawer?: { id: string | null; kind: DrawerKind | null };
   /** IT-0077: a click on a tile's vehicle pin (opens Grid View's vehicle popup). */
-  onPin?: (id: string) => void;
+  /** 10 Dec 2026: figs = the mini map header figures, shown in the popup header */
+  onPin?: (id: string, figs?: { distance: string; running: string }) => void;
 }
 /** IT-0077: a History tile's own History Filter (round 6/8). */
 export interface TileFilter {
@@ -63,13 +72,18 @@ export interface TileFilter {
 export type DrawerKind = 'distance' | 'alerts';
 
 /** IT-0077 (Heeba's mini maps) in company time (bug sheet 4 Dec 2026, #26, IT-0075; `../shared/time.ts`): the last
- *  update's date under the plate ("04 Dec 2026") and its time with seconds on the map chip ("09:05:12 AM"). */
-const updDay = (ms: number) =>
-  Number.isFinite(ms) ? zoned('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(ms) : '—';
+ *  update's date under the plate ("4 Dec 2026", `fmtDate`) and its time with seconds on the map chip ("09:05:12 AM"). */
+const updDay = (ms: number) => fmtDate(ms);
 const updClock = (ms: number) =>
   Number.isFinite(ms)
-    ? zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(ms)
+    ? ampm(zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(ms))
     : '—';
+/** Bug sheet #6 (11 Dec 2026): an update from another day than today (company time) shows its date on
+ *  the chip too ("1 Dec 2026, 03:05:13 PM"), so it does not look like today's. */
+const updChip = (ms: number) =>
+  Number.isFinite(ms) && fmtDate(ms) !== fmtDate(Date.now())
+    ? `${fmtDate(ms)}, ${updClock(ms)}`
+    : updClock(ms);
 
 export const TONES = ['blue', 'red', 'green', 'purple', 'orange', 'teal'];
 /** At most this many vehicles are picked (one per grid tile). */
@@ -101,8 +115,8 @@ const SLOT_TONES: [string, string][] = [
 export function Slot({
   place,
   onPick,
-  label = 'Add vehicle',
-  hint = 'Pick a vehicle to track it here',
+  label = ct('tile.addVehicle'),
+  hint = ct('tile.addHint'),
 }: {
   place: number;
   onPick: () => void;
@@ -133,7 +147,7 @@ export function Speed({ kmh, over, tone }: { kmh: number; over: boolean; tone?: 
   return (
     <span className={`mt-speed ${tone ? `tone-${tone} has-tone` : ''} ${over ? 'is-over' : ''}`}>
       <b>{kmh}</b>
-      <small>km/h</small>
+      <small>{ct('unit.kmhUnit')}</small>
     </span>
   );
 }
@@ -155,16 +169,16 @@ function Figures({
   warn: boolean;
 }) {
   return (
-    <span className="mt-figs" aria-label="Figures">
-      <span title="Distance">
+    <span className="mt-figs" aria-label={ct('tile.figures')}>
+      <span title={ct('tile.distance')}>
         <Icon name="Route" size={12} />
         {distance}
       </span>
-      <span title="Running">
+      <span title={ct('tile.running')}>
         <Icon name="Clock" size={12} />
         {running}
       </span>
-      <span title="Speed" className={warn ? 'is-warn' : ''}>
+      <span title={ct('tile.speed')} className={warn ? 'is-warn' : ''}>
         <Icon name="Gauge" size={12} />
         {speed}
       </span>
@@ -213,6 +227,8 @@ function Tile({
   figures,
   bar,
   children,
+  selected,
+  onSelect,
 }: {
   item: Item;
   kind: 'live' | 'hist';
@@ -223,12 +239,18 @@ function Tile({
   /** History: the playback row under the map */
   bar?: ReactNode;
   children: ReactNode;
+  /** Split maps: the selected map (green ring) and a click on the map selects it */
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
   const { row, code, image } = item;
+  const split = !!item.day;
   return (
     <article
-      className={`mt-tile is-${kind}`}
+      className={`mt-tile is-${kind} ${split ? 'is-split' : ''} ${selected ? 'is-selected' : ''}`}
       style={cssVars({ '--st': `var(--${row.status.tone})` })}
+      onClickCapture={onSelect}
+      aria-current={selected || undefined}
     >
       <header className="mt-tile__head">
         <Img
@@ -246,15 +268,22 @@ function Tile({
         {/* Plate (else name) as the vehicle's chip (bug sheet 4 Dec 2026, #23), the date under it (IT-0077); both names on hover. */}
         <span className="td-gv-card__who" title={code ? `${code} · ${row.name}` : row.name}>
           <strong>{code || row.name}</strong>
-          {date && <small>{date}</small>}
+          {date && !split && <small>{date}</small>}
         </span>
+        {/* 9 Dec 2026 (Split, Heeba's approved preview): the map's day as a chip with its colour dot */}
+        {split && date && (
+          <span className="mt-dchip" title={ct('tile.dateChip', { date })}>
+            <i style={{ background: item.dot }} aria-hidden="true" />
+            {date}
+          </span>
+        )}
         {figures}
         <button
           type="button"
           className="mt-tile__x"
           onClick={() => actions.onRemove(row.id)}
-          aria-label={`Remove ${row.name}`}
-          title="Remove"
+          aria-label={split ? ct('tile.removeEvery', { name: row.name }) : ct('screen.removeName', { name: row.name })}
+          title={split ? ct('tile.removeVehicleEvery') : ct('tile.remove')}
         >
           <Icon name="X" size={11} />
         </button>
@@ -318,9 +347,9 @@ export function LiveTile({
   const p = row.position;
   const expand = actions.onExpand && (
     <MapTool
-      title="Open large"
-      label={`Open ${row.name} large`}
-      icon="Expand"
+      title={ct('tile.openLarge')}
+      label={ct('tile.openNameLarge', { name: row.name })}
+      icon="Maximize2"
       className="is-expand"
       onClick={() => actions.onExpand?.(row.id)}
     />
@@ -330,8 +359,8 @@ export function LiveTile({
       <Tile item={item} kind="live" actions={actions}>
         <Empty
           icon="Hourglass"
-          title="No live position yet"
-          text={`${row.name} has not transmitted any location today.`}
+          title={ct('tile.noLive')}
+          text={ct('tile.noLiveText', { name: row.name })}
         />
         {expand}
       </Tile>
@@ -340,6 +369,7 @@ export function LiveTile({
   const kmh = Math.round(p.speed ?? 0);
   const at: LatLng = [p.lat, p.lng];
   const ts = Date.parse(p.ts);
+  const liveFigs = { distance: kmText(day.summary.distanceKm), running: hm(day.summary.runningMin) };
   return (
     <Tile
       item={item}
@@ -350,9 +380,9 @@ export function LiveTile({
       figures={
         // IT-0056: Running Hr instead of Trips (trips are not used in live tracking).
         <Figures
-          distance={`${day.summary.distanceKm} km`}
+          distance={kmText(day.summary.distanceKm)}
           running={hm(day.summary.runningMin)}
-          speed={`${kmh} km/h`}
+          speed={kmhText(kmh)}
           warn={kmh > profile.overspeedKmh}
         />
       }
@@ -363,10 +393,12 @@ export function LiveTile({
         follow={at}
         // IT-0082: the map controls in the small (24px) size in every layout, as the tools on the right
         small
+        // 9 Dec 2026 (Heeba): this map's layer button changes only this map
+        ownLayer
         // IT-0082 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Live Tracking); it replaces the "Open large" corner button
-        onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
-        expandTitle={`Open full view · ${item.code ?? row.name}`}
+        onExpand={actions.onPin ? () => actions.onPin?.(row.id, liveFigs) : undefined}
+        expandTitle={ct('common.openFullViewOf', { name: item.code ?? row.name })}
         lines={[
           { id: 'trail', tone: 'slate', variant: 'done', points: day.points.map((x) => x.at) },
         ]}
@@ -379,15 +411,15 @@ export function LiveTile({
             speed: kmh,
             img: item.image,
             title: row.name,
-            sub: `${st.label} · ${kmh} km/h`,
-            onClick: actions.onPin ? () => actions.onPin?.(row.id) : undefined,
+            sub: `${statusText(st.id, st.label)} · ${kmhText(kmh)}`,
+            onClick: actions.onPin ? () => actions.onPin?.(row.id, liveFigs) : undefined,
           },
         ]}
         overlay={
           <>
-            <span className="mt-upd" title="Last update" aria-label="Last update">
+            <span className="mt-upd" title={ct('tile.lastUpdate')} aria-label={ct('tile.lastUpdate')}>
               <Icon name="Clock" size={12} />
-              {updClock(ts)}
+              {updChip(ts)}
             </span>
             {/* IT-0082 (the reference): Share in the map's right-hand tool stack, under the
                 last-update chip; the vehicle details strip at the bottom */}
@@ -398,7 +430,6 @@ export function LiveTile({
             </span>
             <TileDetails
               operator={row.vehicle.operator ?? null}
-              maxSpeed={day.summary.maxSpeed}
               odometerKm={row.vehicle.odometerKm ?? null}
             />
           </>
@@ -548,15 +579,15 @@ export function PlaybackBar({
     <div
       className={`mt-pb ${play.playing ? 'is-playing' : ''}`}
       role="group"
-      aria-label={`${name} playback`}
+      aria-label={ct('playback.group', { name })}
     >
       {lead}
       <button
         type="button"
         className="mt-pb__btn is-main"
         onClick={play.toggle}
-        aria-label={play.playing ? `Pause ${name}` : `Play ${name}`}
-        title={play.playing ? 'Pause' : 'Play'}
+        aria-label={play.playing ? ct('playback.pauseName', { name }) : ct('playback.playName', { name })}
+        title={play.playing ? ct('playback.pause') : ct('playback.play')}
       >
         <Icon name={play.playing ? 'Pause' : 'Play'} size={compact ? 15 : 13} />
       </button>
@@ -565,8 +596,8 @@ export function PlaybackBar({
         className="mt-pb__btn"
         onClick={play.stop}
         disabled={atStart && !play.playing}
-        aria-label={`Stop ${name}`}
-        title="Stop"
+        aria-label={ct('playback.stopName', { name })}
+        title={ct('playback.stop')}
       >
         <Icon name="Square" size={11} />
       </button>
@@ -578,19 +609,19 @@ export function PlaybackBar({
         max={play.end}
         step={compact ? 1e3 : 15e3}
         value={play.t}
-        aria-label={`${name} playback time`}
+        aria-label={ct('playback.time', { name })}
         onChange={(e) => play.seek(Number(e.target.value))}
         style={cssVars({ '--pct': `${pct}%` })}
       />
       <span className="mt-pb__time is-end">{clock(play.end)}</span>
-      <span className="mt-pb__rates" role="group" aria-label={`${name} playback speed`}>
+      <span className="mt-pb__rates" role="group" aria-label={ct('playback.speedGroup', { name })}>
         {compact ? (
           <button
             type="button"
             className="is-on"
             onClick={() => play.setRate(next)}
-            aria-label={`Playback speed ${play.rate}×, change to ${next}×`}
-            title={`Speed ${play.rate}× (click for ${next}×)`}
+            aria-label={ct('playback.speedAria', { rate: play.rate, next })}
+            title={ct('playback.speedTitle', { rate: play.rate, next })}
           >
             {play.rate}×
           </button>
@@ -621,8 +652,8 @@ function FilterTool({ item, filter }: { item: Item; filter: TileFilter }) {
     <>
       <MapTool
         btnRef={btn}
-        title="History Filter"
-        label={`History Filter · ${plate}`}
+        title={ct('tile.historyFilter')}
+        label={ct('tile.historyFilterOf', { plate })}
         icon="Funnel"
         on={open}
         className={`is-filter ${filter.isSet ? 'is-set' : ''}`}
@@ -660,6 +691,8 @@ export function HistoryTile({
   days,
   dayOn,
   onDay,
+  selected,
+  onSelect,
 }: {
   item: Item;
   profile: Profile;
@@ -678,43 +711,51 @@ export function HistoryTile({
   statuses: string[];
   stopLimit: number;
   filter?: TileFilter;
+  /** 9 Dec 2026 (Split maps): the selected map, and a click on the map selects it */
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
   const { row } = item;
   const name = item.code || row.name;
+  // 9 Dec 2026 (Split): the map's own key (a vehicle can have one map per day)
+  const key = keyOf(item);
+  const sel = { selected, onSelect };
   const expand = actions.onExpand && (
     <button
       type="button"
       className="mt-tile__expand"
       onClick={() => actions.onExpand?.(row.id)}
-      aria-label={`Open ${row.name} large`}
-      title="Open large"
+      aria-label={ct('tile.openNameLarge', { name: row.name })}
+      title={ct('tile.openLarge')}
     >
-      <Icon name="Expand" size={14} />
+      <Icon name="Maximize2" size={14} />
     </button>
   );
   const filterTool = filter && <FilterTool item={item} filter={filter} />;
   if (!day || !day.trips.length)
     return (
-      <Tile item={item} kind="hist" date={date} actions={actions}>
+      <Tile item={item} kind="hist" date={date} actions={actions} {...sel}>
         <Empty
           icon="Route"
-          title="No trips on this day"
-          text={`${row.name} did not move on ${date}.`}
+          title={ct('common.noTripsOnDay')}
+          text={ct('tile.noTripsText', { name: row.name, date })}
         />
         <span className="mt-mtools">{filterTool}</span>
         {expand && <span className="mt-tile__expand-corner">{expand}</span>}
       </Tile>
     );
   const s = day.summary;
+  const histFigs = { distance: kmText(s.distanceKm), running: hm(s.runningMin) };
   const t = play?.t ?? day.trips[0]!.start;
   const at = positionAt(day, t);
   const status = replayStatusAt(day, at, t, profile.overspeedKmh);
   const marks = statusMarks(day, {
-    key: row.id,
+    key,
     name,
     statuses,
     stopLimit,
     tone: 'green',
+    overspeedKmh: profile.overspeedKmh,
   });
   const lines = [
     ...marks.lines,
@@ -732,15 +773,15 @@ export function HistoryTile({
     },
   ];
   const drawerBtn = (kind: DrawerKind, icon: string, label: string) => {
-    const on = actions.drawer?.id === row.id && actions.drawer?.kind === kind;
+    const on = actions.drawer?.id === key && actions.drawer?.kind === kind;
     return (
       <MapTool
-        title={`${label} · ${name}`}
-        label={`${label} · ${row.name}`}
+        title={ct('tile.toolOf', { label, name })}
+        label={ct('tile.toolOf', { label, name: row.name })}
         icon={icon}
         on={on}
         className="mt-tile__dbtn"
-        onClick={() => actions.onDrawer?.(row.id, kind)}
+        onClick={() => actions.onDrawer?.(key, kind)}
       />
     );
   };
@@ -748,27 +789,30 @@ export function HistoryTile({
     <Tile
       item={item}
       kind="hist"
+      {...sel}
       date={date}
       actions={actions}
       figures={
         <Figures
-          distance={`${s.distanceKm} km`}
+          distance={kmText(s.distanceKm)}
           running={hm(s.runningMin)}
-          speed={`${at.moving ? at.speed : 0} km/h`}
+          speed={kmhText(at.moving ? at.speed : 0)}
           warn={at.speed > profile.overspeedKmh}
         />
       }
       bar={play && <PlaybackBar play={play} name={name} compact />}
     >
       <FleetMap
-        fitKey={`hist:${row.id}:${date}`}
+        fitKey={`hist:${key}:${date}`}
         lines={lines}
         // IT-0082: the map controls in the small (24px) size in every layout, as the tools on the right
         small
+        // 9 Dec 2026 (Heeba): this map's layer button changes only this map
+        ownLayer
         // IT-0082 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Track History); it replaces the playback row's "Open large"
-        onExpand={actions.onPin ? () => actions.onPin?.(row.id) : undefined}
-        expandTitle={`Open full view · ${name}`}
+        onExpand={actions.onPin ? () => actions.onPin?.(key, histFigs) : undefined}
+        expandTitle={ct('common.openFullViewOf', { name })}
         pins={[
           ...marks.pins,
           {
@@ -779,8 +823,8 @@ export function HistoryTile({
             speed: at.speed,
             img: item.image,
             title: row.name,
-            sub: `${REPLAY_WORD[status]} · ${at.speed} km/h`,
-            onClick: actions.onPin ? () => actions.onPin?.(row.id) : undefined,
+            sub: `${statusText(status, REPLAY_WORD[status])} · ${kmhText(at.speed)}`,
+            onClick: actions.onPin ? () => actions.onPin?.(key, histFigs) : undefined,
           },
         ]}
         overlay={
@@ -789,8 +833,8 @@ export function HistoryTile({
               {filterTool}
               {actions.onDrawer && (
                 <>
-                  {drawerBtn('distance', 'Timer', 'Distance & Duration')}
-                  {drawerBtn('alerts', 'Bell', 'Alerts')}
+                  {drawerBtn('distance', 'Timer', ct('common.distanceDuration'))}
+                  {drawerBtn('alerts', 'Bell', ct('common.alerts'))}
                 </>
               )}
               {/* IT-0082 (the reference): Share in the tool stack, after Alerts (always shown) */}
@@ -800,7 +844,6 @@ export function HistoryTile({
             </span>
             <TileDetails
               operator={row.vehicle.operator ?? null}
-              maxSpeed={s.maxSpeed}
               odometerKm={row.vehicle.odometerKm ?? null}
               range={range}
               days={days}
@@ -820,11 +863,7 @@ const CARD_SENSORS = ['gps', 'gsm', 'internalBattery', 'externalBattery', 'engin
 function stamp(ms: number | null) {
   if (ms == null) return { day: '—', time: '' };
   return {
-    day: new Intl.DateTimeFormat('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    }).format(ms),
+    day: fmtLocalDate(new Date(ms)),
     time: new Intl.DateTimeFormat('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
@@ -883,7 +922,7 @@ export function TrackCard(p: {
           </strong>
         </div>
         <div className="mt-tcard__field">
-          <small>Plate Number</small>
+          <small>Plate number</small>
           <strong>
             <bdi>{p.code || p.name}</bdi>
           </strong>
@@ -915,7 +954,7 @@ export function TrackCard(p: {
           </div>
           <span className="mt-tcard__sep" aria-hidden="true" />
           <div className="mt-tcard__field">
-            <small>Vehicle Sensors</small>
+            <small>Vehicle sensors</small>
             {sensors.length ? (
               <span className="mt-tcard__sensors">
                 {sensors.map((s) => (

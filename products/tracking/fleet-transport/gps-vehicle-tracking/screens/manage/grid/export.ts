@@ -1,6 +1,9 @@
 // IT-0036. Export of the Manage grid exactly as the original does it, without libraries:
 // Excel = a real .xlsx built by hand (Office Open XML files in a "stored" zip, header row bold
 // on a light-green fill, frozen and auto-filtered), PDF = a print window ("Save as PDF"), and CSV.
+import { localStamp } from '../../shared/time';
+import { activeLanguage } from '@iotify/ui';
+import { t } from '../locales';
 
 interface Col<R> {
   label: string;
@@ -111,7 +114,7 @@ export function buildXlsx(title: string, header: string[], rows: string[][]): Ui
     `<c r="${ref}" t="inlineStr"${style ? ` s="${style}"` : ''}><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
   // Branding rows (style 2 = EIT blue bold white, style 3 = meta italic)
   const brandRow = `<row r="${BRAND_ROW}">${cell('EIT Smart Track', `A${BRAND_ROW}`, 2)}</row>`;
-  const metaRow = `<row r="${META_ROW}">${cell(title, `A${META_ROW}`, 3)}${cell(`Generated: ${today()}`, `${colName(Math.max(n - 1, 0))}${META_ROW}`, 3)}</row>`;
+  const metaRow = `<row r="${META_ROW}">${cell(title, `A${META_ROW}`, 3)}${cell(t('grid.generated', { date: today() }), `${colName(Math.max(n - 1, 0))}${META_ROW}`, 3)}</row>`;
   const data = all
     .map(
       (r, ri) => {
@@ -242,7 +245,10 @@ export function exportPdf<R>(title: string, cols: Col<R>[], rows: R[]) {
   if (!w) return;
   const h = (s: string) =>
     s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${h(title)}</title>
+  // Arabic: the printout reads right to left too.
+  const ar = activeLanguage() === 'ar';
+  const html = ar ? '<html lang="ar" dir="rtl">' : '<html>';
+  w.document.write(`<!doctype html>${html}<head><meta charset="utf-8"><title>${h(title)}</title>
     <style>
     @page{margin:0}
     body{font:12px 'Instrument Sans',system-ui,sans-serif;margin:0;color:#011D32}
@@ -251,7 +257,7 @@ export function exportPdf<R>(title: string, cols: Col<R>[], rows: R[]) {
     .hdr-title{font-size:13px;opacity:.85}
     .body{padding:16px 24px 8px}
     table{border-collapse:collapse;width:100%}
-    th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:left;font-size:11px}
+    th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:${ar ? 'right' : 'left'};font-size:11px}${ar ? "\n    body{font-family:'Instrument Sans','Noto Sans Arabic',system-ui,sans-serif}" : ''}
     th{background:#E9F7F0;font-weight:700;color:#011D32}
     .foot{padding:8px 24px 16px;color:#748093;font-size:11px}
     @media print{.hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -262,7 +268,7 @@ export function exportPdf<R>(title: string, cols: Col<R>[], rows: R[]) {
     <table><thead><tr>${cols.map((c) => `<th>${h(c.label)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${h(c.value(r))}</td>`).join('')}</tr>`).join('')}</tbody></table>
     </div>
-    <div class="foot">${rows.length} record${rows.length !== 1 ? 's' : ''} &nbsp;·&nbsp; Printed ${h(new Date().toLocaleString())}</div>
+    <div class="foot">${h(t(rows.length !== 1 ? 'grid.records' : 'grid.record', { n: rows.length }))} &nbsp;·&nbsp; ${h(t('grid.printed', { stamp: localStamp() }))}</div>
     </body></html>`);
   w.document.close();
   w.focus();

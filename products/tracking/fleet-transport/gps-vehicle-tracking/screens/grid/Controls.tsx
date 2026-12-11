@@ -5,7 +5,9 @@
 // IT-0049 (Heeba, 26 Nov 2026): all header controls 26px tall, the height of the profile circle,
 // with smaller icons; the header search matches through header-26.css.
 import type { ReactNode } from 'react';
+import { useT } from '@iotify/ui';
 import { Icon } from './icons';
+import { NS } from './locales';
 import { GRAD, SORTS, type SortKey } from './model';
 
 export type Menu = 'search' | 'sort' | 'filter' | null;
@@ -16,9 +18,9 @@ const POPUP = {
   zIndex: 30,
   boxSizing: 'border-box',
   padding: 6,
-  background: '#fff',
+  background: 'var(--stx-bg-ffffff, #fff)',
   borderRadius: 10,
-  boxShadow: '0 12px 28px rgba(1,29,50,.18),inset 0 0 0 1px #E9ECEF',
+  boxShadow: '0 12px 28px rgba(1,29,50,.18),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',
   display: 'flex',
   flexDirection: 'column',
   gap: 2,
@@ -28,7 +30,7 @@ const POPUP_TITLE = {
   fontSize: 10.5,
   fontWeight: 700,
   letterSpacing: '.06em',
-  color: '#8A94A3',
+  color: 'var(--stx-fg-8a94a3, #8A94A3)',
 } as const;
 
 /** Clicking anywhere outside an open pop-up closes it. */
@@ -64,9 +66,9 @@ function Option({
         fontFamily: 'inherit',
         fontSize: 12.5,
         fontWeight: on ? 700 : 500,
-        color: '#0B1B2B',
-        textAlign: 'left',
-        background: on ? '#E6F5EF' : 'transparent',
+        color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
+        textAlign: 'start',
+        background: on ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'transparent',
       }}
     >
       {children}
@@ -89,14 +91,15 @@ function VehicleSearch({
   onMenu: (m: Menu) => void;
   onQuery: (q: string) => void;
 }) {
+  const t = useT(NS);
   const on = open || query.trim() !== '';
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
       <button
         type="button"
-        aria-label="Search vehicles"
+        aria-label={t('controls.searchVehicles')}
         aria-expanded={open}
-        title={query.trim() ? `Searching: ${query.trim()}` : 'Search vehicles'}
+        title={query.trim() ? t('controls.searching', { q: query.trim() }) : t('controls.searchVehicles')}
         onClick={() => onMenu(open ? null : 'search')}
         style={{
           width: 26,
@@ -108,9 +111,9 @@ function VehicleSearch({
           display: 'grid',
           placeItems: 'center',
           cursor: 'pointer',
-          background: on ? GRAD : '#fff',
-          boxShadow: on ? '0 0 0 1.5px #03AD86' : 'inset 0 0 0 1.5px #E3E6EA',
-          color: on ? '#fff' : '#3D4A5C',
+          background: on ? GRAD : 'var(--stx-bg-ffffff, #fff)',
+          boxShadow: on ? '0 0 0 1.5px #03AD86' : 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
+          color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
         }}
       >
         <Icon name="search" size={11} />
@@ -118,19 +121,20 @@ function VehicleSearch({
       {open && (
         <>
           <Backdrop onClose={() => onMenu(null)} />
-          <div role="search" style={{ ...POPUP, right: 0, width: 260 }}>
+          <div role="search" style={{ ...POPUP, insetInlineEnd: 0, width: 260 }}>
             <label
               style={{
                 height: 30,
                 boxSizing: 'border-box',
-                padding: '0 6px 0 10px',
+                paddingBlock: 0,
+                paddingInline: '10px 6px',
                 borderRadius: 8,
-                background: '#F9F9FB',
-                boxShadow: 'inset 0 0 0 1px #D7D8DB',
+                background: 'var(--stx-bg-f9f9fb, #F9F9FB)',
+                boxShadow: 'inset 0 0 0 1px var(--stx-ln-d7d8db, #D7D8DB)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
-                color: '#6B7685',
+                color: 'var(--stx-fg-6b7685, #6B7685)',
               }}
             >
               <Icon name="search" size={11} />
@@ -139,8 +143,8 @@ function VehicleSearch({
                 autoFocus
                 value={query}
                 onChange={(e) => onQuery(e.target.value)}
-                placeholder="Search vehicles…"
-                aria-label="Search vehicles"
+                placeholder={t('controls.searchPlaceholder')}
+                aria-label={t('controls.searchVehicles')}
                 autoComplete="off"
                 style={{
                   flex: 1,
@@ -150,14 +154,14 @@ function VehicleSearch({
                   outline: 'none',
                   fontFamily: 'inherit',
                   fontSize: 12.5,
-                  color: '#0B1B2B',
+                  color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
                 }}
               />
               {query && (
                 <button
                   type="button"
-                  aria-label="Clear search"
-                  title="Clear"
+                  aria-label={t('controls.clearSearch')}
+                  title={t('controls.clear')}
                   onClick={() => onQuery('')}
                   style={{
                     width: 20,
@@ -168,7 +172,7 @@ function VehicleSearch({
                     display: 'grid',
                     placeItems: 'center',
                     background: 'transparent',
-                    color: '#6B7685',
+                    color: 'var(--stx-fg-6b7685, #6B7685)',
                     cursor: 'pointer',
                   }}
                 >
@@ -193,6 +197,8 @@ export interface ViewControlsProps {
   onMenu: (m: Menu) => void;
   onSort: (k: SortKey) => void;
   onView: (v: 'grid' | 'list') => void;
+  /** 11 Dec 2026: no Grid / List switch (Grid View always cards, List View always the table) */
+  hideView?: boolean;
 }
 
 function ViewButton({
@@ -225,7 +231,7 @@ function ViewButton({
         placeItems: 'center',
         cursor: 'pointer',
         background: on ? GRAD : 'transparent',
-        color: on ? '#fff' : '#3D4A5C',
+        color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
       }}
     >
       <Icon name={icon} size={11} />
@@ -243,21 +249,23 @@ export function ViewControls({
   onMenu,
   onSort,
   onView,
+  hideView,
 }: ViewControlsProps) {
+  const t = useT(NS);
   const filterOn = menu === 'filter' || activeCount > 0;
   const sortOpen = menu === 'sort';
   const sortOn = sortOpen || sort !== 'no';
-  const sortLabel = SORTS.find(([k]) => k === sort)?.[1] ?? 'Vehicle no.';
+  const sortLabel = t('sort.' + (SORTS.find(([k]) => k === sort)?.[0] ?? 'no'));
   const filterTitle = activeCount
-    ? `${activeCount} filter${activeCount > 1 ? 's' : ''} applied`
-    : 'Vehicle filters';
+    ? t(activeCount > 1 ? 'controls.filtersAppliedN' : 'controls.filtersApplied1', { n: activeCount })
+    : t('controls.vehicleFilters');
   return (
     <>
       <VehicleSearch open={menu === 'search'} query={query} onMenu={onMenu} onQuery={onQuery} />
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <button
           type="button"
-          aria-label="Vehicle filters"
+          aria-label={t('controls.vehicleFilters')}
           aria-expanded={menu === 'filter'}
           title={filterTitle}
           onClick={() => onMenu(menu === 'filter' ? null : 'filter')}
@@ -268,11 +276,13 @@ export function ViewControls({
             border: 'none',
             borderRadius: 8,
             padding: 0,
-            background: filterOn ? 'linear-gradient(90deg, #009863 0%, #005965 100%)' : '#E8F5EF',
+            background: filterOn
+              ? 'linear-gradient(90deg, #009863 0%, #005965 100%)'
+              : 'var(--stx-bg-e8f5ef, #E8F5EF)',
             boxShadow: filterOn
               ? '0 0 0 1.5px #03AD86, 0 0 10px rgba(3,173,134,.45)'
-              : 'inset 0 0 0 1.5px #A9D8C3',
-            color: filterOn ? '#fff' : '#12955F',
+              : 'inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #A9D8C3)',
+            color: filterOn ? '#fff' : 'var(--stx-fg-12955f, #12955F)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -304,10 +314,10 @@ export function ViewControls({
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <button
           type="button"
-          aria-label="Sort vehicles"
+          aria-label={t('controls.sortVehicles')}
           aria-haspopup="listbox"
           aria-expanded={sortOpen}
-          title={`Sort: ${sortLabel}`}
+          title={t('controls.sortTitle', { label: sortLabel })}
           onClick={() => onMenu(sortOpen ? null : 'sort')}
           style={{
             width: 26,
@@ -319,9 +329,11 @@ export function ViewControls({
             display: 'grid',
             placeItems: 'center',
             cursor: 'pointer',
-            background: sortOn ? GRAD : '#fff',
-            boxShadow: sortOn ? '0 0 0 1.5px #03AD86' : 'inset 0 0 0 1.5px #E3E6EA',
-            color: sortOn ? '#fff' : '#3D4A5C',
+            background: sortOn ? GRAD : 'var(--stx-bg-ffffff, #fff)',
+            boxShadow: sortOn
+              ? '0 0 0 1.5px #03AD86'
+              : 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
+            color: sortOn ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
           }}
         >
           <Icon name="sort" size={11} />
@@ -329,14 +341,21 @@ export function ViewControls({
         {sortOpen && (
           <>
             <Backdrop onClose={() => onMenu(null)} />
-            <div role="listbox" aria-label="Sort by" style={{ ...POPUP, right: 0, width: 200 }}>
-              <span style={POPUP_TITLE}>SORT BY</span>
-              {SORTS.map(([k, label]) => {
+            <div role="listbox" aria-label={t('controls.sortBy')} style={{ ...POPUP, insetInlineEnd: 0, width: 200 }}>
+              <span style={POPUP_TITLE}>{t('controls.sortBy')}</span>
+              {SORTS.map(([k]) => {
+                const label = t('sort.' + k);
                 const on = sort === k;
                 return (
                   <Option key={k} on={on} onPick={() => onSort(k)}>
                     <span style={{ flex: 1 }}>{label}</span>
-                    <span style={{ display: 'grid', placeItems: 'center', color: '#0E7F5E' }}>
+                    <span
+                      style={{
+                        display: 'grid',
+                        placeItems: 'center',
+                        color: 'var(--stx-fg-0e7f5e, #0E7F5E)',
+                      }}
+                    >
                       {on && <Icon name="check" size={14} />}
                     </span>
                   </Option>
@@ -346,9 +365,10 @@ export function ViewControls({
           </>
         )}
       </div>
+      {!hideView && (
       <div
         role="group"
-        aria-label="Layout"
+        aria-label={t('controls.layout')}
         style={{
           flexShrink: 0,
           height: 26,
@@ -357,25 +377,26 @@ export function ViewControls({
           gap: 2,
           padding: 2,
           borderRadius: 8,
-          background: '#fff',
-          boxShadow: 'inset 0 0 0 1.5px #E3E6EA',
+          background: 'var(--stx-bg-ffffff, #fff)',
+          boxShadow: 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
         }}
       >
         <ViewButton
           on={view === 'grid'}
-          label="Grid"
-          title="Grid view"
+          label={t('controls.grid')}
+          title={t('controls.gridView')}
           icon="grid"
           onClick={() => onView('grid')}
         />
         <ViewButton
           on={view === 'list'}
-          label="List"
-          title="List view"
+          label={t('controls.list')}
+          title={t('controls.listView')}
           icon="list"
           onClick={() => onView('list')}
         />
       </div>
+      )}
     </>
   );
 }

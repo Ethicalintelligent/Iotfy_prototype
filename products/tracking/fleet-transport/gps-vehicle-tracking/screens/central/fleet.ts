@@ -1,11 +1,12 @@
 // IT-0036. The company's vehicles from Neon (core.tracked_asset + vehicle_details, operators, users,
 // devices, groups; IT-0040) joined with the demo live positions, as the rows the page shows.
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import {
   useOperators,
   useVehicleDetails,
 } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
+import { fleetFuel, type Fuel, type FuelInput } from '../shared/fuel';
 import {
   profileFor,
   statusOf,
@@ -24,43 +25,43 @@ const img = (file: string) => images[`./vehicles/${file}`];
 
 /** Vehicle categories and pictures (the original's list and matching rules). */
 const CATEGORIES: { id: string; label: string; file: string }[] = [
-  { id: 'FORKLIFT', label: 'ForkLifts', file: 'fork_lifts_img.png' },
+  { id: 'FORKLIFT', label: 'Forklifts', file: 'fork_lifts_img.png' },
   { id: 'BUS', label: 'Bus', file: 'bus_img.png' },
   { id: 'CAR', label: 'Car', file: 'car_img.png' },
-  { id: 'SMALL_TRUCK_COVERED', label: 'Small Truck Covered', file: 'small_truck_covered_img.png' },
+  { id: 'SMALL_TRUCK_COVERED', label: 'Small truck covered', file: 'small_truck_covered_img.png' },
   { id: 'BIKE', label: 'Bike', file: 'bike_img.png' },
   { id: 'AUTO', label: 'Auto', file: 'auto_img.png' },
   { id: 'BOBCAT', label: 'Bobcat', file: 'bobcat_img.png' },
   { id: 'PICKUP_1_CABIN', label: 'Pickup-1 cabin', file: 'pickup_1_cabin_img.png' },
   { id: 'TANKER', label: 'Tanker', file: 'tanker_img.png' },
   { id: 'LOADER', label: 'Loader', file: 'loader_img.png' },
-  { id: 'DUMPER_TRUCK', label: 'Dumper Truck', file: 'dumper_truck.png' },
-  { id: 'STREET_SWEEPER', label: 'Street Sweeper', file: 'street_sweeper_img.png' },
+  { id: 'DUMPER_TRUCK', label: 'Dumper truck', file: 'dumper_truck.png' },
+  { id: 'STREET_SWEEPER', label: 'Street sweeper', file: 'street_sweeper_img.png' },
   {
     id: 'TOWED_STREET_SWEEPER',
-    label: 'Towed Street Sweeper',
+    label: 'Towed street sweeper',
     file: 'towed_street_sweeper_img.png',
   },
   {
     id: 'ROAD_ROLLER_COMPACTOR',
-    label: 'Road Roller Compactor',
+    label: 'Road roller compactor',
     file: 'road_roller_compactor_img.png',
   },
   { id: 'HOOKLIFT', label: 'Hooklift', file: 'hook_lift_img.png' },
   {
     id: 'SMALL_TRUCK_UNCOVERED',
-    label: 'Small Truck Uncovered',
+    label: 'Small truck uncovered',
     file: 'small_truck_uncovered_img.png',
   },
   { id: 'PICKUP_2_CABIN', label: 'Pickup-2 cabin', file: 'pickup_2_cabin_img.png' },
-  { id: 'CONCRETE_CARRIER', label: 'Concrete Carrier', file: 'concrete_carrier_img.png' },
-  { id: 'CONCRETE_MIXER', label: 'Concrete Mixer', file: 'concrete_mixer_img.png' },
-  { id: 'GARBAGE_COMPACTOR', label: 'Garbage Compactor', file: 'garbage_compactor_img.png' },
+  { id: 'CONCRETE_CARRIER', label: 'Concrete carrier', file: 'concrete_carrier_img.png' },
+  { id: 'CONCRETE_MIXER', label: 'Concrete mixer', file: 'concrete_mixer_img.png' },
+  { id: 'GARBAGE_COMPACTOR', label: 'Garbage compactor', file: 'garbage_compactor_img.png' },
   { id: 'VAN', label: 'Van', file: 'van_img.png' },
   { id: 'SMALL_BUS', label: 'Small bus', file: 'small_bus_img.png' },
-  { id: 'VAN_DELIVERY', label: 'Van Delivery', file: 'van_delivery_img.png' },
+  { id: 'VAN_DELIVERY', label: 'Van delivery', file: 'van_delivery_img.png' },
   { id: 'SCOOTY', label: 'Scooty', file: 'scooty_img.png' },
-  { id: 'HEAVY_TRUCK', label: 'Heavy Truck', file: 'heavy_truck_img.png' },
+  { id: 'HEAVY_TRUCK', label: 'Heavy truck', file: 'heavy_truck_img.png' },
   {
     id: 'CONCRETE_PUMP',
     label: 'Concrete pumping equipment',
@@ -68,8 +69,8 @@ const CATEGORIES: { id: string; label: string; file: string }[] = [
   },
   { id: 'CEMENT_BULKER', label: 'Cement bulker', file: 'cement_bulter_img.png' },
   { id: 'CRAWLER_EXCAVATOR', label: 'Crawler excavator', file: 'crawler_excavator_img.png' },
-  { id: 'FLATBED_TRUCK', label: 'Flatbed Truck', file: 'flatbed_truck_img.png' },
-  { id: 'FIRE_RESCUE_TRUCK', label: 'Fire&Rescue Truck', file: 'fire_rescue_truck_img.png' },
+  { id: 'FLATBED_TRUCK', label: 'Flatbed truck', file: 'flatbed_truck_img.png' },
+  { id: 'FIRE_RESCUE_TRUCK', label: 'Fire&rescue truck', file: 'fire_rescue_truck_img.png' },
 ];
 const BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
 const RULES: [string, RegExp][] = [
@@ -158,7 +159,20 @@ export interface Row {
   vehicle: Vehicle;
   position: Position | null;
   status: Status;
+  /** Fuel design (8 Dec 2026): today's fuel from the shared fuel data (shared/fuel.ts, demo). */
+  fuel?: Fuel;
+  /** Yesterday's fuel (History replays of yesterday). */
+  fuelYesterday?: Fuel;
 }
+
+/** Heavy vehicles get the fuel data's 300 L / 4.5 km/L defaults (as Grid View's fuel). */
+const HEAVY =
+  /bus|truck|tanker|heavy|lorry|trailer|mixer|dumper|tipper|loader|excavator|compactor|roller|crane|lift|sweeper/i;
+const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+const obj = (x: unknown): Record<string, unknown> =>
+  x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+const fuelFlag = (s: Status | undefined) =>
+  s?.id === 'offline' ? 'notrans' : s?.id === 'never' ? 'ytt' : null;
 
 /** A user limited to a group sees its sub-groups' vehicles too. */
 function groupScope(
@@ -232,16 +246,61 @@ export function useFleetRows(companyId: string, assetGroup: string | null) {
   const positions = usePositions(reporting);
   const now = useNow();
 
-  const rows: Row[] = vehicles.map((v) => {
-    const p = positions.get(v.id) ?? null;
-    return {
-      id: v.id,
-      name: v.name,
-      vehicle: v,
-      position: p,
-      status: p ? statusOf(p, now, v.profile) : STATUS.never,
-    };
-  });
+  const statuses = new Map(
+    vehicles.map((v) => {
+      const p = positions.get(v.id) ?? null;
+      return [v.id, p ? statusOf(p, now, v.profile) : STATUS.never] as const;
+    }),
+  );
+
+  // Fuel design (8 Dec 2026): today's fuel for the company's whole vehicle list, so every vehicle
+  // keeps the same case as on Grid View and the Dashboard. The records follow only the status
+  // (No Transmit → sensor offline, Yet to Transmit → no reading) and the first location seen, so
+  // they stay put while the demo positions move.
+  const fuelKey = vehicles.map((v) => `${v.id}:${fuelFlag(statuses.get(v.id)) ?? ''}`).join('|');
+  const locs = useRef(new Map<string, string>());
+  for (const [id, p] of positions)
+    if (p && !locs.current.has(id))
+      locs.current.set(id, p.locationName?.trim() || `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
+  const statusRef = useRef(statuses);
+  statusRef.current = statuses;
+  const fuel = useMemo(() => {
+    const det = new Map((details.data ?? []).map((d) => [String(d.asset_id), d] as const));
+    const shown = new Map(vehicles.map((v) => [v.id, v]));
+    const inputs = (assets.data ?? []).map((a): FuelInput => {
+      const d = det.get(a.id);
+      const fm = obj(obj(a.attributes).fuelMonitoring);
+      return {
+        id: a.id,
+        plate: a.plate_serial ?? a.name ?? a.id,
+        heavy: HEAVY.test(
+          [d?.category, d?.vehicle_type, shown.get(a.id)?.typeLabel].filter(Boolean).join(' '),
+        ),
+        status: fuelFlag(statusRef.current.get(a.id)),
+        loc: locs.current.get(a.id) ?? null,
+        fuelType: d?.fuel_type ?? null,
+        capacity: d?.tank_capacity_l ?? null,
+        mileage: d?.mileage_km_l ?? null,
+        ownRate: d?.cost_per_l ?? null,
+        sensorType: text(fm.sensorType),
+        sensorId: text(fm.sensorId),
+        calibration: text(fm.calibration),
+      };
+    });
+    return fleetFuel(inputs);
+    // the statuses are read through fuelKey (only No Transmit / Yet to Transmit matter)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assets.data, details.data, vehicles, fuelKey]);
+
+  const rows: Row[] = vehicles.map((v) => ({
+    id: v.id,
+    name: v.name,
+    vehicle: v,
+    position: positions.get(v.id) ?? null,
+    status: statuses.get(v.id)!,
+    fuel: fuel.get(v.id)?.today,
+    fuelYesterday: fuel.get(v.id)?.yesterday,
+  }));
 
   const pending = assets.isPending || details.isPending;
   const error = assets.error ?? details.error ?? null;

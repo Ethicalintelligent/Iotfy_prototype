@@ -5,7 +5,10 @@
    Products use these through components; never hard-code colours in a product. */
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap');
 
-:root {
+/* Light (default) values. Also on [data-theme='light'], so a light island inside a dark page
+   gets them back. Dark values: the [data-theme='dark'] block at the end (Customer Apps). */
+:root,
+[data-theme='light'] {
   /* ===== Design System: extended tokens (names and values exactly as in the file) ===== */
 
   /* vehicle status: one colour per status across markers, chips, legends and tables */
@@ -93,6 +96,9 @@
   --eit-mint: #03ad86;
   --eit-teal-deep: #016a64;
   --grad-brand: linear-gradient(90deg, var(--eit-green) 0%, var(--eit-teal) 100%);
+  /* the accent's bright tone under a name nothing else redefines (account panels copy it into
+     their own --eit-mint; packages/auth/src/account/refShell.tsx) */
+  --accent-mint: var(--eit-mint);
 
   /* ink and surfaces */
   --ink: var(--eit-ink-app);
@@ -103,8 +109,12 @@
   --muted-1: #748093;
   --page: #f7f8fa;
   --sub: #f9f9fb;
-  --white: #fff;
+  --white: #fff; /* always white (text and icons on green fills, knobs); surfaces use --surface */
   --surface-hover: #eef1f4;
+  /* surfaces by level (white in light; steps of the dark palette in dark) */
+  --surface: #fff; /* cards, panels, tables */
+  --surface-elevated: #fff; /* modals, dropdowns, popovers, tooltips, toasts */
+  --input-bg: #fff; /* inputs, selects, search fields */
 
   /* lines */
   --border-soft: #f2f4f6;
@@ -114,6 +124,7 @@
   --border-tabs: var(--eit-border-tabs);
   --border-map: var(--eit-border-map);
   --border-tile: var(--eit-border-tile);
+  --border-strong: var(--eit-border-tabs); /* hovered / focused borders */
   --hairline: #e3e6ea;
   --card-ring: #e9ecef;
   --divider: #eef0f2;
@@ -121,6 +132,10 @@
   /* status */
   --danger: #c3161a;
   --danger-strong: var(--eit-danger-strong);
+  /* fills that carry white text (badges; danger button): their own tokens so dark can deepen them */
+  --danger-fill: var(--danger);
+  --danger-fill-strong: var(--eit-danger-strong);
+  --green-fill: var(--eit-green); /* solid green fills with white text (selected page number…) */
   --warning: #e3940e;
   --info: #025efe;
   --success: #069d37;
@@ -269,4 +284,274 @@
   --rail-width-wide-open: 206px;
 
   color-scheme: light;
+}
+
+/* ===== Dark theme (Customer Apps, <html data-theme="dark">) =====
+   Same token names, dark values (docs/DESIGN_SYSTEM.md "Dark theme"). Brand and status hues are
+   kept; only their lightness changes for dark backgrounds. Depth comes from surface steps and
+   borders more than shadows. Not redefined (same in both themes): sizes, radii, type, layers,
+   the navigation rail (already dark) and the brand gradient. */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* surfaces: app 0B0F14 · surface 121821 · surface-2 18202B · elevated 1E2733 · input 0F151C */
+  --page: #0b0f14;
+  --surface: #121821;
+  --sub: #18202b;
+  --surface-hover: #18202b;
+  --surface-elevated: #1e2733;
+  --input-bg: #0f151c;
+  --glass-fill: rgba(18, 24, 33, 0.72);
+
+  /* text: primary E6EDF3 · secondary A3B1C2 · muted 6B7A8C */
+  --eit-ink-app: #e6edf3;
+  --eit-ink-dialog: #e6edf3;
+  --eit-ink-soft: #a3b1c2;
+  --eit-muted-dialog: #a3b1c2;
+  --muted: #8391a3; /* 4.7:1 or more on every dark surface (#6b7a8c was 3.4–4.4) */
+  --muted-1: #8391a3;
+
+  /* lines: border 263140 · strong 344255 */
+  --eit-border-input: #6b7b93; /* input / control edges: 3:1 or more (WCAG 1.4.11) */
+  --eit-border-chip: #263140;
+  --eit-border-tabs: #8391a3;
+  --eit-border-map: #263140;
+  --eit-border-tile: #263140;
+  --border: #263140;
+  --border-strong: #8391a3;
+  --border-soft: #18202b;
+  --hairline: #263140;
+  --card-ring: #263140;
+  --divider: #263140;
+
+  /* brand: EIT green kept; lighter tones for text and icons on dark */
+  --link: #2fe0b4;
+  --link-hover: #03ad86;
+  --eit-select-bg: rgba(3, 173, 134, 0.14);
+  --eit-select-ring: rgba(3, 173, 134, 0.45);
+  --eit-select-icon: #2fe0b4;
+  --eit-select-fg: #2fe0b4;
+  --eit-active-bg: rgba(3, 173, 134, 0.14);
+  --eit-active-fg: #2fe0b4;
+  --eit-hover-fg: #2fe0b4;
+  --eit-menu-on: rgba(3, 173, 134, 0.14);
+  --hover-green: rgba(3, 173, 134, 0.08);
+
+  /* status: success 22C55E · warning F59E0B · danger EF4444 · info 38BDF8; subtle = 14% alpha */
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #f87171; /* red text and icons: 5.4:1 or more, also on its tint */
+  --eit-danger-strong: #f87171;
+  --danger-fill: #c81e1e; /* red fills with white text: 5.7:1 */
+  --danger-fill-strong: #c81e1e;
+  --green-fill: #007a50; /* green fills with white text: 5.4:1 */
+  --grad-brand: linear-gradient(90deg, #007a50 0%, var(--eit-teal) 100%);
+  --info: #38bdf8;
+  --eit-danger-tint: rgba(239, 68, 68, 0.14);
+  --tint-green: rgba(34, 197, 94, 0.14);
+  --tint-blue: rgba(56, 189, 248, 0.14);
+  --tint-amber: rgba(245, 158, 11, 0.14);
+  --tint-violet: rgba(124, 77, 255, 0.16);
+  --tint-warn: rgba(245, 158, 11, 0.14);
+  --tint-bad: rgba(239, 68, 68, 0.14);
+  --tint-info: rgba(56, 189, 248, 0.14);
+  --on-tint-green: #22c55e;
+  --on-tint-green-note: #22c55e;
+  --on-tint-amber: #f59e0b;
+  --on-tint-note: #f59e0b;
+  --on-tint-warn: #f59e0b;
+  --on-tint-bad: #f87171;
+  --on-tint-info: #38bdf8;
+  --kpi-ok: #22c55e;
+  --kpi-warn: #f59e0b;
+
+  /* vehicle status: "No Transmit" is black in light; on dark it turns light grey to stay visible */
+  --vs-notrans: #d0d7de;
+  /* "Stopped" red lightened to the danger red: #c3161a is 2.9:1 on --surface, #ef4444 is 4.7:1 */
+  --vs-stop: #ef4444;
+
+  /* charts (the one chart theme): every series colour keeps at least 3:1 against --surface */
+  --chart-bar: #1f7a66;
+  --chart-value: #a3b1c2;
+  --chart-label: #8391a3;
+
+  /* rings, shadows, overlay */
+  --ring-card: inset 0 0 0 1px #263140;
+  --ring-control: inset 0 0 0 1px #6b7b93;
+  --shadow-hairline: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-card-app: 0 2px 10px rgba(0, 0, 0, 0.3), inset 0 0 0 1px #263140;
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-dialog: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-editbar: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-map-ctl: 0 3px 10px rgba(0, 0, 0, 0.45);
+  --on-fill: 0 1px 1px rgba(0, 0, 0, 0.3);
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* ===== Accent colours (Application Settings › Primary theme colour; Customer Apps) =====
+   <html data-accent="blue|purple|orange|teal">; none = the EIT green above. Each accent replaces the
+   brand tokens (primary buttons, selected tab, links, selection, focus ring, chart highlight) with a
+   light set and a dark set, every pair checked: white on buttons 5.2:1 or more, links and selected
+   text 4.5:1 or more, focus rings and chart bars 3:1 or more (docs/DESIGN_SYSTEM.md §2.10). */
+[data-accent='blue'] {
+  --eit-green: #1d4ed8;
+  --eit-teal: #1e3a8a;
+  --eit-mint: #2563eb;
+  --eit-select-bg: #e8f0ff;
+  --eit-select-ring: #a8c4ff;
+  --eit-select-icon: #2563eb;
+  --eit-select-fg: #1e40af;
+  --eit-active-bg: #e8f0ff;
+  --eit-active-fg: #1d4ed8;
+  --eit-hover-fg: #1e40af;
+  --eit-menu-on: #e8f0ff;
+  --hover-green: #f3f7ff;
+  --link: #1d4ed8;
+  --link-hover: #1e3a8a;
+  --focus-ring: inset 0 0 0 1.5px #2563eb;
+  --glow-brand: 0 0 8px 0 #3b82f6;
+  --chart-bar: #bfd4ff;
+  --chart-bar-on: #3b82f6;
+  --nav-active-icon: #8ab4ff;
+}
+[data-theme='dark'][data-accent='blue'] {
+  --eit-mint: #3b82f6;
+  --grad-brand: linear-gradient(90deg, #1d4ed8 0%, #1e3a8a 100%);
+  --green-fill: #1d4ed8;
+  --link: #8ab4ff;
+  --link-hover: #3b82f6;
+  --eit-select-bg: rgba(59, 130, 246, 0.16);
+  --eit-select-ring: rgba(59, 130, 246, 0.45);
+  --eit-select-icon: #8ab4ff;
+  --eit-select-fg: #8ab4ff;
+  --eit-active-bg: rgba(59, 130, 246, 0.16);
+  --eit-active-fg: #8ab4ff;
+  --eit-hover-fg: #8ab4ff;
+  --eit-menu-on: rgba(59, 130, 246, 0.16);
+  --hover-green: rgba(59, 130, 246, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #3b82f6;
+  --chart-bar: #3a68bf;
+  --chart-bar-on: #8ab4ff;
+}
+[data-accent='purple'] {
+  --eit-green: #6d28d9;
+  --eit-teal: #4c1d95;
+  --eit-mint: #7c3aed;
+  --eit-select-bg: #f3edff;
+  --eit-select-ring: #cfbaf9;
+  --eit-select-icon: #7c3aed;
+  --eit-select-fg: #5b21b6;
+  --eit-active-bg: #f3edff;
+  --eit-active-fg: #6d28d9;
+  --eit-hover-fg: #5b21b6;
+  --eit-menu-on: #f3edff;
+  --hover-green: #f8f5ff;
+  --link: #6d28d9;
+  --link-hover: #4c1d95;
+  --focus-ring: inset 0 0 0 1.5px #7c3aed;
+  --glow-brand: 0 0 8px 0 #8b5cf6;
+  --chart-bar: #ddd0fb;
+  --chart-bar-on: #8b5cf6;
+  --nav-active-icon: #c4a7ff;
+}
+[data-theme='dark'][data-accent='purple'] {
+  --eit-mint: #8b5cf6;
+  --grad-brand: linear-gradient(90deg, #6d28d9 0%, #4c1d95 100%);
+  --green-fill: #6d28d9;
+  --link: #c4a7ff;
+  --link-hover: #8b5cf6;
+  --eit-select-bg: rgba(139, 92, 246, 0.16);
+  --eit-select-ring: rgba(139, 92, 246, 0.45);
+  --eit-select-icon: #c4a7ff;
+  --eit-select-fg: #c4a7ff;
+  --eit-active-bg: rgba(139, 92, 246, 0.16);
+  --eit-active-fg: #c4a7ff;
+  --eit-hover-fg: #c4a7ff;
+  --eit-menu-on: rgba(139, 92, 246, 0.16);
+  --hover-green: rgba(139, 92, 246, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #8b5cf6;
+  --chart-bar: #7655c4;
+  --chart-bar-on: #c4a7ff;
+}
+[data-accent='orange'] {
+  --eit-green: #c2410c;
+  --eit-teal: #9a3412;
+  --eit-mint: #ea580c;
+  --eit-select-bg: #fff2e8;
+  --eit-select-ring: #fbcaa6;
+  --eit-select-icon: #ea580c;
+  --eit-select-fg: #9a3412;
+  --eit-active-bg: #fff2e8;
+  --eit-active-fg: #c2410c;
+  --eit-hover-fg: #9a3412;
+  --eit-menu-on: #fff2e8;
+  --hover-green: #fff8f3;
+  --link: #c2410c;
+  --link-hover: #9a3412;
+  --focus-ring: inset 0 0 0 1.5px #ea580c;
+  --glow-brand: 0 0 8px 0 #f97316;
+  --chart-bar: #fdd5b8;
+  --chart-bar-on: #f97316;
+  --nav-active-icon: #fdba74;
+}
+[data-theme='dark'][data-accent='orange'] {
+  --eit-mint: #f97316;
+  --grad-brand: linear-gradient(90deg, #c2410c 0%, #9a3412 100%);
+  --green-fill: #c2410c;
+  --link: #fdba74;
+  --link-hover: #f97316;
+  --eit-select-bg: rgba(249, 115, 22, 0.16);
+  --eit-select-ring: rgba(249, 115, 22, 0.45);
+  --eit-select-icon: #fdba74;
+  --eit-select-fg: #fdba74;
+  --eit-active-bg: rgba(249, 115, 22, 0.16);
+  --eit-active-fg: #fdba74;
+  --eit-hover-fg: #fdba74;
+  --eit-menu-on: rgba(249, 115, 22, 0.16);
+  --hover-green: rgba(249, 115, 22, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #f97316;
+  --chart-bar: #a8582a;
+  --chart-bar-on: #fdba74;
+}
+[data-accent='teal'] {
+  --eit-green: #0f766e;
+  --eit-teal: #134e4a;
+  --eit-mint: #0d9488;
+  --eit-select-bg: #e7f6f4;
+  --eit-select-ring: #a3ddd6;
+  --eit-select-icon: #0d9488;
+  --eit-select-fg: #115e59;
+  --eit-active-bg: #e7f6f4;
+  --eit-active-fg: #0f766e;
+  --eit-hover-fg: #115e59;
+  --eit-menu-on: #e7f6f4;
+  --hover-green: #f2fbfa;
+  --link: #0f766e;
+  --link-hover: #134e4a;
+  --focus-ring: inset 0 0 0 1.5px #0d9488;
+  --glow-brand: 0 0 8px 0 #14b8a6;
+  --chart-bar: #b5e6e0;
+  --chart-bar-on: #14b8a6;
+  --nav-active-icon: #5eead4;
+}
+[data-theme='dark'][data-accent='teal'] {
+  --eit-mint: #14b8a6;
+  --grad-brand: linear-gradient(90deg, #0f766e 0%, #134e4a 100%);
+  --green-fill: #0f766e;
+  --link: #5eead4;
+  --link-hover: #14b8a6;
+  --eit-select-bg: rgba(20, 184, 166, 0.16);
+  --eit-select-ring: rgba(20, 184, 166, 0.45);
+  --eit-select-icon: #5eead4;
+  --eit-select-fg: #5eead4;
+  --eit-active-bg: rgba(20, 184, 166, 0.16);
+  --eit-active-fg: #5eead4;
+  --eit-hover-fg: #5eead4;
+  --eit-menu-on: rgba(20, 184, 166, 0.16);
+  --hover-green: rgba(20, 184, 166, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #14b8a6;
+  --chart-bar: #1b7a71;
+  --chart-bar-on: #5eead4;
 }

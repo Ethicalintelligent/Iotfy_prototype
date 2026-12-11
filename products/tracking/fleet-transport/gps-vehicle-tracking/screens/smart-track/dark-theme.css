@@ -1,0 +1,217 @@
+/* GPS Vehicle Tracking: dark theme (developer Britney, 10 Dec 2026; recorded in this product's
+   CLAUDE.md). The design's own stylesheets carry a dark mode ([data-theme='dark'] in each page
+   sheet, generated, never edited by hand). This sheet only points the design's neutral variables
+   at the application's dark tokens (packages/ui/src/styles/tokens.css), so the app and these
+   pages share one dark palette and a palette change there reaches these pages too. The design's
+   status tints, map colours and brand gradients stay its own.
+
+   Why the --st-app-* aliases: the design re-uses names the app also uses (--surface, --muted,
+   --danger…). Inside a design scope those names mean the design's variables, so the app's values
+   are captured once on the root, under names the design does not use.
+
+   Specificity: :is(div, section)[data-st][data-theme='dark'] (0,2,1) wins over the design's
+   .st-<page>[data-theme='dark'] (0,2,0) whatever the load order. */
+
+:root[data-theme='dark'] {
+  --st-app-page: var(--page);
+  --st-app-surface: var(--surface);
+  --st-app-sub: var(--sub);
+  --st-app-elevated: var(--surface-elevated);
+  --st-app-input: var(--input-bg);
+  --st-app-line: var(--border);
+  --st-app-edge: var(--eit-border-input);
+  --st-app-ink: var(--ink);
+  --st-app-soft: var(--ink-soft);
+  --st-app-muted: var(--muted);
+  --st-app-link: var(--link);
+  --st-app-link-hover: var(--link-hover);
+  --st-app-select-bg: var(--select-bg);
+  --st-app-select-ring: var(--select-ring);
+  --st-app-select-fg: var(--select-fg);
+  --st-app-hover: var(--hover-green);
+  --st-app-scrim: var(--scrim);
+}
+
+:is(div, section)[data-st][data-theme='dark'] {
+  /* surfaces */
+  --bg: var(--st-app-page);
+  --surface: var(--st-app-surface);
+  --surface-2: var(--st-app-sub);
+  --head-tint: var(--st-app-sub);
+  --glass-panel: var(--st-app-surface);
+  /* lines: decorative lines stay subtle; field edges keep 3:1 (WCAG 1.4.11) */
+  --line: var(--st-app-line);
+  --line-2: var(--st-app-line);
+  --line-soft: var(--st-app-line);
+  --eit-border-map: var(--st-app-line);
+  --field-line: var(--st-app-edge);
+  --eit-border-input: var(--st-app-edge);
+  --eit-border-tabs: var(--st-app-edge);
+  /* text */
+  --fg: var(--st-app-ink);
+  --fg-2: var(--st-app-soft);
+  --muted: var(--st-app-muted);
+  --eit-ink-app: var(--st-app-ink);
+  --eit-ink-dialog: var(--st-app-ink);
+  --eit-muted-dialog: var(--st-app-soft);
+  /* brand on dark: links, selection, hover */
+  --brand-deep: var(--st-app-link);
+  --eit-link: var(--st-app-link);
+  --eit-link-hover: var(--st-app-link-hover);
+  --hover-ink: var(--st-app-select-fg);
+  --hover-tint: var(--st-app-hover);
+  --menu-on: var(--st-app-select-bg);
+  --eit-active-bg: var(--st-app-select-bg);
+  --eit-select-bg: var(--st-app-select-bg);
+  --eit-select-ring: var(--st-app-select-ring);
+  --eit-select-fg: var(--st-app-select-fg);
+  /* design variables its own dark block forgot (rules use them directly) */
+  --eit-hairline: var(--st-app-line);
+  --eit-divider-soft: var(--st-app-line);
+  --eit-card-ring: var(--st-app-line);
+  --eit-border: var(--st-app-line);
+  --eit-border-soft: var(--st-app-line);
+  --eit-border-chip: var(--st-app-line);
+  --eit-border-tile: var(--st-app-line);
+  --eit-surface-page: var(--st-app-page);
+  --eit-surface-sub: var(--st-app-sub);
+  --eit-hover-surface: var(--st-app-sub);
+  --eit-hover-green: var(--st-app-hover);
+  --eit-fefdfe: var(--st-app-surface);
+  --eit-menu-on: var(--st-app-select-bg);
+  --eit-ink-900: var(--st-app-ink);
+  --eit-ink-950: var(--st-app-ink);
+  --eit-ink-soft: var(--st-app-soft);
+  --eit-muted: var(--st-app-muted);
+  --eit-muted-2: var(--st-app-muted);
+  /* status colours: the design uses them for text and fills; on dark they keep their hue at a
+     lightness that reads 4.5:1 or more on the dark surfaces and tints (WCAG AA) */
+  --green: oklch(from var(--vs-running) 0.75 c h);
+  --blue: oklch(from var(--vs-idle) 0.72 c h);
+  --red: oklch(from var(--vs-stop) 0.72 c h);
+  --teal: oklch(from var(--vs-towed) 0.76 c h);
+  --purple: oklch(from #8e2de2 0.72 c h);
+  /* pastel tints: the design's own dark tint values (its --green-bg … in [data-theme='dark']),
+     written out because --green-bg itself points at --eit-tint-green in light scopes */
+  --eit-tint-green: #133528;
+  --eit-tint-blue: #17284a;
+  --eit-tint-red: #3d1a1c;
+  --eit-tint-amber: #3a2f10;
+  --eit-tint-violet: #271d47;
+}
+
+/* The design sets its form and table variables again on its dialogs and drawers. */
+:is(div, section)[data-st][data-theme='dark']
+  :is(.td-drawerx, .td-confirm, .td-manage, .gp-acct__pop) {
+  --mg-input: var(--st-app-input);
+  --mg-field-line: var(--st-app-edge);
+  --mg-head: var(--st-app-sub);
+}
+
+/* Colours chosen in code (hand-made variables, not from the converter). */
+:root[data-theme='dark'] {
+  /* developer-provided details / nearby icons (grid/popups/kit.tsx) */
+  --st-ico-dark: var(--st-app-soft);
+  /* "No Trans" pill (shared/StatusPills.tsx): black → light grey */
+  --st-notrans-dot: var(--vs-notrans);
+  --st-notrans-fg: var(--vs-notrans);
+  /* speedometer / gauge empty track (speedometer, VehPanel, central/parts) */
+  --st-gauge-track: var(--st-app-line);
+  /* text in the Leaflet files the converter skips (grid/popups Details, Nearby, Immob) */
+  --st-text-soft: var(--st-app-soft);
+  --st-text-muted: var(--st-app-muted);
+  /* Immobilizer's grey "Not set" chip (grid/popups/Immob.tsx): white text needs a darker grey */
+  --st-chip-grey: var(--st-app-line);
+}
+
+/* Contrast fixes (WCAG AA, measured on the pages). */
+/* The design blends some muted labels 70-75% toward the surface: on dark that drops them under
+   4.5:1, so they take the plain muted colour. */
+:is(div, section)[data-st][data-theme='dark']
+  :is(
+    .td-card__meta,
+    .td-card__sub,
+    .td-avd__fields dt,
+    .td-avd__alert-head p,
+    .vx-panel__head .vt-sub,
+    .vd-odo__today small,
+    .vd-odo__card small
+  ) {
+  color: var(--muted);
+}
+/* Tile captions take the tile's tone (often the brand green, which also fills buttons): as text
+   they keep its hue at a readable lightness. */
+:is(div, section)[data-st][data-theme='dark'] .td-tile__caption {
+  color: oklch(from var(--tone) 0.75 c h);
+}
+:is(div, section)[data-st][data-theme='dark'] .td-tile__label {
+  color: var(--fg-2);
+}
+/* Solid pills and count badges carry white text: they keep the design's original, darker hues
+   (the lighter dark-theme hues are for text and outlines). */
+:is(div, section)[data-st][data-theme='dark'] :is(.td-pill--solid, .tk-bell__count) {
+  --green: var(--vs-running);
+  --blue: var(--vs-idle);
+  --red: var(--vs-stop);
+  --teal: var(--vs-towed);
+  --purple: #8e2de2;
+}
+/* Manage's green pill text uses the brand green directly, set by a rule eight classes deep
+   (.st-manage .td-manage:has(…) .td-mg__table .td-pill.tone-green): !important is the plain way
+   to change that one variable in dark without matching its selector. */
+:is(div, section)[data-st][data-theme='dark'] .td-pill.tone-green {
+  --mgx-pill: var(--green) !important;
+}
+
+/* Maps (Leaflet), dark theme only. CARTO's dark tiles need an API key (IT-0072), so street-style
+   tiles (OpenStreetMap, HOT, CyclOSM, OpenTopoMap, Esri streets, Google roadmap / terrain) are
+   inverted and their hues turned back: dark land, light roads and labels, colours kept. Imagery
+   (Esri World_Imagery, its /Reference/ road and label overlays, Google satellite lyrs=s and
+   hybrid lyrs=y) is a photo and stays as it is. */
+:root[data-theme='dark'] [data-st] .leaflet-container {
+  background: var(--st-app-sub);
+}
+:root[data-theme='dark']
+  [data-st]
+  img.leaflet-tile:not([src*='World_Imagery']):not([src*='/Reference/']):not([src*='lyrs=s']):not(
+    [src*='lyrs=y']
+  ) {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.7);
+}
+:root[data-theme='dark'] [data-st] .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--st-app-surface) 80%, transparent);
+  color: var(--st-app-muted);
+}
+:root[data-theme='dark'] [data-st] .leaflet-control-attribution a {
+  color: var(--st-app-link);
+}
+:root[data-theme='dark'] [data-st] :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
+  background: var(--st-app-elevated);
+  color: var(--st-app-ink);
+}
+
+/* Vehicle Details › activity cards: the "% of today" figure is the raw status colour; as text it
+   keeps its hue at a readable lightness. */
+:is(div, section)[data-st][data-theme='dark'] .vd-act__text em {
+  color: oklch(from var(--act) 0.75 c h);
+}
+/* Three spots that also miss 4.5:1 in the light design; fixed for dark only:
+   the tickets bell count (white on bright red), the grey "Not set from the platform" chip (white
+   on mid grey) and the switch's inactive ON / OFF label. */
+:is(div, section)[data-st][data-theme='dark'] .tk-bell__count {
+  --red: var(--danger-fill);
+}
+/* Grid View's popups sit outside the [data-st] scopes, hence :root here. */
+:root[data-theme='dark'] .pp-gchip.pp-gchip {
+  background: var(--st-app-line);
+}
+:root[data-theme='dark'] .im2-sw:not(.on) .lb-on,
+:root[data-theme='dark'] .im2-sw.on .lb-off {
+  color: var(--fg-2);
+}
+
+/* Grid View (11 Dec 2026, the developer's request): the card area sits on the same dark page
+   colour as the header row above it (the design's #F7F8FA page took the darker "sub" shade). */
+:is(div, section)[data-st][data-theme='dark'].st-grid {
+  background: var(--st-app-page);
+}

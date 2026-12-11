@@ -1,144 +1,107 @@
-// IT-0036. Administration › Ticket Management, rebuilt in React from Ticket-Management.html, removed in IT-0037 (git history)
-// (the reference, IT-0030 to IT-0034): same markup, texts and behaviour, without the iframe.
-// Data and actions: useTicketData (Neon through @iotify/data, rules from ../../tickets.ts).
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ScreenContext } from '@iotify/app-kit';
-import type { DemoAlert } from '../../tickets';
+// Administration › Ticket Management in the approved design (IT-0086 on dev/heeba, Heeba's request,
+// 8 Dec 2026): TICKET_MANAGEMENT_STANDALONE.html › "Contact Support screen" — top bar (scope, Open /
+// Resolved / All, search, filters, Create Support Ticket), ticket list with All / Unread / Read,
+// conversation, details with progress steps, create drawer and filter pop-up.
+// The design decides the look; the live module decides functionality and data: tickets, history,
+// attachments, settings, priority (the severity scale), Source and alert type, SLA, assign, resolve,
+// reopen, edit, delete, notifications, Reports and Settings (useTicketData, rules in ../../tickets.ts).
+// Before IT-0086 the page was IT-0036's card grid (git history).
+import { useEffect, useMemo, useState } from 'react';
+import { useDetailTitle, type ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
 import { TkIcon } from './icons';
-import { Detail } from './Detail';
-import { AlertsDialog, DeleteConfirm, NoteDialog, Portal, TicketForm } from './dialogs';
-import {
-  CATEGORIES,
-  PRIORITIES,
-  PRIORITY,
-  Pill,
-  ROLE_TEXT,
-  STATUS,
-  STATUSES,
-  eventLook,
-  fmt,
-  left,
-  ms,
-  shortId,
-} from './format';
-import { useTicketData, type Ticket, type TicketData } from './useTicketData';
+import { DeleteConfirm, NoteDialog, Portal } from './dialogs';
+import { CATEGORIES, PRIORITIES, PRIORITY, STATUSES, eventLook, isActive, sentence, shortId } from './format';
+import { useTicketData, type Ticket } from './useTicketData';
 import { ReportsView, SettingsView } from './views';
+import { TicketDrawer } from './TicketDrawer';
+import { Chat, Info, isUnreadEvent, lastChange } from './Conversation';
+import { SupportCentre } from './SupportCentre';
+import {
+  ANY_DATE,
+  DateFilter,
+  Dropdown,
+  MultiSelect,
+  RIcon,
+  StatusPill,
+  ago,
+  dayOf,
+  rangeOf,
+  useOutside,
+  whenShort,
+  type DateRange,
+} from './ref-ui';
 import './tickets.css';
 import './tickets.fix.css';
+import './ref.css';
+import '../shared/header-26.css';
+import { FilterCount } from '../shared/FilterCount';
+import '../shared/compact-spacing.css';
+import { useT } from '@iotify/ui';
+import { NS, authorText, historyText } from './locales';
 
 type View = 'tickets' | 'reports' | 'settings';
 type Dialog =
-  | { kind: 'form'; ticket: Ticket | null; alert?: DemoAlert }
-  | { kind: 'alerts' }
+  | { kind: 'form'; ticket: Ticket | null; preset?: Parameters<typeof TicketDrawer>[0]['preset'] }
   | { kind: 'note'; ticket: Ticket; note: 'resolve' | 'reopen' }
   | { kind: 'delete'; ticket: Ticket }
   | null;
 
-const TILES: {
-  id: string;
-  label: string;
-  tone: string;
-  icon: string;
-  cap: string;
-  count: (d: TicketData) => number;
-}[] = [
-  {
-    id: 'all',
-    label: 'Total Tickets',
-    tone: 'brand',
-    icon: 'ticket',
-    cap: 'All time',
-    count: (d) => d.tickets.length,
-  },
-  {
-    id: 'Open',
-    label: 'Open',
-    tone: 'blue',
-    icon: 'open',
-    cap: 'Waiting for action',
-    count: (d) => countStatus(d, 'Open'),
-  },
-  {
-    id: 'In Progress',
-    label: 'In Progress',
-    tone: 'purple',
-    icon: 'progress',
-    cap: 'Being worked on',
-    count: (d) => countStatus(d, 'In Progress'),
-  },
-  {
-    id: 'On Hold',
-    label: 'On Hold',
-    tone: 'amber',
-    icon: 'hold',
-    cap: 'Waiting on others',
-    count: (d) => countStatus(d, 'On Hold'),
-  },
-  {
-    id: 'overdue',
-    label: 'Overdue',
-    tone: 'red',
-    icon: 'warn',
-    cap: 'SLA breached',
-    count: (d) => d.tickets.filter((t) => t.overdue).length,
-  },
-  {
-    id: 'Resolved',
-    label: 'Resolved',
-    tone: 'green',
-    icon: 'done',
-    cap: 'Resolved or closed',
-    count: (d) => countStatus(d, 'Resolved') + countStatus(d, 'Closed'),
-  },
-];
-const countStatus = (d: TicketData, s: string) => d.tickets.filter((t) => t.status === s).length;
-const TABS = [
-  { id: 'all', label: 'All' },
-  ...STATUSES.map((s) => ({ id: s as string, label: s as string })),
-  { id: 'overdue', label: 'Overdue' },
-];
-
 interface Filters {
-  tab: string;
-  q: string;
-  priority: string;
-  category: string;
-  source: string;
+  created: DateRange;
+  updated: DateRange;
+  id: string;
+  req: string[];
+  veh: string[];
+  status: string[];
+  cat: string[];
+  prio: string[];
+  src: string[];
+  asg: string[];
 }
-function filterTickets(tickets: Ticket[], f: Filters) {
-  const q = f.q.trim().toLowerCase();
-  return tickets
-    .filter((t) => {
-      if (f.tab === 'overdue' ? !t.overdue : f.tab !== 'all' && t.status !== f.tab) return false;
-      if (f.priority && t.priority !== f.priority) return false;
-      if (f.category && t.category !== f.category) return false;
-      if (f.source && t.source !== f.source) return false;
-      if (
-        q &&
-        [shortId(t.id), t.subject, t.plate, t.category, t.assignee, t.alert_type]
-          .join(' ')
-          .toLowerCase()
-          .indexOf(q) < 0
-      )
-        return false;
-      return true;
-    })
-    .sort((a, b) => ms(b.created_at) - ms(a.created_at));
-}
+const NO_FILTERS: Filters = {
+  created: ANY_DATE,
+  updated: ANY_DATE,
+  id: '',
+  req: [],
+  veh: [],
+  status: [],
+  cat: [],
+  prio: [],
+  src: [],
+  asg: [],
+};
+const countFilters = (f: Filters) =>
+  [
+    f.created.mode !== 'any',
+    f.updated.mode !== 'any',
+    !!f.id.trim(),
+    f.req,
+    f.veh,
+    f.status,
+    f.cat,
+    f.prio,
+    f.src,
+    f.asg,
+  ].filter((x) => (Array.isArray(x) ? x.length > 0 : x)).length;
+const inRange = (day: string, r: DateRange) => {
+  const [a, b] = rangeOf(r);
+  return (!a || day >= a) && (!b || day <= b);
+};
 
 export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
+  const t = useT(NS);
+  const tx = t;
   const { data, apply } = useTicketData(companyId, readOnly);
+  // The page opens on the Support Centre landing page; its links open the ticket screen.
+  const [landing, setLanding] = useState(true);
   const [view, setView] = useState<View>('tickets');
-  const [filters, setFilters] = useState<Filters>({
-    tab: 'all',
-    q: '',
-    priority: '',
-    category: '',
-    source: '',
-  });
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [scope, setScope] = useState<'mine' | 'all' | null>(null);
+  const [tab, setTab] = useState<'open' | 'resolved' | 'all'>('all');
+  const [read, setRead] = useState<'all' | 'unread' | 'read'>('all');
+  const [q, setQ] = useState('');
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [draft, setDraft] = useState<Filters | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
   const [editSettings, setEditSettings] = useState(false);
@@ -146,11 +109,11 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   const [toastMsg, setToastMsg] = useState<{ text: string; error: boolean; n: number } | null>(
     null,
   );
-  const bellBox = useRef<HTMLDivElement>(null);
+  const bellBox = useOutside(bell, () => setBell(false));
+  const filterBox = useOutside(!!draft, () => setDraft(null));
 
-  const list = useMemo(() => filterTickets(data.tickets, filters), [data.tickets, filters]);
-  const find = (id: string | null) => data.tickets.find((t) => t.id === id);
-
+  // Support team starts on everyone's tickets, requesters on their own (the reference's default).
+  const sc = scope ?? (data.role === 'agent' ? 'all' : 'mine');
   const toast = (text: string, error = false) =>
     setToastMsg((p) => ({ text, error, n: (p?.n ?? 0) + 1 }));
   useEffect(() => {
@@ -159,422 +122,681 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     return () => clearTimeout(timer);
   }, [toastMsg]);
 
-  // As in the original, on each new data: keep the selection if it still exists, else the first ticket.
+  const unread = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const e of data.events)
+      if (isUnreadEvent(e, data)) m.set(e.ticket_id, (m.get(e.ticket_id) ?? 0) + 1);
+    return m;
+  }, [data]);
+  // Opening a ticket (its card or a notification) marks its new messages read for this user.
+  const open = (id: string) => {
+    setSelected(id);
+    if (unread.has(id) && !data.readOnly)
+      apply({ kind: 'read', id }).catch((msg: string) => toast(String(msg), true));
+  };
+  const isMine = (t: Ticket) =>
+    (t.reporter_id != null && t.reporter_id === data.userId) || t.assignee === data.user;
+  const updatedAt = (t: Ticket) => lastChange(t, data).at;
+
+  // Scope + search + filters (the tab counts), then the tab and read choice (the list).
+  const base = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    const f = filters;
+    return data.tickets
+      .filter((t) => {
+        if (sc === 'mine' && !isMine(t)) return false;
+        if (
+          s &&
+          ![shortId(t.id), t.subject, t.plate, t.category, t.assignee, t.alert_type]
+            .join(' ')
+            .toLowerCase()
+            .includes(s)
+        )
+          return false;
+        if (f.id.trim() && !shortId(t.id).toLowerCase().includes(f.id.trim().toLowerCase()))
+          return false;
+        if (f.req.length && !f.req.includes(t.reporter || '—')) return false;
+        if (f.veh.length && !f.veh.includes(t.asset_id ?? '')) return false;
+        if (
+          f.status.length &&
+          !f.status.some((x) => (x === 'Overdue' ? t.overdue : t.status === x))
+        )
+          return false;
+        if (f.cat.length && !f.cat.includes(t.category)) return false;
+        if (f.prio.length && !f.prio.includes(t.priority ?? '')) return false;
+        if (f.src.length && !f.src.includes(t.source ?? 'Manual')) return false;
+        if (f.asg.length && !f.asg.includes(t.assignee || 'Unassigned')) return false;
+        if (f.created.mode !== 'any' && !inRange(dayOf(t.created_at), f.created)) return false;
+        if (f.updated.mode !== 'any' && !inRange(dayOf(updatedAt(t)), f.updated)) return false;
+        return true;
+      })
+      .sort((a, b) => Date.parse(updatedAt(b) ?? '') - Date.parse(updatedAt(a) ?? ''));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, sc, q, filters]);
+  const counts = {
+    open: base.filter((t) => isActive(t)).length,
+    resolved: base.filter((t) => !isActive(t)).length,
+    all: base.length,
+  };
+  const list = base.filter(
+    (t) =>
+      (tab === 'all' || (tab === 'open' ? isActive(t) : !isActive(t))) &&
+      (read === 'all' || (read === 'unread' ? unread.has(t.id) : !unread.has(t.id))),
+  );
+  const cur = data.tickets.find((t) => t.id === selected) ?? null;
+
+  // Keep the selection while it is listed, else the first ticket of the list.
   useEffect(() => {
-    if (!data.tickets.some((t) => t.id === selected)) setSelected(list[0]?.id ?? null);
+    if (!list.some((t) => t.id === selected)) setSelected(list[0]?.id ?? null);
     if (view === 'settings' && !data.can.settings) setView('tickets');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }, [data, sc, tab, read, q, filters]);
 
-  // Clicking outside the notification list or pressing Escape closes it; Escape also closes dialogs.
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (bell && bellBox.current && !bellBox.current.contains(e.target as Node)) setBell(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setDialog(null);
-        setBell(false);
-      }
-    };
-    document.addEventListener('click', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('click', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [bell]);
-
-  const setFilter = (patch: Partial<Filters>) => {
-    setFilters((f) => ({ ...f, ...patch }));
-    setPage(1);
+  // Support Centre: the user's own tickets, newest change first; a ticket opens on the ticket screen.
+  const mine = useMemo(
+    () =>
+      data.tickets
+        .filter(isMine)
+        .sort((a, b) => Date.parse(updatedAt(b) ?? '') - Date.parse(updatedAt(a) ?? '')),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data],
+  );
+  const showTicket = (id: string) => {
+    setLanding(false);
+    setView('tickets');
+    setScope('mine');
+    setTab('all');
+    setRead('all');
+    setQ('');
+    setFilters(NO_FILTERS);
+    open(id);
   };
-  const pages = Math.max(1, Math.ceil(list.length / pageSize));
-  const current = Math.min(page, pages);
-  const rows = list.slice((current - 1) * pageSize, current * pageSize);
+  const toLanding = () => {
+    setDraft(null);
+    setBell(false);
+    setDialog(null);
+    setEditSettings(false);
+    setView('tickets');
+    setLanding(true);
+  };
+  // The ticket screen shows the shell's own breadcrumb: "← Support Centre › Support Tickets"
+  // (Heeba's choice). The shell's back link re-opens this same page address, so the click is
+  // caught here and brings the landing page back.
+  useDetailTitle(landing ? null : t('page.tickets'));
+  useEffect(() => {
+    if (landing) return;
+    const click = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('.ui-ph__back')) toLanding();
+    };
+    document.addEventListener('click', click, true);
+    return () => document.removeEventListener('click', click, true);
+  }, [landing]);
+  // Escape on the ticket screen goes back to the Support Centre (the design), unless a pop-up is
+  // open (it closes first) or the user is typing.
+  useEffect(() => {
+    if (landing || dialog || draft || bell) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          el.isContentEditable)
+      )
+        return;
+      if (document.querySelector('.st-tickets [role="listbox"], .st-tickets [role="dialog"]'))
+        return;
+      toLanding();
+    };
+    // Capture on the window runs before any pop-up's own Escape handler, and a listener added
+    // while that Escape is still being handled (a drawer just closed) does not see it.
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [landing, dialog, draft, bell]);
+
+  const fCount = countFilters(filters);
+  const opts = useMemo(() => {
+    const uniq = (xs: string[]) =>
+      [...new Set(xs)].sort((a, b) => a.localeCompare(b)).map((x) => ({ value: x, label: x }));
+    return {
+      req: uniq(data.tickets.map((t) => t.reporter || '—')),
+      veh: data.vehicles.map((v) => ({ value: v.id, label: v.plate })),
+      status: [...STATUSES, 'Overdue'].map((s) => ({ value: s, label: sentence(s) })),
+      cat: CATEGORIES.map((c) => ({ value: c, label: sentence(c) })),
+      prio: PRIORITIES.map((p) => ({ value: p, label: sentence(p) })),
+      src: ['Manual', 'Alert'].map((s) => ({ value: s, label: sentence(s) })),
+      asg: uniq(data.tickets.map((t) => t.assignee || 'Unassigned')).map((o) => ({
+        ...o,
+        label: o.value === 'Unassigned' ? sentence(o.value) : o.label,
+      })),
+    };
+  }, [data.tickets, data.vehicles]);
   const n = data.notifications.length;
-  const views: [View, string][] = [
-    ['tickets', 'Tickets'],
-    ['reports', 'Reports'],
-    ...(data.can.settings ? [['settings', 'Settings'] as [View, string]] : []),
-  ];
   const closeDialog = () => setDialog(null);
+  const fd = draft ?? filters;
+  const setFd = (patch: Partial<Filters>) => setDraft((p) => ({ ...(p ?? filters), ...patch }));
 
-  return (
-    <SmartTrackPage scope="st-tickets">
-      <section className="td-card">
-        <header className="td-card__head">
-          <span className="td-badge td-badge--solid tone-brand">
-            <TkIcon name="ticket" />
-          </span>
-          <div className="td-card__titles">
-            <h2 className="td-card__title">Ticket Management</h2>
-            <p className="td-card__sub">
-              <span id="who">{ROLE_TEXT[data.role] ?? ''}</span>{' '}
-              <span className="td-pill tone-amber">Demo data</span>
-            </p>
-          </div>
-          <div className="td-card__right">
-            <div className="td-seg" role="tablist" id="views">
-              {views.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === id}
-                  className={`td-seg__btn${view === id ? ' is-active' : ''}`}
-                  data-view={id}
-                  onClick={() => {
-                    setView(id);
-                    setEditSettings(false);
-                    setBell(false);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="tk-bell" ref={bellBox}>
-              <button
-                type="button"
-                className="td-icon-btn"
-                id="btn-bell"
-                aria-haspopup="true"
-                aria-expanded={bell}
-                aria-label={`Notifications: ${n} new`}
-                onClick={() => setBell((b) => !b)}
-              >
-                <TkIcon name="bell" size={18} />
-                {n > 0 && <span className="tk-bell__count">{n > 9 ? '9+' : n}</span>}
-              </button>
-              <div id="bell-pop">
-                {bell && (
-                  <div className="tk-pop" role="dialog" aria-label="Notifications">
-                    <div className="tk-pop__head">
-                      Notifications ({n})
-                      {n > 0 && !data.readOnly && (
-                        <button
-                          type="button"
-                          className="td-btn td-btn--ghost"
-                          id="btn-seen"
-                          style={{ minHeight: 28, padding: '0 10px' }}
-                          onClick={() =>
-                            apply({ kind: 'seen' }).then(
-                              () => {
-                                setBell(false);
-                                toast('All notifications marked as read');
-                              },
-                              (msg: string) => toast(msg, true),
-                            )
-                          }
-                        >
-                          Mark all as read
-                        </button>
-                      )}
-                    </div>
-                    {n ? (
-                      <ul className="tk-pop__list">
-                        {data.notifications.map((e) => {
-                          const [icon, tone] = eventLook(e);
-                          return (
-                            <li key={e.id}>
-                              <button
-                                type="button"
-                                data-goto={e.ticket_id}
-                                onClick={() => {
-                                  setView('tickets');
-                                  setFilters((f) => ({ ...f, tab: 'all' }));
-                                  setBell(false);
-                                  setSelected(e.ticket_id);
-                                }}
-                              >
-                                <span
-                                  className={`td-badge td-badge--solid td-badge--sm tone-${tone}`}
-                                >
-                                  <TkIcon name={icon} size={12} />
-                                </span>
-                                <span>
-                                  <strong>
-                                    {shortId(e.ticket_id)} · {e.author}
-                                  </strong>
-                                  <p>{e.body}</p>
-                                  <small>{fmt(e.created_at)}</small>
-                                </span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : (
-                      <div className="tk-empty">
-                        <TkIcon name="inbox" size={28} />
-                        You are up to date
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-            {data.can.create && (
-              <>
-                <button
-                  type="button"
-                  className="td-btn td-btn--ghost"
-                  id="btn-alert"
-                  onClick={() => setDialog({ kind: 'alerts' })}
-                >
-                  <TkIcon name="siren" />
-                  From Alert
-                </button>
-                <button
-                  type="button"
-                  className="td-btn td-btn--primary"
-                  id="btn-new"
-                  onClick={() => setDialog({ kind: 'form', ticket: null })}
-                >
-                  <TkIcon name="plus" />
-                  New Ticket
-                </button>
-              </>
-            )}
-          </div>
-        </header>
-      </section>
-
-      <div id="view-tickets" hidden={view !== 'tickets'}>
-        <div className="td-tiles tk-tiles" id="tiles" style={{ marginBottom: 10 }}>
-          {TILES.map((k) => (
+  const bar = (
+    <div className="tr-card tr-bar">
+      <div className="tr-bar__left">
+        <Dropdown
+          className="tr-dd--scope"
+          value={sc}
+          label={t('bar.scope')}
+          placeholder={t('bar.mine')}
+          options={[
+            { value: 'mine', label: t('bar.mine') },
+            { value: 'all', label: t('bar.all') },
+          ]}
+          onChange={(v) => setScope(v as 'mine' | 'all')}
+        />
+        <div className="tr-tabs" role="tablist" aria-label={t('bar.statusTabs')}>
+          {(
+            [
+              ['open', t('bar.tabOpen')],
+              ['resolved', t('bar.tabResolved')],
+              ['all', t('bar.tabAll')],
+            ] as const
+          ).map(([k, label]) => (
             <button
-              key={k.id}
+              key={k}
               type="button"
-              className={`td-tile is-clickable tone-${k.tone}${filters.tab === k.id ? ' is-active' : ''}`}
-              data-tab={k.id}
-              onClick={() => setFilter({ tab: k.id })}
+              role="tab"
+              aria-selected={tab === k}
+              className={`tr-tab${tab === k ? ' is-on' : ''}`}
+              onClick={() => {
+                setTab(k);
+                setView('tickets');
+              }}
             >
-              <span className="td-badge td-badge--lg td-badge--solid">
-                <TkIcon name={k.icon} size={18} />
-              </span>
-              <span className="td-tile__label">{k.label}</span>
-              <span className="td-tile__value">{data.loading ? '–' : k.count(data)}</span>
-              <span className="td-tile__caption">{k.cap}</span>
+              {label}
+              <em>{data.loading ? '–' : counts[k]}</em>
             </button>
           ))}
         </div>
-        <div className="tk-layout">
-          <section className="td-card">
-            <header className="td-card__head">
-              <span className="td-badge td-badge--solid tone-brand">
-                <TkIcon name="list" />
-              </span>
-              <div className="td-card__titles">
-                <h2 className="td-card__title" id="list-title">
-                  Tickets ({list.length})
-                </h2>
-                <p className="td-card__sub">
-                  Device, SIM, installation and service issues for every vehicle.
-                </p>
-              </div>
-            </header>
-            <div className="td-card__body">
-              <div className="tk-bar">
-                <div className="td-seg" role="tablist" id="tabs">
-                  {TABS.map((t) => (
+        <span className="tr-demo" title={t('common.demoTitle')}>
+          {t('common.demo')}
+        </span>
+      </div>
+      <div className="tr-bar__right">
+        <div className="tr-bar__tools">
+          <label className="tr-search">
+            <RIcon name="search" size={14} />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('bar.search')}
+              aria-label={t('bar.searchAria')}
+            />
+            {q && (
+              <button
+                type="button"
+                className="tr-search__x"
+                aria-label={t('bar.clearSearch')}
+                onClick={() => setQ('')}
+              >
+                <RIcon name="x" size={12} />
+              </button>
+            )}
+          </label>
+          <button
+            type="button"
+            className={`tr-fbtn${fCount || draft ? ' is-on' : ''}`}
+            title={fCount ? t('bar.filtersOn', { n: fCount }) : t('bar.filters')}
+            aria-label={fCount ? t('bar.filtersOn', { n: fCount }) : t('bar.filters')}
+            aria-expanded={!!draft}
+            onClick={() => setDraft(draft ? null : filters)}
+          >
+            <RIcon name="funnel" size={14} />
+            <FilterCount n={fCount} />
+          </button>
+          <button
+            type="button"
+            className={`tr-ibtn${view === 'reports' ? ' is-on' : ''}`}
+            title={t('bar.reports')}
+            aria-label={t('bar.reports')}
+            aria-pressed={view === 'reports'}
+            onClick={() => setView(view === 'reports' ? 'tickets' : 'reports')}
+          >
+            <RIcon name="chart" size={14} />
+          </button>
+          {data.can.settings && (
+            <button
+              type="button"
+              className={`tr-ibtn${view === 'settings' ? ' is-on' : ''}`}
+              title={t('bar.settings')}
+              aria-label={t('bar.settings')}
+              aria-pressed={view === 'settings'}
+              onClick={() => {
+                setView(view === 'settings' ? 'tickets' : 'settings');
+                setEditSettings(false);
+              }}
+            >
+              <RIcon name="gear" size={14} />
+            </button>
+          )}
+          <div className="tr-bell" ref={bellBox}>
+            <button
+              type="button"
+              className={`tr-ibtn${bell ? ' is-on' : ''}`}
+              title={t('bar.notifications')}
+              aria-haspopup="true"
+              aria-expanded={bell}
+              aria-label={t('bar.notificationsNew', { n })}
+              onClick={() => setBell((b) => !b)}
+            >
+              <RIcon name="bell" size={14} />
+              {n > 0 && <em>{n > 9 ? '9+' : n}</em>}
+            </button>
+            {bell && (
+              <div className="tr-bellpop" role="dialog" aria-label={t('bar.notifications')}>
+                <div className="tr-bellpop__head">
+                  <b>{t('bar.notificationsN', { n })}</b>
+                  {n > 0 && !data.readOnly && (
                     <button
-                      key={t.id}
                       type="button"
-                      role="tab"
-                      aria-selected={filters.tab === t.id}
-                      className={`td-seg__btn${filters.tab === t.id ? ' is-active' : ''}`}
-                      data-tab={t.id}
-                      onClick={() => setFilter({ tab: t.id })}
+                      className="tr-link"
+                      onClick={() =>
+                        apply({ kind: 'seen' }).then(
+                          () => {
+                            setBell(false);
+                            toast(t('bar.allRead'));
+                          },
+                          (msg: string) => toast(msg, true),
+                        )
+                      }
                     >
-                      {t.label}
+                      {t('bar.markAllRead')}
                     </button>
-                  ))}
+                  )}
                 </div>
-                <div className="tk-row">
-                  <label className="td-gv__search">
-                    <TkIcon name="search" />
-                    <input
-                      type="search"
-                      id="q"
-                      placeholder="Search ticket, plate, subject…"
-                      aria-label="Search tickets"
-                      value={filters.q}
-                      onChange={(e) => setFilter({ q: e.target.value })}
-                    />
-                  </label>
-                  <select
-                    className="tk-sel"
-                    id="f-priority"
-                    aria-label="Priority"
-                    value={filters.priority}
-                    onChange={(e) => setFilter({ priority: e.target.value })}
-                  >
-                    <option value="">All priorities</option>
-                    {PRIORITIES.map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
-                  <select
-                    className="tk-sel"
-                    id="f-category"
-                    aria-label="Category"
-                    value={filters.category}
-                    onChange={(e) => setFilter({ category: e.target.value })}
-                  >
-                    <option value="">All categories</option>
-                    {CATEGORIES.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                  <select
-                    className="tk-sel"
-                    id="f-source"
-                    aria-label="Source"
-                    value={filters.source}
-                    onChange={(e) => setFilter({ source: e.target.value })}
-                  >
-                    <option value="">All sources</option>
-                    <option>Manual</option>
-                    <option>Alert</option>
-                  </select>
-                </div>
-              </div>
-              <div className="tk-cards" id="rows" aria-label="Tickets">
-                {data.loading || data.error ? (
-                  <div
-                    className="td-empty"
-                    {...(data.error ? { role: 'alert', style: { color: 'var(--danger)' } } : {})}
-                  >
-                    {data.error ? `Tickets could not be loaded: ${data.error}` : 'Loading tickets…'}
-                  </div>
-                ) : rows.length ? (
-                  rows.map((t) => (
-                    <TicketCard
-                      key={t.id}
-                      t={t}
-                      files={data.attachments.filter((f) => f.ticket_id === t.id).length}
-                      active={selected === t.id}
-                      onSelect={() => setSelected(t.id)}
-                      onEdit={() => setDialog({ kind: 'form', ticket: t })}
-                      onDelete={() => setDialog({ kind: 'delete', ticket: t })}
-                    />
-                  ))
+                {n ? (
+                  <ul className="tr-bellpop__list">
+                    {data.notifications.map((e) => {
+                      const [icon, tone] = eventLook(e);
+                      return (
+                        <li key={e.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setView('tickets');
+                              setTab('all');
+                              setRead('all');
+                              setScope('all');
+                              setBell(false);
+                              open(e.ticket_id);
+                            }}
+                          >
+                            <span className={`tr-bellpop__icon tone-${tone}`}>
+                              <TkIcon name={icon} size={12} />
+                            </span>
+                            <span>
+                              <b>
+                                {shortId(e.ticket_id)} · {authorText(e.author)}
+                              </b>
+                              <span>{historyText(e.body)}</span>
+                              <small>{whenShort(e.created_at)}</small>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 ) : (
-                  <div className="td-empty">No tickets match these filters.</div>
+                  <div className="tr-empty">
+                    <span className="tr-empty__icon">
+                      <RIcon name="inbox" size={18} />
+                    </span>
+                    {t('bar.upToDate')}
+                  </div>
                 )}
               </div>
-              <div className="tk-pager td-pager">
-                <small id="page-info">
-                  {!(data.loading || data.error) && (
-                    <>
-                      Page <b>{current}</b> of <b>{pages}</b> · {list.length} total
-                    </>
-                  )}
-                </small>
-                <div className="tk-row">
-                  <select
-                    className="tk-sel"
-                    id="page-size"
-                    aria-label="Rows per page"
-                    value={pageSize}
-                    onChange={(e) => {
-                      setPageSize(Number(e.target.value));
-                      setPage(1);
-                    }}
-                  >
-                    <option>10</option>
-                    <option>20</option>
-                    <option>50</option>
-                  </select>
-                  <div className="td-pager__pages" id="pages">
-                    {!(data.loading || data.error) && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={current <= 1}
-                          aria-label="Previous page"
-                          onClick={() => setPage(current - 1)}
-                        >
-                          <TkIcon name="left" size={14} />
-                        </button>
-                        {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-                          <button
-                            key={p}
-                            type="button"
-                            className={p === current ? 'is-active' : undefined}
-                            onClick={() => setPage(p)}
-                          >
-                            {p}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          disabled={current >= pages}
-                          aria-label="Next page"
-                          onClick={() => setPage(current + 1)}
-                        >
-                          <TkIcon name="right" size={14} />
-                        </button>
-                      </>
+            )}
+          </div>
+        </div>
+        {data.can.create && (
+          <button
+            type="button"
+            className="tr-create"
+            onClick={() => setDialog({ kind: 'form', ticket: null })}
+          >
+            <RIcon name="plus" size={14} />
+            <span>{t('bar.create')}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const filterPop = draft && (
+    <div className="tr-filter">
+      <div className="tr-filter__box" role="dialog" aria-label={t('filter.title')} ref={filterBox}>
+        <div className="tr-filter__head">
+          <span>{t('filter.title')}</span>
+          <button
+            type="button"
+            className="tr-x"
+            title={t('common.close')}
+            aria-label={t('common.close')}
+            onClick={() => setDraft(null)}
+          >
+            <RIcon name="x" size={14} />
+          </button>
+        </div>
+        <div className="tr-filter__grid">
+          <div className="tr-filter__col">
+            <DateFilter
+              icon="calendar"
+              title={t('filter.created')}
+              value={fd.created}
+              onChange={(r) => setFd({ created: r })}
+            />
+            <DateFilter
+              icon="calendar"
+              title={t('filter.updated')}
+              value={fd.updated}
+              onChange={(r) => setFd({ updated: r })}
+            />
+          </div>
+          <div className="tr-filter__col">
+            <div className="tr-frow">
+              <span className="tr-ficon">
+                <RIcon name="hash" size={14} />
+              </span>
+              <span className="tr-flabel">{t('filter.ticketId')}</span>
+              <input
+                value={fd.id}
+                onChange={(e) => setFd({ id: e.target.value })}
+                placeholder={t('filter.idPlaceholder')}
+                aria-label={t('filter.ticketId')}
+              />
+            </div>
+            {(
+              [
+                ['req', 'user'],
+                ['veh', 'truck'],
+                ['status', 'status'],
+                ['cat', 'tag'],
+                ['prio', 'flag'],
+                ['src', 'siren'],
+                ['asg', 'user'],
+              ] as const
+            )
+              .map(
+                ([k, icon]) =>
+                  [k, icon, t(`filter.${k}`), t(`filter.${k}All`), t(`filter.${k}Search`)] as const,
+              )
+              .map(([k, icon, label, all, search]) => (
+              <div key={k} className="tr-frow">
+                <span className="tr-ficon">
+                  <RIcon name={icon} size={14} />
+                </span>
+                <span className="tr-flabel">{label}</span>
+                <MultiSelect
+                  label={label}
+                  allText={all}
+                  search={search}
+                  options={opts[k]}
+                  value={fd[k]}
+                  onChange={(v) => setFd({ [k]: v } as Partial<Filters>)}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="tr-filter__foot">
+          <button
+            type="button"
+            className="tr-btn tr-btn--ghost"
+            onClick={() => setDraft(NO_FILTERS)}
+          >
+            {t('common.reset')}
+          </button>
+          <button
+            type="button"
+            className="tr-btn"
+            onClick={() => {
+              setFilters(draft);
+              setDraft(null);
+            }}
+          >
+            {t('common.apply')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const side = (
+    <section className="tr-card tr-side" aria-label={t('list.label')}>
+      <div className="tr-side__head">
+        <div className="tr-reads" role="tablist" aria-label={t('list.readStatus')}>
+          {(
+            [
+              ['all', t('list.all')],
+              ['unread', t('list.unread')],
+              ['read', t('list.read')],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={read === k}
+              className={`tr-read${read === k ? ' is-on' : ''}`}
+              onClick={() => setRead(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {sc === 'all' && !data.loading && !base.some((t) => !isMine(t)) && (
+          <span className="tr-note">{t('list.noOthers')}</span>
+        )}
+      </div>
+      <div className="tr-list" role="list">
+        {data.loading || data.error ? (
+          <div
+            className={`tr-empty${data.error ? ' is-error' : ''}`}
+            role={data.error ? 'alert' : undefined}
+          >
+            {data.error
+              ? t('common.couldNotLoad', { error: data.error })
+              : t('common.loading')}
+          </div>
+        ) : list.length ? (
+          list.map((t) => {
+            const nNew = unread.get(t.id) ?? 0;
+            const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
+            return (
+              <div key={t.id} role="listitem">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-current={selected === t.id}
+                  aria-label={`${shortId(t.id)} · ${t.subject}`}
+                  className={`tr-item${selected === t.id ? ' is-on' : sc === 'all' && isMine(t) ? ' is-mine' : ''}${nNew ? ' is-unread' : ''}`}
+                  onClick={() => open(t.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      open(t.id);
+                    }
+                  }}
+                >
+                  <div className="tr-item__row">
+                    {nNew > 0 && <span className="tr-dot" role="img" aria-label={tx('list.unreadTicket')} />}
+                    <span className="tr-item__id">{shortId(t.id)}</span>
+                    {sc === 'all' && isMine(t) && <span className="tr-own">{tx('list.myTicket')}</span>}
+                    {nNew > 0 && (
+                      <span
+                        className="tr-replies"
+                        title={nNew === 1 ? tx('list.newUpdate') : tx('list.newUpdates', { n: nNew })}
+                      >
+                        <RIcon name="msg" size={10} stroke={2.4} />
+                        {nNew}
+                      </span>
                     )}
+                    <span className="tr-item__time">{ago(updatedAt(t))}</span>
+                  </div>
+                  <span className="tr-item__subj" title={t.subject}>
+                    {t.subject}
+                  </span>
+                  <div className="tr-item__row tr-item__row--foot">
+                    <span className="tr-item__meta">
+                      <span className={`tr-prio tone-${pt}`}>{sentence(t.priority)}</span>
+                      <span>
+                        · <bdi>{t.plate}</bdi>
+                      </span>
+                      {t.source === 'Alert' && <RIcon name="siren" size={11} />}
+                      {t.overdue && <span className="tr-late">{tx('list.overdue')}</span>}
+                    </span>
+                    <StatusPill status={t.status} small />
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
-          <Detail
-            key={selected ?? ''}
-            data={data}
-            ticket={find(selected)}
-            apply={apply}
-            toast={toast}
-            onEdit={(t) => setDialog({ kind: 'form', ticket: t })}
-            onDelete={(t) => setDialog({ kind: 'delete', ticket: t })}
-            onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
-            onReopen={(t) => setDialog({ kind: 'note', ticket: t, note: 'reopen' })}
-          />
-        </div>
+            );
+          })
+        ) : (
+          <div className="tr-empty">
+            <span className="tr-empty__icon">
+              <RIcon name="inbox" size={18} />
+            </span>
+            <b>{t('list.noneTitle')}</b>
+            {q || fCount || read !== 'all' || tab !== 'all'
+              ? t('list.tryAnother')
+              : t('list.willShow')}
+          </div>
+        )}
       </div>
-      {view === 'reports' && <ReportsView data={data} toast={toast} />}
-      {view === 'settings' && (
-        <SettingsView
-          data={data}
-          editing={editSettings}
-          setEditing={setEditSettings}
-          apply={apply}
-          toast={toast}
+    </section>
+  );
+
+  return (
+    <SmartTrackPage scope="st-tickets">
+      {landing ? (
+        <SupportCentre
+          tickets={mine}
+          loading={data.loading}
+          error={data.error}
+          unread={unread}
+          updatedAt={updatedAt}
+          canCreate={data.can.create}
+          onOpenTicket={showTicket}
+          onViewAll={() => setLanding(false)}
+          onCreate={() => {
+            setLanding(false);
+            setDialog({ kind: 'form', ticket: null });
+          }}
         />
+      ) : (
+        <div className="tr">
+          {bar}
+          {filterPop}
+          {view === 'tickets' ? (
+            <div className="tr-cols">
+              {side}
+              {cur ? (
+                <>
+                  <Chat
+                    key={cur.id}
+                    data={data}
+                    ticket={cur}
+                    apply={apply}
+                    toast={toast}
+                    onEdit={(t) => setDialog({ kind: 'form', ticket: t })}
+                    onDelete={(t) => setDialog({ kind: 'delete', ticket: t })}
+                    onReopen={(t) => setDialog({ kind: 'note', ticket: t, note: 'reopen' })}
+                    onFollowUp={(t) =>
+                      setDialog({
+                        kind: 'form',
+                        ticket: null,
+                        preset: {
+                          subject: tx('followUp.subject', { subject: t.subject }).slice(0, 120),
+                          asset_id: t.asset_id ?? '',
+                          category: t.category,
+                          priority: t.priority ?? 'Medium',
+                          description: tx('followUp.description', { id: shortId(t.id) }),
+                        },
+                      })
+                    }
+                  />
+                  <Info
+                    data={data}
+                    ticket={cur}
+                    apply={apply}
+                    toast={toast}
+                    onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
+                  />
+                </>
+              ) : (
+                <div
+                  className="tr-card tr-empty"
+                  style={{ gridColumn: '2 / -1', justifyContent: 'center' }}
+                >
+                  <span className="tr-empty__icon">
+                    <RIcon name="msg" size={18} />
+                  </span>
+                  <b>{t('list.selectTitle')}</b>
+                  {t('list.selectText')}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="tr-panel">
+                {view === 'reports' && (
+                  <ReportsView data={data} toast={toast} onBack={() => setView('tickets')} />
+                )}
+                {view === 'settings' && (
+                  <SettingsView
+                    data={data}
+                    editing={editSettings}
+                    setEditing={setEditSettings}
+                    apply={apply}
+                    toast={toast}
+                    onBack={() => {
+                      setEditSettings(false);
+                      setView('tickets');
+                    }}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {dialog?.kind === 'form' && (
-        <TicketForm
-          key={dialog.ticket?.id ?? dialog.alert?.id ?? 'new'}
+        <TicketDrawer
+          key={dialog.ticket?.id ?? 'new'}
           data={data}
           ticket={dialog.ticket}
-          alert={dialog.alert}
+          preset={dialog.preset}
           apply={apply}
+          toast={toast}
           onClose={closeDialog}
-          onCreated={(id) => {
-            setSelected(id);
-            setFilters((f) => ({ ...f, tab: 'all' }));
-            setPage(1);
-            setView('tickets');
+          onCreated={(id, ids) => {
             closeDialog();
-            toast(`${shortId(id)} created`);
+            setTab('all');
+            setRead('all');
+            setQ('');
+            setFilters(NO_FILTERS);
+            setView('tickets');
+            setSelected(id);
+            toast(
+              ids.length > 1
+                ? t('toast.createdMany', { n: ids.length, ids: ids.map(shortId).join(', ') })
+                : t('toast.created', { id: shortId(id) }),
+            );
           }}
           onSaved={(t) => {
             closeDialog();
-            toast(`${shortId(t.id)} saved`);
+            toast(tx('toast.saved', { id: shortId(t.id) }));
           }}
-        />
-      )}
-      {dialog?.kind === 'alerts' && (
-        <AlertsDialog
-          alerts={data.alerts}
-          onClose={closeDialog}
-          onPick={(a) => setDialog({ kind: 'form', ticket: null, alert: a })}
         />
       )}
       {dialog?.kind === 'note' && (
@@ -586,7 +808,9 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           onDone={() => {
             closeDialog();
             toast(
-              `${shortId(dialog.ticket.id)}${dialog.note === 'resolve' ? ' resolved' : ' reopened'}`,
+              t(dialog.note === 'resolve' ? 'toast.resolved' : 'toast.reopened', {
+                id: shortId(dialog.ticket.id),
+              }),
             );
           }}
         />
@@ -599,7 +823,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           onDone={() => {
             if (selected === dialog.ticket.id) setSelected(null);
             closeDialog();
-            toast(`${shortId(dialog.ticket.id)} deleted`);
+            toast(t('toast.deleted', { id: shortId(dialog.ticket.id) }));
           }}
         />
       )}
@@ -612,135 +836,5 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
         </Portal>
       )}
     </SmartTrackPage>
-  );
-}
-
-function TicketCard({
-  t,
-  files,
-  active,
-  onSelect,
-  onEdit,
-  onDelete,
-}: {
-  t: Ticket;
-  files: number;
-  active: boolean;
-  onSelect: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const st = STATUS[t.status ?? 'Open'] ?? STATUS.Open!;
-  const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
-  return (
-    <article
-      className={`td-gv-card tk-card tone-${pt}${active ? ' is-active' : ''}`}
-      data-id={t.id}
-      tabIndex={0}
-      aria-label={`${shortId(t.id)} · ${t.subject}`}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-    >
-      <div className="td-gv-card__head">
-        <span className={`td-badge td-badge--solid tone-${st.tone}`}>
-          <TkIcon name={st.icon} />
-        </span>
-        <div className="td-gv-card__who">
-          <strong className="tk-id">{shortId(t.id)}</strong>
-          <small>{t.category}</small>
-        </div>
-        <span className={`td-pill td-pill--solid tone-${st.tone}`}>
-          <span className="td-dot" />
-          {t.status}
-        </span>
-      </div>
-      <p className="tk-card__subj" title={t.subject}>
-        {t.subject}
-      </p>
-      <div className="tk-card__tags">
-        <Pill tone={pt} dot>
-          {t.priority}
-        </Pill>
-        {t.source === 'Alert' && <Pill tone="teal">From alert</Pill>}
-        {!!t.escalation_level && <Pill tone="red">Escalated L{t.escalation_level}</Pill>}
-        {!!t.reopen_count && <Pill tone="orange">Reopened ×{t.reopen_count}</Pill>}
-        {files > 0 && <Pill tone="gray">{`${files} file${files > 1 ? 's' : ''}`}</Pill>}
-      </div>
-      <dl className="td-gv-card__fields">
-        <div>
-          <dt>
-            <TkIcon name="truck" size={12} />
-            Plate Number
-          </dt>
-          <dd>{t.plate}</dd>
-        </div>
-        <div>
-          <dt>
-            <TkIcon name="user" size={12} />
-            Assigned To
-          </dt>
-          <dd title={t.assignee ?? ''}>{t.assignee || '—'}</dd>
-        </div>
-        <div>
-          <dt>
-            <TkIcon name="clock" size={12} />
-            SLA Due
-          </dt>
-          <dd>
-            <span className={`tk-due${t.overdue ? ' is-late' : ''}`}>{left(t)}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>
-            <TkIcon name="user" size={12} />
-            Reported By
-          </dt>
-          <dd title={t.reporter ?? ''}>{t.reporter || '—'}</dd>
-        </div>
-      </dl>
-      <div className="td-gv-card__foot">
-        <small>
-          <TkIcon name="clock" size={12} />
-          {fmt(t.created_at)}
-        </small>
-        {(t.can.edit || t.can.delete) && (
-          <span className="tk-actions">
-            {t.can.edit && (
-              <button
-                type="button"
-                className="td-icon-btn td-icon-btn--sm"
-                data-act="edit"
-                aria-label={`Edit ${shortId(t.id)}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit();
-                }}
-              >
-                <TkIcon name="edit" size={15} />
-              </button>
-            )}
-            {t.can.delete && (
-              <button
-                type="button"
-                className="td-icon-btn td-icon-btn--sm tone-red"
-                data-act="delete"
-                aria-label={`Delete ${shortId(t.id)}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete();
-                }}
-              >
-                <TkIcon name="trash" size={15} />
-              </button>
-            )}
-          </span>
-        )}
-      </div>
-    </article>
   );
 }

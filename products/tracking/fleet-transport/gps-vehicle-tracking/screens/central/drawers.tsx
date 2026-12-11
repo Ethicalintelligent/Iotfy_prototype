@@ -15,6 +15,20 @@ import '../tracking/it0055.css';
 import { clock12, type Day } from './analysis';
 import { alertsOf, GAP_MS, type Profile } from './demo';
 import type { Row } from './fleet';
+import { ct } from './locales';
+
+/** A demo alert's message (demo.ts writes it in English) in the language shown. */
+function alertMessage(m: string | null): string | null {
+  if (!m) return m;
+  let x: RegExpMatchArray | null;
+  if ((x = m.match(/^(\d+) km\/h in a 120 km\/h limit$/))) return ct('drawers.msg.overspeed', { n: x[1] });
+  if ((x = m.match(/^Engine on, not moving for (\d+) min$/))) return ct('drawers.msg.idle', { n: x[1] });
+  if ((x = m.match(/^Entered (.+)$/))) return ct('drawers.msg.entered', { zone: x[1] });
+  if ((x = m.match(/^Left (.+)$/))) return ct('drawers.msg.left', { zone: x[1] });
+  if (m === 'External power disconnected') return ct('drawers.msg.powerCut');
+  if ((x = m.match(/^No report for (\d+) h$/))) return ct('drawers.msg.offline', { n: x[1] });
+  return m;
+}
 
 /** The vehicle arrows: the previous / next shown vehicle (its label), null at the ends of the list. */
 export interface VehicleStep {
@@ -32,11 +46,14 @@ interface Common {
   date: string;
   today: string;
   onDate: (d: string) => void;
+  /** 11 Dec 2026: the History Filter's range: the date control lists these days (one day: disabled) */
+  dates?: string[];
+  onPickDate?: (d: string) => void;
   onClose: () => void;
 }
 
 /** Tracking's panel props from Central's: plate, the arrows as Tracking's { name } objects (false: none). */
-function trackingProps({ row, step, profile, image, date, today, onDate, onClose }: Common) {
+function trackingProps({ row, step, profile, image, date, today, onDate, dates, onPickDate, onClose }: Common) {
   return {
     row,
     plate: row.vehicle.code || row.name,
@@ -52,6 +69,8 @@ function trackingProps({ row, step, profile, image, date, today, onDate, onClose
     date,
     today,
     onDate,
+    dates,
+    onPickDate,
     onClose,
   };
 }
@@ -102,11 +121,11 @@ export function AlertsDrawer({ from, to, ...p }: Common & { from: Date; to: Date
     // newest first, as Tracking's list
     .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
   const op = p.row.vehicle.operator;
-  const operator = { name: op?.name.trim() || 'Not Assigned', id: op?.tagId || '—' };
+  const operator = { name: op?.name.trim() || ct('common.notAssigned'), id: op?.tagId || '—' };
   return (
     <SidePanel
-      title={`Alerts (${list.length})`}
-      subtitle="View alerts triggered during playback."
+      title={ct('drawers.alertsTitle', { n: list.length })}
+      subtitle={ct('drawers.alertsSub')}
       icon="Bell"
       footer={null}
       onClose={p.onClose}
@@ -116,10 +135,15 @@ export function AlertsDrawer({ from, to, ...p }: Common & { from: Date; to: Date
         <div className="td-hp__list">
           {list.length ? (
             list.map((a) => (
-              <HistoryAlertCard key={a.id} alert={a} operator={operator} clock={clock12} />
+              <HistoryAlertCard
+                key={a.id}
+                alert={{ ...a, message: alertMessage(a.message) }}
+                operator={operator}
+                clock={clock12}
+              />
             ))
           ) : (
-            <p className="td-trk__none">No alerts on this day.</p>
+            <p className="td-trk__none">{ct('drawers.noAlerts')}</p>
           )}
         </div>
       </div>

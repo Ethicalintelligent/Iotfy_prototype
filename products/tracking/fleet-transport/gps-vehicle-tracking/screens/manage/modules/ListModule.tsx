@@ -2,9 +2,11 @@
 // grid with its columns, add / edit drawer, Multi-Edit (vehicles), delete confirmation and toasts.
 import { useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '../../smart-track/kit';
+import { fmtIsoDate } from '../../shared/time';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { ModuleForm } from '../form/ModuleForm';
 import {
+  lowerNoun,
   moduleById,
   type ColumnDef,
   type ModuleDef,
@@ -12,42 +14,45 @@ import {
   type Row,
 } from '../form/types';
 import { Confirm, Pill, Toast, ViewOnly, errText } from '../ui';
+import { choice, t } from '../locales';
 
 const STATUS_TONE: Record<string, string> = {
   Active: 'green',
   Maintenance: 'amber',
   Inactive: 'gray',
 };
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const showDate = (v: unknown) => {
   const s = v == null ? '' : String(v);
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  return m ? `${m[3]} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : s;
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? fmtIsoDate(s) : s;
 };
 const cellText = (c: ColumnDef, r: Row) => {
   const v = r[c.key];
   return v == null || v === '' ? '' : c.kind === 'date' ? showDate(v) : String(v);
 };
-/** "SIM card" stays "SIM card" (acronyms keep their capitals); "Vehicle" → "vehicle". */
-const lowerNoun = (noun: string) =>
-  noun.replace(/\b\w+\b/g,(w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()));
+/** The shown text: a status or category is a fixed choice, translated for display only. */
+const shownText = (c: ColumnDef, r: Row) => {
+  const v = cellText(c, r);
+  return c.kind === 'status' || c.image ? choice(v) : v;
+};
 /** The delete popup names what the record is linked to (bug sheet #49). */
 function inUse(m: ModuleDef, r: Row) {
   const links = m.links?.(r) ?? [];
   if (!links.length) return null;
   const list =
-    links.length > 1 ? `${links.slice(0, -1).join(', ')} and ${links[links.length - 1]}` : links[0];
+    links.length > 1
+      ? `${links.slice(0, -1).join(t('list.comma'))}${t('list.and')}${links[links.length - 1]}`
+      : links[0];
   return (
     <span className="td-confirm__links">
       <Icon name="Link" size={13} />
       <span>
-        <strong>In use:</strong> linked to {list}.
+        <strong>{t('list.inUse')}</strong> {t('list.linkedTo', { list })}
       </span>
     </span>
   );
 }
-const done = (noun: string, what: string) =>
-  `${noun.replace(/\b\w/g, (x) => x.toUpperCase())} ${what} Successfully`;
+const done = (noun: string, what: 'added' | 'updated' | 'deleted') =>
+  t(`list.${what}`, { noun: `${noun.charAt(0).toUpperCase()}${noun.slice(1)}` });
 
 function toColumn(c: ColumnDef): GridColumn<Row> {
   return {
@@ -56,7 +61,8 @@ function toColumn(c: ColumnDef): GridColumn<Row> {
     width: c.width,
     strong: c.strong,
     noServerFilter: c.noServerFilter,
-    value: (r) => cellText(c, r),
+    prefixFilter: c.kind === 'status',
+    value: (r) => shownText(c, r),
     sortValue: (r) =>
       c.kind === 'date' ? String(r[c.key] ?? '') : cellText(c, r).replace(/,/g, ''),
     render:
@@ -64,14 +70,14 @@ function toColumn(c: ColumnDef): GridColumn<Row> {
         ? (r) => {
             const v = cellText(c, r);
             return v ? (
-              <Pill tone={STATUS_TONE[v] || 'gray'}>{v}</Pill>
+              <Pill tone={STATUS_TONE[v] || 'gray'}>{choice(v)}</Pill>
             ) : (
               <span className="td-mg__text">—</span>
             );
           }
         : c.image
           ? (r) => {
-              const v = cellText(c, r);
+              const v = shownText(c, r);
               if (!v) return <span className="td-mg__text">—</span>;
               const src = r[c.image!] as string | undefined;
               return (
@@ -90,7 +96,7 @@ function toColumn(c: ColumnDef): GridColumn<Row> {
                       <Icon name="Truck" size={12.4} strokeWidth={1.6} />
                     </span>
                   )}
-                  <span>{v}</span>
+                  <span>{c.key === 'category' ? choice(v) : v}</span>
                 </span>
               );
             }
@@ -142,7 +148,7 @@ export function ListModule({
       await source.remove(m.id, row.id);
       setSelected((s) => new Set([...s].filter((k) => k !== row.id)));
       setDeleting(null);
-      flash(done(m.noun, 'Deleted'));
+      flash(done(m.noun, 'deleted'));
     } catch (e) {
       setDeleting((d) => d && { ...d, busy: false, error: errText(e) });
     }
@@ -159,11 +165,15 @@ export function ListModule({
             className={`td-manage__icon ${selected.size ? 'is-on' : ''}`}
             disabled={selected.size < 2}
             onClick={() => setMulti(true)}
-            aria-label={selected.size ? `Multi-Edit (${selected.size} selected)` : 'Multi-Edit'}
+            aria-label={
+              selected.size
+                ? t('list.multiEditSelected', { n: selected.size })
+                : t('list.multiEdit')
+            }
             title={
               selected.size < 2
-                ? `Multi-Edit: tick two or more ${m.plural.toLowerCase()} to edit them together`
-                : 'Multi-Edit'
+                ? t('list.multiEditHint', { plural: lowerNoun(m.plural) })
+                : t('list.multiEdit')
             }
           >
             <Icon name="MultiEdit" size={17} />
@@ -189,7 +199,7 @@ export function ListModule({
       onLayout={onLayout}
     >
       {form && (
-        <ViewOnly title={form.view ? `View ${m.label}` : null}>
+        <ViewOnly title={form.view ? t('list.viewTitle', { label: m.label }) : null}>
           <ModuleForm
             key={`${m.id}:${form.id}:${form.view ? 'view' : 'edit'}`}
             modules={modules}
@@ -200,7 +210,7 @@ export function ListModule({
             onClose={() => setForm(null)}
             onSaved={(_, added) => {
               setForm(null);
-              flash(done(m.noun, added ? 'Added' : 'Updated'));
+              flash(done(m.noun, added ? 'added' : 'updated'));
             }}
           />
         </ViewOnly>
@@ -219,17 +229,27 @@ export function ListModule({
             onSaved: (n) => {
               setMulti(false);
               setSelected(new Set());
-              flash(`${n} ${m.plural.toLowerCase()} updated.`);
+              flash(t('list.manyUpdated', { n, plural: lowerNoun(m.plural) }));
             },
           }}
         />
       )}
       {deleting && (
         <Confirm
-          title={`Delete this ${lowerNoun(m.noun)}?`}
+          title={
+            m.blockDelete?.(deleting.row)
+              ? t('list.cannotDeleteTitle', { noun: lowerNoun(m.noun) })
+              : t('list.deleteTitle', { noun: lowerNoun(m.noun) })
+          }
+          blocked={!!m.blockDelete?.(deleting.row)}
+          confirmLabel={m.deleteLabel?.(deleting.row) ?? undefined}
           message={
             <>
-              {`This will permanently remove ${m.name(deleting.row) || 'this record'} from ${m.removeFrom ?? m.plural.toLowerCase()}. This action cannot be undone.`}
+              {m.blockDelete?.(deleting.row) ??
+                t('list.deleteMessage', {
+                  name: m.name(deleting.row) || t('list.thisRecord'),
+                  from: m.removeFrom ?? lowerNoun(m.plural),
+                })}
               {inUse(m, deleting.row)}
             </>
           }

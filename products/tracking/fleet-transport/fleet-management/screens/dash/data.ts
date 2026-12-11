@@ -177,7 +177,7 @@ export const THEMES = {
     tile: 'linear-gradient(90deg, #009863 0%, #005965 100%)',
     tileRing: 'inset 0 0 0 1.5px #03AD86',
     accent: '#0E7F5E',
-    statBg: '#E7F8EF',
+    statBg: 'var(--stx-bg-e7f8ef, #E7F8EF)',
     fills: [
       'linear-gradient(180deg,#0E7F5E 0%,#0A5C4A 100%)',
       'linear-gradient(180deg,#14A564 0%,#0E7F5E 100%)',
@@ -193,7 +193,7 @@ export const THEMES = {
     tile: 'linear-gradient(135deg,#0363FF 0%,#74AAFF 100%)',
     tileRing: 'inset 0 0 0 1.5px #74AAFF',
     accent: '#025EFE',
-    statBg: '#EBF2FF',
+    statBg: 'var(--stx-bg-ebf2ff, #EBF2FF)',
     fills: [
       'linear-gradient(180deg,#025EFE 0%,#0246B5 100%)',
       'linear-gradient(180deg,#2B7BFF 0%,#025EFE 100%)',
@@ -210,7 +210,7 @@ export const THEMES = {
     tile: 'linear-gradient(135deg,#1F7F8A 0%,#5CC0C9 100%)',
     tileRing: 'inset 0 0 0 1.5px #86D0D6',
     accent: '#1F7F8A',
-    statBg: '#E9F6F7',
+    statBg: 'var(--stx-bg-e9f6f7, #E9F6F7)',
     fills: [
       'linear-gradient(180deg,#2B98A5 0%,#1F7F8A 100%)',
       'linear-gradient(180deg,#5CC0C9 0%,#2B98A5 100%)',
@@ -226,7 +226,7 @@ export const THEMES = {
     tile: 'linear-gradient(135deg,#F90507 0%,#FF8887 100%)',
     tileRing: 'inset 0 0 0 1.5px #FF8887',
     accent: '#C3161A',
-    statBg: '#FFEFEF',
+    statBg: 'var(--stx-bg-ffefef, #FFEFEF)',
     fills: [
       'linear-gradient(180deg,#F90507 0%,#C3161A 100%)',
       'linear-gradient(180deg,#FF4D4F 0%,#F90507 100%)',
@@ -401,18 +401,20 @@ export const BAR_MULT: Record<Period, number> = {
 export const MONITOR_THEMES = {
   PURPLE: {
     tile: 'linear-gradient(90deg, #7C4DFF 0%, #B96CE0 100%)',
-    tileRing: 'inset 0 0 0 1.5px rgba(255,255,255,.35)',
-    pillBg: 'linear-gradient(90deg, #EDE2FD 0%, #EFEBFE 50%, #F2F0FD 100%)',
-    pillSoft: '#F2ECFF',
-    pillRing: '#E4DAFB',
+    tileRing: 'inset 0 0 0 1.5px var(--stx-ln-ffffff59, rgba(255,255,255,.35))',
+    pillBg:
+      'linear-gradient(90deg, var(--stx-bg-ede2fd, #EDE2FD) 0%, var(--stx-bg-efebfe, #EFEBFE) 50%, var(--stx-bg-f2f0fd, #F2F0FD) 100%)',
+    pillSoft: 'var(--stx-bg-f2ecff, #F2ECFF)',
+    pillRing: 'var(--stx-ln-e4dafb, #E4DAFB)',
     barFill: 'linear-gradient(90deg, #7C4DFF 0%, #B96CE0 100%)',
   },
   ORANGE: {
     tile: 'linear-gradient(135deg,#FF5A14 0%,#FF9447 100%)',
     tileRing: 'inset 0 0 0 1.5px #FFA36B',
-    pillBg: 'linear-gradient(90deg, #FFE9DC 0%, #FFF1E8 50%, #FFF6F0 100%)',
-    pillSoft: '#FFF1E8',
-    pillRing: '#FFD9C2',
+    pillBg:
+      'linear-gradient(90deg, var(--stx-bg-ffe9dc, #FFE9DC) 0%, var(--stx-bg-fff1e8, #FFF1E8) 50%, var(--stx-bg-fff6f0, #FFF6F0) 100%)',
+    pillSoft: 'var(--stx-bg-fff1e8, #FFF1E8)',
+    pillRing: 'var(--stx-ln-ffd9c2, #FFD9C2)',
     barFill: 'linear-gradient(90deg, #FF5A14 0%, #FF9447 100%)',
   },
 };
@@ -574,9 +576,9 @@ export const MAINT_TYPES = [
   {
     name: 'Preventive',
     tile: 'linear-gradient(135deg,#005965 0%,#009863 100%)',
-    text: '#009863',
-    tint: '#E7F8EF',
-    ring: '#C6EBD8',
+    text: 'var(--stx-fg-009863, #009863)',
+    tint: 'var(--stx-bg-e7f8ef, #E7F8EF)',
+    ring: 'var(--stx-ln-c6ebd8, #C6EBD8)',
     bar: '#009863',
     glow: 'rgba(0,152,99,.14)',
     d: P.shieldCheck,
@@ -584,9 +586,9 @@ export const MAINT_TYPES = [
   {
     name: 'Corrective',
     tile: 'linear-gradient(135deg,#0363FF 0%,#74AAFF 100%)',
-    text: '#0363FF',
-    tint: '#EBF2FF',
-    ring: '#CFE0FF',
+    text: 'var(--stx-fg-0363ff, #0363FF)',
+    tint: 'var(--stx-bg-ebf2ff, #EBF2FF)',
+    ring: 'var(--stx-ln-cfe0ff, #CFE0FF)',
     bar: '#0363FF',
     glow: 'rgba(3,99,255,.14)',
     d: P.wrench,
@@ -594,9 +596,9 @@ export const MAINT_TYPES = [
   {
     name: 'Breakdown',
     tile: 'linear-gradient(135deg,#F90507 0%,#FF8887 100%)',
-    text: '#F90507',
-    tint: '#FFEFEF',
-    ring: '#FFD3D3',
+    text: 'var(--stx-fg-f90507, #F90507)',
+    tint: 'var(--stx-bg-ffefef, #FFEFEF)',
+    ring: 'var(--stx-ln-ffd3d3, #FFD3D3)',
     bar: '#F90507',
     glow: 'rgba(249,5,7,.14)',
     d: P.alert,
@@ -604,9 +606,9 @@ export const MAINT_TYPES = [
   {
     name: 'Inspection',
     tile: 'linear-gradient(135deg,#2B98A5 0%,#86D0D6 100%)',
-    text: '#2B98A5',
-    tint: '#E9F6F7',
-    ring: '#CBE9EC',
+    text: 'var(--stx-fg-2b98a5, #2B98A5)',
+    tint: 'var(--stx-bg-e9f6f7, #E9F6F7)',
+    ring: 'var(--stx-ln-cbe9ec, #CBE9EC)',
     bar: '#2B98A5',
     glow: 'rgba(43,152,165,.14)',
     d: P.checkSquare,
@@ -632,58 +634,58 @@ export const MAINT_MULT: Record<Period, number> = {
 export const BUCKETS = [
   {
     range: 'Overdue',
-    text: '#C3161A',
-    tint: '#FFEFEF',
-    ring: '#FFD3D3',
+    text: 'var(--stx-fg-c3161a, #C3161A)',
+    tint: 'var(--stx-bg-ffefef, #FFEFEF)',
+    ring: 'var(--stx-ln-ffd3d3, #FFD3D3)',
     wave: 'rgba(195,22,26,.10)',
   },
   {
     range: '0–7 days',
-    text: '#E0161A',
-    tint: '#FFECEC',
-    ring: '#FFD3D3',
+    text: 'var(--stx-fg-e0161a, #E0161A)',
+    tint: 'var(--stx-bg-ffecec, #FFECEC)',
+    ring: 'var(--stx-ln-ffd3d3, #FFD3D3)',
     wave: 'rgba(255,36,36,.10)',
   },
   {
     range: '8–15 days',
-    text: '#E8500F',
-    tint: '#FFF1E8',
-    ring: '#FFD9C2',
+    text: 'var(--stx-fg-e8500f, #E8500F)',
+    tint: 'var(--stx-bg-fff1e8, #FFF1E8)',
+    ring: 'var(--stx-ln-ffd9c2, #FFD9C2)',
     wave: 'rgba(255,90,20,.12)',
   },
   {
     range: '16–30 days',
-    text: '#FF2424',
-    tint: '#FFEFEF',
-    ring: '#FFD3D3',
+    text: 'var(--stx-fg-ff2424, #FF2424)',
+    tint: 'var(--stx-bg-ffefef, #FFEFEF)',
+    ring: 'var(--stx-ln-ffd3d3, #FFD3D3)',
     wave: 'rgba(255,36,36,.12)',
   },
   {
     range: '31–45 days',
-    text: '#7C4DFF',
-    tint: '#F2ECFF',
-    ring: '#E4DAFB',
+    text: 'var(--stx-fg-7c4dff, #7C4DFF)',
+    tint: 'var(--stx-bg-f2ecff, #F2ECFF)',
+    ring: 'var(--stx-ln-e4dafb, #E4DAFB)',
     wave: 'rgba(124,77,255,.12)',
   },
   {
     range: '46–60 days',
-    text: '#025EFE',
-    tint: '#EBF2FF',
-    ring: '#CFE0FF',
+    text: 'var(--stx-fg-025efe, #025EFE)',
+    tint: 'var(--stx-bg-ebf2ff, #EBF2FF)',
+    ring: 'var(--stx-ln-cfe0ff, #CFE0FF)',
     wave: 'rgba(43,123,255,.12)',
   },
   {
     range: '61–90 days',
-    text: '#2B98A5',
-    tint: '#E9F6F7',
-    ring: '#CBE9EC',
+    text: 'var(--stx-fg-2b98a5, #2B98A5)',
+    tint: 'var(--stx-bg-e9f6f7, #E9F6F7)',
+    ring: 'var(--stx-ln-cbe9ec, #CBE9EC)',
     wave: 'rgba(43,152,165,.14)',
   },
   {
     range: '90+ days',
     text: '#C98A00',
-    tint: '#FFF3E0',
-    ring: '#FFE2A8',
+    tint: 'var(--stx-bg-fff3e0, #FFF3E0)',
+    ring: 'var(--stx-ln-ffe2a8, #FFE2A8)',
     wave: 'rgba(245,167,10,.16)',
   },
 ];
@@ -1023,38 +1025,39 @@ export const RANK_MULT: Record<Period, number> = {
   Quarter: 3,
   'Year to Date': 11,
 };
+/* dark-vars: skip, fg, bg (tools/design-import/dark-vars.cjs) */
 export const grade = (s: number): [string, string, string] =>
   s >= 95
-    ? ['Excellent', '#0E8A3A', '#E7F8EF']
+    ? ['Excellent', 'var(--stx-fg-0e8a3a, #0E8A3A)', 'var(--stx-bg-e7f8ef, #E7F8EF)']
     : s >= 90
-      ? ['Very Good', '#009863', '#E7F8EF']
+      ? ['Very Good', 'var(--stx-fg-009863, #009863)', 'var(--stx-bg-e7f8ef, #E7F8EF)']
       : s >= 80
-        ? ['Good', '#B86E00', '#FFF3E0']
+        ? ['Good', 'var(--stx-fg-b86e00, #B86E00)', 'var(--stx-bg-fff3e0, #FFF3E0)']
         : s >= 65
-          ? ['Needs Review', '#C3161A', '#FFECEC']
-          : ['Critical', '#C3161A', '#FFECEC'];
+          ? ['Needs Review', 'var(--stx-fg-c3161a, #C3161A)', 'var(--stx-bg-ffecec, #FFECEC)']
+          : ['Critical', 'var(--stx-fg-c3161a, #C3161A)', 'var(--stx-bg-ffecec, #FFECEC)'];
 
 /* ------------------------------------------------------------------ Affected-vehicles panel */
 
 const SEV_RING = 'inset 0 0 0 1.5px rgba(255,255,255,.35), 0 2px 6px rgba(1,29,50,.12)';
 export const SEV = {
   crit: {
-    color: '#C3161A',
-    tint: '#FFEFEF',
+    color: 'var(--stx-fg-c3161a, #C3161A)',
+    tint: 'var(--stx-bg-ffefef, #FFEFEF)',
     tile: 'linear-gradient(135deg,#F90507 0%,#FF8887 100%)',
     tileRing: SEV_RING,
     label: 'Critical',
   },
   warn: {
-    color: '#E8500F',
-    tint: '#FFF1E8',
+    color: 'var(--stx-fg-e8500f, #E8500F)',
+    tint: 'var(--stx-bg-fff1e8, #FFF1E8)',
     tile: 'linear-gradient(135deg,#FF5A14 0%,#FF9447 100%)',
     tileRing: SEV_RING,
     label: 'Warning',
   },
   info: {
-    color: '#025EFE',
-    tint: '#EBF2FF',
+    color: 'var(--stx-fg-025efe, #025EFE)',
+    tint: 'var(--stx-bg-ebf2ff, #EBF2FF)',
     tile: 'linear-gradient(135deg,#0363FF 0%,#74AAFF 100%)',
     tileRing: SEV_RING,
     label: 'Info',

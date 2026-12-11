@@ -25,6 +25,7 @@ import {
 import { useFleetGroups } from '../../fleet-rows';
 import { recipientsOf, saveRecipients, type RecipientRow } from '../modules/records';
 import { ErrorState, Icon } from '../../smart-track/kit';
+import { fmtLocalDate } from '../../shared/time';
 import { useVehicleAssets } from '../modules/vehicles';
 import { DataGrid, EMPTY_LAYOUT, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { GeoControls, ZonesMap, draftLayer, fitLayer, tip, useLeaflet } from '../map';
@@ -40,7 +41,9 @@ import {
   useToast,
 } from '../ui';
 import { useSearchAlign } from './GeoConfigModule';
-import { hhmm, useZones, zoneTypeLabel, type Zone } from './zones';
+import { hhmm, useZones, type Zone } from './zones';
+import { tg, zoneTypeText } from './locales';
+import './geo-rtl.css';
 
 const ISO_TO_CALLING: Record<string, { code: string; digits: number }> = {
   IN: { code: '+91', digits: 10 },
@@ -55,10 +58,10 @@ function validateMobile(m: string, countryPrefix: { code: string; digits: number
       ? v.slice(countryPrefix.code.length).replace(/\D/g, '')
       : v.replace(/\D/g, '');
     if (digits.length !== countryPrefix.digits)
-      return `${countryPrefix.code} followed by ${countryPrefix.digits} digits`;
+      return tg('assoc.mobileFormat', { code: countryPrefix.code, n: countryPrefix.digits });
     return null;
   }
-  if (!/^[\d\s+()-]+$/.test(v)) return 'must be digits, spaces and + ( ) -';
+  if (!/^[\d\s+()-]+$/.test(v)) return tg('assoc.mobileChars');
   return null;
 }
 
@@ -72,6 +75,8 @@ const DAY_NAME: Record<string, string> = {
   FRI: 'Fri',
   SAT: 'Sat',
 };
+/** A day's short name as shown (DAY_NAME stays as saved). */
+const dayText = (d: string) => tg(`days.${d}`, { defaultValue: DAY_NAME[d] ?? d });
 const WEEK_ORDER = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const WEEKDAYS = DAYS.filter((d) => d !== 'SUN' && d !== 'SAT');
 const VALID_FOR = [
@@ -102,16 +107,16 @@ function daysText(days: string[]) {
     .map((d) => DAYS.indexOf(d))
     .filter((i) => i >= 0)
     .sort((a, b) => a - b);
-  if (ix.length === 7) return 'Every day';
+  if (ix.length === 7) return tg('days.everyDay');
   if (!ix.length) return '—';
   if (ix.length > 2 && ix.every((n, i) => i === 0 || n === ix[i - 1]! + 1))
-    return `${DAY_NAME[DAYS[ix[0]!]!]}–${DAY_NAME[DAYS[ix[ix.length - 1]!]!]}`;
-  return ix.map((i) => DAY_NAME[DAYS[i]!]).join(', ');
+    return `${dayText(DAYS[ix[0]!]!)}–${dayText(DAYS[ix[ix.length - 1]!]!)}`;
+  return ix.map((i) => dayText(DAYS[i]!)).join(', ');
 }
 const showDate = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-    : 'Forever';
+    ? fmtLocalDate(new Date(iso))
+    : tg('assoc.forever');
 function validUntil(validFor: string, custom: string) {
   if (validFor === 'Custom Date')
     return custom ? new Date(`${custom}T23:59:59`).toISOString() : null;
@@ -144,19 +149,23 @@ interface Assoc {
 }
 
 function Flag({ on, detail }: { on: boolean; detail?: string | null }) {
-  const text = on ? (detail ? `Yes: ${detail}` : 'Yes') : 'No';
+  const text = on
+    ? detail
+      ? tg('assoc.yesDetail', { detail })
+      : tg('assoc.yes')
+    : tg('assoc.no');
   return (
     <span className={`vm-flag ${on ? 'is-on' : ''}`} role="img" aria-label={text} title={text}>
       <Icon name={on ? 'Check' : 'Minus'} size={12} />
     </span>
   );
 }
-const yesNo = (b: boolean) => (b ? 'Yes' : 'No');
+const yesNo = (b: boolean) => (b ? tg('assoc.yes') : tg('assoc.no'));
 
 function columnsFor(zoneOf: (r: Assoc) => Zone | undefined): GridColumn<Assoc>[] {
   const speed = (r: Assoc) =>
-    zoneOf(r)?.speedLimitKmh ? `${zoneOf(r)!.speedLimitKmh} km/h` : null;
-  const height = (r: Assoc) => (zoneOf(r)?.heightM ? `${zoneOf(r)!.heightM} m` : null);
+    zoneOf(r)?.speedLimitKmh ? tg('kmh', { n: zoneOf(r)!.speedLimitKmh }) : null;
+  const height = (r: Assoc) => (zoneOf(r)?.heightM ? tg('m', { n: zoneOf(r)!.heightM }) : null);
   const time = (r: Assoc) =>
     zoneOf(r)
       ?.intervals.map((t) => `${hhmm(t.from)} – ${hhmm(t.to)}`)
@@ -174,38 +183,38 @@ function columnsFor(zoneOf: (r: Assoc) => Zone | undefined): GridColumn<Assoc>[]
     render: (r) => <Flag on={f(r) !== null} detail={f(r)} />,
   });
   return [
-    { key: 'plate', label: 'Plate No.', width: 88, strong: true, value: (r) => r.plateNo },
-    { key: 'zone', label: 'Geozone Name', width: 112, value: (r) => r.geofenceName },
-    flag('speed', 'Speed', 56, speed),
-    flag('height', 'Height', 58, height),
-    flag('time', 'Time', 50, time),
+    { key: 'plate', label: tg('assoc.colPlate'), width: 88, strong: true, value: (r) => r.plateNo },
+    { key: 'zone', label: tg('assoc.colZone'), width: 112, value: (r) => r.geofenceName },
+    flag('speed', tg('assoc.colSpeed'), 56, speed),
+    flag('height', tg('assoc.colHeight'), 58, height),
+    flag('time', tg('assoc.colTime'), 50, time),
     {
       key: 'enter',
-      label: 'On Enter',
+      label: tg('assoc.colEnter'),
       width: 64,
       value: (r) => yesNo(r.onEnter),
       render: (r) => <Flag on={r.onEnter} />,
     },
     {
       key: 'leave',
-      label: 'On Leave',
+      label: tg('assoc.colLeave'),
       width: 66,
       value: (r) => yesNo(r.onLeave),
       render: (r) => <Flag on={r.onLeave} />,
     },
-    { key: 'days', label: 'Days', width: 130, value: (r) => daysText(r.days) },
+    { key: 'days', label: tg('assoc.colDays'), width: 130, value: (r) => daysText(r.days) },
     {
       key: 'valid',
-      label: 'Valid Till',
+      label: tg('assoc.colValid'),
       width: 130,
       value: (r) => showDate(r.validUntil),
       sortValue: (r) => r.validUntil ?? '9999',
     },
     {
       key: 'type',
-      label: 'Zone Type',
+      label: tg('assoc.colType'),
       width: 82,
-      value: (r) => zoneTypeLabel(zoneOf(r)?.category ?? r.zoneType),
+      value: (r) => zoneTypeText(zoneOf(r)?.category ?? r.zoneType),
     },
   ];
 }
@@ -292,7 +301,7 @@ export function GeoAssocModule({
       },
       {
         onSuccess: () => {
-          toast.show('Association removed.');
+          toast.show(tg('assoc.removed'));
           setRemoving(null);
         },
       },
@@ -304,9 +313,9 @@ export function GeoAssocModule({
       rowKey={(r) => r.id}
       rowLabel={(r) => `${r.plateNo} · ${r.geofenceName}`}
       columns={columns}
-      plural="Geo Associations"
-      searchPlaceholder="Search plate or geozone..."
-      addLabel="Associate Geofence"
+      plural={tg('assoc.plural')}
+      searchPlaceholder={tg('assoc.search')}
+      addLabel={tg('assoc.add')}
       layout={layout}
       onLayout={setLayout}
       selection={{ selected: new Set(selectedRows.map((r) => r.id)), onChange: setPicked }}
@@ -316,7 +325,7 @@ export function GeoAssocModule({
         setViewing(true);
         setEditing(r);
       }}
-      viewTitle="View"
+      viewTitle={tg('assoc.view')}
       onAdd={
         canEdit
           ? () => {
@@ -358,7 +367,7 @@ export function GeoAssocModule({
         }
       />
       {editing && (
-        <ViewOnly title={viewing ? 'View Association' : null}>
+        <ViewOnly title={viewing ? tg('assoc.viewTitle') : null}>
         <AssocForm
           key={`${editing === 'new' ? 'new' : editing.id}:${viewing}`}
           companyId={companyId}
@@ -381,7 +390,9 @@ export function GeoAssocModule({
           onSaved={(n, added) => {
             setEditing(null);
             toast.show(
-              added ? `${n} association${n === 1 ? '' : 's'} saved.` : 'Association updated.',
+              added
+                ? tg(n === 1 ? 'assoc.savedOne' : 'assoc.savedMany', { n })
+                : tg('assoc.updated'),
             );
           }}
         />
@@ -389,12 +400,12 @@ export function GeoAssocModule({
       )}
       {removing && (
         <Confirm
-          title="Remove this association?"
-          confirmLabel="Remove"
-          busyLabel="Removing…"
+          title={tg('assoc.removeTitle')}
+          confirmLabel={tg('assoc.remove')}
+          busyLabel={tg('assoc.removing')}
           busy={save.isPending}
           error={save.error ? save.error.message : null}
-          message={`${removing.plateNo} is unbound from ${removing.geofenceName}; entering and leaving it no longer raises alerts.`}
+          message={tg('assoc.removeMsg', { plate: removing.plateNo, zone: removing.geofenceName })}
           onCancel={() => {
             setRemoving(null);
             save.reset();
@@ -426,10 +437,15 @@ function AssocStats({
   const of = (c: string) => (rows ? rows.filter((r) => categoryOf(r) === c).length : null);
   const groups = [
     [
-      { label: 'Total Vehicles', value: vehicleIds?.size ?? null, icon: 'Truck', tone: 'blue' },
-      { label: 'Mapped Vehicles', value: mapped, icon: 'Link', tone: 'green' },
       {
-        label: 'Unmapped Vehicles',
+        label: tg('assoc.totalVehicles'),
+        value: vehicleIds?.size ?? null,
+        icon: 'Truck',
+        tone: 'blue',
+      },
+      { label: tg('assoc.mappedVehicles'), value: mapped, icon: 'Link', tone: 'green' },
+      {
+        label: tg('assoc.unmappedVehicles'),
         value: mapped === null || !vehicleIds ? null : vehicleIds.size - mapped,
         icon: 'Unlink',
         tone: 'amber',
@@ -437,12 +453,17 @@ function AssocStats({
     ],
     [
       {
-        label: 'Preferred Zone Associations',
+        label: tg('assoc.preferredAssoc'),
         value: of('PREFERRED'),
         icon: 'Hexagon',
         tone: 'purple',
       },
-      { label: 'Restricted Zone Associations', value: of('RESTRICTED'), icon: 'Ban', tone: 'red' },
+      {
+        label: tg('assoc.restrictedAssoc'),
+        value: of('RESTRICTED'),
+        icon: 'Ban',
+        tone: 'red',
+      },
     ],
   ];
   return (
@@ -450,7 +471,7 @@ function AssocStats({
       ref={row}
       className="td-geo__stats vm-geo-stats vm-assoc-stats"
       role="group"
-      aria-label="Association summary"
+      aria-label={tg('assoc.summary')}
     >
       {groups.map((g) => (
         <section key={g[0]!.label} className={`td-geo__stat td-geo__stat--${g.length}`}>
@@ -525,18 +546,19 @@ function SelectedMap({
     fitted.current = key;
   }, [sig, focusId, ready, map]); // eslint-disable-line react-hooks/exhaustive-deps
   const empty = error ? null : pending && ids.size ? (
-    'Loading geofences…'
+    tg('assoc.loading')
   ) : shown.length ? null : (
     <>
-      <b>No geofence selected</b>Tick rows or use the eye button to plot their geofences
+      <b>{tg('assoc.noneSelected')}</b>
+      {tg('assoc.tickRows')}
     </>
   );
   return (
-    <section className="vm-geo-side" aria-label="Selected geofences">
+    <section className="vm-geo-side" aria-label={tg('assoc.selectedAria')}>
       <header className="vm-geo-side__head">
-        <h2>Selected Geofences</h2>
+        <h2>{tg('assoc.selectedTitle')}</h2>
         <small>
-          {shown.length} geofence{shown.length === 1 ? '' : 's'} plotted
+          {tg(shown.length === 1 ? 'assoc.plotted_one' : 'assoc.plotted_other', { n: shown.length })}
         </small>
       </header>
       <div className="gp-mapbox vm-geo-side__map">
@@ -558,7 +580,7 @@ function SelectedMap({
       </div>
       <div className="vm-geo-side__chips">
         {shown.length > 0 && (
-          <ul aria-label="Plotted geofences">
+          <ul aria-label={tg('assoc.plottedAria')}>
             {shown.map((z) => (
               <li
                 key={z.id}
@@ -568,7 +590,7 @@ function SelectedMap({
                   type="button"
                   onClick={() => onFocus(z.id)}
                   aria-pressed={z.id === focusId}
-                  title={z.id === focusId ? 'Show all plotted geofences' : 'Zoom to this geofence'}
+                  title={z.id === focusId ? tg('assoc.showAll') : tg('assoc.zoomTo')}
                 >
                   <i aria-hidden="true" />
                   {z.name}
@@ -576,8 +598,8 @@ function SelectedMap({
                 <button
                   type="button"
                   onClick={() => onRemove(z.id)}
-                  title="Remove from the map"
-                  aria-label={`Remove ${z.name} from the map`}
+                  title={tg('assoc.removeFromMap')}
+                  aria-label={tg('assoc.removeNameFromMap', { name: z.name })}
                 >
                   <Icon name="X" size={13} />
                 </button>
@@ -617,7 +639,7 @@ export function vehicleTree(
   if (loose.length)
     roots.push({
       id: '~none',
-      name: byId.size ? 'Ungrouped' : 'All vehicles',
+      name: byId.size ? tg('assoc.ungrouped') : tg('assoc.allVehicles'),
       children: [],
       vehicles: loose,
     });
@@ -662,7 +684,7 @@ export function VehiclePicker({
   selected,
   onChange,
   disabled,
-  placeholder = 'Search Plate Number',
+  placeholder,
 }: {
   groups: GroupNode[];
   selected: Set<string>;
@@ -670,6 +692,7 @@ export function VehiclePicker({
   disabled?: boolean;
   placeholder?: string;
 }) {
+  const hint = placeholder ?? tg('assoc.searchPlate');
   const [q, setQ] = useState('');
   const [toggled, setToggled] = useState<Set<string>>(() => new Set());
   const query = squash(q.trim());
@@ -700,7 +723,7 @@ export function VehiclePicker({
             type="button"
             className="vm-pick__chev"
             aria-expanded={open}
-            aria-label={`${open ? 'Collapse' : 'Expand'} ${g.name}`}
+            aria-label={tg(open ? 'assoc.collapse' : 'assoc.expand', { name: g.name })}
             onClick={() => toggle(g.id)}
           >
             <Icon name={open ? 'ChevronDown' : 'ChevronRight'} size={14} />
@@ -753,22 +776,25 @@ export function VehiclePicker({
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={placeholder}
-          aria-label="Search vehicles"
+          placeholder={hint}
+          aria-label={tg('assoc.searchVehicles')}
         />
       </label>
       <small className="vm-pick__count">
-        {selected.size === 1 ? '1 vehicle selected' : `${selected.size} vehicles selected`}
+        {selected.size === 1
+          ? tg('assoc.vehicleSelected')
+          : tg('assoc.vehiclesSelected', { n: selected.size })}
       </small>
-      <div className="vm-pick__list vm-pick__tree" aria-label="Vehicles">
+      <div className="vm-pick__list vm-pick__tree" aria-label={tg('assoc.vehicles')}>
         {!shown.length && (
           <p className="vm-pick__empty">
             {q ? (
               <>
-                <b>No matching plate</b>Try a different plate number.
+                <b>{tg('assoc.noMatchPlate')}</b>
+                {tg('assoc.tryPlate')}
               </>
             ) : (
-              'No vehicles yet.'
+              tg('assoc.noVehicles')
             )}
           </p>
         )}
@@ -812,12 +838,12 @@ function DaysPicker({
   const pop = usePop();
   const label =
     value.length === DAYS.length
-      ? 'Every day'
+      ? tg('days.everyDay')
       : value.length
         ? WEEK_ORDER.filter((d) => value.includes(d))
-            .map((d) => DAY_NAME[d])
+            .map((d) => dayText(d))
             .join(', ')
-        : 'Select days';
+        : tg('days.select');
   return (
     <div
       ref={pop.ref}
@@ -832,7 +858,7 @@ function DaysPicker({
       <button
         type="button"
         className={`td-ddl td-ddl--block ${value.length ? '' : 'is-placeholder'} ${pop.open ? 'is-open' : ''}`}
-        aria-label="Days"
+        aria-label={tg('assoc.daysAria')}
         aria-haspopup="true"
         aria-expanded={pop.open}
         aria-invalid={invalid}
@@ -842,14 +868,14 @@ function DaysPicker({
         <Icon name="ChevronDown" size={15} className="td-ddl__chev" />
       </button>
       {pop.open && (
-        <div className="vm-days__menu" role="group" aria-label="Days">
+        <div className="vm-days__menu" role="group" aria-label={tg('assoc.daysAria')}>
           {WEEK_ORDER.map((d) => (
             <Check
               key={d}
               checked={value.includes(d)}
               onChange={(on) => onChange(DAYS.filter((x) => (x === d ? on : value.includes(x))))}
             >
-              {DAY_NAME[d]}
+              {dayText(d)}
             </Check>
           ))}
         </div>
@@ -858,24 +884,19 @@ function DaysPicker({
   );
 }
 
-const SHAPES = [
-  { value: 'all', label: 'All Shapes' },
-  { value: 'CIRCLE', label: 'Circle' },
-  { value: 'POLYGON', label: 'Freeform' },
-  { value: 'ROADMAP', label: 'Roadmap' },
-  { value: 'LANDMARK', label: 'Landmark' },
-];
-const TYPES = [
-  { value: 'all', label: 'All Types' },
-  { value: 'PREFERRED', label: 'Preferred' },
-  { value: 'RESTRICTED', label: 'Restricted' },
-  { value: 'GENERAL', label: 'General' },
-];
-const STATUSES = [
-  { value: 'all', label: 'All Status' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
-];
+// Filter choices, labelled at render (the values are the zone's own codes).
+const SHAPES = () =>
+  ['all', 'CIRCLE', 'POLYGON', 'ROADMAP', 'LANDMARK'].map((k) => ({
+    value: k,
+    label: tg(`shape.${k}`),
+  }));
+const TYPES = () =>
+  ['all', 'PREFERRED', 'RESTRICTED', 'GENERAL'].map((k) => ({
+    value: k,
+    label: tg(`zoneType.${k}`),
+  }));
+const STATUSES = () =>
+  ['all', 'ACTIVE', 'INACTIVE'].map((k) => ({ value: k, label: tg(`status.${k}`) }));
 
 function AssocForm({
   companyId,
@@ -985,16 +1006,16 @@ function AssocForm({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const err: Record<string, string> = {};
-    if (!row && !v.zones.size) err.zones = 'Select at least one geofence zone.';
-    if (!row && !v.vehicles.size) err.vehicles = 'Select at least one vehicle.';
-    if (!v.days.length) err.days = 'Select at least one day.';
-    if (v.validFor === 'Custom Date' && !v.customDate) err.validFor = 'Pick the last day';
+    if (!row && !v.zones.size) err.zones = tg('assoc.selectZone');
+    if (!row && !v.vehicles.size) err.vehicles = tg('assoc.selectVehicle');
+    if (!v.days.length) err.days = tg('assoc.selectDay');
+    if (v.validFor === 'Custom Date' && !v.customDate) err.validFor = tg('assoc.pickLastDay');
     const emailDraftTrim = v.emailDraft.trim();
     const mails = v.emailOn ? [...v.emails, ...(emailDraftTrim && !v.emails.includes(emailDraftTrim) ? [emailDraftTrim] : [])] : [];
-    if (v.emailOn && !mails.length) err.emails = 'Add at least one e-mail address';
+    if (v.emailOn && !mails.length) err.emails = tg('assoc.addEmail');
     else if (mails.some((m) => !/^\S+@\S+\.\S+$/.test(m)))
-      err.emails = 'A valid e-mail address, e.g. name@company.com';
-    if (v.smsOn && !v.sms.length && !v.smsDraft.trim()) err.sms = 'Add at least one mobile number';
+      err.emails = tg('assoc.validEmail');
+    if (v.smsOn && !v.sms.length && !v.smsDraft.trim()) err.sms = tg('assoc.addMobile');
     setErrors(err);
     setBanner(null);
     if (Object.keys(err).length) return;
@@ -1013,9 +1034,7 @@ function AssocForm({
           })
           .filter(Boolean)
           .join(', ');
-        setBanner(
-          `Already associated: ${names}. Please remove the duplicate pair(s) from your selection, or use Edit to update the existing association.`,
-        );
+        setBanner(tg('assoc.already', { names }));
         return;
       }
     }
@@ -1057,18 +1076,18 @@ function AssocForm({
       await save.mutateAsync(batch);
       onSaved(pairs.length, !row || !existing.some((x) => x.id === row.id));
     } catch (x) {
-      setBanner(x instanceof Error ? x.message : 'Request failed.');
+      setBanner(x instanceof Error ? x.message : tg('assoc.requestFailed'));
     }
   };
   const zone = row ? zoneOf(row) : undefined;
   return (
     <Drawer
-      title={row ? 'Edit Association' : 'Associate Geofence'}
+      title={row ? tg('assoc.editTitle') : tg('assoc.addTitle')}
       icon={row ? 'Pencil' : 'Plus'}
       subtitle={
         row
           ? `${row.plateNo} · ${row.geofenceName}`
-          : 'Associate vehicles with existing geofences and configure their zone settings'
+          : tg('assoc.addSubtitle')
       }
       onClose={onClose}
       onReset={!row ? () => {
@@ -1076,7 +1095,7 @@ function AssocForm({
         setErrors({});
         save.reset();
       } : undefined}
-      submitLabel={row ? 'Save Changes' : 'Save Association'}
+      submitLabel={row ? tg('assoc.saveChanges') : tg('assoc.saveAssoc')}
       submitting={save.isPending}
       formId="vm-assoc-form"
     >
@@ -1085,43 +1104,47 @@ function AssocForm({
           {banner && <Banner>{banner}</Banner>}
           <div className="vm-assoc__pick">
             {row ? (
-              <section className="vm-assoc__card vm-assoc__info" aria-label="Association">
-                <CardHead icon="Link" title="Association" />
+              <section className="vm-assoc__card vm-assoc__info" aria-label={tg('assoc.association')}>
+                <CardHead icon="Link" title={tg('assoc.association')} />
                 <dl className="vm-assoc__facts">
-                  <dt>Plate No</dt>
+                  <dt>{tg('assoc.plateNo')}</dt>
                   <dd>{row.plateNo}</dd>
-                  <dt>Geozone</dt>
+                  <dt>{tg('assoc.geozone')}</dt>
                   <dd>{row.geofenceName}</dd>
-                  <dt>Zone Type</dt>
-                  <dd>{zoneTypeLabel(zone?.category ?? row.zoneType)}</dd>
+                  <dt>{tg('assoc.zoneType')}</dt>
+                  <dd>{zoneTypeText(zone?.category ?? row.zoneType)}</dd>
                 </dl>
               </section>
             ) : (
               <>
-                <section className="vm-assoc__card vm-assoc__zones" aria-label="Geofences">
-                  <CardHead icon="Hexagon" title="Geofences" count={`${v.zones.size} selected`} />
+                <section className="vm-assoc__card vm-assoc__zones" aria-label={tg('assoc.geofences')}>
+                  <CardHead
+                    icon="Hexagon"
+                    title={tg('assoc.geofences')}
+                    count={tg('assoc.nSelected', { n: v.zones.size })}
+                  />
                   {errors.zones && <FieldError>{errors.zones}</FieldError>}
                   <div className="vm-assoc__filters">
                     <Select
                       small
                       value={shape}
                       onChange={setShape}
-                      aria-label="Zone shape"
-                      options={SHAPES}
+                      aria-label={tg('assoc.zoneShapeAria')}
+                      options={SHAPES()}
                     />
                     <Select
                       small
                       value={type}
                       onChange={setType}
-                      aria-label="Zone type"
-                      options={TYPES}
+                      aria-label={tg('assoc.zoneTypeAria')}
+                      options={TYPES()}
                     />
                     <Select
                       small
                       value={status}
                       onChange={setStatus}
-                      aria-label="Zone status"
-                      options={STATUSES}
+                      aria-label={tg('assoc.zoneStatusAria')}
+                      options={STATUSES()}
                     />
                   </div>
                   <label className="vm-pick__search">
@@ -1129,12 +1152,12 @@ function AssocForm({
                     <input
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
-                      placeholder="Search zone…"
-                      aria-label="Search zone"
+                      placeholder={tg('assoc.searchZone')}
+                      aria-label={tg('assoc.searchZoneAria')}
                     />
                   </label>
-                  <div className="vm-pick__list" role="group" aria-label="Geofences">
-                    {!list.length && <p className="vm-pick__empty">No matching geofence.</p>}
+                  <div className="vm-pick__list" role="group" aria-label={tg('assoc.geofences')}>
+                    {!list.length && <p className="vm-pick__empty">{tg('assoc.noMatchZone')}</p>}
                     {list.map((z) => (
                       <label
                         key={z.id}
@@ -1156,95 +1179,107 @@ function AssocForm({
                     ))}
                   </div>
                 </section>
-                <section className="vm-assoc__card vm-assoc__veh" aria-label="Vehicles">
-                  <CardHead icon="Truck" title="Vehicles" count={`${v.vehicles.size} selected`} />
+                <section className="vm-assoc__card vm-assoc__veh" aria-label={tg('assoc.vehicles')}>
+                  <CardHead
+                    icon="Truck"
+                    title={tg('assoc.vehicles')}
+                    count={tg('assoc.nSelected', { n: v.vehicles.size })}
+                  />
                   {errors.vehicles && <FieldError>{errors.vehicles}</FieldError>}
                   <VehiclePicker
                     groups={tree}
                     selected={v.vehicles}
                     onChange={(s) => put('vehicles', s)}
-                    placeholder="Search plate or group…"
+                    placeholder={tg('assoc.searchPlateGroup')}
                   />
                 </section>
               </>
             )}
             <div className="vm-assoc__side">
-              <section className="vm-assoc__card vm-assoc__mapcard" aria-label="Selected geofences">
+              <section className="vm-assoc__card vm-assoc__mapcard" aria-label={tg('assoc.selectedAria')}>
                 <CardHead
                   icon="Layers"
-                  title="Selected Geofences"
-                  count={`${onMap.length} geofence${onMap.length === 1 ? '' : 's'} plotted`}
+                  title={tg('assoc.selectedTitle')}
+                  count={tg(onMap.length === 1 ? 'assoc.plotted_one' : 'assoc.plotted_other', {
+                    n: onMap.length,
+                  })}
                 />
                 <div className="vm-assoc__map">
                   <ZonesMap zones={onMap} selectedId={null} height="100%" />
                   {!onMap.length && (
                     <p className="vm-assoc__map-empty">
-                      <b>No geofence selected</b>Pick zones above to plot them
+                      <b>{tg('assoc.noneSelected')}</b>
+                      {tg('assoc.pickZones')}
                     </p>
                   )}
                 </div>
               </section>
-              <section className="vm-assoc__card vm-assoc__cfg" aria-label="Configuration">
-                <CardHead icon="SlidersHorizontal" title="Configuration" />
+              <section className="vm-assoc__card vm-assoc__cfg" aria-label={tg('assoc.configuration')}>
+                <CardHead icon="SlidersHorizontal" title={tg('assoc.configuration')} />
                 <div className="vm-assoc__rows">
-                  <Row label="Valid For" error={errors.validFor}>
+                  <Row label={tg('assoc.validForLabel')} error={errors.validFor}>
                     <Select
                       value={v.validFor}
                       onChange={(x) => put('validFor', x)}
-                      options={VALID_FOR.map((x) => ({ value: x.label, label: x.label }))}
-                      aria-label="Valid for"
+                      options={VALID_FOR.map((x) => ({
+                        value: x.label,
+                        label: tg(`assoc.validFor.${x.label}`, {
+                          defaultValue: x.label.charAt(0) + x.label.slice(1).toLowerCase(),
+                        }),
+                      }))}
+                      aria-label={tg('assoc.validForLabel')}
                     />
                   </Row>
                   {v.validFor === 'Custom Date' && (
-                    <Row label="Valid Till">
+                    <Row label={tg('assoc.validTill')}>
                       <input
                         type="date"
                         value={v.customDate}
                         min={new Date().toISOString().slice(0, 10)}
-                        aria-label="Valid till"
+                        aria-label={tg('assoc.validTill')}
                         aria-invalid={!!errors.validFor}
                         onChange={(e) => put('customDate', e.target.value)}
                       />
                     </Row>
                   )}
-                  <Row label="Days" error={errors.days}>
+                  <Row label={tg('assoc.days')} error={errors.days}>
                     <DaysPicker
                       value={v.days}
                       onChange={(d) => put('days', d)}
                       invalid={!!errors.days}
                     />
                   </Row>
-                  <Row label="Alert">
+                  <Row label={tg('assoc.alert')}>
                     <div className="vm-checks">
                       <Check checked={v.onEnter} onChange={(b) => put('onEnter', b)}>
-                        On Enter
+                        {tg('assoc.onEnter')}
                       </Check>
                       <Check checked={v.onLeave} onChange={(b) => put('onLeave', b)}>
-                        On Leave
+                        {tg('assoc.onLeave')}
                       </Check>
                     </div>
                   </Row>
-                  <Row label="Notifications">
+                  <Row label={tg('assoc.notifications')}>
                     <div className="vm-checks">
                       <Check
                         className="vm-assoc__push"
                         checked={v.push}
                         onChange={(b) => put('push', b)}
                       >
-                        Push
+                        {tg('assoc.push')}
                       </Check>
                       <Check checked={v.smsOn} onChange={(b) => put('smsOn', b)}>
-                        SMS
+                        {tg('assoc.sms')}
                       </Check>
                       <Check checked={v.emailOn} onChange={(b) => put('emailOn', b)}>
-                        Email
+                        {tg('assoc.email')}
                       </Check>
                     </div>
                     {(v.smsOn || v.emailOn) && (
                       <div className="vm-assoc__sub">
                         {v.smsOn && (
                           <>
-                            <span>Mobile</span>
+                            <span>{tg('assoc.mobile')}</span>
                             <div>
                               <div className="vm-chips">
                                 {v.sms.map((n) => (
@@ -1252,8 +1287,8 @@ function AssocForm({
                                     {n}
                                     <button
                                       type="button"
-                                      title="Remove"
-                                      aria-label={`Remove ${n}`}
+                                      title={tg('assoc.removeChip')}
+                                      aria-label={tg('assoc.removeValue', { value: n })}
                                       onClick={() =>
                                         put(
                                           'sms',
@@ -1272,22 +1307,22 @@ function AssocForm({
                                   onKeyDown={onSmsKey}
                                   onBlur={addSms}
                                   placeholder={
-                                    v.sms.length ? 'Add another…' : 'e.g. +91 98400 11220'
+                                    v.sms.length ? tg('assoc.addAnother') : tg('assoc.mobileEg')
                                   }
-                                  aria-label="Mobile number"
+                                  aria-label={tg('assoc.mobileNumber')}
                                 />
                               </div>
                               {errors.sms ? (
                                 <FieldError>{errors.sms}</FieldError>
                               ) : (
-                                <small className="gp-hint">Press Enter after each number</small>
+                                <small className="gp-hint">{tg('assoc.enterNumber')}</small>
                               )}
                             </div>
                           </>
                         )}
                         {v.emailOn && (
                           <>
-                            <span>Email</span>
+                            <span>{tg('assoc.email')}</span>
                             <div>
                               <div className="vm-chips">
                                 {v.emails.map((m) => (
@@ -1295,8 +1330,8 @@ function AssocForm({
                                     {m}
                                     <button
                                       type="button"
-                                      title="Remove"
-                                      aria-label={`Remove ${m}`}
+                                      title={tg('assoc.removeChip')}
+                                      aria-label={tg('assoc.removeValue', { value: m })}
                                       onClick={() =>
                                         put('emails', v.emails.filter((x) => x !== m))
                                       }
@@ -1313,16 +1348,16 @@ function AssocForm({
                                     onKeyDown={onEmailKey}
                                     onBlur={addEmail}
                                     placeholder={
-                                      v.emails.length ? 'Add another…' : 'name@company.com'
+                                      v.emails.length ? tg('assoc.addAnother') : 'name@company.com'
                                     }
-                                    aria-label="Email address"
+                                    aria-label={tg('assoc.emailAddress')}
                                   />
                                 )}
                               </div>
                               {errors.emails ? (
                                 <FieldError>{errors.emails}</FieldError>
                               ) : (
-                                <small className="gp-hint">Press Enter after each address</small>
+                                <small className="gp-hint">{tg('assoc.enterAddress')}</small>
                               )}
                             </div>
                           </>

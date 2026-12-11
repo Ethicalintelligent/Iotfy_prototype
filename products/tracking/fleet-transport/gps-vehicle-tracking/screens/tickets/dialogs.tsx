@@ -7,6 +7,8 @@ import type { DemoAlert } from '../../tickets';
 import { TkIcon } from './icons';
 import { AGENTS, CATEGORIES, PRIORITIES, PRIORITY, Pill, fmt, shortId } from './format';
 import type { Fields, Ticket, TicketAction, TicketData } from './useTicketData';
+import { useT } from '@iotify/ui';
+import { NS } from './locales';
 
 type Apply = (action: TicketAction) => Promise<{ id?: string }>;
 
@@ -33,6 +35,7 @@ function TkModal({
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   children: ReactNode;
 }) {
+  const t = useT(NS);
   return (
     <Portal>
       <div
@@ -59,7 +62,7 @@ function TkModal({
             <button
               type="button"
               className="td-icon-btn td-icon-btn--sm td-modal__close"
-              aria-label="Close"
+              aria-label={t('common.close')}
               onClick={onClose}
             >
               <TkIcon name="x" size={15} />
@@ -73,7 +76,7 @@ function TkModal({
           </div>
           <div className="tk-modal__foot">
             <button type="button" className="td-btn td-btn--ghost" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </button>
             {foot}
           </div>
@@ -377,6 +380,7 @@ export function NoteDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useT(NS);
   const resolve = kind === 'resolve';
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -384,9 +388,7 @@ export function NoteDialog({
   const submit = () => {
     const text = note.trim();
     if (!text)
-      return setError(
-        resolve ? 'Write how the issue was resolved.' : 'Write why the ticket is reopened.',
-      );
+      return setError(resolve ? t('note.resolveNeed') : t('note.reopenNeed'));
     setBusy(true);
     apply(
       resolve
@@ -405,7 +407,7 @@ export function NoteDialog({
   };
   return (
     <TkModal
-      title={`${resolve ? 'Resolve' : 'Reopen'} ${shortId(ticket.id)}`}
+      title={t(resolve ? 'note.resolveTitle' : 'note.reopenTitle', { id: shortId(ticket.id) })}
       small
       error={error}
       onClose={onClose}
@@ -413,13 +415,13 @@ export function NoteDialog({
       foot={
         <button type="submit" className="td-btn td-btn--primary" disabled={busy}>
           <TkIcon name={resolve ? 'done' : 'reopen'} size={15} />
-          {resolve ? 'Resolve' : 'Reopen'}
+          {resolve ? t('note.resolve') : t('note.reopen')}
         </button>
       }
     >
       <label className="td-field">
         <span>
-          {resolve ? 'How was it resolved?' : 'Why is it reopened?'} <em>*</em>
+          {resolve ? t('note.resolveQ') : t('note.reopenQ')} <em>*</em>
         </span>
         <textarea
           className="tk-text"
@@ -428,7 +430,7 @@ export function NoteDialog({
           autoFocus
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder={resolve ? 'What was done to fix it' : 'What still does not work'}
+          placeholder={resolve ? t('note.resolvePh') : t('note.reopenPh')}
         />
       </label>
     </TkModal>
@@ -446,6 +448,7 @@ export function DeleteConfirm({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useT(NS);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const remove = () => {
@@ -463,25 +466,22 @@ export function DeleteConfirm({
   };
   return (
     <Portal>
-      <div className="td-modal" role="alertdialog" aria-modal="true" aria-label="Delete ticket">
+      <div className="td-modal" role="alertdialog" aria-modal="true" aria-label={t('del.aria')}>
         <div className="td-confirm__scrim" onClick={onClose} />
         <div className="td-confirm__box">
           <div className="td-confirm__head">
             <span className="td-confirm__icon">
               <TkIcon name="trash" size={22} />
             </span>
-            <h2>Delete ticket?</h2>
+            <h2>{t('del.title')}</h2>
           </div>
-          <p>
-            {shortId(ticket.id)} · {ticket.subject} will be removed with its history and files. This
-            cannot be undone.
-          </p>
+          <p>{t('del.text', { id: shortId(ticket.id), subject: ticket.subject })}</p>
           <p className="td-confirm__error" id="c-error" hidden={!error}>
             {error}
           </p>
           <div className="td-confirm__actions">
             <button type="button" className="td-btn td-btn--ghost" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -490,7 +490,7 @@ export function DeleteConfirm({
               disabled={busy}
               onClick={remove}
             >
-              Delete
+              {t('common.delete')}
             </button>
           </div>
         </div>

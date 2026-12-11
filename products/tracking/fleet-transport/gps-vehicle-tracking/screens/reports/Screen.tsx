@@ -20,7 +20,14 @@ import {
 import type { ScreenContext } from '@iotify/app-kit';
 import { Icon, SmartTrackPage, useScope } from '../smart-track/kit';
 import { addDays, formats, startOfDay, todayIn } from './dates';
-import { REPORTS, filledParams, initialParams, type Report } from './definitions';
+import {
+  REPORTS,
+  filledParams,
+  initialParams,
+  reportLabel,
+  titleCase,
+  type Report,
+} from './definitions';
 import {
   COMMON_LIMIT,
   runUserReport,
@@ -28,7 +35,7 @@ import {
   type ReportUser,
   type ReportVehicle,
 } from './demo';
-import { FilterDrawer, type FilterValue, type Scope } from './FilterDrawer';
+import { FilterDrawer, QUICK_RANGES, type FilterValue, type Scope } from './FilterDrawer';
 import { ManageGrid } from './grid/ManageGrid';
 import { fitLabels, type Layout, type Row } from './grid/model';
 import { ReportPicker } from './ReportPicker';
@@ -36,9 +43,15 @@ import { useToast } from './ui';
 import './icons';
 import './reports.css';
 import './reports.fix.css';
+import '../shared/header-26.css';
+import { FilterCount } from '../shared/FilterCount';
+import '../shared/compact-spacing.css';
+import { useT } from '@iotify/ui';
+import { NS } from './locales';
 
-const NOUN = { one: 'Vehicle', many: 'Vehicles' };
-const CODE_LABEL = 'Vehicle No';
+// Shown texts (render time): the noun and the vehicle column's label.
+const noun = (t: (k: string) => string) => ({ one: t('page.vehicle'), many: t('page.vehicles') });
+const codeLabel = (t: (k: string) => string) => t('page.vehicleNo');
 const MAX_DAYS = 31;
 
 /** The vehicles, groups and users the reports run on (Neon). */
@@ -206,11 +219,15 @@ function FitHeight({ children }: { children: React.ReactNode }) {
 
 function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup: string | null }) {
   const scopeClass = useScope();
+  const t = useT(NS);
+  const NOUN = noun(t);
+  const CODE_LABEL = codeLabel(t);
   const data = useReportData(companyId, assetGroup);
   const reports = REPORTS;
   const [reportId, setReportId] = useState(reports[0]!.id);
   const report: Report = (reports.find((r) => r.id === reportId) ?? reports[0])!;
   const company = report.scope === 'company';
+  const label = reportLabel(report);
   const today = todayIn();
   const [quick, setQuick] = useState('Yesterday');
   const [period, setPeriod] = useState({
@@ -256,7 +273,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
         report.columns(formats(CODE_LABEL, period.h24)),
         document.querySelector(`.${scopeClass}`),
       ),
-    [report, period.h24, scopeClass],
+    [report, period.h24, scopeClass, CODE_LABEL],
   );
 
   const result = useMemo(() => {
@@ -292,15 +309,19 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
     () => (result?.rows ?? []).map((r, i) => ({ ...r, __k: String(i) })),
     [result],
   );
+  // Applied filters (8 Dec 2026): each one that differs from the page's start counts once:
+  // the period (start: Yesterday), the picked vehicles, each report condition, the 24-hour format.
   const paramCount = Object.keys(filled).length;
-  const onCount = (!company && assets !== null ? assets.length : 0) + paramCount;
-  const filtersOn = (!company && assets !== null) || paramCount > 0;
+  const dateOn = !report.noDates && (report.singleDay ? period.day !== addDays(today, -1) : quick !== 'Yesterday');
+  const assetsOn = !company && assets !== null;
+  const onCount = (dateOn ? 1 : 0) + (assetsOn ? 1 : 0) + paramCount + (period.h24 ? 1 : 0);
+  const filtersOn = onCount > 0;
   const emptyText =
     !company && assets?.length === 0
-      ? `Pick at least one ${NOUN.one.toLowerCase()} in Filters.`
+      ? t('page.pickOne', { noun: NOUN.one.toLowerCase() })
       : report.noDates
-        ? 'No records.'
-        : `No records for ${showing}.`;
+        ? t('page.noRecords')
+        : t('page.noRecordsFor', { range: showing });
 
   return (
     <div className="gp-rpt">
@@ -309,49 +330,50 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
         picker={
           <>
             <ReportPicker reports={reports} value={report.id} onChange={setReportId} />
-            <button
-              type="button"
-              className={`td-manage__tool td-filter-btn ${filtersOn ? 'is-on' : ''}`}
-              onClick={() => setFiltersOpen(true)}
-              title="Filters"
-              aria-label={filtersOn ? `Filters, ${onCount} on` : 'Filters'}
-              aria-haspopup="dialog"
-              aria-expanded={filtersOpen}
-            >
-              <Icon name="Funnel" size={16} />
-              {filtersOn && <em>{onCount}</em>}
-            </button>
+            <span className="rp-fwrap">
+              <button
+                type="button"
+                className={`td-manage__tool td-filter-btn ${filtersOn ? 'is-on' : ''}`}
+                onClick={() => setFiltersOpen((o) => !o)}
+                title={filtersOn ? t('page.filtersTitle', { n: onCount }) : t('page.filters')}
+                aria-label={filtersOn ? t('page.filtersAria', { n: onCount }) : t('page.filters')}
+                aria-haspopup="dialog"
+                aria-expanded={filtersOpen}
+              >
+                <Icon name="Funnel" size={16} />
+                {filtersOn && <FilterCount n={onCount} />}
+              </button>
+            </span>
           </>
         }
         title={
           <>
             <div className="gp-rpt__title">
               <Icon name={report.icon} size={16} />
-              <h2>{report.label}</h2>
+              <h2>{titleCase(label)}</h2>
             </div>
-            <span className="gp-rpt__demo">Demo data</span>
+            <span className="gp-rpt__demo">{t('page.demo')}</span>
             {!report.noDates && (
               <span className="gp-rpt__range">
                 <Icon name="CalendarDays" size={14} />
-                Showing: {showing}
+                {t('page.showing', { range: showing })}
               </span>
             )}
             {result?.truncated && (
               <p className="gp-note tone-amber gp-rpt__trunc">
                 <Icon name="TriangleAlert" size={15} />
-                <span>
-                  More than {COMMON_LIMIT.toLocaleString()} records: only the newest are shown. Pick
-                  fewer days.
-                </span>
+                <span>{t('page.truncated', { n: COMMON_LIMIT.toLocaleString() })}</span>
               </p>
             )}
           </>
         }
         rows={rows}
         columns={columns}
-        plural={`${report.label} records`}
+        plural={t('page.records', { report: label })}
         searchPlaceholder={
-          company ? `Search ${report.label.toLowerCase()}…` : `Search ${CODE_LABEL.toLowerCase()}…`
+          t('page.searchReport', {
+            report: company ? label.toLowerCase() : CODE_LABEL.toLowerCase(),
+          })
         }
         loading={company ? data.usersPending : data.vehiclesPending}
         error={company ? data.usersError : data.vehicleError}
@@ -376,7 +398,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
             singleDay={!!report.singleDay}
             today={today}
             maxDays={MAX_DAYS}
-            reportLabel={report.label}
+            reportLabel={label}
             paramDefs={report.params}
             noAssets={company}
             noDates={report.noDates}
@@ -389,10 +411,15 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
               setAssets(picked);
               setParamsById((all) => ({ ...all, [report.id]: next }));
               if (!report.singleDay && !report.noDates && (dates.from !== from || dates.to !== to))
-                setQuick('Custom');
+                setQuick(
+                  QUICK_RANGES.find((r) => {
+                    const [f, t] = r.days(today);
+                    return f === dates.from && t === dates.to;
+                  })?.label ?? 'Custom',
+                );
               if (!datesChanged) setRun((n) => n + 1);
               setFiltersOpen(false);
-              toast.show('Report updated with the selected filters.');
+              toast.show(t('page.updated'));
             }}
           />
         )}

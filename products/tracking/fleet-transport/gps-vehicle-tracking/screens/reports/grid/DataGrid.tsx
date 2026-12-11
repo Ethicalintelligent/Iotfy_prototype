@@ -11,7 +11,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { useLanguage, useT } from '@iotify/ui';
 import { Dropdown, Icon, useScope } from '../../smart-track/kit';
+import { NS } from '../locales';
 import { ColumnMenu, type MenuView } from './ColumnMenu';
 import {
   activeColumnFilters,
@@ -77,6 +79,7 @@ type Entry = { row: Row; path: string[] } | { collapsed: string[] };
 
 export function DataGrid({
   title,
+  search,
   columns,
   rows,
   rowKey,
@@ -100,6 +103,8 @@ export function DataGrid({
   emptyText,
 }: {
   title?: ReactNode;
+  /** 9 Dec 2026 (Heeba): the search, in the title row beside the "Showing" date */
+  search?: ReactNode;
   columns: Column[];
   rows: Row[];
   rowKey: (r: Row) => string;
@@ -123,6 +128,8 @@ export function DataGrid({
   emptyText: string;
 }) {
   const scope = useScope();
+  const t = useT(NS);
+  const rtl = useLanguage().dir === 'rtl';
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -188,7 +195,9 @@ export function DataGrid({
   const lefts: number[] = [];
   columns.reduce((x, c, i) => ((lefts[i] = x), x + widthOf(c)), 0 as number);
   const stickyAt = (i: number): CSSProperties | undefined =>
-    i < frozen ? { position: 'sticky', left: lefts[i], zIndex: 2 } : undefined;
+    i < frozen
+      ? { position: 'sticky', [rtl ? 'right' : 'left']: lefts[i], zIndex: 2 }
+      : undefined;
   const frozenCount = Math.min(frozen, columns.length);
   const edge = frozenCount - 1;
   const menuPinned = menuCol ? columns.indexOf(menuCol) < frozenCount : false;
@@ -259,7 +268,8 @@ export function DataGrid({
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     const r = e.currentTarget.getBoundingClientRect();
-    const after = e.clientX > r.left + r.width / 2;
+    // Right to left, "after" is the left half of the header.
+    const after = rtl ? e.clientX < r.left + r.width / 2 : e.clientX > r.left + r.width / 2;
     if (dropAt?.key !== key || dropAt.after !== after) setDropAt({ key, after });
   };
   const dropOnHeader = (e: DragEvent<HTMLElement>, key: string) => {
@@ -267,7 +277,11 @@ export function DataGrid({
     if (!from || from === key || isFrozen(from) !== isFrozen(key)) return;
     e.preventDefault();
     const r = e.currentTarget.getBoundingClientRect();
-    onMoveColumn(from, key, e.clientX > r.left + r.width / 2);
+    onMoveColumn(
+      from,
+      key,
+      rtl ? e.clientX < r.left + r.width / 2 : e.clientX > r.left + r.width / 2,
+    );
     endDrag();
   };
 
@@ -327,9 +341,9 @@ export function DataGrid({
     );
   }
 
-  return (
-    <div className="td-mg">
-      {title && <div className="td-mg__title">{title}</div>}
+  // 9 Dec 2026 (Heeba): the group-by drop zone (drops and chips work as before), on its own line
+  // under the title row.
+  const groupBar = (
       <div
         className={`td-mg__groupbar ${overBar ? 'is-over' : ''}`}
         onDragOver={(e) => {
@@ -348,20 +362,34 @@ export function DataGrid({
                 <button
                   type="button"
                   onClick={() => regroup(groupBy.filter((k) => k !== c.key))}
-                  aria-label={`Stop grouping by ${c.label}`}
+                  aria-label={t('grid.stopGrouping', { label: c.label })}
                 >
                   <Icon name="X" size={13} />
                 </button>
               </span>
             ))}
             <button type="button" className="td-mg__clear" onClick={() => regroup([])}>
-              Clear
+              {t('grid.clear')}
             </button>
           </>
         ) : (
-          <span>Drag a column header here to group rows</span>
+          <span>{t('grid.dragToGroup')}</span>
         )}
       </div>
+  );
+
+  return (
+    <div className="td-mg">
+      {title ? (
+        <div className="td-mg__title">
+          {title}
+          {search}
+        </div>
+      ) : (
+        search
+      )}
+      {/* 9 Dec 2026 (Heeba): the group-by drop zone on its own line under the title row */}
+      {groupBar}
       <div className="td-mg__scroll">
         <table
           className="td-mg__table"
@@ -409,7 +437,7 @@ export function DataGrid({
                       className="td-mg__th-sort"
                       data-col={c.key}
                       onClick={() => toggleSort(c.key)}
-                      title={`Sort by ${c.label} · drag to move or group`}
+                      title={t('grid.sortBy', { label: c.label })}
                     >
                       <span>
                         {c.label}
@@ -423,10 +451,12 @@ export function DataGrid({
                     <button
                       type="button"
                       className="td-mg__th-menu"
-                      title="Column menu"
+                      title={t('grid.columnMenu')}
                       aria-haspopup="menu"
                       aria-expanded={menu?.key === c.key}
-                      aria-label={`${c.label} column menu${filtered ? ' (filtered)' : ''}`}
+                      aria-label={t(filtered ? 'grid.columnMenuFiltered' : 'grid.columnMenuAria', {
+                        label: c.label,
+                      })}
                       onClick={(e) => toggleMenu(c.key, e.currentTarget)}
                     >
                       <Icon name="EllipsisVertical" size={15} />
@@ -441,7 +471,7 @@ export function DataGrid({
                   <input
                     type="search"
                     value={filters[c.key] ?? ''}
-                    aria-label={`Filter ${c.label}`}
+                    aria-label={t('grid.filterCol', { label: c.label })}
                     onChange={(e) => onFilters({ ...filters, [c.key]: e.target.value })}
                   />
                 </th>
@@ -452,9 +482,12 @@ export function DataGrid({
             {error && !rows.length ? (
               <tr>
                 <td colSpan={span} className="td-mg__empty">
-                  Could not load {plural.toLowerCase()}: {error.message || 'Request failed.'}{' '}
+                  {t('grid.couldNotLoad', {
+                    plural: plural.toLowerCase(),
+                    message: error.message || t('grid.requestFailed'),
+                  })}{' '}
                   <button type="button" className="td-link" onClick={onRetry}>
-                    Retry
+                    {t('grid.retry')}
                   </button>
                 </td>
               </tr>
@@ -474,7 +507,7 @@ export function DataGrid({
               <tr>
                 <td colSpan={span} className="td-mg__empty">
                   {rows.length || anyFilter
-                    ? `No ${plural.toLowerCase()} match these filters.`
+                    ? t('grid.noMatch', { plural: plural.toLowerCase() })
                     : emptyText}
                 </td>
               </tr>
@@ -570,6 +603,7 @@ function Pager({
   onPage: (p: number) => void;
   onSize: (s: number) => void;
 }) {
+  const t = useT(NS);
   const go = (p: number) => onPage(Math.max(0, Math.min(pages - 1, p)));
   const nums = [...new Set([0, page - 1, page, page + 1, pages - 1])]
     .filter((p) => p >= 0 && p < pages)
@@ -597,24 +631,24 @@ function Pager({
   return (
     <div className="td-mg__pager">
       <span className="td-mg__pageinfo">
-        Page <b>{entries ? page + 1 : 0}</b> of <b>{entries ? pages : 0}</b> ·{' '}
-        {total.toLocaleString()} total
+        {t('grid.page')} <b>{entries ? page + 1 : 0}</b> {t('grid.of')} <b>{entries ? pages : 0}</b> ·{' '}
+        {t('grid.total', { n: total.toLocaleString() })}
       </span>
       <span className="td-mg__size">
-        <span>Rows per page</span>
+        <span>{t('grid.rowsPerPage')}</span>
         <Dropdown
           className="td-ddl--sm"
-          aria-label="Rows per page"
+          aria-label={t('grid.rowsPerPage')}
           value={String(size)}
           onChange={(v) => onSize(Number(v))}
           options={PAGE_SIZES.map((s) => ({ value: String(s), label: String(s) }))}
         />
       </span>
       <span className="td-mg__spacer" />
-      <nav className="td-mg__pages" aria-label="Pages">
+      <nav className="td-mg__pages" aria-label={t('grid.pages')}>
         <button type="button" className="td-mg__step" onClick={() => go(0)} disabled={page === 0}>
           <Icon name="ChevronsLeft" size={14} />
-          <span>First</span>
+          <span>{t('grid.first')}</span>
         </button>
         <button
           type="button"
@@ -623,7 +657,7 @@ function Pager({
           disabled={page === 0}
         >
           <Icon name="ChevronLeft" size={14} />
-          <span>Back</span>
+          <span>{t('grid.back')}</span>
         </button>
         {buttons}
         <button
@@ -632,7 +666,7 @@ function Pager({
           onClick={() => go(page + 1)}
           disabled={page >= pages - 1}
         >
-          <span>Next</span>
+          <span>{t('grid.next')}</span>
           <Icon name="ChevronRight" size={14} />
         </button>
         <button
@@ -641,7 +675,7 @@ function Pager({
           onClick={() => go(pages - 1)}
           disabled={page >= pages - 1}
         >
-          <span>Last</span>
+          <span>{t('grid.last')}</span>
           <Icon name="ChevronsRight" size={14} />
         </button>
       </nav>

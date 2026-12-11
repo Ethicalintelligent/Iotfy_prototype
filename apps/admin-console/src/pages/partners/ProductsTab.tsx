@@ -21,6 +21,7 @@ import {
   useToast,
 } from '@iotify/ui';
 import {
+  useDevice,
   useNodes,
   useSaveBatch,
   useSubscriptions,
@@ -32,7 +33,7 @@ import { enumOptions, nextId, useCoreRules } from '@iotify/app-kit';
 import { shortDate, today } from '../product-tree/stats';
 import { useActivity } from '../product-tree/activity';
 import { usePartnerLog } from './activity';
-import { partnerAssignments, type Assignment } from './assignments';
+import { assignmentStopCheck, partnerAssignments, type Assignment } from './assignments';
 
 interface Row extends Assignment {
   node: NodesRow | undefined;
@@ -42,6 +43,7 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
   const navigate = useNavigate();
   const nodes = useNodes();
   const subs = useSubscriptions();
+  const devices = useDevice();
   const { rules } = useCoreRules();
   const save = useSaveBatch();
   const update = useSaveBatch();
@@ -52,7 +54,7 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
   const [pick, setPick] = useState('');
   const [q, setQ] = useState('');
   const [removing, setRemoving] = useState<Row | null>(null);
-  if (!subs.data || !nodes.data || !rules) return <Loading />;
+  if (!subs.data || !nodes.data || !devices.data || !rules) return <Loading />;
   const onError = (e: Error) => toast({ type: 'error', title: 'Not saved', desc: e.message });
   const partnerName = dealer.name ?? dealer.id;
   const nodeOf = (id?: string | null) => nodes.data?.find((n) => n.id === id);
@@ -138,7 +140,15 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
     );
   };
 
-  const setStatus = (sub: SubscriptionsRow, v: string) =>
+  // Stopping an assignment while the partner still holds stock for it is refused (assignments.ts).
+  const stopCheck = (sub: SubscriptionsRow) =>
+    assignmentStopCheck(rules, subs.data ?? [], devices.data ?? [], sub, partnerName);
+  const setStatus = (sub: SubscriptionsRow, v: string) => {
+    if (rules.isActiveSubscription(sub) && !rules.isActiveSubscription({ status: v })) {
+      const { refused, note } = stopCheck(sub);
+      if (refused) return toast({ type: 'error', title: 'Status not changed', desc: refused });
+      if (note) toast({ title: note });
+    }
     update.mutate(
       {
         updates: [
@@ -176,6 +186,7 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
       },
       { onError, onSuccess: () => toast({ title: 'Status saved' }) },
     );
+  };
 
   const remove = (sub: SubscriptionsRow) =>
     del.mutate(
@@ -216,6 +227,9 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
 
   const directCount = all.filter((a) => a.sub).length;
   const includedCount = all.length - directCount;
+  const removeCheck: { refused?: string; note?: string } = removing?.sub
+    ? stopCheck(removing.sub)
+    : {};
   return (
     <>
       <section className="ak-section">
@@ -327,7 +341,7 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
         footer={
           <>
             <Button onClick={() => setRemoving(null)}>{del.error ? 'Close' : 'Cancel'}</Button>
-            {!del.error && (
+            {!del.error && !removeCheck.refused && (
               <Button
                 variant="danger"
                 disabled={del.isPending}
@@ -343,11 +357,16 @@ export function ProductsTab({ dealer }: { dealer: DealersRow }) {
           <Note tone="red">
             <b>Not removed.</b> {del.error.message}
           </Note>
+        ) : removeCheck.refused ? (
+          <Note tone="red" role="alert">
+            <b>Can't remove yet.</b> {removeCheck.refused}
+          </Note>
         ) : (
           <p style={{ margin: 0 }}>
             {partnerName} will no longer be offered {removing?.node?.name ?? removing?.productId} in
             the Partner Portal. Their existing customers keep their own subscriptions. To pause
             instead, set the status to Suspended.
+            {removeCheck.note ? ` ${removeCheck.note}` : ''}
           </p>
         )}
       </Modal>

@@ -5,10 +5,13 @@
 // Name, plate, status, operator, odometer, location and picture are the vehicle's; the rest is seeded
 // demo data (labelled).
 import L from 'leaflet';
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Indicator, type IndicatorIcon } from '../icons';
 import { ActivityTimeline, DriversCard, OdoOverview, dashAlerts, dashSpeed, vtKm } from './dash';
 import { Frame, type PopupKind } from './Frame';
+import { NOT_ASSIGNED, operatorText } from '../model';
+import { sensorText, unitText, valueText } from '../locales';
+import { pt } from './locales';
 import {
   I,
   IC,
@@ -21,7 +24,7 @@ import {
   contactOf,
   hasDriver,
   home,
-  lastUpdateText,
+  lastUpdateShown,
   modelOf,
   opId,
   pad,
@@ -31,13 +34,17 @@ import {
   typeOf,
   type PV,
 } from './kit';
+import { fuelAlerts } from '../fuel';
+import { FUEL_ICON } from './FuelSection';
 import './popups-details.css';
+import { stTheme } from '../../smart-track/kit';
 
 const ATYPES = [
-  { n: 'Device Offline', ic: IC.offline, bg: '#1F2328', d: 'No data for 30 min (limit 30 min)' },
-  { n: 'Overspeed', ic: IC.gauge, bg: '#F90507', d: '132 km/h in a 120 km/h limit' },
-  { n: 'Harsh Braking', ic: IC.warn, bg: '#FF5A1F', d: 'Speed dropped 42 km/h in 2 s' },
-  { n: 'Geofence Exit', ic: IC.pin, bg: '#0363FF', d: 'Left Riyadh Depot' },
+  // k: the texts' key (`details.at.<k>` and `<k>D`, shown in the language on screen)
+  { k: 'offline', n: 'Device offline', ic: IC.offline, bg: '#1F2328', d: 'No data for 30 min (limit 30 min)' },
+  { k: 'over', n: 'Overspeed', ic: IC.gauge, bg: '#F90507', d: '132 km/h in a 120 km/h limit' },
+  { k: 'brake', n: 'Harsh braking', ic: IC.warn, bg: '#FF5A1F', d: 'Speed dropped 42 km/h in 2 s' },
+  { k: 'fence', n: 'Geofence exit', ic: IC.pin, bg: '#0363FF', d: 'Left Riyadh Depot' },
 ];
 function todayAlerts(v: PV) {
   const r = rng(v.plate + 'ta');
@@ -68,16 +75,16 @@ function healthTone(k: string, val: string): Tone {
 const DH_ICON: Record<string, [string, IndicatorIcon]> = {
   GPS: ['gps', { line: 'gps' }],
   GSM: ['gsm', { filled: 'gsm' }],
-  'Internal Battery': ['internal battery', { filled: 'battery' }],
-  'External Battery': ['external power', { filled: 'power' }],
+  'Internal battery': ['internal battery', { filled: 'battery' }],
+  'External battery': ['external power', { filled: 'power' }],
   Engine: ['ignition', { line: 'key' }],
   AC: ['ac', { line: 'ac' }],
   Seatbelt: ['seat belt', { line: 'belt' }],
-  'Front Door': ['front door', { filled: 'front' }],
-  'Back Door': ['back door', { filled: 'back' }],
+  'Front door': ['front door', { filled: 'front' }],
+  'Back door': ['back door', { filled: 'back' }],
 };
 /** The health tiles, left to right (Connectivity, Power, then Cabin & Doors; no group boxes or headings). */
-const DH_ORDER = ['GPS', 'GSM', 'Internal Battery', 'External Battery', 'Engine', 'AC', 'Seatbelt', 'Front Door', 'Back Door'];
+const DH_ORDER = ['GPS', 'GSM', 'Internal battery', 'External battery', 'Engine', 'AC', 'Seatbelt', 'Front door', 'Back door'];
 const DEV_CHIP = '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>';
 const BARCODE = '<path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/>';
 const PHONE = '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>';
@@ -103,13 +110,13 @@ function dhSplit(val: string): [string, string] {
  *  number, so showing it moves nothing. Every popup opens hidden. */
 function Secret({ icon, label, value }: { icon: string; label: string; value: string }) {
   const [shown, setShown] = useState(false);
-  const say = (shown ? 'Hide ' : 'Show ') + label;
+  const say = pt(shown ? 'details.hide' : 'details.show', { l: label });
   return (
     <div className="dh-i dh-i--secret">
       <I d={icon} size={15} />
       <span>
         <small>{label}</small>
-        <b style={{ minWidth: value.length + 'ch' }}>{shown ? value : value.replace(/\S/g, '•')}</b>
+        <b style={{ minWidth: value.length + 'ch' }}><bdi>{shown ? value : value.replace(/\S/g, '•')}</bdi></b>
       </span>
       <button
         type="button"
@@ -135,60 +142,60 @@ function DeviceHealth({ v }: { v: PV }) {
   const items: [string, string, string, string][] = [
     ['GPS', IC.gps, find(/^gps/), 'gps'],
     ['GSM', IC.gsm, find(/^gsm/), 'gsm'],
-    ['Internal Battery', IC.batt, find(/internal battery/), 'int'],
-    ['External Battery', IC.power, find(/external/), 'ext'],
+    ['Internal battery', IC.batt, find(/internal battery/), 'int'],
+    ['External battery', IC.power, find(/external/), 'ext'],
     ['AC', IC.snow, find(/^ac$/), 'ac'],
     ['Seatbelt', IC.seat, find(/seat/), 'seatbelt'],
-    ['Front Door', IC.door, find(/front door/), 'door'],
-    ['Back Door', IC.door, find(/back door/), 'door'],
+    ['Front door', IC.door, find(/front door/), 'door'],
+    ['Back door', IC.door, find(/back door/), 'door'],
     ['Engine', IC.key, find(/ignition/), 'engine'],
   ];
   const by = Object.fromEntries(items.map((x) => [x[0], x]));
   const cnt: Record<Tone, number> = { ok: 0, bad: 0, warn: 0, off: 0, na: 0 };
   items.forEach((x) => cnt[healthTone(x[3], x[2])]++);
   const info: [string, string, string][] = [
-    [DEV_CHIP, 'Model · protocol', 'FMB920 · TELTONIKA_FMB'],
-    [IC.radar, 'Satellites', String(sat ?? '—')],
+    [DEV_CHIP, pt('details.modelProtocol'), 'FMB920 · TELTONIKA_FMB'],
+    [IC.radar, pt('details.satellites'), String(sat ?? '—')],
   ];
   return (
     <div className="pp-card dt-dev">
       <SectionHead
         icon={<I d={IC.chip} size={16} />}
         tone="teal"
-        title="Device & Health"
-        sub={'Reported ' + (v.last && v.last !== '—' ? v.last.replace('Last report ', '') : 'just now')}
+        title={pt('details.deviceHealth')}
+        sub={pt('details.reported', { t: v.last && v.last !== '—' ? lastUpdateShown(v) : pt('details.justNow') })}
         extra={
-          <span className="pp-gchip" style={{ marginLeft: 'auto' }}>
+          <span className="pp-gchip" style={{ marginInlineStart: 'auto' }}>
             <i />
-            Not set from the platform
+            {pt('details.notSetPlatform')}
           </span>
         }
       />
       <div className="dh-top">
-        <div className="dh-info" aria-label="Device information">
-          <Secret icon={BARCODE} label="IMEI" value={imeiOf(v)} />
+        <div className="dh-info" aria-label={pt('details.deviceInfo')}>
+          <Secret icon={BARCODE} label={pt('details.imei')} value={imeiOf(v)} />
           <i className="dh-sep" aria-hidden="true" />
-          <Secret icon={PHONE} label="SIM number" value={simOf(v)} />
+          <Secret icon={PHONE} label={pt('details.simNumber')} value={simOf(v)} />
           {info.map((p) => (
             <FragmentSep key={p[1]} sep>
               <div className="dh-i" title={p[1] + ': ' + p[2]}>
                 <I d={p[0]} size={15} />
                 <span>
                   <small>{p[1]}</small>
-                  <b>{p[2]}</b>
+                  <b><bdi>{p[2]}</bdi></b>
                 </span>
               </div>
             </FragmentSep>
           ))}
         </div>
-        <div className="dh-sum" aria-label="Health summary">
+        <div className="dh-sum" aria-label={pt('details.healthSummary')}>
           {(
             [
-              ['ok', 'OK'],
-              ['bad', 'Issue'],
-              ['warn', 'Warning'],
-              ['off', 'Off'],
-              ['na', 'Not available'],
+              ['ok', 'ok'],
+              ['bad', 'issue'],
+              ['warn', 'warning'],
+              ['off', 'off'],
+              ['na', 'na'],
             ] as [Tone, string][]
           )
             .filter((k) => cnt[k[0]])
@@ -196,12 +203,12 @@ function DeviceHealth({ v }: { v: PV }) {
               <span key={k[0]} className={'dh-c dh-c--' + k[0]}>
                 <i />
                 <b>{cnt[k[0]]}</b>
-                {k[1] + ((k[0] === 'bad' || k[0] === 'warn') && cnt[k[0]] > 1 ? 's' : '')}
+                {pt('details.' + k[1] + ((k[0] === 'bad' || k[0] === 'warn') && cnt[k[0]] > 1 ? 's' : ''))}
               </span>
             ))}
         </div>
       </div>
-      <div className="dh-groups" aria-label="Device health">
+      <div className="dh-groups" aria-label={pt('details.healthAria')}>
         {DH_ORDER.map((n) => {
           const x = by[n];
           if (!x) return null;
@@ -209,8 +216,9 @@ function DeviceHealth({ v }: { v: PV }) {
           const card = DH_ICON[x[0]];
           const colour = card ? v.indColor[card[0]] : undefined;
           const [main, detail] = dhSplit(cap(x[2]));
+          const label = pt('details.dh.' + x[0], { defaultValue: x[0] });
           return (
-            <div key={n} className={'dh-r dh-r--' + t} title={x[0] + ': ' + x[2]}>
+            <div key={n} className={'dh-r dh-r--' + t} title={label + ': ' + valueText(x[2])}>
               {card && colour ? (
                 <span className="ic ic--card">
                   <span style={{ color: colour, display: 'grid', placeItems: 'center' }}>
@@ -222,12 +230,12 @@ function DeviceHealth({ v }: { v: PV }) {
                   <I d={x[1]} size={14} />
                 </span>
               )}
-              <span className="lb">{x[0]}</span>
+              <span className="lb">{label}</span>
               <span className="vl">
                 <i />
-                {main}
+                {valueText(main)}
               </span>
-              {detail && <span className="vd">{detail}</span>}
+              {detail && <span className="vd">{valueText(detail)}</span>}
             </div>
           );
         })}
@@ -300,8 +308,8 @@ function Sensors({ v }: { v: PV }) {
       <SectionHead
         icon={<I d='<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>' size={16} />}
         tone="orange"
-        title="Sensors"
-        sub={list.length ? list.length + ' installed' : 'None installed'}
+        title={pt('details.sensors')}
+        sub={list.length ? pt('details.installed', { n: list.length }) : pt('details.noneInstalled')}
       />
       {list.length ? (
         <div className="dt-slist">
@@ -320,17 +328,17 @@ function Sensors({ v }: { v: PV }) {
                 )}
                 <div>
                   <small>
-                    {s.source} · {s.name}
+                    {sensorText(s.source)} · {sensorText(s.name)}
                   </small>
-                  <b>{s.value || '—'}</b>
-                  {range && <em>Range {range}</em>}
+                  <b><bdi>{s.value || '—'}</bdi></b>
+                  {range && <em>{pt('details.range', { r: range })}</em>}
                 </div>
               </div>
             );
           })}
         </div>
       ) : (
-        <div className="dt-snone">No sensors are installed on this vehicle.</div>
+        <div className="dt-snone">{pt('details.noSensors')}</div>
       )}
     </div>
   );
@@ -349,7 +357,7 @@ const PLACES = [
   'Al Naseem',
   'Riyadh Dry Port',
 ];
-const VI = {
+export const VI = {
   truck:
     '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 8.38A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
@@ -359,19 +367,19 @@ const VI = {
   gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
 };
-const clockS = (min: number, sec: number) => clock12(min).replace(/ (AM|PM)$/, ':' + pad(sec) + ' $1');
+const clockS = (min: number, sec: number) => clock12(min).replace(/ (AM|PM|ص|م)$/, ':' + pad(sec) + ' $1');
 const inRiyadh = (p: string) => (/riyadh/i.test(p) ? p : p + ', Riyadh');
 const yearOf = (v: PV) => 2019 + Math.floor(rng(v.plate + 'yr')() * 6);
 
-function ViRow({ l, val }: { l: string; val: string | number }) {
+export function ViRow({ l, val }: { l: string; val: string | number }) {
   return (
     <div className="vi-row">
       <span>{l}</span>
-      <b title={String(val)}>{val}</b>
+      <b title={String(val)}><bdi>{val}</bdi></b>
     </div>
   );
 }
-function ViAddr({ t }: { t: string }) {
+export function ViAddr({ t }: { t: string }) {
   return (
     <div className="vi-addr">
       <I d={IC.pin} size={14} />
@@ -379,9 +387,27 @@ function ViAddr({ t }: { t: string }) {
     </div>
   );
 }
-type AccKey = 'trip' | 'op' | 'veh';
+/** One collapsible section of the Vehicle Info card. The first one is open when the card opens and
+ *  sets the card's (and so the top row's) height. */
+export interface InfoSection {
+  key: string;
+  icon: string;
+  title: string;
+  body: ReactNode;
+}
 
-function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colour: string }) {
+function VehInfoCard({
+  v,
+  c,
+  colour,
+  sections,
+}: {
+  v: PV;
+  c: [number, number] | null;
+  colour: string;
+  /** replaces Trip summary / Operator info / Vehicle details (the Fuel Details popup's fuel sections) */
+  sections?: InfoSection[];
+}) {
   const moved = ['Running', 'Idle', 'Overspeed', 'Stopped'].includes(v.status);
   const d = useMemo(() => {
     const tr = rng(v.plate + 'trip');
@@ -392,14 +418,15 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
     const last = quiet || v.status === 'Running' ? null : clockS(l0, Math.floor(tr() * 60));
     const km = quiet ? 0 : (vtKm(v, 0) ?? 0);
     const mx = quiet ? 0 : 55 + Math.floor(tr() * 50);
-    const a1 = quiet ? 'No trip yet today' : inRiyadh(PLACES[Math.floor(tr() * PLACES.length)]!);
+    const a1 = quiet ? pt('details.noTripYet') : inRiyadh(PLACES[Math.floor(tr() * PLACES.length)]!);
     const a2 = last
       ? inRiyadh(v.location !== '—' ? v.location : PLACES[Math.floor(tr() * PLACES.length)]!)
       : '—';
     return { first, last, km, mx, a1, a2 };
   }, [v, moved]);
   const mk = modelOf(v);
-  const [open, setOpen] = useState<AccKey | null>('trip');
+  const firstKey = sections?.[0]?.key ?? 'trip';
+  const [open, setOpen] = useState<string | null>(firstKey);
   const card = useRef<HTMLDivElement>(null);
   // The card (and so the whole top row: Live Location and Alerts take its height) is fixed at its
   // height with only Trip Summary open, so opening another section never grows or shrinks the row.
@@ -413,7 +440,7 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
       const accs = [...vc.querySelectorAll<HTMLElement>('.vi-acc')];
       const keep = accs.map((a) => a.classList.contains('open'));
       vc.style.removeProperty('--vi-h');
-      accs.forEach((a) => a.classList.toggle('open', a.dataset.k === 'trip'));
+      accs.forEach((a) => a.classList.toggle('open', a.dataset.k === firstKey));
       const h = vc.scrollHeight;
       accs.forEach((a, i) => a.classList.toggle('open', keep[i]!));
       vc.style.setProperty('--vi-h', Math.ceil(h) + 'px');
@@ -427,8 +454,8 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
       cancelAnimationFrame(raf);
       imgs.forEach((im) => im.removeEventListener('load', fix));
     };
-  }, [v]);
-  const acc = (key: AccKey, icon: string, title: string, body: ReactNode) => {
+  }, [v, firstKey]);
+  const acc = (key: string, icon: string, title: string, body: ReactNode) => {
     const isOpen = open === key;
     return (
       <section className={'vi-acc' + (isOpen ? ' open' : '')} data-k={key}>
@@ -456,16 +483,16 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
         <span className="vi-tile">
           <I d={VI.truck} size={16} />
         </span>
-        <b>Vehicle Info</b>
-        <span className="vi-upd" title="Last update">
+        <b>{pt('details.vehicleInfo')}</b>
+        <span className="vi-upd" title={pt('details.lastUpdate')}>
           <I d={IC.clock} size={13} />
-          <span>Updated {lastUpdateText(v)}</span>
+          <span>{pt('details.updated', { t: lastUpdateShown(v) })}</span>
         </span>
       </div>
       <div className="vi-veh">
         {v.img && <Pic src={v.img} />}
         <div className="vi-id">
-          <b>{v.plate}</b>
+          <b><bdi>{v.plate}</bdi></b>
           <span>
             {mk}
             <small> · {typeOf(v.name)}</small>
@@ -474,17 +501,21 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
       </div>
       <div className="vi-loc">
         <I d={IC.pin} size={15} />
-        <span>{v.location !== '—' ? v.location : c ? c[0].toFixed(5) + ', ' + c[1].toFixed(5) : '—'}</span>
+        <bdi>{v.location !== '—' ? v.location : c ? c[0].toFixed(5) + ', ' + c[1].toFixed(5) : '—'}</bdi>
       </div>
       <div className="vi-odo">
         <span className="vi-odo-pill">
-          Total Odometer: <b>{String(v.odometer).replace(/,/g, '')}</b>
+          {pt('details.totalOdo')} <b><bdi>{unitText(String(v.odometer).replace(/,/g, ''))}</bdi></b>
         </span>
       </div>
+      {sections ? (
+        sections.map((x) => <Fragment key={x.key}>{acc(x.key, x.icon, x.title, x.body)}</Fragment>)
+      ) : (
+        <>
       {acc(
         'trip',
         VI.clip,
-        'Trip Summary',
+        pt('details.tripSummary'),
         <>
           <div className="vi-stats">
             <div className="vi-stat">
@@ -492,8 +523,8 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
                 <I d={VI.route} size={15} />
               </span>
               <span>
-                <small>Today's Distance</small>
-                <b>{Math.round(d.km * 10) / 10} km</b>
+                <small>{pt('details.todaysDistance')}</small>
+                <b>{pt('details.km', { n: Math.round(d.km * 10) / 10 })}</b>
               </span>
             </div>
             <i />
@@ -502,22 +533,22 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
                 <I d={VI.gauge} size={15} />
               </span>
               <span>
-                <small>Max Speed</small>
-                <b>{d.mx} km/h</b>
+                <small>{pt('details.maxSpeed')}</small>
+                <b>{pt('details.kmh', { n: d.mx })}</b>
               </span>
             </div>
           </div>
           <div className="vi-trip">
             <div>
               <span className="vi-chip">
-                <b>First Start:</b> {d.first || '—'}
+                <b>{pt('details.firstStart')}</b> <bdi>{d.first || '—'}</bdi>
               </span>
               <ViAddr t={d.a1} />
             </div>
             <i />
             <div>
               <span className="vi-chip">
-                <b>Last Stop:</b> {d.last || '—'}
+                <b>{pt('details.lastStop')}</b> <bdi>{d.last || '—'}</bdi>
               </span>
               <ViAddr t={d.a2} />
             </div>
@@ -527,24 +558,26 @@ function VehInfoCard({ v, c, colour }: { v: PV; c: [number, number] | null; colo
       {acc(
         'op',
         VI.shield,
-        'Operator Info',
+        pt('details.operatorInfo'),
         <>
-          <ViRow l="Operator" val={hasDriver(v) ? v.operator : 'Not Assigned'} />
-          <ViRow l="Operator ID" val={opId(v)} />
-          <ViRow l="Contact No." val={contactOf(v)} />
+          <ViRow l={pt('details.operator')} val={operatorText(hasDriver(v) ? v.operator : NOT_ASSIGNED)} />
+          <ViRow l={pt('details.operatorId')} val={opId(v)} />
+          <ViRow l={pt('details.contact')} val={contactOf(v)} />
         </>,
       )}
       {acc(
         'veh',
         VI.truck,
-        'Vehicle Details',
+        pt('details.vehicleDetails'),
         <>
-          <ViRow l="Colour" val={colour} />
-          <ViRow l="Make" val={mk.split(' ')[0]!} />
-          <ViRow l="Model" val={mk.split(' ').slice(1).join(' ') || '—'} />
-          <ViRow l="Year" val={yearOf(v)} />
-          <ViRow l="Fuel Type" val="Diesel" />
+          <ViRow l={pt('details.colour')} val={pt('details.colours.' + colour, { defaultValue: colour })} />
+          <ViRow l={pt('details.make')} val={mk.split(' ')[0]!} />
+          <ViRow l={pt('details.model')} val={mk.split(' ').slice(1).join(' ') || '—'} />
+          <ViRow l={pt('details.year')} val={yearOf(v)} />
+          {/* Fuel type, region and fuel cost per litre are in the Fuel Details tab (design of 10 Dec 2026) */}
         </>,
+      )}
+        </>
       )}
     </div>
   );
@@ -566,7 +599,7 @@ function Extras({ v }: { v: PV }) {
         <DeviceHealth v={v} />
         <Sensors v={v} />
       </div>
-      <div className="st-dash pp-dash">
+      <div className="st-dash pp-dash" data-st="" data-theme={stTheme()}>
         <div className="pp-dash-grid">
           <ActivityTimeline v={v} />
           <OdoOverview v={v} />
@@ -604,7 +637,6 @@ export function DetailsPopup({
   onNav: (k: PopupKind, v: PV) => void;
   onClose: () => void;
 }) {
-  const c = home(v);
   const colour = useMemo(() => {
     // the prototype's draws from plate + 'd' (first start, last stop) before the colour
     const r = rng(v.plate + 'd');
@@ -613,30 +645,81 @@ export function DetailsPopup({
     if (moved && v.status !== 'Running') r();
     return ['White', 'Silver', 'Blue'][Math.floor(r() * 3)]!;
   }, [v.plate, v.status]);
-  const al = todayAlerts(v);
+  // fuel design: today's fuel events first in the alerts list, then the other alerts
+  const alerts: TopAlert[] = [
+    ...fuelAlertRows(v),
+    ...todayAlerts(v).map((a) => ({
+      title: pt('details.at.' + a.ty.k),
+      desc: pt('details.at.' + a.ty.k + 'D'),
+      bg: a.ty.bg,
+      icon: a.ty.ic,
+      time: clock12(a.t),
+    })),
+  ];
   return (
     <Frame
       kind="details"
       head={v}
       icon={<IcoDetails size={16} tone="white" />}
-      title="Vehicle Details"
+      title={pt('details.title')}
       extra={<TintChip s={v.status} />}
       onNav={onNav}
       onClose={onClose}
     >
+      <TopRow v={v} colour={colour} alerts={alerts} />
+      {/* the Fuel section moved to the Fuel Details tab (design of 10 Dec 2026) */}
+      <Extras v={v} key={v.plate} />
+      <div className="dt-demo">{pt('details.demo')}</div>
+      {/* the prototype's (empty) chart tooltip box: it adds the same space at the end of the body */}
+      <div className="dt-tip" role="tooltip" />
+    </Frame>
+  );
+}
+
+/** A row of the top row's Alerts card. */
+export interface TopAlert {
+  title: string;
+  desc: string;
+  bg: string;
+  icon: string;
+  time: string;
+}
+/** Today's fuel events as Alerts rows (newest first). */
+export const fuelAlertRows = (v: PV): TopAlert[] =>
+  fuelAlerts(v.fuel).map((a) => ({ title: a.title, desc: a.desc, bg: a.hue, icon: FUEL_ICON, time: a.time }));
+
+/** Vehicle Info | Live Location | Alerts (Vehicle Details; the Fuel Details popup with its own fuel
+ *  sections in Vehicle Info and fuel alerts only). */
+export function TopRow({
+  v,
+  colour = '—',
+  sections,
+  alerts,
+  alertsSub = pt('details.today'),
+  emptyText = pt('details.noAlerts'),
+}: {
+  v: PV;
+  colour?: string;
+  sections?: InfoSection[];
+  alerts: TopAlert[];
+  alertsSub?: string;
+  emptyText?: string;
+}) {
+  const c = home(v);
+  return (
       <div className="dt-top">
-        <VehInfoCard v={v} c={c} colour={colour} />
+        <VehInfoCard v={v} c={c} colour={colour} sections={sections} />
         <div className="pp-card" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="pp-ch">
             <span className="pp-ctile green">
               <I d={IC.pin} size={16} />
             </span>
             <div>
-              <b>Live Location</b>
-              <small>Updated {lastUpdateText(v)}</small>
+              <b>{pt('details.liveLocation')}</b>
+              <small>{pt('details.updated', { t: lastUpdateShown(v) })}</small>
             </div>
-            <span style={{ marginLeft: 'auto', fontWeight: 700, color: '#4E5A6B', fontSize: 13 }}>
-              {c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : '—'}
+            <span style={{ marginInlineStart: 'auto', fontWeight: 700, color: 'var(--st-text-soft, #4E5A6B)', fontSize: 13 }}>
+              <bdi>{c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : '—'}</bdi>
             </span>
           </div>
           <PopupMap
@@ -657,29 +740,29 @@ export function DetailsPopup({
               <I d={IC.bell} size={16} />
             </span>
             <div>
-              <b>Alerts</b>
-              <small>Today</small>
+              <b>{pt('details.alerts')}</b>
+              <small>{alertsSub}</small>
             </div>
-            {al.length > 0 && <span className="pp-badge">{al.length}</span>}
+            {alerts.length > 0 && <span className="pp-badge">{alerts.length}</span>}
           </div>
-          {al.length ? (
-            al.map((a, i) => (
+          {alerts.length ? (
+            alerts.map((a, i) => (
               <div key={i} className="pp-alert">
-                <span className="pp-aic" style={{ background: a.ty.bg }}>
-                  <I d={a.ty.ic} size={17} />
+                <span className="pp-aic" style={{ background: a.bg }}>
+                  <I d={a.icon} size={17} />
                 </span>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <b>{a.ty.n}</b>
-                  <small>{a.ty.d}</small>
+                  <b>{a.title}</b>
+                  <small title={a.desc}>{a.desc}</small>
                 </div>
                 <em>
                   <I d={IC.clock} size={13} />
-                  {clock12(a.t)}
+                  <bdi>{a.time}</bdi>
                 </em>
               </div>
             ))
           ) : (
-            <div style={{ textAlign: 'center', color: '#6B7685', padding: '40px 10px' }}>
+            <div style={{ textAlign: 'center', color: 'var(--st-text-muted, #6B7685)', padding: '40px 10px' }}>
               <div
                 style={{
                   width: 44,
@@ -694,15 +777,10 @@ export function DetailsPopup({
               >
                 <I d={IC.bell} size={20} />
               </div>
-              No alerts today
+              {emptyText}
             </div>
           )}
         </div>
       </div>
-      <Extras v={v} key={v.plate} />
-      <div className="dt-demo">Charts, device readings and sensors: demo data</div>
-      {/* the prototype's (empty) chart tooltip box: it adds the same space at the end of the body */}
-      <div className="dt-tip" role="tooltip" />
-    </Frame>
   );
 }

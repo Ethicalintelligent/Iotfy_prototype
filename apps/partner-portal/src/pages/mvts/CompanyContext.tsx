@@ -180,7 +180,7 @@ export function ModBody(p: {
 function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: string) => void }) {
   const { s, co, m, ro, toast } = p;
   const mod = m.id;
-  // Customers › Manage Company (developer's request, IT-0082): no Add Device / Add SIM here. Devices
+  // Customers › Manage Company (developer's request, IT-0084): no Add Device / Add SIM here. Devices
   // reach a customer through the Platform Admin → Partner → Customer assignment (Device inventory);
   // existing device and SIM records, Edit and mapping stay. Vehicles can still be added.
   const noAdd = mod === 'device' || mod === 'sim';

@@ -4,29 +4,22 @@
 // a Monday-first month, no future days, at most 7 days) under the field (above it, or moved up, when
 // there is no room). Done sets the filter's From / To. Styles: .hf-* in it0055.css.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Dropdown } from '../../smart-track/kit';
+import { dateRangeText, fmtLocalDate } from '../../shared/time';
+import { T, ampm } from '../locales';
 
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONL = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+/** A click inside an open themed dropdown menu (portaled outside the field) is not "outside". */
+const inMenu = (t: EventTarget | null) =>
+  t instanceof Element && t.closest('.td-pop__menu--float') !== null;
+
+const monthName = (i: number) => T(`months.m${i}`);
 const pad = (n: number) => (n < 10 ? '0' : '') + n;
 const parseDay = (s: string) => {
   const [y = 1970, m = 1, d = 1] = s.split('-').map(Number);
   return new Date(y, m - 1, d);
 };
 const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const fmtDay = (d: Date) => `${pad(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+const fmtDay = fmtLocalDate;
 const addDays = (d: Date, n: number) => {
   const x = new Date(d);
   x.setDate(x.getDate() + n);
@@ -35,16 +28,15 @@ const addDays = (d: Date, n: number) => {
 export const clock12 = (hm: string) => {
   const h = +hm.slice(0, 2),
     m = hm.slice(3, 5);
-  return `${pad(h % 12 || 12)}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
+  return ampm(`${pad(h % 12 || 12)}:${m} ${h >= 12 ? 'PM' : 'AM'}`);
 };
 
-/** "21 Nov – 27 Nov 2026 · 12:00 AM – 04:12 PM" (the year once when both dates are in one year). */
+/** "21 Nov 2026 – 27 Nov 2026 · 12:00 AM – 04:12 PM" (one date when both are the same day). */
 export function periodText(fromDay: string, toDay: string, ft: string, tt: string) {
   const f = parseDay(fromDay),
     t = parseDay(toDay),
-    same = fromDay === toDay,
-    f1 = f.getFullYear() === t.getFullYear() ? fmtDay(f).slice(0, -5) : fmtDay(f);
-  return `${same ? fmtDay(f) : `${f1} – ${fmtDay(t)}`} · ${clock12(ft)} – ${clock12(tt)}`;
+    same = fromDay === toDay;
+  return `${same ? fmtDay(f) : dateRangeText(fmtDay(f), fmtDay(t))} · ${clock12(ft)} – ${clock12(tt)}`;
 }
 
 const Svg = ({ s, children }: { s: number; children: ReactNode }) => (
@@ -84,7 +76,11 @@ const Clock = () => (
 function timeOptions(sel: string) {
   const out: string[] = [];
   for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 15) out.push(`${pad(h)}:${pad(m)}`);
-  if (!out.includes(sel)) out.push(sel);
+  // a time off the 15-minute steps sits in its place in the list (it was added at the end)
+  if (!out.includes(sel)) {
+    out.push(sel);
+    out.sort();
+  }
   return out;
 }
 
@@ -139,7 +135,7 @@ export function HistoryDateField({
   useEffect(() => {
     if (!isOpen) return;
     const down = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setSt(null);
+      if (!wrap.current?.contains(e.target as Node) && !inMenu(e.target)) setSt(null);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSt(null);
@@ -258,37 +254,35 @@ export function HistoryDateField({
           <div className="hf-sel">
             <Clock />
             <span className="hf-tv">{clock12(v)}</span>
-            <select
-              value={v}
+            {/* 9 Dec 2026 (Heeba): the page's themed list over the box, not the browser's own */}
+            <Dropdown
+              className="td-ddl--ghost"
+              menuClassName="td-pop__menu--over"
               aria-label={title}
-              onChange={(e) => set(k === 'ft' ? { ft: e.target.value } : { tt: e.target.value })}
-            >
-              {timeOptions(v).map((o) => (
-                <option key={o} value={o}>
-                  {clock12(o)}
-                </option>
-              ))}
-            </select>
+              value={v}
+              onChange={(o) => set(k === 'ft' ? { ft: o } : { tt: o })}
+              options={timeOptions(v).map((o) => ({ value: o, label: clock12(o) }))}
+            />
             <Chev s={13} />
           </div>
         </label>
       );
     body = (
-      <div ref={pop} className="hf-pop" role="dialog" aria-label="Choose dates">
+      <div ref={pop} className="hf-pop" role="dialog" aria-label={T('cal.chooseDates')}>
         <div className="hf-row">
-          {label('from', 'From Date', s.from)}
-          {label('to', 'To Date', s.to)}
+          {label('from', T('cal.fromDate'), s.from)}
+          {label('to', T('cal.toDate'), s.to)}
         </div>
         <div className="hf-row">
-          {time('From Time', s.ft, 'ft')}
-          {time('To Time', s.tt, 'tt')}
+          {time(T('cal.fromTime'), s.ft, 'ft')}
+          {time(T('cal.toTime'), s.tt, 'tt')}
         </div>
         <div className="hf-cal">
           <div className="hf-mh">
             <button
               type="button"
               className="hf-nav"
-              aria-label="Previous month"
+              aria-label={T('cal.prevMonth')}
               onClick={() => set({ view: new Date(y, mo - 1, 1) })}
             >
               <Svg s={14}>
@@ -296,12 +290,12 @@ export function HistoryDateField({
               </Svg>
             </button>
             <b>
-              {MONL[mo]} {y}
+              {monthName(mo)} {y}
             </b>
             <button
               type="button"
               className="hf-nav"
-              aria-label="Next month"
+              aria-label={T('cal.nextMonth')}
               disabled={nextOff}
               onClick={() => set({ view: new Date(y, mo + 1, 1) })}
             >
@@ -311,8 +305,8 @@ export function HistoryDateField({
             </button>
           </div>
           <div className="hf-wk">
-            {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((w) => (
-              <span key={w}>{w}</span>
+            {[0, 1, 2, 3, 4, 5, 6].map((w) => (
+              <span key={w}>{T(`weekMon.d${w}`)}</span>
             ))}
           </div>
           <div className="hf-days">{cells}</div>
@@ -320,10 +314,10 @@ export function HistoryDateField({
         <div className="hf-foot">
           <small>
             {s.picks === 1
-              ? `Pick the end date (up to ${maxDays} days)`
+              ? T('cal.pickEnd', { n: maxDays })
               : days === 1
-                ? 'Single date · pick another for a range'
-                : `${days} days selected`}
+                ? T('cal.single')
+                : T('cal.daysSelected', { n: days })}
           </small>
           <button
             type="button"
@@ -340,7 +334,7 @@ export function HistoryDateField({
               })
             }
           >
-            Clear
+            {T('common.clear')}
           </button>
           <button
             type="button"
@@ -350,7 +344,7 @@ export function HistoryDateField({
               onDone(isoDay(s.from), s.ft, isoDay(s.to), s.tt);
             }}
           >
-            Done
+            {T('common.done')}
           </button>
         </div>
       </div>
@@ -364,7 +358,7 @@ export function HistoryDateField({
         aria-haspopup="dialog"
         aria-expanded={!!st}
         disabled={!custom && !onCustom}
-        title={custom || onCustom ? 'Choose the dates' : 'Pick Custom to change the dates'}
+        title={custom || onCustom ? T('cal.chooseTheDates') : T('cal.pickCustom')}
         onClick={() => {
           if (st) return setSt(null);
           if (!custom) onCustom?.();

@@ -4,6 +4,7 @@
 /* eslint-disable */
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { passesExtras, extrasCount, NO_EXTRAS } from '../../shared/gridExtras';
+import { FilterCount } from '../../shared/FilterCount';
 
 const NO_SHAPES = new Map();
 import { extrasValues } from '../extra-filters';
@@ -34,21 +35,28 @@ import {
   useTrackRows,
 } from './rows';
 import { VehicleFilterPanel, useCentralFilter } from './vehicle-filter';
+import { T, isRtl, kmh } from '../locales';
+import { LowFuelChip } from '../fuel';
 
 export const TRACK_TABS: any = [
   {
     id: 'live',
-    label: 'Live Track',
+    get label() {
+      return T('tabs.live');
+    },
     icon: 'Navigation',
   },
   {
     id: 'history',
-    label: 'Track History',
+    get label() {
+      return T('tabs.history');
+    },
     icon: 'Route',
   },
 ];
 
-export const driverLabel = (e?: any) => (e.name ? `${e.name} (ID: ${e.id || '—'})` : 'Not Assigned');
+export const driverLabel = (e?: any) =>
+  e.name ? T('list.driver', { name: e.name, id: e.id || '—' }) : T('common.notAssigned');
 
 export const mediaRow = (e?: any, t?: any) => {
   return {
@@ -72,7 +80,7 @@ export const subtitleOf = (e?: any, t?: any) => {
 };
 
 /** The vehicle's name after its plate, lighter (as Grid View's cards). */
-const NAME_LOOK: any = { fontWeight: 500, color: '#6B7685' };
+const NAME_LOOK: any = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
 
 export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: any) {
   // The plate first, then the name (bug sheet 4 Dec 2026, #3: the list showed only the name, the details card the plate).
@@ -81,7 +89,7 @@ export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: a
     l = row.position,
     c =
       l &&
-      `Last update: ${ago(l.ts, now)}${row.status.id === 'offline' ? '' : ` · ${formatNumber(Math.round(l.speed ?? 0))} km/h`}`;
+      `${T('list.lastUpdate', { ago: ago(l.ts, now) })}${row.status.id === 'offline' ? '' : ` · ${kmh(formatNumber(Math.round(l.speed ?? 0)))}`}`;
   return (
     <button
       type="button"
@@ -122,7 +130,7 @@ export function TrackerHead({ kind, row, tab, onTab, renderMedia, children }: an
       <Pill tone={row.status.tone}>{row.status.label}</Pill>
       <span className="td-tracker__tabs">
         <Segmented
-          label="Tracking view"
+          label={T('tabs.view')}
           size="sm"
           value={tab}
           onChange={onTab}
@@ -217,12 +225,21 @@ export function TrackingPage({
   // options (applied with the panel's Submit; part of the filter key above).
   const [pill, setPill] = useState<any>('all'),
     [extras, setExtras] = useState<any>(NO_EXTRAS),
+    // Fuel (8 Dec 2026): the list's "Low fuel" chip (low fuel or a fuel drain only).
+    [lowFuel, setLowFuel] = useState<any>(false),
     listRef = useRef<any>(null),
     placePanel = useCallback(() => {
       // IT-0055 (Heeba's approved prototype): the panel opens to the LEFT of the filter button,
       // 8px from it, its top level with the button, down to 12px above the window's bottom.
       const btn = listRef.current?.querySelector('.td-tpage__fbtn')?.getBoundingClientRect(),
         root = document.documentElement;
+      // Right to left (Arabic): the list is on the page's left, so the panel opens to the button's RIGHT.
+      if (btn && isRtl())
+        return {
+          top: Math.round(btn.top),
+          left: Math.round(btn.right + 8),
+          height: Math.round(root.clientHeight - btn.top - 12),
+        };
       if (btn)
         return {
           top: Math.round(btn.top),
@@ -251,7 +268,7 @@ export function TrackingPage({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKey]);
-  if (i.isPending) return <Loading label={`Loading ${kind.noun.many.toLowerCase()}…`} />;
+  if (i.isPending) return <Loading label={T('list.loading')} />;
   if (i.isError && !i.rows.length) return <QueryError error={i.error} onRetry={i.refetch} />;
   const k = i.rows,
     z = k.find((R?: any) => R.id === a.get('asset')) ?? k.find((R?: any) => R.position) ?? k[0],
@@ -263,11 +280,11 @@ export function TrackingPage({
   const Z = [
       {
         id: 'all',
-        label: `All statuses (${formatNumber(k.length)})`,
+        label: T('list.allStatuses', { n: formatNumber(k.length) }),
       },
       ...G.map((R?: any) => ({
         id: R,
-        label: `${statusOf(R, kind.profile).label} (${formatNumber($.get(R) ?? 0)})`,
+        label: T('list.statusCount', { label: statusOf(R, kind.profile).label, n: formatNumber($.get(R) ?? 0) }),
       })),
     ],
     Q = (R?: any) => {
@@ -294,7 +311,9 @@ export function TrackingPage({
                 ...kind.filters?.attrs(R.id),
               },
               A,
-            )) && Q(R)
+            )) &&
+        (!lowFuel || !kind.fuelLow || kind.fuelLow(R.id)) &&
+        Q(R)
       );
     }),
     H = Object.values(A).filter(Boolean).length;
@@ -307,11 +326,7 @@ export function TrackingPage({
           title: TRACK_TABS.find((R?: any) => R.id === W).label,
         }}
       >
-        <p className="td-unavailable">
-          {'No '}
-          {B}
-          {' to track.'}
-        </p>
+        <p className="td-unavailable">{T('list.noneToTrack')}</p>
       </WidgetCard>
     );
   shownRef.current = { list: P, open: z };
@@ -329,7 +344,7 @@ export function TrackingPage({
       : S.values;
   const Y = centralFilter && S.count + xCount > 0,
     te = centralFilter && !P.includes(z) && Q(z) && inPill(z) ? z : null,
-    j = kind.filters?.title ?? 'Filters',
+    j = kind.filters?.title ?? T('common.filters'),
     fe = centralFilter
       ? k.map((R?: any) => {
           return {
@@ -344,9 +359,9 @@ export function TrackingPage({
       <>
         <span
           className="td-card__meta"
-          title="Positions, trips and sensor readings are generated demo activity"
+          title={T('list.demoTitleCard')}
         >
-          Demo data
+          {T('list.demoData')}
         </span>
         <span ref={E} className="td-tpage__cfbtn">
           <FilterButton
@@ -381,15 +396,11 @@ export function TrackingPage({
   const filteredLine = Y && (
       <p
         className="td-tpage__filtered"
-        title={`Filtered: ${values.join(', ')} · ${formatNumber(shown.length)} shown`}
+        title={T('list.filteredTitle', { values: values.join(', '), n: formatNumber(shown.length) })}
       >
-        <span>Filtered:</span>
+        <span>{T('list.filtered')}</span>
         <b>{values.join(', ')}</b>
-        <span>
-          {'· '}
-          {formatNumber(shown.length)}
-          {' shown'}
-        </span>
+        <span>{T('list.shown', { n: formatNumber(shown.length) })}</span>
       </p>
     ),
     itemList = (
@@ -413,11 +424,7 @@ export function TrackingPage({
           </li>
         ))}
         {!shown.length && (
-          <li className="td-trk__none">
-            {'No '}
-            {B}
-            {' match the search or filters.'}
-          </li>
+          <li className="td-trk__none">{T('list.noneMatch')}</li>
         )}
       </ul>
     ),
@@ -463,22 +470,22 @@ export function TrackingPage({
         <section ref={listRef} className="td-card td-tpage__list has-cfilter is-bare">
           <div className="td-card__body">
             <div className="td-tpage__searchrow">
-              <label className="td-gv__search" title="Search vehicles">
+              <label className="td-gv__search" title={T('list.searchVehicles')}>
                 <Icon name="Search" size={15} />
                 <input
                   id="td-tpage-q"
                   type="search"
                   value={c}
                   onChange={(ev?: any) => f(ev.target.value)}
-                  placeholder="Search…"
-                  title="Search vehicles"
-                  aria-label="Search vehicles"
+                  placeholder={T('common.searchDots')}
+                  title={T('list.searchVehicles')}
+                  aria-label={T('list.searchVehicles')}
                 />
                 <span
                   className="td-tpage__demo"
-                  title="Positions, trips and readings on this page are generated demo activity"
+                  title={T('list.demoTitle')}
                 >
-                  Demo data
+                  {T('list.demoData')}
                 </span>
               </label>
               <span ref={E} className="td-tpage__cfbtn">
@@ -487,13 +494,27 @@ export function TrackingPage({
                   className={`td-tpage__fbtn ${filterOn ? 'is-on' : ''}`}
                   aria-label={j}
                   aria-pressed={S.open}
-                  title={S.count + xCount ? `${j} (${S.count + xCount} applied)` : j}
+                  title={S.count + xCount ? T('common.filtersApplied', { title: j, n: S.count + xCount }) : j}
                   onClick={() => S.setOpen((R?: any) => !R)}
                 >
                   <Icon name="Funnel" size={14} />
+                  <FilterCount n={S.count + xCount} />
                 </button>
               </span>
             </div>
+            {kind.fuelLow && (
+              <div className="td-tpage__fuelrow">
+                <LowFuelChip
+                  on={lowFuel}
+                  count={k.filter((R?: any) => kind.fuelLow(R.id)).length}
+                  onToggle={() => {
+                    setLowFuel((x?: any) => !x);
+                    const ul = listRef.current?.querySelector('.td-tpage__items');
+                    if (ul) ul.scrollTop = 0;
+                  }}
+                />
+              </div>
+            )}
             {filteredLine}
             {itemList}
           </div>
@@ -539,12 +560,12 @@ export function TrackingPage({
         className={`td-tpage__list ${centralFilter ? 'has-cfilter' : ''}`}
         actions={Ee || undefined}
       >
-        <SearchBox id="td-tpage-q" value={c} onChange={f} placeholder={`Search ${B}…`} />
+        <SearchBox id="td-tpage-q" value={c} onChange={f} placeholder={T('list.searchNoun')} />
         {centralFilter ? (
           filteredLine
         ) : (
           <>
-            <StatusSelect id="td-tpage-status" label="Status" value={p} onChange={h} options={Z} />
+            <StatusSelect id="td-tpage-status" label={T('list.statusLabel')} value={p} onChange={h} options={Z} />
             <button
               type="button"
               className={`td-link gp-lfilters__toggle ${hasFilters(A) ? 'is-active' : ''}`}
@@ -552,7 +573,7 @@ export function TrackingPage({
               onClick={() => g((R?: any) => !R)}
             >
               <Icon name="SlidersHorizontal" size={13} />
-              {y ? 'Hide filters' : 'More filters'}
+              {y ? T('list.hideFilters') : T('list.moreFilters')}
               {H ? ` (${H})` : ''}
             </button>
             {y && <ListFilters id="td-tpage-f" stacked={true} fields={x} values={A} onChange={v} />}

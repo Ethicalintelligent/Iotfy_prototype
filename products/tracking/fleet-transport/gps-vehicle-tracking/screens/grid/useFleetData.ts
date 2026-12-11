@@ -38,6 +38,25 @@ export interface Vehicle {
   deviceId: string | null;
   deviceImei: string | null;
   type: VehicleType;
+  /** Fuel (8 Dec 2026, the fuel design's Grid View): vehicle_details and asset_info.fuelMonitoring. */
+  category: string | null;
+  tankCapacityL: number | null;
+  mileageKmL: number | null;
+  costPerL: number | null;
+  fuelSensor: { sensorType: string | null; sensorId: string | null; calibration: string | null } | null;
+}
+
+const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+/** The vehicle form's Fuel Monitoring block (asset_info.fuelMonitoring), when it has any value. */
+function fuelSensorOf(attributes: unknown): Vehicle['fuelSensor'] {
+  const at = attributes && typeof attributes === 'object' ? (attributes as Record<string, unknown>) : {};
+  const fm =
+    at.fuelMonitoring && typeof at.fuelMonitoring === 'object'
+      ? (at.fuelMonitoring as Record<string, unknown>)
+      : null;
+  if (!fm) return null;
+  const s = { sensorType: text(fm.sensorType), sensorId: text(fm.sensorId), calibration: text(fm.calibration) };
+  return s.sensorType || s.sensorId || s.calibration ? s : null;
 }
 
 export interface Group {
@@ -136,6 +155,11 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
             deviceId: dev.get(a.id)?.id ?? null,
             deviceImei: dev.get(a.id)?.imei ?? null,
             type: vehicleType({ category: d?.category, make: d?.make, model: d?.model, name }),
+            category: d?.category ?? null,
+            tankCapacityL: d?.tank_capacity_l ?? null,
+            mileageKmL: d?.mileage_km_l ?? null,
+            costPerL: d?.cost_per_l ?? null,
+            fuelSensor: fuelSensorOf(a.attributes),
           };
         })
     );

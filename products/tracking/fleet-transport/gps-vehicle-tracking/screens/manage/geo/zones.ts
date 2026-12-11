@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useGeofences } from '@iotify/data';
 import type { ZoneDraft } from '../map';
+import { tg } from './locales';
 
 export type ZoneCategory = 'GENERAL' | 'PREFERRED' | 'RESTRICTED';
 export interface Interval {
@@ -28,7 +29,7 @@ export function ampm(t: string) {
   const [h, m] = hhmm(t).split(':').map(Number);
   if (h == null || m == null || Number.isNaN(h) || Number.isNaN(m)) return '';
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(h % 12 || 12)}:${p(m)} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${p(h % 12 || 12)}:${p(m)} ${h < 12 ? tg('am') : tg('pm')}`;
 }
 
 export function useZones(companyId: string) {

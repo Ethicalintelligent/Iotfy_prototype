@@ -1,0 +1,227 @@
+/* Planning & Scheduling › Service Calendar. Uses the Manage page's own variables (surface, line,
+   tones, radius, shadow, type scale) so it sits beside the Manage grids unchanged. */
+.st-manage .fm-cal {
+  flex: 1;
+  min-height: 0;
+}
+.st-manage .fm-cal__counts {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.st-manage .fm-cal__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 10px;
+}
+.st-manage .fm-cal__month,
+.st-manage .fm-cal__side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow), var(--border-inset-card);
+  padding: 10px 12px;
+}
+.st-manage .fm-cal__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.st-manage .fm-cal__title {
+  min-width: 120px;
+  text-align: center;
+  color: var(--fg);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+}
+.st-manage .fm-cal__today {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--green-bg);
+  color: var(--green);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+.st-manage .fm-cal__legend {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.st-manage .fm-cal__dot::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.st-manage .fm-cal__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-rows: auto;
+  gap: 4px;
+  overflow: auto;
+}
+.st-manage .fm-cal__wd {
+  padding: 4px 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+}
+.st-manage .fm-cal__day {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 74px;
+  min-width: 0;
+  padding: 4px 5px;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.st-manage .fm-cal__day.is-empty {
+  box-shadow: none;
+  background: var(--gray-bg);
+  opacity: 0.5;
+}
+.st-manage .fm-cal__day.is-today {
+  box-shadow: inset 0 0 0 1.5px var(--green);
+}
+.st-manage .fm-cal__num {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.st-manage .fm-cal__day.is-today .fm-cal__num {
+  color: var(--green);
+}
+.st-manage .fm-cal__job {
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--tone-bg);
+  color: var(--tone);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-semibold);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.st-manage .fm-cal__more {
+  color: var(--muted);
+  font-size: var(--fs-micro);
+}
+.st-manage .fm-cal__job--green,
+.st-manage .fm-cal__dot--green {
+  --tone: var(--green);
+  --tone-bg: var(--green-bg);
+}
+.st-manage .fm-cal__job--amber,
+.st-manage .fm-cal__dot--amber {
+  --tone: var(--amber);
+  --tone-bg: var(--amber-bg);
+}
+.st-manage .fm-cal__job--red,
+.st-manage .fm-cal__dot--red {
+  --tone: var(--red);
+  --tone-bg: var(--red-bg);
+}
+.st-manage .fm-cal__job--blue,
+.st-manage .fm-cal__dot--blue {
+  --tone: var(--blue);
+  --tone-bg: var(--blue-bg);
+}
+.st-manage .fm-cal__job--gray,
+.st-manage .fm-cal__dot--gray {
+  --tone: var(--gray);
+  --tone-bg: var(--gray-bg);
+}
+.st-manage .fm-cal__side-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  color: var(--fg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.st-manage .fm-cal__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.st-manage .fm-cal__none {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.st-manage .fm-cal__item {
+  padding: 8px 10px;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.st-manage .fm-cal__item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--fg);
+  font-size: var(--fs-sm);
+}
+.st-manage .fm-cal__item-task {
+  margin-top: 2px;
+  color: var(--fg);
+  font-size: var(--fs-sm);
+}
+.st-manage .fm-cal__item-task span,
+.st-manage .fm-cal__item-meta {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.st-manage .fm-cal__item-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.st-manage .fm-cal__link,
+.st-manage .fm-cal__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+.st-manage .fm-cal__link {
+  background: var(--gray-bg);
+  color: var(--fg);
+}
+.st-manage .fm-cal__done {
+  background: var(--green-bg);
+  color: var(--green);
+}

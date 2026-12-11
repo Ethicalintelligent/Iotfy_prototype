@@ -15,8 +15,16 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { tr, useLanguage } from '@iotify/ui';
 import { ICONS, type IconNode } from './icons';
+import { NS } from './locales';
 import './shell-fit.css';
+// one close (×) button look on every page (9 Dec 2026, Heeba's request)
+import '../shared/close-button.css';
+import '../shared/map-rtl.css';
+import '../shared/table-head.css';
+import './dark-theme.css';
+import './dark-auto.css';
 
 /* ------------------------------------------------------------------ page frame */
 
@@ -99,7 +107,16 @@ export function SmartTrackPage({
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // Re-measure when the space beside the sidebar changes without a window resize: e.g. a
+    // window scrollbar shown while the page loads and gone afterwards (otherwise its width
+    // stayed taken off the page and left an empty strip on the right).
+    const parent = box.current?.parentElement;
+    const ro = parent ? new ResizeObserver(() => measure()) : null;
+    if (parent) ro?.observe(parent);
+    return () => {
+      window.removeEventListener('resize', measure);
+      ro?.disconnect();
+    };
   }, []);
   return (
     <div
@@ -118,7 +135,7 @@ export function SmartTrackPage({
         className={scope}
         data-st=""
         data-fit={scroll ? undefined : ''}
-        data-theme="light"
+        data-theme={stTheme()}
         style={{
           width: fit.width || undefined,
           minHeight: fit.height / fit.zoom,
@@ -140,6 +157,29 @@ export function SmartTrackPage({
   );
 }
 
+/**
+ * The design's theme follows the application's: dark where the app runs dark (Customer Apps,
+ * <html data-theme="dark">), light everywhere else. The design ships its own dark mode
+ * ([data-theme='dark'] in each page stylesheet); dark-theme.css maps its neutrals to the app's
+ * dark tokens. Deviation recorded in this product's CLAUDE.md (developer Britney, 10 Dec 2026).
+ */
+export function stTheme(): 'dark' | 'light' {
+  return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
+    ? 'dark'
+    : 'light';
+}
+
+// Live switching (Application Settings › Theme mode): every design scope already on the page takes
+// the new theme at once; scopes drawn later read it through stTheme().
+if (typeof window !== 'undefined') {
+  window.addEventListener('themechange', () => {
+    const t = stTheme();
+    document.querySelectorAll<HTMLElement>('[data-st][data-theme]').forEach((el) => {
+      el.dataset.theme = t;
+    });
+  });
+}
+
 /** Pop-up menus are placed on the page body (as in the original), inside the style scope. */
 export function usePortalRoot(): HTMLElement | null {
   const scope = useScope();
@@ -151,7 +191,7 @@ export function usePortalRoot(): HTMLElement | null {
       root.id = `${scope}-portal`;
       root.className = `${scope} st-portal`;
       root.dataset.st = '';
-      root.dataset.theme = 'light';
+      root.dataset.theme = stTheme();
       document.body.appendChild(root);
     }
     setEl(root);
@@ -161,7 +201,16 @@ export function usePortalRoot(): HTMLElement | null {
 
 /* ------------------------------------------------------------------ icon */
 
-const EXTRA: Record<string, IconNode> = {};
+// 9 Dec 2026 (Heeba): one expand icon in the whole product: the map controls' two diagonal arrows.
+// Every expand / open-large / restore button uses 'Maximize2' (the generated 'Expand' is no longer used).
+const EXTRA: Record<string, IconNode> = {
+  Maximize2: [
+    ['path', { d: 'M15 3h6v6' }],
+    ['path', { d: 'm21 3-7 7' }],
+    ['path', { d: 'm3 21 7-7' }],
+    ['path', { d: 'M9 21H3v-6' }],
+  ],
+};
 /** A page adds the icons only it uses (the original pages register theirs the same way). */
 export function registerIcons(icons: Record<string, IconNode>) {
   Object.assign(EXTRA, icons);
@@ -259,7 +308,7 @@ export function Table<R>({
   columns,
   rows,
   rowKey,
-  empty = 'No rows.',
+  empty,
   onRowClick,
 }: {
   columns: Column<R>[];
@@ -288,7 +337,7 @@ export function Table<R>({
           {rows.length === 0 ? (
             <tr>
               <td className="td-empty" colSpan={columns.length}>
-                {empty}
+                {empty ?? tr(NS, 'noRows')}
               </td>
             </tr>
           ) : (
@@ -348,7 +397,7 @@ export function Modal({
             type="button"
             className="td-icon-btn td-icon-btn--sm td-modal__close"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={tr(NS, 'close')}
           >
             <Icon name="X" size={15} />
           </button>
@@ -419,6 +468,7 @@ export function Dropdown({
   title,
   searchable,
   fit,
+  menuClassName,
   'aria-label': ariaLabel,
 }: {
   value: string;
@@ -434,6 +484,8 @@ export function Dropdown({
   searchable?: boolean;
   /** the list is exactly as wide as its field (no 220px minimum) */
   fit?: boolean;
+  /** Extra class on the open menu (`td-pop__menu--over`: drawn above the pop-up it opens from). */
+  menuClassName?: string;
   'aria-label'?: string;
 }) {
   const portal = usePortalRoot();
@@ -442,14 +494,16 @@ export function Dropdown({
   const [pos, setPos] = useState<{
     top?: number;
     bottom?: number;
-    left: number;
+    left?: number;
+    right?: number;
     minWidth: number;
     maxHeight: number;
   } | null>(null);
   const [query, setQuery] = useState('');
+  const { dir } = useLanguage();
   const all =
     placeholder !== undefined
-      ? [{ value: '', label: placeholder || 'Select…' }, ...options]
+      ? [{ value: '', label: placeholder || tr(NS, 'select') }, ...options]
       : options;
   const current = all.find((o) => o.value === value);
   const isPlaceholder = value === '' && placeholder !== undefined;
@@ -464,7 +518,8 @@ export function Dropdown({
     const up = below < 240 && above > below;
     setPos({
       ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
-      left: r.left,
+      // right to left: the menu's right edge on the field's right edge
+      ...(dir === 'rtl' ? { right: window.innerWidth - r.right } : { left: r.left }),
       minWidth: r.width,
       maxHeight: Math.max(120, Math.min(320, (up ? above : below) - 6)),
     });
@@ -478,8 +533,13 @@ export function Dropdown({
   useLayoutEffect(() => {
     const el = menu.current;
     if (!pos || !el) return;
+    if (pos.right !== undefined) {
+      const under = 8 - el.getBoundingClientRect().left;
+      if (under > 0) el.style.right = `${Math.max(8, pos.right - under)}px`;
+      return;
+    }
     const over = el.getBoundingClientRect().right - (window.innerWidth - 8);
-    if (over > 0) el.style.left = `${Math.max(8, pos.left - over)}px`;
+    if (over > 0) el.style.left = `${Math.max(8, (pos.left ?? 0) - over)}px`;
   }, [pos]);
 
   useEffect(() => {
@@ -494,6 +554,10 @@ export function Dropdown({
     document.addEventListener('scroll', onDown, true);
     window.addEventListener('resize', onResize);
     const search = menu.current?.querySelector<HTMLInputElement>('input[type=search]');
+    // the chosen option is in view when the menu opens (long lists with a search box too)
+    menu.current
+      ?.querySelector<HTMLElement>('[aria-selected=true]')
+      ?.scrollIntoView({ block: 'nearest' });
     if (search) search.focus();
     else
       (
@@ -579,11 +643,12 @@ export function Dropdown({
         createPortal(
           <div
             ref={menu}
-            className={`td-pop__menu td-pop__menu--float ${withSearch ? 'has-search' : ''}`}
+            className={`td-pop__menu td-pop__menu--float ${withSearch ? 'has-search' : ''} ${menuClassName ?? ''}`}
             style={{
               top: pos.top,
               bottom: pos.bottom,
-              left: pos.left,
+              left: pos.left ?? 'auto',
+              right: pos.right,
               minWidth: fit ? pos.minWidth : Math.max(pos.minWidth, 220),
               width: fit ? pos.minWidth : undefined,
               maxHeight: pos.maxHeight,
@@ -597,8 +662,8 @@ export function Dropdown({
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search…"
-                  aria-label={`Search ${ariaLabel ?? 'options'}`}
+                  placeholder={tr(NS, 'search')}
+                  aria-label={tr(NS, 'searchIn', { what: ariaLabel ?? tr(NS, 'options') })}
                   autoComplete="off"
                 />
               </label>
@@ -622,7 +687,7 @@ export function Dropdown({
               ))}
               {!shown.length && (
                 <li className="td-pop__none" role="presentation">
-                  No results found
+                  {tr(NS, 'noResults')}
                 </li>
               )}
             </ul>
@@ -635,10 +700,10 @@ export function Dropdown({
 
 /* ------------------------------------------------------------------ states */
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
   return (
     <p className="gp-state" role="status">
-      <Icon name="Loader" size={18} className="gp-spin" /> {label}
+      <Icon name="Loader" size={18} className="gp-spin" /> {label ?? tr(NS, 'loading')}
     </p>
   );
 }
@@ -651,7 +716,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
       {onRetry && (
         <button type="button" className="td-link" onClick={onRetry}>
           <Icon name="RotateCcw" size={13} />
-          Retry
+          {tr(NS, 'retry')}
         </button>
       )}
     </div>

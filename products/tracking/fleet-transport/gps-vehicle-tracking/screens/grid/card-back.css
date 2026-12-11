@@ -23,30 +23,30 @@
   box-shadow: inset 0 0 0 1px var(--tl);
 }
 .st-grid .fs-t--ok {
-  --t1: #f5fcf8;
-  --t2: #e8f6ef;
-  --tl: #d3ede0;
+  --t1: var(--stx-bg-f5fcf8, #f5fcf8);
+  --t2: var(--stx-bg-e8f6ef, #e8f6ef);
+  --tl: var(--stx-bg-d3ede0, #d3ede0);
   --sc: #0e7f5e;
   --sd: #009863;
 }
 .st-grid .fs-t--bad {
-  --t1: #fff6f6;
-  --t2: #fce7e7;
-  --tl: #f6caca;
+  --t1: var(--stx-bg-fff6f6, #fff6f6);
+  --t2: var(--stx-bg-fce7e7, #fce7e7);
+  --tl: var(--stx-bg-f6caca, #f6caca);
   --sc: #b42318;
   --sd: #f90507;
 }
 .st-grid .fs-t--off {
-  --t1: #f9fafb;
-  --t2: #eef1f4;
-  --tl: #e0e4e9;
+  --t1: var(--stx-bg-f9fafb, #f9fafb);
+  --t2: var(--stx-bg-eef1f4, #eef1f4);
+  --tl: var(--stx-bg-e0e4e9, #e0e4e9);
   --sc: #4e5a6b;
   --sd: #6b7685;
 }
 .st-grid .fs-t--na {
-  --t1: #fcfcfd;
-  --t2: #f3f5f7;
-  --tl: #e7eaee;
+  --t1: var(--stx-bg-fcfcfd, #fcfcfd);
+  --t2: var(--stx-bg-f3f5f7, #f3f5f7);
+  --tl: var(--stx-bg-e7eaee, #e7eaee);
   --sc: #8a94a6;
   --sd: #c3cad3;
 }
@@ -57,7 +57,7 @@
   min-width: 0;
   font-size: 10px;
   line-height: 13px;
-  color: #6b7685;
+  color: var(--stx-fg-6b7685, #6b7685);
 }
 .st-grid .fs-ic {
   flex: none;
@@ -66,28 +66,31 @@
   border-radius: 5px;
   display: grid;
   place-items: center;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px #e3e7eb;
-  color: #4e5a6b;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e3e7eb, #e3e7eb);
+  color: var(--stx-fg-4e5a6b, #4e5a6b);
 }
 .st-grid .fs-ic--temp {
   color: #f76c09;
 }
 .st-grid .fs-ic--bt {
-  color: #0363ff;
+  color: var(--stx-fg-0363ff, #0363ff);
 }
 .st-grid .fs-ic--hum {
-  color: #0891b2;
+  color: var(--stx-fg-0891b2, #0891b2);
 }
 .st-grid .fs-ic--load {
-  color: #7c3aed;
+  color: var(--stx-fg-7c3aed, #7c3aed);
+}
+.st-grid .fs-ic--fuel {
+  color: var(--stx-fg-12955f, #12955f);
 }
 .st-grid .fs-ic--other {
-  color: #0e7f5e;
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
 }
 .st-grid .fs-cat {
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none; /* sentence case as written (capitalization standard, 10 Dec 2026) */
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
@@ -113,7 +116,7 @@
   font-size: 12.5px;
   line-height: 16px;
   font-weight: 700;
-  color: #0b1b2b;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
   white-space: nowrap;
 }
 .st-grid .fs-st {
@@ -138,8 +141,8 @@
   place-items: center;
   min-height: 56px;
   border-radius: 9px;
-  background: #fafbfc;
-  box-shadow: inset 0 0 0 1px #eef0f2;
+  background: var(--stx-bg-fafbfc, #fafbfc);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2);
   font-size: 12px;
-  color: #6b7685;
+  color: var(--stx-fg-6b7685, #6b7685);
 }

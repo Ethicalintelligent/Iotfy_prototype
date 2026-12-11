@@ -1,7 +1,7 @@
 // IT-0036. The custom parts of the Add / Edit Vehicle form (original `e8`, `CJ`, `YJ` with its
 // tracker panes, fuel monitoring and calibration matrix, `OJ`): category details, the geofence
 // picker with its map, and the Tracking Options tabs (tracker, dashcam, trailers).
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import { Icon } from '../../smart-track/kit';
 import { AddLink, Check, Fieldset, FormCols, Fx, Pill, Portal, Select } from '../ui';
@@ -17,6 +17,7 @@ import {
 } from '../map';
 import { str, type FormContext, type ListItem } from '../form/types';
 import { portsHint, portsOf, type PortCounts } from './deviceCatalogue';
+import { choice, keyOf, t } from '../locales';
 
 /* ------------------------------------------------------------------ category details */
 
@@ -57,24 +58,24 @@ const CATEGORY_GROUP: Record<string, string> = {
 };
 const CATEGORY_FIELDS: Record<string, { key: string; label: string; number?: boolean }[]> = {
   'Goods Carrier': [
-    { key: 'loadCapacity', label: 'Load Capacity (Kg)', number: true },
-    { key: 'bodyType', label: 'Body Type' },
+    { key: 'loadCapacity', label: 'Load capacity (kg)', number: true },
+    { key: 'bodyType', label: 'Body type' },
   ],
   'Staff Transport': [
-    { key: 'seatingCapacity', label: 'Seating Capacity', number: true },
-    { key: 'routeName', label: 'Route Name' },
+    { key: 'seatingCapacity', label: 'Seating capacity', number: true },
+    { key: 'routeName', label: 'Route name' },
   ],
   Passenger: [
-    { key: 'seatingCapacity', label: 'Seating Capacity', number: true },
-    { key: 'permitType', label: 'Permit Type' },
+    { key: 'seatingCapacity', label: 'Seating capacity', number: true },
+    { key: 'permitType', label: 'Permit type' },
   ],
   'Service Vehicle': [
-    { key: 'serviceKitId', label: 'Service Kit Id' },
-    { key: 'coverageArea', label: 'Coverage Area' },
+    { key: 'serviceKitId', label: 'Service kit ID' },
+    { key: 'coverageArea', label: 'Coverage area' },
   ],
   'Last Mile': [
-    { key: 'parcelCapacity', label: 'Parcel Capacity', number: true },
-    { key: 'deliveryZone', label: 'Delivery Zone' },
+    { key: 'parcelCapacity', label: 'Parcel capacity', number: true },
+    { key: 'deliveryZone', label: 'Delivery zone' },
   ],
 };
 export const CATEGORY_DETAIL_KEYS = [
@@ -90,10 +91,10 @@ export function CategoryDetails({ values, set, can }: FormContext) {
   if (!group) return null;
   return (
     <div className="vc-cat">
-      <h4>{group} details</h4>
+      <h4>{t(`veh.catDetails.${keyOf(group)}`)}</h4>
       <FormCols cols={3}>
         {CATEGORY_FIELDS[group]!.map((f) => (
-          <Fx key={f.key} label={f.label} id={`td-f-${f.key}`} field={f.key}>
+          <Fx key={f.key} label={t(`veh.cat.${f.key}`)} id={`td-f-${f.key}`} field={f.key}>
             <input
               type={f.number ? 'number' : 'text'}
               min={f.number ? 0 : undefined}
@@ -153,7 +154,11 @@ export function GeofencePicker({
     onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
   return (
     <div className="td-gpick">
-      <Fx label="Geofence" group extra={onAdd && <AddLink name="Geofence" onOpen={onAdd} />}>
+      <Fx
+        label={t('veh.geofence')}
+        group
+        extra={onAdd && <AddLink name={t('veh.geofence')} onOpen={onAdd} />}
+      >
         <div className="td-gpick__list">
           {SHAPES.map((s) => {
             const list = zones.filter((z) => z.shape === s.id);
@@ -193,14 +198,14 @@ export function GeofencePicker({
           })}
         </div>
       </Fx>
-      <Fx label="Fence Map Area" group>
+      <Fx label={t('veh.fenceMapArea')} group>
         <div className="td-gpick__map">
           <div ref={el} className="td-gpick__leaflet" />
           <MapControls map={map} fit={() => map.current && fitTo(map.current, drawn.current)} />
           {!picked.length && (
             <div className="td-gpick__empty">
-              <strong>No geofence selected</strong>
-              <span>Tick a fence on the left to draw it here</span>
+              <strong>{t('veh.noGeofence')}</strong>
+              <span>{t('veh.tickFence')}</span>
             </div>
           )}
         </div>
@@ -229,47 +234,48 @@ const DASHCAMS: Record<string, string[]> = {
   Jimi: ['JC400'],
 };
 const CHANNELS = ['2', '4', '8'];
+/** Fuel tank shapes offered in the vehicle form (more can be added with "+ Add"). */
+export const TANK_SHAPES = [
+  'Rectangle Tank',
+  'Fuel Sensor',
+  'Co-Efficient',
+  'Oval Tank',
+  'Vertical Cylinder',
+  'Vertical Capsule',
+  'Horizontal Cylinder',
+  'Horizontal Capsule',
+];
 const FUEL_SENSORS: Record<string, string[]> = {
   Teltonika: ['Capacitive Fuel Probe (Analog)', 'Capacitive Fuel Probe (RS-485)'],
   Mechatronics: ['Eurosens Dominator', 'Eurosens Dominator BT', 'Eurosens Dominator Mini'],
 };
+// The Fuel Monitoring block: these fields plus Device Manufacturer / Model (after Fuel Sensor
+// Type) and Calibrate Fuel (switch and calibration matrix). The thresholds and the reporting
+// interval were removed on 8 Dec 2026 and put back on 10 Dec 2026 (the developer's requests).
 const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: string }[] = [
   {
     key: 'sensorType',
-    label: 'Fuel Sensor Type',
+    label: 'Fuel sensor type',
     options: ['Ultrasonic', 'Capacitive', 'Float', 'OEM Sensor'],
   },
-  { key: 'sensorId', label: 'Fuel Sensor ID' },
-  {
-    key: 'tankShape',
-    label: 'Fuel Tank Shape / Type',
-    options: [
-      'Rectangle Tank',
-      'Fuel Sensor',
-      'Co-Efficient',
-      'Oval Tank',
-      'Vertical Cylinder',
-      'Vertical Capsule',
-      'Horizontal Cylinder',
-      'Horizontal Capsule',
-    ],
-  },
-  { key: 'levelThreshold', label: 'Fuel Level Threshold (%)', unit: '%' },
-  { key: 'theftThreshold', label: 'Fuel Theft Detection Threshold (L)', unit: 'L' },
-  { key: 'refuelThreshold', label: 'Refuelling Detection Threshold (L)', unit: 'L' },
+  { key: 'sensorId', label: 'Fuel sensor ID' },
+  { key: 'tankShape', label: 'Fuel tank shape / type', options: TANK_SHAPES },
+  { key: 'levelThreshold', label: 'Fuel level threshold (%)', unit: '%' },
+  { key: 'theftThreshold', label: 'Fuel theft detection threshold (L)', unit: 'L' },
+  { key: 'refuelThreshold', label: 'Refuelling detection threshold (L)', unit: 'L' },
   {
     key: 'consumptionSource',
-    label: 'Fuel Consumption Source',
+    label: 'Fuel consumption source',
     options: ['Fuel Sensor', 'ECU / CAN Bus', 'Calculated from Mileage'],
   },
   {
     key: 'reportInterval',
-    label: 'Fuel Level Reporting Interval',
+    label: 'Fuel level reporting interval',
     options: ['30 sec', '1 min', '5 min', '10 min', '30 min'],
   },
   {
     key: 'calibration',
-    label: 'Fuel Sensor Calibration Status',
+    label: 'Fuel sensor calibration status',
     options: ['Not Calibrated', 'In Progress', 'Calibrated'],
   },
 ];
@@ -320,6 +326,14 @@ export const emptyTracker = (): TrackerConfig => ({
   rs232: [''],
   rs485: [''],
 });
+/**
+ * Whether the tracker has a fuel sensor configured: Analog type "Fuel Level Sensor (analog)",
+ * a Bluetooth "Fuel Level Sensor" or an RS485 "Fuel Level Sensor (LLS)".
+ */
+export const hasFuelSensor = (t: TrackerConfig) =>
+  t.analog.some((r) => r.type === FUEL_ANALOG) ||
+  t.bluetooth.some((r) => r.input === BLUETOOTH[0]) ||
+  t.rs485.includes(SERIAL.rs485[0]!);
 const listOf = <T,>(v: unknown, f: (x: Record<string, unknown>) => T): T[] =>
   Array.isArray(v) ? v.map((x) => f((x ?? {}) as Record<string, unknown>)) : [];
 /** A tracker configuration from stored values (original `SA`). */
@@ -367,10 +381,11 @@ export function trackerFrom(v: Record<string, unknown>): TrackerConfig {
     rs485: Array.isArray(v.rs485) && v.rs485.length ? v.rs485.map(str) : d.rs485,
   };
 }
+/** Choices saved as text: the value stays, the shown label is translated (unknown ones as they are). */
 const opts = (l: string[], current = '') =>
   [...(current && !l.includes(current) ? [current] : []), ...l].map((x) => ({
     value: x,
-    label: x,
+    label: choice(x),
   }));
 const positive = (v: unknown) => {
   const n = Number(v);
@@ -388,20 +403,20 @@ function checkMatrix(rows: string[][], capacity: number | null) {
       y: r[1] === '' ? null : Number(r[1]),
     }))
     .filter((p): p is { i: number; x: number; y: number } => p.x !== null && p.y !== null);
-  if (pts.length < 2) errors.push('Add at least 2 complete rows.');
+  if (pts.length < 2) errors.push(t('veh.cal.atLeast2'));
   pts.forEach((p, k) => {
     const prev = pts[k - 1];
     if (prev && p.x <= prev.x) {
       bad.add(`${p.i}:0`);
-      errors.push(`Row ${p.i + 1}: the reading must be higher than the row above.`);
+      errors.push(t('veh.cal.readingHigher', { n: p.i + 1 }));
     }
     if (prev && p.y <= prev.y) {
       bad.add(`${p.i}:1`);
-      errors.push(`Row ${p.i + 1}: the litres must be higher than the row above.`);
+      errors.push(t('veh.cal.litresHigher', { n: p.i + 1 }));
     }
     if (capacity && p.y > capacity) {
       bad.add(`${p.i}:1`);
-      errors.push(`Row ${p.i + 1}: ${p.y} L is more than the tank capacity (${capacity} L).`);
+      errors.push(t('veh.cal.overCapacity', { n: p.i + 1, y: p.y, capacity }));
     }
   });
   return { ok: errors.length === 0, points: pts.length, errors: errors.slice(0, 4), bad };
@@ -417,7 +432,7 @@ export function calibrationError(fuel: Record<string, unknown>, capacity: number
   return fuel.calibration !== 'Calibrated' ||
     (fuel.calibrate === true && checkMatrix(matrixOf(fuel.matrix), capacity).ok)
     ? null
-    : 'Fill the Fuel Calibration Matrix first: turn on Calibrate Fuel and add at least 2 valid rows.';
+    : t('veh.cal.fillFirst');
 }
 
 function Switch({
@@ -443,7 +458,7 @@ function Switch({
       <span className="ui-switch__track">
         <span className="ui-switch__knob" />
       </span>
-      {showState && <span>{on ? 'On' : 'Off'}</span>}
+      {showState && <span>{on ? t('veh.on') : t('veh.off')}</span>}
     </button>
   );
 }
@@ -501,7 +516,7 @@ const fit = <T,>(rows: T[], n: number, make: () => T) =>
 export type Catalogue = Record<string, string[]>;
 
 export function TrackingOptions(
-  ctx: FormContext & { catalogue: Catalogue; unassign?: (deviceId: string) => Promise<void> },
+  ctx: FormContext & { catalogue: Catalogue },
 ) {
   const { values, set, lists, multi, catalogue } = ctx;
   const type = str(values.trackingType);
@@ -518,9 +533,13 @@ export function TrackingOptions(
   const [tab, setTab] = useState('tracking');
   // A save error on the device fields opens the Tracking tab so the field can be seen.
   const deviceErr = !!(ctx.errors?.trackerMake || ctx.errors?.trackerModel);
+  const dashErr = Object.entries(ctx.errors ?? {}).some(
+    ([k, e]) => k.startsWith('dashcam.') && !!e,
+  );
   useEffect(() => {
     if (deviceErr) setTab('tracking');
-  }, [deviceErr]);
+    else if (dashErr) setTab('dashcam');
+  }, [deviceErr, dashErr]);
   const cfg = trackerFrom({
     ...values,
     make: values.trackerMake,
@@ -563,20 +582,12 @@ export function TrackingOptions(
     setTab('tracking');
   };
   const imei = str(values.deviceImei);
-  const holders = lists.deviceHolders ?? [];
-  const [freed, setFreed] = useState<string[]>([]);
-  const heldElsewhere = holders.find(
-    (h) => h.id === imei && h.parent !== str(values.vehicleId) && !freed.includes(h.id),
-  );
-  const before = useRef(imei);
-  useEffect(() => {
-    if (!heldElsewhere) before.current = imei;
-  }, [heldElsewhere, imei]);
+  const shapes = (lists.tankShapes ?? []).map((x) => x.label);
   // Picking a device fills the tracker make / model from it (original behaviour).
   const specs = lists.deviceSpecs ?? [];
   const lastImei = useRef(imei);
   useEffect(() => {
-    if (heldElsewhere || imei === lastImei.current) return;
+    if (imei === lastImei.current) return;
     const spec = specs.find((s) => s.id === imei);
     if (imei && !spec) return;
     lastImei.current = imei;
@@ -585,18 +596,19 @@ export function TrackingOptions(
         make: spec.parent ?? '',
         ...resized(spec.label, cfg, portsOf(spec.parent ?? '', spec.label)),
       });
-  }, [heldElsewhere, imei, specs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [imei, specs]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Bug sheet #7 / #24 (the developer's rule): the IMEI lists offer only devices that are free:
+  // not on another vehicle (tracker, dashcam or trailer) and not picked elsewhere in this form.
+  // A device that is in use is not listed at all, so it can't be taken from another vehicle here.
   const devices = lists.devices ?? [];
+  const self = str(values.vehicleId);
   const taken = [imei, dash.imei, ...trailers.map((t) => t.imei)].filter(Boolean);
   const deviceOpts = (own: string) =>
-    devices.map((d) => {
-      const used =
-        d.id !== own &&
-        (taken.includes(d.id) ||
-          !!d.usedBy ||
-          holders.some((h) => h.id === d.id && !freed.includes(h.id)));
-      return { value: d.id, label: `${d.label}${used ? ' (in use)' : ''}`, disabled: used };
-    });
+    devices
+      .filter(
+        (d) => d.id === own || ((!d.usedBy || d.usedBy === self) && !taken.includes(d.id)),
+      )
+      .map((d) => ({ value: d.id, label: d.label }));
   const imeiPick = {
     value: imei,
     onChange: (v: string) => set('deviceImei', v),
@@ -605,17 +617,14 @@ export function TrackingOptions(
       ctx.can('deviceImei') && ctx.canNest('device')
         ? () => ctx.openNested('device', 'deviceImei')
         : undefined,
-    options: devices.map((d) => {
-      const used = d.id !== imei && (taken.includes(d.id) || !!d.usedBy);
-      return { value: d.id, label: `${d.label}${used ? ' (in use)' : ''}`, disabled: used };
-    }),
+    options: deviceOpts(imei),
   };
   const tabs = [
-    ...(tracking ? [{ id: 'tracking', label: 'Tracking', icon: 'Cpu' }] : []),
-    ...(dashcam ? [{ id: 'dashcam', label: 'Dashcam', icon: 'Camera' }] : []),
+    ...(tracking ? [{ id: 'tracking', label: t('veh.tracking'), icon: 'Cpu' }] : []),
+    ...(dashcam ? [{ id: 'dashcam', label: t('veh.dashcam'), icon: 'Camera' }] : []),
     ...trailers.map((_, i) => ({
       id: `trailer-${i}`,
-      label: `Trailer ${i + 1}`,
+      label: t('veh.trailerN', { n: i + 1 }),
       icon: 'Truck',
       remove: () => removeTrailer(i) as void,
     })),
@@ -624,26 +633,26 @@ export function TrackingOptions(
   const trailerAt = active?.startsWith('trailer-') ? Number(active.slice(8)) : -1;
   return (
     <div className={type ? 'vt' : 'vt is-off'}>
-      {!type && <p className="gp-hint">Pick a tracking type to configure the tracker.</p>}
+      {!type && <p className="gp-hint">{t('veh.pickTrackingType')}</p>}
       <Fieldset disabled={!type}>
-        <div className="vt-tabs" role="tablist" aria-label="Tracking devices">
-          {tabs.map((t) => (
-            <span key={t.id} className={t.id === active ? 'vt-tab is-on' : 'vt-tab'}>
+        <div className="vt-tabs" role="tablist" aria-label={t('veh.trackingDevices')}>
+          {tabs.map((tb) => (
+            <span key={tb.id} className={tb.id === active ? 'vt-tab is-on' : 'vt-tab'}>
               <button
                 type="button"
                 role="tab"
-                aria-selected={t.id === active}
-                onClick={() => setTab(t.id)}
+                aria-selected={tb.id === active}
+                onClick={() => setTab(tb.id)}
               >
-                <Icon name={t.icon} size={14} />
-                {t.label}
+                <Icon name={tb.icon} size={14} />
+                {tb.label}
               </button>
-              {t.remove && (
+              {tb.remove && (
                 <button
                   type="button"
                   className="vt-tab__x"
-                  onClick={t.remove}
-                  aria-label={`Remove ${t.label}`}
+                  onClick={tb.remove}
+                  aria-label={t('veh.removeTab', { label: tb.label })}
                 >
                   <Icon name="X" size={11} />
                 </button>
@@ -653,7 +662,7 @@ export function TrackingOptions(
           {!multi && (
             <button type="button" className="vt-tabs__add" onClick={addTrailer}>
               <Icon name="Plus" size={12} />
-              Add Trailer
+              {t('veh.addTrailer')}
             </button>
           )}
         </div>
@@ -662,6 +671,7 @@ export function TrackingOptions(
             cfg={cfg}
             catalogue={catalogue}
             onChange={setCfg}
+            tankShapes={shapes}
             tankCapacity={positive(values.fuelCapacity)}
             imei={multi ? undefined : imeiPick}
             errors={{ make: ctx.errors?.trackerMake, model: ctx.errors?.trackerModel }}
@@ -672,6 +682,12 @@ export function TrackingOptions(
             value={dash}
             onChange={(p) => set('dashcam', { ...dash, ...p })}
             devices={multi ? undefined : deviceOpts(dash.imei)}
+            errors={{
+              make: ctx.errors?.['dashcam.make'],
+              model: ctx.errors?.['dashcam.model'],
+              channels: ctx.errors?.['dashcam.channels'],
+              imei: ctx.errors?.['dashcam.imei'],
+            }}
           />
         )}
         {trailerAt >= 0 && trailers[trailerAt] && (
@@ -680,18 +696,19 @@ export function TrackingOptions(
             cfg={trailers[trailerAt]!}
             catalogue={catalogue}
             onChange={(p) => setTrailer(trailerAt, p)}
+            tankShapes={shapes}
             imei={{
               value: trailers[trailerAt]!.imei,
               options: deviceOpts(trailers[trailerAt]!.imei),
               onChange: (v) => pickTrailerDevice(trailerAt, v),
             }}
             head={
-              <Sub title={`Trailer ${trailerAt + 1}`} icon="Truck">
+              <Sub title={t('veh.trailerN', { n: trailerAt + 1 })} icon="Truck">
                 <FormCols cols={3}>
-                  <Fx label="Trailer Plate Number" id={`vt-tr${trailerAt + 1}-plate`}>
+                  <Fx label={t('veh.trailerPlate')} id={`vt-tr${trailerAt + 1}-plate`}>
                     <input
                       value={trailers[trailerAt]!.plate}
-                      placeholder="e.g. TN 09 TR 1024"
+                      placeholder={t('veh.trailerPlatePh')}
                       onChange={(e) => setTrailer(trailerAt, { plate: e.target.value })}
                     />
                   </Fx>
@@ -701,15 +718,6 @@ export function TrackingOptions(
           />
         )}
       </Fieldset>
-      {heldElsewhere && (
-        <InUseDialog
-          plate={heldElsewhere.label}
-          deviceId={heldElsewhere.id}
-          onCancel={() => set('deviceImei', before.current)}
-          onUnassigned={() => setFreed((f) => [...f, heldElsewhere.id])}
-          unassign={ctx.unassign}
-        />
-      )}
     </div>
   );
 }
@@ -718,48 +726,75 @@ function DashcamPane({
   value,
   onChange,
   devices,
+  errors,
 }: {
+  /** Errors by part (make / model / channels / imei): bug sheet #46. */
+  errors?: Record<string, string | null | undefined>;
   value: { make: string; model: string; channels: string; imei: string };
   onChange: (p: Partial<{ make: string; model: string; channels: string; imei: string }>) => void;
   devices?: { value: string; label: string; disabled?: boolean }[];
 }) {
   const models = value.make ? (DASHCAMS[value.make] ?? []) : Object.values(DASHCAMS).flat();
   return (
-    <Sub title="Dashcam Device" icon="Camera">
+    <Sub title={t('veh.dashcamDevice')} icon="Camera">
       <FormCols cols={3}>
-        <Fx label="Device Manufacturer" id="vt-dc-make">
+        <Fx
+          label={t('veh.deviceManufacturer')}
+          id="vt-dc-make"
+          required
+          error={errors?.make}
+          field="dashcam.make"
+        >
           <Select
             value={value.make}
             onChange={(v) =>
               onChange({ make: v, model: DASHCAMS[v]?.includes(value.model) ? value.model : '' })
             }
             options={opts(Object.keys(DASHCAMS), value.make)}
-            placeholder="Select manufacturer..."
+            placeholder={t('veh.selectManufacturer')}
           />
         </Fx>
-        <Fx label="Device Model" id="vt-dc-model">
+        <Fx
+          label={t('veh.deviceModel')}
+          id="vt-dc-model"
+          required
+          error={errors?.model}
+          field="dashcam.model"
+        >
           <Select
             value={value.model}
             onChange={(v) => onChange({ model: v })}
             options={opts(models, value.model)}
-            placeholder="Select model..."
+            placeholder={t('veh.selectModel')}
           />
         </Fx>
-        <Fx label="Channels" id="vt-dc-ch">
+        <Fx
+          label={t('veh.channels')}
+          id="vt-dc-ch"
+          required
+          error={errors?.channels}
+          field="dashcam.channels"
+        >
           <Select
             value={value.channels}
             onChange={(v) => onChange({ channels: v })}
             options={opts(CHANNELS, value.channels)}
-            placeholder="Select channels..."
+            placeholder={t('veh.selectChannels')}
           />
         </Fx>
         {devices && (
-          <Fx label="IMEI No." id="vt-dc-imei">
+          <Fx
+            label={t('veh.imeiNo')}
+            id="vt-dc-imei"
+            required
+            error={errors?.imei}
+            field="dashcam.imei"
+          >
             <Select
               value={value.imei}
               onChange={(v) => onChange({ imei: v })}
               options={devices}
-              placeholder="Select IMEI number..."
+              placeholder={t('veh.selectImeiNumber')}
             />
           </Fx>
         )}
@@ -774,6 +809,7 @@ function TrackerPane({
   onChange,
   head,
   tankCapacity,
+  tankShapes = TANK_SHAPES,
   imei,
   errors,
 }: {
@@ -783,6 +819,7 @@ function TrackerPane({
   onChange: (p: Partial<TrackerConfig>) => void;
   head?: ReactNode;
   tankCapacity?: number | null;
+  tankShapes?: string[];
   imei?: {
     value: string;
     onChange: (v: string) => void;
@@ -807,10 +844,10 @@ function TrackerPane({
   return (
     <div className="vt-pane">
       {head}
-      <Sub title="Device" icon="Cpu">
+      <Sub title={t('veh.device')} icon="Cpu">
         <FormCols cols={3}>
           <Fx
-            label="Device Manufacturer"
+            label={t('veh.deviceManufacturer')}
             id="vt-make"
             required
             error={errors?.make}
@@ -826,11 +863,11 @@ function TrackerPane({
                 )
               }
               options={opts(Object.keys(catalogue), cfg.make)}
-              placeholder="Select device manufacturer..."
+              placeholder={t('veh.selectDeviceManufacturer')}
             />
           </Fx>
           <Fx
-            label="Device Model"
+            label={t('veh.deviceModel')}
             id="vt-model"
             required
             hint={portsHint(spec)}
@@ -841,75 +878,75 @@ function TrackerPane({
               value={cfg.model}
               onChange={pickModel}
               options={opts(models, cfg.model)}
-              placeholder="Select device model..."
+              placeholder={t('veh.selectDeviceModel')}
             />
           </Fx>
           {imei && (
             <Fx
-              label="IMEI No."
+              label={t('veh.imeiNo')}
               id="vt-imei"
-              extra={imei.onAdd && <AddLink name="Device" onOpen={imei.onAdd} />}
+              extra={imei.onAdd && <AddLink name={t('veh.device')} onOpen={imei.onAdd} />}
             >
               <Select
                 value={imei.value}
                 onChange={imei.onChange}
                 options={imei.options}
                 disabled={imei.disabled}
-                placeholder="Select IMEI no..."
+                placeholder={t('veh.selectImeiNo')}
               />
             </Fx>
           )}
-          <Fx label="Debugging Mode" id="vt-debug">
+          <Fx label={t('veh.debuggingMode')} id="vt-debug">
             <Select
               value={cfg.debugMode}
               onChange={(v) => onChange({ debugMode: v })}
               options={opts(DEBUG, cfg.debugMode)}
-              placeholder="Select debugging mode..."
+              placeholder={t('veh.selectDebuggingMode')}
             />
           </Fx>
         </FormCols>
       </Sub>
-      <Sub title="Digital I/O" icon="CircleDot">
+      <Sub title={t('veh.digitalIo')} icon="CircleDot">
         <DigitalRows
-          label="Input"
+          kind="input"
           rows={din}
           list={DIGITAL_IN}
           exclusive
           onChange={(r) => onChange({ digitalInputs: r })}
         />
         <DigitalRows
-          label="Output"
+          kind="output"
           rows={dout}
           list={DIGITAL_OUT}
           onChange={(r) => onChange({ digitalOutputs: r })}
         />
       </Sub>
-      <Sub title="Analog I/O" icon="SlidersVertical">
-        {ain.length === 0 && <p className="gp-hint">This device has no analog input.</p>}
+      <Sub title={t('veh.analogIo')} icon="SlidersVertical">
+        {ain.length === 0 && <p className="gp-hint">{t('veh.noAnalog')}</p>}
         {ain.map((a, i) => {
           const up = (p: Partial<AnalogRow>) =>
             onChange({ analog: ain.map((x, j) => (j === i ? { ...x, ...p } : x)) });
           return (
             <div key={i}>
               <div className="vt-row vt-row--analog">
-                <ReadOnly label="Analog No" value={`Analog ${i + 1}`} />
-                <Fx label="Analog Type" id={`vt-an${i}-type`}>
+                <ReadOnly label={t('veh.analogNo')} value={t('veh.analogN', { n: i + 1 })} />
+                <Fx label={t('veh.analogType')} id={`vt-an${i}-type`}>
                   <Select
                     value={a.type}
                     onChange={(v) => up({ type: v })}
                     options={opts(ANALOG_TYPES, a.type)}
-                    placeholder="Select analog type..."
+                    placeholder={t('veh.selectAnalogType')}
                   />
                 </Fx>
-                <Fx label="Analog Input" id={`vt-an${i}-unit`}>
+                <Fx label={t('veh.analogInput')} id={`vt-an${i}-unit`}>
                   <Select
                     value={a.unit}
                     onChange={(v) => up({ unit: v })}
                     options={opts(ANALOG_UNITS, a.unit)}
-                    placeholder="Select analog input..."
+                    placeholder={t('veh.selectAnalogInput')}
                   />
                 </Fx>
-                <Fx label="Min (Act)" id={`vt-an${i}-min`}>
+                <Fx label={t('veh.minAct')} id={`vt-an${i}-min`}>
                   <input
                     type="number"
                     step="any"
@@ -917,7 +954,7 @@ function TrackerPane({
                     onChange={(e) => up({ min: e.target.value })}
                   />
                 </Fx>
-                <Fx label="Max (Act)" id={`vt-an${i}-max`}>
+                <Fx label={t('veh.maxAct')} id={`vt-an${i}-max`}>
                   <input
                     type="number"
                     step="any"
@@ -931,29 +968,32 @@ function TrackerPane({
                   value={cfg.fuelMonitoring}
                   unit={a.unit}
                   capacity={tankCapacity ?? null}
+                  tankShapes={tankShapes}
                   onChange={(f) => onChange({ fuelMonitoring: f })}
                 />
               )}
             </div>
           );
         })}
-        {badRange && <p className="td-fx__err">Min must be lower than Max.</p>}
+        {badRange && <p className="td-fx__err">{t('veh.minLower')}</p>}
       </Sub>
       {size.oneWire && (
-        <Sub title="1-Wire" icon="CircleDot">
+        <Sub title={t('veh.oneWire')} icon="CircleDot">
           <RangeRows
             rows={cfg.oneWire}
             list={ONE_WIRE}
-            labels={['1-Wire Input', 'Min °C', 'Max °C']}
+            id="1-Wire input"
+            labels={[t('veh.oneWireInput'), t('veh.minC'), t('veh.maxC')]}
             onChange={(r) => onChange({ oneWire: r })}
           />
         </Sub>
       )}
-      <Sub title="Bluetooth Sensor" icon="Satellite">
+      <Sub title={t('veh.bluetoothSensor')} icon="Satellite">
         <RangeRows
           rows={cfg.bluetooth}
           list={BLUETOOTH}
-          labels={['Input', 'Min', 'Max']}
+          id="Input"
+          labels={[t('veh.input'), t('veh.min'), t('veh.max')]}
           onChange={(r) => onChange({ bluetooth: r })}
         />
       </Sub>
@@ -978,29 +1018,31 @@ function TrackerPane({
 }
 
 function DigitalRows({
-  label,
+  kind,
   rows,
   list,
   exclusive,
   onChange,
 }: {
-  label: string;
+  kind: 'input' | 'output';
   rows: IoRow[];
   list: string[];
   exclusive?: boolean;
   onChange: (r: IoRow[]) => void;
 }) {
+  // (the English word stays in element ids)
+  const label = kind === 'input' ? 'Input' : 'Output';
   return (
     <>
-      <p className="vt-cap">Digital {label}</p>
+      <p className="vt-cap">{t(`veh.digital.${kind}`)}</p>
       {rows.map((r, i) => {
         const others = exclusive ? rows.filter((_, j) => j !== i).map((x) => x.sensor) : [];
         const up = (p: Partial<IoRow>) =>
           onChange(rows.map((x, j) => (j === i ? { ...x, ...p } : x)));
         return (
           <div key={i} className="vt-row vt-row--io">
-            <ReadOnly label={`${label} No`} value={`${label} ${i + 1}`} />
-            <Fx label={`Digital ${label}`} id={`vt-d${label}${i}`}>
+            <ReadOnly label={t(`veh.digital.${kind}No`)} value={t(`veh.digital.${kind}N`, { n: i + 1 })} />
+            <Fx label={t(`veh.digital.${kind}`)} id={`vt-d${label}${i}`}>
               <Select
                 value={r.sensor}
                 onChange={(v) => up({ sensor: v })}
@@ -1008,15 +1050,13 @@ function DigitalRows({
                   list.filter((x) => !others.includes(x)),
                   r.sensor,
                 )}
-                placeholder={`Select digital ${label.toLowerCase()}...`}
+                placeholder={t(`veh.digital.${kind}Select`)}
               />
             </Fx>
-            <Fx label="Reverse" group>
+            <Fx label={t('veh.reverse')} group>
               <span className={exclusive && r.sensor === 'Engine' ? 'vt-rev is-hidden' : 'vt-rev'}>
                 <Check checked={r.reverse} onChange={(v) => up({ reverse: v })}>
-                  <span className="vt-sr">
-                    Reverse {label} {i + 1}
-                  </span>
+                  <span className="vt-sr">{t(`veh.digital.${kind}Reverse`, { n: i + 1 })}</span>
                 </Check>
               </span>
             </Fx>
@@ -1030,15 +1070,19 @@ function DigitalRows({
 function RangeRows({
   rows,
   list,
+  id,
   labels,
   onChange,
 }: {
   rows: RangeRow[];
   list: string[];
+  /** The English name, used in element ids (unchanged in every language). */
+  id: string;
   labels: [string, string, string];
   onChange: (r: RangeRow[]) => void;
 }) {
-  const [a, b, c] = labels;
+  const [, b, c] = labels;
+  const a = labels[0];
   return (
     <div className="vt-range">
       <div className="vt-range__rows">
@@ -1047,15 +1091,15 @@ function RangeRows({
             onChange(rows.map((x, j) => (j === i ? { ...x, ...p } : x)));
           return (
             <div key={i} className="vt-row vt-row--range">
-              <Fx label={a} id={`vt-${a}-${i}`}>
+              <Fx label={a} id={`vt-${id}-${i}`}>
                 <Select
                   value={r.input}
                   onChange={(v) => up({ input: v })}
                   options={opts(list, r.input)}
-                  placeholder={`Select ${a.toLowerCase()}...`}
+                  placeholder={t('veh.selectX', { x: a.toLowerCase() })}
                 />
               </Fx>
-              <Fx label={b} id={`vt-${a}-${i}-min`}>
+              <Fx label={b} id={`vt-${id}-${i}-min`}>
                 <input
                   type="number"
                   step="any"
@@ -1064,7 +1108,7 @@ function RangeRows({
                   onChange={(e) => up({ min: e.target.value })}
                 />
               </Fx>
-              <Fx label={c} id={`vt-${a}-${i}-max`}>
+              <Fx label={c} id={`vt-${id}-${i}-max`}>
                 <input
                   type="number"
                   step="any"
@@ -1078,7 +1122,7 @@ function RangeRows({
                   type="button"
                   className="vt-rm"
                   onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                  aria-label={`Delete ${a} row ${i + 1}`}
+                  aria-label={t('veh.deleteRow', { label: a, n: i + 1 })}
                 >
                   <Icon name="Trash" size={14} />
                 </button>
@@ -1094,7 +1138,7 @@ function RangeRows({
         className="td-btn td-btn--primary vt-addmore"
         onClick={() => onChange([...rows, range()])}
       >
-        + Add More
+        {t('veh.addMore')}
       </button>
     </div>
   );
@@ -1115,13 +1159,13 @@ function SerialRows({
     <Sub title={name} icon="Cpu">
       {rows.map((r, i) => (
         <div key={i} className="vt-row vt-row--serial">
-          <ReadOnly label={`${name} No`} value={`${name} ${i + 1}`} />
-          <Fx label={`${name} Input`} id={`vt-${name}-${i}`}>
+          <ReadOnly label={t('veh.serialNo', { name })} value={`${name} ${i + 1}`} />
+          <Fx label={t('veh.serialInput', { name })} id={`vt-${name}-${i}`}>
             <Select
               value={r}
               onChange={(v) => onChange(rows.map((x, j) => (j === i ? v : x)))}
               options={opts(list, r)}
-              placeholder={`Select ${name} input...`}
+              placeholder={t('veh.selectSerialInput', { name })}
             />
           </Fx>
         </div>
@@ -1134,7 +1178,7 @@ function MatrixPill({ rows, capacity }: { rows: string[][]; capacity: number | n
   const c = checkMatrix(rows, capacity);
   return (
     <Pill tone={c.ok ? 'green' : 'amber'}>
-      {c.ok ? `${c.points} points · Valid` : 'Incomplete'}
+      {c.ok ? t('veh.cal.validPoints', { n: c.points }) : t('veh.cal.incomplete')}
     </Pill>
   );
 }
@@ -1143,11 +1187,13 @@ function FuelMonitoring({
   value,
   unit,
   capacity,
+  tankShapes,
   onChange,
 }: {
   value: Record<string, unknown>;
   unit: string;
   capacity: number | null;
+  tankShapes: string[];
   onChange: (v: Record<string, unknown>) => void;
 }) {
   const [editing, setEditing] = useState<'first' | 'edit' | null>(null);
@@ -1163,16 +1209,28 @@ function FuelMonitoring({
     return (
       <Fx
         key={f.key}
-        label={f.label}
+        label={t(`veh.fuel.${f.key}`)}
         id={`vt-fuel-${f.key}`}
         error={f.key === 'calibration' ? calErr : undefined}
+        extra={
+          f.key === 'tankShape' && (
+            <AddLink
+              name={t('veh.fuel.tankShapeName')}
+              onAdd={async (x) => {
+                const v = x.trim();
+                if (!v) throw new Error(t('veh.fuel.enterTankShape'));
+                up({ tankShape: v });
+              }}
+            />
+          )
+        }
       >
         {f.options ? (
           <Select
             value={v}
             onChange={(x) => up({ [f.key]: x })}
-            options={opts(f.options, v)}
-            placeholder="Select..."
+            options={opts(f.key === 'tankShape' ? tankShapes : f.options, v)}
+            placeholder={t('veh.select')}
           />
         ) : (
           <input
@@ -1180,7 +1238,7 @@ function FuelMonitoring({
             step="any"
             min={f.unit ? 0 : undefined}
             value={v}
-            placeholder={f.unit ?? 'e.g. FS-10234'}
+            placeholder={f.unit ? choice(f.unit) : t('veh.fuel.sensorIdPh')}
             onChange={(e) => up({ [f.key]: e.target.value })}
           />
         )}
@@ -1191,36 +1249,36 @@ function FuelMonitoring({
     <div className="vt-fuel">
       <h4>
         <Icon name="Fuel" size={14} />
-        Fuel Monitoring
+        {t('veh.fuel.title')}
       </h4>
       <FormCols cols={3}>
         {field(FUEL_FIELDS[0]!)}
-        <Fx label="Device Manufacturer" id="vt-fuel-make">
+        <Fx label={t('veh.deviceManufacturer')} id="vt-fuel-make">
           <Select
             value={make}
             options={opts(Object.keys(FUEL_SENSORS), make)}
-            placeholder="Select device manufacturer..."
+            placeholder={t('veh.selectDeviceManufacturer')}
             onChange={(x) =>
               up({ sensorMake: x, sensorModel: FUEL_SENSORS[x]?.includes(model) ? model : '' })
             }
           />
         </Fx>
-        <Fx label="Device Model" id="vt-fuel-model">
+        <Fx label={t('veh.deviceModel')} id="vt-fuel-model">
           <Select
             value={model}
             options={opts(models, model)}
             disabled={!make}
-            placeholder={make ? 'Select device model...' : 'Select device manufacturer first'}
+            placeholder={make ? t('veh.selectDeviceModel') : t('veh.selectManufacturerFirst')}
             onChange={(x) => up({ sensorModel: x })}
           />
         </Fx>
         {FUEL_FIELDS.slice(1).map(field)}
-        <Fx label="Calibrate Fuel" group>
+        <Fx label={t('veh.fuel.calibrate')} group>
           <span className="vt-cal__sum">
             <Switch
               on={on}
               showState={false}
-              label="Calibrate Fuel"
+              label={t('veh.fuel.calibrate')}
               onChange={(v) => {
                 up({ calibrate: v });
                 if (v) setEditing('first');
@@ -1233,7 +1291,7 @@ function FuelMonitoring({
                 className="td-btn td-btn--primary vt-cal__edit"
                 onClick={() => setEditing('edit')}
               >
-                Edit Matrix
+                {t('veh.cal.editMatrix')}
               </button>
             )}
           </span>
@@ -1266,12 +1324,10 @@ const blankMatrix = () => [
 const decimal = (s: string) => s.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
 function steps(empty: number, full: number, step: number, capacity: number | null) {
-  if (!(full > empty)) throw new Error('Enter an Empty Reading lower than the Full Reading.');
-  if (!capacity || !(capacity > 0))
-    throw new Error('Enter the Fuel Tank Capacity (Litre) in the Fuel section first.');
-  if (!(step > 0)) throw new Error('Enter a step above 0 litres.');
-  if (capacity / step > 500)
-    throw new Error('That step makes more than 500 rows. Use a larger step.');
+  if (!(full > empty)) throw new Error(t('veh.cal.emptyLower'));
+  if (!capacity || !(capacity > 0)) throw new Error(t('veh.cal.capacityFirst'));
+  if (!(step > 0)) throw new Error(t('veh.cal.stepAbove0'));
+  if (capacity / step > 500) throw new Error(t('veh.cal.tooManyRows'));
   const out: string[][] = [];
   for (let l = 0; l < capacity - 1e-9; l += step)
     out.push([r1(empty + ((full - empty) * l) / capacity), r1(l)]);
@@ -1331,30 +1387,30 @@ function MatrixEditor({
         >
           <header className="gp-modal__head">
             <strong className="gp-modal__title" id="vt-cal-title">
-              Fuel Calibration Matrix
+              {t('veh.cal.title')}
             </strong>
             <MatrixPill rows={rows} capacity={capacity} />
             <button
               type="button"
               className="td-icon-btn td-icon-btn--sm td-modal__close"
               onClick={onCancel}
-              aria-label="Close"
+              aria-label={t('ui.close')}
             >
               <Icon name="X" size={15} />
             </button>
           </header>
           <div className="td-modal__body" ref={body}>
-            <p className="gp-hint">
-              Fill the tank in steps from empty and enter the sensor reading at each step. The
-              platform reads a value between two points on the straight line between them.
-            </p>
+            <p className="gp-hint">{t('veh.cal.help')}</p>
             <table className="vt-cal__table">
               <thead>
                 <tr>
-                  <th aria-label="Row" />
-                  <th>Sensor Reading{unit ? ` (${unit})` : ''}</th>
-                  <th>Fuel (Litre)</th>
-                  <th aria-label="Remove" />
+                  <th aria-label={t('veh.cal.row')} />
+                  <th>
+                    {t('veh.cal.sensorReading')}
+                    {unit ? ` (${unit})` : ''}
+                  </th>
+                  <th>{t('veh.cal.fuelLitre')}</th>
+                  <th aria-label={t('ui.remove')} />
                 </tr>
               </thead>
               <tbody>
@@ -1367,7 +1423,9 @@ function MatrixEditor({
                           inputMode="decimal"
                           placeholder="0"
                           value={r[c]}
-                          aria-label={`Row ${i + 1} ${c === 0 ? 'sensor reading' : 'litres'}`}
+                          aria-label={t(c === 0 ? 'veh.cal.rowReading' : 'veh.cal.rowLitres', {
+                            n: i + 1,
+                          })}
                           aria-invalid={check.bad.has(`${i}:${c}`)}
                           className={check.bad.has(`${i}:${c}`) ? 'vt-cal__bad' : undefined}
                           onChange={(e) => cell(i, c, e.target.value)}
@@ -1383,7 +1441,7 @@ function MatrixEditor({
                             rs.length > 1 ? rs.filter((_, j) => j !== i) : blankMatrix(),
                           )
                         }
-                        aria-label={`Remove row ${i + 1}`}
+                        aria-label={t('veh.cal.removeRow', { n: i + 1 })}
                       >
                         <Icon name="X" size={14} />
                       </button>
@@ -1399,7 +1457,7 @@ function MatrixEditor({
                 onClick={() => setRows((rs) => [...rs, ['', '']])}
               >
                 <Icon name="Plus" size={14} />
-                Add Row
+                {t('veh.cal.addRow')}
               </button>
               <button
                 type="button"
@@ -1407,19 +1465,19 @@ function MatrixEditor({
                 aria-expanded={gen.open}
                 onClick={() => setGen((g) => ({ ...g, open: !g.open, error: null }))}
               >
-                Generate Steps
+                {t('veh.cal.generateSteps')}
               </button>
               <button
                 type="button"
                 className="td-btn td-btn--ghost"
                 onClick={() => setRows(blankMatrix())}
               >
-                Clear
+                {t('grid.clear')}
               </button>
             </div>
             {gen.open && (
               <div className="vt-cal__gen">
-                <Fx label="Empty Reading" id="vt-cal-r0">
+                <Fx label={t('veh.cal.emptyReading')} id="vt-cal-r0">
                   <input
                     inputMode="decimal"
                     placeholder="0"
@@ -1427,7 +1485,7 @@ function MatrixEditor({
                     onChange={(e) => setGen((g) => ({ ...g, empty: decimal(e.target.value) }))}
                   />
                 </Fx>
-                <Fx label="Full Reading" id="vt-cal-r1">
+                <Fx label={t('veh.cal.fullReading')} id="vt-cal-r1">
                   <input
                     inputMode="decimal"
                     placeholder="0"
@@ -1435,7 +1493,7 @@ function MatrixEditor({
                     onChange={(e) => setGen((g) => ({ ...g, full: decimal(e.target.value) }))}
                   />
                 </Fx>
-                <Fx label="Step (Litre)" id="vt-cal-st">
+                <Fx label={t('veh.cal.stepLitre')} id="vt-cal-st">
                   <input
                     inputMode="decimal"
                     placeholder="10"
@@ -1460,12 +1518,12 @@ function MatrixEditor({
                     } catch (e) {
                       setGen((g) => ({
                         ...g,
-                        error: e instanceof Error ? e.message : 'Could not create the rows.',
+                        error: e instanceof Error ? e.message : t('veh.cal.couldNotCreate'),
                       }));
                     }
                   }}
                 >
-                  Create Rows
+                  {t('veh.cal.createRows')}
                 </button>
                 {gen.error && (
                   <p className="td-fx__err" role="alert">
@@ -1484,10 +1542,10 @@ function MatrixEditor({
           </div>
           <footer className="gp-modal__foot">
             <button type="button" className="td-btn td-btn--ghost" onClick={onCancel}>
-              Cancel
+              {t('ui.cancel')}
             </button>
             <button type="button" className="td-btn td-btn--primary" onClick={() => onSave(rows)}>
-              Save
+              {t('veh.save')}
             </button>
           </footer>
         </div>
@@ -1496,122 +1554,6 @@ function MatrixEditor({
   );
 }
 
-/** "IMEI already assigned" (original `OJ`): unassign the device from the other vehicle now. */
-function InUseDialog({
-  plate,
-  deviceId,
-  onCancel,
-  onUnassigned,
-  unassign,
-}: {
-  plate: string;
-  deviceId: string;
-  onCancel: () => void;
-  onUnassigned: () => void;
-  unassign?: (deviceId: string) => Promise<void>;
-}) {
-  const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const fields = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    fields.current?.querySelector('input')?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        if (!busy) onCancel();
-      }
-    };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, [busy, onCancel]);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!password || !unassign) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await unassign(deviceId);
-      onUnassigned();
-    } catch (err) {
-      setBusy(false);
-      setError(err instanceof Error ? err.message : 'The device could not be unassigned.');
-    }
-  };
-  return (
-    <Portal>
-      <div className="td-confirm">
-        <div className="td-confirm__scrim" onClick={() => !busy && onCancel()} />
-        <form
-          className="td-confirm__box vt-inuse"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="vt-inuse-title"
-          onSubmit={(e) => void submit(e)}
-          noValidate
-        >
-          <div className="td-confirm__head">
-            <span className="vt-inuse__icon">
-              <Icon name="TriangleAlert" size={18} />
-            </span>
-            <h2 id="vt-inuse-title">IMEI already assigned</h2>
-          </div>
-          <p>
-            This IMEI is assigned to vehicle <b>{plate}</b>. Unassign it from that vehicle first, or
-            enter your password to unassign it now.
-          </p>
-          <p className="vt-inuse__note">
-            {plate} stops being tracked at once, even if you do not save this form.
-          </p>
-          <div ref={fields} className="vt-inuse__fields">
-            <Fx label="Password" required>
-              <span className="gp-pwd">
-                <input
-                  type={show ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
-                  autoComplete="current-password"
-                  disabled={busy}
-                />
-                <button
-                  type="button"
-                  className="gp-pwd__eye"
-                  onClick={() => setShow((s) => !s)}
-                  aria-label={show ? 'Hide password' : 'Show password'}
-                  title={show ? 'Hide password' : 'Show password'}
-                  disabled={busy}
-                >
-                  <Icon name={show ? 'EyeOff' : 'Eye'} size={16} />
-                </button>
-              </span>
-            </Fx>
-          </div>
-          {error && (
-            <p className="td-confirm__error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="td-confirm__actions">
-            <button
-              type="button"
-              className="td-btn td-btn--ghost"
-              onClick={onCancel}
-              disabled={busy}
-            >
-              Cancel
-            </button>
-            <button type="submit" className="td-btn gp-btn-danger" disabled={busy || !password}>
-              {busy ? 'Unassigning…' : 'Unassign'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Portal>
-  );
-}
 
 /* ------------------------------------------------------------------ additional devices (Device form) */
 
@@ -1629,8 +1571,8 @@ export interface ExtraDevice {
   expiryReminder: string;
   status: string;
 }
-export const PRIMARY = 'Primary Device';
-export const SECONDARY = 'Secondary Device';
+export const PRIMARY = 'Primary device';
+export const SECONDARY = 'Secondary device';
 export const blankExtra = (): ExtraDevice => ({
   deviceName: '',
   imei: '',
@@ -1666,39 +1608,44 @@ export function extraErrors(
   return list.map((d, i) => {
     const e: Record<string, string> = {};
     const k = imeiKey(d.imei);
-    if (!d.deviceName.trim()) e.deviceName = 'Device Name is required';
-    if (!k) e.imei = 'IMEI No is required';
-    else if (!IMEI_RE.test(k)) e.imei = 'IMEI No must be 8–20 letters or digits';
-    else if (k === imeiKey(values.imei)) e.imei = 'IMEI No is the primary device’s';
+    if (!d.deviceName.trim()) e.deviceName = t('veh.extra.nameRequired');
+    if (!k) e.imei = t('veh.extra.imeiRequired');
+    else if (!IMEI_RE.test(k)) e.imei = t('veh.extra.imeiPattern');
+    else if (k === imeiKey(values.imei)) e.imei = t('veh.extra.imeiPrimary');
     else if (list.some((x, j) => j < i && imeiKey(x.imei) === k))
-      e.imei = 'IMEI No is on another additional device';
+      e.imei = t('veh.extra.imeiOtherExtra');
     else if (elsewhere(d).some((o) => imeiKey(o.imei) === k))
-      e.imei = 'IMEI No is already another device';
-    if (!d.manufacturer) e.manufacturer = 'Manufacturer Name is required';
-    if (!d.model) e.model = 'Model is required';
+      e.imei = t('veh.extra.imeiOtherDevice');
+    if (!d.manufacturer) e.manufacturer = t('veh.extra.manufacturerRequired');
+    if (!d.model) e.model = t('veh.extra.modelRequired');
     if (d.simNo) {
-      if (d.simNo === str(values.simNo)) e.simNo = 'This SIM is in the primary device';
+      if (d.simNo === str(values.simNo)) e.simNo = t('veh.extra.simPrimary');
       else if (list.some((x, j) => j < i && x.simNo === d.simNo))
-        e.simNo = 'This SIM is in another additional device';
+        e.simNo = t('veh.extra.simOtherExtra');
       else if (elsewhere(d).some((o) => o.simId === d.simNo))
-        e.simNo = 'This SIM is in another device';
+        e.simNo = t('veh.extra.simOtherDevice');
     }
     return e;
   });
 }
-const REMINDERS = [
-  { value: '1-weekbefore', label: '1 week before' },
-  { value: '2-weekbefore', label: '2 weeks before' },
-  { value: '1-monthbefore', label: '1 month before' },
-  { value: '2-monthbefore', label: '2 months before' },
+const REMINDERS = () => [
+  { value: '1-weekbefore', label: choice('1 week before') },
+  { value: '2-weekbefore', label: choice('2 weeks before') },
+  { value: '1-monthbefore', label: choice('1 month before') },
+  { value: '2-monthbefore', label: choice('2 months before') },
 ];
 
 export function AdditionalDevices({ values, set, lists, can }: FormContext) {
   if (values.deviceType && values.deviceType !== PRIMARY) {
     const of = values.primaryImei
-      ? ` It is an additional device of ${String(values.primaryImei)}.`
+      ? t('veh.extra.isAdditionalOf', { imei: String(values.primaryImei) })
       : '';
-    return <p className="gp-hint">Additional devices are added on a primary device.{of}</p>;
+    return (
+      <p className="gp-hint">
+        {t('veh.extra.addedOnPrimary')}
+        {of}
+      </p>
+    );
   }
   const list = extrasOf(values.additionalDevices);
   const off = !can('additionalDevices');
@@ -1739,13 +1686,13 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
         );
         const sims = items('sims').map((s) => ({
           value: s.id,
-          label: s.usedBy && s.usedBy !== d.id ? `${s.label} (in use)` : s.label,
+          label: s.usedBy && s.usedBy !== d.id ? `${s.label}${t('form.inUse')}` : s.label,
           disabled: !!s.usedBy && s.usedBy !== d.id,
         }));
         return (
           <fieldset key={d.id ?? `new-${i}`} className="iot-adddev__card" disabled={off}>
             <div className="iot-adddev__head">
-              <b>{i + 1} - Secondary Device</b>
+              <b>{t('veh.extra.cardTitle', { n: i + 1 })}</b>
               <button
                 type="button"
                 className="td-link iot-adddev__rm"
@@ -1757,28 +1704,28 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
                 }
               >
                 <Icon name="Trash" size={13} />
-                Remove
+                {t('ui.remove')}
               </button>
             </div>
             <FormCols cols={3}>
-              <Fx label="Device Type" id={fid('type')}>
-                <input value="Secondary Device" readOnly tabIndex={-1} />
+              <Fx label={t('defs.f.deviceType')} id={fid('type')}>
+                <input value={choice(SECONDARY)} readOnly tabIndex={-1} />
               </Fx>
-              {text('deviceName', 'Device Name', 'e.g. Truck 12 Dashcam', true)}
-              {text('imei', 'IMEI No', '8–20 letters or digits', true)}
-              {text('serialNo', 'Serial Number', '—')}
-              <Fx label="SIM Card Number" id={fid('simNo')} error={e.simNo}>
+              {text('deviceName', t('defs.f.deviceName'), t('veh.extra.namePh'), true)}
+              {text('imei', t('defs.f.imeiNo'), t('defs.hint.820LettersOrDigits'), true)}
+              {text('serialNo', t('defs.f.serialNumber'), '—')}
+              <Fx label={t('defs.f.simCardNumber')} id={fid('simNo')} error={e.simNo}>
                 <Select
                   value={d.simNo}
                   onChange={(v) => up(i, { simNo: v })}
                   options={sims}
-                  placeholder="Select SIM number..."
+                  placeholder={t('defs.ph.selectSIMNumber')}
                 />
               </Fx>
-              <Fx label="Manufacturer Name" id={fid('manufacturer')} required>
+              <Fx label={t('defs.f.manufacturerName')} id={fid('manufacturer')} required>
                 <Select
                   value={d.manufacturer}
-                  placeholder="Select manufacturer..."
+                  placeholder={t('defs.ph.selectManufacturer')}
                   options={items('manufacturers').map((x) => ({ value: x.id, label: x.label }))}
                   onChange={(v) =>
                     up(i, {
@@ -1790,11 +1737,13 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
                   }
                 />
               </Fx>
-              <Fx label="Model" id={fid('model')} required>
+              <Fx label={t('defs.f.model')} id={fid('model')} required>
                 <Select
                   value={d.model}
                   disabled={!d.manufacturer}
-                  placeholder={d.manufacturer ? 'Select model...' : 'Select manufacturer first'}
+                  placeholder={
+                    d.manufacturer ? t('defs.ph.selectModel') : t('veh.selectManufacturerFirst')
+                  }
                   options={items('deviceModels', (x) => x.parent === d.manufacturer).map((x) => ({
                     value: x.id,
                     label: x.label,
@@ -1802,22 +1751,22 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
                   onChange={(v) => up(i, { model: v })}
                 />
               </Fx>
-              {date('purchaseDate', 'Date of Purchase')}
-              {date('warrantyExpiry', 'Warranty Expiry Date')}
-              {date('extendedWarranty', 'Extended Warranty Date')}
-              <Fx label="Expiry Reminder" id={fid('reminder')}>
+              {date('purchaseDate', t('defs.f.dateOfPurchase'))}
+              {date('warrantyExpiry', t('defs.f.warrantyExpiryDate'))}
+              {date('extendedWarranty', t('defs.f.extendedWarrantyDate'))}
+              <Fx label={t('defs.f.expiryReminder')} id={fid('reminder')}>
                 <Select
                   value={d.expiryReminder}
                   onChange={(v) => up(i, { expiryReminder: v })}
-                  options={REMINDERS}
-                  placeholder="Select reminder..."
+                  options={REMINDERS()}
+                  placeholder={t('defs.ph.selectReminder')}
                 />
               </Fx>
-              <Fx label="Status" group>
+              <Fx label={t('defs.f.status')} group>
                 <div
                   className="td-radios"
                   role="radiogroup"
-                  aria-label={`Status of additional device ${i + 1}`}
+                  aria-label={t('veh.extra.statusOf', { n: i + 1 })}
                 >
                   {['Active', 'Inactive'].map((s) => (
                     <label key={s}>
@@ -1828,7 +1777,7 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
                         checked={d.status === s}
                         onChange={() => up(i, { status: s })}
                       />
-                      {s}
+                      {choice(s)}
                     </label>
                   ))}
                 </div>
@@ -1844,7 +1793,7 @@ export function AdditionalDevices({ values, set, lists, can }: FormContext) {
           onClick={() => set('additionalDevices', [...list, blankExtra()])}
         >
           <Icon name="Plus" size={14} />
-          Add Device
+          {t('defs.mod.addDevice')}
         </button>
       )}
     </div>
