@@ -22,6 +22,7 @@ import './shell-fit.css';
 // one close (×) button look on every page (9 Dec 2026, Heeba's request)
 import '../shared/close-button.css';
 import '../shared/map-rtl.css';
+import '../shared/table-head.css';
 import './dark-theme.css';
 import './dark-auto.css';
 
