@@ -14,6 +14,9 @@ import { DataGrid, type GridRow } from './DataGrid';
 import { Frame, type PopupKind } from './Frame';
 import { I, IC, addDays, clock12, fmtDay, fmtLong, hm, iso, rng, type PV } from './kit';
 import './popups-report.css';
+import { hmText, isArabic, pt } from './locales';
+import { unitText } from '../locales';
+import { intlLocale } from '@iotify/ui';
 import { FilterCount } from '../../shared/FilterCount';
 import { stTheme } from '../../smart-track/kit';
 
@@ -83,6 +86,14 @@ const RLIST: [string, string, RKind, string][] = [
 const RTYPES: Record<string, { n: string; k: RKind; ic: string }> = Object.fromEntries(
   RLIST.map(([id, n, k, ic]) => [id, { n, k, ic }]),
 );
+/** A report type's name in the language shown (the ids and English names stay as they are). */
+const rName = (id: string) => pt('report.type.' + id, { defaultValue: RTYPES[id]?.n ?? id });
+/** The report name as a heading: Title Case in English, the name as it is in Arabic. */
+const rHead = (id: string) => (isArabic() ? rName(id) : titleCase(RTYPES[id]!.n));
+/** A column heading (stored English) shown in the language in use. */
+const colText = (c: string) => pt('report.col.' + c, { defaultValue: c });
+/** Durations and figures with units in the language shown. */
+const hmR = (m: number) => hmText(hm(m));
 const PLACES = [
   'Olaya St, Al Olaya',
   'King Fahd Rd, Al Muruj',
@@ -110,7 +121,8 @@ const fd = fmtDay;
 const hmShort = (m: number) => {
   m = Math.round(m);
   const h = Math.floor(m / 60);
-  return (h ? h + 'h ' : '') + (m % 60) + 'm';
+  const u: [string, string] = isArabic() ? ['س', 'د'] : ['h', 'm'];
+  return (h ? h + u[0] + ' ' : '') + (m % 60) + u[1];
 };
 const dayOnly = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
@@ -167,13 +179,13 @@ function RcPlot({ days, series, unit }: { days: Day[]; series: Series[]; unit: s
                       <i
                         className={'rc-' + cls}
                         style={{ height: (n / ax.max) * 100 + '%' }}
-                        title={`${full} · ${label}: ${rcFmt(n)} ${unit}`}
+                        title={`${full} · ${label}: \u2066${rcFmt(n)} ${unit}\u2069`}
                       />
                     </div>
                   );
                 })}
               </div>
-              <span className="rc-day">{x.d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+              <span className="rc-day">{x.d.toLocaleDateString(isArabic() ? intlLocale() : 'en-US', { weekday: 'short' })}</span>
             </div>
           );
         })}
@@ -229,31 +241,31 @@ function rcCharts(days: Day[]) {
         <RcCard
           tone="blue"
           icon='<path d="M12 13v8M12 3v3"/><path d="M4 6a1 1 0 0 0-.7 1.7l1.3 1.3a1 1 0 0 0 .7.3H18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"/>'
-          title="Distance per Day"
-          sub="Kilometres driven each day"
-          legend={[['dist', 'Distance (km)']]}
+          title={pt('report.distPerDay')}
+          sub={pt('report.distPerDaySub')}
+          legend={[['dist', pt('report.distKm')]]}
         >
-          <RcPlot days={days} series={[['dist', (x) => Math.round(x.km * 10) / 10, 'Distance']]} unit="km" />
+          <RcPlot days={days} series={[['dist', (x) => Math.round(x.km * 10) / 10, pt('report.distance')]]} unit={pt('report.unitKm')} />
         </RcCard>
         <RcCard
           tone="purple"
           icon='<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'
-          title="Time Split per Day"
-          sub="Hours running, idling and stopped"
+          title={pt('report.timeSplit')}
+          sub={pt('report.timeSplitSub')}
           legend={[
-            ['run', 'Running (h)'],
-            ['idle', 'Idle (h)'],
-            ['stop', 'Stopped (h)'],
+            ['run', pt('report.runH')],
+            ['idle', pt('report.idleH')],
+            ['stop', pt('report.stopH')],
           ]}
         >
           <RcPlot
             days={days}
             series={[
-              ['run', (x) => h(x.run), 'Running'],
-              ['idle', (x) => h(x.idle), 'Idle'],
-              ['stop', (x) => h(x.stop), 'Stopped'],
+              ['run', (x) => h(x.run), pt('report.running')],
+              ['idle', (x) => h(x.idle), pt('report.idle')],
+              ['stop', (x) => h(x.stop), pt('report.stopped')],
             ]}
-            unit="h"
+            unit={pt('report.unitH')}
           />
         </RcCard>
       </div>
@@ -286,7 +298,7 @@ function build(v: PV, typeId: string, from: Date, to: Date): Result {
   let grid: Result['grid'];
   if (type === 'activity') {
     grid = {
-      cols: ['Day', 'Distance (km)', 'Trips', 'First start', 'Running', 'Idle', 'Stopped', 'Max speed (km/h)', 'Avg speed (km/h)'],
+      cols: ['Day', 'Distance (km)', 'Trips', 'First start', 'Running', 'Idle', 'Stopped', 'Max speed (km/h)', 'Avg speed (km/h)'].map(colText),
       rows: days.map((x) => {
         const fs0 = x.trips ? 300 + Math.floor(r() * 240) : null;
         const avg = x.run ? x.km / (x.run / 60) : 0;
@@ -313,24 +325,24 @@ function build(v: PV, typeId: string, from: Date, to: Date): Result {
       const du = 8 + Math.floor(r() * 80);
       const pl = PLACES[Math.floor(r() * 10)]!;
       if (type === 'trips') {
-        const t = [fmtDay(day), clock12(t0), clock12(t0 + du), pl, PLACES[Math.floor(r() * 10)]!, (4 + r() * 40).toFixed(1) + ' km', hm(du)];
+        const t = [fmtDay(day), clock12(t0), clock12(t0 + du), pl, PLACES[Math.floor(r() * 10)]!, unitText((4 + r() * 40).toFixed(1) + ' km'), hmR(du)];
         rows.push({ c: t, t });
       } else if (type === 'overspeed') {
         const sp = 122 + Math.floor(r() * 30);
-        const t = [fmtDay(day), clock12(t0), sp + ' km/h', '120 km/h', pl];
+        const t = [fmtDay(day), clock12(t0), unitText(sp + ' km/h'), unitText('120 km/h'), pl];
         rows.push({ c: [t[0], t[1], <b key="s" style={{ color: 'var(--stx-fg-e0161b, #E0161B)' }}>{t[2]}</b>, t[3], t[4]], t });
       } else {
-        const t = [fmtDay(day), clock12(t0), clock12(t0 + du), hm(du), pl];
+        const t = [fmtDay(day), clock12(t0), clock12(t0 + du), hmR(du), pl];
         rows.push({ c: t, t });
       }
     }
     grid = {
-      cols: KINDS[type],
+      cols: KINDS[type].map(colText),
       rows: rows.map((rw) => ({
         ...rw,
         k: rw.t.map((x) => {
           const num = parseFloat(x);
-          return isNaN(num) || /[a-z]{3,}/i.test(x.replace(/km\/h|km/g, '')) ? x : num;
+          return isNaN(num) || /[a-z]{3,}/i.test(x.replace(/km\/h|km/g, '')) || /[\u0600-\u06FF]{3,}/.test(x) ? x : num;
         }),
       })),
     };
@@ -338,27 +350,29 @@ function build(v: PV, typeId: string, from: Date, to: Date): Result {
   const kpi = (l: string, val: string | number) => (
     <div key={l} className="pp-kpi">
       <span>{l}</span>
-      <b>{val}</b>
+      <b>
+        <bdi>{val}</bdi>
+      </b>
     </div>
   );
   const period = fmtLong(from) + (iso(from) === iso(to) ? '' : ' – ' + fmtLong(to));
   const body = (
     <>
       <div className="pp-kpis">
-        {kpi('Distance', tot.km.toFixed(1) + ' km')}
-        {kpi('Trips', tot.trips)}
-        {kpi('Running', hm(tot.run))}
-        {kpi('Idle', hm(tot.idle))}
-        {kpi('Stopped', hm(days.reduce((a, x) => a + x.stop, 0)))}
-        {kpi('Max speed', tot.max + ' km/h')}
-        {kpi('Active days', days.filter((x) => x.trips > 0).length + ' / ' + days.length)}
+        {kpi(pt('report.kpi.distance'), unitText(tot.km.toFixed(1) + ' km'))}
+        {kpi(pt('report.kpi.trips'), tot.trips)}
+        {kpi(pt('report.kpi.running'), hmR(tot.run))}
+        {kpi(pt('report.kpi.idle'), hmR(tot.idle))}
+        {kpi(pt('report.kpi.stopped'), hmR(days.reduce((a, x) => a + x.stop, 0)))}
+        {kpi(pt('report.kpi.max'), unitText(tot.max + ' km/h'))}
+        {kpi(pt('report.kpi.active'), days.filter((x) => x.trips > 0).length + ' / ' + days.length)}
       </div>
       {rcCharts(days)}
       <div className="st-dash pp-dash rg-tl" data-st="" data-theme={stTheme()}>
         {dashActivity(v, rng(v.plate + 'rtl' + iso(from) + iso(to)), {
           days: days.map((x) => x.d).reverse(),
-          title: 'Activity Timeline',
-          sub: 'Running, stopped, idle and overspeed through each day',
+          title: pt('report.tlTitle'),
+          sub: pt('report.tlSub'),
           period,
         })}
       </div>
@@ -377,7 +391,7 @@ function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => voi
   const inp = useRef<HTMLInputElement>(null);
   const openRef = useRef(open);
   openRef.current = open;
-  const list = RLIST.filter((x) => !q || x[1].toLowerCase().includes(q.toLowerCase()));
+  const list = RLIST.filter((x) => !q || rName(x[0]).toLowerCase().includes(q.toLowerCase()) || x[1].toLowerCase().includes(q.toLowerCase()));
   const a = Math.max(0, Math.min(act, list.length - 1));
   const close = () => {
     setOpen(false);
@@ -441,7 +455,7 @@ function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => voi
         <span className="pp-tic">
           <I d={cur.ic} size={16} />
         </span>
-        <span className="pp-tsel">{cur.n}</span>
+        <span className="pp-tsel">{rName(type)}</span>
         <span className="ch">
           <I d={IC.chev} size={15} />
         </span>
@@ -453,8 +467,8 @@ function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => voi
             <input
               ref={inp}
               type="text"
-              placeholder="Search..."
-              aria-label="Search reports"
+              placeholder={pt('report.search')}
+              aria-label={pt('report.searchReports')}
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
@@ -484,12 +498,12 @@ function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => voi
                   onClick={() => pick(x[0])}
                 >
                   <I d={x[3]} size={18} />
-                  <span>{x[1]}</span>
+                  <span>{rName(x[0])}</span>
                   {x[0] === type && <I d={CHECK} size={16} sw={2.4} />}
                 </button>
               ))
             ) : (
-              <div className="pp-rnone">No report matches</div>
+              <div className="pp-rnone">{pt('report.noMatch')}</div>
             )}
           </div>
         </div>
@@ -547,17 +561,17 @@ function RangeCal({
   }
   const nav = (step: number) => setS((p) => ({ ...p, view: new Date(y, mo + step, 1) }));
   return (
-    <div className="hf-pop rf-cal" role="dialog" aria-label="Choose dates">
+    <div className="hf-pop rf-cal" role="dialog" aria-label={pt('report.chooseDates')}>
       <div className="hf-row">
         <label className="on">
-          <span>From date</span>
+          <span>{pt('report.fromDate')}</span>
           <b>
             <I d={IC.cal2} size={14} />
             {fd(s.from)}
           </b>
         </label>
         <label>
-          <span>To date</span>
+          <span>{pt('report.toDate')}</span>
           <b>
             <I d={IC.cal2} size={14} />
             {fd(s.to)}
@@ -566,36 +580,38 @@ function RangeCal({
       </div>
       <div className="hf-cal">
         <div className="hf-mh">
-          <button type="button" className="hf-nav" aria-label="Previous month" onClick={() => nav(-1)}>
+          <button type="button" className="hf-nav" aria-label={pt('report.prevMonth')} onClick={() => nav(-1)}>
             <I d={IC.chevL} size={14} />
           </button>
           <b>
-            {MONL[mo]} {y}
+            {isArabic() ? s.view.toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' }) : MONL[mo] + ' ' + y}
           </b>
-          <button type="button" className="hf-nav" aria-label="Next month" onClick={() => nav(1)}>
+          <button type="button" className="hf-nav" aria-label={pt('report.nextMonth')} onClick={() => nav(1)}>
             <I d={IC.chevR} size={14} />
           </button>
         </div>
         <div className="hf-wk">
           {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((w) => (
-            <span key={w}>{w}</span>
+            <span key={w}>{pt('live.wk.' + w.toLowerCase(), { defaultValue: w })}</span>
           ))}
         </div>
         <div className="hf-days">{cells}</div>
       </div>
       <div className="hf-foot">
         <small>
-          {s.picks === 1 ? 'Pick the end date (up to 7 days)' : Math.round((+s.to - +s.from) / 864e5) + 1 + ' day(s) selected'}
+          {s.picks === 1
+            ? pt('report.pickEnd')
+            : ((n) => (n === 1 ? pt('report.days1') : pt('report.daysN', { n })))(Math.round((+s.to - +s.from) / 864e5) + 1)}
         </small>
         <button
           type="button"
           className="hf-clear"
           onClick={() => setS({ from: today, to: today, picks: 0, view: new Date(today.getFullYear(), today.getMonth(), 1) })}
         >
-          Clear
+          {pt('report.clear')}
         </button>
         <button type="button" className="hf-done" onClick={() => onDone(s.from, s.to)}>
-          Done
+          {pt('report.done')}
         </button>
       </div>
     </div>
@@ -722,8 +738,8 @@ export function ReportPopup({
       ref={fbtnRef}
       type="button"
       className={'rp-fbtn' + (drawer || onCount > 0 ? ' on' : '')}
-      aria-label={onCount ? `Filters, ${onCount} applied` : 'Filters'}
-      title={onCount ? `Filters (${onCount} applied)` : 'Filters'}
+      aria-label={onCount ? pt('report.filtersN', { n: onCount }) : pt('report.filters')}
+      title={onCount ? pt('report.filtersTitleN', { n: onCount }) : pt('report.filters')}
       aria-expanded={drawer}
       onClick={() => openDrawer(!drawer)}
     >
@@ -737,8 +753,10 @@ export function ReportPopup({
         <I d={RTYPES[res.type]!.ic} size={28} />
       </span>
       <div>
-        <b>{titleCase(RTYPES[res.type]!.n)}</b>
-        <small>{res.v.plate}</small>
+        <b>{rHead(res.type)}</b>
+        <small>
+          <bdi>{res.v.plate}</bdi>
+        </small>
       </div>
       <span className="pp-dpill">
         <I d={IC.cal2} size={15} />
@@ -754,7 +772,7 @@ export function ReportPopup({
       head={start}
       navV={v}
       icon={<I d={IC.filechart} size={14} />}
-      title="Vehicle Report"
+      title={pt('report.title')}
       onNav={onNav}
       onClose={onClose}
       bodyRef={bodyRef}
@@ -763,21 +781,23 @@ export function ReportPopup({
       {!head && (
         <div className="pp-card rp-bar">
           {fbtn}
-          <div className="rp-sum" aria-label="Current report filters">
+          <div className="rp-sum" aria-label={pt('report.current')}>
             <span className="rp-chip">
               <I d={IC.truck} size={14} />
-              <b>{v.plate}</b>
+              <b>
+                <bdi>{v.plate}</bdi>
+              </b>
             </span>
             <span className="rp-chip">
               <I d={IC.activity} size={14} />
-              <b>{RTYPES[type]!.n}</b>
+              <b>{rName(type)}</b>
             </span>
             <span className="rp-chip">
               <I d={IC.cal2} size={14} />
               <b>{dateTxt}</b>
             </span>
           </div>
-          <span className="rp-note">Reports are logged for audit each time they run.</span>
+          <span className="rp-note">{pt('report.audit')}</span>
         </div>
       )}
       <div className="pp-out">
@@ -788,7 +808,7 @@ export function ReportPopup({
               <span style={{ animation: 'ppS 1s linear infinite', color: 'var(--stx-fg-6b7685, #6B7685)' }}>
                 <I d={IC.spin} size={20} />
               </span>
-              Reading the position history...
+              {pt('report.reading')}
             </div>
           </>
         )}
@@ -796,23 +816,23 @@ export function ReportPopup({
           <>
             {head}
             {out.body}
-            <DataGrid key={out.type + iso(out.from) + iso(out.to) + out.v.plate} title={RTYPES[out.type]!.n} cols={out.grid.cols} rows={out.grid.rows} />
+            <DataGrid key={out.type + iso(out.from) + iso(out.to) + out.v.plate} title={rName(out.type)} cols={out.grid.cols} rows={out.grid.rows} />
           </>
         )}
       </div>
       {drawer && (
         <div className="rp-drawer" data-pp-esc="">
           <div className="rp-scrim" onClick={() => openDrawer(false)} />
-          <aside className="rp-panel" role="dialog" aria-modal="true" aria-label="Report Filters">
+          <aside className="rp-panel" role="dialog" aria-modal="true" aria-label={pt('report.drawer')}>
             <header className="rp-head">
               <span className="rp-hic">
                 <I d={FUNNEL} size={18} />
               </span>
               <div>
-                <h2>Report Filters</h2>
-                <p>{RTYPES[type]!.n}</p>
+                <h2>{pt('report.drawer')}</h2>
+                <p>{rName(type)}</p>
               </div>
-              <button ref={xRef} type="button" className="rp-x" aria-label="Close" onClick={() => openDrawer(false)}>
+              <button ref={xRef} type="button" className="rp-x" aria-label={pt('report.close')} onClick={() => openDrawer(false)}>
                 <I d={IC.close} size={16} />
               </button>
             </header>
@@ -821,20 +841,22 @@ export function ReportPopup({
               <section className="rp-card">
                 <h3 className="rp-card__t">
                   <I d={FUNNEL} size={15} />
-                  Filters
+                  {pt('report.filters')}
                 </h3>
               <section className="rp-sec">
-                <h3>Vehicle</h3>
+                <h3>{pt('report.vehicle')}</h3>
                 <div className="pp-dd">
                   <I d={IC.truck} />
-                  <span className="pp-vsel">{v.plate}</span>
+                  <span className="pp-vsel">
+                    <bdi>{v.plate}</bdi>
+                  </span>
                   <span className="ch">
                     <I d={IC.chev} size={15} />
                   </span>
                   {/* The styled list over the box, not the browser's own (9 Dec 2026, Heeba; as Live's pickers) */}
                   <Dropdown
                     className="td-ddl--ghost pp-vselect"
-                    aria-label="Vehicle"
+                    aria-label={pt('report.vehicle')}
                     value={v.plate}
                     onChange={(p) => setV(all.find((x) => x.plate === p) ?? v)}
                     options={all.map((x) => ({ value: x.plate, label: `${x.name} · ${x.plate}` }))}
@@ -842,16 +864,16 @@ export function ReportPopup({
                 </div>
               </section>
               <section className="rp-sec">
-                <h3>Report type</h3>
+                <h3>{pt('report.reportType')}</h3>
                 <TypeSelect type={type} onPick={setType} />
               </section>
               <section className="rp-sec">
-                <h3>Date range</h3>
-                <span className="pp-lbl">Quick range</span>
+                <h3>{pt('report.dateRange')}</h3>
+                <span className="pp-lbl">{pt('report.quick')}</span>
                 <div className="pp-presets rf-presets">
                   {PRESETS.map(([k, l]) => (
                     <button key={k} type="button" data-p={k} className={k === preset ? 'on' : ''} onClick={() => pick(k)}>
-                      {l}
+                      {pt('report.preset.' + k, { defaultValue: l })}
                     </button>
                   ))}
                 </div>
@@ -860,7 +882,7 @@ export function ReportPopup({
                     type="button"
                     className={'pp-dd rf-date' + (cal ? ' open' : '')}
                     aria-haspopup="dialog"
-                    aria-label="Choose dates"
+                    aria-label={pt('report.chooseDates')}
                     onClick={() => setCal((c) => !c)}
                   >
                     <I d={IC.cal2} size={16} />
@@ -885,7 +907,7 @@ export function ReportPopup({
                 </div>
               </section>
               </section>
-              <p className="rp-audit">Reports are logged for audit each time they run.</p>
+              <p className="rp-audit">{pt('report.audit')}</p>
             </div>
             <footer className="rp-foot">
               <button
@@ -901,7 +923,7 @@ export function ReportPopup({
                 }}
               >
                 <I d={IC.reset} />
-                Reset
+                {pt('report.reset')}
               </button>
               <button
                 type="button"
@@ -912,7 +934,7 @@ export function ReportPopup({
                 }}
               >
                 <I d={IC.search} />
-                Generate report
+                {pt('report.generate')}
               </button>
             </footer>
           </aside>

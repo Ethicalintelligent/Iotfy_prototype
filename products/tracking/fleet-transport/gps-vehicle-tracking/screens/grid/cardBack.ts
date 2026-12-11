@@ -3,8 +3,9 @@
 // internal / external battery or power, AC and the doors are never shown here (they stay on the front).
 // Readings come from the vehicle's record (the same one the front and the Sensors popup use); Engine
 // and Seatbelt come from the card's own inputs.
-import type { Fuel } from '../shared/fuel';
+import { fuelStatusLabel, type Fuel } from '../shared/fuel';
 import type { GridVehicle } from './model';
+import { gt, sensorText, valueText } from './locales';
 
 export type BackCategory = 'temp' | 'bt' | 'hum' | 'load' | 'fuel' | 'other';
 export type BackTone = 'ok' | 'bad' | 'off' | 'na';
@@ -30,23 +31,23 @@ export const BACK_CATEGORIES: [BackCategory, string][] = [
 
 const EXCLUDE = /^(gps|gsm|gms|internal battery|external (battery|power)|ac|front door|back door)$/i;
 
-/** In range / Out of range from the range, Reporting without a range, No reading without a digit. */
+/** In range / Out of range from the range, Reporting without a range, No reading without a digit (texts in the language shown). */
 export function fsStatus(value: string, range: string | null): [BackTone, string] {
   const text = String(value ?? '');
-  if (!/\d/.test(text)) return ['na', 'No reading'];
+  if (!/\d/.test(text)) return ['na', gt('back.noReading')];
   const v = parseFloat(text.replace(/,/g, ''));
   const m = /(-?[\d.,]+)\s*[–-]\s*(-?[\d.,]+)/.exec(String(range ?? '').replace(/,/g, ''));
-  if (!m || Number.isNaN(v)) return ['ok', 'Reporting'];
+  if (!m || Number.isNaN(v)) return ['ok', gt('back.reporting')];
   const lo = parseFloat(m[1] ?? '');
   const hi = parseFloat(m[2] ?? '');
-  return v < lo || v > hi ? ['bad', 'Out of range'] : ['ok', 'In range'];
+  return v < lo || v > hi ? ['bad', gt('back.outOfRange')] : ['ok', gt('back.inRange')];
 }
 
 function inputStatus(value: string): [BackTone, string] {
-  if (/not configured|n\/c|no data/i.test(value)) return ['na', 'No data'];
-  if (/unfastened/i.test(value)) return ['bad', 'Alert'];
-  if (/^off$/i.test(value.trim())) return ['off', 'Off'];
-  return ['ok', 'OK'];
+  if (/not configured|n\/c|no data/i.test(value)) return ['na', gt('back.noData')];
+  if (/unfastened/i.test(value)) return ['bad', gt('back.alert')];
+  if (/^off$/i.test(value.trim())) return ['off', gt('back.off')];
+  return ['ok', gt('back.ok')];
 }
 
 function categoryOf(name: string, source: string): BackCategory {
@@ -58,7 +59,10 @@ function categoryOf(name: string, source: string): BackCategory {
   return 'other';
 }
 
-/** The back's tiles in display order. */
+const calibrationText = (c: string) =>
+  c === 'Calibrated' ? gt('back.calibrated') : c === 'Not Calibrated' ? gt('back.notCalibrated') : c;
+
+/** The back's tiles in display order (texts in the language shown: call at render time). */
 /**
  * The fuel design's FUEL section (8 Dec 2026) as tiles: Fuel Level, Used Today, Fuel Sensor, Last Refuel, or one
  * "No sensor" tile. A vehicle that is not transmitting, or a sensor without a reading, shows No data (the design's rule).
@@ -69,37 +73,37 @@ function fuelTiles(f: Fuel | undefined, live: boolean): BackTile[] {
     return [
       {
         category: 'fuel',
-        label: 'Fuel Sensor',
-        value: 'No sensor',
+        label: gt('back.fuelSensor'),
+        value: gt('back.noSensor'),
         tone: 'na',
-        status: 'Not fitted',
-        title: 'No fuel sensor fitted on this vehicle',
+        status: gt('back.notFitted'),
+        title: gt('back.noFuelSensor'),
       },
     ];
   const tile = (label: string, ok: boolean | 'nodata', value: string, okText: string, badText: string): BackTile => {
     const nd = !live || ok === 'nodata';
-    const shown = nd ? 'No data' : value;
+    const shown = nd ? gt('back.noData') : value;
     return {
       category: 'fuel',
       label,
       value: shown,
       tone: nd ? 'na' : ok ? 'ok' : 'bad',
-      status: nd ? 'No data' : ok ? okText : badText,
+      status: nd ? gt('back.noData') : ok ? okText : badText,
       title: `${label}: ${shown}`,
     };
   };
   const level = f.noData || f.offline ? 'nodata' : f.tone !== 'red';
   return [
-    tile('Fuel Level', level, f.levelText, f.status, f.status),
-    tile('Used Today', f.noData ? 'nodata' : true, `${f.consumed} L`, 'Today', 'Today'),
+    tile(gt('back.fuelLevel'), level, valueText(f.levelText), fuelStatusLabel(f.status), fuelStatusLabel(f.status)),
+    tile(gt('back.usedToday'), f.noData ? 'nodata' : true, gt('fuel.litres', { n: f.consumed }), gt('back.today'), gt('back.today')),
     tile(
-      'Fuel Sensor',
+      gt('back.fuelSensor'),
       f.offline ? false : f.noData ? 'nodata' : f.calibration === 'Calibrated',
-      f.offline ? 'Offline' : f.calibration,
-      'OK',
-      f.offline ? 'Offline' : 'Check',
+      f.offline ? gt('back.offline') : calibrationText(f.calibration),
+      gt('back.ok'),
+      f.offline ? gt('back.offline') : gt('back.check'),
     ),
-    tile('Last Refuel', f.noData ? 'nodata' : true, f.lastRefuel.time, `+${f.lastRefuel.litres} L`, ''),
+    tile(gt('back.lastRefuel'), f.noData ? 'nodata' : true, f.lastRefuel.time, '+' + gt('fuel.litres', { n: f.lastRefuel.litres }), ''),
   ];
 }
 
@@ -117,21 +121,23 @@ export function backTiles(
     const [tone, status] = fsStatus(value, range);
     groups[categoryOf(name, source)].push({
       category: categoryOf(name, source),
-      label: source && source.toLowerCase() !== name.toLowerCase() ? source : name,
+      label: sensorText(source && source.toLowerCase() !== name.toLowerCase() ? source : name),
       value,
       tone,
       status,
-      title: name + (source ? ` · ${source}` : '') + (range ? ` · Range ${range}` : ''),
+      title: sensorText(name) + (source ? ` · ${sensorText(source)}` : '') + (range ? ` · ${gt('label.range', { r: range })}` : ''),
     });
   }
   groups.temp = groups.temp.slice(0, 4);
   groups.bt = groups.bt.slice(0, 4);
-  for (const [label, value] of [
-    ['Engine', v.engine],
-    ['Seatbelt', v.seatbelt],
+  for (const [key, value] of [
+    ['engine', v.engine],
+    ['seatbelt', v.seatbelt],
   ] as const) {
     const [tone, status] = inputStatus(value);
-    groups.other.push({ category: 'other', label, value, tone, status, title: `${label}: ${value}` });
+    const label = gt('label.' + key);
+    const shown = valueText(value);
+    groups.other.push({ category: 'other', label, value: shown, tone, status, title: `${label}: ${shown}` });
   }
   return BACK_CATEGORIES.flatMap(([k]) => groups[k]);
 }

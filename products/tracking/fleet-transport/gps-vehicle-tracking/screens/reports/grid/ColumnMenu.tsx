@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '@iotify/ui';
+import { NS } from '../locales';
 import { Dropdown, Icon, usePortalRoot } from '../../smart-track/kit';
 import { Radios, inFloatMenu } from '../ui';
 import {
@@ -49,6 +51,7 @@ export function ColumnMenu({
   pin?: { pinned: boolean; canPin: boolean; onChange: (pinned: boolean) => void };
   onReset?: () => void;
 }) {
+  const t = useT(NS);
   const portal = usePortalRoot();
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -68,7 +71,9 @@ export function ColumnMenu({
     const max = Math.max(MIN_HEIGHT, up ? above : below);
     el.style.maxHeight = `${max}px`;
     el.style.top = `${up ? Math.max(EDGE, r.top - GAP - Math.min(h, max)) : r.bottom + GAP}px`;
-    el.style.left = `${Math.max(EDGE, Math.min(r.left, window.innerWidth - EDGE - el.offsetWidth))}px`;
+    // Right to left: the menu's right edge on the button's right edge.
+    const start = document.documentElement.dir === 'rtl' ? r.right - el.offsetWidth : r.left;
+    el.style.left = `${Math.max(EDGE, Math.min(start, window.innerWidth - EDGE - el.offsetWidth))}px`;
   });
 
   useEffect(() => {
@@ -130,25 +135,25 @@ export function ColumnMenu({
   if (view === 'filter' && filter) {
     body = (
       <>
-        <BackButton title="Filter" onBack={() => onView('main')} />
+        <BackButton title={t('grid.filter')} onBack={() => onView('main')} />
         <FilterForm {...filter} />
       </>
     );
   } else if (view === 'pin' && pin) {
     body = (
       <>
-        <BackButton title="Pin column" onBack={() => onView('main')} />
-        <ul className="td-pop__menu td-pop__list" role="menu" aria-label="Pin column">
+        <BackButton title={t('grid.pinColumn')} onBack={() => onView('main')} />
+        <ul className="td-pop__menu td-pop__list" role="menu" aria-label={t('grid.pinColumn')}>
           <Item
             icon="Pin"
             checked={pin.pinned}
             disabled={!pin.pinned && !pin.canPin}
             onClick={act(() => pin.onChange(true))}
           >
-            Pin left
+            {t('grid.pinLeft')}
           </Item>
           <Item icon="PinOff" checked={!pin.pinned} onClick={act(() => pin.onChange(false))}>
-            No pin
+            {t('grid.noPin')}
           </Item>
         </ul>
       </>
@@ -157,7 +162,7 @@ export function ColumnMenu({
     const sections: ReactNode[][] = [
       [
         <Item key="asc" icon="ArrowUp" active={sort === 'asc'} onClick={act(() => onSort('asc'))}>
-          Sort ascending
+          {t('grid.sortAsc')}
         </Item>,
         <Item
           key="desc"
@@ -165,11 +170,11 @@ export function ColumnMenu({
           active={sort === 'desc'}
           onClick={act(() => onSort('desc'))}
         >
-          Sort descending
+          {t('grid.sortDesc')}
         </Item>,
         sort && (
           <Item key="clear" icon="ArrowDownUp" onClick={act(() => onSort(null))}>
-            Clear sort
+            {t('grid.clearSort')}
           </Item>
         ),
       ],
@@ -183,7 +188,7 @@ export function ColumnMenu({
             active={filterActive(filter.value)}
             onClick={() => onView('filter')}
           >
-            Filter
+            {t('grid.filter')}
           </Item>
         ),
       ],
@@ -193,17 +198,17 @@ export function ColumnMenu({
             key="pin"
             icon="Pin"
             more
-            hint={pin.pinned ? 'Left' : undefined}
+            hint={pin.pinned ? t('grid.left') : undefined}
             onClick={() => onView('pin')}
           >
-            Pin column
+            {t('grid.pinColumn')}
           </Item>
         ),
       ],
       [
         onReset && (
           <Item key="reset" icon="RotateCcw" onClick={act(onReset)}>
-            Reset columns
+            {t('grid.resetColumns')}
           </Item>
         ),
       ],
@@ -211,7 +216,7 @@ export function ColumnMenu({
       .map((s) => s.filter(Boolean))
       .filter((s) => s.length);
     body = (
-      <ul className="td-pop__menu td-pop__list" role="menu" aria-label="Column menu">
+      <ul className="td-pop__menu td-pop__list" role="menu" aria-label={t('grid.columnMenu')}>
         {sections.flatMap((s, i) =>
           i ? [<li key={`sep${i}`} role="separator" className="td-mg__menu-sep" />, ...s] : s,
         )}
@@ -269,12 +274,13 @@ function Item({
 }
 
 function BackButton({ title, onBack }: { title: string; onBack: () => void }) {
+  const t = useT(NS);
   return (
     <button
       type="button"
       className="td-mg__menu-back"
       onClick={onBack}
-      aria-label={`${title}: back to the column menu`}
+      aria-label={t('grid.backToMenu', { title })}
     >
       <Icon name="ChevronLeft" size={15} />
       {title}
@@ -291,8 +297,12 @@ function FilterForm({
   numeric: boolean;
   onChange: (f?: ColumnFilter) => void;
 }) {
+  const t = useT(NS);
   const name = useId();
-  const ops = numeric ? NUMBER_OPS : TEXT_OPS;
+  const ops = (numeric ? NUMBER_OPS : TEXT_OPS).map((o) => ({
+    ...o,
+    label: t(`ops.${o.value}`, { defaultValue: o.label }),
+  }));
   const valid = (c?: Condition): Condition =>
     c && ops.some((o) => o.value === c.op) ? c : { op: ops[0]!.value };
   const first = valid(value?.first);
@@ -302,7 +312,7 @@ function FilterForm({
   return (
     <div className="td-mg__filter">
       <ConditionRow
-        label="Condition 1"
+        label={t('grid.condition1')}
         c={first}
         ops={ops}
         numeric={numeric}
@@ -313,16 +323,16 @@ function FilterForm({
         <>
           <Radios
             name={name}
-            aria-label="Join conditions"
+            aria-label={t('grid.joinConditions')}
             value={join}
             onChange={(v) => set({ join: v as 'and' | 'or' })}
             options={[
-              { value: 'and', label: 'AND' },
-              { value: 'or', label: 'OR' },
+              { value: 'and', label: t('grid.and') },
+              { value: 'or', label: t('grid.or') },
             ]}
           />
           <ConditionRow
-            label="Condition 2"
+            label={t('grid.condition2')}
             c={second}
             ops={ops}
             numeric={numeric}
@@ -334,7 +344,7 @@ function FilterForm({
         <div className="td-mg__filter-foot">
           <button type="button" className="td-link" onClick={() => onChange(undefined)}>
             <Icon name="RotateCcw" size={12} />
-            Clear filter
+            {t('grid.clearFilter')}
           </button>
         </div>
       )}
@@ -357,6 +367,7 @@ function ConditionRow({
   autoFocus?: boolean;
   onChange: (c: Condition) => void;
 }) {
+  const t = useT(NS);
   const input = (field: 'value' | 'to', placeholder: string, focus?: boolean) => (
     <input
       type="text"
@@ -376,13 +387,14 @@ function ConditionRow({
       <Dropdown
         block
         searchable={false}
-        aria-label={`${label} type`}
+        aria-label={t('grid.conditionType', { label })}
         value={c.op}
         options={ops}
         onChange={(op) => onChange({ ...c, op })}
       />
-      {needsValue && input('value', c.op === 'between' ? 'From' : 'Filter…', autoFocus)}
-      {c.op === 'between' && input('to', 'To')}
+      {needsValue &&
+        input('value', c.op === 'between' ? t('grid.from') : t('grid.filterValue'), autoFocus)}
+      {c.op === 'between' && input('to', t('grid.to'))}
     </div>
   );
 }

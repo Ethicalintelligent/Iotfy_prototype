@@ -8,6 +8,7 @@ import type {
 } from 'react';
 import { ICONS, type IconName } from '../icons';
 import { cx } from '../cx';
+import { useT } from '../i18n';
 
 // ---------------------------------------------------------------- Icon
 export interface IconProps {
@@ -542,11 +543,12 @@ export function EmptyState({ title, children, icon, action }: EmptyStateProps) {
     </div>
   );
 }
-export function Loading({ children = 'Loading…' }: { children?: ReactNode }) {
+export function Loading({ children }: { children?: ReactNode }) {
+  const t = useT('shell');
   return (
     <div className="ui-loading" role="status">
       <span className="ui-spin" />
-      {children}
+      {children === undefined ? t('common.loading') : children}
     </div>
   );
 }

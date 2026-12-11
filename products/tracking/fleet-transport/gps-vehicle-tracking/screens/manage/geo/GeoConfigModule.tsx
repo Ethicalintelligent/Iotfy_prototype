@@ -37,6 +37,8 @@ import {
   type Zone,
   type ZoneCategory,
 } from './zones';
+import { shapeText, tg, zoneTypeText } from './locales';
+import './geo-rtl.css';
 
 const RADIUS = { min: 50, max: 5000, step: 10, initial: 300 };
 const NO_SETTINGS = {
@@ -47,7 +49,9 @@ const NO_SETTINGS = {
   intervals: [] as Interval[],
 };
 const km = (m: number) =>
-  m >= 1000 ? `${(m / 1000).toFixed(m % 1000 ? 2 : 0)} km` : `${Math.round(m)} m`;
+  m >= 1000
+    ? tg('km', { n: (m / 1000).toFixed(m % 1000 ? 2 : 0) })
+    : tg('m', { n: Math.round(m) });
 
 /* ------------------------------------------------------------------ glyphs */
 
@@ -274,24 +278,28 @@ function Summary({ zones }: { zones: Zone[] }) {
   useSearchAlign(row, 1);
   const n = (f: (z: Zone) => boolean) => zones.filter(f).length;
   return (
-    <div ref={row} className="vm-zkpi" role="group" aria-label="Zone summary">
+    <div ref={row} className="vm-zkpi" role="group" aria-label={tg('config.zoneSummary')}>
       <section className="vm-zkpi__card">
-        <Kpi label="Total geofences" value={zones.length} glyph="total" />
+        <Kpi label={tg('config.totalGeofences')} value={zones.length} glyph="total" />
       </section>
       <section className="vm-zkpi__card">
-        <Kpi label="Active zones" value={n((z) => z.status === 'ACTIVE')} glyph="active" />
+        <Kpi label={tg('config.activeZones')} value={n((z) => z.status === 'ACTIVE')} glyph="active" />
         <i className="vm-zkpi__sep" />
-        <Kpi label="Inactive zones" value={n((z) => z.status !== 'ACTIVE')} glyph="inactive" />
+        <Kpi
+          label={tg('config.inactiveZones')}
+          value={n((z) => z.status !== 'ACTIVE')}
+          glyph="inactive"
+        />
       </section>
       <section className="vm-zkpi__card">
         <Kpi
-          label="Restricted zones"
+          label={tg('config.restrictedZones')}
           value={n((z) => z.category === 'RESTRICTED')}
           glyph="restricted"
         />
         <i className="vm-zkpi__sep" />
         <Kpi
-          label="Preferred zones"
+          label={tg('config.preferredZones')}
           value={n((z) => z.category === 'PREFERRED')}
           glyph="preferred"
         />
@@ -309,7 +317,7 @@ function TypeTag({ category }: { category: ZoneCategory }) {
       {category === 'PREFERRED' && (
         <ZoneGlyph kind="preferred" width={20} height={14.5} viewBox="0 0 36 26" />
       )}
-      {zoneTypeLabel(category)}
+      {zoneTypeText(category)}
     </span>
   );
 }
@@ -357,12 +365,12 @@ function ZoneCard({
         <ShapeArt kind={zone.shape.kind} />
       </span>
       <div className="vm-zcard__main">
-        <strong title={zone.name}>Name: {zone.name}</strong>
-        <small>Shape: {SHAPE_ART[zone.shape.kind].label}</small>
+        <strong title={zone.name}>{tg('config.name', { name: zone.name })}</strong>
+        <small>{tg('config.shape', { shape: shapeText(zone.shape.kind) })}</small>
         <div className="vm-zcard__meta">
           <TypeTag category={zone.category} />
           <i className="vm-zcard__sep" />
-          <span className="vm-zcard__count" title="Vehicles bound to this zone">
+          <span className="vm-zcard__count" title={tg('config.vehiclesBound')}>
             <Icon name="Truck" size={16} />
             {count}
           </span>
@@ -375,8 +383,8 @@ function ZoneCard({
             type="button"
             className="td-mg__act"
             onClick={onView}
-            title="View"
-            aria-label={`View ${zone.name}`}
+            title={tg('config.view')}
+            aria-label={tg('config.viewName', { name: zone.name })}
           >
             <Icon name="RowView" size={15} />
           </button>
@@ -386,8 +394,8 @@ function ZoneCard({
                 type="button"
                 className="td-mg__act"
                 onClick={onEdit}
-                title="Edit"
-                aria-label={`Edit ${zone.name}`}
+                title={tg('config.edit')}
+                aria-label={tg('config.editName', { name: zone.name })}
               >
                 <Icon name="RowEdit" size={15} />
               </button>
@@ -395,8 +403,8 @@ function ZoneCard({
                 type="button"
                 className="td-mg__act is-danger"
                 onClick={onDelete}
-                title="Delete"
-                aria-label={`Delete ${zone.name}`}
+                title={tg('config.delete')}
+                aria-label={tg('config.deleteName', { name: zone.name })}
               >
                 <Icon name="RowDelete" size={15} />
               </button>
@@ -405,7 +413,7 @@ function ZoneCard({
         </span>
         <span className={`vm-zbadge ${active ? 'is-active' : ''}`}>
           <i />
-          {active ? 'Active' : 'Inactive'}
+          {active ? tg('status.ACTIVE') : tg('status.INACTIVE')}
         </span>
       </div>
     </div>
@@ -417,8 +425,8 @@ function ZoneHead({ zone }: { zone: Zone }) {
   const box = useRef<HTMLSpanElement>(null);
   const title =
     zone.category === 'GENERAL'
-      ? 'Time intervals'
-      : `${zoneTypeLabel(zone.category)} time intervals`;
+      ? tg('config.timeIntervals')
+      : tg('config.typeTimeIntervals', { type: zoneTypeText(zone.category) });
   const tone = zone.category === 'RESTRICTED' ? 'is-restricted' : '';
   useEffect(() => {
     if (!open) return;
@@ -437,12 +445,14 @@ function ZoneHead({ zone }: { zone: Zone }) {
     <>
       <span className="vm-zhead__item">
         <PathIcon path={PATHS.speedometer} className="vm-zhead__speed" />
-        Speed limit: <b>{zone.speedLimitKmh ? `${zone.speedLimitKmh} km/h` : '—'}</b>
+        {tg('config.speedLimit')}
+        <b>{zone.speedLimitKmh ? tg('kmh', { n: zone.speedLimitKmh }) : '—'}</b>
       </span>
       <i className="vm-zhead__sep" />
       <span className="vm-zhead__item">
         <PathIcon path={PATHS.heightLimit} className="vm-zhead__height" />
-        Height limit: <b>{zone.heightM ? `${zone.heightM.toFixed(1)} m` : '—'}</b>
+        {tg('config.heightLimit')}
+        <b>{zone.heightM ? tg('m', { n: zone.heightM.toFixed(1) }) : '—'}</b>
       </span>
       <i className="vm-zhead__sep" />
       <span ref={box} className="vm-zhead__intervals">
@@ -535,7 +545,7 @@ export function GeoConfigModule({
       },
       {
         onSuccess: () => {
-          toast.show(`Zone ${z.name} deleted.`);
+          toast.show(tg('config.deleted', { name: z.name }));
           setDeleting(null);
         },
       },
@@ -544,7 +554,7 @@ export function GeoConfigModule({
     <div className="td-manage vm-geoconfig">
       <div className="td-manage__bar">
         {picker}
-        <SearchBox value={q} onChange={setQ} placeholder="Search geofence..." />
+        <SearchBox value={q} onChange={setQ} placeholder={tg('config.search')} />
         {canEdit && (
           <button
             type="button"
@@ -555,12 +565,12 @@ export function GeoConfigModule({
             }}
           >
             <Icon name="Plus" size={17} />
-            Add zone
+            {tg('config.addZone')}
           </button>
         )}
       </div>
       {zonesQ.isPending ? (
-        <Loading label="Loading geofences…" />
+        <Loading label={tg('config.loading')} />
       ) : zonesQ.isError ? (
         <ErrorState message={zonesQ.error.message} onRetry={() => void zonesQ.refetch()} />
       ) : (
@@ -569,11 +579,11 @@ export function GeoConfigModule({
           <div className="td-geo__body">
             <section className="td-geo__list">
               <header className="td-geo__list-head">
-                <h2>Geofences</h2>
+                <h2>{tg('config.geofences')}</h2>
                 <small>
                   {shown.length === zones.length
-                    ? `${zones.length} total`
-                    : `${shown.length} of ${zones.length}`}
+                    ? tg('config.total', { n: zones.length })
+                    : tg('config.nOfM', { n: shown.length, m: zones.length })}
                 </small>
               </header>
               <div className="td-geo__filters">
@@ -581,40 +591,34 @@ export function GeoConfigModule({
                   small
                   value={shape}
                   onChange={setShape}
-                  aria-label="Shape"
-                  options={[
-                    { value: 'all', label: 'All shapes' },
-                    { value: 'CIRCLE', label: 'Circle' },
-                    { value: 'POLYGON', label: 'Freeform' },
-                    { value: 'ROADMAP', label: 'Roadmap' },
-                    { value: 'LANDMARK', label: 'Landmark' },
-                  ]}
+                  aria-label={tg('config.shapeAria')}
+                  options={['all', 'CIRCLE', 'POLYGON', 'ROADMAP', 'LANDMARK'].map((k) => ({
+                    value: k,
+                    label: tg(`shape.${k}`),
+                  }))}
                 />
                 <Select
                   small
                   value={type}
                   onChange={setType}
-                  aria-label="Zone type"
-                  options={[
-                    { value: 'all', label: 'All types' },
-                    { value: 'PREFERRED', label: 'Preferred' },
-                    { value: 'RESTRICTED', label: 'Restricted' },
-                    { value: 'GENERAL', label: 'General' },
-                  ]}
+                  aria-label={tg('config.zoneTypeAria')}
+                  options={['all', 'PREFERRED', 'RESTRICTED', 'GENERAL'].map((k) => ({
+                    value: k,
+                    label: tg(`zoneType.${k}`),
+                  }))}
                 />
                 <Select
                   small
                   value={status}
                   onChange={setStatus}
-                  aria-label="Status"
-                  options={[
-                    { value: 'all', label: 'All status' },
-                    { value: 'ACTIVE', label: 'Active' },
-                    { value: 'INACTIVE', label: 'Inactive' },
-                  ]}
+                  aria-label={tg('config.statusAria')}
+                  options={['all', 'ACTIVE', 'INACTIVE'].map((k) => ({
+                    value: k,
+                    label: tg(`status.${k}`),
+                  }))}
                 />
               </div>
-              <div className="td-geo__items" role="listbox" aria-label="Geofences">
+              <div className="td-geo__items" role="listbox" aria-label={tg('config.geofences')}>
                 {shown.length ? (
                   shown.map((z) => (
                     <ZoneCard
@@ -644,17 +648,17 @@ export function GeoConfigModule({
                 ) : (
                   <p className="td-unavailable">
                     {zones.length
-                      ? 'No matching geofences. Try a different search term.'
+                      ? tg('config.noMatch')
                       : canEdit
-                        ? 'No geofences yet. Use “Add zone” to draw one.'
-                        : 'No geofences yet.'}
+                        ? tg('config.noneYetAdd')
+                        : tg('config.noneYet')}
                   </p>
                 )}
               </div>
             </section>
             <section className="td-geo__map">
               <header className="td-geo__map-head">
-                <h2>{current?.name ?? 'No zone selected'}</h2>
+                <h2>{current?.name ?? tg('config.noZone')}</h2>
                 {current && <ZoneHead key={current.id} zone={current} />}
               </header>
               <div className="td-geo__map-box">
@@ -665,7 +669,7 @@ export function GeoConfigModule({
         </div>
       )}
       {editing && (
-        <ViewOnly title={viewing ? 'View Zone' : null}>
+        <ViewOnly title={viewing ? tg('config.viewZone') : null}>
         <ZoneForm
           key={`${editing === 'new' ? 'new' : editing.id}:${viewing}`}
           companyId={companyId}
@@ -673,17 +677,17 @@ export function GeoConfigModule({
           onClose={() => setEditing(null)}
           onSaved={(name, added) => {
             setEditing(null);
-            toast.show(`Zone ${name} ${added ? 'added' : 'updated'}.`);
+            toast.show(tg(added ? 'config.added' : 'config.updated', { name }));
           }}
         />
         </ViewOnly>
       )}
       {deleting && (
         <Confirm
-          title="Delete this geofence?"
+          title={tg('config.deleteTitle')}
           busy={save.isPending}
           error={save.error ? save.error.message : null}
-          message={`This will permanently remove ${deleting.name} from your geofences. This action cannot be undone.`}
+          message={tg('config.deleteMsg', { name: deleting.name })}
           onCancel={() => {
             setDeleting(null);
             save.reset();
@@ -693,8 +697,8 @@ export function GeoConfigModule({
       )}
       {linkedWarning && (
         <AlertDialog
-          title="Cannot delete zone"
-          message={`"${linkedWarning.name}" is associated with vehicle(s). Please unassociate all vehicles in Geo Association before deleting this zone.`}
+          title={tg('config.cannotDelete')}
+          message={tg('config.linkedMsg', { name: linkedWarning.name })}
           onClose={() => setLinkedWarning(null)}
         />
       )}
@@ -708,24 +712,29 @@ export function GeoConfigModule({
 const DRAW_HINT: Record<ZoneDraft['kind'], (d: ZoneDraft) => string> = {
   CIRCLE: (d) =>
     d.kind === 'CIRCLE' && d.center
-      ? 'Circle placed · click again to move the center'
-      : 'Click on the map to place the circle center',
+      ? tg('draw.circlePlaced')
+      : tg('draw.circlePlace'),
   POLYGON: (d) => {
     const n = d.kind === 'POLYGON' ? d.points.length : 0;
     return n
-      ? `${n} point${n > 1 ? 's' : ''} · keep clicking to add, ${n >= 3 ? 'the shape closes itself' : 'at least 3 needed'}`
-      : 'Click to start drawing the boundary';
+      ? tg('draw.polyMore', {
+          points: tg(n > 1 ? 'draw.points_other' : 'draw.points_one', { n }),
+          rest: n >= 3 ? tg('draw.polyCloses') : tg('draw.polyNeed'),
+        })
+      : tg('draw.polyStart');
   },
   ROADMAP: (d) => {
     const n = d.kind === 'ROADMAP' ? d.points.length : 0;
     return n
-      ? `${n} point${n > 1 ? 's' : ''} · keep clicking to add waypoints${n >= 2 ? '' : ', at least 2 needed'}`
-      : 'Click to start drawing the route';
+      ? tg(n >= 2 ? 'draw.routeMore' : 'draw.routeNeed', {
+          points: tg(n > 1 ? 'draw.points_other' : 'draw.points_one', { n }),
+        })
+      : tg('draw.routeStart');
   },
   LANDMARK: (d) =>
     d.kind === 'LANDMARK' && d.center
-      ? 'Landmark placed · click again to move it'
-      : 'Click on the map to place the landmark',
+      ? tg('draw.landmarkPlaced')
+      : tg('draw.landmarkPlace'),
 };
 
 /** The drawing map of the zone form (original `G8`). */
@@ -772,15 +781,15 @@ function LocationSearch({ map }: { map: React.RefObject<L.Map | null> }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && search()}
-          placeholder="Search location…"
-          aria-label="Search location"
+          placeholder={tg('draw.searchLocation')}
+          aria-label={tg('draw.searchLocationAria')}
         />
         <button
           type="button"
           className="td-geo-search__btn"
           onClick={search}
           disabled={busy}
-          aria-label="Search"
+          aria-label={tg('draw.search')}
         >
           {busy ? '…' : <Icon name="Search" size={13} />}
         </button>
@@ -847,7 +856,7 @@ function DrawMap({
   return (
     <div className="td-zmap gp-mapbox">
       <div ref={el} className="gp-mapbox__leaflet" />
-      <span className="td-zmap__tag">Map</span>
+      <span className="td-zmap__tag">{tg('draw.map')}</span>
       <LocationSearch map={map} />
       {!empty && (
         <button
@@ -862,7 +871,7 @@ function DrawMap({
             );
           }}
         >
-          Clear
+          {tg('draw.clear')}
         </button>
       )}
       <GeoControls
@@ -898,7 +907,7 @@ function Switch({
       <span className="ui-switch__track">
         <span className="ui-switch__knob" />
       </span>
-      {!bare && <span>{on ? 'Active' : 'Inactive'}</span>}
+      {!bare && <span>{on ? tg('form.active') : tg('form.inactive')}</span>}
     </button>
   );
 }
@@ -954,25 +963,25 @@ function ZoneForm({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const err: Record<string, string> = {};
-    if (!v.name.trim()) err.name = 'Geozone name is required';
+    if (!v.name.trim()) err.name = tg('form.nameRequired');
     if (!draftComplete(draft))
       err.geometry =
         draft.kind === 'CIRCLE'
-          ? 'Click on the map to place the circle center'
+          ? tg('draw.circlePlace')
           : draft.kind === 'LANDMARK'
-            ? 'Click on the map to place the landmark'
+            ? tg('draw.landmarkPlace')
             : draft.kind === 'ROADMAP'
-              ? 'Draw the route: at least 2 points'
-              : 'Draw the boundary: at least 3 points';
+              ? tg('form.drawRoute')
+              : tg('form.drawBoundary');
     const speed = v.speed.trim() ? Number(v.speed) : null;
     const height = v.height.trim() ? Number(v.height.replace(',', '.')) : null;
     if (speed != null && !(Number.isInteger(speed) && speed >= 1 && speed <= 300))
-      err.speed = '1 to 300 km/h';
-    if (height != null && !(height >= 0.5 && height <= 20)) err.height = '0.5 to 20 m';
+      err.speed = tg('form.speedRange');
+    if (height != null && !(height >= 0.5 && height <= 20)) err.height = tg('form.heightRange');
     const times = v.intervals.filter((t) => t.from || t.to);
-    if (times.some((t) => !t.from || !t.to)) err.intervals = 'Give a start and an end time';
-    else if (times.some((t) => t.to <= t.from)) err.intervals = 'End time must be after start time';
-    else if (overlaps(times)) err.intervals = 'Time intervals must not overlap';
+    if (times.some((t) => !t.from || !t.to)) err.intervals = tg('form.startEnd');
+    else if (times.some((t) => t.to <= t.from)) err.intervals = tg('form.endAfter');
+    else if (overlaps(times)) err.intervals = tg('form.noOverlap');
     setErrors(err);
     setBanner(null);
     if (Object.keys(err).length) return;
@@ -1025,8 +1034,8 @@ function ZoneForm({
   const radius = draft.kind === 'CIRCLE' ? draft.radius : 0;
   return (
     <Drawer
-      title={zone ? 'Edit Zone' : 'Add Zone'}
-      subtitle={zone ? `Update ${zone.name}` : 'Add and configure a zone'}
+      title={zone ? tg('form.editZone') : tg('form.addZoneTitle')}
+      subtitle={zone ? tg('form.update', { name: zone.name }) : tg('form.addSubtitle')}
       icon={zone ? 'Pencil' : 'Plus'}
       onClose={onClose}
       onReset={!zone ? () => {
@@ -1035,7 +1044,7 @@ function ZoneForm({
         setErrors({});
         setBanner(null);
       } : undefined}
-      submitLabel={zone ? 'Save changes' : 'Add zone'}
+      submitLabel={zone ? tg('form.saveChanges') : tg('form.addZone')}
       submitting={save.isPending}
       formId="vm-zone-form"
     >
@@ -1046,10 +1055,10 @@ function ZoneForm({
           <section className="td-form__section vm-zf__card">
             <h3>
               <Icon name="Info" size={17} />
-              Zone Details
+              {tg('form.zoneDetails')}
             </h3>
             <div className="vm-zf__top">
-              <Fx label="Geozone name" required error={errors.name}>
+              <Fx label={tg('form.geozoneName')} required error={errors.name}>
                 <input
                   value={v.name}
                   maxLength={120}
@@ -1057,15 +1066,13 @@ function ZoneForm({
                   autoFocus
                 />
               </Fx>
-              <Fx label="Geozone shape">
+              <Fx label={tg('form.geozoneShape')}>
                 <Select
                   value={draft.kind}
-                  options={[
-                    { value: 'CIRCLE', label: 'Circle' },
-                    { value: 'POLYGON', label: 'Freeform' },
-                    { value: 'ROADMAP', label: 'Roadmap' },
-                    { value: 'LANDMARK', label: 'Landmark' },
-                  ]}
+                  options={['CIRCLE', 'POLYGON', 'ROADMAP', 'LANDMARK'].map((k) => ({
+                    value: k,
+                    label: tg(`shape.${k}`),
+                  }))}
                   onChange={(k) =>
                     setDraft(
                       k === 'CIRCLE'
@@ -1090,7 +1097,7 @@ function ZoneForm({
                 <div className="vm-zf__foot">
                   <div className="vm-zf__foot-main">
                     {draft.kind === 'CIRCLE' ? (
-                      <Fx label="Zone radius" id="vm-zone-radius" className="td-zone__foot vm-radius">
+                      <Fx label={tg('form.zoneRadius')} id="vm-zone-radius" className="td-zone__foot vm-radius">
                         <input
                           id="vm-zone-radius"
                           type="range"
@@ -1109,10 +1116,12 @@ function ZoneForm({
                         <strong>{km(radius)}</strong>
                       </Fx>
                     ) : draft.kind === 'LANDMARK' ? null : (
-                      <Fx label="Points plotted" className="td-zone__foot" group>
+                      <Fx label={tg('form.pointsPlotted')} className="td-zone__foot" group>
                         <span className="td-zone__points">
                           <strong>
-                            {draft.points.length} point{draft.points.length === 1 ? '' : 's'}
+                            {tg(draft.points.length === 1 ? 'draw.points_one' : 'draw.points_other', {
+                              n: draft.points.length,
+                            })}
                           </strong>
                           {draft.points.length > 0 && (
                             <button
@@ -1121,64 +1130,63 @@ function ZoneForm({
                               onClick={() => setDraft({ ...draft, points: draft.points.slice(0, -1) })}
                             >
                               <Icon name="RotateCcw" size={12} />
-                              Undo last
+                              {tg('form.undoLast')}
                             </button>
                           )}
                         </span>
                       </Fx>
                     )}
                   </div>
-                  <Fx label="Active" group className="vm-zf__active">
+                  <Fx label={tg('form.active')} group className="vm-zf__active">
                     <Switch
                       bare
                       on={v.active}
-                      label="Active"
+                      label={tg('form.active')}
                       onChange={(on) => setV((x) => ({ ...x, active: on }))}
                     />
                   </Fx>
                 </div>
               </div>
               <div className="vm-zf__side">
-                <Fx label="Speed limit" error={errors.speed}>
+                <Fx label={tg('form.speedLimit')} error={errors.speed}>
                   <input
                     type="number"
                     min={0}
                     step={1}
                     value={v.speed}
-                    placeholder="Optional"
-                    title="Speed limit in km/h"
+                    placeholder={tg('form.optional')}
+                    title={tg('form.speedTitle')}
                     onChange={(e) => setV((x) => ({ ...x, speed: e.target.value }))}
                   />
                 </Fx>
-                <Fx label="Height limit" error={errors.height}>
+                <Fx label={tg('form.heightLimit')} error={errors.height}>
                   <input
                     type="number"
                     min={0}
                     step="any"
                     value={v.height}
-                    placeholder="Optional"
-                    title="Height limit in metres"
+                    placeholder={tg('form.optional')}
+                    title={tg('form.heightTitle')}
                     onChange={(e) => setV((x) => ({ ...x, height: e.target.value }))}
                   />
                 </Fx>
-                <Fx label="Geozone type">
+                <Fx label={tg('form.geozoneType')}>
                   <Select
                     value={v.category}
                     onChange={(c) => setV((x) => ({ ...x, category: c as ZoneCategory }))}
-                    options={[
-                      { value: 'PREFERRED', label: 'Preferred' },
-                      { value: 'RESTRICTED', label: 'Restricted' },
-                      { value: 'GENERAL', label: 'General' },
-                    ]}
+                    options={['PREFERRED', 'RESTRICTED', 'GENERAL'].map((k) => ({
+                      value: k,
+                      label: tg(`zoneType.${k}`),
+                    }))}
                   />
                 </Fx>
                 <Fx
                   label={
                     v.category === 'RESTRICTED'
-                      ? 'Restricted time intervals'
+                      ? tg('form.restrictedIntervals')
                       : v.category === 'PREFERRED'
-                        ? 'Preferred time intervals'
-                        : 'Time intervals'
+                        ? tg('form.preferredIntervals')
+                        : tg('form.intervals')
                   }
                   group
                   className="vm-zf__times"
@@ -1191,15 +1199,15 @@ function ZoneForm({
                           <div key={i} className="vm-zf__trow">
                             <input
                               type="time"
-                              aria-label="Start time"
-                              title="Start time"
+                              aria-label={tg('form.startTime')}
+                              title={tg('form.startTime')}
                               value={t.from}
                               onChange={(e) => setInterval(i, { from: e.target.value })}
                             />
                             <input
                               type="time"
-                              aria-label="End time"
-                              title="End time"
+                              aria-label={tg('form.endTime')}
+                              title={tg('form.endTime')}
                               value={t.to}
                               onChange={(e) => setInterval(i, { to: e.target.value })}
                             />
@@ -1207,8 +1215,16 @@ function ZoneForm({
                               type="button"
                               className="vm-zf__tdel"
                               disabled={blank}
-                              title={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
-                              aria-label={v.intervals.length === 1 ? 'Clear interval' : 'Remove interval'}
+                              title={
+                                v.intervals.length === 1
+                                  ? tg('form.clearInterval')
+                                  : tg('form.removeInterval')
+                              }
+                              aria-label={
+                                v.intervals.length === 1
+                                  ? tg('form.clearInterval')
+                                  : tg('form.removeInterval')
+                              }
                               onClick={() =>
                                 setV((x) => ({
                                   ...x,
@@ -1235,7 +1251,7 @@ function ZoneForm({
                       }
                     >
                       <Icon name="Plus" size={12} />
-                      Add interval
+                      {tg('form.addInterval')}
                     </button>
                   </div>
                 </Fx>

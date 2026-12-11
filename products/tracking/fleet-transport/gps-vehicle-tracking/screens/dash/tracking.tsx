@@ -8,6 +8,7 @@ import { Icon, usePortalRoot } from '../smart-track/kit';
 import { Avatar, Check, Pill, Seg, fmt } from './controls';
 import { WidgetCard, type WidgetHead } from './widgets';
 import { FilterCount } from '../shared/FilterCount';
+import { dt, isRtl } from './locales';
 
 export interface Marker {
   id: string;
@@ -29,6 +30,12 @@ export interface FilterField {
   icon: string;
   options: string[];
   placeholder?: string;
+  /** The text shown for an option (the value stays as given); default: the value. */
+  optionLabel?: (v: string) => string;
+  /** Placeholder of the option search; default: "Search <label>...". */
+  searchPlaceholder?: string;
+  /** Title while there are no options; default: "No <label> recorded yet". */
+  emptyTitle?: string;
 }
 
 interface Applied {
@@ -114,20 +121,20 @@ export function TrackingWidget({
       actions={
         <>
           <Seg
-            label="View"
+            label={dt('tracking.view')}
             size="sm"
             value={view}
             onChange={setView}
             options={[
-              { id: 'map', icon: 'Map', title: 'Map' },
-              { id: 'list', icon: 'List', title: 'List' },
+              { id: 'map', icon: 'Map', title: dt('tracking.map') },
+              { id: 'list', icon: 'List', title: dt('tracking.list') },
             ]}
           />
           <button
             type="button"
             className={`td-icon-btn td-filter-btn td-track__filter-btn ${filtered || statusFilter !== 'all' ? 'is-active' : ''}`}
-            title="Filters"
-            aria-label="Filters"
+            title={dt('tracking.filters')}
+            aria-label={dt('tracking.filters')}
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
@@ -140,12 +147,12 @@ export function TrackingWidget({
     >
       {(statusFilter !== 'all' || filtered) && (
         <div className="td-active-filter">
-          Showing {visible.length} of {shownMarkers.length}
+          {dt('tracking.showing', { n: visible.length, total: shownMarkers.length })}
           {statusFilter !== 'all' && (
             <Pill tone={statusOf(statusFilter).tone}>{statusOf(statusFilter).label}</Pill>
           )}
           <button type="button" className="td-link" onClick={reset}>
-            Show all
+            {dt('tracking.showAll')}
           </button>
         </div>
       )}
@@ -155,11 +162,13 @@ export function TrackingWidget({
             <table className="td-table">
               <thead>
                 <tr>
-                  <th>Vehicle</th>
-                  <th>Status</th>
-                  <th>Location</th>
-                  <th className="num">Speed</th>
-                  <th>Last update</th>
+                  <th>{dt('tracking.colVehicle')}</th>
+                  <th>{dt('tracking.colStatus')}</th>
+                  <th>{dt('tracking.colLocation')}</th>
+                  <th className="num">{dt('tracking.colSpeed')}</th>
+                  {/* The page's stylesheet shows this heading as "Updated" (a CSS text); `data-short`
+                      gives that short text in Arabic (dash.fix.css). */}
+                  <th data-short={dt('tracking.colUpdated')}>{dt('tracking.colLastUpdate')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,7 +196,7 @@ export function TrackingWidget({
                 {visible.length === 0 && (
                   <tr>
                     <td colSpan={5} className="td-empty">
-                      No vehicles match these filters right now.
+                      {dt('tracking.noMatch')}
                     </td>
                   </tr>
                 )}
@@ -378,6 +387,9 @@ const LAYERS: Layer[] = [
     maxNativeZoom: 20,
   },
 ];
+/** A layer's name in the language shown (`layer.<key>`; the English names above as fallback). */
+const layerName = (l: Layer) =>
+  dt('layer.' + l.id.replace(/-(.)/g, (_, c: string) => c.toUpperCase()), { defaultValue: l.name });
 const layerById = (id: string | null | undefined) => LAYERS.find((l) => l.id === id) ?? LAYERS[0]!;
 /** The original keeps the chosen layer in the browser, shared by all its maps. */
 const LAYER_KEY = 'gp.map.layer';
@@ -474,14 +486,14 @@ function MarkerMap({
       if (ids.length < 2) continue;
       ids.forEach((id) => hidden.add(id));
       const bounds = L.latLngBounds(ids.map((id) => pins.current.get(id)!.getLatLng()));
-      const title = `${fmt(ids.length)} vehicles`;
+      const title = dt('tracking.nVehicles', { n: fmt(ids.length) });
       L.marker(bounds.getCenter(), {
         icon: clusterIcon(ids.map((id) => toneRef.current(statusRef.current.get(id) ?? ''))),
         keyboard: true,
         title,
         zIndexOffset: 500,
       })
-        .bindTooltip(tipElement(title, 'Click to zoom in'), { direction: 'top', offset: [0, -16] })
+        .bindTooltip(tipElement(title, dt('tracking.clickToZoom')), { direction: 'top', offset: [0, -16] })
         .on('click', () => m.fitBounds(bounds.pad(0.3), { maxZoom: CLUSTER_BELOW_ZOOM }))
         .addTo(group);
     }
@@ -912,24 +924,24 @@ function MapControls({
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-          <CtlButton title="Zoom in" on={false} onClick={() => map.current?.zoomIn()}>
+          <CtlButton title={dt('tracking.zoomIn')} on={false} onClick={() => map.current?.zoomIn()}>
             <Svg>
               <path d="M12 5v14M5 12h14" />
             </Svg>
           </CtlButton>
-          <CtlButton title="Zoom out" on={false} onClick={() => map.current?.zoomOut()}>
+          <CtlButton title={dt('tracking.zoomOut')} on={false} onClick={() => map.current?.zoomOut()}>
             <Svg>
               <path d="M5 12h14" />
             </Svg>
           </CtlButton>
-          <CtlButton title="Recenter to default view" on={false} onClick={onRecenter}>
+          <CtlButton title={dt('tracking.recenter')} on={false} onClick={onRecenter}>
             <Svg>
               <circle cx="12" cy="12" r="6.5" />
               <circle cx="12" cy="12" r="2.2" fill="currentColor" />
               <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
             </Svg>
           </CtlButton>
-          <CtlButton title="Map layers" on={satellite} popup expanded={!!pos} onClick={toggle}>
+          <CtlButton title={dt('tracking.mapLayers')} on={satellite} popup expanded={!!pos} onClick={toggle}>
             <Svg>
               <path d="m12 2 9.5 5-9.5 5-9.5-5L12 2Z" />
               <path d="m2.5 12 9.5 5 9.5-5" />
@@ -945,11 +957,11 @@ function MapControls({
             ref={menu}
             className="gp-layers"
             role="menu"
-            aria-label="Map layers"
+            aria-label={dt('tracking.mapLayers')}
             style={pos}
             onClick={(e) => e.stopPropagation()}
           >
-            <strong className="gp-layers__head">Map Layer</strong>
+            <strong className="gp-layers__head">{dt('tracking.mapLayer')}</strong>
             <div className="gp-layers__grid">
               {LAYERS.map((l) => (
                 <button
@@ -984,7 +996,7 @@ function MapControls({
                       />
                     ))}
                   </span>
-                  <span>{l.name}</span>
+                  <span>{layerName(l)}</span>
                 </button>
               ))}
             </div>
@@ -1030,7 +1042,7 @@ function FilterPanel({
   const groups = useMemo(() => {
     const byGroup = new Map<string, Marker[]>();
     for (const m of markers) {
-      const g = m.group || 'All vehicles';
+      const g = m.group || dt('tracking.allVehicles');
       byGroup.set(g, [...(byGroup.get(g) ?? []), m]);
     }
     return [...byGroup.entries()]
@@ -1081,7 +1093,7 @@ function FilterPanel({
           type="button"
           className="td-icon-btn td-icon-btn--sm"
           onClick={onClose}
-          aria-label="Close filters"
+          aria-label={dt('tracking.closeFilters')}
         >
           <Icon name="X" size={15} />
         </button>
@@ -1112,26 +1124,37 @@ function FilterPanel({
               <MultiSelect
                 id={`td-trkf-${id}-${f.id}`}
                 value={values[f.id] ?? []}
-                placeholder={f.placeholder ?? `Select ${/^[A-Z][a-z]/.test(f.label) ? f.label.toLowerCase() : f.label}`}
-                searchPlaceholder={`Search ${f.label.toLowerCase()}...`}
+                placeholder={
+                  f.placeholder ??
+                  dt('tracking.selectX', {
+                    x: /^[A-Z][a-z]/.test(f.label) ? f.label.toLowerCase() : f.label,
+                  })
+                }
+                searchPlaceholder={
+                  f.searchPlaceholder ?? dt('tracking.searchX', { x: f.label.toLowerCase() })
+                }
                 aria-label={f.label}
                 disabled={!f.options.length}
-                title={f.options.length ? undefined : `No ${f.label.toLowerCase()} recorded yet`}
+                title={
+                  f.options.length
+                    ? undefined
+                    : (f.emptyTitle ?? dt('tracking.noneRecorded', { x: f.label.toLowerCase() }))
+                }
                 onChange={(v) => setValues((cur) => ({ ...cur, [f.id]: v }))}
-                options={f.options.map((o) => ({ value: o, label: o }))}
+                options={f.options.map((o) => ({ value: o, label: f.optionLabel?.(o) ?? o }))}
               />,
             ),
           )}
           {row(
             'status',
             'Activity',
-            'Vehicle status',
+            dt('tracking.vehicleStatus'),
             <MultiSelect
               id={`td-trkf-${id}-status`}
               value={picked}
-              placeholder="Select vehicle status"
-              searchPlaceholder="Search vehicle status..."
-              aria-label="Vehicle status"
+              placeholder={dt('tracking.selectVehicleStatus')}
+              searchPlaceholder={dt('tracking.searchVehicleStatus')}
+              aria-label={dt('tracking.vehicleStatus')}
               onChange={setPicked}
               options={statuses.map((s) => ({ value: s.id, label: s.label }))}
             />,
@@ -1140,18 +1163,18 @@ function FilterPanel({
         <Tree
           id={`td-trkf-${id}-pick`}
           className="td-trkf__tree"
-          label="Vehicles"
-          placeholder="Search vehicles..."
+          label={dt('tracking.vehicles')}
+          placeholder={dt('tracking.searchVehicles')}
           groups={groups}
           selected={selected}
           onChange={(s) => setChosen(allIds.every((i) => s.has(i)) ? null : s)}
         />
         <div className="td-trkf__actions">
           <button type="button" className="td-btn td-btn--ghost" onClick={resetAll}>
-            Reset
+            {dt('tracking.reset')}
           </button>
           <button type="submit" className="td-btn td-btn--primary" disabled={noneChosen}>
-            Submit
+            {dt('tracking.submit')}
           </button>
         </div>
       </form>
@@ -1165,7 +1188,7 @@ function MultiSelect({
   value,
   onChange,
   options,
-  placeholder = 'Select…',
+  placeholder,
   searchPlaceholder,
   disabled,
   title,
@@ -1197,7 +1220,8 @@ function MultiSelect({
     const up = below < 320 && r.top - 12 > below;
     setPos({
       ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-      left: r.right - 272,
+      // The pop-up lines up with the field's end edge (right; left when right to left).
+      left: isRtl() ? r.left : r.right - 272,
     });
     setQ('');
   };
@@ -1232,7 +1256,7 @@ function MultiSelect({
   const first = value[0];
   const text =
     first === undefined
-      ? placeholder
+      ? (placeholder ?? dt('tracking.select'))
       : value.length === 1
         ? label(first)
         : `${label(first)} +${value.length - 1}`;
@@ -1284,8 +1308,8 @@ function MultiSelect({
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={searchPlaceholder ?? 'Search…'}
-                aria-label={searchPlaceholder ?? 'Search'}
+                placeholder={searchPlaceholder ?? dt('tracking.search')}
+                aria-label={searchPlaceholder ?? dt('tracking.searchAria')}
                 autoComplete="off"
               />
             </label>
@@ -1302,7 +1326,7 @@ function MultiSelect({
                     );
                   }}
                 >
-                  <b>Select all</b>
+                  <b>{dt('tracking.selectAll')}</b>
                 </Check>
               )}
               {shown.map((o) => (
@@ -1318,12 +1342,12 @@ function MultiSelect({
                   </span>
                 </Check>
               ))}
-              {!shown.length && <span className="td-msel__none">No results found</span>}
+              {!shown.length && <span className="td-msel__none">{dt('tracking.noResults')}</span>}
             </div>
             <div className="td-msel__foot">
-              <span>{value.length} selected</span>
+              <span>{dt('tracking.nSelected', { n: value.length })}</span>
               <button type="button" className="td-btn td-btn--primary" onClick={() => close(true)}>
-                Done
+                {dt('tracking.done')}
               </button>
             </div>
           </div>,
@@ -1394,7 +1418,7 @@ function Tree({
             mixed={shownOn > 0}
             onChange={(on) => set(shownIds, on)}
           >
-            <b>Select all</b>
+            <b>{dt('tracking.selectAll')}</b>
           </Check>
         )}
         {list.map((g) => {
@@ -1408,7 +1432,7 @@ function Tree({
                   type="button"
                   className="td-afilter__twist"
                   aria-expanded={expanded}
-                  aria-label={`${expanded ? 'Collapse' : 'Expand'} ${g.label}`}
+                  aria-label={dt(expanded ? 'tracking.collapse' : 'tracking.expand', { x: g.label })}
                   onClick={() => setClosed((c) => ({ ...c, [g.id]: !c[g.id] }))}
                 >
                   <Icon name={expanded ? 'ChevronDown' : 'ChevronRight'} size={13} />
@@ -1434,12 +1458,12 @@ function Tree({
         })}
         {!shownIds.length && (
           <p className="td-afilter__none">
-            {needle ? `Nothing matches “${q}”.` : 'Nothing to choose from.'}
+            {needle ? dt('tracking.nothingMatches', { q }) : dt('tracking.nothingToChoose')}
           </p>
         )}
       </div>
       {every.length > 0 && count(every) === 0 && (
-        <small className="td-afilter__warn">Pick at least one.</small>
+        <small className="td-afilter__warn">{dt('tracking.pickOne')}</small>
       )}
     </fieldset>
   );

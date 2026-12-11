@@ -7,6 +7,7 @@
 // Demo content only (invented places and names).
 import type { ProductSpec } from '@iotify/app-kit';
 import { screenOf } from './screens/lazy';
+import { NS } from './locales';
 
 export const vehicleSpec: ProductSpec = {
   menu: [
@@ -45,6 +46,8 @@ export const vehicleSpec: ProductSpec = {
   plainMenu: true,
   // One list without the Monitor / Manage / Reports headings (Heeba, 10 Dec 2026: the grouping was a UX issue)
   flatMenu: true,
+  // English and Arabic (right to left), Heeba's request, 10 Dec 2026: texts in locales/ and screens/<key>/locales/
+  i18n: NS,
   // Sidebar and header like the partner portal's (IT-0026): the standard rail look.
   railBrand: 'EIT Smart Track',
   kpis: (c) => [

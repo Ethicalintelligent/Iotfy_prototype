@@ -164,3 +164,75 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+
+/* Last rows (Heeba, 10 Dec 2026): Top 10 Unused Vehicles stands alone in its row with the right
+   half left empty, so Top Drivers and Top Performing Vehicles sit together as the last row. */
+@media (min-width: 1280px) {
+  .st-dash .td-grid__cell:has(> .vs-top--unused) + .td-grid__cell {
+    grid-column: 1 / span var(--span-lg);
+  }
+}
+/* Top Drivers / Top Performing Vehicles end right after their last row (no empty space under the
+   table); a long list still scrolls inside the card from the former fixed height. */
+.st-dash .td-card--fixed.vs-rank {
+  height: auto !important;
+  max-height: 400px;
+}
+
+/* ------------------------------------------------------------------ Arabic, right to left (only under
+   [dir='rtl'], so English is unchanged). Cards, headers, legends and tables follow RTL; time axes and
+   chart data keep their left-to-right order. */
+/* Activity timeline: the hour axis and the status bars run 00:00 → 24:00 left to right (the bars are
+   placed with `left: %`); the vehicle column moves to the right. */
+[dir='rtl'] .st-dash .td-tl__hours,
+[dir='rtl'] .st-dash .td-tl__track {
+  direction: ltr;
+}
+[dir='rtl'] .st-dash .vs-act.td-card .td-tl {
+  padding-right: 0;
+  padding-left: 26px;
+}
+/* The legend: the Arabic day tabs are wider and leave no room for statuses beside them, so every
+   status goes to the row under the tabs; "Time (hours)" starts that row from the right, as it starts
+   it from the left in English. */
+@container vs-act (min-width: 600px) {
+  [dir='rtl'] .st-dash .vs-act .td-card__body > .td-tl__legend {
+    column-gap: 10px;
+    padding-top: 32px;
+  }
+  [dir='rtl'] .st-dash .vs-act .td-tl__legend > span:nth-child(n + 2):nth-child(-n + 5) {
+    order: 3;
+    height: 22px;
+  }
+  [dir='rtl'] .st-dash .vs-act .td-tl__legend > span {
+    gap: 3px;
+  }
+  [dir='rtl'] .st-dash .vs-act .td-tl__legend > .td-tl__axis-label {
+    margin-right: 0;
+    margin-left: auto;
+  }
+}
+/* Odometer chart: the SVG is drawn left to right; its range labels ("0 - 10k") and the two edge notes
+   above it stay where they are in English, so each note still sits over its end of the chart. */
+[dir='rtl'] .st-dash .td-chart svg,
+[dir='rtl'] .st-dash .td-edges {
+  direction: ltr;
+}
+/* Ranges and figures with "+" / "-" keep their reading order ("60+", "0-10"). */
+[dir='rtl'] .st-dash .td-hbars__label,
+[dir='rtl'] .st-dash .td-pcard__hl strong,
+[dir='rtl'] .st-dash .td-kpistrip strong,
+[dir='rtl'] .st-dash .td-pager small {
+  unicode-bidi: isolate;
+}
+[dir='rtl'] .st-dash .td-hbars__label {
+  direction: ltr;
+}
+/* Directional arrows point the reading way: day tabs, carousels and pagers. */
+[dir='rtl'] .st-dash :is(.td-seg-arrow, .td-carousel__arrow, .td-pager__pages button) svg {
+  transform: scaleX(-1);
+}
+/* Map card list: the last heading is drawn by the page's stylesheet as the text "Updated". */
+[dir='rtl'] .st-dash .vs-track .td-track__list thead th:last-child:after {
+  content: attr(data-short);
+}

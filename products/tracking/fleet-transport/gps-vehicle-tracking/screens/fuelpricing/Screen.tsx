@@ -8,6 +8,7 @@
 // in this browser until it has a Neon table (the developer kept browser storage on 10 Dec 2026).
 import { useMemo, useState, type FormEvent } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
+import { activeLanguage, tr } from '@iotify/ui';
 import { Icon, SmartTrackPage } from '../smart-track/kit';
 import { DataGrid, type GridColumn } from '../manage/grid/DataGrid';
 import { Confirm, Drawer, Fx, FormSection, Select, useToast } from '../manage/ui';
@@ -16,6 +17,8 @@ import {
   PRICE_REGIONS,
   SAR,
   firstOfMonth,
+  fuelTypeLabel,
+  regionLabel,
   saveRates,
   useFuelRates,
   type FuelRate,
@@ -23,8 +26,14 @@ import {
 import '../manage/manage.css';
 import '../manage/manage.fix.css';
 import './fuelpricing.css';
+import { NS } from './locales';
+import { monthShort } from '../shared/time';
 
-const COUNTRY = 'Saudi Arabia';
+const t = (key: string, opts?: Record<string, unknown>) => tr(NS, key, opts);
+/** The country as shown (one country: Saudi Arabia). */
+const country = () => t('country');
+/** "SAR 1.66 / L" in the language shown. */
+const perL = (rate: number) => tr('vts-shared', 'fuel.perL', { v: SAR(rate) });
 
 interface Row {
   i: number;
@@ -39,12 +48,13 @@ const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-/** "01 Dec 2026", as the design's fmtD. */
+/** "01 Dec 2026", as the design's fmtD (Arabic month names in Arabic). */
 const fmtDate = (iso: string) => {
   const d = new Date(`${iso}T00:00:00`);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  if (Number.isNaN(d.getTime())) return iso;
+  if (activeLanguage() === 'ar')
+    return `${String(d.getDate()).padStart(2, '0')} ${monthShort(d.getMonth() + 1)} ${d.getFullYear()}`;
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
 type Mode = 'add' | 'edit' | 'view';
@@ -79,37 +89,37 @@ export default function FuelPricingScreen({ readOnly }: ScreenContext) {
     () => [
       {
         key: 'no',
-        label: 'No.',
+        label: t('col.no'),
         width: 104,
         filter: 'number',
         value: (r) => String(r.no),
         sortValue: (r) => r.no,
       },
-      { key: 'country', label: 'Country', width: 150, value: () => COUNTRY },
-      { key: 'region', label: 'Region', width: 150, strong: true, value: (r) => r.region },
+      { key: 'country', label: t('col.country'), width: 150, value: () => country() },
+      { key: 'region', label: t('col.region'), width: 150, strong: true, value: (r) => regionLabel(r.region) },
       {
         key: 'fuel',
-        label: 'Fuel Type',
+        label: t('col.fuelType'),
         width: 140,
-        value: (r) => r.fuel,
+        value: (r) => fuelTypeLabel(r.fuel),
         render: (r) => (
           <span className="fp-fuel">
             <span className="fp-dot" />
-            {r.fuel}
+            {fuelTypeLabel(r.fuel)}
           </span>
         ),
       },
       {
         key: 'price',
-        label: 'Price per Litre',
+        label: t('col.price'),
         width: 170,
-        value: (r) => `${SAR(r.rate)} / L`,
+        value: (r) => perL(r.rate),
         sortValue: (r) => r.rate,
-        render: (r) => <b>{`${SAR(r.rate)} / L`}</b>,
+        render: (r) => <b>{perL(r.rate)}</b>,
       },
       {
         key: 'from',
-        label: 'Effective From',
+        label: t('col.from'),
         width: 160,
         value: (r) => fmtDate(r.fromIso),
         sortValue: (r) => r.fromIso,
@@ -121,7 +131,7 @@ export default function FuelPricingScreen({ readOnly }: ScreenContext) {
   const remove = (r: Row) => {
     saveRates(rates.filter((_, k) => k !== r.i));
     setDeleting(null);
-    toast.show(`Fuel price for ${r.region} deleted`);
+    toast.show(t('deleted', { region: regionLabel(r.region) }));
   };
 
   return (
@@ -129,24 +139,23 @@ export default function FuelPricingScreen({ readOnly }: ScreenContext) {
       <DataGrid
         rows={rows}
         rowKey={(r) => `${r.i}|${r.region}`}
-        rowLabel={(r) => `${r.region} · ${SAR(r.rate)} / L`}
+        rowLabel={(r) => `${regionLabel(r.region)} · ${perL(r.rate)}`}
         columns={columns}
-        plural="fuel prices"
-        searchPlaceholder="Search region or price..."
+        plural={t('plural')}
+        searchPlaceholder={t('search')}
         title={
           <span className="fp-note">
             <Icon name="Layers" size={14} />
-            Saudi Arabia only · average price per litre by region. A vehicle&apos;s own price in
-            Manage › Vehicle overrides these.
+            {t('note')}
           </span>
         }
-        addLabel={readOnly ? undefined : 'Add Fuel Price'}
+        addLabel={readOnly ? undefined : t('add')}
         onAdd={readOnly ? undefined : () => setOpen({ mode: 'add', i: null })}
         onView={(r) => setOpen({ mode: 'view', i: r.i })}
-        viewTitle="View fuel price"
+        viewTitle={t('viewTitle')}
         onEdit={readOnly ? undefined : (r) => setOpen({ mode: 'edit', i: r.i })}
         onDelete={readOnly ? undefined : (r) => setDeleting(r)}
-        emptyText="No fuel prices are set yet."
+        emptyText={t('empty')}
       />
       {open && (
         <PriceDrawer
@@ -165,8 +174,8 @@ export default function FuelPricingScreen({ readOnly }: ScreenContext) {
       )}
       {deleting && (
         <Confirm
-          title="Delete fuel price?"
-          message={`${deleting.region} · ${SAR(deleting.rate)} / L. Vehicles in this region will have no price until a new one is added.`}
+          title={t('confirmTitle')}
+          message={t('confirmMessage', { label: `${regionLabel(deleting.region)} · ${perL(deleting.rate)}` })}
           onConfirm={() => remove(deleting)}
           onCancel={() => setDeleting(null)}
         />
@@ -214,13 +223,12 @@ function PriceDrawer({
     setErr((e) => ({ ...e, [k]: undefined }));
   };
 
-  const title =
-    mode === 'add' ? 'Add Fuel Price' : mode === 'edit' ? 'Edit Fuel Price' : 'View Fuel Price';
+  const title = t(`title.${mode}`);
   const subtitle =
     mode === 'add'
-      ? 'Add the average price per litre for a region'
+      ? t('subtitleAdd')
       : row
-        ? `${row.region} · ${SAR(Number(row.rate))} / L`
+        ? `${regionLabel(row.region)} · ${perL(Number(row.rate))}`
         : '';
 
   const submit = (e: FormEvent) => {
@@ -228,19 +236,19 @@ function PriceDrawer({
     const rate = v.rate.trim();
     const next: Errors = {
       region: !v.region
-        ? 'Select a region.'
+        ? t('err.region')
         : used.has(v.region)
-          ? 'This region already has a price.'
+          ? t('err.regionTaken')
           : undefined,
       rate:
         rate === ''
-          ? 'Enter the price per litre.'
+          ? t('err.rate')
           : !(Number(rate) > 0)
-            ? 'Price must be more than 0.'
+            ? t('err.rateZero')
             : Number(rate) > 20
-              ? 'Price looks too high (max SAR 20 / L).'
+              ? t('err.rateHigh')
               : undefined,
-      from: !v.from ? 'Select the date this price starts.' : undefined,
+      from: !v.from ? t('err.from') : undefined,
     };
     setErr(next);
     if (next.region || next.rate || next.from) return;
@@ -256,7 +264,7 @@ function PriceDrawer({
     else if (index != null) all[index] = saved;
     saveRates(all);
     onSaved(
-      mode === 'add' ? `Fuel price added for ${v.region}` : `Fuel price updated for ${v.region}`,
+      t(mode === 'add' ? 'added' : 'updated', { region: regionLabel(v.region) }),
     );
   };
 
@@ -279,7 +287,7 @@ function PriceDrawer({
         setErr({});
       }}
       formId="fp-form"
-      submitLabel={mode === 'add' ? 'Add Fuel Price' : 'Save Changes'}
+      submitLabel={mode === 'add' ? t('add') : t('saveChanges')}
       footer={
         view ? (
           <>
@@ -288,7 +296,7 @@ function PriceDrawer({
               className="td-btn td-btn--ghost td-drawerx__reset"
               onClick={onClose}
             >
-              Close
+              {t('close')}
             </button>
             {!readOnly && (
               <button
@@ -296,7 +304,7 @@ function PriceDrawer({
                 className="td-btn td-btn--primary td-drawerx__submit"
                 onClick={onEdit}
               >
-                Edit
+                {t('edit')}
               </button>
             )}
           </>
@@ -304,35 +312,35 @@ function PriceDrawer({
       }
     >
       <form id="fp-form" className="td-form" onSubmit={submit} noValidate>
-        <FormSection title="Fuel Price" icon="Fuel" cols={3}>
-          <Fx label="Country">
-            <input value={COUNTRY} disabled />
+        <FormSection title={t('section')} icon="Fuel" cols={3}>
+          <Fx label={t('field.country')}>
+            <input value={country()} disabled />
           </Fx>
-          <Fx label="Region" required error={err.region}>
+          <Fx label={t('field.region')} required error={err.region}>
             <Select
               value={v.region}
               onChange={set('region')}
-              options={regions.map((g) => ({ value: g, label: g }))}
-              placeholder="Region"
+              options={regions.map((g) => ({ value: g, label: regionLabel(g) }))}
+              placeholder={t('regionPh')}
               disabled={view}
             />
           </Fx>
-          <Fx label="Fuel Type">
-            <input value={FUEL_TYPE} disabled />
+          <Fx label={t('field.fuelType')}>
+            <input value={fuelTypeLabel(FUEL_TYPE)} disabled />
           </Fx>
-          <Fx label="Price per Litre (SAR)" required error={err.rate}>
+          <Fx label={t('field.price')} required error={err.rate}>
             <input
               type="number"
               min="0.01"
               max="20"
               step="0.01"
-              placeholder={view ? '' : 'e.g. 1.66'}
+              placeholder={view ? '' : t('pricePh')}
               value={v.rate}
               onChange={(e) => set('rate')(e.target.value)}
               disabled={view}
             />
           </Fx>
-          <Fx label="Effective From" required error={err.from}>
+          <Fx label={t('field.from')} required error={err.from}>
             <input
               type="date"
               value={v.from}
@@ -340,9 +348,9 @@ function PriceDrawer({
               disabled={view}
             />
           </Fx>
-          <Fx label="Notes" className="fp-span3">
+          <Fx label={t('field.notes')} className="fp-span3">
             <input
-              placeholder={view ? '' : 'Optional'}
+              placeholder={view ? '' : t('optional')}
               value={v.note}
               onChange={(e) => set('note')(e.target.value)}
               disabled={view}

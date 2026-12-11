@@ -5,6 +5,7 @@
 import { HeaderSlot } from '@iotify/app-kit';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
 import { Icon, stTheme } from '../smart-track/kit';
+import { ct } from './locales';
 
 /** The page's status ids → the pill keys (as Tracking's PILL_OF). */
 export const PILL_OF: Record<string, PillKey> = {
@@ -46,8 +47,8 @@ const headerBox = {
 
 const GRAD = 'linear-gradient(90deg,#009863 0%,#005965 100%)';
 const TABS = [
-  { id: 'live', label: 'Live', icon: 'Navigation' },
-  { id: 'history', label: 'History', icon: 'Route' },
+  { id: 'live', label: 'header.live', icon: 'Navigation' },
+  { id: 'history', label: 'header.history', icon: 'Route' },
 ] as const;
 
 export function CentralHeader({
@@ -68,7 +69,7 @@ export function CentralHeader({
       {mode === 'live' && (
         <HeaderSlot side="left">
           <section
-            aria-label="Status filter"
+            aria-label={ct('header.statusFilter')}
             {...headerScope()}
             style={{ ...headerBox, display: 'flex' }}
           >
@@ -78,13 +79,13 @@ export function CentralHeader({
       )}
       <HeaderSlot side="right">
         <section
-          aria-label="Tracking mode"
+          aria-label={ct('header.trackingMode')}
           {...headerScope()}
-          style={{ ...headerBox, display: 'flex', margin: '0 6px 0 0' }}
+          style={{ ...headerBox, display: 'flex', margin: 0, marginInlineEnd: 6 }}
         >
           <div
             role="group"
-            aria-label="Tracking mode"
+            aria-label={ct('header.trackingMode')}
             style={{
               flexShrink: 0,
               height: 26,
@@ -104,7 +105,7 @@ export function CentralHeader({
                   key={t.id}
                   type="button"
                   aria-pressed={on}
-                  title={t.label}
+                  title={ct(t.label)}
                   onClick={() => onMode(t.id)}
                   style={{
                     height: 22,
@@ -125,7 +126,7 @@ export function CentralHeader({
                   }}
                 >
                   <Icon name={t.icon} size={11} />
-                  {t.label}
+                  {ct(t.label)}
                 </button>
               );
             })}

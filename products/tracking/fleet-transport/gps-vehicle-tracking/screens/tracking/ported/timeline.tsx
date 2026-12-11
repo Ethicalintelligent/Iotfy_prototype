@@ -4,11 +4,12 @@
 // Rendered into the shell header's left page-control slot (the product's recorded header exception).
 import type { ReactNode } from 'react';
 import { HeaderSlot } from '@iotify/app-kit';
+import { T, isRtl } from '../locales';
 
 const GRAD = 'linear-gradient(135deg,#009863 0%,#005965 100%)';
 export const TIMELINE_SPEEDS = [1, 2, 4, 8];
 
-const Svg = ({ size, children }: { size: number; children: ReactNode }) => (
+const Svg = ({ size, flip, children }: { size: number; flip?: boolean; children: ReactNode }) => (
   <svg
     viewBox="0 0 24 24"
     width={size}
@@ -18,7 +19,7 @@ const Svg = ({ size, children }: { size: number; children: ReactNode }) => (
     strokeWidth={2}
     strokeLinecap="round"
     strokeLinejoin="round"
-    style={{ display: 'block', flex: 'none' }}
+    style={{ display: 'block', flex: 'none', transform: flip ? 'scaleX(-1)' : undefined }}
     aria-hidden="true"
   >
     {children}
@@ -50,19 +51,20 @@ export function HistoryTimeline({
   onSeek?: (t: number) => void;
   onRate?: (r: number) => void;
 }) {
-  const ready = end > start,
+  const rtl = isRtl(),
+    ready = end > start,
     f = ready ? Math.max(0, Math.min(1, (t - start) / (end - start))) : 0;
   return (
     <HeaderSlot side="left">
       <div
         className="td-hist-tl"
         role="group"
-        aria-label="Playback"
+        aria-label={T('timeline.playback')}
         style={{
           flex: 1,
           minWidth: 360,
           height: 36,
-          marginLeft: 8,
+          marginInlineStart: 8,
           boxSizing: 'border-box',
           display: 'flex',
           alignItems: 'center',
@@ -76,8 +78,8 @@ export function HistoryTimeline({
       >
         <button
           type="button"
-          title="Back to start"
-          aria-label="Back to start"
+          title={T('timeline.backToStart')}
+          aria-label={T('timeline.backToStart')}
           disabled={!ready}
           onClick={onRestart}
           style={{
@@ -95,15 +97,15 @@ export function HistoryTimeline({
             flex: 'none',
           }}
         >
-          <Svg size={15}>
+          <Svg size={15} flip={rtl}>
             <path d="M6 4v16" />
             <path d="M19 5 9 12l10 7z" />
           </Svg>
         </button>
         <button
           type="button"
-          title={playing ? 'Pause' : 'Play'}
-          aria-label={playing ? 'Pause' : 'Play'}
+          title={playing ? T('timeline.pause') : T('timeline.play')}
+          aria-label={playing ? T('timeline.pause') : T('timeline.play')}
           disabled={!ready}
           onClick={onToggle}
           style={{
@@ -121,7 +123,7 @@ export function HistoryTimeline({
             boxShadow: '0 0 0 3px rgba(3,173,134,.22),0 3px 10px rgba(3,173,134,.45)',
           }}
         >
-          <Svg size={17}>
+          <Svg size={17} flip={rtl && !playing}>
             {playing ? (
               <>
                 <rect x="6" y="5" width="4" height="14" rx="1" />
@@ -146,8 +148,7 @@ export function HistoryTimeline({
           <span
             style={{
               position: 'absolute',
-              left: 0,
-              right: 0,
+              insetInline: 0,
               height: 4,
               borderRadius: 999,
               background: 'var(--stx-bg-e3e6ea, #E3E6EA)',
@@ -156,7 +157,7 @@ export function HistoryTimeline({
           <i
             style={{
               position: 'absolute',
-              left: 0,
+              insetInlineStart: 0,
               height: 4,
               borderRadius: 999,
               background: '#009863',
@@ -166,10 +167,10 @@ export function HistoryTimeline({
           <span
             style={{
               position: 'absolute',
-              left: `${f * 100}%`,
+              insetInlineStart: `${f * 100}%`,
               width: 10,
               height: 10,
-              marginLeft: -5,
+              marginInlineStart: -5,
               boxSizing: 'border-box',
               borderRadius: '50%',
               background: 'var(--stx-bg-ffffff, #fff)',
@@ -185,7 +186,7 @@ export function HistoryTimeline({
             step={15e3}
             value={t}
             disabled={!ready}
-            aria-label="Playback position"
+            aria-label={T('history.playbackPosition')}
             onChange={(ev) => onSeek?.(Number(ev.target.value))}
             style={{
               position: 'absolute',
@@ -220,7 +221,7 @@ export function HistoryTimeline({
                 key={x}
                 type="button"
                 aria-pressed={on}
-                title={`Playback speed ${x}×`}
+                title={T('timeline.speed', { x })}
                 onClick={() => onRate?.(x)}
                 style={{
                   width: 32,

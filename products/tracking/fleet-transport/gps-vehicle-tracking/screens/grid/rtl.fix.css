@@ -1,0 +1,56 @@
+/* Grid View right to left (Arabic): hand-written overrides, every rule under [dir='rtl'] so English is unchanged. */
+
+/* card picture: anchored to the card's start edge (the right in Arabic) */
+[dir='rtl'] .vgv-card__pic {
+  object-position: right center !important;
+}
+
+/* pager: « First ‹ Back … Next › Last » read right to left, so the arrows turn round */
+[dir='rtl'] .vgp-pager__step svg {
+  transform: scaleX(-1);
+}
+
+/* charts and figures drawn in SVG keep their own left-to-right axes (text anchors, numbers) */
+[dir='rtl'] .st-grid svg text,
+[dir='rtl'] .pp-scrim svg text {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* text overlays drawn on the popup maps (info card, chips, notes) read right to left; the map, its
+   panes and its control column stay left to right */
+[dir='rtl'] .pp-scrim .leaflet-container > :not(.leaflet-pane):not(.leaflet-control-container):not(.pp-mctl) {
+  direction: rtl;
+}
+
+/* time and range sliders, hour axes and day timelines run left to right (time flows the same way as the
+   charts); the native range input inside follows its drawn track */
+[dir='rtl'] .pp-tl-track,
+[dir='rtl'] .nb-rtrack,
+[dir='rtl'] .nb-steps,
+[dir='rtl'] .dt-axis,
+[dir='rtl'] .pp-dash .td-tl,
+[dir='rtl'] .pp-vt .vd-act__axis {
+  direction: ltr;
+}
+
+/* calendar month arrows: previous / next point the reading way */
+[dir='rtl'] .pp-scrim .hf-nav svg {
+  transform: scaleX(-1);
+}
+
+/* Fuel vs Odometer period menu opens under its button's end edge */
+[dir='rtl'] .gvf-odo-menu {
+  right: auto;
+  left: 0;
+}
+
+/* list view: the plate stays on one line */
+[dir='rtl'] .vgl-plate {
+  white-space: nowrap;
+}
+
+/* the day timeline's date cells keep reading right to left inside the left-to-right timeline */
+[dir='rtl'] .pp-dash .td-tl__who {
+  direction: rtl;
+}

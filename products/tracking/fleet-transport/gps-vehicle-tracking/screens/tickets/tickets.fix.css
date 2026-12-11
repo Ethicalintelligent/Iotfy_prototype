@@ -19,3 +19,10 @@
 .st-tickets[data-fit] .tr-panel > div > * + * {
   margin-top: 10px;
 }
+
+/* Arabic (right-to-left), 10 Dec 2026: only under [dir='rtl'], so the left-to-right look is
+   unchanged (tickets.css is generated). Directional icons point the other way: Back, the
+   calendar's month arrows. */
+[dir='rtl'] .st-tickets :is(.tr-back, .tr-cal__nav button) svg {
+  transform: scaleX(-1);
+}

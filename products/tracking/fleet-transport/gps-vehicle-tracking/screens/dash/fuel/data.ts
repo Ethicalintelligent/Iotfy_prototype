@@ -8,6 +8,7 @@ import { fleetFuel, fuelCost, useFuelRates, type FuelInput, type VehicleFuel } f
 import type { Position, StatusId } from '../demo';
 import type { Vehicle } from '../fleet';
 import type { FleetVehicle } from './model';
+import { ft } from './locales';
 
 interface LiveRow {
   v: Vehicle;
@@ -65,8 +66,8 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
         id: v.id,
         plate: v.plate,
         name: v.name,
-        driver: v.operator?.name || 'Not Assigned',
-        group: v.group || 'Ungrouped',
+        driver: v.operator?.name || ft('val.notAssigned'),
+        group: v.group || ft('val.ungrouped'),
         vtype: v.typeLabel,
         vstatus: st === 'moving' || st === 'overspeed' ? 'Moving' : st === 'idle' ? 'Idle' : 'Stopped',
         loc,

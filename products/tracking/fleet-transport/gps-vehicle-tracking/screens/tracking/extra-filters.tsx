@@ -15,6 +15,7 @@ import {
   WATCH_CHOICES,
   type Extras,
 } from '../shared/gridExtras';
+import { T, val } from './locales';
 
 export interface ExtrasDraft {
   value: Extras;
@@ -219,13 +220,17 @@ function Select({
   );
 }
 
-const INSTALLED: [string, string][] = [['', 'All'], ...INSTALLED_CHOICES.map((s): [string, string] => [s, s])];
+// read at render time, so the texts follow the active language
+const installed = (): [string, string][] => [
+  ['', T('common.all')],
+  ...INSTALLED_CHOICES.map((s): [string, string] => [s, val(s)]),
+];
 
 /** People: "Unassigned operator only" (half width), after the section's own rows. */
 export function PeopleExtras({ id, d }: { id: string; d: ExtrasDraft }) {
   return (
     <div className="td-trkf__toggles">
-      <Toggle id={id} k="unassigned" label="Unassigned operator only" icon={ICON.user} options={ON_OFF} d={d} />
+      <Toggle id={id} k="unassigned" label={T('filter.unassigned')} icon={ICON.user} options={ON_OFF} d={d} />
     </div>
   );
 }
@@ -234,8 +239,8 @@ export function PeopleExtras({ id, d }: { id: string; d: ExtrasDraft }) {
 export function SensorExtras({ id, d }: { id: string; d: ExtrasDraft }) {
   return (
     <>
-      <Toggle id={id} k="installed" label="Installed sensors" icon={ICON.sensor} options={INSTALLED} full multi d={d} />
-      <Toggle id={id} k="outOfRange" label="Out-of-range readings only" icon={ICON.range} options={ON_OFF} d={d} />
+      <Toggle id={id} k="installed" label={T('filter.installed')} icon={ICON.sensor} options={installed()} full multi d={d} />
+      <Toggle id={id} k="outOfRange" label={T('filter.outOfRange')} icon={ICON.range} options={ON_OFF} d={d} />
     </>
   );
 }
@@ -244,23 +249,23 @@ export function SensorExtras({ id, d }: { id: string; d: ExtrasDraft }) {
 export function DeviceLocationExtras({ id, d }: { id: string; d: ExtrasDraft }) {
   return (
     <>
-      <section className="td-trkf__sec" aria-label="Device">
-        <h4 className="td-trkf__sechead">Device</h4>
+      <section className="td-trkf__sec" aria-label={T('filter.device')}>
+        <h4 className="td-trkf__sechead">{T('filter.device')}</h4>
         <div className="td-trkf__toggles">
           <Toggle id={id} k="gps" label="GPS" icon={ICON.gps} options={GPS_CHOICES} full d={d} />
-          <Toggle id={id} k="extBat" label="External battery" icon={ICON.plug} options={EXTBAT_CHOICES} full d={d} />
-          <Toggle id={id} k="watch" label="Watch mode" icon={ICON.watch} options={WATCH_CHOICES} d={d} />
+          <Toggle id={id} k="extBat" label={T('filter.extBat')} icon={ICON.plug} options={EXTBAT_CHOICES} full d={d} />
+          <Toggle id={id} k="watch" label={T('filter.watch')} icon={ICON.watch} options={WATCH_CHOICES} d={d} />
         </div>
         <Select id={id} k="gsm" label="GSM" icon={ICON.gsm} options={GSM_CHOICES} d={d} />
-        <Select id={id} k="intBat" label="Internal battery" icon={ICON.battery} options={INTBAT_CHOICES} d={d} />
+        <Select id={id} k="intBat" label={T('filter.intBat')} icon={ICON.battery} options={INTBAT_CHOICES} d={d} />
       </section>
-      <section className="td-trkf__sec" aria-label="Location">
-        <h4 className="td-trkf__sechead">Location</h4>
-        <Select id={id} k="geofence" label="Geofence" icon={ICON.fence} options={d.geofences} d={d} />
+      <section className="td-trkf__sec" aria-label={T('filter.location')}>
+        <h4 className="td-trkf__sechead">{T('filter.location')}</h4>
+        <Select id={id} k="geofence" label={T('filter.geofence')} icon={ICON.fence} options={d.geofences} d={d} />
         {/* Bug sheet 4 Dec 2026, #20: assigned to the geofence, or inside / outside it now. */}
         {d.value.geofence !== NO_EXTRAS.geofence && (
           <div className="td-trkf__toggles">
-            <Toggle id={id} k="geofenceWhere" label="Geofence match" icon={ICON.fence} options={GEOFENCE_WHERE_CHOICES} full d={d} />
+            <Toggle id={id} k="geofenceWhere" label={T('filter.geofenceMatch')} icon={ICON.fence} options={GEOFENCE_WHERE_CHOICES} full d={d} />
           </div>
         )}
       </section>
@@ -272,17 +277,23 @@ export function DeviceLocationExtras({ id, d }: { id: string; d: ExtrasDraft }) 
 export function extrasValues(x: Extras, geofences: [string, string][]): string[] {
   const label = (list: [string | boolean, string][], v: unknown) => list.find(([k]) => k === v)?.[1] ?? String(v);
   const out: string[] = [];
-  if (x.unassigned) out.push('Unassigned operator');
-  if (x.installed.length) out.push(`Sensors: ${x.installed.join(', ')}`);
-  if (x.outOfRange) out.push('Out-of-range readings');
-  if (x.gps !== NO_EXTRAS.gps) out.push(`GPS ${label(GPS_CHOICES, x.gps)}`);
-  if (x.extBat !== NO_EXTRAS.extBat) out.push(`External Battery ${label(EXTBAT_CHOICES, x.extBat)}`);
-  if (x.watch !== NO_EXTRAS.watch) out.push(`Watch Mode ${label(WATCH_CHOICES, x.watch)}`);
-  if (x.gsm !== NO_EXTRAS.gsm) out.push(`GSM ${label(GSM_CHOICES, x.gsm)}`);
-  if (x.intBat !== NO_EXTRAS.intBat) out.push(`Internal Battery ${label(INTBAT_CHOICES, x.intBat)}`);
+  if (x.unassigned) out.push(T('filter.xUnassigned'));
+  if (x.installed.length) out.push(T('filter.xSensors', { list: x.installed.map(val).join(', ') }));
+  if (x.outOfRange) out.push(T('filter.xOutOfRange'));
+  if (x.gps !== NO_EXTRAS.gps) out.push(T('filter.xGps', { v: label(GPS_CHOICES, x.gps) }));
+  if (x.extBat !== NO_EXTRAS.extBat) out.push(T('filter.xExtBat', { v: label(EXTBAT_CHOICES, x.extBat) }));
+  if (x.watch !== NO_EXTRAS.watch) out.push(T('filter.xWatch', { v: label(WATCH_CHOICES, x.watch) }));
+  if (x.gsm !== NO_EXTRAS.gsm) out.push(T('filter.xGsm', { v: label(GSM_CHOICES, x.gsm) }));
+  if (x.intBat !== NO_EXTRAS.intBat) out.push(T('filter.xIntBat', { v: label(INTBAT_CHOICES, x.intBat) }));
   if (x.geofence !== NO_EXTRAS.geofence) {
     const name = label(geofences, x.geofence);
-    out.push(x.geofenceWhere === 'inside' ? `Inside ${name}` : x.geofenceWhere === 'outside' ? `Outside ${name}` : name);
+    out.push(
+      x.geofenceWhere === 'inside'
+        ? T('filter.xInside', { name })
+        : x.geofenceWhere === 'outside'
+          ? T('filter.xOutside', { name })
+          : name,
+    );
   }
   return out;
 }

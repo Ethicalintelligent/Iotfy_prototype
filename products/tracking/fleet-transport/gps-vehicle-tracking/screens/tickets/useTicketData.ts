@@ -27,6 +27,7 @@ import {
 } from '@iotify/data';
 import { sid, useFleetAssets, useFleetGroups } from '../fleet-rows';
 import { sentence } from './format';
+import { tt } from './locales';
 import {
   DEFAULT_SETTINGS,
   autoCloses,
@@ -390,7 +391,7 @@ export function useTicketData(
       }
       if (a.kind === 'settings') {
         if (!can(role, 'settings'))
-          return refuse('Only the support team can change ticket settings.');
+          return refuse(tt('refuse.settings'));
         return run({
           upserts: [
             {
@@ -401,14 +402,14 @@ export function useTicketData(
         });
       }
       if (a.kind === 'create') {
-        if (!can(role, 'create')) return refuse('You cannot raise tickets in this session.');
+        if (!can(role, 'create')) return refuse(tt('refuse.create'));
         const f = clean(a.fields);
         // Several vehicles: one ticket per vehicle with the same details, saved together.
         const assets = a.assetIds?.length ? a.assetIds : [f.asset_id ? String(f.asset_id) : ''];
         if (assets.length > MAX_VEHICLES)
-          return refuse(`Up to ${MAX_VEHICLES} vehicles at a time.`);
+          return refuse(tt('refuse.upTo', { n: MAX_VEHICLES }));
         if (role === 'requester' && assets.some((v) => v && !scope.some((s) => s.id === v)))
-          return refuse('That vehicle is not in your group.');
+          return refuse(tt('refuse.notInGroup'));
         // Company-scoped id (C1-TKT-1055): never the same as another company's ticket.
         const n = (tickets.data ?? []).reduce(
           (max, t) => Math.max(max, Number(/(\d+)$/.exec(t.id)?.[1] ?? 0)),
@@ -474,7 +475,7 @@ export function useTicketData(
 
       const id = a.id;
       const t = latest.current.tickets.find((x) => x.id === id);
-      if (!t) return refuse('That ticket does not belong to this company.');
+      if (!t) return refuse(tt('refuse.notCompany'));
       const update = (row: Partial<TicketsRow>) => ({
         table: 'tickets' as const,
         rows: [{ id, updated_at: now, ...row }],
@@ -486,18 +487,18 @@ export function useTicketData(
       const allowed = (act: Parameters<typeof can>[1]) => can(role, act, t);
       let batch: Batch;
       if (a.kind === 'delete') {
-        if (!allowed('delete')) return refuse('Only the support team can delete tickets.');
+        if (!allowed('delete')) return refuse(tt('refuse.delete'));
         batch = { deletes: [{ table: 'tickets', keys: [{ id }] }] };
       } else if (a.kind === 'edit') {
-        if (!allowed('edit')) return refuse('Only the support team can edit tickets.');
+        if (!allowed('edit')) return refuse(tt('refuse.edit'));
         batch = { updates: [update(clean(a.fields))], upserts: [log('Edited', a.note)] };
       } else if (a.kind === 'status') {
         if (!a.status || !nextStatuses(role, t.status).includes(a.status))
           return refuse(
-            `A ticket that is ${sentence(t.status, true)} cannot be set to ${sentence(a.status, true)} by you.`,
+            tt('refuse.status', { from: sentence(t.status, true), to: sentence(a.status, true) }),
           );
         if (a.status === 'Resolved' && !a.resolution?.trim())
-          return refuse('Write how the issue was resolved.');
+          return refuse(tt('refuse.resolution'));
         const row: Partial<TicketsRow> = { status: a.status };
         if (a.status === 'Resolved')
           Object.assign(row, { resolution: a.resolution!.trim(), resolved_at: now });
@@ -516,8 +517,8 @@ export function useTicketData(
           ],
         };
       } else if (a.kind === 'reopen') {
-        if (!allowed('reopen')) return refuse('This ticket cannot be reopened.');
-        if (!a.reason?.trim()) return refuse('Write why the ticket is reopened.');
+        if (!allowed('reopen')) return refuse(tt('refuse.reopen'));
+        if (!a.reason?.trim()) return refuse(tt('refuse.reason'));
         batch = {
           updates: [
             update({
@@ -531,17 +532,17 @@ export function useTicketData(
           upserts: [log('Reopened', `Reopened: ${a.reason.trim()}`)],
         };
       } else if (a.kind === 'assign') {
-        if (!allowed('assign')) return refuse('Only the support team can assign tickets.');
+        if (!allowed('assign')) return refuse(tt('refuse.assign'));
         batch = {
           updates: [update({ assignee: a.assignee })],
           upserts: [log('Assigned', `Assigned to ${a.assignee}`)],
         };
       } else if (a.kind === 'comment') {
-        if (!allowed('comment')) return refuse('You cannot comment in this session.');
+        if (!allowed('comment')) return refuse(tt('refuse.comment'));
         batch = { updates: [update({})], upserts: [log('Comment', String(a.text).trim())] };
       } else if (a.kind === 'attach') {
-        if (!allowed('attach')) return refuse('You cannot attach files in this session.');
-        if (a.file.size > MAX_FILE) return refuse('Files can be at most 1 MB.');
+        if (!allowed('attach')) return refuse(tt('refuse.attach'));
+        if (a.file.size > MAX_FILE) return refuse(tt('refuse.fileSize'));
         batch = {
           updates: [update({})],
           upserts: [
@@ -562,7 +563,7 @@ export function useTicketData(
             log('Attachment', `Attached ${a.file.name}`),
           ],
         };
-      } else return refuse('Unknown action.');
+      } else return refuse(tt('refuse.unknown'));
       return run(batch, id);
     },
     [companyId, me, userId, role, mutateAsync, scope, settings, tickets.data, event],

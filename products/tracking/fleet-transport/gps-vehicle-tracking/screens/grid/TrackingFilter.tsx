@@ -19,6 +19,7 @@ import {
 import { extrasCount, NO_EXTRAS, passesExtras, type Extras } from '../shared/gridExtras';
 import { isUnassigned, statusText, type GridVehicle, type StatusChoice } from './model';
 import { fuelBand } from './fuel';
+import { gt } from './locales';
 import '../map/map.css';
 import '../map/map.fix.css';
 import '../map/icons';
@@ -29,13 +30,13 @@ export interface TrackingFilterState {
 }
 export const NO_TRACKING_FILTER: TrackingFilterState = { applied: NO_FILTER, extras: NO_EXTRAS };
 
-/** Map View's sections (People, Vehicle, Sensors), the same order as on Tracking. */
-const SECTIONS: FilterSection[] = [
+/** Map View's sections (People, Vehicle, Sensors), the same order as on Tracking. The titles stay English: the panel
+ *  compares them ('Sensors', 'People') and shows them in the language in use itself. */
+const sections = (): FilterSection[] => [
   { title: 'People', fields: ['manager', 'supervisor', 'operator'] },
   { title: 'Vehicle', fields: ['type', STATUS_FIELD] },
   { title: 'Sensors', fields: ['ac', 'ignition', 'seatbelt', 'door'], toggles: true },
 ];
-const NONE_YET = 'None assigned yet';
 const STATUS_ORDER: Exclude<StatusChoice, 'all'>[] = [
   'Running',
   'Stopped',
@@ -114,17 +115,17 @@ export function TrackingFilter({
     label,
     icon,
     options: values,
-    placeholder: values.length ? placeholder : NONE_YET,
+    placeholder: values.length ? placeholder : gt('filter.noneYet'),
   });
   const fields: FilterField[] = [
-    person('manager', 'Fleet manager', 'Network', sortedUnique(vehicles.map((v) => v.fleetManager)), 'Select fleet manager'),
-    person('supervisor', 'Supervisor', 'Users', sortedUnique(vehicles.map((v) => v.supervisor)), 'Select supervisor'),
-    person('operator', 'Vehicle operator', 'UserRound', sortedUnique(vehicles.map(operatorOf)), 'Select vehicle operator'),
-    { id: 'type', label: 'Vehicle type', icon: 'Box', options: sortedUnique(vehicles.map((v) => v.typeLabel)) },
-    { id: 'ac', label: 'AC', icon: 'Snowflake', options: ['On', 'Off'] },
-    { id: 'seatbelt', label: 'Seat belt', icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
-    { id: 'door', label: 'Door', icon: 'DoorOpen', options: ['Open', 'Closed'] },
-    { id: 'ignition', label: 'Ignition', icon: 'KeyRound', options: ['On', 'Off', 'Not reported'] },
+    person('manager', gt('filter.fleetManager'), 'Network', sortedUnique(vehicles.map((v) => v.fleetManager)), gt('filter.selectFleetManager')),
+    person('supervisor', gt('filter.supervisor'), 'Users', sortedUnique(vehicles.map((v) => v.supervisor)), gt('filter.selectSupervisor')),
+    person('operator', gt('filter.vehicleOperator'), 'UserRound', sortedUnique(vehicles.map(operatorOf)), gt('filter.selectVehicleOperator')),
+    { id: 'type', label: gt('filter.vehicleType'), icon: 'Box', options: sortedUnique(vehicles.map((v) => v.typeLabel)) },
+    { id: 'ac', label: gt('filter.ac'), icon: 'Snowflake', options: ['On', 'Off'] },
+    { id: 'seatbelt', label: gt('filter.seatBelt'), icon: 'Armchair', options: ['Fastened', 'Unfastened'] },
+    { id: 'door', label: gt('filter.door'), icon: 'DoorOpen', options: ['Open', 'Closed'] },
+    { id: 'ignition', label: gt('filter.ignition'), icon: 'KeyRound', options: ['On', 'Off', 'Not reported'] },
   ];
   const statuses = STATUS_ORDER.map((id) => ({
     id,
@@ -135,20 +136,24 @@ export function TrackingFilter({
   const placeAt = () => {
     const vw = document.documentElement.clientWidth;
     const vh = document.documentElement.clientHeight;
-    return { right: vw - 16, top: 55, height: Math.min(833, vh - 63) };
+    // Arabic (right to left): the filter button is at the header's left, so the panel's left edge is 16px
+    // from the window's left edge (the panel keeps its own width)
+    const rtl = document.documentElement.dir === 'rtl';
+    const w = rtl ? ((document.querySelector('.td-trkf.is-floating') as HTMLElement | null)?.offsetWidth ?? 0) : 0;
+    return { right: rtl ? 16 + w : vw - 16, top: 55, height: Math.min(833, vh - 63) };
   };
   return (
     <ScopeAs scope="st-map">
       <FilterPanel
         id="vgv-trkf"
-        title="Vehicle Filters"
+        title={gt('filter.title')}
         entity="Vehicle"
         fields={fields}
         statuses={statuses}
         markers={vehicles.map((v) => ({ id: v.id, name: v.name, code: v.plate, group: v.group || undefined }))}
         applied={state.applied}
         status={status}
-        sections={SECTIONS}
+        sections={sections()}
         anchor={anchor}
         section={() => anchor.current}
         placeAt={placeAt}

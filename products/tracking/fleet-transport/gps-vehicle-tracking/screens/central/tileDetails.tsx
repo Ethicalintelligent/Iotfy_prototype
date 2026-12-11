@@ -10,6 +10,7 @@
 import { useState, type CSSProperties } from 'react';
 import { clock12s } from './analysis';
 import { fmtIsoDate, fmtLocalDate } from '../shared/time';
+import { ct, kmText } from './locales';
 
 // "3 Dec 2026" (the one date look, 9 Dec 2026), on the browser's calendar like clock12s beside it.
 const dayText = (ms: number) => fmtLocalDate(new Date(ms));
@@ -50,7 +51,7 @@ export function TileDetails({
   onDay?: (d: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const name = operator?.name.trim() || 'Not assigned';
+  const name = operator?.name.trim() || ct('common.notAssigned');
   // A full day ends at the next midnight; shown as "11:59:00 PM" of the day itself (the reference).
   const end = rawRange ? new Date(rawRange.to) : null;
   const range =
@@ -68,8 +69,8 @@ export function TileDetails({
         <button
           type="button"
           className="mt-tdet__show"
-          title={`Show vehicle details · Operator: ${name}`}
-          aria-label={`Show vehicle details (operator ${name})`}
+          title={ct('details.show', { name })}
+          aria-label={ct('details.showAria', { name })}
           aria-expanded={false}
           onClick={() => setOpen(true)}
           style={{
@@ -120,7 +121,7 @@ export function TileDetails({
         <div
           role="button"
           tabIndex={0}
-          aria-label="Hide vehicle details"
+          aria-label={ct('details.hide')}
           onClick={() => setOpen(false)}
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           style={{
@@ -179,7 +180,7 @@ export function TileDetails({
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 7v5l3 2" />
                   </svg>
-                  <span style={{ flexShrink: 0 }}>Time range:</span>
+                  <span style={{ flexShrink: 0 }}>{ct('details.timeRange')}</span>
                   <span
                     style={{
                       minWidth: 0,
@@ -200,7 +201,7 @@ export function TileDetails({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
                     <div
                       role="group"
-                      aria-label="Day to replay"
+                      aria-label={ct('details.dayToReplay')}
                       style={{
                         flex: '1 1 0%',
                         minWidth: 0,
@@ -288,7 +289,7 @@ export function TileDetails({
               <span
                 style={{ ...SMALL, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
               >
-                Operator · ID: {operator?.tagId || '—'}
+                {ct('details.operatorId', { id: operator?.tagId || '—' })}
               </span>
               <span
                 title={name}
@@ -298,14 +299,14 @@ export function TileDetails({
               </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
-              <span style={SMALL}>Total odometer</span>
-              <span style={VALUE}>{odometerKm != null ? `${Math.round(odometerKm)} km` : '—'}</span>
+              <span style={SMALL}>{ct('details.totalOdometer')}</span>
+              <span style={VALUE}>{odometerKm != null ? kmText(Math.round(odometerKm)) : '—'}</span>
             </div>
           </div>
           <button
             type="button"
-            title="Minimize"
-            aria-label="Minimize details"
+            title={ct('common.minimize')}
+            aria-label={ct('common.minimizeDetails')}
             onClick={(e) => {
               e.stopPropagation();
               setOpen(false);

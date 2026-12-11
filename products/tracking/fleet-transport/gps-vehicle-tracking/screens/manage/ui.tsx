@@ -23,6 +23,10 @@ import { createPortal } from 'react-dom';
 import { Dropdown, Icon, usePortalRoot, type Option } from '../smart-track/kit';
 import './icons';
 import { lowerNoun } from './form/types';
+import { t } from './locales';
+
+/** Right-to-left page (Arabic): pop-ups placed in JS open from the other side. */
+const rtl = () => typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
 
 /** Floating menus are portaled; clicks inside them never close the pop-over they came from. */
 export const FLOAT = 'td-pop__menu--float';
@@ -32,7 +36,7 @@ export const inFloat = (t: EventTarget | null) =>
 export const SEARCH_FROM = 6;
 export const matches = (label: string, q: string) =>
   label.toLowerCase().includes(q.trim().toLowerCase());
-export const errText = (e: unknown) => (e instanceof Error ? e.message : 'Request failed.');
+export const errText = (e: unknown) => (e instanceof Error ? e.message : t('ui.requestFailed'));
 
 /** A `td-pop` that closes on outside pointer-down and Escape (original `Vo`). */
 export function usePop() {
@@ -75,7 +79,7 @@ export function PopSearch({
   value,
   onChange,
   label,
-  placeholder = 'Search…',
+  placeholder = t('ui.search'),
   autoFocus = true,
 }: {
   value: string;
@@ -171,8 +175,8 @@ export function Confirm({
   title,
   message,
   icon = 'Trash',
-  confirmLabel = 'Delete',
-  busyLabel = 'Deleting…',
+  confirmLabel = t('ui.delete'),
+  busyLabel = t('ui.deleting'),
   busy,
   error,
   onConfirm,
@@ -226,7 +230,7 @@ export function Confirm({
               onClick={onCancel}
               disabled={busy}
             >
-              Cancel
+              {t('ui.cancel')}
             </button>
             <button
               type="button"
@@ -282,7 +286,7 @@ export function AlertDialog({
               ref={closeBtn}
               type="button"
               className="td-confirm__x"
-              aria-label="Close"
+              aria-label={t('ui.close')}
               onClick={onClose}
             >
               <Icon name="X" size={15} />
@@ -348,7 +352,9 @@ export function Drawer({
     title = viewTitle;
     icon = 'Eye';
     footer = null;
-    if (typeof subtitle === 'string') subtitle = subtitle.replace(/^Update\s+/, '');
+    // (Arabic: "تحديث …")
+    if (typeof subtitle === 'string')
+      subtitle = subtitle.replace(/^Update\s+/, '').replace(/^تحديث\s+/, '');
   }
   const panel = useRef<HTMLElement>(null);
   // (state, not a ref: the drawer's portal mounts it a render later)
@@ -416,10 +422,10 @@ export function Drawer({
         />
         {askDiscard && (
           <Confirm
-            title="Discard unsaved changes?"
-            message="You have entered data that has not been saved. If you close this form now, it will be lost."
+            title={t('ui.discardTitle')}
+            message={t('ui.discardMessage')}
             icon="TriangleAlert"
-            confirmLabel="Discard"
+            confirmLabel={t('ui.discard')}
             onConfirm={() => {
               setAskDiscard(false);
               onClose();
@@ -450,7 +456,7 @@ export function Drawer({
               type="button"
               className="td-drawerx__close"
               onClick={() => closeRef.current()}
-              aria-label="Close"
+              aria-label={t('ui.close')}
             >
               <Icon name="X" size={18} />
             </button>
@@ -469,7 +475,7 @@ export function Drawer({
                 onClick={onReset}
                 disabled={submitting || !onReset}
               >
-                Reset
+                {t('ui.reset')}
               </button>
               <button
                 type="submit"
@@ -478,7 +484,7 @@ export function Drawer({
                 disabled={submitting}
               >
                 {submitting && <Icon name="Loader2" size={14} className="vm-spin" />}
-                {submitting ? 'Saving…' : submitLabel}
+                {submitting ? t('ui.saving') : submitLabel}
               </button>
             </footer>
           )}
@@ -731,7 +737,7 @@ export function MultiSelect({
   value,
   onChange,
   options,
-  placeholder = 'Select…',
+  placeholder = t('ui.selectPlaceholder'),
   searchPlaceholder,
   id,
   disabled,
@@ -763,7 +769,8 @@ export function MultiSelect({
     const up = below < 320 && r.top - 12 > below;
     setPos({
       ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-      left: r.right - 272,
+      // (the list's end edge on the button's end edge: right in English, left in Arabic)
+      left: rtl() ? r.left : r.right - 272,
     });
     setQ('');
   };
@@ -859,8 +866,8 @@ export function MultiSelect({
             <PopSearch
               value={q}
               onChange={setQ}
-              label={searchPlaceholder ?? 'Search'}
-              placeholder={searchPlaceholder ?? 'Search…'}
+              label={searchPlaceholder ?? t('ui.searchLabel')}
+              placeholder={searchPlaceholder ?? t('ui.search')}
               autoFocus={false}
             />
             <div className="td-msel__list">
@@ -871,7 +878,7 @@ export function MultiSelect({
                   mixed={shownOn > 0}
                   onChange={all}
                 >
-                  <b>Select all</b>
+                  <b>{t('ui.selectAll')}</b>
                 </MixedCheck>
               )}
               {shown.map((o) => (
@@ -885,12 +892,12 @@ export function MultiSelect({
                   </span>
                 </MixedCheck>
               ))}
-              {!shown.length && <span className="td-msel__none">No results found</span>}
+              {!shown.length && <span className="td-msel__none">{t('ui.noResults')}</span>}
             </div>
             <div className="td-msel__foot">
-              <span>{value.length} selected</span>
+              <span>{t('ui.selected', { n: value.length })}</span>
               <button type="button" className="td-btn td-btn--primary" onClick={() => close(true)}>
-                Done
+                {t('ui.done')}
               </button>
             </div>
           </div>
@@ -976,13 +983,13 @@ export function AddLink({
         onClick={() => (onAdd ? setOpen((o) => !o) : onOpen?.())}
         aria-expanded={onAdd ? open : undefined}
       >
-        + Add
+        {t('ui.addLink')}
       </button>
       {open && (
         <span
           className="td-addlink__pop"
           role="dialog"
-          aria-label={`Add ${lowerNoun(name)}`}
+          aria-label={t('ui.addNoun', { noun: lowerNoun(name) })}
           onKeyDown={(e) => {
             // Esc closes this box only, not the drawer behind it.
             if (e.key === 'Escape') {
@@ -993,13 +1000,13 @@ export function AddLink({
           }}
         >
           <span className="td-addlink__head">
-            <span>Add {lowerNoun(name)}</span>
+            <span>{t('ui.addNoun', { noun: lowerNoun(name) })}</span>
             <button
               type="button"
               className="td-addlink__close"
               onClick={close}
-              aria-label={`Close add ${lowerNoun(name)}`}
-              title="Close"
+              aria-label={t('ui.closeAddNoun', { noun: lowerNoun(name) })}
+              title={t('ui.close')}
             >
               <Icon name="X" size={13} />
             </button>
@@ -1007,7 +1014,7 @@ export function AddLink({
           <input
             autoFocus
             value={text}
-            placeholder={`New ${lowerNoun(name)}`}
+            placeholder={t('ui.newNoun', { noun: lowerNoun(name) })}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -1018,13 +1025,13 @@ export function AddLink({
           />
           {parents && (
             <label className="td-addlink__under">
-              <span>Under</span>
+              <span>{t('ui.under')}</span>
               <Dropdown
                 value={parent}
                 onChange={setParent}
-                aria-label={`Parent ${lowerNoun(name)}`}
+                aria-label={t('ui.parentNoun', { noun: lowerNoun(name) })}
                 options={[
-                  { value: '', label: 'Top level' },
+                  { value: '', label: t('ui.topLevel') },
                   ...parents.map((p) => ({
                     value: p.value,
                     label: `${'   '.repeat(p.depth ?? 0)}${p.label}`,
@@ -1039,7 +1046,7 @@ export function AddLink({
             onClick={() => void add()}
             disabled={busy || !text.trim()}
           >
-            {busy ? '…' : 'Add'}
+            {busy ? '…' : t('ui.add')}
           </button>
           {error && <FieldError>{error}</FieldError>}
         </span>
@@ -1121,8 +1128,8 @@ function FileActions({ f }: { f: FileRef }) {
         type="button"
         className="td-files__open"
         onClick={() => openFile(f)}
-        aria-label={`Open ${f.name}`}
-        title="Open"
+        aria-label={t('ui.openFile', { name: f.name })}
+        title={t('ui.open')}
       >
         <Icon name="Eye" size={13} />
       </button>
@@ -1130,8 +1137,8 @@ function FileActions({ f }: { f: FileRef }) {
         type="button"
         className="td-files__open"
         onClick={() => openFile(f, true)}
-        aria-label={`Download ${f.name}`}
-        title="Download"
+        aria-label={t('ui.downloadFile', { name: f.name })}
+        title={t('ui.download')}
       >
         <Icon name="Download" size={13} />
       </button>
@@ -1167,7 +1174,7 @@ export function Files({
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const types = images ? IMAGE_TYPES : DOC_TYPES;
-  const kinds = images ? 'JPG or PNG' : 'PDF, JPG or PNG';
+  const kinds = images ? t('ui.kindsImages') : t('ui.kindsDocs');
   const pick = (list: FileList | null) => {
     const ok: File[] = [];
     const bad: File[] = [];
@@ -1175,7 +1182,9 @@ export function Files({
       (types.includes(f.type) && f.size <= maxMb * 1024 * 1024 ? ok : bad).push(f),
     );
     setError(
-      bad.length ? `${bad.map((f) => f.name).join(', ')}: only ${kinds} up to ${maxMb} MB` : null,
+      bad.length
+        ? t('ui.filesBad', { names: bad.map((f) => f.name).join(', '), kinds, mb: maxMb })
+        : null,
     );
     if (ok.length)
       void Promise.all(ok.map(readFile)).then((files) => onChange([...value, ...files]));
@@ -1189,7 +1198,7 @@ export function Files({
         disabled={disabled}
       >
         <Icon name="CloudUpload" size={16} />
-        {images ? 'Attach photos' : 'Attach files'}
+        {images ? t('ui.attachPhotos') : t('ui.attachFiles')}
       </button>
       <input
         ref={input}
@@ -1204,7 +1213,7 @@ export function Files({
         }}
       />
       <small className="td-files__hint">
-        {kinds} · up to {maxMb} MB per file
+        {t('ui.filesHint', { kinds, mb: maxMb })}
       </small>
       {error && <FieldError>{error}</FieldError>}
       <div className="td-files__box">
@@ -1217,7 +1226,7 @@ export function Files({
                   <button
                     type="button"
                     className="td-files__open td-files__name"
-                    title={`Open ${f.name}`}
+                    title={t('ui.openFile', { name: f.name })}
                     onClick={() => openFile(f)}
                   >
                     {f.name}
@@ -1229,7 +1238,7 @@ export function Files({
                 <button
                   type="button"
                   onClick={() => onChange(value.filter((_, j) => j !== i))}
-                  aria-label={`Remove ${f.name}`}
+                  aria-label={t('ui.removeFile', { name: f.name })}
                   disabled={disabled}
                 >
                   <Icon name="X" size={13} />
@@ -1238,7 +1247,7 @@ export function Files({
             ))}
           </ul>
         ) : (
-          <span>{images ? 'No photos attached yet' : 'No files attached yet'}</span>
+          <span>{images ? t('ui.noPhotos') : t('ui.noFiles')}</span>
         )}
       </div>
     </div>
@@ -1267,7 +1276,7 @@ export function FileInput({
         disabled={disabled}
       >
         <Icon name="CloudUpload" size={16} />
-        <span>{value?.name || 'Choose file'}</span>
+        <span>{value?.name || t('ui.chooseFile')}</span>
       </button>
       <input
         ref={input}
@@ -1290,7 +1299,7 @@ export function FileInput({
             onClick={() => onChange(null)}
             disabled={disabled}
           >
-            Remove
+            {t('ui.remove')}
           </button>
         </span>
       )}
@@ -1311,8 +1320,8 @@ export function Tree({
   value,
   onChange,
   disabled,
-  label = 'Group',
-  empty = 'No groups yet',
+  label = t('ui.group'),
+  empty = t('ui.noGroups'),
 }: {
   id?: string;
   options: TreeOption[];
@@ -1343,14 +1352,14 @@ export function Tree({
         <li key={o.id}>
           <div
             className={`td-tree__row ${value === o.id ? 'is-selected' : ''}`}
-            style={{ paddingLeft: 6 + depth * 14 }}
+            style={rtl() ? { paddingRight: 6 + depth * 14 } : { paddingLeft: 6 + depth * 14 }}
           >
             <button
               type="button"
               className="td-tree__chev"
               onClick={() => toggle(o.id)}
               disabled={!kids}
-              aria-label={open ? 'Collapse' : 'Expand'}
+              aria-label={open ? t('ui.collapse') : t('ui.expand')}
             >
               {kids && <Icon name={open ? 'ChevronDown' : 'ChevronRight'} size={13} />}
             </button>
@@ -1438,7 +1447,7 @@ export function Stepper({
     setActive(id);
   };
   return (
-    <nav className="td-stepper" aria-label="Form sections">
+    <nav className="td-stepper" aria-label={t('ui.formSections')}>
       {sections.map((s, i) => (
         <span key={s.id} className="td-stepper__item">
           {i > 0 && <Icon name="ChevronRight" size={13} className="td-stepper__sep" />}

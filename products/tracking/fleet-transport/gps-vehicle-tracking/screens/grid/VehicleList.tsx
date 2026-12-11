@@ -1,20 +1,35 @@
 // Grid View list layout (approved design's listHtml): one row per vehicle, 10 columns, plus the fuel
 // design's Fuel column after Odometer (8 Dec 2026).
 import type { ReactNode } from 'react';
+import { activeLanguage, useT } from '@iotify/ui';
 import { cardLook } from './cardLook';
 import { Indicator } from './icons';
-import { statusText, type GridVehicle } from './model';
+import { operatorText, statusText, type GridVehicle } from './model';
+import { NS, unitText, valueText } from './locales';
 import { fuelFg, fuelText } from './fuel';
 
-function Th({ children, pad = '10px 8px' }: { children: ReactNode; pad?: string }) {
+/** `pad` = [block, inline start, inline end] (logical, so the first column is on the right in Arabic). */
+function Th({ children, pad = ['10px', '8px', '8px'] }: { children: ReactNode; pad?: [string, string, string] }) {
   return (
-    <th scope="col" style={{ padding: pad, fontSize: 12, fontWeight: 700, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
+    <th scope="col" style={{ paddingBlock: pad[0], paddingInline: `${pad[1]} ${pad[2]}`, fontSize: 12, fontWeight: 700, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
       {children}
     </th>
   );
 }
 
+/** The last update: in Arabic the time (AM/PM) is kept whole after an Arabic comma. */
+const updatedText = (s: string) => {
+  const i = s.lastIndexOf(', ');
+  if (activeLanguage() !== 'ar' || i < 0) return s;
+  return (
+    <>
+      {s.slice(0, i)}، <bdi>{s.slice(i + 2)}</bdi>
+    </>
+  );
+};
+
 export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
+  const t = useT(NS);
   const hasFuel = vehicles.some((v) => v.fuel);
   return (
     <div
@@ -28,18 +43,18 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
     >
       <table style={{ width: '100%', minWidth: hasFuel ? 1280 : 1180, borderCollapse: 'collapse', fontSize: 12.5 }}>
         <thead>
-          <tr style={{ background: 'var(--stx-bg-f4f6f8, #F4F6F8)', textAlign: 'left' }}>
-            <Th pad="10px 12px">Vehicle</Th>
-            <Th>Status</Th>
-            <Th>Indicators</Th>
-            <Th>Operator</Th>
-            <Th>Speed</Th>
-            <Th>Location</Th>
-            <Th>Odometer</Th>
-            {hasFuel && <Th>Fuel</Th>}
-            <Th>Sensors</Th>
-            <Th>Vehicle status</Th>
-            <Th pad="10px 12px 10px 8px">Last update</Th>
+          <tr style={{ background: 'var(--stx-bg-f4f6f8, #F4F6F8)', textAlign: 'start' }}>
+            <Th pad={['10px', '12px', '12px']}>{t('list.vehicle')}</Th>
+            <Th>{t('list.status')}</Th>
+            <Th>{t('list.indicators')}</Th>
+            <Th>{t('list.operator')}</Th>
+            <Th>{t('list.speed')}</Th>
+            <Th>{t('list.location')}</Th>
+            <Th>{t('list.odometer')}</Th>
+            {hasFuel && <Th>{t('list.fuel')}</Th>}
+            <Th>{t('list.sensors')}</Th>
+            <Th>{t('list.vehicleStatus')}</Th>
+            <Th pad={['10px', '8px', '12px']}>{t('list.lastUpdate')}</Th>
           </tr>
         </thead>
         <tbody>
@@ -56,7 +71,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     />
                     <span style={{ display: 'flex', flexDirection: 'column', lineHeight: '15px' }}>
                       {/* The plate dark and bold, the name (call sign) light; no plate: the name leads. */}
-                      <b style={{ fontWeight: 700 }}>{v.plate !== '—' ? v.plate : v.name}</b>
+                      <b style={{ fontWeight: 700 }}><bdi className="vgl-plate">{v.plate !== '—' ? v.plate : v.name}</bdi></b>
                       <span style={{ fontSize: 11.5, color: 'var(--stx-fg-6b7685, #6B7685)' }}>{v.plate !== '—' ? v.name : '—'}</span>
                     </span>
                   </div>
@@ -104,7 +119,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                             style={{
                               position: 'absolute',
                               top: -6,
-                              right: -7,
+                              insetInlineEnd: -7,
                               minWidth: 12,
                               height: 12,
                               padding: '0 2px',
@@ -126,7 +141,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                   </div>
                 </td>
                 <td style={{ padding: '6px 8px', color: c.opFg, whiteSpace: 'nowrap' }}>
-                  {v.operator}
+                  {operatorText(v.operator)}
                 </td>
                 <td
                   style={{
@@ -136,7 +151,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {v.speed}
+                  {unitText(v.speed)}
                 </td>
                 <td
                   title={v.location}
@@ -150,7 +165,7 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                 >
                   {v.location}
                 </td>
-                <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>{v.odometer}</td>
+                <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>{unitText(v.odometer)}</td>
                 {hasFuel && (
                   <td style={{ padding: '6px 8px', fontWeight: 600, color: fuelFg(v.fuel), whiteSpace: 'nowrap' }}>
                     {fuelText(v.fuel)}
@@ -179,9 +194,9 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
                     {!c.sensors.length && <span style={{ color: 'var(--stx-fg-94a0af, #94A0AF)' }}>—</span>}
                   </div>
                 </td>
-                <td style={{ padding: '6px 8px', fontWeight: 700, color: c.vsFg }}>{v.vstatus}</td>
-                <td style={{ padding: '6px 12px 6px 8px', whiteSpace: 'nowrap', color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
-                  {v.updated}
+                <td style={{ padding: '6px 8px', fontWeight: 700, color: c.vsFg }}>{valueText(v.vstatus)}</td>
+                <td style={{ paddingBlock: '6px', paddingInline: '8px 12px', whiteSpace: 'nowrap', color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
+                  {updatedText(v.updated)}
                 </td>
               </tr>
             );

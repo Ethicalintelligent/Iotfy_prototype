@@ -37,6 +37,8 @@ import './ref.css';
 import '../shared/header-26.css';
 import { FilterCount } from '../shared/FilterCount';
 import '../shared/compact-spacing.css';
+import { useT } from '@iotify/ui';
+import { NS, authorText, historyText } from './locales';
 
 type View = 'tickets' | 'reports' | 'settings';
 type Dialog =
@@ -88,6 +90,8 @@ const inRange = (day: string, r: DateRange) => {
 };
 
 export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
+  const t = useT(NS);
+  const tx = t;
   const { data, apply } = useTicketData(companyId, readOnly);
   // The page opens on the Support Centre landing page; its links open the ticket screen.
   const [landing, setLanding] = useState(true);
@@ -218,7 +222,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   // The ticket screen shows the shell's own breadcrumb: "← Support Centre › Support Tickets"
   // (Heeba's choice). The shell's back link re-opens this same page address, so the click is
   // caught here and brings the landing page back.
-  useDetailTitle(landing ? null : 'Support Tickets');
+  useDetailTitle(landing ? null : t('page.tickets'));
   useEffect(() => {
     if (landing) return;
     const click = (e: MouseEvent) => {
@@ -261,9 +265,12 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
       veh: data.vehicles.map((v) => ({ value: v.id, label: v.plate })),
       status: [...STATUSES, 'Overdue'].map((s) => ({ value: s, label: sentence(s) })),
       cat: CATEGORIES.map((c) => ({ value: c, label: sentence(c) })),
-      prio: PRIORITIES.map((p) => ({ value: p, label: p })),
-      src: ['Manual', 'Alert'].map((s) => ({ value: s, label: s })),
-      asg: uniq(data.tickets.map((t) => t.assignee || 'Unassigned')),
+      prio: PRIORITIES.map((p) => ({ value: p, label: sentence(p) })),
+      src: ['Manual', 'Alert'].map((s) => ({ value: s, label: sentence(s) })),
+      asg: uniq(data.tickets.map((t) => t.assignee || 'Unassigned')).map((o) => ({
+        ...o,
+        label: o.value === 'Unassigned' ? sentence(o.value) : o.label,
+      })),
     };
   }, [data.tickets, data.vehicles]);
   const n = data.notifications.length;
@@ -277,20 +284,20 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
         <Dropdown
           className="tr-dd--scope"
           value={sc}
-          label="Ticket scope"
-          placeholder="My tickets"
+          label={t('bar.scope')}
+          placeholder={t('bar.mine')}
           options={[
-            { value: 'mine', label: 'My tickets' },
-            { value: 'all', label: "All users' tickets" },
+            { value: 'mine', label: t('bar.mine') },
+            { value: 'all', label: t('bar.all') },
           ]}
           onChange={(v) => setScope(v as 'mine' | 'all')}
         />
-        <div className="tr-tabs" role="tablist" aria-label="Ticket status">
+        <div className="tr-tabs" role="tablist" aria-label={t('bar.statusTabs')}>
           {(
             [
-              ['open', 'Open'],
-              ['resolved', 'Resolved'],
-              ['all', 'All'],
+              ['open', t('bar.tabOpen')],
+              ['resolved', t('bar.tabResolved')],
+              ['all', t('bar.tabAll')],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -309,8 +316,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             </button>
           ))}
         </div>
-        <span className="tr-demo" title="Ticket data is demo data">
-          Demo data
+        <span className="tr-demo" title={t('common.demoTitle')}>
+          {t('common.demo')}
         </span>
       </div>
       <div className="tr-bar__right">
@@ -321,14 +328,14 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search ticket ID, vehicle, subject"
-              aria-label="Search tickets"
+              placeholder={t('bar.search')}
+              aria-label={t('bar.searchAria')}
             />
             {q && (
               <button
                 type="button"
                 className="tr-search__x"
-                aria-label="Clear search"
+                aria-label={t('bar.clearSearch')}
                 onClick={() => setQ('')}
               >
                 <RIcon name="x" size={12} />
@@ -338,8 +345,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           <button
             type="button"
             className={`tr-fbtn${fCount || draft ? ' is-on' : ''}`}
-            title={fCount ? `Filters, ${fCount} on` : 'Filters'}
-            aria-label={fCount ? `Filters, ${fCount} on` : 'Filters'}
+            title={fCount ? t('bar.filtersOn', { n: fCount }) : t('bar.filters')}
+            aria-label={fCount ? t('bar.filtersOn', { n: fCount }) : t('bar.filters')}
             aria-expanded={!!draft}
             onClick={() => setDraft(draft ? null : filters)}
           >
@@ -349,8 +356,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           <button
             type="button"
             className={`tr-ibtn${view === 'reports' ? ' is-on' : ''}`}
-            title="Reports"
-            aria-label="Reports"
+            title={t('bar.reports')}
+            aria-label={t('bar.reports')}
             aria-pressed={view === 'reports'}
             onClick={() => setView(view === 'reports' ? 'tickets' : 'reports')}
           >
@@ -360,8 +367,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             <button
               type="button"
               className={`tr-ibtn${view === 'settings' ? ' is-on' : ''}`}
-              title="Settings"
-              aria-label="Settings"
+              title={t('bar.settings')}
+              aria-label={t('bar.settings')}
               aria-pressed={view === 'settings'}
               onClick={() => {
                 setView(view === 'settings' ? 'tickets' : 'settings');
@@ -375,19 +382,19 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             <button
               type="button"
               className={`tr-ibtn${bell ? ' is-on' : ''}`}
-              title="Notifications"
+              title={t('bar.notifications')}
               aria-haspopup="true"
               aria-expanded={bell}
-              aria-label={`Notifications: ${n} new`}
+              aria-label={t('bar.notificationsNew', { n })}
               onClick={() => setBell((b) => !b)}
             >
               <RIcon name="bell" size={14} />
               {n > 0 && <em>{n > 9 ? '9+' : n}</em>}
             </button>
             {bell && (
-              <div className="tr-bellpop" role="dialog" aria-label="Notifications">
+              <div className="tr-bellpop" role="dialog" aria-label={t('bar.notifications')}>
                 <div className="tr-bellpop__head">
-                  <b>Notifications ({n})</b>
+                  <b>{t('bar.notificationsN', { n })}</b>
                   {n > 0 && !data.readOnly && (
                     <button
                       type="button"
@@ -396,13 +403,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                         apply({ kind: 'seen' }).then(
                           () => {
                             setBell(false);
-                            toast('All notifications marked as read');
+                            toast(t('bar.allRead'));
                           },
                           (msg: string) => toast(msg, true),
                         )
                       }
                     >
-                      Mark all as read
+                      {t('bar.markAllRead')}
                     </button>
                   )}
                 </div>
@@ -428,9 +435,9 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                             </span>
                             <span>
                               <b>
-                                {shortId(e.ticket_id)} · {e.author}
+                                {shortId(e.ticket_id)} · {authorText(e.author)}
                               </b>
-                              <span>{e.body}</span>
+                              <span>{historyText(e.body)}</span>
                               <small>{whenShort(e.created_at)}</small>
                             </span>
                           </button>
@@ -443,7 +450,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                     <span className="tr-empty__icon">
                       <RIcon name="inbox" size={18} />
                     </span>
-                    You are up to date
+                    {t('bar.upToDate')}
                   </div>
                 )}
               </div>
@@ -457,7 +464,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             onClick={() => setDialog({ kind: 'form', ticket: null })}
           >
             <RIcon name="plus" size={14} />
-            <span>Create support ticket</span>
+            <span>{t('bar.create')}</span>
           </button>
         )}
       </div>
@@ -466,14 +473,14 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
 
   const filterPop = draft && (
     <div className="tr-filter">
-      <div className="tr-filter__box" role="dialog" aria-label="Ticket Filters" ref={filterBox}>
+      <div className="tr-filter__box" role="dialog" aria-label={t('filter.title')} ref={filterBox}>
         <div className="tr-filter__head">
-          <span>Ticket Filters</span>
+          <span>{t('filter.title')}</span>
           <button
             type="button"
             className="tr-x"
-            title="Close"
-            aria-label="Close"
+            title={t('common.close')}
+            aria-label={t('common.close')}
             onClick={() => setDraft(null)}
           >
             <RIcon name="x" size={14} />
@@ -483,13 +490,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           <div className="tr-filter__col">
             <DateFilter
               icon="calendar"
-              title="Created date"
+              title={t('filter.created')}
               value={fd.created}
               onChange={(r) => setFd({ created: r })}
             />
             <DateFilter
               icon="calendar"
-              title="Updated date"
+              title={t('filter.updated')}
               value={fd.updated}
               onChange={(r) => setFd({ updated: r })}
             />
@@ -499,25 +506,30 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               <span className="tr-ficon">
                 <RIcon name="hash" size={14} />
               </span>
-              <span className="tr-flabel">Ticket ID</span>
+              <span className="tr-flabel">{t('filter.ticketId')}</span>
               <input
                 value={fd.id}
                 onChange={(e) => setFd({ id: e.target.value })}
-                placeholder="e.g. TKT-1054"
-                aria-label="Ticket ID"
+                placeholder={t('filter.idPlaceholder')}
+                aria-label={t('filter.ticketId')}
               />
             </div>
             {(
               [
-                ['req', 'user', 'Requested by', 'All requesters', 'Search requester'],
-                ['veh', 'truck', 'Vehicle', 'All vehicles', 'Search vehicle'],
-                ['status', 'status', 'Status', 'All statuses', 'Search status'],
-                ['cat', 'tag', 'Category', 'All categories', 'Search category'],
-                ['prio', 'flag', 'Priority', 'All priorities', 'Search priority'],
-                ['src', 'siren', 'Source', 'All sources', 'Search source'],
-                ['asg', 'user', 'Assigned to', 'Everyone', 'Search assignee'],
+                ['req', 'user'],
+                ['veh', 'truck'],
+                ['status', 'status'],
+                ['cat', 'tag'],
+                ['prio', 'flag'],
+                ['src', 'siren'],
+                ['asg', 'user'],
               ] as const
-            ).map(([k, icon, label, all, search]) => (
+            )
+              .map(
+                ([k, icon]) =>
+                  [k, icon, t(`filter.${k}`), t(`filter.${k}All`), t(`filter.${k}Search`)] as const,
+              )
+              .map(([k, icon, label, all, search]) => (
               <div key={k} className="tr-frow">
                 <span className="tr-ficon">
                   <RIcon name={icon} size={14} />
@@ -541,7 +553,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             className="tr-btn tr-btn--ghost"
             onClick={() => setDraft(NO_FILTERS)}
           >
-            Reset
+            {t('common.reset')}
           </button>
           <button
             type="button"
@@ -551,7 +563,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               setDraft(null);
             }}
           >
-            Apply
+            {t('common.apply')}
           </button>
         </div>
       </div>
@@ -559,14 +571,14 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   );
 
   const side = (
-    <section className="tr-card tr-side" aria-label="Tickets">
+    <section className="tr-card tr-side" aria-label={t('list.label')}>
       <div className="tr-side__head">
-        <div className="tr-reads" role="tablist" aria-label="Read status">
+        <div className="tr-reads" role="tablist" aria-label={t('list.readStatus')}>
           {(
             [
-              ['all', 'All Tickets'],
-              ['unread', 'Unread'],
-              ['read', 'Read'],
+              ['all', t('list.all')],
+              ['unread', t('list.unread')],
+              ['read', t('list.read')],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -582,7 +594,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           ))}
         </div>
         {sc === 'all' && !data.loading && !base.some((t) => !isMine(t)) && (
-          <span className="tr-note">No other users' tickets yet.</span>
+          <span className="tr-note">{t('list.noOthers')}</span>
         )}
       </div>
       <div className="tr-list" role="list">
@@ -591,7 +603,9 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             className={`tr-empty${data.error ? ' is-error' : ''}`}
             role={data.error ? 'alert' : undefined}
           >
-            {data.error ? `Tickets could not be loaded: ${data.error}` : 'Loading tickets…'}
+            {data.error
+              ? t('common.couldNotLoad', { error: data.error })
+              : t('common.loading')}
           </div>
         ) : list.length ? (
           list.map((t) => {
@@ -614,13 +628,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                   }}
                 >
                   <div className="tr-item__row">
-                    {nNew > 0 && <span className="tr-dot" role="img" aria-label="Unread ticket" />}
+                    {nNew > 0 && <span className="tr-dot" role="img" aria-label={tx('list.unreadTicket')} />}
                     <span className="tr-item__id">{shortId(t.id)}</span>
-                    {sc === 'all' && isMine(t) && <span className="tr-own">My ticket</span>}
+                    {sc === 'all' && isMine(t) && <span className="tr-own">{tx('list.myTicket')}</span>}
                     {nNew > 0 && (
                       <span
                         className="tr-replies"
-                        title={nNew === 1 ? '1 new update' : `${nNew} new updates`}
+                        title={nNew === 1 ? tx('list.newUpdate') : tx('list.newUpdates', { n: nNew })}
                       >
                         <RIcon name="msg" size={10} stroke={2.4} />
                         {nNew}
@@ -633,10 +647,12 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                   </span>
                   <div className="tr-item__row tr-item__row--foot">
                     <span className="tr-item__meta">
-                      <span className={`tr-prio tone-${pt}`}>{t.priority}</span>
-                      <span>· {t.plate}</span>
+                      <span className={`tr-prio tone-${pt}`}>{sentence(t.priority)}</span>
+                      <span>
+                        · <bdi>{t.plate}</bdi>
+                      </span>
                       {t.source === 'Alert' && <RIcon name="siren" size={11} />}
-                      {t.overdue && <span className="tr-late">· Overdue</span>}
+                      {t.overdue && <span className="tr-late">{tx('list.overdue')}</span>}
                     </span>
                     <StatusPill status={t.status} small />
                   </div>
@@ -649,10 +665,10 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             <span className="tr-empty__icon">
               <RIcon name="inbox" size={18} />
             </span>
-            <b>No tickets found</b>
+            <b>{t('list.noneTitle')}</b>
             {q || fCount || read !== 'all' || tab !== 'all'
-              ? 'Try another search or filter.'
-              : 'Tickets you raise will show here.'}
+              ? t('list.tryAnother')
+              : t('list.willShow')}
           </div>
         )}
       </div>
@@ -699,11 +715,11 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                         kind: 'form',
                         ticket: null,
                         preset: {
-                          subject: `Follow-up: ${t.subject}`.slice(0, 120),
+                          subject: tx('followUp.subject', { subject: t.subject }).slice(0, 120),
                           asset_id: t.asset_id ?? '',
                           category: t.category,
                           priority: t.priority ?? 'Medium',
-                          description: `Follow-up to ${shortId(t.id)}.`,
+                          description: tx('followUp.description', { id: shortId(t.id) }),
                         },
                       })
                     }
@@ -724,8 +740,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                   <span className="tr-empty__icon">
                     <RIcon name="msg" size={18} />
                   </span>
-                  <b>Select a ticket</b>
-                  Choose a ticket from the list to see the conversation and its details.
+                  <b>{t('list.selectTitle')}</b>
+                  {t('list.selectText')}
                 </div>
               )}
             </div>
@@ -773,13 +789,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             setSelected(id);
             toast(
               ids.length > 1
-                ? `${ids.length} tickets created: ${ids.map(shortId).join(', ')}`
-                : `${shortId(id)} created`,
+                ? t('toast.createdMany', { n: ids.length, ids: ids.map(shortId).join(', ') })
+                : t('toast.created', { id: shortId(id) }),
             );
           }}
           onSaved={(t) => {
             closeDialog();
-            toast(`${shortId(t.id)} saved`);
+            toast(tx('toast.saved', { id: shortId(t.id) }));
           }}
         />
       )}
@@ -792,7 +808,9 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           onDone={() => {
             closeDialog();
             toast(
-              `${shortId(dialog.ticket.id)}${dialog.note === 'resolve' ? ' resolved' : ' reopened'}`,
+              t(dialog.note === 'resolve' ? 'toast.resolved' : 'toast.reopened', {
+                id: shortId(dialog.ticket.id),
+              }),
             );
           }}
         />
@@ -805,7 +823,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           onDone={() => {
             if (selected === dialog.ticket.id) setSelected(null);
             closeDialog();
-            toast(`${shortId(dialog.ticket.id)} deleted`);
+            toast(t('toast.deleted', { id: shortId(dialog.ticket.id) }));
           }}
         />
       )}

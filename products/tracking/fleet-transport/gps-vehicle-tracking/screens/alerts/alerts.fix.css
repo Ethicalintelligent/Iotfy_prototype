@@ -981,3 +981,76 @@
 .st-alerts .vt-back__title {
   text-transform: none;
 }
+
+/* ---------------- Arabic, right to left (10 Dec 2026): every rule only under [dir='rtl'] ----------------
+   The table's columns, the list / side columns and the pager follow the direction by themselves; maps stay left to
+   right. The filter pop-up opens from the filter button's side (it is on the left now). */
+[dir='rtl'] .st-alerts .td-afilter {
+  right: auto;
+  left: 0;
+}
+[dir='rtl'] .st-alerts .hf-field {
+  text-align: right;
+}
+[dir='rtl'] .st-alerts .hf-pop {
+  left: auto;
+  right: 0;
+}
+[dir='rtl'] .st-alerts .hf-sel svg:last-child {
+  margin-left: 0;
+  margin-right: auto;
+}
+[dir='rtl'] .st-alerts .td-afilter .td-afilter__tree .td-check {
+  padding: 0 4px 0 8px;
+}
+[dir='rtl'] .st-alerts .td-afilter .td-afilter__tree .td-check.is-all {
+  padding-left: 8px;
+  padding-right: 30px;
+}
+[dir='rtl'] .st-alerts .td-afilter .td-afilter__tree .td-check.is-leaf {
+  padding-left: 8px;
+  padding-right: 56px;
+}
+[dir='rtl'] .st-alerts .td-afilter .td-afilter__tree .td-check.is-all > small {
+  right: auto;
+  left: 8px;
+}
+[dir='rtl'] .st-alerts .td-afilter .td-afilter__tree .td-afilter__group-head {
+  padding-left: 0;
+  padding-right: 4px;
+}
+[dir='rtl'] .st-alerts .td-afilter .td-afilter__tree .td-afilter__group-head > small {
+  padding-right: 0;
+  padding-left: 8px;
+}
+[dir='rtl'] .st-alerts .td-tpage__demo {
+  margin-left: 0;
+  margin-right: auto;
+}
+/* figures keep their order; plates, times and coordinates stay left to right inside the right-to-left table */
+[dir='rtl'] .st-alerts :is(.td-alerts__plate, .td-alerts__time) {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: right;
+}
+[dir='rtl'] .st-alerts :is(.td-alerts__litres, .td-alerts__value) {
+  text-align: left;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] .st-alerts .td-alerts__levels {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* the alert map's pin label reads right to left (the map itself is left to right) */
+[dir='rtl'] .st-alerts .td-marker__tip {
+  direction: rtl;
+  text-align: right;
+}
+/* directional icons: the tree's collapsed-group chevron points the reading way */
+[dir='rtl'] .st-alerts .td-afilter__twist[aria-expanded='false'] svg {
+  transform: scaleX(-1);
+}
+/* pager arrows point the reading way (First / Back to the right, Next / Last to the left) */
+[dir='rtl'] .st-alerts .td-mg__step svg {
+  transform: scaleX(-1);
+}

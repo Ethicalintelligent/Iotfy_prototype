@@ -1,0 +1,45 @@
+/* Manage in Arabic (right-to-left). Hand-written; every rule only under [dir='rtl'], so English
+   is unchanged. manage.css is generated and never edited. */
+
+/* Add / edit / view drawers slide in from the left. */
+[dir='rtl'] .st-manage .td-drawerx__panel {
+  inset: 0 auto 0 0;
+  animation-name: vm-rtl-slide;
+}
+@keyframes vm-rtl-slide {
+  0% {
+    transform: translate(-40px);
+    opacity: 0.4;
+  }
+}
+
+/* Directional chevrons point the reading way. */
+[dir='rtl'] .st-manage .td-mg__step svg,
+[dir='rtl'] .st-manage .td-mg__menu-more,
+[dir='rtl'] .st-manage .td-mg__menu-back svg,
+[dir='rtl'] .st-manage .td-stepper__sep,
+[dir='rtl'] .st-manage .td-tree__chev svg,
+[dir='rtl'] .st-manage .td-mg__group button svg,
+[dir='rtl'] .st-manage .td-gpick__head > svg {
+  transform: scaleX(-1);
+}
+
+/* Grouped rows indent from the right. */
+[dir='rtl'] .st-manage .td-mg__group button {
+  padding-left: 14px;
+  padding-right: calc(14px + var(--mg-level, 0) * 22px);
+}
+[dir='rtl'] .st-manage .td-mg__group button {
+  left: auto;
+  right: 0;
+  text-align: right;
+}
+[dir='rtl'] .st-manage .td-files__box li .td-files__name {
+  text-align: right;
+}
+
+/* Numbers (also negative placeholders such as "-20") keep their order; text stays at the start. */
+[dir='rtl'] .st-manage input[type='number'] {
+  direction: ltr;
+  text-align: right;
+}

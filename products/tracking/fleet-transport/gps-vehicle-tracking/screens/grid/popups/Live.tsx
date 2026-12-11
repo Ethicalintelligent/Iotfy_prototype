@@ -14,7 +14,9 @@ import { MS_PER_EVENT } from '../../shared/playback';
 import { FilterCount } from '../../shared/FilterCount';
 import { dateRangeText, fmtLocalDate } from '../../shared/time';
 import { Frame, type PopupKind } from './Frame';
-import { isUnassigned } from '../model';
+import { isUnassigned, statusText } from '../model';
+import { intlLocale } from '@iotify/ui';
+import { isArabic, pt } from './locales';
 import { VehPanel, type DateItem } from './VehPanel';
 import {
   I,
@@ -73,22 +75,22 @@ function MapStats({
     <div className="pp-mstats" ref={stopMap}>
       {!only && (
         <span>
-          <em>Distance:</em> <b>{d} km</b>
+          <em>{pt('live.distance')}</em> <b>{pt('live.km', { n: d })}</b>
         </span>
       )}
       {show('Idle') && (
         <span>
-          <em>Idle count:</em> <b>{idle}</b>
+          <em>{pt('live.idleCount')}</em> <b>{idle}</b>
         </span>
       )}
       {show('Stopped') && (
         <span>
-          <em>Stop count:</em> <b>{stops}</b>
+          <em>{pt('live.stopCount')}</em> <b>{stops}</b>
         </span>
       )}
       {only && over != null && show('Overspeed') && (
         <span>
-          <em>Overspeed count:</em> <b>{over}</b>
+          <em>{pt('live.overCount')}</em> <b>{over}</b>
         </span>
       )}
       {/* 10 Dec 2026 (Heeba): no Max speed chip on the map */}
@@ -114,6 +116,9 @@ function dayPlan(v: PV, c: [number, number], day: string) {
 /* ================================================================ History Filter (prototype openHF) */
 const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const hfFmt = fmtLocalDate;
+/** The calendar's month caption ("December 2026"; Arabic month name in Arabic). */
+const monthCaption = (y: number, mo: number) =>
+  isArabic() ? new Date(y, mo, 1).toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' }) : `${MONL[mo]} ${y}`;
 const hf12 = (hm: string) => {
   const h = +hm.slice(0, 2);
   return pad(h % 12 || 12) + ':' + hm.slice(3, 5) + ' ' + (h >= 12 ? 'PM' : 'AM');
@@ -188,7 +193,7 @@ function TimeSelect({ value, onChange, cls }: { value: string; onChange: (v: str
       {/* The styled list over the box, not the browser's own (bug sheet 4 Dec 2026, #10). */}
       <Dropdown
         className={'td-ddl--ghost ' + cls}
-        aria-label={cls === 'hf-tt' ? 'To time' : 'From time'}
+        aria-label={pt(cls === 'hf-tt' ? 'live.toTime' : 'live.fromTime')}
         value={value}
         onChange={onChange}
         options={opts.map((o) => ({ value: o, label: hf12(o) }))}
@@ -246,7 +251,7 @@ function HFCalendar({ F, onDone }: { F: HFState; onDone: (r: Range) => void }) {
         setS({ ...s, which: w, view: new Date(b0.getFullYear(), b0.getMonth(), 1) });
       }}
     >
-      <span>{w === 'from' ? 'From date' : 'To date'}</span>
+      <span>{pt(w === 'from' ? 'live.fromDate' : 'live.toDate')}</span>
       <b>
         <I d={IC.cal2} size={14} />
         {hfFmt(w === 'from' ? s.from : s.to)}
@@ -254,33 +259,31 @@ function HFCalendar({ F, onDone }: { F: HFState; onDone: (r: Range) => void }) {
     </label>
   );
   return (
-    <div className="hf-pop ph-cal" role="dialog" aria-label="Choose dates">
+    <div className="hf-pop ph-cal" role="dialog" aria-label={pt('live.chooseDates')}>
       <div className="hf-row">
         {label('from')}
         {label('to')}
       </div>
       <div className="hf-row">
         <label>
-          <span>From time</span>
+          <span>{pt('live.fromTime')}</span>
           <TimeSelect cls="hf-ft" value={s.ft} onChange={(ft) => setS({ ...s, ft })} />
         </label>
         <label>
-          <span>To time</span>
+          <span>{pt('live.toTime')}</span>
           <TimeSelect cls="hf-tt" value={s.tt} onChange={(tt) => setS({ ...s, tt })} />
         </label>
       </div>
       <div className="hf-cal">
         <div className="hf-mh">
-          <button type="button" className="hf-nav" aria-label="Previous month" onClick={() => setS({ ...s, view: new Date(y, mo - 1, 1) })}>
+          <button type="button" className="hf-nav" aria-label={pt('live.prevMonth')} onClick={() => setS({ ...s, view: new Date(y, mo - 1, 1) })}>
             <I d={IC.chevL} size={14} />
           </button>
-          <b>
-            {MONL[mo]} {y}
-          </b>
+          <b>{monthCaption(y, mo)}</b>
           <button
             type="button"
             className="hf-nav"
-            aria-label="Next month"
+            aria-label={pt('live.nextMonth')}
             disabled={new Date(y, mo + 1, 1) > today}
             onClick={() => setS({ ...s, view: new Date(y, mo + 1, 1) })}
           >
@@ -288,8 +291,8 @@ function HFCalendar({ F, onDone }: { F: HFState; onDone: (r: Range) => void }) {
           </button>
         </div>
         <div className="hf-wk">
-          {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((w) => (
-            <span key={w}>{w}</span>
+          {['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'].map((w) => (
+            <span key={w}>{pt('live.wk.' + w)}</span>
           ))}
         </div>
         <div className="hf-days">
@@ -315,10 +318,10 @@ function HFCalendar({ F, onDone }: { F: HFState; onDone: (r: Range) => void }) {
       <div className="hf-foot">
         <small>
           {s.picks === 1
-            ? 'Pick the end date (up to 7 days)'
+            ? pt('live.pickEnd')
             : iso(s.from) === iso(s.to)
-              ? 'Single date · pick another for a range'
-              : Math.round((+s.to - +s.from) / 864e5) + 1 + ' days selected'}
+              ? pt('live.single')
+              : pt('live.daysSelected', { n: Math.round((+s.to - +s.from) / 864e5) + 1 })}
         </small>
         <button
           type="button"
@@ -327,10 +330,10 @@ function HFCalendar({ F, onDone }: { F: HFState; onDone: (r: Range) => void }) {
             setS({ from: today, to: today, ft: '00:00', tt: '23:59', picks: 0, which: 'from', view: new Date(today.getFullYear(), today.getMonth(), 1) })
           }
         >
-          Clear
+          {pt('live.clear')}
         </button>
         <button type="button" className="hf-done" onClick={() => onDone({ from: s.from, to: s.to, ft: s.ft, tt: s.tt })}>
-          Done
+          {pt('live.done')}
         </button>
       </div>
     </div>
@@ -389,8 +392,8 @@ function HistoryFilter({
         ref={stopEl}
         type="button"
         className={`ph-fbtn${count > 0 ? ' is-on' : ''}`}
-        title={count > 0 ? `History filter (${count} applied)` : 'History filter'}
-        aria-label="History filter"
+        title={count > 0 ? pt('live.hfTitleN', { n: count }) : pt('live.hf')}
+        aria-label={pt('live.hf')}
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
@@ -398,35 +401,35 @@ function HistoryFilter({
         <FilterCount n={count} />
       </button>
       {open && (
-        <div className="ph-filter" role="dialog" aria-label="History Filter" ref={stopEl}>
+        <div className="ph-filter" role="dialog" aria-label={pt('live.hfDialog')} ref={stopEl}>
           <div className="ph-hd">
-            <span>History Filter</span>
-            <button type="button" className="ph-x" title="Close" aria-label="Close filter" onClick={close}>
+            <span>{pt('live.hfDialog')}</span>
+            <button type="button" className="ph-x" title={pt('live.close')} aria-label={pt('live.closeFilter')} onClick={close}>
               <I d={IC.close} size={14} />
             </button>
           </div>
-          <PhRow icon={IC.user} label="Operator">
+          <PhRow icon={IC.user} label={pt('live.operator')}>
             <label className="ph-sel">
-              <span className={F.op ? '' : 'ph-ph'}>{F.op || 'Select operator'}</span>
+              <span className={F.op ? '' : 'ph-ph'}>{F.op || pt('live.selectOperator')}</span>
               <I d={IC.chev} size={13} />
               <Dropdown
                 className="td-ddl--ghost ph-op"
-                aria-label="Operator"
-                placeholder="Select operator"
+                aria-label={pt('live.operator')}
+                placeholder={pt('live.selectOperator')}
                 value={F.op}
                 onChange={(op) => setF({ ...F, op })}
                 options={ops.map((o) => ({ value: o, label: o }))}
               />
             </label>
           </PhRow>
-          <PhRow icon={IC.cal2} label="Date" />
-          <div className="ph-seg" role="radiogroup" aria-label="Date">
+          <PhRow icon={IC.cal2} label={pt('live.date')} />
+          <div className="ph-seg" role="radiogroup" aria-label={pt('live.date')}>
             {(
               [
-                ['today', 'Today'],
-                ['yesterday', 'Yesterday'],
-                ['last7', 'Last 7 days'],
-                ['custom', 'Custom'],
+                ['today', pt('live.today')],
+                ['yesterday', pt('live.yesterday')],
+                ['last7', pt('live.last7')],
+                ['custom', pt('live.custom')],
               ] as const
             ).map(([m, t]) => (
               <button
@@ -452,11 +455,11 @@ function HistoryFilter({
               type="button"
               className={'hf-field ph-field' + (cal ? ' open' : '')}
               disabled={F.mode !== 'custom'}
-              title={F.mode === 'custom' ? undefined : 'Pick Custom to change the dates'}
+              title={F.mode === 'custom' ? undefined : pt('live.pickCustom')}
               onClick={() => F.mode === 'custom' && setCal(!cal)}
             >
               <I d={IC.cal2} size={15} />
-              <span>{hfFieldText(r)}</span>
+              <bdi>{hfFieldText(r)}</bdi>
               <I d={IC.chev} size={14} />
             </button>
             {cal && (
@@ -469,23 +472,23 @@ function HistoryFilter({
               />
             )}
           </div>
-          <PhRow icon={IC.clock} label="Stop limit">
+          <PhRow icon={IC.clock} label={pt('live.stopLimit')}>
             <label className="ph-sel ph-stop">
               <b>{F.stop}</b>
-              <em>min</em>
+              <em>{pt('live.min')}</em>
               <I d={IC.chev} size={13} />
               <Dropdown
                 className="td-ddl--ghost ph-st"
-                aria-label="Stop limit"
+                aria-label={pt('live.stopLimit')}
                 searchable={false}
                 fit
                 value={String(F.stop)}
                 onChange={(n) => setF({ ...F, stop: +n })}
-                options={[0, 3, 5, 10, 15, 20, 30, 60].map((n) => ({ value: String(n), label: `${n} min` }))}
+                options={[0, 3, 5, 10, 15, 20, 30, 60].map((n) => ({ value: String(n), label: pt('live.nMin', { n }) }))}
               />
             </label>
           </PhRow>
-          <PhRow icon={IC.activity} label="Vehicle status" />
+          <PhRow icon={IC.activity} label={pt('live.vehicleStatus')} />
           <div className="ph-chips">
             {STATUSES.map((x) => {
               const on = F.st.includes(x);
@@ -498,7 +501,7 @@ function HistoryFilter({
                   data-s={x}
                   onClick={() => setF({ ...F, st: on ? F.st.filter((y) => y !== x) : [...F.st, x] })}
                 >
-                  {x}
+                  {statusText(x)}
                 </button>
               );
             })}
@@ -512,7 +515,7 @@ function HistoryFilter({
                 setF({ ...F, mode: 'today', op: '', stop: 0, st: [...STATUSES] });
               }}
             >
-              Reset
+              {pt('live.reset')}
             </button>
             <button
               type="button"
@@ -522,7 +525,7 @@ function HistoryFilter({
                 onSubmit(rangeOf(F, F.mode));
               }}
             >
-              Submit
+              {pt('live.submit')}
             </button>
           </div>
         </div>
@@ -612,7 +615,7 @@ export function LivePopup({
         layers.push(
           L.marker(live.back[Math.floor(((k + 0.5) * (live.back.length - 2)) / n)]!, { icon: stopIcon() })
             .addTo(map)
-            .bindTooltip('Stop ' + (k + 1)),
+            .bindTooltip(pt('live.stop', { n: k + 1 })),
         );
       const bb0 = L.latLngBounds(live.back);
       const fitOpt = { paddingTopLeft: [60, 60] as L.PointTuple, paddingBottomRight: [60, 150] as L.PointTuple, maxZoom: 16 };
@@ -720,18 +723,18 @@ export function LivePopup({
     layers.push(
       L.circleMarker(pts[0]!, { radius: 7, color: '#fff', weight: 3, fillColor: '#009863', fillOpacity: 1 })
         .addTo(map)
-        .bindTooltip('Start · ' + timeAt(0)),
+        .bindTooltip(pt('live.start', { t: timeAt(0) })),
     );
     layers.push(
       L.circleMarker(pts[pts.length - 1]!, { radius: 7, color: '#fff', weight: 3, fillColor: '#F90507', fillOpacity: 1 })
         .addTo(map)
-        .bindTooltip('End · ' + timeAt(pts.length - 1)),
+        .bindTooltip(pt('live.end', { t: timeAt(pts.length - 1) })),
     );
     plan.stopIdx.forEach((si, sk) =>
       layers.push(
         L.marker(pts[si]!, { icon: stopIcon() })
           .addTo(map)
-          .bindTooltip('Stop ' + (sk + 1) + ' · ' + timeAt(si)),
+          .bindTooltip(pt('live.stopAt', { n: sk + 1, t: timeAt(si) })),
       ),
     );
     const mk = pinMarker(pts[0]!, v, false, { zIndexOffset: 1000 }).addTo(map);
@@ -789,8 +792,8 @@ export function LivePopup({
       <button
         type="button"
         className="pp-tl-back"
-        title="Back to start"
-        aria-label="Back to start"
+        title={pt('live.backToStart')}
+        aria-label={pt('live.backToStart')}
         onClick={() => {
           setOn(false);
           setIdx(0);
@@ -798,14 +801,14 @@ export function LivePopup({
       >
         <I d={IC.back} size={15} />
       </button>
-      <button type="button" className="pp-tl-play" title={on ? 'Pause' : 'Play'} aria-label={on ? 'Pause' : 'Play'} onClick={play}>
+      <button type="button" className="pp-tl-play" title={pt(on ? 'live.pause' : 'live.play')} aria-label={pt(on ? 'live.pause' : 'live.play')} onClick={play}>
         <I d={on ? IC.pauseT : IC.playT} size={17} />
       </button>
       <b className="pp-tl-now">{timeAt(idx)}</b>
       <div className="pp-tl-track">
         <i className="pp-tl-fill" style={{ width: fill + '%' }} />
         <span className="pp-tl-thumb" style={{ left: fill + '%' }} />
-        <input type="range" min={0} max={last} value={idx} aria-label="Playback position" onChange={(e) => setIdx(+e.target.value)} />
+        <input type="range" min={0} max={last} value={idx} aria-label={pt('live.position')} onChange={(e) => setIdx(+e.target.value)} />
       </div>
       <span className="pp-tl-end">{timeAt(last)}</span>
       <div className="pp-tl-spd">
@@ -822,7 +825,7 @@ export function LivePopup({
       kind={hist ? 'history' : 'live'}
       head={v}
       icon={<I d={hist ? IC.history : IC.send} size={14} />}
-      title={hist ? 'Track History' : 'Live Tracking'}
+      title={pt(hist ? 'live.trackHistory' : 'live.liveTracking')}
       extra={
         <>
           <span className="pp-hchip">
@@ -830,18 +833,18 @@ export function LivePopup({
           </span>
           {figures && (
             // 10 Dec 2026 (Heeba): the mini map's three figures in the header, as on the mini map
-            <span className="pp-figs" aria-label="Figures">
-              <span title="Distance">
+            <span className="pp-figs" aria-label={pt('live.figures')}>
+              <span title={pt('live.figDistance')}>
                 <Icon name="Route" size={13} />
-                {figures.distance}
+                <bdi>{figures.distance}</bdi>
               </span>
-              <span title="Running time">
+              <span title={pt('live.figRunning')}>
                 <Icon name="Clock" size={13} />
-                {figures.running}
+                <bdi>{figures.running}</bdi>
               </span>
-              <span title="Speed" className={(hist ? hs : liveSpd) > OVERSPEED_KMH ? 'is-warn' : ''}>
+              <span title={pt('live.figSpeed')} className={(hist ? hs : liveSpd) > OVERSPEED_KMH ? 'is-warn' : ''}>
                 <Icon name="Gauge" size={13} />
-                {hist ? hs : liveSpd} km/h
+                {pt('live.kmh', { n: hist ? hs : liveSpd })}
               </span>
             </span>
           )}
@@ -867,12 +870,12 @@ export function LivePopup({
               {noTx ? (
                 <>
                   <I d={IC.wifioff} size={15} />
-                  Last known position
+                  {pt('live.lastKnown')}
                 </>
               ) : (
                 <>
                   <i className="dot" />
-                  Live
+                  {pt('live.live')}
                 </>
               )}
             </span>
@@ -925,7 +928,7 @@ export function LivePopup({
                 setHFrom(iso(r.from) + 'T' + r.ft);
                 setHTo(iso(r.to) + 'T' + r.tt);
                 setHDay(null);
-                toast('History filter applied (demo)');
+                toast(pt('live.applied'));
               }}
             />
           </>

@@ -18,6 +18,7 @@ import {
   usePopover,
 } from './kit';
 import { positionAttrs } from './rows';
+import { T, isRtl, val } from '../locales';
 
 export const NO_QUERY = '';
 
@@ -43,10 +44,10 @@ export function VehiclePicker({ id: e, label, groups, selected, allIds, onChange
     p = allIds.filter((v?: any) => selected.has(v)).length,
     h =
       p === allIds.length
-        ? `All ${label.toLowerCase()}s (${formatNumber(p)})`
+        ? T('filter.allVehicles', { n: formatNumber(p) })
         : p
-          ? `${formatNumber(p)} selected`
-          : `Select ${label}`,
+          ? T('common.selectedN', { n: formatNumber(p) })
+          : T('filter.selectVehicle'),
     A = () => {
       const v = a.current?.getBoundingClientRect();
       if (!v) return;
@@ -54,7 +55,7 @@ export function VehiclePicker({ id: e, label, groups, selected, allIds, onChange
         g = v.top - 12,
         E = y >= 340 || y >= g;
       f({
-        left: Math.max(8, Math.min(v.left, document.documentElement.clientWidth - 280)),
+        left: Math.max(8, Math.min(isRtl() ? v.right - 280 : v.left, document.documentElement.clientWidth - 280)),
         ...(E
           ? {
               top: v.bottom + 4,
@@ -128,19 +129,16 @@ export function VehiclePicker({ id: e, label, groups, selected, allIds, onChange
             <TreeChecklist
               id={`${e}-tree`}
               hideLabel={true}
-              label={`${label}s`}
-              placeholder={`Search ${label.toLowerCase()}s...`}
+              label={T('filter.vehicles')}
+              placeholder={T('filter.searchVehicles')}
               groups={groups}
               selected={selected}
               onChange={onChange}
             />
             <div className="td-msel__foot">
-              <span>
-                {formatNumber(p)}
-                {' selected'}
-              </span>
+              <span>{T('common.selectedN', { n: formatNumber(p) })}</span>
               <button type="button" className="td-btn td-btn--primary" onClick={() => f(null)}>
-                Done
+                {T('common.done')}
               </button>
             </div>
           </div>,
@@ -211,7 +209,7 @@ export function VehicleFilterPanel({
     z = useMemo<any>(() => {
       const se = new Map<any, any>();
       for (const R of markers) {
-        const ue = R.group || `All ${k}`;
+        const ue = R.group || T('filter.allGroup');
         se.set(ue, [...(se.get(ue) ?? []), R]);
       }
       return [...se.entries()]
@@ -251,16 +249,13 @@ export function VehicleFilterPanel({
         <span className="td-badge tone-brand" aria-hidden="true">
           <Icon name="Activity" size={15} />
         </span>
-        <label htmlFor={`td-trkf-${e}-status`}>
-          {entity}
-          {' Status'}
-        </label>
+        <label htmlFor={`td-trkf-${e}-status`}>{T('filter.vehicleStatus')}</label>
         <MultiSelect
           id={`td-trkf-${e}-status`}
           value={S}
-          placeholder={`Select ${entity.toLowerCase()} Status`}
-          searchPlaceholder={`Search ${entity.toLowerCase()} status...`}
-          aria-label={`${entity} Status`}
+          placeholder={T('filter.selectVehicleStatus')}
+          searchPlaceholder={T('filter.searchVehicleStatus')}
+          aria-label={T('filter.vehicleStatus')}
           onChange={W}
           options={statuses.map((se?: any) => ({
             value: se.id,
@@ -278,11 +273,11 @@ export function VehicleFilterPanel({
         <MultiSelect
           id={`td-trkf-${e}-${se.id}`}
           value={w[se.id] ?? []}
-          placeholder={se.placeholder ?? `Select ${se.label}`}
-          searchPlaceholder={`Search ${se.label.toLowerCase()}...`}
+          placeholder={se.placeholder ?? T('filter.selectField', { label: se.label })}
+          searchPlaceholder={T('filter.searchField', { label: se.label.toLowerCase() })}
           aria-label={se.label}
           disabled={!se.options.length}
-          title={se.options.length ? undefined : `No ${se.label.toLowerCase()} recorded yet`}
+          title={se.options.length ? undefined : T('common.noneRecorded', { what: se.label.toLowerCase() })}
           onChange={(R?: any) =>
             x((ue?: any) => ({
               ...ue,
@@ -291,7 +286,7 @@ export function VehicleFilterPanel({
           }
           options={se.options.map((R?: any) => ({
             value: R,
-            label: R,
+            label: se.optionText ? se.optionText(R) : R,
           }))}
         />
       </div>
@@ -323,7 +318,7 @@ export function VehicleFilterPanel({
                   }))
                 }
               >
-                {Ce || 'All'}
+                {Ce ? (se.optionText ? se.optionText(Ce) : Ce) : T('common.all')}
               </button>
             ))}
           </div>
@@ -335,7 +330,7 @@ export function VehicleFilterPanel({
         <span className="td-badge tone-brand" aria-hidden="true">
           <Icon name="CarFront" size={15} />
         </span>
-        <label htmlFor={`td-trkf-${e}-vehicles`}>{entity}</label>
+        <label htmlFor={`td-trkf-${e}-vehicles`}>{T('filter.vehicle')}</label>
         <VehiclePicker
           id={`td-trkf-${e}-vehicles`}
           label={entity}
@@ -355,7 +350,7 @@ export function VehicleFilterPanel({
     const h = () => {
       const r = place();
       setPl((o?: any) =>
-        r && o && o.top === r.top && o.right === r.right && o.height === r.height ? o : r,
+        r && o && o.top === r.top && o.right === r.right && o.left === r.left && o.height === r.height ? o : r,
       );
     };
     h();
@@ -398,7 +393,8 @@ export function VehicleFilterPanel({
             type="button"
             className="td-icon-btn td-icon-btn--sm"
             onClick={onClose}
-            aria-label="Close filters"
+            aria-label={T('filter.closeFilters')}
+            data-close-x=""
           >
             <Icon name="X" size={15} />
           </button>
@@ -431,8 +427,8 @@ export function VehicleFilterPanel({
                   );
                   // IT-0053: the added options go into People and Sensors (shown even when
                   // the section has none of its own), then the Device and Location sections.
-                  const xp = !!xd && se.title === 'People',
-                    xsn = !!xd && se.title === 'Sensors';
+                  const xp = !!xd && (se.key ?? se.title) === 'people',
+                    xsn = !!xd && (se.key ?? se.title) === 'sensors';
                   return (
                     (R.length > 0 || xp || xsn) && (
                       <React.Fragment key={se.title}>
@@ -471,8 +467,8 @@ export function VehicleFilterPanel({
               id={`td-trkf-${e}-pick`}
               className="td-trkf__tree"
               hideLabel={true}
-              label={`${entity}s`}
-              placeholder={`Search ${k}...`}
+              label={T('filter.vehicles')}
+              placeholder={T('filter.searchVehicles')}
               counts={!!sections}
               groups={z}
               selected={J}
@@ -481,10 +477,10 @@ export function VehicleFilterPanel({
           )}
           <div className="td-trkf__actions">
             <button type="button" className="td-btn td-btn--ghost" onClick={Z}>
-              Reset
+              {T('common.reset')}
             </button>
             <button type="submit" className="td-btn td-btn--primary" disabled={$}>
-              Submit
+              {T('common.submit')}
             </button>
           </div>
         </form>
@@ -514,14 +510,19 @@ export function filterValues(e?: any, t?: any, n?: any, r?: any, i?: any) {
       ...(s.includes(STATUS_FIELD) ? [] : [STATUS_FIELD]),
     ],
     l = new Map<any, any>(e.map((f?: any) => [f.id, f])),
-    c = t.picked ? [`${t.picked.length} vehicle${t.picked.length === 1 ? '' : 's'}`] : [];
+    c = t.picked
+      ? [T(t.picked.length === 1 ? 'list.vehicleN' : 'list.vehiclesN', { n: t.picked.length })]
+      : [];
   return [
     ...a.flatMap((f?: any) => {
       if (f === STATUS_FIELD) return (n !== 'all' ? [n] : (t.statuses ?? [])).map(r);
       if (f === VEHICLES_FIELD) return c;
       const p = l.get(f);
       return p
-        ? (t.fields[p.id] ?? []).map((h?: any) => (TOGGLE_VALUES.has(h) ? `${p.label} ${h}` : h))
+        ? (t.fields[p.id] ?? []).map((h?: any) => {
+            const hv = p.optionText ? p.optionText(h) : h;
+            return TOGGLE_VALUES.has(h) ? T('filter.toggleText', { label: p.label, value: hv }) : hv;
+          })
         : [];
     }),
     ...(s.includes(VEHICLES_FIELD) ? [] : c),
@@ -539,6 +540,7 @@ export function toggleFields(e?: any) {
             label: i.label,
             icon: r,
             options: i.options.map((s?: any) => s.label),
+            optionText: i.optionText,
           },
         ]
       : [];

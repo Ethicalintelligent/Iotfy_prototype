@@ -5,6 +5,8 @@
 // "x digital in · …" hint (original `h0`, `OD`). In the original all three models have empty
 // ports, so — exactly as there — no hint appears and the rows keep their default sizes.
 
+import { t } from '../locales';
+
 export type Ports = Partial<
   Record<
     'DIN' | 'DOUT' | 'AIN' | 'ONE_WIRE' | 'BLE' | 'CAN' | 'OBD2' | 'RS232' | 'RS485' | 'SERIAL',
@@ -57,9 +59,9 @@ export function portsOf(make: string, model: string): PortCounts | undefined {
 export function portsHint(p?: PortCounts) {
   if (!p) return undefined;
   return [
-    `${p.din} digital in`,
-    `${p.dout} digital out`,
-    `${p.ain} analog in`,
+    t('veh.ports.din', { n: p.din }),
+    t('veh.ports.dout', { n: p.dout }),
+    t('veh.ports.ain', { n: p.ain }),
     ...(p.oneWire ? ['1-Wire'] : []),
     ...(p.ble ? ['Bluetooth'] : []),
     ...(p.rs232 ? [`${p.rs232} RS232`] : []),

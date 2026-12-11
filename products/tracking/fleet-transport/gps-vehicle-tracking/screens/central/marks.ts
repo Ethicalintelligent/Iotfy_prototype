@@ -5,6 +5,7 @@
 import { clock12, hm, latLngText, stretches, type Day, type LatLng } from './analysis';
 import { PROFILE } from './demo';
 import type { MapLine, MapPin } from './map';
+import { ct, statusText } from './locales';
 
 /**
  * 9 Dec 2026 (Heeba): the hover card of a status mark: the event type as the title (no vehicle
@@ -13,10 +14,10 @@ import type { MapLine, MapPin } from './map';
  */
 function eventRows(start: number, end: number | null, min: number, at: LatLng): [string, string][] {
   return [
-    ['Start time', clock12(start)],
-    ['End time', end == null ? 'Ongoing' : clock12(end)],
-    ['Duration', hm(Math.max(0, Math.round(min)))],
-    ['Location', latLngText(at)],
+    [ct('marks.startTime'), clock12(start)],
+    [ct('marks.endTime'), end == null ? ct('marks.ongoing') : clock12(end)],
+    [ct('marks.duration'), hm(Math.max(0, Math.round(min)))],
+    [ct('marks.location'), latLngText(at)],
   ];
 }
 
@@ -63,7 +64,7 @@ export function statusMarks(
           moving: false,
           glyph: 'stop',
           size: 20,
-          title: 'Stopped',
+          title: statusText('stopped'),
           rows: eventRows(s.start, s.ongoing ? null : s.end, s.durationMin - s.idleMin, s.at),
         }),
       );
@@ -79,7 +80,7 @@ export function statusMarks(
           moving: false,
           glyph: 'dot',
           size: 20,
-          title: 'Idle',
+          title: statusText('idle'),
           rows: eventRows(s.start, s.ongoing ? null : s.end, s.idleMin, s.at),
         }),
       );
@@ -96,7 +97,7 @@ export function statusMarks(
           moving: false,
           glyph: 'alert',
           size: 20,
-          title: 'Overspeed',
+          title: statusText('overspeed'),
           rows: eventRows(
             e.t,
             end,

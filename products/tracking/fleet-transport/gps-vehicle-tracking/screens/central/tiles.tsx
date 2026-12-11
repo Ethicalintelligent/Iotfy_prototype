@@ -33,6 +33,7 @@ import { FleetMap } from './map';
 import { Empty, Img, Pill, Share, SpeedGauge, cssVars } from './parts';
 import { TileDetails } from './tileDetails';
 import { stepEvents } from '../shared/playback';
+import { ampm, ct, kmhText, kmText, statusText } from './locales';
 
 /** A picked vehicle with its colour on the grid. */
 export interface Item {
@@ -75,7 +76,7 @@ export type DrawerKind = 'distance' | 'alerts';
 const updDay = (ms: number) => fmtDate(ms);
 const updClock = (ms: number) =>
   Number.isFinite(ms)
-    ? zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(ms)
+    ? ampm(zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(ms))
     : '—';
 
 export const TONES = ['blue', 'red', 'green', 'purple', 'orange', 'teal'];
@@ -108,8 +109,8 @@ const SLOT_TONES: [string, string][] = [
 export function Slot({
   place,
   onPick,
-  label = 'Add vehicle',
-  hint = 'Pick a vehicle to track it here',
+  label = ct('tile.addVehicle'),
+  hint = ct('tile.addHint'),
 }: {
   place: number;
   onPick: () => void;
@@ -140,7 +141,7 @@ export function Speed({ kmh, over, tone }: { kmh: number; over: boolean; tone?: 
   return (
     <span className={`mt-speed ${tone ? `tone-${tone} has-tone` : ''} ${over ? 'is-over' : ''}`}>
       <b>{kmh}</b>
-      <small>km/h</small>
+      <small>{ct('unit.kmhUnit')}</small>
     </span>
   );
 }
@@ -162,16 +163,16 @@ function Figures({
   warn: boolean;
 }) {
   return (
-    <span className="mt-figs" aria-label="Figures">
-      <span title="Distance">
+    <span className="mt-figs" aria-label={ct('tile.figures')}>
+      <span title={ct('tile.distance')}>
         <Icon name="Route" size={12} />
         {distance}
       </span>
-      <span title="Running">
+      <span title={ct('tile.running')}>
         <Icon name="Clock" size={12} />
         {running}
       </span>
-      <span title="Speed" className={warn ? 'is-warn' : ''}>
+      <span title={ct('tile.speed')} className={warn ? 'is-warn' : ''}>
         <Icon name="Gauge" size={12} />
         {speed}
       </span>
@@ -265,7 +266,7 @@ function Tile({
         </span>
         {/* 9 Dec 2026 (Split, Heeba's approved preview): the map's day as a chip with its colour dot */}
         {split && date && (
-          <span className="mt-dchip" title={`Date: ${date}`}>
+          <span className="mt-dchip" title={ct('tile.dateChip', { date })}>
             <i style={{ background: item.dot }} aria-hidden="true" />
             {date}
           </span>
@@ -275,8 +276,8 @@ function Tile({
           type="button"
           className="mt-tile__x"
           onClick={() => actions.onRemove(row.id)}
-          aria-label={split ? `Remove ${row.name} (every date)` : `Remove ${row.name}`}
-          title={split ? 'Remove the vehicle (every date)' : 'Remove'}
+          aria-label={split ? ct('tile.removeEvery', { name: row.name }) : ct('screen.removeName', { name: row.name })}
+          title={split ? ct('tile.removeVehicleEvery') : ct('tile.remove')}
         >
           <Icon name="X" size={11} />
         </button>
@@ -340,8 +341,8 @@ export function LiveTile({
   const p = row.position;
   const expand = actions.onExpand && (
     <MapTool
-      title="Open large"
-      label={`Open ${row.name} large`}
+      title={ct('tile.openLarge')}
+      label={ct('tile.openNameLarge', { name: row.name })}
       icon="Maximize2"
       className="is-expand"
       onClick={() => actions.onExpand?.(row.id)}
@@ -352,8 +353,8 @@ export function LiveTile({
       <Tile item={item} kind="live" actions={actions}>
         <Empty
           icon="Hourglass"
-          title="No live position yet"
-          text={`${row.name} has not transmitted any location today.`}
+          title={ct('tile.noLive')}
+          text={ct('tile.noLiveText', { name: row.name })}
         />
         {expand}
       </Tile>
@@ -362,7 +363,7 @@ export function LiveTile({
   const kmh = Math.round(p.speed ?? 0);
   const at: LatLng = [p.lat, p.lng];
   const ts = Date.parse(p.ts);
-  const liveFigs = { distance: `${day.summary.distanceKm} km`, running: hm(day.summary.runningMin) };
+  const liveFigs = { distance: kmText(day.summary.distanceKm), running: hm(day.summary.runningMin) };
   return (
     <Tile
       item={item}
@@ -373,9 +374,9 @@ export function LiveTile({
       figures={
         // IT-0056: Running Hr instead of Trips (trips are not used in live tracking).
         <Figures
-          distance={`${day.summary.distanceKm} km`}
+          distance={kmText(day.summary.distanceKm)}
           running={hm(day.summary.runningMin)}
-          speed={`${kmh} km/h`}
+          speed={kmhText(kmh)}
           warn={kmh > profile.overspeedKmh}
         />
       }
@@ -391,7 +392,7 @@ export function LiveTile({
         // IT-0082 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Live Tracking); it replaces the "Open large" corner button
         onExpand={actions.onPin ? () => actions.onPin?.(row.id, liveFigs) : undefined}
-        expandTitle={`Open full view · ${item.code ?? row.name}`}
+        expandTitle={ct('common.openFullViewOf', { name: item.code ?? row.name })}
         lines={[
           { id: 'trail', tone: 'slate', variant: 'done', points: day.points.map((x) => x.at) },
         ]}
@@ -404,13 +405,13 @@ export function LiveTile({
             speed: kmh,
             img: item.image,
             title: row.name,
-            sub: `${st.label} · ${kmh} km/h`,
+            sub: `${statusText(st.id, st.label)} · ${kmhText(kmh)}`,
             onClick: actions.onPin ? () => actions.onPin?.(row.id, liveFigs) : undefined,
           },
         ]}
         overlay={
           <>
-            <span className="mt-upd" title="Last update" aria-label="Last update">
+            <span className="mt-upd" title={ct('tile.lastUpdate')} aria-label={ct('tile.lastUpdate')}>
               <Icon name="Clock" size={12} />
               {updClock(ts)}
             </span>
@@ -572,15 +573,15 @@ export function PlaybackBar({
     <div
       className={`mt-pb ${play.playing ? 'is-playing' : ''}`}
       role="group"
-      aria-label={`${name} playback`}
+      aria-label={ct('playback.group', { name })}
     >
       {lead}
       <button
         type="button"
         className="mt-pb__btn is-main"
         onClick={play.toggle}
-        aria-label={play.playing ? `Pause ${name}` : `Play ${name}`}
-        title={play.playing ? 'Pause' : 'Play'}
+        aria-label={play.playing ? ct('playback.pauseName', { name }) : ct('playback.playName', { name })}
+        title={play.playing ? ct('playback.pause') : ct('playback.play')}
       >
         <Icon name={play.playing ? 'Pause' : 'Play'} size={compact ? 15 : 13} />
       </button>
@@ -589,8 +590,8 @@ export function PlaybackBar({
         className="mt-pb__btn"
         onClick={play.stop}
         disabled={atStart && !play.playing}
-        aria-label={`Stop ${name}`}
-        title="Stop"
+        aria-label={ct('playback.stopName', { name })}
+        title={ct('playback.stop')}
       >
         <Icon name="Square" size={11} />
       </button>
@@ -602,19 +603,19 @@ export function PlaybackBar({
         max={play.end}
         step={compact ? 1e3 : 15e3}
         value={play.t}
-        aria-label={`${name} playback time`}
+        aria-label={ct('playback.time', { name })}
         onChange={(e) => play.seek(Number(e.target.value))}
         style={cssVars({ '--pct': `${pct}%` })}
       />
       <span className="mt-pb__time is-end">{clock(play.end)}</span>
-      <span className="mt-pb__rates" role="group" aria-label={`${name} playback speed`}>
+      <span className="mt-pb__rates" role="group" aria-label={ct('playback.speedGroup', { name })}>
         {compact ? (
           <button
             type="button"
             className="is-on"
             onClick={() => play.setRate(next)}
-            aria-label={`Playback speed ${play.rate}×, change to ${next}×`}
-            title={`Speed ${play.rate}× (click for ${next}×)`}
+            aria-label={ct('playback.speedAria', { rate: play.rate, next })}
+            title={ct('playback.speedTitle', { rate: play.rate, next })}
           >
             {play.rate}×
           </button>
@@ -645,8 +646,8 @@ function FilterTool({ item, filter }: { item: Item; filter: TileFilter }) {
     <>
       <MapTool
         btnRef={btn}
-        title="History filter"
-        label={`History filter · ${plate}`}
+        title={ct('tile.historyFilter')}
+        label={ct('tile.historyFilterOf', { plate })}
         icon="Funnel"
         on={open}
         className={`is-filter ${filter.isSet ? 'is-set' : ''}`}
@@ -718,8 +719,8 @@ export function HistoryTile({
       type="button"
       className="mt-tile__expand"
       onClick={() => actions.onExpand?.(row.id)}
-      aria-label={`Open ${row.name} large`}
-      title="Open large"
+      aria-label={ct('tile.openNameLarge', { name: row.name })}
+      title={ct('tile.openLarge')}
     >
       <Icon name="Maximize2" size={14} />
     </button>
@@ -730,15 +731,15 @@ export function HistoryTile({
       <Tile item={item} kind="hist" date={date} actions={actions} {...sel}>
         <Empty
           icon="Route"
-          title="No trips on this day"
-          text={`${row.name} did not move on ${date}.`}
+          title={ct('common.noTripsOnDay')}
+          text={ct('tile.noTripsText', { name: row.name, date })}
         />
         <span className="mt-mtools">{filterTool}</span>
         {expand && <span className="mt-tile__expand-corner">{expand}</span>}
       </Tile>
     );
   const s = day.summary;
-  const histFigs = { distance: `${s.distanceKm} km`, running: hm(s.runningMin) };
+  const histFigs = { distance: kmText(s.distanceKm), running: hm(s.runningMin) };
   const t = play?.t ?? day.trips[0]!.start;
   const at = positionAt(day, t);
   const status = replayStatusAt(day, at, t, profile.overspeedKmh);
@@ -769,8 +770,8 @@ export function HistoryTile({
     const on = actions.drawer?.id === key && actions.drawer?.kind === kind;
     return (
       <MapTool
-        title={`${label} · ${name}`}
-        label={`${label} · ${row.name}`}
+        title={ct('tile.toolOf', { label, name })}
+        label={ct('tile.toolOf', { label, name: row.name })}
         icon={icon}
         on={on}
         className="mt-tile__dbtn"
@@ -787,9 +788,9 @@ export function HistoryTile({
       actions={actions}
       figures={
         <Figures
-          distance={`${s.distanceKm} km`}
+          distance={kmText(s.distanceKm)}
           running={hm(s.runningMin)}
-          speed={`${at.moving ? at.speed : 0} km/h`}
+          speed={kmhText(at.moving ? at.speed : 0)}
           warn={at.speed > profile.overspeedKmh}
         />
       }
@@ -805,7 +806,7 @@ export function HistoryTile({
         // IT-0082 (7 Dec 2026, Heeba): the expand button in the map controls (as on the single map)
         // opens the vehicle's popup (Track History); it replaces the playback row's "Open large"
         onExpand={actions.onPin ? () => actions.onPin?.(key, histFigs) : undefined}
-        expandTitle={`Open full view · ${name}`}
+        expandTitle={ct('common.openFullViewOf', { name })}
         pins={[
           ...marks.pins,
           {
@@ -816,7 +817,7 @@ export function HistoryTile({
             speed: at.speed,
             img: item.image,
             title: row.name,
-            sub: `${REPLAY_WORD[status]} · ${at.speed} km/h`,
+            sub: `${statusText(status, REPLAY_WORD[status])} · ${kmhText(at.speed)}`,
             onClick: actions.onPin ? () => actions.onPin?.(key, histFigs) : undefined,
           },
         ]}
@@ -826,8 +827,8 @@ export function HistoryTile({
               {filterTool}
               {actions.onDrawer && (
                 <>
-                  {drawerBtn('distance', 'Timer', 'Distance & duration')}
-                  {drawerBtn('alerts', 'Bell', 'Alerts')}
+                  {drawerBtn('distance', 'Timer', ct('common.distanceDuration'))}
+                  {drawerBtn('alerts', 'Bell', ct('common.alerts'))}
                 </>
               )}
               {/* IT-0082 (the reference): Share in the tool stack, after Alerts (always shown) */}

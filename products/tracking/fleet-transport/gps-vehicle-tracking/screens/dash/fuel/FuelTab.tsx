@@ -12,6 +12,8 @@ import { STATUS_KEY, loadSaved, makeModel } from './model';
 import { OpenVeh } from './parts';
 import { F0, computeView, type Ctx, type State } from './view';
 import '../fuel.css';
+import './fuel.rtl.css';
+import { ft } from './locales';
 
 const FONT = "'Instrument Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
 const S0: State = {
@@ -44,6 +46,10 @@ export const GRID_OPEN_KEY = 'iotify-grid-open-vehicle';
 
 export type PriceFor = { plate: string | null } | null;
 
+/** "SAR 1.66 – 1.69 / L" / "Not set" (shared rateRange) in the language shown. */
+const priceText = (s: string) =>
+  s === 'Not set' ? ft('notSet') : s.replace(/ \/ L$/, ' / ' + ft('unit.l'));
+
 /** The Avg fuel price chip at the right of the Overview / Fuel tab row. */
 export function FuelTabRight({ data, onEdit }: { data: FuelData; onEdit: () => void }) {
   return (
@@ -65,7 +71,7 @@ export function FuelTabRight({ data, onEdit }: { data: FuelData; onEdit: () => v
         fontFamily: FONT,
       }}
     >
-      Avg fuel price <b style={{ color: '#0B1B2B' }}>{rateRange(data.rates)}</b>
+      {ft('price.avg')} <b style={{ color: '#0B1B2B' }}>{priceText(rateRange(data.rates))}</b>
       <button
         type="button"
         onClick={onEdit}
@@ -81,9 +87,9 @@ export function FuelTabRight({ data, onEdit }: { data: FuelData; onEdit: () => v
           fontWeight: 700,
           cursor: 'pointer',
         }}
-        title="Average fuel price per litre by region"
+        title={ft('price.tip')}
       >
-        Edit
+        {ft('edit')}
       </button>
     </span>
   );

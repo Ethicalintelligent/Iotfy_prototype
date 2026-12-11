@@ -19,16 +19,19 @@ import { GeoConfigModule } from './geo/GeoConfigModule';
 import { GeoAssocModule } from './geo/GeoAssocModule';
 import { AlertConfigModule } from './alerts/AlertConfigModule';
 import { Toast } from './ui';
+import { keyOf, t } from './locales';
 import './manage.css';
 import './manage.fix.css';
+import './manage.rtl.css';
 import '../shared/header-26.css';
 import '../shared/compact-spacing.css';
 
-const EXTRA: ModuleChoice[] = [
-  { id: 'user', label: 'User', icon: 'Users' },
-  { id: 'geoconfig', label: 'Geo Configuration', icon: 'MapPinned' },
-  { id: 'geoassoc', label: 'Geo Association', icon: 'Link' },
-  { id: 'alertconfig', label: 'Alert Configuration', icon: 'Bell' },
+// Labels built at render (the shown language).
+const EXTRA = (): ModuleChoice[] => [
+  { id: 'user', label: t('screen.user'), icon: 'Users' },
+  { id: 'geoconfig', label: t('screen.geoconfig'), icon: 'MapPinned' },
+  { id: 'geoassoc', label: t('screen.geoassoc'), icon: 'Link' },
+  { id: 'alertconfig', label: t('screen.alertconfig'), icon: 'Bell' },
 ];
 
 export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
@@ -60,7 +63,7 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
   const [layouts, setLayouts] = useState<Record<string, GridLayout>>({});
   const [imported, setImported] = useState<string | null>(null);
   const choices = useMemo(
-    () => [...modules.map((m) => ({ id: m.id, label: m.label, icon: m.icon })), ...EXTRA],
+    () => [...modules.map((m) => ({ id: m.id, label: m.label, icon: m.icon })), ...EXTRA()],
     [modules],
   );
   const picker = <ModulePicker modules={choices} value={moduleId} onChange={setModuleId} />;
@@ -69,9 +72,13 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
     onLayout: (l: GridLayout) => setLayouts((all) => ({ ...all, [moduleId]: l })),
   };
   const onImported = (n: number, noun: string) => {
-    const t = `${n} ${noun}${n === 1 ? '' : 's'} imported.`;
-    setImported(t);
-    setTimeout(() => setImported((x) => (x === t ? null : x)), 3500);
+    // Bulk upload names the record in English ("SIM card"): the toast is in the shown language.
+    const msg = t(`screen.imported.${keyOf(noun)}${n === 1 ? '' : 's'}`, {
+      n,
+      defaultValue: `${n} ${noun}${n === 1 ? '' : 's'} imported.`,
+    });
+    setImported(msg);
+    setTimeout(() => setImported((x) => (x === msg ? null : x)), 3500);
   };
 
   let body;

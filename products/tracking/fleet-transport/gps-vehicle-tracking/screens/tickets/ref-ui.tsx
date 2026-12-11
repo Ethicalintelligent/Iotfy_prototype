@@ -2,8 +2,10 @@
 // icons, the status pill, the single-select dropdown, the multi-select with search and the date-range
 // calendar, with the reference's markup sizes (styles in ref.css).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { dateText, fmtDate, zoned } from '../shared/time';
+import { useT } from '@iotify/ui';
+import { dateText, fmtDate, monthShort, zoned } from '../shared/time';
 import { sentence } from './format';
+import { NS, tt } from './locales';
 
 const P: Record<string, string> = {
   chev: '<path d="m6 9 6 6 6-6"/>',
@@ -253,6 +255,7 @@ export function MultiSelect({
   value: string[];
   onChange: (v: string[]) => void;
 }) {
+  const t = useT(NS);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const box = useOutside(open, () => setOpen(false));
@@ -264,7 +267,7 @@ export function MultiSelect({
     ? allText
     : value.length === 1
       ? (options.find((o) => o.value === value[0])?.label ?? value[0]!)
-      : `${value.length} selected`;
+      : t('ms.nSelected', { n: value.length });
   const toggle = (v: string) => onChange(on.has(v) ? value.filter((x) => x !== v) : [...value, v]);
   return (
     <div className={`tr-ms${value.length ? ' is-set' : ''}${open ? ' is-open' : ''}`} ref={box}>
@@ -302,7 +305,7 @@ export function MultiSelect({
                 }
               >
                 <Box on={allOn} dash={!allOn && someOn} />
-                <span>Select all</span>
+                <span>{t('ms.selectAll')}</span>
               </button>
             )}
             {shown.map((o) => (
@@ -319,14 +322,12 @@ export function MultiSelect({
                 <span>{o.label}</span>
               </button>
             ))}
-            {!shown.length && <span className="tr-note" style={{ padding: '6px 8px' }}>No match</span>}
+            {!shown.length && <span className="tr-note" style={{ padding: '6px 8px' }}>{t('ms.noMatch')}</span>}
           </div>
           <div className="tr-ms__foot">
-            <span>
-              {value.length} of {options.length} selected
-            </span>
+            <span>{t('ms.nOfAll', { n: value.length, all: options.length })}</span>
             <button type="button" className="tr-btn" onClick={() => setOpen(false)}>
-              Done
+              {t('common.done')}
             </button>
           </div>
         </div>
@@ -348,7 +349,10 @@ export const addDays = (day: string, n: number) => {
 const timeFmt = zoned('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
 // Dates "23 Oct 2026" everywhere (the one date look, 9 Dec 2026; messages showed no year before).
 const when = (iso: string) =>
-  `${fmtDate(iso)}, ${timeFmt.format(new Date(iso)).replace(' am', ' AM').replace(' pm', ' PM')}`;
+  `${fmtDate(iso)}, ${timeFmt
+    .format(new Date(iso))
+    .replace(' am', tt('time.am'))
+    .replace(' pm', tt('time.pm'))}`;
 /** "23 Oct 2026, 11:40 AM" (messages). */
 export const whenShort = (iso?: string | null) => (iso ? when(iso) : '—');
 /** "23 Oct 2026, 11:40 AM" (details). */
@@ -358,14 +362,13 @@ export function ago(iso?: string | null) {
   const t = iso ? Date.parse(iso) : NaN;
   if (isNaN(t)) return '';
   const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (m < 1) return 'now';
-  if (m < 60) return `${m}m ago`;
+  if (m < 1) return tt('ago.now');
+  if (m < 60) return tt('ago.m', { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return tt('ago.h', { n: h });
   const d = Math.floor(h / 24);
-  return d < 14 ? `${d}d ago` : `${Math.floor(d / 7)}w ago`;
+  return d < 14 ? tt('ago.d', { n: d }) : tt('ago.w', { n: Math.floor(d / 7) });
 }
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dayText = (day: string) => {
   const [y, m, d] = day.split('-');
   return y ? dateText(Number(y), Number(m), Number(d)) : '';
@@ -401,13 +404,14 @@ export function DateFilter({
   value: DateRange;
   onChange: (r: DateRange) => void;
 }) {
+  const t = useT(NS);
   const [open, setOpen] = useState(false);
   const [from, to] = rangeOf(value);
   const text =
     value.mode === 'any'
-      ? 'Any time'
+      ? t('date.anyTime')
       : value.mode === 'custom' && !value.from
-        ? 'Select a date range'
+        ? t('date.selectRange')
         : from === to
           ? dayText(from)
           : `${dayText(from)} – ${dayText(to)}`;
@@ -422,10 +426,10 @@ export function DateFilter({
         <div className="tr-radios" role="radiogroup" aria-label={title}>
           {(
             [
-              ['any', 'Any'],
-              ['today', 'Today'],
-              ['yesterday', 'Yesterday'],
-              ['custom', 'Custom'],
+              ['any', t('date.any')],
+              ['today', t('date.today')],
+              ['yesterday', t('date.yesterday')],
+              ['custom', t('date.custom')],
             ] as [DateMode, string][]
           ).map(([m, label]) => (
             <button
@@ -446,12 +450,12 @@ export function DateFilter({
         </div>
       </div>
       <div className="tr-range" ref={box}>
-        <span>Date range</span>
+        <span>{t('date.range')}</span>
         <button
           type="button"
           className="tr-range__btn"
           disabled={value.mode !== 'custom'}
-          aria-label={`Select ${title.toLowerCase()} range`}
+          aria-label={t('date.selectAria', { title: title.toLowerCase() })}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
@@ -483,6 +487,7 @@ function RangeCalendar({
   to: string;
   onDone: (from: string, to: string) => void;
 }) {
+  const t = useT(NS);
   const [from, setFrom] = useState(from0);
   const [to, setTo] = useState(to0);
   const now = today();
@@ -506,33 +511,33 @@ function RangeCalendar({
   const end = to || from;
   const [y, m] = month.split('-');
   return (
-    <div className="tr-cal" role="dialog" aria-label="Date range">
+    <div className="tr-cal" role="dialog" aria-label={t('date.range')}>
       <div className="tr-cal__ends">
         <div className={`tr-cal__end${!from || to ? ' is-active' : ''}`}>
-          <span>From</span>
-          <b>{from ? dayText(from) : 'Start date'}</b>
+          <span>{t('date.from')}</span>
+          <b>{from ? dayText(from) : t('date.start')}</b>
         </div>
         <div className={`tr-cal__end${from && !to ? ' is-active' : ''}`}>
-          <span>To</span>
-          <b>{to ? dayText(to) : 'End date'}</b>
+          <span>{t('date.to')}</span>
+          <b>{to ? dayText(to) : t('date.end')}</b>
         </div>
       </div>
       <div className="tr-cal__month">
         <div className="tr-cal__nav">
-          <button type="button" aria-label="Previous month" onClick={() => shift(-1)}>
+          <button type="button" aria-label={t('date.prev')} onClick={() => shift(-1)}>
             <RIcon name="left" size={14} />
           </button>
           <span>
-            {MONTHS[Number(m) - 1]} {y}
+            {monthShort(Number(m))} {y}
           </span>
-          <button type="button" aria-label="Next month" onClick={() => shift(1)} disabled={month >= now.slice(0, 7)}>
+          <button type="button" aria-label={t('date.next')} onClick={() => shift(1)} disabled={month >= now.slice(0, 7)}>
             <RIcon name="right" size={14} />
           </button>
         </div>
         <div className="tr-cal__days">
-          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+          {['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'].map((d) => (
             <span key={d} className="tr-cal__dow">
-              {d}
+              {t(`date.${d}`)}
             </span>
           ))}
           {days.map((d) => {
@@ -556,7 +561,13 @@ function RangeCalendar({
         </div>
       </div>
       <div className="tr-cal__foot">
-        <span>{!from ? 'Pick the first day' : !to ? 'Pick the last day' : `${dayText(from)} – ${dayText(to)}`}</span>
+        <span>
+          {!from
+            ? t('date.pickFirst')
+            : !to
+              ? t('date.pickLast')
+              : `${dayText(from)} – ${dayText(to)}`}
+        </span>
         <button
           type="button"
           className="tr-btn tr-btn--ghost"
@@ -565,10 +576,10 @@ function RangeCalendar({
             setTo('');
           }}
         >
-          Clear
+          {t('common.clear')}
         </button>
         <button type="button" className="tr-btn" disabled={!from} onClick={() => onDone(from, to || from)}>
-          Done
+          {t('common.done')}
         </button>
       </div>
     </div>

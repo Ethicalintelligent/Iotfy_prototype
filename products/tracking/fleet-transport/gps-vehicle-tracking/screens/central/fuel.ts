@@ -4,6 +4,7 @@
 // design's demo cases run on the Neon vehicles, demo activity), read through `Row.fuel` (fleet.ts).
 import type { Fuel, FuelRecord } from '../shared/fuel';
 import type { Day, LatLng } from './analysis';
+import { ct } from './locales';
 
 /** The design's pump icon (Live Vehicle Marker, Vehicle Telemetry Card). */
 export const PUMP_PATHS =
@@ -35,7 +36,9 @@ export function fuelBadge(f: Fuel | undefined, pct?: number): FuelBadge | undefi
 /** The marker's hover line: "Fuel 25 L · 31% (Low fuel)" (design: the marker title). */
 export function fuelTitle(f: Fuel | undefined): string | undefined {
   if (!f || !f.hasSensor || f.noData) return undefined;
-  return `Fuel ${f.levelText}${f.status !== 'Normal' ? ` (${f.status})` : ''}`;
+  return f.status !== 'Normal'
+    ? ct('fuel.hoverStatus', { level: f.levelText, status: f.status })
+    : ct('fuel.hover', { level: f.levelText });
 }
 
 /** The bottom vehicle cards' "Fuel:" line (design: LiveTray). */
@@ -43,7 +46,7 @@ const TRAY_TONE = { red: '#C21416', amber: '#B45309', green: '#0B7A55', grey: '#
 export function trayFuel(f: Fuel | undefined): { text: string; color: string } {
   const has = !!f?.hasSensor && !f.noData;
   return {
-    text: has ? (f as FuelRecord).levelText : f?.hasSensor ? '—' : 'No sensor',
+    text: has ? (f as FuelRecord).levelText : f?.hasSensor ? '—' : ct('common.noSensor'),
     color: has ? TRAY_TONE[(f as FuelRecord).tone] : '#6B7685',
   };
 }
@@ -91,7 +94,7 @@ export function fuelPins(
       const fr = Math.min(1, e.t / n);
       const at = day.points[Math.round(fr * (day.points.length - 1))]!.at;
       const what =
-        e.kind === 'refuel' ? 'Refuel +' : e.kind === 'leak' ? 'Fuel leakage while moving −' : 'Fuel theft −';
+        e.kind === 'refuel' ? ct('fuel.refuel') : e.kind === 'leak' ? ct('fuel.leak') : ct('fuel.theft');
       return {
         id: `fuel-${i}-${e.kind}`,
         at,

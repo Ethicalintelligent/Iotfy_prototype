@@ -13,6 +13,7 @@ import { clock12s, latLngText } from './analysis';
 import { fmtLocalDate } from '../shared/time';
 import type { StatusId, Telemetry } from './demo';
 import type { Row } from './fleet';
+import { ct, kmhText, kmText } from './locales';
 
 const GRID_STATUS: Record<StatusId, GridStatus> = {
   moving: 'Running',
@@ -28,10 +29,10 @@ const DATE = { format: (ms: number) => fmtLocalDate(new Date(ms)) };
 
 function ago(ms: number) {
   const min = Math.round((Date.now() - ms) / 6e4);
-  if (min < 1) return 'Last report just now';
-  if (min < 60) return `Last report ${min} min ago`;
+  if (min < 1) return ct('popup.justNow');
+  if (min < 60) return ct('popup.minAgo', { n: min });
   const h = Math.round(min / 60);
-  return h < 48 ? `Last report ${h} h ago` : `Last report ${Math.round(h / 24)} days ago`;
+  return h < 48 ? ct('popup.hAgo', { n: h }) : ct('popup.daysAgo', { n: Math.round(h / 24) });
 }
 
 /** Centralized Tracking's row → the vehicle Grid View's popups show. */
@@ -49,13 +50,13 @@ export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
     name: r.name,
     plate: r.vehicle.code ?? '—',
     status: GRID_STATUS[r.status.id],
-    speed: p ? `${Math.round(p.speed ?? 0)} km/h` : '—',
+    speed: p ? kmhText(Math.round(p.speed ?? 0)) : '—',
     location: p ? (p.locationName ?? latLngText([p.lat, p.lng])) : '—',
     updated: ts == null ? '—' : `${DATE.format(ts)}, ${clock12s(ts)}`,
-    lastReport: ts == null ? 'No report yet' : ago(ts),
+    lastReport: ts == null ? ct('popup.noReport') : ago(ts),
     engine: p?.ignition == null ? rec.engine : p.ignition ? 'On' : 'Off',
     operator: r.vehicle.operator?.name.trim() || 'Not assigned',
-    odometer: odo != null && odo > 0 ? `${Math.round(odo).toLocaleString('en-IN')} km` : '—',
+    odometer: odo != null && odo > 0 ? kmText(Math.round(odo).toLocaleString('en-IN')) : '—',
     group: r.vehicle.group ?? '',
     typeLabel: r.vehicle.typeLabel,
     image: r.vehicle.image ?? '',

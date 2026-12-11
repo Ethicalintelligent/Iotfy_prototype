@@ -11,6 +11,9 @@ import { updatedText } from '../central/analysis';
 import { CallButton, type Driver, type Row } from './Nearby';
 import type { StatusId } from './model';
 import type { fuelTile } from './fuel';
+import { useT } from '@iotify/ui';
+import { statusLabel } from '../shared/status';
+import { NS, word } from './locales';
 
 type FuelTile = ReturnType<typeof fuelTile>;
 
@@ -27,10 +30,11 @@ export interface PickedInfo {
   fuel?: FuelTile;
 }
 
+/** label: key under 'picked.' (translated where shown) */
 const ACTIONS: { kind: PopupKind; label: string; icon: string }[] = [
-  { kind: 'history', label: 'Track history', icon: 'Route' },
-  { kind: 'live', label: 'Live track', icon: 'Navigation' },
-  { kind: 'details', label: 'Details', icon: 'Info' },
+  { kind: 'history', label: 'history', icon: 'Route' },
+  { kind: 'live', label: 'live', icon: 'Navigation' },
+  { kind: 'details', label: 'details', icon: 'Info' },
 ];
 
 function Line({
@@ -68,11 +72,12 @@ export function PickedCard({
   /** IT-0083: the × in the header hides the card; the vehicle stays picked (its chip keeps its own × to unpick). */
   onClose?: () => void;
 }) {
+  const t = useT(NS);
   const p = row.position;
   const at = p ? Date.parse(p.ts) : NaN;
   const name = info.plate ? `${info.plate} · ${row.name}` : row.name;
   return (
-    <section className="vh-mapview__picked" aria-label={`Details of ${name}`}>
+    <section className="vh-mapview__picked" aria-label={t('picked.region', { name })}>
       <div className="vh-mapview__pickedhead">
         <b title={name}>
           {info.plate ? (
@@ -85,29 +90,29 @@ export function PickedCard({
         </b>
         <span className={`td-pill tone-${row.status.tone}`}>
           <i className="td-dot" />
-          {row.status.label}
+          {statusLabel(row.status.label)}
         </span>
         {onClose && (
           <button
             type="button"
             className="td-trk__chipbtn"
             onClick={onClose}
-            aria-label={`Close the details of ${name}`}
-            title="Close"
+            aria-label={t('picked.closeLabel', { name })}
+            title={t('picked.close')}
           >
             <Icon name="X" size={13} />
           </button>
         )}
       </div>
       <div className="vh-mapview__pickedbody">
-        <Line icon="MapPin" label="Address" value={info.address} title={info.addressTitle} />
-        <Line icon="KeyRound" label="Ignition" value={info.ignition} />
-        <Line icon="Gauge" label="Odometer" value={info.odometer} />
+        <Line icon="MapPin" label={t('picked.address')} value={info.address} title={info.addressTitle} />
+        <Line icon="KeyRound" label={t('picked.ignition')} value={word(info.ignition)} />
+        <Line icon="Gauge" label={t('picked.odometer')} value={info.odometer} />
         {info.fuel && (
           <div className="vh-mapview__pickedfuel" title={info.fuel.title}>
             <div className="vh-mapview__pickedline">
               <Icon name="FuelPump" size={14} />
-              <span>Fuel</span>
+              <span>{t('picked.fuel')}</span>
               <b style={{ color: info.fuel.color }}>{info.fuel.text}</b>
               {info.fuel.used && <small>{info.fuel.used}</small>}
             </div>
@@ -118,13 +123,13 @@ export function PickedCard({
         )}
         <Line
           icon="Clock"
-          label="Last update"
-          value={Number.isFinite(at) ? updatedText(at) : 'No report yet'}
+          label={t('picked.lastUpdate')}
+          value={Number.isFinite(at) ? updatedText(at) : t('picked.noReport')}
         />
         <Line
           icon="UserRound"
-          label="Driver"
-          value={info.driver.name ?? 'Not assigned'}
+          label={t('picked.driver')}
+          value={info.driver.name ?? t('picked.notAssigned')}
           title={info.driver.phone ? `${info.driver.name} · ${info.driver.phone}` : undefined}
           extra={<CallButton {...info.driver} />}
         />
@@ -135,11 +140,11 @@ export function PickedCard({
             key={a.kind}
             type="button"
             className="td-btn td-btn--ghost"
-            title={`${a.label} of ${name}`}
+            title={t('picked.actionTitle', { action: t(`picked.${a.label}`), name })}
             onClick={() => onOpen(a.kind)}
           >
             <Icon name={a.icon} size={14} />
-            {a.label}
+            {t(`picked.${a.label}`)}
           </button>
         ))}
       </div>
@@ -159,6 +164,7 @@ const GRID_STATUS: Record<StatusId, GridStatus> = {
 // Grid View's own date text for a record (grid/demo.ts `updatedStamp`), in company time.
 const GRID_DATE = { format: updatedStamp };
 
+// Grid View record values stay English (stored-style values); Grid View translates them where it shows them.
 function ago(ms: number) {
   const min = Math.round((Date.now() - ms) / 6e4);
   if (min < 1) return 'Last report just now';

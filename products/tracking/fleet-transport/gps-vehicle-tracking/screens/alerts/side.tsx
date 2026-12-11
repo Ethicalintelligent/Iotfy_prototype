@@ -16,6 +16,9 @@ import { LayersButton, useLeaflet } from './map';
 import type { FuelAlert } from './fuel';
 import { formatStamp } from './time';
 import operatorIcon from './operator-icon.png';
+import { activeLanguage, tr, useT } from '@iotify/ui';
+import { statusLabel } from '../shared/status';
+import { NS, aboutText, descText, placeText, typeText } from './locales';
 
 export interface AlertRow {
   id: string;
@@ -54,6 +57,15 @@ const headingCase = (s: string) =>
     i > 0 && SMALL.has(w.toLowerCase()) ? w : w.charAt(0).toUpperCase() + w.slice(1),
   );
 
+/** An alert's description as shown: the type's meaning (when it is that) or the demo text, in the language shown. */
+export function descShown(a: Pick<AlertRow, 'type' | 'description'>): string {
+  const d = a.description || '';
+  return d && d === alertStyle(a.type).about ? aboutText(a.type, d) : descText(d);
+}
+/** "12,345 km" with its unit in the language shown. */
+const kmText = (s: string | null | undefined) =>
+  s && activeLanguage() === 'ar' ? s.replace(/(\d) km\b/g, '$1 كم') : s;
+
 export const alertKey = (a: AlertRow | null) => (a ? `${a.id}@${a.at}` : null);
 export const coords = (a: { lat: number | null; lng: number | null }) =>
   a.lat != null && a.lng != null ? `${a.lat.toFixed(5)}, ${a.lng.toFixed(5)}` : null;
@@ -65,7 +77,7 @@ export function SeverityPill({ value }: { value: string | null }) {
   return s ? (
     <span className={`td-pill tone-${SEVERITY_TONE[s]} td-sev td-sev--${s.toLowerCase()}`}>
       <span className="td-sev__dot" aria-hidden="true" />
-      {SEVERITY_LABEL[s]}
+      {activeLanguage() === 'ar' ? tr(NS, `severity.${s}`) : SEVERITY_LABEL[s]}
     </span>
   ) : null;
 }
@@ -81,7 +93,7 @@ function Field({
 }) {
   return (
     <div>
-      <dt>{label}:</dt>
+      <dt>{tr(NS, 'info.fieldLabel', { label })}</dt>
       <dd className={strong ? 'is-strong' : ''}>{children ?? '—'}</dd>
     </div>
   );
@@ -110,6 +122,7 @@ function VehiclePicture({ src }: { src?: string }) {
 }
 
 export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: VehicleRow }) {
+  const t = useT(NS);
   return (
     <section className="td-card td-avd">
       <div className="td-avd__sec">
@@ -117,12 +130,12 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
           <span className="td-badge td-badge--sm tone-brand">
             <Icon name="Truck" size={13} />
           </span>
-          <h2>Vehicle Info</h2>
+          <h2>{t('info.vehicleInfo')}</h2>
           {vehicle && (
-            <span className="td-avd__now" title="Current status (not recorded at alert time)">
+            <span className="td-avd__now" title={t('info.currentStatus')}>
               <span className={`td-pill tone-${vehicle.status.tone} td-pill--solid`}>
                 <i className="td-dot" />
-                {vehicle.status.label}
+                {statusLabel(vehicle.status.label)}
               </span>
             </span>
           )}
@@ -130,23 +143,23 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
         <div className="td-avd__vehicle">
           <span className="td-avd__media">{vehicle && <VehiclePicture src={vehicle.image} />}</span>
           <dl className="td-avd__fields">
-            <Field label="Plate number" strong>
+            <Field label={t('info.plate')} strong>
               {alert.plateNo}
             </Field>
-            <Field label="Vehicle model">{vehicle?.model}</Field>
-            <Field label="Vehicle type">{vehicle?.type}</Field>
-            <Field label="Total odometer">{vehicle?.odometer}</Field>
+            <Field label={t('info.model')}>{vehicle?.model}</Field>
+            <Field label={t('info.type')}>{vehicle?.type}</Field>
+            <Field label={t('info.odometer')}>{kmText(vehicle?.odometer)}</Field>
           </dl>
           <dl
             className={`td-avd__speed tone-${vehicle?.status.tone || 'gray'}`}
-            title={`At alert time · ${formatStamp(alert.at)}`}
+            title={t('info.atAlert', { time: formatStamp(alert.at) })}
           >
             <div>
-              <dt>Speed</dt>
-              <dd>{alert.speed != null ? `${Math.round(alert.speed)} km/h` : '—'}</dd>
+              <dt>{t('info.speed')}</dt>
+              <dd>{alert.speed != null ? t('unit.kmh', { n: Math.round(alert.speed) }) : '—'}</dd>
             </div>
             <div>
-              <dt>Today's distance</dt>
+              <dt>{t('info.todayDistance')}</dt>
               <dd>—</dd>
             </div>
           </dl>
@@ -161,12 +174,12 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
               style={{ ['--mask' as string]: `url(${operatorIcon})` }}
             />
           </span>
-          <h2>Operator Info</h2>
+          <h2>{t('info.operatorInfo')}</h2>
         </header>
         <dl className="td-avd__fields td-avd__fields--operator">
-          <Field label="Operator name">{vehicle?.operator?.name}</Field>
-          <Field label="ID">{vehicle?.operator?.tagId}</Field>
-          <Field label="Contact number">{vehicle?.operator?.contact}</Field>
+          <Field label={t('info.operatorName')}>{vehicle?.operator?.name}</Field>
+          <Field label={t('info.id')}>{vehicle?.operator?.tagId}</Field>
+          <Field label={t('info.contact')}>{vehicle?.operator?.contact}</Field>
         </dl>
       </div>
     </section>
@@ -184,6 +197,7 @@ function AlertMap({
   style: AlertStyle;
   children: ReactNode;
 }) {
+  const t = useT(NS);
   const el = useRef<HTMLDivElement>(null);
   const { map, ready } = useLeaflet(el, 5);
   const marker = useRef<L.Marker | null>(null);
@@ -221,15 +235,15 @@ function AlertMap({
           pinBox,
         )}
       <div className="td-map__zoom">
-        <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomIn()}>
+        <button type="button" aria-label={t('card.zoomIn')} onClick={() => map.current?.zoomIn()}>
           <Icon name="Plus" size={15} />
         </button>
-        <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomOut()}>
+        <button type="button" aria-label={t('card.zoomOut')} onClick={() => map.current?.zoomOut()}>
           <Icon name="Minus" size={15} />
         </button>
         <button
           type="button"
-          aria-label="Recenter on the alert"
+          aria-label={t('card.recenter')}
           disabled={!has}
           onClick={() => has && map.current?.setView([lat!, lng!], ALERT_ZOOM)}
         >
@@ -239,8 +253,8 @@ function AlertMap({
         {has && (
           <button
             type="button"
-            aria-label="Open in Google Maps"
-            title="Open in Google Maps"
+            aria-label={t('card.google')}
+            title={t('card.google')}
             onClick={() =>
               window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank', 'noopener')
             }
@@ -249,14 +263,16 @@ function AlertMap({
           </button>
         )}
       </div>
-      {!has && <p className="td-avd__nomap">No position was reported for this alert.</p>}
+      {!has && <p className="td-avd__nomap">{t('card.noPosition')}</p>}
     </div>
   );
 }
 
 export function AlertCard({ alert }: { alert: AlertRow }) {
+  const t = useT(NS);
   const style = alertStyle(alert.type);
-  const where = alert.location || coords(alert);
+  const where = (alert.location && placeText(alert.location)) || coords(alert);
+  const name = typeText(alert.type, alert.label);
   return (
     <section className={`td-card td-avd td-avd--alert tone-${style.tone}`}>
       <header className="td-avd__alert-head">
@@ -264,21 +280,21 @@ export function AlertCard({ alert }: { alert: AlertRow }) {
           <Icon name={style.icon} size={16} />
         </span>
         <div>
-          <strong>{headingCase(alert.label)}</strong>
-          <p>{style.about || alert.description || formatStamp(alert.at)}</p>
+          <strong>{activeLanguage() === 'ar' ? name : headingCase(alert.label)}</strong>
+          <p>{aboutText(alert.type, style.about) || descText(alert.description) || formatStamp(alert.at)}</p>
         </div>
         <SeverityPill value={alert.severity} />
       </header>
       <AlertMap point={alert} style={style}>
         <strong>{alert.plateNo}</strong>
-        {alert.label}
+        {name}
         {' · '}
         {formatStamp(alert.at)}
-        {alert.speed != null ? ` · ${Math.round(alert.speed)} km/h` : ''}
+        {alert.speed != null ? ` · ${t('unit.kmh', { n: Math.round(alert.speed) })}` : ''}
       </AlertMap>
       <p className="td-avd__addr">
         <Icon name="MapPin" size={15} />
-        {where || 'Location not reported'}
+        {where || t('card.noLocation')}
       </p>
     </section>
   );

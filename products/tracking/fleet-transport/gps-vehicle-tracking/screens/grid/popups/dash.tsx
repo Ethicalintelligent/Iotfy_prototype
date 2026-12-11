@@ -9,6 +9,9 @@ import rank1 from '../../dash/assets/rank/rank_1.png';
 import rank2 from '../../dash/assets/rank/rank_2.png';
 import rank3 from '../../dash/assets/rank/rank_3.png';
 import { DASH } from './dashIcons';
+import { statusText } from '../model';
+import { isArabic, pt } from './locales';
+import { intlLocale } from '@iotify/ui';
 import { IC, I, clock12, fmtDay, hasDriver, iso, last7, opId, pad, rng, short, type PV, type Rnd } from './kit';
 
 const MEDALS = [rank1, rank2, rank3];
@@ -52,7 +55,7 @@ function DashHead({
         <div className="td-card__right">
           <span
             className="td-ddl td-ddl--period"
-            title="Period"
+            title={pt('dash.period')}
             dangerouslySetInnerHTML={html(DASH.ddlIcon + `<span class="td-ddl__label">${esc(period)}</span>`)}
           />
         </div>
@@ -63,8 +66,11 @@ function DashHead({
 }
 const dashDur = (m: number) => {
   m = Math.round(m);
-  return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm';
+  const u: [string, string] = isArabic() ? ['س', 'د'] : ['h', 'm'];
+  return Math.floor(m / 60) + u[0] + ' ' + pad(m % 60) + u[1];
 };
+/** Alert category title (stored English) shown in the language in use, escaped for the markup. */
+const catText = (t: string) => esc(pt('dash.cat.' + t.replace(/\./g, ''), { defaultValue: t }));
 const dashClock = (m: number) => {
   m = Math.min(m, 1439);
   return pad(Math.floor(m / 60)) + ':' + pad(m % 60);
@@ -86,16 +92,16 @@ export function dashAlerts(v: PV, r: Rnd) {
   const tt = ['green', 'blue', 'purple'];
   return (
     <section className="td-card td-card--fixed  vs-alerts" style={{ height: 460 }}>
-      <DashHead k="alerts" tone="red" title="Alert Summary" sub="Alerts over time by category" />
+      <DashHead k="alerts" tone="red" title={pt('dash.alertsTitle')} sub={pt('dash.alertsSub')} />
       <div className="td-card__body ">
         <div className="td-heat-scroll">
           <table className="td-table td-heat">
             <thead>
               <tr>
-                <th>Category</th>
-                {['Yesterday', 'Last 7 days', 'Last 30 days'].map((p, i) => (
+                <th>{pt('dash.category')}</th>
+                {[pt('dash.yesterday'), pt('dash.last7'), pt('dash.last30')].map((p, i) => (
                   <th key={p} className="num">
-                    <span className="th-icon" dangerouslySetInnerHTML={html(DASH.th[i]! + p)} />
+                    <span className="th-icon" dangerouslySetInnerHTML={html(DASH.th[i]! + esc(p))} />
                   </th>
                 ))}
               </tr>
@@ -107,7 +113,7 @@ export function dashAlerts(v: PV, r: Rnd) {
                     <span
                       className={`td-heat__cat tone-${c.tone}`}
                       title={c.title}
-                      dangerouslySetInnerHTML={html(c.svg + `<span>${c.title}</span>`)}
+                      dangerouslySetInnerHTML={html(c.svg + `<span>${catText(c.title)}</span>`)}
                     />
                   </td>
                   {vals[ci]!.map((x, i) => (
@@ -125,7 +131,7 @@ export function dashAlerts(v: PV, r: Rnd) {
             </tbody>
             <tfoot>
               <tr>
-                <td>Total alerts</td>
+                <td>{pt('dash.totalAlerts')}</td>
                 {tot.map((t, i) => (
                   <td key={i} className={`num tone-${tt[i]} td-total`}>
                     {t}
@@ -172,30 +178,30 @@ export function dashActivity(
     return { d, segs };
   });
   const tone: Record<string, string> = { Running: 'green', Stopped: 'red', Idle: 'blue', Overspeed: 'orange' };
-  const period = o.period ?? 'Last 7 days';
+  const period = o.period ?? pt('dash.last7');
   return (
     <section className="td-card td-card--fixed td-tlcard vs-act" style={{ height: 460 }}>
       <DashHead
         k="act"
         tone="blue"
-        title={o.title ?? 'Vehicle Activity Overview'}
-        sub={o.sub ?? 'Track vehicle movement and status'}
+        title={o.title ?? pt('dash.actTitle')}
+        sub={o.sub ?? pt('dash.actSub')}
         period={period}
       />
       <div className="td-card__body ">
         <div className="td-tl__legend">
-          <span className="td-tl__axis-label">Time (hours)</span>
+          <span className="td-tl__axis-label">{pt('dash.timeHours')}</span>
           {LEGEND.map(([t, l]) => (
             <span key={t} className={'tone-' + t}>
               <i className="td-dot" />
-              {l}
+              {statusText(l)}
             </span>
           ))}
         </div>
         <div className="td-tl-scroll is-paged">
           <div className="td-tl">
             <div className="td-tl__head">
-              <span>Date</span>
+              <span>{pt('dash.date')}</span>
               <div className="td-tl__hours">
                 {HOURS.map((h) => (
                   <span key={h}>{h}</span>
@@ -210,8 +216,8 @@ export function dashActivity(
                       <I d={IC.cal2} size={13} />
                     </span>
                     <span>
-                      <strong>{iso(rw.d) === todayIso ? 'Today' : short(rw.d)}</strong>
-                      <small>{rw.d.toLocaleDateString('en-GB', { weekday: 'long' })}</small>
+                      <strong>{iso(rw.d) === todayIso ? pt('dash.today') : short(rw.d)}</strong>
+                      <small>{rw.d.toLocaleDateString(isArabic() ? intlLocale() : 'en-GB', { weekday: 'long' })}</small>
                     </span>
                   </span>
                   <div className="td-tl__track ">
@@ -219,7 +225,7 @@ export function dashActivity(
                       <i
                         key={j}
                         className={`tone-${tone[x[0]]}`}
-                        title={`${x[0]} · ${dashDur(x[2] - x[1]).replace(/^0h /, '')} (${dashClock(x[1])} – ${dashClock(x[2])})`}
+                        title={`${statusText(x[0])} · ${dashDur(x[2] - x[1]).replace(/^0[hس] /, '')} (\u2066${dashClock(x[1])} – ${dashClock(x[2])}\u2069)`}
                         style={{ left: `${x[1] / 14.4}%`, width: `${(x[2] - x[1]) / 14.4}%` }}
                       />
                     ))}
@@ -231,7 +237,7 @@ export function dashActivity(
         </div>
         <div className="td-tl__foot">
           <small>
-            {period} · {v.plate}
+            {period} · <bdi>{v.plate}</bdi>
           </small>
         </div>
       </div>
@@ -247,19 +253,19 @@ export function dashSpeed(v: PV, r: Rnd) {
   const mx = Math.max(...n, 1);
   return (
     <section className="td-card td-card--fixed  vs-speed" style={{ height: 400 }}>
-      <DashHead k="speed" tone="orange" title="Speedometer Summary" sub="Trips of this vehicle by speed ranges" />
+      <DashHead k="speed" tone="orange" title={pt('dash.speedTitle')} sub={pt('dash.speedSub')} />
       <div className="td-card__body ">
-        <h3 className="td-subhead td-subhead--lg">Trips by highest recorded speed (km/h)</h3>
+        <h3 className="td-subhead td-subhead--lg">{pt('dash.speedHead')}</h3>
         <div className="td-hbars">
           <div className="td-hbars__axis" aria-hidden="true">
-            <span>Lower speed</span>
+            <span>{pt('dash.lower')}</span>
             <i />
-            <span>Higher speed</span>
+            <span>{pt('dash.higher')}</span>
           </div>
           <ul>
             {ranges.map((x, i) => (
-              <li key={x} title={`${x} km/h: ${n[i]} trip${n[i] === 1 ? '' : 's'}`}>
-                <span className="td-hbars__label">{x}</span>
+              <li key={x} title={pt(n[i] === 1 ? 'dash.trips1' : 'dash.tripsN', { x, n: n[i] })}>
+                <span className="td-hbars__label"><bdi>{x}</bdi></span>
                 <span className="td-badge td-badge--round td-badge--sm tone-orange" dangerouslySetInnerHTML={html(DASH.hbadge)} />
                 <span className="td-hbars__track">
                   <i style={{ width: `${(n[i]! / mx) * 100}%` }} />
@@ -283,7 +289,7 @@ export function DriversCard({ v }: { v: PV }) {
     v,
     rng(v.plate + 'drv' + back),
     <div className="td-card__right pp-vt vt-right vt-drv">
-      <DayPick back={back} onPick={setBack} label="Operator performance day" />
+      <DayPick back={back} onPick={setBack} label={pt('dash.drvDay')} />
     </div>,
   );
 }
@@ -308,14 +314,14 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
       };
     })
     .sort((a, b) => b.s - a.s);
-  const tag = (s: number) => (s >= 95 ? 'Excellent' : s >= 90 ? 'Very good' : s >= 80 ? 'Good' : 'Needs review');
+  const tag = (s: number) => pt('dash.tag.' + (s >= 95 ? 'ex' : s >= 90 ? 'vg' : s >= 80 ? 'good' : 'review'));
   return (
     <section className="td-card td-card--fixed  vs-rank" style={{ height: 380 }}>
       <DashHead
         k="drivers"
         tone="blue"
-        title="Operator Performance"
-        sub={`Operators who drove ${v.plate}, ranked by safety score`}
+        title={pt('dash.drvTitle')}
+        sub={pt('dash.drvSub', { plate: '\u2068' + v.plate + '\u2069' })}
         right={right}
       />
       <div className="td-card__body ">
@@ -323,12 +329,12 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
           <table className="td-table td-rank-table">
             <thead>
               <tr>
-                <th className="center">Rank</th>
-                <th className="">Driver details</th>
-                <th className="center">Driving hours</th>
-                <th className="center">Harsh braking</th>
-                <th className="center">Overspeed</th>
-                <th className="center">Safety score</th>
+                <th className="center">{pt('dash.rank')}</th>
+                <th className="">{pt('dash.driver')}</th>
+                <th className="center">{pt('dash.hours')}</th>
+                <th className="center">{pt('dash.harsh')}</th>
+                <th className="center">{pt('dash.overspeed')}</th>
+                <th className="center">{pt('dash.score')}</th>
               </tr>
             </thead>
             <tbody>
@@ -342,7 +348,7 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
                 return (
                   <tr key={x.nm}>
                     <td className="center">
-                      {MEDALS[i] ? <img src={MEDALS[i]} alt={`Rank ${i + 1}`} width="30" height="30" /> : i + 1}
+                      {MEDALS[i] ? <img src={MEDALS[i]} alt={pt('dash.rankN', { n: i + 1 })} width="30" height="30" /> : i + 1}
                     </td>
                     <td className="">
                       <span className="td-entity">
@@ -351,12 +357,12 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
                         </span>
                         <span>
                           <strong>{x.nm}</strong>
-                          <small>ID: {x.id}</small>
+                          <small>{pt('dash.id', { id: '\u2068' + x.id + '\u2069' })}</small>
                         </span>
                       </span>
                     </td>
                     <td className="center">
-                      <span>{dashDur(x.min)}</span>
+                      <bdi>{dashDur(x.min)}</bdi>
                     </td>
                     <td className="center">
                       <span>{x.hb}</span>
@@ -392,7 +398,7 @@ const GAUGE_ICON = '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"
 const dayLabel = (b: number) => {
   const d = new Date();
   d.setDate(d.getDate() - b);
-  return b === 0 ? 'Today' : b === 1 ? 'Yesterday' : fmtDay(d);
+  return b === 0 ? pt('dash.today') : b === 1 ? pt('dash.yesterday') : fmtDay(d);
 };
 
 /** The day dropdown: Today, Yesterday and the five days before; closes on a click outside. */
@@ -477,11 +483,13 @@ const vtDur = (m: number) => {
   m = Math.round(m);
   const h = Math.floor(m / 60);
   const mm = m % 60;
-  return h ? h + 'h ' + pad(mm) + 'm' : mm + 'm';
+  const u: [string, string] = isArabic() ? ['س', 'د'] : ['h', 'm'];
+  return h ? h + u[0] + ' ' + pad(mm) + u[1] : mm + u[1];
 };
 const vtDur2 = (m: number) => {
   m = Math.round(m);
-  return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm';
+  const u: [string, string] = isArabic() ? ['س', 'د'] : ['h', 'm'];
+  return Math.floor(m / 60) + u[0] + ' ' + pad(m % 60) + u[1];
 };
 const vtPct = (m: number, L: number) => {
   if (!m) return '0%';
@@ -552,7 +560,7 @@ function VtActBody({ v, back }: { v: PV; back: number }) {
     return (
       <p className="vd-note">
         <I d={INFO} size={14} />
-        No positions recorded on {back ? fmtDay(day) : 'today'}.
+        {back ? pt('dash.noPos', { day: fmtDay(day) }) : pt('dash.noPosToday')}
       </p>
     );
   const tipAt = on ?? hover;
@@ -561,15 +569,15 @@ function VtActBody({ v, back }: { v: PV; back: number }) {
     <>
       <ul className="vd-act__cards">
         {VT_ORDER.map((k) => (
-          <li key={k} className={'vd-act__card is-' + k} title={VT_ST[k][0] + ': ' + vtDur(dd.tot[k])}>
+          <li key={k} className={'vd-act__card is-' + k} title={statusText(VT_ST[k][0]) + ': ' + vtDur(dd.tot[k])}>
             <span className="vd-act__tile">
               <I d={VT_ST[k][1]} size={16} />
             </span>
             <span className="vd-act__text">
-              <small>{VT_ST[k][0]}</small>
+              <small>{statusText(VT_ST[k][0])}</small>
               <b>{vtDur(dd.tot[k])}</b>
               <em>
-                {vtPct(dd.tot[k], dd.L)} of {back ? 'the day' : 'today'}
+                {pt(back ? 'dash.ofDay' : 'dash.ofToday', { p: '\u2066' + vtPct(dd.tot[k], dd.L) + '\u2069' })}
               </em>
             </span>
           </li>
@@ -581,7 +589,7 @@ function VtActBody({ v, back }: { v: PV; back: number }) {
             const h = i * 2;
             return (
               <span key={i} style={{ left: (i / 12) * 100 + '%' }}>
-                {pad(h % 12 || 12)} {h < 12 || h === 24 ? 'AM' : 'PM'}
+                {pad(h % 12 || 12)} {h < 12 || h === 24 ? pt('dash.am') : pt('dash.pm')}
               </span>
             );
           })}
@@ -594,10 +602,11 @@ function VtActBody({ v, back }: { v: PV; back: number }) {
             className="vd-act__track"
             role="img"
             aria-label={
-              '24-hour activity: ' +
-              VT_ORDER.filter((k) => dd.tot[k])
-                .map((k) => VT_ST[k][0] + ' ' + vtDur(dd.tot[k]))
-                .join(', ')
+              pt('dash.act24', {
+                list: VT_ORDER.filter((k) => dd.tot[k])
+                  .map((k) => statusText(VT_ST[k][0]) + ' ' + vtDur(dd.tot[k]))
+                  .join(isArabic() ? '، ' : ', '),
+              })
             }
           >
             {dd.spans.map((sp, i) => (
@@ -611,7 +620,7 @@ function VtActBody({ v, back }: { v: PV; back: number }) {
                   (i === tipAt ? ' is-on' : '')
                 }
                 style={{ left: (sp[0] / 1440) * 100 + '%', width: ((sp[1] - sp[0]) / 1440) * 100 + '%' }}
-                title={VT_ST[sp[2]][0] + ' · ' + vtDur(sp[1] - sp[0])}
+                title={statusText(VT_ST[sp[2]][0]) + ' · ' + vtDur(sp[1] - sp[0])}
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
                 onClick={() => setOn((o) => (o === i ? null : i))}
@@ -625,21 +634,23 @@ function VtActBody({ v, back }: { v: PV; back: number }) {
             >
               <span>
                 <i className={'is-' + tipSp[2]} />
-                <b>{VT_ST[tipSp[2]][0]}</b>
+                <b>{statusText(VT_ST[tipSp[2]][0])}</b>
                 <em className={'is-' + tipSp[2]}>{vtDur(tipSp[1] - tipSp[0])}</em>
               </span>
               <small>
-                {clock12(tipSp[0])} – {clock12(tipSp[1])}
+                <bdi>
+                  {clock12(tipSp[0])} – {clock12(tipSp[1])}
+                </bdi>
               </small>
             </div>
           )}
         </div>
         <div className="vd-act__foot">
           <span>
-            {back ? 'Day' : 'Day so far'}: {vtDur2(dd.L)}
+            {pt(back ? 'dash.day' : 'dash.daySoFar', { d: vtDur2(dd.L) })}
           </span>
           <i aria-hidden="true" />
-          <span>Recorded: {vtDur2(dd.rec)}</span>
+          <span>{pt('dash.recorded', { d: vtDur2(dd.rec) })}</span>
         </div>
       </div>
     </>
@@ -650,17 +661,17 @@ function VtActBody({ v, back }: { v: PV; back: number }) {
 export function ActivityTimeline({ v }: { v: PV }) {
   const [back, setBack] = useState(0);
   return (
-    <section className="pp-vt vx-panel vd-act" aria-label="Activity Timeline" data-plate={v.plate}>
+    <section className="pp-vt vx-panel vd-act" aria-label={pt('dash.tlTitle')} data-plate={v.plate}>
       <header className="vx-panel__head">
         <span className="vt-badge tone-brand">
           <I d={CLOCK} size={16} />
         </span>
         <div className="vt-titles">
-          <h3 className="vt-title">Activity Timeline</h3>
-          <p className="vt-sub">Detailed overview of vehicle activity throughout the day</p>
+          <h3 className="vt-title">{pt('dash.tlTitle')}</h3>
+          <p className="vt-sub">{pt('dash.tlSub')}</p>
         </div>
         <div className="vt-right">
-          <DayPick back={back} onPick={setBack} label="Activity day" />
+          <DayPick back={back} onPick={setBack} label={pt('dash.tlDay')} />
         </div>
       </header>
       <div className="vd-act__body">
@@ -718,21 +729,21 @@ export function OdoOverview({ v }: { v: PV }) {
     });
     return { today: vtKm(v, 0), days, mx: Math.max(1, ...days.map((x) => x.km || 0)) };
   }, [v]);
-  const km = (x: number) => (Math.round(x * 10) / 10).toLocaleString('en-IN') + ' km';
+  const km = (x: number) => (Math.round(x * 10) / 10).toLocaleString('en-IN') + (isArabic() ? ' كم' : ' km');
   return (
-    <section className="pp-vt vx-panel vd-odo" aria-label="Odometer overview">
+    <section className="pp-vt vx-panel vd-odo" aria-label={pt('dash.odoAria')}>
       <header className="vx-panel__head">
         <span className="vt-badge tone-teal">
           <I d={GAUGE_ICON} size={16} />
         </span>
         <div className="vt-titles">
-          <h3 className="vt-title">Odometer Overview</h3>
-          <p className="vt-sub">Odometer history (last 6 days)</p>
+          <h3 className="vt-title">{pt('dash.odoTitle')}</h3>
+          <p className="vt-sub">{pt('dash.odoSub')}</p>
         </div>
         <div className="vt-right">
-          <div className="vd-odo__today" title="Distance today so far">
-            <b>{today == null ? '—' : km(today)}</b>
-            <small>{fmtDay(new Date())} (Today)</small>
+          <div className="vd-odo__today" title={pt('dash.odoToday')}>
+            <b>{today == null ? '—' : <bdi>{km(today)}</bdi>}</b>
+            <small>{pt('dash.todayParen', { d: fmtDay(new Date()) })}</small>
           </div>
         </div>
       </header>
@@ -741,12 +752,12 @@ export function OdoOverview({ v }: { v: PV }) {
           <li
             key={i}
             className={'vd-odo__card' + (x.km == null ? ' is-empty' : '')}
-            title={fmtDay(x.d) + ' · ' + (x.km == null ? 'no summary for this day' : km(x.km))}
+            title={fmtDay(x.d) + ' · ' + (x.km == null ? pt('dash.noSummary') : km(x.km))}
           >
             <span className="vd-odo__date">{fmtDay(x.d)}</span>
             <VtGauge id={uid + i} f={x.km == null ? 0 : Math.min(1, x.km / mx)} />
-            <b>{x.km == null ? '—' : km(x.km)}</b>
-            <small>{x.km == null ? 'No data' : 'Distance'}</small>
+            <b>{x.km == null ? '—' : <bdi>{km(x.km)}</bdi>}</b>
+            <small>{x.km == null ? pt('dash.noData') : pt('dash.distance')}</small>
           </li>
         ))}
       </ul>

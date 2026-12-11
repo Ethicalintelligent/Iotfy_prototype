@@ -4,6 +4,7 @@
 import { HeaderSlot } from '@iotify/app-kit';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
 import { Icon } from './icon';
+import { T } from './locales';
 import { stTheme } from '../smart-track/kit';
 
 const SCOPE = 'st-tracking';
@@ -38,8 +39,8 @@ const headerBox = {
 } as const;
 
 const TABS = [
-  { id: 'live', label: 'Live Track', icon: 'Navigation' },
-  { id: 'history', label: 'Track History', icon: 'Route' },
+  { id: 'live', key: 'tabs.live', icon: 'Navigation' },
+  { id: 'history', key: 'tabs.history', icon: 'Route' },
 ] as const;
 
 export function TrackingHeader({
@@ -60,20 +61,20 @@ export function TrackingHeader({
       {/* IT-0055: in Track History the history timeline (ported/timeline.tsx) takes their place */}
       {tab === 'live' && (
         <HeaderSlot side="left">
-          <section aria-label="Status filter" {...headerScope()} style={{ ...headerBox, display: 'flex' }}>
+          <section aria-label={T('tabs.statusFilter')} {...headerScope()} style={{ ...headerBox, display: 'flex' }}>
             <StatusPills page="tracking" active={active} counts={counts} onPick={onPick} />
           </section>
         </HeaderSlot>
       )}
       <HeaderSlot side="right">
         <section
-          aria-label="Tracking view"
+          aria-label={T('tabs.view')}
           {...headerScope()}
-          style={{ ...headerBox, display: 'flex', margin: '0 6px 0 0' }}
+          style={{ ...headerBox, display: 'flex', marginInlineEnd: 6 }}
         >
           <div
             role="group"
-            aria-label="Tracking view"
+            aria-label={T('tabs.view')}
             style={{
               flexShrink: 0,
               height: 26,
@@ -87,13 +88,14 @@ export function TrackingHeader({
             }}
           >
             {TABS.map((t) => {
-              const on = tab === t.id;
+              const on = tab === t.id,
+                label = T(t.key);
               return (
                 <button
                   key={t.id}
                   type="button"
                   aria-pressed={on}
-                  title={t.label}
+                  title={label}
                   onClick={() => onTab(t.id)}
                   style={{
                     height: 22,
@@ -114,7 +116,7 @@ export function TrackingHeader({
                   }}
                 >
                   <Icon name={t.icon} size={11} style={{ display: 'block' }} />
-                  {t.label}
+                  {label}
                 </button>
               );
             })}

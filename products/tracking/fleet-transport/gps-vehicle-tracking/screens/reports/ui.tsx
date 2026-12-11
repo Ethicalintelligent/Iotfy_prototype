@@ -12,7 +12,9 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { useT } from '@iotify/ui';
 import { Icon } from '../smart-track/kit';
+import { NS } from './locales';
 
 /** Above this many items a pop-up list gets a search box. */
 export const SEARCH_FROM = 6;
@@ -48,7 +50,7 @@ export function PopSearch({
   value,
   onChange,
   label,
-  placeholder = 'Search…',
+  placeholder,
   autoFocus = true,
 }: {
   value: string;
@@ -57,6 +59,7 @@ export function PopSearch({
   placeholder?: string;
   autoFocus?: boolean;
 }) {
+  const t = useT(NS);
   return (
     <label className="td-pop__search">
       <Icon name="Search" size={14} />
@@ -64,7 +67,7 @@ export function PopSearch({
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('search')}
         aria-label={label}
         autoComplete="off"
         autoFocus={autoFocus}
@@ -269,6 +272,7 @@ export function Drawer({
   formId: string;
   children: ReactNode;
 }) {
+  const t = useT(NS);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -299,7 +303,7 @@ export function Drawer({
             <h2>{title}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button type="button" className="td-drawerx__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="td-drawerx__close" onClick={onClose} aria-label={t('drawer.close')}>
             <Icon name="X" size={18} />
           </button>
         </header>
@@ -311,7 +315,7 @@ export function Drawer({
             onClick={onReset}
             disabled={!onReset}
           >
-            Reset
+            {t('drawer.reset')}
           </button>
           <button type="submit" form={formId} className="td-btn td-btn--primary td-drawerx__submit">
             {submitLabel}

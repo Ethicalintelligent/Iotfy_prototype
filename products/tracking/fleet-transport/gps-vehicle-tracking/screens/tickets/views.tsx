@@ -6,6 +6,8 @@ import { TkIcon } from './icons';
 import { Dropdown, RIcon } from './ref-ui';
 import { AGENTS, PRIORITY, STATUS, fmtCsv, isActive, sentence, shortId } from './format';
 import type { TicketAction, TicketData } from './useTicketData';
+import { useT } from '@iotify/ui';
+import { NS, tt } from './locales';
 
 /**
  * Settings › Escalate to (9 Dec 2026, Heeba: no browser list): the screens' own Dropdown, sized as the
@@ -13,13 +15,14 @@ import type { TicketAction, TicketData } from './useTicketData';
  * again from the saved value; the form reads it as `escalate_to` (hidden input).
  */
 function EscalateTo({ initial, disabled }: { initial: string; disabled: boolean }) {
+  const t = useT(NS);
   const [v, setV] = useState(initial);
   return (
     <Dropdown
       className="tr-dd--sin"
       name="escalate_to"
-      label="Escalate to"
-      placeholder="Select"
+      label={t('settings.escalateTo')}
+      placeholder={t('common.select')}
       value={v}
       onChange={setV}
       disabled={disabled}
@@ -30,8 +33,15 @@ function EscalateTo({ initial, disabled }: { initial: string; disabled: boolean 
 
 /** Back to the ticket list, inside the section's own header (IT-0086 refinement). */
 function BackBtn({ onBack }: { onBack: () => void }) {
+  const t = useT(NS);
   return (
-    <button type="button" className="tr-ibtn tr-back" aria-label="Back to tickets" title="Back to tickets" onClick={onBack}>
+    <button
+      type="button"
+      className="tr-ibtn tr-back"
+      aria-label={t('reports.back')}
+      title={t('reports.back')}
+      onClick={onBack}
+    >
       <RIcon name="back" size={14} />
     </button>
   );
@@ -61,7 +71,7 @@ function Bars({
         <ul className="tk-bars">
           {rows.map(([label, n]) => (
             <li key={label} className={`tone-${toneOf(label)}`}>
-              <span>{names ? label : sentence(label)}</span>
+              <span>{names ? (label === 'Unassigned' ? sentence(label) : label) : sentence(label)}</span>
               <span className="tk-track">
                 <i style={{ width: `${Math.round((n / max) * 100)}%` }} />
               </span>
@@ -75,25 +85,26 @@ function Bars({
 }
 
 function exportCsv(data: TicketData) {
+  // Headers in the language shown; the values stay as stored.
   const cols = [
-    'Ticket ID',
-    'Subject',
-    'Plate number',
-    'Category',
-    'Priority',
-    'Status',
-    'Source',
-    'Alert',
-    'Assigned to',
-    'Reported by',
-    'Created',
-    'SLA due',
-    'Overdue',
-    'Escalation level',
-    'Reopened',
-    'Resolved',
-    'Resolution',
-  ];
+    'id',
+    'subject',
+    'plate',
+    'category',
+    'priority',
+    'status',
+    'source',
+    'alert',
+    'assignee',
+    'reporter',
+    'created',
+    'due',
+    'overdue',
+    'level',
+    'reopened',
+    'resolved',
+    'resolution',
+  ].map((k) => tt(`csv.${k}`));
   const q = (v: unknown) => {
     const s = v == null ? '' : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -113,7 +124,7 @@ function exportCsv(data: TicketData) {
         t.reporter,
         fmtCsv(t.created_at),
         isActive(t) ? fmtCsv(t.due_at) : '',
-        t.overdue ? 'Yes' : 'No',
+        t.overdue ? tt('reports.yes') : tt('reports.no'),
         t.escalation_level || 0,
         t.reopen_count || 0,
         t.resolved_at ? fmtCsv(t.resolved_at) : '',
@@ -140,27 +151,28 @@ export function ReportsView({
   toast: (text: string) => void;
   onBack: () => void;
 }) {
+  const t = useT(NS);
   const r = data.report;
   const tiles: [string, string | number, string, string, string][] = [
-    ['Total tickets', r.total, 'brand', 'ticket', 'In your view'],
-    ['Still open', r.open, 'blue', 'open', 'Not resolved yet'],
+    [t('reports.total'), r.total, 'brand', 'ticket', t('reports.totalCap')],
+    [t('reports.open'), r.open, 'blue', 'open', t('reports.openCap')],
     [
-      'SLA met',
+      t('reports.sla'),
       r.slaMetPct == null ? '—' : `${r.slaMetPct}%`,
       'green',
       'done',
-      'Within the deadline',
+      t('reports.slaCap'),
     ],
     [
-      'Avg resolution',
-      r.avgResolutionH == null ? '—' : `${r.avgResolutionH} h`,
+      t('reports.avg'),
+      r.avgResolutionH == null ? '—' : t('reports.hours', { n: r.avgResolutionH }),
       'purple',
       'clock',
-      'Created → resolved',
+      t('reports.avgCap'),
     ],
-    ['Escalated', r.escalated, 'red', 'up', 'SLA breached once or more'],
-    ['Reopened', r.reopened, 'orange', 'reopen', 'Fix did not hold'],
-    ['From alerts', r.fromAlerts, 'teal', 'siren', 'Raised from an alert'],
+    [t('reports.escalated'), r.escalated, 'red', 'up', t('reports.escalatedCap')],
+    [t('reports.reopened'), r.reopened, 'orange', 'reopen', t('reports.reopenedCap')],
+    [t('reports.fromAlerts'), r.fromAlerts, 'teal', 'siren', t('reports.fromAlertsCap')],
   ];
   return (
     <div id="view-reports">
@@ -171,10 +183,8 @@ export function ReportsView({
             <TkIcon name="chart" />
           </span>
           <div className="td-card__titles">
-            <h2 className="td-card__title">Ticket Reports</h2>
-            <p className="td-card__sub">
-              Figures for the tickets you can see, using the current SLA settings.
-            </p>
+            <h2 className="td-card__title">{t('reports.title')}</h2>
+            <p className="td-card__sub">{t('reports.sub')}</p>
           </div>
           <div className="td-card__right">
             <button
@@ -183,11 +193,11 @@ export function ReportsView({
               id="btn-export"
               onClick={() => {
                 exportCsv(data);
-                toast(`Exported ${data.tickets.length} tickets`);
+                toast(t('toast.exported', { n: data.tickets.length }));
               }}
             >
               <TkIcon name="download" size={15} />
-              Export CSV
+              {t('reports.export')}
             </button>
           </div>
         </header>
@@ -207,10 +217,10 @@ export function ReportsView({
         </div>
       </section>
       <div className="tk-report">
-        <Bars title="By Status" rows={r.byStatus} toneOf={(s) => STATUS[s]?.tone ?? 'gray'} />
-        <Bars title="By Priority" rows={r.byPriority} toneOf={(p) => PRIORITY[p] ?? 'gray'} />
-        <Bars title="By Category" rows={r.byCategory} toneOf={() => 'brand'} />
-        <Bars title="By Assignee" rows={r.byAssignee} toneOf={() => 'teal'} names />
+        <Bars title={t('reports.byStatus')} rows={r.byStatus} toneOf={(s) => STATUS[s]?.tone ?? 'gray'} />
+        <Bars title={t('reports.byPriority')} rows={r.byPriority} toneOf={(p) => PRIORITY[p] ?? 'gray'} />
+        <Bars title={t('reports.byCategory')} rows={r.byCategory} toneOf={() => 'brand'} />
+        <Bars title={t('reports.byAssignee')} rows={r.byAssignee} toneOf={() => 'teal'} names />
       </div>
     </div>
   );
@@ -242,6 +252,7 @@ export function SettingsView({
   toast: (text: string) => void;
   onBack: () => void;
 }) {
+  const t = useT(NS);
   const s = data.settings;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -262,14 +273,14 @@ export function SettingsView({
       auto_close_days: num('auto_close_days'),
     };
     if (SLA_FIELDS.some(([k]) => !((next[k as keyof typeof next] as number) > 0)))
-      return setError('SLA hours must be more than 0.');
+      return setError(t('settings.slaPositive'));
     setBusy(true);
     apply({ kind: 'settings', settings: next }).then(
       () => {
         setBusy(false);
         setError(null);
         setEditing(false);
-        toast('Ticket settings saved');
+        toast(t('toast.settingsSaved'));
       },
       (msg: string) => {
         setBusy(false);
@@ -294,8 +305,8 @@ export function SettingsView({
             <TkIcon name="sliders" size={16} />
           </span>
           <div className="tr-set__titles">
-            <h2>Ticket Settings</h2>
-            <p>Response deadlines (SLA), automatic escalation and auto-close for your company.</p>
+            <h2>{t('settings.title')}</h2>
+            <p>{t('settings.sub')}</p>
           </div>
           <div className="tr-set__acts">
             {editing ? (
@@ -310,11 +321,11 @@ export function SettingsView({
                     setEditing(false);
                   }}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button type="submit" className="tr-btn" disabled={busy}>
                   <TkIcon name="done" size={14} />
-                  Save
+                  {t('common.save')}
                 </button>
               </>
             ) : (
@@ -328,7 +339,7 @@ export function SettingsView({
                 }}
               >
                 <TkIcon name="edit" size={14} />
-                Edit
+                {t('common.edit')}
               </button>
             )}
           </div>
@@ -343,13 +354,13 @@ export function SettingsView({
             <section className="tr-scard">
               <div className="tr-scard__head">
                 <TkIcon name="clock" size={16} />
-                SLA: Hours to Resolve, per Priority
+                {t('settings.slaHead')}
               </div>
               <div className="tr-sfields">
                 {SLA_FIELDS.map(([name, label]) => (
                   <label key={name} className="tr-sfield">
                     <span className="tr-slbl">
-                      {label} <i>*</i>
+                      {sentence(label)} <i>*</i>
                     </span>
                     <span className="tr-sin-wrap">
                       <input
@@ -360,9 +371,9 @@ export function SettingsView({
                         name={name}
                         defaultValue={String(s[name] ?? '')}
                         disabled={ro}
-                        aria-label={`${label} in hours`}
+                        aria-label={t('settings.inHours', { label: sentence(label) })}
                       />
-                      <em>hours</em>
+                      <em>{t('settings.hours')}</em>
                     </span>
                   </label>
                 ))}
@@ -371,7 +382,7 @@ export function SettingsView({
             <section className="tr-scard">
               <label className="tr-scard__head tr-swhead">
                 <TkIcon name="up" size={16} />
-                Automatic Escalation
+                {t('settings.escalation')}
                 <input
                   type="checkbox"
                   name="escalation_enabled"
@@ -383,11 +394,11 @@ export function SettingsView({
                 <span className="tr-sw" aria-hidden="true" />
               </label>
               <p className="tr-snote">
-                Overdue tickets go one priority up and are reassigned to the person below, up to 3 times.
-                {!escOn && ' Off: overdue tickets stay as they are.'}
+                {t('settings.escNote')}
+                {!escOn && t('settings.escOff')}
               </p>
               <div className="tr-sfield">
-                <span className="tr-slbl">Escalate to</span>
+                <span className="tr-slbl">{t('settings.escalateTo')}</span>
                 <EscalateTo
                   initial={AGENTS.includes(s.escalate_to) ? s.escalate_to : AGENTS[0]!}
                   disabled={ro}
@@ -397,10 +408,10 @@ export function SettingsView({
             <section className="tr-scard">
               <div className="tr-scard__head">
                 <TkIcon name="done" size={16} />
-                Auto-Close
+                {t('settings.autoClose')}
               </div>
               <label className="tr-sfield">
-                <span className="tr-slbl">Close resolved tickets after (days, 0 = never)</span>
+                <span className="tr-slbl">{t('settings.closeAfter')}</span>
                 <span className="tr-sin-wrap">
                   <input
                     className="tr-sin"
@@ -412,10 +423,10 @@ export function SettingsView({
                     defaultValue={String(s.auto_close_days ?? '')}
                     disabled={ro}
                   />
-                  <em>days</em>
+                  <em>{t('settings.days')}</em>
                 </span>
               </label>
-              <p className="tr-snote">A resolved ticket the requester has not confirmed closes by itself after this time.</p>
+              <p className="tr-snote">{t('settings.autoNote')}</p>
             </section>
           </div>
         </div>

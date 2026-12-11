@@ -6,7 +6,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Portal } from './dialogs';
 import { StatusPill } from './ref-ui';
 import { sentence, shortId } from './format';
-import { CHANNELS, TOPICS, type ChannelId } from './helpTopics';
+import { type ChannelId } from './helpTopics';
+import { useT } from '@iotify/ui';
+import { NS, channel, helpTopics, tt } from './locales';
 import type { Ticket } from './useTicketData';
 import banner from './pictures/support-banner.jpg';
 import './support.css';
@@ -69,14 +71,14 @@ function agoText(iso?: string | null) {
   const t = iso ? Date.parse(iso) : NaN;
   if (isNaN(t)) return '';
   const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min ago`;
+  if (m < 1) return tt('ago.justNow');
+  if (m < 60) return tt('ago.min', { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return h === 1 ? '1 hr ago' : `${h} hrs ago`;
+  if (h < 24) return h === 1 ? tt('ago.hr') : tt('ago.hrs', { n: h });
   const d = Math.floor(h / 24);
-  if (d < 14) return d === 1 ? '1 day ago' : `${d} days ago`;
+  if (d < 14) return d === 1 ? tt('ago.day') : tt('ago.days', { n: d });
   const w = Math.floor(d / 7);
-  return `${w} weeks ago`;
+  return tt('ago.weeks', { n: w });
 }
 
 interface Props {
@@ -103,6 +105,9 @@ export function SupportCentre({
   onViewAll,
   onCreate,
 }: Props) {
+  const tx = useT(NS);
+  const TOPICS = helpTopics();
+  const CHANNELS = { call: channel('call'), chat: channel('chat'), email: channel('email') };
   const [q, setQ] = useState('');
   const [qOpen, setQOpen] = useState(false);
   const [topic, setTopic] = useState<string | null>(null);
@@ -156,7 +161,7 @@ export function SupportCentre({
   const drawerTopics = topic === 'all' ? TOPICS : TOPICS.filter((t) => t.id === topic);
   const head =
     topic === 'all'
-      ? { title: 'All Help Topics', desc: 'Browse every help category and answer', icon: 'book' }
+      ? { title: tx('sc.allTopics'), desc: tx('sc.allTopicsDesc'), icon: 'book' }
       : drawerTopics[0];
   const ch = dlg ? CHANNELS[dlg] : null;
 
@@ -169,8 +174,8 @@ export function SupportCentre({
               <ScIcon name="ticket" />
             </span>
             <div className="sc-contact__text">
-              <h3>Create Support Ticket</h3>
-              <p title="Report an issue and track progress">Report an issue and track progress</p>
+              <h3>{tx('sc.createTitle')}</h3>
+              <p title={tx('sc.createDesc')}>{tx('sc.createDesc')}</p>
             </div>
           </div>
           <button
@@ -178,10 +183,10 @@ export function SupportCentre({
             className="sc-contact__btn"
             onClick={create}
             disabled={!canCreate}
-            title={canCreate ? undefined : 'View only: you cannot create tickets'}
+            title={canCreate ? undefined : tx('sc.viewOnly')}
           >
             <ScIcon name="plus" size={15} stroke={2.2} />
-            Create ticket
+            {tx('sc.createTicket')}
           </button>
         </article>
       );
@@ -209,7 +214,7 @@ export function SupportCentre({
     <div className="sc">
       <div className="sc-root">
         {/* Banner */}
-        <section aria-label="Support Centre" className="sc-hero">
+        <section aria-label={tx('sc.label')} className="sc-hero">
           <div className="sc-visual" aria-hidden="true">
             <img src={banner} alt="" />
           </div>
@@ -219,8 +224,8 @@ export function SupportCentre({
                 <ScIcon name="headset" />
               </span>
               <div>
-                <h1>Support Centre</h1>
-                <p>How can we help you?</p>
+                <h1>{tx('sc.title')}</h1>
+                <p>{tx('sc.help')}</p>
               </div>
             </div>
             <div className="sc-searchbox">
@@ -240,8 +245,8 @@ export function SupportCentre({
                     if (res.faq[0]) res.faq[0].open();
                     else if (res.tk[0]) onOpenTicket(res.tk[0].id);
                   }}
-                  placeholder="Search for help, issues or solutions..."
-                  aria-label="Search for help, issues or solutions"
+                  placeholder={tx('sc.search')}
+                  aria-label={tx('sc.searchAria')}
                   role="combobox"
                   aria-expanded={showResults}
                 />
@@ -249,8 +254,8 @@ export function SupportCentre({
                   <button
                     type="button"
                     className="sc-search__x"
-                    title="Clear search"
-                    aria-label="Clear search"
+                    title={tx('sc.clearSearch')}
+                    aria-label={tx('sc.clearSearch')}
                     onClick={() => {
                       setQ('');
                       setQOpen(false);
@@ -263,10 +268,10 @@ export function SupportCentre({
               {showResults && (
                 <>
                   <div className="sc-results__scrim" onClick={() => setQOpen(false)} />
-                  <div className="sc-results" role="listbox" aria-label="Search results">
+                  <div className="sc-results" role="listbox" aria-label={tx('sc.results')}>
                     {res.faq.length > 0 && (
                       <>
-                        <div className="sc-results__head">Help articles</div>
+                        <div className="sc-results__head">{tx('sc.articles')}</div>
                         {res.faq.map((r) => (
                           <button
                             key={r.q}
@@ -289,7 +294,7 @@ export function SupportCentre({
                     )}
                     {res.tk.length > 0 && (
                       <>
-                        <div className="sc-results__head">My tickets</div>
+                        <div className="sc-results__head">{tx('sc.myTickets')}</div>
                         {res.tk.map((t) => (
                           <button
                             key={t.id}
@@ -314,10 +319,10 @@ export function SupportCentre({
                     )}
                     {!res.faq.length && !res.tk.length && (
                       <div className="sc-results__none">
-                        <span>No results for “{q}”</span>
+                        <span>{tx('sc.noResults', { q })}</span>
                         {canCreate && (
                           <button type="button" onClick={create}>
-                            Create a support ticket instead
+                            {tx('sc.createInstead')}
                           </button>
                         )}
                       </div>
@@ -331,7 +336,7 @@ export function SupportCentre({
 
         {/* Contact options */}
         <section aria-labelledby="sc-contact-h" className="sc-contacts-wrap">
-          <h2 id="sc-contact-h">Contact Support</h2>
+          <h2 id="sc-contact-h">{tx('sc.contact')}</h2>
           <div className="sc-contacts">
             {(['call', 'chat', 'ticket', 'email'] as const).map(contact)}
           </div>
@@ -341,9 +346,9 @@ export function SupportCentre({
         <div className="sc-bottom">
           <section aria-labelledby="sc-topics-h" className="sc-card">
             <div className="sc-card__head">
-              <h2 id="sc-topics-h">Popular Help Topics</h2>
+              <h2 id="sc-topics-h">{tx('sc.topics')}</h2>
               <button type="button" className="sc-more" onClick={() => openTopic('all')}>
-                View all topics <ScIcon name="chev" size={13} stroke={2.4} />
+                {tx('sc.viewAllTopics')} <ScIcon name="chev" size={13} stroke={2.4} />
               </button>
             </div>
             <div className="sc-topics">
@@ -368,20 +373,20 @@ export function SupportCentre({
 
           <section aria-labelledby="sc-tk-h" className="sc-card">
             <div className="sc-card__head">
-              <h2 id="sc-tk-h">My Support Tickets</h2>
+              <h2 id="sc-tk-h">{tx('sc.myTicketsTitle')}</h2>
               <button type="button" className="sc-more" onClick={onViewAll}>
-                View all tickets <ScIcon name="chev" size={13} stroke={2.4} />
+                {tx('sc.viewAllTickets')} <ScIcon name="chev" size={13} stroke={2.4} />
               </button>
             </div>
-            <div role="table" aria-label="Latest support tickets" className="sc-tk">
+            <div role="table" aria-label={tx('sc.latest')} className="sc-tk">
               <div role="row" className="sc-tk-row sc-tk-row--head">
-                <span role="columnheader">Ticket ID</span>
+                <span role="columnheader">{tx('sc.colId')}</span>
                 <span role="columnheader" className="sc-tk-sub">
-                  Subject
+                  {tx('sc.colSubject')}
                 </span>
-                <span role="columnheader">Status</span>
+                <span role="columnheader">{tx('sc.colStatus')}</span>
                 <span role="columnheader" className="sc-tk-upd">
-                  Updated
+                  {tx('sc.colUpdated')}
                 </span>
               </div>
               {loading || error ? (
@@ -389,7 +394,7 @@ export function SupportCentre({
                   className={`sc-tk__empty${error ? ' is-error' : ''}`}
                   role={error ? 'alert' : undefined}
                 >
-                  {error ? `Tickets could not be loaded: ${error}` : 'Loading tickets…'}
+                  {error ? tx('common.couldNotLoad', { error }) : tx('common.loading')}
                 </div>
               ) : recent.length ? (
                 recent.map((t) => {
@@ -400,11 +405,11 @@ export function SupportCentre({
                       type="button"
                       role="row"
                       className={`sc-tk-row${isNew ? ' is-unread' : ''}`}
-                      title={`Open ${shortId(t.id)}`}
+                      title={tx('sc.open', { id: shortId(t.id) })}
                       onClick={() => onOpenTicket(t.id)}
                     >
                       <span role="cell" className="sc-tk-id">
-                        {isNew && <span className="tr-dot" title="Unread reply" />}
+                        {isNew && <span className="tr-dot" title={tx('sc.unreadReply')} />}
                         {shortId(t.id)}
                       </span>
                       <span role="cell" className="sc-tk-sub">
@@ -421,7 +426,7 @@ export function SupportCentre({
                 })
               ) : (
                 <div className="sc-tk__empty">
-                  No support tickets yet. Tickets you raise or are assigned will show here.
+                  {tx('sc.none')}
                 </div>
               )}
             </div>
@@ -445,8 +450,8 @@ export function SupportCentre({
               <button
                 type="button"
                 className="sc-x"
-                title="Close"
-                aria-label="Close"
+                title={tx('common.close')}
+                aria-label={tx('common.close')}
                 onClick={() => setTopic(null)}
               >
                 <ScIcon name="x" size={14} stroke={2.2} />
@@ -491,10 +496,10 @@ export function SupportCentre({
               ))}
             </div>
             <div className="sc-drawer__foot">
-              <span>Didn't find an answer?</span>
+              <span>{tx('sc.noAnswer')}</span>
               {canCreate && (
                 <button type="button" className="sc-primary" onClick={create}>
-                  <ScIcon name="plus" size={15} stroke={2.6} /> Create support ticket
+                  <ScIcon name="plus" size={15} stroke={2.6} /> {tx('sc.createSupport')}
                 </button>
               )}
             </div>
@@ -518,8 +523,8 @@ export function SupportCentre({
               <button
                 type="button"
                 className="sc-x"
-                title="Close"
-                aria-label="Close"
+                title={tx('common.close')}
+                aria-label={tx('common.close')}
                 onClick={() => setDlg(null)}
               >
                 <ScIcon name="x" size={14} stroke={2.2} />
@@ -530,7 +535,7 @@ export function SupportCentre({
                 <div key={k} className="sc-dlg__row">
                   <span>{k}</span>
                   <span>{v}</span>
-                  <span className="sc-cfg">Configurable</span>
+                  <span className="sc-cfg">{tx('sc.configurable')}</span>
                 </div>
               ))}
             </div>
@@ -543,14 +548,14 @@ export function SupportCentre({
             <div className="sc-dlg__foot">
               {canCreate && (
                 <button type="button" className="sc-ghost" onClick={create}>
-                  Create a ticket instead
+                  {tx('sc.createTicketInstead')}
                 </button>
               )}
               <button
                 type="button"
                 className="sc-primary"
                 disabled
-                title="Available once your administrator configures this channel"
+                title={tx('sc.available')}
               >
                 <ScIcon name={ch.icon} size={15} stroke={2.2} />
                 {ch.action}

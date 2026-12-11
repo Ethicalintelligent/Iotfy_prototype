@@ -21,6 +21,8 @@ import { analyzeTrack, useHistory } from './history-data';
 import { Pill, Segmented } from './kit';
 import { EmptyState, Kpis, LivePanel, panelStatus } from './live-panel';
 import { TrackMap, VehicleMarker } from './map';
+import { T, km, kmh } from '../locales';
+import { dateText } from '../../shared/time';
 import { FuelBadge, fuelSensor, fuelTile, useVehicleFuel } from '../fuel';
 
 export const HEAD_STEPS: any = ['full', 'compact', 'notype'];
@@ -84,7 +86,7 @@ export function MapHeader({ asset }: any) {
       <Pill tone={asset.tone}>{asset.status}</Pill>
       <span className="td-mhead__tabs">
         <Segmented
-          label="Tracking view"
+          label={T('tabs.view')}
           value={asset.tab}
           onChange={asset.onTab}
           options={asset.tabs}
@@ -151,7 +153,7 @@ export function MapStats({ stats }: any) {
   }, [n]);
   return (
     <div ref={t} className="td-mapstats">
-      <div className="td-mapstats__row" role="group" aria-label="The day's figures">
+      <div className="td-mapstats__row" role="group" aria-label={T('live.dayFigures')}>
         {stats.map((r?: any) => (
           <span key={r.label} className="td-mapstats__chip" title={`${r.label}: ${r.value}`}>
             <span>{r.label}:</span>
@@ -166,12 +168,13 @@ export function MapStats({ stats }: any) {
 /** IT-0055: the day's figures as small chips on the map (Distance, Idle Count, Stop Count, Max speed),
  * used when the map has no figures strip (Tracking with header controls). Styles: .td-mchips in
  * it0055.css. */
-const CHIP_LABEL: Record<string, string> = { Idle: 'Idle count', Stops: 'Stop count' };
+const CHIP_LABEL: Record<string, string> = { Distance: 'live.distance', Idle: 'live.idleCount', Stops: 'live.stopCount' };
 export function MapChips({ stats }: any) {
   return (
-    <div className="td-mchips" role="group" aria-label="The day's figures">
+    <div className="td-mchips" role="group" aria-label={T('live.dayFigures')}>
       {stats.map((r?: any) => {
-        const label = CHIP_LABEL[r.label] ?? r.label;
+        const key = CHIP_LABEL[r.label],
+          label = key ? T(key) : r.label;
         return (
           <span key={r.label} title={`${label}: ${r.value}`}>
             <em>{label}:</em> <b>{r.value}</b>
@@ -201,18 +204,18 @@ export const MONTHS: any = [
 
 export const shortDay = (e?: any) => {
   const [t, n, r] = e.split('-').map(Number);
-  return `${r} ${MONTHS[(n ?? 1) - 1]} ${t}`;
+  return dateText(t, n ?? 1, r);
 };
 
 export function liveShare(e?: any, t?: any, n?: any, r?: any, i?: any, s?: any, a?: any) {
   if (n === 'never') return null;
   const l = MOVING_STATES.has(n)
-    ? `${r} · ${i} km/h · at ${formatClock(s)}`
+    ? T('share.moving', { status: r, speed: i, time: formatClock(s) })
     : n === 'offline'
-      ? `Last seen at ${formatClock(s)}`
+      ? T('share.lastSeen', { time: formatClock(s) })
       : a != null
-        ? `${r} since ${formatClock(a)}`
-        : `${r} · at ${formatClock(s)}`;
+        ? T('share.since', { status: r, time: formatClock(a) })
+        : T('share.at', { status: r, time: formatClock(s) });
   return {
     plate: e,
     lat: t[0],
@@ -225,7 +228,7 @@ export const historyShare = (e?: any, t?: any, n?: any, r?: any) => ({
   plate: e,
   lat: t[0],
   lng: t[1],
-  statusLine: `History · ${shortDay(n)} · at ${formatClock(r)}`,
+  statusLine: T('share.history', { day: shortDay(n), time: formatClock(r) }),
 });
 
 export function stoppedSince(e?: any, t?: any) {
@@ -314,7 +317,7 @@ export function LiveTrack({
     W = [
       {
         label: 'Distance',
-        value: S ? `${x.summary.distanceKm} km` : '—',
+        value: S ? km(x.summary.distanceKm) : '—',
       },
       {
         label: 'Idle',
@@ -339,11 +342,11 @@ export function LiveTrack({
     return O(
       <EmptyState
         icon="Hourglass"
-        title="No live position yet"
-        text={`${row.name} has not transmitted any location today.`}
+        title={T('live.noPosition')}
+        text={T('live.noPositionText', { name: row.name })}
       />,
     );
-  if (p.isPending) return O(<Loading label="Loading today's route…" />);
+  if (p.isPending) return O(<Loading label={T('live.loadingRoute')} />);
   const C = row.status,
     k = x.trips[x.trips.length - 1],
     z = C.id === 'moving' || C.id === 'overspeed' || C.id === 'towed',
@@ -352,7 +355,7 @@ export function LiveTrack({
         ? k.start
         : Date.parse(b.ts)
       : stoppedSince(x.points, Date.parse(b.ts)),
-    J = z ? 'Moving since' : C.id === 'idle' ? 'Idle since' : 'Stopped since',
+    J = T(z ? 'live.movingSince' : C.id === 'idle' ? 'live.idleSince' : 'live.stoppedSince'),
     G = C.id === 'offline',
     $ = Math.round(b.speed ?? 0),
     Z = x.summary,
@@ -368,11 +371,8 @@ export function LiveTrack({
                 <>
                   <Icon name="Flag" size={11} />
                   <span className="td-marker__tip">
-                    <strong>Start of day</strong>
-                    {Z.trips}
-                    {' trip'}
-                    {Z.trips === 1 ? '' : 's'}
-                    {' today'}
+                    <strong>{T('live.startOfDay')}</strong>
+                    {T(Z.trips === 1 ? 'live.tripToday' : 'live.tripsToday', { n: Z.trips })}
                   </span>
                 </>
               ),
@@ -389,13 +389,10 @@ export function LiveTrack({
             <>
               <Icon name="SquareParking" size={11} />
               <span className="td-marker__tip">
-                <strong>
-                  {'Stopped '}
-                  {formatMinutes(j.durationMin)}
-                </strong>
+                <strong>{T('live.stoppedFor', { d: formatMinutes(j.durationMin) })}</strong>
                 {formatClock(j.start)}
                 {' · '}
-                {formatLatLng(j.at[0], j.at[1])}
+                <bdi>{formatLatLng(j.at[0], j.at[1])}</bdi>
               </span>
             </>
           ),
@@ -434,8 +431,7 @@ export function LiveTrack({
               <strong>{row.name}</strong>
               {C.label}
               {' · '}
-              {$}
-              {' km/h'}
+              {kmh($)}
               <FuelBadge f={fuelNow} />
             </span>
           </>
@@ -467,7 +463,7 @@ export function LiveTrack({
             <div className="td-live__top">
               <div className="td-trk__chip">
                 {G || !l ? <Icon name="WifiOff" size={14} /> : <i className="td-live-dot" />}
-                <span>{G ? 'Last known position' : l ? 'Live' : 'Reconnecting…'}</span>
+                <span>{T(G ? 'live.lastKnown' : l ? 'live.liveChip' : 'live.reconnecting')}</span>
               </div>
             </div>
             {head && !head.bare && <MapStats stats={W} />}
@@ -506,8 +502,7 @@ export function LiveTrack({
                 )}
                 <small className={G ? 'is-warn' : ''}>
                   <Icon name="Clock" size={12} />
-                  {'Updated '}
-                  {formatClockSeconds(Date.parse(b.ts))}
+                  {T('live.updated', { t: formatClockSeconds(Date.parse(b.ts)) })}
                 </small>
               </div>
             </LivePanel>
@@ -547,7 +542,7 @@ export function LiveDetails({ p, moving, fields, today, stops, profile, hidden }
         <div>
           <dt>
             <Icon name="MapPin" size={13} />
-            Location
+            {T('history.location')}
           </dt>
           <dd title={formatLatLng(p.lat, p.lng)}>{placeName(p)}</dd>
         </div>
@@ -555,10 +550,10 @@ export function LiveDetails({ p, moving, fields, today, stops, profile, hidden }
           <div>
             <dt>
               <Icon name="KeyRound" size={13} />
-              Ignition
+              {T('history.ignition')}
             </dt>
             <dd className={p.ignition ? 'is-on' : ''}>
-              {p.ignition == null ? '—' : p.ignition ? 'On' : 'Off'}
+              {p.ignition == null ? '—' : T(p.ignition ? 'common.on' : 'common.off')}
             </dd>
           </div>
         )}
@@ -566,7 +561,7 @@ export function LiveDetails({ p, moving, fields, today, stops, profile, hidden }
           <div>
             <dt>
               <Icon name="Compass" size={13} />
-              Heading
+              {T('history.heading')}
             </dt>
             <dd>
               {moving && p.heading != null
@@ -589,17 +584,17 @@ export function LiveDetails({ p, moving, fields, today, stops, profile, hidden }
         ))}
       </dl>
       <div className="td-live__today">
-        <h3 className="td-trk__h">Today</h3>
+        <h3 className="td-trk__h">{T('history.today')}</h3>
         <Kpis
           items={[
             {
-              label: 'Distance',
-              value: `${today.distanceKm} km`,
+              label: T('history.kpi.distance'),
+              value: km(today.distanceKm),
               icon: 'Milestone',
               tone: 'blue',
             },
             {
-              label: 'Trips',
+              label: T('history.kpi.trips'),
               value: today.trips,
               icon: 'Route',
               tone: 'purple',
@@ -607,7 +602,7 @@ export function LiveDetails({ p, moving, fields, today, stops, profile, hidden }
             ...(l('running')
               ? [
                   {
-                    label: 'Running',
+                    label: T('history.kpi.running'),
                     value: formatMinutes(today.runningMin),
                     icon: 'Play',
                     tone: 'green',
@@ -617,7 +612,7 @@ export function LiveDetails({ p, moving, fields, today, stops, profile, hidden }
             ...(l('idle')
               ? [
                   {
-                    label: 'Idle',
+                    label: T('history.kpi.idle'),
                     value: formatMinutes(today.idleMin),
                     icon: 'Clock',
                     tone: 'blue',
@@ -625,14 +620,14 @@ export function LiveDetails({ p, moving, fields, today, stops, profile, hidden }
                 ]
               : []),
             {
-              label: 'Stops',
+              label: T('history.kpi.stops'),
               value: stops,
               icon: 'SquareParking',
               tone: 'amber',
             },
             {
-              label: 'Max speed',
-              value: `${today.maxSpeed} km/h`,
+              label: T('history.kpi.maxSpeed'),
+              value: kmh(today.maxSpeed),
               icon: 'Gauge',
               tone: today.maxSpeed > profile.overspeedKmh ? 'red' : 'orange',
             },

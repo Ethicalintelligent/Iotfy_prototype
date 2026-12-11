@@ -5,6 +5,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { HistoryDateField } from './date-field';
 import { dateText } from '../../shared/time';
+import { T, Tor, ampm, km } from '../locales';
 
 export const ALL_STATUSES: any = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
 
@@ -49,7 +50,7 @@ export const nowTime = () => {
 };
 export const clock12 = (hhmm?: any) => {
   const [h = 0, m = 0] = String(hhmm || '00:00').split(':').map(Number);
-  return `${two(h % 12 || 12)}:${two(m)} ${h < 12 ? 'AM' : 'PM'}`;
+  return ampm(`${two(h % 12 || 12)}:${two(m)} ${h < 12 ? 'AM' : 'PM'}`);
 };
 
 export const toLocalInput = (e?: any) =>
@@ -423,11 +424,11 @@ export function HistoryFilter({
       !!maxDays && !!R && !!ue && daysBetween(R.slice(0, 10), ue.slice(0, 10)) > maxDays,
     G =
       !v.from || !v.to
-        ? 'Select both From and To.'
+        ? T('hf.selectBoth')
         : v.to < v.from
-          ? 'To cannot be earlier than From.'
+          ? T('hf.toBeforeFrom')
           : J(v.from, v.to)
-            ? `Pick at most ${maxDays} days.`
+            ? T('hf.atMost', { n: maxDays })
             : '',
     $ = compact ? 160 : 185,
     Z = (R?: any) => (today ? shiftDay(today, R) : toLocalInput(dayAt(R, 0, 0)).slice(0, 10)),
@@ -541,7 +542,7 @@ export function HistoryFilter({
           onClick={() => openCal(which)}
           data-datefield={which}
           aria-expanded={open}
-          aria-label={which === 'from' ? 'From date' : 'To date'}
+          aria-label={T(which === 'from' ? 'cal.fromDate' : 'cal.toDate')}
           style={
             {
               width: '100%',
@@ -732,7 +733,7 @@ export function HistoryFilter({
         <div
           ref={calRef}
           role="dialog"
-          aria-label={E.which === 'from' ? 'Choose the From date and time' : 'Choose the To date and time'}
+          aria-label={T(E.which === 'from' ? 'hf.chooseFrom' : 'hf.chooseTo')}
           style={
             {
               position: 'absolute',
@@ -757,8 +758,8 @@ export function HistoryFilter({
                 {R.toLocaleDateString('en-GB', { month: 'long' })}, {E.y}
                 <span style={{ fontSize: 9, marginLeft: 4, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' } as any}>▼</span>
               </span>
-              {arrow(-1, 'Previous month', 'M12 19V5m-6 6 6-6 6 6')}
-              {arrow(1, 'Next month', 'M12 5v14m-6-6 6 6 6-6', nextOff)}
+              {arrow(-1, T('cal.prevMonth'), 'M12 19V5m-6 6 6-6 6 6')}
+              {arrow(1, T('cal.nextMonth'), 'M12 5v14m-6-6 6 6 6-6', nextOff)}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', rowGap: 1 } as any}>
               {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((re?: any) => (
@@ -885,7 +886,8 @@ export function HistoryFilter({
     <div
       className={className}
       role="dialog"
-      aria-label="History Filter"
+      aria-label={T('hf.title')}
+      data-hf-dialog=""
       style={
         {
           width: compact ? 320 : 362,
@@ -920,18 +922,19 @@ export function HistoryFilter({
               fontSize: 12.5,
               lineHeight: '15px',
               fontWeight: 700,
-              paddingLeft: 4,
+              paddingInlineStart: 4,
               whiteSpace: 'nowrap',
             } as any
           }
         >
-          History Filter
+          {T('hf.title')}
         </span>
         <button
           type="button"
           onClick={onDismiss}
-          title="Close"
-          aria-label="Close filter"
+          title={T('common.close')}
+          aria-label={T('hf.closeFilter')}
+          data-close-x=""
           style={
             {
               width: 26,
@@ -963,8 +966,8 @@ export function HistoryFilter({
             De = R.length
               ? R.length === 1
                 ? R[0]
-                : `${R.length} operators selected`
-              : 'Select operator',
+                : T('hf.operatorsSelected', { n: R.length })
+              : T('hf.selectOperator'),
             Ue = (Qe?: any) =>
               g({
                 operators: R.includes(Qe) ? R.filter((F?: any) => F !== Qe) : [...R, Qe],
@@ -1009,12 +1012,12 @@ export function HistoryFilter({
                   } as any
                 }
               >
-                Operator
+                {T('hf.operator')}
               </span>
               <button
                 type="button"
                 onClick={_t}
-                aria-label="Select operator"
+                aria-label={T('hf.selectOperator')}
                 aria-expanded={O}
                 title={R.join(', ') || undefined}
                 style={
@@ -1026,7 +1029,8 @@ export function HistoryFilter({
                     boxSizing: 'border-box',
                     display: 'flex',
                     alignItems: 'center',
-                    padding: '0 28px 0 11px',
+                    paddingBlock: 0,
+                    paddingInline: '11px 28px',
                     border: 'none',
                     borderRadius: 8,
                     background: 'var(--stx-bg-ffffff, #fff)',
@@ -1035,7 +1039,7 @@ export function HistoryFilter({
                     fontSize: 12,
                     color: R.length ? 'var(--stx-fg-0b1b2b, #0B1B2B)' : 'var(--stx-fg-6b7685, #6B7685)',
                     cursor: 'pointer',
-                    textAlign: 'left',
+                    textAlign: 'start',
                   } as any
                 }
               >
@@ -1056,7 +1060,7 @@ export function HistoryFilter({
                   style={
                     {
                       position: 'absolute',
-                      right: 10,
+                      insetInlineEnd: 10,
                       top: 9,
                     } as any
                   }
@@ -1080,7 +1084,7 @@ export function HistoryFilter({
                     style={
                       {
                         position: 'absolute',
-                        right: 0,
+                        insetInlineEnd: 0,
                         top: 33,
                         zIndex: 12,
                         width: 272,
@@ -1119,8 +1123,8 @@ export function HistoryFilter({
                       <input
                         value={k}
                         onChange={(Qe?: any) => z(Qe.target.value)}
-                        placeholder="Search operators..."
-                        aria-label="Search operators"
+                        placeholder={T('hf.searchOperators')}
+                        aria-label={T('hf.searchOperatorsLabel')}
                         style={
                           {
                             flex: 1,
@@ -1164,13 +1168,14 @@ export function HistoryFilter({
                               gap: 8,
                               height: 28,
                               flexShrink: 0,
-                              padding: '0 8px 0 4px',
+                              paddingBlock: 0,
+                              paddingInline: '4px 8px',
                               border: 'none',
                               borderRadius: 6,
                               background: 'var(--stx-bg-f2f4f6, #F2F4F6)',
                               fontFamily: 'inherit',
                               cursor: 'pointer',
-                              textAlign: 'left',
+                              textAlign: 'start',
                             } as any
                           }
                         >
@@ -1193,7 +1198,7 @@ export function HistoryFilter({
                               } as any
                             }
                           >
-                            Select all
+                            {T('common.selectAll')}
                           </span>
                         </button>
                       )}
@@ -1214,13 +1219,14 @@ export function HistoryFilter({
                                 gap: 8,
                                 height: 26,
                                 flexShrink: 0,
-                                padding: '0 8px 0 30px',
+                                paddingBlock: 0,
+                                paddingInline: '30px 8px',
                                 border: 'none',
                                 borderRadius: 6,
                                 background: 'transparent',
                                 fontFamily: 'inherit',
                                 cursor: 'pointer',
-                                textAlign: 'left',
+                                textAlign: 'start',
                               } as any
                             }
                           >
@@ -1248,14 +1254,15 @@ export function HistoryFilter({
                         <span
                           style={
                             {
-                              padding: '6px 8px 6px 30px',
+                              paddingBlock: 6,
+                              paddingInline: '30px 8px',
                               fontSize: 12,
                               fontWeight: 600,
                               color: 'var(--stx-fg-748093, #748093)',
                             } as any
                           }
                         >
-                          No operators found
+                          {T('hf.noOperators')}
                         </span>
                       )}
                     </div>
@@ -1278,8 +1285,7 @@ export function HistoryFilter({
                           } as any
                         }
                       >
-                        {R.length}
-                        {' selected'}
+                        {T('common.selectedN', { n: R.length })}
                       </span>
                       <button
                         type="button"
@@ -1301,7 +1307,7 @@ export function HistoryFilter({
                           } as any
                         }
                       >
-                        Done
+                        {T('common.done')}
                       </button>
                     </div>
                   </div>
@@ -1318,12 +1324,13 @@ export function HistoryFilter({
             <path d="M16 2v4M8 2v4M3 10h18" />
           </Svg>
         }
-        label="Date"
+        label={T('hf.date')}
       />
       {/* IT-0041 round 4: the page's own toggle (as Live Track | Track History) for the date choice. */}
       <div
         role="radiogroup"
-        aria-label="Date"
+        aria-label={T('hf.date')}
+        data-hf-date=""
         className="td-seg td-seg--sm"
         style={
           {
@@ -1336,10 +1343,10 @@ export function HistoryFilter({
         }
       >
         {[
-          ['today', 'Today'],
-          ['yesterday', 'Yesterday'],
-          ['last7', `Last ${lastDays} days`],
-          ['custom', 'Custom'],
+          ['today', T('hf.today')],
+          ['yesterday', T('hf.yesterday')],
+          ['last7', T('hf.lastDays', { n: lastDays })],
+          ['custom', T('hf.custom')],
         ].map(([R, ue]: any) => {
           const Ce = v.mode === R;
           return (
@@ -1386,7 +1393,7 @@ export function HistoryFilter({
               <circle cx="18" cy="5" r="3" />
             </Svg>
           }
-          label="Trips"
+          label={T('hf.trips')}
         >
           <div
             style={
@@ -1406,7 +1413,7 @@ export function HistoryFilter({
                 })
               }
               disabled={!Ge.length}
-              aria-label="Trip"
+              aria-label={T('hf.trip')}
               style={
                 {
                   ...se,
@@ -1415,12 +1422,12 @@ export function HistoryFilter({
                 } as any
               }
             >
-              <option value="">{Ge.length ? `All trips (${Ge.length})` : 'All trips'}</option>
+              <option value="">{Ge.length ? T('hf.allTripsN', { n: Ge.length }) : T('hf.allTrips')}</option>
               {Ge.map((R?: any, ue?: any) => (
                 <option
                   key={R.id}
                   value={R.id}
-                >{`Trip ${ue + 1} · ${R.start}–${R.end}${R.km != null ? ` · ${R.km} km` : ''}`}</option>
+                >{`${T('history.trip', { n: ue + 1 })} · ${R.start}–${R.end}${R.km != null ? ` · ${km(R.km)}` : ''}`}</option>
               ))}
             </select>
             <span
@@ -1445,7 +1452,7 @@ export function HistoryFilter({
             <rect x="5" y="5" width="14" height="14" rx="3" />
           </Svg>
         }
-        label="Stop limit"
+        label={T('hf.stopLimit')}
       >
         <div
           style={
@@ -1464,7 +1471,7 @@ export function HistoryFilter({
               b(null);
               C(false);
             }}
-            aria-label="Stop limit in minutes"
+            aria-label={T('hf.stopLimitAria')}
             aria-haspopup="listbox"
             aria-expanded={S}
             style={
@@ -1472,7 +1479,8 @@ export function HistoryFilter({
                 width: '100%',
                 height: '100%',
                 boxSizing: 'border-box',
-                padding: '0 10px 0 11px',
+                paddingBlock: 0,
+                paddingInline: '11px 10px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
@@ -1486,7 +1494,7 @@ export function HistoryFilter({
                 color: 'var(--stx-fg-011d32, #011D32)',
                 cursor: 'pointer',
                 outline: 'none',
-                textAlign: 'left',
+                textAlign: 'start',
               } as any
             }
           >
@@ -1512,7 +1520,7 @@ export function HistoryFilter({
                 } as any
               }
             >
-              min
+              {T('units.min')}
               <Chevron open={S} />
             </span>
           </button>
@@ -1530,7 +1538,7 @@ export function HistoryFilter({
               />
               <div
                 role="listbox"
-                aria-label="Stop limit options"
+                aria-label={T('hf.stopLimitOptions')}
                 style={
                   {
                     position: 'absolute',
@@ -1580,10 +1588,7 @@ export function HistoryFilter({
                         } as any
                       }
                     >
-                      <span>
-                        {R}
-                        {' min'}
-                      </span>
+                      <span>{T('units.minN', { n: R })}</span>
                       {ue && (
                         <span
                           style={
@@ -1612,7 +1617,7 @@ export function HistoryFilter({
             <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
           </Svg>
         }
-        label="Vehicle status"
+        label={T('hf.vehicleStatus')}
       />
       <div
         style={
@@ -1658,7 +1663,7 @@ export function HistoryFilter({
                 } as any
               }
             >
-              {R}
+              {Tor('hfStatus.' + R, R)}
             </button>
           );
         })}
@@ -1694,7 +1699,7 @@ export function HistoryFilter({
             } as any
           }
         >
-          Reset
+          {T('common.reset')}
         </button>
         <button
           type="button"
@@ -1721,7 +1726,7 @@ export function HistoryFilter({
             } as any
           }
         >
-          Submit
+          {T('common.submit')}
         </button>
       </div>
     </div>

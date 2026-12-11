@@ -6,25 +6,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Dropdown } from '../../smart-track/kit';
 import { dateRangeText, fmtLocalDate } from '../../shared/time';
+import { T, ampm } from '../locales';
 
 /** A click inside an open themed dropdown menu (portaled outside the field) is not "outside". */
 const inMenu = (t: EventTarget | null) =>
   t instanceof Element && t.closest('.td-pop__menu--float') !== null;
 
-const MONL = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+const monthName = (i: number) => T(`months.m${i}`);
 const pad = (n: number) => (n < 10 ? '0' : '') + n;
 const parseDay = (s: string) => {
   const [y = 1970, m = 1, d = 1] = s.split('-').map(Number);
@@ -40,7 +28,7 @@ const addDays = (d: Date, n: number) => {
 export const clock12 = (hm: string) => {
   const h = +hm.slice(0, 2),
     m = hm.slice(3, 5);
-  return `${pad(h % 12 || 12)}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
+  return ampm(`${pad(h % 12 || 12)}:${m} ${h >= 12 ? 'PM' : 'AM'}`);
 };
 
 /** "21 Nov 2026 – 27 Nov 2026 · 12:00 AM – 04:12 PM" (one date when both are the same day). */
@@ -280,21 +268,21 @@ export function HistoryDateField({
         </label>
       );
     body = (
-      <div ref={pop} className="hf-pop" role="dialog" aria-label="Choose dates">
+      <div ref={pop} className="hf-pop" role="dialog" aria-label={T('cal.chooseDates')}>
         <div className="hf-row">
-          {label('from', 'From date', s.from)}
-          {label('to', 'To date', s.to)}
+          {label('from', T('cal.fromDate'), s.from)}
+          {label('to', T('cal.toDate'), s.to)}
         </div>
         <div className="hf-row">
-          {time('From time', s.ft, 'ft')}
-          {time('To time', s.tt, 'tt')}
+          {time(T('cal.fromTime'), s.ft, 'ft')}
+          {time(T('cal.toTime'), s.tt, 'tt')}
         </div>
         <div className="hf-cal">
           <div className="hf-mh">
             <button
               type="button"
               className="hf-nav"
-              aria-label="Previous month"
+              aria-label={T('cal.prevMonth')}
               onClick={() => set({ view: new Date(y, mo - 1, 1) })}
             >
               <Svg s={14}>
@@ -302,12 +290,12 @@ export function HistoryDateField({
               </Svg>
             </button>
             <b>
-              {MONL[mo]} {y}
+              {monthName(mo)} {y}
             </b>
             <button
               type="button"
               className="hf-nav"
-              aria-label="Next month"
+              aria-label={T('cal.nextMonth')}
               disabled={nextOff}
               onClick={() => set({ view: new Date(y, mo + 1, 1) })}
             >
@@ -317,8 +305,8 @@ export function HistoryDateField({
             </button>
           </div>
           <div className="hf-wk">
-            {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((w) => (
-              <span key={w}>{w}</span>
+            {[0, 1, 2, 3, 4, 5, 6].map((w) => (
+              <span key={w}>{T(`weekMon.d${w}`)}</span>
             ))}
           </div>
           <div className="hf-days">{cells}</div>
@@ -326,10 +314,10 @@ export function HistoryDateField({
         <div className="hf-foot">
           <small>
             {s.picks === 1
-              ? `Pick the end date (up to ${maxDays} days)`
+              ? T('cal.pickEnd', { n: maxDays })
               : days === 1
-                ? 'Single date · pick another for a range'
-                : `${days} days selected`}
+                ? T('cal.single')
+                : T('cal.daysSelected', { n: days })}
           </small>
           <button
             type="button"
@@ -346,7 +334,7 @@ export function HistoryDateField({
               })
             }
           >
-            Clear
+            {T('common.clear')}
           </button>
           <button
             type="button"
@@ -356,7 +344,7 @@ export function HistoryDateField({
               onDone(isoDay(s.from), s.ft, isoDay(s.to), s.tt);
             }}
           >
-            Done
+            {T('common.done')}
           </button>
         </div>
       </div>
@@ -370,7 +358,7 @@ export function HistoryDateField({
         aria-haspopup="dialog"
         aria-expanded={!!st}
         disabled={!custom && !onCustom}
-        title={custom || onCustom ? 'Choose the dates' : 'Pick Custom to change the dates'}
+        title={custom || onCustom ? T('cal.chooseTheDates') : T('cal.pickCustom')}
         onClick={() => {
           if (st) return setSt(null);
           if (!custom) onCustom?.();

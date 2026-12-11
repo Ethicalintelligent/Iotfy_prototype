@@ -1,6 +1,7 @@
 // IT-0036. Trip analysis and formatting, ported from the original page (fu, xh, x2 and the date helpers).
 import { clockSec, fmtDate, fmtIsoDate } from '../shared/time';
 import { GAP_MS, MOVING_KMH, PROFILE, type Profile, type TrackPoint } from './demo';
+import { ct } from './locales';
 
 export type LatLng = [number, number];
 
@@ -209,7 +210,7 @@ export function analyse(
     events.push({
       id: `${t.id}-start`,
       t: t.start,
-      label: `Trip ${t.index} started`,
+      label: ct('events.tripStarted', { n: t.index }),
       icon: 'Play',
       tone: 'green',
       at: t.points[0]!.at,
@@ -218,7 +219,7 @@ export function analyse(
       events.push({
         id: `${t.id}-end`,
         t: t.end,
-        label: `Trip ${t.index} ended · ${t.distanceKm} km`,
+        label: ct('events.tripEnded', { n: t.index, km: t.distanceKm }),
         icon: 'Flag',
         tone: 'blue',
         at: t.points[t.points.length - 1]!.at,
@@ -233,7 +234,7 @@ export function analyse(
       events.push({
         id: `os-${b.t}`,
         t: b.t,
-        label: 'Overspeed',
+        label: ct('events.overspeed'),
         icon: 'Gauge',
         tone: 'red',
         at: b.at,
@@ -244,7 +245,7 @@ export function analyse(
       events.push({
         id: `ign-${b.t}`,
         t: b.t,
-        label: b.ignition ? 'Ignition on' : 'Ignition off',
+        label: b.ignition ? ct('events.ignitionOn') : ct('events.ignitionOff'),
         icon: 'KeyRound',
         tone: b.ignition ? 'green' : 'gray',
         at: b.at,
@@ -355,7 +356,7 @@ export const MAX_DAYS = 7;
 export function clock12(ms: number) {
   const d = new Date(ms);
   const h = d.getHours();
-  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? ct('unit.am') : ct('unit.pm')}`;
 }
 /** A vehicle's last update, in company time, always with its date: "4 Dec 2026 15:05:12" (bug sheet 4 Dec 2026, #26: it
  *  showed the browser's clock with no date; the developer asked for the date every time, not only on older days). */
@@ -369,7 +370,7 @@ export const longDay = (day: string) => fmtIsoDate(day);
 export function hm(min: number) {
   const t = Math.round(min);
   const h = Math.floor(t / 60);
-  return h ? `${h}h ${t % 60}m` : `${t}m`;
+  return h ? ct('unit.hm', { h, m: t % 60 }) : ct('unit.m', { m: t });
 }
 export const latLngText = (a: LatLng) => `${a[0].toFixed(5)}, ${a[1].toFixed(5)}`;
 export const count = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString());
@@ -413,7 +414,7 @@ export const REPLAY_WORD: Record<string, string> = {
 export function clock12s(ms: number) {
   const d = new Date(ms);
   const h = d.getHours();
-  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${pad(h % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h < 12 ? ct('unit.am') : ct('unit.pm')}`;
 }
 
 /** "4 Dec 2026" */

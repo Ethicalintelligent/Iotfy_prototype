@@ -1,6 +1,8 @@
 // Company time for Grid View and Centralized Tracking (bug sheet 4 Dec 2026, #7, #26, #40): the demo company's time
 // zone, the one Tracking (`tracking/Screen.tsx`, setTimeZone) and Alerts (`alerts/time.ts`, ZONE) already show, so a
 // vehicle's last update reads the same on every page whatever the browser's own clock is.
+import { activeLanguage } from '@iotify/ui';
+
 export const COMPANY_ZONE = 'Asia/Riyadh';
 
 const formats = new Map<string, Intl.DateTimeFormat>();
@@ -21,9 +23,14 @@ export const clockSec = (ms: number) =>
 // four-digit year); ranges "3 Dec 2026 – 5 Dec 2026". Built by hand so September stays "Sep" whatever the browser's
 // locale data ("Sept" in newer en-GB). Times after a date keep each page's own format.
 export const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Arabic (Gregorian) month names, as Saudi software writes them; digits stay Western. */
+export const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-/** "3 Dec 2026" from year, month (1–12) and day. */
-export const dateText = (y: number, m: number, d: number) => `${d} ${MONTHS_SHORT[m - 1] ?? ''} ${y}`;
+/** A month's short name (1–12) in the language shown. */
+export const monthShort = (m: number) => (activeLanguage() === 'ar' ? MONTHS_AR : MONTHS_SHORT)[m - 1] ?? '';
+
+/** "3 Dec 2026" (Arabic: "3 ديسمبر 2026") from year, month (1–12) and day. */
+export const dateText = (y: number, m: number, d: number) => `${d} ${monthShort(m)} ${y}`;
 
 /** "3 Dec 2026" of a moment, in company time ("—" when there is no valid moment). */
 export function fmtDate(at: number | Date | string | null | undefined): string {

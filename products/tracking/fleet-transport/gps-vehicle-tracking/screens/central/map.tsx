@@ -14,6 +14,28 @@ import L from 'leaflet';
 import { stTheme, useScope } from '../smart-track/kit';
 import type { LatLng } from './analysis';
 import { PUMP_PATHS, type FuelBadge } from './fuel';
+import { ct } from './locales';
+
+/** A map layer's name in the language shown (the list keeps the English names). */
+const LAYER_TEXT: Record<string, string> = {
+  street: 'street',
+  satellite: 'satellite',
+  hybrid: 'hybrid',
+  humanitarian: 'humanitarian',
+  cycle: 'cycle',
+  topo: 'topo',
+  'esri-street': 'esriStreet',
+  'esri-topo': 'esriTopo',
+  'esri-gray': 'esriGray',
+  natgeo: 'natgeo',
+  'google-roadmap': 'google',
+  'google-satellite': 'googleSat',
+  'google-hybrid': 'googleHybrid',
+  'google-terrain': 'googleTerrain',
+  'google-traffic': 'googleTraffic',
+};
+const layerName = (l: { id: string; name: string }) =>
+  LAYER_TEXT[l.id] ? ct(`map.layer.${LAYER_TEXT[l.id]}`) : l.name;
 
 /* ------------------------------------------------------------------ tile layers */
 
@@ -508,7 +530,7 @@ function cluster(
       title,
       zIndexOffset: 500,
     })
-      .bindTooltip(tip(title, 'Click to zoom in'), { direction: 'top', offset: [0, -16] })
+      .bindTooltip(tip(title, ct('map.clickZoom')), { direction: 'top', offset: [0, -16] })
       .on('click', () => map.fitBounds(bounds.pad(0.3), { maxZoom: CLUSTER_MAX_ZOOM }))
       .addTo(group);
   }
@@ -742,11 +764,14 @@ function useLayersMenu(
     const r = el.getBoundingClientRect();
     if (!map) {
       // the page-wide button (toolbar): the pop-up opens under it, right edges lined up
+      // (right to left: the toolbar is on the left, so the left edges line up)
       const top = r.bottom + 6;
       return setPos({
         top,
         maxHeight: window.innerHeight - top - 8,
-        right: Math.max(8, window.innerWidth - r.right),
+        ...(document.documentElement.dir === 'rtl'
+          ? { left: Math.max(8, r.left) }
+          : { right: Math.max(8, window.innerWidth - r.right) }),
       });
     }
     const right = r.left + r.width / 2 > window.innerWidth / 2;
@@ -770,11 +795,11 @@ function useLayersMenu(
           ref={menu}
           className="gp-layers"
           role="menu"
-          aria-label="Map layers"
+          aria-label={ct('map.mapLayers')}
           style={pos}
           onClick={(e) => e.stopPropagation()}
         >
-          <strong className="gp-layers__head">Map Layer</strong>
+          <strong className="gp-layers__head">{ct('map.mapLayer')}</strong>
           <div className="gp-layers__grid">
             {LAYERS.map((l) => (
               <button
@@ -805,7 +830,7 @@ function useLayersMenu(
                     />
                   ))}
                 </span>
-                <span>{l.name}</span>
+                <span>{layerName(l)}</span>
               </button>
             ))}
           </div>
@@ -848,11 +873,11 @@ export function MapControls({
     popup?: boolean;
     expanded?: boolean;
   }[] = [
-    { title: 'Zoom in', icon: BTN_ICONS.plus(s.i), onClick: () => map.current?.zoomIn() },
-    { title: 'Zoom out', icon: BTN_ICONS.minus(s.i), onClick: () => map.current?.zoomOut() },
-    { title: 'Recenter to default view', icon: BTN_ICONS.recenter(s.i), onClick: onRecenter },
+    { title: ct('map.zoomIn'), icon: BTN_ICONS.plus(s.i), onClick: () => map.current?.zoomIn() },
+    { title: ct('map.zoomOut'), icon: BTN_ICONS.minus(s.i), onClick: () => map.current?.zoomOut() },
+    { title: ct('map.recenter'), icon: BTN_ICONS.recenter(s.i), onClick: onRecenter },
     {
-      title: 'Map layers',
+      title: ct('map.mapLayers'),
       icon: BTN_ICONS.layers(s.i),
       on: sat,
       onClick: layers.toggle,
@@ -862,7 +887,7 @@ export function MapControls({
   ];
   if (onFull)
     buttons.push({
-      title: fullTitle ?? (full ? 'Exit fullscreen' : 'Fullscreen'),
+      title: fullTitle ?? (full ? ct('map.exitFullscreen') : ct('map.fullscreen')),
       icon: (full ? BTN_ICONS.shrink : BTN_ICONS.expand)(s.i),
       on: !!full,
       onClick: onFull,
@@ -925,8 +950,8 @@ export function MapLayerButton({
         className={`${className} ${menu.open ? 'is-on' : ''}`}
         aria-haspopup="menu"
         aria-expanded={menu.open}
-        aria-label={`Map layer for every map: ${menu.current.name}`}
-        title={`Map layer for every map: ${menu.current.name}`}
+        aria-label={ct('map.everyMap', { name: layerName(menu.current) })}
+        title={ct('map.everyMap', { name: layerName(menu.current) })}
         onClick={(e) => menu.toggle(e.currentTarget)}
       >
         {BTN_ICONS.layers(size)}
@@ -1234,7 +1259,7 @@ export function FleetMap({
         size={small ? 24 : 32}
         full={onExpand ? false : fullscreenOf ? full : undefined}
         onFull={onExpand ?? (fullscreenOf ? toggleFull : undefined)}
-        fullTitle={onExpand ? (expandTitle ?? 'Open full view') : undefined}
+        fullTitle={onExpand ? (expandTitle ?? ct('common.openFullView')) : undefined}
         layer={ownLayer ? layerChoice : undefined}
       />
       {overlay}

@@ -6,6 +6,8 @@ import React, { useState, useEffect } from 'react';
 import { ApiError, api } from '../runtime';
 import { ASSET_URLS } from '../vehicles';
 import { dateText, fmtIsoDate } from '../../shared/time';
+import { statusLabel } from '../../shared/status';
+import { T, Tor, ampm } from '../locales';
 
 export const pad2 = (e?: any) => String(e).padStart(2, '0');
 
@@ -103,7 +105,7 @@ export function dayRange(e?: any) {
 
 export function formatClock(e?: any) {
   const { h: t, mi: n } = zonedParts(e);
-  return `${pad2(t % 12 || 12)}:${pad2(n)} ${t < 12 ? 'AM' : 'PM'}`;
+  return ampm(`${pad2(t % 12 || 12)}:${pad2(n)} ${t < 12 ? 'AM' : 'PM'}`);
 }
 
 export const formatClockSeconds = (e?: any) => {
@@ -182,52 +184,80 @@ export function distanceMeters(e?: any, t?: any) {
 export const STATUS_VOCABULARY: any = {
   moving: {
     id: 'moving',
-    label: 'Running',
+    get label() {
+      return statusLabel('Running');
+    },
     tone: 'green',
     icon: 'Play',
-    about: 'Moving at a normal speed',
+    get about() {
+      return T('statusAbout.moving');
+    },
   },
   stopped: {
     id: 'stopped',
-    label: 'Stopped',
+    get label() {
+      return statusLabel('Stopped');
+    },
     tone: 'red',
     icon: 'Square',
-    about: 'Ignition off',
+    get about() {
+      return T('statusAbout.stopped');
+    },
   },
   idle: {
     id: 'idle',
-    label: 'Idle',
+    get label() {
+      return statusLabel('Idle');
+    },
     tone: 'blue',
     icon: 'Clock',
-    about: 'Not moving, not switched off',
+    get about() {
+      return T('statusAbout.idle');
+    },
   },
   overspeed: {
     id: 'overspeed',
-    label: 'Overspeed',
+    get label() {
+      return statusLabel('Overspeed');
+    },
     tone: 'orange',
     icon: 'Gauge',
-    about: 'Above the speed limit now',
+    get about() {
+      return T('statusAbout.overspeed');
+    },
   },
   towed: {
     id: 'towed',
-    label: 'Towed',
+    get label() {
+      return statusLabel('Towed');
+    },
     tone: 'teal',
     icon: 'Truck',
-    about: 'Moving with the ignition off',
+    get about() {
+      return T('statusAbout.towed');
+    },
   },
   offline: {
     id: 'offline',
-    label: 'No transmit',
+    get label() {
+      return statusLabel('No transmit');
+    },
     tone: 'dark',
     icon: 'WifiOff',
-    about: 'No report in 24 h',
+    get about() {
+      return T('statusAbout.offline');
+    },
   },
   never: {
     id: 'never',
-    label: 'Yet to transmit',
+    get label() {
+      return statusLabel('Yet to transmit');
+    },
     tone: 'gray',
     icon: 'Hourglass',
-    about: 'No position received yet',
+    get about() {
+      return T('statusAbout.never');
+    },
   },
 };
 
@@ -290,12 +320,12 @@ export function liveStatus(e?: any, t: any = Date.now(), n: any = VEHICLE_PROFIL
 export function ago(e?: any, t: any = Date.now()) {
   const n = Math.max(0, Math.round((t - Date.parse(e)) / 1e3));
   return n < 60
-    ? 'just now'
+    ? T('ago.justNow')
     : n < 3600
-      ? `${Math.round(n / 60)} min ago`
+      ? T('ago.min', { n: Math.round(n / 60) })
       : n < 86400
-        ? `${Math.floor(n / 3600)} h ago`
-        : `${Math.floor(n / 86400)} d ago`;
+        ? T('ago.h', { n: Math.floor(n / 3600) })
+        : T('ago.d', { n: Math.floor(n / 86400) });
 }
 
 export const COMPASS: any = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -412,6 +442,10 @@ export const ALERT_TYPES: any = [
     about: 'The phone reported a mock location',
   },
 ];
+
+/** An alert type's name / description in the language shown (the stored labels stay English). */
+export const alertTypeText = (e?: any) => Tor('alertType.' + e.id, e.label);
+export const alertAboutText = (e?: any) => (e.about ? Tor('alertAbout.' + e.id, e.about) : e.about);
 
 export const ALERT_TYPE_BY_ID = new Map<any, any>(ALERT_TYPES.map((e?: any) => [e.id, e]));
 

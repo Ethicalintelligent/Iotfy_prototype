@@ -12,6 +12,7 @@ import {
 import { Icon } from '../smart-track/kit';
 import { Avatar, Ddl, Img, Medal, Pager, VehicleThumb, fmt, type DdlOption } from './controls';
 import { RANK_IMAGES } from './vehicle-types';
+import { dt, isRtl } from './locales';
 
 const css = (v: Record<string, string | number | undefined>) => v as CSSProperties;
 
@@ -53,9 +54,9 @@ export function PeriodPicker({
     <Ddl
       id={`td-period-${id}`}
       className={`td-ddl--period ${live ? 'is-live' : ''}`}
-      title={live ? 'Live data' : 'Past period: live updates paused'}
+      title={live ? dt('period.liveData') : dt('period.paused')}
       icon={live ? <i className="td-live-dot" aria-hidden="true" /> : 'CalendarDays'}
-      aria-label="Date filter"
+      aria-label={dt('period.dateFilter')}
       value={period.value}
       onChange={period.onChange}
       options={period.options.map((o) => ({ value: o.id, label: o.label }))}
@@ -108,7 +109,7 @@ export function WidgetCard({
 export function Unavailable({ w, message }: { w: WidgetHead; message: string }) {
   return (
     <WidgetCard w={{ ...w, meta: undefined }}>
-      <p className="td-unavailable">{message || 'This widget could not be loaded.'}</p>
+      <p className="td-unavailable">{message || dt('widget.couldNotLoad')}</p>
     </WidgetCard>
   );
 }
@@ -178,7 +179,8 @@ export function Ticker({
       prev?.cancel();
       width = w;
       const a = tr.animate(
-        [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${-w}px, 0, 0)` }],
+        // Right to left the chips run from the right, so the strip moves the other way.
+        [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${isRtl() ? w : -w}px, 0, 0)` }],
         {
           duration: (w / TICKER_SPEED) * 1000,
           iterations: Infinity,
@@ -420,7 +422,7 @@ export function HeatTableWidget({
         <table className="td-table td-heat">
           <thead>
             <tr>
-              <th>Category</th>
+              <th>{dt('alerts.category')}</th>
               {periods.map((p) => (
                 <th key={p} className="num">
                   <span className="th-icon">
@@ -457,7 +459,7 @@ export function HeatTableWidget({
           </tbody>
           <tfoot>
             <tr>
-              <td>Total alerts</td>
+              <td>{dt('alerts.total')}</td>
               {totals.map((t, i) => (
                 <td key={i} className={`num tone-${totalTones[i]} td-total`}>
                   {fmt(t)}
@@ -483,7 +485,9 @@ export interface TimelineRow {
 
 const hm = (h: number) => {
   const m = Math.round(h * 60);
-  return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
+  return m >= 60
+    ? dt('dur.hm', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') })
+    : dt('dur.m', { m });
 };
 const clock = (h: number) => {
   const m = Math.round(h * 60);
@@ -583,7 +587,7 @@ export function TimelineWidget({
             id={`td-tl-${w.id}-day`}
             className="td-ddl--sm"
             icon="CalendarDays"
-            aria-label="Date"
+            aria-label={dt('activity.date')}
             value={day}
             onChange={pickDay}
             options={days.map((d) => ({ value: d.id, label: d.label }))}
@@ -599,7 +603,7 @@ export function TimelineWidget({
             className="td-seg-arrow"
             onClick={() => shift(-1)}
             disabled={first === 0}
-            aria-label="Newer dates"
+            aria-label={dt('activity.newer')}
           >
             <Icon name="ChevronLeft" size={14} />
           </button>
@@ -608,7 +612,7 @@ export function TimelineWidget({
               key={first}
               className={`td-seg td-seg--sm td-tl__tabs ${anim.tabs}`}
               role="tablist"
-              aria-label="Day"
+              aria-label={dt('activity.day')}
             >
               {days.slice(first, first + WINDOW).map((d) => (
                 <button
@@ -629,14 +633,14 @@ export function TimelineWidget({
             className="td-seg-arrow"
             onClick={() => shift(1)}
             disabled={first >= maxOffset}
-            aria-label="Older dates"
+            aria-label={dt('activity.older')}
           >
             <Icon name="ChevronRight" size={14} />
           </button>
         </div>
       </div>
       <div className="td-tl__legend">
-        <span className="td-tl__axis-label">Time (hours)</span>
+        <span className="td-tl__axis-label">{dt('activity.timeHours')}</span>
         {statuses.map((s) => (
           <span key={s.id} className={`tone-${s.tone}`}>
             <i className="td-dot" />
@@ -696,7 +700,11 @@ export function TimelineWidget({
       </div>
       <div className="td-tl__foot">
         <small>
-          Showing {page * pageSize + 1}–{page * pageSize + shown.length} of {rows.length}
+          {dt('activity.showing', {
+            a: page * pageSize + 1,
+            b: page * pageSize + shown.length,
+            n: rows.length,
+          })}
         </small>
         <span className="td-tl__nav">
           <button
@@ -704,7 +712,7 @@ export function TimelineWidget({
             className="td-seg-arrow"
             onClick={() => turn(-1)}
             disabled={page === 0}
-            aria-label={`Previous ${entity.toLowerCase()}s`}
+            aria-label={dt('activity.prev')}
           >
             <Icon name="ChevronUp" size={14} />
           </button>
@@ -713,7 +721,7 @@ export function TimelineWidget({
             className="td-seg-arrow"
             onClick={() => turn(1)}
             disabled={page >= pages - 1}
-            aria-label={`Next ${entity.toLowerCase()}s`}
+            aria-label={dt('activity.next')}
           >
             <Icon name="ChevronDown" size={14} />
           </button>
@@ -1095,7 +1103,7 @@ export function CarouselWidget({
   if (!items.length)
     return (
       <WidgetCard w={w}>
-        <p className="td-unavailable">No data for this period.</p>
+        <p className="td-unavailable">{dt('widget.noData')}</p>
       </WidgetCard>
     );
   return (
@@ -1106,7 +1114,7 @@ export function CarouselWidget({
           className="td-carousel__arrow"
           onClick={() => go(page - 1)}
           disabled={page === 0}
-          aria-label="Previous"
+          aria-label={dt('widget.previous')}
         >
           <Icon name="ChevronLeft" size={16} />
         </button>
@@ -1131,7 +1139,7 @@ export function CarouselWidget({
                   {rankImages?.[rank - 1] ? (
                     <Img
                       src={rankImages[rank - 1]}
-                      alt={`Rank ${rank}`}
+                      alt={dt('widget.rank', { n: rank })}
                       width={29}
                       height={32}
                       className="td-pcard__medal"
@@ -1153,7 +1161,7 @@ export function CarouselWidget({
           className="td-carousel__arrow"
           onClick={() => go(page + 1)}
           disabled={page >= pages - 1}
-          aria-label="Next"
+          aria-label={dt('widget.next')}
         >
           <Icon name="ChevronRight" size={16} />
         </button>
@@ -1292,7 +1300,7 @@ export function RankTableWidget({
                     body = (
                       <Img
                         src={RANK_IMAGES[r.rank - 1]}
-                        alt={`Rank ${r.rank}`}
+                        alt={dt('widget.rank', { n: r.rank })}
                         width={26}
                         height={29}
                         className="td-rank-img"

@@ -4,7 +4,9 @@
 // section that was in Vehicle Details until then (FuelSection with its trends). The frame, header and
 // tabs are the IT-0055 popup's. Figures are the shared fuel demo data (screens/shared/fuel.ts).
 import { useState, type ReactNode } from 'react';
-import { FUEL_TYPE, SAR, fuelCost, useFuelRates } from '../../shared/fuel';
+import { FUEL_TYPE, SAR, fuelCost, fuelTypeLabel, regionLabel, useFuelRates } from '../../shared/fuel';
+import { unitText } from '../locales';
+import { pt } from './locales';
 import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
 import { useFuelPrice } from '../fuel';
 import { Frame, type PopupKind } from './Frame';
@@ -44,13 +46,15 @@ function Row({ r, onEdit }: { r: InfoRow; onEdit: (() => void) | null }) {
         <I d={r.icon} size={16} />
       </span>
       <span style={{ flex: 1, color: '#2B3644', fontWeight: 500 }}>{r.label}</span>
-      <span style={{ fontWeight: r.weight, color: r.fg, textAlign: 'right' }}>{r.value}</span>
+      <span style={{ fontWeight: r.weight, color: r.fg, textAlign: 'end' }}>
+        <bdi>{r.value}</bdi>
+      </span>
       {r.edit && onEdit && (
         <button
           type="button"
           onClick={onEdit}
-          title="Edit fuel cost/litre"
-          aria-label="Edit fuel cost per litre"
+          title={pt('fuel.editTitle')}
+          aria-label={pt('fuel.editAria')}
           style={{
             width: 26,
             height: 26,
@@ -76,7 +80,7 @@ function Row({ r, onEdit }: { r: InfoRow; onEdit: (() => void) | null }) {
 function Card({ children }: { children: ReactNode }) {
   return (
     <section
-      aria-label="Fuel info"
+      aria-label={pt('fuel.infoAria')}
       className="pp-card"
       style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}
     >
@@ -102,7 +106,7 @@ function Card({ children }: { children: ReactNode }) {
         >
           <I d={FUEL_ICON} size={16} />
         </span>
-        <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>Fuel Info</span>
+        <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>{pt('fuel.info')}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', columnGap: 24 }}>
         {children}
@@ -133,28 +137,28 @@ export function FuelDetailsPopup({
   );
   const DARK = '#0B1B2B';
   const rows: InfoRow[] = [
-    { icon: P.hash, label: 'Vehicle No', value: v.plate, weight: 700, fg: DARK },
-    { icon: FUEL_ICON, label: 'Fuel type', value: fu?.fuelType || FUEL_TYPE, weight: 600, fg: DARK },
-    { icon: P.pin, label: 'Region', value: c.region, weight: 600, fg: DARK },
+    { icon: P.hash, label: pt('fuel.vehicleNo'), value: v.plate, weight: 700, fg: DARK },
+    { icon: FUEL_ICON, label: pt('fuel.fuelType'), value: fuelTypeLabel(fu?.fuelType || FUEL_TYPE), weight: 600, fg: DARK },
+    { icon: P.pin, label: pt('fuel.region'), value: regionLabel(c.region), weight: 600, fg: DARK },
     {
       icon: FUEL_ICON,
-      label: 'Fuel cost/litre',
-      value: c.rate ? SAR(c.rate) + (c.source === 'vehicle' ? ' · own rate' : '') : 'Not set',
+      label: pt('fuel.costL'),
+      value: c.rate ? SAR(c.rate) + (c.source === 'vehicle' ? pt('fuel.ownRate') : '') : pt('fuel.notSet'),
       weight: 700,
       fg: c.rate ? DARK : '#E8590C',
       edit: true,
     },
     {
       icon: FUEL_ICON,
-      label: 'Tank capacity',
-      value: rec?.capacity ? rec.capacity + ' L' : '—',
+      label: pt('fuel.tank'),
+      value: rec?.capacity ? unitText(rec.capacity + ' L') : '—',
       weight: 700,
       fg: DARK,
     },
     {
       icon: FUEL_ICON,
-      label: 'Mileage target',
-      value: rec?.mileageTarget ? rec.mileageTarget + ' km/L' : '—',
+      label: pt('fuel.mileageTarget'),
+      value: rec?.mileageTarget ? unitText(rec.mileageTarget + ' km/L') : '—',
       weight: 600,
       fg: DARK,
     },
@@ -165,7 +169,7 @@ export function FuelDetailsPopup({
       kind="fuel"
       head={v}
       icon={<I d={FUEL_ICON} size={16} />}
-      title="Fuel Details"
+      title={pt('fuel.title')}
       extra={<TintChip s={v.status} />}
       onNav={onNav}
       onClose={onClose}
@@ -179,17 +183,17 @@ export function FuelDetailsPopup({
         <FuelSection v={v} rates={rates} />
       ) : (
         <div className="pp-card" style={{ color: '#4B5563', fontSize: 14 }}>
-          No fuel data for this vehicle yet.
+          {pt('fuel.noData')}
         </div>
       )}
-      <div className="dt-demo">Fuel readings, events and history: demo data</div>
+      <div className="dt-demo">{pt('fuel.demo')}</div>
       {priceOpen && price && (
         <FuelPriceDialog
           vehicles={price.vehicles}
           plate={v.plate}
           onClose={() => setPriceOpen(false)}
           onSaveOwn={price.saveOwn}
-          onSaved={() => toast('Fuel price saved')}
+          onSaved={() => toast(pt('fuel.saved'))}
         />
       )}
     </Frame>

@@ -3,6 +3,7 @@ import eitLogo from '../assets/eit-logo.svg';
 import { cx } from '../cx';
 import type { IconName } from '../icons';
 import { Icon } from './basics';
+import { useT } from '../i18n';
 
 // ---------------------------------------------------------------- PageHeader
 export interface PageHeaderProps {
@@ -23,6 +24,7 @@ export interface PageHeaderProps {
 }
 /** One thin title row (~40 px). Page actions (+ Add, Edit) go next to the content, not here. */
 export function PageHeader({ title, description, back, meta, tools, lead }: PageHeaderProps) {
+  const t = useT('shell');
   const [info, setInfo] = useState(false);
   return (
     <div className="ui-ph">
@@ -42,7 +44,7 @@ export function PageHeader({ title, description, back, meta, tools, lead }: Page
             <button
               type="button"
               className="ui-ph__info"
-              aria-label="About this page"
+              aria-label={t('menu.about')}
               aria-expanded={info}
               title={typeof description === 'string' ? description : undefined}
               onClick={() => setInfo((v) => !v)}
@@ -218,6 +220,7 @@ export function Rail({
 }: RailProps) {
   // Grouped look without a dealer logo or dealer colour: the EIT logo image.
   const src = logoUrl ?? (look === 'grouped' && !logoColor ? eitLogo : null);
+  const t = useT('shell');
   const [hover, setHover] = useState(false);
   const choose = (key: string) => {
     setHover(false);
@@ -237,7 +240,7 @@ export function Rail({
           hover && 'ui-rail--open',
           mobileOpen && 'ui-rail--mobile-open',
         )}
-        aria-label="Main menu"
+        aria-label={t('menu.main')}
         onMouseEnter={() => window.innerWidth > 900 && setHover(true)}
         onMouseLeave={() => setHover(false)}
         onFocus={() => window.innerWidth > 900 && setHover(true)}
@@ -348,6 +351,7 @@ export interface ShellFrameProps {
 }
 /** Page frame beside the Rail: leaves room for the 56 px rail; on phones adds a top bar instead. */
 export function ShellFrame({ rail, mobileTitle, onMobileMenu, children }: ShellFrameProps) {
+  const t = useT('shell');
   return (
     <div className="ui-shell">
       {rail}
@@ -356,7 +360,7 @@ export function ShellFrame({ rail, mobileTitle, onMobileMenu, children }: ShellF
           <button
             type="button"
             className="ui-iconbtn"
-            aria-label="Open menu"
+            aria-label={t('menu.open')}
             onClick={onMobileMenu}
           >
             <Icon name="menu" />

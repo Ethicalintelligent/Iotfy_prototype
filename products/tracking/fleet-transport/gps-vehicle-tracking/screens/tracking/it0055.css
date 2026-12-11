@@ -55,7 +55,7 @@
 
 /* ---------------------------------------------------------------- History Filter: Date toggle */
 /* Sleek, the same height, radius and outline as the date field below it. */
-.st-tracking [aria-label='History Filter'] [role='radiogroup'][aria-label='Date'] {
+.st-tracking [data-hf-dialog] [role='radiogroup'][data-hf-date] {
   height: 29px !important; /* IT-0082: 29px like the other fields (was 34) */
   padding: 2px !important;
   gap: 2px !important;
@@ -65,7 +65,7 @@
   border: 0 !important;
   box-sizing: border-box !important;
 }
-.st-tracking [aria-label='History Filter'] [role='radiogroup'][aria-label='Date'] .td-seg__btn {
+.st-tracking [data-hf-dialog] [role='radiogroup'][data-hf-date] .td-seg__btn {
   min-height: 0 !important;
   height: 25px !important;
   border-radius: 6px !important;
@@ -77,11 +77,11 @@
   border: 0 !important;
   white-space: nowrap;
 }
-.st-tracking [aria-label='History Filter'] [role='radiogroup'][aria-label='Date'] .td-seg__btn:hover:not(.is-active) {
+.st-tracking [data-hf-dialog] [role='radiogroup'][data-hf-date] .td-seg__btn:hover:not(.is-active) {
   background: var(--stx-bg-eaf7f1, #eaf7f1) !important;
   color: var(--stx-fg-0b1b2b, #0b1b2b) !important;
 }
-.st-tracking [aria-label='History Filter'] [role='radiogroup'][aria-label='Date'] .td-seg__btn.is-active {
+.st-tracking [data-hf-dialog] [role='radiogroup'][data-hf-date] .td-seg__btn.is-active {
   background: linear-gradient(90deg, #009863 0%, #005965 100%) !important;
   color: #fff !important;
   box-shadow: 0 2px 6px rgba(3, 173, 134, 0.3) !important;

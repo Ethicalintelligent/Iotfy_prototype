@@ -380,3 +380,119 @@
 .st-reports .gp-rpt__section {
   text-transform: none;
 }
+
+/* Arabic (right-to-left), 10 Dec 2026: the table, menus and pager mirrored. Only under
+   [dir='rtl'], so the left-to-right look is unchanged (reports.css is generated). */
+[dir='rtl'] .st-reports .td-mg__head th {
+  --mg-head-lines:
+    inset 0 1px 0 var(--mg-head-line), inset 0 -1px 0 var(--mg-head-line),
+    inset -1px 0 0 var(--mg-head-left, var(--mg-head-line));
+}
+[dir='rtl'] .st-reports .td-mg__head th:last-child {
+  box-shadow:
+    var(--mg-head-lines),
+    inset 1px 0 0 var(--mg-head-line);
+}
+[dir='rtl'] .st-reports .td-mg__head th.is-frozen-edge {
+  box-shadow:
+    var(--mg-head-lines),
+    -6px 0 8px -6px #011d3238;
+}
+[dir='rtl'] .st-reports .td-mg__table .is-frozen-edge {
+  box-shadow: -6px 0 8px -6px #011d3238;
+}
+[dir='rtl'] .st-reports .td-mg__head th:first-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+[dir='rtl'] .st-reports .td-mg__head th:last-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+[dir='rtl'] .st-reports .td-mg__head th:only-child {
+  border-radius: var(--radius-md);
+}
+[dir='rtl'] .st-reports .td-mg__head th.is-drop-before:before {
+  left: auto;
+  right: 0;
+}
+[dir='rtl'] .st-reports .td-mg__head th.is-drop-after:before {
+  right: auto;
+  left: 0;
+}
+[dir='rtl'] .st-reports .td-mg__group button {
+  padding-left: 14px;
+  padding-right: calc(14px + var(--mg-level, 0) * 22px);
+}
+[dir='rtl'] .st-reports .td-mg__table .td-mg__actions-cell {
+  right: auto;
+  left: 0;
+}
+[dir='rtl'] .st-reports .td-manage:has(> .td-manage__bar > .td-manage__module) {
+  --mgx-freeze: -2px 0 6px rgba(1, 29, 50, 0.1);
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  :is(.td-mg__head th, tbody tr:not(.td-mg__group) td):first-child {
+  --mgx-l: inset -1px 0 0 var(--mgx-line);
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  :is(.td-mg__head th, tbody tr:not(.td-mg__group) td):last-child {
+  --mgx-r: inset 1px 0 0 var(--mgx-line);
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  .td-mg__head
+  th:not(.td-mg__select):after {
+  right: auto;
+  left: 3.25px;
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  .td-mg__table
+  tbody
+  tr:not(.td-mg__group)
+  td:first-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  .td-mg__table
+  tbody
+  tr:not(.td-mg__group)
+  td:last-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+[dir='rtl']
+  .st-reports
+  .td-manage:has(> .td-manage__bar > .td-manage__module)
+  .td-mg__table
+  tbody
+  tr:not(.td-mg__group)
+  td:only-child {
+  border-radius: var(--radius-md);
+}
+/* directional icons point the other way: pager steps, the sub-menu arrow, Back, a closed group */
+[dir='rtl'] .st-reports :is(.td-mg__step, .td-mg__menu-back) svg,
+[dir='rtl'] .st-reports .td-mg__menu-more,
+[dir='rtl'] .st-reports .td-mg__group button[aria-expanded='false'] > svg {
+  transform: scaleX(-1);
+}
+/* the title-row tools sit at the card's left edge in Arabic: their menus open left-aligned */
+[dir='rtl'] .st-reports .td-mg__title > .rp-ttools .td-pop__menu {
+  right: auto;
+  left: 0;
+}
+/* the column-menu button sits at the header cell's end (left in Arabic) */
+[dir='rtl'] .st-reports .td-mg__head th .td-mg__th-menu {
+  right: auto;
+  left: 4px;
+}
+[dir='rtl'] .st-reports .td-manage:has(> .td-manage__bar > .td-manage__module) .td-mg__head th .td-mg__th-menu {
+  right: auto;
+  left: 12px;
+}
