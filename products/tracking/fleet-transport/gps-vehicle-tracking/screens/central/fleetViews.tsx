@@ -29,7 +29,8 @@ const cardTime = (ms: number) =>
     .toUpperCase();
 const cardDay = (ms: number) => fmtLocalDate(new Date(ms));
 
-/** The live map's message when the picked status chip has no vehicle (bug sheet 4 Dec 2026, #24). */
+/** The live view's message when the picked status chip has no vehicle (bug sheet 4 Dec 2026, #24):
+ *  the "1 Map" layout and, since 11 Dec 2026, the 2 / 4 / 6 map layouts (`noVehicleIn`). */
 const NO_VEHICLE_IN: Record<string, string> = {
   moving: 'No vehicle is running right now.',
   stopped: 'No vehicle is stopped right now.',
@@ -39,6 +40,8 @@ const NO_VEHICLE_IN: Record<string, string> = {
   offline: 'No vehicle is in no transmit right now.',
   never: 'Every vehicle has sent a position.',
 };
+export const noVehicleIn = (chip: string) =>
+  NO_VEHICLE_IN[chip] ?? 'No vehicle is in this status right now.';
 
 export function LiveFleet({
   rows,
@@ -135,7 +138,7 @@ export function LiveFleet({
           <Empty
             icon="MapPinOff"
             title="No vehicle in this status"
-            text={NO_VEHICLE_IN[chip] ?? 'No vehicle is in this status right now.'}
+            text={noVehicleIn(chip)}
           />
         ) : (
           <Empty

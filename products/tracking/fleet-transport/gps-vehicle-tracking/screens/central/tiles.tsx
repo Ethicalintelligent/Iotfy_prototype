@@ -77,6 +77,12 @@ const updClock = (ms: number) =>
   Number.isFinite(ms)
     ? zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(ms)
     : '—';
+/** Bug sheet #6 (11 Dec 2026): an update from another day than today (company time) shows its date on
+ *  the chip too ("1 Dec 2026, 03:05:13 PM"), so it does not look like today's. */
+const updChip = (ms: number) =>
+  Number.isFinite(ms) && fmtDate(ms) !== fmtDate(Date.now())
+    ? `${fmtDate(ms)}, ${updClock(ms)}`
+    : updClock(ms);
 
 export const TONES = ['blue', 'red', 'green', 'purple', 'orange', 'teal'];
 /** At most this many vehicles are picked (one per grid tile). */
@@ -412,7 +418,7 @@ export function LiveTile({
           <>
             <span className="mt-upd" title="Last update" aria-label="Last update">
               <Icon name="Clock" size={12} />
-              {updClock(ts)}
+              {updChip(ts)}
             </span>
             {/* IT-0082 (the reference): Share in the map's right-hand tool stack, under the
                 last-update chip; the vehicle details strip at the bottom */}
