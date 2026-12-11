@@ -289,8 +289,15 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
    The page may be zoomed to fit, so the header height is given in page pixels. */
 .st-dash .td-ticker {
   position: sticky;
-  top: calc(54px * var(--st-unzoom, 1));
+  top: calc(48px * var(--st-unzoom, 1));
   z-index: 30;
+}
+/* The space under the header search equals the space above it: 8px (Heeba, 11 Dec 2026; keep it).
+   Search 8px from the top, 32px high; the strip starts 48px from the top, scrolled or not. */
+@media (min-width: 640px) {
+  .st-dash .td-content > .td-ticker:is(:has(+ .td-grid .vs-track), :has(+ .dft-tabrow)) {
+    margin-top: calc(-10px - 6px * var(--st-unzoom, 1));
+  }
 }
 /* The header's fill continues down to the strip, over the full page width, so nothing shows
    between them while scrolled (Heeba, 11 Dec 2026). Only the gap above is filled: the strip keeps its
@@ -302,7 +309,7 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
   left: -16px;
   right: -16px;
   bottom: 100%;
-  height: 12px;
+  height: 6px;
   background: var(--page);
   pointer-events: none;
 }
