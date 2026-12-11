@@ -51,7 +51,7 @@ export const ar: Translation<typeof en> = {
     todayDistance: 'مسافة اليوم',
     operatorInfo: 'معلومات المشغل',
     operatorName: 'اسم المشغل',
-    id: 'ID',
+    id: 'المعرّف',
     contact: 'رقم الاتصال',
     fieldLabel: '{{label}}:',
   },

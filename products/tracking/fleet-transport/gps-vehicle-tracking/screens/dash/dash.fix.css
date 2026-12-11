@@ -466,3 +466,6 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
   display: table-row;
   height: 4px;
 }
+/* 11 Dec 2026 (Heeba, Arabic): Top 10 cards: the top label ("غير مستخدمة منذ") stays on one line as in English, so the
+   card's bottom box keeps its 10px gap above the card's edge instead of touching it */
+[dir='rtl'] .st-dash .vs-top--unused .td-pcard__hl small {white-space:nowrap}

@@ -3,6 +3,7 @@
 // parts). Each vehicle's fuel for today comes from the shared fuel data (screens/shared/fuel.ts, the
 // design's demo cases run on the Neon vehicles, demo activity), read through `Row.fuel` (fleet.ts).
 import type { Fuel, FuelRecord } from '../shared/fuel';
+import { litresShown } from '../shared/fuel';
 import type { Day, LatLng } from './analysis';
 import { ct } from './locales';
 
@@ -37,8 +38,8 @@ export function fuelBadge(f: Fuel | undefined, pct?: number): FuelBadge | undefi
 export function fuelTitle(f: Fuel | undefined): string | undefined {
   if (!f || !f.hasSensor || f.noData) return undefined;
   return f.status !== 'Normal'
-    ? ct('fuel.hoverStatus', { level: f.levelText, status: f.status })
-    : ct('fuel.hover', { level: f.levelText });
+    ? ct('fuel.hoverStatus', { level: litresShown(f.levelText), status: f.status })
+    : ct('fuel.hover', { level: litresShown(f.levelText) });
 }
 
 /** The bottom vehicle cards' "Fuel:" line (design: LiveTray). */
@@ -46,7 +47,7 @@ const TRAY_TONE = { red: '#C21416', amber: '#B45309', green: '#0B7A55', grey: '#
 export function trayFuel(f: Fuel | undefined): { text: string; color: string } {
   const has = !!f?.hasSensor && !f.noData;
   return {
-    text: has ? (f as FuelRecord).levelText : f?.hasSensor ? '—' : ct('common.noSensor'),
+    text: has ? litresShown((f as FuelRecord).levelText) : f?.hasSensor ? '—' : ct('common.noSensor'),
     color: has ? TRAY_TONE[(f as FuelRecord).tone] : '#6B7685',
   };
 }
@@ -100,7 +101,7 @@ export function fuelPins(
         at,
         color: e.kind === 'refuel' ? '#0B9467' : e.kind === 'leak' ? '#BE185D' : '#E1181B',
         done: fr <= pct,
-        title: `${what}${e.litres} L · ${e.before}% → ${e.after}%${e.at ? ` · ${e.at}` : ''}`,
+        title: `${what}${litresShown(e.litres + ' L')} · ${e.before}% → ${e.after}%${e.at ? ` · ${e.at}` : ''}`,
       };
     });
 }

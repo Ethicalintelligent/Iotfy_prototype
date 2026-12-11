@@ -15,6 +15,10 @@ export function zoned(locale: string | string[], opts: Intl.DateTimeFormatOption
   return f;
 }
 
+/** 11 Dec 2026 (Heeba): "02:13 PM" → "02:13 م" (AM → ص) in Arabic; unchanged in English. */
+export const ampmText = (s: string): string =>
+  activeLanguage() === 'ar' ? s.replace(/\bAM\b/g, 'ص').replace(/\bPM\b/g, 'م') : s;
+
 /** "15:05:12" in company time. */
 export const clockSec = (ms: number) =>
   zoned('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(ms);

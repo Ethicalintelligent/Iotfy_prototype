@@ -46,11 +46,14 @@ interface Common {
   date: string;
   today: string;
   onDate: (d: string) => void;
+  /** 11 Dec 2026: the History Filter's range: the date control lists these days (one day: disabled) */
+  dates?: string[];
+  onPickDate?: (d: string) => void;
   onClose: () => void;
 }
 
 /** Tracking's panel props from Central's: plate, the arrows as Tracking's { name } objects (false: none). */
-function trackingProps({ row, step, profile, image, date, today, onDate, onClose }: Common) {
+function trackingProps({ row, step, profile, image, date, today, onDate, dates, onPickDate, onClose }: Common) {
   return {
     row,
     plate: row.vehicle.code || row.name,
@@ -66,6 +69,8 @@ function trackingProps({ row, step, profile, image, date, today, onDate, onClose
     date,
     today,
     onDate,
+    dates,
+    onPickDate,
     onClose,
   };
 }

@@ -1,6 +1,8 @@
 // Grid View popups' texts (namespace 'vts-grid-popups'). English exactly as on screen.
 export const en = {
   kit: {
+    prevVehicle: 'Previous vehicle',
+    nextVehicle: 'Next vehicle',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     centre: 'Centre on vehicle',
@@ -599,5 +601,14 @@ export const en = {
     avgMileage: 'Average Fleet Mileage',
     avgSub: 'Mileage per day, last 7 days',
     kmpl: '{{v}} KMPL',
+  },
+  // Track History's Distance & duration / Alerts tools and side panels (11 Dec 2026)
+  hd: {
+    distanceDuration: 'Distance & duration',
+    alerts: 'Alerts',
+    alertsTitle: 'Alerts ({{n}})',
+    alertsSub: 'View alerts triggered during playback.',
+    noAlerts: 'No alerts on this day.',
+    notAssigned: 'Not assigned',
   },
 };

@@ -470,6 +470,7 @@ export const en = {
     distance: 'Distance',
     idleCount: 'Idle count',
     stopCount: 'Stop count',
+    overCount: 'Overspeed count',
     idleSince: 'Idle since',
     movingSince: 'Moving since',
     stoppedSince: 'Stopped since',

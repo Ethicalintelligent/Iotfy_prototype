@@ -613,6 +613,7 @@ export const en = {
     forklifts: 'Forklifts',
     bus: 'Bus',
     car: 'Car',
+    truck: 'Truck',
     smallTruckCovered: 'Small truck covered',
     bike: 'Bike',
     flatbedTruck: 'Flatbed truck',

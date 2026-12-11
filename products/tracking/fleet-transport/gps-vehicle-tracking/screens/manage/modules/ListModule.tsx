@@ -96,7 +96,7 @@ function toColumn(c: ColumnDef): GridColumn<Row> {
                       <Icon name="Truck" size={12.4} strokeWidth={1.6} />
                     </span>
                   )}
-                  <span>{v}</span>
+                  <span>{c.key === 'category' ? choice(v) : v}</span>
                 </span>
               );
             }

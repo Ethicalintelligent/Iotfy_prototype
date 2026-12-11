@@ -64,5 +64,19 @@ export function statusLabel(value: string | null | undefined): string {
   return key ? tr(NS, `status.${key}`) : v;
 }
 
+const VTYPE: Record<string, string> = {
+  truck: 'truck', car: 'car', van: 'van', bus: 'bus', pickup: 'pickup', trailer: 'trailer', bike: 'bike',
+  heavy: 'heavy', medium: 'medium', light: 'light',
+  'heavy duty': 'heavyDuty', 'medium duty': 'mediumDuty', 'light duty': 'lightDuty',
+};
+
+/** A vehicle type / class value (stored in English: Truck, Heavy, Light Duty…) as shown; English and unknown values unchanged. */
+export function vehicleTypeLabel(value: string | null | undefined): string {
+  const v = value ?? '';
+  if (activeLanguage() !== 'ar') return v;
+  const key = VTYPE[v.trim().toLowerCase().replace(/[_-]+/g, ' ')];
+  return key ? tr(NS, `vtype.${key}`) : v;
+}
+
 /** The namespace, for `useT(SHARED_NS)` / `tr(SHARED_NS, …)` elsewhere. */
 export { NS as SHARED_NS };

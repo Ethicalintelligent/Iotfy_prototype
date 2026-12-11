@@ -39,3 +39,8 @@
 [dir='rtl'] .st-manage .vm-assoc__veh .vm-pick__tree .vm-pick__leaf {
   background-position: calc(100% - var(--indent, 0px) + 21px) 0;
 }
+/* 11 Dec 2026 (Heeba): Add Zone at the page's left end (the rule above did not reach the bar, which is not inside
+   .vm-geoconfig; it ended up centred between two auto margins) */
+[dir='rtl'] .st-manage .td-manage__bar > .td-manage__add {
+  margin-left: 0 !important;
+}

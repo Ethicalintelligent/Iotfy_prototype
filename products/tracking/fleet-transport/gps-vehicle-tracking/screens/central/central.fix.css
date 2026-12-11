@@ -2330,3 +2330,32 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
 .st-central .mt-fuelpin svg {
   display: block;
 }
+
+/* 11 Dec 2026 (Heeba): the map the Track History popup was last on gets the Split selection ring for about
+   3 s after closing, then it fades out */
+.st-central .vh-multitrack.is-picked .mt-tile.is-hist:not(.is-split) {
+  transition: box-shadow 0.6s ease;
+}
+.st-central .vh-multitrack.is-picked .mt-tile.is-hist.is-selected,
+.st-central .vh-multitrack.is-picked .mt-tile.is-hist.is-selected:hover {
+  box-shadow:
+    0 0 0 2px #03ad86,
+    0 4px 14px rgba(3, 173, 134, 0.25);
+}
+
+/* 11 Dec 2026 (Heeba): the vehicle bar's History date as a dropdown (barDates.tsx), the Distance & duration panel's
+   date look (tracking/it0055.css .hp-rd): one day disabled, several days a white list; the "own date" note after it */
+.st-central .mt-bdate {position:relative;flex:none;display:inline-flex;align-items:center;gap:6px}
+.st-central .mt-bdate__btn {display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 6px 0 8px;border:0;border-radius:7px;background:var(--stx-bg-f5f7f9, #F5F7F9);box-shadow:inset 0 0 0 1px var(--stx-ln-dde2e7, #DDE2E7);font:inherit;font-size:11.5px;font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B);white-space:nowrap;cursor:pointer}
+.st-central .mt-bdate__btn > svg {color:var(--stx-fg-4e5a6b, #4E5A6B);flex:none}
+.st-central .mt-bdate__btn > svg:first-child {color:#03AD86}
+.st-central .mt-bdate__btn[aria-expanded="true"] {box-shadow:inset 0 0 0 1.5px #03AD86}
+.st-central .mt-bdate__btn:disabled {cursor:default;opacity:.55}
+.st-central .mt-bdate__menu {position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:100%;max-height:236px;overflow:auto;margin:0;padding:4px;list-style:none;box-sizing:border-box;background:var(--stx-bg-ffffff, #fff);border-radius:10px;box-shadow:0 12px 32px rgba(1,29,50,.18),0 2px 6px rgba(1,29,50,.06),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF);scrollbar-width:thin}
+.st-central .mt-bdate__menu button {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:28px;padding:0 8px;border:0;border-radius:7px;background:none;font:inherit;font-size:12px;font-weight:500;color:var(--stx-fg-0b1b2b, #0B1B2B);cursor:pointer;white-space:nowrap;text-align:start}
+.st-central .mt-bdate__menu button:hover {background:var(--stx-bg-f5f7f9, #F5F7F9)}
+.st-central .mt-bdate__menu button.is-on {background:var(--stx-bg-e8f5ef, #E8F5EF);color:var(--stx-fg-0b6e58, #0B6E58);font-weight:700}
+.st-central .mt-bdate__menu button > svg {color:#03AD86;flex:none}
+.st-central .mt-bdate__own {font-size:11px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685);white-space:nowrap}
+[dir='rtl'] .st-central .mt-bdate__menu {left:auto;right:0}
+.st-central .mt-bar:has(.mt-bdate__menu) {overflow:visible!important;z-index:30}

@@ -40,7 +40,7 @@ const kmText = nearbyDistance;
 const LAST_STEP = NEARBY_STEPS.length - 1;
 
 export const driverText = (d: Driver) =>
-  d.name ? `${d.name} (ID: ${d.id || '—'})` : tr(NS, 'nearby.notAssigned');
+  d.name ? tr(NS, 'nearby.driverId', { name: d.name, id: d.id || '—' }) : tr(NS, 'nearby.notAssigned');
 /** A speed with its unit ("42 km/h"). */
 const kmh = (n: number) => tr(NS, 'unit.kmh', { n });
 

@@ -367,7 +367,7 @@ export const VI = {
   gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
 };
-const clockS = (min: number, sec: number) => clock12(min).replace(/ (AM|PM)$/, ':' + pad(sec) + ' $1');
+const clockS = (min: number, sec: number) => clock12(min).replace(/ (AM|PM|ص|م)$/, ':' + pad(sec) + ' $1');
 const inRiyadh = (p: string) => (/riyadh/i.test(p) ? p : p + ', Riyadh');
 const yearOf = (v: PV) => 2019 + Math.floor(rng(v.plate + 'yr')() * 6);
 

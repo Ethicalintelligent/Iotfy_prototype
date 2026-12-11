@@ -3,6 +3,8 @@ import type { en } from './en';
 
 export const ar: Translation<typeof en> = {
   kit: {
+    prevVehicle: 'المركبة السابقة',
+    nextVehicle: 'المركبة التالية',
     zoomIn: 'تكبير',
     zoomOut: 'تصغير',
     centre: 'التوسيط على المركبة',
@@ -601,5 +603,13 @@ export const ar: Translation<typeof en> = {
     avgMileage: 'متوسط كفاءة الأسطول',
     avgSub: 'الكفاءة لكل يوم، آخر 7 أيام',
     kmpl: '{{v}} كم/لتر',
+  },
+  hd: {
+    distanceDuration: 'المسافة والمدة',
+    alerts: 'التنبيهات',
+    alertsTitle: 'التنبيهات ({{n}})',
+    alertsSub: 'عرض التنبيهات التي صدرت أثناء التشغيل.',
+    noAlerts: 'لا توجد تنبيهات في هذا اليوم.',
+    notAssigned: 'غير معيّن',
   },
 };

@@ -14,8 +14,8 @@ import '../shared/header-26.css';
 import { FilterCount } from '../shared/FilterCount';
 import { fmtIsoDate } from '../shared/time';
 import './icons';
-import { ct } from './locales';
-import { analyse, dayWindow, daysBetween, isoDay, longDay, shortDay, type Day } from './analysis';
+import { ct, kmText } from './locales';
+import { analyse, dayWindow, daysBetween, hm, isoDay, shortDay, type Day } from './analysis';
 import { rangeChip } from '../tracking/ported/history';
 import { historyPoints, PROFILE } from './demo';
 import { AlertsDrawer, DistanceDrawer, type VehicleStep } from './drawers';
@@ -33,6 +33,7 @@ import {
 } from './filters';
 import { CentralPopups } from './gridPopup';
 import { MapLayerButton } from './map';
+import { BarDates } from './barDates';
 import { choiceWindow, modeOf, type MapFilter } from './historyPanels';
 import type { OpenPopup } from '../grid/popups';
 import { Overview } from './overview';
@@ -140,6 +141,13 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   // IT-0082: the day each History mini map replays, picked with the date pills in its details strip
   const [tileDay, setTileDay] = useState<Record<string, string>>({});
   const [popup, setPopup] = useState<OpenPopup | null>(null);
+  // 11 Dec 2026 (Heeba): the map the Track History popup was last on gets a ring for about 3 s, then it fades
+  const [flashKey, setFlashKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flashKey) return;
+    const t = window.setTimeout(() => setFlashKey(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [flashKey]);
   // IT-0082: which page of maps shows when more vehicles are picked than the layout has maps
   const [mapPage, setMapPage] = useState(0);
 
@@ -404,9 +412,37 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   const openPopup = (id: string, figures?: { distance: string; running: string }) =>
     setPopup(
       mode === 'history'
-        ? { kind: 'history', id: idOf(id), day: isoDay(windowOf(id).from), figures, statuses: (maps[id]?.st ?? v.st).map((s) => s.charAt(0).toUpperCase() + s.slice(1)) }
+        ? { kind: 'history', id: idOf(id), key: id, day: isoDay(windowOf(id).from), figures, statuses: (maps[id]?.st ?? v.st).map((s) => s.charAt(0).toUpperCase() + s.slice(1)) }
         : { kind: 'live', id, figures },
     );
+  // 11 Dec 2026 (Heeba): the Track History popup's ‹ › step through the shown maps (same order as the
+  // drawers' ‹ ›), each with its own day, figures and filter statuses; closing it leaves that map selected
+  // and on its page.
+  const figsOf = (key: string) => {
+    const s = histDays.get(key)?.summary;
+    return s ? { distance: kmText(s.distanceKm), running: hm(s.runningMin) } : undefined;
+  };
+  const popupAt = popup?.kind === 'history' && popup.key ? items.findIndex((it) => keyOf(it) === popup.key) : -1;
+  const popupStep =
+    popupAt >= 0 && items.length > 1
+      ? {
+          prev: labelOf(items[popupAt - 1]),
+          next: labelOf(items[popupAt + 1]),
+          go: (dir: -1 | 1) => {
+            const to = items[popupAt + dir];
+            if (to) openPopup(keyOf(to), figsOf(keyOf(to)));
+          },
+        }
+      : undefined;
+  const closePopup = () => {
+    const k = popup?.kind === 'history' ? popup.key : undefined;
+    if (k && items.some((it) => keyOf(it) === k)) {
+      set({ focus: k });
+      setMapPage(pageOf(k));
+      setFlashKey(k);
+    }
+    setPopup(null);
+  };
   /** IT-0077: the page's own filter as a map filter (where every map's own filter starts). */
   const pageFilter: MapFilter = {
     mode: modeOf(date, date, today, !!(v.ft || v.tt)),
@@ -536,6 +572,13 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     pickDate(d);
   };
   const focusDate = focusedItem?.day ?? date;
+  // 11 Dec 2026 (Heeba): the drawers' date lists the History Filter's range (Split: its days; a map with its own
+  // filter: that range; else the page's); picking a day shows it on that map (its own range) or the page.
+  const drawerDates = focusedItem ? (split ? days : daysOfMap(focusedItem.row.id)) : days;
+  const pickDrawerDate = (d: string) => {
+    if (!split && focusedItem && maps[focusedItem.row.id]) setTileDay((t) => ({ ...t, [focusedItem.row.id]: d }));
+    else drawerDate(d);
+  };
 
   return (
     <SmartTrackPage scope="st-central">
@@ -584,24 +627,13 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
           {/* IT-0077: in the 2/4/6-map layouts the selected date shows at the left end of the
               vehicle bar (several days: the day buttons, which still switch the day) */}
           {mode === 'history' && shownIds.length > 0 && !split && (
-            <span className="mt-date" aria-label={ct('screen.selectedDate')}>
-              <Icon name="CalendarDays" size={13} />
-              {days.length > 1 ? (
-                days.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    className={d === date ? 'is-on' : ''}
-                    aria-pressed={d === date}
-                    onClick={() => pickDate(d)}
-                  >
-                    {fmtIsoDate(d)}
-                  </button>
-                ))
-              ) : (
-                <span>{longDay(date)}</span>
-              )}
-            </span>
+            // 11 Dec 2026 (Heeba): a dropdown (one day: disabled; several: the list), plus how many maps have their own date
+            <BarDates
+              date={date}
+              days={days.length ? days : [date]}
+              own={shownIds.filter((id) => maps[id] || tileDay[id]).length}
+              onPick={pickDate}
+            />
           )}
           <ul className="mt-chips" aria-label={ct('screen.pickedVehicles')}>
             {picked.length > MAX_PICKED ? (
@@ -875,7 +907,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                     statuses={maps[keyOf(it)]?.st ?? v.st}
                     stopLimit={maps[keyOf(it)]?.stop ?? stopLimit}
                     filter={split ? undefined : tileFilter(it.row.id, it.code || it.row.name)}
-                    selected={split && keyOf(it) === focusHist}
+                    // 11 Dec 2026: also, for about 3 s, the map the Track History popup was last on
+                    selected={split ? keyOf(it) === focusHist : flashKey === keyOf(it)}
                     onSelect={
                       split
                         ? () => {
@@ -948,6 +981,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
             date={focusDate}
             today={today}
             onDate={drawerDate}
+            dates={drawerDates}
+            onPickDate={pickDrawerDate}
             step={step}
             onClose={() => setDrawer(null)}
           />
@@ -962,6 +997,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
             date={focusDate}
             today={today}
             onDate={drawerDate}
+            dates={drawerDates}
+            onPickDate={pickDrawerDate}
             step={step}
             onClose={() => setDrawer(null)}
           />
@@ -995,7 +1032,8 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
           rows={fleet.rows}
           telemetryOf={fleet.telemetry}
           onOpen={setPopup}
-          onClose={() => setPopup(null)}
+          onClose={closePopup}
+          step={popupStep}
         />
         {toast.node}
       </div>

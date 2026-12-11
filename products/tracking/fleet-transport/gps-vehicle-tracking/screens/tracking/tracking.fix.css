@@ -250,3 +250,10 @@ html[dir='rtl'] :is(.st-tracking, .st-central, .st-map, .st-dash, .st-grid, .st-
 [dir='rtl'] .st-tracking [data-hf-dialog] [role='radiogroup'][data-hf-date] .td-seg__btn {
   padding-inline: 4px !important;
 }
+
+/* Arabic: plates, names and operator lines keep their own direction, so a Latin plate is cut at its
+   end, not its start (11 Dec 2026, as Map View's list in map.fix.css) */
+[dir='rtl'] .st-tracking .td-gv-card__who > :is(strong, small) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}

@@ -12,12 +12,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dropdown, Icon } from '../../smart-track/kit';
 import { MS_PER_EVENT } from '../../shared/playback';
 import { FilterCount } from '../../shared/FilterCount';
-import { dateRangeText, fmtLocalDate } from '../../shared/time';
-import { Frame, type PopupKind } from './Frame';
+import { ampmText, dateRangeText, fmtLocalDate } from '../../shared/time';
+import { Frame, type PopupKind, type PopupStep } from './Frame';
 import { isUnassigned, statusText } from '../model';
 import { intlLocale } from '@iotify/ui';
 import { isArabic, pt } from './locales';
 import { VehPanel, type DateItem } from './VehPanel';
+import { HistoryDrawer, type HistoryDrawerKind } from './HistoryDrawers';
 import {
   I,
   IC,
@@ -42,6 +43,8 @@ import {
 
 export type LiveMode = 'live' | 'history';
 let MINI_CARD = false;
+/** 11 Dec 2026: the side panel open when the ‹ › arrows switched vehicle (the popup remounts for the new one) */
+let CARRY_DRAWER: HistoryDrawerKind | null = null;
 
 const stopIcon = () =>
   L.divIcon({
@@ -54,7 +57,8 @@ const stopIcon = () =>
 /**
  * The map's figure chips. 10 Dec 2026 (Heeba): opened from a Centralized Tracking mini map (`only` given) there is
  * no Distance chip (it is in the header) and Idle / Stop / Overspeed counts show only for the statuses ticked in the
- * filter; Grid View keeps Distance, Idle count and Stop count.
+ * filter; Grid View keeps Distance, Idle count and Stop count. 11 Dec 2026 (Heeba): Overspeed count after Stop count
+ * everywhere (Grid View too, Live and Track History).
  */
 function MapStats({
   d,
@@ -62,19 +66,22 @@ function MapStats({
   stops,
   over,
   only,
+  dist = !only,
 }: {
   d: string | number;
   idle: number;
   stops: number;
   over?: number;
   only?: string[];
+  /** the Distance chip (default: when no `only`); Grid View's Track History keeps it with `only` */
+  dist?: boolean;
 }) {
   const show = (s: string) => !only || only.includes(s);
-  if (only && !['Idle', 'Stopped', 'Overspeed'].some((s) => only.includes(s) && (s !== 'Overspeed' || over != null)))
+  if (!dist && only && !['Idle', 'Stopped', 'Overspeed'].some((s) => only.includes(s) && (s !== 'Overspeed' || over != null)))
     return null;
   return (
     <div className="pp-mstats" ref={stopMap}>
-      {!only && (
+      {dist && (
         <span>
           <em>{pt('live.distance')}</em> <b>{pt('live.km', { n: d })}</b>
         </span>
@@ -89,7 +96,7 @@ function MapStats({
           <em>{pt('live.stopCount')}</em> <b>{stops}</b>
         </span>
       )}
-      {only && over != null && show('Overspeed') && (
+      {over != null && show('Overspeed') && (
         <span>
           <em>{pt('live.overCount')}</em> <b>{over}</b>
         </span>
@@ -122,7 +129,7 @@ const monthCaption = (y: number, mo: number) =>
   isArabic() ? new Date(y, mo, 1).toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' }) : `${MONL[mo]} ${y}`;
 const hf12 = (hm: string) => {
   const h = +hm.slice(0, 2);
-  return pad(h % 12 || 12) + ':' + hm.slice(3, 5) + ' ' + (h >= 12 ? 'PM' : 'AM');
+  return ampmText(pad(h % 12 || 12) + ':' + hm.slice(3, 5) + ' ' + (h >= 12 ? 'PM' : 'AM'));
 };
 interface Range {
   from: Date;
@@ -542,6 +549,7 @@ export function LivePopup({
   day: openDay,
   figures,
   statuses,
+  step,
   onNav,
   onClose,
 }: {
@@ -554,6 +562,8 @@ export function LivePopup({
   figures?: { distance: string; running: string };
   /** 10 Dec 2026: the mini map filter's Vehicle Status choices (Stopped, Idle, Overspeed…) */
   statuses?: string[];
+  /** 11 Dec 2026: previous / next vehicle (Centralized Tracking History); also in the side panels */
+  step?: PopupStep;
   onNav: (k: PopupKind, v: PV) => void;
   onClose: () => void;
 }) {
@@ -592,7 +602,10 @@ export function LivePopup({
         back.unshift([q[0] - Math.cos(hd) * 0.0011, q[1] - Math.sin(hd) * 0.0012]);
       }
     }
-    return { moved, tKm, tStops, tIdle, tMax, back };
+    // 11 Dec 2026 (Heeba): overspeed count on the map too (own seed, so the other demo figures stay the same)
+    const ro = rng(v.plate + 'over');
+    const tOver = tMax > OVERSPEED_KMH ? 1 + Math.floor(ro() * 4) : v.status === 'Overspeed' ? 1 : 0;
+    return { moved, tKm, tStops, tIdle, tMax, tOver, back };
   }, [v, c, running]);
   const [liveSpd, setLiveSpd] = useState(() => parseInt(v.speed, 10) || 0);
   const [livePos, setLivePos] = useState<[number, number] | null>(c);
@@ -670,10 +683,24 @@ export function LivePopup({
   const [hTo, setHTo] = useState(() => (openDay ?? iso(new Date())) + 'T23:59');
   const [hDay, setHDay] = useState<string | null>(null);
   const [hf, setHf] = useState<HFState>(() => hfFor(openDay, statuses));
-  /** the statuses as of the last Submit (the map's count chips follow them, not the unsubmitted ticks) */
-  const [hfSt, setHfSt] = useState<string[]>(() => hf.st);
   /** How many History Filter choices differ from the start, as of the last Submit (the button's count). */
   const [hfCount, setHfCount] = useState(0);
+  /** 11 Dec 2026: the open Distance & duration / Alerts side panel (Tracking's), or none */
+  // read in the initializer (React may run it twice in development), cleared once mounted
+  const [drawer, setDrawer] = useState<HistoryDrawerKind | null>(() => CARRY_DRAWER);
+  useEffect(() => {
+    CARRY_DRAWER = null;
+  }, []);
+  // the arrows keep the open side panel open on the next vehicle
+  const stepKeep: PopupStep | undefined = step && {
+    ...step,
+    go: (dir) => {
+      CARRY_DRAWER = drawer;
+      step.go(dir);
+    },
+  };
+  /** a History Filter was submitted: the side panels show its range as their date list */
+  const [filtered, setFiltered] = useState(false);
   const days = useMemo(() => {
     const out: string[] = [];
     let d = new Date(hTo.slice(0, 10) + 'T00:00');
@@ -824,6 +851,7 @@ export function LivePopup({
     <Frame
       kind={hist ? 'history' : 'live'}
       head={v}
+      step={hist ? stepKeep : undefined}
       icon={<I d={hist ? IC.history : IC.send} size={14} />}
       title={pt(hist ? 'live.trackHistory' : 'live.liveTracking')}
       extra={
@@ -865,7 +893,7 @@ export function LivePopup({
       >
         {!hist ? (
           <>
-            <MapStats d={live.tKm} idle={live.tIdle} stops={live.tStops} only={figures ? ['Idle', 'Stopped'] : undefined} />
+            <MapStats d={live.tKm} idle={live.tIdle} stops={live.tStops} over={live.tOver} dist={!figures} />
             <span className="pp-lkp">
               {noTx ? (
                 <>
@@ -898,7 +926,8 @@ export function LivePopup({
               idle={plan.hIdle}
               stops={plan.hStops}
               over={plan.hOver}
-              only={figures ? hfSt : undefined}
+              // 11 Dec 2026 (Heeba): the counts always show (the filter only decides the pins); Distance only in Grid View
+              dist={!figures}
             />
             <VehPanel
               v={v}
@@ -916,6 +945,42 @@ export function LivePopup({
                 if (days[i] === day) play();
               }}
             />
+            {/* 11 Dec 2026 (Heeba): the mini map's Distance & duration and Alerts tools, under the History Filter */}
+            {(['distance', 'alerts'] as const).map((k, i) => (
+              <button
+                key={k}
+                type="button"
+                className="ph-dbtn"
+                style={{ top: 46 + i * 36 }}
+                title={pt(k === 'distance' ? 'hd.distanceDuration' : 'hd.alerts')}
+                aria-label={pt(k === 'distance' ? 'hd.distanceDuration' : 'hd.alerts')}
+                aria-pressed={drawer === k}
+                onClick={() => setDrawer(drawer === k ? null : k)}
+              >
+                <Icon name={k === 'distance' ? 'Timer' : 'Bell'} size={15} />
+              </button>
+            ))}
+            {drawer && (
+              <HistoryDrawer
+                kind={drawer}
+                v={v}
+                day={day}
+                days={days}
+                plan={plan}
+                overspeedKmh={OVERSPEED_KMH}
+                filtered={filtered}
+                step={stepKeep}
+                onDate={(x) => {
+                  if (days.includes(x)) setHDay(x);
+                  else {
+                    setHFrom(x + 'T00:00');
+                    setHTo(x + 'T23:59');
+                    setHDay(null);
+                  }
+                }}
+                onClose={() => setDrawer(null)}
+              />
+            )}
             <HistoryFilter
               v={v}
               F={hf}
@@ -923,7 +988,7 @@ export function LivePopup({
               count={hfCount}
               onSubmit={(r) => {
                 setHfCount(hfChanged(hf, hfFor(openDay, statuses)));
-                setHfSt(hf.st);
+                setFiltered(true);
                 setHFrom(iso(r.from) + 'T' + r.ft);
                 setHTo(iso(r.to) + 'T' + r.tt);
                 setHDay(null);

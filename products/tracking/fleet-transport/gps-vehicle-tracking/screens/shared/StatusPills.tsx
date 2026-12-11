@@ -42,6 +42,8 @@ const TIERS = [
   { fs: 10, dot: 5, ph: 15, pfs: 9, pad: '0 3px 0 6px', ppad: '0 4px', gap: 4 },
   { fs: 9.5, dot: 5, ph: 14, pfs: 8.5, pad: '0 2px 0 5px', ppad: '0 3px', gap: 3 },
   { fs: 9, dot: 4, ph: 13, pfs: 8, pad: '0 2px 0 4px', ppad: '0 3px', gap: 3 },
+  // 11 Dec 2026: one more step for the longer Arabic labels on Grid View at about 1280px
+  { fs: 9, dot: 4, ph: 13, pfs: 8, pad: '0 2px 0 3px', ppad: '0 2px', gap: 2 },
 ];
 
 /* Header room each page's controls take: pills' left edge + the width between the header search and
@@ -68,6 +70,9 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
   const [tier, setTier] = useState(0);
   const [width, setWidth] = useState(0);
   const [scroll, setScroll] = useState<number | null>(null);
+  /** 11 Dec 2026 (Heeba): the smallest step did not fit with the shared room kept free: use that room (the longer
+   *  Arabic labels at about 1280px) before scrolling */
+  const [own, setOwn] = useState(false);
   const { dir } = useLanguage();
 
   // Start again from the largest step when the window size changes.
@@ -75,6 +80,7 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
     const onResize = () => {
       setTier(0);
       setScroll(null);
+      setOwn(false);
       setWidth(window.innerWidth);
     };
     window.addEventListener('resize', onResize);
@@ -109,7 +115,7 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
     } catch {
       /* private mode: keep the defaults */
     }
-    const reserve = Math.max(0, Math.max(ext.grid, ext.map, ext.tracking) - mine);
+    const reserve = own ? 0 : Math.max(0, Math.max(ext.grid, ext.map, ext.tracking) - mine);
     // Centralized Tracking keeps its title and pills on one line (central.fix.css), so its pills may
     // use the room up to 8px before the header search.
     const limit =
@@ -118,12 +124,13 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
     const wrapped = title ? gr.top >= box(title).bottom - 1 : false;
     if (gr.right > limit || wrapped) {
       if (tier < TIERS.length - 1) setTier(tier + 1);
+      else if (!own && reserve > 0) setOwn(true);
       else if (scroll === null) {
         const info = header?.querySelector('.ui-ph__info') ?? title;
         setScroll(Math.max(120, limit - (info ? box(info).right : gr.left) - 8));
       }
     }
-  }, [tier, width, page, scroll, counts, dir]);
+  }, [tier, width, page, scroll, counts, dir, own]);
 
   const T = TIERS[Math.min(tier, TIERS.length - 1)]!;
   return (

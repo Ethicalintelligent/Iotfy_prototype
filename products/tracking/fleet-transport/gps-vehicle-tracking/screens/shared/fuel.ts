@@ -10,9 +10,9 @@
 // faster than the distance driven explains while moving. Drain = the level staying flat after it
 // fell below the low fuel threshold (no fuel lost).
 import { useEffect, useState } from 'react';
-import { tr } from '@iotify/ui';
+import { activeLanguage, tr } from '@iotify/ui';
 import { NS } from './locales';
-import { monthShort } from './time';
+import { ampmText, monthShort } from './time';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 /** The design's string hash. */
@@ -21,12 +21,14 @@ export const hsh = (s: string) => {
   for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
   return x;
 };
+/** Litres as shown: "58 L" in English, "58 لتر" in Arabic (also inside "58 L · 48%"). Call at render time. */
+export const litresShown = (s: string) => (activeLanguage() === 'ar' ? s.replace(/(\d) L\b/g, '$1 لتر') : s);
 /** Hour of day → "07:30 AM" (the design's EIT_FUEL_HHMM). */
 export const hhmm = (h: number) => {
   const H = Math.floor(h) % 24;
   const M = Math.round((h - Math.floor(h)) * 60);
   const ap = H >= 12 ? 'PM' : 'AM';
-  return `${String(((H + 11) % 12) + 1).padStart(2, '0')}:${String(M).padStart(2, '0')} ${ap}`;
+  return ampmText(`${String(((H + 11) % 12) + 1).padStart(2, '0')}:${String(M).padStart(2, '0')} ${ap}`);
 };
 /** n days ago → "08 Dec 2026" (0 = today, 1 = yesterday; the design's EIT_FUEL_DATE). */
 export const dayStr = (n: number) => {
