@@ -2,7 +2,7 @@
 // Speed / Odometer / Location, date tab, actions, Sensors button) and back (IT-0055: the vehicle's
 // eligible sensors as tiles by category, flip-back button). Sizes and colours are the design's own, inline.
 import type { CSSProperties, ReactNode } from 'react';
-import { useT } from '@iotify/ui';
+import { activeLanguage, useT } from '@iotify/ui';
 import { Icon, Indicator, OperatorIcon, type IconName } from './icons';
 import { cardLook, type CardLook } from './cardLook';
 import { operatorText, statusText, type GridVehicle } from './model';
@@ -188,6 +188,9 @@ function Metric({
           lineHeight: '16px',
           whiteSpace: 'nowrap',
           ...(fit ? {} : { overflow: 'hidden', textOverflow: 'ellipsis' }),
+          // Arabic: a Latin address keeps its own direction, so it is cut at its end
+          unicodeBidi: 'plaintext',
+          textAlign: activeLanguage() === 'ar' ? 'right' : undefined,
         }}
       >
         {value}
@@ -634,6 +637,8 @@ export interface VehicleCardProps {
   onFlip: () => void;
   onFlipShown: () => void;
   onAction: (a: CardAction) => void;
+  /** 11 Dec 2026: the vehicle the Track History popup was last on (green ring, as Centralized Tracking) */
+  selected?: boolean;
 }
 
 export function VehicleCard({
@@ -643,20 +648,23 @@ export function VehicleCard({
   onFlip,
   onFlipShown,
   onAction,
+  selected,
 }: VehicleCardProps) {
   const look = cardLook(vehicle);
   return (
     <article
-      className="vgv-card h-card"
+      className={'vgv-card h-card' + (selected ? ' is-selected' : '')}
+      data-vid={vehicle.id}
       aria-label={`${vehicle.name} ${vehicle.plate}`}
       style={{
         position: 'relative',
         borderRadius: 12,
         background: 'var(--stx-bg-ffffff, #fff)',
-        boxShadow:
-          'inset 0 0 0 1px var(--stx-ln-e1e5ea, #E1E5EA),0 1px 2px rgba(1,29,50,.06),0 4px 14px rgba(1,29,50,.06)',
+        boxShadow: selected
+          ? '0 0 0 2px #03AD86,0 4px 14px rgba(3,173,134,.25)'
+          : 'inset 0 0 0 1px var(--stx-ln-e1e5ea, #E1E5EA),0 1px 2px rgba(1,29,50,.06),0 4px 14px rgba(1,29,50,.06)',
         overflow: 'hidden',
-        transition: 'transform .18s ease, filter .18s ease',
+        transition: 'transform .18s ease, filter .18s ease, box-shadow .6s ease',
       }}
     >
       {flipped ? (

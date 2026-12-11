@@ -17,7 +17,7 @@ import type { FuelAlert } from './fuel';
 import { formatStamp } from './time';
 import operatorIcon from './operator-icon.png';
 import { activeLanguage, tr, useT } from '@iotify/ui';
-import { statusLabel } from '../shared/status';
+import { statusLabel, vehicleTypeLabel } from '../shared/status';
 import { NS, aboutText, descText, placeText, typeText } from './locales';
 
 export interface AlertRow {
@@ -147,7 +147,7 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
               {alert.plateNo}
             </Field>
             <Field label={t('info.model')}>{vehicle?.model}</Field>
-            <Field label={t('info.type')}>{vehicle?.type}</Field>
+            <Field label={t('info.type')}>{vehicleTypeLabel(vehicle?.type)}</Field>
             <Field label={t('info.odometer')}>{kmText(vehicle?.odometer)}</Field>
           </dl>
           <dl

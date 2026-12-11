@@ -126,6 +126,8 @@ function useEscClose(onClose: () => void, on = true) {
       if (document.querySelector('.pp-confirm, .pp-scrim [data-pp-esc]')) return;
       // an open themed dropdown menu closes itself first (9 Dec 2026: Esc closes only the menu)
       if (document.querySelector('.td-pop__menu--float')) return;
+      // 11 Dec 2026: an open Distance & duration / Alerts side panel (Tracking's) closes itself first
+      if (document.querySelector('#st-tracking-portal .td-drawerx')) return;
       e.stopPropagation();
       onClose();
     };
@@ -152,11 +154,23 @@ export interface FrameProps {
   headClass?: string;
   onNav: (kind: PopupKind, v: PV) => void;
   onClose: () => void;
+  /**
+   * 11 Dec 2026 (Heeba): previous / next vehicle (the Distance & duration / Alerts panels' ‹ ›); the header
+   * arrows around the plate were removed the same day (Heeba)
+   */
+  step?: PopupStep;
   bodyClass?: string;
   bodyStyle?: CSSProperties;
   bodyRef?: Ref<HTMLDivElement>;
   closeStyle?: CSSProperties;
   children: ReactNode;
+}
+
+/** The ‹ › vehicle arrows: the previous / next vehicle's label (null: none), and the step itself. */
+export interface PopupStep {
+  prev: string | null;
+  next: string | null;
+  go: (dir: -1 | 1) => void;
 }
 
 export function Frame(p: FrameProps) {

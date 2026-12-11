@@ -52,7 +52,7 @@ import { useFuelData } from './fuel/data';
 import { FuelTab, FuelTabRight, type PriceFor } from './fuel/FuelTab';
 import { FUEL_TICKER_ICONS, TabIcon } from './fuel/tabIcons';
 import { dayStr } from '../shared/fuel';
-import { statusLabel } from '../shared/status';
+import { statusLabel, vehicleTypeLabel } from '../shared/status';
 import { dt, vehicleTypeText } from './locales';
 import { locDate } from './fuel/locales';
 import './dash.css';
@@ -412,7 +412,7 @@ function Dashboard({
   const byId = new Map(vehicles.map((v) => [v.id, v]));
   const lines = (id: string): string[] => {
     const v = byId.get(id);
-    return [[v?.make, v?.model].filter(Boolean).join(' ') || '--', v?.kind || '--'];
+    return [[v?.make, v?.model].filter(Boolean).join(' ') || '--', (v?.kind ? vehicleTypeLabel(v.kind) : '') || '--'];
   };
   const count = (s: StatusId) => rows.filter((r) => r.status.id === s).length;
   const reportingNow = rows.filter((r) => r.position && r.status.id !== 'offline');

@@ -4,6 +4,7 @@
 // gradient disc with the lock badge (green OFF / red ON) and the Immobilization Status control (state
 // pill + OFF/ON switch that opens the confirmation). Right: map (no marker popup, centred on the vehicle,
 // full-screen control) and the Command history (demo data). Commands are demo: nothing is sent to a device.
+import { ampmText } from '../../shared/time';
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -281,7 +282,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                         <td>
                           <span className="im6-when">
                             <b>{fmtDay(x.t)}</b>
-                            <small><bdi>{x.t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</bdi></small>
+                            <small><bdi>{ampmText(x.t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }))}</bdi></small>
                           </span>
                         </td>
                         <td className="im6-by">{pt('immob.by.' + x.by, { defaultValue: x.by })}</td>

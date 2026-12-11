@@ -1054,3 +1054,42 @@
 [dir='rtl'] .st-alerts .td-mg__step svg {
   transform: scaleX(-1);
 }
+
+/* Arabic (11 Dec 2026, Heeba: "a proper solid rectangle"): the table runs right to left, so the first
+   column is on the right. Its outer border and rounded corners go on the right, the last column's on the
+   left; the inner cells have no side borders, so every row (and the header) is one solid rounded
+   rectangle, the selected row's outline too. */
+[dir='rtl'] .st-alerts .td-alerts__grid td:first-child {
+  border-left: 0;
+  border-right: 1px solid color-mix(in srgb, var(--tone) 18%, var(--surface));
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+[dir='rtl'] .st-alerts .td-alerts__grid td:last-child {
+  border-right: 0;
+  border-left: 1px solid color-mix(in srgb, var(--tone) 18%, var(--surface));
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+[dir='rtl'] .st-alerts .td-alerts__grid tbody tr.is-active td:first-child,
+[dir='rtl'] .st-alerts .td-alerts__grid tbody tr:focus-visible td:first-child {
+  border-right-color: var(--tone);
+  box-shadow: inset -0.5px 0.5px 0 var(--tone), inset 0 -0.5px 0 var(--tone);
+}
+[dir='rtl'] .st-alerts .td-alerts__grid tbody tr.is-active td:last-child,
+[dir='rtl'] .st-alerts .td-alerts__grid tbody tr:focus-visible td:last-child {
+  border-left-color: var(--tone);
+  box-shadow: inset 0.5px 0.5px 0 var(--tone), inset 0 -0.5px 0 var(--tone);
+}
+[dir='rtl'] .st-alerts .td-alerts__grid th:first-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  box-shadow: inset -1px 1px 0 var(--head-ring), inset 0 -1px 0 var(--head-ring);
+}
+[dir='rtl'] .st-alerts .td-alerts__grid th:last-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  box-shadow: inset 1px 1px 0 var(--head-ring), inset 0 -1px 0 var(--head-ring);
+}
+[dir='rtl'] .st-alerts .td-alerts__grid th + th:before {
+  left: auto;
+  right: 0;
+  border-left: 0;
+  border-right: 1.5px solid color-mix(in srgb, var(--brand) 62%, var(--surface));
+}

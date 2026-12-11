@@ -109,9 +109,51 @@ html :is(
   ) {
   border-radius: 8px !important; /* 26–28px */
 }
-html .pp-scrim .rp-x {
-  border-radius: 9px !important; /* 30px */
+/* the Vehicle Report and Reports filter drawers' closes are 28px now: see the full-height panel rule below */
+
+/* Full-height side panels: one size (11 Dec 2026, Heeba: "make all the close buttons consistent for
+   all the full screen height covering side popups"). 28px, 8px corners, 16px × with a 2px stroke,
+   the look above: Manage add / edit drawers, Tracking / Centralized Tracking / Grid Distance &
+   duration and Alerts drawers, Reports › Report Filters, Grid Vehicle Report › Report Filters,
+   Support Centre help drawer, Support Tickets create / edit drawer. */
+html :is(
+    .td-drawerx .td-drawerx__close,
+    .pp-scrim .rp-drawer .rp-x,
+    .st-tickets .sc-drawer .sc-x,
+    .st-tickets .tr-drawer__head .tr-x
+  ) {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  flex: 0 0 28px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--stx-bg-ffffff, #fff) !important;
+  box-shadow:
+    0 2px 6px rgba(1, 29, 50, 0.16),
+    inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2) !important;
+  color: var(--stx-fg-3d4a5c, #3d4a5c) !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
 }
-html .st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-drawerx__close {
-  border-radius: 10px !important; /* 34px */
+html :is(
+    .td-drawerx .td-drawerx__close,
+    .pp-scrim .rp-drawer .rp-x,
+    .st-tickets .sc-drawer .sc-x,
+    .st-tickets .tr-drawer__head .tr-x
+  ):hover {
+  background: var(--stx-bg-f5f7f9, #f5f7f9) !important;
+}
+html :is(
+    .td-drawerx .td-drawerx__close,
+    .pp-scrim .rp-drawer .rp-x,
+    .st-tickets .sc-drawer .sc-x,
+    .st-tickets .tr-drawer__head .tr-x
+  ) svg {
+  width: 16px !important;
+  height: 16px !important;
+  stroke: currentColor;
+  stroke-width: 2px !important;
 }

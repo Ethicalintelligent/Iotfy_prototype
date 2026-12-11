@@ -4,7 +4,7 @@
 // demo vehicles (demoRecords.ts): status, speed, location, indicators, sensors, alerts, vehicle
 // status, immobilizer and last update. A vehicle gets the demo record with its plate, otherwise the
 // next record in order; a vehicle without a device has not transmitted yet.
-import { fmtDate, zoned } from '../shared/time';
+import { ampmText, fmtDate, zoned } from '../shared/time';
 import { DEMO_RECORDS } from './demoRecords';
 import { NOT_ASSIGNED, type DemoRecord, type GridVehicle } from './model';
 import truckPicture from './pictures/truck.png';
@@ -30,7 +30,7 @@ const TIME_FORMAT = zoned('en-US', {
   second: '2-digit',
   hour12: true,
 });
-const DATE_FORMAT = { format: (ms: number) => `${fmtDate(ms)}, ${TIME_FORMAT.format(ms)}` };
+const DATE_FORMAT = { format: (ms: number) => `${fmtDate(ms)}, ${ampmText(TIME_FORMAT.format(ms))}` };
 /** Grid View's last-update text ("23 Nov 2026, 02:13:05 PM", company time), also for Map View and Centralized Tracking. */
 export const updatedStamp = (ms: number) => DATE_FORMAT.format(ms);
 

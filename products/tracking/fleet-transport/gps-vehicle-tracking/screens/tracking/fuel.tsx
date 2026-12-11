@@ -8,6 +8,7 @@
 // Neon vehicles, the same figures as Grid View and the Dashboard), labelled demo on the page.
 import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import type { Fuel, FuelEvent, FuelRecord, VehicleFuel } from '../shared/fuel';
+import { litresShown } from '../shared/fuel';
 import { T, Tor } from './locales';
 
 /** A fuel status from the shared data, in the language shown. */
@@ -61,15 +62,15 @@ export function listFuel(f: Fuel | undefined) {
   if (f.noData || f.offline)
     return {
       color: '#8A94A6',
-      tip: f.offline ? T('fuel.offlineLast', { v: f.levelText }) : T('fuel.notReported'),
-      short: f.noData ? T('common.noData') : f.levelText,
+      tip: f.offline ? T('fuel.offlineLast', { v: litresShown(f.levelText) }) : T('fuel.notReported'),
+      short: f.noData ? T('common.noData') : litresShown(f.levelText),
       low: false,
     };
   const color = f.tone === 'red' ? '#E1181B' : f.tone === 'amber' ? '#E8590C' : '#12955F';
   return {
     color,
-    tip: T('fuel.tip', { v: f.levelText }) + (f.status !== 'Normal' ? ' · ' + statusText(f.status) : ''),
-    short: f.levelText,
+    tip: T('fuel.tip', { v: litresShown(f.levelText) }) + (f.status !== 'Normal' ? ' · ' + statusText(f.status) : ''),
+    short: litresShown(f.levelText),
     low: f.tone === 'red',
   };
 }
@@ -178,7 +179,7 @@ export function fuelTile(f: Fuel | undefined, progress: number | null = null): F
   const L = Math.round((f.capacity * pct) / 100);
   const color = f.offline ? '#8A94A6' : pct < f.threshold ? '#E1181B' : pct < 30 ? '#E8590C' : '#0B9467';
   return {
-    text: `${L} L · ${pct}%`,
+    text: litresShown(`${L} L · ${pct}%`),
     color,
     w: pct + '%',
     used: T(hist ? 'fuel.usedSoFar' : 'fuel.usedToday', { v: used }),
@@ -197,7 +198,7 @@ export function fuelSensor(f: Fuel | undefined) {
     return { color: '#8A94A6', title: T(f.offline ? 'fuel.sensorOffline' : 'fuel.sensorNoData', { id: f.sensorId }) };
   return {
     color: f.tone === 'red' ? '#E0161A' : f.tone === 'amber' ? '#F76C09' : '#0E7F5E',
-    title: T('fuel.sensorTitle', { type: f.sensorType, id: f.sensorId, v: f.levelText }),
+    title: T('fuel.sensorTitle', { type: f.sensorType, id: f.sensorId, v: litresShown(f.levelText) }),
   };
 }
 
@@ -212,7 +213,7 @@ export function fuelBadge(f: Fuel | undefined) {
     pct: f.levelPct + '%',
     bg: off ? '#EEF0F3' : low ? '#E1181B' : f.tone === 'amber' ? '#FFF0E8' : '#E6F5EF',
     fg: off ? '#6B7685' : low ? '#fff' : f.tone === 'amber' ? '#C2410C' : '#0B7A55',
-    text: T('fuel.badge', { v: f.levelText }) + (f.status !== 'Normal' ? ' (' + statusText(f.status) + ')' : ''),
+    text: T('fuel.badge', { v: litresShown(f.levelText) }) + (f.status !== 'Normal' ? ' (' + statusText(f.status) + ')' : ''),
   };
 }
 export function FuelBadge({ f }: { f: Fuel | undefined }) {
@@ -256,7 +257,7 @@ export function fuelPins(f: Fuel | undefined, progress: number, at: (fr: number)
   const n = f.series.length - 1 || 12;
   return routeEvents(f).map((e, i) => {
     const fr = e.t / n;
-    const title = `${T(e.kind === 'refuel' ? 'fuel.pinRefuel' : e.kind === 'leak' ? 'fuel.pinLeak' : 'fuel.pinTheft')}${e.litres} L · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`;
+    const title = `${T(e.kind === 'refuel' ? 'fuel.pinRefuel' : e.kind === 'leak' ? 'fuel.pinLeak' : 'fuel.pinTheft')}${litresShown(e.litres + ' L')} · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`;
     return {
       id: `fuel-${i}`,
       at: at(fr),
@@ -345,7 +346,7 @@ function playbackLevelText(f: Fuel | undefined, progress: number): string {
   const i0 = Math.floor(tNow);
   const i1 = Math.min(s.length - 1, i0 + 1);
   const lvl = Math.round(s[i0]! + (s[i1]! - s[i0]!) * (tNow - i0));
-  return `${Math.round((f.capacity * lvl) / 100)} L · ${lvl}%`;
+  return litresShown(`${Math.round((f.capacity * lvl) / 100)} L · ${lvl}%`);
 }
 
 /**
@@ -547,7 +548,7 @@ export function PlaybackFuelPanel({
             <div style={{ textAlign: 'end', flexShrink: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: col, whiteSpace: 'nowrap' }}>
                 <bdi>
-                  {L} L · {lvl}%
+                  {litresShown(`${L} L · ${lvl}%`)}
                 </bdi>
               </div>
               <div style={{ fontSize: 10, color: '#6B7685' }}>{T('fuel.at', { t: at(tNow) })}</div>

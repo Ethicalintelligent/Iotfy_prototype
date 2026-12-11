@@ -28,7 +28,7 @@ const updatedText = (s: string) => {
   );
 };
 
-export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
+export function VehicleList({ vehicles, selectedId }: { vehicles: GridVehicle[]; selectedId?: string | null }) {
   const t = useT(NS);
   const hasFuel = vehicles.some((v) => v.fuel);
   return (
@@ -61,7 +61,18 @@ export function VehicleList({ vehicles }: { vehicles: GridVehicle[] }) {
           {vehicles.map((v) => {
             const c = cardLook(v);
             return (
-              <tr key={v.id} className="h-row" style={{ boxShadow: 'inset 0 -1px 0 var(--stx-ln-eef0f2, #EEF0F2)' }}>
+              <tr
+                key={v.id}
+                className={'h-row' + (v.id === selectedId ? ' is-selected' : '')}
+                data-vid={v.id}
+                style={{
+                  boxShadow:
+                    v.id === selectedId
+                      ? 'inset 0 0 0 2px #03AD86'
+                      : 'inset 0 -1px 0 var(--stx-ln-eef0f2, #EEF0F2)',
+                  transition: 'box-shadow .6s ease',
+                }}
+              >
                 <td style={{ padding: '6px 12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <img

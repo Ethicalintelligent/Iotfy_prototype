@@ -660,3 +660,66 @@
 .st-tracking.st-portal .td-pop__menu--float.td-pop__menu--over {
   z-index: 6000;
 }
+/* 11 Dec 2026 (Heeba): Distance & Duration cards' status ribbon (Running, Overspeed, Idle, Stopped and its
+   duration): text 12.5 -> 11px, bold -> semibold, ribbon 22 -> 19px. Tracking, Centralized Tracking and the
+   Grid View / Centralized Track History popup all use these panels. */
+.st-tracking .td-hp .td-hp__span > .td-hp__ribbon {height:19px!important;border-radius:0 0 0 10px!important}
+.st-tracking .td-hp .td-hp__span > .td-hp__ribbon strong,
+.st-tracking .td-hp .td-hp__span > .td-hp__ribbon span {font-size:11px!important;font-weight:600!important}
+/* 11 Dec 2026 (Heeba): Distance & Duration / Alerts panels with a History Filter applied: the date is the
+   filter's range (RangeDates in ported/history.tsx). Same look as the date button; one day = disabled;
+   several days = a white menu listing them, the shown day highlighted with a tick. */
+.st-tracking .td-hp .hp-rd {position:relative;flex:none;margin-left:auto}
+.st-tracking .td-hp .hp-rd__btn {position:relative!important;display:inline-flex!important;align-items:center!important;height:26px!important;padding:0 6px 0 8px!important;gap:4px!important;border-radius:7px!important;background:var(--stx-bg-f5f7f9, #F5F7F9)!important;box-shadow:inset 0 0 0 1px var(--stx-ln-dde2e7, #DDE2E7)!important;border:0!important;cursor:pointer;font:inherit;font-size:12px!important;font-weight:600!important;color:var(--stx-fg-0b1b2b, #0B1B2B)!important;white-space:nowrap;width:auto!important}
+.st-tracking .td-hp .hp-rd__btn > svg {color:var(--stx-fg-4e5a6b, #4E5A6B)}
+.st-tracking .td-hp .hp-rd__btn[aria-expanded="true"] {box-shadow:inset 0 0 0 1.5px #03AD86!important}
+.st-tracking .td-hp .hp-rd__btn:disabled {cursor:default;opacity:.55}
+.st-tracking .td-hp .hp-rd__menu {position:absolute;top:calc(100% + 4px);right:0;z-index:20;min-width:100%;max-height:236px;overflow:auto;margin:0;padding:4px;list-style:none;box-sizing:border-box;background:var(--stx-bg-ffffff, #fff);border-radius:10px;box-shadow:0 12px 32px rgba(1,29,50,.18),0 2px 6px rgba(1,29,50,.06),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF);scrollbar-width:thin}
+.st-tracking .td-hp .hp-rd__menu button {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:28px;padding:0 8px;border:0;border-radius:7px;background:none;font:inherit;font-size:12px;font-weight:500;color:var(--stx-fg-0b1b2b, #0B1B2B);cursor:pointer;white-space:nowrap;text-align:start}
+.st-tracking .td-hp .hp-rd__menu button:hover {background:var(--stx-bg-f5f7f9, #F5F7F9)}
+.st-tracking .td-hp .hp-rd__menu button.is-on {background:var(--stx-bg-e8f5ef, #E8F5EF);color:var(--stx-fg-0b6e58, #0B6E58);font-weight:700}
+.st-tracking .td-hp .hp-rd__menu button > svg {color:#03AD86;flex:none}
+[dir='rtl'] .st-tracking .td-hp .hp-rd {margin-left:0;margin-right:auto}
+[dir='rtl'] .st-tracking .td-hp .hp-rd__menu {right:auto;left:0}
+.st-tracking .td-hp .td-hp__head:has(.hp-rd__menu) {overflow:visible!important;z-index:5}
+/* 11 Dec 2026 (Heeba): Distance & duration / Alerts panels: vehicle picture 30% larger, 4px from the plate, drawn in place (scale toward the empty side), so the plate, arrows and rows around it do not move */
+.st-tracking .td-hp .td-hp__head .td-hp__who img.td-img,
+.st-tracking .td-hp .td-hp__head .td-hp__who .td-entity-media {transform:translateX(6px) scale(1.3);transform-origin:right center}
+[dir='rtl'] .st-tracking .td-hp .td-hp__head .td-hp__who img.td-img,
+[dir='rtl'] .st-tracking .td-hp .td-hp__head .td-hp__who .td-entity-media,
+.st-tracking[dir='rtl'] .td-hp .td-hp__head .td-hp__who img.td-img,
+.st-tracking[dir='rtl'] .td-hp .td-hp__head .td-hp__who .td-entity-media {transform:translateX(-6px) scale(1.3);transform-origin:left center}
+/* 11 Dec 2026 (Heeba): compact alert cards (Tracking, Grid View popup, Centralized Tracking): less vertical space,
+   the time tab sits beside the location line instead of under it */
+.st-tracking .td-hp .td-hp__alert {padding:8px 10px 7px!important}
+.st-tracking .td-hp .td-hp__alert header {gap:7px!important;margin-bottom:4px!important}
+.st-tracking .td-hp .td-hp__alert header .td-badge {width:22px!important;height:22px!important}
+.st-tracking .td-hp .td-hp__alert p {margin:0 0 4px!important;padding-bottom:4px!important;line-height:1.3!important}
+.st-tracking .td-hp .td-hp__alert .hp-op {margin-bottom:2px;line-height:1.3}
+.st-tracking .td-hp .td-hp__alert footer {gap:2px!important;padding-inline-end:84px;min-height:18px;justify-content:center}
+.st-tracking .td-hp .td-hp__alert footer small {line-height:1.3}
+[dir='rtl'] .st-tracking .td-hp .td-hp__alert time,
+.st-tracking[dir='rtl'] .td-hp .td-hp__alert time {right:auto!important;left:0!important;border-radius:0 10px 0 0!important}
+/* 11 Dec 2026 (Heeba): no line above the location */
+.st-tracking .td-hp .td-hp__alert footer {border-top:0!important;padding-top:5px!important}
+/* 11 Dec 2026 (Heeba): the time tab takes the vehicle info card's date-tab gradients (grid/popups/kit.tsx ST.grad) */
+.st-tracking .td-hp .td-hp__alert time {background:linear-gradient(90deg,#005965 0%,#009863 100%)!important}
+.st-tracking .td-hp .td-hp__alert[data-hp="red"] time {background:linear-gradient(90deg,#F90507 0%,#FF8887 100%)!important}
+.st-tracking .td-hp .td-hp__alert[data-hp="orange"] time,
+.st-tracking .td-hp .td-hp__alert:not([data-hp]).tone-amber time {background:linear-gradient(90deg,#FF5A14 0%,#FF9447 100%)!important}
+.st-tracking .td-hp .td-hp__alert:not([data-hp]).tone-blue time {background:linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)!important}
+.st-tracking .td-hp .td-hp__alert:not([data-hp]).tone-dark time,
+.st-tracking .td-hp .td-hp__alert:not([data-hp]).tone-gray time {background:linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)!important}
+/* 11 Dec 2026 (Heeba): the time tab also takes the info card date tab's shape: straight edges (no slant), 18px,
+   11px text, 10px rounding on the inner corner and the card's own rounding on its corner */
+.st-tracking .td-hp .td-hp__alert time {clip-path:none!important;height:18px;font-size:11px!important;font-weight:600!important;padding:0 10px 0 12px!important;border-radius:10px 0 14px 0!important}
+[dir='rtl'] .st-tracking .td-hp .td-hp__alert time,
+.st-tracking[dir='rtl'] .td-hp .td-hp__alert time {padding:0 12px 0 10px!important;border-radius:0 10px 0 14px!important}
+/* 11 Dec 2026 (Heeba): the ribbon (Distance & duration) and the time tab (Alerts) sit flush on the card's edges:
+   drawn over the card's 1px border (the card no longer clips them) with the card's own 12px corner */
+.st-tracking .td-hp .td-hp__span,
+.st-tracking .td-hp .td-hp__alert {overflow:visible!important}
+.st-tracking .td-hp .td-hp__span > .td-hp__ribbon {height:23px!important;margin-top:-1px!important;margin-right:-13px!important;border-top-right-radius:12px!important}
+.st-tracking .td-hp .td-hp__alert time {right:-1px!important;bottom:-1px!important;height:19px;border-bottom-right-radius:12px!important}
+[dir='rtl'] .st-tracking .td-hp .td-hp__alert time,
+.st-tracking[dir='rtl'] .td-hp .td-hp__alert time {right:auto!important;left:-1px!important;border-radius:0 10px 0 12px!important}

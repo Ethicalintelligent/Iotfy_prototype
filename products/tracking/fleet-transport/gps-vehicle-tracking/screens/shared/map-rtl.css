@@ -1,0 +1,59 @@
+/* 11 Dec 2026 (Heeba, Arabic): on every map the map controls (zoom, recentre, layers, expand, share in that
+   column) sit on the right, and the other map tools (live / last-update chips, filter, Distance & duration,
+   Alerts, the playback fuel panel, the picked-vehicle card, the details strip button) on the left: the mirror
+   of English. Hand-written, loaded by smart-track/kit.tsx; every rule only under [dir='rtl'].
+   Inline-styled positions are overridden with !important. Manage's maps already have their controls on the
+   right in English, so they are not changed. */
+
+/* ---- map controls → right */
+[dir='rtl'] .gp-mapctl {
+  left: auto !important;
+  right: 8px !important;
+}
+/* the Share pop-up of the control column opens towards the map (left) */
+[dir='rtl'] .gp-mapctl [data-share] {
+  left: auto !important;
+  right: calc(100% + 8px) !important;
+}
+[dir='rtl'] .st-alerts .td-map__zoom {
+  left: auto !important;
+  right: 10px !important;
+}
+[dir='rtl'] .pp-mctl {
+  left: auto !important;
+  right: 10px !important;
+}
+
+/* ---- other map tools → left */
+[dir='rtl'] .td-live__top,
+[dir='rtl'] .td-maptools {
+  right: auto !important;
+  left: 8px !important;
+}
+[dir='rtl'] .td-fuelpanel > div {
+  right: auto !important;
+  left: 0 !important;
+}
+[dir='rtl'] .st-dash .td-track__filter-btn {
+  right: auto !important;
+  left: 20px !important;
+}
+[dir='rtl'] .pp-scrim .ph-fbtn,
+[dir='rtl'] .pp-scrim .ph-dbtn,
+[dir='rtl'] .pp-lkp {
+  right: auto !important;
+  left: 10px !important;
+}
+[dir='rtl'] .st-map .vh-mapview .vh-mapview__picked {
+  right: auto !important;
+  left: var(--vh-space-inset) !important;
+}
+[dir='rtl'] .st-central .mt-mtools,
+[dir='rtl'] .st-central .mt-upd {
+  right: auto !important;
+  left: 8px !important;
+}
+[dir='rtl'] .st-central .mt-tdet__show {
+  right: auto !important;
+  left: 0 !important;
+}

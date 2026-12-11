@@ -252,36 +252,80 @@ export function VehicleStepButton({ step, dir }: any) {
   );
 }
 
-export function HistoryCard({ row, profile, image, date, today, onDate, plate, step, children }: any) {
+/**
+ * 11 Dec 2026 (Heeba): with a History Filter applied, the date is the filter's range: one day = a disabled
+ * dropdown showing it; several days = a dropdown listing them one under another (white menu, the shown day
+ * ticked and highlighted); picking one shows that day. `dates`: the range's days (YYYY-MM-DD);
+ * `onPickDate`: show that day. Without `dates` the native date picker stays.
+ */
+function RangeDates({ date, dates, onPickDate }: any) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const list = [...dates].sort();
+  const one = list.length < 2;
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    document.addEventListener('mousedown', out);
+    window.addEventListener('keydown', esc, true);
+    return () => {
+      document.removeEventListener('mousedown', out);
+      window.removeEventListener('keydown', esc, true);
+    };
+  }, [open]);
+  return (
+    <div className="hp-rd" ref={box}>
+      <button
+        type="button"
+        className="td-dd hp-dd hp-rd__btn"
+        disabled={one}
+        aria-haspopup={one ? undefined : 'listbox'}
+        aria-expanded={one ? undefined : open}
+        aria-label={T('common.date')}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="hp-date">{hpDay(date)}</span>
+        <Icon name="ChevronDown" size={13} />
+      </button>
+      {open && !one && (
+        <ul className="hp-rd__menu" role="listbox" aria-label={T('common.date')}>
+          {list.map((d: string) => (
+            <li key={d}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={d === date}
+                className={d === date ? 'is-on' : undefined}
+                onClick={() => {
+                  setOpen(false);
+                  if (d !== date) onPickDate(d);
+                }}
+              >
+                <span>{hpDay(d)}</span>
+                {d === date && <Icon name="Check" size={13} />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function HistoryCard({ row, profile, image, date, today, onDate, plate, step, children, dates, onPickDate }: any) {
   return (
     <section className="td-hp__card td-hp__head">
       <header className="td-hp__period">
         <Icon name="CalendarDays" size={18} />
         <h3>{T('history.periodSummary')}</h3>
         {/* IT-0055: the date as a "27 Nov 2026 ⌄" button that opens the date picker */}
-        <label
-          className="td-dd hp-dd"
-          onClick={(ev?: any) => {
-            const inp = ev.currentTarget.querySelector('input');
-            if (!inp || ev.target === inp) return;
-            ev.preventDefault();
-            try {
-              inp.showPicker();
-            } catch {
-              inp.focus();
-            }
-          }}
-        >
-          <input
-            type="date"
-            value={date}
-            max={today}
-            aria-label={T('common.date')}
-            onChange={(l?: any) => onDate(l.target.value)}
-          />
-          <span className="hp-date">{hpDay(date)}</span>
-          <Icon name="ChevronDown" size={13} />
-        </label>
+        {/* 11 Dec 2026 (Heeba): always the themed date: the shown period's days (no filter = that one day, disabled); never the browser's date picker */}
+        <RangeDates date={date} dates={dates?.length ? dates : [date]} onPickDate={onPickDate ?? onDate} />
       </header>
       <div className="td-hp__asset">
         {/* step={false}: a single-vehicle view (Centralized Tracking's Live Monitor) has no ‹ › */}
@@ -414,7 +458,8 @@ export function HistoryAlertCard({ alert: c, operator, clock = formatClock }: an
       </header>
       <p>{alertMessage(c.message) || alertAboutText(f)}</p>
       <div className="hp-op">
-        <Icon name="IdCard" size={15} />
+        {/* 11 Dec 2026 (Heeba): a person icon for the driver (was the ID card) */}
+        <Icon name="UserRound" size={15} />
         <span>{operator?.name || T('common.notAssigned')}</span>
         <b>
           <i>{T('common.id')}</i> {operator?.id || '—'}
@@ -827,6 +872,8 @@ export function TrackHistory({
     [S, W] = useState<any>(DEFAULT_FILTER),
     [O, C] = useState<any>([]),
     [k, z] = useState<any>(false),
+    // 11 Dec 2026: a History Filter was submitted: the side panels list its range as their date choice
+    [hfOn, setHfOn] = useState<any>(false),
     B = useRef<any>(null),
     J = useCan(ALERT_VIEW_PERMISSION) && !!assetType,
     G = useMemo<any>(
@@ -916,6 +963,7 @@ export function TrackHistory({
       }
       g(null);
       W(nt.settings);
+      setHfOn(true);
       C(ve.operators ?? []);
       z(false);
     },
@@ -1016,6 +1064,7 @@ export function TrackHistory({
           ? km(te ? Math.round(lt.reduce((ve?: any, nt?: any) => ve + nt.distanceKm, 0) * 10) / 10 : we.distanceKm)
           : '—',
       },
+      // 11 Dec 2026 (Heeba): Idle / Stop / Overspeed counts always show (the History Filter only decides the pins)
       {
         label: 'Idle',
         value: se
@@ -1025,6 +1074,21 @@ export function TrackHistory({
       {
         label: 'Stops',
         value: se ? be.length : '—',
+      },
+      // 11 Dec 2026 (Heeba): overspeed count (each stretch above the vehicle's limit counts once)
+      {
+        label: 'Overspeed',
+        value: se
+          ? lt.reduce(
+              (n?: any, tr?: any) =>
+                n +
+                tr.points.filter(
+                  (pt?: any, i?: any) =>
+                    pt.speed > profile.overspeedKmh && !(tr.points[i - 1]?.speed > profile.overspeedKmh),
+                ).length,
+              0,
+            )
+          : '—',
       },
       // 10 Dec 2026 (Heeba): no Max speed chip on the map
     ],
@@ -1343,6 +1407,7 @@ export function TrackHistory({
           overlay={
             <>
               <MapControlRow
+                className="td-maptools"
                 style={SHARE_POS_RIGHT as any}
                 hidePlayback={!!head?.bare}
                 playing={F.playing}
@@ -1485,6 +1550,8 @@ export function TrackHistory({
           date={R}
           today={h}
           onDate={bt}
+          dates={hfOn ? G.map((g0: any) => g0.day) : undefined}
+          onPickDate={(d: string) => g(G.findIndex((g0: any) => g0.day === d))}
           step={step}
           onClose={() => x(null)}
         />
@@ -1508,6 +1575,8 @@ export function TrackHistory({
           date={R}
           today={h}
           onDate={bt}
+          dates={hfOn ? G.map((g0: any) => g0.day) : undefined}
+          onPickDate={(d: string) => g(G.findIndex((g0: any) => g0.day === d))}
           step={step}
           onClose={() => x(null)}
         />

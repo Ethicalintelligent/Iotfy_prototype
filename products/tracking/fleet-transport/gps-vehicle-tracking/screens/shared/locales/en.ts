@@ -1,6 +1,12 @@
 // Shared texts of GPS Vehicle Tracking (namespace 'vts-shared'): vehicle status names used on every page,
 // the header status pills, Nearby distances and the filter choices Map View and Tracking borrow from Grid View.
 export const en = {
+  // Vehicle type / class values (stored in English) as shown: vehicleTypeLabel() in status.ts.
+  vtype: {
+    truck: 'Truck', car: 'Car', van: 'Van', bus: 'Bus', pickup: 'Pickup', trailer: 'Trailer', bike: 'Bike',
+    heavy: 'Heavy', medium: 'Medium', light: 'Light',
+    heavyDuty: 'Heavy Duty', mediumDuty: 'Medium Duty', lightDuty: 'Light Duty',
+  },
   status: {
     all: 'All',
     running: 'Running',

@@ -81,6 +81,8 @@ export const ar: Translation<typeof en> = {
       cleared: 'تم مسح اختيار التتبع',
     },
     selectedDate: 'التاريخ المحدد',
+    ownDate1: '· خريطة واحدة بتاريخها الخاص',
+    ownDates: '· {{n}} خرائط بتاريخها الخاص',
     pickedVehicles: 'المركبات المختارة',
     nVehicles: '{{n}} مركبات',
     showEvery: 'عرض كل المركبات',
