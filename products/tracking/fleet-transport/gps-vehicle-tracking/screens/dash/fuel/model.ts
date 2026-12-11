@@ -77,7 +77,9 @@ export const grPair = (c: string): [string, string] =>
   GR[c] || (/^#[0-9A-Fa-f]{6}$/.test(c) ? [mixHex(c, 0, 0.14), mixHex(c, 255, 0.3)] : [c, c]);
 export const gr = (c: string, deg?: number) => {
   const g = grPair(c);
-  return g[0] === g[1] ? c : `linear-gradient(${deg == null ? 90 : deg}deg,${g[0]} 0%,${g[1]} 100%)`;
+  return g[0] === g[1]
+    ? c
+    : `linear-gradient(${deg == null ? 90 : deg}deg,${g[0]} 0%,${g[1]} 100%)`;
 };
 export const GRAD: Record<string, string> = {
   green: 'linear-gradient(135deg,#005965 0%,#009863 100%)',
@@ -161,6 +163,8 @@ export interface FleetVehicle {
   /** Moving / Idle / Stopped (live demo status). */
   vstatus: string;
   loc: string;
+  /** The vehicle's picture (Top vehicle cards). */
+  image?: string;
 }
 
 export interface FV {
@@ -361,7 +365,16 @@ export function makeModel(): Model {
     const ft = V.ft;
     let d: DayRec;
     if (f.noData)
-      d = { n, date: dayStr(n), distance: 0, consumed: 0, refuelled: 0, theft: 0, leak: 0, kmpl: null };
+      d = {
+        n,
+        date: dayStr(n),
+        distance: 0,
+        consumed: 0,
+        refuelled: 0,
+        theft: 0,
+        leak: 0,
+        kmpl: null,
+      };
     else if (n === 0)
       d = {
         n,
@@ -441,11 +454,28 @@ export function makeModel(): Model {
       if (n <= 1 && !f.noData) {
         f.events.forEach((e) => {
           if (e.kind === 'refuel') {
-            add('fill', e.t, { litres: e.litres, before: L(e.before), after: L(e.after), pct: e.after, loc: e.at });
+            add('fill', e.t, {
+              litres: e.litres,
+              before: L(e.before),
+              after: L(e.after),
+              pct: e.after,
+              loc: e.at,
+            });
             if (e.after >= MAXP)
-              add('max', e.t + 0.05, { before: L(e.after), after: L(e.after), pct: e.after, loc: e.at });
+              add('max', e.t + 0.05, {
+                before: L(e.after),
+                after: L(e.after),
+                pct: e.after,
+                loc: e.at,
+              });
           } else if (e.kind === 'theft')
-            add('theft', e.t, { litres: e.litres, before: L(e.before), after: L(e.after), pct: e.after, loc: e.at || V.loc });
+            add('theft', e.t, {
+              litres: e.litres,
+              before: L(e.before),
+              after: L(e.after),
+              pct: e.after,
+              loc: e.at || V.loc,
+            });
           else if (e.kind === 'leak')
             add('leak', e.t, {
               litres: e.litres,
@@ -468,7 +498,12 @@ export function makeModel(): Model {
               hours: e.hours,
             });
           else if (e.kind === 'low')
-            add('min', e.t, { before: L(e.after), after: L(e.after), pct: e.after, loc: e.at || V.loc });
+            add('min', e.t, {
+              before: L(e.after),
+              after: L(e.after),
+              pct: e.after,
+              loc: e.at || V.loc,
+            });
         });
       } else if (!f.noData) {
         if (d.refuelled) {

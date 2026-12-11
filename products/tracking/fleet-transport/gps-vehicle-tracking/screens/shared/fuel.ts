@@ -85,6 +85,8 @@ export interface FuelHistoryDay {
   kmpl: number;
   theft: number;
   leak: number;
+  /** Tank level (%) at the end of the day: the day's last sensor reading (demo, as every figure here). */
+  endPct?: number;
 }
 export type FuelStatus =
   | 'No data'
@@ -291,6 +293,18 @@ function today(v: FuelInput, sp: Special): Fuel {
       theft: i === 3 && theft ? theft : 0,
       leak: i === 4 && leak ? leak - 4 : 0,
     };
+  });
+  // Each day's last reading: yesterday ends at today's first reading (as `yesterday()` below); an
+  // earlier day ends where the next one started (its end + what it used, lost and filled; 8–100 %).
+  let endLv = series[0] ?? levelPct;
+  history90.forEach((d) => {
+    d.endPct = endLv;
+    endLv = Math.round(
+      Math.max(
+        8,
+        Math.min(100, endLv + ((d.consumed + d.theft + d.leak - d.refuelled) / capacity) * 100),
+      ),
+    );
   });
   const history30 = history90.slice(0, 30);
   const status: FuelStatus = noData

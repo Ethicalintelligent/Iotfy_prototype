@@ -5,7 +5,7 @@
 // Name, plate, status, operator, odometer, location and picture are the vehicle's; the rest is seeded
 // demo data (labelled).
 import L from 'leaflet';
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Indicator, type IndicatorIcon } from '../icons';
 import { ActivityTimeline, DriversCard, OdoOverview, dashAlerts, dashSpeed, vtKm } from './dash';
 import { Frame, type PopupKind } from './Frame';
@@ -357,7 +357,7 @@ const PLACES = [
   'Al Naseem',
   'Riyadh Dry Port',
 ];
-const VI = {
+export const VI = {
   truck:
     '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 8.38A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
@@ -371,7 +371,7 @@ const clockS = (min: number, sec: number) => clock12(min).replace(/ (AM|PM)$/, '
 const inRiyadh = (p: string) => (/riyadh/i.test(p) ? p : p + ', Riyadh');
 const yearOf = (v: PV) => 2019 + Math.floor(rng(v.plate + 'yr')() * 6);
 
-function ViRow({ l, val }: { l: string; val: string | number }) {
+export function ViRow({ l, val }: { l: string; val: string | number }) {
   return (
     <div className="vi-row">
       <span>{l}</span>
@@ -379,7 +379,7 @@ function ViRow({ l, val }: { l: string; val: string | number }) {
     </div>
   );
 }
-function ViAddr({ t }: { t: string }) {
+export function ViAddr({ t }: { t: string }) {
   return (
     <div className="vi-addr">
       <I d={IC.pin} size={14} />
@@ -387,16 +387,26 @@ function ViAddr({ t }: { t: string }) {
     </div>
   );
 }
-type AccKey = 'trip' | 'op' | 'veh';
+/** One collapsible section of the Vehicle Info card. The first one is open when the card opens and
+ *  sets the card's (and so the top row's) height. */
+export interface InfoSection {
+  key: string;
+  icon: string;
+  title: string;
+  body: ReactNode;
+}
 
 function VehInfoCard({
   v,
   c,
   colour,
+  sections,
 }: {
   v: PV;
   c: [number, number] | null;
   colour: string;
+  /** replaces Trip summary / Operator info / Vehicle details (the Fuel Details popup's fuel sections) */
+  sections?: InfoSection[];
 }) {
   const moved = ['Running', 'Idle', 'Overspeed', 'Stopped'].includes(v.status);
   const d = useMemo(() => {
@@ -415,7 +425,8 @@ function VehInfoCard({
     return { first, last, km, mx, a1, a2 };
   }, [v, moved]);
   const mk = modelOf(v);
-  const [open, setOpen] = useState<AccKey | null>('trip');
+  const firstKey = sections?.[0]?.key ?? 'trip';
+  const [open, setOpen] = useState<string | null>(firstKey);
   const card = useRef<HTMLDivElement>(null);
   // The card (and so the whole top row: Live Location and Alerts take its height) is fixed at its
   // height with only Trip Summary open, so opening another section never grows or shrinks the row.
@@ -429,7 +440,7 @@ function VehInfoCard({
       const accs = [...vc.querySelectorAll<HTMLElement>('.vi-acc')];
       const keep = accs.map((a) => a.classList.contains('open'));
       vc.style.removeProperty('--vi-h');
-      accs.forEach((a) => a.classList.toggle('open', a.dataset.k === 'trip'));
+      accs.forEach((a) => a.classList.toggle('open', a.dataset.k === firstKey));
       const h = vc.scrollHeight;
       accs.forEach((a, i) => a.classList.toggle('open', keep[i]!));
       vc.style.setProperty('--vi-h', Math.ceil(h) + 'px');
@@ -443,8 +454,8 @@ function VehInfoCard({
       cancelAnimationFrame(raf);
       imgs.forEach((im) => im.removeEventListener('load', fix));
     };
-  }, [v]);
-  const acc = (key: AccKey, icon: string, title: string, body: ReactNode) => {
+  }, [v, firstKey]);
+  const acc = (key: string, icon: string, title: string, body: ReactNode) => {
     const isOpen = open === key;
     return (
       <section className={'vi-acc' + (isOpen ? ' open' : '')} data-k={key}>
@@ -497,6 +508,10 @@ function VehInfoCard({
           {pt('details.totalOdo')} <b><bdi>{unitText(String(v.odometer).replace(/,/g, ''))}</bdi></b>
         </span>
       </div>
+      {sections ? (
+        sections.map((x) => <Fragment key={x.key}>{acc(x.key, x.icon, x.title, x.body)}</Fragment>)
+      ) : (
+        <>
       {acc(
         'trip',
         VI.clip,
@@ -562,6 +577,8 @@ function VehInfoCard({
           {/* Fuel type, region and fuel cost per litre are in the Fuel Details tab (design of 10 Dec 2026) */}
         </>,
       )}
+        </>
+      )}
     </div>
   );
 }
@@ -620,7 +637,6 @@ export function DetailsPopup({
   onNav: (k: PopupKind, v: PV) => void;
   onClose: () => void;
 }) {
-  const c = home(v);
   const colour = useMemo(() => {
     // the prototype's draws from plate + 'd' (first start, last stop) before the colour
     const r = rng(v.plate + 'd');
@@ -629,9 +645,17 @@ export function DetailsPopup({
     if (moved && v.status !== 'Running') r();
     return ['White', 'Silver', 'Blue'][Math.floor(r() * 3)]!;
   }, [v.plate, v.status]);
-  const al = todayAlerts(v);
   // fuel design: today's fuel events first in the alerts list, then the other alerts
-  const fuelAl = fuelAlerts(v.fuel);
+  const alerts: TopAlert[] = [
+    ...fuelAlertRows(v),
+    ...todayAlerts(v).map((a) => ({
+      title: pt('details.at.' + a.ty.k),
+      desc: pt('details.at.' + a.ty.k + 'D'),
+      bg: a.ty.bg,
+      icon: a.ty.ic,
+      time: clock12(a.t),
+    })),
+  ];
   return (
     <Frame
       kind="details"
@@ -642,8 +666,49 @@ export function DetailsPopup({
       onNav={onNav}
       onClose={onClose}
     >
+      <TopRow v={v} colour={colour} alerts={alerts} />
+      {/* the Fuel section moved to the Fuel Details tab (design of 10 Dec 2026) */}
+      <Extras v={v} key={v.plate} />
+      <div className="dt-demo">{pt('details.demo')}</div>
+      {/* the prototype's (empty) chart tooltip box: it adds the same space at the end of the body */}
+      <div className="dt-tip" role="tooltip" />
+    </Frame>
+  );
+}
+
+/** A row of the top row's Alerts card. */
+export interface TopAlert {
+  title: string;
+  desc: string;
+  bg: string;
+  icon: string;
+  time: string;
+}
+/** Today's fuel events as Alerts rows (newest first). */
+export const fuelAlertRows = (v: PV): TopAlert[] =>
+  fuelAlerts(v.fuel).map((a) => ({ title: a.title, desc: a.desc, bg: a.hue, icon: FUEL_ICON, time: a.time }));
+
+/** Vehicle Info | Live Location | Alerts (Vehicle Details; the Fuel Details popup with its own fuel
+ *  sections in Vehicle Info and fuel alerts only). */
+export function TopRow({
+  v,
+  colour = '—',
+  sections,
+  alerts,
+  alertsSub = pt('details.today'),
+  emptyText = pt('details.noAlerts'),
+}: {
+  v: PV;
+  colour?: string;
+  sections?: InfoSection[];
+  alerts: TopAlert[];
+  alertsSub?: string;
+  emptyText?: string;
+}) {
+  const c = home(v);
+  return (
       <div className="dt-top">
-        <VehInfoCard v={v} c={c} colour={colour} />
+        <VehInfoCard v={v} c={c} colour={colour} sections={sections} />
         <div className="pp-card" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="pp-ch">
             <span className="pp-ctile green">
@@ -676,38 +741,23 @@ export function DetailsPopup({
             </span>
             <div>
               <b>{pt('details.alerts')}</b>
-              <small>{pt('details.today')}</small>
+              <small>{alertsSub}</small>
             </div>
-            {al.length + fuelAl.length > 0 && <span className="pp-badge">{al.length + fuelAl.length}</span>}
+            {alerts.length > 0 && <span className="pp-badge">{alerts.length}</span>}
           </div>
-          {fuelAl.map((a, i) => (
-            <div key={'f' + i} className="pp-alert">
-              <span className="pp-aic" style={{ background: a.hue }}>
-                <I d={FUEL_ICON} size={17} />
-              </span>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <b>{a.title}</b>
-                <small title={a.desc}>{a.desc}</small>
-              </div>
-              <em>
-                <I d={IC.clock} size={13} />
-                <bdi>{a.time}</bdi>
-              </em>
-            </div>
-          ))}
-          {al.length || fuelAl.length ? (
-            al.map((a, i) => (
+          {alerts.length ? (
+            alerts.map((a, i) => (
               <div key={i} className="pp-alert">
-                <span className="pp-aic" style={{ background: a.ty.bg }}>
-                  <I d={a.ty.ic} size={17} />
+                <span className="pp-aic" style={{ background: a.bg }}>
+                  <I d={a.icon} size={17} />
                 </span>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <b>{pt('details.at.' + a.ty.k)}</b>
-                  <small>{pt('details.at.' + a.ty.k + 'D')}</small>
+                  <b>{a.title}</b>
+                  <small title={a.desc}>{a.desc}</small>
                 </div>
                 <em>
                   <I d={IC.clock} size={13} />
-                  <bdi>{clock12(a.t)}</bdi>
+                  <bdi>{a.time}</bdi>
                 </em>
               </div>
             ))
@@ -727,16 +777,10 @@ export function DetailsPopup({
               >
                 <I d={IC.bell} size={20} />
               </div>
-              {pt('details.noAlerts')}
+              {emptyText}
             </div>
           )}
         </div>
       </div>
-      {/* the Fuel section moved to the Fuel Details tab (design of 10 Dec 2026) */}
-      <Extras v={v} key={v.plate} />
-      <div className="dt-demo">{pt('details.demo')}</div>
-      {/* the prototype's (empty) chart tooltip box: it adds the same space at the end of the body */}
-      <div className="dt-tip" role="tooltip" />
-    </Frame>
   );
 }

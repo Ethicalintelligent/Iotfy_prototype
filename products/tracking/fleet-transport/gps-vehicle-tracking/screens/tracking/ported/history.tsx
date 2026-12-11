@@ -29,6 +29,7 @@ import {
 } from './format';
 import {
   FuelBadge,
+  PlaybackFuelButton,
   PlaybackFuelPanel,
   fuelPins,
   fuelSensor,
@@ -811,6 +812,7 @@ export function TrackHistory({
   var vl: any;
   // Fuel (8 Dec 2026): the vehicle's demo fuel (route fuel pins, info card Fuel figure, Fuel Monitoring panel).
   const fuelNow = useVehicleFuel(row.id);
+  const [fuelOpen, setFuelOpen] = useState(true);
   const h = dayKey(new Date()),
     [A, v] = useState<any>(() => {
       const ve = initialDate && initialDate <= h ? initialDate : h;
@@ -1354,6 +1356,11 @@ export function TrackHistory({
                 onAlerts={
                   J ? () => x((ve?: any) => (ve === 'alerts' ? null : 'alerts')) : undefined
                 }
+                besideAlerts={
+                  marker && !fuelOpen ? (
+                    <PlaybackFuelButton f={fuelNow} progress={fuelPct} onOpen={() => setFuelOpen(true)} />
+                  ) : null
+                }
                 filterButton={
                   <span
                     ref={B}
@@ -1382,6 +1389,8 @@ export function TrackHistory({
                   plate={marker.plate}
                   progress={fuelPct}
                   startHour={fuelStart}
+                  open={fuelOpen}
+                  setOpen={setFuelOpen}
                 />
               )}
               <LivePanel

@@ -4,7 +4,13 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useSaveBatch, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets } from '../../fleet-rows';
-import { fleetFuel, fuelCost, useFuelRates, type FuelInput, type VehicleFuel } from '../../shared/fuel';
+import {
+  fleetFuel,
+  fuelCost,
+  useFuelRates,
+  type FuelInput,
+  type VehicleFuel,
+} from '../../shared/fuel';
 import type { Position, StatusId } from '../demo';
 import type { Vehicle } from '../fleet';
 import type { FleetVehicle } from './model';
@@ -19,7 +25,8 @@ interface LiveRow {
 const obj = (x: unknown): Record<string, unknown> =>
   x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
 const str = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
-const num = (x: unknown) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
+const num = (x: unknown) =>
+  x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x);
 const HEAVY = /bus|truck|tanker|trailer|heavy|lorry|tipper|mixer|crane|dumper|prime mover/i;
 
 export interface FuelData {
@@ -69,8 +76,10 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
         driver: v.operator?.name || ft('val.notAssigned'),
         group: v.group || ft('val.ungrouped'),
         vtype: v.typeLabel,
-        vstatus: st === 'moving' || st === 'overspeed' ? 'Moving' : st === 'idle' ? 'Idle' : 'Stopped',
+        vstatus:
+          st === 'moving' || st === 'overspeed' ? 'Moving' : st === 'idle' ? 'Idle' : 'Stopped',
         loc,
+        image: v.image,
       });
       inputs.push({
         id: v.id,
@@ -91,7 +100,10 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
   }, [vehicles, details.data, assets.data, statusKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fuel = useMemo(() => fleetFuel(base.inputs), [base.inputs]);
-  const own = useMemo(() => new Map(base.inputs.map((i) => [i.id, i.ownRate ?? null])), [base.inputs]);
+  const own = useMemo(
+    () => new Map(base.inputs.map((i) => [i.id, i.ownRate ?? null])),
+    [base.inputs],
+  );
   const costOf = useCallback(
     (v: FleetVehicle, fuelType: string) =>
       fuelCost({ id: v.id, plate: v.plate, ownRate: own.get(v.id) }, fuelType, rates),
@@ -118,7 +130,9 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
   saveRef.current = { save, details };
   const saveOwnRate = useCallback(async (vehicleId: string, rate: number | null) => {
     await saveRef.current.save.mutateAsync({
-      upserts: [{ table: 'vehicle_details', rows: [{ asset_id: Number(vehicleId), cost_per_l: rate }] }],
+      upserts: [
+        { table: 'vehicle_details', rows: [{ asset_id: Number(vehicleId), cost_per_l: rate }] },
+      ],
     });
     await saveRef.current.details.refetch();
   }, []);

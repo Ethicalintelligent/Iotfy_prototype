@@ -1,11 +1,11 @@
-// Vehicle Details › Fuel, second row (9 Dec 2026, dev/irfan; the developer's EIT Fuel monitoring prototype ›
+// Fuel Details (formerly Vehicle Details › Fuel), a widget row (9 Dec 2026, dev/irfan; the developer's EIT Fuel monitoring prototype ›
 // Grid View, version of 9 Dec 16:01): "Fuel vs Odometer" (fuel filled and distance driven per day, last 7 / 15 /
 // 30 days, two bars per day on their own axes) and "Average Fleet Mileage" (km/L per day, last 7 days). Both read
 // the vehicle's shared fuel history (screens/shared/fuel.ts `history90`, demo), as the design does.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { FuelHistoryDay, FuelRecord } from '../../shared/fuel';
 import { num } from '../model';
-import { I } from './kit';
+import { I, SectionHead } from './kit';
 import { pt } from './locales';
 import { unitText } from '../locales';
 // The period dropdown's styles; imported here too because Map View and Centralized Tracking open these popups.
@@ -21,15 +21,6 @@ const OPTS: [string, string][] = [
 ];
 const fmt = (n: number) => n.toLocaleString('en-US');
 const noYear = (d: string) => d.replace(/ \d{4}$/, '');
-const CARD: CSSProperties = {
-  borderRadius: 12,
-  boxShadow: 'inset 0 0 0 1px #E9ECEF',
-  padding: 14,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 12,
-  minWidth: 0,
-};
 const TRUNC: CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 
 /** A bar with rounded top corners (the design's path). */
@@ -204,20 +195,18 @@ function MgChart({ days }: { days: MgDay[] }) {
   );
 }
 
-const Head = ({ icon, bg, fg, title, sub, right }: { icon: string; bg: string; fg: string; title: string; sub: string; right: ReactNode }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-    <span style={{ width: 30, height: 30, borderRadius: 8, background: bg, color: fg, display: 'grid', placeItems: 'center' }}>
-      <I d={icon} size={16} />
-    </span>
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ fontSize: 16, fontWeight: 700, color: '#0B1B2B' }}>{title}</div>
-      <div style={{ fontSize: 13, color: '#4B5563', fontWeight: 500 }}>{sub}</div>
-    </div>
-    {right}
-  </div>
+/** Since 10 Dec 2026 each trend is its own widget with Vehicle Details' heading (SectionHead). */
+const Head = ({ icon, tone, title, sub, right }: { icon: string; tone: string; title: string; sub: string; right: ReactNode }) => (
+  <SectionHead
+    icon={<I d={icon} size={16} />}
+    tone={tone}
+    title={title}
+    sub={sub}
+    extra={<span style={{ marginLeft: 'auto' }}>{right}</span>}
+  />
 );
 
-/** The second row of the Fuel section: Fuel vs Odometer | Average Fleet Mileage. */
+/** Fuel vs Odometer | Average Fleet Mileage: one widget row of the Fuel Details popup. */
 export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string }) {
   const [odoP, setOdoP] = useState('7');
   const [open, setOpen] = useState(false);
@@ -262,21 +251,11 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
 
   const swatch = (bg: string) => <span style={{ width: 11, height: 11, borderRadius: 3, background: bg }} />;
   return (
-    <div
-      style={{
-        borderTop: '1px solid #EEF0F3',
-        paddingTop: 14,
-        display: 'grid',
-        gridTemplateColumns: 'repeat(2,minmax(0,1fr))',
-        gap: 16,
-        alignItems: 'stretch',
-      }}
-    >
-      <div style={CARD}>
+    <div className="fd-row fd-row--two">
+      <div className="pp-card fd-card">
         <Head
           icon={ODO_ICON}
-          bg="#E5F6F7"
-          fg="#0E7490"
+          tone="teal"
           title={pt('fuel.fvo')}
           sub={
             days.length ? pt('fuel.fvoSub', { d: noYear(days[0]!.full) }) : pt('fuel.fvoNone')
@@ -390,11 +369,10 @@ export function FuelTrends({ fu, odometer }: { fu: FuelRecord; odometer: string 
           </span>
         </div>
       </div>
-      <div style={CARD}>
+      <div className="pp-card fd-card">
         <Head
           icon={FUEL_ICON}
-          bg="#E1F3FD"
-          fg="#0284C7"
+          tone="blue"
           title={pt('fuel.avgMileage')}
           sub={pt('fuel.avgSub')}
           right={

@@ -10,7 +10,7 @@ import { FUEL_TYPE, rateRange } from '../../shared/fuel';
 import type { FuelData } from './data';
 import { STATUS_KEY, loadSaved, makeModel } from './model';
 import { OpenVeh } from './parts';
-import { F0, computeView, type Ctx, type State } from './view';
+import { F0, computeView, type Ctx, type State, type View } from './view';
 import '../fuel.css';
 import './fuel.rtl.css';
 import { ft } from './locales';
@@ -20,7 +20,13 @@ const S0: State = {
   f: { ...F0 },
   cp: '7',
   op: '7',
-  rp: 'y',
+  rp: 'd0',
+  thp: 'y',
+  drp: 'y',
+  idp: 'y',
+  tthp: 'y',
+  tdrp: 'y',
+  tidp: 'y',
   xd: 0,
   xs: 0,
   pp: 'y',
@@ -169,22 +175,29 @@ export const FuelTab = memo(function FuelTab({
             : s.op === s.pp
               ? pop
               : computeView(s.op, ctx);
-    // Vehicles by Fuel Consumption has its own period too (rp).
-    const rp = s.rp || 'y';
-    const bandsV =
-      rp === 'y'
-        ? base
-        : rp === s.cp
-          ? card
-          : rp === s.op
-            ? odo
-            : rp === s.lp
-              ? loss
-              : rp === s.pp
-                ? pop
-                : computeView(rp, ctx);
-    return { base, card, pop, loss, odo, bandsV };
-  }, [ctx, s.cp, s.pp, s.lp, s.op, s.rp]);
+    // Fuel Theft, Fuel Drain, Idle Fuel and their Top 10 cards: each its own period (10 Dec 2026).
+    const seen = new Map<string, View>([
+      ['y', base],
+      [s.cp, card],
+      [s.pp, pop],
+      [s.lp, loss],
+      [s.op, odo],
+    ]);
+    const viewOf = (r = 'y') => {
+      let v = seen.get(r);
+      if (!v) seen.set(r, (v = computeView(r, ctx)));
+      return v;
+    };
+    const six = {
+      theft: viewOf(s.thp),
+      drain: viewOf(s.drp),
+      idle: viewOf(s.idp),
+      tTheft: viewOf(s.tthp),
+      tDrain: viewOf(s.tdrp),
+      tIdle: viewOf(s.tidp),
+    };
+    return { base, card, pop, loss, odo, six };
+  }, [ctx, s.cp, s.pp, s.lp, s.op, s.thp, s.drp, s.idp, s.tthp, s.tdrp, s.tidp]);
 
   // Esc closes the vehicle details first, then the View all pop-up (the price pop-up handles its own).
   const sRef = useRef(s);
@@ -211,7 +224,7 @@ export const FuelTab = memo(function FuelTab({
     el?.focus({ preventScroll: true });
   }, [s.full]);
 
-  const { base, card, pop, loss, odo, bandsV } = views;
+  const { base, card, pop, loss, odo, six } = views;
   const overlay = (
     <>
       {pop.fullPanel}
@@ -252,6 +265,11 @@ export const FuelTab = memo(function FuelTab({
           {loss.vLoss}
           {base.vAlerts}
         </div>
+        {/* Added on request (10 Dec 2026, not in the design; second row, under Fuel Alerts): Fuel Alert Summary | Vehicles by Fuel Level */}
+        <div className="g64 g55">
+          {base.vAlertSum}
+          {base.vBands}
+        </div>
         <div className="g64 g55">
           {base.vH24}
           {card.vConsumption}
@@ -260,15 +278,21 @@ export const FuelTab = memo(function FuelTab({
           {base.vCost}
           {odo.vOdo}
         </div>
-        <div className="g3">
+        {/* 11 Dec 2026, the developer's requests: Vehicle Fuel Performance | Top Fuel Consumption in
+            one row, then Fuel Theft | Fuel Drain | Idle Fuel, then their three Top 10 cards. */}
+        <div className="g64 g55">
           {base.vPerf}
           {base.vBreak}
-          {bandsV.vBands}
         </div>
         <div className="g3">
-          {base.vTheft}
-          {base.vDrain}
-          {base.vIdle}
+          {six.theft.vTheft}
+          {six.drain.vDrain}
+          {six.idle.vIdle}
+        </div>
+        <div className="g3">
+          {six.tTheft.vTopTheft}
+          {six.tDrain.vTopDrain}
+          {six.tIdle.vTopIdle}
         </div>
       </div>
       {portal &&

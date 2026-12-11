@@ -110,6 +110,7 @@ export const ar: Translation<typeof en> = {
     colVehicles: 'المركبات',
     ariaRegion: 'المنطقة',
     ariaFuelType: 'نوع الوقود',
+    fixedType: 'نوع الوقود ثابت: {{t}}',
     ariaRate: 'متوسط السعر بالريال لكل لتر',
     vehicleOne: 'مركبة واحدة',
     vehicleMany: '{{n}} مركبة',

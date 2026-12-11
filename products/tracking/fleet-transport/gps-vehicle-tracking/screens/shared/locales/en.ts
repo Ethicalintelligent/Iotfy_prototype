@@ -109,6 +109,7 @@ export const en = {
     colVehicles: 'Vehicles',
     ariaRegion: 'Region',
     ariaFuelType: 'Fuel type',
+    fixedType: 'Fuel type is fixed to {{t}}',
     ariaRate: 'Average SAR per litre',
     vehicleOne: '{{n}} vehicle',
     vehicleMany: '{{n}} vehicles',
