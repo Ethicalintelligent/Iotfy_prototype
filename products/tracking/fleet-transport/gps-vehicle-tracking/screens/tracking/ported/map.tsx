@@ -517,6 +517,17 @@ export function MapControlStack(e?: any) {
   );
 }
 
+/** A control button with `node` (e.g. Track History's "Fuel ·" button) on its left, top-aligned. */
+function ControlBeside({ node, children }: { node?: React.ReactNode; children: React.ReactNode }) {
+  if (!node) return <>{children}</>;
+  return (
+    <div style={{ position: 'relative' } as any}>
+      {children}
+      <div style={{ position: 'absolute', top: 0, right: 'calc(100% + 6px)' } as any}>{node}</div>
+    </div>
+  );
+}
+
 export function MapControlRow(e?: any) {
   const t = e.size ?? 32,
     n = CONTROL_SIZES[t];
@@ -603,18 +614,22 @@ export function MapControlRow(e?: any) {
           } as any
         }
       >
-        <ControlButton
-          title="Distance & duration"
-          size={t}
-          on={!!e.distanceOn}
-          onClick={e.onDistance}
-        >
-          {CONTROL_ICONS.timer(n.ti)}
-        </ControlButton>
-        {e.onAlerts && (
-          <ControlButton title="Alerts" size={t} on={!!e.alertsOn} onClick={e.onAlerts}>
-            {CONTROL_ICONS.bell(n.ti)}
+        <ControlBeside node={e.onAlerts ? null : e.besideAlerts}>
+          <ControlButton
+            title="Distance & duration"
+            size={t}
+            on={!!e.distanceOn}
+            onClick={e.onDistance}
+          >
+            {CONTROL_ICONS.timer(n.ti)}
           </ControlButton>
+        </ControlBeside>
+        {e.onAlerts && (
+          <ControlBeside node={e.besideAlerts}>
+            <ControlButton title="Alerts" size={t} on={!!e.alertsOn} onClick={e.onAlerts}>
+              {CONTROL_ICONS.bell(n.ti)}
+            </ControlButton>
+          </ControlBeside>
         )}
       </div>
     </div>

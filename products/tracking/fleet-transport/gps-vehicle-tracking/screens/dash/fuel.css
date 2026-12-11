@@ -66,8 +66,8 @@
 [data-dft] .fali>.fw{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--stx-fg-3d4a5c, #3D4A5C);white-space:nowrap;flex-shrink:0}
 /* design 10 Dec: Fuel Consumption by hour */
 [data-dft] .h24h line,[data-dft] .h24h circle{opacity:0;transition:opacity .12s}[data-dft] .h24h:hover line,[data-dft] .h24h:hover circle{opacity:1}
-[data-dft] .h24sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}[data-dft] .h24st{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:10px;background:var(--stx-bg-eef8f3, #EEF8F3);box-shadow:inset 0 0 0 1px var(--stx-ln-d3ede0, #D3EDE0)}
-[data-dft] .h24st span{font-size:11px;font-weight:600;color:var(--stx-fg-4b5563, #4B5563)}[data-dft] .h24st b{font-size:17px;white-space:nowrap;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B)}[data-dft] .h24st b small{font-size:11px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685)}[data-dft] .h24st em{font-style:normal;font-size:11px;color:var(--stx-fg-6b7685, #6B7685)}
+[data-dft] .h24sts{display:grid;grid-template-columns:repeat(4,minmax(0,auto));gap:8px;margin-bottom:10px}[data-dft] .h24st{display:flex;flex-direction:column;gap:2px;padding:9px 10px;min-width:0;border-radius:10px;background:var(--stx-bg-eef8f3, #EEF8F3);box-shadow:inset 0 0 0 1px var(--stx-ln-d3ede0, #D3EDE0)}
+[data-dft] .h24st span{font-size:11px;font-weight:600;color:var(--stx-fg-4b5563, #4B5563);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}[data-dft] .h24st b{font-size:17px;white-space:nowrap;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B)}[data-dft] .h24st b small{font-size:11px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685)}[data-dft] .h24st em{font-style:normal;font-size:11px;color:var(--stx-fg-6b7685, #6B7685)}
 @media (max-width:900px){[data-dft] .h24sts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 [data-dft] .falc{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#E1181B;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex-shrink:0}
 @media (max-width:1100px){[data-dft] .g64{grid-template-columns:1fr}}
@@ -461,12 +461,47 @@
 [data-dft] .odch{display:flex;flex-direction:column;gap:2px}
 [data-dft] .odct{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:var(--stx-fg-4b5563, #4B5563)}
 [data-dft] .odct i{width:10px;height:10px;border-radius:3px}
-/* Vehicles by Fuel Consumption (10 Dec 2026): range | bar | count, the tab's bar look (.trk) */
-[data-dft] .fcb{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:2px 0}
-[data-dft] .fcb-r{display:grid;grid-template-columns:62px minmax(0,1fr) 30px;align-items:center;gap:10px;padding:3px 4px;margin:0 -4px;border-radius:6px;cursor:default}
-[data-dft] .fcb-r:hover{background:var(--stx-bg-f4f6f8, #F4F6F8)}
-[data-dft] .fcb-l{font-size:11px;font-weight:600;color:var(--stx-fg-3d4a5c, #3D4A5C);white-space:nowrap}
-[data-dft] .fcb-t{position:relative;height:14px;border-radius:4px;background:var(--stx-bg-f1f3f5, #F1F3F5)}
-[data-dft] .fcb-t>i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
-[data-dft] .fcb-n{font-size:13px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);text-align:right}
-[data-dft] .fcb-note{font-size:10px;color:var(--stx-fg-6b7685, #6B7685)}
+/* Fuel Alert Summary (10 Dec 2026): the Overview's Alert Summary table in a fuel card */
+[data-dft] .fas{flex:1;min-height:0;display:flex;flex-direction:column}
+[data-dft] .fas .td-heat{width:100%;border-collapse:separate;border-spacing:0 4px}
+/* Vehicles by Fuel Consumption in the Overview speed card's look (10 Dec 2026) */
+[data-dft] .fcs{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+/* Vehicles by Fuel Level: its day list (Today, Yesterday, 28 dates) scrolls */
+.dft-ddm[data-for="card-bands"]{max-height:min(320px,calc(100vh - 16px));overflow-y:auto;scrollbar-width:thin}
+.dft-ddm[data-for="card-bands"] button{flex:none}
+/* Top 10 Fuel Drain / Idle Fuel Vehicles (10 Dec 2026): the Overview's Top 10 Overspeed card
+   (.vs-top--over) in the orange / violet of the Fuel Drain and Idle Fuel cards */
+.st-dash .vs-top.vs-top--over.vs-ftop--drain{--vs-accent:var(--orange);--vs-badge-grad:linear-gradient(135deg,#FF5A14 0%,#FF9447 100%)}
+.st-dash .vs-top.vs-top--over.vs-ftop--idle{--vs-accent:var(--purple);--vs-badge-grad:linear-gradient(135deg,#7C4DFF 0%,#B96CE0 100%)}
+.st-dash .vs-top.vs-top--over:is(.vs-ftop--drain,.vs-ftop--idle) .td-card__head>.td-badge{background:var(--vs-badge-grad);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+/* Top 10 Fuel Theft / Fuel Drain Vehicles in the colour of their card's chart (10 Dec 2026, the developer's
+   request: as Idle Fuel and its Top 10 card): theft #B01217, drain #C2410C (the bars' fuel colour, `FTS` in
+   fuel/model.ts) for the vehicle cards, rank badges, values and pager instead of the Overview's red / orange */
+.st-dash .vs-top.vs-top--over.vs-ftop--theft{--vs-accent:#B01217}
+.st-dash .vs-top.vs-top--over.vs-ftop--drain{--vs-accent:#C2410C}
+.st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard{--tone:#B01217}
+.st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard{--tone:#C2410C}
+/* the first card's rank badge: the bars' gradient (gr() of the fuel colour in fuel/model.ts) */
+.st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#970F14 0%,#C8595D 100%)}
+.st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#A7380A 0%,#D47A55 100%)}
+
+/* Today / Yesterday cards, compact (10 Dec 2026, the developer's request: "reduce card height, proper UI"):
+   one-line title in dark bold beside a 28px icon tile, sentence-case "Today" / "Yesterday" (no forced
+   capitals), value 18px, one cost line under it (was 3 reserved lines), tighter padding */
+[data-dft] .kps .k{padding:10px 12px;gap:8px;border-radius:12px}
+[data-dft] .kps .kh{gap:8px}
+[data-dft] .kps .kic{width:28px;height:28px;border-radius:8px}
+[data-dft] .kps .kic svg{width:15px;height:15px}
+[data-dft] .kps .kl{display:block;font-size:12.5px;line-height:16px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-dft] .kps .kd{gap:12px}
+[data-dft] .kps .kdc{gap:1px}
+[data-dft] .kps .kdc+.kdc{padding-left:12px}
+[data-dft] .kps .kdw{font-size:11px;font-weight:600;text-transform:none;letter-spacing:0}
+[data-dft] .kps .kd .kv{font-size:18px;line-height:22px}
+[data-dft] .kps .kd3{display:block;min-height:0;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-dft] .kps .kd3 .kcost{display:inline;margin:0}
+/* One heading size on every fuel widget (11 Dec 2026, the developer's rule): card title 14px Instrument
+   Sans bold, sub text 12px regular. Card heads of the tab (.ch), the Top 10 cards (.vs-ftop) and the
+   KPI tile titles; the View all pop-ups (.vp) keep their larger title. */
+[data-dft] .ch .ct,[data-dft] .vs-ftop .td-card__title,[data-dft] .kps .kl{font-family:'Instrument Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:18px;font-weight:700}
+[data-dft] .ch .cs,[data-dft] .vs-ftop .td-card__sub{font-family:'Instrument Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:16px;font-weight:400}

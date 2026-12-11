@@ -1,0 +1,122 @@
+// Fuel Details › Fuel Alert Summary (10 Dec 2026, dev/irfan, the developer's request: "add alert summary
+// also in fuel detail view"). The same card as Vehicle Details' Alert Summary (the Dashboard's heat table,
+// `.st-dash` markup and stylesheet, `DashHead`), with the fuel alert types as rows and Today / Last 7 days /
+// Last 30 days as columns. Counts follow the Alerts page's fuel alerts (alerts/fuel.ts) on the same shared
+// demo data: today from today's fuel events (refuel → Fuel filling, and Fuel max threshold when it ends at
+// 95 % or more; theft; drain; low → Fuel min threshold; an offline sensor → Fuel sensor offline), earlier
+// days from the vehicle's fuel history (a refuel or a theft on that day).
+import type { FuelRecord } from '../../shared/fuel';
+import { stTheme } from '../../smart-track/kit';
+import { DASH } from './dashIcons';
+import { DashHead, html } from './dash';
+
+const svg = (d: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PUMP =
+  '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/>';
+const LOCK = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+const DROP =
+  '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>';
+const UP = '<path d="m18 15-6-6-6 6"/><path d="M4 4h16"/>';
+const DOWN = '<path d="m6 9 6 6 6-6"/><path d="M4 20h16"/>';
+const OFF = '<path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.43"/><path d="M2 8.82a15 15 0 0 1 4.18-2.65"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/>';
+
+type Key = 'fill' | 'theft' | 'drain' | 'min' | 'max' | 'offline';
+// The Dashboard's heat table colours its rows by position (green, blue, amber, teal, red, blue: dash.css
+// `.vs-alerts … tr:nth-child`), so the rows are ordered for each icon to match its row's colour.
+const CATS: { k: Key; title: string; tone: string; icon: string }[] = [
+  { k: 'fill', title: 'Fuel filling', tone: 'green', icon: PUMP },
+  { k: 'max', title: 'Fuel max threshold', tone: 'blue', icon: UP },
+  { k: 'drain', title: 'Fuel drain', tone: 'amber', icon: DROP },
+  { k: 'offline', title: 'Fuel sensor offline', tone: 'teal', icon: OFF },
+  { k: 'theft', title: 'Fuel theft', tone: 'red', icon: LOCK },
+  { k: 'min', title: 'Fuel min threshold', tone: 'blue', icon: DOWN },
+];
+const PERIODS = ['Today', 'Last 7 days', 'Last 30 days'];
+
+function counts(f: FuelRecord): Record<Key, [number, number, number]> {
+  const today: Record<Key, number> = { fill: 0, theft: 0, drain: 0, min: 0, max: 0, offline: 0 };
+  if (!f.noData) {
+    for (const e of f.events) {
+      if (e.kind === 'refuel') {
+        today.fill++;
+        if (e.after >= 95) today.max++;
+      } else if (e.kind === 'theft') today.theft++;
+      else if (e.kind === 'drain') today.drain++;
+      else if (e.kind === 'low') today.min++;
+    }
+    if (f.offline) today.offline++;
+  }
+  const past = (days: number, k: 'refuelled' | 'theft') =>
+    (f.history30 ?? []).slice(0, days).filter((h) => (h[k] || 0) > 0).length;
+  const out = {} as Record<Key, [number, number, number]>;
+  for (const c of CATS) {
+    const t = today[c.k];
+    const extra = (days: number) => (c.k === 'fill' ? past(days, 'refuelled') : c.k === 'theft' ? past(days, 'theft') : 0);
+    out[c.k] = [t, t + extra(6), t + extra(29)];
+  }
+  return out;
+}
+
+export function FuelAlertSummary({ f }: { f: FuelRecord }) {
+  const vals = counts(f);
+  const max = [0, 1, 2].map((i) => Math.max(...CATS.map((c) => vals[c.k][i]!)));
+  const tot = [0, 1, 2].map((i) => CATS.reduce((s, c) => s + vals[c.k][i]!, 0));
+  const tt = ['green', 'blue', 'purple'];
+  return (
+    <div className="st-dash pp-dash fd-dash" data-st="" data-theme={stTheme()}>
+      <section className="td-card td-card--fixed vs-alerts fd-alerts">
+        <DashHead k="alerts" tone="red" title="Fuel Alert Summary" sub="Fuel alerts over time by type" />
+        <div className="td-card__body ">
+          <div className="td-heat-scroll">
+            <table className="td-table td-heat">
+              <thead>
+                <tr>
+                  <th>Alert type</th>
+                  {PERIODS.map((p, i) => (
+                    <th key={p} className="num">
+                      <span className="th-icon" dangerouslySetInnerHTML={html(DASH.th[i]! + p)} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {CATS.map((c) => (
+                  <tr key={c.k}>
+                    <td>
+                      <span
+                        className={`td-heat__cat tone-${c.tone}`}
+                        title={c.title}
+                        dangerouslySetInnerHTML={html(svg(c.icon) + `<span>${c.title}</span>`)}
+                      />
+                    </td>
+                    {vals[c.k].map((x, i) => (
+                      <td key={i} className="num td-heat__td">
+                        <span
+                          className={`td-heat__cell tone-${c.tone}`}
+                          style={{ ['--heat' as string]: max[i] ? (0.25 + (0.75 * x) / max[i]!).toFixed(2) : 0 }}
+                        >
+                          {x}
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total alerts</td>
+                  {tot.map((t, i) => (
+                    <td key={i} className={`num tone-${tt[i]} td-total`}>
+                      {t}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

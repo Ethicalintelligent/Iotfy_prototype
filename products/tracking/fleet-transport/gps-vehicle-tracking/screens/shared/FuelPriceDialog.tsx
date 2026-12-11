@@ -7,7 +7,6 @@ import { createPortal } from 'react-dom';
 import {
   FUEL_REGIONS,
   FUEL_TYPE,
-  FUEL_TYPES,
   fuelCost,
   loadRates,
   regionOf,
@@ -25,6 +24,11 @@ export interface PriceVehicle {
 }
 
 const font = '"Instrument Sans","Inter",-apple-system,"Segoe UI",sans-serif';
+/** The pop-up's Fuel column: always Diesel, greyed out (11 Dec 2026, the developer's request).
+ *  Display only: the stored rows keep their fuel value (prices match on region only). */
+const POPUP_FUEL = 'Diesel';
+// One text scale (11 Dec 2026, the developer's rule for the fuel screens): title 14px bold, sub text
+// 12px regular, column labels 12px semibold, fields and buttons 13px, all Instrument Sans.
 const selStyle = {
   width: '100%',
   height: 34,
@@ -33,9 +37,9 @@ const selStyle = {
   borderRadius: 8,
   background: '#F4F6F8',
   boxShadow: 'inset 0 0 0 1px #D5DAE0',
-  font: 'inherit',
-  fontSize: 12,
-  fontWeight: 600,
+  fontFamily: font,
+  fontSize: 13,
+  fontWeight: 500,
   color: '#0B1B2B',
 } as const;
 const row5 = {
@@ -142,8 +146,8 @@ export function FuelPriceDialog({
       >
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 700 }}>{veh.plate}</div>
-          <div style={{ fontSize: 11.5, color: '#2B3644', marginTop: 2 }}>
-            {regionOf(veh)} · {veh.fuelType || FUEL_TYPE}
+          <div style={{ fontSize: 12, color: '#2B3644', marginTop: 2 }}>
+            {regionOf(veh)} · {POPUP_FUEL}
           </div>
           <div style={{ fontSize: 12, marginTop: 8 }}>
             Rate in use: <b>{c2.rate ? SAR(c2.rate) + ' / L' : 'not set'}</b>{' '}
@@ -155,8 +159,8 @@ export function FuelPriceDialog({
             display: 'flex',
             flexDirection: 'column',
             gap: 5,
-            fontSize: 10.5,
-            fontWeight: 700,
+            fontSize: 12,
+            fontWeight: 600,
             color: '#2B3644',
           }}
         >
@@ -180,9 +184,9 @@ export function FuelPriceDialog({
               borderRadius: 8,
               background: '#fff',
               boxShadow: 'inset 0 0 0 1px #A9D8C3',
-              font: 'inherit',
-              fontSize: 12.5,
-              fontWeight: 700,
+              fontFamily: font,
+              fontSize: 13,
+              fontWeight: 600,
               color: '#0B1B2B',
             }}
           />
@@ -261,8 +265,10 @@ export function FuelPriceDialog({
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 700 }}>Fuel Price per Litre</div>
-            <div style={{ fontSize: 11.5, color: '#4B5563' }}>
+            <div style={{ fontSize: 14, lineHeight: '18px', fontWeight: 700 }}>
+              Fuel Price per Litre
+            </div>
+            <div style={{ fontSize: 12, lineHeight: '16px', fontWeight: 400, color: '#4B5563' }}>
               Average price per litre in each region. Each vehicle uses its region&apos;s price.
             </div>
           </div>
@@ -299,8 +305,8 @@ export function FuelPriceDialog({
           <div
             style={{
               ...row5,
-              fontSize: 10.5,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               color: '#4B5563',
               padding: '0 2px',
             }}
@@ -324,14 +330,13 @@ export function FuelPriceDialog({
                 ))}
               </select>
               <select
-                value={r.fuel}
-                onChange={(e) => set(i, 'fuel', e.target.value)}
-                style={selStyle}
+                value={POPUP_FUEL}
+                disabled
+                style={{ ...selStyle, color: '#6B7685', cursor: 'not-allowed', opacity: 0.85 }}
                 aria-label="Fuel type"
+                title="Fuel type is fixed to Diesel"
               >
-                {[...new Set([...FUEL_TYPES, r.fuel])].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
+                <option>{POPUP_FUEL}</option>
               </select>
               <input
                 data-k="rate"
@@ -350,15 +355,15 @@ export function FuelPriceDialog({
                   borderRadius: 8,
                   background: '#fff',
                   boxShadow: `inset 0 0 0 1px ${Number(r.rate) > 0 ? '#D5DAE0' : '#F2A3A3'}`,
-                  font: 'inherit',
-                  fontSize: 12.5,
-                  fontWeight: 700,
+                  fontFamily: font,
+                  fontSize: 13,
+                  fontWeight: 600,
                   color: '#0B1B2B',
                 }}
               />
               <span
                 style={{
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: 600,
                   color: used[i] ? '#0B9467' : '#8A94A6',
                 }}
@@ -423,15 +428,15 @@ export function FuelPriceDialog({
               background: '#E6F5EF',
               boxShadow: 'inset 0 0 0 1.5px #A9D8C3',
               color: '#0B6E58',
-              font: 'inherit',
-              fontSize: 12,
-              fontWeight: 700,
+              fontFamily: font,
+              fontSize: 13,
+              fontWeight: 600,
               cursor: 'pointer',
             }}
           >
             + Add region price
           </button>
-          <div style={{ fontSize: 11, color: '#4B5563' }}>
+          <div style={{ fontSize: 12, lineHeight: '16px', fontWeight: 400, color: '#4B5563' }}>
             Fuel cost on the Dashboard, Alerts and Grid View = litres × the vehicle&apos;s region
             price. A vehicle&apos;s own Fuel Cost/Litre (Manage, or the field above) overrides it.
           </div>
@@ -470,9 +475,9 @@ export function FuelPriceDialog({
               borderRadius: 10,
               background: '#fff',
               boxShadow: 'inset 0 0 0 1.5px #D7DAE0',
-              font: 'inherit',
-              fontSize: 12.5,
-              fontWeight: 700,
+              fontFamily: font,
+              fontSize: 13,
+              fontWeight: 600,
               color: '#0B1B2B',
               cursor: 'pointer',
             }}
@@ -490,9 +495,9 @@ export function FuelPriceDialog({
               borderRadius: 10,
               background: 'linear-gradient(90deg,#009863,#005965)',
               boxShadow: 'inset 0 0 0 1.5px #03AD86',
-              font: 'inherit',
-              fontSize: 12.5,
-              fontWeight: 700,
+              fontFamily: font,
+              fontSize: 13,
+              fontWeight: 600,
               color: '#fff',
               cursor: 'pointer',
             }}

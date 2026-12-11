@@ -22,10 +22,10 @@ const LEGEND = [
   ['gray', 'Yet to transmit'],
 ] as const;
 const HOURS = Array.from({ length: 12 }, (_, i) => pad(i * 2) + ':00');
-const html = (s: string) => ({ __html: s });
+export const html = (s: string) => ({ __html: s });
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-function DashHead({
+export function DashHead({
   k,
   tone,
   title,

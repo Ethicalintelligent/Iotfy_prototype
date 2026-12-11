@@ -4,7 +4,7 @@
 // on the Neon vehicles, labelled demo), and the design's fuel colours, filter bands, event names and
 // level chart. Tank size, mileage, own price and fuel type come from gps.vehicle_details, the sensor
 // type / ID / calibration from asset_info.fuelMonitoring when set.
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   FUEL_TYPE,
   fleetFuel,
@@ -116,7 +116,17 @@ export function withFuel(records: GridVehicle[], vehicles: Vehicle[]): GridVehic
 
 /** The design's "Fuel level today (%)" chart: level line and area, low threshold, refuel / theft / leak marks. */
 export function FuelChart({ f }: { f: FuelRecord }) {
-  const W = 620;
+  // 11 Dec 2026: drawn at the width it is shown at (was 620 stretched, which widened the text once the
+  // chart took a whole row in the Fuel Details popup).
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(620);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(Math.max(320, Math.round(el.clientWidth))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const H = 200;
   const L = 34;
   const R = 14;
@@ -127,7 +137,8 @@ export function FuelChart({ f }: { f: FuelRecord }) {
   const y = (p: number) => T + (H - T - B) * (1 - p / 100);
   const pts = f.series.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" style={{ display: 'block' }}>
+    <div ref={box} style={{ width: '100%' }}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block' }}>
       {[0, 25, 50, 75, 100].map((p) => (
         <g key={'g' + p}>
           <line x1={L} x2={W - R} y1={y(p)} y2={y(p)} stroke="#E3E7EC" strokeWidth={1} />
@@ -137,7 +148,14 @@ export function FuelChart({ f }: { f: FuelRecord }) {
         </g>
       ))}
       {[0, 3, 6, 9, 12].map((t) => (
-        <text key={'t' + t} x={x(t)} y={H - 6} fontSize={12} textAnchor="middle" fill="#4B5563">
+        <text
+          key={'t' + t}
+          x={x(t)}
+          y={H - 6}
+          fontSize={12}
+          textAnchor={x(t) > W - R - 20 ? 'end' : 'middle'}
+          fill="#4B5563"
+        >
           {String(t).padStart(2, '0')}:00
         </text>
       ))}
@@ -189,6 +207,7 @@ export function FuelChart({ f }: { f: FuelRecord }) {
           );
         })}
     </svg>
+    </div>
   );
 }
 

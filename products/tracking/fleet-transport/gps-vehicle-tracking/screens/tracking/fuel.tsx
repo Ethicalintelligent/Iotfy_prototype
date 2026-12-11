@@ -6,7 +6,7 @@
 // Layer) and the Fuel Monitoring panel over the playback map (Playback Fuel Panel). Every number comes
 // from the shared fuel data (screens/shared/fuel.ts: the design's demo cases run on the company's
 // Neon vehicles, the same figures as Grid View and the Dashboard), labelled demo on the page.
-import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import type { Fuel, FuelEvent, FuelRecord, VehicleFuel } from '../shared/fuel';
 
 /** Each company vehicle's fuel (today and yesterday), set by Screen.tsx. */
@@ -329,28 +329,86 @@ function Shell({ head, children }: { head: ReactNode; children: ReactNode }) {
   );
 }
 
+/** "N L · N%" at the playback moment (`progress` 0..1), or "—" without a reading. */
+function playbackLevelText(f: Fuel | undefined, progress: number): string {
+  if (!hasData(f)) return '—';
+  const s = f.series;
+  const tNow = Math.min(1, Math.max(0, progress || 0)) * (s.length - 1);
+  const i0 = Math.floor(tNow);
+  const i1 = Math.min(s.length - 1, i0 + 1);
+  const lvl = Math.round(s[i0]! + (s[i1]! - s[i0]!) * (tNow - i0));
+  return `${Math.round((f.capacity * lvl) / 100)} L · ${lvl}%`;
+}
+
+/**
+ * The closed panel's "Fuel · <level>" button. 11 Dec 2026 (the developer's request): it sits in the
+ * map's top-right tool column, on the left of the Alerts button (`MapControlRow besideAlerts`),
+ * instead of the panel's bottom-right corner.
+ */
+export function PlaybackFuelButton({
+  f,
+  progress,
+  onOpen,
+}: {
+  f: Fuel | undefined;
+  progress: number;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title="Show fuel monitoring"
+      aria-label="Show fuel monitoring"
+      style={{
+        height: 32,
+        padding: '0 12px',
+        border: 'none',
+        borderRadius: 8,
+        background: GRAD,
+        color: '#fff',
+        fontFamily: 'inherit',
+        fontSize: 11,
+        fontWeight: 600,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6,
+        whiteSpace: 'nowrap',
+        cursor: 'pointer',
+        boxShadow: '0 4px 12px rgba(1,29,50,.18)',
+      }}
+    >
+      <PumpIcon size={14} />
+      Fuel · {playbackLevelText(f, progress)}
+    </button>
+  );
+}
+
 /**
  * The design's Fuel Monitoring panel over the Track History map: the 12 h fuel series laid over the
  * playback window (which starts at `startHour`), the level following the playback `progress` (0..1),
- * refuel / theft / leak marks, and "has not reported" / "no fuel sensor" states. Close shows the
- * "Fuel · <level>" button that opens it again.
+ * refuel / theft / leak marks, and "has not reported" / "no fuel sensor" states. Close hides it;
+ * `PlaybackFuelButton` (beside the map's Alerts button) opens it again.
  */
 export function PlaybackFuelPanel({
   f,
   plate,
   progress,
   startHour,
+  open,
+  setOpen,
 }: {
   f: Fuel | undefined;
   plate: string;
   progress: number;
   startHour: number;
+  open: boolean;
+  setOpen: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(true);
+  if (!open) return null;
   const pct = Math.min(1, Math.max(0, progress || 0));
   const at = (t: number) => hhmm(startHour + t);
   const axis = [0, 3, 6, 9, 12].map(at);
-  let curText = '—';
   let panel: ReactNode;
   if (!hasData(f)) {
     panel = (
@@ -420,7 +478,6 @@ export function PlaybackFuelPanel({
         : 'No refuel, theft or leakage';
     const col = f.offline ? '#8A94A6' : lvl < f.threshold ? '#E1181B' : lvl < 30 ? '#E8590C' : '#0B9467';
     const thY = Y(f.threshold);
-    curText = `${L} L · ${lvl}%`;
     const legend = (mark: ReactNode, label: string) => (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
         {mark}
@@ -589,54 +646,22 @@ export function PlaybackFuelPanel({
   }
   return (
     <div className="td-fuelpanel">
-      {open ? (
-        <div
-          style={{
-            position: 'absolute',
-            right: 0,
-            bottom: 0,
-            width: 300,
-            maxWidth: '100%',
-            maxHeight: '100%',
-            minHeight: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            pointerEvents: 'auto',
-          }}
-        >
-          {panel}
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          title="Show fuel monitoring"
-          aria-label="Show fuel monitoring"
-          style={{
-            pointerEvents: 'auto',
-            position: 'absolute',
-            right: 0,
-            bottom: 0,
-            height: 32,
-            padding: '0 12px',
-            border: 'none',
-            borderRadius: 8,
-            background: GRAD,
-            color: '#fff',
-            fontFamily: 'inherit',
-            fontSize: 11,
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            cursor: 'pointer',
-            boxShadow: '0 4px 12px rgba(1,29,50,.18)',
-          }}
-        >
-          <PumpIcon size={14} />
-          Fuel · {curText}
-        </button>
-      )}
+      <div
+        style={{
+          position: 'absolute',
+          right: 0,
+          bottom: 0,
+          width: 300,
+          maxWidth: '100%',
+          maxHeight: '100%',
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          pointerEvents: 'auto',
+        }}
+      >
+        {panel}
+      </div>
     </div>
   );
 }
