@@ -1,0 +1,3 @@
+/* Temperature tab › the period dropdown's hover rules (the design's style-hover). */
+[data-dtt] .ths-ddb:hover { background: var(--stx-bg-f7f8fa, #F7F8FA) !important; }
+[data-dtt] .ths-ddo:hover { background: var(--stx-bg-f2f4f6, #F2F4F6) !important; }

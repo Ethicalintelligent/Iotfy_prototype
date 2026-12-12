@@ -1,0 +1,27 @@
+/* Temperature tab, Real-Time Temperature Status | Temperature Excursions | Temperature Alerts row. */
+/* Same grid, widths and heights as the Fuel tab's row (.g64.g442 in ../../fuel.css); only the
+   top gap is added here. The list scrolls sideways when the card is narrow. */
+[data-dtt] .dtt-rt{margin-top:8px}
+/* 11 Dec 2026 (the developer's request): the Real-Time card wider so the whole list shows (Last
+   updated included), Temperature Excursions narrower with compact tiles (the pie keeps the Fuel size);
+   Temperature Alerts keeps the Fuel row's width. */
+[data-dft] .dtt-rt.g442{grid-template-columns:minmax(0,40fr) minmax(0,32fr) minmax(0,28fr);grid-auto-rows:minmax(309px,auto)}
+[data-dtt] .dtt-rt .lzk{min-width:180px}
+[data-dtt] .dtt-rt .pz{gap:10px}
+[data-dtt] .dtt-rt .lzt{grid-template-columns:28px minmax(0,1fr) auto;gap:4px 8px;padding:7px 8px}
+[data-dtt] .dtt-rt .lzi{width:28px;height:28px}
+[data-dtt] .dtt-rt .lzn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+[data-dtt] .dtt-rt .lzv{font-size:15px;gap:4px}
+[data-dtt] .dtt-rt .lvw>div{overflow-x:auto}
+[data-dtt] .dtt-lvt{min-width:500px}
+[data-dtt] .dtt-rt>.c{min-width:0}
+/* The temperature design's live table on the Fuel tab's .lvt look. */
+[data-dtt] .dtt-lvt th{font-size:11px;white-space:nowrap}
+[data-dtt] .dtt-lvt td{height:40px}
+[data-dtt] .dtt-lvt th:nth-child(3),[data-dtt] .dtt-lvt th:nth-child(5){padding:0 4px!important}
+[data-dtt] .dtt-lvt th:nth-child(6){padding:0 2px!important}
+
+[data-dtt] .dtt-lvt tr:hover td,[data-dtt] .dtt-lvt tr.on td{background:var(--stx-bg-e7f8ef, #E7F8EF)}
+[data-dtt] .dtt-lvt tr.on td{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB)}
+[data-dtt] .dtt-lvt tr.on td:first-child{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 1px 0 0 var(--stx-ln-92dbcb, #92DBCB)}
+[data-dtt] .dtt-lvt tr.on td:last-child{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB),inset -1px 0 0 var(--stx-ln-92dbcb, #92DBCB)}
