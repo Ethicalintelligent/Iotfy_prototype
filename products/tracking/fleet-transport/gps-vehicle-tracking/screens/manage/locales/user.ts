@@ -73,6 +73,7 @@ export const userEn = {
     emailTaken: 'This e-mail already belongs to another user',
     mismatch: 'Passwords do not match',
     mobile: '{{code}} followed by {{digits}} digits',
+    mobileChars: 'Only digits, spaces and + ( ) - are allowed',
   },
   toast: {
     deleted: 'User {{name}} deleted.',
@@ -185,6 +186,7 @@ export const userAr: Translation<typeof userEn> = {
     emailTaken: 'هذا البريد الإلكتروني مستخدم لدى مستخدم آخر',
     mismatch: 'كلمتا المرور غير متطابقتين',
     mobile: '{{code}} متبوعًا بـ {{digits}} أرقام',
+    mobileChars: 'يُسمح فقط بالأرقام والمسافات و + ( ) -',
   },
   toast: {
     deleted: 'تم حذف المستخدم {{name}}.',
