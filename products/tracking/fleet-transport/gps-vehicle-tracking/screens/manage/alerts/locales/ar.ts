@@ -93,6 +93,7 @@ export const ar: Translation<typeof en> = {
     configuredMany: 'تم إعداد {{n}} تنبيهات.',
     deleteTitle: 'حذف قاعدة التنبيه هذه؟',
     deleteMsg: 'ستتوقف تنبيهات {{alert}} للمركبة {{plate}}. لا يمكن التراجع عن هذا الإجراء.',
+    defaultNoDelete: 'تنبيه افتراضي: لا يمكن حذفه. عدّله وأوقفه بدلاً من ذلك.',
   },
   form: {
     on: 'تشغيل',

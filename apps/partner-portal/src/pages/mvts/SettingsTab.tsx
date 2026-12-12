@@ -2,6 +2,7 @@
 // Company settings, grouped by section; values the company has not set show the platform default.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
 import { useEffect, useRef, useState } from 'react';
+import { useSaveBatch } from '@iotify/data';
 import {
   CAT,
   coById,
@@ -16,7 +17,7 @@ import {
   type SetDef,
   type State,
 } from './data/store';
-import { audit } from './data/store';
+import { audit, realIdOf } from './data/store';
 import { sApply, sDefs, sEd, sFmt } from './data/company';
 import { Combo, Ic, fmtT } from './ui';
 
@@ -40,6 +41,30 @@ export function SettingsTab(p: {
   const [why, setWhy] = useState('');
   const [err, setErr] = useState('');
   const [gen, setGen] = useState(0); // remounts the inputs after Cancel or Save
+  // Bug #58 (dev/jameel, 12 Dec 2026): the No Transmission threshold is also saved in the database for the
+  // customer's real company (gps.rule_settings, source 'core.company', settings.no_transmission_min), so the
+  // Customer portal's GPS Vehicle Tracking uses it for the No transmit status and the No Transmission alert.
+  // Reset removes the row (the customer app then uses the platform default). Other settings stay in this browser.
+  const db = useSaveBatch();
+  const syncNoTransmission = (minutes: number | null) => {
+    const id = realIdOf(co);
+    if (id == null) return;
+    const key = { source_table: 'core.company', source_id: String(id) };
+    db.mutateAsync(
+      minutes == null
+        ? { deletes: [{ table: 'rule_settings', keys: [key] }] }
+        : {
+            upserts: [
+              {
+                table: 'rule_settings',
+                rows: [{ ...key, company_id: id, settings: { no_transmission_min: minutes } }],
+              },
+            ],
+          },
+    ).catch((e: unknown) =>
+      p.toast('No Transmission threshold not saved for the Customer portal: ' + (e instanceof Error ? e.message : String(e))),
+    );
+  };
   // Leave without saving? (the design's CP.dirty guard): unsaved values ask before the page is left
   // through the side menu, the tabs, the company picker, the module picker or the workspace buttons.
   const dirty = Object.keys(draft).length > 0 || why.trim() !== '';
@@ -143,6 +168,7 @@ export function SettingsTab(p: {
     const D = sDef(s, k)!;
     if (D.st && !why.trim() && sOwn(s, co, k)) return setErr('Add a reason to reset ' + D.n + '.');
     editCo((st, c) => sApply(st, c, k, null, why.trim() || 'Reset to the platform default'));
+    if (k === 'nt') syncNoTransmission(null);
     setDraft({});
     setGen(gen + 1);
     p.toast(D.n + ' now follows the platform default');
@@ -175,6 +201,8 @@ export function SettingsTab(p: {
       chg.forEach(([D, v]) => sApply(st, c, D.k, v, w));
       if (chg.some(([D]) => D.k === 'nt')) delete st.CM.ntrev[c.id];
     });
+    const nt = chg.find(([D]) => D.k === 'nt');
+    if (nt) syncNoTransmission(nt[1] === '' ? null : Number(nt[1]));
     setDraft({});
     setWhy('');
     setErr('');

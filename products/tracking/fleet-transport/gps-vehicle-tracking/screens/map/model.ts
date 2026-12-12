@@ -9,6 +9,7 @@ import { demoRecordFor, demoUpdatedAt } from '../grid/demo';
 import { num, type DemoRecord, type Status as GridStatus } from '../grid/model';
 import { tr } from '@iotify/ui';
 import { NS } from './locales';
+import { noTransmitMs } from '../shared/noTransmit';
 
 /* ------------------------------------------------------------------ vehicles */
 
@@ -197,7 +198,6 @@ export const TILE_ORDER: StatusId[] = [
   'never',
 ];
 
-const OFFLINE_AFTER = 30 * 60 * 1000;
 const MOVING_FROM_KMH = 5;
 const OVERSPEED_KMH = 120;
 
@@ -215,9 +215,12 @@ export interface Position {
 
 /** The vehicle's state from its last position (as in the original). */
 export function statusOf(p: Position, now: number, speedLimit: number | null | undefined): Status {
-  if (p.state) return STATUSES[p.state];
+  // Bug #58: No transmit = no report for longer than the company's No Transmission threshold (set in the
+  // Partner Portal, shared/noTransmit.ts); before, a fixed 30 minutes. A demo state of No transmit within the
+  // threshold falls back to the last report (stopped / idle).
   const at = Date.parse(p.ts);
-  if (now - at > OFFLINE_AFTER) return STATUSES.offline;
+  if (now - at > noTransmitMs()) return STATUSES.offline;
+  if (p.state && p.state !== 'offline') return STATUSES[p.state];
   const speed = p.speed ?? 0;
   const limit = speedLimit != null && speedLimit > 0 ? speedLimit : OVERSPEED_KMH;
   if (speed >= MOVING_FROM_KMH) {

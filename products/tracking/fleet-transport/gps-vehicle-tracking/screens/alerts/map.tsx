@@ -24,6 +24,8 @@ const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const google = (l: string) => `https://mt{s}.google.com/vt/lyrs=${l}&x={x}&y={y}&z={z}`;
 const GOOGLE = 'Map data &copy; Google';
 
+// Bug #65 (Jameel, 12 Dec 2026): Voyager, Light and National Geographic removed from the Alerts
+// map. A saved choice of one of them opens as Street (`layerById`).
 export const LAYERS: Layer[] = [
   {
     id: 'street',
@@ -46,22 +48,6 @@ export const LAYERS: Layer[] = [
       `${ESRI}/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}`,
       `${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`,
     ],
-  },
-  {
-    id: 'voyager',
-    name: 'Voyager',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
-  },
-  {
-    id: 'light',
-    name: 'Light',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution: CARTO,
-    subdomains: 'abcd',
-    maxNativeZoom: 20,
   },
   {
     id: 'dark',
@@ -108,13 +94,6 @@ export const LAYERS: Layer[] = [
     name: 'Esri light gray',
     url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
     attribution: 'Tiles &copy; Esri',
-    maxNativeZoom: 16,
-  },
-  {
-    id: 'natgeo',
-    name: 'National Geographic',
-    url: `${ESRI}/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}`,
-    attribution: 'Tiles &copy; Esri, National Geographic',
     maxNativeZoom: 16,
   },
   {

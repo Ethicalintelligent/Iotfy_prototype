@@ -98,7 +98,7 @@ export const userEn = {
   bulk: {
     emailHint: 'The login e-mail; must not belong to another user',
     passwordHint: '{{hint}}, not the e-mail address',
-    roleOneOf: 'One of: {{list}}',
+    roleOneOf: 'Write the role name exactly as one of: {{list}} (upper or lower case both work; one role per row)',
     roleNone: 'A role of the company (the company has none yet: add them in Administration › Roles)',
     usernameHint: 'No @ or spaces; must not belong to another user',
     mobileHint: 'Digits, spaces and + ( ) -',
@@ -210,7 +210,7 @@ export const userAr: Translation<typeof userEn> = {
   bulk: {
     emailHint: 'البريد الإلكتروني لتسجيل الدخول؛ يجب ألا يكون لمستخدم آخر',
     passwordHint: '{{hint}}، وليست البريد الإلكتروني',
-    roleOneOf: 'أحد الأدوار: {{list}}',
+    roleOneOf: 'اكتب اسم الدور كما هو، أحد: {{list}} (الأحرف الكبيرة أو الصغيرة كلاهما مقبول؛ دور واحد لكل صف)',
     roleNone: 'دور من أدوار الشركة (لا توجد أدوار للشركة بعد: أضفها من الإدارة › الأدوار)',
     usernameHint: 'بدون @ أو مسافات؛ يجب ألا يكون لمستخدم آخر',
     mobileHint: 'أرقام ومسافات و + ( ) -',

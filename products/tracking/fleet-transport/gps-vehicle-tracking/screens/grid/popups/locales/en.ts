@@ -206,7 +206,7 @@ export const en = {
     title: 'Vehicle Details',
     at: {
       offline: 'Device offline',
-      offlineD: 'No data for 30 min (limit 30 min)',
+      offlineD: 'No data for longer than the No Transmission threshold ({{limit}})',
       over: 'Overspeed',
       overD: '132 km/h in a 120 km/h limit',
       brake: 'Harsh braking',

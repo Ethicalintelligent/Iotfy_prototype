@@ -4,6 +4,7 @@
 // generated here and labelled "Demo data" on screen (root CLAUDE.md §8).
 import { useSyncExternalStore } from 'react';
 import { ct } from './locales';
+import { noTransmitMs } from '../shared/noTransmit';
 
 /* ------------------------------------------------------------------ status vocabulary */
 
@@ -63,7 +64,6 @@ export const STATUS: Record<StatusId, Status> = {
 };
 
 /** A report older than this makes the vehicle "No Transmit". */
-const STALE_MS = 30 * 60 * 1000;
 /** Gaps longer than this split trips and stops. */
 export const GAP_MS = 10 * 60 * 1000;
 /** Below this speed (km/h) the vehicle is not moving. */
@@ -229,8 +229,9 @@ export function useNow() {
 
 export function statusOf(p: Position, now: number, profile: Profile): Status {
   const at = Date.parse(p.ts);
-  if (now - at > STALE_MS) return STATUS.offline;
-  const speed = now - at > STALE_MS ? 0 : (p.speed ?? 0);
+  // Bug #58: the company's No Transmission threshold (Partner Portal), not a fixed 30 minutes
+  if (now - at > noTransmitMs()) return STATUS.offline;
+  const speed = now - at > noTransmitMs() ? 0 : (p.speed ?? 0);
   if (speed >= MOVING_KMH)
     return profile.ignition && p.ignition === false
       ? STATUS.towed

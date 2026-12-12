@@ -95,6 +95,7 @@ export const en = {
     configuredMany: '{{n}} alerts configured.',
     deleteTitle: 'Delete this alert rule?',
     deleteMsg: '{{alert}} alerts for {{plate}} stop. This action cannot be undone.',
+    defaultNoDelete: 'Default alert: it cannot be deleted. Edit it and turn it Off instead.',
   },
   form: {
     on: 'On',
