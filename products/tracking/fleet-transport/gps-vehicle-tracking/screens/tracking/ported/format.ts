@@ -8,6 +8,7 @@ import { ASSET_URLS } from '../vehicles';
 import { dateText, fmtIsoDate } from '../../shared/time';
 import { statusLabel } from '../../shared/status';
 import { T, Tor, ampm } from '../locales';
+import { noTransmitMs } from '../../shared/noTransmit';
 
 export const pad2 = (e?: any) => String(e).padStart(2, '0');
 
@@ -304,8 +305,9 @@ export function statusOf(e?: any, t: any = VEHICLE_PROFILE) {
 export function liveStatus(e?: any, t: any = Date.now(), n: any = VEHICLE_PROFILE, r?: any) {
   const i = Date.parse(e.ts),
     s = Math.max(i, (r && Date.parse(r)) || 0);
-  if (t - s > OFFLINE_AFTER_MS) return statusOf('offline', n);
-  const a = t - i > OFFLINE_AFTER_MS ? 0 : (e.speed ?? 0);
+  // Bug #58: the company's No Transmission threshold (Partner Portal), not a fixed 30 minutes
+  if (t - s > noTransmitMs()) return statusOf('offline', n);
+  const a = t - i > noTransmitMs() ? 0 : (e.speed ?? 0);
   return a >= MOVING_KMH
     ? n.ignition && e.ignition === false
       ? statusOf('towed', n)

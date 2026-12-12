@@ -16,6 +16,7 @@ import {
 } from 'react';
 import {
   useAlertConfigs,
+  useAlertRuleTemplates,
   useNotificationRecipients,
   useOperators,
   useRuleSettings,
@@ -172,6 +173,8 @@ const _EXCL48 = new Set([
   'MAINTENANCE_DUE', 'SCHEDULED_MAINTENANCE',
   'TEMP_1', 'TEMP_2', 'TEMP_3', 'TEMP_4',
   'BT_TEMP_1', 'BT_TEMP_2', 'BT_TEMP_3', 'BT_TEMP_4',
+  // Bug #57 (Jameel, 12 Dec 2026): Panel Alarm is not a vehicle alert; removed from Device & Security.
+  'DEVICE_TAMPER',
 ]);
 /** IT-0088: the fuel note above a fuel alert's fields (first selected vehicle's suggestion). */
 interface FuelHint {
@@ -227,6 +230,13 @@ const LOOK = {
   DEVICE_OFFLINE: {
     ...(ALERT_DATA.TK as unknown as Record<string, { name?: string; kind?: string }>).DEVICE_OFFLINE,
     desc: NO_TRANSMISSION_DESC,
+  },
+  // Bug #64 (Jameel, 12 Dec 2026): one name for this alert everywhere, "Operation Time"
+  // (the generated data calls it "Optime" here and "Operation Time" in its type list).
+  UNAUTHORIZED_USE: {
+    ...(ALERT_DATA.TK as unknown as Record<string, { name?: string; kind?: string; desc?: string }>)
+      .UNAUTHORIZED_USE,
+    name: 'Operation Time',
   },
 } as Record<string, { name?: string; kind?: string; desc?: string }>;
 const COLORS = {
@@ -927,6 +937,18 @@ export function AlertConfigModule({
   // IT-0041: the row's View action opens the same form read-only.
   const [viewing, setViewing] = useState(false);
   const [deleting, setDeleting] = useState<ConfigRow | null>(null);
+  // Bug #39 (Jameel, 12 Dec 2026, his choice): a default alert (its type switched on in the Partner Portal's
+  // Setup › Default alerts, gps.alert_rule_templates for this product) cannot be deleted, so a vehicle never loses
+  // a critical default alert by mistake; it can still be edited and turned Off.
+  const templatesQ = useAlertRuleTemplates({ product_id: 'N004' });
+  const defaultCodes = useMemo(
+    () =>
+      new Set(
+        (templatesQ.data ?? []).filter((t) => t.enabled_default !== false).map((t) => t.event_type),
+      ),
+    [templatesQ.data],
+  );
+  const isDefaultAlert = (r: ConfigRow) => defaultCodes.has(typeOf(r.type)?.code ?? r.type);
   // #47 — category filter
   const [catFilter, setCatFilter] = useState('');
   const plate = useMemo(
@@ -1060,6 +1082,7 @@ export function AlertConfigModule({
     },
   ];
   const remove = (r: ConfigRow) =>
+    isDefaultAlert(r) ? toast.show(ta('list.defaultNoDelete')) :
     save.mutate(
       {
         deletes: [
@@ -1131,6 +1154,7 @@ export function AlertConfigModule({
           : undefined
       }
       onDelete={canEdit ? (r) => setDeleting(r) : undefined}
+      deleteBlocked={(r) => (isDefaultAlert(r) ? ta('list.defaultNoDelete') : null)}
       loading={configs.isPending || assets.isPending}
       error={configs.error ?? assets.error}
       onRetry={() => void configs.refetch()}
@@ -2225,9 +2249,13 @@ function AlertForm({
         rows: people,
       }),
     );
+    // Bug #71 (Jameel, 12 Dec 2026): mark the rows as this form's own BEFORE saving. The save
+    // reloads the configurations before it returns; the new rows then briefly looked like
+    // duplicates and flashed the "already configured" error on a successful submit.
+    const before = mine;
+    setMine((s) => new Set([...s, ...rows.map((x) => x.id)]));
     try {
       await save.mutateAsync(batch);
-      setMine((s) => new Set([...s, ...rows.map((x) => x.id)]));
       const done = { ...saved, [t.code]: snapshot };
       setSavedMap(done);
       if (rule || selected.length === 1) return onSaved(1);
@@ -2237,6 +2265,7 @@ function AlertForm({
         setView('cfg');
       }
     } catch (x) {
+      setMine(before);
       setErrorsOf((e) => ({
         ...e,
         [t.code]: x instanceof Error ? x.message : ta('errors.requestFailed'),
@@ -2426,7 +2455,9 @@ function AlertForm({
             type="button"
             className="td-btn td-drawerx__submit"
             onClick={() => void submit()}
-            disabled={!!busy || !current || curDupes.length > 0}
+            // Bug #72 (Jameel, 12 Dec 2026): an alert already submitted with these exact values
+            // can't be submitted again (changing a value enables Submit to save the change).
+            disabled={!!busy || !current || curDupes.length > 0 || (selected.length > 1 && isSaved(current))}
             title={curDupes.length ? dupeText(curDupes) : undefined}
           >
             {busy

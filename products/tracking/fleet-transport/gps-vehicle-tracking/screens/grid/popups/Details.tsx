@@ -40,10 +40,11 @@ import { useFuelMonitoring } from '../../shared/fuelAccess';
 import { PUMP_PATHS, fuelBadge } from '../../central/fuel';
 import './popups-details.css';
 import { stTheme } from '../../smart-track/kit';
+import { noTransmitText } from '../../shared/noTransmit';
 
 const ATYPES = [
   // k: the texts' key (`details.at.<k>` and `<k>D`, shown in the language on screen)
-  { k: 'offline', n: 'Device offline', ic: IC.offline, bg: '#1F2328', d: 'No data for 30 min (limit 30 min)' },
+  { k: 'offline', n: 'Device offline', ic: IC.offline, bg: '#1F2328', d: 'No data for longer than the No Transmission threshold' },
   { k: 'over', n: 'Overspeed', ic: IC.gauge, bg: '#F90507', d: '132 km/h in a 120 km/h limit' },
   { k: 'brake', n: 'Harsh braking', ic: IC.warn, bg: '#FF5A1F', d: 'Speed dropped 42 km/h in 2 s' },
   { k: 'fence', n: 'Geofence exit', ic: IC.pin, bg: '#0363FF', d: 'Left Riyadh Depot' },
@@ -673,7 +674,7 @@ export function DetailsPopup({
     ...(fuelOn ? fuelAlertRows(v) : []),
     ...todayAlerts(v).map((a) => ({
       title: pt('details.at.' + a.ty.k),
-      desc: pt('details.at.' + a.ty.k + 'D'),
+      desc: pt('details.at.' + a.ty.k + 'D', { limit: noTransmitText() }), // bug #58: the company's threshold
       bg: a.ty.bg,
       icon: a.ty.ic,
       time: clock12(a.t),

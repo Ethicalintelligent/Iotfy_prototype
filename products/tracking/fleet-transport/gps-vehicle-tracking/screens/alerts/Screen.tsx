@@ -8,19 +8,33 @@ import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } fro
 import type { ScreenContext } from '@iotify/app-kit';
 import { useAlertConfigs, useGeofences, useOperators, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups } from '../fleet-rows';
-import { Icon, SmartTrackPage, registerIcons } from '../smart-track/kit';
+import { useFleetLive } from '../map/useFleetLive';
+import { statusOf as liveStatusOf } from '../map/model';
+import { Icon, ScopeAs, SmartTrackPage, registerIcons } from '../smart-track/kit';
+import { ColumnMenu } from '../manage/grid/DataGrid';
+import {
+  applyView,
+  filterActive,
+  type ColumnFilter,
+  type GridColumn,
+  type Sort,
+} from '../manage/grid/filters';
+import { t as mt } from '../manage/locales';
+// Bug #68: the column menus are Manage's own, shown in Manage's pop-up layer and look.
+import '../manage/manage.css';
+import '../manage/manage.fix.css';
 import {
   ALERT_NAMES,
   NEVER,
   alertHistory,
   alertStyle,
   configType,
+  pageType,
+  tidyDescription,
   severityOf,
   SEVERITY_LABEL,
   noTransmissionAlert,
-  startPosition,
-  statusOf,
-  step,
+  statusById,
   type Position,
 } from './demo';
 import {
@@ -40,7 +54,10 @@ import {
   type VehicleRow,
 } from './side';
 import { localStamp, today, formatStamp } from './time';
+import { executiveSummary } from '../dash/demo';
 import { defaultSeverity } from '../manage/alerts/severity';
+import { ALERT_DATA } from '../manage/alerts/alertData';
+import { FUEL_ALERTS } from '../manage/alerts/fuelAlerts';
 import { vehicleImage } from './vehicle-image';
 import { PAGE_ICONS } from './icons';
 import { fuelSeverity, useFuelAlerts, FUEL_VALUED, type FuelDemoAlert } from './fuel';
@@ -58,13 +75,19 @@ import { useT } from '@iotify/ui';
 import { NS, descText, typeText } from './locales';
 import { descShown } from './side';
 
+/** Alerts page types that Manage › Alert Configuration sets up (its generated types and the fuel alerts). */
+const CONFIGURABLE = new Set(
+  [
+    ...(ALERT_DATA.types as unknown as { code: string }[]).map((t) => {
+      const look = (ALERT_DATA.TK as unknown as Record<string, { name?: string }>)[t.code];
+      return configType(look?.name ?? t.code) ?? configType(t.code);
+    }),
+    ...FUEL_ALERTS.map((f) => configType(f.name) ?? configType(f.code)),
+  ].filter((x): x is string => !!x),
+);
+
 registerIcons(PAGE_ICONS);
 
-/** The original asks the server for at most 200 alerts; more shows as "(200+)". */
-const PAGE_SIZE = 200;
-/** The original's live position feed and status clock. */
-const FEED_MS = 10_000;
-const CLOCK_MS = 5_000;
 
 // Stored-style text ("12,345 km"); its unit is translated where it is shown (side.tsx).
 const km = (n: number | null | undefined) =>
@@ -124,38 +147,43 @@ function useVehicles(companyId: string, assetGroup: string | null) {
           limit: d.speed_limit_kmh ?? null,
           tracked: tracked.has(a.id),
           operator: op
-            ? { name: op.name, tagId: op.tag_id ?? null, contact: op.contact_no ?? null }
+            ? {
+                id: String(op.id),
+                name: op.name,
+                tagId: op.tag_id ?? null,
+                contact: op.contact_no ?? null,
+              }
             : null,
         };
       })
       .sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
   }, [assets.data, details.data, devices.data, operators.data, groups.data, assetGroup]);
 
-  // Live positions (demo): vehicles with a tracker report; a few move on every 10 s.
-  const trackedIds = base
-    .filter((v) => v.tracked)
-    .map((v) => v.id)
-    .join(',');
-  const [positions, setPositions] = useState(new Map<string, Position>());
-  useEffect(() => {
-    const ids = trackedIds ? trackedIds.split(',') : [];
-    setPositions(new Map(ids.map((id) => [id, startPosition(id)])));
-    const t = setInterval(() => setPositions((p) => step(p)), FEED_MS);
-    return () => clearInterval(t);
-  }, [trackedIds]);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), CLOCK_MS);
-    return () => clearInterval(t);
-  }, []);
+  // Bug #58 (Jameel, 12 Dec 2026): the same live demo data as Grid View, Map View and the Dashboard
+  // (map/useFleetLive, built on each vehicle's Grid View record), so a vehicle shown No transmit there is
+  // No transmit here too and its No Transmission alert follows the same company threshold (Partner Portal).
+  // Before, this page had its own random positions (startPosition / step).
+  const live = useFleetLive(companyId, assetGroup);
+  const now = live.now;
+  const livePos = useMemo(() => new Map(live.positions.map((p) => [p.assetId, p] as const)), [live.positions]);
+  const positions = useMemo(
+    () =>
+      new Map<string, Position>(
+        live.positions.map((p) => [
+          p.assetId,
+          { assetId: p.assetId, ts: p.ts, lat: p.lat, lng: p.lng, speed: p.speed ?? 0, heading: p.heading ?? 0, ignition: p.ignition },
+        ]),
+      ),
+    [live.positions],
+  );
 
   const rows: (VehicleRow & { tracked: boolean; groupId: string | null })[] = useMemo(
     () =>
       base.map((v) => {
-        const p = positions.get(v.id);
-        return { ...v, status: p ? statusOf(p, now, v.limit) : NEVER };
+        const p = livePos.get(v.id);
+        return { ...v, status: p ? statusById(liveStatusOf(p, now, v.limit).id) : NEVER };
       }),
-    [base, positions, now],
+    [base, livePos, now],
   );
   const all = [assets, details, devices, operators, groups];
   return {
@@ -182,7 +210,18 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   // page size goes back to page 1.
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(PAGE_SIZES[1]!);
-  useEffect(() => setPage(0), [filter, query, size]);
+  // Bug #68 (Jameel, 12 Dec 2026): Manage's grid tools on the alert list: a search box per column,
+  // the column menu (sort, filter conditions) and sorting by a click on the column name.
+  const [colFilters, setColFilters] = useState<Record<string, string>>({});
+  const [colConds, setColConds] = useState<Record<string, ColumnFilter>>({});
+  const [sort, setSort] = useState<Sort | null>(null);
+  const [menu, setMenu] = useState<{
+    key: string;
+    anchor: HTMLElement;
+    rect: DOMRect;
+    view: 'main' | 'filter' | 'pin';
+  } | null>(null);
+  useEffect(() => setPage(0), [filter, query, size, colFilters, colConds, sort]);
 
   // The demo alert history, made once per day for the vehicles with a tracker.
   const day = today();
@@ -239,7 +278,9 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
         ),
         ...fuel.alerts,
         ...noTransmission,
-      ].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)),
+      ]
+        .map((a) => (pageType(a.type) === a.type ? a : { ...a, type: pageType(a.type) }))
+        .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)),
     [trackedIds, fenceNames, midnight, fuel.alerts, noTransmission],
   );
   /** The fuel vehicles, for the fuel price pop-up's Vehicles column. */
@@ -259,6 +300,24 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
     }
     return m;
   }, [configs.data]);
+
+  /**
+   * Bug #59 (Jameel, 12 Dec 2026, his rule): an alert type that Manage › Alert Configuration sets up fires for a
+   * vehicle only while the vehicle has that rule and it is On (the form's On / Off switch). Off counts as not
+   * configured, so its alerts are not raised (not listed); no rule at all is the same. New vehicles get their rules
+   * from the Partner Portal's default alerts (Setup › Default alerts). Types Alert Configuration does not set up
+   * (geofence entry / exit: Manage › Geo Association; harsh cornering, panel alarm, temperature) are not affected.
+   */
+  const onRule = useMemo(() => {
+    const s = new Set<string>();
+    for (const c of configs.data ?? []) {
+      const type = configType(c.alert_type);
+      if (type && c.enabled !== false) s.add(`${c.asset_id}|${type}`);
+    }
+    return s;
+  }, [configs.data]);
+  const fires = (assetId: string, type: string) =>
+    !CONFIGURABLE.has(type) || onRule.has(`${assetId}|${type}`);
 
   /** IT-0085: the vehicle's own rule, else Alert Configuration's default for the alert type. */
   const severityFor = (assetId: string, type: string) => {
@@ -281,11 +340,16 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
       return (
         t >= w.from.getTime() &&
         t < w.to.getTime() &&
+        fires(a.assetId, a.type) &&
         (!filter.vins || filter.vins.has(a.assetId)) &&
-        (!filter.types || filter.types.has(a.type))
+        (!filter.types || filter.types.has(a.type)) &&
+        // Bug #70: the Operator filter was counted as applied but never filtered.
+        (!filter.operator || vehicles.get(a.assetId)?.operator?.id === filter.operator)
       );
     });
-    const rows = inRange.slice(0, PAGE_SIZE).map((a): AlertRow => {
+    // Bug #70 (Jameel, 12 Dec 2026): every alert of the period is listed and searched (the pager
+    // pages them); before, only the newest 200 were kept, so search and filters missed older ones.
+    const rows = inRange.map((a): AlertRow => {
       const style = alertStyle(a.type);
       const v = vehicles.get(a.assetId);
       const f = 'fuel' in a ? (a as FuelDemoAlert).fuel : undefined;
@@ -295,25 +359,27 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
         at: localStamp(new Date(a.ts)),
         type: a.type,
         label: names.get(a.type) ?? style.label,
-        description: a.message || style.about,
+        description: tidyDescription(a.message) || style.about,
         plateNo: v?.plate ?? t('page.vehicleFallback', { id: a.assetId.slice(0, 8) }),
         assetId: a.assetId,
         location: f?.at ?? null,
         lat: a.lat,
         lng: a.lng,
         speed: a.speed,
+        dayKm: kmUntil(a.assetId, a.ts),
+        isToday: new Date(a.ts).toDateString() === new Date().toDateString(),
         // The vehicle's own rule in Alert Configuration; else, for fuel alerts, the fuel design's
         // severity; else Alert Configuration's default for the type (merged 10 Dec 2026)
         ...(fuelSev ? { severity: fuelSev, severityDefault: false } : severityFor(a.assetId, a.type)),
         fuel: f,
       };
     });
-    return { rows, more: inRange.length > rows.length };
+    return { rows, more: false };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, filter, history, vehicles, names, severity]);
+  }, [loaded, filter, history, vehicles, names, severity, onRule]);
 
   const q = query.trim().toLowerCase();
-  const rows = q
+  const searched = q
     ? all.filter((a) => {
         const s = severityOf(a.severity);
         // English values plus the texts shown, so a search in the language on screen finds them too
@@ -322,6 +388,50 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
           .includes(q);
       })
     : all;
+  /** Newest first is the list's own order; the Time column sorts on it. */
+  const order = new Map(all.map((a, i) => [alertKey(a)!, i]));
+  const SEV_RANK: Record<string, number> = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
+  const columns: GridColumn<AlertRow>[] = [
+    { key: 'plate', label: t('table.plate'), width: 0, value: (a) => a.plateNo },
+    { key: 'name', label: t('table.name'), width: 0, value: (a) => typeText(a.type, a.label) },
+    {
+      key: 'severity',
+      label: t('table.severity'),
+      width: 0,
+      filter: 'text',
+      value: (a) => {
+        const s = severityOf(a.severity);
+        return s ? t(`severity.${s}`) : '';
+      },
+      sortValue: (a) => SEV_RANK[severityOf(a.severity) ?? ''] ?? 0,
+    },
+    { key: 'description', label: t('table.description'), width: 0, value: (a) => descShown(a) },
+    {
+      key: 'time',
+      label: t('table.time'),
+      width: 0,
+      filter: 'text',
+      value: (a) => formatStamp(a.at),
+      sortValue: (a) => -(order.get(alertKey(a)!) ?? 0),
+    },
+  ];
+  const rows = applyView(searched, columns, {
+    query: '',
+    filters: colFilters,
+    columnFilters: colConds,
+    sort,
+    groupBy: [],
+  });
+  const colActive =
+    Object.values(colFilters).some((v) => v.trim()) ||
+    Object.values(colConds).some((c) => filterActive(c));
+  const setCond = (key: string, f?: ColumnFilter) =>
+    setColConds((c) => {
+      const n = { ...c };
+      if (f) n[key] = f;
+      else delete n[key];
+      return n;
+    });
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const at = Math.min(page, pages - 1);
   const pageRows = rows.slice(at * size, at * size + size);
@@ -333,12 +443,23 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
     filter.types,
   ].filter(Boolean).length;
   const empty = loaded
-    ? q || active
+    ? q || active || colActive
       ? t('page.noMatch')
       : t('page.noAlerts')
     : error
       ? ''
       : t('page.loading');
+
+  /** Bug #70: the Operator filter's choices, the operators assigned to the company's vehicles. */
+  const filterOperators = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const v of fleet.rows)
+      if (v.operator?.id)
+        m.set(v.operator.id, v.operator.tagId ? `${v.operator.name} (${v.operator.tagId})` : v.operator.name);
+    return [...m]
+      .map(([id, label]) => ({ id, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  }, [fleet.rows]);
 
   // IT-0085: the Vehicle filter's tree, one branch per fleet group (sub-groups show their path).
   const filterVehicles = useMemo((): VehicleGroup[] => {
@@ -419,6 +540,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
                     value={filter}
                     vehicles={filterVehicles}
                     alertNames={alertNames}
+                    operators={filterOperators}
                     onApply={(f) => {
                       setFilter(f);
                       setFiltersOpen(false);
@@ -449,6 +571,34 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
             )}
             <AlertTable
               rows={pageRows}
+              head={{
+                columns,
+                filters: colFilters,
+                onFilter: (key, v) => setColFilters((f) => ({ ...f, [key]: v })),
+                conds: colConds,
+                sort,
+                onSort: (key) =>
+                  setSort((s) =>
+                    s?.key !== key
+                      ? { key, dir: 'asc' }
+                      : s.dir === 'asc'
+                        ? { key, dir: 'desc' }
+                        : null,
+                  ),
+                menuKey: menu?.key ?? null,
+                onMenu: (key, el) =>
+                  setMenu((m) =>
+                    m?.key === key
+                      ? null
+                      : { key, anchor: el, rect: el.getBoundingClientRect(), view: 'main' },
+                  ),
+                onClear: colActive
+                  ? () => {
+                      setColFilters({});
+                      setColConds({});
+                    }
+                  : undefined,
+              }}
               selected={selected}
               onSelect={(a) => setPicked(alertKey(a))}
               empty={empty}
@@ -463,6 +613,32 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
               onPage={setPage}
               onSize={setSize}
             />
+            {menu && columns.some((c) => c.key === menu.key) && (
+              <ScopeAs scope="st-manage">
+                <ColumnMenu
+                  anchor={menu.anchor}
+                  anchorRect={menu.rect}
+                  view={menu.view}
+                  onView={(v) => setMenu({ ...menu, view: v })}
+                  onClose={(focus) => {
+                    if (focus) menu.anchor.focus();
+                    setMenu(null);
+                  }}
+                  sort={sort?.key === menu.key ? sort.dir : null}
+                  onSort={(d) => setSort(d ? { key: menu.key, dir: d } : null)}
+                  filter={{
+                    value: colConds[menu.key],
+                    numeric: false,
+                    onChange: (f) => setCond(menu.key, f),
+                  }}
+                  onReset={() => {
+                    setColFilters({});
+                    setColConds({});
+                    setSort(null);
+                  }}
+                />
+              </ScopeAs>
+            )}
           </div>
         </section>
         <aside className="td-alerts__side">
@@ -493,14 +669,91 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   );
 }
 
+/** Bug #68: a column name (click sorts: A→Z, Z→A, off) and its three-dot menu, as in Manage. */
+function HeadCell({ c, head }: { c: GridColumn<AlertRow>; head: TableHead }) {
+  const sorted = head.sort?.key === c.key ? head.sort.dir : null;
+  const filtered = filterActive(head.conds[c.key]);
+  return (
+    <th aria-sort={sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <span className="td-alerts__th">
+        <button
+          type="button"
+          className="td-alerts__th-sort"
+          onClick={() => head.onSort(c.key)}
+          title={mt('grid.sortBy', { label: c.label })}
+        >
+          <span>{c.label}</span>
+          {sorted && <Icon name={sorted === 'asc' ? 'ArrowUp' : 'ArrowDown'} size={12} />}
+          {filtered && <Icon name="Funnel" size={11} />}
+        </button>
+        <button
+          type="button"
+          className="td-alerts__th-menu"
+          title={mt('grid.columnMenu')}
+          aria-haspopup="menu"
+          aria-expanded={head.menuKey === c.key}
+          aria-label={mt(filtered ? 'grid.columnMenuOfFiltered' : 'grid.columnMenuOf', {
+            label: c.label,
+          })}
+          onClick={(e) => head.onMenu(c.key, e.currentTarget)}
+        >
+          <Icon name="EllipsisVertical" size={14} />
+        </button>
+      </span>
+    </th>
+  );
+}
+
+/** Bug #68: the column's own search box (Manage's filter row); the last one has "Clear". */
+function FilterCell({ c, head, last }: { c: GridColumn<AlertRow>; head: TableHead; last?: boolean }) {
+  return (
+    <th>
+      <span className="td-alerts__fcell">
+        <input
+          type="search"
+          value={head.filters[c.key] ?? ''}
+          aria-label={mt('grid.filterColumn', { label: c.label })}
+          onChange={(e) => head.onFilter(c.key, e.target.value)}
+        />
+        {last && head.onClear && (
+          <button
+            type="button"
+            className="td-alerts__fclear"
+            onClick={head.onClear}
+            title={mt('grid.clear')}
+            aria-label={mt('grid.clear')}
+          >
+            <Icon name="RotateCcw" size={12} />
+          </button>
+        )}
+      </span>
+    </th>
+  );
+}
+
+/** Bug #68: the list's header tools (Manage's grid parts). */
+interface TableHead {
+  columns: GridColumn<AlertRow>[];
+  filters: Record<string, string>;
+  onFilter: (key: string, value: string) => void;
+  conds: Record<string, ColumnFilter>;
+  sort: Sort | null;
+  onSort: (key: string) => void;
+  menuKey: string | null;
+  onMenu: (key: string, el: HTMLElement) => void;
+  onClear?: () => void;
+}
+
 function AlertTable({
   rows,
+  head,
   selected,
   onSelect,
   empty,
   rates,
 }: {
   rows: AlertRow[];
+  head: TableHead;
   selected: AlertRow | null;
   onSelect: (a: AlertRow) => void;
   empty: string;
@@ -519,11 +772,10 @@ function AlertTable({
     <div className="td-alerts__table">
       <table className={`td-alerts__grid ${fuelCols ? 'is-fuel' : ''}`}>
         <thead>
-          <tr>
-            <th>{t('table.plate')}</th>
-            <th>{t('table.name')}</th>
-            <th>{t('table.severity')}</th>
-            <th>{t('table.description')}</th>
+          <tr className="td-alerts__head">
+            {head.columns.slice(0, 4).map((c) => (
+              <HeadCell key={c.key} c={c} head={head} />
+            ))}
             {fuelCols && (
               <>
                 <th>{t('table.litres')}</th>
@@ -531,7 +783,24 @@ function AlertTable({
                 <th>{t('table.levels')}</th>
               </>
             )}
-            <th>{t('table.time')}</th>
+            {head.columns.slice(4).map((c) => (
+              <HeadCell key={c.key} c={c} head={head} />
+            ))}
+          </tr>
+          <tr className="td-alerts__filters">
+            {head.columns.slice(0, 4).map((c) => (
+              <FilterCell key={c.key} c={c} head={head} />
+            ))}
+            {fuelCols && (
+              <>
+                <th />
+                <th />
+                <th />
+              </>
+            )}
+            {head.columns.slice(4).map((c) => (
+              <FilterCell key={c.key} c={c} head={head} last />
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -618,6 +887,22 @@ function FuelCells({
 }
 
 /** The original's demo history starts from the browser's own midnight (not the company's). */
+/**
+ * Bug #67 (Jameel, 12 Dec 2026): the distance the vehicle had driven on the alert's day up to the
+ * alert's time (demo): that day's distance from the Dashboard / Reports executive summary, spread
+ * over the demo driving hours (06:00–21:00, when the demo alerts happen too).
+ */
+function kmUntil(assetId: string, ts: string): number {
+  const t = new Date(ts);
+  const m = new Date(t);
+  m.setHours(0, 0, 0, 0);
+  const day = executiveSummary([assetId], m.getTime(), m.getTime() + 86_400_000, t.getTime() + 1)[0];
+  if (!day) return 0;
+  const h = (t.getTime() - m.getTime()) / 3_600_000;
+  const part = Math.min(1, Math.max(0, (h - 6) / 15));
+  return Math.round(day.distanceKm * part * 10) / 10;
+}
+
 function localMidnight() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);

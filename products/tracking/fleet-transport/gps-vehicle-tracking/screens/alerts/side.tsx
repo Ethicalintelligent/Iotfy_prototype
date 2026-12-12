@@ -32,6 +32,10 @@ export interface AlertRow {
   lat: number | null;
   lng: number | null;
   speed: number | null;
+  /** Bug #67 (Jameel, 12 Dec 2026): km driven on the alert's day up to the alert (demo). */
+  dayKm?: number | null;
+  /** The alert happened today (browser calendar), for the distance label. */
+  isToday?: boolean;
   severity: string | null;
   /** IT-0085: the severity is Alert Configuration's default for the type (the vehicle has no rule). */
   severityDefault?: boolean;
@@ -47,7 +51,7 @@ export interface VehicleRow {
   odometer: string | null;
   image?: string;
   status: Status;
-  operator: { name: string; tagId: string | null; contact: string | null } | null;
+  operator: { id?: string; name: string; tagId: string | null; contact: string | null } | null;
 }
 
 /** The alert name as the alert card's heading (Title Case; tables and filters use sentence case). */
@@ -159,8 +163,9 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
               <dd>{alert.speed != null ? t('unit.kmh', { n: Math.round(alert.speed) }) : '—'}</dd>
             </div>
             <div>
-              <dt>{t('info.todayDistance')}</dt>
-              <dd>—</dd>
+              {/* Bug #67: that alert's day, up to the alert ("Today's distance" for today's alerts). */}
+              <dt>{t(alert.isToday ? 'info.todayDistance' : 'info.dayDistance')}</dt>
+              <dd>{alert.dayKm != null ? t('unit.km', { n: alert.dayKm.toLocaleString() }) : '—'}</dd>
             </div>
           </dl>
         </div>

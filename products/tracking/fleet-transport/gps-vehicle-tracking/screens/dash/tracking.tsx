@@ -204,7 +204,13 @@ export function TrackingWidget({
             </table>
           </div>
         ) : (
-          <MarkerMap markers={visible} statuses={statuses} fitKey={w.id} />
+          <MarkerMap
+            markers={visible}
+            statuses={statuses}
+            // UMAR sheet 09-12-26, #2: the map focuses again on the vehicles shown whenever the filter or the
+            // status choice changes (one picked vehicle: zoomed to it); before, it fitted only once on opening.
+            fitKey={`${w.id}|${statusFilter}|${JSON.stringify(applied)}`}
+          />
         )}
       </div>
       {open && (
@@ -626,7 +632,8 @@ function MarkerMap({
               <span className={`td-marker td-marker--vehicle tone-${s.tone}`} tabIndex={0}>
                 <VehicleMarker status={mk.status} />
                 <span className="td-marker__tip">
-                  <strong>{mk.name}</strong>
+                  {/* UMAR sheet 09-12-26, #4: the plate, not the vehicle's name / call sign */}
+                  <strong>{mk.code || mk.name}</strong>
                   {s.label} · {mk.metric}
                 </span>
               </span>,

@@ -2,7 +2,7 @@
 // reference): the same 14 widgets, texts, period pickers, map, filters and pop-ups. Vehicles,
 // operators, groups and geofences come from Neon (fleet.ts); positions, trips, report figures and
 // alerts are the original's demo generators applied to those vehicles (demo.ts), labelled demo.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
 import { useAuth } from '@iotify/auth';
 import { ErrorState, Loading, SmartTrackPage, registerIcons } from '../smart-track/kit';
@@ -16,17 +16,15 @@ import {
   ago,
   alertHistory,
   daySegments,
-  driverBehaviour,
   executiveSummary,
-  startPosition,
-  statusOf,
-  step,
   type Position,
   type Status,
   type StatusId,
   type SummaryRow,
 } from './demo';
 import { inZone, useFleet, type Vehicle } from './fleet';
+import { useFleetLive } from '../map/useFleetLive';
+import { statusOf as liveStatusOf } from '../map/model';
 import { TrackingWidget, type FilterField, type Marker } from './tracking';
 import { RANK_IMAGES as RANK, UNUSED_IMAGES } from './vehicle-types';
 import {
@@ -291,38 +289,35 @@ interface Row {
   status: Status;
 }
 
-function useLive(vehicles: Vehicle[]) {
-  const key = vehicles.map((v) => `${v.id}:${v.hasTracker ? 1 : 0}`).join('|');
-  const [positions, setPositions] = useState(new Map<string, Position>());
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    // Without trackers in Neon at all, every vehicle reports (so the demo has something to show).
-    const anyTracker = vehicles.some((v) => v.hasTracker);
-    const start = Date.now();
-    setPositions(
-      new Map(
-        vehicles
-          .filter((v, i) => (anyTracker ? v.hasTracker : i % 11 !== 10))
-          .map((v) => [v.id, startPosition(v.id, start)] as const),
-      ),
-    );
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const feed = setInterval(() => setPositions((p) => step(p)), 3000);
-    const clock = setInterval(() => setNow(Date.now()), 5000);
-    return () => {
-      clearInterval(feed);
-      clearInterval(clock);
-    };
-  }, []);
-  const rows = useMemo(
-    () =>
-      vehicles.map((v): Row => {
-        const position = positions.get(v.id) ?? null;
-        return { v, position, status: statusOf(position, now, v.limitKmh) };
-      }),
-    [vehicles, positions, now],
-  );
+/**
+ * Live status of each vehicle (UMAR sheet 09-12-26, #1): the same demo positions as Grid View and Map View
+ * (`map/useFleetLive`, built on each vehicle's Grid View record), so the Vehicle Status Summary, the map and
+ * the other live widgets show the same counts as those pages' status pills. Before, the Dashboard had its own
+ * random positions (`startPosition` / `step`), so its counts differed (e.g. No transmit and Yet to transmit 0
+ * here, 2 and 2 on Grid View).
+ */
+function useLive(vehicles: Vehicle[], companyId: string, assetGroup: string | null) {
+  const live = useFleetLive(companyId, assetGroup);
+  const { now } = live;
+  const rows = useMemo(() => {
+    const at = new Map(live.positions.map((p) => [p.assetId, p] as const));
+    const limit = new Map(live.vehicles.map((v) => [v.id, v.speedLimitKmh] as const));
+    return vehicles.map((v): Row => {
+      const p = at.get(v.id);
+      if (!p) return { v, position: null, status: STATUS.never };
+      const position: Position = {
+        assetId: p.assetId,
+        ts: p.ts,
+        lat: p.lat,
+        lng: p.lng,
+        speed: p.speed ?? 0,
+        heading: p.heading ?? 0,
+        ignition: p.ignition,
+        locationName: live.records.get(v.id)?.location ?? '',
+      };
+      return { v, position, status: STATUS[liveStatusOf(p, now, limit.get(v.id) ?? v.limitKmh).id] };
+    });
+  }, [vehicles, live.positions, live.vehicles, live.records, now]);
   return { rows, now };
 }
 
@@ -337,7 +332,7 @@ export default function DashboardScreen({ companyId, assetGroup, onNavigate }: S
       ) : fleet.error ? (
         <ErrorState message={fleet.error.message} onRetry={fleet.refetch} />
       ) : (
-        <Dashboard fleet={fleet} companyId={companyId} onNavigate={onNavigate} />
+        <Dashboard fleet={fleet} companyId={companyId} assetGroup={assetGroup} onNavigate={onNavigate} />
       )}
     </SmartTrackPage>
   );
@@ -357,14 +352,16 @@ const readTab = (): DashTab => {
 function Dashboard({
   fleet,
   companyId,
+  assetGroup,
   onNavigate,
 }: {
   fleet: ReturnType<typeof useFleet>;
   companyId: string;
+  assetGroup: string | null;
   onNavigate?: (key: string) => void;
 }) {
   const { vehicles, zones, zoneLinks, hasGroups } = fleet;
-  const { rows, now } = useLive(vehicles);
+  const { rows, now } = useLive(vehicles, companyId, assetGroup);
   const fuel = useFuelData(companyId, vehicles, rows);
   // Fuel Monitoring (N005) only: a Vehicle Solution company has no Fuel tab or fuel alerts.
   const fuelOn = useFuelMonitoring(companyId);
@@ -541,10 +538,25 @@ function Dashboard({
   const insideRestricted = reportingNow.filter((r) =>
     restricted.some((z) => inZone(z, at(r))),
   ).length;
-  // The demo alerts carry no geofence, so zone entries and exits stay at 0 (as in the original).
+  // UMAR sheet 09-12-26, #9: the demo alerts carry no geofence, so entries and exits always stayed at 0. A
+  // geofence entry / exit alert now belongs to one of the active zones its vehicle is associated with (Manage ›
+  // Geo Association; the same alert always gets the same zone), and is counted for that zone's type. A vehicle
+  // with no associated zone adds nothing (its alert still counts in the Alert Summary).
+  const zonesOfVehicle = new Map<string, string[]>();
+  for (const l of zoneLinks)
+    if (activeZones.some((z) => z.id === l.zoneId))
+      zonesOfVehicle.set(l.vehicleId, [...(zonesOfVehicle.get(l.vehicleId) ?? []), l.zoneId]);
+  const zoneOf = (a: { assetId: string; ts: number; geofenceId?: string }) => {
+    if (a.geofenceId) return a.geofenceId;
+    const mine = zonesOfVehicle.get(a.assetId);
+    return mine?.length ? mine[Math.floor(a.ts / 60_000) % mine.length] : undefined;
+  };
   const zoneEvents = (type: string, ids: Set<string>) =>
-    alerts.filter((a) => a.ts >= today && a.type === type && a.geofenceId && ids.has(a.geofenceId))
-      .length;
+    alerts.filter((a) => {
+      if (a.ts < today || a.type !== type) return false;
+      const z = zoneOf(a);
+      return !!z && ids.has(z);
+    }).length;
   const prefIds = new Set(preferred.map((z) => z.id));
   const restrIds = new Set(zones.filter((z) => z.type === 'Restricted').map((z) => z.id));
   const zoneBars = [
@@ -783,33 +795,39 @@ function Dashboard({
   }
 
   /* ---------- 13. top drivers */
+  // UMAR sheet 09-12-26, #10: the figures come from the same demo data as the rest of the page: driving hours
+  // from the period's trip summaries (as Distribution Summary / Top Performing Vehicles), harsh braking and
+  // overspeed from the period's alerts (as Alert Summary / Top 10 Overspeed Vehicles), per operator over the
+  // vehicles they drive. Before, a separate generator gave counts that matched nothing else on the page.
+  // Safety score: 100 minus 2 per harsh braking / acceleration and 1 per overspeed, per day driven.
   const driverRows: RankRow[] = useMemo(() => {
     const r = driversP.range!;
+    const totals = totalsFor(r);
     const per = new Map<
       string,
-      { name: string; days: number; runningS: number; harsh: number; over: number; score: number }
+      { name: string; days: number; runningS: number; harsh: number; acc: number; over: number }
     >();
-    for (const d of driverBehaviour(
-      vehicles.map((v) => ({ id: v.id, operator: v.operator?.name ?? null })),
-      r.from,
-      r.to,
-    )) {
-      if (!d.operator) continue;
-      const k = d.operator.toLowerCase();
-      const p = per.get(k) ?? {
-        name: d.operator,
-        days: 0,
-        runningS: 0,
-        harsh: 0,
-        over: 0,
-        score: 0,
-      };
-      p.days += 1;
-      p.runningS += d.runningSeconds;
-      p.harsh += d.harshBraking;
-      p.over += d.overspeed;
-      p.score += d.score;
+    const opOf = new Map<string, string>();
+    for (const v of vehicles) {
+      const name = v.operator?.name?.trim();
+      if (!name) continue;
+      const k = name.toLowerCase();
+      opOf.set(v.id, k);
+      const t = totals.get(v.id);
+      const p = per.get(k) ?? { name, days: 0, runningS: 0, harsh: 0, acc: 0, over: 0 };
+      if (t) {
+        p.days += t.runningS > 0 ? t.days : 0;
+        p.runningS += t.runningS;
+      }
       per.set(k, p);
+    }
+    for (const al of alerts) {
+      if (al.ts < r.from || al.ts >= r.to) continue;
+      const p = per.get(opOf.get(al.assetId) ?? '');
+      if (!p) continue;
+      if (al.type === 'HARSH_BRAKING') p.harsh += 1;
+      else if (al.type === 'HARSH_ACCELERATION') p.acc += 1;
+      else if (al.type === 'OVERSPEED') p.over += 1;
     }
     const contact = (name: string) => {
       const op = vehicles.find(
@@ -822,7 +840,11 @@ function Dashboard({
       return bits.length ? bits.join(' · ') : undefined;
     };
     return [...per.values()]
-      .map((p) => ({ ...p, score: p.days ? p.score / p.days : 0 }))
+      .filter((p) => p.runningS > 0)
+      .map((p) => ({
+        ...p,
+        score: Math.max(0, 100 - (2 * (p.harsh + p.acc) + p.over) / Math.max(1, p.days)),
+      }))
       .sort((a, b) => b.score - a.score || a.harsh - b.harsh || a.name.localeCompare(b.name))
       .map((p, i) => {
         const s = Math.round(p.score);
@@ -839,7 +861,7 @@ function Dashboard({
           },
         };
       });
-  }, [vehicles, driversP.value]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [vehicles, driversP.value, alerts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- 14. top performing vehicles */
   const scored = listOf(totalsFor(topVehiclesP.range))

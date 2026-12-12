@@ -1068,3 +1068,12 @@
   width: max-content;
   min-width: 220px;
 }
+/* Bug #39 (Jameel, 12 Dec 2026): a row action that is not allowed (a default alert's Delete) is greyed out, with
+   its reason as tooltip, and does nothing on hover or click */
+.st-manage .td-mg__act:disabled,
+.st-manage .td-mg__act:disabled:hover {opacity:.35;cursor:not-allowed;background:none;box-shadow:none;transform:none}
+/* Abdul Razack's bug #1 (12 Dec 2026): the Freeze button keeps one width whatever the count, so its pop-up and
+   the – / + buttons do not move between clicks (the hidden widest labels share the visible label's grid cell) */
+.st-manage .td-freeze__label {display:inline-grid;text-align:start}
+.st-manage .td-freeze__label > span {grid-area:1/1}
+.st-manage .td-freeze__label > span[aria-hidden] {visibility:hidden}

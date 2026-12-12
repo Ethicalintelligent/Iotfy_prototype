@@ -493,3 +493,9 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
 /* 11 Dec 2026 (Heeba, Arabic): Top 10 cards: the top label ("غير مستخدمة منذ") stays on one line as in English, so the
    card's bottom box keeps its 10px gap above the card's edge instead of touching it */
 [dir='rtl'] .st-dash .vs-top--unused .td-pcard__hl small {white-space:nowrap}
+/* UMAR sheet 09-12-26, #7: Vehicle Activity Overview: the segment's tooltip shows at once on hover (the marker tooltip's
+   look), instead of the browser's delayed title tooltip */
+.st-dash .vs-act .td-tl__tip {position:absolute;bottom:calc(100% + 7px);left:0;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--radius-md);background:var(--surface);color:var(--fg);box-shadow:var(--shadow-ctl);font-size:var(--fs-xs);font-weight:var(--fw-bold);white-space:nowrap;pointer-events:none}
+.st-dash .vs-act .td-tl__tip.is-end {transform:translateX(-100%)}
+.st-dash .vs-act .td-tl__tip.is-start {transform:none}
+.st-dash .vs-act .td-tl__tip b {width:8px;height:8px;border-radius:50%;background:var(--tone);flex:none}
