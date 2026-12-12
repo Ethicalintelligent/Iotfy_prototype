@@ -152,8 +152,8 @@ function PartnerList({ dealers, data }: { dealers: DealersRow[]; data: PartnerDa
             if (form === 'new') {
               toast({
                 type: 'add',
-                title: 'Partner added',
-                desc: 'Its Partner Admin can sign in now.',
+                title: 'Partner created',
+                desc: 'Its Partner Admin can sign in now with the password you set.',
               });
               navigate(`/partners/${id}`);
             } else toast({ title: 'Partner saved' });

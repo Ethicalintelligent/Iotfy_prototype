@@ -7,10 +7,17 @@
 // feature and its link to the chosen product. Associate products (on a feature's card) links it to
 // more products at once. "Used By" lists every product linked to a feature; a
 // feature edited here changes for all of them (one record).
+// Edit (bug sheet 12 Dec 2026): each row has its own Actions column with an Edit icon that opens
+// the feature's form in a pop-up at once, instead of only the Edit button on the card under the list.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Chip, MenuSelect, Stack } from '@iotify/ui';
-import { TablePage, useCoreRules, type TablePageConfig } from '@iotify/app-kit';
+import { Button, Chip, IconButton, MenuSelect, Stack } from '@iotify/ui';
+import {
+  RecordFormModal,
+  TablePage,
+  useCoreRules,
+  type TablePageConfig,
+} from '@iotify/app-kit';
 import type { FeaturesRow } from '@iotify/data';
 import { FEATURES } from '../catalogue';
 import { AssociateProductsModal, NewFeatureModal } from './featureForms';
@@ -23,6 +30,7 @@ export function FeaturesPage() {
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [associating, setAssociating] = useState<FeaturesRow | null>(null);
+  const [editing, setEditing] = useState<FeaturesRow | null>(null);
   const [product, setProductState] = useState<string>(() => sessionStorage.getItem(KEY) ?? ALL);
   const setProduct = (v: string) => {
     setProductState(v);
@@ -71,6 +79,20 @@ export function FeaturesPage() {
       const list = usedBy.get(r.id) ?? [];
       return list.length ? list.join(', ') : <span className="ui-muted">No product yet</span>;
     },
+  };
+  // Last column: Edit on the row itself (the row click still opens the feature's card).
+  const actionsColumn = {
+    header: 'Actions',
+    cell: (r: FeaturesRow) => (
+      <IconButton
+        icon="edit"
+        label={`Edit ${r.name ?? r.id}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          setEditing(r);
+        }}
+      />
+    ),
   };
   // On the feature's card: every product it is associated with (edits here apply to all of them).
   const usedByCard = (r: FeaturesRow) => {
@@ -121,13 +143,14 @@ export function FeaturesPage() {
                 },
               },
               usedByColumn,
+              actionsColumn,
             ],
           }
         : {
             ...FEATURES,
             onAdd: () => setAdding(true),
             extra: usedByCard,
-            extraColumns: [usedByColumn],
+            extraColumns: [usedByColumn, actionsColumn],
           },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [picked, assigned, byId, rules, usedBy],
@@ -180,6 +203,21 @@ export function FeaturesPage() {
       )}
       {/* key: a new product starts a fresh list (search and chosen record reset). */}
       <TablePage key={picked || 'all'} config={config} />
+      {editing && (
+        <RecordFormModal
+          key={editing.id}
+          title={`Edit · ${editing.name ?? editing.id}`}
+          config={{
+            table: 'features',
+            fields: FEATURES.fields,
+            check: FEATURES.check,
+            afterSave: FEATURES.afterSave,
+          }}
+          initial={editing}
+          isNew={false}
+          onClose={() => setEditing(null)}
+        />
+      )}
       {associating && (
         <AssociateProductsModal feature={associating} onClose={() => setAssociating(null)} />
       )}

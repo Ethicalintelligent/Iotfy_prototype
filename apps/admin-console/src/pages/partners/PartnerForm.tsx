@@ -3,6 +3,10 @@
 // Partner Admin's sign-in, and saves the partner, its admin and the log rows in one transaction,
 // so the new partner can sign in at once (no second dialog). Edit saves only the changed fields.
 // Everything goes to the partner activity log in the same save.
+// Bug sheet 12 Dec 2026: Add asks the Partner Admin's full sign-in details (name, Login ID, contact
+// number, password; only the PBKDF2 hash is kept, as in Add Partner User) and writes ONE activity
+// row, "Partner created", with the details entered (it wrote "Partner created" with an empty
+// description plus "Partner user created", which showed first and as the Last Activity).
 import { useState } from 'react';
 import { Button, Drawer, FormSection, Note, TextField } from '@iotify/ui';
 import {
@@ -15,14 +19,16 @@ import {
   type DealersRow,
   type UserProfilesRow,
 } from '@iotify/data';
-import { APPS, DEMO_PASSWORD_HASH, userEmail } from '@iotify/auth';
+import { APPS, hashPassword, userEmail } from '@iotify/auth';
 import { FieldInputs, nextId } from '@iotify/app-kit';
 import { usePartnerLog, type LogEntry } from './activity';
 import { INFO_GROUPS, fieldLabel, partnerProblems } from './fields';
-import { roleLabel } from './PartnerUserForm';
 
 const ADMIN_ROLE = 'Dealer Admin';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^\+?[0-9][0-9 ()-]{6,19}$/;
+const MIN_PASSWORD = 8;
+const PASSWORD_HINT = `At least ${MIN_PASSWORD} characters, with a letter and a number.`;
 
 /** Log entries for an edit: one for a status change, one listing the other changed fields. */
 function editEntries(before: DealersRow, changes: Partial<DealersRow>): LogEntry[] {
@@ -68,6 +74,9 @@ export function PartnerFormDrawer({
   );
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
+  const [adminMobile, setAdminMobile] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminConfirm, setAdminConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   // Any change clears the last "Not saved" message; Save checks again.
   const set = (k: keyof DealersRow, v: unknown) => {
@@ -104,6 +113,19 @@ export function PartnerFormDrawer({
       if (!EMAIL.test(login)) out.push('Fill in a valid Login ID (email) for the Partner Admin.');
       const taken = (users.data ?? []).find((u) => userEmail(u).toLowerCase() === login);
       if (taken) out.push(`${login} is already used by ${taken.name}. Use another Login ID.`);
+      if (adminMobile.trim() && !PHONE.test(adminMobile.trim()))
+        out.push(
+          'Partner Admin contact number: digits, spaces, + ( ) - only, 7–20 characters.',
+        );
+      if (!adminPassword) out.push('Set the Partner Admin’s password.');
+      else if (
+        adminPassword.length < MIN_PASSWORD ||
+        !/[A-Za-z]/.test(adminPassword) ||
+        !/[0-9]/.test(adminPassword)
+      )
+        out.push(`Partner Admin password: ${PASSWORD_HINT}`);
+      else if (adminConfirm !== adminPassword)
+        out.push('The Partner Admin passwords do not match.');
       if (!roles.data?.some((r) => r.name === ADMIN_ROLE))
         out.push(`The ${ADMIN_ROLE} role is missing in Roles & Permissions.`);
     }
@@ -127,6 +149,8 @@ export function PartnerFormDrawer({
       }
       const id = nextId('DL', dealers.data ?? []);
       const [userId] = await nextIds('app_user');
+      const now = new Date().toISOString();
+      const mobile = adminMobile.trim() || null;
       const admin: AppUserRow = {
         id: userId,
         public_id: crypto.randomUUID(),
@@ -135,7 +159,10 @@ export function PartnerFormDrawer({
         user_type: 'DEALER',
         dealer_id: id,
         role_id: roles.data!.find((r) => r.name === ADMIN_ROLE)!.id,
-        password_hash: DEMO_PASSWORD_HASH,
+        status: 'ACTIVE',
+        mobile,
+        password_hash: await hashPassword(adminPassword),
+        password_changed_at: now,
       };
       // The Partner Admin's profile, written the same way as Partner Users > Add (PartnerUserForm).
       const [first = '', ...rest] = admin.name!.split(' ');
@@ -143,9 +170,19 @@ export function PartnerFormDrawer({
         user_id: userId,
         first_name: first,
         last_name: rest.join(' ') || null,
+        mobile,
         active: true,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       };
+      // One activity row for the whole creation, with what was entered.
+      const details = [
+        changes.name,
+        changes.reseller_type,
+        changes.contact && `contact ${changes.contact}`,
+        `Partner Admin ${admin.name} (${admin.email})`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
       // The partner code is given by the database (core.dealers_code_seq).
       await batch.mutateAsync({
         upserts: [
@@ -155,13 +192,7 @@ export function PartnerFormDrawer({
           {
             table: 'partner_activity',
             rows: log(id, [
-              { action: 'Partner created', ref_table: 'dealers', ref_id: id },
-              {
-                action: 'Partner user created',
-                description: `${admin.name} (${admin.email}) · ${roleLabel(ADMIN_ROLE)}`,
-                ref_table: 'app_user',
-                ref_id: String(userId),
-              },
+              { action: 'Partner created', description: details, ref_table: 'dealers', ref_id: id },
             ]),
           },
         ],
@@ -241,7 +272,39 @@ export function PartnerFormDrawer({
               setError(null);
               setAdminEmail(v);
             }}
-            hint={`Signs in to the ${APPS.partner.name} with this email. Demo: any password works.`}
+            hint={`Signs in to the ${APPS.partner.name} with this email.`}
+          />
+          <TextField
+            label="Contact Number"
+            type="tel"
+            value={adminMobile}
+            placeholder="e.g. +971 50 123 4567"
+            onChange={(v) => {
+              setError(null);
+              setAdminMobile(v);
+            }}
+          />
+          <span />
+          <TextField
+            label="Password"
+            type="password"
+            required
+            value={adminPassword}
+            hint={`${PASSWORD_HINT} Only a secure hash is stored.`}
+            onChange={(v) => {
+              setError(null);
+              setAdminPassword(v);
+            }}
+          />
+          <TextField
+            label="Confirm Password"
+            type="password"
+            required
+            value={adminConfirm}
+            onChange={(v) => {
+              setError(null);
+              setAdminConfirm(v);
+            }}
           />
         </FormSection>
       )}
