@@ -74,6 +74,8 @@ export interface GridVehicle extends Omit<DemoRecord, 'plate'> {
   home?: [number, number];
   /** Fuel design (8 Dec 2026): today's fuel (shared/fuel.ts, demo) and the vehicle's own price per litre. */
   fuel?: Fuel;
+  /** Yesterday's full fuel day (the Fuel Level chart's "Yesterday", 11 Dec 2026). */
+  fuelYesterday?: Fuel;
   fuelOwnRate?: number | null;
 }
 

@@ -36,6 +36,8 @@ import {
 } from './kit';
 import { fuelAlerts } from '../fuel';
 import { FUEL_ICON } from './FuelSection';
+import { useFuelMonitoring } from '../../shared/fuelAccess';
+import { PUMP_PATHS, fuelBadge } from '../../central/fuel';
 import './popups-details.css';
 import { stTheme } from '../../smart-track/kit';
 
@@ -614,14 +616,33 @@ function Extras({ v }: { v: PV }) {
   );
 }
 
-/** The Tracking pin (34px white, 2.5px status ring inside, picture 26x20), as in the prototype's tkPin. */
-function tkPin(v: PV, img = v.img) {
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Fuel Details (11 Dec 2026, the developer's request): the live label above the pin, as the
+ *  Centralized Tracking map's Live Vehicle Marker: status dot, plate, speed and the tank level badge
+ *  (none without a fuel sensor or a reading). */
+function pinLabel(v: PV, col: string) {
+  const b = fuelBadge(v.fuel);
+  const fuel = b
+    ? `<span class="pp-vlabel__fuel" style="background:${b.bg};color:${b.fg}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PUMP_PATHS}</svg><bdi>${esc(b.pct)}</bdi></span>`
+    : '';
+  return (
+    `<span class="pp-vlabel"><i style="background:${col}"></i><bdi>${esc(v.plate)}</bdi>` +
+    `<span class="pp-vlabel__speed"><bdi>${esc(unitText(v.speed || '0 km/h'))}</bdi></span>${fuel}</span>`
+  );
+}
+
+/** The Tracking pin (34px white, 2.5px status ring inside, picture 26x20), as in the prototype's tkPin;
+ *  `label` adds the live plate / speed / fuel label above it (Fuel Details). */
+function tkPin(v: PV, img = v.img, label = false) {
   const col = st(v.status).dot;
   return L.divIcon({
     className: '',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
     html:
+      (label ? pinLabel(v, col) : '') +
       `<div class="nb-pin nb-pin--tk" style="--ring:${col};--rp:${col}">` +
       '<span class="rp"></span><span class="rp"></span><span class="rp"></span>' +
       `<div class="core">${img ? `<img src="${img}" alt="">` : ''}</div></div>`,
@@ -646,8 +667,10 @@ export function DetailsPopup({
     return ['White', 'Silver', 'Blue'][Math.floor(r() * 3)]!;
   }, [v.plate, v.status]);
   // fuel design: today's fuel events first in the alerts list, then the other alerts
+  // (only for companies with Fuel Monitoring, N005)
+  const fuelOn = useFuelMonitoring();
   const alerts: TopAlert[] = [
-    ...fuelAlertRows(v),
+    ...(fuelOn ? fuelAlertRows(v) : []),
     ...todayAlerts(v).map((a) => ({
       title: pt('details.at.' + a.ty.k),
       desc: pt('details.at.' + a.ty.k + 'D'),
@@ -697,6 +720,7 @@ export function TopRow({
   alerts,
   alertsSub = pt('details.today'),
   emptyText = pt('details.noAlerts'),
+  label = false,
 }: {
   v: PV;
   colour?: string;
@@ -704,6 +728,8 @@ export function TopRow({
   alerts: TopAlert[];
   alertsSub?: string;
   emptyText?: string;
+  /** the live plate / speed / fuel label above the pin (Fuel Details) */
+  label?: boolean;
 }) {
   const c = home(v);
   return (
@@ -728,9 +754,9 @@ export function TopRow({
             style={{ flex: 1, minHeight: 300 }}
             onMap={(m) => {
               if (!m || !c) return; // no position: the map shows the world with its note, no pin
-              const mk = L.marker(c, { icon: tkPin(v) }).addTo(m);
+              const mk = L.marker(c, { icon: tkPin(v, v.img, label) }).addTo(m);
               // the picture with its blank border cut away, as every popup pin
-              if (v.img) trimmed(v.img, (u) => mk.setIcon(tkPin(v, u)));
+              if (v.img) trimmed(v.img, (u) => mk.setIcon(tkPin(v, u, label)));
             }}
           />
         </div>

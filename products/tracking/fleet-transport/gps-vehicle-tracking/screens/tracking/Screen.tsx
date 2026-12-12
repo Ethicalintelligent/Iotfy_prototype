@@ -20,6 +20,7 @@ import { TrackFuelContext } from './fuel';
 import { DemoProvider, operatorNameOf, type Fleet, type FleetVehicle } from './runtime';
 import { VehicleTracking } from './ported/vehicle-kind';
 import { setTimeZone } from './ported/format';
+import { COMPANY_ZONE } from '../shared/time';
 import { useGridRecords } from '../shared/gridExtras';
 import './icons';
 import './tracking.css';
@@ -31,9 +32,9 @@ import './fuel.css';
 // IT-0053: header search 26px, like Grid View and Map View
 import '../shared/header-26.css';
 
-// Times show in the company's time zone, as in the original (its demo company is in Riyadh; Neon
-// has no time zone per company yet).
-setTimeZone('Asia/Riyadh');
+// Times show in the one clock of every page: the user's own computer's time zone (11 Dec 2026, the
+// developer's request; was Asia/Riyadh), so a filter's picked time is the time shown, no hours shifted.
+setTimeZone(COMPANY_ZONE);
 
 /** A user limited to a group sees its sub-groups' vehicles too. */
 function groupScope(

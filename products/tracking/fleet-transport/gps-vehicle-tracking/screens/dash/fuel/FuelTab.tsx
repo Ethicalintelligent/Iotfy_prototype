@@ -18,31 +18,33 @@ import { ft } from './locales';
 const FONT = "'Instrument Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
 const S0: State = {
   f: { ...F0 },
-  cp: '7',
-  op: '7',
-  rp: 'd0',
+  cp: 'y',
+  op: '7', // Fuel vs Odometer starts on Last 7 Days (11 Dec 2026, the developer's request)
+  rp: 'd1',
   thp: 'y',
   drp: 'y',
   idp: 'y',
   tthp: 'y',
   tdrp: 'y',
   tidp: 'y',
+  pfp: 'y',
+  tcp: 'y',
   xd: 0,
-  xs: 0,
+  xs: 1,
   pp: 'y',
   cby: 'veh',
   perf: 'best',
   act: 'all',
   kft: '',
   lft: '',
-  lp: '30',
+  lp: 'y',
   lvm: 'map',
   cft: '',
   vft: '',
   xft: '',
   cm: 'l',
   lvl: 'all',
-  h24d: '24',
+  h24d: 'y',
   dv: null,
   dtab: 'fill',
   full: null,
@@ -128,6 +130,7 @@ export const FuelTab = memo(function FuelTab({
       fuel: data.fuel,
       costOf: data.costOf,
       positions: data.positions,
+      analogFuel: data.analogFuel,
       open: (plate) => set({ dv: plate, dtab: 'fill' }),
       onFull: (k) =>
         setS((o) => ({ ...o, full: k, pp: k === 'cons' ? o.cp : k === 'odo' ? o.op : 'y' })),
@@ -156,7 +159,7 @@ export const FuelTab = memo(function FuelTab({
     [s, saved, model, data, set, setPrice, onNavigate],
   );
 
-  // The tab shows yesterday. Fuel Filled vs Consumed (cp), the open pop-up (pp) and the loss card
+  // Every widget on the tab starts on Yesterday except Fuel vs Odometer, which starts on Last 7 Days (11 Dec 2026, the developer's requests). The tab shows yesterday. Fuel Filled vs Consumed (cp), the open pop-up (pp) and the loss card
   // (lp) and Fuel vs Odometer (op) each have their own period; vehicle details opened from a pop-up follow that pop-up.
   const views = useMemo(() => {
     const base = computeView('y', ctx);
@@ -195,9 +198,12 @@ export const FuelTab = memo(function FuelTab({
       tTheft: viewOf(s.tthp),
       tDrain: viewOf(s.tdrp),
       tIdle: viewOf(s.tidp),
+      // Vehicle Fuel Performance and Top Fuel Consumption: own periods (11 Dec 2026).
+      perf: viewOf(s.pfp),
+      top: viewOf(s.tcp),
     };
     return { base, card, pop, loss, odo, six };
-  }, [ctx, s.cp, s.pp, s.lp, s.op, s.thp, s.drp, s.idp, s.tthp, s.tdrp, s.tidp]);
+  }, [ctx, s.cp, s.pp, s.lp, s.op, s.thp, s.drp, s.idp, s.tthp, s.tdrp, s.tidp, s.pfp, s.tcp]);
 
   // Esc closes the vehicle details first, then the View all pop-up (the price pop-up handles its own).
   const sRef = useRef(s);
@@ -224,7 +230,7 @@ export const FuelTab = memo(function FuelTab({
     el?.focus({ preventScroll: true });
   }, [s.full]);
 
-  const { base, card, pop, loss, odo, six } = views;
+  const { base, pop, loss, odo, six } = views;
   const overlay = (
     <>
       {pop.fullPanel}
@@ -270,19 +276,23 @@ export const FuelTab = memo(function FuelTab({
           {base.vAlertSum}
           {base.vBands}
         </div>
+        {/* 11 Dec 2026 (the developer's approved design): Fuel Consumption & Refuelling replaces
+            Fuel Consumption · Last 24 Hours | Fuel Filled vs Consumed. The developer's layout (11 Dec):
+            Fuel Consumption & Refuelling | Fuel vs Odometer (50 / 50), then Fuel Cost by Day on the
+            left half with the right half left empty. */}
         <div className="g64 g55">
           {base.vH24}
-          {card.vConsumption}
+          {odo.vOdo}
         </div>
         <div className="g64 g55">
           {base.vCost}
-          {odo.vOdo}
+          <div aria-hidden="true" />
         </div>
         {/* 11 Dec 2026, the developer's requests: Vehicle Fuel Performance | Top Fuel Consumption in
             one row, then Fuel Theft | Fuel Drain | Idle Fuel, then their three Top 10 cards. */}
         <div className="g64 g55">
-          {base.vPerf}
-          {base.vBreak}
+          {six.perf.vPerf}
+          {six.top.vBreak}
         </div>
         <div className="g3">
           {six.theft.vTheft}

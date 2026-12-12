@@ -252,6 +252,8 @@ const FUEL_SENSORS: Record<string, string[]> = {
 // The Fuel Monitoring block: these fields plus Device Manufacturer / Model (after Fuel Sensor
 // Type) and Calibrate Fuel (switch and calibration matrix). The thresholds and the reporting
 // interval were removed on 8 Dec 2026 and put back on 10 Dec 2026 (the developer's requests).
+// Fuel level threshold (%) removed again on 11 Dec 2026 (the developer's request); a stored
+// value stays in asset_info.fuelMonitoring.
 const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: string }[] = [
   {
     key: 'sensorType',
@@ -260,7 +262,6 @@ const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: stri
   },
   { key: 'sensorId', label: 'Fuel sensor ID' },
   { key: 'tankShape', label: 'Fuel tank shape / type', options: TANK_SHAPES },
-  { key: 'levelThreshold', label: 'Fuel level threshold (%)', unit: '%' },
   { key: 'theftThreshold', label: 'Fuel theft detection threshold (L)', unit: 'L' },
   { key: 'refuelThreshold', label: 'Refuelling detection threshold (L)', unit: 'L' },
   {

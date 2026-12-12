@@ -258,9 +258,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 0;
+  /* the card ends with the Driver row since its action buttons were removed (11 Dec 2026): no bottom line */
+  padding: 8px 0 0;
   border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
 }
 .st-map .vh-mapview .vh-mapview__pickedline {
   display: flex;
@@ -311,20 +311,6 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-}
-.st-map .vh-mapview .vh-mapview__pickedbtns {
-  display: grid;
-  /* each button as wide as its label, the spare width shared out, so the three always fit in the card */
-  grid-template-columns: auto auto auto;
-  gap: 6px;
-}
-.st-map .vh-mapview .vh-mapview__pickedbtns .td-btn {
-  min-width: 0;
-  min-height: var(--control-sm);
-  padding: 0 6px;
-  gap: 5px;
-  font-size: var(--fs-sm);
-  letter-spacing: normal;
 }
 
 /* Capitalization standard (Heeba, 10 Dec 2026): labels and headings show as written (sentence case or

@@ -55,7 +55,9 @@ export function ProductApp({ product }: { product: NodesRow }) {
   }, [ns]);
   const label = (key: string, english: string) =>
     ns ? tr(ns, 'menu.' + key, { defaultValue: english }) : english;
-  const menu = productMenu(spec, { fleet }).map((sec) => ({
+  // menu items that need an add-on the company does not have are hidden (spec.menuNeeds)
+  const owned = useMemo(() => rules?.companyProducts(company) ?? new Set<string>(), [rules, company]);
+  const menu = productMenu(spec, { fleet, has: (id) => owned.has(id) }).map((sec) => ({
     ...sec,
     items: sec.items.map((it) => ({ ...it, label: label(it.key, it.label) })),
   }));

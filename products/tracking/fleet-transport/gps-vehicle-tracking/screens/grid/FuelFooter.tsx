@@ -9,14 +9,18 @@ import { NS } from './locales';
 export function FuelFooter({
   rates,
   onEdit,
+  show = true,
   children,
 }: {
   rates: FuelRate[];
+  /** false = the company has no Fuel Monitoring (N005): only the pager, as before the fuel design */
+  show?: boolean;
   onEdit: () => void;
   /** the pager */
   children: ReactNode;
 }) {
   const t = useT(NS);
+  if (!show) return <>{children}</>;
   return (
     <div className="eit-gfoot">
       <span className="eit-gfoot__l">

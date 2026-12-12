@@ -55,6 +55,11 @@ export interface ProductSpec {
    */
   flatMenu?: boolean;
   /**
+   * Menu items that need an add-on: menu key → product id (core.nodes). The item shows only when the
+   * company has that product (an active subscription, @iotify/core `companyProducts`). Editions inherit it.
+   */
+  menuNeeds?: Record<string, string>;
+  /**
    * The product offers English and Arabic (right to left): the header language switcher and
    * Application Settings › Language show, and the menu and page titles are read from this
    * translation namespace (`menu.<key>`, falling back to the English label). Omit: English only.

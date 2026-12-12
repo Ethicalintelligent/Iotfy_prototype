@@ -255,12 +255,13 @@ export const Stats = ({ list }: { list: Stat[] }) => (
     ))}
   </div>
 );
-export const Mini = ({ list }: { list: [ReactNode, ReactNode, string?][] }) => (
-  <div className="mini">
+/** `box`: each figure in its own small card (Fuel Theft / Fuel Drain / Idle Fuel, 11 Dec 2026). */
+export const Mini = ({ list, box }: { list: [ReactNode, ReactNode, string?][]; box?: boolean }) => (
+  <div className={box ? 'mini mini--box' : 'mini'}>
     {list.map(([l, v, c], i) => (
       <div key={i}>
         <b style={c ? { color: c } : undefined}>{v}</b>
-        <span>{l}</span>
+        <span title={box && typeof l === 'string' ? l : undefined}>{l}</span>
       </div>
     ))}
   </div>
@@ -508,6 +509,56 @@ export function CTip({ at }: { at: TipAt }) {
     document.body,
   );
 }
+/** A chart's text tooltip ("22:00 – 24:00 · Fuel stolen: 24 L (Diesel 10 L · Petrol 14 L)") shown in the
+ *  dark chart tooltip (CTip): the time / day as its header, then the label and value, then the split.
+ *  Every Fuel tab chart uses this one look (11 Dec 2026, the developer's request). */
+export function tipHtml(text: string): ReactNode {
+  let head = '';
+  let rest = text;
+  const i = text.indexOf(' · ');
+  if (i > 0 && !text.slice(0, i).includes(': ')) {
+    head = text.slice(0, i);
+    rest = text.slice(i + 3);
+  }
+  let parts: string[] = [];
+  const m = rest.match(/^(.*?) \((.*)\)$/);
+  // a split names its parts ("Diesel 10 L · Petrol 14 L"); a bare "(60%)" stays with the value
+  if (m && /[^\d\s.,%()+-]/.test(m[2]!)) {
+    rest = m[1]!;
+    parts = m[2]!.split(' · ');
+  }
+  const row = (x: string, k: number) => {
+    const j = x.indexOf(': ');
+    return (
+      <div key={k} className="ct1r ctx">
+        {j > 0 ? (
+          <>
+            <span>{x.slice(0, j)}</span>
+            <b>{x.slice(j + 2)}</b>
+          </>
+        ) : (
+          <span>{x}</span>
+        )}
+      </div>
+    );
+  };
+  return (
+    <>
+      {head && (
+        <div className="ct1">
+          <span>{head}</span>
+        </div>
+      )}
+      {rest.split(' · ').map(row)}
+      {parts.length > 0 && <div className="ct2 ctxs">{parts.map((x, k) => row(x, k))}</div>}
+    </>
+  );
+}
+/** Mouse handlers that show `html` in the dark chart tooltip. */
+const tipOn = (onTip: (t: TipAt) => void, html: ReactNode) => ({
+  onMouseEnter: (e: { currentTarget: Element }) => onTip({ el: e.currentTarget as HTMLElement, html }),
+  onMouseLeave: () => onTip(null),
+});
 export interface BarGroup {
   label: string;
   bold?: boolean;
@@ -517,16 +568,8 @@ export interface BarGroup {
 /** A bar, or a bar split into stacked parts (first part at the bottom) with a 2px gap. */
 function BarFill({ b, top, onTip }: { b: Bar; top: number; onTip: (t: TipAt) => void }) {
   const segs = b.segs?.filter((x) => x.v > 0);
-  const tt = b.html
-    ? {
-        className: 'bfl',
-        'aria-label': b.tip || '',
-        onMouseEnter: (e: { currentTarget: HTMLElement }) => onTip({ el: e.currentTarget, html: b.html }),
-        onMouseLeave: () => onTip(null),
-      }
-    : b.tip
-      ? { className: 'bfl', title: b.tip }
-      : {};
+  const html = b.html ?? (b.tip ? tipHtml(b.tip) : null);
+  const tt = html ? { className: 'bfl', 'aria-label': b.tip || '', ...tipOn(onTip, html) } : {};
   if (!segs)
     return (
       <div
@@ -668,7 +711,8 @@ export function BarChart({
                 : { overflow: 'hidden', textOverflow: 'ellipsis' }),
             }}
           >
-            {many && i % 3 && i !== groups.length - 1 ? ' ' : g.label}
+            {/* Every third label and the last; a third label 1–2 steps before the last is left out (11 Dec 2026). */}
+            {many && i !== groups.length - 1 && (i % 3 || groups.length - 1 - i < 3) ? ' ' : g.label}
           </div>
         ))}
       </div>
@@ -702,6 +746,7 @@ export function Donut({
 }) {
   const R = 46;
   const C = 2 * Math.PI * R;
+  const [tip, setTip] = useState<TipAt>(null);
   const live = segs.filter((x) => x.v > 0);
   const tot = sum(live, (x) => x.v) || 1;
   const gap = live.length > 1 ? 2.5 : 0;
@@ -740,9 +785,16 @@ export function Donut({
     </linearGradient>
   ));
   const paths = arcs.map((a) => (
-    <path key={a.i} d={a.d} fill="none" stroke={`url(#${key + a.i})`} strokeWidth="15" style={{ cursor: 'default' }}>
-      <title>{a.x.t || a.x.l + ': ' + a.x.v}</title>
-    </path>
+    <path
+      key={a.i}
+      d={a.d}
+      fill="none"
+      stroke={`url(#${key + a.i})`}
+      strokeWidth="15"
+      style={{ cursor: 'default' }}
+      aria-label={a.x.t || a.x.l + ': ' + a.x.v}
+      {...tipOn(setTip, tipHtml(a.x.t || a.x.l + ': ' + a.x.v))}
+    />
   ));
   const txt = lab ? (
     <>
@@ -770,6 +822,7 @@ export function Donut({
         <defs>{grads}</defs>
         {paths}
         {txt}
+        <CTip at={tip} />
       </svg>
     );
   // glass: frosted rim, soft shadow under the ring, shine across the top, thin white edges, raised
@@ -858,6 +911,7 @@ export function Donut({
           </text>
         ))}
       {txt}
+      <CTip at={tip} />
     </svg>
   );
 }
@@ -967,6 +1021,7 @@ export function FtLegend({
 
 /** Yesterday's tank level line with fillings and losses (Vehicle-wise fuel activity). */
 export function Spark({ f }: { f: FuelRecord }) {
+  const [tip, setTip] = useState<TipAt>(null);
   const W = 600;
   const H = 30;
   const n = f.series.length;
@@ -1007,12 +1062,13 @@ export function Spark({ f }: { f: FuelRecord }) {
             strokeWidth="1.5"
             strokeDasharray="3 2"
             vectorEffect="non-scaling-stroke"
-          >
-            <title>
-              {ft(e.kind === 'refuel' ? 'spark.filling' : 'spark.loss', { l: e.litres, t: locTime(hhmm(e.t)) })}
-            </title>
-          </line>
+            {...tipOn(
+              setTip,
+              tipHtml(ft(e.kind === 'refuel' ? 'spark.filling' : 'spark.loss', { l: e.litres, t: locTime(hhmm(e.t)) })),
+            )}
+          />
         ))}
+      <CTip at={tip} />
     </svg>
   );
 }

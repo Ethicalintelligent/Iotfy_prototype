@@ -23,6 +23,7 @@ import { gt } from './locales';
 import '../map/map.css';
 import '../map/map.fix.css';
 import '../map/icons';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 
 export interface TrackingFilterState {
   applied: Applied;
@@ -110,6 +111,8 @@ export function TrackingFilter({
   onReset: () => void;
   onClose: () => void;
 }) {
+  // the Fuel sensor and Fuel level chips only for companies with Fuel Monitoring (N005)
+  const fuelOn = useFuelMonitoring();
   const person = (id: string, label: string, icon: string, values: string[], placeholder: string): FilterField => ({
     id,
     label,
@@ -157,7 +160,7 @@ export function TrackingFilter({
         anchor={anchor}
         section={() => anchor.current}
         placeAt={placeAt}
-        extras={{ applied: state.extras, geofences, fuel: true }}
+        extras={{ applied: state.extras, geofences, fuel: fuelOn }}
         onApply={(f, s, x) => onApply({ applied: f, extras: x }, s as StatusChoice)}
         onReset={onReset}
         onClose={onClose}

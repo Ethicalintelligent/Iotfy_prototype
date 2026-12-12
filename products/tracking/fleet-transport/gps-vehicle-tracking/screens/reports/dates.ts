@@ -1,10 +1,10 @@
-// Day and time helpers of the original Reports page: days are "yyyy-mm-dd" strings in the
-// company's time zone (Sample Company A: Asia/Riyadh, as in the original's demo company).
+// Day and time helpers of the original Reports page: days are "yyyy-mm-dd" strings in the one clock of
+// every page, the user's own computer's time zone (`COMPANY_ZONE` in shared/time.ts; 11 Dec 2026, was Asia/Riyadh).
 import { activeLanguage } from '@iotify/ui';
-import { fmtDate, fmtIsoDate } from '../shared/time';
+import { COMPANY_ZONE, fmtDate, fmtIsoDate } from '../shared/time';
 import { rt } from './locales';
 
-export const ZONE = 'Asia/Riyadh';
+export const ZONE = COMPANY_ZONE;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const partsFmt = new Intl.DateTimeFormat('en-GB', {

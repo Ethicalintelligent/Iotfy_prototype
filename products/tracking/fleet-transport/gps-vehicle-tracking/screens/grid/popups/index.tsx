@@ -22,6 +22,7 @@ import { NearbyPopup } from './Nearby';
 import { ReportPopup } from './Report';
 import { SettingsPopup } from './Settings';
 import { ToastHost, toPV, type PV } from './kit';
+import { useFuelMonitoring } from '../../shared/fuelAccess';
 
 export type { PopupKind } from './Frame';
 export { NAV as POPUP_ACTIONS, ActionIcon as PopupActionIcon } from './Frame';
@@ -66,6 +67,8 @@ export function VehiclePopups({
   onOpen: (o: OpenPopup) => void;
   onClose: () => void;
 }) {
+  // Fuel Details only for companies with Fuel Monitoring (N005); otherwise it opens Vehicle details
+  const fuelOn = useFuelMonitoring();
   const all = useMemo(() => vehicles.map(toPV), [vehicles]);
   const everyone = useMemo(() => fleet.map(toPV), [fleet]);
   const nav = useCallback(
@@ -76,7 +79,8 @@ export function VehiclePopups({
   if (!open) return null;
   const v = all.find((x) => x.id === open.id) ?? everyone.find((x) => x.id === open.id);
   if (!v) return null;
-  const tab = tabOf(open);
+  const asked = tabOf(open);
+  const tab: PopupKind = asked === 'fuel' && !fuelOn ? 'details' : asked;
   const key = tab + ':' + v.id;
   let popup;
   switch (tab) {

@@ -21,6 +21,7 @@ import './popups-frame.css';
 import '../rtl.fix.css';
 import { gt } from '../locales';
 import { pt } from './locales';
+import { useFuelMonitoring } from '../../shared/fuelAccess';
 // the themed dropdowns' look and Grid's portal for their menus, wherever a popup opens (9 Dec 2026)
 import '../dropdown.css';
 
@@ -211,6 +212,8 @@ function FrameContent({
   anim,
 }: FrameProps & { tab: PopupKind; anim: boolean }) {
   const v = navV ?? head;
+  // Fuel details only for companies with Fuel Monitoring (N005)
+  const fuelOn = useFuelMonitoring();
   // the switch animation runs once; the class is dropped when it ends (prototype pp-bin / pp-hin)
   const [bin, setBin] = useState(anim);
   const hin = anim ? ' pp-hin' : '';
@@ -230,7 +233,7 @@ function FrameContent({
           <div className={'pp-hplay' + (playClass ? ' ' + playClass : '') + hin}>{play}</div>
         )}
         <div className="pp-nav" role="tablist" aria-label={pt('kit.vehicleActions')}>
-          {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k]) => {
+          {NAV.filter(([k]) => (k !== 'immob' || head.immob) && (k !== 'fuel' || fuelOn)).map(([k]) => {
             const label = navText(k);
             return (
             <button

@@ -9,6 +9,7 @@ import { operatorText, statusText, type GridVehicle } from './model';
 import { ActionIcon, type PopupKind } from './popups/Frame';
 import { BACK_CATEGORIES, backTiles, type BackCategory } from './cardBack';
 import { fuelFg, fuelText } from './fuel';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 import './card-back.css';
 import './rtl.fix.css';
 import { gt, NS, unitText, valueText } from './locales';
@@ -22,7 +23,8 @@ export interface CardAction {
   kind: PopupKind;
   danger?: boolean;
 }
-export function actionsOf(v: GridVehicle): CardAction[] {
+/** `fuel` = the company has Fuel Monitoring (N005); without it there is no Fuel details action. */
+export function actionsOf(v: GridVehicle, fuel = true): CardAction[] {
   const list: CardAction[] = [
     { label: 'Vehicle details', icon: 'details', kind: 'details' },
     // design of 10 Dec 2026: Fuel details, second, right after Vehicle details
@@ -33,6 +35,7 @@ export function actionsOf(v: GridVehicle): CardAction[] {
     { label: 'Nearby vehicles', icon: 'nearby', kind: 'nearby' },
     { label: 'Vehicle report', icon: 'report', kind: 'report' },
   ];
+  if (!fuel) list.splice(1, 1);
   if (v.immobilizer) list.push({ label: 'Immobilizer', icon: 'immob', kind: 'immob', danger: true });
   list.push({ label: 'Settings', icon: 'settings', kind: 'settings' });
   return list;
@@ -207,6 +210,7 @@ function CardFront({
 }) {
   const t = useT(NS);
   const v = look.vehicle;
+  const fuelOn = useFuelMonitoring();
   return (
     <>
       <div style={{ position: 'relative', height: 126 }}>
@@ -413,7 +417,7 @@ function CardFront({
         }}
       >
         <DateTab look={look} inRow />
-        {actionsOf(v).map((a) => (
+        {actionsOf(v, fuelOn).map((a) => (
           <button
             key={a.label}
             type="button"

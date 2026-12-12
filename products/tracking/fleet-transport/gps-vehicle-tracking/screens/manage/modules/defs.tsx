@@ -30,8 +30,8 @@ const VEHICLE_LISTS = {
   ],
   colors: ['White', 'Black', 'Silver', 'Grey', 'Red', 'Blue', 'Green', 'Yellow', 'Orange', 'Brown'],
   ownership: ['Owned', 'Leased', 'Rented', 'Contractor'],
-  // One fuel type (fuel design of 10 Dec 2026, 16:22).
-  fuelTypes: ['Fuel'],
+  // One fuel type: Diesel (the developer's request of 11 Dec 2026; was "Fuel" from the fuel design).
+  fuelTypes: ['Diesel'],
   trackingTypes: ['Tracking', 'Tracking + Dashcam', 'Tracking + Waste', 'Dashcam'],
   makes: [
     'Tata',
@@ -98,9 +98,15 @@ const PHONE_HINT = () => t('defs.hint.phone');
 /** What the vehicle form needs from outside: the device catalogue. */
 export interface ModuleServices {
   catalogue: Catalogue;
+  /**
+   * The company has Fuel Monitoring (N005): every Fuel field is mandatory. false (Vehicle Solution
+   * only): only Type of Fuel and Fuel Tank Capacity are mandatory, the other Fuel fields optional.
+   */
+  fuelMonitoring?: boolean;
 }
 
 export function buildModules(s: ModuleServices): ModuleDef[] {
+  const fuel = s.fuelMonitoring !== false;
   const vehicle: ModuleDef = {
     id: 'vehicle',
     label: t('defs.f.vehicle'),
@@ -322,9 +328,9 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             list: 'fuelTypes',
             required: true,
             placeholder: t('defs.ph.selectFuelType'),
-            // Always "Fuel" and greyed out: greyed out since the developer's request of 10 Dec 2026
-            // (then Diesel); one fuel type "Fuel" since the fuel design of 10 Dec 2026, 16:22.
-            fixed: 'Fuel',
+            // Always "Diesel" and greyed out (the developer's request of 11 Dec 2026; was "Fuel" from
+            // the fuel design of 10 Dec 2026, 16:22).
+            fixed: 'Diesel',
           },
           {
             key: 'fuelCapacity',
@@ -340,8 +346,9 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             key: 'mileage',
             label: t('defs.f.mileageKmL'),
             type: 'number',
-            required: true,
-            requiredIf: notElectric,
+            // mandatory only with Fuel Monitoring (N005)
+            required: fuel,
+            ...(fuel ? { requiredIf: notElectric } : {}),
             placeholder: '0',
             inputMode: 'decimal',
           },
@@ -349,7 +356,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             key: 'oilTankCapacity',
             label: t('defs.f.oilCapacityLitre'),
             type: 'number',
-            required: true,
+            required: fuel,
             placeholder: '0',
             inputMode: 'decimal',
           },
@@ -357,7 +364,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             key: 'costPerLiter',
             label: t('defs.f.costLiter'),
             type: 'number',
-            required: true,
+            required: fuel,
             placeholder: '0.00',
             inputMode: 'decimal',
           },

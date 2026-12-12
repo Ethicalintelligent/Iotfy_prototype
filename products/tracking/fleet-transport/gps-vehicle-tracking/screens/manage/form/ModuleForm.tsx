@@ -107,7 +107,7 @@ export function ModuleForm({
   const m = moduleById(modules, moduleId);
   const formId = `td-form-${m.id}-${level}`;
   // The record as it was when the form opened (Reset goes back to it).
-  // Fields with a fixed value (e.g. Type of Fuel = Fuel) always start on it, new or edited.
+  // Fields with a fixed value (e.g. Type of Fuel = Diesel) always start on it, new or edited.
   const [initial] = useState<Values>(() => ({
     ...m.empty?.(),
     ...(id ? source.get(m.id, id) : {}),

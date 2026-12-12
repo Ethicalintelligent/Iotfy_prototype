@@ -108,12 +108,20 @@ const ICON: Record<string, IconName> = {
   cash: 'pricing',
 };
 
-/** Rail sections for a product app. */
-export function productMenu(spec: ProductSpec, opts: { fleet?: boolean } = {}): RailSection[] {
+/**
+ * Rail sections for a product app. `has` (the company's products) hides the items of `spec.menuNeeds`
+ * whose add-on the company does not have; without `has` every item shows.
+ */
+export function productMenu(
+  spec: ProductSpec,
+  opts: { fleet?: boolean; has?: (productId: string) => boolean } = {},
+): RailSection[] {
+  const needs = spec.menuNeeds ?? {};
+  const shown = ([key]: [string, string]) => !needs[key] || !opts.has || opts.has(needs[key]!);
   const sections = spec.menu.map(([heading, items], i) => ({
     heading,
     items: [
-      ...items.map(([key, label]) => ({
+      ...items.filter(shown).map(([key, label]) => ({
         key,
         label,
         icon: spec.icons?.[key] ?? ICON[key] ?? ('lookups' as IconName),

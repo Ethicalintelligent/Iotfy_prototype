@@ -6,7 +6,7 @@
 // One price per region (one fuel type, "Fuel"). The prices are the shared region price table
 // (screens/shared/fuel.ts, also edited in Grid View › Avg fuel price › Edit): a demo setting kept
 // in this browser until it has a Neon table (the developer kept browser storage on 10 Dec 2026).
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
 import { activeLanguage, tr } from '@iotify/ui';
 import { Icon, SmartTrackPage } from '../smart-track/kit';
@@ -28,6 +28,7 @@ import '../manage/manage.fix.css';
 import './fuelpricing.css';
 import { NS } from './locales';
 import { monthShort } from '../shared/time';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 
 const t = (key: string, opts?: Record<string, unknown>) => tr(NS, key, opts);
 /** The country as shown (one country: Saudi Arabia). */
@@ -66,7 +67,20 @@ interface Draft {
 }
 type Errors = Partial<Record<'region' | 'rate' | 'from', string>>;
 
-export default function FuelPricingScreen({ readOnly }: ScreenContext) {
+/**
+ * Fuel Pricing is part of Fuel Monitoring (N005): the menu hides it for other companies
+ * (spec.menuNeeds), and its address opens the Dashboard instead.
+ */
+export default function FuelPricingScreen(ctx: ScreenContext) {
+  const fuelOn = useFuelMonitoring(ctx.companyId);
+  const { onNavigate } = ctx;
+  useEffect(() => {
+    if (!fuelOn) onNavigate?.('dash');
+  }, [fuelOn, onNavigate]);
+  return fuelOn ? <FuelPricingPage {...ctx} /> : null;
+}
+
+function FuelPricingPage({ readOnly }: ScreenContext) {
   const rates = useFuelRates();
   const toast = useToast(2200);
   const [open, setOpen] = useState<{ mode: Mode; i: number | null } | null>(null);

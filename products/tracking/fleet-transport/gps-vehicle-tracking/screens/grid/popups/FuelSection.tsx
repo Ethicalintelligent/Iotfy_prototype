@@ -3,12 +3,15 @@
 // cost from the vehicle's own or its region's price), today's level chart, last 6 days, today's fuel events and
 // the sensor (9 Dec 17:03 design layout: level card + six figure cards, chart | events, history | sensor). Figures are the shared fuel demo data (screens/shared/fuel.ts), labelled demo below the popup.
 // The heading uses the popup's own section heading (IT-0055 "one heading style"); the body is the design's.
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { SAR, fuelCost, fuelStatusLabel, fuelTypeLabel, regionLabel, type FuelRate } from '../../shared/fuel';
 import { unitText } from '../locales';
 import { pt } from './locales';
-import { FuelChart, TONE } from '../fuel';
+import { FuelChart, LEVEL_PERIODS, TONE, type LevelPeriod } from '../fuel';
+import { OptionPick } from './dash';
 import { FuelAlertSummary } from './FuelAlertSummary';
+import { FuelActivityTimeline, FuelUseOverview } from './FuelActivity';
+import { stTheme } from '../../smart-track/kit';
 import { FuelTrends } from './FuelTrends';
 import { I, SectionHead, type PV } from './kit';
 
@@ -75,6 +78,8 @@ function Pill({ bg, fg, text }: { bg: string; fg: string; text: string }) {
 
 export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
   const fu = v.fuel;
+  // Fuel Level chart period (11 Dec 2026, the developer's request: the Dashboard widgets' filter)
+  const [lvP, setLvP] = useState<LevelPeriod>('today');
   if (!fu) return null;
   const icon = <I d={FUEL_ICON} size={16} />;
   if (!fu.hasSensor)
@@ -201,6 +206,14 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
   // Today (full width), Fuel vs Odometer | Average Fleet Mileage.
   return (
     <>
+      {/* 11 Dec 2026 (the developer's request): Vehicle Details' Activity Timeline | Odometer Overview with
+          fuel data only, first under the top row (FuelActivity.tsx) */}
+      <div className="st-dash pp-dash fd-vt" data-st="" data-theme={stTheme()}>
+        <div className="pp-dash-grid">
+          <FuelActivityTimeline v={v} f={fu} />
+          <FuelUseOverview f={fu} />
+        </div>
+      </div>
       {/* 10 Dec 2026 (the developer's request): Fuel Alert Summary | Fuel History right under the top row (11 Dec: switched) */}
       <div className="fd-row fd-row--two">
         <FuelAlertSummary f={fu} />
@@ -388,7 +401,7 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
             icon={<I d={SM.chart} size={16} />}
             tone="green"
             title={pt('fuel.levelTitle')}
-            sub={pt('fuel.levelSub')}
+            sub={pt(lvP === 'today' ? 'fuel.levelSub' : lvP === 'yesterday' ? 'fuel.levelSubYesterday' : 'fuel.levelSubDays')}
             extra={
           <div style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             <span style={legend}>
@@ -403,6 +416,14 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
               <span style={{ width: 14, borderTop: '2px dashed #E1181B' }} />
               {pt('fuel.lowLeg')}
             </span>
+            <div className="pp-vt" style={{ position: 'relative', flex: 'none' }}>
+              <OptionPick
+                value={lvP}
+                options={LEVEL_PERIODS.map((p) => [p, pt('dash.' + p)] as [LevelPeriod, string])}
+                onPick={setLvP}
+                label={pt('fuel.levelPeriod')}
+              />
+            </div>
           </div>
             }
           />
@@ -416,12 +437,12 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
               padding: '8px 8px 4px',
             }}
           >
-            {nd ? null : <FuelChart f={fu} />}
+            {nd ? null : <FuelChart f={fu} y={v.fuelYesterday?.hasSensor ? v.fuelYesterday : undefined} period={lvP} />}
           </div>
         </section>
       </div>
       {/* 9 Dec 16:01 design: Fuel vs Odometer | Average Fleet Mileage */}
-      <FuelTrends fu={fu} odometer={v.odometer} />
+      <FuelTrends fu={fu} odometer={v.odometer} rate={c.rate} />
     </>
   );
 }

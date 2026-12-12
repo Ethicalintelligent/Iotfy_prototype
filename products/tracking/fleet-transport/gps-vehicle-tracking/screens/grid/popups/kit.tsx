@@ -274,6 +274,7 @@ export interface PV {
   home?: [number, number];
   /** fuel design (8 Dec 2026): today's fuel (demo) and the vehicle's own price per litre (Grid View only) */
   fuel?: GridVehicle['fuel'];
+  fuelYesterday?: GridVehicle['fuel'];
   fuelOwnRate?: number | null;
 }
 export function toPV(v: GridVehicle): PV {
@@ -305,6 +306,7 @@ export function toPV(v: GridVehicle): PV {
     updatedAt: v.updatedAt,
     home: v.home,
     fuel: v.fuel,
+    fuelYesterday: v.fuelYesterday,
     fuelOwnRate: v.fuelOwnRate,
   };
 }

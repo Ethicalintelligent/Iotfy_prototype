@@ -1,10 +1,10 @@
-// Date helpers of the original Alerts page: days and times are shown in the company's time zone.
-// Demo company uses Asia/Kolkata (IST, UTC+5:30) to match the Grid View's browser-local timestamps.
-import { fmtIsoDate } from '../shared/time';
+// Date helpers of the original Alerts page: days and times are shown in the one clock of every page, the
+// user's own computer's time zone (`COMPANY_ZONE` in shared/time.ts; 11 Dec 2026, was Asia/Kolkata).
+import { COMPANY_ZONE, fmtIsoDate } from '../shared/time';
 import { tr } from '@iotify/ui';
 import { NS } from './locales';
 
-export const ZONE = 'Asia/Kolkata';
+export const ZONE = COMPANY_ZONE;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

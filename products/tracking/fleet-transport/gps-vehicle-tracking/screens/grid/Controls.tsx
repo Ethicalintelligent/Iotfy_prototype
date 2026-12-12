@@ -9,6 +9,7 @@ import { useT } from '@iotify/ui';
 import { Icon } from './icons';
 import { NS } from './locales';
 import { GRAD, SORTS, type SortKey } from './model';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 
 export type Menu = 'search' | 'sort' | 'filter' | null;
 
@@ -249,6 +250,8 @@ export function ViewControls({
   onView,
 }: ViewControlsProps) {
   const t = useT(NS);
+  // 'Fuel level' sort only for companies with Fuel Monitoring (N005)
+  const fuelOn = useFuelMonitoring();
   const filterOn = menu === 'filter' || activeCount > 0;
   const sortOpen = menu === 'sort';
   const sortOn = sortOpen || sort !== 'no';
@@ -340,7 +343,7 @@ export function ViewControls({
             <Backdrop onClose={() => onMenu(null)} />
             <div role="listbox" aria-label={t('controls.sortBy')} style={{ ...POPUP, insetInlineEnd: 0, width: 200 }}>
               <span style={POPUP_TITLE}>{t('controls.sortBy')}</span>
-              {SORTS.map(([k]) => {
+              {SORTS.filter(([k]) => fuelOn || k !== 'fuel').map(([k]) => {
                 const label = t('sort.' + k);
                 const on = sort === k;
                 return (

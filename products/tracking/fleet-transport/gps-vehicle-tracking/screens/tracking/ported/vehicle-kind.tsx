@@ -14,7 +14,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../icon';
-import { FuelTag, fuelTile, listFuel, useFleetFuel } from '../fuel';
+import { FuelTag, fuelTile, listFuel, useFleetFuel, useTrackFuelOn } from '../fuel';
 import { api, useCan, useGroups, useOperators, useTelemetry, useVehicles } from '../runtime';
 import {
   VEHICLE_PROFILE,
@@ -782,6 +782,8 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
     l = useRef<any>(a);
   l.current = a;
   // Fuel (8 Dec 2026): each vehicle's demo fuel (Screen.tsx), for the list's fuel tag and Low fuel chip.
+  // only for companies with Fuel Monitoring (N005): fuel field, fuel tag and Low fuel chip
+  const fuelOn = useTrackFuelOn();
   const fuelAll = useFleetFuel(),
     fuelRef = useRef<any>(fuelAll);
   fuelRef.current = fuelAll;
@@ -939,11 +941,15 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
               icon: 'Milestone',
               value: formatKm(odometerOf(l.current.get(O.id), s.get(O.id)?.odometerKm)),
             },
-            {
-              label: 'Fuel',
-              icon: 'Fuel',
-              value: fuelTile(fuelOf(O.id)).text,
-            },
+            ...(fuelOn
+              ? [
+                  {
+                    label: 'Fuel',
+                    icon: 'Fuel',
+                    value: fuelTile(fuelOf(O.id)).text,
+                  },
+                ]
+              : []),
             ...doorFields(l.current.get(O.id), O.position?.ignition ?? null),
           ];
         },
@@ -952,7 +958,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           return createElement(
             Fragment,
             null,
-            createElement(FuelTag, { f: fuelOf(O.id) }),
+            fuelOn ? createElement(FuelTag, { f: fuelOf(O.id) }) : null,
             createElement(MiniChips, {
               t: l.current.get(O.id),
               ignition: O.position?.ignition ?? null,
@@ -960,7 +966,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           );
         },
         fuelOf,
-        fuelLow: (O?: any) => listFuel(fuelOf(O)).low,
+        fuelLow: fuelOn ? (O?: any) => listFuel(fuelOf(O)).low : undefined,
         info: (O?: any, C?: any) => {
           const k = O && s.get(O.id);
           return [
@@ -1046,7 +1052,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           };
         },
       }),
-      [s, E, w, x, p, fuelAll],
+      [s, E, w, x, p, fuelAll, fuelOn],
     ),
     W = useCallback(
       (O?: any, C?: any) => {

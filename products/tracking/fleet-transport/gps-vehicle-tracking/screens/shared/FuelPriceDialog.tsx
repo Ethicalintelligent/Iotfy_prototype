@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '@iotify/ui';
 import { NS } from './locales';
+import { Dropdown, ScopeAs } from '../smart-track/kit';
+import '../grid/dropdown.css';
+import './fuel-price-dialog.css';
 import {
   FUEL_REGIONS,
   FUEL_TYPE,
@@ -33,19 +36,6 @@ const font = '"Instrument Sans","Inter",-apple-system,"Segoe UI",sans-serif';
 const POPUP_FUEL = 'Diesel';
 // One text scale (11 Dec 2026, the developer's rule for the fuel screens): title 14px bold, sub text
 // 12px regular, column labels 12px semibold, fields and buttons 13px, all Instrument Sans.
-const selStyle = {
-  width: '100%',
-  height: 34,
-  padding: '0 8px',
-  border: 'none',
-  borderRadius: 8,
-  background: '#F4F6F8',
-  boxShadow: 'inset 0 0 0 1px #D5DAE0',
-  fontFamily: font,
-  fontSize: 13,
-  fontWeight: 500,
-  color: '#0B1B2B',
-} as const;
 const row5 = {
   display: 'grid',
   gridTemplateColumns: '1.3fr 1fr 1fr 100px 40px',
@@ -79,6 +69,8 @@ export function FuelPriceDialog({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Esc in an open dropdown list closes only the list
+      if ((e.target as Element | null)?.closest?.('.td-pop__menu')) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
         onClose();
@@ -201,7 +193,10 @@ export function FuelPriceDialog({
     );
   }
 
+  // ScopeAs: the dropdown lists open in Grid's portal with Grid's themed look (grid/dropdown.css),
+  // wherever the pop-up is opened from (Dashboard, Grid View, Alerts).
   return createPortal(
+    <ScopeAs scope="st-grid">
     <div
       ref={root}
       id="eit-fuel-rates-pop"
@@ -325,27 +320,29 @@ export function FuelPriceDialog({
           </div>
           {rows.map((r, i) => (
             <div key={i} style={row5}>
-              <select
+              {/* The page's own themed dropdown, not the browser's list (11 Dec 2026; fuel-price-dialog.css). */}
+              <Dropdown
                 value={r.region}
-                onChange={(e) => set(i, 'region', e.target.value)}
-                style={selStyle}
+                onChange={(v) => set(i, 'region', v)}
+                options={[...new Set([...FUEL_REGIONS, r.region])].map((x) => ({
+                  value: x,
+                  label: regionLabel(x),
+                }))}
+                block
+                fit
+                searchable={false}
+                menuClassName="fp-menu"
                 aria-label={t('priceDialog.ariaRegion')}
-              >
-                {[...new Set([...FUEL_REGIONS, r.region])].map((x) => (
-                  <option key={x} value={x}>
-                    {regionLabel(x)}
-                  </option>
-                ))}
-              </select>
-              <select
+              />
+              <Dropdown
                 value={POPUP_FUEL}
+                onChange={() => {}}
+                options={[{ value: POPUP_FUEL, label: fuelTypeLabel(POPUP_FUEL) }]}
                 disabled
-                style={{ ...selStyle, color: '#6B7685', cursor: 'not-allowed', opacity: 0.85 }}
+                block
                 aria-label={t('priceDialog.ariaFuelType')}
                 title={t('priceDialog.fixedType', { t: fuelTypeLabel(POPUP_FUEL) })}
-              >
-                <option value={POPUP_FUEL}>{fuelTypeLabel(POPUP_FUEL)}</option>
-              </select>
+              />
               <input
                 data-k="rate"
                 type="number"
@@ -515,7 +512,8 @@ export function FuelPriceDialog({
           </button>
         </div>
       </div>
-    </div>,
+    </div>
+    </ScopeAs>,
     document.body,
   );
 }

@@ -34,6 +34,7 @@ import {
   fuelPins,
   fuelSensor,
   fuelTile,
+  useTrackFuelOn,
   useVehicleFuel,
 } from '../fuel';
 import {
@@ -812,6 +813,8 @@ export function TrackHistory({
   var vl: any;
   // Fuel (8 Dec 2026): the vehicle's demo fuel (route fuel pins, info card Fuel figure, Fuel Monitoring panel).
   const fuelNow = useVehicleFuel(row.id);
+  // only for companies with Fuel Monitoring (N005)
+  const fuelOn = useTrackFuelOn();
   const [fuelOpen, setFuelOpen] = useState(true);
   const h = dayKey(new Date()),
     [A, v] = useState<any>(() => {
@@ -1219,7 +1222,7 @@ export function TrackHistory({
               ),
             },
           ]),
-      ...fuelPins(fuelNow, fuelPct, (fr: number) => positionAt(se, _t + fr * (Qe - _t)).at),
+      ...(fuelOn ? fuelPins(fuelNow, fuelPct, (fr: number) => positionAt(se, _t + fr * (Qe - _t)).at) : []),
       {
         id: 'vehicle',
         at: xe.at,
@@ -1258,7 +1261,7 @@ export function TrackHistory({
               </strong>
               {PLAYBACK_WORD[st]}
               {xe.moving ? ` · ${kmh(xe.speed)}` : ''}
-              <FuelBadge f={fuelNow} />
+              {fuelOn && <FuelBadge f={fuelNow} />}
             </span>
           </>
         ),
@@ -1357,7 +1360,7 @@ export function TrackHistory({
                   J ? () => x((ve?: any) => (ve === 'alerts' ? null : 'alerts')) : undefined
                 }
                 besideAlerts={
-                  marker && !fuelOpen ? (
+                  fuelOn && marker && !fuelOpen ? (
                     <PlaybackFuelButton f={fuelNow} progress={fuelPct} onOpen={() => setFuelOpen(true)} />
                   ) : null
                 }
@@ -1383,7 +1386,7 @@ export function TrackHistory({
               {re}
               {head && !head.bare && <MapStats stats={Pe} />}
               {head?.bare && <MapChips stats={Pe} />}
-              {marker && (
+              {fuelOn && marker && (
                 <PlaybackFuelPanel
                   f={fuelNow}
                   plate={marker.plate}
@@ -1420,8 +1423,8 @@ export function TrackHistory({
                     ...timesUntil(se, F.t),
                     noVehicle: !!head,
                     location: xe.at,
-                    fuel: fuelTile(fuelNow, fuelPct),
-                    fuelSensor: fuelSensor(fuelNow),
+                    fuel: fuelOn ? fuelTile(fuelNow, fuelPct) : undefined,
+                    fuelSensor: fuelOn ? fuelSensor(fuelNow) : undefined,
                     ...(Ee
                       ? {
                           historyDates: G.map((ve?: any, nt?: any) =>
