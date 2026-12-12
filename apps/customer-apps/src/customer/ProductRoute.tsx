@@ -1,7 +1,7 @@
 // /app/:product and /d/:dealer/app/:product: the product's own sign-in page; once signed in,
 // the product app, or "not in your apps" when the company doesn’t have it. The sign-in page shows
 // the product’s scene (its manifest names it; drawings in @iotify/illustrations) and features.
-import { useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AppTile,
@@ -18,7 +18,7 @@ import { useFeatures, useProductFeatures } from '@iotify/data';
 import { SignInPage, useAuth } from '@iotify/auth';
 import { SignInScene } from '@iotify/illustrations';
 import { ProductApp } from './ProductApp';
-import { sceneFor } from './registry';
+import { sceneFor, signInHelpFor } from './registry';
 
 export function ProductRoute() {
   const { product = '', dealer } = useParams();
@@ -46,8 +46,16 @@ export function ProductRoute() {
       .split('/')
       .slice(0, dealer ? 5 : 3)
       .join('/');
+    const Help = signInHelpFor(product, auth.rules);
     return (
       <SignInPage
+        help={
+          Help && (
+            <Suspense fallback={null}>
+              <Help />
+            </Suspense>
+          )
+        }
         entry={{ app: 'customer', product, dealer }}
         homePath={home}
         title={`Sign in to ${node.name}`}

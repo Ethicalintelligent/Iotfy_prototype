@@ -410,7 +410,9 @@ export function Info({
     Closed: tx('info.toClosed'),
   };
   return (
+    // 12 Dec 2026, Heeba: the details scroll inside the panel; the status buttons stay at its bottom.
     <aside className="tr-card tr-info" aria-label={tx('info.label')}>
+      <div className="tr-info__body">
       <div className="tr-info__top">
         <Kv label={tx('info.ticketId')}>{shortId(t.id)}</Kv>
         <StatusPill status={t.status} />
@@ -508,15 +510,19 @@ export function Info({
           </div>
         ))}
       </div>
+      </div>
       {moves.length > 0 && (
         <>
-          <div className="tr-rule" />
-          <div className="tr-acts">
+          <div className="tr-acts tr-info__foot">
             <div className="tr-kv">
               <span>{tx('info.changeStatus')}</span>
             </div>
-            <div className="tr-acts__row">
-              {moves.map((s) => (
+            {/* 12 Dec 2026, Heeba: one layout whatever the panel width: the other moves side by
+                side in equal halves (a single one full width), Resolve always full width below. */}
+            <div
+              className={`tr-acts__row tr-acts__grid${moves.filter((s) => s !== 'Resolved').length === 1 ? ' is-single' : ''}`}
+            >
+              {[...moves.filter((s) => s !== 'Resolved'), ...moves.filter((s) => s === 'Resolved')].map((s) => (
                 <button
                   key={s}
                   type="button"

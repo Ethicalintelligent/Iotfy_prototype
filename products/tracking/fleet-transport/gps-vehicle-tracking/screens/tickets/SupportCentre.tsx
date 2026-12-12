@@ -169,59 +169,124 @@ export function SupportCentre({
       : drawerTopics[0];
   const ch = dlg ? CHANNELS[dlg] : null;
 
+  // 12 Dec 2026, Heeba: each option is one clickable tile (icon, title, description, › arrow), like
+  // the help topic tiles; no separate button repeating the title. Create keeps its green highlight.
   const contact = (id: ChannelId | 'ticket'): ReactNode => {
-    if (id === 'ticket')
-      return (
-        <article key="ticket" className="sc-contact is-primary">
-          <div className="sc-contact__top">
-            <span className="sc-contact__icon">
-              <ScIcon name="ticket" />
-            </span>
-            <div className="sc-contact__text">
-              <h3>{tx('sc.createTitle')}</h3>
-              <p title={tx('sc.createDesc')}>{tx('sc.createDesc')}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="sc-contact__btn"
-            onClick={create}
-            disabled={!canCreate}
-            title={canCreate ? undefined : tx('sc.viewOnly')}
-          >
-            <ScIcon name="plus" size={15} stroke={2.2} />
-            {tx('sc.createTicket')}
-          </button>
-        </article>
-      );
-    const c = CHANNELS[id];
+    const isTicket = id === 'ticket';
+    const c = isTicket
+      ? { icon: 'ticket', title: tx('sc.createTitle'), desc: tx('sc.createDesc') }
+      : CHANNELS[id];
+    const off = isTicket && !canCreate;
     return (
-      <article key={id} className="sc-contact">
-        <div className="sc-contact__top">
-          <span className="sc-contact__icon">
-            <ScIcon name={c.icon} />
+      <button
+        key={id}
+        type="button"
+        className={`sc-contact sc-contact--tile${isTicket ? ' is-primary' : ''}`}
+        onClick={isTicket ? create : () => setDlg(id)}
+        disabled={off}
+        title={off ? tx('sc.viewOnly') : undefined}
+      >
+        <span className="sc-contact__icon">
+          <ScIcon name={c.icon} />
+        </span>
+        <span className="sc-contact__text">
+          <span className="sc-contact__title">{c.title}</span>
+          <span className="sc-contact__desc" title={c.desc}>
+            {c.desc}
           </span>
-          <div className="sc-contact__text">
-            <h3>{c.title}</h3>
-            <p title={c.desc}>{c.desc}</p>
-          </div>
-        </div>
-        <button type="button" className="sc-contact__btn" onClick={() => setDlg(id)}>
-          <ScIcon name={c.icon} size={15} stroke={2.2} />
-          {c.button}
-        </button>
-      </article>
+        </span>
+        {/* 12 Dec 2026, Heeba: only Create Support Ticket shows an action button (the whole tile
+            stays the click target); the other tiles keep the arrow. */}
+        {isTicket ? (
+          <span className="sc-contact__cta" aria-hidden="true">
+            <ScIcon name="plus" size={14} stroke={2.4} />
+            {tx('sc.createTicket')}
+          </span>
+        ) : (
+          <span className="sc-contact__chev">
+            <ScIcon name="chev" size={14} stroke={2.4} />
+          </span>
+        )}
+      </button>
     );
   };
 
+  const ticketsCard = (
+    <section aria-labelledby="sc-tk-h" className="sc-card sc-side">
+      <div className="sc-card__head">
+        <h2 id="sc-tk-h">{tx('sc.allTicketsTitle')}</h2>
+        <button type="button" className="sc-more" onClick={onViewAll}>
+          {tx('sc.viewAllTickets')} <ScIcon name="chev" size={13} stroke={2.4} />
+        </button>
+      </div>
+      <div role="table" aria-label={tx('sc.latest')} className="sc-tk">
+        <div role="row" className="sc-tk-row sc-tk-row--head">
+          <span role="columnheader">{tx('sc.colId')}</span>
+          <span role="columnheader" className="sc-tk-sub">
+            {tx('sc.colSubject')}
+          </span>
+          <span role="columnheader">{tx('sc.colStatus')}</span>
+          <span role="columnheader" className="sc-tk-upd">
+            {tx('sc.colUpdated')}
+          </span>
+        </div>
+        <div role="rowgroup" className="sc-tk__rows">
+          {loading || error ? (
+            <div
+              className={`sc-tk__empty${error ? ' is-error' : ''}`}
+              role={error ? 'alert' : undefined}
+            >
+              {error ? tx('common.couldNotLoad', { error }) : tx('common.loading')}
+            </div>
+          ) : recent.length ? (
+            recent.map((t) => {
+              const isNew = unread.has(t.id);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="row"
+                  className={`sc-tk-row${isNew ? ' is-unread' : ''}`}
+                  title={tx('sc.open', { id: shortId(t.id) })}
+                  onClick={() => onOpenTicket(t.id)}
+                >
+                  <span role="cell" className="sc-tk-id">
+                    {isNew && <span className="tr-dot" title={tx('sc.unreadReply')} />}
+                    {shortId(t.id)}
+                  </span>
+                  <span role="cell" className="sc-tk-sub">
+                    {t.subject}
+                  </span>
+                  <span role="cell" className="sc-tk-st">
+                    <StatusPill status={t.status} />
+                  </span>
+                  <span role="cell" className="sc-tk-upd">
+                    {agoText(updatedAt(t))}
+                  </span>
+                </button>
+              );
+            })
+          ) : (
+            <div className="sc-tk__empty">{tx('sc.none')}</div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+
   return (
     <div className="sc">
-      <div className="sc-root">
-        {/* Banner */}
-        <section aria-label={tx('sc.label')} className="sc-hero">
-          {/* 11 Dec 2026, Heeba: no picture, icon or heading above the search; the banner is only the search */}
-          <div className="sc-hero-text">
-            <div className="sc-searchbox">
+      {/* 12 Dec 2026, Heeba: two sides: the tickets list on one side (full height), the help search,
+          contact options and help topics on the other. */}
+      <div className="sc-root sc-split">
+        {ticketsCard}
+        <div className="sc-main">
+        {/* Contact options */}
+        <section aria-labelledby="sc-contact-h" className="sc-card sc-contacts-card">
+          <div className="sc-card__head">
+            <h2 id="sc-contact-h">{tx('sc.contact')}</h2>
+            {/* 12 Dec 2026, Heeba: the help search sits on the right of this heading (was a row above the cards) */}
+            <div className="sc-searchbox" role="search" aria-label={tx('sc.label')}>
               <div className="sc-search">
                 <span className="sc-search__icon">
                   <ScIcon name="search" size={14} />
@@ -325,19 +390,13 @@ export function SupportCentre({
               )}
             </div>
           </div>
-        </section>
-
-        {/* Contact options */}
-        <section aria-labelledby="sc-contact-h" className="sc-contacts-wrap">
-          <h2 id="sc-contact-h">{tx('sc.contact')}</h2>
           <div className="sc-contacts">
             {(['call', 'chat', 'ticket', 'email'] as const).map(contact)}
           </div>
         </section>
 
-        {/* Topics + tickets */}
-        <div className="sc-bottom">
-          <section aria-labelledby="sc-topics-h" className="sc-card">
+        {/* Topics */}
+          <section aria-labelledby="sc-topics-h" className="sc-card sc-topics-card">
             <div className="sc-card__head">
               <h2 id="sc-topics-h">{tx('sc.topics')}</h2>
               <button type="button" className="sc-more" onClick={() => openTopic('all')}>
@@ -364,68 +423,6 @@ export function SupportCentre({
             </div>
           </section>
 
-          <section aria-labelledby="sc-tk-h" className="sc-card">
-            <div className="sc-card__head">
-              <h2 id="sc-tk-h">{tx('sc.allTicketsTitle')}</h2>
-              <button type="button" className="sc-more" onClick={onViewAll}>
-                {tx('sc.viewAllTickets')} <ScIcon name="chev" size={13} stroke={2.4} />
-              </button>
-            </div>
-            <div role="table" aria-label={tx('sc.latest')} className="sc-tk">
-              <div role="row" className="sc-tk-row sc-tk-row--head">
-                <span role="columnheader">{tx('sc.colId')}</span>
-                <span role="columnheader" className="sc-tk-sub">
-                  {tx('sc.colSubject')}
-                </span>
-                <span role="columnheader">{tx('sc.colStatus')}</span>
-                <span role="columnheader" className="sc-tk-upd">
-                  {tx('sc.colUpdated')}
-                </span>
-              </div>
-              <div role="rowgroup" className="sc-tk__rows">
-              {loading || error ? (
-                <div
-                  className={`sc-tk__empty${error ? ' is-error' : ''}`}
-                  role={error ? 'alert' : undefined}
-                >
-                  {error ? tx('common.couldNotLoad', { error }) : tx('common.loading')}
-                </div>
-              ) : recent.length ? (
-                recent.map((t) => {
-                  const isNew = unread.has(t.id);
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="row"
-                      className={`sc-tk-row${isNew ? ' is-unread' : ''}`}
-                      title={tx('sc.open', { id: shortId(t.id) })}
-                      onClick={() => onOpenTicket(t.id)}
-                    >
-                      <span role="cell" className="sc-tk-id">
-                        {isNew && <span className="tr-dot" title={tx('sc.unreadReply')} />}
-                        {shortId(t.id)}
-                      </span>
-                      <span role="cell" className="sc-tk-sub">
-                        {t.subject}
-                      </span>
-                      <span role="cell" className="sc-tk-st">
-                        <StatusPill status={t.status} />
-                      </span>
-                      <span role="cell" className="sc-tk-upd">
-                        {agoText(updatedAt(t))}
-                      </span>
-                    </button>
-                  );
-                })
-              ) : (
-                <div className="sc-tk__empty">
-                  {tx('sc.none')}
-                </div>
-              )}
-              </div>
-            </div>
-          </section>
         </div>
       </div>
 

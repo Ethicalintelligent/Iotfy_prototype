@@ -2674,3 +2674,56 @@
 .st-tickets .tr-grid3 .tr-kv > span {
   white-space: nowrap;
 }
+
+/* 12 Dec 2026, Heeba: the details panel fills its column; its details scroll inside it and the
+   status buttons (Change status: In progress, On hold, Resolve, ...) stay fixed at its bottom. */
+.st-tickets .tr-info {
+  align-self: stretch;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+.st-tickets .tr-info__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.st-tickets .tr-info__foot {
+  flex: none;
+  padding: 12px 16px 16px;
+}
+@container (max-width: 819px) {
+  .st-tickets .tr-info {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .st-tickets .tr-info__body {
+    overflow: visible;
+  }
+}
+/* 12 Dec 2026, Heeba: the status buttons keep one layout at every panel width (they sized to their
+   labels and wrapped differently before): two equal columns, a single secondary button and Resolve
+   take the full width. */
+.st-tickets .tr-acts__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.st-tickets .tr-acts__grid > .tr-btn {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-tickets .tr-acts__grid > .tr-btn:not(.tr-btn--ghost),
+.st-tickets .tr-acts__grid.is-single > .tr-btn--ghost {
+  grid-column: 1 / -1;
+}
