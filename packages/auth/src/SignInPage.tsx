@@ -68,9 +68,9 @@ export function SignInPage({
   const accounts = auth.loginUsers(entry);
   const b = brand ?? auth.brandFor(entry.dealer);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const err = auth.signIn(email, password, entry, homePath, remember);
+    const err = await auth.signIn(email, password, entry, homePath, remember);
     setError(err);
     if (!err) onSignedIn?.();
   };
@@ -124,7 +124,7 @@ export function SignInPage({
   const form = (
     <form
       className="ui-signin-form"
-      onSubmit={submit}
+      onSubmit={(e) => void submit(e)}
       noValidate
       aria-label={title}
       style={{ display: 'contents' }}

@@ -13,6 +13,7 @@ import { lowerNoun, type ModuleSource, type Values } from '../form/types';
 import { Pill } from '../ui';
 import { activeLanguage } from '@iotify/ui';
 import { t } from '../locales';
+import { useNewVehicleAlerts } from '../alerts/vehicleDefaults';
 
 export type Fail = (key: string, message: string) => void;
 interface BulkColumn {
@@ -638,6 +639,8 @@ function VehicleImport({
 }) {
   const assets = useFleetAssets(companyId);
   const save = useSaveBatch();
+  // The platform's global default alerts for every new vehicle (12 Dec 2026).
+  const newVehicleAlerts = useNewVehicleAlerts(companyId);
   const nextIds = useNextIds();
   const [name, setName] = useState<string | null>(null);
   const [rows, setRows] = useState<Parsed[]>([]);
@@ -720,6 +723,15 @@ function VehicleImport({
         },
       ],
     };
+    // Each new vehicle gets the global default alerts in the same transaction (bulk rows have
+    // no fuel sensor settings, so fuel alerts are left out).
+    const defs = await Promise.all(items.map(({ id }) => newVehicleAlerts.rowsFor(id)));
+    const configs = defs.flatMap((d) => d.configs);
+    if (configs.length)
+      batch.upserts!.push(
+        { table: 'alert_configs', rows: configs as never[] },
+        { table: 'rule_settings', rows: defs.flatMap((d) => d.settings) as never[] },
+      );
     try {
       await save.mutateAsync(batch);
       onDone(items.length);

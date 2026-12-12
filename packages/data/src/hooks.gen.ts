@@ -27,6 +27,7 @@ export const useCameraViewDetails = (filter?: Filter<'camera_view_details'>, opt
 export const useCertificates = (filter?: Filter<'certificates'>, options?: TableQueryOptions) => useTable('certificates', filter, options);
 export const useCompany = (filter?: Filter<'company'>, options?: TableQueryOptions) => useTable('company', filter, options);
 export const useCompanyDailyKpis = (filter?: Filter<'company_daily_kpis'>, options?: TableQueryOptions) => useTable('company_daily_kpis', filter, options);
+export const useCompanyRoles = (filter?: Filter<'company_roles'>, options?: TableQueryOptions) => useTable('company_roles', filter, options);
 export const useDashcamMedia = (filter?: Filter<'dashcam_media'>, options?: TableQueryOptions) => useTable('dashcam_media', filter, options);
 export const useDataPointMappings = (filter?: Filter<'data_point_mappings'>, options?: TableQueryOptions) => useTable('data_point_mappings', filter, options);
 export const useDataPoints = (filter?: Filter<'data_points'>, options?: TableQueryOptions) => useTable('data_points', filter, options);

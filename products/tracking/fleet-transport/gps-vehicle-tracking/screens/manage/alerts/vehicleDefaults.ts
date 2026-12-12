@@ -1,0 +1,78 @@
+// Global default alerts for every new vehicle (developer's request, 12 Dec 2026). The platform staff
+// choose them in the Partner Portal (Setup › Default alerts); they are stored in
+// gps.alert_rule_templates for this product (N004). Every vehicle-creation path of this product and
+// of Fleet Management calls useNewVehicleAlerts and adds the rows to the same save as the vehicle.
+import { useCallback } from 'react';
+import { useDefaultAlertPicker } from '@iotify/app-kit';
+import type { DefaultAlertType } from './AlertConfigModule';
+
+/** This product's id in the product tree (gps.alert_rule_templates.product_id). */
+export const DEFAULT_ALERT_PRODUCT = 'N004';
+
+/**
+ * Alert type → app feature (core.features, type Alert), for the plan check. An alert type without
+ * a feature here belongs to GPS Vehicle Tracking itself (the company needs the product).
+ */
+export const ALERT_FEATURE: Record<string, string> = {
+  OVERSPEED: 'F04',
+  ENGINE_STATUS: 'F05',
+  DEVICE_OFFLINE: 'F78',
+  POWER_CUT: 'F79',
+  LOW_BATTERY: 'F79',
+  BATTERY_DRAIN: 'F79',
+  STOP: 'F80',
+  IDLE: 'F80',
+  MOVEMENT: 'F81',
+  TOWED: 'F81',
+  ANTI_THEFT: 'F81',
+  DEVICE_TAMPER: 'F82',
+  UNAUTHORIZED_USE: 'F83',
+  UNAUTHORIZED_OPERATOR: 'F84',
+  HARSH_ACCELERATION: 'F85',
+  HARSH_BRAKING: 'F85',
+  FATIGUE: 'F85',
+  SEATBELT: 'F24',
+  SOS: 'F26',
+  PANIC: 'F26',
+  TEMP_1: 'F13',
+  TEMP_2: 'F13',
+  TEMP_3: 'F13',
+  TEMP_4: 'F13',
+  BT_TEMP_1: 'F13',
+  BT_TEMP_2: 'F13',
+  BT_TEMP_3: 'F13',
+  BT_TEMP_4: 'F13',
+  DOOR_OPEN: 'F17',
+  DOOR_OPEN_BACK: 'F17',
+  FUEL_FILL: 'F11',
+  FUEL_THEFT: 'F12',
+  FUEL_DRAIN: 'F12',
+};
+const featureOf = (code: string) => ALERT_FEATURE[code];
+
+/** Fuel alerts need a fuel sensor on the vehicle (as the fuel defaults of 9 Dec 2026). */
+const needsFuel = (code: string) => code.startsWith('FUEL_');
+
+/** The alert types with their starting values (loads Alert Configuration on demand). */
+export const loadDefaultAlertTypes = (): Promise<DefaultAlertType[]> =>
+  import('./AlertConfigModule').then((m) => m.defaultAlertTypes());
+
+/**
+ * For one company: a function giving the default alert rows of a new vehicle (async: the row
+ * builder of Alert Configuration is loaded on demand). `existing` are alert types already in the
+ * same save (e.g. the fuel defaults), so nothing is created twice.
+ */
+export function useNewVehicleAlerts(companyId: string) {
+  const picker = useDefaultAlertPicker(companyId, DEFAULT_ALERT_PRODUCT, featureOf);
+  const pick = picker.pick;
+  const rowsFor = useCallback(
+    async (assetNo: number, ctx: { hasFuel?: boolean; existing?: Iterable<string> } = {}) => {
+      const r = pick({ applies: (c) => !needsFuel(c) || !!ctx.hasFuel, existing: ctx.existing });
+      if (!r.picks.length) return { configs: [], settings: [], note: r.note };
+      const { alertConfigRows } = await import('./AlertConfigModule');
+      return { ...alertConfigRows(companyId, assetNo, r.picks), note: r.note };
+    },
+    [pick, companyId],
+  );
+  return { rowsFor, ready: picker.ready };
+}

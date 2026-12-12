@@ -179,6 +179,12 @@ export const REAL_COMPANY: Record<string, number> = {
   c2: 2, // Gulf Freight LLC → Sample Company B (Sample Dealer)
   c3: 8, // Riyadh Cold Chain → Shield Security Services (Sample Dealer)
 };
+/**
+ * The real company (core.company id) of a design company: the one created when it was activated
+ * in the Partner Portal (c.real, 12 Dec 2026), else its fixed pair above. undefined = demo only.
+ */
+export const realIdOf = (co: Company | undefined): number | undefined =>
+  !co ? undefined : typeof co.real === 'number' ? co.real : REAL_COMPANY[co.id];
 /** The SLA and team key of the signed-in Partner (the design's cdScopeKey). */
 export const scopeKey = () => PARTNER || 'direct';
 

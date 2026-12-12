@@ -208,9 +208,10 @@ export function ListModule({
             source={source}
             readOnly={!canEdit || form.view}
             onClose={() => setForm(null)}
-            onSaved={(_, added) => {
+            onSaved={(saved, added) => {
               setForm(null);
-              flash(done(m.noun, added ? 'added' : 'updated'));
+              const msg = done(m.noun, added ? 'added' : 'updated');
+              flash(saved.note ? msg + ' · ' + saved.note : msg);
             }}
           />
         </ViewOnly>

@@ -53,6 +53,7 @@ const statusLabel = (s: string | null | undefined) => STATUS_LABEL[s ?? ''] ?? s
 /** A select's text value → the number to save, or null. */
 const idOf = (v: string | null | undefined) => (v ? Number(v) : null);
 import { Toolbar } from './demo-screens';
+import { useCompanyRoleChoices } from '../company-roles';
 
 const contains = (q: string, ...vals: (string | null | undefined)[]) =>
   !q ||
@@ -429,12 +430,11 @@ export function UsersScreen({
   const users = useAppUser({ company_id: Number(companyId) });
   const roles = useRoles();
   const [sel, setSel] = useState<number | null>(null);
-  const companyRoles = (roles.data ?? []).filter(
-    (r) => r.level === 'Company' || r.level === 'User',
-  );
   const roleName = (id: string | null | undefined) =>
     roles.data?.find((r) => r.id === id)?.name ?? '—';
   const user = users.data?.find((u) => u.id === sel);
+  // Only the roles this company may use (core.company_roles); the opened user keeps their own role.
+  const companyRoles = useCompanyRoleChoices(companyId, user?.role_id).roles;
   return (
     <>
       <Table<AppUserRow>

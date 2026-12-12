@@ -114,15 +114,13 @@ export function activate(s: State, co: Company) {
   co.status = 'Active';
   co.activated = Date.now();
   (co.users || []).forEach((u: any) => {
-    if (u.status === 'Prepared') {
-      u.status = 'Invited';
-      u.inv = Date.now();
-    }
+    // The partner set the passwords: users can sign in at once (no invitation, 12 Dec 2026)
+    if (u.status === 'Prepared' || u.status === 'Invited') u.status = 'Active';
   });
   notify(
     s,
     co,
-    `Welcome to ${brandName(s, co)}. Invitation sent to ${((co.users || [])[0] || {}).email}.`,
+    `Welcome to ${brandName(s, co)}. ${((co.users || [])[0] || {}).email} can sign in with the password set by the partner.`,
   );
   audit(s, co.n, 'Lifecycle', 'Customer activated', 'Pending activation', 'Active');
 }
