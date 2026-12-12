@@ -243,6 +243,8 @@ export const catEn = {
   authorized_operators_drivers: "Authorized Operators / Drivers",
   identification_timeout: "Identification Timeout",
   speed: "Speed",
+  triggers_when_the_vehicle_s_status_changes_to_no_transmit: "Triggers when the vehicle's status changes to No transmit.",
+  vehicle_status_changes_to_no_transmit_the_company_s_no_trans: "Vehicle status changes to No transmit (the company's No Transmission threshold)",
 };
 
 export const catAr: { [K in keyof typeof catEn]: string } = {
@@ -487,4 +489,6 @@ export const catAr: { [K in keyof typeof catEn]: string } = {
   authorized_operators_drivers: "المشغلون / السائقون المصرّح لهم",
   identification_timeout: "مهلة التعريف",
   speed: "السرعة",
+  triggers_when_the_vehicle_s_status_changes_to_no_transmit: "يُطلق عندما تتغير حالة المركبة إلى «لا إرسال».",
+  vehicle_status_changes_to_no_transmit_the_company_s_no_trans: "تتغير حالة المركبة إلى «لا إرسال» (حد انقطاع الإرسال للشركة)",
 };

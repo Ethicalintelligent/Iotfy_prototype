@@ -263,6 +263,13 @@ export interface Position {
 const STALE_MS = 30 * 60 * 1000;
 const DEFAULT_LIMIT = 120;
 
+/**
+ * When a position's vehicle turned (or turns) No Transmit under the status rule below: its last
+ * report plus the No Transmission threshold. Shared by the status and the No Transmission alert,
+ * so both follow the same threshold (12 Dec 2026).
+ */
+export const noTransmitFrom = (p: Position): number => Date.parse(p.ts) + STALE_MS;
+
 /** The original's status rule: no report in 30 min = No Transmit, then speed and ignition. */
 export function statusOf(p: Position, now: number, limitKmh?: number | null): Status {
   const at = Date.parse(p.ts);
@@ -402,7 +409,9 @@ export function alertHistory(
               ? 0
               : Math.round(r() * 80);
         const message = messages[type]?.() ?? null;
-        if (at > now) continue;
+        // No Transmission alerts come only from the status change (noTransmissionAlert), never
+        // at random; skipped after the draws so the other demo alerts stay the same.
+        if (at > now || type === 'DEVICE_OFFLINE') continue;
         out.push({
           id: `${assetId}-${d}-${k}`,
           assetId,
@@ -417,4 +426,24 @@ export function alertHistory(
     }
   }
   return out.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
+}
+
+/**
+ * The No Transmission alert (12 Dec 2026, the developer's request): raised once, at the moment the
+ * vehicle's status changed to No Transmit (statusOf is the source of truth; no timeout of its own).
+ * The id is tied to the last report, so it is not raised again while the vehicle stays No Transmit,
+ * and a later silence after the vehicle reports again is a new alert.
+ */
+export function noTransmissionAlert(p: Position, now = Date.now()): DemoAlert | null {
+  if (statusOf(p, now).id !== STATUS.offline!.id) return null;
+  return {
+    id: `${p.assetId}-nt-${p.ts}`,
+    assetId: p.assetId,
+    type: 'DEVICE_OFFLINE',
+    ts: new Date(noTransmitFrom(p)).toISOString(),
+    lat: p.lat,
+    lng: p.lng,
+    speed: 0,
+    message: `No report for ${STALE_MS / 60_000} min: status changed to No transmit`,
+  };
 }

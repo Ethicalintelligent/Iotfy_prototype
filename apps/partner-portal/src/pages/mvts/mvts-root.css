@@ -24,3 +24,17 @@
   overflow: visible;
   overflow-x: clip;
 }
+
+/* Add / Edit panel above the IoTIFY header (bug fix, 12 Dec 2026): the shell header is sticky on
+   the dropdown layer, which covered the panel's title row (the design's 20 / 21). The panel and its
+   backdrop take the shared drawer layers; its pop-ups (group editor, menus) open inside it. */
+[data-mvts28] .scrim {
+  z-index: var(--z-drawer-scrim, 59);
+}
+[data-mvts28] .panel {
+  z-index: var(--z-drawer, 60);
+}
+/* messages (toasts) stay visible over the panel */
+[data-mvts28] .toast {
+  z-index: var(--z-toast, 400);
+}

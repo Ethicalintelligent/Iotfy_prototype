@@ -6,6 +6,7 @@ import { ICONS } from './icons';
 import './mvts.css';
 import './mvts-root.css';
 import './mvts-redesign.css';
+import './mvts-gvt.css';
 import './mvts-cal.css';
 
 export function Ic({ n, s = 15 }: { n: string; s?: number }) {
@@ -45,8 +46,9 @@ export function MvtsRoot({
   /** extra class on the design's work area (e.g. "cmro" for a read-only company) */
   workClass?: string;
 }) {
+  // gvt: the Customer portal look (mvts-gvt.css, 12 Dec 2026) on every MVTS screen
   return (
-    <div data-mvts28="" className={'mvts28-root' + (rootClass ? ' ' + rootClass : '')}>
+    <div data-mvts28="" className={'mvts28-root gvt' + (rootClass ? ' ' + rootClass : '')}>
       <section className={'work' + (workClass ? ' ' + workClass : '')}>
         {bare ? (
           children
