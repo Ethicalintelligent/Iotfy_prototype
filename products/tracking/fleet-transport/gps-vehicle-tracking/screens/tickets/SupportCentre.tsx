@@ -10,7 +10,6 @@ import { type ChannelId } from './helpTopics';
 import { useT } from '@iotify/ui';
 import { NS, channel, helpTopics, tt } from './locales';
 import type { Ticket } from './useTicketData';
-import banner from './pictures/support-banner.jpg';
 import './support.css';
 
 const P: Record<string, string> = {
@@ -84,6 +83,8 @@ function agoText(iso?: string | null) {
 interface Props {
   /** The user's own tickets (reported by or assigned to them), newest change first. */
   tickets: Ticket[];
+  /** Every ticket the user can see, newest change first: the bottom card lists them all (11 Dec 2026, Heeba). */
+  allTickets: Ticket[];
   loading: boolean;
   error?: string | null;
   unread: Map<string, number>;
@@ -96,6 +97,7 @@ interface Props {
 
 export function SupportCentre({
   tickets,
+  allTickets,
   loading,
   error,
   unread,
@@ -156,7 +158,9 @@ export function SupportCentre({
   }
   const res = { faq: faqHits.slice(0, 5), tk: tkHits.slice(0, 3) };
   const showResults = !!s && qOpen;
-  const recent = tickets.slice(0, 3);
+  // every ticket the user can see (11 Dec 2026, Heeba: list them all to fill the card; it scrolls inside;
+  // was the user's latest 3)
+  const recent = allTickets;
 
   const drawerTopics = topic === 'all' ? TOPICS : TOPICS.filter((t) => t.id === topic);
   const head =
@@ -215,23 +219,12 @@ export function SupportCentre({
       <div className="sc-root">
         {/* Banner */}
         <section aria-label={tx('sc.label')} className="sc-hero">
-          <div className="sc-visual" aria-hidden="true">
-            <img src={banner} alt="" />
-          </div>
+          {/* 11 Dec 2026, Heeba: no picture, icon or heading above the search; the banner is only the search */}
           <div className="sc-hero-text">
-            <div className="sc-hero__title">
-              <span className="sc-hero__icon">
-                <ScIcon name="headset" />
-              </span>
-              <div>
-                <h1>{tx('sc.title')}</h1>
-                <p>{tx('sc.help')}</p>
-              </div>
-            </div>
             <div className="sc-searchbox">
               <div className="sc-search">
                 <span className="sc-search__icon">
-                  <ScIcon name="search" size={18} />
+                  <ScIcon name="search" size={14} />
                 </span>
                 <input
                   value={q}
@@ -261,7 +254,7 @@ export function SupportCentre({
                       setQOpen(false);
                     }}
                   >
-                    <ScIcon name="x" size={14} stroke={2.2} />
+                    <ScIcon name="x" size={12} stroke={2.2} />
                   </button>
                 )}
               </div>
@@ -373,7 +366,7 @@ export function SupportCentre({
 
           <section aria-labelledby="sc-tk-h" className="sc-card">
             <div className="sc-card__head">
-              <h2 id="sc-tk-h">{tx('sc.myTicketsTitle')}</h2>
+              <h2 id="sc-tk-h">{tx('sc.allTicketsTitle')}</h2>
               <button type="button" className="sc-more" onClick={onViewAll}>
                 {tx('sc.viewAllTickets')} <ScIcon name="chev" size={13} stroke={2.4} />
               </button>
@@ -389,6 +382,7 @@ export function SupportCentre({
                   {tx('sc.colUpdated')}
                 </span>
               </div>
+              <div role="rowgroup" className="sc-tk__rows">
               {loading || error ? (
                 <div
                   className={`sc-tk__empty${error ? ' is-error' : ''}`}
@@ -429,6 +423,7 @@ export function SupportCentre({
                   {tx('sc.none')}
                 </div>
               )}
+              </div>
             </div>
           </section>
         </div>
