@@ -4,6 +4,7 @@
 // alerts are the original's demo generators applied to those vehicles (demo.ts), labelled demo.
 import { useEffect, useMemo, useState } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
+import { useAuth } from '@iotify/auth';
 import { ErrorState, Loading, SmartTrackPage, registerIcons } from '../smart-track/kit';
 import { PAGE_ICONS } from './page-icons';
 import { fmtLocalDate } from '../shared/time';
@@ -52,11 +53,13 @@ import { useFuelData } from './fuel/data';
 import { FuelTab, FuelTabRight, type PriceFor } from './fuel/FuelTab';
 import { FUEL_TICKER_ICONS, TabIcon } from './fuel/tabIcons';
 import { dayStr } from '../shared/fuel';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 import { statusLabel, vehicleTypeLabel } from '../shared/status';
 import { dt, vehicleTypeText } from './locales';
 import { locDate } from './fuel/locales';
 import './dash.css';
 import './dash.fix.css';
+import '../shared/header-26.css';
 
 registerIcons(PAGE_ICONS);
 registerIcons(FUEL_TICKER_ICONS);
@@ -363,7 +366,13 @@ function Dashboard({
   const { vehicles, zones, zoneLinks, hasGroups } = fleet;
   const { rows, now } = useLive(vehicles);
   const fuel = useFuelData(companyId, vehicles, rows);
-  const [tab, setTabState] = useState<DashTab>(readTab);
+  // Fuel Monitoring (N005) only: a Vehicle Solution company has no Fuel tab or fuel alerts.
+  const fuelOn = useFuelMonitoring(companyId);
+  // The Avg fuel price chip (with Edit) is for the Company Admin only: not fleet users, not support sessions.
+  const auth = useAuth();
+  const priceChip = auth.role === 'company' && !auth.support;
+  const [tabState, setTabState] = useState<DashTab>(readTab);
+  const tab: DashTab = fuelOn ? tabState : 'overview';
   const setTab = (t: DashTab) => {
     try {
       sessionStorage.setItem(TAB_KEY, t);
@@ -982,16 +991,17 @@ function Dashboard({
             tone: t.tone,
             icon: t.icon,
           };
-        }).concat([
+        }).concat(fuelOn ? [
           // IT-0089: the fuel design's fuel alerts (today's demo fuel events).
           { label: dt('ticker.fuelTheft'), value: fuel.today.theft, tone: 'red', icon: 'FuelTheft' },
           { label: dt('ticker.fuelDrain'), value: fuel.today.drain, tone: 'amber', icon: 'FuelDrain' },
           { label: dt('ticker.fuelFilling'), value: fuel.today.fill, tone: 'teal', icon: 'FuelFill' },
           { label: dt('ticker.lowFuel'), value: fuel.today.low, tone: 'amber', icon: 'FuelLow' },
           { label: dt('ticker.fuelSensorOffline'), value: fuel.today.offline, tone: 'blue', icon: 'FuelOffline' },
-        ])}
+        ] : [])}
         onPick={() => onNavigate?.('alerts')}
       />
+      {fuelOn && (
       <div className="dft-tabrow">
         <div className="dft-tabs" role="tablist" aria-label={dt('tabs.aria')}>
           {(
@@ -1018,12 +1028,13 @@ function Dashboard({
             ? dt('demoData')
             : dt('tabs.overviewNote', { d: locDate(dayStr(0)) })}
         </span>
-        {tab === 'fuel' && (
+        {tab === 'fuel' && priceChip && (
           <span className="dft-tabright">
             <FuelTabRight data={fuel} onEdit={() => setPrice({ plate: null })} />
           </span>
         )}
       </div>
+      )}
       {tab === 'fuel' ? (
         <FuelTab data={fuel} price={price} setPrice={setPrice} onNavigate={onNavigate} />
       ) : (

@@ -83,12 +83,12 @@ export function VehicleList({ vehicles, selectedId }: { vehicles: GridVehicle[];
                     <img
                       src={v.image}
                       alt=""
-                      style={{ width: 40, height: 28, objectFit: v.imageFit }}
+                      style={{ width: 40, height: 28, flex: 'none', objectFit: v.imageFit }}
                     />
                     <span style={{ display: 'flex', flexDirection: 'column', lineHeight: '15px' }}>
                       {/* The plate dark and bold, the name (call sign) light; no plate: the name leads. */}
-                      <b style={{ fontWeight: 700 }}><bdi className="vgl-plate">{v.plate !== '—' ? v.plate : v.name}</bdi></b>
-                      <span style={{ fontSize: 11.5, color: 'var(--stx-fg-6b7685, #6B7685)' }}>{v.plate !== '—' ? v.name : '—'}</span>
+                      <b style={{ fontWeight: 700, whiteSpace: 'nowrap' }}><bdi className="vgl-plate">{v.plate !== '—' ? v.plate : v.name}</bdi></b>
+                      <span style={{ fontSize: 11.5, color: 'var(--stx-fg-6b7685, #6B7685)', whiteSpace: 'nowrap' }}>{v.plate !== '—' ? v.name : '—'}</span>
                     </span>
                   </div>
                 </td>

@@ -310,8 +310,8 @@ function LiveTracker({ row }: { row: Row }) {
       icon: 'Milestone',
       value: odo == null ? '—' : kmText(Math.round(odo).toLocaleString('en-IN')),
     },
-    // Fuel design (8 Dec 2026): today's level from the shared fuel data (demo)
-    {
+    // Fuel design (8 Dec 2026): today's level from the shared fuel data (demo); only with Fuel Monitoring (N005)
+    ...(row.fuel ? [{
       label: ct('overview.fuel'),
       icon: 'Fuel',
       value: row.fuel?.hasSensor ? row.fuel.levelText : ct('common.noSensor'),
@@ -321,7 +321,7 @@ function LiveTracker({ row }: { row: Row }) {
             ? 'gray'
             : row.fuel.tone
           : undefined,
-    },
+    }] : []),
     ...doors,
   ];
   const kpis = [

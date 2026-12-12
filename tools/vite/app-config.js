@@ -8,11 +8,14 @@
 //   Each app needs its Neon branch (see demoBranch below and .env.demo.example).
 // Staging (pnpm build:staging, mode "staging"): the normal apps under /admin, /partner and
 //   /customer of one site; data through the site's /api/sql function (docs/STAGING.md).
+// Share (pnpm share): public ngrok links to the running dev apps, password-protected
+//   (tools/vite/share.js, docs/SHARING.md).
 import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { neonDevSql } from '../../packages/data/server/vite-plugin.js';
+import { SHARE_HOSTS, shareGate } from './share.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 export const TEST = process.env.IOTIFY_TEST === '1';
@@ -76,7 +79,11 @@ export function appConfig(app) {
       base: staging ? `/${app}/` : '/',
       plugins: demo
         ? [react(), viteSingleFile()]
-        : [react(), neonDevSql({ databaseKey: TEST ? 'TEST_DATABASE_URL' : 'DATABASE_URL' })],
+        : [
+            shareGate(),
+            react(),
+            neonDevSql({ databaseKey: TEST ? 'TEST_DATABASE_URL' : 'DATABASE_URL' }),
+          ],
       envDir: ROOT,
       define,
       build: demo
@@ -84,7 +91,8 @@ export function appConfig(app) {
         : staging
           ? { outDir: 'dist-staging', emptyOutDir: true }
           : undefined,
-      server: { port, strictPort: true },
+      // allowedHosts: ngrok links from `pnpm share`, behind shareGate's password (docs/SHARING.md).
+      server: { port, strictPort: true, allowedHosts: SHARE_HOSTS },
       preview: { port, strictPort: true },
     };
   });

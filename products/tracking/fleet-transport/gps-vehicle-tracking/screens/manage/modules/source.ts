@@ -72,6 +72,7 @@ import {
 } from './vehicleSections';
 import { defaultFuelAlertRows } from '../alerts/AlertConfigModule';
 import { t } from '../locales';
+import { useFuelMonitoring } from '../../shared/fuelAccess';
 
 type Rec = Record<string, unknown>;
 // The app's own messages, in the shown language when the save is checked.
@@ -190,6 +191,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   ];
   const loading = all.some((q) => q.isPending);
   const error = all.find((q) => q.error)?.error ?? null;
+  // Fuel Monitoring (N005): the whole Fuel section is mandatory and new vehicles with a fuel sensor get
+  // the default fuel alerts; Vehicle Solution only: just Type of Fuel and Fuel Tank Capacity are mandatory.
+  const fuelOn = useFuelMonitoring(companyId);
 
   return useMemo(() => {
     const DOCS = documents.data;
@@ -768,6 +772,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         )
           // Electric vehicles need no tank capacity or mileage (bug sheet #44).
           .filter((k) => !(electric && (k === 'fuelCapacity' || k === 'mileage')))
+          // Without Fuel Monitoring only Type of Fuel and Fuel Tank Capacity are mandatory.
+          .filter((k) => fuelOn || !(k === 'mileage' || k === 'oilTankCapacity' || k === 'costPerLiter'))
           .filter((k) => need(k) && !str(v[k]))
           .map((k) => t('src.required', { label: t(`src.label.${k}`) })),
       ];
@@ -956,7 +962,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       });
       // A new vehicle with a fuel sensor gets the default fuel alerts (Fuel Filling, Fuel Theft,
       // Fuel Drain) in the same transaction; without a fuel sensor, none (9 Dec 2026).
-      if (!id && type !== 'Dashcam' && hasFuelSensor(tracker)) {
+      if (fuelOn && !id && type !== 'Dashcam' && hasFuelSensor(tracker)) {
         const fm = tracker.fuelMonitoring;
         const pos = (x: unknown) => (Number(x) > 0 ? Number(x) : null);
         const alerts = defaultFuelAlertRows(companyId, assetNo, {
@@ -1400,6 +1406,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     error,
     companyId,
     readOnly,
+    fuelOn,
   ]);
 }
 

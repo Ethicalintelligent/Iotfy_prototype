@@ -392,9 +392,9 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
 const CAL =
   '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>';
 const CHEV = '<path d="m6 9 6 6 6-6"/>';
-const INFO = '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
-const CLOCK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';
-const GAUGE_ICON = '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>';
+export const INFO = '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
+export const CLOCK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';
+export const GAUGE_ICON = '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>';
 const dayLabel = (b: number) => {
   const d = new Date();
   d.setDate(d.getDate() - b);
@@ -402,7 +402,29 @@ const dayLabel = (b: number) => {
 };
 
 /** The day dropdown: Today, Yesterday and the five days before; closes on a click outside. */
-function DayPick({ back, onPick, label }: { back: number; onPick: (b: number) => void; label: string }) {
+export function DayPick({ back, onPick, label }: { back: number; onPick: (b: number) => void; label: string }) {
+  return (
+    <OptionPick
+      value={back}
+      options={[0, 1, 2, 3, 4, 5, 6].map((b) => [b, dayLabel(b)] as [number, string])}
+      onPick={onPick}
+      label={label}
+    />
+  );
+}
+
+/** The same dropdown with any list of choices (e.g. the Dashboard widgets' periods). */
+export function OptionPick<T extends string | number>({
+  value,
+  options,
+  onPick,
+  label,
+}: {
+  value: T;
+  options: [T, string][];
+  onPick: (v: T) => void;
+  label: string;
+}) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLUListElement>(null);
@@ -433,27 +455,27 @@ function DayPick({ back, onPick, label }: { back: number; onPick: (b: number) =>
         <span className="td-ddl__icon">
           <I d={CAL} size={13} />
         </span>
-        <span className="vt-lbl">{dayLabel(back)}</span>
+        <span className="vt-lbl">{options.find((o) => o[0] === value)?.[1]}</span>
         <span className="td-ddl__chev">
           <I d={CHEV} size={12} />
         </span>
       </button>
       {open && (
         <ul ref={menu} className="vt-menu" role="listbox">
-          {[0, 1, 2, 3, 4, 5, 6].map((b) => (
+          {options.map(([b, text]) => (
             <li key={b}>
               <button
                 type="button"
                 role="option"
-                aria-selected={b === back}
-                className={b === back ? 'on' : ''}
+                aria-selected={b === value}
+                className={b === value ? 'on' : ''}
                 onClick={(e) => {
                   e.stopPropagation();
                   setOpen(false);
                   onPick(b);
                 }}
               >
-                {dayLabel(b)}
+                {text}
               </button>
             </li>
           ))}
@@ -463,8 +485,8 @@ function DayPick({ back, onPick, label }: { back: number; onPick: (b: number) =>
   );
 }
 
-type VtKey = 'running' | 'stopped' | 'idle' | 'notrans' | 'overspeed' | 'towed';
-const VT_ST: Record<VtKey, [string, string]> = {
+export type VtKey = 'running' | 'stopped' | 'idle' | 'notrans' | 'overspeed' | 'towed';
+export const VT_ST: Record<VtKey, [string, string]> = {
   running: ['Running', '<polygon points="6 3 20 12 6 21 6 3"/>'],
   stopped: ['Stopped', '<rect x="5" y="5" width="14" height="14" rx="2"/>'],
   idle: ['Idle', CLOCK],
@@ -479,19 +501,19 @@ const VT_ST: Record<VtKey, [string, string]> = {
   ],
 };
 const VT_ORDER: VtKey[] = ['running', 'stopped', 'idle', 'notrans', 'overspeed', 'towed'];
-const vtDur = (m: number) => {
+export const vtDur = (m: number) => {
   m = Math.round(m);
   const h = Math.floor(m / 60);
   const mm = m % 60;
   const u: [string, string] = isArabic() ? ['س', 'د'] : ['h', 'm'];
   return h ? h + u[0] + ' ' + pad(mm) + u[1] : mm + u[1];
 };
-const vtDur2 = (m: number) => {
+export const vtDur2 = (m: number) => {
   m = Math.round(m);
   const u: [string, string] = isArabic() ? ['س', 'د'] : ['h', 'm'];
   return Math.floor(m / 60) + u[0] + ' ' + pad(m % 60) + u[1];
 };
-const vtPct = (m: number, L: number) => {
+export const vtPct = (m: number, L: number) => {
   if (!m) return '0%';
   const p = Math.round((m / L) * 1000) / 10;
   return (p % 1 ? p.toFixed(1) : p.toFixed(0)) + '%';
@@ -682,7 +704,7 @@ export function ActivityTimeline({ v }: { v: PV }) {
   );
 }
 
-function VtGauge({ id, f }: { id: string; f: number }) {
+export function VtGauge({ id, f }: { id: string; f: number }) {
   const d = 'M12.68 38 A20 20 0 1 1 47.32 38';
   return (
     <svg viewBox="7 5 46 36" width="42" height="33" className="vd-odo__gauge" aria-hidden="true">

@@ -82,6 +82,7 @@ function combine(a: ProductSpec, b: Partial<ProductSpec>, override: boolean): Pr
     tables: { ...first.tables, ...second.tables },
     screens: { ...first.screens, ...second.screens },
     icons: { ...first.icons, ...second.icons },
+    menuNeeds: { ...first.menuNeeds, ...second.menuNeeds },
     reports: uniqBy([...a.reports, ...(b.reports ?? [])], (r) => r[0]),
     rules: uniqBy([...(a.rules ?? []), ...(b.rules ?? [])], (r) => r[0]),
     alerts: [...new Set([...a.alerts, ...(b.alerts ?? [])])],

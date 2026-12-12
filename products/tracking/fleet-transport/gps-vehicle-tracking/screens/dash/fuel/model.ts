@@ -673,6 +673,8 @@ export interface Bucket {
   to: number;
   bold?: boolean;
 }
+/** A day's short axis label ("10 Dec"), as the chart days other than Yesterday. */
+export const dayLabel = (n: number) => (isAr() ? dayMonth(daysAgo(n)) : dayStr(n).slice(0, 6));
 /** Chart steps: 2-hour steps for a single day (today's readings run to 12:00), else one per day. */
 export function buckets(range: string, ns: number[]): Bucket[] {
   const hh = (h: number) => String(h).padStart(2, '0') + ':00';
@@ -689,7 +691,7 @@ export function buckets(range: string, ns: number[]): Bucket[] {
     .slice()
     .sort((a, b) => b - a)
     .map((n) => ({
-      label: n === 1 ? tx('period.yesterday') : isAr() ? dayMonth(daysAgo(n)) : dayStr(n).slice(0, 6),
+      label: n === 1 ? tx('period.yesterday') : dayLabel(n),
       days: [n],
       bold: n === 1,
       from: 0,

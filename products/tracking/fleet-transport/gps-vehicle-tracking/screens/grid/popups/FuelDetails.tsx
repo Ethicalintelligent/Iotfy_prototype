@@ -234,6 +234,7 @@ export function FuelDetailsPopup({
         alerts={fuelAlertRows(v)}
         alertsSub={pt('fuel.alertsSub')}
         emptyText={pt('fuel.noAlerts')}
+        label
       />
       {fu ? (
         <FuelSection v={v} rates={rates} />

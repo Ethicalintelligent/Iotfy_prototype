@@ -33,6 +33,7 @@ import { useFuelRates } from '../shared/fuel';
 import { FuelPriceDialog } from '../shared/FuelPriceDialog';
 import { FuelPriceContext, priceVehiclesOf, withFuel, type FuelPrice } from './fuel';
 import { FuelFooter } from './FuelFooter';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 /** Set by the Dashboard's Fuel tab "Open in Grid View" (dash/fuel/FuelTab.tsx). */
 const GRID_OPEN_KEY = 'iotify-grid-open-vehicle';
 import {
@@ -94,11 +95,13 @@ export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext &
   const t = useT(NS);
   const data = useFleetData(companyId, assetGroup);
   const [now] = useState(() => Date.now());
+  // Fuel Monitoring (N005): a Vehicle Solution company gets no fuel on cards, list, filter, sort or footer
+  const fuelOn = useFuelMonitoring(companyId);
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
-  const vehicles = useMemo(
-    () => withFuel(withDemoActivity(data.vehicles, data.fencesOf, now), data.vehicles),
-    [data.vehicles, data.fencesOf, now],
-  );
+  const vehicles = useMemo(() => {
+    const recs = withDemoActivity(data.vehicles, data.fencesOf, now);
+    return fuelOn ? withFuel(recs, data.vehicles) : recs;
+  }, [data.vehicles, data.fencesOf, now, fuelOn]);
   const rates = useFuelRates();
   const [priceOpen, setPriceOpen] = useState(false);
   const save = useSaveBatch();
@@ -423,7 +426,7 @@ export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext &
               >
                 {content}
               </div>
-              <FuelFooter rates={rates} onEdit={() => setPriceOpen(true)}>
+              <FuelFooter show={fuelOn} rates={rates} onEdit={() => setPriceOpen(true)}>
                 {list.length > 0 && (
                   <Pagination
                     page={shownPage}

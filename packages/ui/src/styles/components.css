@@ -1600,6 +1600,11 @@
   height: 12px;
   padding-top: 0;
 }
+/* an empty first heading (a menu without section titles) stays 0px when the menu opens, so the items
+   do not jump down 12px on hover */
+.ui-rail--open .ui-rail__heading:first-child:empty {
+  height: 0;
+}
 .ui-rail--open .ui-rail__badge {
   position: static;
   margin-right: 8px;

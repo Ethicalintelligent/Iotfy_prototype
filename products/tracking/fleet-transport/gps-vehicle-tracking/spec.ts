@@ -47,6 +47,8 @@ export const vehicleSpec: ProductSpec = {
   plainMenu: true,
   // One list without the Monitor / Manage / Reports headings (Heeba, 10 Dec 2026: the grouping was a UX issue)
   flatMenu: true,
+  // Fuel Pricing only for companies with the Fuel Monitoring add-on (N005), bought in Partner Admin
+  menuNeeds: { fuelpricing: 'N005' },
   // English and Arabic (right to left), Heeba's request, 10 Dec 2026: texts in locales/ and screens/<key>/locales/
   i18n: NS,
   // Sidebar and header like the partner portal's (IT-0026): the standard rail look.

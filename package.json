@@ -12,6 +12,7 @@
     "build:demo": "pnpm --filter \"./apps/*\" build:demo && node tools/demo/collect.js",
     "build:staging": "pnpm --filter \"./apps/*\" build:staging && node tools/staging/assemble.js",
     "staging:preview": "node tools/staging/preview.js",
+    "share": "node tools/share/share.js",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "lint": "eslint .",

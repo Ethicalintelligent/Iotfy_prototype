@@ -4,7 +4,8 @@
 // on the Neon vehicles, labelled demo), and the design's fuel colours, filter bands, event names and
 // level chart. Tank size, mileage, own price and fuel type come from gps.vehicle_details, the sensor
 // type / ID / calibration from asset_info.fuelMonitoring when set.
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { fmtLocalDate } from '../shared/time';
 import {
   FUEL_TYPE,
   fleetFuel,
@@ -117,12 +118,64 @@ export function withFuel(records: GridVehicle[], vehicles: Vehicle[]): GridVehic
   return records.map((r) => ({
     ...r,
     fuel: fuel.get(r.id)?.today,
+    fuelYesterday: fuel.get(r.id)?.yesterday,
     fuelOwnRate: byId.get(r.id)?.costPerL ?? null,
   }));
 }
 
-/** The design's "Fuel level today (%)" chart: level line and area, low threshold, refuel / theft / leak marks. */
-export function FuelChart({ f }: { f: FuelRecord }) {
+/** The Fuel Level chart's periods (11 Dec 2026, the developer's request: the Dashboard widgets' filter). */
+export type LevelPeriod = 'today' | 'yesterday' | 'last7' | 'last30';
+export const LEVEL_PERIODS: LevelPeriod[] = ['today', 'yesterday', 'last7', 'last30'];
+interface LevelMark {
+  i: number;
+  kind: 'refuel' | 'theft';
+  litres: number;
+  after: number;
+}
+/** What the chart draws: hourly points of one day, or one end-of-day point per day for 7 / 30 days. */
+function levelView(f: FuelRecord, y: FuelRecord | undefined, period: LevelPeriod) {
+  if (period === 'today' || period === 'yesterday') {
+    const d = period === 'today' ? f : y && y.hasSensor && !y.noData ? y : null;
+    if (!d) return null;
+    const n = Math.max(2, d.series.length);
+    const ticks: [number, string][] = [];
+    for (let h = 0; h <= n - 1; h += 3) ticks.push([h, String(h).padStart(2, '0') + ':00']);
+    const marks: LevelMark[] = d.events
+      .filter((e) => (e.kind === 'refuel' || e.kind === 'theft') && e.litres)
+      .map((e) => ({ i: e.t, kind: e.kind as 'refuel' | 'theft', litres: e.litres!, after: e.after }));
+    return { series: d.series, ticks, marks, leaks: d.events.filter((e) => e.kind === 'leak'), tips: null, threshold: d.threshold };
+  }
+  // Last 7 / 30 days: today so far and the days before (as the Dashboard); each day's last reading.
+  const N = period === 'last7' ? 7 : 30;
+  const series: number[] = [];
+  const marks: LevelMark[] = [];
+  const tips: string[] = [];
+  const ticks: [number, string][] = [];
+  const every = N > 7 ? 5 : 1;
+  for (let i = 0; i < N; i++) {
+    const back = N - 1 - i;
+    const day = new Date();
+    day.setDate(day.getDate() - back);
+    const h = back ? f.history30[back - 1] : undefined;
+    const pct = back ? (h?.endPct ?? 0) : (f.series[f.series.length - 1] ?? f.levelPct);
+    series.push(pct);
+    tips.push(fmtLocalDate(day) + ' · ' + pct + '%');
+    if (back % every === 0) ticks.push([i, fmtLocalDate(day)]);
+    const refuel = back
+      ? (h?.refuelled ?? 0)
+      : f.events.reduce((t, e) => t + (e.kind === 'refuel' ? (e.litres ?? 0) : 0), 0);
+    const theft = back
+      ? (h?.theft ?? 0)
+      : f.events.reduce((t, e) => t + (e.kind === 'theft' ? (e.litres ?? 0) : 0), 0);
+    if (refuel) marks.push({ i, kind: 'refuel', litres: refuel, after: pct });
+    if (theft) marks.push({ i, kind: 'theft', litres: theft, after: pct });
+  }
+  return { series, ticks, marks, leaks: [], tips, threshold: f.threshold };
+}
+
+/** The design's "Fuel level today (%)" chart: level line and area, low threshold, refuel / theft / leak marks;
+ *  since 11 Dec 2026 also yesterday or the last 7 / 30 days (`period`, default today). */
+export function FuelChart({ f, y, period = 'today' }: { f: FuelRecord; y?: FuelRecord; period?: LevelPeriod }) {
   // 11 Dec 2026: drawn at the width it is shown at (was 620 stretched, which widened the text once the
   // chart took a whole row in the Fuel Details popup).
   const box = useRef<HTMLDivElement>(null);
@@ -134,52 +187,83 @@ export function FuelChart({ f }: { f: FuelRecord }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const H = 200;
-  const L = 34;
+  const view = useMemo(() => levelView(f, y, period), [f, y, period]);
+  // 11 Dec 2026 (the developer's request): axis titles, Y "Fuel level (%)" and X "Time (hours)" / "Date",
+  // and solid axis lines; the chart grew 24px and its left / bottom margins make room for the titles.
+  const H = 224;
+  const L = 54;
   const R = 14;
   const T = 18;
-  const B = 26;
-  const n = Math.max(2, f.series.length);
+  const B = 46;
+  const dayView = period === 'today' || period === 'yesterday';
+  if (!view)
+    return (
+      <div ref={box} style={{ width: '100%', padding: '24px 8px', textAlign: 'center', fontSize: 13, color: '#4B5563' }}>
+        {gt('fuel.noLevel')}
+      </div>
+    );
+  const n = Math.max(2, view.series.length);
   const x = (i: number) => L + ((W - L - R) * i) / (n - 1);
-  const y = (p: number) => T + (H - T - B) * (1 - p / 100);
-  const pts = f.series.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
+  const yv = (p: number) => T + (H - T - B) * (1 - p / 100);
+  const pts = view.series.map((p, i) => `${x(i).toFixed(1)},${yv(p).toFixed(1)}`).join(' ');
   return (
     <div ref={box} style={{ width: '100%' }}>
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block' }}>
       {[0, 25, 50, 75, 100].map((p) => (
         <g key={'g' + p}>
-          <line x1={L} x2={W - R} y1={y(p)} y2={y(p)} stroke="#E3E7EC" strokeWidth={1} />
-          <text x={L - 6} y={y(p) + 4} fontSize={12} textAnchor="end" fill="#4B5563">
+          <line x1={L} x2={W - R} y1={yv(p)} y2={yv(p)} stroke="#E3E7EC" strokeWidth={1} />
+          <text x={L - 6} y={yv(p) + 4} fontSize={12} textAnchor="end" fill="#4B5563">
             {p}
           </text>
         </g>
       ))}
-      {[0, 3, 6, 9, 12].map((t) => (
+      {view.ticks.map(([t, text]) => (
         <text
           key={'t' + t}
           x={x(t)}
-          y={H - 6}
+          y={H - B + 18}
           fontSize={12}
-          textAnchor={x(t) > W - R - 20 ? 'end' : 'middle'}
+          textAnchor={x(t) > W - R - 40 ? 'end' : x(t) < L + 30 ? 'start' : 'middle'}
           fill="#4B5563"
         >
-          {String(t).padStart(2, '0')}:00
+          {text}
         </text>
       ))}
+      {/* axis lines and titles */}
+      <line x1={L} x2={L} y1={T} y2={yv(0)} stroke="#9AA3AE" strokeWidth={1} />
+      <line x1={L} x2={W - R} y1={yv(0)} y2={yv(0)} stroke="#9AA3AE" strokeWidth={1} />
+      <text
+        x={14}
+        y={(T + yv(0)) / 2}
+        fontSize={12}
+        fontWeight={600}
+        textAnchor="middle"
+        fill="#4B5563"
+        transform={`rotate(-90 14 ${(T + yv(0)) / 2})`}
+      >
+        {gt('fuel.axisLevel')}
+      </text>
+      <text x={(L + W - R) / 2} y={H - 6} fontSize={12} fontWeight={600} textAnchor="middle" fill="#4B5563">
+        {gt(dayView ? 'fuel.axisTime' : 'fuel.axisDate')}
+      </text>
       <line
         x1={L}
         x2={W - R}
-        y1={y(f.threshold)}
-        y2={y(f.threshold)}
+        y1={yv(view.threshold)}
+        y2={yv(view.threshold)}
         stroke="#E1181B"
         strokeWidth={1.5}
         strokeDasharray="5 4"
       />
-      <polygon points={`${L},${y(0)} ${pts} ${x(n - 1)},${y(0)}`} fill="rgba(3,173,134,.12)" />
+      <polygon points={`${L},${yv(0)} ${pts} ${x(view.series.length - 1)},${yv(0)}`} fill="rgba(3,173,134,.12)" />
       <polyline points={pts} fill="none" stroke="#009863" strokeWidth={2.5} strokeLinejoin="round" />
-      {f.events
-        .filter((e) => e.kind === 'leak')
-        .map((e, i) => {
+      {view.tips &&
+        view.series.map((p, i) => (
+          <circle key={'p' + i} cx={x(i)} cy={yv(p)} r={view.series.length > 7 ? 2.5 : 3.5} fill="#009863">
+            <title>{view.tips![i]}</title>
+          </circle>
+        ))}
+      {view.leaks.map((e, i) => {
           const end = e.tEnd ?? e.t;
           return (
             <g key={'l' + i}>
@@ -187,8 +271,8 @@ export function FuelChart({ f }: { f: FuelRecord }) {
               <line
                 x1={x(e.t)}
                 x2={x(end)}
-                y1={y(e.before)}
-                y2={y(e.after)}
+                y1={yv(e.before)}
+                y2={yv(e.after)}
                 stroke="#00849E"
                 strokeWidth={3}
                 strokeDasharray="6 3"
@@ -199,17 +283,27 @@ export function FuelChart({ f }: { f: FuelRecord }) {
             </g>
           );
         })}
-      {f.events
-        .filter((e) => e.kind === 'refuel' || e.kind === 'theft')
-        .map((e, i) => {
+      {view.marks.map((e, i) => {
           const c = e.kind === 'refuel' ? '#0B9467' : '#E1181B';
+          // a theft on a day that also has a refuel (7 / 30 days) puts its label under the point
+          const below = e.kind === 'theft' && view.marks.some((m) => m.i === e.i && m.kind === 'refuel');
+          const big = view.series.length <= 25;
           return (
             <g key={'m' + i}>
-              <circle cx={x(e.t)} cy={y(e.after)} r={6} fill="#fff" stroke={c} strokeWidth={3} />
-              <text x={x(e.t)} y={y(e.after) - 11} fontSize={12} fontWeight={700} textAnchor="middle" fill={c}>
-                {e.kind === 'refuel' ? '+' : '−'}
-                {gt('fuel.litres', { n: e.litres })}
-              </text>
+              <circle cx={x(e.i)} cy={yv(e.after)} r={big ? 6 : 5} fill="#fff" stroke={c} strokeWidth={3}>
+                {view.tips && <title>{view.tips[e.i]}</title>}
+              </circle>
+                <text
+                  x={x(e.i)}
+                  y={below ? yv(e.after) + 20 : yv(e.after) - 11}
+                  fontSize={view.series.length > 7 ? 10 : 12}
+                  fontWeight={700}
+                  textAnchor={x(e.i) > W - R - 20 ? 'end' : x(e.i) < L + 20 ? 'start' : 'middle'}
+                  fill={c}
+                >
+                  {e.kind === 'refuel' ? '+' : '−'}
+                  {gt('fuel.litres', { n: e.litres })}
+                </text>
             </g>
           );
         })}
