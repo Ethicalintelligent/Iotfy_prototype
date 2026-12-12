@@ -73,3 +73,5 @@
 
 /* Fuel Cost by Day: the day arrows point the reading way */
 [dir='rtl'] [data-dft] .xtn svg { transform: scaleX(-1); }
+[dir='rtl'] [data-dft] .lvpl small.lvpcap { margin-left: 0; margin-right: 3px; }
+[dir='rtl'] [data-dft] .lvpm b { margin-left: 0; margin-right: 2px; }

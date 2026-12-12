@@ -201,9 +201,11 @@ export function LiveFleet({
                     <b>{ct('fleet.speedLabel')}</b> {kmhText(Math.round(p.speed ?? 0))}
                   </span>
                   {/* Fuel design (8 Dec 2026): the tank level, coloured by its state */}
-                  <span className="mt-vcard__fuel" style={{ color: trayFuel(r.fuel).color }}>
-                    <b>{ct('fleet.fuelLabel')}</b> {trayFuel(r.fuel).text}
-                  </span>
+                  {r.fuel && (
+                    <span className="mt-vcard__fuel" style={{ color: trayFuel(r.fuel).color }}>
+                      <b>{ct('fleet.fuelLabel')}</b> {trayFuel(r.fuel).text}
+                    </span>
+                  )}
                   <span className="mt-vcard__status">{statusText(r.status.id, r.status.label)}</span>
                 </span>
                 <span className="mt-vcard__strip">

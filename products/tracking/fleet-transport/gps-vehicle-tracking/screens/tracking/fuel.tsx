@@ -10,6 +10,10 @@ import { createContext, useContext, type CSSProperties, type ReactNode } from 'r
 import type { Fuel, FuelEvent, FuelRecord, VehicleFuel } from '../shared/fuel';
 import { litresShown } from '../shared/fuel';
 import { T, Tor } from './locales';
+import { useFuelMonitoring } from '../shared/fuelAccess';
+
+/** true when the company has Fuel Monitoring (N005); false = no fuel figure, badge, pins, panel or tag. */
+export const useTrackFuelOn = () => useFuelMonitoring();
 
 /** A fuel status from the shared data, in the language shown. */
 const statusText = (s: string) => Tor('fuel.status.' + s.replace(/\s+/g, ''), s);

@@ -4,6 +4,7 @@
 // Where Neon knows a vehicle's type, model, operator, IMEI or SIM, that real value is shown
 // instead of the generator's invented one.
 import { FUEL_CODES, fuelOfDay, runFuelReport } from './fuelDemo';
+import { ZONE } from './dates';
 
 export interface ReportVehicle {
   id: string;
@@ -657,14 +658,14 @@ const CLIENTS = [
   'Edge · Windows',
   'EIT Mobile · Android',
 ];
-const riyadhMinutes = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Riyadh',
+const zoneMinutes = new Intl.DateTimeFormat('en-GB', {
+  timeZone: ZONE,
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
 });
 const minuteOfDay = (ms: number) => {
-  const [h = 0, m = 0] = riyadhMinutes.format(ms).split(':').map(Number);
+  const [h = 0, m = 0] = zoneMinutes.format(ms).split(':').map(Number);
   return h * 60 + m;
 };
 const toMinutes = (s?: string) => {

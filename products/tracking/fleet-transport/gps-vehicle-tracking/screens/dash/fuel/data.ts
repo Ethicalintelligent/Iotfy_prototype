@@ -2,7 +2,7 @@
 // asset_info.fuelMonitoring) turned into the shared demo fuel records (screens/shared/fuel.ts),
 // plus the fuel prices and today's fuel alert counts for the Today Alerts strip.
 import { useCallback, useMemo, useRef } from 'react';
-import { useSaveBatch, useVehicleDetails } from '@iotify/data';
+import { useSaveBatch, useVehicleDetails, useVehicleIo } from '@iotify/data';
 import { useFleetAssets } from '../../fleet-rows';
 import {
   fleetFuel,
@@ -29,7 +29,19 @@ const num = (x: unknown) =>
   x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x);
 const HEAVY = /bus|truck|tanker|trailer|heavy|lorry|tipper|mixer|crane|dumper|prime mover/i;
 
+/** The fuel level sensor's Analog I/O row in Manage › Vehicle (gps.vehicle_io): Min (Act),
+ *  Max (Act) and the unit picked in "Analog input" (V, mA, Ω, L, °C, Kg or %). */
+export interface AnalogFuel {
+  min: number | null;
+  max: number | null;
+  unit: string;
+}
+/** Manage › Vehicle's analog type for a fuel level sensor (vehicleSections.tsx FUEL_ANALOG). */
+const FUEL_ANALOG = 'Fuel Level Sensor (analog)';
+
 export interface FuelData {
+  /** Per vehicle id: its fuel sensor's Min (Act) / Max (Act) from Manage › Vehicle › Analog I/O. */
+  analogFuel: Map<string, AnalogFuel>;
   fleet: FleetVehicle[];
   inputs: FuelInput[];
   fuel: Map<string, VehicleFuel>;
@@ -46,8 +58,26 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
   const ids = useMemo(() => vehicles.map((v) => v.id), [vehicles]);
   // Same query as the dashboard's fleet (shared cache).
   const details = useVehicleDetails({ asset_id: ids.map(Number) }, { enabled: ids.length > 0 });
+  const io = useVehicleIo(
+    { asset_id: ids.map(Number), kind: 'Analog' },
+    { enabled: ids.length > 0 },
+  );
   const save = useSaveBatch();
   const rates = useFuelRates();
+
+  // First fuel level sensor port per vehicle (lowest port number).
+  const analogFuel = useMemo(() => {
+    const m = new Map<string, AnalogFuel>();
+    const rows = (io.data ?? [])
+      .filter((r) => r.kind === 'Analog' && r.analog_type === FUEL_ANALOG)
+      .sort((a, b) => (a.port_no ?? 0) - (b.port_no ?? 0));
+    for (const r of rows) {
+      const id = String(r.asset_id);
+      if (!m.has(id))
+        m.set(id, { min: num(r.min_value), max: num(r.max_value), unit: str(r.signal) ?? '' });
+    }
+    return m;
+  }, [io.data]);
 
   // The live demo positions move every few seconds; the fuel records only follow the status
   // (offline / never reported) and keep the position they first saw, so their figures stay put.
@@ -138,7 +168,7 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
   }, []);
 
   return useMemo(
-    () => ({ ...base, fuel, costOf, rates, today, saveOwnRate }),
-    [base, fuel, costOf, rates, today, saveOwnRate],
+    () => ({ ...base, analogFuel, fuel, costOf, rates, today, saveOwnRate }),
+    [base, analogFuel, fuel, costOf, rates, today, saveOwnRate],
   );
 }

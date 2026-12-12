@@ -21,7 +21,7 @@ import type { ScreenContext } from '@iotify/app-kit';
 import { Icon, SmartTrackPage, useScope } from '../smart-track/kit';
 import { addDays, formats, startOfDay, todayIn } from './dates';
 import {
-  REPORTS,
+  reportsFor,
   filledParams,
   initialParams,
   reportLabel,
@@ -48,6 +48,7 @@ import { FilterCount } from '../shared/FilterCount';
 import '../shared/compact-spacing.css';
 import { useT } from '@iotify/ui';
 import { NS } from './locales';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 
 // Shown texts (render time): the noun and the vehicle column's label.
 const noun = (t: (k: string) => string) => ({ one: t('page.vehicle'), many: t('page.vehicles') });
@@ -223,7 +224,8 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
   const NOUN = noun(t);
   const CODE_LABEL = codeLabel(t);
   const data = useReportData(companyId, assetGroup);
-  const reports = REPORTS;
+  // Fuel Reports only for companies with Fuel Monitoring (N005)
+  const reports = reportsFor(useFuelMonitoring(companyId));
   const [reportId, setReportId] = useState(reports[0]!.id);
   const report: Report = (reports.find((r) => r.id === reportId) ?? reports[0])!;
   const company = report.scope === 'company';

@@ -1056,6 +1056,22 @@ export const REPORTS: Report[] = [
 ];
 
 /** Starting values of a report's conditions. */
+/** The Executive Summary's fuel columns (IT-0088): only with Fuel Monitoring. */
+const FUEL_COLUMNS = new Set(['fuelUsed', 'kmpl']);
+/** The reports of a Vehicle Solution company without Fuel Monitoring (N005): no Fuel Reports group, no fuel
+ *  columns and no fuel alert types. */
+const VEHICLE_ONLY_REPORTS: Report[] = REPORTS.filter((r) => r.group !== FUEL).map((r) => ({
+  ...r,
+  columns: (f: Formats) => r.columns(f).filter((c) => !FUEL_COLUMNS.has(c.key)),
+  params: r.params?.map((p) =>
+    p.key === 'alertType' && p.options
+      ? { ...p, options: p.options.filter((o) => !o.id.startsWith('FUEL_')) }
+      : p,
+  ),
+}));
+/** The reports a company sees: every report with Fuel Monitoring, else the vehicle reports only. */
+export const reportsFor = (fuel: boolean): Report[] => (fuel ? REPORTS : VEHICLE_ONLY_REPORTS);
+
 export const initialParams = (params?: Param[]) =>
   Object.fromEntries(
     (params ?? []).filter((p) => p.initial !== undefined).map((p) => [p.key, p.initial!]),

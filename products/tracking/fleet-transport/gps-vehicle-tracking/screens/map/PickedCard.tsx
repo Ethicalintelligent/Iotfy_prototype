@@ -1,15 +1,12 @@
 // Bug sheet 4 Dec 2026, #19 (Map View: clicking a vehicle showed no details; the developer chose a small card on the
 // map, 5 Dec 2026): under the selected vehicle's chip, its address, ignition, odometer, last update and driver with a
-// phone button, and buttons that open Grid View's own popups (Track History, Live Monitor, Vehicle details) on this
-// page. Built only from the page's own classes (td-pill, td-btn, td-icon-btn) and its design variables (map.fix.css).
+// phone button. Its Track History, Live Track and Details buttons (Grid View's popups) were removed on 11 Dec 2026, the
+// developer's request. Built only from the page's own classes (td-pill, td-icon-btn) and its design variables
+// (map.fix.css).
 import type { ReactNode } from 'react';
 import { Icon } from '../smart-track/kit';
-import type { GridVehicle, Status as GridStatus } from '../grid/model';
-import type { PopupKind } from '../grid/popups/Frame';
-import { updatedStamp } from '../grid/demo';
 import { updatedText } from '../central/analysis';
 import { CallButton, type Driver, type Row } from './Nearby';
-import type { StatusId } from './model';
 import type { fuelTile } from './fuel';
 import { useT } from '@iotify/ui';
 import { statusLabel } from '../shared/status';
@@ -29,13 +26,6 @@ export interface PickedInfo {
   /** Fuel design (8 Dec 2026): the Vehicle Telemetry Card's Fuel tile (map/fuel.ts fuelTile; demo). */
   fuel?: FuelTile;
 }
-
-/** label: key under 'picked.' (translated where shown) */
-const ACTIONS: { kind: PopupKind; label: string; icon: string }[] = [
-  { kind: 'history', label: 'history', icon: 'Route' },
-  { kind: 'live', label: 'live', icon: 'Navigation' },
-  { kind: 'details', label: 'details', icon: 'Info' },
-];
 
 function Line({
   icon,
@@ -63,12 +53,10 @@ function Line({
 export function PickedCard({
   row,
   info,
-  onOpen,
   onClose,
 }: {
   row: Row;
   info: PickedInfo;
-  onOpen: (kind: PopupKind) => void;
   /** IT-0083: the × in the header hides the card; the vehicle stays picked (its chip keeps its own × to unpick). */
   onClose?: () => void;
 }) {
@@ -134,60 +122,6 @@ export function PickedCard({
           extra={<CallButton {...info.driver} />}
         />
       </div>
-      <div className="vh-mapview__pickedbtns">
-        {ACTIONS.map((a) => (
-          <button
-            key={a.kind}
-            type="button"
-            className="td-btn td-btn--ghost"
-            title={t('picked.actionTitle', { action: t(`picked.${a.label}`), name })}
-            onClick={() => onOpen(a.kind)}
-          >
-            <Icon name={a.icon} size={14} />
-            {t(`picked.${a.label}`)}
-          </button>
-        ))}
-      </div>
     </section>
   );
-}
-
-const GRID_STATUS: Record<StatusId, GridStatus> = {
-  moving: 'Running',
-  stopped: 'Stopped',
-  idle: 'Idle',
-  overspeed: 'Overspeed',
-  towed: 'Towed',
-  offline: 'No Transmit',
-  never: 'Yet to Transmit',
-};
-// Grid View's own date text for a record (grid/demo.ts `updatedStamp`), in company time.
-const GRID_DATE = { format: updatedStamp };
-
-// Grid View record values stay English (stored-style values); Grid View translates them where it shows them.
-function ago(ms: number) {
-  const min = Math.round((Date.now() - ms) / 6e4);
-  if (min < 1) return 'Last report just now';
-  if (min < 60) return `Last report ${min} min ago`;
-  const h = Math.round(min / 60);
-  return h < 48 ? `Last report ${h} h ago` : `Last report ${Math.round(h / 24)} days ago`;
-}
-
-/**
- * Grid View's record of a Map View vehicle with Map View's live position, status, speed, ignition and last update, so
- * its popups show the vehicle where Map View's pin is and in the same state (as Centralized Tracking's gridPopup.tsx).
- */
-export function withMapLive(rec: GridVehicle, r: Row): GridVehicle {
-  const p = r.position;
-  const ts = p ? Date.parse(p.ts) : null;
-  return {
-    ...rec,
-    status: GRID_STATUS[r.status.id],
-    speed: p ? `${Math.round(p.speed ?? 0)} km/h` : '—',
-    engine: p?.ignition == null ? rec.engine : p.ignition ? 'On' : 'Off',
-    updated: ts == null ? '—' : GRID_DATE.format(ts),
-    lastReport: ts == null ? 'No report yet' : ago(ts),
-    updatedAt: ts,
-    home: p ? [p.lat, p.lng] : undefined,
-  };
 }

@@ -44,6 +44,7 @@ import { vehicleImage } from './vehicle-image';
 import { PAGE_ICONS } from './icons';
 import { fuelSeverity, useFuelAlerts, FUEL_VALUED, type FuelDemoAlert } from './fuel';
 import { FuelCard, fuelLevels, fuelLitres } from './FuelCard';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 import { fuelCost, SAR, useFuelRates } from '../shared/fuel';
 import './alerts.css';
 import './alerts.fix.css';
@@ -192,7 +193,15 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
     .join('|');
   const midnight = useMemo(() => localMidnight(), [day]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fuel monitoring alerts (demo) from the shared fuel data, for vehicles with a fuel sensor.
-  const fuel = useFuelAlerts(companyId, fleet.rows, midnight);
+  const fuelAll = useFuelAlerts(companyId, fleet.rows, midnight);
+  // Fuel Monitoring (N005) only: a Vehicle Solution company sees no fuel alerts and no fuel alert names
+  const fuelOn = useFuelMonitoring(companyId);
+  const fuelAlerts = useMemo(() => (fuelOn ? fuelAll.alerts : []), [fuelOn, fuelAll.alerts]);
+  const fuel = { ...fuelAll, alerts: fuelAlerts };
+  const alertNames = useMemo(
+    () => (fuelOn ? ALERT_NAMES : ALERT_NAMES.filter((t) => !t.id.startsWith('FUEL_'))),
+    [fuelOn],
+  );
   const history = useMemo(
     () =>
       [
@@ -381,7 +390,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
                   <AlertFilters
                     value={filter}
                     vehicles={filterVehicles}
-                    alertNames={ALERT_NAMES}
+                    alertNames={alertNames}
                     onApply={(f) => {
                       setFilter(f);
                       setFiltersOpen(false);
