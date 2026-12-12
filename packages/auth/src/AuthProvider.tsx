@@ -23,6 +23,7 @@ import {
   type AppUserRow,
 } from '@iotify/data';
 import { createRules, type Rules } from '@iotify/core';
+import { verifyPassword } from './password';
 import {
   APPS,
   EIT_BRAND,
@@ -120,13 +121,17 @@ export interface AuthValue {
   /** A message for the sign-in page (support ended, link invalid…). */
   notice: string | null;
   setNotice: (n: string | null) => void;
+  /**
+   * Resolves to null when signed in, else the error text. An account with a password set (by its
+   * partner or Company Admin, a pbkdf2 hash) needs that password; other demo accounts any password.
+   */
   signIn: (
     email: string,
     password: string,
     entry: Entry,
     homePath: string,
     remember?: boolean,
-  ) => string | null;
+  ) => Promise<string | null>;
   signOut: () => void;
   /** Demo only: become another account of this app. */
   switchUser: (userId: string) => void;
@@ -287,10 +292,14 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
   const brand = app === 'customer' && dealerId ? brandOf(dealerRow(dealerId)) : EIT_BRAND;
 
   const signIn = useCallback(
-    (email: string, password: string, entry: Entry, homePath: string, remember = true) => {
+    async (email: string, password: string, entry: Entry, homePath: string, remember = true) => {
       if (!directory) return 'Still loading accounts from Neon. Try again in a moment.';
       const r = checkSignIn(directory, entry, email, password);
       if (!r.ok) return r.error;
+      // A password set for this account (12 Dec 2026: partners set them when adding company users).
+      const hash = r.user.password_hash ?? '';
+      if (hash.startsWith('pbkdf2-') && !(await verifyPassword(password, hash)))
+        return 'Wrong password. Use the password your partner or Company Admin gave you.';
       // A partner's sign-in goes to its activity log (Admin Console › Partners › Activity
       // History, Last Login). Never blocks the sign-in: a failed log write is ignored.
       const s = sessionFor(r.user, directory.roles);

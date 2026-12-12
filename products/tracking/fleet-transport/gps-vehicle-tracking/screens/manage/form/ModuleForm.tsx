@@ -99,7 +99,8 @@ export function ModuleForm({
   id: string | null;
   source: ModuleSource;
   onClose: () => void;
-  onSaved: (saved: { id: string }, added: boolean) => void;
+  /** `note`: extra text for the saved message (e.g. default alerts left out). */
+  onSaved: (saved: { id: string; note?: string }, added: boolean) => void;
   level?: number;
   readOnly?: boolean;
   multi?: { ids: string[]; onSaved: (n: number) => void; onPartial: () => void };

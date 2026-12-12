@@ -71,6 +71,7 @@ import {
   type ZoneItem,
 } from './vehicleSections';
 import { defaultFuelAlertRows } from '../alerts/AlertConfigModule';
+import { useNewVehicleAlerts } from '../alerts/vehicleDefaults';
 import { t } from '../locales';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
 
@@ -170,6 +171,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   const subs = useSubscriptions({ buyer_id: String(company) });
   const save = useSaveBatch();
   const nextIds = useNextIds();
+  // The platform's global default alerts for every new vehicle (12 Dec 2026).
+  const newVehicleAlerts = useNewVehicleAlerts(companyId);
 
   const all = [
     assets,
@@ -962,7 +965,10 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       });
       // A new vehicle with a fuel sensor gets the default fuel alerts (Fuel Filling, Fuel Theft,
       // Fuel Drain) in the same transaction; without a fuel sensor, none (9 Dec 2026).
-      if (fuelOn && !id && type !== 'Dashcam' && hasFuelSensor(tracker)) {
+      // only for companies with Fuel Monitoring (dev/irfan, 11 Dec), also for the global defaults below
+      const hasFuel = fuelOn && type !== 'Dashcam' && hasFuelSensor(tracker);
+      const made: string[] = [];
+      if (!id && hasFuel) {
         const fm = tracker.fuelMonitoring;
         const pos = (x: unknown) => (Number(x) > 0 ? Number(x) : null);
         const alerts = defaultFuelAlertRows(companyId, assetNo, {
@@ -976,9 +982,22 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           { table: 'alert_configs', rows: alerts.configs as Rec[] },
           { table: 'rule_settings', rows: alerts.settings as Rec[] },
         );
+        made.push('FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN');
+      }
+      // The platform's global default alerts (Partner Portal › Setup › Default alerts), in the
+      // same transaction; never ones the company's plan lacks or the vehicle already has.
+      let note = '';
+      if (!id) {
+        const defs = await newVehicleAlerts.rowsFor(assetNo, { hasFuel, existing: made });
+        note = defs.note;
+        if (defs.configs.length)
+          batch.upserts!.push(
+            { table: 'alert_configs', rows: defs.configs as Rec[] },
+            { table: 'rule_settings', rows: defs.settings as Rec[] },
+          );
       }
       await run(batch);
-      return { id: assetId };
+      return { id: assetId, note };
     };
 
     /** One core.device row (the device details are its own columns) and its SIM link. */
@@ -1402,6 +1421,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     documents.data,
     ownSims.data,
     subs.data,
+    newVehicleAlerts.rowsFor,
     loading,
     error,
     companyId,

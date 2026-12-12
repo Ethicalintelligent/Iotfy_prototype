@@ -31,13 +31,17 @@ import {
   type Role,
 } from './logic';
 import { appLink, useAuth } from './AuthProvider';
+import { companyRoleChoices, isMandatoryRole } from '@iotify/core';
 
 export interface SignInAccountsProps {
   level: 'Dealer' | 'Company';
   /** The dealer or company the accounts belong to. */
   account: { id: string; name?: string | null };
-  /** Role names that can be given (from core.roles at this level); the first is the default. */
-  roleNames: string[];
+  /**
+   * Role names that can be given (from core.roles at this level); the first is the default. Left out
+   * for a company: every role the company may use (core.company_roles), non-admin roles first.
+   */
+  roleNames?: string[];
   /** Keep at least one account with this role (it can't be deleted while it's the last). */
   keepRole?: string;
   /** Section title (default "Sign-in accounts"); null hides the header line. */
@@ -80,15 +84,35 @@ async function copyText(text: string, toast: ReturnType<typeof useToast>, what: 
   }
 }
 
-/** The roles by name, in the given order (fleet roles are level "User" in core.roles). */
-function useNamedRoles(names: string[]) {
+/**
+ * The roles by name, in the given order (fleet roles are level "User" in core.roles). For a company,
+ * only the roles it may use (core change request 021); without names, all of them, non-admin first.
+ */
+function useNamedRoles(
+  names: string[] | undefined,
+  level: SignInAccountsProps['level'],
+  accountId: string,
+) {
   const roles = useTable('roles');
+  const isCompany = level === 'Company';
+  const links = useTable(
+    'company_roles',
+    isCompany ? { company_id: Number(accountId) } : undefined,
+    {
+      enabled: isCompany,
+    },
+  );
   return useMemo(() => {
     const all = roles.data ?? [];
+    const allowed = isCompany ? companyRoleChoices(all, links.data ?? [], accountId) : null;
+    if (!names)
+      return (allowed ?? [])
+        .slice()
+        .sort((a, b) => Number(isMandatoryRole(a)) - Number(isMandatoryRole(b)));
     return names
       .map((n) => all.find((r) => r.name === n))
-      .filter((r): r is RolesRow => !!r);
-  }, [roles.data, names]);
+      .filter((r): r is RolesRow => !!r && (!allowed || allowed.some((x) => x.id === r.id)));
+  }, [roles.data, links.data, names, isCompany, accountId]);
 }
 
 export function SignInAccounts(props: SignInAccountsProps) {
@@ -240,13 +264,13 @@ function AddAccountDialog({
 }: SignInAccountsProps & { onClose: () => void; onAdded: (u: AppUserRow) => void }) {
   const users = useTable('app_user');
   const nextIds = useNextIds();
-  const roles = useNamedRoles(roleNames);
+  const roles = useNamedRoles(roleNames, level, account.id);
   const save = useSaveRecord();
   const first = roles[0];
   const [roleId, setRoleId] = useState('');
   const chosen = roles.find((r) => r.id === roleId) ?? first;
   const [name, setName] = useState(
-    roleNames.length === 1 ? `${account.name ?? account.id} admin` : '',
+    roleNames?.length === 1 ? `${account.name ?? account.id} admin` : '',
   );
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -258,9 +282,12 @@ function AddAccountDialog({
     setError(null);
     if (!name.trim()) return setError('Enter a name.');
     if (!chosen)
-      return setError(`The ${roleNames.join(' / ')} role is missing in the roles table.`);
+      return setError(
+        `The ${(roleNames ?? []).join(' / ') || 'company'} role is missing in the roles table.`,
+      );
     const taken = all.find((u) => userEmail(u).toLowerCase() === shownEmail.toLowerCase());
-    if (taken) return setError(`${shownEmail} is already used by ${taken.name}. Use another email.`);
+    if (taken)
+      return setError(`${shownEmail} is already used by ${taken.name}. Use another email.`);
     try {
       // New ids come from the database (core.app_user is numbered there).
       const [id] = await nextIds('app_user');
@@ -325,7 +352,7 @@ function AddAccountDialog({
         <Note tone="grey">
           Leave the email empty to use a demo address made from the name. This person signs in to
           the {app}
-          {roles.length === 1 ? ` as ${chosen?.name ?? roleNames[0]}` : ''}.
+          {roles.length === 1 ? ` as ${chosen?.name ?? roleNames?.[0] ?? ''}` : ''}.
         </Note>
         {error && <Note tone="red">{error}</Note>}
       </Stack>
@@ -458,8 +485,8 @@ function DeleteAccountDialog({
     >
       {lastOfRole ? (
         <Note>
-          {user.name} is the only {lastOfRole}. Add another {lastOfRole} first, so someone can
-          still manage the team.
+          {user.name} is the only {lastOfRole}. Add another {lastOfRole} first, so someone can still
+          manage the team.
         </Note>
       ) : del.error ? (
         <Note tone="red">

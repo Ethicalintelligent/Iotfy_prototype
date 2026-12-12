@@ -1,13 +1,11 @@
 // Team: the Company Admin adds the people of their company who sign in to its apps (Company
-// Admin, Fleet Manager, Fleet Supervisor), sends them their sign-in details, and deletes after
+// Admin and the other roles the company may use, core.company_roles), sends them their sign-in details, and deletes after
 // confirm. A company always keeps at least one Company Admin. View-only in support sessions.
 import { useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Card, Loading } from '@iotify/ui';
 import { SignInAccounts, useAuth } from '@iotify/auth';
 import { CustomerShell, useCustomerContext } from './CustomerShell';
-
-const ROLES = ['Fleet Manager', 'Company Admin', 'Fleet Supervisor'];
 
 export function TeamPage() {
   const auth = useAuth();
@@ -31,7 +29,6 @@ export function TeamPage() {
         <SignInAccounts
           level="Company"
           account={{ id: String(company.id), name: company.name }}
-          roleNames={ROLES}
           keepRole="Company Admin"
           title={null}
           emptyText="No one can sign in for your company yet."

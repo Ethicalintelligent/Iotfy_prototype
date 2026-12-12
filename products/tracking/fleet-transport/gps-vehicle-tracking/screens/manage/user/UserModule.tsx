@@ -6,6 +6,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useCompany, useNextIds, useRoles, useSaveBatch, useUserProfiles, type Batch } from '@iotify/data';
 import { useFleetUsers } from '../../fleet-rows';
+import { useCompanyRoleChoices } from '@iotify/app-kit';
 import { DEMO_PASSWORD_HASH, useAuth } from '@iotify/auth';
 import { Icon } from '../../smart-track/kit';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
@@ -160,10 +161,8 @@ export function UserModule({
     setToast(t);
     setTimeout(() => setToast((x) => (x === t ? null : x)), 3500);
   };
-  const companyRoles = useMemo(
-    () => (roles.data ?? []).filter((r) => r.level === 'Company' || r.level === 'User'),
-    [roles.data],
-  );
+  // Only the roles this company may use (core change request 021: core.company_roles).
+  const companyRoles = useCompanyRoleChoices(companyId).roles;
   const roleName = useMemo(
     () => new Map((roles.data ?? []).map((r) => [r.id, r.name ?? r.id])),
     [roles.data],
@@ -413,7 +412,16 @@ export function UserModule({
           key={`${editing === 'new' ? 'new' : editing.id}:${viewing}`}
           companyId={companyId}
           user={editing === 'new' ? null : editing}
-          roles={companyRoles.map((r) => ({ value: r.id, label: r.name ?? r.id }))}
+          roles={[
+            ...companyRoles,
+            // an edited user keeps showing their role even if the company no longer offers it
+            ...(roles.data ?? []).filter(
+              (r) =>
+                editing !== 'new' &&
+                r.id === editing.roleId &&
+                !companyRoles.some((c) => c.id === r.id),
+            ),
+          ].map((r) => ({ value: r.id, label: r.name ?? r.id }))}
           roleText={editing === 'new' ? '' : roleText(editing)}
           existing={rows}
           countryPrefix={countryPrefix}

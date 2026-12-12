@@ -722,15 +722,37 @@ export const DEFAULT_FUEL_ALERTS = ['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN'] as 
  * vehicle's own fuel settings ("Use suggested value").
  */
 export function defaultFuelAlertRows(companyId: string, assetNo: number, fuel: VehicleFuel) {
+  return alertConfigRows(
+    companyId,
+    assetNo,
+    DEFAULT_FUEL_ALERTS.map((code) => ({ code, fields: fuelSuggestion(code, fuel) ?? {} })),
+  );
+}
+
+/**
+ * The alert_configs and rule_settings rows of alerts created automatically for one new vehicle:
+ * what Add Alert would submit with the form's starting values, with the given field values and
+ * severity on top (fuel defaults above, and the platform's global default alerts).
+ */
+export function alertConfigRows(
+  companyId: string,
+  assetNo: number,
+  picks: readonly { code: string; fields?: Record<string, string>; severity?: string }[],
+) {
   const now = new Date().toISOString();
   const configs: Record<string, unknown>[] = [];
   const settings: Record<string, unknown>[] = [];
-  for (const code of DEFAULT_FUEL_ALERTS) {
+  for (const pick of picks) {
+    const code = pick.code;
     const t = TYPES.find((x) => x.code === code);
     if (!t) continue;
     const r = ruleOf(t);
     const base = defaults(t);
-    const v: Values = { ...base, fields: { ...base.fields, ...(fuelSuggestion(code, fuel) ?? {}) } };
+    const v: Values = {
+      ...base,
+      fields: { ...base.fields, ...(pick.fields ?? {}) },
+      severity: pick.severity && SEV_LABEL[pick.severity] ? pick.severity : base.severity,
+    };
     const main = mainField(r);
     const unit = UNITS.find((u) => u.label === v.unit) ?? UNITS[0]!;
     const env = envelope(v.days, v.slots);
@@ -774,6 +796,58 @@ export function defaultFuelAlertRows(companyId: string, assetNo: number, fuel: V
     });
   }
   return { configs, settings };
+}
+
+/* ------------------------------------------------------------------ global default alerts */
+
+/** One alert type as the platform's Default Alert Configuration shows it. */
+export interface DefaultAlertType {
+  code: string;
+  name: string;
+  desc: string;
+  category: string;
+  severity: string;
+  colors: readonly string[];
+  fields: {
+    key: string;
+    label: string;
+    kind: string;
+    unit?: string;
+    help?: string;
+    options?: readonly string[];
+    def: string;
+  }[];
+}
+
+/** Every alert type of Manage › Alert Configuration with its starting values, in its groups' order. */
+export function defaultAlertTypes(): DefaultAlertType[] {
+  const cat = (code: string) => CATEGORIES.find((c) => c.codes.includes(code))?.title ?? OTHER;
+  return TYPES.slice()
+    .sort((a, b) => (ORDER.get(a.code) ?? 999) - (ORDER.get(b.code) ?? 999))
+    .map((t) => {
+      const r = ruleOf(t);
+      const base = defaults(t);
+      const l = look(t);
+      return {
+        code: t.code,
+        name: l.name,
+        desc: l.desc,
+        category: cat(t.code),
+        severity: base.severity,
+        colors: l.colors,
+        fields: r.fields
+          .filter((f) => f.kind !== 'info' && !f.liveOptions && !f.unitFrom)
+          .map((f) => ({
+            key: f.key,
+            label: f.label,
+            kind: f.kind,
+            unit: f.unit,
+            help: f.help,
+            options: f.options,
+            def: base.fields[f.key] ?? '',
+          })),
+      };
+    });
 }
 
 /* ------------------------------------------------------------------ module */

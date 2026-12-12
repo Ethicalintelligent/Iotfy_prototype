@@ -35,6 +35,7 @@ import {
 } from './data/alerts';
 import { AuditTable } from './CustomersScreen';
 import { Ic, MvtsRoot, downloadCsv, fmtT, useToast } from './ui';
+import { DefaultAlerts } from './DefaultAlerts';
 import { CtxPick } from './CtxPick';
 
 const cos = (s: State) => scope(s).filter((c) => c.status !== 'Draft');
@@ -348,6 +349,8 @@ export function SetupScreen() {
     ['offer', 'Solutions you offer'],
     ['team', 'My team'],
     ['cat', 'Product catalogue'],
+    // Global default alerts for every new vehicle (12 Dec 2026; not in the design, see CLAUDE.md)
+    ['defal', 'Default alerts'],
   ];
   return (
     <MvtsRoot toast={toast} top={<CtxPick />}>
@@ -379,6 +382,8 @@ export function SetupScreen() {
         <div className="note">Platform staff can offer every solution to direct customers.</div>
       ) : tab === 'team' ? (
         <Team s={s} toast={showToast} />
+      ) : tab === 'defal' ? (
+        <DefaultAlerts toast={showToast} />
       ) : (
         <Catalogue s={s} />
       )}
