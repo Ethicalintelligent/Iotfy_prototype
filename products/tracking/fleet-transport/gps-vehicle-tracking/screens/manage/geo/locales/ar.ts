@@ -136,6 +136,7 @@ export const ar: Translation<typeof en> = {
   assoc: {
     mobileFormat: '{{code}} متبوعًا بـ {{n}} أرقام',
     mobileChars: 'يجب أن يحتوي على أرقام ومسافات و + ( ) - فقط',
+    validMobile: 'أدخل رقم الجوال مع رمز الدولة، مثل +91 98400 12345.',
     forever: 'دائم',
     validFor: {
       Forever: 'دائم',

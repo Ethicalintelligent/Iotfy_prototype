@@ -15,7 +15,6 @@ import {
 } from 'react';
 import L from 'leaflet';
 import {
-  useCompany,
   useNotificationRecipients,
   useSaveBatch,
   useVehicleGeofences,
@@ -45,24 +44,14 @@ import { hhmm, useZones, type Zone } from './zones';
 import { tg, zoneTypeText } from './locales';
 import './geo-rtl.css';
 
-const ISO_TO_CALLING: Record<string, { code: string; digits: number }> = {
-  IN: { code: '+91', digits: 10 },
-  SA: { code: '+966', digits: 9 },
-};
-
-function validateMobile(m: string, countryPrefix: { code: string; digits: number } | null): string | null {
+// SMS numbers are free for testing (Jameel, 12 Dec 2026): any country, the same check as Alert Configuration's
+// escalation contact (6-20 digits, spaces and ( ) -, an optional + first). Before, they had to match the
+// company's country (India +91 + 10 digits, Saudi Arabia +966 + 9 digits); see git history to restore it.
+const MOBILE = /^\+?[0-9 ()-]{6,20}$/;
+function validateMobile(m: string): string | null {
   const v = m.trim();
   if (!v) return null;
-  if (countryPrefix) {
-    const digits = v.startsWith(countryPrefix.code)
-      ? v.slice(countryPrefix.code.length).replace(/\D/g, '')
-      : v.replace(/\D/g, '');
-    if (digits.length !== countryPrefix.digits)
-      return tg('assoc.mobileFormat', { code: countryPrefix.code, n: countryPrefix.digits });
-    return null;
-  }
-  if (!/^[\d\s+()-]+$/.test(v)) return tg('assoc.mobileChars');
-  return null;
+  return MOBILE.test(v) ? null : tg('assoc.validMobile');
 }
 
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -922,9 +911,6 @@ function AssocForm({
   onSaved: (n: number, added: boolean) => void;
 }) {
   const save = useSaveBatch();
-  const companyQ = useCompany({ id: Number(companyId) });
-  const isoCode = (companyQ.data?.[0]?.country_code ?? '') as string;
-  const countryPrefix = ISO_TO_CALLING[isoCode] ?? null;
   const start = {
     zones: new Set(row ? [row.geofenceId] : []),
     vehicles: new Set(row ? [row.vehicleId] : []),
@@ -969,7 +955,7 @@ function AssocForm({
   const addSms = () => {
     const n = v.smsDraft.trim();
     if (!n) return;
-    const mobileErr = validateMobile(n, countryPrefix);
+    const mobileErr = validateMobile(n);
     if (mobileErr) return setErrors((e) => ({ ...e, sms: mobileErr }));
     setErrors((e) => {
       const x = { ...e };
