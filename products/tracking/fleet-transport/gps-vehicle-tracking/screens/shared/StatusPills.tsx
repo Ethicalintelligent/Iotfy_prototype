@@ -15,20 +15,24 @@ export type PillPage = 'grid' | 'map' | 'tracking' | 'central';
 
 export const PILL_ORDER: PillKey[] = ['all', 'running', 'stopped', 'idle', 'notrans', 'over', 'towed', 'ytt'];
 
-/** Look of each pill (same values as the approved Grid View status colours). */
+/** Look of each pill (same values as the approved Grid View status colours).
+ * `grad` is the selected pill's fill under white text, the same in light and dark (12 Dec 2026,
+ * Britney): it stays before `fg` so dark-vars.cjs does not read its colours as text (a text key's
+ * value runs to the next key) and lighten them in dark. All and YTT take a deeper grey than the
+ * design's (#94A0AF / #C3C9D2 ends were too pale under white text). */
 export const PILL_LOOK: Record<
   PillKey,
   { label: string; dot: string; fg: string; grad: string; ring: string }
 > = {
-  all: { label: 'All', dot: '#6B7685', fg: 'var(--stx-fg-0b1b2b, #0B1B2B)', grad: 'linear-gradient(135deg,var(--stx-fg-4e5a6b, #4E5A6B) 0%,var(--stx-fg-94a0af, #94A0AF) 100%)', ring: 'var(--stx-ln-ffffff59, rgba(255,255,255,.35))' },
-  running: { label: 'Running', dot: '#009863', fg: 'var(--stx-fg-009863, #009863)', grad: 'linear-gradient(90deg,var(--stx-fg-005965, #005965) 0%,var(--stx-fg-009863, #009863) 100%)', ring: '#03AD86' },
-  stopped: { label: 'Stopped', dot: '#F90507', fg: 'var(--stx-fg-f90507, #F90507)', grad: 'linear-gradient(90deg,var(--stx-fg-f90507, #F90507) 0%,#FF8887 100%)', ring: '#FF8A8A' },
-  idle: { label: 'Idle', dot: '#0363FF', fg: 'var(--stx-fg-0363ff, #0363FF)', grad: 'linear-gradient(90deg,var(--stx-fg-0363ff, #0363FF) 0%,#74AAFF 100%)', ring: '#8BB8FF' },
+  all: { label: 'All', dot: '#6B7685', grad: 'linear-gradient(135deg,#3E4A5C 0%,#64748B 100%)', fg: 'var(--stx-fg-0b1b2b, #0B1B2B)', ring: 'var(--stx-ln-ffffff59, rgba(255,255,255,.35))' },
+  running: { label: 'Running', dot: '#009863', grad: 'linear-gradient(90deg,#005965 0%,#009863 100%)', fg: 'var(--stx-fg-009863, #009863)', ring: '#03AD86' },
+  stopped: { label: 'Stopped', dot: '#F90507', grad: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)', fg: 'var(--stx-fg-f90507, #F90507)', ring: '#FF8A8A' },
+  idle: { label: 'Idle', dot: '#0363FF', grad: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)', fg: 'var(--stx-fg-0363ff, #0363FF)', ring: '#8BB8FF' },
   // dot / fg: variables so the dark theme can lighten them (smart-track/dark-theme.css)
-  notrans: { label: 'No trans', dot: 'var(--st-notrans-dot, #1F2328)', fg: 'var(--st-notrans-fg, #111827)', grad: 'linear-gradient(90deg,var(--stx-fg-1f2328, #1F2328) 0%,var(--stx-fg-3a4048, #3A4048) 55%,var(--stx-fg-6b7280, #6B7280) 100%)', ring: '#6B7280' },
-  over: { label: 'Overspeed', dot: '#FF6B2C', fg: 'var(--stx-fg-ff5a1f, #FF5A1F)', grad: 'linear-gradient(90deg,var(--stx-fg-ff5a14, #FF5A14) 0%,#FF6F2A 55%,#FF9447 100%)', ring: '#FFA36B' },
-  towed: { label: 'Towed', dot: '#4BA9B5', fg: 'var(--stx-fg-11636a, #11636A)', grad: 'linear-gradient(90deg,var(--stx-fg-2b98a5, #2B98A5) 0%,#4FB3BE 55%,#86D0D6 100%)', ring: 'var(--stx-ln-6fe0e0, #6FE0E0)' },
-  ytt: { label: 'YTT', dot: '#9AA3B2', fg: 'var(--stx-fg-8a94a6, #8A94A6)', grad: 'linear-gradient(90deg,var(--stx-fg-7c8798, #7C8798) 0%,var(--stx-fg-9aa3b2, #9AA3B2) 55%,var(--stx-fg-c3c9d2, #C3C9D2) 100%)', ring: '#C3C9D2' },
+  notrans: { label: 'No trans', dot: 'var(--st-notrans-dot, #1F2328)', grad: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)', fg: 'var(--st-notrans-fg, #111827)', ring: '#6B7280' },
+  over: { label: 'Overspeed', dot: '#FF6B2C', grad: 'linear-gradient(90deg,#FF5A14 0%,#FF6F2A 55%,#FF9447 100%)', fg: 'var(--stx-fg-ff5a1f, #FF5A1F)', ring: '#FFA36B' },
+  towed: { label: 'Towed', dot: '#4BA9B5', grad: 'linear-gradient(90deg,#2B98A5 0%,#4FB3BE 55%,#86D0D6 100%)', fg: 'var(--stx-fg-11636a, #11636A)', ring: 'var(--stx-ln-6fe0e0, #6FE0E0)' },
+  ytt: { label: 'YTT', dot: '#9AA3B2', grad: 'linear-gradient(90deg,#5B6577 0%,#7E8899 100%)', fg: 'var(--stx-fg-8a94a6, #8A94A6)', ring: '#C3C9D2' },
 };
 // The labels above are the English texts; each label is read in the language on screen when it is used.
 for (const k of PILL_ORDER)
@@ -187,7 +191,8 @@ export function StatusPills({ page, active, counts, onPick }: StatusPillsProps) 
                 height: T.dot,
                 borderRadius: '50%',
                 flexShrink: 0,
-                background: on ? 'var(--stx-bg-ffffff, #fff)' : s.dot,
+                // white on the fill in both themes (hand-made variable: dark-vars.cjs leaves it alone)
+                background: on ? 'var(--st-pill-on-dot, #fff)' : s.dot,
               }}
             />
             {s.label}
