@@ -84,7 +84,6 @@ export const en = {
   actions: {
     details: 'Vehicle details',
     fuel: 'Fuel details',
-    temp: 'Temperature details',
     live: 'Live monitor',
     history: 'Track history',
     nearby: 'Nearby vehicles',

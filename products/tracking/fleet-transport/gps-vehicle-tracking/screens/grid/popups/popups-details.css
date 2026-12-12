@@ -105,7 +105,7 @@
 .pp-vt .vd-odo__s5{stop-color:var(--red)}
 .pp-vt .vd-pick--wide{min-width:128px}
 /* Vehicle Details: every section (top three, Device + Sensors, charts) gets the Nearby Vehicles panel shadow (1px #E8EBEE edge + 0 2px 6px / 0 8px 24px soft shadow) */
-.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > *,.pp-scrim.pp--details .dt-row2 > *,.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash-grid > :not(.pp-dash-wide),.pp-scrim.pp--details .pp-dash-wide > *{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+.pp-scrim:is(.pp--details,.pp--fuel) .dt-top > *,.pp-scrim.pp--details .dt-row2 > *,.pp-scrim:is(.pp--details,.pp--fuel) .pp-dash-grid > :not(.pp-dash-wide),.pp-scrim.pp--details .pp-dash-wide > *{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 /* Vehicle Details: Alert Summary as tall as the Speedometer Summary beside it (400px; its table scrolls inside), Operator Performance only as tall as its rows */
 .pp-scrim.pp--details .pp-dash .vs-alerts{height:400px!important}
 .pp-scrim.pp--details .pp-dash .vs-alerts .td-card__body{overflow-y:auto!important;scrollbar-width:thin}
@@ -200,14 +200,14 @@ html .pp-scrim .dt-row2 > .dt-sens{align-self:stretch;height:0;min-height:100%}
 html .pp-scrim .dh-r .ic.ic--card > *{background:none!important;box-shadow:none!important;border:0!important;width:auto!important;height:auto!important;padding:0!important;transform:none}
 html .pp-scrim .dh-r .ic.ic--card svg{width:14px!important;height:14px!important}
 /* Vehicle Details: one heading style for every section — 30px icon tile 12px from the card's top-left, 10px gap, title 14px bold, subtitle 12px regular grey, no divider, 10px to the content */
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel__head,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head{gap:10px!important;align-items:center!important;box-shadow:none!important;border-bottom:0!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch b,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel__head .vt-title,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head .td-card__title{font-size:14px!important;line-height:18px!important;font-weight:700!important;color:var(--stx-fg-0b1b2b, #0B1B2B)!important;margin:0!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch small,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel__head .vt-sub,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head .td-card__sub{font-size:12px!important;line-height:15px!important;font-weight:400!important;color:var(--stx-fg-8a94a6, #8A94A6)!important;margin:1px 0 0!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch{margin-bottom:10px!important;padding:0!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel__head{padding:0!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel{padding:12px!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head{padding:12px 12px 0!important;min-height:0!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__body{padding-left:12px!important;padding-right:12px!important;padding-top:10px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .pp-ch,html .pp-scrim:is(.pp--details,.pp--fuel) .vx-panel__head,html .pp-scrim:is(.pp--details,.pp--fuel) .pp-dash .td-card__head{gap:10px!important;align-items:center!important;box-shadow:none!important;border-bottom:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .pp-ch b,html .pp-scrim:is(.pp--details,.pp--fuel) .vx-panel__head .vt-title,html .pp-scrim:is(.pp--details,.pp--fuel) .pp-dash .td-card__head .td-card__title{font-size:14px!important;line-height:18px!important;font-weight:700!important;color:var(--stx-fg-0b1b2b, #0B1B2B)!important;margin:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .pp-ch small,html .pp-scrim:is(.pp--details,.pp--fuel) .vx-panel__head .vt-sub,html .pp-scrim:is(.pp--details,.pp--fuel) .pp-dash .td-card__head .td-card__sub{font-size:12px!important;line-height:15px!important;font-weight:400!important;color:var(--stx-fg-8a94a6, #8A94A6)!important;margin:1px 0 0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .pp-ch{margin-bottom:10px!important;padding:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vx-panel__head{padding:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vx-panel{padding:12px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .pp-dash .td-card__head{padding:12px 12px 0!important;min-height:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .pp-dash .td-card__body{padding-left:12px!important;padding-right:12px!important;padding-top:10px!important}
 /* Vehicle Details › Vehicle Info card (Heeba's screenshot) */
 .vi-card{display:flex;flex-direction:column;padding:12px 14px!important;overflow:auto}
 .vi-head{display:flex;align-items:center;gap:10px}
@@ -275,62 +275,60 @@ html .pp-scrim .vi-veh img{width:64px!important;height:38px!important}
    with only Trip Summary open (--vi-h, measured in Details.tsx; !important because popups.css sets the first card's
    height to auto with !important); Live Location and Alerts take that height and never grow the row, so opening
    another section never changes it and nothing spills or scrolls in Vehicle Info. */
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top{grid-template-columns:302px minmax(0,1fr) 302px;align-items:stretch}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > .pp-card.vi-card:first-child{height:var(--vi-h,auto)!important;overflow:visible!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > .pp-card:not(.vi-card){height:0;min-height:100%}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top .pp-map{min-height:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .dt-top{grid-template-columns:302px minmax(0,1fr) 302px;align-items:stretch}
+html .pp-scrim:is(.pp--details,.pp--fuel) .dt-top > .pp-card.vi-card:first-child{height:var(--vi-h,auto)!important;overflow:visible!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .dt-top > .pp-card:not(.vi-card){height:0;min-height:100%}
+html .pp-scrim:is(.pp--details,.pp--fuel) .dt-top .pp-map{min-height:0!important}
 /* the open Vehicle Details section shows its rows in two columns (it fits the fixed row height) */
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-acc.open[data-k="veh"] .vi-ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-acc[data-k="veh"] .vi-row{min-width:0}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .vx-panel.vd-act,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .vx-panel.vd-odo{height:320px!important;min-height:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-acc.open[data-k="veh"] .vi-ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-acc[data-k="veh"] .vi-row{min-width:0}
+html .pp-scrim:is(.pp--details,.pp--fuel) .pp-dash .vx-panel.vd-act,html .pp-scrim:is(.pp--details,.pp--fuel) .pp-dash .vx-panel.vd-odo{height:320px!important;min-height:0!important}
 /* Vehicle Info at 368px: the reference card's denser type and spacing */
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-card{padding:10px 12px!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-head > b{font-size:13.5px;line-height:18px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-upd{height:20px;font-size:11px;padding:0 8px 0 6px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-veh{margin-top:8px;gap:10px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-veh img{width:54px!important;height:32px!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-id b{font-size:14px;line-height:17px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-id span{font-size:12px;line-height:15px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-id span small{font-size:11.5px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-loc{margin-top:8px;font-size:12px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-odo{margin-top:3px;font-size:11.5px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-acc:first-of-type{margin-top:8px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-ah{padding:6px 0;gap:8px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-ah b{font-size:13px;line-height:17px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-tile{width:22px!important;height:22px!important;border-radius:6px!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-tile svg{width:13px!important;height:13px!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-ab{padding-bottom:6px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-stats{padding:5px 8px;gap:8px;border-radius:10px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-stat small{font-size:11px;line-height:13px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-stat b{font-size:12px;line-height:15px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-sic{width:20px!important;height:20px!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-sic svg{width:12px!important;height:12px!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-trip{margin-top:8px;gap:8px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-chip{font-size:11px;padding:2px 6px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-addr{margin-top:5px;font-size:11.5px;line-height:15px}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-addr span{-webkit-line-clamp:2}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-row{min-height:21px;font-size:12px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-card{padding:10px 12px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-head > b{font-size:13.5px;line-height:18px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-upd{height:20px;font-size:11px;padding:0 8px 0 6px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-veh{margin-top:8px;gap:10px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-veh img{width:54px!important;height:32px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-id b{font-size:14px;line-height:17px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-id span{font-size:12px;line-height:15px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-id span small{font-size:11.5px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-loc{margin-top:8px;font-size:12px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-odo{margin-top:3px;font-size:11.5px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-acc:first-of-type{margin-top:8px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-ah{padding:6px 0;gap:8px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-ah b{font-size:13px;line-height:17px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-tile{width:22px!important;height:22px!important;border-radius:6px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-tile svg{width:13px!important;height:13px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-ab{padding-bottom:6px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-stats{padding:5px 8px;gap:8px;border-radius:10px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-stat small{font-size:11px;line-height:13px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-stat b{font-size:12px;line-height:15px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-sic{width:20px!important;height:20px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-sic svg{width:12px!important;height:12px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-trip{margin-top:8px;gap:8px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-chip{font-size:11px;padding:2px 6px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-addr{margin-top:5px;font-size:11.5px;line-height:15px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-addr span{-webkit-line-clamp:2}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-row{min-height:21px;font-size:12px}
 /* Vehicle Info: Total Odometer in a pill (the Trip Summary chips' green) */
 .vi-odo-pill{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 9px;border-radius:999px;background:var(--stx-bg-e9f7f0, #E9F7F0);box-shadow:inset 0 0 0 1px var(--stx-ln-bfe6d3, #BFE6D3);font-size:11.5px;color:var(--stx-fg-3d4a5c, #3D4A5C);white-space:nowrap}
 .vi-odo-pill b{font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B)}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-odo{margin-top:5px}
+html .pp-scrim:is(.pp--details,.pp--fuel) .vi-odo{margin-top:5px}
 /* Fuel Details (10 Dec 2026, the developer's request): Vehicle Details' widget layout. After the top row:
    Fuel Status (wide) | Fuel Sensor, Fuel Level Today | Fuel Events Today, Fuel vs Odometer | Average Fleet
    Mileage, Fuel History | Fuel Alert Summary (the Dashboard's heat-table card); 8px apart, each card with the
    Vehicle Details card shadow and section heading. */
-html .pp-scrim:is(.pp--fuel,.pp--temp) .pp-body > * + *:not(.dt-tip){margin-top:8px!important}
+html .pp-scrim.pp--fuel .pp-body > * + *:not(.dt-tip){margin-top:8px!important}
 .fd-row{display:grid;gap:8px;align-items:stretch}
 .fd-row--wide{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
 .fd-row--two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fd-card{display:flex;flex-direction:column;gap:10px;min-width:0}
-html .pp-scrim:is(.pp--fuel,.pp--temp) .fd-row .pp-ch{margin-bottom:0!important}
-.pp-scrim:is(.pp--fuel,.pp--temp) .fd-row > .pp-card,.pp-scrim:is(.pp--fuel,.pp--temp) .fd-row .fd-dash > .td-card{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
-html .pp-scrim:is(.pp--fuel,.pp--temp) .fd-dash{margin-top:0!important;min-width:0;display:flex}
-html .pp-scrim:is(.pp--fuel,.pp--temp) .fd-dash > .td-card{flex:1;height:auto!important;min-height:0;margin:0}
+html .pp-scrim.pp--fuel .fd-row .pp-ch{margin-bottom:0!important}
+.pp-scrim.pp--fuel .fd-row > .pp-card,.pp-scrim.pp--fuel .fd-row .fd-dash > .td-card{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+html .pp-scrim.pp--fuel .fd-dash{margin-top:0!important;min-width:0;display:flex}
+html .pp-scrim.pp--fuel .fd-dash > .td-card{flex:1;height:auto!important;min-height:0;margin:0}
 @media (max-width:900px){.fd-row--wide,.fd-row--two{grid-template-columns:1fr}}
 
-/* Temperature Details (11 Dec 2026): the charts fill their card */
-.pp-scrim.pp--temp .tdp-chart svg{width:100%;height:100%;display:block}
 /* Fuel Details (11 Dec 2026, the developer's request): the live label above the Live Location pin,
    as the Centralized Tracking map's Live Vehicle Marker (status dot, plate, speed, tank level badge). */
 .pp-vlabel{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:1;display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;background:var(--stx-bg-ffffff, #fff);white-space:nowrap;box-shadow:0 3px 10px rgba(1,29,50,.22),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF);font-size:11px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);pointer-events:none}

@@ -1,7 +1,0 @@
-/* Time in Range Summary card: the design's style-hover rules. */
-[data-dtt] .rsum-dd:hover {
-  background: var(--stx-bg-f7f8fa, #F7F8FA) !important;
-}
-[data-dtt] .rsum-opt:hover {
-  background: var(--stx-bg-f2f4f6, #F2F4F6) !important;
-}

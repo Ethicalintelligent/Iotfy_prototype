@@ -276,10 +276,6 @@ export interface PV {
   fuel?: GridVehicle['fuel'];
   fuelYesterday?: GridVehicle['fuel'];
   fuelOwnRate?: number | null;
-  /** temperature add-on (11 Dec 2026): today's record and alerts (Grid View only) */
-  temp?: GridVehicle['temp'];
-  tempAlerts?: GridVehicle['tempAlerts'];
-  tempDay?: GridVehicle['tempDay'];
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -312,9 +308,6 @@ export function toPV(v: GridVehicle): PV {
     fuel: v.fuel,
     fuelYesterday: v.fuelYesterday,
     fuelOwnRate: v.fuelOwnRate,
-    temp: v.temp,
-    tempAlerts: v.tempAlerts,
-    tempDay: v.tempDay,
   };
 }
 
