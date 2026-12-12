@@ -8,6 +8,7 @@ export const en = {
     aria: 'Dashboard view',
     overview: 'Overview',
     fuel: 'Fuel',
+    temp: 'Temperature',
     overviewNote: 'Fleet status and activity · Today, {{d}}',
   },
   ticker: {
@@ -17,6 +18,12 @@ export const en = {
     fuelFilling: 'Fuel Filling',
     lowFuel: 'Low Fuel',
     fuelSensorOffline: 'Fuel Sensor Offline',
+    highTemp: 'High Temperature',
+    lowTemp: 'Low Temperature',
+    coolingOff: 'Cooling Off',
+    highHum: 'High Humidity',
+    lowHum: 'Low Humidity',
+    tempOffline: 'Temp Sensor Offline',
   },
   period: {
     live: 'Live',

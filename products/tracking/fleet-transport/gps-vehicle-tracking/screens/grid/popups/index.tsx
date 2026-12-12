@@ -15,6 +15,7 @@ import { useCallback, useMemo } from 'react';
 import type { GridVehicle } from '../model';
 import { DetailsPopup } from './Details';
 import { FuelDetailsPopup } from './FuelDetails';
+import { TempDetailsPopup } from './TempPopup';
 import { PopupShell, type PopupKind } from './Frame';
 import { ImmobPopup } from './Immob';
 import { LivePopup, type LiveMode } from './Live';
@@ -85,6 +86,9 @@ export function VehiclePopups({
       break;
     case 'fuel':
       popup = <FuelDetailsPopup key={key} v={v} onNav={nav} onClose={onClose} />;
+      break;
+    case 'temp':
+      popup = <TempDetailsPopup key={key} v={v} onNav={nav} onClose={onClose} />;
       break;
     case 'live':
     case 'history':

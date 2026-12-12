@@ -1,0 +1,6 @@
+/* Cargo Profile Distribution and Top 10 Temperature Excursion Vehicles: the design's hover styles
+   (style-hover). Inline styles carry the rest; !important only where an inline value is replaced. */
+[data-dtt] .tpd-ddbtn:hover { background: #F7F8FA !important; }
+[data-dtt] .tpd-ddopt:hover { background: #F2F4F6 !important; }
+[data-dtt] .tpd-card:hover { transform: translateY(-2px); }
+[data-dtt] .tpd-hov:hover { background: #F7F8FA !important; }

@@ -84,6 +84,7 @@ export const ar: Translation<typeof en> = {
   actions: {
     details: 'تفاصيل المركبة',
     fuel: 'تفاصيل الوقود',
+    temp: 'تفاصيل الحرارة',
     live: 'المراقبة المباشرة',
     history: 'سجل التتبع',
     nearby: 'المركبات القريبة',

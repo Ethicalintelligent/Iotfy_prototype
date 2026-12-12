@@ -31,6 +31,7 @@ import { VehiclePopups, type OpenPopup } from './popups';
 import { ScopeAs, stTheme } from '../smart-track/kit';
 import { useFuelRates } from '../shared/fuel';
 import { FuelPriceDialog } from '../shared/FuelPriceDialog';
+import { withTemp } from './temp';
 import { FuelPriceContext, priceVehiclesOf, withFuel, type FuelPrice } from './fuel';
 import { FuelFooter } from './FuelFooter';
 /** Set by the Dashboard's Fuel tab "Open in Grid View" (dash/fuel/FuelTab.tsx). */
@@ -95,7 +96,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   const [now] = useState(() => Date.now());
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
   const vehicles = useMemo(
-    () => withFuel(withDemoActivity(data.vehicles, data.fencesOf, now), data.vehicles),
+    () => withTemp(withFuel(withDemoActivity(data.vehicles, data.fencesOf, now), data.vehicles)),
     [data.vehicles, data.fencesOf, now],
   );
   const rates = useFuelRates();

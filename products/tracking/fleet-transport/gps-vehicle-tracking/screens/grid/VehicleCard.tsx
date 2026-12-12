@@ -27,6 +27,8 @@ export function actionsOf(v: GridVehicle): CardAction[] {
     { label: 'Vehicle details', icon: 'details', kind: 'details' },
     // design of 10 Dec 2026: Fuel details, second, right after Vehicle details
     { label: 'Fuel details', icon: 'fuel', kind: 'fuel' },
+    // temperature add-on (11 Dec 2026): Temperature details, right after Fuel details
+    { label: 'Temperature details', icon: 'temp', kind: 'temp' },
     { label: 'Live monitor', icon: 'live', kind: 'live' },
     // IT-0055 (30 Nov): Track History has its own card icon, right after Live Monitor
     { label: 'Track history', icon: 'history', kind: 'history' },

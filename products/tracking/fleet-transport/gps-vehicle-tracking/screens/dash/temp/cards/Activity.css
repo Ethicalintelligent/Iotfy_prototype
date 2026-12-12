@@ -1,0 +1,21 @@
+/* Temperature Activity Overview: the design's style-hover rules and thin scrollbar. */
+[data-dtt] .tac-btn:hover {
+  background: #F7F8FA !important;
+}
+[data-dtt] .tac-opt:hover {
+  background: #F2F4F6 !important;
+}
+[data-dtt] .tac-rows {
+  scrollbar-width: thin;
+  scrollbar-color: #C3CAD3 transparent;
+}
+[data-dtt] .tac-rows::-webkit-scrollbar {
+  width: 6px;
+}
+[data-dtt] .tac-rows::-webkit-scrollbar-thumb {
+  background: #C3CAD3;
+  border-radius: 99px;
+}
+[data-dtt] .tac-rows::-webkit-scrollbar-track {
+  background: transparent;
+}
