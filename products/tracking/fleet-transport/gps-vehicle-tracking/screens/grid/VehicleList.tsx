@@ -42,10 +42,12 @@ export function VehicleList({ vehicles, selectedId }: { vehicles: GridVehicle[];
         padding: 6,
       }}
     >
-      {/* Heading row: the one table heading look of every page (shared/table-head.css). */}
+      {/* Heading row: the one table heading look of every page (shared/table-head.css). Every cell
+          stays on one line (12 Dec 2026, Britney: the plate wrapped to two lines); a narrow window
+          scrolls the table sideways. */}
       <table
         className="vgv-list"
-        style={{ width: '100%', minWidth: hasFuel ? 1400 : 1300, borderCollapse: 'separate', borderSpacing: 0, fontSize: 12.5 }}
+        style={{ width: '100%', minWidth: hasFuel ? 1400 : 1300, borderCollapse: 'separate', borderSpacing: 0, fontSize: 12.5, whiteSpace: 'nowrap' }}
       >
         <thead>
           <tr style={{ textAlign: 'start' }}>
@@ -195,7 +197,7 @@ export function VehicleList({ vehicles, selectedId }: { vehicles: GridVehicle[];
                   </td>
                 )}
                 <td style={{ padding: '6px 12px' }}>
-                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'nowrap' }}>
                     {c.sensorChips.map((s, i) => (
                       <span
                         key={i}
