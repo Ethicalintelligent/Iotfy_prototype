@@ -1061,3 +1061,10 @@
   cursor: pointer;
   padding: 0;
 }
+
+/* Freeze columns pop-up: the menus' one-line text (#24 above) made "Columns frozen from left" wider
+   than the pop-up's fixed 220px, so the + button stuck out past its right edge. It now widens to fit. */
+.st-manage .td-pop__menu--freeze {
+  width: max-content;
+  min-width: 220px;
+}
