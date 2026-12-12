@@ -209,3 +209,9 @@
 :root[data-theme='dark'] .im2-sw.on .lb-off {
   color: var(--fg-2);
 }
+
+/* Grid View (11 Dec 2026, the developer's request): the card area sits on the same dark page
+   colour as the header row above it (the design's #F7F8FA page took the darker "sub" shade). */
+:is(div, section)[data-st][data-theme='dark'].st-grid {
+  background: var(--st-app-page);
+}

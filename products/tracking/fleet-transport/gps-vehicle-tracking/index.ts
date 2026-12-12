@@ -1,6 +1,15 @@
 // Public exports: what editions, packages and apps may reuse from GPS Vehicle Tracking.
 export { manifest } from './manifest';
 export { vehicleSpec } from './spec';
+/** Global default alerts for a new vehicle (12 Dec 2026): the alert types with their starting
+ *  values (Partner Portal › Setup › Default alerts) and the rows for a new vehicle (Fleet Management). */
+export {
+  ALERT_FEATURE,
+  DEFAULT_ALERT_PRODUCT,
+  loadDefaultAlertTypes,
+  useNewVehicleAlerts,
+} from './screens/manage/alerts/vehicleDefaults';
+export type { DefaultAlertType } from './screens/manage/alerts/AlertConfigModule';
 /** Manage's page kit (frame, module picker, grid, add / edit drawer), loaded on demand. Used by
  *  Fleet Management's Manage screens so they look and work exactly like this product's Manage. */
 export const loadManageKit = () => import('./screens/manage/kit');

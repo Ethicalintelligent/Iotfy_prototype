@@ -19,6 +19,7 @@ import { unitText } from '../locales';
 import { intlLocale } from '@iotify/ui';
 import { FilterCount } from '../../shared/FilterCount';
 import { stTheme } from '../../smart-track/kit';
+import { useFuelMonitoring } from '../../shared/fuelAccess';
 
 type RKind = 'activity' | 'trips' | 'stops' | 'overspeed' | 'idle';
 /** The five demo tables (columns of each kind). */
@@ -391,7 +392,10 @@ function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => voi
   const inp = useRef<HTMLInputElement>(null);
   const openRef = useRef(open);
   openRef.current = open;
-  const list = RLIST.filter((x) => !q || rName(x[0]).toLowerCase().includes(q.toLowerCase()) || x[1].toLowerCase().includes(q.toLowerCase()));
+  // the Fuel report only for companies with Fuel Monitoring (N005)
+  const fuelOn = useFuelMonitoring();
+  const types = fuelOn ? RLIST : RLIST.filter((x) => x[0] !== 'fuel');
+  const list = types.filter((x) => !q || rName(x[0]).toLowerCase().includes(q.toLowerCase()) || x[1].toLowerCase().includes(q.toLowerCase()));
   const a = Math.max(0, Math.min(act, list.length - 1));
   const close = () => {
     setOpen(false);
@@ -400,7 +404,7 @@ function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => voi
   const toggle = () => {
     if (open) return setOpen(false);
     setQ('');
-    setAct(RLIST.findIndex((x) => x[0] === type));
+    setAct(types.findIndex((x) => x[0] === type));
     setOpen(true);
   };
   const pick = (k: string) => {

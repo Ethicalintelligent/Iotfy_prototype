@@ -128,7 +128,7 @@ export interface ModuleSource {
     id: string | null,
     values: Values,
     opts?: { touched?: string[] },
-  ) => Promise<{ id: string }>;
+  ) => Promise<{ id: string; note?: string }>;
   /** Checks that need the other records or several fields (duplicates, dates, ranges), by field. */
   check?: (module: string, id: string | null, values: Values) => Record<string, string>;
   remove: (module: string, id: string) => Promise<void>;

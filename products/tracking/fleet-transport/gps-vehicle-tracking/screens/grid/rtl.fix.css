@@ -54,3 +54,16 @@
 [dir='rtl'] .pp-dash .td-tl__who {
   direction: rtl;
 }
+
+/* 11 Dec 2026 (Heeba, Arabic): the Arabic date tab ("11 ديسمبر 2026 01:12:12 م") is wider than the English one, so the
+   action row ran past the card's edge (the Sensors button cut); a slimmer tab keeps the
+   whole row inside the card at every width */
+[dir='rtl'] .st-grid .vgv-actrow > :first-child {padding-inline:8px 7px !important;font-size:10.5px !important}
+
+/* 11 Dec 2026 (Heeba, Arabic): the vehicle popup's header tabs sit at the left end, right beside the close button
+   (the mirror of English, where they sit at the right end beside it) */
+[dir='rtl'] .pp-head .pp-nav {margin-left:0 !important;margin-right:auto !important;padding-left:0 !important;padding-right:10px !important}
+[dir='rtl'] .pp-scrim .pp-head .pp-nav ~ .pp-x {margin-left:0 !important;margin-right:4px !important}
+/* popup opened from a Centralized Tracking mini map / Map View card (bare, no tabs): the close in the
+   header's left corner in Arabic (11 Dec 2026, Heeba; it sat right after the figures box) */
+[dir='rtl'] .pp-scrim.pp--bare .pp-head > .pp-x {margin-left:0 !important;margin-right:auto !important}

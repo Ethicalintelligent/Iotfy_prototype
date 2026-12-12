@@ -375,6 +375,7 @@ export const ar: Translation<typeof en> = {
     topics: 'موضوعات المساعدة الشائعة',
     viewAllTopics: 'عرض كل الموضوعات',
     myTicketsTitle: 'تذاكر الدعم الخاصة بي',
+    allTicketsTitle: 'تذاكر الدعم',
     viewAllTickets: 'عرض كل التذاكر',
     latest: 'أحدث تذاكر الدعم',
     colId: 'رقم التذكرة',

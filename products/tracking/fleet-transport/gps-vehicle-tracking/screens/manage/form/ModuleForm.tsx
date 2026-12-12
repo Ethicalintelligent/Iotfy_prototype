@@ -99,7 +99,8 @@ export function ModuleForm({
   id: string | null;
   source: ModuleSource;
   onClose: () => void;
-  onSaved: (saved: { id: string }, added: boolean) => void;
+  /** `note`: extra text for the saved message (e.g. default alerts left out). */
+  onSaved: (saved: { id: string; note?: string }, added: boolean) => void;
   level?: number;
   readOnly?: boolean;
   multi?: { ids: string[]; onSaved: (n: number) => void; onPartial: () => void };
@@ -107,7 +108,7 @@ export function ModuleForm({
   const m = moduleById(modules, moduleId);
   const formId = `td-form-${m.id}-${level}`;
   // The record as it was when the form opened (Reset goes back to it).
-  // Fields with a fixed value (e.g. Type of Fuel = Fuel) always start on it, new or edited.
+  // Fields with a fixed value (e.g. Type of Fuel = Diesel) always start on it, new or edited.
   const [initial] = useState<Values>(() => ({
     ...m.empty?.(),
     ...(id ? source.get(m.id, id) : {}),

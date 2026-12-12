@@ -2,6 +2,11 @@ import type { Translation } from '@iotify/ui';
 import type { en } from './en';
 
 export const ar: Translation<typeof en> = {
+  vtype: {
+    truck: 'شاحنة', car: 'سيارة', van: 'فان', bus: 'حافلة', pickup: 'بيك أب', trailer: 'مقطورة', bike: 'دراجة',
+    heavy: 'ثقيلة', medium: 'متوسطة', light: 'خفيفة',
+    heavyDuty: 'ثقيلة', mediumDuty: 'متوسطة', lightDuty: 'خفيفة',
+  },
   status: {
     all: 'الكل',
     running: 'قيد التشغيل',

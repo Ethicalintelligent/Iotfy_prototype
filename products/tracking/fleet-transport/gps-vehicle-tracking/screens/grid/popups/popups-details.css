@@ -105,7 +105,7 @@
 .pp-vt .vd-odo__s5{stop-color:var(--red)}
 .pp-vt .vd-pick--wide{min-width:128px}
 /* Vehicle Details: every section (top three, Device + Sensors, charts) gets the Nearby Vehicles panel shadow (1px #E8EBEE edge + 0 2px 6px / 0 8px 24px soft shadow) */
-.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > *,.pp-scrim.pp--details .dt-row2 > *,.pp-scrim.pp--details .pp-dash-grid > :not(.pp-dash-wide),.pp-scrim.pp--details .pp-dash-wide > *{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > *,.pp-scrim.pp--details .dt-row2 > *,.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash-grid > :not(.pp-dash-wide),.pp-scrim.pp--details .pp-dash-wide > *{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 /* Vehicle Details: Alert Summary as tall as the Speedometer Summary beside it (400px; its table scrolls inside), Operator Performance only as tall as its rows */
 .pp-scrim.pp--details .pp-dash .vs-alerts{height:400px!important}
 .pp-scrim.pp--details .pp-dash .vs-alerts .td-card__body{overflow-y:auto!important;scrollbar-width:thin}
@@ -120,7 +120,7 @@
 /* Vehicle Details: 8px between sections (html prefix so popups.css (10px) cannot win) */
 html .pp-scrim .dt-top{gap:8px!important}
 html .pp-scrim .dt-row2{gap:8px!important;margin-top:8px!important}
-html .pp-scrim.pp--details .pp-dash-grid{gap:8px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel) .pp-dash-grid{gap:8px!important}
 html .pp-scrim.pp--details .st-dash.pp-dash{margin-top:8px!important}
 html .pp-scrim.pp--details .pp-body > * + *:not(.dt-tip){margin-top:8px!important}
 html .pp-scrim .dt-dev{container-type:inline-size}
@@ -200,12 +200,12 @@ html .pp-scrim .dt-row2 > .dt-sens{align-self:stretch;height:0;min-height:100%}
 html .pp-scrim .dh-r .ic.ic--card > *{background:none!important;box-shadow:none!important;border:0!important;width:auto!important;height:auto!important;padding:0!important;transform:none}
 html .pp-scrim .dh-r .ic.ic--card svg{width:14px!important;height:14px!important}
 /* Vehicle Details: one heading style for every section — 30px icon tile 12px from the card's top-left, 10px gap, title 14px bold, subtitle 12px regular grey, no divider, 10px to the content */
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch,html .pp-scrim.pp--details .vx-panel__head,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head{gap:10px!important;align-items:center!important;box-shadow:none!important;border-bottom:0!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch b,html .pp-scrim.pp--details .vx-panel__head .vt-title,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head .td-card__title{font-size:14px!important;line-height:18px!important;font-weight:700!important;color:var(--stx-fg-0b1b2b, #0B1B2B)!important;margin:0!important}
-html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch small,html .pp-scrim.pp--details .vx-panel__head .vt-sub,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head .td-card__sub{font-size:12px!important;line-height:15px!important;font-weight:400!important;color:var(--stx-fg-8a94a6, #8A94A6)!important;margin:1px 0 0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel__head,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head{gap:10px!important;align-items:center!important;box-shadow:none!important;border-bottom:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch b,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel__head .vt-title,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head .td-card__title{font-size:14px!important;line-height:18px!important;font-weight:700!important;color:var(--stx-fg-0b1b2b, #0B1B2B)!important;margin:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch small,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel__head .vt-sub,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head .td-card__sub{font-size:12px!important;line-height:15px!important;font-weight:400!important;color:var(--stx-fg-8a94a6, #8A94A6)!important;margin:1px 0 0!important}
 html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-ch{margin-bottom:10px!important;padding:0!important}
-html .pp-scrim.pp--details .vx-panel__head{padding:0!important}
-html .pp-scrim.pp--details .vx-panel{padding:12px!important}
+html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel__head{padding:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vx-panel{padding:12px!important}
 html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__head{padding:12px 12px 0!important;min-height:0!important}
 html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .td-card__body{padding-left:12px!important;padding-right:12px!important;padding-top:10px!important}
 /* Vehicle Details › Vehicle Info card (Heeba's screenshot) */
@@ -282,7 +282,7 @@ html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top .pp-map{min-height:0
 /* the open Vehicle Details section shows its rows in two columns (it fits the fixed row height) */
 html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-acc.open[data-k="veh"] .vi-ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
 html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-acc[data-k="veh"] .vi-row{min-width:0}
-html .pp-scrim.pp--details .pp-dash .vx-panel.vd-act,html .pp-scrim.pp--details .pp-dash .vx-panel.vd-odo{height:320px!important;min-height:0!important}
+html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .vx-panel.vd-act,html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .pp-dash .vx-panel.vd-odo{height:320px!important;min-height:0!important}
 /* Vehicle Info at 368px: the reference card's denser type and spacing */
 html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-card{padding:10px 12px!important}
 html .pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .vi-head > b{font-size:13.5px;line-height:18px}
@@ -331,3 +331,10 @@ html .pp-scrim:is(.pp--fuel,.pp--temp) .fd-dash > .td-card{flex:1;height:auto!im
 
 /* Temperature Details (11 Dec 2026): the charts fill their card */
 .pp-scrim.pp--temp .tdp-chart svg{width:100%;height:100%;display:block}
+/* Fuel Details (11 Dec 2026, the developer's request): the live label above the Live Location pin,
+   as the Centralized Tracking map's Live Vehicle Marker (status dot, plate, speed, tank level badge). */
+.pp-vlabel{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:1;display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;background:var(--stx-bg-ffffff, #fff);white-space:nowrap;box-shadow:0 3px 10px rgba(1,29,50,.22),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF);font-size:11px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);pointer-events:none}
+.pp-vlabel i{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.pp-vlabel__speed{font-weight:400;color:var(--stx-fg-6b7685, #6B7685)}
+.pp-vlabel__fuel{display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 5px;border-radius:4px;font-weight:700}
+.pp-vlabel__fuel svg{display:block;flex-shrink:0}

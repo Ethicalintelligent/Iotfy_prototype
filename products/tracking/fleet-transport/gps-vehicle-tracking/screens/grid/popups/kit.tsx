@@ -14,7 +14,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { fmtDate, fmtLocalDate, zoned } from '../../shared/time';
+import { ampmText, fmtDate, fmtLocalDate, zoned } from '../../shared/time';
 import { cardLook } from '../cardLook';
 import { isUnassigned, statusText, type GridVehicle, type Status } from '../model';
 import { intlLocale } from '@iotify/ui';
@@ -274,6 +274,7 @@ export interface PV {
   home?: [number, number];
   /** fuel design (8 Dec 2026): today's fuel (demo) and the vehicle's own price per litre (Grid View only) */
   fuel?: GridVehicle['fuel'];
+  fuelYesterday?: GridVehicle['fuel'];
   fuelOwnRate?: number | null;
   /** temperature add-on (11 Dec 2026): today's record and alerts (Grid View only) */
   temp?: GridVehicle['temp'];
@@ -309,6 +310,7 @@ export function toPV(v: GridVehicle): PV {
     updatedAt: v.updatedAt,
     home: v.home,
     fuel: v.fuel,
+    fuelYesterday: v.fuelYesterday,
     fuelOwnRate: v.fuelOwnRate,
     temp: v.temp,
     tempAlerts: v.tempAlerts,
@@ -337,7 +339,7 @@ export function clock12(min: number) {
   min = ((Math.round(min) % 1440) + 1440) % 1440;
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return pad(h % 12 || 12) + ':' + pad(m) + ' ' + (h >= 12 ? 'PM' : 'AM');
+  return ampmText(pad(h % 12 || 12) + ':' + pad(m) + ' ' + (h >= 12 ? 'PM' : 'AM'));
 }
 export function hm(min: number) {
   min = Math.max(0, Math.round(min));
@@ -417,7 +419,7 @@ export const updateStamp = (v: Pick<PV, 'updatedAt'>): { d: string; t: string } 
     ? { d: pt('kit.noUpdate'), t: '' }
     : {
         d: fmtDate(v.updatedAt),
-        t: zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(v.updatedAt),
+        t: ampmText(zoned('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(v.updatedAt)),
       };
 
 /* ================================================================ toast */

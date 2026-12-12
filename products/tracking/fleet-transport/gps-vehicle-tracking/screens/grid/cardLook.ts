@@ -229,7 +229,7 @@ export function cardLook(v: GridVehicle): CardLook {
     vsFg: v.vstatus === 'Maintenance' ? 'var(--stx-fg-b4530a, #B4530A)' : 'var(--stx-fg-0e7f5e, #0E7F5E)',
     // '' = no update yet (the card shows "No update" in the language shown); \S+ = the month in either language
     dateShort: (/^(\d{1,2} \S+ \d{4})/.exec(v.updated) ?? ['', ''])[1],
-    timeShort: (/(\d{1,2}:\d{2}(?::\d{2})? [AP]M)$/.exec(v.updated) ?? ['', ''])[1],
+    timeShort: (/(\d{1,2}:\d{2}(?::\d{2})? (?:[AP]M|ص|م))$/.exec(v.updated) ?? ['', ''])[1],
     pillSpace: `${(statusText(v.status).length * 6 + 30).toFixed(0)}px`,
     pillColor,
     pillSoft,

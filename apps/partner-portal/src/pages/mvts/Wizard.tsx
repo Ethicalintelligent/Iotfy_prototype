@@ -27,6 +27,15 @@ import { activate, applyTemplate } from './data/alerts';
 import { AlertRows } from './AlertOverrides';
 import { SelTabs } from './Selector';
 import { Ic, PhSelect } from './ui';
+import { RolePicker, useCompanyRoleState } from './CompanyRoles';
+import { checkCompanyRoles } from '@iotify/core';
+import {
+  hashPassword,
+  passwordProblem,
+  useCreateRealCompany,
+  useCustomerRoles,
+  useEmailTaken,
+} from './RealCompany';
 
 const STEPS = [
   'Company details',
@@ -72,6 +81,8 @@ export function continueWiz(s: State, c: Company): WizState {
       selInit: c.sol.slice(),
       aname: ((c.users || [])[0] || {}).name,
       aemail: ((c.users || [])[0] || {}).email,
+      pwHash: ((c.users || [])[0] || {}).pw,
+      roles: Array.isArray(c.roles) ? c.roles.slice() : undefined,
     },
   };
 }
@@ -95,6 +106,14 @@ export function Wizard(p: {
     : Object.keys(s.CM.pub.sol);
   const [err, setErr] = useState('');
   const [pendRm, setPendRm] = useState<string | null>(null);
+  // Roles available to the company (developer's request, 12 Dec 2026; not in the design)
+  const rs = useCompanyRoleState(co);
+  const roleSel: string[] = d.roles ?? rs.current;
+  // Real company and sign-in accounts on activation; the partner sets the passwords (12 Dec 2026)
+  const createReal = useCreateRealCompany();
+  const emailTaken = useEmailTaken();
+  const custRoles = useCustomerRoles();
+  const [busy, setBusy] = useState(false);
   const setD = (patch: Record<string, any>) => p.setWiz({ ...z, d: { ...d, ...patch } });
   const go = (step: number) => {
     setErr('');
@@ -102,7 +121,7 @@ export function Wizard(p: {
   };
 
   /** Validates and saves the current step (the design's cdWzNext). Returns the new wizard or null. */
-  const next = (): WizState | null => {
+  const next = (pwHash?: string): WizState | null => {
     const e = (t: string) => {
       setErr(t);
       return null;
@@ -234,6 +253,16 @@ export function Wizard(p: {
         )
       )
         return e('This e-mail is already used by another user.');
+      if (emailTaken(v('aemail')))
+        return e('This e-mail already signs in to IoTIFY. Use another e-mail.');
+      const hash = pwHash || d.pwHash;
+      if (!hash) return e('Set the Company Admin password.');
+      const chk = checkCompanyRoles(rs.roles, roleSel, {});
+      if (!chk.roleIds.length) return e('The roles could not be loaded. Try again.');
+      update((st) => {
+        const rc = coById(st, z.id!)!;
+        rc.roles = chk.roleIds;
+      });
       update((st) => {
         const c = coById(st, z.id!)!;
         c.users = (c.users || []).filter((u: any) => u.id !== c.id + 'u1');
@@ -242,16 +271,25 @@ export function Wizard(p: {
           name: v('aname'),
           email: v('aemail'),
           role: 'Admin',
+          roleId: custRoles.admin?.id,
           status: 'Prepared',
+          pw: hash,
           last: 0,
         });
       });
-      return { ...z, step: 5 };
+      return { ...z, step: 5, d: { ...d, pwHash: hash, pw: '', pw2: '' } };
     }
     return z;
   };
-  const doNext = () => {
-    const r = next();
+  const doNext = async () => {
+    let hash: string | undefined;
+    // A new password (or none yet): check it, then keep only its hash (never the password).
+    if (z.step === 4 && (d.pw || d.pw2 || !d.pwHash)) {
+      const pr = passwordProblem(String(d.pw || ''), String(d.pw2 || ''));
+      if (pr) return setErr(pr);
+      hash = await hashPassword(String(d.pw));
+    }
+    const r = next(hash);
     if (r) {
       setErr('');
       p.setWiz(r);
@@ -493,13 +531,50 @@ export function Wizard(p: {
           {inp('aemail', 'Company Admin e-mail', true)}
           <div className="cmf">
             <span>Role</span>
-            <b>Admin</b>
+            <b>{custRoles.admin?.name ?? 'Company Admin'}</b>
           </div>
+          <label className="cmf">
+            <span>Password{d.pwHash ? '' : ' *'}</span>
+            <input
+              className="cmin"
+              type="password"
+              autoComplete="new-password"
+              value={d.pw || ''}
+              placeholder={
+                d.pwHash ? 'Set · type to change' : 'At least 8 characters, a letter and a digit'
+              }
+              onChange={(e) => setD({ pw: e.target.value })}
+            />
+          </label>
+          <label className="cmf">
+            <span>Confirm password{d.pwHash ? '' : ' *'}</span>
+            <input
+              className="cmin"
+              type="password"
+              autoComplete="new-password"
+              value={d.pw2 || ''}
+              onChange={(e) => setD({ pw2: e.target.value })}
+            />
+          </label>
         </div>
         <div className="hint">
-          The invitation is prepared now and sent when you activate. The Company Admin sets their
-          own password; you never see it.
+          You set the Company Admin’s password and give it to them yourself. Once you activate the
+          customer, they sign in to the Customer portal with this e-mail and password. No invitation
+          or link is sent; only a secure hash of the password is stored.
         </div>
+        <div className="cmf" style={{ marginTop: 16 }}>
+          <span>Roles available to this company</span>
+          <small className="hint">
+            Only these roles can be given to the company’s users. Roles come from the Role Master.
+          </small>
+        </div>
+        {rs.error ? (
+          <div className="err">The roles could not be loaded.</div>
+        ) : rs.loading ? (
+          <div className="hint">Loading roles…</div>
+        ) : (
+          <RolePicker roles={rs.roles} sel={roleSel} setSel={(v) => setD({ roles: v })} />
+        )}
       </>
     );
   else if (z.step === 5 && co) {
@@ -533,6 +608,14 @@ export function Wizard(p: {
         3,
       ],
       ['Company Admin', `${d.aname || ''} · ${d.aemail || ''}`, 4],
+      [
+        'Roles',
+        rs.roles
+          .filter((r) => ((co.roles as string[] | undefined) ?? rs.current).includes(r.id))
+          .map((r) => r.name)
+          .join(', ') || '—',
+        4,
+      ],
     ];
     body = (
       <>
@@ -630,7 +713,7 @@ export function Wizard(p: {
           </button>
         ) : null}
         {z.step < 5 ? (
-          <button type="button" className="cta" onClick={doNext}>
+          <button type="button" className="cta" onClick={() => void doNext()}>
             Next
           </button>
         ) : (
@@ -661,11 +744,21 @@ export function Wizard(p: {
             <button
               type="button"
               className="cta"
-              onClick={() => {
+              disabled={busy}
+              onClick={async () => {
                 if (!co!.sol.length || !(co!.users || []).length)
                   return setErr('A solution and a Company Admin are required.');
-                update((st) => activate(st, coById(st, z.id!)!));
-                p.toast(co!.n + ' activated · invitation sent');
+                // Creates the real company and its sign-in accounts first; nothing changes if it fails.
+                setBusy(true);
+                const r = await createReal(co!);
+                setBusy(false);
+                if ('error' in r) return setErr(r.error);
+                update((st) => {
+                  const c = coById(st, z.id!)!;
+                  c.real = r.id;
+                  activate(st, c);
+                });
+                p.toast(co!.n + ' activated · its users can sign in now');
                 p.onDone(z.id!);
               }}
             >

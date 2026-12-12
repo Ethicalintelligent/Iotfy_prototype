@@ -383,6 +383,14 @@ export interface CompanyRow {
   legacy?: unknown;
 }
 
+export interface CompanyRolesRow {
+  id: string;
+  company_id: number;
+  role_id: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface CompanyDailyKpisRow {
   company_id: number;
   product_id: string;
@@ -2306,6 +2314,7 @@ export interface CoreTables {
   certificates: CertificatesRow;
   company: CompanyRow;
   company_daily_kpis: CompanyDailyKpisRow;
+  company_roles: CompanyRolesRow;
   dashcam_media: DashcamMediaRow;
   data_point_mappings: DataPointMappingsRow;
   data_points: DataPointsRow;
@@ -2452,6 +2461,7 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   certificates: { columns: ['id', 'asset_id', 'device_unit_id', 'certification', 'certificate_no', 'issued_by', 'issued_on', 'valid_until', 'status', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   company: { columns: ['id', 'public_id', 'created_at', 'name', 'legal_name', 'status', 'timezone', 'country_code', 'retention_days', 'legacy_id', 'updated_at', 'dealer_id', 'support_access_until', 'contact', 'legacy'], pk: ['id'], auto: true },
   company_daily_kpis: { columns: ['company_id', 'product_id', 'asset_group', 'day', 'asset_count', 'active_count', 'offline_count', 'distance_km', 'running_s', 'idle_s', 'fuel_used_l', 'alerts_info', 'alerts_warning', 'alerts_critical', 'present_count', 'late_count', 'absent_count', 'measures', 'is_final', 'computed_at', 'is_demo'], pk: ['company_id', 'product_id', 'asset_group', 'day'], schema: 'telemetry' },
+  company_roles: { columns: ['id', 'company_id', 'role_id', 'created_at', 'updated_at'], pk: ['id'] },
   dashcam_media: { columns: ['id', 'company_id', 'asset_id', 'device_unit_id', 'captured_at', 'media_type', 'camera_channel', 'duration_s', 'file_name', 'url', 'event_type', 'alert_id', 'created_at', 'updated_at'], pk: ['id'], schema: 'telemetry' },
   data_point_mappings: { columns: ['id', 'model_kind', 'model_id', 'data_point_id', 'protocol', 'address', 'function_code', 'data_type', 'scale', 'value_offset', 'access', 'poll_seconds', 'decoder', 'created_at', 'updated_at', 'interface_id', 'channel_id', 'sensor_model_id'], pk: ['id'] },
   data_points: { columns: ['id', 'name', 'unit', 'direction', 'created_at', 'updated_at'], pk: ['id'] },

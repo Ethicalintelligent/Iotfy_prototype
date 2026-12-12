@@ -164,6 +164,30 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+/* Dark theme (11 Dec 2026): the Overview / Fuel tabs, the "Demo data" note and the Avg fuel
+   price chip (FuelTabRight reads the --dft-* variables, light values as fallbacks). */
+:is(div, section)[data-st][data-theme='dark'] .dft-tabrow {
+  --dft-chip-bg: var(--st-app-surface);
+  --dft-chip-line: var(--st-app-line);
+  --dft-chip-fg: var(--st-app-soft);
+  --dft-chip-ink: var(--st-app-ink);
+  --dft-edit-bg: var(--st-app-select-bg);
+  --dft-edit-fg: var(--st-app-select-fg);
+}
+:is(div, section)[data-st][data-theme='dark'] .dft-tabs {
+  background: var(--st-app-surface);
+  box-shadow: inset 0 0 0 1px var(--st-app-line);
+}
+:is(div, section)[data-st][data-theme='dark'] .dft-tabs button:not(.is-on) {
+  color: var(--st-app-soft);
+}
+:is(div, section)[data-st][data-theme='dark'] .dft-tabs button:not(.is-on):hover {
+  background: var(--st-app-sub);
+  color: var(--st-app-ink);
+}
+:is(div, section)[data-st][data-theme='dark'] .dft-tabnote {
+  color: var(--st-app-muted);
+}
 
 /* Last rows (Heeba, 10 Dec 2026): Top 10 Unused Vehicles stands alone in its row with the right
    half left empty, so Top Drivers and Top Performing Vehicles sit together as the last row. */
@@ -466,3 +490,6 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
   display: table-row;
   height: 4px;
 }
+/* 11 Dec 2026 (Heeba, Arabic): Top 10 cards: the top label ("غير مستخدمة منذ") stays on one line as in English, so the
+   card's bottom box keeps its 10px gap above the card's edge instead of touching it */
+[dir='rtl'] .st-dash .vs-top--unused .td-pcard__hl small {white-space:nowrap}

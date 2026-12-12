@@ -113,6 +113,7 @@ export const en = {
     actionTitle: '{{action}} of {{name}}',
   },
   nearby: {
+    driverId: '{{name}} (ID: {{id}})',
     notAssigned: 'Not assigned',
     callTitle: 'Call {{name}} · {{phone}}',
     callLabel: 'Call {{name}}',

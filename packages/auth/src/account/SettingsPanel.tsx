@@ -485,7 +485,14 @@ function SettingsForm({
   onRetryLoad: () => void;
   onClose: () => void;
 }) {
-  const [s, setS] = useState<Settings>(saved);
+  // The theme picked here applies at once and stays in this browser even when the panel is closed
+  // without saving, so on reopening the form shows the theme in use, not the saved one (11 Dec 2026,
+  // Heeba: the wrong theme showed as active). Save stays available while it differs from the saved row.
+  const [s, setS] = useState<Settings>(() => {
+    if (!themeSwitchable()) return saved;
+    const t = currentTheme();
+    return { ...saved, theme_mode: modeToSetting(t.mode), theme_color: accentToSetting(t.accent) };
+  });
   const [error, setError] = useState<Problem | null>(null);
   const save = useSaveRecord();
   const toast = useToast();

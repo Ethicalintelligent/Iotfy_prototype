@@ -1,0 +1,65 @@
+/* "Fuel Price per Litre" pop-up (FuelPriceDialog.tsx): its Region and Fuel fields use the page's own
+   themed dropdown (kit Dropdown, list look from grid/dropdown.css) instead of the browser's list
+   (11 Dec 2026, the developer's request: "this dropdown UI is not matching the application").
+   The field keeps the pop-up's earlier select look (34px, light grey, thin line). Hand-written. */
+#eit-fuel-rates-pop .td-ddl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 8px;
+  background: var(--stx-bg-f4f6f8, #f4f6f8);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-d5dae0, #d5dae0);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+#eit-fuel-rates-pop .td-ddl__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#eit-fuel-rates-pop .td-ddl__chev {
+  flex: none;
+  color: var(--stx-fg-6b7685, #6b7685);
+  transition: transform 0.15s ease;
+}
+#eit-fuel-rates-pop .td-ddl.is-open .td-ddl__chev {
+  transform: rotate(180deg);
+}
+#eit-fuel-rates-pop .td-ddl:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--stx-ln-92dbcb, #92dbcb);
+}
+#eit-fuel-rates-pop .td-ddl:focus-visible,
+#eit-fuel-rates-pop .td-ddl.is-open {
+  outline: 0;
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+#eit-fuel-rates-pop .td-ddl:disabled {
+  color: var(--stx-fg-6b7685, #6b7685);
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+/* The list opens above the pop-up (its layer is 9500; Grid's lists are at 6000). */
+.st-grid.st-portal.st-portal:has(> .fp-menu) {
+  z-index: 9600;
+}
+.st-grid.st-portal .td-pop__menu--float.fp-menu {
+  z-index: 9600;
+  font-size: 13px;
+}
+.st-grid.st-portal .td-pop__menu.fp-menu button {
+  font-size: 13px;
+}

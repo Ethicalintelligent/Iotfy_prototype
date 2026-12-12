@@ -1,0 +1,118 @@
+/* One table heading look in every GPS Vehicle Tracking table (11 Dec 2026, dev/britney, the
+   developer's request: "maintain consistent table header styling and typography across all table
+   components ... the same header design, font styles, sizes, weights, colours and spacing used in"
+   Grid View's List view; "Reports, Alerts and other modules"; light and dark). A deviation from the
+   pages' references, recorded in the product's CLAUDE.md.
+
+   The look (first set on Grid View's List view, from the Alerts table's heading): mint fill, a 1px
+   mint ring, 8px rounded ends, 1.5px green dividers inset 4px top and bottom; text 12px, bold,
+   ink colour, no letter-spacing or capitals, one line; 10px / 12px cell padding.
+   Only the first heading row is styled (Reports' and Manage's column-filter row stays as it is).
+   Each table keeps its own text alignment, sticky / frozen columns, sort and menu icons.
+   Colours: the page's own --brand-mint / --brand / --surface / --fg where the page defines them,
+   otherwise the design values; in dark --surface and --fg are the app's dark tokens, so the fill,
+   ring and text follow the theme (pop-ups outside a page scope use the dark-vars variables).
+   Loaded once from smart-track/kit.tsx (every page imports it). The `html` prefix and !important
+   win over the generated page stylesheets and inline styles. */
+
+html :is([data-st], .st-portal, .pp-scrim) table {
+  border-collapse: separate !important;
+  border-spacing: 0;
+}
+html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th {
+  --gvt-th-surface: var(--surface, #fff);
+  --gvt-th-fill: color-mix(in srgb, var(--brand-mint, #03ad86) 26%, var(--gvt-th-surface));
+  --gvt-th-ring: color-mix(in srgb, var(--brand-mint, #03ad86) 45%, var(--gvt-th-surface));
+  --gvt-th-divider: color-mix(in srgb, var(--brand, #009863) 62%, var(--gvt-th-surface));
+  height: auto;
+  padding: 10px 12px !important;
+  background: var(--gvt-th-fill) !important;
+  box-shadow:
+    inset 0 1px 0 var(--gvt-th-ring),
+    inset 0 -1px 0 var(--gvt-th-ring) !important;
+  border: 0 !important;
+  border-radius: 0;
+  color: var(--fg, #0b1b2b) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 15px;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+}
+/* Green divider before every heading but the first (a background stripe, so sticky / frozen
+   columns keep their own positioning). */
+html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th + th {
+  background:
+    linear-gradient(var(--gvt-th-divider), var(--gvt-th-divider)) 0 50% / 1.5px calc(100% - 8px)
+      no-repeat,
+    var(--gvt-th-fill) !important;
+}
+html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th:first-child {
+  border-radius: 8px 0 0 8px !important;
+  box-shadow:
+    inset 1px 1px 0 var(--gvt-th-ring),
+    inset 0 -1px 0 var(--gvt-th-ring) !important;
+}
+html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th:last-child {
+  border-radius: 0 8px 8px 0 !important;
+  box-shadow:
+    inset -1px 1px 0 var(--gvt-th-ring),
+    inset 0 -1px 0 var(--gvt-th-ring) !important;
+}
+html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th:only-child {
+  border-radius: 8px !important;
+  box-shadow: inset 0 0 0 1px var(--gvt-th-ring) !important;
+}
+/* The pages' own drawn dividers are replaced by the stripe above. */
+html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th + th:not(.is-drop-before, .is-drop-after)::before {
+  content: none !important;
+}
+
+/* Text inside the heading (Reports' / Manage's sort buttons, plain labels) takes the same type. */
+html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th :is(button, .td-mg__th-text, span:not(.td-mg__sub, [class*='badge'], [class*='count'])) {
+  color: inherit !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+/* Reports and Manage: the heading cell holds a full-size sort button, so the button carries the
+   padding and the cell the height (36px, the height of the other headings). */
+html :is([data-st], .st-portal) .td-mg__head > th {
+  height: 36px !important;
+  padding: 0 !important;
+}
+html :is([data-st], .st-portal) .td-mg__head > th :is(.td-mg__th-sort, .td-mg__th-text) {
+  padding: 0 12px !important;
+}
+/* Reports' and Manage's own 1.5px divider (th::after) would double the stripe. */
+html :is([data-st], .st-portal) .td-mg__head > th::after {
+  content: none !important;
+}
+
+/* Arabic, right to left (added when dev/britney was merged into main, 11 Dec 2026): the first column is
+   on the right, so the rounded ends, their ring and the divider stripe are mirrored. */
+html[dir='rtl'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th + th {
+  background:
+    linear-gradient(var(--gvt-th-divider), var(--gvt-th-divider)) 100% 50% / 1.5px calc(100% - 8px)
+      no-repeat,
+    var(--gvt-th-fill) !important;
+}
+html[dir='rtl'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th:first-child {
+  border-radius: 0 8px 8px 0 !important;
+  box-shadow:
+    inset -1px 1px 0 var(--gvt-th-ring),
+    inset 0 -1px 0 var(--gvt-th-ring) !important;
+}
+html[dir='rtl'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th:last-child {
+  border-radius: 8px 0 0 8px !important;
+  box-shadow:
+    inset 1px 1px 0 var(--gvt-th-ring),
+    inset 0 -1px 0 var(--gvt-th-ring) !important;
+}
+html[dir='rtl'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th:only-child {
+  border-radius: 8px !important;
+  box-shadow: inset 0 0 0 1px var(--gvt-th-ring) !important;
+}

@@ -78,6 +78,8 @@ export const en = {
       cleared: 'Tracking selection cleared',
     },
     selectedDate: 'Selected date',
+    ownDate1: '· 1 map on its own date',
+    ownDates: '· {{n}} maps on their own date',
     pickedVehicles: 'Picked vehicles',
     nVehicles: '{{n}} vehicles',
     showEvery: 'Show every vehicle',

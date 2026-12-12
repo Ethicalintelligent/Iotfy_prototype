@@ -43,6 +43,7 @@ import {
   solIds,
 } from './data/company';
 import { SelTabs } from './Selector';
+import { useSolutionSync } from './data/neonSolutions';
 import { Ic, fmtT } from './ui';
 
 const D = 864e5;
@@ -65,6 +66,13 @@ export function PlanTab({ s, co, toast }: { s: State; co: Company; toast: (m: st
   const [asg, setAsg] = useState<{ selA: number[]; selR: string[] } | null>(null);
   const [aWhy, setAWhy] = useState('');
   const [aErr, setAErr] = useState('');
+  // Solutions the customer apps act on (GPS Fuel Monitoring = N005) are also written to Neon for the
+  // paired real company; a failed save shows Neon's own error text.
+  const syncSol = useSolutionSync();
+  const toNeon = (k: string, active: boolean, start?: string) =>
+    void syncSol(co.id, k, active, start).catch((e: unknown) =>
+      toast(solName(s, k) + ' was not saved for the customer app: ' + ((e as Error)?.message ?? String(e))),
+    );
   const editCo = (fn: (st: State, c: Company) => void) =>
     update((st) => fn(st, coById(st, co.id)!));
   const openAsg = () => {
@@ -267,6 +275,7 @@ export function PlanTab({ s, co, toast }: { s: State; co: Company; toast: (m: st
       box.c = c;
     });
     setSubAdd(false);
+    toNeon(k, true, st);
     if (box.c) {
       // the editor opens with the company's alerts and reports, the new solution's all selected
       setAsg({ selA: alertsOf(s, box.c), selR: reportsOf(s, box.c) });
@@ -288,6 +297,7 @@ export function PlanTab({ s, co, toast }: { s: State; co: Company; toast: (m: st
       notify(S, c, solName(S, k) + ' renewed until ' + fmtDate(x.end) + '.');
       end = x.end;
     });
+    toNeon(k, true);
     toast('Renewed until ' + fmtDate(end));
   };
   const lost = rm
@@ -312,6 +322,7 @@ export function PlanTab({ s, co, toast }: { s: State; co: Company; toast: (m: st
       );
     });
     setRm(null);
+    toNeon(k, false);
     toast('Solution removed · alerts suspended, settings kept');
   };
   const saveAsg = () => {

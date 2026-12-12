@@ -1,9 +1,11 @@
-// Company time for Grid View and Centralized Tracking (bug sheet 4 Dec 2026, #7, #26, #40): the demo company's time
-// zone, the one Tracking (`tracking/Screen.tsx`, setTimeZone) and Alerts (`alerts/time.ts`, ZONE) already show, so a
-// vehicle's last update reads the same on every page whatever the browser's own clock is.
+// One clock for every page (bug sheet 4 Dec 2026, #7, #26, #40: a vehicle's last update reads the same on every
+// page). Since 11 Dec 2026 (dev/irfan, the developer's request) that clock is the user's own computer's time zone,
+// not a fixed company zone (was Asia/Riyadh; Alerts had Asia/Kolkata): a time picked in any filter is exactly the
+// time the results show, with no hours added or taken off. Tracking (`tracking/Screen.tsx`), Alerts
+// (`alerts/time.ts`) and Reports (`reports/dates.ts`) all use this constant.
 import { activeLanguage } from '@iotify/ui';
 
-export const COMPANY_ZONE = 'Asia/Riyadh';
+export const COMPANY_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 const formats = new Map<string, Intl.DateTimeFormat>();
 
@@ -14,6 +16,10 @@ export function zoned(locale: string | string[], opts: Intl.DateTimeFormatOption
   if (!f) formats.set(key, (f = new Intl.DateTimeFormat(locale, { ...opts, timeZone: COMPANY_ZONE })));
   return f;
 }
+
+/** 11 Dec 2026 (Heeba): "02:13 PM" → "02:13 م" (AM → ص) in Arabic; unchanged in English. */
+export const ampmText = (s: string): string =>
+  activeLanguage() === 'ar' ? s.replace(/\bAM\b/g, 'ص').replace(/\bPM\b/g, 'م') : s;
 
 /** "15:05:12" in company time. */
 export const clockSec = (ms: number) =>

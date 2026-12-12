@@ -9,6 +9,7 @@ import { useMemo } from 'react';
 import { demoRecordFor } from '../grid/demo';
 import type { GridVehicle, Status as GridStatus } from '../grid/model';
 import { VehiclePopups, type OpenPopup } from '../grid/popups';
+import type { PopupStep } from '../grid/popups/Frame';
 import { clock12s, latLngText } from './analysis';
 import { fmtLocalDate } from '../shared/time';
 import type { StatusId, Telemetry } from './demo';
@@ -68,6 +69,7 @@ export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
     home: p ? [p.lat, p.lng] : undefined,
     // Fuel design (8 Dec 2026): the same fuel as on the page (and Grid View)
     fuel: r.fuel,
+    fuelYesterday: r.fuelYesterday,
   };
 }
 
@@ -77,12 +79,15 @@ export function CentralPopups({
   telemetryOf,
   onOpen,
   onClose,
+  step,
 }: {
   open: OpenPopup | null;
   rows: Row[];
   telemetryOf: (id: string) => Telemetry | undefined;
   onOpen: (o: OpenPopup) => void;
   onClose: () => void;
+  /** 11 Dec 2026: previous / next shown vehicle in Track History */
+  step?: PopupStep;
 }) {
   // only built while a popup is open (the popups switch between these vehicles)
   const vehicles = useMemo(
@@ -98,6 +103,7 @@ export function CentralPopups({
       fleet={vehicles}
       onOpen={(o) => onOpen({ ...o, day: o.day ?? open?.day })}
       onClose={onClose}
+      step={step}
       // IT-0082 (7 Dec 2026, Heeba): a pin shows only Live (from Live) or only Track History (from
       // History), a full-screen-like view without Grid View's header tabs
       bare

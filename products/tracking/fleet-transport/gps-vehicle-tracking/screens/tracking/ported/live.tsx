@@ -23,7 +23,7 @@ import { EmptyState, Kpis, LivePanel, panelStatus } from './live-panel';
 import { TrackMap, VehicleMarker } from './map';
 import { T, km, kmh } from '../locales';
 import { dateText } from '../../shared/time';
-import { FuelBadge, fuelSensor, fuelTile, useVehicleFuel } from '../fuel';
+import { FuelBadge, fuelSensor, fuelTile, useTrackFuelOn, useVehicleFuel } from '../fuel';
 
 export const HEAD_STEPS: any = ['full', 'compact', 'notype'];
 
@@ -168,7 +168,7 @@ export function MapStats({ stats }: any) {
 /** IT-0055: the day's figures as small chips on the map (Distance, Idle Count, Stop Count, Max speed),
  * used when the map has no figures strip (Tracking with header controls). Styles: .td-mchips in
  * it0055.css. */
-const CHIP_LABEL: Record<string, string> = { Distance: 'live.distance', Idle: 'live.idleCount', Stops: 'live.stopCount' };
+const CHIP_LABEL: Record<string, string> = { Distance: 'live.distance', Idle: 'live.idleCount', Stops: 'live.stopCount', Overspeed: 'live.overCount' };
 export function MapChips({ stats }: any) {
   return (
     <div className="td-mchips" role="group" aria-label={T('live.dayFigures')}>
@@ -248,6 +248,8 @@ export function LiveTrack({
 }: any) {
   // Fuel (8 Dec 2026): the vehicle's demo fuel now (info card Fuel figure and sensor, marker badge).
   const fuelNow = useVehicleFuel(row.id);
+  // only for companies with Fuel Monitoring (N005)
+  const fuelOn = useTrackFuelOn();
   const l = useOnline(),
     [c, f] = useState<any>(() => ({
       from: todayStart(),
@@ -326,6 +328,11 @@ export function LiveTrack({
       {
         label: 'Stops',
         value: S ? x.stops.length : '—',
+      },
+      // 11 Dec 2026 (Heeba): Overspeed count on every Live and History map
+      {
+        label: 'Overspeed',
+        value: S ? x.summary.overspeed ?? 0 : '—',
       },
       // 10 Dec 2026 (Heeba): no Max speed chip on the map
     ],
@@ -432,7 +439,7 @@ export function LiveTrack({
               {C.label}
               {' · '}
               {kmh($)}
-              <FuelBadge f={fuelNow} />
+              {fuelOn && <FuelBadge f={fuelNow} />}
             </span>
           </>
         ),
@@ -488,8 +495,8 @@ export function LiveTrack({
                   idleMin: Z.idleMin,
                   noVehicle: !!head,
                   location: [b.lat, b.lng],
-                  fuel: fuelTile(fuelNow),
-                  fuelSensor: fuelSensor(fuelNow),
+                  fuel: fuelOn ? fuelTile(fuelNow) : undefined,
+                  fuelSensor: fuelOn ? fuelSensor(fuelNow) : undefined,
                 }
               }
             >

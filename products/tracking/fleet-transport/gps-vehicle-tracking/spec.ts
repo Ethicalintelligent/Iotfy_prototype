@@ -16,6 +16,7 @@ export const vehicleSpec: ProductSpec = {
       [
         ['dash', 'Dashboard'],
         ['grid', 'Grid View'],
+        ['table', 'List View'],
         ['map', 'Map View'],
         ['tracking', 'Tracking'],
         ['central', 'Centralized Tracking'],
@@ -46,6 +47,8 @@ export const vehicleSpec: ProductSpec = {
   plainMenu: true,
   // One list without the Monitor / Manage / Reports headings (Heeba, 10 Dec 2026: the grouping was a UX issue)
   flatMenu: true,
+  // Fuel Pricing only for companies with the Fuel Monitoring add-on (N005), bought in Partner Admin
+  menuNeeds: { fuelpricing: 'N005' },
   // English and Arabic (right to left), Heeba's request, 10 Dec 2026: texts in locales/ and screens/<key>/locales/
   i18n: NS,
   // Sidebar and header like the partner portal's (IT-0026): the standard rail look.
@@ -155,6 +158,7 @@ export const vehicleSpec: ProductSpec = {
       [
         ['dash', 'Dashboard', 'Fleet overview, status summary and today’s activity.'],
         ['grid', 'Grid View', 'Every vehicle as a card, with filters.'],
+        ['table', 'List View', 'Every vehicle as a list row, with filters.'],
         ['map', 'Map View', 'Every vehicle on the map.'],
         ['tracking', 'Tracking', 'Follow one vehicle live and replay its history.'],
         ['central', 'Centralized Tracking', 'Several vehicles on one screen.'],
@@ -173,7 +177,8 @@ export const vehicleSpec: ProductSpec = {
   ),
   icons: {
     dash: 'dashboard',
-    grid: 'list',
+    grid: 'grid',
+    table: 'list',
     map: 'map',
     tracking: 'navigate',
     central: 'hub',

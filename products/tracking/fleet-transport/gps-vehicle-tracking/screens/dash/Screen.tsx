@@ -4,6 +4,7 @@
 // alerts are the original's demo generators applied to those vehicles (demo.ts), labelled demo.
 import { useEffect, useMemo, useState } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
+import { useAuth } from '@iotify/auth';
 import { ErrorState, Loading, SmartTrackPage, registerIcons } from '../smart-track/kit';
 import { PAGE_ICONS } from './page-icons';
 import { fmtLocalDate } from '../shared/time';
@@ -55,11 +56,13 @@ import { useTempData } from './temp/data';
 import { TempTab } from './temp/TempTab';
 import { TEMP_TICKER_ICONS, TempTabIcon } from './temp/tickerIcons';
 import { dayStr } from '../shared/fuel';
-import { statusLabel } from '../shared/status';
+import { useFuelMonitoring } from '../shared/fuelAccess';
+import { statusLabel, vehicleTypeLabel } from '../shared/status';
 import { dt, vehicleTypeText } from './locales';
 import { locDate } from './fuel/locales';
 import './dash.css';
 import './dash.fix.css';
+import '../shared/header-26.css';
 
 registerIcons(PAGE_ICONS);
 registerIcons(FUEL_TICKER_ICONS);
@@ -370,7 +373,14 @@ function Dashboard({
   const { rows, now } = useLive(vehicles);
   const fuel = useFuelData(companyId, vehicles, rows);
   const temp = useTempData(fuel, vehicles);
-  const [tab, setTabState] = useState<DashTab>(readTab);
+  // Fuel Monitoring (N005) only: a Vehicle Solution company has no Fuel tab or fuel alerts.
+  const fuelOn = useFuelMonitoring(companyId);
+  // The Avg fuel price chip (with Edit) is for the Company Admin only: not fleet users, not support sessions.
+  const auth = useAuth();
+  const priceChip = auth.role === 'company' && !auth.support;
+  const [tabState, setTabState] = useState<DashTab>(readTab);
+  // Without Fuel Monitoring the Fuel tab is hidden; Overview and Temperature stay.
+  const tab: DashTab = !fuelOn && tabState === 'fuel' ? 'overview' : tabState;
   const setTab = (t: DashTab) => {
     try {
       sessionStorage.setItem(TAB_KEY, t);
@@ -419,7 +429,7 @@ function Dashboard({
   const byId = new Map(vehicles.map((v) => [v.id, v]));
   const lines = (id: string): string[] => {
     const v = byId.get(id);
-    return [[v?.make, v?.model].filter(Boolean).join(' ') || '--', v?.kind || '--'];
+    return [[v?.make, v?.model].filter(Boolean).join(' ') || '--', (v?.kind ? vehicleTypeLabel(v.kind) : '') || '--'];
   };
   const count = (s: StatusId) => rows.filter((r) => r.status.id === s).length;
   const reportingNow = rows.filter((r) => r.position && r.status.id !== 'offline');
@@ -989,13 +999,14 @@ function Dashboard({
             tone: t.tone,
             icon: t.icon,
           };
-        }).concat([
+        }).concat(fuelOn ? [
           // IT-0089: the fuel design's fuel alerts (today's demo fuel events).
           { label: dt('ticker.fuelTheft'), value: fuel.today.theft, tone: 'red', icon: 'FuelTheft' },
           { label: dt('ticker.fuelDrain'), value: fuel.today.drain, tone: 'amber', icon: 'FuelDrain' },
           { label: dt('ticker.fuelFilling'), value: fuel.today.fill, tone: 'teal', icon: 'FuelFill' },
           { label: dt('ticker.lowFuel'), value: fuel.today.low, tone: 'amber', icon: 'FuelLow' },
           { label: dt('ticker.fuelSensorOffline'), value: fuel.today.offline, tone: 'blue', icon: 'FuelOffline' },
+        ] : []).concat([
           // Temperature add-on: today's demo temperature and humidity alerts.
           { label: dt('ticker.highTemp'), value: temp.today['High Temperature'], tone: 'red', icon: 'TempHigh' },
           { label: dt('ticker.lowTemp'), value: temp.today['Low Temperature'], tone: 'blue', icon: 'TempLow' },
@@ -1014,7 +1025,10 @@ function Dashboard({
               ['fuel', dt('tabs.fuel')],
               ['temp', dt('tabs.temp')],
             ] as const
-          ).map(([id, label]) => (
+          )
+            // Fuel Monitoring (N005) only; Overview and Temperature always.
+            .filter(([id]) => id !== 'fuel' || fuelOn)
+            .map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -1033,7 +1047,7 @@ function Dashboard({
             ? dt('demoData')
             : dt('tabs.overviewNote', { d: locDate(dayStr(0)) })}
         </span>
-        {tab === 'fuel' && (
+        {tab === 'fuel' && priceChip && (
           <span className="dft-tabright">
             <FuelTabRight data={fuel} onEdit={() => setPrice({ plate: null })} />
           </span>

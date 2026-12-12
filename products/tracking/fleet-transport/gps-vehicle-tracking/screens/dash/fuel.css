@@ -103,6 +103,9 @@
 [data-dft] .lvpg{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:11.5px;padding-top:5px;border-top:1px solid var(--stx-ln-eef0f3, #EEF0F3)}
 [data-dft] .lvpg span{color:var(--stx-fg-6b7685, #6B7685);font-weight:500}
 [data-dft] .lvpg b{text-align:right;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B)}
+[data-dft] .lvpl small.lvpcap{font-weight:500;color:var(--stx-fg-6b7685, #6B7685);margin-left:3px}
+[data-dft] .lvpm{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--stx-fg-6b7685, #6B7685);font-weight:500;white-space:nowrap}
+[data-dft] .lvpm b{font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);margin-left:2px}
 [data-dft] .lvpu{font-size:10.5px;color:var(--stx-fg-8a94a6, #8A94A6)}
 [data-dft] .lvpin:hover>span,[data-dft] .lvpin:focus-visible>span{opacity:1}
 [data-dft] .lvzc{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:5px;z-index:3}
@@ -203,6 +206,7 @@
 [data-dft] .lzt{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:5px 10px;align-items:center;padding:7px 10px;border-radius:12px;background:var(--stx-bg-f7f8fa, #F7F8FA);box-shadow:inset 0 0 0 1px var(--stx-ln-eef0f3, #EEF0F3)}
 [data-dft] .lzi{grid-row:span 2;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 0 0 1.5px var(--stx-ln-ffffff59, rgba(255,255,255,.35)),0 2px 6px rgba(1,29,50,.12);text-shadow:0 1px 2px rgba(1,29,50,.35)}
 [data-dft] .lzn{font-size:12px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;line-height:1.25}
+[data-dft] .lzn b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 [data-dft] .lzn em{overflow:hidden;text-overflow:ellipsis;min-width:0;font-style:normal;font-size:10.5px;font-weight:500;color:var(--stx-fg-6b7685, #6B7685);white-space:nowrap}
 [data-dft] .lzv{display:flex;align-items:center;justify-content:flex-end;gap:6px;text-align:right;font-size:16px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);white-space:nowrap;line-height:1}
 [data-dft] .lzv small{font-size:11px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685);margin-left:2px}
@@ -484,6 +488,19 @@
 /* the first card's rank badge: the bars' gradient (gr() of the fuel colour in fuel/model.ts) */
 .st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#970F14 0%,#C8595D 100%)}
 .st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#A7380A 0%,#D47A55 100%)}
+/* Top 10 cards at a third of the row (11 Dec 2026, the developer's request "fix this ui"): the Overview's
+   carousel sizes its middle column to content, which collapsed the 3 vehicle cards into thin overlapping
+   strips. Here the middle column stretches and the 3 vehicle cards share it evenly. */
+.st-dash .vs-top.vs-ftop .td-carousel{grid-template-columns:24px minmax(0,1fr) 24px;justify-content:stretch;column-gap:8px;padding:0 12px}
+.st-dash .vs-top.vs-ftop .td-carousel__arrow{display:grid}
+.st-dash .vs-top.vs-ftop .td-carousel__track{grid-column:2;--vs-gap:10px;width:100%;max-width:none;min-width:0;overflow:visible}
+.st-dash .vs-top.vs-ftop .td-carousel__track>.td-pcard{flex:1 1 0;min-width:0;max-width:140px}
+.st-dash .vs-top.vs-ftop .td-pcard{padding:19px 6px 8px}
+.st-dash .vs-top.vs-ftop .td-pcard__hl small{max-width:100%}
+.st-dash .vs-top.vs-ftop .td-pcard__title:before{width:70%}
+/* selected page number in the gradient of the card's own header icon (dash.fix.css pager rule) */
+.st-dash .vs-top.vs-top--over:is(.vs-ftop--drain,.vs-ftop--idle) .td-pager__pages button.is-active{background:var(--vs-badge-grad);box-shadow:none}
+.st-dash .vs-top.vs-ftop .td-pcard__foot small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
 /* Today / Yesterday cards, compact (10 Dec 2026, the developer's request: "reduce card height, proper UI"):
    one-line title in dark bold beside a 28px icon tile, sentence-case "Today" / "Yesterday" (no forced
@@ -505,3 +522,113 @@
    KPI tile titles; the View all pop-ups (.vp) keep their larger title. */
 [data-dft] .ch .ct,[data-dft] .vs-ftop .td-card__title,[data-dft] .kps .kl{font-family:'Instrument Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:18px;font-weight:700}
 [data-dft] .ch .cs,[data-dft] .vs-ftop .td-card__sub{font-family:'Instrument Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:16px;font-weight:400}
+
+/* Fuel Theft / Fuel Drain / Idle Fuel (11 Dec 2026, dev/irfan, the developer's request): each figure in its own small card,
+   equal widths, and the chart legend under the chart, centred. */
+[data-dft] .mini--box{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+[data-dft] .mini--box > div{gap:3px;padding:8px 10px;border-radius:10px;background:var(--stx-bg-f7f8fa, #F7F8FA);box-shadow:inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)}
+[data-dft] .mini--box b{color:var(--stx-fg-011d32, #011D32);font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-dft] .mini--box span{font-size:11px;line-height:14px;overflow:hidden;text-overflow:ellipsis}
+[data-dft] .mini--box ~ .lsl{justify-content:center;margin-top:-4px}
+/* 11 Dec 2026 (the developer's request): each figure card on one line, value then label, so the cards are lower. */
+[data-dft] .mini--box > div{flex-direction:row;align-items:baseline;gap:6px;padding:6px 10px}
+[data-dft] .mini--box b{flex:none;font-size:14px;line-height:18px}
+[data-dft] .mini--box span{flex:1 1 auto;min-width:0;white-space:nowrap}
+/* One chart tooltip look on the Fuel tab (11 Dec 2026, the developer's request): text tooltips (bars, pie, tank lines)
+   in the dark card, label on the left and value on the right; the fuel-type split under it in smaller text. */
+.dft-ctip .ct1r.ctx{justify-content:space-between}
+.dft-ctip .ct1r.ctx + .ct1r.ctx{margin-top:3px}
+.dft-ctip .ctxs{margin-top:6px;padding-top:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14);gap:2px}
+.dft-ctip .ctxs .ct1r b{font-size:11.5px}
+/* Fuel Cost by Day (11 Dec 2026, the developer's request): day tabs on two lines ("Today 11 Dec", then "SAR 118 / 70.4 L"),
+   no summary box, six tiles in two rows of three (High fuel consumption added). */
+[data-dft] .xtab{padding:6px 6px;gap:1px}
+[data-dft] .xtab .xtr{display:flex;align-items:baseline;justify-content:center;gap:4px;max-width:100%;min-width:0}
+[data-dft] .xtab .xtr,[data-dft] .xtab .xtr span{text-transform:none}
+[data-dft] .xtab .xtr span{font-size:11px;letter-spacing:0}
+[data-dft] .xtab .xtr b{flex:none}
+[data-dft] .xtab em{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* Fuel Filled vs Consumed: two lines per box like the Fuel Consumption card (label, then value with its cost). */
+[data-dft] .cfw>.cfs.cfs2>div{padding:9px 10px}
+[data-dft] .cfs2 b{overflow:hidden;text-overflow:ellipsis}
+[data-dft] .cfs2 b em{display:inline;margin-left:5px;font-size:11px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685)}
+/* Top 10 Fuel Theft / Drain / Idle in a narrow card (11 Dec 2026, bug fix): under 430px the Overview carousel rules
+   hide the arrows, so the vehicle track fell into the 24px arrow column and the cards were squeezed to ~16px.
+   Here the arrows stay and the track takes the middle column; the cards shrink evenly. */
+@container (max-width: 430px){
+  .st-dash .vs-top.vs-ftop .td-carousel{grid-template-columns:24px minmax(0,1fr) 24px;column-gap:6px;padding:0 6px}
+  .st-dash .vs-top.vs-ftop .td-carousel__arrow{display:grid}
+  .st-dash .vs-top.vs-ftop .td-carousel__track{grid-column:2;width:auto;max-width:none;overflow:visible}
+}
+/* Fuel Cost by Day: Fuel consumed first (11 Dec 2026, the developer's request); Total lost the full width under the 3 × 2 tiles. */
+[data-dft] .xtg>.xtw{grid-column:1/-1}
+[data-dft] .xtabs{gap:4px}
+[data-dft] .xtab{padding:6px 2px}
+[data-dft] .xtab .xtr{gap:3px}
+[data-dft] .xtab .xtr span{font-size:10.5px}
+[data-dft] .xtab .xtr b{font-size:11.5px}
+
+/* Today / Yesterday cards, smaller (11 Dec 2026, dev/irfan, the developer's request with a screenshot:
+   "change 18px to 16px font size and reduce height"): values 16px, 24px icon tile, tighter padding and gaps. */
+[data-dft] .kps .k{padding:8px 12px;gap:5px}
+[data-dft] .kps .kic{width:24px;height:24px;border-radius:7px}
+[data-dft] .kps .kic svg{width:13px;height:13px}
+[data-dft] .kps .kdc{gap:0}
+[data-dft] .kps .kd .kv{font-size:16px;line-height:20px}
+[data-dft] .kps .kdw{line-height:14px}
+[data-dft] .kps .kd3{line-height:15px}
+
+/* 11 Dec 2026 (dev/irfan): Vehicles with Fuel Sensors shows Total vehicles | With sensor, not Today | Yesterday,
+   so its first label is not the "today" green */
+[data-dft] .kps .kd--plain .kdc:first-child .kdw{color:var(--stx-fg-6b7685, #6B7685)}
+/* Fuel Consumption & Refuelling (11 Dec 2026, the developer's approved design): five figure boxes, legend and note under the two-line chart */
+[data-dft] .h24sts.h24s5{grid-template-columns:repeat(5,minmax(0,auto))}
+[data-dft] .h24st b small.h24x{color:var(--stx-fg-4b5563, #4B5563)}
+[data-dft] .h24lg{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:8px;padding-top:8px;border-top:1px solid var(--stx-ln-eef0f3, #EEF0F3)}
+[data-dft] .h24lg>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+[data-dft] .h24lg span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--stx-fg-4b5563, #4B5563)}
+[data-dft] .h24lg i{flex-shrink:0}
+[data-dft] .h24lg .h24lu{width:16px;height:3px;border-radius:2px;background:linear-gradient(90deg,#14A774,#00704A)}
+[data-dft] .h24lg .h24lf{width:16px;height:3px;border-radius:2px;background:#2563EB}
+[data-dft] .h24lg .h24lp{width:22px;height:12px;border-radius:999px;background:var(--stx-bg-eef4ff, #EEF4FF);box-shadow:inset 0 0 0 1px var(--stx-ln-bfd3fa, #BFD3FA)}
+[data-dft] .h24lg em{font-style:normal;font-size:11.5px;color:var(--stx-fg-4b5563, #4B5563)}
+.dft-ctip em.h24tf{color:var(--stx-fg-a9c4ff, #A9C4FF)}
+@media (max-width:900px){[data-dft] .h24sts.h24s5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Total consumed fuel | Total fuel filled in one card, split by a thin line (11 Dec 2026, the developer's request). */
+[data-dft] .h24sts.h24s4{grid-template-columns:repeat(4,minmax(0,auto))}
+[data-dft] .h24pair{display:flex;min-width:0;border-radius:10px;background:var(--stx-bg-eef8f3, #EEF8F3);box-shadow:inset 0 0 0 1px var(--stx-ln-d3ede0, #D3EDE0)}
+[data-dft] .h24pair .h24st{flex:1 1 auto;background:none;box-shadow:none;border-radius:0}
+[data-dft] .h24pair .h24st+.h24st{border-inline-start:1px solid var(--stx-ln-d3ede0, #D3EDE0)}
+@media (max-width:900px){[data-dft] .h24sts.h24s4{grid-template-columns:repeat(2,minmax(0,1fr))}[data-dft] .h24sts.h24s4 .h24pair{grid-column:1 / -1}}
+/* Fuel Consumption & Refuelling in the dark theme: lighter blue / green for the pins and line-end totals so they stay readable */
+[data-theme='dark'] [data-dft]{--h24-pin-fg:#9DBBFF;--h24-pin-ln:#3B5A99;--h24-end-f:#8FB0FF;--h24-end-u:#3FD39A}
+/* Fuel Cost by Day tiles in the Overview's Vehicle Status Summary look (11 Dec 2026, the developer's request): 44px gradient icon on the left beside label, value, SAR line in the tile's colour (--xc) and the note / change; neutral tile with a soft ring */
+[data-dft] .xtg .xtt{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:'i l' 'i v' 'i s' 'i f' 'p p';column-gap:10px;row-gap:0;align-items:center;padding:10px 10px 10px 10px;border-radius:12px;background:var(--stx-bg-f7f8fa, #F7F8FA);box-shadow:inset 0 0 0 1px var(--stx-ln-eef0f3, #EEF0F3);transition:box-shadow .15s}
+[data-dft] .xtg .xtt:hover{box-shadow:inset 0 0 0 1px var(--stx-ln-e3e7ec, #E3E7EC),0 2px 8px rgba(1,29,50,.08)}
+[data-dft] .xtg .xtt .xth{display:contents}
+[data-dft] .xtg .xtt .xth .lzi{grid-area:i;align-self:center;width:44px;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--stx-ln-ffffff59, rgba(255,255,255,.35)),0 2px 6px rgba(1,29,50,.12)}
+[data-dft] .xtg .xtt .xth>span:last-child{grid-area:l;align-self:end;font-size:12.5px;line-height:15px;font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-dft] .xtg .xtt .xtv{grid-area:v;margin:0;line-height:28px;white-space:nowrap}
+[data-dft] .xtg .xtt .xtv b{font-size:26px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B)}
+[data-dft] .xtg .xtt .xtv small{font-size:11px}
+[data-dft] .xtg .xtt .xts{grid-area:s;font-size:11px;line-height:14px;font-weight:600;color:var(--xc)}
+[data-dft] .xtg .xtt .xtf{grid-area:f;margin-top:1px;align-self:start}
+[data-dft] .xtg .xtt .xtsp{grid-area:p}
+@media (prefers-reduced-motion:reduce){[data-dft] .xtg .xtt{transition:none}}
+[data-theme='dark'] [data-dft] .xtg .xtt .xts{color:color-mix(in srgb,var(--xc) 70%,#fff)}
+/* Fuel Cost by Day measure cards in the Overview's Top 10 Overspeed Vehicles look (12 Dec 2026, the developer's
+   request). The card itself is dash.css's `.vs-top.vs-top--over .td-pcard`; here only what differs: wrapping
+   rows (4 per row) instead of the carousel, natural height (no vehicle picture), the icon badge in the
+   measure's gradient, the label on full width, the note under the cost, the change in the footer. */
+.st-dash .vs-top.vs-top--over.xpc{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 10px;padding-top:13px}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard{flex:0 1 calc((100% - 30px) / 4);min-width:118px;height:auto;padding:19px 8px 8px}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__rank .td-pcard__num{width:26px;height:26px;background:var(--xg);box-shadow:inset 0 0 0 1.5px var(--stx-ln-ffffff59, rgba(255,255,255,.35)),0 2px 6px color-mix(in srgb,var(--tone) 30%,transparent);color:#fff}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__num svg{display:block}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__hl small{height:auto;min-height:24px;max-width:none;font-size:11px;line-height:12px}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__hl strong{margin-top:2px}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__title:before{margin:10px auto 8px}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__title strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__title small{display:block;align-self:stretch;margin-top:3px;text-align:center;color:var(--stx-fg-6b7280, #6B7280)}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__foot{margin-top:10px;height:36px}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__foot .xtc{font-size:13px}
+.st-dash .vs-top.vs-top--over.xpc .td-pcard .xtsp{align-self:stretch;margin-top:6px}

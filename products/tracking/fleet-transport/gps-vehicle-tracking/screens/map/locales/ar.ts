@@ -116,6 +116,7 @@ export const ar: Translation<typeof en> = {
     actionTitle: '{{action}} - {{name}}',
   },
   nearby: {
+    driverId: '\u2068{{name}}\u2069 (المعرّف: \u2068{{id}}\u2069)',
     notAssigned: 'غير معيّن',
     callTitle: 'الاتصال بـ {{name}} · {{phone}}',
     callLabel: 'الاتصال بـ {{name}}',

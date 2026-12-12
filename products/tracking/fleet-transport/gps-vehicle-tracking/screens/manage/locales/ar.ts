@@ -606,6 +606,7 @@ export const ar: Translation<typeof en> = {
     forklifts: 'رافعات شوكية',
     bus: 'حافلة',
     car: 'سيارة',
+    truck: 'شاحنة',
     smallTruckCovered: 'شاحنة صغيرة مغطاة',
     bike: 'دراجة نارية',
     flatbedTruck: 'شاحنة مسطحة',

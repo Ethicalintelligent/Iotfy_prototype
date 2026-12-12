@@ -7,6 +7,7 @@ import {
 } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import { fleetFuel, type Fuel, type FuelInput } from '../shared/fuel';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 import {
   profileFor,
   statusOf,
@@ -198,6 +199,8 @@ function groupScope(
 
 export function useFleetRows(companyId: string, assetGroup: string | null) {
   const assets = useFleetAssets(companyId);
+  // Fuel Monitoring (N005) only: without it the rows carry no fuel (no badge, card line, pins or popup fuel)
+  const fuelOn = useFuelMonitoring(companyId);
   const details = useVehicleDetails();
   const operators = useOperators({ company_id: Number(companyId) });
   const users = useFleetUsers(companyId);
@@ -298,8 +301,8 @@ export function useFleetRows(companyId: string, assetGroup: string | null) {
     vehicle: v,
     position: positions.get(v.id) ?? null,
     status: statuses.get(v.id)!,
-    fuel: fuel.get(v.id)?.today,
-    fuelYesterday: fuel.get(v.id)?.yesterday,
+    fuel: fuelOn ? fuel.get(v.id)?.today : undefined,
+    fuelYesterday: fuelOn ? fuel.get(v.id)?.yesterday : undefined,
   }));
 
   const pending = assets.isPending || details.isPending;

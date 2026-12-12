@@ -34,6 +34,7 @@ import { FuelPriceDialog } from '../shared/FuelPriceDialog';
 import { withTemp } from './temp';
 import { FuelPriceContext, priceVehiclesOf, withFuel, type FuelPrice } from './fuel';
 import { FuelFooter } from './FuelFooter';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 /** Set by the Dashboard's Fuel tab "Open in Grid View" (dash/fuel/FuelTab.tsx). */
 const GRID_OPEN_KEY = 'iotify-grid-open-vehicle';
 import {
@@ -90,15 +91,18 @@ const LINK_BUTTON = {
   cursor: 'pointer',
 } as const;
 
-export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
+/** tableOnly: the List View menu item (11 Dec 2026, Aravind's request): Grid View's list section on its own page. */
+export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext & { tableOnly?: boolean }) {
   const t = useT(NS);
   const data = useFleetData(companyId, assetGroup);
   const [now] = useState(() => Date.now());
+  // Fuel Monitoring (N005): a Vehicle Solution company gets no fuel on cards, list, filter, sort or footer
+  const fuelOn = useFuelMonitoring(companyId);
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
-  const vehicles = useMemo(
-    () => withTemp(withFuel(withDemoActivity(data.vehicles, data.fencesOf, now), data.vehicles)),
-    [data.vehicles, data.fencesOf, now],
-  );
+  const vehicles = useMemo(() => {
+    const recs = withDemoActivity(data.vehicles, data.fencesOf, now);
+    return withTemp(fuelOn ? withFuel(recs, data.vehicles) : recs);
+  }, [data.vehicles, data.fencesOf, now, fuelOn]);
   const rates = useFuelRates();
   const [priceOpen, setPriceOpen] = useState(false);
   const save = useSaveBatch();
@@ -115,7 +119,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   );
 
   const [status, setStatus] = useState<StatusChoice>('all');
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [view, setView] = useState<'grid' | 'list'>(tableOnly ? 'list' : 'grid');
   const [sort, setSort] = useState<SortKey>('no');
   const [page, setPage] = useState(0);
   // 9 Dec 2026 (Heeba): cards per page, as Reports / Manage offer rows per page
@@ -129,6 +133,14 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   const [toast, setToast] = useState('');
   const [query, setQuery] = useState('');
   const [popup, setPopup] = useState<OpenPopup | null>(null);
+  // 11 Dec 2026: the vehicle the Track History popup was last on (its card keeps a green ring after closing)
+  const [lastVid, setLastVid] = useState<string | null>(null);
+  // Heeba (11 Dec 2026): the ring shows where the user is, then fades out on its own (about 3 s in all)
+  useEffect(() => {
+    if (!lastVid) return;
+    const t = window.setTimeout(() => setLastVid(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [lastVid]);
   const scroller = useRef<HTMLDivElement>(null);
   const toTop = useRef(false);
 
@@ -210,6 +222,33 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
   };
   // IT-0055: the card actions open their popups on this page (they used to open other pages)
   const runAction = (a: CardAction, v: GridVehicle) => setPopup({ kind: a.kind, id: v.id });
+  // 11 Dec 2026 (Heeba): Track History's ‹ › step through the listed vehicles (search, filters, status and
+  // sort as shown); closing leaves the last one selected, on its page and scrolled into view.
+  const popupAt = popup && (popup.kind === 'history' || popup.mode === 'history') ? list.findIndex((x) => x.id === popup.id) : -1;
+  const popupStep =
+    popupAt >= 0 && list.length > 1
+      ? {
+          prev: list[popupAt - 1]?.plate ?? null,
+          next: list[popupAt + 1]?.plate ?? null,
+          go: (dir: -1 | 1) => {
+            const to = list[popupAt + dir];
+            if (to) setPopup({ kind: 'history', id: to.id });
+          },
+        }
+      : undefined;
+  const closePopup = () => {
+    if (popup && popupAt >= 0) {
+      const id = popup.id;
+      setLastVid(id);
+      setPage(Math.floor(popupAt / pageSize));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          scroller.current?.querySelector(`[data-vid="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+        ),
+      );
+    }
+    setPopup(null);
+  };
 
   // The header controls carry the page's style scope; the scope's page rules (height, background,
   // overflow: hidden) must not apply to them, or their menus would be cut off.
@@ -269,11 +308,12 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
             }}
             onFlipShown={() => setJustFlipped(null)}
             onAction={(a) => runAction(a, v)}
+            selected={v.id === lastVid}
           />
         ))}
       </div>
     );
-  else content = <VehicleList vehicles={rows} />;
+  else content = <VehicleList vehicles={rows} selectedId={lastVid} />;
 
   // The styled dropdowns open their lists in Grid's own portal (bug sheet 4 Dec 2026, #10; dropdown.css).
   return (
@@ -329,6 +369,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
               })
             }
             onView={setView}
+            hideView
           />
         </section>
       </HeaderSlot>
@@ -386,7 +427,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
               >
                 {content}
               </div>
-              <FuelFooter rates={rates} onEdit={() => setPriceOpen(true)}>
+              <FuelFooter show={fuelOn} rates={rates} onEdit={() => setPriceOpen(true)}>
                 {list.length > 0 && (
                   <Pagination
                     page={shownPage}
@@ -394,6 +435,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
                     total={list.length}
                     onPage={(i) => jumpTo(() => setPage(i))}
                     pageSize={pageSize}
+                    sizeLabel={tableOnly ? t('pager.rowsPerPage') : undefined}
                     pageSizes={PAGE_SIZES}
                     onPageSize={(n) =>
                       jumpTo(() => {
@@ -435,7 +477,7 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
         </div>
       </div>
       <FuelPriceContext.Provider value={fuelPrice}>
-        <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={() => setPopup(null)} />
+        <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={closePopup} step={popupStep} />
       </FuelPriceContext.Provider>
       {priceOpen && (
         <FuelPriceDialog
@@ -470,3 +512,5 @@ export default function GridScreen({ companyId, assetGroup }: ScreenContext) {
     </ScopeAs>
   );
 }
+
+export default GridScreen;

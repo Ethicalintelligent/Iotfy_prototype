@@ -1,7 +1,7 @@
 // MVTS - Configuration (28) › Partner portal › Customers (the design's cdCustList + cdWorkspace), as React.
 // List of the Partner's customer companies; Open shows the company workspace.
 // Done: list, filters, workspace header and lifecycle (activate, suspend, reactivate, deactivate),
-// Overview (view / edit details, country change), Users (invite, resend, reset, (de)activate), History.
+// Overview (view / edit details, country change), Users (add with a partner-set password, set password, (de)activate), History.
 // Operations / Notifications: SettingsTab.tsx; Plan and solutions: PlanTab.tsx.
 // Onboard customer and Continue setup: Wizard.tsx.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
@@ -12,9 +12,8 @@ import {
   CTY,
   ROLE_NAME,
   alertsOf,
-  REAL_COMPANY,
+  realIdOf,
   audit,
-  brandName,
   coById,
   devices,
   emailOk,
@@ -38,10 +37,21 @@ import {
 } from './data/store';
 import { Ic, MvtsRoot, PhSelect, fmtT, useToast } from './ui';
 import { CtxPick } from './CtxPick';
+import { CompanyRolesSection } from './CompanyRoles';
 import { useAuth } from '@iotify/auth';
+import { useAppUser, useNextIds, useSaveBatch } from '@iotify/data';
+import { useCompanyRoleChoices } from '@iotify/app-kit';
 import { SettingsTab } from './SettingsTab';
 import { PlanTab } from './PlanTab';
 import { Wizard, continueWiz, newWiz, type WizState } from './Wizard';
+import { activate } from './data/alerts';
+import {
+  hashPassword,
+  passwordProblem,
+  useCreateRealCompany,
+  useCustomerRoles,
+  useEmailTaken,
+} from './RealCompany';
 
 const D = 864e5;
 type Flag = '' | 'pending' | 'ending' | 'expired' | 'trial' | 'new';
@@ -298,7 +308,7 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
    *  new tab, through the logged one-time session link (no intermediate screen; the reason is
    *  recorded for the Partner). This tab stays on the company, so returning restores it. */
   const viewAsCustomer = async () => {
-    const real = String(REAL_COMPANY[co.id]);
+    const real = String(realIdOf(co));
     const apps = auth.rules ? auth.rules.myApps(real) : [];
     // Open the app of the company's own solution (GPS Vehicle Tracking first), never another one.
     const SOL_APP: Record<string, RegExp> = {
@@ -356,26 +366,25 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
   /** Edits this company in a copy of the state, then saves. */
   const edit = (fn: (st: State, c: Company) => void) => update((st) => fn(st, coById(st, co.id)!));
 
-  const doLc = (a: string) => {
+  const createReal = useCreateRealCompany();
+  const [lcBusy, setLcBusy] = useState(false);
+  const doLc = async (a: string) => {
     const w = why.trim();
+    let realId: number | undefined;
+    if (a === 'activate') {
+      // The real company and its sign-in accounts come first; nothing changes if that fails.
+      setLcBusy(true);
+      const r = await createReal(co);
+      setLcBusy(false);
+      if ('error' in r) return setLcErr(r.error);
+      realId = r.id;
+    }
     if (['suspend', 'deactivate', 'reactivate'].includes(a) && !w) return setLcErr('Add a reason.');
     if (a === 'deactivate' && !ok) return setLcErr('Confirm that you understand.');
     edit((st, c) => {
       if (a === 'activate') {
-        c.status = 'Active';
-        c.activated = Date.now();
-        (c.users || []).forEach((u: any) => {
-          if (u.status === 'Prepared') {
-            u.status = 'Invited';
-            u.inv = Date.now();
-          }
-        });
-        notify(
-          st,
-          c,
-          `Welcome to ${brandName(st, c)}. Invitation sent to ${((c.users || [])[0] || {}).email}.`,
-        );
-        audit(st, c.n, 'Lifecycle', 'Customer activated', 'Pending activation', 'Active');
+        c.real = realId;
+        activate(st, c);
       }
       if (a === 'suspend') {
         c.suspPend = { at: Date.now(), eff: Date.now() + 24 * 3600000, reason: w, by: ROLE_NAME };
@@ -427,7 +436,7 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
     toast(
       (
         {
-          activate: 'Activated · invitation sent',
+          activate: 'Activated · its users can sign in now',
           suspend: 'Suspension scheduled · customer admins e-mailed',
           unsuspend: 'Suspension cancelled',
           suspnow: 'Suspension applied',
@@ -464,10 +473,10 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
       ) : null}
       {co.suspPend ? (
         <>
-          <button type="button" className="btn2" onClick={() => doLc('unsuspend')}>
+          <button type="button" className="btn2" onClick={() => void doLc('unsuspend')}>
             Cancel suspension
           </button>
-          <button type="button" className="btn2" onClick={() => doLc('suspnow')}>
+          <button type="button" className="btn2" onClick={() => void doLc('suspnow')}>
             Apply suspension now (prototype)
           </button>
         </>
@@ -482,7 +491,7 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
           Deactivate
         </button>
       ) : null}
-      {co.status === 'Active' && REAL_COMPANY[co.id] ? (
+      {co.status === 'Active' && realIdOf(co) ? (
         <button
           type="button"
           className="btn2"
@@ -527,7 +536,10 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
           </label>
         </>
       ) : lc === 'activate' ? (
-        <span>Sends the Company Admin invitation and starts the contract.</span>
+        <span>
+          Creates the customer and its users&apos; sign-in accounts (with the passwords you set) and
+          starts the contract.
+        </span>
       ) : (
         <span>Restores access and notifications at once.</span>
       )}
@@ -544,7 +556,7 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
       <button type="button" className="btn2" onClick={() => setLc(null)}>
         Cancel
       </button>
-      <button type="button" className="cta" onClick={() => doLc(lc)}>
+      <button type="button" className="cta" disabled={lcBusy} onClick={() => void doLc(lc)}>
         Confirm
       </button>
       <span className="err">{lcErr}</span>
@@ -689,8 +701,8 @@ function Overview(p: {
   const dv = devices(s, [co.id]);
   const todo = [
     !dv.length ? 'No devices added yet' : '',
-    (co.users || []).some((u: any) => u.status === 'Invited')
-      ? 'Company Admin has not accepted the invitation'
+    (co.users || []).some((u: any) => u.status !== 'Inactive' && !u.pw && !realIdOf(co))
+      ? 'Set a password for every user before activating'
       : '',
     ...Object.entries(co.subs || {})
       .filter(([, x]) => subSt(x) === 'Ending soon')
@@ -711,123 +723,126 @@ function Overview(p: {
   ];
   return (
     <div className="sgrid cmgrid2">
-      <div className="sec">
-        <h4>
-          <Ic n="info" s={16} />
-          Details
-          <span className="sp" />
+      <div className="scol">
+        <div className="sec">
+          <h4>
+            <Ic n="info" s={16} />
+            Details
+            <span className="sp" />
+            {ed ? (
+              <button type="button" className="cta" onClick={save}>
+                Save details
+              </button>
+            ) : (
+              <button type="button" className="btn2" onClick={startEdit}>
+                <Ic n="edit" s={13} />
+                Edit details
+              </button>
+            )}
+          </h4>
           {ed ? (
-            <button type="button" className="cta" onClick={save}>
-              Save details
-            </button>
+            <>
+              <div className="cmform">
+                {fld('n', 'Company name')}
+                <label className="cmf">
+                  <span>Company code</span>
+                  <input
+                    className="cmin"
+                    value={co.code}
+                    disabled
+                    title="Fixed after activation"
+                    readOnly
+                  />
+                </label>
+                <label className="cmf">
+                  <span>Country</span>
+                  <select
+                    className="cmin"
+                    value={ctyPend || co.cty}
+                    onChange={(e) => setCtyPend(e.target.value !== co.cty ? e.target.value : null)}
+                  >
+                    {CTY.map((k) => (
+                      <option key={k}>{k}</option>
+                    ))}
+                  </select>
+                </label>
+                {fld('addr', 'Address')}
+                {fld('city', 'City')}
+                {fld('cname', 'Contact name')}
+                {fld('cemail', 'Contact e-mail')}
+                {fld('cphone', 'Contact phone')}
+                {fld('notes', 'Notes')}
+              </div>
+              <div className="err">{err}</div>
+            </>
           ) : (
-            <button type="button" className="btn2" onClick={startEdit}>
-              <Ic n="edit" s={13} />
-              Edit details
-            </button>
-          )}
-        </h4>
-        {ed ? (
-          <>
             <div className="cmform">
-              {fld('n', 'Company name')}
-              <label className="cmf">
-                <span>Company code</span>
-                <input
-                  className="cmin"
-                  value={co.code}
-                  disabled
-                  title="Fixed after activation"
-                  readOnly
-                />
-              </label>
-              <label className="cmf">
-                <span>Country</span>
-                <select
-                  className="cmin"
-                  value={ctyPend || co.cty}
-                  onChange={(e) => setCtyPend(e.target.value !== co.cty ? e.target.value : null)}
-                >
-                  {CTY.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-              {fld('addr', 'Address')}
-              {fld('city', 'City')}
-              {fld('cname', 'Contact name')}
-              {fld('cemail', 'Contact e-mail')}
-              {fld('cphone', 'Contact phone')}
-              {fld('notes', 'Notes')}
+              <div className="cmf">
+                <span>Country, time zone and format</span>
+                <b>
+                  {co.cty} · {tzLabel(tzOf(s, co))}
+                </b>
+                <small className="hint">{timeFmtOf(s, co)} · set in Operations</small>
+              </div>
+              <div className="cmf">
+                <span>Address</span>
+                <b>
+                  {co.addr || '—'}, {co.city || ''}
+                </b>
+              </div>
+              <div className="cmf">
+                <span>Primary contact</span>
+                <b>{co.contact.name}</b>
+                <small className="hint">
+                  {co.contact.email} · {co.contact.phone}
+                </small>
+              </div>
+              <div className="cmf">
+                <span>Overspeed default</span>
+                <b>{sp.v} km/h</b>
+                <small className="cmsrc">{sp.src}</small>
+              </div>
+              <div className="cmf">
+                <span>Solutions</span>
+                <b>{co.sol.map((k) => solName(s, k)).join(', ') || '—'}</b>
+              </div>
+              <div className="cmf">
+                <span>Activated</span>
+                <b>{co.activated ? fmtT(co.activated) : co.mig ? 'Before migration' : '—'}</b>
+              </div>
             </div>
-            <div className="err">{err}</div>
-          </>
-        ) : (
-          <div className="cmform">
-            <div className="cmf">
-              <span>Country, time zone and format</span>
-              <b>
-                {co.cty} · {tzLabel(tzOf(s, co))}
-              </b>
-              <small className="hint">{timeFmtOf(s, co)} · set in Operations</small>
-            </div>
-            <div className="cmf">
-              <span>Address</span>
-              <b>
-                {co.addr || '—'}, {co.city || ''}
-              </b>
-            </div>
-            <div className="cmf">
-              <span>Primary contact</span>
-              <b>{co.contact.name}</b>
-              <small className="hint">
-                {co.contact.email} · {co.contact.phone}
-              </small>
-            </div>
-            <div className="cmf">
-              <span>Overspeed default</span>
-              <b>{sp.v} km/h</b>
-              <small className="cmsrc">{sp.src}</small>
-            </div>
-            <div className="cmf">
-              <span>Solutions</span>
-              <b>{co.sol.map((k) => solName(s, k)).join(', ') || '—'}</b>
-            </div>
-            <div className="cmf">
-              <span>Activated</span>
-              <b>{co.activated ? fmtT(co.activated) : co.mig ? 'Before migration' : '—'}</b>
-            </div>
-          </div>
-        )}
-        {ctyPend ? (
-          <div className="note warn">
-            Change country to <b>{ctyPend}</b>? The Overspeed default changes for configurations
-            still using it. <span className="sp" />
-            <button type="button" className="btn2" onClick={() => setCtyPend(null)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="cta"
-              onClick={() => {
-                p.edit((st, c) => {
-                  const o = c.cty;
-                  c.cty = ctyPend;
-                  st.CM.aud.unshift({
-                    at: fmtNow(),
-                    by: ROLE_NAME,
-                    co: c.n,
-                    what: 'Country changed ' + o + ' → ' + c.cty,
+          )}
+          {ctyPend ? (
+            <div className="note warn">
+              Change country to <b>{ctyPend}</b>? The Overspeed default changes for configurations
+              still using it. <span className="sp" />
+              <button type="button" className="btn2" onClick={() => setCtyPend(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="cta"
+                onClick={() => {
+                  p.edit((st, c) => {
+                    const o = c.cty;
+                    c.cty = ctyPend;
+                    st.CM.aud.unshift({
+                      at: fmtNow(),
+                      by: ROLE_NAME,
+                      co: c.n,
+                      what: 'Country changed ' + o + ' → ' + c.cty,
+                    });
                   });
-                });
-                setCtyPend(null);
-                p.toast('Country updated');
-              }}
-            >
-              Confirm
-            </button>
-          </div>
-        ) : null}
+                  setCtyPend(null);
+                  p.toast('Country updated');
+                }}
+              >
+                Confirm
+              </button>
+            </div>
+          ) : null}
+        </div>
+        <CompanyRolesSection co={co} toast={p.toast} />
       </div>
       <div className="scol">
         <div className="sec">
@@ -885,134 +900,340 @@ function Overview(p: {
   );
 }
 
+/**
+ * Company users. The partner sets each user's password and gives it to them (developer's request,
+ * 12 Dec 2026: no invitation or reset links). Before activation the users (with only the password's
+ * hash) wait in the demo record; once the customer is a real company (realIdOf) they are its
+ * core.app_user rows, so they sign in to the Customer portal with that e-mail and password.
+ */
 function Users(p: { s: State; co: Company; edit: Edit; toast: (m: string) => void }) {
   const { s, co } = p;
-  const [inv, setInv] = useState(false);
-  const [u, setU] = useState({ name: '', email: '', role: 'Admin' });
+  const realId = realIdOf(co);
+  const save = useSaveBatch();
+  const nextIds = useNextIds();
+  const emailTaken = useEmailTaken();
+  const cust = useCustomerRoles();
+  const choices = useCompanyRoleChoices(realId).roles;
+  const dbUsers = useAppUser(realId != null ? { company_id: realId } : undefined, {
+    enabled: realId != null,
+  });
+  // Roles offered: the real company's list, else the roles picked in the wizard.
+  const roleList =
+    realId != null
+      ? choices
+      : cust.list.filter((r) => !Array.isArray(co.roles) || co.roles.includes(r.id));
+  const roleName = (id?: string | null) => cust.list.find((r) => r.id === id)?.name ?? (id || '—');
+  const isAdminRole = (id?: string | null) => id != null && id === cust.admin?.id;
+
+  type Row = {
+    id: string;
+    name: string;
+    email: string;
+    roleId?: string;
+    role: string;
+    status: string;
+    last?: number;
+    pw?: boolean;
+  };
+  const rows: Row[] =
+    realId != null
+      ? (dbUsers.data ?? []).map((x) => ({
+          id: String(x.id),
+          name: x.name,
+          email: x.email,
+          roleId: x.role_id ?? undefined,
+          role: roleName(x.role_id),
+          status: x.status === 'DISABLED' ? 'Inactive' : 'Active',
+          pw: !!x.password_hash,
+        }))
+      : (co.users || []).map((x: any) => ({
+          id: x.id,
+          name: x.name,
+          email: x.email,
+          roleId: x.roleId ?? (x.role === 'Admin' ? cust.admin?.id : undefined),
+          role: x.roleId
+            ? roleName(x.roleId)
+            : x.role === 'Admin'
+              ? (cust.admin?.name ?? 'Admin')
+              : x.role,
+          status: x.status,
+          last: x.last,
+          pw: !!x.pw,
+        }));
+
+  const [mode, setMode] = useState<null | 'add' | string>(null); // 'add' or the user whose password is set
+  const blank = { name: '', email: '', roleId: '', pw: '', pw2: '' };
+  const [u, setU] = useState(blank);
   const [err, setErr] = useState('');
   const [err2, setErr2] = useState('');
-  const send = () => {
+  const [busy, setBusy] = useState(false);
+  const open = (m: string) => {
+    setU({
+      ...blank,
+      roleId: roleList.find((r) => !isAdminRole(r.id))?.id ?? roleList[0]?.id ?? '',
+    });
+    setErr('');
+    setMode(m);
+  };
+
+  const add = async () => {
     const n = u.name.trim();
     const em = u.email.trim();
     if (!n || !emailOk(em)) return setErr('Enter a name and a valid e-mail.');
+    if (!u.roleId) return setErr('Pick a role.');
     if (
       s.CM.cos.some((c: Company) =>
         (c.users || []).some((x: any) => x.email.toLowerCase() === em.toLowerCase()),
-      )
+      ) ||
+      emailTaken(em)
     )
       return setErr('This e-mail is already used.');
+    const pr = passwordProblem(u.pw, u.pw2);
+    if (pr) return setErr(pr);
+    setBusy(true);
+    const hash = await hashPassword(u.pw);
+    const role = cust.list.find((r) => r.id === u.roleId);
+    if (realId != null) {
+      try {
+        const [id] = await nextIds('app_user');
+        const now = new Date().toISOString();
+        await save.mutateAsync({
+          upserts: [
+            {
+              table: 'app_user',
+              rows: [
+                {
+                  id: id!,
+                  public_id: crypto.randomUUID(),
+                  company_id: realId,
+                  user_type: role?.level === 'Company' ? 'COMPANY_ADMIN' : 'USER',
+                  email: em,
+                  name: n,
+                  status: 'ACTIVE',
+                  password_hash: hash,
+                  role_id: u.roleId,
+                  password_changed_at: now,
+                  updated_at: now,
+                },
+              ],
+            },
+          ],
+        });
+      } catch (e) {
+        setBusy(false);
+        return setErr(e instanceof Error ? e.message : String(e));
+      }
+    }
     p.edit((st, c) => {
-      c.users.push({
-        id: c.id + 'u' + (c.users.length + 1) + (Date.now() % 1000),
-        name: n,
-        email: em,
-        role: u.role,
-        status: 'Invited',
-        inv: Date.now(),
-        last: 0,
-      });
-      audit(st, c.n, 'Users', 'User invited: ' + em, '', u.role);
+      if (realId == null)
+        c.users.push({
+          id: c.id + 'u' + (c.users.length + 1) + (Date.now() % 1000),
+          name: n,
+          email: em,
+          role: role?.name ?? '',
+          roleId: u.roleId,
+          status: 'Prepared',
+          pw: hash,
+          last: 0,
+        });
+      audit(
+        st,
+        c.n,
+        'Users',
+        'User added with a password set by the partner: ' + em,
+        '',
+        role?.name ?? '',
+      );
     });
-    setInv(false);
-    p.toast('Invitation sent to ' + em);
-  };
-  const act = (a: string, id: string) => {
-    const x = co.users.find((y: any) => y.id === id);
-    if (
-      a === 'off' &&
-      x.role === 'Admin' &&
-      co.users.filter((y: any) => y.role === 'Admin' && y.status !== 'Inactive').length <= 1
-    )
-      return setErr2('Every company needs at least one active Admin.');
-    setErr2('');
-    p.edit((st, c) => {
-      const y = c.users.find((z: any) => z.id === id);
-      if (a === 'resend') y.inv = Date.now();
-      if (a === 'off') y.status = 'Inactive';
-      if (a === 'on') y.status = y.last ? 'Active' : 'Invited';
-      const what = (
-        {
-          resend: 'Invitation resent',
-          reset: 'Reset link sent',
-          off: 'User deactivated',
-          on: 'User activated',
-        } as Record<string, string>
-      )[a];
-      audit(st, c.n, 'Users', what + ': ' + y.email);
-    });
+    setBusy(false);
+    setMode(null);
     p.toast(
-      a === 'resend'
-        ? 'Invitation resent to ' + x.email
-        : a === 'reset'
-          ? 'Password reset link sent to ' + x.email + ' (you never see the password)'
-          : a === 'off'
-            ? x.name + ' deactivated'
-            : x.name + ' activated',
+      realId != null
+        ? n + ' added · they can sign in now with the password you set'
+        : n + ' added · they can sign in once the customer is activated',
     );
   };
+
+  const setPassword = async (x: Row) => {
+    const pr = passwordProblem(u.pw, u.pw2);
+    if (pr) return setErr(pr);
+    setBusy(true);
+    const hash = await hashPassword(u.pw);
+    if (realId != null) {
+      try {
+        await save.mutateAsync({
+          updates: [
+            {
+              table: 'app_user',
+              rows: [
+                {
+                  id: Number(x.id),
+                  password_hash: hash,
+                  password_changed_at: new Date().toISOString(),
+                },
+              ],
+            },
+          ],
+        });
+      } catch (e) {
+        setBusy(false);
+        return setErr(e instanceof Error ? e.message : String(e));
+      }
+    }
+    p.edit((st, c) => {
+      const y = realId == null ? c.users.find((z: any) => z.id === x.id) : undefined;
+      if (y) y.pw = hash;
+      audit(st, c.n, 'Users', 'Password set by the partner: ' + x.email);
+    });
+    setBusy(false);
+    setMode(null);
+    p.toast('Password set for ' + x.name + ' · give it to them yourself');
+  };
+
+  const act = async (a: 'on' | 'off', x: Row) => {
+    if (
+      a === 'off' &&
+      isAdminRole(x.roleId) &&
+      rows.filter((y) => isAdminRole(y.roleId) && y.status !== 'Inactive').length <= 1
+    )
+      return setErr2('Every company needs at least one active Company Admin.');
+    setErr2('');
+    if (realId != null) {
+      try {
+        await save.mutateAsync({
+          updates: [
+            {
+              table: 'app_user',
+              rows: [
+                {
+                  id: Number(x.id),
+                  status: a === 'off' ? 'DISABLED' : 'ACTIVE',
+                  updated_at: new Date().toISOString(),
+                },
+              ],
+            },
+          ],
+        });
+      } catch (e) {
+        return setErr2(e instanceof Error ? e.message : String(e));
+      }
+    }
+    p.edit((st, c) => {
+      const y = realId == null ? c.users.find((z: any) => z.id === x.id) : undefined;
+      if (y) y.status = a === 'off' ? 'Inactive' : c.status === 'Active' ? 'Active' : 'Prepared';
+      audit(
+        st,
+        c.n,
+        'Users',
+        (a === 'off' ? 'User deactivated' : 'User activated') + ': ' + x.email,
+      );
+    });
+    p.toast(x.name + (a === 'off' ? ' deactivated' : ' activated'));
+  };
+
+  const pwFields = (
+    <>
+      <label className="cmf">
+        <span>Password *</span>
+        <input
+          className="cmin"
+          type="password"
+          autoComplete="new-password"
+          placeholder="At least 8 characters, a letter and a digit"
+          value={u.pw}
+          onChange={(e) => setU({ ...u, pw: e.target.value })}
+        />
+      </label>
+      <label className="cmf">
+        <span>Confirm password *</span>
+        <input
+          className="cmin"
+          type="password"
+          autoComplete="new-password"
+          value={u.pw2}
+          onChange={(e) => setU({ ...u, pw2: e.target.value })}
+        />
+      </label>
+    </>
+  );
+  const editing = mode && mode !== 'add' ? rows.find((x) => x.id === mode) : undefined;
+
   return (
     <div className="card">
       <div className="chead">
         <h3>Company users</h3>
         <span className="sp" />
-        <small>Passwords are set by each user; you never see them</small>
-        {inv ? null : (
-          <button
-            type="button"
-            className="cta"
-            onClick={() => {
-              setU({ name: '', email: '', role: 'Admin' });
-              setErr('');
-              setInv(true);
-            }}
-          >
+        <small>
+          You set each user&apos;s password and give it to them; only a secure hash is stored
+        </small>
+        {mode ? null : (
+          <button type="button" className="cta" onClick={() => open('add')}>
             <Ic n="plus" s={14} />
-            Invite user
+            Add user
           </button>
         )}
       </div>
-      {inv ? (
+      {mode ? (
         <>
           <div className="cmform" style={{ padding: '0 12px' }}>
-            <label className="cmf">
-              <span>Name *</span>
-              <input
-                className="cmin"
-                value={u.name}
-                onChange={(e) => setU({ ...u, name: e.target.value })}
-              />
-            </label>
-            <label className="cmf">
-              <span>E-mail *</span>
-              <input
-                className="cmin"
-                value={u.email}
-                onChange={(e) => setU({ ...u, email: e.target.value })}
-              />
-            </label>
-            <label className="cmf">
-              <span>Role</span>
-              <select
-                className="cmin"
-                value={u.role}
-                onChange={(e) => setU({ ...u, role: e.target.value })}
-              >
-                {['Admin', 'Fleet Manager', 'Supervisor', 'Viewer'].map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
-            </label>
+            {mode === 'add' ? (
+              <>
+                <label className="cmf">
+                  <span>Name *</span>
+                  <input
+                    className="cmin"
+                    value={u.name}
+                    onChange={(e) => setU({ ...u, name: e.target.value })}
+                  />
+                </label>
+                <label className="cmf">
+                  <span>E-mail *</span>
+                  <input
+                    className="cmin"
+                    value={u.email}
+                    onChange={(e) => setU({ ...u, email: e.target.value })}
+                  />
+                </label>
+                <label className="cmf">
+                  <span>Role *</span>
+                  <select
+                    className="cmin"
+                    value={u.roleId}
+                    onChange={(e) => setU({ ...u, roleId: e.target.value })}
+                  >
+                    {roleList.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            ) : (
+              <div className="cmf">
+                <span>User</span>
+                <b>
+                  {editing?.name} · {editing?.email}
+                </b>
+              </div>
+            )}
+            {pwFields}
           </div>
           <div className="err" style={{ padding: '0 12px' }}>
             {err}
           </div>
           <div className="acts2" style={{ padding: '0 12px 10px' }}>
             <span className="sp" />
-            <button type="button" className="btn2" onClick={() => setInv(false)}>
+            <button type="button" className="btn2" onClick={() => setMode(null)}>
               Cancel
             </button>
-            <button type="button" className="cta" onClick={send}>
-              Send invitation
+            <button
+              type="button"
+              className="cta"
+              disabled={busy}
+              onClick={() => void (mode === 'add' ? add() : editing && setPassword(editing))}
+            >
+              {mode === 'add' ? 'Add user' : 'Set password'}
             </button>
           </div>
         </>
@@ -1025,13 +1246,13 @@ function Users(p: { s: State; co: Company; edit: Edit; toast: (m: string) => voi
               <th>E-mail</th>
               <th>Role</th>
               <th>Status</th>
-              <th>Last sign-in</th>
+              <th>Password</th>
               <th />
             </tr>
           </thead>
           <tbody>
-            {(co.users || []).length ? (
-              co.users.map((x: any) => (
+            {rows.length ? (
+              rows.map((x) => (
                 <tr key={x.id}>
                   <td className="key">{x.name}</td>
                   <td>{x.email}</td>
@@ -1043,27 +1264,22 @@ function Users(p: { s: State; co: Company; edit: Edit; toast: (m: string) => voi
                         (x.status === 'Active' ? 'ok' : x.status === 'Inactive' ? 'neu' : 'warn')
                       }
                     >
-                      {x.status}
+                      {x.status === 'Prepared' ? 'Waiting for activation' : x.status}
                     </span>
                   </td>
-                  <td>{x.last ? fmtT(x.last) : '—'}</td>
+                  <td>{x.pw ? 'Set' : <span className="err">Not set</span>}</td>
                   <td>
-                    {x.status === 'Invited' ? (
-                      <button type="button" className="btn2" onClick={() => act('resend', x.id)}>
-                        Resend invitation
-                      </button>
-                    ) : null}{' '}
-                    {x.status === 'Active' ? (
-                      <button type="button" className="btn2" onClick={() => act('reset', x.id)}>
-                        Send reset link
+                    {x.status !== 'Inactive' ? (
+                      <button type="button" className="btn2" onClick={() => open(x.id)}>
+                        {x.pw ? 'Change password' : 'Set password'}
                       </button>
                     ) : null}{' '}
                     {x.status !== 'Inactive' ? (
-                      <button type="button" className="btn2" onClick={() => act('off', x.id)}>
+                      <button type="button" className="btn2" onClick={() => void act('off', x)}>
                         Deactivate
                       </button>
                     ) : (
-                      <button type="button" className="btn2" onClick={() => act('on', x.id)}>
+                      <button type="button" className="btn2" onClick={() => void act('on', x)}>
                         Activate
                       </button>
                     )}
@@ -1073,7 +1289,7 @@ function Users(p: { s: State; co: Company; edit: Edit; toast: (m: string) => voi
             ) : (
               <tr>
                 <td colSpan={6} className="hint">
-                  No users
+                  {realId != null && dbUsers.isLoading ? 'Loading…' : 'No users'}
                 </td>
               </tr>
             )}

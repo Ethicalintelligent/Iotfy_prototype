@@ -34,6 +34,7 @@ import type {
   Row,
   Values,
 } from '../../../gps-vehicle-tracking';
+import { useNewVehicleAlerts } from '../../../gps-vehicle-tracking';
 import { imageFor } from '../dash/images';
 import { TABLES, type ModuleId } from './defs';
 import { ALERT_TYPES } from './modules-more';
@@ -521,6 +522,8 @@ export function useFleetManageSource(
   const save = useSaveBatch();
   const nextIds = useNextIds();
   const done = useRef<string | null>(null);
+  // The platform's global default alerts for every new vehicle (12 Dec 2026).
+  const newVehicleRows = useNewVehicleAlerts(String(rec.company)).rowsFor;
   return useMemo(() => {
     const today = todayIso();
     const cache = new Map<string, Row[]>();
@@ -786,9 +789,20 @@ export function useFleetManageSource(
             });
           batch.upserts!.push({ table: 'vehicle_details', rows: [detail] });
           saveFiles(batch, rec, { ownerTable: ASSETS, ownerId: String(no), kind: 'photo', files: photo });
+          // A new vehicle gets the platform's global default alerts in the same transaction.
+          let note = '';
+          if (!id) {
+            const defs = await newVehicleRows(no);
+            note = defs.note;
+            if (defs.configs.length)
+              batch.upserts!.push(
+                { table: 'alert_configs', rows: defs.configs as Rec[] },
+                { table: 'rule_settings', rows: defs.settings as Rec[] },
+              );
+          }
           await save.mutateAsync(batch);
           refresh();
-          return { id: String(no) };
+          return { id: String(no), note };
         }
         if (mod === 'operators') {
           const oid = id ?? `OP-${rec.company}-${crypto.randomUUID().slice(0, 8)}`;
@@ -878,5 +892,5 @@ export function useFleetManageSource(
       refresh,
     };
     return source;
-  }, [rec, readOnly, refresh, save, nextIds]);
+  }, [rec, readOnly, refresh, save, nextIds, newVehicleRows]);
 }

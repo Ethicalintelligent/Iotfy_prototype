@@ -2,13 +2,14 @@
 // Speed / Odometer / Location, date tab, actions, Sensors button) and back (IT-0055: the vehicle's
 // eligible sensors as tiles by category, flip-back button). Sizes and colours are the design's own, inline.
 import type { CSSProperties, ReactNode } from 'react';
-import { useT } from '@iotify/ui';
+import { activeLanguage, useT } from '@iotify/ui';
 import { Icon, Indicator, OperatorIcon, type IconName } from './icons';
 import { cardLook, type CardLook } from './cardLook';
 import { operatorText, statusText, type GridVehicle } from './model';
 import { ActionIcon, type PopupKind } from './popups/Frame';
 import { BACK_CATEGORIES, backTiles, type BackCategory } from './cardBack';
 import { fuelFg, fuelText } from './fuel';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 import './card-back.css';
 import './rtl.fix.css';
 import { gt, NS, unitText, valueText } from './locales';
@@ -22,7 +23,8 @@ export interface CardAction {
   kind: PopupKind;
   danger?: boolean;
 }
-export function actionsOf(v: GridVehicle): CardAction[] {
+/** `fuel` = the company has Fuel Monitoring (N005); without it there is no Fuel details action. */
+export function actionsOf(v: GridVehicle, fuel = true): CardAction[] {
   const list: CardAction[] = [
     { label: 'Vehicle details', icon: 'details', kind: 'details' },
     // design of 10 Dec 2026: Fuel details, second, right after Vehicle details
@@ -35,6 +37,7 @@ export function actionsOf(v: GridVehicle): CardAction[] {
     { label: 'Nearby vehicles', icon: 'nearby', kind: 'nearby' },
     { label: 'Vehicle report', icon: 'report', kind: 'report' },
   ];
+  if (!fuel) list.splice(1, 1);
   if (v.immobilizer) list.push({ label: 'Immobilizer', icon: 'immob', kind: 'immob', danger: true });
   list.push({ label: 'Settings', icon: 'settings', kind: 'settings' });
   return list;
@@ -137,7 +140,7 @@ function Metric({
   label,
   value,
   fit,
-  fg = '#0B1B2B',
+  fg = 'var(--stx-fg-0b1b2b, #0B1B2B)',
 }: {
   title: string;
   icon: IconName;
@@ -190,6 +193,9 @@ function Metric({
           lineHeight: '16px',
           whiteSpace: 'nowrap',
           ...(fit ? {} : { overflow: 'hidden', textOverflow: 'ellipsis' }),
+          // Arabic: a Latin address keeps its own direction, so it is cut at its end
+          unicodeBidi: 'plaintext',
+          textAlign: activeLanguage() === 'ar' ? 'right' : undefined,
         }}
       >
         {value}
@@ -209,6 +215,7 @@ function CardFront({
 }) {
   const t = useT(NS);
   const v = look.vehicle;
+  const fuelOn = useFuelMonitoring();
   return (
     <>
       <div style={{ position: 'relative', height: 126 }}>
@@ -415,7 +422,7 @@ function CardFront({
         }}
       >
         <DateTab look={look} inRow />
-        {actionsOf(v).map((a) => (
+        {actionsOf(v, fuelOn).map((a) => (
           <button
             key={a.label}
             type="button"
@@ -636,6 +643,8 @@ export interface VehicleCardProps {
   onFlip: () => void;
   onFlipShown: () => void;
   onAction: (a: CardAction) => void;
+  /** 11 Dec 2026: the vehicle the Track History popup was last on (green ring, as Centralized Tracking) */
+  selected?: boolean;
 }
 
 export function VehicleCard({
@@ -645,20 +654,23 @@ export function VehicleCard({
   onFlip,
   onFlipShown,
   onAction,
+  selected,
 }: VehicleCardProps) {
   const look = cardLook(vehicle);
   return (
     <article
-      className="vgv-card h-card"
+      className={'vgv-card h-card' + (selected ? ' is-selected' : '')}
+      data-vid={vehicle.id}
       aria-label={`${vehicle.name} ${vehicle.plate}`}
       style={{
         position: 'relative',
         borderRadius: 12,
         background: 'var(--stx-bg-ffffff, #fff)',
-        boxShadow:
-          'inset 0 0 0 1px var(--stx-ln-e1e5ea, #E1E5EA),0 1px 2px rgba(1,29,50,.06),0 4px 14px rgba(1,29,50,.06)',
+        boxShadow: selected
+          ? '0 0 0 2px #03AD86,0 4px 14px rgba(3,173,134,.25)'
+          : 'inset 0 0 0 1px var(--stx-ln-e1e5ea, #E1E5EA),0 1px 2px rgba(1,29,50,.06),0 4px 14px rgba(1,29,50,.06)',
         overflow: 'hidden',
-        transition: 'transform .18s ease, filter .18s ease',
+        transition: 'transform .18s ease, filter .18s ease, box-shadow .6s ease',
       }}
     >
       {flipped ? (

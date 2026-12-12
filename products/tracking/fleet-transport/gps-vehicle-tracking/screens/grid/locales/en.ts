@@ -46,6 +46,7 @@ export const en = {
     demoData: 'Demo data',
     demoTitle: 'Status, speed, location, indicators, sensors, alerts and last update are generated demo activity',
     cardsPerPage: 'Cards per page',
+    rowsPerPage: 'Rows per page',
     pagination: 'Pagination',
     first: 'First',
     back: 'Back',
@@ -231,6 +232,10 @@ export const en = {
     descMove: '{{sign}}{{litres}} L · {{before}}% → {{after}}% · {{at}}',
     leakage: 'Leakage −{{litres}} L',
     litres: '{{n}} L',
+    noLevel: 'No fuel level readings for this period.',
+    axisLevel: 'Fuel level (%)',
+    axisTime: 'Time (hours)',
+    axisDate: 'Date',
   },
   filter: {
     title: 'Vehicle Filters',

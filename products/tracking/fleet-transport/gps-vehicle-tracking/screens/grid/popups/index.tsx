@@ -16,13 +16,14 @@ import type { GridVehicle } from '../model';
 import { DetailsPopup } from './Details';
 import { FuelDetailsPopup } from './FuelDetails';
 import { TempDetailsPopup } from './TempPopup';
-import { PopupShell, type PopupKind } from './Frame';
+import { PopupShell, type PopupKind, type PopupStep } from './Frame';
 import { ImmobPopup } from './Immob';
 import { LivePopup, type LiveMode } from './Live';
 import { NearbyPopup } from './Nearby';
 import { ReportPopup } from './Report';
 import { SettingsPopup } from './Settings';
 import { ToastHost, toPV, type PV } from './kit';
+import { useFuelMonitoring } from '../../shared/fuelAccess';
 
 export type { PopupKind } from './Frame';
 export { NAV as POPUP_ACTIONS, ActionIcon as PopupActionIcon } from './Frame';
@@ -40,6 +41,8 @@ export interface OpenPopup {
   figures?: { distance: string; running: string };
   /** 10 Dec 2026: the mini map filter's Vehicle Status choices (which count chips the map shows) */
   statuses?: string[];
+  /** 11 Dec 2026: Centralized Tracking's map key the popup was opened from (Split: id|day) */
+  key?: string;
 }
 
 /** The tab an OpenPopup shows ('live' + mode 'history' = 'history'). */
@@ -53,6 +56,7 @@ export function VehiclePopups({
   onOpen,
   onClose,
   bare = false,
+  step,
 }: {
   open: OpenPopup | null;
   /** IT-0082: only the opened view, without the header tabs (Centralized Tracking's pin) */
@@ -66,7 +70,11 @@ export function VehiclePopups({
   fleet: GridVehicle[];
   onOpen: (o: OpenPopup) => void;
   onClose: () => void;
+  /** 11 Dec 2026: previous / next vehicle in Track History (Centralized Tracking) */
+  step?: PopupStep;
 }) {
+  // Fuel Details only for companies with Fuel Monitoring (N005); otherwise it opens Vehicle details
+  const fuelOn = useFuelMonitoring();
   const all = useMemo(() => vehicles.map(toPV), [vehicles]);
   const everyone = useMemo(() => fleet.map(toPV), [fleet]);
   const nav = useCallback(
@@ -77,8 +85,10 @@ export function VehiclePopups({
   if (!open) return null;
   const v = all.find((x) => x.id === open.id) ?? everyone.find((x) => x.id === open.id);
   if (!v) return null;
-  const tab = tabOf(open);
-  const key = tab + ':' + v.id;
+  const asked = tabOf(open);
+  const tab: PopupKind = asked === 'fuel' && !fuelOn ? 'details' : asked;
+  // the day too: Centralized Tracking's Split steps between days of the same vehicle
+  const key = tab + ':' + v.id + (open.day ? ':' + open.day : '');
   let popup;
   switch (tab) {
     case 'details':
@@ -92,7 +102,7 @@ export function VehiclePopups({
       break;
     case 'live':
     case 'history':
-      popup = <LivePopup key={key} v={v} mode={tab} day={open.day} figures={open.figures} statuses={open.statuses} onNav={nav} onClose={onClose} />;
+      popup = <LivePopup key={key} v={v} mode={tab} day={open.day} figures={open.figures} statuses={open.statuses} step={step} onNav={nav} onClose={onClose} />;
       break;
     case 'nearby':
       popup = <NearbyPopup key={key} v={v} all={everyone} onNav={nav} onClose={onClose} />;

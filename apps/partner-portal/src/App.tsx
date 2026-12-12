@@ -1,13 +1,9 @@
-// Partner portal (dealers): customers, quotes, subscriptions, stock, installation, sites,
-// certificates, users, compatibility and settings. Support links open the console view-only.
+// Partner portal (dealers): the Vehicle Tracking (MVTS) partner screens and Device inventory.
+// Support links open the console view-only.
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { HeroList, type IconName } from '@iotify/ui';
 import { SignInPage, SupportBanner, SupportRoute, UserMenu, useAuth } from '@iotify/auth';
-import { AppShell, CompatibilityScreen } from '@iotify/app-kit';
-import { CompaniesPage } from './pages/CompaniesPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { AssetsPage } from './pages/AssetsPage';
-import { QuotesPage } from './pages/QuotesPage';
+import { AppShell } from '@iotify/app-kit';
 import MvtsDashboard from './pages/mvts/DashboardScreen';
 import MvtsFleet from './pages/mvts/FleetScreen';
 import MvtsCustomers from './pages/mvts/CustomersScreen';
@@ -22,20 +18,12 @@ import {
 import MvtsCompany, { CTX_MODS } from './pages/mvts/CompanyContext';
 import { coById, setPartner, useMvts } from './pages/mvts/data/store';
 import { partnerRoleLabel } from './pages/partnerRoles';
-import { UsersPage } from './pages/UsersPage';
-import {
-  CertificatesPage,
-  SitesPage,
-  StockPage,
-  SubscriptionsPage,
-} from './pages/business';
 
 const SECTIONS = [
-  // The MVTS menus, then the "Partner business" section with the pages on the real database
   // MVTS - Configuration (28), Partner view: one menu per design screen, converted one by one.
   // Menu order (developer's choice, IT-0084); Device inventory (IT-0081) is on the real database
   // (Platform Admin → Partner → Customer).
-  // "Partner business" (partner-flow review, 8 Dec 2026, dev/ganesh): those pages had no menu entry before.
+  // The "Partner business" menus (Companies … Settings) were removed at the developer's request (12 Dec 2026).
   {
     heading: 'Vehicle Tracking (MVTS)',
     items: [
@@ -48,21 +36,6 @@ const SECTIONS = [
       { key: 'mvts-setup', label: 'Setup', icon: 'sliders' as const },
       { key: 'mvts-help', label: 'Requests and support', icon: 'support' as const },
       { key: 'mvts-audit', label: 'Audit log', icon: 'clock' as const },
-    ],
-  },
-  {
-    heading: 'Partner business',
-    items: [
-      { key: 'companies', label: 'Companies', icon: 'companies' as const },
-      { key: 'quotes', label: 'Quotes', icon: 'quotes' as const },
-      { key: 'subs', label: 'Subscriptions', icon: 'subs' as const },
-      { key: 'stock', label: 'Stock', icon: 'stock' as const },
-      { key: 'assets', label: 'Assets & Installation', icon: 'assets' as const },
-      { key: 'sites', label: 'Sites & Zones', icon: 'sites' as const },
-      { key: 'certs', label: 'Certificates', icon: 'certs' as const },
-      { key: 'users', label: 'Users', icon: 'users' as const },
-      { key: 'compat', label: 'Compatibility', icon: 'compat' as const },
-      { key: 'settings', label: 'Settings', icon: 'sliders' as const },
     ],
   },
 ];
@@ -85,40 +58,6 @@ const ctxSections = (coName: string) => [
   },
 ];
 const TITLES: Record<string, [string, string]> = {
-  companies: [
-    'Companies',
-    'Your customer companies. Open a customer’s app to help them, only while they allow it.',
-  ],
-  quotes: [
-    'Quotes',
-    'Product lines are recurring; hardware lines are one-time. Accepting a quote creates the subscriptions.',
-  ],
-  subs: [
-    'Subscriptions',
-    'What you sell to your customers, and what you buy from EIT. A subscription line belongs to an asset (or a quantity before installation).',
-  ],
-  stock: [
-    'Stock',
-    'Real units with an IMEI / ICCID / serial. Install them on assets from Assets & installation.',
-  ],
-  assets: [
-    'Assets & Installation',
-    'Vehicles, generators, tanks and other things your customers track. Open one to fit a device, SIM and sensors.',
-  ],
-  sites: [
-    'Sites & Zones',
-    'Fixed areas for indoor tracking: buildings, floors, rooms. Gateways are placed in zones.',
-  ],
-  certs: [
-    'Certificates',
-    'Certificates per vehicle (e.g. AIS 140). A vehicle can’t clear its fitness certificate until its certificate is issued.',
-  ],
-  users: ['Users', 'People in your company who use the partner portal.'],
-  compat: [
-    'Compatibility',
-    'Pick products: follows Product → Feature → Data point → Sensor → Interface → Device and shows what hardware works.',
-  ],
-  settings: ['Settings', 'Your brand (white-label resellers) and EIT support access.'],
   'mvts-dashboard': ['Dashboard', 'Vehicle Tracking across your customer companies (demo data).'],
   'mvts-fleet': [
     'Fleet',
@@ -225,21 +164,6 @@ export function App() {
       banner={<SupportBanner />}
     >
       <Routes>
-        <Route path="/companies/:id?" element={<CompaniesPage />} />
-        <Route path="/quotes/:id?" element={<QuotesPage />} />
-        <Route path="/subs/:id?" element={<SubscriptionsPage />} />
-        <Route path="/stock/sims/:id?" element={<StockPage />} />
-        <Route path="/stock/sensors/:id?" element={<StockPage />} />
-        <Route path="/stock/:id?" element={<StockPage />} />
-        <Route path="/assets/:id?" element={<AssetsPage />} />
-        <Route path="/sites/:id?" element={<SitesPage />} />
-        <Route path="/certs/:id?" element={<CertificatesPage />} />
-        <Route path="/users/:id?" element={<UsersPage />} />
-        <Route
-          path="/compat"
-          element={<CompatibilityScreen products={auth.rules?.dealerProducts(auth.account)} />}
-        />
-        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/mvts-dashboard" element={<MvtsDashboard />} />
         <Route path="/mvts-fleet" element={<MvtsFleet />} />
         <Route path="/mvts-customers/:id?" element={<MvtsCustomers />} />

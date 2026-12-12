@@ -47,6 +47,7 @@ export const ar: Translation<typeof en> = {
     demoData: 'بيانات تجريبية',
     demoTitle: 'الحالة والسرعة والموقع والمؤشرات وأجهزة الاستشعار والتنبيهات وآخر تحديث هي نشاط تجريبي مُولَّد',
     cardsPerPage: 'البطاقات لكل صفحة',
+    rowsPerPage: 'الصفوف لكل صفحة',
     pagination: 'التنقل بين الصفحات',
     first: 'الأولى',
     back: 'السابق',
@@ -230,6 +231,10 @@ export const ar: Translation<typeof en> = {
     descMove: '{{sign}}{{litres}} لتر · {{before}}% ← {{after}}% · {{at}}',
     leakage: 'تسرب −{{litres}} لتر',
     litres: '{{n}} لتر',
+    noLevel: 'لا توجد قراءات لمستوى الوقود لهذه الفترة.',
+    axisLevel: 'مستوى الوقود (%)',
+    axisTime: 'الوقت (ساعات)',
+    axisDate: 'التاريخ',
   },
   filter: {
     title: 'عوامل تصفية المركبات',

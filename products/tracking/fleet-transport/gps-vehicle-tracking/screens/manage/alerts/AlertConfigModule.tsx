@@ -54,6 +54,10 @@ import {
   suggests,
   type VehicleFuel,
 } from './fuelAlerts';
+import { useFuelMonitoring } from '../../shared/fuelAccess';
+/** The Fuel Monitoring category's title and codes (shown only to companies with Fuel Monitoring, N005). */
+const FUEL_CATEGORY = 'Fuel Monitoring';
+const FUEL_CODE_SET = new Set<string>(FUEL_CODES);
 import {
   CHANNEL_LABEL,
   Checks,
@@ -718,15 +722,37 @@ export const DEFAULT_FUEL_ALERTS = ['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN'] as 
  * vehicle's own fuel settings ("Use suggested value").
  */
 export function defaultFuelAlertRows(companyId: string, assetNo: number, fuel: VehicleFuel) {
+  return alertConfigRows(
+    companyId,
+    assetNo,
+    DEFAULT_FUEL_ALERTS.map((code) => ({ code, fields: fuelSuggestion(code, fuel) ?? {} })),
+  );
+}
+
+/**
+ * The alert_configs and rule_settings rows of alerts created automatically for one new vehicle:
+ * what Add Alert would submit with the form's starting values, with the given field values and
+ * severity on top (fuel defaults above, and the platform's global default alerts).
+ */
+export function alertConfigRows(
+  companyId: string,
+  assetNo: number,
+  picks: readonly { code: string; fields?: Record<string, string>; severity?: string }[],
+) {
   const now = new Date().toISOString();
   const configs: Record<string, unknown>[] = [];
   const settings: Record<string, unknown>[] = [];
-  for (const code of DEFAULT_FUEL_ALERTS) {
+  for (const pick of picks) {
+    const code = pick.code;
     const t = TYPES.find((x) => x.code === code);
     if (!t) continue;
     const r = ruleOf(t);
     const base = defaults(t);
-    const v: Values = { ...base, fields: { ...base.fields, ...(fuelSuggestion(code, fuel) ?? {}) } };
+    const v: Values = {
+      ...base,
+      fields: { ...base.fields, ...(pick.fields ?? {}) },
+      severity: pick.severity && SEV_LABEL[pick.severity] ? pick.severity : base.severity,
+    };
     const main = mainField(r);
     const unit = UNITS.find((u) => u.label === v.unit) ?? UNITS[0]!;
     const env = envelope(v.days, v.slots);
@@ -772,6 +798,58 @@ export function defaultFuelAlertRows(companyId: string, assetNo: number, fuel: V
   return { configs, settings };
 }
 
+/* ------------------------------------------------------------------ global default alerts */
+
+/** One alert type as the platform's Default Alert Configuration shows it. */
+export interface DefaultAlertType {
+  code: string;
+  name: string;
+  desc: string;
+  category: string;
+  severity: string;
+  colors: readonly string[];
+  fields: {
+    key: string;
+    label: string;
+    kind: string;
+    unit?: string;
+    help?: string;
+    options?: readonly string[];
+    def: string;
+  }[];
+}
+
+/** Every alert type of Manage › Alert Configuration with its starting values, in its groups' order. */
+export function defaultAlertTypes(): DefaultAlertType[] {
+  const cat = (code: string) => CATEGORIES.find((c) => c.codes.includes(code))?.title ?? OTHER;
+  return TYPES.slice()
+    .sort((a, b) => (ORDER.get(a.code) ?? 999) - (ORDER.get(b.code) ?? 999))
+    .map((t) => {
+      const r = ruleOf(t);
+      const base = defaults(t);
+      const l = look(t);
+      return {
+        code: t.code,
+        name: l.name,
+        desc: l.desc,
+        category: cat(t.code),
+        severity: base.severity,
+        colors: l.colors,
+        fields: r.fields
+          .filter((f) => f.kind !== 'info' && !f.liveOptions && !f.unitFrom)
+          .map((f) => ({
+            key: f.key,
+            label: f.label,
+            kind: f.kind,
+            unit: f.unit,
+            help: f.help,
+            options: f.options,
+            def: base.fields[f.key] ?? '',
+          })),
+      };
+    });
+}
+
 /* ------------------------------------------------------------------ module */
 
 export function AlertConfigModule({
@@ -786,6 +864,8 @@ export function AlertConfigModule({
   onLayout?: (l: GridLayout) => void;
 }) {
   const canEdit = !readOnly;
+  // Fuel Monitoring (N005) only: a Vehicle Solution company sees no fuel alerts or Fuel Monitoring category
+  const fuelOn = useFuelMonitoring(companyId);
   const configs = useAlertConfigs({ company_id: Number(companyId) });
   const settingsQ = useRuleSettings({ source_table: ALERT_SOURCE });
   const recipientsQ = useNotificationRecipients({ source_table: ALERT_SOURCE });
@@ -840,6 +920,7 @@ export function AlertConfigModule({
         // alert_configs.asset_id is the gps vehicle id (a number); the page uses text ids.
         .map((c) => ({ ...c, asset_id: String(c.asset_id) }))
         .filter((c) => plate.has(c.asset_id))
+        .filter((c) => fuelOn || !FUEL_CODE_SET.has(typeOf(c.alert_type)?.code ?? ''))
         .map((c) => ({
           id: c.id,
           vehicleId: c.asset_id,
@@ -864,16 +945,16 @@ export function AlertConfigModule({
           escalateAfter: c.escalate_after_min == null ? null : Number(c.escalate_after_min),
           escalateTo: c.escalate_to ?? null,
         })),
-    [configs.data, plate],
+    [configs.data, plate, fuelOn],
   );
   // #47 — apply category filter
   const catOptions = useMemo(
     () => [
       { value: '', label: ta('list.allCategories') },
-      ...CATEGORIES.map((c) => ({ value: c.title, label: show(c.title) })),
+      ...CATEGORIES.filter((c) => fuelOn || c.title !== FUEL_CATEGORY).map((c) => ({ value: c.title, label: show(c.title) })),
       { value: OTHER, label: ta('list.otherAlerts') },
     ],
-    [],
+    [fuelOn],
   );
   const visibleRows = useMemo(
     () =>
@@ -1799,6 +1880,8 @@ function AlertForm({
   onSaved: (n: number) => void;
 }) {
   const save = useSaveBatch();
+  // the Fuel Monitoring category only for companies with Fuel Monitoring (N005)
+  const fuelOn = useFuelMonitoring(companyId);
   // The directory: the company's users (core.app_user + gps.user_profiles), as the original's recipients list.
   const usersQ = useFleetUsers(companyId);
   const profilesQ = useUserProfiles();
@@ -1960,7 +2043,7 @@ function AlertForm({
   }, [current?.code, fuelVehicle]);
   const byCode = new Map(shown.map((t) => [t.code, t]));
   const groupsList = [
-    ...CATEGORIES.map((c) => ({
+    ...CATEGORIES.filter((c) => fuelOn || c.title !== FUEL_CATEGORY).map((c) => ({
       title: c.title,
       items: c.codes.flatMap((code): PillItem[] =>
         byCode.get(code) ? [{ kind: 'type' as const, type: byCode.get(code)! }] : [],

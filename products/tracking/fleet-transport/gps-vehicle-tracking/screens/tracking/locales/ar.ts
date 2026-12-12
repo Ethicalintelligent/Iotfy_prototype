@@ -473,6 +473,7 @@ export const ar: Translation<typeof en> = {
     distance: 'المسافة',
     idleCount: 'عدد مرات الخمول',
     stopCount: 'عدد التوقفات',
+    overCount: 'عدد مرات تجاوز السرعة',
     idleSince: 'خامل منذ',
     movingSince: 'يتحرك منذ',
     stoppedSince: 'متوقف منذ',

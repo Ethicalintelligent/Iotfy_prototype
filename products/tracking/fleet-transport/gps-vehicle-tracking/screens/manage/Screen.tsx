@@ -13,6 +13,7 @@ import { buildModules } from './modules/defs';
 import { ListModule } from './modules/ListModule';
 import { useManageSource } from './modules/source';
 import { trackerCatalogue } from './modules/deviceCatalogue';
+import { useFuelMonitoring } from '../shared/fuelAccess';
 import { BulkUploadButton } from './bulk/BulkUpload';
 import { UserModule } from './user/UserModule';
 import { GeoConfigModule } from './geo/GeoConfigModule';
@@ -39,9 +40,11 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
   const refresh = () => void reload();
   const { source, catalogue } = useManageSource(companyId, !!readOnly, refresh);
   // The tracker pane lists Neon's device models plus the original catalogue (with its ports).
+  // Fuel Monitoring (N005) decides which Fuel fields of the vehicle form are mandatory
+  const fuelOn = useFuelMonitoring(companyId);
   const modules = useMemo(
-    () => buildModules({ catalogue: trackerCatalogue(catalogue) }),
-    [catalogue],
+    () => buildModules({ catalogue: trackerCatalogue(catalogue), fuelMonitoring: fuelOn }),
+    [catalogue, fuelOn],
   );
   // The chosen menu survives a page refresh (bug sheet, Manage #53): kept for this browser tab.
   const memo = `iotify.manage.module.${companyId}`;

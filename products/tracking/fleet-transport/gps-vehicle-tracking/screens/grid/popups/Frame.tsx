@@ -21,6 +21,7 @@ import './popups-frame.css';
 import '../rtl.fix.css';
 import { gt } from '../locales';
 import { pt } from './locales';
+import { useFuelMonitoring } from '../../shared/fuelAccess';
 // the themed dropdowns' look and Grid's portal for their menus, wherever a popup opens (9 Dec 2026)
 import '../dropdown.css';
 
@@ -129,6 +130,8 @@ function useEscClose(onClose: () => void, on = true) {
       if (document.querySelector('.pp-confirm, .pp-scrim [data-pp-esc]')) return;
       // an open themed dropdown menu closes itself first (9 Dec 2026: Esc closes only the menu)
       if (document.querySelector('.td-pop__menu--float')) return;
+      // 11 Dec 2026: an open Distance & duration / Alerts side panel (Tracking's) closes itself first
+      if (document.querySelector('#st-tracking-portal .td-drawerx')) return;
       e.stopPropagation();
       onClose();
     };
@@ -155,11 +158,23 @@ export interface FrameProps {
   headClass?: string;
   onNav: (kind: PopupKind, v: PV) => void;
   onClose: () => void;
+  /**
+   * 11 Dec 2026 (Heeba): previous / next vehicle (the Distance & duration / Alerts panels' ‹ ›); the header
+   * arrows around the plate were removed the same day (Heeba)
+   */
+  step?: PopupStep;
   bodyClass?: string;
   bodyStyle?: CSSProperties;
   bodyRef?: Ref<HTMLDivElement>;
   closeStyle?: CSSProperties;
   children: ReactNode;
+}
+
+/** The ‹ › vehicle arrows: the previous / next vehicle's label (null: none), and the step itself. */
+export interface PopupStep {
+  prev: string | null;
+  next: string | null;
+  go: (dir: -1 | 1) => void;
 }
 
 export function Frame(p: FrameProps) {
@@ -214,6 +229,8 @@ function FrameContent({
   anim,
 }: FrameProps & { tab: PopupKind; anim: boolean }) {
   const v = navV ?? head;
+  // Fuel details only for companies with Fuel Monitoring (N005)
+  const fuelOn = useFuelMonitoring();
   // the switch animation runs once; the class is dropped when it ends (prototype pp-bin / pp-hin)
   const [bin, setBin] = useState(anim);
   const hin = anim ? ' pp-hin' : '';
@@ -233,7 +250,7 @@ function FrameContent({
           <div className={'pp-hplay' + (playClass ? ' ' + playClass : '') + hin}>{play}</div>
         )}
         <div className="pp-nav" role="tablist" aria-label={pt('kit.vehicleActions')}>
-          {NAV.filter(([k]) => k !== 'immob' || head.immob).map(([k]) => {
+          {NAV.filter(([k]) => (k !== 'immob' || head.immob) && (k !== 'fuel' || fuelOn)).map(([k]) => {
             const label = navText(k);
             return (
             <button

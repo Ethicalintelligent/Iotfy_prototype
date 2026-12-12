@@ -80,6 +80,12 @@ html[dir='rtl'] .ui-rail--open .ui-rail__badge {
   margin-right: 0;
   margin-left: 8px;
 }
+/* 11 Dec 2026 (Heeba): the standard rail mirrors its 10px start padding too, so the icons sit centred under the logo */
+html[dir='rtl'] .ui-rail:not(.ui-rail--grouped) .ui-rail__item {
+  padding-left: 0;
+  padding-right: 10px;
+  text-align: right;
+}
 html[dir='rtl'] .ui-rail--grouped .ui-rail__item {
   padding-left: 0;
   padding-right: 18px;
