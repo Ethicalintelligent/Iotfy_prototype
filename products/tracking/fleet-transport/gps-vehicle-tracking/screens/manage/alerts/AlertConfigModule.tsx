@@ -203,6 +203,9 @@ const FUEL_RULES = Object.fromEntries(
     return [a.code, { ...rest, fields: a.fields as Field[] }];
   }),
 );
+/** No Transmission (12 Dec 2026): the alert follows the vehicle status, no timeout of its own. */
+const NO_TRANSMISSION_DESC = "Triggers when the vehicle's status changes to No transmit.";
+const NO_TRANSMISSION_CONDITION = "Vehicle status changes to No transmit (the company's No Transmission threshold)";
 const TYPES = [
   ...(ALERT_DATA.types as unknown as AlertType[]).filter(
     (t) => !_EXCL48.has(t.code) && !t.code.startsWith('FUEL_'),
@@ -216,6 +219,11 @@ const LOOK = {
     FUEL_ALERTS.map((a) => [a.code, { name: a.name, kind: a.kind, desc: a.desc }]),
   ),
   [UNAVAILABLE.key]: { name: UNAVAILABLE.name, kind: 'Persisting state' },
+  // 12 Dec 2026 (the developer's request): No Transmission fires on the status change.
+  DEVICE_OFFLINE: {
+    ...(ALERT_DATA.TK as unknown as Record<string, { name?: string; kind?: string }>).DEVICE_OFFLINE,
+    desc: NO_TRANSMISSION_DESC,
+  },
 } as Record<string, { name?: string; kind?: string; desc?: string }>;
 const COLORS = {
   ...(ALERT_DATA.SK as unknown as Record<string, string[]>),
@@ -310,6 +318,17 @@ function ruleOf(t: AlertType): Rule {
         required: true,
         api: true,
       });
+  // No Transmission (developer's request, 12 Dec 2026): no No-data timeout of its own. The alert
+  // fires once when the vehicle's status changes to No transmit, so the status rule (the company's
+  // No Transmission threshold) is the only timeout; an Alert condition line says so. Saved rules
+  // keep loading; their old timeout (alert_configs.threshold) is no longer used or shown.
+  if (t.code === 'DEVICE_OFFLINE')
+    fields.splice(0, fields.length, {
+      key: 'info:Alert Condition',
+      label: 'Alert Condition',
+      kind: 'info',
+      def: NO_TRANSMISSION_CONDITION,
+    } as Field);
   // IT-0063: No Transmission (DEVICE_OFFLINE) keeps its Interval field showing.
   // These fuel alerts fire on their own detection settings: no Interval field.
   const NO_INTERVAL = new Set(['FUEL_FILL', 'FUEL_THEFT', 'FUEL_MAX', 'FUEL_MIN', 'FUEL_DRAIN']);

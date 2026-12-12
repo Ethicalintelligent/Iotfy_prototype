@@ -339,7 +339,10 @@ function Dashboard() {
         ) : null}
 
         <section className="rdcard rdatt" aria-labelledby="rd-att">
-          <h2 id="rd-att">Needs your attention</h2>
+          <h2 id="rd-att">
+            <Ic n="bell" s={16} />
+            Needs your attention
+          </h2>
           {att.length ? (
             <div className="rdattg">
               {att.map(([l, v]) => {
@@ -365,6 +368,9 @@ function Dashboard() {
 
         <div className="rdkpis">
           <button type="button" className="rdcard rdkpi" onClick={cust()}>
+            <i className="t-ok">
+              <Ic n="building" s={18} />
+            </i>
             <span className="rdkl">Companies</span>
             <span className="rdkv">{cos.length}</span>
             <span className="rdkn">
@@ -374,11 +380,17 @@ function Dashboard() {
             </span>
           </button>
           <button type="button" className="rdcard rdkpi" onClick={fleet('veh')}>
+            <i className="t-info">
+              <Ic n="truck" s={18} />
+            </i>
             <span className="rdkl">Vehicles</span>
             <span className="rdkv">{veh.length.toLocaleString()}</span>
             <span className="rdkn">{withDev.toLocaleString()} with a device</span>
           </button>
           <button type="button" className="rdcard rdkpi" onClick={fleet('veh', 'Reporting')}>
+            <i className="t-ok">
+              <Ic n="live" s={18} />
+            </i>
             <span className="rdkl">Reporting now</span>
             <span className="rdkv">{pctRep}%</span>
             <span className="rdkn rdgood">
@@ -386,6 +398,9 @@ function Dashboard() {
             </span>
           </button>
           <button type="button" className="rdcard rdkpi" onClick={() => setRs('al')}>
+            <i className="t-warn">
+              <Ic n="bell" s={18} />
+            </i>
             <span className="rdkl">Alerts today</span>
             <span className="rdkv">{today.length}</span>
             <span className="rdkn">
@@ -397,7 +412,10 @@ function Dashboard() {
         <div className="rdrow">
           <section className="rdcard rdhealth" aria-labelledby="rd-fh">
             <div className="rdcardh">
-              <h2 id="rd-fh">Fleet health by company</h2>
+              <h2 id="rd-fh">
+                <Ic n="live" s={16} />
+                Fleet health by company
+              </h2>
               {VT_VK.map(([k], i) => (
                 <button
                   type="button"
@@ -432,7 +450,10 @@ function Dashboard() {
             })}
           </section>
           <section className="rdcard rdsubs" aria-labelledby="rd-sb">
-            <h2 id="rd-sb">Subscriptions</h2>
+            <h2 id="rd-sb">
+              <Ic n="refresh" s={16} />
+              Subscriptions
+            </h2>
             {(
               [
                 ['Active', subN('Active') + subN('Ending soon'), '#009863', subsGo],
@@ -460,7 +481,10 @@ function Dashboard() {
 
         <section className="rdcard rdcos" aria-labelledby="rd-co">
           <div className="rdcardh rdpad">
-            <h2 id="rd-co">Companies</h2>
+            <h2 id="rd-co">
+              <Ic n="building" s={16} />
+              Companies
+            </h2>
             <div role="group" aria-label="Sort companies by" className="rdseg">
               {(
                 [
@@ -550,7 +574,10 @@ function Dashboard() {
 
         <div className="rdrow">
           <section className="rdcard rdsubs" aria-labelledby="rd-ds">
-            <h2 id="rd-ds">Devices and SIM cards</h2>
+            <h2 id="rd-ds">
+              <Ic n="cpu" s={16} />
+              Devices and SIM cards
+            </h2>
             {(
               [
                 ['Active devices', devs.filter((d) => d.status === 'Active').length, fleet('dev')],
@@ -578,7 +605,10 @@ function Dashboard() {
             ))}
           </section>
           <section className="rdcard rdsubs" aria-labelledby="rd-sol">
-            <h2 id="rd-sol">Solutions</h2>
+            <h2 id="rd-sol">
+              <Ic n="layers" s={16} />
+              Solutions
+            </h2>
             {solAv
               .map((k): [string, number, () => void] => [
                 solName(s, k),

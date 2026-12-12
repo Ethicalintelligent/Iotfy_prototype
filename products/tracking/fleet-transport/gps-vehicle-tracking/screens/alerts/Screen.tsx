@@ -17,6 +17,7 @@ import {
   configType,
   severityOf,
   SEVERITY_LABEL,
+  noTransmissionAlert,
   startPosition,
   statusOf,
   step,
@@ -158,6 +159,8 @@ function useVehicles(companyId: string, assetGroup: string | null) {
   const all = [assets, details, devices, operators, groups];
   return {
     rows,
+    positions,
+    now,
     groups: groups.data ?? [],
     isPending: all.some((q) => q.isPending),
     error: all.find((q) => q.isError)?.error ?? null,
@@ -193,6 +196,30 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   const midnight = useMemo(() => localMidnight(), [day]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fuel monitoring alerts (demo) from the shared fuel data, for vehicles with a fuel sensor.
   const fuel = useFuelAlerts(companyId, fleet.rows, midnight);
+  // No Transmission (12 Dec 2026): one alert per change to No Transmit, from the vehicle status;
+  // none for a vehicle whose No Transmission rule is switched off in Alert Configuration.
+  const ntOff = useMemo(
+    () =>
+      new Set(
+        (configs.data ?? [])
+          .filter((c) => c.enabled === false && configType(c.alert_type) === 'DEVICE_OFFLINE')
+          .map((c) => String(c.asset_id)),
+      ),
+    [configs.data],
+  );
+  const ntKey = fleet.rows
+    .filter((v) => v.status.id === 'offline' && !ntOff.has(v.id))
+    .map((v) => v.id + '@' + (fleet.positions.get(v.id)?.ts ?? ''))
+    .join(',');
+  const noTransmission = useMemo(
+    () =>
+      (ntKey ? ntKey.split(',') : [])
+        .map((k) => fleet.positions.get(k.slice(0, k.indexOf('@'))))
+        .map((p) => (p ? noTransmissionAlert(p, fleet.now) : null))
+        .filter((a): a is NonNullable<typeof a> => !!a),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-made when a vehicle changes status or reports
+    [ntKey],
+  );
   const history = useMemo(
     () =>
       [
@@ -202,8 +229,9 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
           midnight,
         ),
         ...fuel.alerts,
+        ...noTransmission,
       ].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)),
-    [trackedIds, fenceNames, midnight, fuel.alerts],
+    [trackedIds, fenceNames, midnight, fuel.alerts, noTransmission],
   );
   /** The fuel vehicles, for the fuel price pop-up's Vehicles column. */
   const priceVehicles = useMemo(() => {

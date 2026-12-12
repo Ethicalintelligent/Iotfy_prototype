@@ -1,0 +1,647 @@
+/* Partner Portal in the Customer portal's look (developer's request, 12 Dec 2026: "the UI looks
+   complex; use the customer portal templates as the reference"; GPS Vehicle Tracking chosen).
+   Hand-written, values measured from GPS Vehicle Tracking's light theme (Manage table, toolbar,
+   Dashboard cards and KPI tiles, pager). Applies only inside a screen that opts in with
+   MvtsRoot rootClass="gvt" (pilot: Customers). Loaded after mvts.css and mvts-redesign.css;
+   markup, menus, flows and behaviour stay the same. */
+
+.mvts28-root.gvt[data-mvts28] {
+  --gv-fg: #011d32;
+  --gv-fg2: #3d4a5c;
+  --gv-muted: #748093;
+  --gv-page: #f7f8fa;
+  --gv-ring: #e9ecef;
+  --gv-line: #f2f4f6;
+  --gv-field: #f9f9fb;
+  --gv-field-ring: #e6e9ed;
+  --gv-mint: #03ad86;
+  --gv-mint-text: #0e7f5e;
+  --gv-head: #bdeae0;
+  --gv-head-line: #8ddac9;
+  --gv-grad: linear-gradient(90deg, #009863 0%, #005965 100%);
+  --gv-card-shadow: 0 2px 10px rgba(1, 29, 50, 0.06), inset 0 0 0 1px var(--gv-ring);
+  --gv-glow: 0 0 0 1.5px var(--gv-mint), 0 0 8px var(--gv-mint);
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial,
+    sans-serif;
+  color: var(--gv-fg);
+}
+.mvts28-root.gvt[data-mvts28] .work,
+.mvts28-root.gvt[data-mvts28] .sx {
+  background: var(--gv-page);
+}
+.mvts28-root.gvt[data-mvts28] .sx {
+  padding: 8px 8px 12px;
+}
+
+/* ------------------------------------------------------------ toolbar row */
+.mvts28-root.gvt[data-mvts28] .gv-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .gv-bar .sp {
+  flex: 1;
+}
+.mvts28-root.gvt[data-mvts28] .gv-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  width: 280px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--gv-field-ring);
+  color: var(--gv-muted);
+}
+.mvts28-root.gvt[data-mvts28] .gv-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--gv-fg);
+}
+.mvts28-root.gvt[data-mvts28] .gv-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--gv-mint);
+}
+
+/* ------------------------------------------------------------ buttons and fields */
+.mvts28-root.gvt[data-mvts28] .cta {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--gv-grad);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.24px;
+  box-shadow: var(--gv-glow);
+  gap: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .cta:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+.mvts28-root.gvt[data-mvts28] .btn2 {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--gv-fg);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(1, 29, 50, 0.06), inset 0 0 0 1px var(--gv-ring);
+  gap: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .btn2:hover:not(:disabled) {
+  box-shadow: 0 2px 10px rgba(1, 29, 50, 0.08), inset 0 0 0 1.5px var(--gv-mint);
+  color: var(--gv-mint-text);
+}
+.mvts28-root.gvt[data-mvts28] input.cmin,
+.mvts28-root.gvt[data-mvts28] select.cmin,
+.mvts28-root.gvt[data-mvts28] textarea.cmin,
+.mvts28-root.gvt[data-mvts28] .gv-bar select {
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background-color: #fff;
+  box-shadow: inset 0 0 0 1px var(--gv-field-ring);
+  color: var(--gv-fg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 12px;
+}
+.mvts28-root.gvt[data-mvts28] textarea.cmin {
+  height: auto;
+  padding: 8px 12px;
+}
+.mvts28-root.gvt[data-mvts28] .cmin:focus,
+.mvts28-root.gvt[data-mvts28] .gv-bar select:focus {
+  outline: 0;
+  box-shadow: inset 0 0 0 1.5px var(--gv-mint);
+}
+.mvts28-root.gvt[data-mvts28] .cmf > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gv-muted);
+}
+
+/* ------------------------------------------------------------ cards */
+.mvts28-root.gvt[data-mvts28] .card,
+.mvts28-root.gvt[data-mvts28] .sec {
+  background: #fff;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--gv-card-shadow);
+}
+.mvts28-root.gvt[data-mvts28] .card {
+  padding: 10px;
+}
+.mvts28-root.gvt[data-mvts28] .sec {
+  padding: 14px;
+  margin-bottom: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .chead {
+  padding: 4px 4px 10px;
+  gap: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .chead h3,
+.mvts28-root.gvt[data-mvts28] .sec > h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gv-fg);
+  letter-spacing: 0;
+}
+.mvts28-root.gvt[data-mvts28] .sec > h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0 0 10px;
+  border: 0;
+  box-shadow: inset 0 -1px 0 var(--gv-line);
+}
+/* the heading's icon becomes the Dashboard's 30px gradient icon tile */
+.mvts28-root.gvt[data-mvts28] .sec > h4 > svg:first-child {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--gv-grad);
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+.mvts28-root.gvt[data-mvts28] .scol {
+  gap: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .sgrid {
+  gap: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .hint {
+  color: var(--gv-muted);
+}
+
+/* ------------------------------------------------------------ tables (Manage grid) */
+.mvts28-root.gvt[data-mvts28] .gridwrap {
+  padding: 0;
+  overflow-x: auto;
+}
+.mvts28-root.gvt[data-mvts28] table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+.mvts28-root.gvt[data-mvts28] table thead th {
+  height: 38px;
+  padding: 0 12px;
+  background: var(--gv-head);
+  color: var(--gv-fg);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  border: 0;
+  box-shadow:
+    inset 0 1px 0 var(--gv-head-line),
+    inset 0 -1px 0 var(--gv-head-line);
+}
+.mvts28-root.gvt[data-mvts28] table thead th + th {
+  box-shadow:
+    inset 0 1px 0 var(--gv-head-line),
+    inset 0 -1px 0 var(--gv-head-line),
+    inset 1px 0 0 rgba(255, 255, 255, 0.55);
+}
+.mvts28-root.gvt[data-mvts28] table thead th:first-child {
+  border-radius: 8px 0 0 8px;
+  box-shadow:
+    inset 0 1px 0 var(--gv-head-line),
+    inset 0 -1px 0 var(--gv-head-line),
+    inset 1px 0 0 var(--gv-head-line);
+}
+.mvts28-root.gvt[data-mvts28] table thead th:last-child {
+  border-radius: 0 8px 8px 0;
+  box-shadow:
+    inset 0 1px 0 var(--gv-head-line),
+    inset 0 -1px 0 var(--gv-head-line),
+    inset -1px 0 0 var(--gv-head-line);
+}
+.mvts28-root.gvt[data-mvts28] table tbody tr:first-child td {
+  border-top: 8px solid transparent;
+  background-clip: padding-box;
+}
+.mvts28-root.gvt[data-mvts28] table tbody td {
+  height: 40px;
+  padding: 6px 12px;
+  background: #fff;
+  color: var(--gv-fg2);
+  font-size: 12px;
+  font-weight: 400;
+  border: 0;
+  box-shadow: inset 0 -1px 0 var(--gv-line);
+  vertical-align: middle;
+}
+.mvts28-root.gvt[data-mvts28] table tbody td.key {
+  color: var(--gv-fg);
+  font-weight: 700;
+}
+.mvts28-root.gvt[data-mvts28] table tbody tr:hover td {
+  background: #f5fbf9;
+}
+.mvts28-root.gvt[data-mvts28] table tbody td .btn2 {
+  height: 28px;
+  padding: 0 10px;
+}
+.mvts28-root.gvt[data-mvts28] table tbody td .hint {
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------ status pills (tint, dot, bold) */
+.mvts28-root.gvt[data-mvts28] .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mvts28-root.gvt[data-mvts28] .pill::before {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mvts28-root.gvt[data-mvts28] .pill.ok {
+  background: #e6f6f0;
+  color: #0e7f5e;
+}
+.mvts28-root.gvt[data-mvts28] .pill.warn {
+  background: #fff3e0;
+  color: #b45309;
+}
+.mvts28-root.gvt[data-mvts28] .pill.bad {
+  background: #ffecec;
+  color: #d92d20;
+}
+.mvts28-root.gvt[data-mvts28] .pill.neu {
+  background: #f1f3f5;
+  color: #5d6b80;
+}
+.mvts28-root.gvt[data-mvts28] .pill.info {
+  background: #e5f1ff;
+  color: #0363ff;
+}
+
+/* ------------------------------------------------------------ status summary tiles (list) */
+.mvts28-root.gvt[data-mvts28] .gv-sum {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--gv-card-shadow);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--gv-fg);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile:hover {
+  box-shadow: 0 2px 10px rgba(1, 29, 50, 0.08), inset 0 0 0 1.5px var(--gv-head-line);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile.on {
+  box-shadow: 0 2px 10px rgba(1, 29, 50, 0.08), inset 0 0 0 1.5px var(--gv-mint);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 10px;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile span {
+  display: grid;
+  line-height: 1.15;
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gv-fg);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile b {
+  font-size: 22px;
+  font-weight: 700;
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile i.t-all {
+  background: linear-gradient(135deg, #5d6b80, #8b97a8);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile i.t-ok {
+  background: var(--gv-grad);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile i.t-warn {
+  background: linear-gradient(135deg, #f8500e, #fe8e62);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile i.t-bad {
+  background: linear-gradient(135deg, #f90507, #ff8887);
+}
+.mvts28-root.gvt[data-mvts28] .gv-tile i.t-neu {
+  background: linear-gradient(135deg, #050505, #565656);
+}
+
+/* ------------------------------------------------------------ workspace header and tabs */
+.mvts28-root.gvt[data-mvts28] .cmback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .cdhead {
+  padding: 12px 14px 0;
+}
+.mvts28-root.gvt[data-mvts28] .cdhead > h4 {
+  box-shadow: none;
+  padding-bottom: 12px;
+  margin-bottom: 0;
+  font-size: 16px;
+  flex-wrap: wrap;
+}
+.mvts28-root.gvt[data-mvts28] .cdhead > h4 small {
+  font-size: 12px;
+  font-weight: 500;
+}
+/* tabs: the Dashboard's Overview | Fuel switch (white box, active tab in the brand gradient) */
+.mvts28-root.gvt[data-mvts28] .tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gv-field);
+  box-shadow: inset 0 0 0 1px var(--gv-ring);
+}
+.mvts28-root.gvt[data-mvts28] .tab {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--gv-fg2);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.mvts28-root.gvt[data-mvts28] .tab::after {
+  display: none;
+}
+.mvts28-root.gvt[data-mvts28] .tab:hover:not(.on) {
+  background: #fff;
+  color: var(--gv-fg);
+}
+.mvts28-root.gvt[data-mvts28] .tab.on {
+  background: var(--gv-grad);
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--gv-mint);
+}
+
+/* ------------------------------------------------------------ Overview: KPI tiles, lists */
+.mvts28-root.gvt[data-mvts28] .cdtiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .cdtile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: 70px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gv-field);
+  box-shadow: inset 0 0 0 1px var(--gv-ring);
+  color: var(--gv-fg);
+}
+.mvts28-root.gvt[data-mvts28] .cdtile:hover {
+  box-shadow: inset 0 0 0 1.5px var(--gv-head-line);
+}
+.mvts28-root.gvt[data-mvts28] .cdtile b {
+  font-size: 22px;
+  font-weight: 700;
+}
+.mvts28-root.gvt[data-mvts28] .cdtile span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gv-muted);
+}
+.mvts28-root.gvt[data-mvts28] .cdtodo,
+.mvts28-root.gvt[data-mvts28] .cdfeed {
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: var(--gv-field);
+  box-shadow: inset 0 0 0 1px var(--gv-ring);
+  font-size: 12px;
+}
+.mvts28-root.gvt[data-mvts28] .note {
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------ company picker (toolbar tool look) */
+.mvts28-root.gvt[data-mvts28] .cdctxb {
+  height: 34px;
+  padding: 0 12px;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--gv-fg);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(1, 29, 50, 0.06), inset 0 0 0 1px var(--gv-ring);
+}
+.mvts28-root.gvt[data-mvts28] .cdctxb.on,
+.mvts28-root.gvt[data-mvts28] .cdctxb:hover {
+  box-shadow: 0 2px 10px rgba(1, 29, 50, 0.08), inset 0 0 0 1.5px var(--gv-mint);
+}
+
+/* ------------------------------------------------------------ selection cards (roles, solutions) */
+.mvts28-root.gvt[data-mvts28] .cdcard {
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--gv-ring);
+}
+.mvts28-root.gvt[data-mvts28] .cdcard.on {
+  background: #f5fbf9;
+  box-shadow: inset 0 0 0 1.5px var(--gv-head-line);
+}
+.mvts28-root.gvt[data-mvts28] .cdcard:hover {
+  box-shadow: inset 0 0 0 1.5px var(--gv-mint);
+}
+
+/* ------------------------------------------------------------ Dashboard (GPS Vehicle Tracking Dashboard look) */
+.mvts28-root.gvt[data-mvts28] .rddash {
+  gap: 8px;
+  padding: 0;
+  max-width: none;
+  font-size: 12px;
+}
+.mvts28-root.gvt[data-mvts28] .rdhead {
+  margin-bottom: 0;
+}
+.mvts28-root.gvt[data-mvts28] .rdcard {
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--gv-card-shadow);
+  padding: 14px;
+}
+.mvts28-root.gvt[data-mvts28] .rddash h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gv-fg);
+}
+.mvts28-root.gvt[data-mvts28] .rddash h2 > svg:first-child {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--gv-grad);
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+.mvts28-root.gvt[data-mvts28] .rdkpis,
+.mvts28-root.gvt[data-mvts28] .rdrow {
+  gap: 8px;
+}
+.mvts28-root.gvt[data-mvts28] .rdkpi {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+.mvts28-root.gvt[data-mvts28] .rdkpi > i {
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+.mvts28-root.gvt[data-mvts28] .rdkpi:hover {
+  box-shadow: 0 2px 10px rgba(1, 29, 50, 0.08), inset 0 0 0 1.5px var(--gv-head-line);
+}
+.mvts28-root.gvt[data-mvts28] .rdkl {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gv-fg);
+}
+.mvts28-root.gvt[data-mvts28] .rdkv {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.mvts28-root.gvt[data-mvts28] .rdkn {
+  font-size: 11px;
+  color: var(--gv-muted);
+}
+.mvts28-root.gvt[data-mvts28] i.t-ok {
+  background: var(--gv-grad);
+}
+.mvts28-root.gvt[data-mvts28] i.t-info {
+  background: linear-gradient(135deg, #0363ff, #74aaff);
+}
+.mvts28-root.gvt[data-mvts28] i.t-warn {
+  background: linear-gradient(135deg, #f8500e, #fe8e62);
+}
+.mvts28-root.gvt[data-mvts28] .rdact {
+  border: 0;
+  border-radius: 10px;
+  background: var(--gv-field);
+  box-shadow: inset 0 0 0 1px var(--gv-ring);
+}
+.mvts28-root.gvt[data-mvts28] .rdact:hover {
+  box-shadow: inset 0 0 0 1.5px var(--gv-head-line);
+}
+/* the Companies card's sort switch: same look as the tabs */
+.mvts28-root.gvt[data-mvts28] .rdseg {
+  padding: 4px;
+  gap: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gv-field);
+  box-shadow: inset 0 0 0 1px var(--gv-ring);
+}
+.mvts28-root.gvt[data-mvts28] .rdseg button {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--gv-fg2);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.mvts28-root.gvt[data-mvts28] .rdseg button[aria-pressed='true'],
+.mvts28-root.gvt[data-mvts28] .rdseg button.on {
+  background: var(--gv-grad);
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--gv-mint);
+}
+.mvts28-root.gvt[data-mvts28] .rdcos {
+  padding: 14px;
+}
+.mvts28-root.gvt[data-mvts28] .rdpad {
+  padding: 0 0 10px;
+}
+/* a table's second heading row (the Manage grids' filter row) stays white, as in GPS Vehicle Tracking */
+.mvts28-root.gvt[data-mvts28] table thead tr + tr th:nth-child(n) {
+  height: 40px;
+  padding: 6px 4px;
+  background: #fff;
+  box-shadow: none;
+  border-radius: 0;
+}

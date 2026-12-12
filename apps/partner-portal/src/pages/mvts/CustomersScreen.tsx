@@ -90,7 +90,7 @@ export default function CustomersScreen() {
   const co = id ? scope(s).find((c) => c.id === id) : undefined;
   const [wiz, setWiz] = useState<WizState | null>(null);
   return (
-    <MvtsRoot toast={toast} top={<CtxPick />}>
+    <MvtsRoot toast={toast} top={wiz ? <CtxPick /> : undefined}>
       {wiz ? (
         <Wizard
           s={s}
@@ -171,29 +171,46 @@ function CustList({
         </button>
       </span>
     ) : null;
+  // Status summary tiles (GPS Vehicle Tracking's Vehicle Status Summary look): counts over the
+  // partner's customers; a click filters the list by that status (All clears it).
+  const all = scope(s);
+  const tiles: [string, string, string, string][] = [
+    ['', 'All customers', 'building', 't-all'],
+    ['Active', 'Active', 'check', 't-ok'],
+    ['Pending activation', 'Pending activation', 'hist', 't-warn'],
+    ['Draft', 'Draft', 'edit', 't-neu'],
+    ['Suspended', 'Suspended', 'ban', 't-bad'],
+    ['Deactivated', 'Deactivated', 'lock', 't-neu'],
+  ];
   return (
-    <div className="card">
-      <div className="chead">
-        <h3>Customers</h3>
-        <span className="sp" />
-        {chip('pending', 'Pending activation')}
-        {chip('ending', 'Ending in 30 days')}
-        {chip('expired', 'Expired subscription')}
-        {chip('trial', 'In trial')}
-        {chip('new', 'New in 30 days')}
-        <input
-          className="cmin"
-          placeholder="Search name, code, contact"
-          value={f.q}
-          style={{ width: 200 }}
-          onChange={(e) => set('q')(e.target.value)}
-        />
-        <PhSelect
-          value={f.st}
-          onChange={set('st')}
-          empty="All statuses"
-          opts={Object.keys(COMPANY_STATUS_TONE).map((x) => [x, x])}
-        />
+    <>
+      <div className="gv-sum">
+        {tiles.map(([st, l, ic, tone]) => (
+          <button
+            type="button"
+            key={l}
+            className={'gv-tile' + (f.st === st ? ' on' : '')}
+            onClick={() => set('st')(st)}
+          >
+            <i className={tone}>
+              <Ic n={ic} s={18} />
+            </i>
+            <span>
+              <small>{l}</small>
+              <b>{st ? all.filter((c) => c.status === st).length : all.length}</b>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="gv-bar">
+        <label className="gv-search">
+          <Ic n="search" s={14} />
+          <input
+            placeholder="Search name, code, contact…"
+            value={f.q}
+            onChange={(e) => set('q')(e.target.value)}
+          />
+        </label>
         <PhSelect
           value={f.cty}
           onChange={set('cty')}
@@ -206,93 +223,102 @@ function CustList({
           empty="All solutions"
           opts={Object.entries(s.CM.pub.sol).map(([k, x]: [string, any]) => [k, x.n])}
         />
+        {chip('pending', 'Pending activation')}
+        {chip('ending', 'Ending in 30 days')}
+        {chip('expired', 'Expired subscription')}
+        {chip('trial', 'In trial')}
+        {chip('new', 'New in 30 days')}
+        <span className="sp" />
+        <CtxPick />
         <button type="button" className="cta" onClick={onOnboard}>
           <Ic n="plus" s={14} />
           Onboard customer
         </button>
       </div>
-      <div className="gridwrap cmtw">
-        <table className="cmtbl">
-          <thead>
-            <tr>
-              <th>Company</th>
-              <th>Country</th>
-              <th>Status</th>
-              <th>Solutions</th>
-              <th>Users</th>
-              <th>Devices</th>
-              <th>Next contract end</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {list.length ? (
-              list.map((co) => {
-                const end = subsOf(co)
-                  .filter((x) => x.status !== 'Removed')
-                  .map((x) => x.end)
-                  .filter(Boolean)
-                  .sort()[0];
-                const ending = subsOf(co).some((x) => subSt(x) === 'Ending soon');
-                return (
-                  <tr key={co.id}>
-                    <td className="key">
-                      {co.n}
-                      <div className="hint">{co.code || ''}</div>
-                    </td>
-                    <td>{co.cty}</td>
-                    <td>
-                      <span className={'pill ' + (COMPANY_STATUS_TONE[co.status] || 'neu')}>
-                        {co.status}
-                      </span>
-                      {co.suspPend ? <div className="hint">Suspension scheduled</div> : null}
-                    </td>
-                    <td>
-                      {co.sol.length
-                        ? co.sol.map((k, i) => (
-                            <span key={k}>
-                              {i ? <br /> : null}
-                              {solName(s, k)}
-                            </span>
-                          ))
-                        : '—'}
-                    </td>
-                    <td>{(co.users || []).filter((u: any) => u.status !== 'Inactive').length}</td>
-                    <td>{devices(s, [co.id]).length}</td>
-                    <td>
-                      {end ? fmtDate(end) : '—'}
-                      {ending ? (
-                        <>
-                          {' '}
-                          <span className="pill warn">Ending</span>
-                        </>
-                      ) : null}
-                    </td>
-                    <td>
-                      {co.status === 'Draft' ? (
-                        <button type="button" className="btn2" onClick={() => onContinue(co)}>
-                          Continue setup
-                        </button>
-                      ) : (
-                        <button type="button" className="btn2" onClick={() => onOpen(co.id)}>
-                          Open
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            ) : (
+      <div className="card">
+        <div className="gridwrap cmtw">
+          <table className="cmtbl">
+            <thead>
               <tr>
-                <td colSpan={8} className="hint">
-                  No customers match
-                </td>
+                <th>Company</th>
+                <th>Country</th>
+                <th>Status</th>
+                <th>Solutions</th>
+                <th>Users</th>
+                <th>Devices</th>
+                <th>Next contract end</th>
+                <th />
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {list.length ? (
+                list.map((co) => {
+                  const end = subsOf(co)
+                    .filter((x) => x.status !== 'Removed')
+                    .map((x) => x.end)
+                    .filter(Boolean)
+                    .sort()[0];
+                  const ending = subsOf(co).some((x) => subSt(x) === 'Ending soon');
+                  return (
+                    <tr key={co.id}>
+                      <td className="key">
+                        {co.n}
+                        <div className="hint">{co.code || ''}</div>
+                      </td>
+                      <td>{co.cty}</td>
+                      <td>
+                        <span className={'pill ' + (COMPANY_STATUS_TONE[co.status] || 'neu')}>
+                          {co.status}
+                        </span>
+                        {co.suspPend ? <div className="hint">Suspension scheduled</div> : null}
+                      </td>
+                      <td>
+                        {co.sol.length
+                          ? co.sol.map((k, i) => (
+                              <span key={k}>
+                                {i ? <br /> : null}
+                                {solName(s, k)}
+                              </span>
+                            ))
+                          : '—'}
+                      </td>
+                      <td>{(co.users || []).filter((u: any) => u.status !== 'Inactive').length}</td>
+                      <td>{devices(s, [co.id]).length}</td>
+                      <td>
+                        {end ? fmtDate(end) : '—'}
+                        {ending ? (
+                          <>
+                            {' '}
+                            <span className="pill warn">Ending</span>
+                          </>
+                        ) : null}
+                      </td>
+                      <td>
+                        {co.status === 'Draft' ? (
+                          <button type="button" className="btn2" onClick={() => onContinue(co)}>
+                            Continue setup
+                          </button>
+                        ) : (
+                          <button type="button" className="btn2" onClick={() => onOpen(co.id)}>
+                            Open
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={8} className="hint">
+                    No customers match
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -589,6 +615,8 @@ function Workspace(p: { s: State; co: Company; toast: (m: string) => void; onBac
           <Ic n="back" s={14} />
           All customers
         </button>
+        <span className="sp" style={{ flex: 1 }} />
+        <CtxPick />
       </div>
       <div className="sec cdhead">
         <h4>
