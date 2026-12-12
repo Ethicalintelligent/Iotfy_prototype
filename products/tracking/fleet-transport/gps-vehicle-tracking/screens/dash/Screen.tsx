@@ -52,6 +52,9 @@ import { fmt } from './controls';
 import { useFuelData } from './fuel/data';
 import { FuelTab, FuelTabRight, type PriceFor } from './fuel/FuelTab';
 import { FUEL_TICKER_ICONS, TabIcon } from './fuel/tabIcons';
+import { useTempData } from './temp/data';
+import { TempTab } from './temp/TempTab';
+import { TEMP_TICKER_ICONS, TempTabIcon } from './temp/tickerIcons';
 import { dayStr } from '../shared/fuel';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import { statusLabel, vehicleTypeLabel } from '../shared/status';
@@ -63,6 +66,7 @@ import '../shared/header-26.css';
 
 registerIcons(PAGE_ICONS);
 registerIcons(FUEL_TICKER_ICONS);
+registerIcons(TEMP_TICKER_ICONS);
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -343,12 +347,14 @@ export default function DashboardScreen({ companyId, assetGroup, onNavigate }: S
   );
 }
 
-/** The Overview / Fuel tabs (IT-0089, the fuel design's Dashboard module); remembered per browser tab. */
+/** The Overview / Fuel / Temperature tabs (IT-0089, the fuel design's Dashboard module; Temperature:
+ * the Temperature Monitoring add-on's design); remembered per browser tab. */
 const TAB_KEY = 'iotify-dash-tab';
-type DashTab = 'overview' | 'fuel';
+type DashTab = 'overview' | 'fuel' | 'temp';
 const readTab = (): DashTab => {
   try {
-    return sessionStorage.getItem(TAB_KEY) === 'fuel' ? 'fuel' : 'overview';
+    const t = sessionStorage.getItem(TAB_KEY);
+    return t === 'fuel' || t === 'temp' ? t : 'overview';
   } catch {
     return 'overview';
   }
@@ -366,13 +372,15 @@ function Dashboard({
   const { vehicles, zones, zoneLinks, hasGroups } = fleet;
   const { rows, now } = useLive(vehicles);
   const fuel = useFuelData(companyId, vehicles, rows);
+  const temp = useTempData(fuel, vehicles);
   // Fuel Monitoring (N005) only: a Vehicle Solution company has no Fuel tab or fuel alerts.
   const fuelOn = useFuelMonitoring(companyId);
   // The Avg fuel price chip (with Edit) is for the Company Admin only: not fleet users, not support sessions.
   const auth = useAuth();
   const priceChip = auth.role === 'company' && !auth.support;
   const [tabState, setTabState] = useState<DashTab>(readTab);
-  const tab: DashTab = fuelOn ? tabState : 'overview';
+  // Without Fuel Monitoring the Fuel tab is hidden; Overview and Temperature stay.
+  const tab: DashTab = !fuelOn && tabState === 'fuel' ? 'overview' : tabState;
   const setTab = (t: DashTab) => {
     try {
       sessionStorage.setItem(TAB_KEY, t);
@@ -998,18 +1006,29 @@ function Dashboard({
           { label: dt('ticker.fuelFilling'), value: fuel.today.fill, tone: 'teal', icon: 'FuelFill' },
           { label: dt('ticker.lowFuel'), value: fuel.today.low, tone: 'amber', icon: 'FuelLow' },
           { label: dt('ticker.fuelSensorOffline'), value: fuel.today.offline, tone: 'blue', icon: 'FuelOffline' },
-        ] : [])}
+        ] : []).concat([
+          // Temperature add-on: today's demo temperature and humidity alerts.
+          { label: dt('ticker.highTemp'), value: temp.today['High Temperature'], tone: 'red', icon: 'TempHigh' },
+          { label: dt('ticker.lowTemp'), value: temp.today['Low Temperature'], tone: 'blue', icon: 'TempLow' },
+          { label: dt('ticker.coolingOff'), value: temp.today['Cooling Off'], tone: 'purple', icon: 'TempCoolOff' },
+          { label: dt('ticker.highHum'), value: temp.today['High Humidity'], tone: 'teal', icon: 'HumHigh' },
+          { label: dt('ticker.lowHum'), value: temp.today['Low Humidity'], tone: 'amber', icon: 'HumLow' },
+          { label: dt('ticker.tempOffline'), value: temp.today['Temp Sensor Offline'], tone: 'gray', icon: 'TempOffline' },
+        ])}
         onPick={() => onNavigate?.('alerts')}
       />
-      {fuelOn && (
       <div className="dft-tabrow">
         <div className="dft-tabs" role="tablist" aria-label={dt('tabs.aria')}>
           {(
             [
               ['overview', dt('tabs.overview')],
               ['fuel', dt('tabs.fuel')],
+              ['temp', dt('tabs.temp')],
             ] as const
-          ).map(([id, label]) => (
+          )
+            // Fuel Monitoring (N005) only; Overview and Temperature always.
+            .filter(([id]) => id !== 'fuel' || fuelOn)
+            .map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -1018,13 +1037,13 @@ function Dashboard({
               className={tab === id ? 'is-on' : undefined}
               onClick={() => setTab(id)}
             >
-              <TabIcon k={id} />
+              {id === 'temp' ? <TempTabIcon /> : <TabIcon k={id} />}
               {label}
             </button>
           ))}
         </div>
         <span className="dft-tabnote">
-          {tab === 'fuel'
+          {tab === 'fuel' || tab === 'temp'
             ? dt('demoData')
             : dt('tabs.overviewNote', { d: locDate(dayStr(0)) })}
         </span>
@@ -1034,8 +1053,9 @@ function Dashboard({
           </span>
         )}
       </div>
-      )}
-      {tab === 'fuel' ? (
+      {tab === 'temp' ? (
+        <TempTab data={temp} onNavigate={onNavigate} />
+      ) : tab === 'fuel' ? (
         <FuelTab data={fuel} price={price} setPrice={setPrice} onNavigate={onNavigate} />
       ) : (
       <div className="td-grid">
