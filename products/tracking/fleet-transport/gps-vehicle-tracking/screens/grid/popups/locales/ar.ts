@@ -420,7 +420,7 @@ export const ar: Translation<typeof en> = {
     kpi: { distance: 'المسافة', trips: 'الرحلات', running: 'قيد التشغيل', idle: 'خامل', stopped: 'متوقف', max: 'السرعة القصوى', active: 'أيام النشاط' },
     tlTitle: 'المخطط الزمني للنشاط',
     tlSub: 'التشغيل والتوقف والخمول وتجاوز السرعة خلال كل يوم',
-    search: 'بحث...',
+    search: 'ابحث باسم التقرير...',
     searchReports: 'البحث في التقارير',
     noMatch: 'لا يوجد تقرير مطابق',
     chooseDates: 'اختر التواريخ',
@@ -450,7 +450,7 @@ export const ar: Translation<typeof en> = {
     generate: 'إنشاء التقرير',
   },
   grid: {
-    searchDays: 'البحث في الأيام',
+    searchDays: 'ابحث في أي عمود…',
     freeze: 'تثبيت الأعمدة',
     columns: 'الأعمدة',
     csv: 'تنزيل CSV',

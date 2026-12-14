@@ -1,13 +1,35 @@
 // Contact Support for people who cannot sign in (12 Dec 2026, Heeba's request): a "Need help?" link
 // under the sign-in form opens the approved mobile design's Contact Support form (screenshot of
 // EIT Track - Full Prototype › Contact Support), laid out for the web: a centred pop-up, two field
-// columns, fixed footer. Inquiry Category uses the ticket module's categories (the design's list is
-// not known). There is no table for guest requests yet, so Submit only confirms on screen and says
+// columns, fixed footer. Inquiry Category has its own list per user type (Heeba, 14 Dec 2026). There is no table for guest requests yet, so Submit only confirms on screen and says
 // so (demo, nothing is saved).
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CATEGORIES } from '../screens/tickets/format';
 import './contact-support.css';
+
+/** Registered users' sign-in inquiry categories (14 Dec 2026, Heeba's list). */
+const LOGIN_CATEGORIES = [
+  'Unable to Log In',
+  'Incorrect Username or Password',
+  'Forgot Password / Password Reset',
+  'OTP Not Received',
+  'Account Locked',
+  'Account Activation Issue',
+  'Other Login Issues',
+] as const;
+/** Non-registered users' inquiry categories (14 Dec 2026, Heeba's approval): questions of someone
+ *  without an account (the ticket categories are about existing vehicles and the app). */
+const GUEST_CATEGORIES = [
+  'Request a Demo',
+  'New Account / Sign-up',
+  'Pricing and Plans',
+  'Find a Dealer / Installer',
+  'Devices and Installation',
+  'Become a Partner / Dealer',
+  'Invitation Not Received',
+  'Product Information',
+  'Other Inquiry',
+] as const;
 
 type UserType = 'registered' | 'guest';
 interface Form {
@@ -84,6 +106,19 @@ function Select({
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLUListElement>(null);
+  const [up, setUp] = useState(false);
+  // Open upward when the menu would run under the fixed footer and there is more room above.
+  useLayoutEffect(() => {
+    if (!open) return setUp(false);
+    const area = box.current?.closest('.gvt-cs-body')?.getBoundingClientRect();
+    const b = box.current?.getBoundingClientRect();
+    const m = menu.current?.getBoundingClientRect();
+    if (!area || !b || !m) return;
+    const below = area.bottom - b.bottom;
+    const above = b.top - area.top;
+    setUp(m.height + 8 > below && above > below);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const out = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
@@ -130,7 +165,7 @@ function Select({
         <Icon name="chev" size={16} />
       </button>
       {open && (
-        <ul className="gvt-cs-select__menu" role="listbox">
+        <ul ref={menu} className={`gvt-cs-select__menu${up ? ' is-up' : ''}`} role="listbox">
           {options.map((o, i) => (
             <li
               key={o}
@@ -237,6 +272,15 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
   const registered = f.type === 'registered';
 
+  // Same proportions as the reference (864 x 858 on a 1920 x 890 window) on any screen scaling.
+  const fit = () => Math.min(1, window.innerWidth / 1920, window.innerHeight / 890);
+  const [zoom, setZoom] = useState(fit);
+  useEffect(() => {
+    const on = () => setZoom(fit());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -272,6 +316,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
       <div className="gvt-cs-scrim" onClick={onClose} />
       <form
         className="gvt-cs"
+        style={{ zoom }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="gvt-cs-title"
@@ -326,7 +371,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
                     name="gvt-cs-type"
                     value={v}
                     checked={f.type === v}
-                    onChange={() => set({ type: v })}
+                    onChange={() => set({ type: v, category: '' })}
                   />
                   <span className="gvt-cs-radio__dot" />
                   {label}
@@ -390,7 +435,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
               <Field label="Inquiry category" required wide box error={show('category')}>
                 <Select
                   value={f.category}
-                  options={CATEGORIES}
+                  options={registered ? LOGIN_CATEGORIES : GUEST_CATEGORIES}
                   placeholder="Select inquiry category"
                   invalid={!!show('category')}
                   onChange={(category) => set({ category })}

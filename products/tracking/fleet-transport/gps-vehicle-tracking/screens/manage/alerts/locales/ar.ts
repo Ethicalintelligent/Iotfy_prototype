@@ -84,7 +84,7 @@ export const ar: Translation<typeof en> = {
     forever: 'دائم',
     deleted: 'تم حذف قاعدة التنبيه.',
     plural: 'قواعد التنبيه',
-    search: 'ابحث باللوحة أو التنبيه...',
+    search: 'ابحث باللوحة أو نوع التنبيه أو الخطورة...',
     add: 'إضافة تنبيه',
     filterByCategory: 'تصفية حسب الفئة',
     viewTitle: 'عرض التنبيه',

@@ -39,6 +39,7 @@ import {
   type Sort,
 } from './filters';
 import { ColumnsMenu, ExportMenu, FreezeMenu } from './Toolbar';
+import { HeaderPicker, useHeaderPicker } from './HeaderPicker';
 import { opLabel } from './filters';
 import { fmtNum } from '@iotify/ui';
 import { t } from '../locales';
@@ -133,14 +134,20 @@ export function DataGrid<R>(p: DataGridProps<R>) {
     }
   };
   const exportMenu = p.exportMenu ?? true;
+  // 14 Dec 2026 (Heeba): picker in the header row, search and tools in the table's top row (as Reports).
+  const wide = useHeaderPicker();
 
-  return (
-    <div className="td-manage">
-      <div className="td-manage__bar">
-        {p.picker}
-        <SearchBox value={query} onChange={setQuery} placeholder={p.searchPlaceholder} />
-        <FreezeMenu columns={shownCols} frozen={frozen} onChange={(f) => change({ frozen: f })} />
+  const search = <SearchBox value={query} onChange={setQuery} placeholder={p.searchPlaceholder} />;
+  const tools = (
+    <>
+        <FreezeMenu
+          columns={shownCols}
+          frozen={frozen}
+          onChange={(f) => change({ frozen: f })}
+          iconOnly={wide}
+        />
         <ColumnsMenu
+          iconOnly={wide}
           columns={ordered}
           hidden={hidden}
           onChange={(h) =>
@@ -194,9 +201,30 @@ export function DataGrid<R>(p: DataGridProps<R>) {
             {p.addLabel}
           </button>
         )}
-      </div>
+    </>
+  );
+
+  return (
+    <div className="td-manage">
+      {wide ? (
+        <HeaderPicker picker={p.picker} />
+      ) : (
+        <div className="td-manage__bar">
+          {p.picker}
+          {search}
+          {tools}
+        </div>
+      )}
       <GridTable
         title={p.title}
+        top={
+          wide ? (
+            <>
+              {search}
+              <span className="mg-ttools">{tools}</span>
+            </>
+          ) : undefined
+        }
         columns={shownCols}
         rows={p.rows}
         rowKey={p.rowKey}
@@ -247,6 +275,8 @@ export function DataGrid<R>(p: DataGridProps<R>) {
 
 interface TableProps<R> {
   title?: ReactNode;
+  /** The search and table tools in the card's top row (wide windows). */
+  top?: ReactNode;
   columns: GridColumn<R>[];
   rows: R[];
   rowKey: (r: R) => string;
@@ -615,9 +645,9 @@ function GridTable<R>(p: TableProps<R>) {
   }
   const errorText = p.error instanceof Error ? p.error.message : t('ui.requestFailed');
 
-  return (
-    <div className="td-mg">
-      {p.title && <div className="td-mg__title">{p.title}</div>}
+  // The group-by drop zone: its own line, or (wide windows, 14 Dec 2026) inside the top row
+  // between the search and the tools.
+  const groupBar = (
       <div
         className={`td-mg__groupbar ${overGroupBar ? 'is-over' : ''}`}
         onDragOver={(e) => {
@@ -642,14 +672,27 @@ function GridTable<R>(p: TableProps<R>) {
                 </button>
               </span>
             ))}
+            {/* 14 Dec 2026, Heeba: a proper button at the zone's right end */}
             <button type="button" className="td-mg__clear" onClick={() => regroup([])}>
-              {t('grid.clear')}
+              <Icon name="X" size={13} />
+              {t('grid.clearGrouping')}
             </button>
           </>
         ) : (
           <span>{t('grid.dragToGroup')}</span>
         )}
       </div>
+  );
+  return (
+    <div className="td-mg">
+      {(p.title || p.top) && (
+        <div className={`td-mg__title${p.top ? ' mg-top' : ''}`}>
+          {p.title}
+          {p.top}
+          {p.top && groupBar}
+        </div>
+      )}
+      {!p.top && groupBar}
       <div className="td-mg__scroll">
         <table
           className="td-mg__table"

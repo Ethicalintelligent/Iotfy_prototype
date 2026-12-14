@@ -156,6 +156,11 @@ export function ProductApp({ product }: { product: NodesRow }) {
           ? [{ icon: 'lookups', label: t('apps.all'), onClick: () => navigate('/apps') }]
           : undefined
       }
+      // the header search finds pages, this company's assets by name or plate and the other apps; GPS
+      // Vehicle Tracking calls its assets vehicles (Heeba, 14 Dec 2026)
+      searchPlaceholder={t(
+        'search.' + (ns === 'vts' ? 'phVehicles' : 'phAssets') + (apps.length > 1 ? 'Apps' : ''),
+      )}
       search={(q) => [
         ...mine
           .filter((a) => `${a.name} ${a.plate_serial ?? ''}`.toLowerCase().includes(q))

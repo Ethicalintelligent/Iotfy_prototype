@@ -496,3 +496,68 @@
   right: auto;
   left: 12px;
 }
+
+/* 14 Dec 2026, Heeba: (1) the report's period ("Showing: 13 Dec 2026") sits in the page header after
+   the filter button, as plain grey text with a small calendar icon (it is information, not a
+   button); (2) the "Drag a column header here to group rows" zone sits in the title row, between the
+   report name and the search / tools (it was its own line), filling the room between them; (3) its
+   Clear is a proper button: white, light red ring, x icon, red text, at the zone's right end. */
+.st-reports .gp-rpt__range {
+  height: auto;
+  margin: 0;
+  margin-inline-start: 4px;
+  padding: 0;
+  gap: 5px;
+  background: none;
+  box-shadow: none;
+  color: var(--stx-fg-748093, #748093);
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+.st-reports .gp-rpt__range svg {
+  color: var(--stx-fg-748093, #748093);
+}
+.st-reports .td-mg__title > .td-mg__groupbar {
+  order: 2;
+  flex: 1 1 auto;
+  min-width: 160px;
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.st-reports .td-mg__groupbar .td-mg__chip {
+  flex: none;
+}
+.st-reports .td-mg__groupbar > span:not(.td-mg__chip) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-reports .td-mg__groupbar .td-mg__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow:
+    0 1px 3px rgba(1, 29, 50, 0.1),
+    inset 0 0 0 1.5px var(--stx-ln-f1c4c4, #f1c4c4);
+  color: var(--stx-fg-c92a2a, #c92a2a);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.st-reports .td-mg__groupbar .td-mg__clear:hover {
+  background: var(--stx-bg-fff5f5, #fff5f5);
+}

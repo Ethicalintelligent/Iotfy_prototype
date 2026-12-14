@@ -16,7 +16,8 @@ export const en = {
   controls: {
     searchVehicles: 'Search vehicles',
     searching: 'Searching: {{q}}',
-    searchPlaceholder: 'Search vehicles…',
+    searchPlaceholder: 'Search plate, name, operator…',
+    searchFields: 'Search vehicles by plate, name, operator, type or group',
     clearSearch: 'Clear search',
     clear: 'Clear',
     vehicleFilters: 'Vehicle filters',

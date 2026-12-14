@@ -17,7 +17,8 @@ export const ar: Translation<typeof en> = {
   controls: {
     searchVehicles: 'البحث عن المركبات',
     searching: 'البحث عن: {{q}}',
-    searchPlaceholder: 'البحث عن المركبات…',
+    searchPlaceholder: 'ابحث باللوحة أو الاسم أو المشغل…',
+    searchFields: 'ابحث عن المركبات باللوحة أو الاسم أو المشغل أو النوع أو المجموعة',
     clearSearch: 'مسح البحث',
     clear: 'مسح',
     vehicleFilters: 'عوامل تصفية المركبات',

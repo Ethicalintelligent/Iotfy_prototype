@@ -38,6 +38,7 @@ import {
   type ZoneCategory,
 } from './zones';
 import { shapeText, tg, zoneTypeText } from './locales';
+import { HeaderPicker, useHeaderPicker } from '../grid/HeaderPicker';
 import './geo-rtl.css';
 
 const RADIUS = { min: 50, max: 5000, step: 10, initial: 300 };
@@ -550,10 +551,13 @@ export function GeoConfigModule({
         },
       },
     );
+  const wideHead = useHeaderPicker();
   return (
     <div className="td-manage vm-geoconfig">
+      {/* 14 Dec 2026 (Heeba): the module picker in the header row on wide windows, as the other modules */}
+      {wideHead && <HeaderPicker picker={picker} />}
       <div className="td-manage__bar">
-        {picker}
+        {!wideHead && picker}
         <SearchBox value={q} onChange={setQ} placeholder={tg('config.search')} />
         {canEdit && (
           <button

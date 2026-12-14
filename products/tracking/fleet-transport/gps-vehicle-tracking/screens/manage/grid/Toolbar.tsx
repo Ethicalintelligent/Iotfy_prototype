@@ -4,6 +4,7 @@ import { Icon } from '../../smart-track/kit';
 import { Check, PopSearch, SEARCH_FROM, matches, usePop } from '../ui';
 import { useState } from 'react';
 import { t } from '../locales';
+import '../../reports/icons'; // Snowflake (Reports' freeze icon)
 
 export interface ModuleChoice {
   id: string;
@@ -84,10 +85,13 @@ export function FreezeMenu({
   columns,
   frozen,
   onChange,
+  iconOnly,
 }: {
   columns: { key: string }[];
   frozen: string[];
   onChange: (f: string[]) => void;
+  /** 14 Dec 2026 (Heeba): in the table's top row, as Reports: icon only, the label in its tooltip. */
+  iconOnly?: boolean;
 }) {
   const { open, setOpen, ref } = usePop();
   const n = columns.filter((c) => frozen.includes(c.key)).length;
@@ -96,6 +100,18 @@ export function FreezeMenu({
     onChange(columns.slice(0, Math.max(0, Math.min(max, k))).map((c) => c.key));
   return (
     <div className="td-pop" ref={ref}>
+      {iconOnly ? (
+        <button
+          type="button"
+          className={`td-manage__icon ${n ? 'is-on' : ''}`}
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          title={n ? t(n > 1 ? 'grid.freezeCols' : 'grid.freezeCol', { n }) : t('grid.freezeColumns')}
+          aria-label={n ? t(n > 1 ? 'grid.freezeCols' : 'grid.freezeCol', { n }) : t('grid.freezeColumns')}
+        >
+          <Icon name="Snowflake" size={16} className="lucide-panel-left" />
+        </button>
+      ) : (
       <button
         type="button"
         className={`td-manage__tool ${n ? 'is-on' : ''}`}
@@ -110,6 +126,7 @@ export function FreezeMenu({
             : t('grid.freezeColumns')}
         </span>
       </button>
+      )}
       {open && (
         <div
           className="td-pop__menu td-pop__menu--freeze"
@@ -154,11 +171,13 @@ export function ColumnsMenu({
   hidden,
   onChange,
   onResetOrder,
+  iconOnly,
 }: {
   columns: { key: string; label: string }[];
   hidden: string[];
   onChange: (h: string[]) => void;
   onResetOrder?: () => void;
+  iconOnly?: boolean;
 }) {
   const { open, setOpen, ref } = usePop();
   const [q, setQ] = useState('');
@@ -169,6 +188,21 @@ export function ColumnsMenu({
   const shown = columns.filter((c) => matches(c.label, q));
   return (
     <div className="td-pop" ref={ref}>
+      {iconOnly ? (
+        <button
+          type="button"
+          className={`td-manage__icon ${hidden.length ? 'is-on' : ''}`}
+          onClick={() => {
+            setQ('');
+            setOpen((o) => !o);
+          }}
+          aria-expanded={open}
+          title={hidden.length ? `${t('grid.columns')} ${columns.length - hidden.length}/${columns.length}` : t('grid.columns')}
+          aria-label={hidden.length ? `${t('grid.columns')} ${columns.length - hidden.length}/${columns.length}` : t('grid.columns')}
+        >
+          <Icon name="Columns3" size={16} />
+        </button>
+      ) : (
       <button
         type="button"
         className={`td-manage__tool ${hidden.length ? 'is-on' : ''}`}
@@ -186,6 +220,7 @@ export function ColumnsMenu({
           </em>
         )}
       </button>
+      )}
       {open && (
         <div
           className="td-pop__menu td-pop__menu--checks"

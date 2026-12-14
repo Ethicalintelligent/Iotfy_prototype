@@ -82,3 +82,8 @@
 body:has([data-st]) .ui-rail .ui-rail__item:is([title='Support Centre'], [title='مركز الدعم']) {
   display: none;
 }
+/* 14 Dec 2026, Heeba: every search box's placeholder text in regular weight (some were semibold),
+   the header search included, on every GPS Vehicle Tracking page. */
+body:has([data-st]) :is(input, textarea)::placeholder {
+  font-weight: 400;
+}

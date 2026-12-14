@@ -86,7 +86,7 @@ export const en = {
     forever: 'Forever',
     deleted: 'Alert rule deleted.',
     plural: 'Alert Rules',
-    search: 'Search plate or alert...',
+    search: 'Search plate, alert type or severity...',
     add: 'Add alert',
     filterByCategory: 'Filter by category',
     viewTitle: 'View Alert',

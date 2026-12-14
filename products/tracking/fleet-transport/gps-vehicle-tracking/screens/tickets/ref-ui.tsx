@@ -42,6 +42,8 @@ const P: Record<string, string> = {
   s_open: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
   s_progress: '<path d="M21 12a9 9 0 1 1-6.2-8.6"/><path d="M21 3v6h-6"/>',
   s_hold: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M10 9v5M14 9v5"/>',
+  s_await: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M12 8v4l2 1.5"/>',
+  s_visit: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
   s_resolved: '<path d="M20 6 9 17l-5-5"/>',
   s_closed: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
@@ -68,7 +70,9 @@ export function RIcon({ name, size = 14, stroke = 2 }: { name: string; size?: nu
 const LOOK: Record<string, string> = {
   Open: 'open',
   'In Progress': 'progress',
+  'Awaiting Response': 'await',
   'On Hold': 'hold',
+  'Visit Scheduled': 'visit',
   Resolved: 'resolved',
   Closed: 'closed',
 };

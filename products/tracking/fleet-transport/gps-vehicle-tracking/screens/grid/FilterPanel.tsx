@@ -719,7 +719,7 @@ export function FilterPanel({
         <SearchBox
           value={vehicleQuery}
           onChange={setVehicleQuery}
-          placeholder="Search vehicles..."
+          placeholder="Search plate or group..."
           height={34}
           fontSize={12.5}
         />

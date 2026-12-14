@@ -1193,33 +1193,33 @@ body:has(.st-tickets .tr) .ui-ph__sep {
   width: auto;
   min-width: 180px;
 }
-.st-tickets .sc-contacts-card .sc-search {
+.st-tickets .sc-topics-card .sc-search {
   height: 32px;
   /* 12 Dec 2026, Heeba: a light fill so the search stands out on the card (the app's sub-surface:
      light grey in light mode, a lighter tone than the card in dark mode) */
   background: var(--stx-bg-f4f6f8, #f4f6f8);
 }
-.st-tickets .sc-contacts-card .sc-results {
+.st-tickets .sc-topics-card .sc-results {
   left: auto;
   right: 0;
   width: max(100%, 360px);
 }
-[dir='rtl'] .st-tickets .sc-contacts-card .sc-results {
+[dir='rtl'] .st-tickets .sc-topics-card .sc-results {
   right: auto;
   left: 0;
 }
 /* 12 Dec 2026, Heeba: the search fill was still too close to the card; a clearer fill and outline.
    Light: #EEF1F4 with a #DDE2E8 outline. Dark: a lighter layer over the card with a soft light outline. */
-.st-tickets .sc-contacts-card .sc-search {
+.st-tickets .sc-topics-card .sc-search {
   background: var(--stx-bg-eef1f4, #eef1f4);
   box-shadow: inset 0 0 0 1px var(--stx-ln-dde2e8, #dde2e8);
 }
-:is([data-theme='dark'] .st-tickets, .st-tickets[data-theme='dark']) .sc-contacts-card .sc-search {
+:is([data-theme='dark'] .st-tickets, .st-tickets[data-theme='dark']) .sc-topics-card .sc-search {
   background: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
-.st-tickets .sc-contacts-card .sc-search:focus-within,
-:is([data-theme='dark'] .st-tickets, .st-tickets[data-theme='dark']) .sc-contacts-card .sc-search:focus-within {
+.st-tickets .sc-topics-card .sc-search:focus-within,
+:is([data-theme='dark'] .st-tickets, .st-tickets[data-theme='dark']) .sc-topics-card .sc-search:focus-within {
   box-shadow: inset 0 0 0 1px #03ad86;
 }
 /* 12 Dec 2026, Heeba: Create Support Ticket alone shows an action button ("+ Create ticket", the
@@ -1243,4 +1243,842 @@ body:has(.st-tickets .tr) .ui-ph__sep {
 }
 .st-tickets .sc-contact--tile.is-primary:hover:not(:disabled) .sc-contact__cta {
   filter: brightness(1.08);
+}/* 14 Dec 2026, Heeba: Support Centre redesign ─────────────────────────────────────────────────────
+   Contact Support full width on top: help search in its heading, the four options in one row of
+   equal compact cards (Create Support Ticket keeps its green outline, gradient icon and Create ticket
+   button). Below: Support Tickets 75% | Popular Help Topics 25% (a slim vertical list). Tablet: the
+   options wrap to two columns, the body stays side by side down to 1100px; phones stack everything
+   (tickets above topics). */
+.st-tickets .sc-root.sc-stack {
+  overflow: hidden;
 }
+.st-tickets .sc-stack > .sc-contacts-card {
+  flex: none;
+}
+.st-tickets .sc-stack .sc-contacts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.st-tickets .sc-stack .sc-contact--tile {
+  min-height: 64px;
+}
+.st-tickets .sc-stack .sc-contacts-card .sc-searchbox {
+  width: min(420px, 50%);
+}
+.st-tickets .sc-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+}
+.st-tickets .sc-body > .sc-side {
+  flex: 0 0 calc(75% - 4px);
+  min-width: 0;
+  min-height: 0;
+}
+.st-tickets .sc-body > .sc-topics-card {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Popular Help Topics: compact rows (icon, title, arrow), the list scrolls inside if needed. */
+.st-tickets .sc-body .sc-topics {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.st-tickets .sc-body .sc-topic {
+  flex: none;
+  height: 44px;
+  padding: 0 8px;
+  gap: 10px;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+.st-tickets .sc-body .sc-topic + .sc-topic {
+  box-shadow: inset 0 1px 0 var(--stx-ln-f2f4f6, #f2f4f6);
+}
+.st-tickets .sc-body .sc-topic:hover,
+.st-tickets .sc-body .sc-topic:hover + .sc-topic {
+  box-shadow: none;
+}
+.st-tickets .sc-body .sc-topic:hover {
+  background: var(--stx-bg-f7fcfa, #f7fcfa);
+}
+.st-tickets .sc-body .sc-topic:active {
+  background: var(--stx-bg-e6f5ef, #e6f5ef);
+}
+.st-tickets .sc-body .sc-topic:focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: -2px;
+}
+.st-tickets .sc-body .sc-topic__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+.st-tickets .sc-body .sc-topic__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-tickets .sc-body .sc-topic:hover .sc-topic__chev {
+  color: #03ad86;
+}
+[dir='rtl'] .st-tickets .sc-body .sc-topic {
+  text-align: right;
+}
+/* Read / unread: unread rows have a bold ticket ID and subject (and the green dot); read rows are
+   regular weight. */
+.st-tickets .sc-tk-row .sc-tk-id,
+.st-tickets .sc-tk-row .sc-tk-sub {
+  font-weight: 400;
+}
+.st-tickets .sc-tk-row.is-unread .sc-tk-id,
+.st-tickets .sc-tk-row.is-unread .sc-tk-sub {
+  font-weight: 700;
+}
+.st-tickets .sc-tk-row--head .sc-tk-pr {
+  font-weight: inherit;
+}
+/* Columns: ID | Subject | Priority | Status | Updated (fixed widths so every row lines up). */
+.st-tickets .sc-tk-row {
+  grid-template-columns: 84px minmax(0, 1fr) 90px 110px 84px;
+  gap: 14px;
+}
+.st-tickets .sc-tk-pr {
+  justify-self: start;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .sc-tk-pr .tr-prio {
+  gap: 6px;
+  font-weight: 600;
+}
+.st-tickets .sc-tk-pr .tr-prio::before {
+  width: 6px;
+  height: 6px;
+}
+.st-tickets .sc-tk-sub {
+  font-size: 13px;
+}
+[dir='rtl'] .st-tickets .sc-tk-upd {
+  text-align: left;
+}
+/* Quick status filters in the heading, before View all tickets. */
+.st-tickets .sc-side .sc-card__head h2 {
+  flex: 1 1 auto;
+}
+.st-tickets .sc-qf {
+  flex: none;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.st-tickets .sc-qf__btn {
+  flex: none;
+  height: 28px;
+  padding: 0 8px 0 11px;
+  border: none;
+  border-radius: 14px;
+  background: var(--stx-bg-f5f7f9, #f5f7f9);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.st-tickets .sc-qf__btn:hover {
+  box-shadow: inset 0 0 0 1px var(--stx-ln-9fe3c9, #9fe3c9);
+}
+.st-tickets .sc-qf__btn:focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: 1px;
+}
+.st-tickets .sc-qf__n {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--stx-bg-ffffff, #fff);
+  color: var(--stx-fg-5b6676, #5b6676);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+}
+.st-tickets .sc-qf__btn.is-on {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow: 0 0 0 1px #03ad86;
+  color: #fff;
+}
+.st-tickets .sc-qf__btn.is-on .sc-qf__n {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.st-tickets .sc-more {
+  flex: none;
+  white-space: nowrap;
+}
+/* Narrower desktops: the filters get their own row under the title. */
+@container (max-width: 1360px) {
+  .st-tickets .sc-side .sc-card__head {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 8px;
+  }
+  .st-tickets .sc-qf {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .st-tickets .sc-stack .sc-contact__cta {
+    display: none;
+  }
+}
+/* Tablet: options in two columns, tickets 70% | topics 30%. */
+@container (max-width: 1180px) {
+  .st-tickets .sc-stack .sc-contacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-tickets .sc-body > .sc-side {
+    flex-basis: calc(68% - 4px);
+  }
+  .st-tickets .sc-tk-row {
+    grid-template-columns: 76px minmax(0, 1fr) 80px 104px 72px;
+    gap: 10px;
+  }
+}
+/* Phones and small tablets: everything stacked, the page scrolls; tickets above topics. */
+@media (max-width: 900px) {
+  .st-tickets .sc-root.sc-stack {
+    overflow: auto;
+  }
+  .st-tickets .sc-body {
+    flex: none;
+    flex-direction: column;
+  }
+  .st-tickets .sc-body > .sc-side {
+    flex: 0 0 520px;
+  }
+  .st-tickets .sc-body > .sc-topics-card {
+    flex: none;
+  }
+  .st-tickets .sc-stack .sc-contacts-card .sc-card__head {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 8px;
+  }
+  .st-tickets .sc-stack .sc-contacts-card .sc-searchbox {
+    width: 100%;
+  }
+}
+@container (max-width: 520px) {
+  .st-tickets .sc-stack .sc-contacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-tickets .sc-tk-pr {
+    display: none;
+  }
+}
+/* 14 Dec 2026, Heeba: no white panel around the four contact options (they sit on the page), and the
+   help search lives in Popular Help Topics, full width under its heading. */
+.st-tickets .sc-contacts-bare {
+  flex: none;
+}
+.st-tickets .sc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile {
+  box-shadow:
+    0 1px 2px rgba(1, 29, 50, 0.04),
+    0 4px 14px rgba(1, 29, 50, 0.05),
+    inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary {
+  box-shadow:
+    0 4px 14px rgba(3, 173, 134, 0.12),
+    inset 0 0 0 1.5px #03ad86;
+}
+.st-tickets .sc-stack .sc-topics-card {
+  position: relative;
+  z-index: 5;
+}
+.st-tickets .sc-topics-card .sc-searchbox {
+  flex: none;
+  width: 100%;
+  margin: 2px 0 6px;
+}
+/* 14 Dec 2026, Heeba: the quick filters take Grid View's status pill look (StatusPills, IT-0053): 26px,
+   8px corners, white with a grey ring, a coloured dot, the label and a round count; the selected one is
+   the status gradient with white text, a white dot and a see-through count. Colours are the ticket
+   status pills' (Open blue, In progress teal, On hold amber, Resolved green; All slate). They stay on
+   the heading line, before View all tickets (the line scrolls sideways if it ever runs out of room). */
+.st-tickets .sc-qf {
+  gap: 6px;
+  flex: 0 1 auto;
+}
+.st-tickets .sc-qf__btn {
+  --qf-dot: #6b7685;
+  --qf-fg: var(--stx-fg-0b1b2b, #0b1b2b);
+  --qf-grad: linear-gradient(135deg, #3e4a5c 0%, #64748b 100%);
+  --qf-ring: rgba(255, 255, 255, 0.35);
+  height: 26px;
+  padding: 0 4px 0 8px;
+  gap: 6px;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-d5dadf, #d5dadf);
+  color: var(--stx-fg-4b5563, #4b5563);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+.st-tickets .sc-qf__btn.tone-open { --qf-dot: #0363ff; --qf-fg: var(--stx-fg-0363ff, #0363ff); --qf-grad: linear-gradient(90deg, #0363ff 0%, #5b9bff 100%); --qf-ring: #8bb8ff; }
+.st-tickets .sc-qf__btn.tone-in-progress { --qf-dot: #0a6e86; --qf-fg: var(--stx-fg-0a6e86, #0a6e86); --qf-grad: linear-gradient(90deg, #0a6e86 0%, #14a9c4 100%); --qf-ring: #7fd3e3; }
+.st-tickets .sc-qf__btn.tone-on-hold { --qf-dot: #d9a300; --qf-fg: var(--stx-fg-b26a00, #b26a00); --qf-grad: linear-gradient(90deg, #d9a300 0%, #ffd43b 100%); --qf-ring: #ffe066; }
+.st-tickets .sc-qf__btn.tone-resolved { --qf-dot: #009863; --qf-fg: var(--stx-fg-009863, #009863); --qf-grad: linear-gradient(90deg, #009863 0%, #34c38f 100%); --qf-ring: #6fdbb0; }
+.st-tickets .sc-qf__btn:hover {
+  box-shadow: inset 0 0 0 1px var(--stx-ln-9fe3c9, #9fe3c9);
+}
+.st-tickets .sc-qf__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--qf-dot);
+}
+.st-tickets .sc-qf__n {
+  height: 18px;
+  min-width: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-d5dadf, #d5dadf);
+  color: var(--qf-fg);
+  font-size: 11px;
+  font-weight: 700;
+}
+.st-tickets .sc-qf__btn.is-on {
+  background: var(--qf-grad);
+  box-shadow:
+    inset 0 0 0 1px var(--qf-ring),
+    0 1px 4px rgba(10, 79, 85, 0.24);
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(1, 29, 50, 0.35);
+}
+.st-tickets .sc-qf__btn.is-on .sc-qf__dot {
+  background: #fff;
+}
+.st-tickets .sc-qf__btn.is-on .sc-qf__n {
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+  color: #fff;
+}
+[dir='rtl'] .st-tickets .sc-qf__btn {
+  padding: 0 8px 0 4px;
+}
+/* stay on the heading line at every desktop width (reverses the 1360px wrap) */
+@container (max-width: 1360px) {
+  .st-tickets .sc-side .sc-card__head {
+    flex-wrap: nowrap;
+    height: 30px;
+  }
+  .st-tickets .sc-qf {
+    order: 0;
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 900px) {
+  .st-tickets .sc-side .sc-card__head {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .st-tickets .sc-qf {
+    order: 3;
+    flex: 1 1 100%;
+  }
+}
+/* Create Support Ticket in the active green look: the brand gradient over the whole card, white text,
+   a see-through icon tile, a mint ring and soft glow; its Create ticket button turns white with green text. */
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary,
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary:hover:not(:disabled) {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow:
+    0 0 0 1.5px #03ad86,
+    0 0 14px rgba(3, 173, 134, 0.35);
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary .sc-contact__title,
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary .sc-contact__desc {
+  color: #fff;
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary .sc-contact__desc {
+  opacity: 0.88;
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary .sc-contact__icon {
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary .sc-contact__cta {
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(1, 29, 50, 0.18);
+  color: #0b6e58;
+}
+/* 14 Dec 2026, Heeba: the four options are title-only cards (description as the tooltip), 44px high
+   with a 30px icon tile; Create Support Ticket keeps the green look with a white arrow. */
+.st-tickets .sc-contacts-bare .sc-contact--tile {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 12px 0 7px;
+  gap: 10px;
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile .sc-contact__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile .sc-contact__icon svg {
+  width: 16px;
+  height: 16px;
+}
+.st-tickets .sc-contacts-bare .sc-contact__title {
+  font-size: 13.5px;
+}
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary .sc-contact__chev {
+  color: #fff;
+}
+[dir='rtl'] .st-tickets .sc-contacts-bare .sc-contact--tile {
+  padding: 0 7px 0 12px;
+}
+/* 14 Dec 2026, Heeba: the cards' top edges and shadows were cut: the page box clips its content
+   (overflow hidden) and the cards touched its edges. A small inner margin keeps every outline,
+   ring and shadow inside it. */
+.st-tickets .sc-root.sc-stack {
+  padding: 4px 4px 8px;
+  box-sizing: border-box;
+}
+/* 14 Dec 2026, Heeba: the four options sit over the tickets table and are exactly as wide as it (left
+   column, 75%); Popular Help Topics takes the whole right column from the top. */
+.st-tickets .sc-body > .sc-left {
+  flex: 0 0 calc(75% - 4px);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.st-tickets .sc-left > .sc-side {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+.st-tickets .sc-left .sc-contact--tile .sc-contact__title {
+  font-size: 13px;
+}
+@container (max-width: 1180px) {
+  .st-tickets .sc-body > .sc-left {
+    flex-basis: calc(68% - 4px);
+  }
+}
+@media (max-width: 900px) {
+  .st-tickets .sc-body > .sc-left {
+    flex: none;
+  }
+  .st-tickets .sc-left > .sc-side {
+    flex: 0 0 520px;
+  }
+}
+/* 14 Dec 2026, Heeba: the inner margin pushed the page 4px lower than the other pages (18px under the
+   header search instead of Tracking's 14px): pull the box up by the same 4px, so the cards start where
+   every other page starts and their outlines still have room. */
+.st-tickets .sc-root.sc-stack {
+  margin-top: -4px;
+}
+/* 14 Dec 2026, Heeba: less room under the help search; the topic list starts 8px under it. */
+.st-tickets .sc-topics-card .sc-searchbox {
+  margin-bottom: -4px;
+}
+/* 14 Dec 2026, Heeba: the tickets table takes the Reports / Manage table look. It is a real <table>, so
+   the shared heading row (shared/table-head.css: mint fill and ring, rounded ends, green dividers,
+   12px bold) applies as on those pages; the heading stays fixed while the rows scroll under it. Rows as
+   Manage's module tables: 30.5px, a light 1px ring with 8px rounded ends, 2px apart, regular 12px text
+   in the cell ink, the light green hover. Unread rows keep the dot and the bold ID and subject. */
+.st-tickets .sc-tbl {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.st-tickets .sc-tbl > table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  margin-top: -2px;
+}
+.st-tickets .sc-tbl col.sc-tc-id { width: 104px; }
+.st-tickets .sc-tbl col.sc-tc-pr { width: 108px; }
+.st-tickets .sc-tbl col.sc-tc-st { width: 128px; }
+.st-tickets .sc-tbl col.sc-tc-upd { width: 100px; }
+.st-tickets .sc-tbl thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 32px;
+  padding-block: 0 !important;
+  text-align: start;
+}
+.st-tickets .sc-tbl td {
+  --sc-row-line: var(--stx-ln-eef0f2, #eef0f2);
+  display: table-cell;
+  height: 30.5px;
+  padding: 0 12px;
+  vertical-align: middle;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow:
+    inset 0 1px 0 var(--sc-row-line),
+    inset 0 -1px 0 var(--sc-row-line);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+.st-tickets .sc-tbl td:first-child {
+  border-radius: 8px 0 0 8px;
+  box-shadow:
+    inset 1px 1px 0 var(--sc-row-line),
+    inset 0 -1px 0 var(--sc-row-line);
+}
+.st-tickets .sc-tbl td:last-child {
+  border-radius: 0 8px 8px 0;
+  box-shadow:
+    inset -1px 1px 0 var(--sc-row-line),
+    inset 0 -1px 0 var(--sc-row-line);
+}
+[dir='rtl'] .st-tickets .sc-tbl td:first-child {
+  border-radius: 0 8px 8px 0;
+  box-shadow:
+    inset -1px 1px 0 var(--sc-row-line),
+    inset 0 -1px 0 var(--sc-row-line);
+}
+[dir='rtl'] .st-tickets .sc-tbl td:last-child {
+  border-radius: 8px 0 0 8px;
+  box-shadow:
+    inset 1px 1px 0 var(--sc-row-line),
+    inset 0 -1px 0 var(--sc-row-line);
+}
+.st-tickets .sc-tbl td:only-child {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--sc-row-line);
+}
+.st-tickets .sc-tbl__row {
+  cursor: pointer;
+  outline: none;
+}
+.st-tickets .sc-tbl__row:is(:hover, :focus-visible) td {
+  background: var(--stx-bg-e6f5ef, #e6f5ef);
+}
+.st-tickets .sc-tbl__row:focus-visible td {
+  --sc-row-line: #03ad86;
+}
+.st-tickets .sc-tbl td.sc-tk-id .tr-dot {
+  display: inline-block;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+.st-tickets .sc-tbl td:is(.sc-tk-id, .sc-tk-sub) {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+}
+.st-tickets .sc-tbl__row.is-unread td:is(.sc-tk-id, .sc-tk-sub) {
+  font-weight: 700;
+  color: var(--stx-fg-011d32, #011d32);
+}
+.st-tickets .sc-tbl td.sc-tk-st .tr-pill {
+  vertical-align: middle;
+}
+.st-tickets .sc-tbl td.sc-tk-upd {
+  font-size: 12px;
+  color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .sc-tbl .sc-tbl__msg td {
+  height: 48px;
+  text-align: center;
+  white-space: normal;
+  color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .sc-tbl .sc-tbl__msg td.is-error {
+  color: var(--stx-fg-c92a2a, #c92a2a);
+}
+@container (max-width: 1180px) {
+  .st-tickets .sc-tbl col.sc-tc-id { width: 92px; }
+  .st-tickets .sc-tbl col.sc-tc-pr { width: 92px; }
+  .st-tickets .sc-tbl col.sc-tc-st { width: 118px; }
+  .st-tickets .sc-tbl col.sc-tc-upd { width: 84px; }
+}
+@container (max-width: 520px) {
+  .st-tickets .sc-tbl col.sc-tc-pr { width: 0; }
+  .st-tickets .sc-tbl :is(th, td).sc-tk-pr { display: none; }
+}
+/* 14 Dec 2026, Heeba: the active Create card looked taller than the other three: its green ring is now
+   inside the card (as the others' grey ring) and the glow is tighter, so all four line up. */
+.st-tickets .sc-contacts-bare .sc-contact--tile.is-primary {
+  box-shadow:
+    inset 0 0 0 1.5px #03ad86,
+    0 2px 8px rgba(3, 173, 134, 0.22);
+}
+/* 14 Dec 2026, Heeba: the column headings centred, as the other modules' table headings; the
+   contents stay start-aligned. */
+.st-tickets .sc-tbl thead th {
+  text-align: center !important;
+}
+/* 14 Dec 2026, Heeba: quick filters for the two new statuses, in their pill colours. */
+.st-tickets .sc-qf__btn.tone-awaiting-response { --qf-dot: #e8590c; --qf-fg: var(--stx-fg-d9480f, #d9480f); --qf-grad: linear-gradient(90deg, #e8590c 0%, #ff922b 100%); --qf-ring: #ffc078; }
+.st-tickets .sc-qf__btn.tone-visit-scheduled { --qf-dot: #6741d9; --qf-fg: var(--stx-fg-6741d9, #6741d9); --qf-grad: linear-gradient(90deg, #6741d9 0%, #9775fa 100%); --qf-ring: #c4b5fd; }
+.st-tickets .sc-qf {
+  gap: 4px;
+}
+/* the Status column fits the longest pill ("Awaiting response") */
+.st-tickets .sc-tbl col.sc-tc-st { width: 150px; }
+@container (max-width: 1180px) {
+  .st-tickets .sc-tbl col.sc-tc-st { width: 146px; }
+}
+/* 14 Dec 2026, Heeba: smaller filter text so all seven show their full names on the heading line
+   (10.5px text, tighter inside spacing, 16px count). */
+.st-tickets .sc-qf__btn {
+  height: 24px;
+  padding: 0 3px 0 7px;
+  gap: 4px;
+  font-size: 10.5px;
+}
+.st-tickets .sc-qf__n {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+/* ---------------------------------------------------------------- contact options in the header (14 Dec 2026, Heeba)
+   Call, Live chat and Email as 26px icon buttons (Tracking's mint look) and Create ticket as the brand
+   gradient button, in the IoTIFY header's right slot; the row of four tiles is gone, so the tickets
+   table and Popular Help Topics start at the same top line. */
+.st-tickets.sc-hdr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+}
+.st-tickets.sc-hdr .sc-hdr__icon {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--stx-bg-e8f5ef, #e8f5ef);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-a9d8c3, #a9d8c3);
+  color: #0e7f5e;
+  cursor: pointer;
+}
+.st-tickets.sc-hdr .sc-hdr__icon:hover {
+  background: var(--stx-bg-d9f0e6, #d9f0e6);
+}
+.st-tickets.sc-hdr .sc-hdr__icon:focus-visible,
+.st-tickets.sc-hdr .sc-hdr__create:focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: 2px;
+}
+.st-tickets.sc-hdr .sc-hdr__create {
+  height: 26px;
+  margin-inline-start: 2px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(90deg, #0e7f5e, #03ad86);
+  box-shadow: 0 2px 6px rgba(3, 173, 134, 0.3);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.st-tickets.sc-hdr .sc-hdr__create:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.st-tickets.sc-hdr .sc-hdr__create:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* 14 Dec 2026, Heeba: Create ticket takes the app's applied (active) button look: brand gradient with the
+   1.5px mint ring and soft glow (as an open / applied filter button). */
+.st-tickets.sc-hdr .sc-hdr__create {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow:
+    0 0 0 1.5px #03ad86,
+    0 0 10px rgba(3, 173, 134, 0.45);
+}
+
+/* Live Chat window (14 Dec 2026, Heeba): docked bottom-right, mint header like the table headings,
+   own messages in the theme gradient. LiveChat.tsx. */
+.st-tickets .lc {
+  position: fixed;
+  inset-inline-end: 20px;
+  bottom: 20px;
+  z-index: 1002;
+  width: 360px;
+  height: min(520px, calc(100vh - 110px));
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--stx-bg-ffffff, #fff);
+  color: var(--stx-fg-011d32, #011d32);
+  font-family: 'Instrument Sans', sans-serif;
+  box-shadow: 0 12px 32px rgba(1, 29, 50, 0.22), 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .lc.is-min { height: auto; width: 280px; }
+.st-tickets .lc button, .st-tickets .lc textarea { font-family: inherit; }
+.st-tickets .lc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  background: color-mix(in srgb, var(--brand-mint, #03ad86) 26%, var(--surface, #fff));
+  flex: none;
+}
+.st-tickets .lc.is-min .lc-head { cursor: pointer; }
+.st-tickets .lc-tile {
+  width: 28px; height: 28px; flex: none;
+  border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff;
+  background: linear-gradient(90deg, #009863, #005965);
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+.st-tickets .lc-titles { flex: 1; min-width: 0; }
+.st-tickets .lc-titles > div:first-child { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-tickets .lc-titles > div:last-child { font-size: 11px; color: var(--stx-fg-3d4a5c, #3d4a5c); }
+.st-tickets .lc-hbtn {
+  width: 24px; height: 24px; flex: none;
+  border: 0; border-radius: 7px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: 0 2px 6px rgba(1, 29, 50, 0.16), 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .lc-hbtn:hover { background: var(--stx-bg-f5f7f9, #f5f7f9); }
+.st-tickets .lc-badge {
+  min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700; color: #fff;
+  background: linear-gradient(90deg, #009863, #005965);
+  flex: none;
+}
+.st-tickets .lc-msgs {
+  flex: 1; min-height: 0; overflow-y: auto;
+  background: var(--stx-bg-f9f9fb, #f9f9fb);
+}
+.st-tickets .lc-msgs { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.st-tickets .lc-empty { padding: 24px 16px; text-align: center; font-size: 12px; color: var(--stx-fg-748093, #748093); }
+  width: 100%;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border: 0; border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+  background: var(--stx-bg-ffffff, #fff);
+  color: inherit; text-align: start; cursor: pointer;
+}
+  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #0e7f5e;
+  background: color-mix(in srgb, var(--brand-mint, #03ad86) 22%, var(--surface, #fff));
+}
+.st-tickets .lc-msg { max-width: 82%; align-self: flex-start; display: flex; flex-direction: column; gap: 3px; }
+.st-tickets .lc-msg.is-mine { align-self: flex-end; align-items: flex-end; }
+.st-tickets .lc-msg__who { font-size: 11px; font-weight: 600; color: var(--stx-fg-3d4a5c, #3d4a5c); }
+.st-tickets .lc-bubble {
+  padding: 8px 11px;
+  border-radius: 12px 12px 12px 4px;
+  font-size: 12.5px; line-height: 1.45; font-weight: 400;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .lc-msg.is-mine .lc-bubble {
+  border-radius: 12px 12px 4px 12px;
+  color: #fff;
+  background: linear-gradient(90deg, #009863, #005965);
+  box-shadow: none;
+}
+.st-tickets .lc-msg__meta { font-size: 10.5px; color: var(--stx-fg-748093, #748093); }
+.st-tickets .lc-err {
+  flex: none; padding: 6px 12px;
+  font-size: 11.5px; color: #c92a2a;
+  background: var(--stx-bg-fff5f5, #fff5f5);
+}
+.st-tickets .lc-compose {
+  flex: none; display: flex; align-items: flex-end; gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+  background: var(--stx-bg-ffffff, #fff);
+}
+.st-tickets .lc-compose textarea {
+  flex: 1; resize: none;
+  min-height: 34px; max-height: 96px;
+  padding: 7px 10px; box-sizing: border-box;
+  border: 1px solid var(--stx-ln-dfe3e8, #dfe3e8); border-radius: 8px;
+  font-size: 12.5px; color: inherit;
+  background: var(--stx-bg-ffffff, #fff);
+  outline: none;
+}
+.st-tickets .lc-compose textarea:focus { border-color: #03ad86; }
+.st-tickets .lc-send {
+  width: 34px; height: 34px; flex: none;
+  border: 0; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; cursor: pointer;
+  background: linear-gradient(90deg, #009863, #005965);
+  box-shadow: 0 0 0 1.5px #03ad86;
+}
+.st-tickets .lc-send:disabled { opacity: 0.5; cursor: default; }
+.st-tickets .lc-ro { flex: none; padding: 10px 12px; font-size: 11.5px; color: var(--stx-fg-748093, #748093); border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
+[dir='rtl'] .st-tickets .lc-send svg, [dir='rtl'] .st-tickets .lc-hbtn svg { transform: scaleX(-1); }

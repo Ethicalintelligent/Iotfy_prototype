@@ -10,7 +10,7 @@ export const en = {
     from: 'Effective From',
   },
   plural: 'fuel prices',
-  search: 'Search region or price...',
+  search: 'Search region, fuel type or price...',
   note: "Saudi Arabia only · average price per litre by region. A vehicle's own price in Manage › Vehicle overrides these.",
   add: 'Add Fuel Price',
   viewTitle: 'View fuel price',
