@@ -46,6 +46,7 @@ export const en = {
     atAlert: 'At alert time · {{time}}',
     speed: 'Speed',
     todayDistance: "Today's distance",
+    dayDistance: "Day's distance",
     operatorInfo: 'Operator Info',
     operatorName: 'Operator name',
     id: 'ID',
@@ -137,7 +138,7 @@ export const en = {
   type: {
     OVERSPEED: 'Overspeed',
     HARSH_BRAKING: 'Harsh braking',
-    HARSH_ACCELERATION: 'Harsh driving',
+    HARSH_ACCELERATION: 'Harsh acceleration',
     HARSH_CORNERING: 'Harsh cornering',
     IDLE: 'Idle',
     GEOFENCE_ENTER: 'Geofence entry',

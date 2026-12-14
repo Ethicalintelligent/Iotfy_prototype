@@ -17,6 +17,7 @@ import {
 } from './pages/mvts/PartnerAdmin';
 import MvtsCompany, { CTX_MODS } from './pages/mvts/CompanyContext';
 import { coById, setPartner, useMvts } from './pages/mvts/data/store';
+import { RealDevicesFeed } from './pages/mvts/RealDevicesFeed';
 import { partnerRoleLabel } from './pages/partnerRoles';
 
 const SECTIONS = [
@@ -163,6 +164,8 @@ export function App() {
       userMenu={<UserMenu />}
       banner={<SupportBanner />}
     >
+      {/* The partner's real devices for the MVTS screens (bug sheet #10 / #11, 12 Dec 2026). */}
+      <RealDevicesFeed dealer={auth.account ?? ''} />
       <Routes>
         <Route path="/mvts-dashboard" element={<MvtsDashboard />} />
         <Route path="/mvts-fleet" element={<MvtsFleet />} />

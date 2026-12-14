@@ -5,7 +5,9 @@
 // its stock (Partner Portal, owner_dealer_id), assigns it to one of its companies (company_id), and
 // the partner or company installs it on a vehicle (asset_id).
 //   Manufacturer / Device Model  Hardware Catalogue (core.device_manufacturer / core.device_model)
-//   Product                      Product Tree: products the model is associated with (product_devices)
+//   Product                      Product Tree: products the model is associated with (product_devices);
+//                                optional (bug sheet 12 Dec 2026): a newly bought device can be
+//                                registered before it is configured for a product, and set later
 //   Partner                      Partners with that product assigned (Active / Trial), or none:
 //                                unassigned EIT stock (migration 028), allocated later from here or
 //                                from Partners › Allocated Inventory › Allocate Device
@@ -347,10 +349,10 @@ export function DeviceForm({
     .map((n) => ({ value: n.id, label: n.name ?? n.id }))
     .sort((a, b) => a.label.localeCompare(b.label));
   // Partners that may sell the product: Active / Trial assignments plus the products they include,
-  // the same rule the Partner Portal uses (rules.dealerProducts).
+  // the same rule the Partner Portal uses (rules.dealerProducts). No product yet: any partner.
   const assigned = new Set(
     (dealers.data ?? [])
-      .filter((x) => !!product && !!rules?.dealerProducts(x.id)?.has(product))
+      .filter((x) => !product || !!rules?.dealerProducts(x.id)?.has(product))
       .map((x) => x.id),
   );
   // Only Active partners receive stock; the device's current partner stays listed.
@@ -376,8 +378,8 @@ export function DeviceForm({
     if (taken) problems.imei = `IMEI ${im} is already registered.`;
   }
   if (serial.trim().length > 60) problems.serial = 'At most 60 characters.';
-  if (!product) problems.product = 'Choose the product.';
-  else if (!productIds.has(product))
+  // Product is optional: a device can be registered before it is configured for a product.
+  if (product && !productIds.has(product))
     problems.product = 'This model is not associated with the product in the Hardware Catalogue.';
   // No partner = unassigned EIT stock, unless a company already has the unit.
   if (!partner && locked) problems.partner = 'Choose the partner.';
@@ -402,7 +404,7 @@ export function DeviceForm({
         model_id: Number(model),
         model: m?.name ?? null,
         protocol: m?.protocol_code || device?.protocol || 'GENERIC',
-        product_id: product,
+        product_id: product || null,
         owner_dealer_id: partner || null,
         updated_at: new Date().toISOString(),
       };
@@ -558,16 +560,16 @@ export function DeviceForm({
           />
           <SelectField
             label="Product"
-            required
             value={product}
             placeholder={
               model
                 ? productOptions.length
-                  ? 'Choose…'
-                  : 'No product uses this model'
+                  ? 'Not set (configure later)'
+                  : 'Not set (no product uses this model yet)'
                 : 'Choose the model first'
             }
             options={productOptions}
+            hint="Optional. Leave it empty for a newly bought device and set it later with Edit."
             error={err('product')}
             onChange={(v) => {
               setProduct(v);
@@ -601,8 +603,8 @@ export function DeviceForm({
         </FieldGrid>
         {model && !productOptions.length && (
           <Note tone="amber">
-            This model is not associated with any product yet. Associate it in the Hardware
-            Catalogue first.
+            This model is not associated with any product yet. You can register the device now and
+            set its product later, once the model is associated in the Hardware Catalogue.
           </Note>
         )}
         {isNew && (

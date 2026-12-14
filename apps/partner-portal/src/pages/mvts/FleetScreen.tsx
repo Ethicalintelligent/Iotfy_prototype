@@ -1,12 +1,16 @@
 // MVTS - Configuration (28) › Partner portal › Fleet (the design's cdFleetView + cdMonView), as React.
 // One cross-company list of vehicles, devices and SIMs. Read-only; rows open inside the company.
+// Devices are the partner's real devices from Neon (Device inventory's rows; bug sheet #10 / #11,
+// 12 Dec 2026); vehicles and SIMs are still the design's demo data.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   coById,
-  devices,
+  demoDevices,
   nt,
+  partnerDevices,
+  realOnlyCos,
   scope,
   useMvts,
   vehicles,
@@ -49,8 +53,9 @@ export default function FleetScreen() {
   const navigate = useNavigate();
 
   const cos = scope(s).filter((c) => c.status !== 'Draft');
-  const devs = devices(s);
-  const vrows = vehicles(s, cos, devs);
+  const devs = partnerDevices(s);
+  // The demo vehicles keep their demo devices (their IMEIs) for their reporting status.
+  const vrows = vehicles(s, cos, demoDevices(s));
   const srows = cos.flatMap((c) =>
     ((s.rows[c.id] || {}).sim || []).map((r) => ({
       c,
@@ -60,7 +65,7 @@ export default function FleetScreen() {
   );
   const tabs: [Tab, string, number][] = [
     ['veh', 'Vehicles', vrows.length],
-    ['dev', 'Devices', devs.filter((d) => cos.some((c) => c.id === d.co)).length],
+    ['dev', 'Devices', devs.length],
     ['sim', 'SIMs', srows.length],
   ];
 
@@ -101,7 +106,6 @@ export default function FleetScreen() {
           devSel={devSel}
           setDevSel={setDevSel}
           onExport={() => {
-            const ids = cos.map((c) => c.id);
             const n = downloadCsv(
               'devices',
               [
@@ -115,19 +119,17 @@ export default function FleetScreen() {
                 'Status',
                 'Connectivity',
               ],
-              s.CM.dev
-                .filter((x: any) => !x.del && ids.includes(x.co))
-                .map((x: any) => [
-                  coById(s, x.co)?.n || '',
-                  x.imei,
-                  x.name,
-                  x.make,
-                  x.model,
-                  (s.CM.pub.sol[x.sol] || {}).n || '',
-                  x.plate,
-                  x.status,
-                  nt(s, x),
-                ]),
+              devs.map((x) => [
+                coById(s, x.co)?.n || x.coName || '',
+                x.imei,
+                x.name,
+                x.make,
+                x.model,
+                (s.CM.pub.sol[x.sol] || {}).n || '',
+                x.plate,
+                x.status,
+                nt(s, x),
+              ]),
             );
             showToast('Exported ' + n + ' rows');
           }}
@@ -310,7 +312,11 @@ function Monitor(p: {
   const { s, f } = p;
   const cos = scope(s).filter((c) => c.status !== 'Draft');
   const ids = cos.map((c) => c.id);
-  const all = devices(s).filter((d) => ids.includes(d.co));
+  const all = partnerDevices(s);
+  const coOpts: [string, string][] = [
+    ...cos.map((c): [string, string] => [c.id, c.n]),
+    ...realOnlyCos(s).map((c): [string, string] => [c.id, c.n]),
+  ];
   const tabs = (
     <div className="tabs">
       {(
@@ -414,12 +420,7 @@ function Monitor(p: {
         <div className="chead">
           <h3>{p.tab === 'nt' ? 'Devices not transmitting' : 'Devices across customers'}</h3>
           <span className="sp" />
-          <PhSelect
-            value={f.co}
-            onChange={set('co')}
-            empty="All companies"
-            opts={cos.map((c) => [c.id, c.n])}
-          />
+          <PhSelect value={f.co} onChange={set('co')} empty="All companies" opts={coOpts} />
           <PhSelect
             value={f.sol}
             onChange={set('sol')}
@@ -430,7 +431,7 @@ function Monitor(p: {
             value={f.make}
             onChange={set('make')}
             empty="All device types"
-            opts={[...new Set(all.map((d) => d.make))].map((m) => [m, m])}
+            opts={[...new Set(all.map((d) => d.make).filter(Boolean))].map((m) => [m, m])}
           />
           <PhSelect
             value={f.st}
@@ -463,7 +464,8 @@ function Monitor(p: {
           <DevTable s={s} list={list} sel={p.devSel} setSel={p.setDevSel} />
         </div>
         <div className="hint" style={{ padding: '0 12px 12px' }}>
-          Read-only. Devices are added and managed by each customer. Not transmitting = no data for
+          Read-only. Your devices with customers, from the database: allocated by the Platform Admin
+          and assigned in Device inventory, or added by the customer. Not transmitting = no data for
           more than 24 hours.
         </div>
       </div>
@@ -501,7 +503,7 @@ function DevTable(p: {
               const open = p.sel === d.id;
               const row = (
                 <tr className={open ? 'cmon' : ''} key={d.id}>
-                  <td>{coById(s, d.co)?.n || d.co}</td>
+                  <td>{coById(s, d.co)?.n || d.coName || d.co}</td>
                   <td className="key">{d.imei}</td>
                   <td>{d.name}</td>
                   <td>

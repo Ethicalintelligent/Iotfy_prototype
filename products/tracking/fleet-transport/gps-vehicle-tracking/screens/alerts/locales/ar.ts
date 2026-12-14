@@ -49,6 +49,7 @@ export const ar: Translation<typeof en> = {
     atAlert: 'وقت التنبيه · {{time}}',
     speed: 'السرعة',
     todayDistance: 'مسافة اليوم',
+    dayDistance: 'مسافة ذلك اليوم',
     operatorInfo: 'معلومات المشغل',
     operatorName: 'اسم المشغل',
     id: 'المعرّف',
@@ -139,7 +140,7 @@ export const ar: Translation<typeof en> = {
   type: {
     OVERSPEED: 'تجاوز السرعة',
     HARSH_BRAKING: 'فرملة حادة',
-    HARSH_ACCELERATION: 'قيادة عنيفة',
+    HARSH_ACCELERATION: 'تسارع حاد',
     HARSH_CORNERING: 'انعطاف حاد',
     IDLE: 'خامل',
     GEOFENCE_ENTER: 'دخول السياج الجغرافي',

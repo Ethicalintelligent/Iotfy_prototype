@@ -100,7 +100,20 @@ function zip(files: { name: string; data: Uint8Array }[]): Uint8Array {
   return out;
 }
 
-export function buildXlsx(title: string, header: string[], rows: string[][]): Uint8Array {
+/** The EIT logo picture placed in the Excel export's brand row (bug #35): PNG bytes and size in px. */
+export interface XlsxLogo {
+  png: Uint8Array;
+  width: number;
+  height: number;
+}
+const EMU = 9525; // English Metric Units per pixel
+
+export function buildXlsx(
+  title: string,
+  header: string[],
+  rows: string[][],
+  logo: XlsxLogo | null = null,
+): Uint8Array {
   // 2 branding rows above the data: row 1 = EIT Smart Track, row 2 = title + date.
   const BRAND_ROW = 1; // 1-based row of "EIT Smart Track"
   const META_ROW = 2;  // 1-based row of title + date
@@ -110,11 +123,18 @@ export function buildXlsx(title: string, header: string[], rows: string[][]): Ui
   const widths = Array.from({ length: n }, (_, i) =>
     Math.min(60, Math.max(8, ...all.map((r) => (r[i] ?? '').length + 2))),
   );
+  // Bug #35 (Jameel, 12 Dec 2026): with a logo, column A is at least wide enough for it and the
+  // brand text moves to B; the blue band spans every column.
+  if (logo && n) widths[0] = Math.max(widths[0]!, Math.ceil((logo.width + 16) / 7));
+  const bandCols = Math.max(n, logo ? 2 : 1);
   const cell = (v: string, ref: string, style: number) =>
     `<c r="${ref}" t="inlineStr"${style ? ` s="${style}"` : ''}><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
   // Branding rows (style 2 = EIT blue bold white, style 3 = meta italic)
-  const brandRow = `<row r="${BRAND_ROW}">${cell('EIT Smart Track', `A${BRAND_ROW}`, 2)}</row>`;
-  const metaRow = `<row r="${META_ROW}">${cell(title, `A${META_ROW}`, 3)}${cell(t('grid.generated', { date: today() }), `${colName(Math.max(n - 1, 0))}${META_ROW}`, 3)}</row>`;
+  const brandText = logo ? 1 : 0;
+  const brandRow = `<row r="${BRAND_ROW}"${logo ? ' ht="30" customHeight="1"' : ''}>${Array.from({ length: bandCols }, (_, ci) => cell(ci === brandText ? 'EIT Smart Track' : '', `${colName(ci)}${BRAND_ROW}`, 2)).join('')}</row>`;
+  // Bug #35: the export's date AND time, and the number of records, beside the report title.
+  const meta = `${t('grid.generated', { date: localStamp() })} · ${rows.length === 1 ? t('grid.record', { n: 1 }) : t('grid.records', { n: rows.length.toLocaleString() })}`;
+  const metaRow = `<row r="${META_ROW}">${cell(title, `A${META_ROW}`, 3)}${cell(meta, `${colName(Math.max(n - 1, 1))}${META_ROW}`, 3)}</row>`;
   const data = all
     .map(
       (r, ri) => {
@@ -125,23 +145,26 @@ export function buildXlsx(title: string, header: string[], rows: string[][]): Ui
     .join('');
   const headerRef = `A${DATA_START}:${colName(Math.max(n - 1, 0))}${all.length + DATA_START - 1}`;
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetViews><sheetView workbookViewId="0"><pane ySplit="${DATA_START}" topLeftCell="A${DATA_START + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
 <cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${brandRow}${metaRow}${data}</sheetData>
 ${n ? `<autoFilter ref="${headerRef}"/>` : ''}
+${logo ? '<drawing r:id="rId1"/>' : ''}
 </worksheet>`;
   const name = xml(sheetName(title));
-  const files: [string, string][] = [
+  const files: [string, string | Uint8Array][] = [
     [
       '[Content_Types].xml',
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
 <Default Extension="xml" ContentType="application/xml"/>
+${logo ? '<Default Extension="png" ContentType="image/png"/>' : ''}
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
 <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
 <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+${logo ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
 </Types>`,
     ],
     [
@@ -197,8 +220,42 @@ ${n ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" 
     ],
     ['xl/worksheets/sheet1.xml', sheet],
   ];
+  if (logo) {
+    const cx = logo.width * EMU;
+    const cy = logo.height * EMU;
+    files.push(
+      [
+        'xl/worksheets/_rels/sheet1.xml.rels',
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`,
+      ],
+      [
+        'xl/drawings/drawing1.xml',
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>${6 * EMU}</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>${3 * EMU}</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/>
+<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="EIT logo" descr="EIT"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
+<xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>
+<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>
+<xdr:clientData/></xdr:oneCellAnchor>
+</xdr:wsDr>`,
+      ],
+      [
+        'xl/drawings/_rels/drawing1.xml.rels',
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>
+</Relationships>`,
+      ],
+      ['xl/media/image1.png', logo.png],
+    );
+  }
   const enc = new TextEncoder();
-  return zip(files.map(([name, text]) => ({ name, data: enc.encode(text) })));
+  return zip(
+    files.map(([name, data]) => ({ name, data: typeof data === 'string' ? enc.encode(data) : data })),
+  );
 }
 
 function download(blob: Blob, name: string) {
@@ -211,18 +268,51 @@ function download(blob: Blob, name: string) {
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 const today = () => new Date().toISOString().slice(0, 10);
 
+/**
+ * Bug #35: the EIT logo (the PDF export's) as a PNG for the Excel brand row, on a white badge so it
+ * reads on the blue band. Null if the browser cannot draw it; the export then has no picture.
+ */
+async function logoPng(): Promise<XlsxLogo | null> {
+  try {
+    const h = 26;
+    const w = Math.round((h * 319) / 166);
+    const pad = 4;
+    const width = w + pad * 2;
+    const height = h + pad * 2;
+    const img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EIT_LOGO_SVG)}`;
+    await img.decode();
+    const scale = 3; // sharp when Excel zooms in
+    const c = document.createElement('canvas');
+    c.width = width * scale;
+    c.height = height * scale;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    g.scale(scale, scale);
+    g.fillStyle = '#FFFFFF';
+    g.beginPath();
+    g.roundRect(0, 0, width, height, 4);
+    g.fill();
+    g.drawImage(img, pad, pad, w, h);
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'));
+    return blob ? { png: new Uint8Array(await blob.arrayBuffer()), width, height } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function exportExcel<R>(title: string, cols: Col<R>[], rows: R[]) {
-  const bytes = buildXlsx(
-    title,
-    cols.map((c) => c.label),
-    rows.map((r) => cols.map((c) => c.value(r))),
-  );
-  download(
+  const header = cols.map((c) => c.label);
+  const data = rows.map((r) => cols.map((c) => c.value(r)));
+  void logoPng().then((logo) => {
+    const bytes = buildXlsx(title, header, data, logo);
+    download(
     new Blob([bytes as BlobPart], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     }),
     `${slug(title)}-${today()}.xlsx`,
-  );
+    );
+  });
 }
 
 export function exportCsv<R>(title: string, cols: Col<R>[], rows: R[]) {

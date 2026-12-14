@@ -4,6 +4,7 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Loading } from '@iotify/ui';
 import type { ScreenContext } from '@iotify/app-kit';
+import { useCompanyNoTransmit } from './shared/noTransmit';
 
 const LOADERS: Record<string, () => Promise<{ default: ComponentType<ScreenContext> }>> = {
   dash: () => import('./dash/Screen'),
@@ -26,10 +27,16 @@ const cache: Record<string, ComponentType<ScreenContext>> = {};
 export function screenOf(key: string): ComponentType<ScreenContext> {
   if (cache[key]) return cache[key]!;
   const Lazy = lazy(LOADERS[key]!);
-  const Screen = (ctx: ScreenContext) => (
-    <Suspense fallback={<Loading>Loading…</Loading>}>
-      <Lazy {...ctx} />
-    </Suspense>
-  );
+  const Screen = (ctx: ScreenContext) => {
+    // Bug #58: the company's No Transmission threshold (Partner Portal) is in force before the page
+    // computes any vehicle status; a changed value (read again on each visit) re-opens the page with it.
+    const nt = useCompanyNoTransmit(ctx.companyId);
+    if (!nt.ready) return <Loading>Loading…</Loading>;
+    return (
+      <Suspense fallback={<Loading>Loading…</Loading>}>
+        <Lazy key={nt.minutes} {...ctx} />
+      </Suspense>
+    );
+  };
   return (cache[key] = Screen);
 }

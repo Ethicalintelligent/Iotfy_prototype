@@ -208,12 +208,15 @@ export function AlertFilters({
   value,
   vehicles,
   alertNames,
+  operators,
   onApply,
   onClose,
 }: {
   value: AlertFilter;
   vehicles: VehicleGroup[];
   alertNames: Item[];
+  /** Bug #70 (Jameel, 12 Dec 2026): the company's operators assigned to a vehicle (was empty). */
+  operators: Item[];
   onApply: (f: AlertFilter) => void;
   onClose: () => void;
 }) {
@@ -277,7 +280,10 @@ export function AlertFilters({
           aria-label={t('filter.operator')}
           value={draft.operator}
           onChange={(operator) => patch({ operator })}
-          options={[{ value: '', label: t('filter.allOperators') }]}
+          options={[
+            { value: '', label: t('filter.allOperators') },
+            ...operators.map((o) => ({ value: o.id, label: o.label })),
+          ]}
         />
       </div>
       <div className="td-afilter__row">

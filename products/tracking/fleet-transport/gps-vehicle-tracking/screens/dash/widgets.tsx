@@ -549,6 +549,9 @@ export function TimelineWidget({
   };
   const tone = Object.fromEntries(statuses.map((s) => [s.id, s.tone]));
   const name = Object.fromEntries(statuses.map((s) => [s.id, s.label]));
+  // UMAR sheet 09-12-26, #7: the segment's text shows at once on hover (the page's own tooltip) instead of the
+  // browser's title tooltip, which appears only after a delay.
+  const [tip, setTip] = useState<{ row: string; seg: number } | null>(null);
   const view = `${day}|${picker.value}`;
   const [paging, setPaging] = useState({ view: '', page: 0 });
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -684,18 +687,35 @@ export function TimelineWidget({
                     <small>{r.code}</small>
                   </span>
                 </span>
-                <div className="td-tl__track ">
+                <div className="td-tl__track " onMouseLeave={() => setTip(null)}>
                   {r.segments.map((s, i) => (
                     <i
                       key={i}
                       className={`tone-${tone[s.status]}`}
-                      title={`${name[s.status] ?? s.status} · ${hm(s.end - s.start)} (${clock(s.start)} – ${clock(s.end)})`}
+                      aria-label={`${name[s.status] ?? s.status} · ${hm(s.end - s.start)} (${clock(s.start)} – ${clock(s.end)})`}
+                      onMouseEnter={() => setTip({ row: r.id, seg: i })}
                       style={{
                         left: `${(s.start / 24) * 100}%`,
                         width: `${((s.end - s.start) / 24) * 100}%`,
                       }}
                     />
                   ))}
+                  {tip?.row === r.id &&
+                    (() => {
+                      const s = r.segments[tip.seg];
+                      if (!s) return null;
+                      const mid = ((s.start + s.end) / 2 / 24) * 100;
+                      return (
+                        <span
+                          className={`td-tl__tip${mid > 80 ? ' is-end' : mid < 20 ? ' is-start' : ''}`}
+                          style={{ left: `${mid}%` }}
+                          role="tooltip"
+                        >
+                          <b className={`tone-${tone[s.status]}`} />
+                          {`${name[s.status] ?? s.status} · ${hm(s.end - s.start)} (${clock(s.start)} – ${clock(s.end)})`}
+                        </span>
+                      );
+                    })()}
                 </div>
               </div>
             ))}

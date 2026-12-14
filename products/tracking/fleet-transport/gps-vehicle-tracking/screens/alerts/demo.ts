@@ -2,6 +2,7 @@
 // real vehicles from Neon: live positions (for the current status) and the alert history.
 // There is no table for positions or alerts yet, so this is demo data and labelled on screen
 // (root CLAUDE.md §8). Same rules, texts and numbers as the original generators.
+import { noTransmitMs, noTransmitText } from '../shared/noTransmit';
 
 /* ------------------------------------------------------------------ alert types */
 
@@ -31,7 +32,8 @@ const TYPES: AlertStyle[] = [
   },
   {
     id: 'HARSH_ACCELERATION',
-    label: 'Harsh driving',
+    // Bug #63 (Jameel, 12 Dec 2026): Alert Configuration's name (was "Harsh driving").
+    label: 'Harsh acceleration',
     icon: 'TriangleAlert',
     tone: 'orange',
     about: 'Sudden acceleration',
@@ -216,11 +218,45 @@ export function severityOf(v: string | null | undefined): Severity | null {
   return t && (SEVERITIES as readonly string[]).includes(t) ? (t as Severity) : null;
 }
 
+/**
+ * Bug #64 (Jameel, 12 Dec 2026): alert codes that are another name for one of the page's types.
+ * Alert Configuration's UNAUTHORIZED_USE is the "Operation Time" alert, so it is shown, filtered
+ * and given its severity as Operation time (it showed as "Unauthorized use").
+ */
+const TYPE_ALIASES: Record<string, string> = {
+  UNAUTHORIZED_USE: 'OPERATION_TIME',
+};
+/** The page's own alert type for an alert's code. */
+export const pageType = (type: string) => TYPE_ALIASES[type] ?? type;
+
+/** Abbreviations that keep their capitals when an all-caps description is put in sentence case. */
+const KEEP_CAPS = new Set(['GPS', 'SOS', 'SIM', 'ID', 'GSM', 'AC', 'IMEI', 'SLA', 'RPM', 'ECU', 'OBD', 'LLS', 'SMS', 'L']);
+
+/**
+ * Bug #69 (Jameel, 12 Dec 2026): every alert description in one format, sentence case, whatever
+ * sent it: a leading type tag that repeats the alert name ("STOP: Vehicle stopped …") is dropped,
+ * all-caps text ("VEHICLE WOKE UP") becomes "Vehicle woke up" (abbreviations and units kept), and
+ * spaces and a trailing full stop are tidied. Texts already in normal case keep their words.
+ */
+export function tidyDescription(text: string | null | undefined): string {
+  let s = (text ?? '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/^[A-Z][A-Z0-9_ ]{1,30}:\s+(?=\S)/, '');
+  if (/[A-Z]/.test(s) && !/[a-z]/.test(s))
+    s = s
+      .toLowerCase()
+      .replace(/[a-z]+/g, (w) => (KEEP_CAPS.has(w.toUpperCase()) ? w.toUpperCase() : w))
+      .replace(/\bkm\/h\b/gi, 'km/h');
+  s = s.replace(/\.$/, '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /** Neon alert_configs names that mean one of the page's alert types (other names match by label). */
 const CONFIG_ALIASES: Record<string, string> = {
   powercut: 'POWER_CUT',
   notransmission: 'DEVICE_OFFLINE',
   harshacceleration: 'HARSH_ACCELERATION',
+  optime: 'OPERATION_TIME',
+  unauthorizeduse: 'OPERATION_TIME',
   // Alert Configuration's fuel alert names (IT-0088) that differ from this page's.
   fuelsensordisconnected: 'FUEL_SENSOR_OFFLINE',
 };
@@ -249,6 +285,8 @@ const STATUS: Record<string, Status> = {
   never: { id: 'never', label: 'Yet to transmit', tone: 'gray' },
 };
 export const NEVER = STATUS.never!;
+/** A status by its id (moving, stopped, idle, overspeed, towed, offline, never). */
+export const statusById = (id: string): Status => STATUS[id] ?? NEVER;
 
 export interface Position {
   assetId: string;
@@ -260,7 +298,8 @@ export interface Position {
   ignition: boolean;
 }
 
-const STALE_MS = 30 * 60 * 1000;
+// Bug #58: the No Transmission threshold is the company's, from the Partner Portal (shared/noTransmit.ts).
+const STALE_MS_OF = () => noTransmitMs();
 const DEFAULT_LIMIT = 120;
 
 /**
@@ -268,12 +307,12 @@ const DEFAULT_LIMIT = 120;
  * report plus the No Transmission threshold. Shared by the status and the No Transmission alert,
  * so both follow the same threshold (12 Dec 2026).
  */
-export const noTransmitFrom = (p: Position): number => Date.parse(p.ts) + STALE_MS;
+export const noTransmitFrom = (p: Position): number => Date.parse(p.ts) + STALE_MS_OF();
 
-/** The original's status rule: no report in 30 min = No Transmit, then speed and ignition. */
+/** The status rule: no report within the company's No Transmission threshold = No Transmit, then speed and ignition. */
 export function statusOf(p: Position, now: number, limitKmh?: number | null): Status {
   const at = Date.parse(p.ts);
-  if (now - at > STALE_MS) return STATUS.offline!;
+  if (now - at > STALE_MS_OF()) return STATUS.offline!;
   const speed = p.speed ?? 0;
   const limit = limitKmh && limitKmh > 0 ? limitKmh : DEFAULT_LIMIT;
   if (speed >= 5) {
@@ -444,6 +483,6 @@ export function noTransmissionAlert(p: Position, now = Date.now()): DemoAlert | 
     lat: p.lat,
     lng: p.lng,
     speed: 0,
-    message: `No report for ${STALE_MS / 60_000} min: status changed to No transmit`,
+    message: `No report for ${noTransmitText()}: status changed to No transmit`,
   };
 }

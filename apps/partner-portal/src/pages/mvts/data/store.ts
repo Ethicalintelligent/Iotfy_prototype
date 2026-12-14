@@ -39,6 +39,10 @@ export interface Device {
   sol: string;
   warranty: string;
   last: number;
+  /** Company name for a real company that has no design company (co = 'r' + its core.company id). */
+  coName?: string;
+  /** true for a real core.device row (Neon), not the design's demo data. */
+  real?: boolean;
 }
 export interface State {
   CM: any;
@@ -274,7 +278,74 @@ function setVal(s: State, co: Company | undefined, k: string): number {
 }
 
 /* ---------- devices, vehicles, SIMs ---------- */
+/**
+ * The signed-in partner's real devices (core.device with its owner_dealer_id, the same rows as
+ * Devices › Device inventory), loaded by `RealDevicesFeed` (12 Dec 2026, Platform portal bug sheet
+ * #10 / #11). null = not signed in as a partner yet (the design's demo devices are used).
+ */
+export interface RealDevice {
+  dev: Omit<Device, 'co' | 'coName'>;
+  /** core.company id; null = in partner stock (not with a customer). */
+  companyId: number | null;
+  companyName: string;
+}
+let REAL: RealDevice[] | null = null;
+/** true once the signed-in partner's real devices are in use (Neon). */
+export const realLoaded = () => REAL != null;
+/** Hands the real devices to every MVTS screen (not saved in the browser). */
+export function setRealDevices(list: RealDevice[] | null) {
+  REAL = list;
+  state = { ...state };
+  subs.forEach((f) => f());
+}
+/** Real company id → design company id, for the design companies of the signed-in partner. */
+function pairs(s: State): Map<number, string> {
+  const m = new Map<number, string>();
+  for (const c of scope(s)) {
+    const r = realIdOf(c);
+    if (r != null) m.set(r, c.id);
+  }
+  return m;
+}
+/** Real devices with a customer: the design company when paired, else 'r' + the real company id. */
+function realDevices(s: State): Device[] {
+  const pair = pairs(s);
+  return (REAL ?? [])
+    .filter((x) => x.companyId != null)
+    .map((x) => {
+      const co = pair.get(x.companyId!);
+      return {
+        ...x.dev,
+        co: co ?? 'r' + x.companyId,
+        // A device without a product takes its design company's first solution.
+        sol: x.dev.sol || (co && coById(s, co)?.sol?.[0]) || '',
+        coName: x.companyName,
+        real: true,
+      };
+    });
+}
+/** Real companies of the partner with devices but no design company: id "r<n>", name. */
+export function realOnlyCos(s: State): { id: string; n: string }[] {
+  const seen = new Map<string, string>();
+  for (const d of realDevices(s)) if (d.co.startsWith('r')) seen.set(d.co, d.coName || d.co);
+  return [...seen].map(([id, n]) => ({ id, n }));
+}
+/** Every device of the partner's customers (real when signed in, else the design's demo devices). */
+export function partnerDevices(s: State): Device[] {
+  if (REAL) return realDevices(s);
+  const ids = scope(s)
+    .filter((c) => c.status !== 'Draft')
+    .map((c) => c.id);
+  return demoDevices(s).filter((d) => ids.includes(d.co));
+}
+/** Devices of the given companies (all companies when omitted): real when loaded, else demo. */
 export function devices(s: State, coIds?: string[]): Device[] {
+  if (!REAL) return demoDevices(s, coIds);
+  const list = realDevices(s);
+  return coIds ? list.filter((d) => coIds.includes(d.co)) : list;
+}
+/** The design's demo devices: still used to work out the demo vehicles' status (their IMEIs). */
+export function demoDevices(s: State, coIds?: string[]): Device[] {
   const ids: string[] = coIds ?? s.CM.cos.map((c: Company) => c.id);
   return ids.flatMap((cid) =>
     ((s.rows[cid] || {}).device || []).map((r, i) => {
@@ -352,7 +423,11 @@ export const plan = (s: State, co: Company) =>
   (co && s.CM.plans.find((p: any) => p.id === co.plan)) || null;
 export function usage(s: State, co: Company): Record<string, number> {
   const R = s.rows[co.id] || {};
-  return { veh: (R.vehicle || []).length, dev: (R.device || []).length, sim: (R.sim || []).length };
+  return {
+    veh: (R.vehicle || []).length,
+    dev: REAL ? devices(s, [co.id]).length : (R.device || []).length,
+    sim: (R.sim || []).length,
+  };
 }
 export function limit(s: State, co: Company, k: string): number | null {
   const p = plan(s, co);

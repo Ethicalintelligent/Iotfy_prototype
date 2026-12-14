@@ -1,12 +1,15 @@
 // Partner Companies: core.company rows with dealer_id = this partner, with their device counts
 // (activation and connectivity counted apart). Companies are managed by the partner in the
 // Partner Portal; here a company opens this partner's Devices tab filtered to it.
+// Add Company (bug sheet 12 Dec 2026): the Platform Admin can also create a company under this
+// partner (CompanyForm.tsx); it belongs to the partner and its Partner Admins manage it.
 import { useState } from 'react';
-import { Button, SearchInput, SelectField, StatusChip, Table } from '@iotify/ui';
+import { Button, SearchInput, SelectField, StatusChip, Table, useToast } from '@iotify/ui';
 import type { CompanyRow, DealersRow } from '@iotify/data';
 import { Toolbar, enumOptions } from '@iotify/app-kit';
 import { shortDate } from '../product-tree/stats';
 import { countDevices, type PartnerData } from './data';
+import { CompanyFormDrawer } from './CompanyForm';
 
 /** ACTIVE → Active */
 export const cap = (s: string | null | undefined) =>
@@ -26,6 +29,8 @@ export function CompaniesTab({
 }) {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
+  const [adding, setAdding] = useState(false);
+  const toast = useToast();
   const devices = data.devicesOf(dealer.id);
   const needle = q.trim().toLowerCase();
   const rows = data
@@ -48,6 +53,9 @@ export function CompaniesTab({
           placeholder="All statuses"
           options={enumOptions('company', 'status').map((o) => ({ ...o, label: cap(o.label) }))}
         />
+        <Button size="sm" variant="primary" icon="plus" onClick={() => setAdding(true)}>
+          Add Company
+        </Button>
       </Toolbar>
       <Table<(typeof rows)[number]>
         bare
@@ -59,7 +67,7 @@ export function CompaniesTab({
             ? 'Loading…'
             : data.companiesOf(dealer.id).length
               ? 'No company matches the search or filter.'
-              : 'This partner has no companies yet. Partners add their companies in the Partner Portal.'
+              : 'This partner has no companies yet. Use Add Company, or the partner adds them in the Partner Portal.'
         }
         onRowClick={(r) => onOpenDevices(r.c.id!)}
         columns={[
@@ -89,8 +97,23 @@ export function CompaniesTab({
         ]}
       />
       <p className="ui-muted ak-hint">
-        The partner manages its companies in the Partner Portal. Open a company to see its devices.
+        Companies added here belong to this partner; its Partner Admins manage them in the Partner
+        Portal. Open a company to see its devices.
       </p>
+      {adding && (
+        <CompanyFormDrawer
+          dealer={dealer}
+          onClose={() => setAdding(false)}
+          onSaved={(_, name) => {
+            setAdding(false);
+            toast({
+              type: 'add',
+              title: 'Company created',
+              desc: `${name} · under ${dealer.name ?? dealer.id}. Its Company Admin can sign in now.`,
+            });
+          }}
+        />
+      )}
     </section>
   );
 }

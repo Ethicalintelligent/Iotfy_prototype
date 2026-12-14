@@ -8,7 +8,8 @@ import {
   D_DAY,
   LIMITS,
   coById,
-  devices,
+  demoDevices,
+  partnerDevices,
   limit,
   nt,
   scope,
@@ -133,8 +134,10 @@ function Dashboard() {
   const solAv = [...new Set(all.flatMap((c) => c.sol))];
   const cos = all.filter((c) => (!fc || c.id === fc) && (!fs || c.sol.includes(fs)));
   const ids = cos.map((c) => c.id);
-  const devs = devices(s).filter((d) => ids.includes(d.co));
-  const veh = vehicles(s, cos, devs);
+  // Device figures: the partner's real devices with customers (bug sheet #10 / #11, 12 Dec 2026);
+  // the demo vehicles keep their demo devices for their reporting status.
+  const devs = fc || fs ? partnerDevices(s).filter((d) => ids.includes(d.co)) : partnerDevices(s);
+  const veh = vehicles(s, cos, demoDevices(s));
   const sims = simsOf(s, cos);
   // Alerts raised today (from the alert dispatch queue): none when the design loads.
   const t0 = new Date();

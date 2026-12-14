@@ -350,7 +350,9 @@ function AllocateDevicesDialog({
   const products = rules?.dealerProducts(dealer.id) ?? new Set<string>();
   const inactive = inactiveNote(dealer);
   const free = all.filter((d) => deviceStatus(d) === 'Unassigned');
-  const available = free.filter((d) => !!d.product_id && products.has(d.product_id));
+  // Devices without a product yet (newly bought, configured later) can go to any partner (bug
+  // sheet 12 Dec 2026); a device with a product only to a partner that has that product.
+  const available = free.filter((d) => !d.product_id || products.has(d.product_id));
   const hidden = free.length - available.length;
   const needle = q.trim().toLowerCase();
   const shown = available
@@ -462,7 +464,10 @@ function AllocateDevicesDialog({
             { header: 'Manufacturer', cell: (d) => maker(d.model_id) || '—' },
             { header: 'Device Model', cell: (d) => modelName(d) || '—' },
             { header: 'Serial Number', cell: (d) => d.serial_no || '—' },
-            { header: 'Product', cell: (d) => product(d.product_id) || '—' },
+            {
+              header: 'Product',
+              cell: (d) => product(d.product_id) || <span className="ui-muted">Not set</span>,
+            },
           ]}
         />
         {hidden > 0 && (

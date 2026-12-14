@@ -15,7 +15,9 @@ import {
   audit,
   brandName,
   coById,
+  devices,
   notify,
+  realLoaded,
   plan,
   scope,
   solName,
@@ -184,7 +186,25 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
   // reach a customer through the Platform Admin → Partner → Customer assignment (Device inventory);
   // existing device and SIM records, Edit and mapping stay. Vehicles can still be added.
   const noAdd = mod === 'device' || mod === 'sim';
-  const rows: string[][] = (s.rows[co.id] || {})[mod] || [];
+  // Devices are the company's real devices from Neon (bug sheet #10 / #11, 12 Dec 2026): read-only
+  // here; the customer manages them in its own app, the partner assigns them in Device inventory.
+  const realDev = mod === 'device' && realLoaded();
+  const rows: string[][] = realDev
+    ? devices(s, [co.id]).map((d) => [
+        d.imei,
+        d.plate || 'In Stock',
+        d.make || '—',
+        d.model || '—',
+        '—',
+        d.warranty || '—',
+        d.sim || 'Unpaired',
+        d.status,
+      ])
+    : (s.rows[co.id] || {})[mod] || [];
+  const realNote = () =>
+    toast(
+      'Devices come from the database: the customer manages them, you assign them in Device inventory',
+    );
   const [q, setQ] = useState('');
   const [del, setDel] = useState<string | null>(null);
   const [delIn, setDelIn] = useState('');
@@ -265,6 +285,7 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
     return v;
   };
   const askDel = (i: number) => {
+    if (realDev) return realNote();
     if (ro) return toast('This company is read-only');
     setDel(keyOf(mod, rows[i]!));
     setDelIn('');
@@ -459,23 +480,31 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
                         <button type="button" aria-label="View">
                           <Ic n="eye" s={15} />
                         </button>
-                        <button
-                          type="button"
-                          aria-label="Edit"
-                          onClick={() =>
-                            ro ? toast('This company is read-only') : setPanel({ edit: i })
-                          }
-                        >
-                          <Ic n="edit" s={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="del"
-                          aria-label="Delete"
-                          onClick={() => askDel(i)}
-                        >
-                          <Ic n="trash" s={15} />
-                        </button>
+                        {realDev ? null : (
+                          <>
+                            <button
+                              type="button"
+                              aria-label="Edit"
+                              onClick={() =>
+                                realDev
+                                  ? realNote()
+                                  : ro
+                                    ? toast('This company is read-only')
+                                    : setPanel({ edit: i })
+                              }
+                            >
+                              <Ic n="edit" s={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="del"
+                              aria-label="Delete"
+                              onClick={() => askDel(i)}
+                            >
+                              <Ic n="trash" s={15} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -486,7 +515,9 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
                     colSpan={m.grid.length + 1 + fcs.length}
                     style={{ textAlign: 'center', color: 'var(--muted)', padding: 30 }}
                   >
-                    No {m.label.toLowerCase()} matches “{q}”
+                    {q
+                      ? `No ${m.label.toLowerCase()} matches “${q}”`
+                      : `No ${m.label.toLowerCase()} yet`}
                   </td>
                 </tr>
               )}

@@ -629,6 +629,10 @@ function UserForm({
           });
         cleanMobile = countryPrefix.code + digits;
       }
+    } else if (rawMobile.trim() && !/^[\d\s+()-]+$/.test(rawMobile.trim())) {
+      // No company country: any number format is allowed, but only phone characters (Jameel, 12 Dec 2026;
+      // the same rule as bulk upload and Geo Association).
+      err.mobile = t('user.err.mobileChars');
     }
     setErrors(err);
     setBanner(null);

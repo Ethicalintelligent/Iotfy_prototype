@@ -4,6 +4,7 @@
 // table for any of this yet, so it is demo data and labelled on screen (root CLAUDE.md §8).
 // Same rules, ranges and numbers as the original generators; seeded per vehicle so it stays stable.
 import { dt } from './locales';
+import { noTransmitMs } from '../shared/noTransmit';
 
 /* ------------------------------------------------------------------ random numbers */
 
@@ -57,7 +58,6 @@ export const STATUS_ORDER: StatusId[] = [
   'never',
 ];
 export const DEFAULT_LIMIT = 120;
-const STALE_MS = 30 * 60_000;
 
 /* ------------------------------------------------------------------ live positions */
 
@@ -123,10 +123,10 @@ export function step(positions: Map<string, Position>, now = Date.now()): Map<st
   return next;
 }
 
-/** The original's status rule: no report in 30 min = No Transmit, then speed and ignition. */
+/** The status rule: no report within the company's No Transmission threshold = No Transmit, then speed and ignition. */
 export function statusOf(p: Position | null, now: number, limitKmh?: number | null): Status {
   if (!p) return STATUS.never;
-  if (now - Date.parse(p.ts) > STALE_MS) return STATUS.offline;
+  if (now - Date.parse(p.ts) > noTransmitMs()) return STATUS.offline; // bug #58: company threshold
   const limit = limitKmh && limitKmh > 0 ? limitKmh : DEFAULT_LIMIT;
   if (p.speed >= 5) {
     if (p.ignition === false) return STATUS.towed;

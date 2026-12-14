@@ -137,6 +137,7 @@ export const en = {
   assoc: {
     mobileFormat: '{{code}} followed by {{n}} digits',
     mobileChars: 'must be digits, spaces and + ( ) -',
+    validMobile: 'Enter the mobile number with its country code, e.g. +91 98400 12345.',
     forever: 'Forever',
     validFor: {
       Forever: 'Forever',

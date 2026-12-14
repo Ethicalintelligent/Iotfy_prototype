@@ -7,6 +7,7 @@
 import { ampmText, fmtDate, zoned } from '../shared/time';
 import { DEMO_RECORDS } from './demoRecords';
 import { NOT_ASSIGNED, type DemoRecord, type GridVehicle } from './model';
+import { noTransmitMs } from '../shared/noTransmit';
 import truckPicture from './pictures/truck.png';
 import vanPicture from './pictures/van.png';
 import pickupPicture from './pictures/pickup.png';
@@ -78,6 +79,19 @@ export function demoUpdatedAt(record: DemoRecord, now: number): number | null {
   return Number.isNaN(designTime) ? null : designTime + (now - DESIGN_NOW);
 }
 
+/**
+ * Bug #58: a vehicle is No Transmit only when its last report is older than the company's No Transmission
+ * threshold (Partner Portal, shared/noTransmit.ts). A design record marked No Transmit that reported within
+ * the threshold shows its last state instead (engine on: Idle, else Stopped); any record older than the
+ * threshold is No Transmit.
+ */
+export function liveGridStatus(record: DemoRecord, updatedAt: number | null, now: number): DemoRecord['status'] {
+  if (record.status === 'Yet to Transmit' || updatedAt == null) return record.status;
+  if (now - updatedAt > noTransmitMs()) return 'No Transmit';
+  if (record.status === 'No Transmit') return record.engine === 'On' ? 'Idle' : 'Stopped';
+  return record.status;
+}
+
 export function withDemoActivity(
   vehicles: Vehicle[],
   fencesOf: Map<string, string[]>,
@@ -107,6 +121,7 @@ export function withDemoActivity(
       geofenceIds: fencesOf.get(v.id) ?? [],
       updated: updatedAt == null ? '—' : DATE_FORMAT.format(updatedAt),
       updatedAt,
+      status: liveGridStatus(record, updatedAt, now),
     };
   });
 }

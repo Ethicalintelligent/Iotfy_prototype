@@ -104,10 +104,17 @@ export function FreezeMenu({
       >
         {/* lucide class name kept: the stylesheet hides this button beside the Geo Association map */}
         <Icon name="PanelLeft" size={16} className="lucide-panel-left" />
-        <span>
-          {n
-            ? t(n > 1 ? 'grid.freezeCols' : 'grid.freezeCol', { n })
-            : t('grid.freezeColumns')}
+        {/* Abdul Razack's bug #1 (12 Dec 2026): the label changes length with the count, which moved the
+            button and the pop-up under it, so the – / + buttons jumped between clicks. The widest labels sit
+            invisibly in the same grid cell, so the button keeps one width. */}
+        <span className="td-freeze__label">
+          <span>
+            {n
+              ? t(n > 1 ? 'grid.freezeCols' : 'grid.freezeCol', { n })
+              : t('grid.freezeColumns')}
+          </span>
+          <span aria-hidden="true">{t('grid.freezeColumns')}</span>
+          <span aria-hidden="true">{t('grid.freezeCols', { n: Math.max(max, 2) })}</span>
         </span>
       </button>
       {open && (

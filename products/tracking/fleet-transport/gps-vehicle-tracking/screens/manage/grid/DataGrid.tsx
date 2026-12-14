@@ -71,6 +71,8 @@ export interface DataGridProps<R> {
   viewTitle?: string;
   onEdit?: (r: R) => void;
   onDelete?: (r: R) => void;
+  /** A reason this row cannot be deleted (its Delete button is shown greyed out with the reason as tooltip), or null. */
+  deleteBlocked?: (r: R) => string | null;
   loading?: boolean;
   error?: unknown;
   onRetry?: () => void;
@@ -224,6 +226,7 @@ export function DataGrid<R>(p: DataGridProps<R>) {
         viewTitle={p.viewTitle}
         onEdit={p.onEdit}
         onDelete={p.onDelete}
+        deleteBlocked={p.deleteBlocked}
         selection={p.selection}
         onMoveColumn={(from, to, after) =>
           change({
@@ -272,6 +275,7 @@ interface TableProps<R> {
   viewTitle?: string;
   onEdit?: (r: R) => void;
   onDelete?: (r: R) => void;
+  deleteBlocked?: (r: R) => string | null;
   selection?: { selected: Set<string>; onChange: (s: Set<string>) => void };
   onMoveColumn: (from: string, to: string, after: boolean) => void;
   emptyText?: string;
@@ -596,17 +600,22 @@ function GridTable<R>(p: TableProps<R>) {
                   <Icon name="RowEdit" size={15} />
                 </button>
               )}
-              {p.onDelete && (
-                <button
-                  type="button"
-                  className="td-mg__act is-danger"
-                  onClick={() => p.onDelete!(row)}
-                  title={t('ui.delete')}
-                  aria-label={t('grid.deleteRow', { name: p.rowLabel(row) })}
-                >
-                  <Icon name="RowDelete" size={15} />
-                </button>
-              )}
+              {p.onDelete &&
+                (() => {
+                  const blocked = p.deleteBlocked?.(row) ?? null;
+                  return (
+                    <button
+                      type="button"
+                      className="td-mg__act is-danger"
+                      onClick={() => p.onDelete!(row)}
+                      disabled={!!blocked}
+                      title={blocked ?? t('ui.delete')}
+                      aria-label={blocked ?? t('grid.deleteRow', { name: p.rowLabel(row) })}
+                    >
+                      <Icon name="RowDelete" size={15} />
+                    </button>
+                  );
+                })()}
             </span>
           </td>
         )}
@@ -1029,7 +1038,8 @@ function MenuBack({ title, onBack }: { title: string; onBack: () => void }) {
   );
 }
 
-function ColumnMenu({
+/** Exported for the Alerts list's column menus (bug #68, Jameel, 12 Dec 2026). */
+export function ColumnMenu({
   anchor,
   anchorRect,
   view,
@@ -1049,7 +1059,8 @@ function ColumnMenu({
   sort: 'asc' | 'desc' | null;
   onSort: (d: 'asc' | 'desc' | null) => void;
   filter: { value?: ColumnFilter; numeric: boolean; onChange: (f?: ColumnFilter) => void };
-  pin: { pinned: boolean; canPin: boolean; onChange: (on: boolean) => void };
+  /** Left out (the Alerts list) = no "Pin column" item. */
+  pin?: { pinned: boolean; canPin: boolean; onChange: (on: boolean) => void };
   onReset: () => void;
 }) {
   const box = useRef<HTMLDivElement | null>(null);
@@ -1141,7 +1152,7 @@ function ColumnMenu({
         <FilterForm {...filter} />
       </>
     );
-  } else if (view === 'pin') {
+  } else if (view === 'pin' && pin) {
     content = (
       <>
         <MenuBack title={t('grid.pinColumn')} onBack={() => onView('main')} />
@@ -1185,15 +1196,19 @@ function ColumnMenu({
         >
           {t('grid.filter')}
         </MenuItem>
-        <li role="separator" className="td-mg__menu-sep" />
-        <MenuItem
-          icon="Pin"
-          more
-          hint={pin.pinned ? t('grid.left') : undefined}
-          onClick={() => onView('pin')}
-        >
-          {t('grid.pinColumn')}
-        </MenuItem>
+        {pin && (
+          <>
+            <li role="separator" className="td-mg__menu-sep" />
+            <MenuItem
+              icon="Pin"
+              more
+              hint={pin.pinned ? t('grid.left') : undefined}
+              onClick={() => onView('pin')}
+            >
+              {t('grid.pinColumn')}
+            </MenuItem>
+          </>
+        )}
         <li role="separator" className="td-mg__menu-sep" />
         <MenuItem icon="RotateCcw" onClick={act(onReset)}>
           {t('grid.resetColumns')}

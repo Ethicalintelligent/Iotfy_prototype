@@ -18,6 +18,7 @@
 // also in the *_name columns; every SIM reminder in core.sim_card.reminders.
 import { useMemo } from 'react';
 import {
+  useCompany,
   useDocuments,
   useLookups,
   useGeofences,
@@ -169,6 +170,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   // The company's own SIMs (dealer stock is not listed: bug sheet #16) and subscriptions (#30).
   const ownSims = useSimCard({ company_id: company });
   const subs = useSubscriptions({ buyer_id: String(company) });
+  // The company row, for its partner (dealer_id): devices and SIMs the customer adds belong to that
+  // partner, so they show in the partner's Device inventory (Platform portal bug sheet #11, 12 Dec 2026).
+  const companyRow = useCompany({ id: company });
   const save = useSaveBatch();
   const nextIds = useNextIds();
   // The platform's global default alerts for every new vehicle (12 Dec 2026).
@@ -191,6 +195,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     documents,
     ownSims,
     subs,
+    companyRow,
   ];
   const loading = all.some((q) => q.isPending);
   const error = all.find((q) => q.error)?.error ?? null;
@@ -738,7 +743,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         throw e;
       }
     };
-    const dealerId = U.find((u) => u.owner_dealer_id)?.owner_dealer_id ?? null;
+    // The company's own partner first; before, a company with no devices yet saved them with no partner.
+    const dealerId =
+      companyRow.data?.[0]?.dealer_id ?? U.find((u) => u.owner_dealer_id)?.owner_dealer_id ?? null;
     const modelIdOf = (maker: unknown, model: unknown) =>
       (models.data ?? []).find((m) => m.maker === str(maker) && m.model === str(model))?.id ?? null;
     const modelName = (maker: unknown, model: unknown) =>
@@ -1421,6 +1428,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     documents.data,
     ownSims.data,
     subs.data,
+    companyRow.data,
     newVehicleAlerts.rowsFor,
     loading,
     error,

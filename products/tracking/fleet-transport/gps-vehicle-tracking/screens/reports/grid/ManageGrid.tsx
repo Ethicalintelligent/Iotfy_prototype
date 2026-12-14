@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HeaderSlot } from '@iotify/app-kit';
 import { activeLanguage, useT } from '@iotify/ui';
 import { NS, rt } from '../locales';
-import { Icon } from '../../smart-track/kit';
+import { Icon, stTheme } from '../../smart-track/kit';
 import { localStamp } from '../../shared/time';
 import { CheckRow, PopSearch, SEARCH_FROM, SearchBox, matches, usePop } from '../ui';
 import { DataGrid } from './DataGrid';
@@ -178,7 +178,12 @@ export function ManageGrid({
               styles apply unchanged. The hidden stub keeps the grid's "module look" selectors
               (`.td-manage:has(> .td-manage__bar > .td-manage__module)`) matching. */}
           <HeaderSlot side="left">
-            <section className="st-reports gp-rpt-head" data-st="" aria-label={t('grid.reportTools')}>
+            <section
+              className="st-reports gp-rpt-head"
+              data-st=""
+              data-theme={stTheme()}
+              aria-label={t('grid.reportTools')}
+            >
               <div className="gp-rpt">
                 <div className="td-manage">{bar}</div>
               </div>
