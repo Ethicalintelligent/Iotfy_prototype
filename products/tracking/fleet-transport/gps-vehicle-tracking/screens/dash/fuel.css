@@ -478,16 +478,19 @@
 .st-dash .vs-top.vs-top--over.vs-ftop--drain{--vs-accent:var(--orange);--vs-badge-grad:linear-gradient(135deg,#FF5A14 0%,#FF9447 100%)}
 .st-dash .vs-top.vs-top--over.vs-ftop--idle{--vs-accent:var(--purple);--vs-badge-grad:linear-gradient(135deg,#7C4DFF 0%,#B96CE0 100%)}
 .st-dash .vs-top.vs-top--over:is(.vs-ftop--drain,.vs-ftop--idle) .td-card__head>.td-badge{background:var(--vs-badge-grad);box-shadow:inset 0 0 0 1.5px var(--stx-ln-ffffff59, rgba(255,255,255,.35))}
-/* Top 10 Fuel Theft / Fuel Drain Vehicles in the colour of their card's chart (10 Dec 2026, the developer's
-   request: as Idle Fuel and its Top 10 card): theft #B01217, drain #C2410C (the bars' fuel colour, `FTS` in
-   fuel/model.ts) for the vehicle cards, rank badges, values and pager instead of the Overview's red / orange */
-.st-dash .vs-top.vs-top--over.vs-ftop--theft{--vs-accent:#B01217}
-.st-dash .vs-top.vs-top--over.vs-ftop--drain{--vs-accent:#C2410C}
-.st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard{--tone:#B01217}
-.st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard{--tone:#C2410C}
-/* the first card's rank badge: the bars' gradient (gr() of the fuel colour in fuel/model.ts) */
-.st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#970F14 0%,#C8595D 100%)}
-.st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#A7380A 0%,#D47A55 100%)}
+/* Top 10 Fuel Theft / Fuel Drain / Idle Fuel Vehicles in the colour of their card's chart. Since 14 Dec 2026
+   (the developer's request: one colour per fuel measure on the whole Dashboard) that is the tab's bright
+   measure gradient (`msCol` in fuel/model.ts, = GRAD red / orange / violet): theft #F90507, drain #FF5A14,
+   idle #7C4DFF for the vehicle cards, rank badges, values and pager (were the darker #B01217 / #C2410C,
+   10 Dec, and the theme purple) */
+.st-dash .vs-top.vs-top--over.vs-ftop--theft{--vs-accent:#F90507;--vs-badge-grad:linear-gradient(135deg,#F90507 0%,#FF8887 100%)}
+.st-dash .vs-top.vs-top--over.vs-ftop--drain{--vs-accent:#FF5A14}
+.st-dash .vs-top.vs-top--over.vs-ftop--idle{--vs-accent:#7C4DFF}
+.st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard{--tone:#F90507}
+.st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard{--tone:#FF5A14}
+.st-dash .vs-top.vs-top--over.vs-ftop--idle .td-pcard{--tone:#7C4DFF}
+/* the first card's rank badge: the bars' gradient */
+.st-dash .vs-top.vs-top--over:is(.vs-ftop--theft,.vs-ftop--drain,.vs-ftop--idle) .td-pcard.is-first .td-pcard__num{background:var(--vs-badge-grad)}
 /* Top 10 cards at a third of the row (11 Dec 2026, the developer's request "fix this ui"): the Overview's
    carousel sizes its middle column to content, which collapsed the 3 vehicle cards into thin overlapping
    strips. Here the middle column stretches and the 3 vehicle cards share it evenly. */
@@ -581,18 +584,25 @@
 /* 11 Dec 2026 (dev/irfan): Vehicles with Fuel Sensors shows Total vehicles | With sensor, not Today | Yesterday,
    so its first label is not the "today" green */
 [data-dft] .kps .kd--plain .kdc:first-child .kdw{color:var(--stx-fg-6b7685, #6B7685)}
-/* Fuel Consumption & Refuelling (11 Dec 2026, the developer's approved design): five figure boxes, legend and note under the two-line chart */
+/* 14 Dec 2026 (dev/irfan, the developer's request): the SAR cost on the value line, after the litres, so each
+   column is two lines and the cards are lower */
+[data-dft] .kps .kdv{display:flex;align-items:baseline;min-width:0;overflow:hidden}
+[data-dft] .kps .kdv .kd3{flex:0 1 auto;min-width:0;margin-inline-start:8px;line-height:20px}
+[data-dft] .kps .kdv .kd3 .kcost{font-size:12px}
+[data-dft] .kps .k{gap:4px}/* Fuel Consumption & Refuelling (11 Dec 2026, the developer's approved design): five figure boxes, legend and note under the two-line chart */
 [data-dft] .h24sts.h24s5{grid-template-columns:repeat(5,minmax(0,auto))}
 [data-dft] .h24st b small.h24x{color:var(--stx-fg-4b5563, #4B5563)}
 [data-dft] .h24lg{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:8px;padding-top:8px;border-top:1px solid var(--stx-ln-eef0f3, #EEF0F3)}
 [data-dft] .h24lg>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
 [data-dft] .h24lg span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--stx-fg-4b5563, #4B5563)}
 [data-dft] .h24lg i{flex-shrink:0}
-[data-dft] .h24lg .h24lu{width:16px;height:3px;border-radius:2px;background:linear-gradient(90deg,#14A774,#00704A)}
-[data-dft] .h24lg .h24lf{width:16px;height:3px;border-radius:2px;background:#2563EB}
-[data-dft] .h24lg .h24lp{width:22px;height:12px;border-radius:999px;background:var(--stx-bg-eef4ff, #EEF4FF);box-shadow:inset 0 0 0 1px var(--stx-ln-bfd3fa, #BFD3FA)}
+[data-dft] .h24lg .h24lu{width:16px;height:3px;border-radius:2px;background:linear-gradient(90deg,#4D8EFF,#0350CC)}
+[data-dft] .h24lg .h24lf{width:16px;height:3px;border-radius:2px;background:#0B9467}
+[data-dft] .h24lg .h24lp{width:22px;height:12px;border-radius:999px;background:var(--stx-bg-e6f5ef, #E6F5EF);box-shadow:inset 0 0 0 1px var(--stx-ln-cdebdd, #CDEBDD)}
 [data-dft] .h24lg em{font-style:normal;font-size:11.5px;color:var(--stx-fg-4b5563, #4B5563)}
-.dft-ctip em.h24tf{color:var(--stx-fg-a9c4ff, #A9C4FF)}
+/* 14 Dec 2026: filled = the tab's filling green, used = the consumed blue (one colour per fuel measure) */
+.dft-ctip em.h24tf{color:#7FE0C4}
+.dft-ctip em.h24tu{color:#A9C4FF}
 @media (max-width:900px){[data-dft] .h24sts.h24s5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Total consumed fuel | Total fuel filled in one card, split by a thin line (11 Dec 2026, the developer's request). */
 [data-dft] .h24sts.h24s4{grid-template-columns:repeat(4,minmax(0,auto))}
@@ -601,7 +611,7 @@
 [data-dft] .h24pair .h24st+.h24st{border-inline-start:1px solid var(--stx-ln-d3ede0, #D3EDE0)}
 @media (max-width:900px){[data-dft] .h24sts.h24s4{grid-template-columns:repeat(2,minmax(0,1fr))}[data-dft] .h24sts.h24s4 .h24pair{grid-column:1 / -1}}
 /* Fuel Consumption & Refuelling in the dark theme: lighter blue / green for the pins and line-end totals so they stay readable */
-[data-theme='dark'] [data-dft]{--h24-pin-fg:#9DBBFF;--h24-pin-ln:#3B5A99;--h24-end-f:#8FB0FF;--h24-end-u:#3FD39A}
+[data-theme='dark'] [data-dft]{--h24-pin-fg:#3FD39A;--h24-pin-ln:#1F6B4C;--h24-end-f:#3FD39A;--h24-end-u:#8FB0FF}
 /* Fuel Cost by Day tiles in the Overview's Vehicle Status Summary look (11 Dec 2026, the developer's request): 44px gradient icon on the left beside label, value, SAR line in the tile's colour (--xc) and the note / change; neutral tile with a soft ring */
 [data-dft] .xtg .xtt{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:'i l' 'i v' 'i s' 'i f' 'p p';column-gap:10px;row-gap:0;align-items:center;padding:10px 10px 10px 10px;border-radius:12px;background:var(--stx-bg-f7f8fa, #F7F8FA);box-shadow:inset 0 0 0 1px var(--stx-ln-eef0f3, #EEF0F3);transition:box-shadow .15s}
 [data-dft] .xtg .xtt:hover{box-shadow:inset 0 0 0 1px var(--stx-ln-e3e7ec, #E3E7EC),0 2px 8px rgba(1,29,50,.08)}
@@ -616,19 +626,51 @@
 [data-dft] .xtg .xtt .xtsp{grid-area:p}
 @media (prefers-reduced-motion:reduce){[data-dft] .xtg .xtt{transition:none}}
 [data-theme='dark'] [data-dft] .xtg .xtt .xts{color:color-mix(in srgb,var(--xc) 70%,#fff)}
-/* Fuel Cost by Day measure cards in the Overview's Top 10 Overspeed Vehicles look (12 Dec 2026, the developer's
-   request). The card itself is dash.css's `.vs-top.vs-top--over .td-pcard`; here only what differs: wrapping
-   rows (4 per row) instead of the carousel, natural height (no vehicle picture), the icon badge in the
-   measure's gradient, the label on full width, the note under the cost, the change in the footer. */
-.st-dash .vs-top.vs-top--over.xpc{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 10px;padding-top:13px}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard{flex:0 1 calc((100% - 30px) / 4);min-width:118px;height:auto;padding:19px 8px 8px}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__rank .td-pcard__num{width:26px;height:26px;background:var(--xg);box-shadow:inset 0 0 0 1.5px var(--stx-ln-ffffff59, rgba(255,255,255,.35)),0 2px 6px color-mix(in srgb,var(--tone) 30%,transparent);color:#fff}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__num svg{display:block}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__hl small{height:auto;min-height:24px;max-width:none;font-size:11px;line-height:12px}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__hl strong{margin-top:2px}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__title:before{margin:10px auto 8px}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__title strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__title small{display:block;align-self:stretch;margin-top:3px;text-align:center;color:var(--stx-fg-6b7280, #6B7280)}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__foot{margin-top:10px;height:36px}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .td-pcard__foot .xtc{font-size:13px}
-.st-dash .vs-top.vs-top--over.xpc .td-pcard .xtsp{align-self:stretch;margin-top:6px}
+/* Fuel Cost by Day measure cards in the Overview's Distribution Summary look (14 Dec 2026, the developer's
+   request with a screenshot of the Running / Idle / Stopped / Towed cards). The card itself is dash.css's
+   `.vs-dist .td-dist__item` (hexagon icon, coloured name, dashed line, pill, large value, bar); here only
+   what differs: wrapping rows (4 per row, the last row centred), the light tint from the measure's colour,
+   the unit after the value, and the change against the day before under the bar. */
+/* One line (14 Dec 2026, the developer's request: Total lost removed, the six cards on a single row):
+   the cards share the row equally; smaller icon, padding and value so they fit a half-width card; long
+   names wrap to a second line instead of being cut. */
+.st-dash .vs-dist.xdist .td-dist{display:flex;flex-wrap:nowrap;justify-content:center;gap:8px;padding:4px 2px 2px}
+.st-dash .vs-dist.xdist .td-dist__item{--tone-bg:color-mix(in srgb,var(--tone) 9%,var(--surface));flex:1 1 0;min-width:0;max-width:128px;min-height:0;padding:9px 6px 9px}
+.st-dash .vs-dist.xdist .td-dist__icon{width:38px;height:42px}
+.st-dash .vs-dist.xdist .td-dist__icon>svg{width:18px;height:18px}
+.st-dash .vs-dist.xdist .td-dist__label{margin-top:10px;padding-bottom:8px;max-width:100%;white-space:normal;text-align:center;min-height:38px;display:flex;align-items:center;justify-content:center;font-size:11.5px;line-height:14px}
+.st-dash .vs-dist.xdist .td-dist__sub{max-width:100%;overflow:hidden;text-overflow:ellipsis;height:16px;font-size:10px;padding:0 6px}
+.st-dash .vs-dist.xdist .td-dist__pct{margin-top:8px;white-space:nowrap;font-size:15px}
+.st-dash .vs-dist.xdist .td-dist__pct em{font-style:normal;font-size:11px;font-weight:600;margin-left:3px}
+.st-dash .vs-dist.xdist .td-dist__item .xtsp{align-self:stretch;margin-top:6px}
+.st-dash .vs-dist.xdist .xdc{order:1;align-self:stretch;margin-top:7px;display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:10px;color:var(--muted)}
+.st-dash .vs-dist.xdist .xdc small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.st-dash .vs-dist.xdist .xdc .xtc{font-size:11px}
+/* Fuel Consumption & Refuelling boxes (14 Dec 2026, the developer's requests: the chart starts on Last 7 days, whose larger
+   figures overlapped; every box label, e.g. "Off-peak hour (02:00–03:00)", on one line). Labels never wrap and are a little
+   smaller (10.5px), boxes and gaps a little tighter; Average fuel cost, Peak and Off-peak hour take the width they need and the
+   Total consumed | Total fuel filled card takes the rest. Only if that is too narrow does a total's SAR cost go under its litres. */
+[data-dft] .h24sts.h24s4{grid-template-columns:minmax(0,1fr) max-content max-content max-content;gap:6px}
+[data-dft] .h24sts.h24s4 .h24st{padding:9px 7px}
+[data-dft] .h24sts.h24s4 .h24st span{font-size:10.5px;overflow:visible;text-overflow:clip}
+[data-dft] .h24sts.h24s4 .h24pair .h24st{flex:1 1 auto;min-width:0}
+[data-dft] .h24sts.h24s4 .h24pair .h24st b{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;white-space:normal}
+[data-dft] .h24sts.h24s4 .h24pair .h24st b small{white-space:nowrap}
+/* Fuel Theft, Idle & Drain rows: ▲ / ▼ change against the period before, beside the row name (14 Dec 2026,
+   the developer's request); more fuel lost = red, less = green */
+[data-dft] .lznh{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}
+[data-dft] .lznh b{min-width:0}
+[data-dft] .lzc{flex-shrink:0;display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:1;color:var(--stx-fg-4b5563, #4B5563);background:var(--stx-bg-eef0f3, #EEF0F3)}
+[data-dft] .lzc.bad{color:var(--stx-fg-c21416, #C21416);background:var(--stx-bg-ffecec, #FFECEC)}
+[data-dft] .lzc.good{color:var(--stx-fg-0b7a55, #0B7A55);background:var(--stx-bg-e6f5ef, #E6F5EF)}
+/* Top 10 Fuel Consumption Vehicles (14 Dec 2026): the other Top 10 cards' look in the consumed blue of the
+   Total Fuel Consumed KPI (#0363FF, GRAD blue in fuel/model.ts) */
+.st-dash .vs-top.vs-top--over.vs-ftop--cons{--vs-accent:#0363FF;--vs-badge-grad:linear-gradient(135deg,#0363FF 0%,#74AAFF 100%)}
+.st-dash .vs-top.vs-top--over.vs-ftop--cons .td-card__head>.td-badge{background:var(--vs-badge-grad);box-shadow:inset 0 0 0 1.5px var(--stx-ln-ffffff59, rgba(255,255,255,.35))}
+.st-dash .vs-top.vs-top--over.vs-ftop--cons .td-pcard{--tone:#0363FF}
+.st-dash .vs-top.vs-top--over.vs-ftop--cons .td-pcard.is-first .td-pcard__num{background:var(--vs-badge-grad)}
+.st-dash .vs-top.vs-top--over.vs-ftop--cons .td-pager__pages button.is-active{background:var(--vs-badge-grad);box-shadow:none}
+/* Top 10 Fuel Theft / Fuel Drain / Idle Fuel / Fuel Consumption Vehicles: no pager row (14 Dec 2026, the
+   developer's request), only the carousel's side arrows page through the vehicles. The Overview tab's
+   Top 10 cards keep their pager. */
+.st-dash .vs-top.vs-ftop .td-pager{display:none}

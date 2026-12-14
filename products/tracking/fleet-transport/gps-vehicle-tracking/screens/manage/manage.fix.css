@@ -1077,3 +1077,11 @@
 .st-manage .td-freeze__label {display:inline-grid;text-align:start}
 .st-manage .td-freeze__label > span {grid-area:1/1}
 .st-manage .td-freeze__label > span[aria-hidden] {visibility:hidden}
+
+/* Fuel alert detection (14 Dec 2026, dev/irfan): Fuel Filled / Fuel Theft / Fuel Drain settings in the
+   vehicle form's Fuel monitoring block, under Calibrate fuel (moved from Alert Configuration) */
+.st-manage .vt-fdet {margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.st-manage .vt-fdet > .vt-cap {margin:0 0 10px}
+.st-manage .vt-fdet__grp + .vt-fdet__grp {margin-top:10px}
+.st-manage .vt-fdet__hd {display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:var(--fs-sm);font-weight:700;color:var(--fg)}
+.st-manage .vt-fdet__hd svg {color:var(--eit-success, var(--brand))}

@@ -2,20 +2,18 @@
 // developer's request: "the Activity Timeline and Odometer Overview widgets of Vehicle Details, with only
 // fuel data"). Same cards, markup and styles as Vehicle Details' ActivityTimeline / OdoOverview (dash.tsx,
 // `.pp-vt` in popups-details.css), filled with the shared fuel demo data (screens/shared/fuel.ts):
-// - Timeline: six cards (fuel used driving, idle fuel, refuelled, fuel theft, fuel drain, no fuel reading)
-//   and the 24-hour bar of the picked day. The bar follows the vehicle's own day activity (`vtDay`, the same
-//   one Vehicle Details' Activity Timeline shows): driving and idle parts carry their share of the day's
-//   litres, stopped / towed parts use no fuel (empty track), a drain day is one flat part; refuels and
+// - Timeline: day tabs (last 30 days, seven at a time, each with the day's fuel cost and litres; 14 Dec 2026,
+//   the developer's request, replacing the six fuel cards and the Today · Yesterday · Last 7 / 30 days
+//   dropdown) and the 24-hour bar of the picked day. The bar follows the vehicle's own day activity (`vtDay`,
+//   the same one Vehicle Details' Activity Timeline shows): driving and idle parts carry their share of the
+//   day's litres, stopped / towed parts use no fuel (empty track), a drain day is one flat part; refuels and
 //   thefts are marks at their time (today: the fuel events' hours; earlier days: a demo time).
-//   Period filter as the Dashboard widgets (11 Dec 2026, the developer's request): Today · Yesterday ·
-//   Last 7 days · Last 30 days instead of a list of dates; 7 / 30 days add the days up in the cards and
-//   lay them side by side on the bar (one slot per day, today so far last).
-// - Overview: litres used today so far, then one gauge card per day for the last six days.
+// - Overview: litres used today so far, then one fuel-drop card per day for the last six days.
 // Demo data, labelled under the popup ("Fuel readings, events and history: demo data").
 import { useId, useMemo, useState } from 'react';
-import type { FuelRecord } from '../../shared/fuel';
+import { SAR0, type FuelRecord } from '../../shared/fuel';
 import { unitText as U } from '../locales';
-import { CLOCK, INFO, OptionPick, VT_ST, VtGauge, vtDay, vtDur, vtDur2, vtPct, type VtKey } from './dash';
+import { CLOCK, INFO, vtDay, vtDur, vtDur2, vtPct, type VtKey } from './dash';
 import { I, IC, clock12, fmtDay, pad, rng, type PV } from './kit';
 import { isArabic, pt } from './locales';
 
@@ -31,15 +29,6 @@ const TONE: Record<Kind, VtKey> = {
   drain: 'overspeed',
   noread: 'notrans',
 };
-const ICON: Record<Kind, string> = {
-  drive: FUEL_ICON,
-  idle: CLOCK,
-  refuel:
-    '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
-  theft: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-  drain: '<path d="M22 17l-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
-  noread: VT_ST.notrans[1],
-};
 const ORDER: Kind[] = ['drive', 'idle', 'refuel', 'theft', 'drain', 'noread'];
 /** A part of the bar: [start, end] in minutes from midnight; marks are refuels / thefts at one time. */
 interface Seg {
@@ -51,15 +40,10 @@ interface Seg {
   /** Days ago of the part (periods of several days). */
   day?: number;
 }
-type Period = 'today' | 'yesterday' | 'last7' | 'last30';
-const PERIODS: Period[] = ['today', 'yesterday', 'last7', 'last30'];
-/** The days of a period, oldest first (Last 7 / 30 days: today so far and the days before, as the Dashboard). */
-const BACKS: Record<Period, number[]> = {
-  today: [0],
-  yesterday: [1],
-  last7: [6, 5, 4, 3, 2, 1, 0],
-  last30: Array.from({ length: 30 }, (_, i) => 29 - i),
-};
+/** Day tabs: the last 30 days (0 = today), seven shown at a time (the Dashboard Fuel tab's Fuel Cost by Day
+ *  look; 7 instead of its 5 so each tab is narrower on the full-width card, 14 Dec 2026). */
+const DAYS = 30;
+const VIEW = 7;
 const MARK_W = 14; // a mark's width on the bar, in minutes
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const pctOf = (a: number, b: number) => {
@@ -203,10 +187,10 @@ const dateOf = (back: number) => {
   return d;
 };
 
-function FatBody({ v, f, period }: { v: PV; f: FuelRecord; period: Period }) {
-  const backs = BACKS[period];
+function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
+  const backs = useMemo(() => [back], [back]);
   const multi = backs.length > 1;
-  const back = backs[0]!;
+  const dayText = fmtDay(dateOf(back));
   const dd = useMemo(() => fuelPeriod(v, f, backs), [v, f, backs]);
   const [hover, setHover] = useState<number | null>(null);
   const [on, setOn] = useState<number | null>(null);
@@ -270,22 +254,6 @@ function FatBody({ v, f, period }: { v: PV; f: FuelRecord; period: Period }) {
   );
   return (
     <>
-      <ul className="vd-act__cards">
-        {ORDER.map((k) => (
-          <li key={k} className={'vd-act__card is-' + TONE[k]} title={label(k) + ': ' + card[k][0]}>
-            <span className="vd-act__tile">
-              <I d={ICON[k]} size={16} />
-            </span>
-            <span className="vd-act__text">
-              <small>{label(k)}</small>
-              <b>
-                <bdi>{card[k][0]}</bdi>
-              </b>
-              <em>{card[k][1]}</em>
-            </span>
-          </li>
-        ))}
-      </ul>
       <div className="vd-act__axis">
         <div className="vd-act__hours" aria-hidden="true">
           {multi
@@ -321,7 +289,7 @@ function FatBody({ v, f, period }: { v: PV; f: FuelRecord; period: Period }) {
             className="vd-act__track"
             role="img"
             aria-label={pt(multi ? 'fuel.fat.ariaPeriod' : 'fuel.fat.aria', {
-              period: pt('dash.' + period),
+              period: dayText,
               list: listed.map((k) => label(k) + ' ' + card[k][0]).join(isArabic() ? '، ' : ', '),
             })}
           >
@@ -370,7 +338,7 @@ function FatBody({ v, f, period }: { v: PV; f: FuelRecord; period: Period }) {
           <i aria-hidden="true" />
           <span>
             {multi
-              ? pt('fuel.fat.period', { d: pt('dash.' + period) })
+              ? pt('fuel.fat.period', { d: dayText })
               : pt(back ? 'dash.day' : 'dash.daySoFar', { d: vtDur2(dd.L) })}
           </span>
         </div>
@@ -379,9 +347,88 @@ function FatBody({ v, f, period }: { v: PV; f: FuelRecord; period: Period }) {
   );
 }
 
-/** Fuel Activity Timeline: six fuel cards and the fuel bar of the picked period. */
-export function FuelActivityTimeline({ v, f }: { v: PV; f: FuelRecord }) {
-  const [period, setPeriod] = useState<Period>('today');
+/** Litres the vehicle used `back` days ago (today: so far), null without a reading. */
+const usedOn = (f: FuelRecord, back: number) =>
+  back ? (f.history30[back - 1]?.consumed ?? null) : f.noData ? null : f.consumed;
+const ARROW = { newer: 'm15 18-6-6 6-6', older: 'm9 18 6-6-6-6' };
+
+/** Day tabs as the Dashboard Fuel tab's Fuel Cost by Day: seven days at a time, arrows for the last 30 days;
+ *  each tab shows the day's fuel cost and litres used by this vehicle (litres only without a fuel price). */
+function DayTabs({
+  f,
+  rate,
+  back,
+  onPick,
+}: {
+  f: FuelRecord;
+  rate: number;
+  back: number;
+  onPick: (b: number) => void;
+}) {
+  const [first, setFirst] = useState(0);
+  const shift = (dir: 'newer' | 'older') => {
+    const d = Math.max(0, Math.min(DAYS - VIEW, first + (dir === 'older' ? 1 : -1)));
+    setFirst(d);
+    onPick(Math.max(d, Math.min(d + VIEW - 1, back)));
+  };
+  const name = (b: number) =>
+    b === 0
+      ? pt('dash.today')
+      : b === 1
+        ? pt('dash.yesterday')
+        : dateOf(b).toLocaleDateString(isArabic() ? 'ar-SA-u-ca-gregory' : 'en-GB', { weekday: 'short' });
+  const arrow = (dir: 'newer' | 'older', off: boolean) => (
+    <button
+      type="button"
+      className="fat-dn"
+      disabled={off}
+      title={pt(dir === 'newer' ? 'fuel.fat.later' : 'fuel.fat.earlier')}
+      aria-label={pt(dir === 'newer' ? 'fuel.fat.later' : 'fuel.fat.earlier')}
+      onClick={() => shift(dir)}
+    >
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={ARROW[dir]} />
+      </svg>
+    </button>
+  );
+  return (
+    <div className="fat-days" role="group" aria-label={pt('fuel.fat.day')}>
+      {arrow('newer', first === 0)}
+      <div className="fat-dl">
+        {Array.from({ length: VIEW }, (_, i) => first + i).map((b) => {
+          const l = usedOn(f, b);
+          const fig = l == null ? '—' : (rate ? SAR0(l * rate) + ' / ' : '') + lit(l);
+          const day = fmtDay(dateOf(b)).replace(/ \S+$/, '');
+          return (
+            <button
+              key={b}
+              type="button"
+              className={'fat-dt' + (b === back ? ' on' : '')}
+              aria-pressed={b === back}
+              title={name(b) + ', ' + fmtDay(dateOf(b)) + ': ' + fig}
+              onClick={() => onPick(b)}
+            >
+              <span className="fat-dr">
+                <span>{name(b)}</span>
+                <b>{day}</b>
+              </span>
+              <em>
+                <bdi>{fig}</bdi>
+              </em>
+            </button>
+          );
+        })}
+      </div>
+      {arrow('older', first >= DAYS - VIEW)}
+    </div>
+  );
+}
+
+/** Fuel Activity Timeline: day tabs (last 30 days) and the fuel bar of the picked day (14 Dec 2026, dev/irfan,
+ *  the developer's request: the six fuel cards and the period dropdown removed, days picked as on the
+ *  Dashboard Fuel tab's Fuel Cost by Day). */
+export function FuelActivityTimeline({ v, f, rate }: { v: PV; f: FuelRecord; rate: number }) {
+  const [back, setBack] = useState(0);
   return (
     <section className="pp-vt vx-panel vd-act" aria-label={pt('fuel.fat.title')} data-plate={v.plate}>
       <header className="vx-panel__head">
@@ -392,24 +439,40 @@ export function FuelActivityTimeline({ v, f }: { v: PV; f: FuelRecord }) {
           <h3 className="vt-title">{pt('fuel.fat.title')}</h3>
           <p className="vt-sub">{pt('fuel.fat.sub')}</p>
         </div>
-        <div className="vt-right">
-          <OptionPick
-            value={period}
-            options={PERIODS.map((p) => [p, pt('dash.' + p)] as [Period, string])}
-            onPick={setPeriod}
-            label={pt('fuel.fat.day')}
-          />
-        </div>
       </header>
       <div className="vd-act__body">
-        {/* keyed by period: a new period starts without a pinned part */}
-        <FatBody key={period} v={v} f={f} period={period} />
+        <DayTabs f={f} rate={rate} back={back} onPick={setBack} />
+        {/* keyed by day: a new day starts without a pinned part */}
+        <FatBody key={back} v={v} f={f} back={back} />
       </div>
     </section>
   );
 }
 
-/** Fuel Consumption Overview: litres used today so far, then one gauge card per day for the last six days. */
+/** A fuel drop filled from the bottom by `f` (0–1): the day cards' fuel icon (14 Dec 2026, dev/irfan, the
+ *  developer's request: a fuel icon instead of the odometer gauge). */
+function FuelDrop({ id, f }: { id: string; f: number }) {
+  const d = 'M12 2.5C12 2.5 5 10.2 5 15a7 7 0 0 0 14 0c0-4.8-7-12.5-7-12.5z';
+  const top = 22 - Math.max(0.04, f) * 19.5;
+  return (
+    <svg viewBox="0 0 24 24" width="33" height="33" aria-hidden="true">
+      <defs>
+        <linearGradient id={id + 'g'} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#005965" />
+          <stop offset="1" stopColor="#009863" />
+        </linearGradient>
+        <clipPath id={id + 'c'}>
+          <rect x="0" y={top} width="24" height={24 - top} />
+        </clipPath>
+      </defs>
+      <path d={d} style={{ fill: 'var(--stx-bg-e9f7f0, #E9F7F0)' }} />
+      <path d={d} fill={`url(#${id}g)`} clipPath={`url(#${id}c)`} />
+      <path d={d} fill="none" strokeWidth="1.4" strokeLinejoin="round" style={{ stroke: 'var(--stx-fg-0e7f5e, #0E7F5E)' }} />
+    </svg>
+  );
+}
+
+/** Fuel Consumption Overview: litres used today so far, then one fuel-drop card per day for the last six days. */
 export function FuelUseOverview({ f }: { f: FuelRecord }) {
   const uid = 'fug' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const { today, days, mx } = useMemo(() => {
@@ -452,7 +515,7 @@ export function FuelUseOverview({ f }: { f: FuelRecord }) {
             }
           >
             <span className="vd-odo__date">{fmtDay(x.d)}</span>
-            <VtGauge id={uid + i} f={x.l == null ? 0 : Math.min(1, x.l / mx)} />
+            <FuelDrop id={uid + i} f={x.l == null ? 0 : Math.min(1, x.l / mx)} />
             <b>{x.l == null ? '—' : <bdi>{lit(x.l)}</bdi>}</b>
             <small>{x.l == null ? pt('dash.noData') : pt('fuel.fuo.used')}</small>
           </li>

@@ -666,7 +666,7 @@ export function PlaybackFuelPanel({
         style={{
           position: 'absolute',
           right: 0,
-          bottom: 0,
+          top: 0,
           width: 300,
           maxWidth: '100%',
           maxHeight: '100%',

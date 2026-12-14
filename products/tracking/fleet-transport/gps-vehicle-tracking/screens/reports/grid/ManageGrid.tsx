@@ -53,7 +53,7 @@ function exportCsv(name: string, cols: Column[], rows: Row[]) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function printTable(name: string, cols: Column[], rows: Row[]) {
+function printTable(name: string, cols: Column[], rows: Row[], printedAt: () => string) {
   const w = window.open('', '_blank', 'width=1100,height=800');
   if (!w) return;
   // Arabic: the printout reads right to left (English unchanged).
@@ -61,7 +61,7 @@ function printTable(name: string, cols: Column[], rows: Row[]) {
   w.document.write(`<!doctype html><html${ar ? ' lang="ar" dir="rtl"' : ''}><head><meta charset="utf-8"><title>${esc(name)}</title>
     <style>body{font:600 12px 'Instrument Sans',system-ui,sans-serif;margin:24px;color:#011D32}h1{font-size:16px;font-weight:700;margin:0 0 4px}p{color:#748093;margin:0 0 16px}
     table{border-collapse:collapse;width:100%}th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:left}th{background:#E9F7F0;font-weight:700}${ar ? "body{font-family:'Instrument Sans','Noto Sans Arabic',system-ui,sans-serif}th,td{text-align:right}" : ''}</style></head>
-    <body><h1>${esc(name)}</h1><p>${esc(rt('grid.printed', { n: rows.length, at: localStamp() }))}</p>
+    <body><h1>${esc(name)}</h1><p>${esc(rt('grid.printed', { n: rows.length, at: printedAt() }))}</p>
     <table><thead><tr>${cols.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(c.value(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);
   w.document.close();
@@ -82,6 +82,7 @@ export function ManageGrid({
   emptyText,
   layout,
   onLayout,
+  printedAt = localStamp,
   children,
 }: {
   picker: ReactNode;
@@ -96,6 +97,8 @@ export function ManageGrid({
   emptyText: string;
   layout?: Layout;
   onLayout: (l: Layout) => void;
+  /** The printout's "printed at" date and time, in the report's time format. */
+  printedAt?: () => string;
   children?: ReactNode;
 }) {
   const t = useT(NS);
@@ -156,7 +159,7 @@ export function ManageGrid({
           aria-label={t('grid.print')}
           aria-busy={false}
           disabled={!canExport}
-          onClick={() => printTable(plural, visible, shownRows)}
+          onClick={() => printTable(plural, visible, shownRows, printedAt)}
         >
           <Icon name="Printer" size={17} />
         </button>

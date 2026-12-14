@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { activeLanguage, tr } from '@iotify/ui';
 import { NS } from './locales';
 import { ampmText, monthShort } from './time';
+import { fuelMarket } from './fuelMarket';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 /** The design's string hash. */
@@ -541,7 +542,7 @@ export function fleetFuel(list: FuelInput[]): Map<string, VehicleFuel> {
   return out;
 }
 
-/* ------------------------------------------------------------------ fuel price (SAR per litre) */
+/* ------------------------------------------ fuel price (per litre, in the company's currency) */
 // One average price per region (customers don't record which station they used; since the design of
 // 10 Dec 2026 there is one fuel type, "Fuel", so no split by Diesel / Petrol).
 // A vehicle's own Cost/Liter (Manage > Vehicle > Fuel, gps.vehicle_details.cost_per_l) overrides
@@ -557,34 +558,16 @@ export interface FuelRate {
 }
 /** The one fuel type (design of 10 Dec 2026). */
 export const FUEL_TYPE = 'Fuel';
-export const FUEL_REGIONS = ['Riyadh', 'Dammam', 'Jeddah'];
 export const FUEL_TYPES = [FUEL_TYPE];
-/** Regions offered when adding a price (the design's Fuel Pricing form). */
-export const PRICE_REGIONS = [
-  'Riyadh',
-  'Dammam',
-  'Jeddah',
-  'Makkah',
-  'Madinah',
-  'Khobar',
-  'Dhahran',
-  'Taif',
-  'Tabuk',
-  'Abha',
-  'Buraidah',
-  'Hail',
-  'Jazan',
-  'Najran',
-  'Yanbu',
-  'Al Jubail',
-];
-const DEFAULT_RATES: FuelRate[] = [
-  { region: 'Riyadh', fuel: FUEL_TYPE, rate: 1.66 },
-  { region: 'Dammam', fuel: FUEL_TYPE, rate: 1.68 },
-  { region: 'Jeddah', fuel: FUEL_TYPE, rate: 1.69 },
-];
-// v2: one price per region (v1 had a Diesel and a Petrol price per region).
-const RATE_KEY = 'iotify-fuel-rates-v2';
+/** The demo regions vehicles are spread over, in the company's country (shared/fuelMarket.ts). */
+export const fuelRegions = (): string[] => [...fuelMarket().regions];
+/** Regions offered when adding a price (the design's Fuel Pricing form), in the company's country. */
+export const priceRegions = (): string[] => [...fuelMarket().priceRegions];
+/** Region prices until the company sets its own (per country; the browser key is per country too). */
+const defaultRates = (): FuelRate[] => {
+  const m = fuelMarket();
+  return m.regions.map((region, i) => ({ region, fuel: FUEL_TYPE, rate: m.defaultRates[i]! }));
+};
 /** First day of this month, the Effective From of rows saved without one. */
 export const firstOfMonth = () => {
   const d = new Date();
@@ -594,16 +577,16 @@ export const FUEL_RATES_EVENT = 'iotify-fuel-rates';
 
 export function loadRates(): FuelRate[] {
   try {
-    const r = JSON.parse(localStorage.getItem(RATE_KEY) || 'null');
+    const r = JSON.parse(localStorage.getItem(fuelMarket().rateKey) || 'null');
     if (Array.isArray(r)) return r as FuelRate[];
   } catch {
     /* fall back to the defaults */
   }
-  return DEFAULT_RATES.map((r) => ({ ...r }));
+  return defaultRates();
 }
 export function saveRates(rows: FuelRate[]) {
   try {
-    localStorage.setItem(RATE_KEY, JSON.stringify(rows));
+    localStorage.setItem(fuelMarket().rateKey, JSON.stringify(rows));
   } catch {
     /* storage full or blocked: keep the change for this page only */
   }
@@ -624,10 +607,12 @@ export function useFuelRates(): FuelRate[] {
   return rates;
 }
 
-/** The vehicle's region (demo: most vehicles in Riyadh, some in Dammam, one in seven in Jeddah). */
+/** The vehicle's region (demo: most vehicles in the country's first region (Riyadh / Delhi), some in the
+ *  second (Dammam / Mumbai), one in seven in the third (Jeddah / Chennai)). */
 export const regionOf = (v: Pick<FuelInput, 'id' | 'plate'>) => {
   const x = hsh(v.id + v.plate) % 14;
-  return x < 9 ? 'Riyadh' : x < 13 ? 'Dammam' : 'Jeddah';
+  const [a, b, c] = fuelMarket().regions;
+  return x < 9 ? a : x < 13 ? b : c;
 };
 
 export interface FuelCost {
@@ -668,21 +653,30 @@ export function fuelCost(
   return { rate: 0, region, fuel, source: 'none', basis: tr(NS, 'fuel.basisNone', { region: regionLabel(region) }) };
 }
 
+/** The company's currency as shown in labels ("SAR" / "ر.س", "₹"): "Price per Litre ({{cur}})". */
+export const currencyText = () => tr(NS, `fuel.cur.${fuelMarket().currency}`);
+/** An amount with 2 decimals in the company's currency: "SAR 1.66", "₹87.62" (the name is from the
+ *  Saudi-only design; it now means "in the company's currency", shared/fuelMarket.ts). */
 export const SAR = (n: number) =>
-  tr(NS, 'fuel.sar', {
-    n: (Math.round((n || 0) * 100) / 100).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }),
+  tr(NS, `fuel.money.${fuelMarket().currency}`, { n: amount2(n) });
+/** A whole amount in the company's currency: "SAR 1,234", "₹1,23,456". */
+export const SAR0 = (n: number) =>
+  tr(NS, `fuel.money.${fuelMarket().currency}`, {
+    n: Math.round(n || 0).toLocaleString(fuelMarket().numberLocale),
   });
-export const SAR0 = (n: number) => tr(NS, 'fuel.sar', { n: Math.round(n || 0).toLocaleString('en-US') });
+/** 2 decimals with the country's grouping, no currency: "1.66", "1,02,345.50". */
+const amount2 = (n: number) =>
+  (Math.round((n || 0) * 100) / 100).toLocaleString(fuelMarket().numberLocale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 /** "SAR 1.66 – 2.24 / L" for the price chips. */
 export function rateRange(rates: FuelRate[]) {
   const r = rates.map((x) => Number(x.rate)).filter((x) => x > 0);
   if (!r.length) return tr(NS, 'fuel.notSet');
   const lo = Math.min(...r);
   const hi = Math.max(...r);
-  return tr(NS, 'fuel.perL', { v: lo === hi ? SAR(lo) : `${SAR(lo)} – ${hi.toFixed(2)}` });
+  return tr(NS, 'fuel.perL', { v: lo === hi ? SAR(lo) : `${SAR(lo)} – ${amount2(hi)}` });
 }
 /** "· 3 regions" beside the price range. */
 export const rateNote = (rates: FuelRate[]) =>

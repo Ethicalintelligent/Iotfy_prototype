@@ -10,6 +10,7 @@
   --stx-bg-b9e2cd: oklch(from rgb(185 226 205) 0.27 calc(c * 1.6) h);
   --stx-bg-bce6d5: oklch(from rgb(188 230 213) 0.27 calc(c * 1.6) h);
   --stx-bg-bde4d6: oklch(from rgb(189 228 214) 0.27 calc(c * 1.6) h);
+  --stx-bg-bfe8da: oklch(from rgb(191 232 218) 0.27 calc(c * 1.6) h);
   --stx-bg-bfebd9: oklch(from rgb(191 235 217) 0.27 calc(c * 1.6) h);
   --stx-bg-bfebda: oklch(from rgb(191 235 218) 0.27 calc(c * 1.6) h);
   --stx-bg-c4e0fc: oklch(from rgb(196 224 252) 0.27 calc(c * 1.6) h);
@@ -34,8 +35,10 @@
   --stx-bg-dcf1e6: var(--st-app-line);
   --stx-bg-dde9ff: oklch(from rgb(221 233 255) 0.27 calc(c * 1.6) h);
   --stx-bg-ddf4f4: var(--st-app-line);
+  --stx-bg-dfe5ea: var(--st-app-line);
   --stx-bg-dff4ec: var(--st-app-line);
   --stx-bg-e0e4e9: var(--st-app-line);
+  --stx-bg-e0f4f8: var(--st-app-line);
   --stx-bg-e1e5ea: var(--st-app-line);
   --stx-bg-e1f4ea: var(--st-app-line);
   --stx-bg-e2e6df: var(--st-app-line);
@@ -96,11 +99,13 @@
   --stx-bg-f2ecff: var(--st-app-line);
   --stx-bg-f2f4f6: var(--st-app-sub);
   --stx-bg-f2faf6: var(--st-app-sub);
+  --stx-bg-f3eeff: var(--st-app-line);
   --stx-bg-f3f5f7: var(--st-app-sub);
   --stx-bg-f4eeff: var(--st-app-line);
   --stx-bg-f4f5f7: var(--st-app-sub);
   --stx-bg-f4f6f8: var(--st-app-sub);
   --stx-bg-f4f8f6: var(--st-app-sub);
+  --stx-bg-f4f8f7: var(--st-app-sub);
   --stx-bg-f4fbf7: var(--st-app-sub);
   --stx-bg-f5f6f8: var(--st-app-sub);
   --stx-bg-f5f7f9: var(--st-app-sub);
@@ -162,6 +167,7 @@
   --stx-bg-fff1e7: var(--st-app-sub);
   --stx-bg-fff1e8: var(--st-app-sub);
   --stx-bg-fff3e0: oklch(from rgb(255 243 224) 0.27 calc(c * 1.6) h);
+  --stx-bg-fff4e8: var(--st-app-sub);
   --stx-bg-fff4f4: var(--st-app-sub);
   --stx-bg-fff5f5: var(--st-app-sub);
   --stx-bg-fff6e3: var(--st-app-sub);
@@ -203,6 +209,7 @@
   --stx-fg-0b6e58: oklch(from rgb(11 110 88) 0.8 c h);
   --stx-fg-0b7a55: oklch(from rgb(11 122 85) 0.8 c h);
   --stx-fg-0b9467: oklch(from rgb(11 148 103) 0.8 c h);
+  --stx-fg-0e7490: oklch(from rgb(14 116 144) 0.8 c h);
   --stx-fg-0e7f5e: oklch(from rgb(14 127 94) 0.8 c h);
   --stx-fg-0e7f72: oklch(from rgb(14 127 114) 0.8 c h);
   --stx-fg-111827: oklch(from rgb(17 24 39) 0.8 c h);
@@ -269,6 +276,7 @@
   --stx-fg-e0161a: oklch(from rgb(224 22 26) 0.8 c h);
   --stx-fg-e0161b: oklch(from rgb(224 22 27) 0.8 c h);
   --stx-fg-e03131: oklch(from rgb(224 49 49) 0.8 c h);
+  --stx-fg-e1181b: oklch(from rgb(225 24 27) 0.8 c h);
   --stx-fg-e8590c: oklch(from rgb(232 89 12) 0.8 c h);
   --stx-fg-f25a0f: oklch(from rgb(242 90 15) 0.8 c h);
   --stx-fg-f90507: oklch(from rgb(249 5 7) 0.8 c h);
@@ -302,6 +310,7 @@
   --stx-ln-d3ede0: var(--st-app-line);
   --stx-ln-d5d9de: var(--st-app-line);
   --stx-ln-d5dadf: var(--st-app-line);
+  --stx-ln-d5dae0: var(--st-app-line);
   --stx-ln-d6e4ff: oklch(from rgb(214 228 255) 0.42 calc(c * 1.4) h);
   --stx-ln-d7d8db: var(--st-app-line);
   --stx-ln-d7dae0: var(--st-app-line);
@@ -317,6 +326,7 @@
   --stx-ln-e3e7eb: var(--st-app-line);
   --stx-ln-e3e7ec: var(--st-app-line);
   --stx-ln-e3e8ec: var(--st-app-line);
+  --stx-ln-e3eae8: var(--st-app-line);
   --stx-ln-e3f2ea: var(--st-app-line);
   --stx-ln-e6e9ed: var(--st-app-line);
   --stx-ln-e6eaee: var(--st-app-line);

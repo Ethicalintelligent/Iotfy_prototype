@@ -4,53 +4,67 @@
 // the sensor (9 Dec 17:03 design layout: level card + six figure cards, chart | events, history | sensor). Figures are the shared fuel demo data (screens/shared/fuel.ts), labelled demo below the popup.
 // The heading uses the popup's own section heading (IT-0055 "one heading style"); the body is the design's.
 import { useState, type CSSProperties } from 'react';
-import { SAR, fuelCost, fuelStatusLabel, fuelTypeLabel, regionLabel, type FuelRate } from '../../shared/fuel';
+import { fuelCost, fuelTypeLabel, type FuelRate, type FuelRecord } from '../../shared/fuel';
 import { unitText } from '../locales';
 import { pt } from './locales';
-import { FuelChart, LEVEL_PERIODS, TONE, type LevelPeriod } from '../fuel';
+import { FuelChart, LEVEL_PERIODS, type LevelPeriod } from '../fuel';
 import { OptionPick } from './dash';
 import { FuelAlertSummary } from './FuelAlertSummary';
 import { FuelActivityTimeline, FuelUseOverview } from './FuelActivity';
 import { stTheme } from '../../smart-track/kit';
 import { FuelTrends } from './FuelTrends';
+import { FuelFlow } from './FuelFlow';
 import { I, SectionHead, type PV } from './kit';
 
 export const FUEL_ICON =
   '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/>';
-const PILL: Record<string, [string, string]> = {
-  red: ['#FDECEC', '#E1181B'],
-  amber: ['#FFF0E8', '#E8590C'],
-  green: ['#E6F5EF', '#0B9467'],
-  grey: ['#EEF0F3', '#4B5563'],
-};
 /** The design's small icons (Grid View `P`). */
 const SM = {
-  gauge: '<path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  tag: '<path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l8.59-8.59a1 1 0 0 0 0-1.41z"/><circle cx="7" cy="7" r="1.5"/>',
-  odo: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
-  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-  chip: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>',
   chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
-  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
 };
-/** 9 Dec 17:03 design: white inner cards, two-column rows, card headings. */
-const CARD: CSSProperties = {
-  background: '#fff',
-  borderRadius: 12,
-  boxShadow: 'inset 0 0 0 1px #E9ECEF',
-  padding: 14,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 10,
-  minWidth: 0,
-};
-const TILE: CSSProperties = { borderRadius: 8, background: '#fff', display: 'grid', placeItems: 'center' };
-const TRUNC: CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 /** Litres, km and km/L in the language shown. */
 const U = unitText;
-const calText = (c: string) =>
-  c === 'Calibrated' ? pt('fuel.cal.ok') : c === 'Not Calibrated' ? pt('fuel.cal.no') : c;
+
+/** Fuel History (last 6 days) as a table: since 14 Dec 2026 (the developer's request) the table view of the
+ *  Fuel Details top row's map card (map / table switch), no longer its own card. */
+export function FuelHistoryTable({ fu }: { fu: FuelRecord }) {
+  const num: CSSProperties = { padding: '8px 12px', textAlign: 'end' };
+  return (
+    <div style={{ overflowX: 'auto', borderRadius: 10, boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e7ec, #E3E7EC)' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>
+        <thead>
+          <tr style={{ background: 'var(--stx-bg-bfe8da, #BFE8DA)', textAlign: 'start' }}>
+            {['Date', 'Distance', 'Consumed', 'Refuelled', 'Mileage'].map((h, i) => (
+              <th key={h} style={{ padding: '9px 12px', textAlign: i ? 'end' : 'start' }}>
+                {pt('fuel.hcol.' + h)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {fu.history.map((h) => (
+            <tr key={h.date} style={{ borderTop: '1px solid var(--stx-ln-eef0f3, #EEF0F3)' }}>
+              <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontWeight: 600 }}>
+                {h.date.replace(/ \d{4}$/, '')}
+              </td>
+              <td style={num}>{U(h.distance + ' km')}</td>
+              <td style={num}>{U(h.consumed + ' L')}</td>
+              <td style={{ ...num, color: 'var(--stx-fg-0b9467, #0B9467)', fontWeight: 600 }}>
+                {h.refuelled ? U('+' + h.refuelled + ' L') : '—'}
+              </td>
+              <td
+                style={{ ...num, fontWeight: 700, color: h.kmpl >= fu.mileageTarget ? 'var(--stx-fg-0b9467, #0B9467)' : 'var(--stx-fg-e8590c, #E8590C)' }}
+              >
+                {U(h.kmpl + ' km/L')}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function Pill({ bg, fg, text }: { bg: string; fg: string; text: string }) {
   return (
@@ -99,98 +113,20 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
             gap: 12,
             padding: 16,
             borderRadius: 10,
-            border: '1.5px dashed #D5DAE0',
-            color: '#4B5563',
+            border: '1.5px dashed var(--stx-ln-d5dae0, #D5DAE0)',
+            color: 'var(--stx-fg-4b5563, #4B5563)',
             fontSize: 15,
             fontWeight: 500,
           }}
         >
-          <span style={{ display: 'grid', color: '#8A94A6' }}>{icon}</span>
+          <span style={{ display: 'grid', color: 'var(--stx-fg-8a94a6, #8A94A6)' }}>{icon}</span>
           {pt('fuel.noSensorText')}
         </div>
       </section>
     );
 
   const nd = fu.noData;
-  const pill = PILL[fu.tone] ?? PILL.grey!;
   const c = fuelCost({ id: v.id, plate: v.plate, ownRate: v.fuelOwnRate }, fu.fuelType, rates);
-  const effFg = fu.kmpl == null ? '#0B1B2B' : fu.kmpl >= fu.mileageTarget ? '#0B9467' : '#E8590C';
-  // 9 Dec 17:03 design: each figure is its own white card with a coloured icon tile.
-  const stats: { label: string; value: string; sub: string; bg: string; hue: string; icon: string; fg: string }[] = [
-    {
-      label: pt('fuel.consumed'),
-      value: nd ? '—' : U(fu.consumed + ' L'),
-      sub: nd ? '' : pt('fuel.driven', { km: U(fu.distToday + ' km') }),
-      bg: '#EAF2FF',
-      hue: '#0363FF',
-      icon: SM.gauge,
-      fg: '#0B1B2B',
-    },
-    {
-      label: pt('fuel.refuelled'),
-      value: nd ? '—' : U(fu.refuel ? '+' + fu.refuel + ' L' : '0 L'),
-      sub: pt('fuel.last', { t: fu.lastRefuel.time }),
-      bg: '#E6F5EF',
-      hue: '#0B9467',
-      icon: FUEL_ICON,
-      fg: '#0B9467',
-    },
-    {
-      label: pt('fuel.idle'),
-      value: nd ? '—' : U(fu.idleL + ' L'),
-      sub: nd ? '' : pt('fuel.ofUsed', { p: Math.round((fu.idleL / (fu.consumed || 1)) * 100) }),
-      bg: '#FFF4E8',
-      hue: '#D97706',
-      icon: SM.clock,
-      fg: '#0B1B2B',
-    },
-    {
-      label: pt('fuel.cost'),
-      value: nd || !c.rate ? '—' : SAR(fu.consumed * c.rate),
-      sub: c.rate ? pt('fuel.perL', { v: SAR(c.rate), r: regionLabel(c.region) }) : pt('fuel.noPrice'),
-      bg: '#E5F6F7',
-      hue: '#0E7490',
-      icon: SM.tag,
-      fg: '#0B1B2B',
-    },
-    {
-      label: pt('fuel.mileage'),
-      value: fu.kmpl == null ? '—' : U(fu.kmpl + ' km/L'),
-      sub: pt('fuel.target', { v: U(fu.mileageTarget + ' km/L') }),
-      bg: '#F3EEFF',
-      hue: '#6D3FE0',
-      icon: SM.odo,
-      fg: effFg,
-    },
-    {
-      label: pt('fuel.theft'),
-      value: nd ? '—' : U(fu.theft ? '−' + fu.theft + ' L' : '0 L'),
-      sub: fu.theft
-        ? pt('fuel.sudden')
-        : fu.leak
-          ? pt('fuel.leakMoving', { l: U(fu.leak + ' L') })
-          : fu.drainFlat
-            ? pt('fuel.drainFlat', { p: fu.threshold, h: U(fu.drainFlat.hours + ' h') })
-            : pt('fuel.noneDetected'),
-      bg: fu.theft ? '#FDECEC' : fu.leak ? '#E0F4F8' : fu.drainFlat ? '#FFF0E8' : '#F1F3F5',
-      hue: fu.theft ? '#E1181B' : fu.leak ? '#00849E' : fu.drainFlat ? '#C2410C' : '#4B5563',
-      icon: SM.lock,
-      fg: fu.theft ? '#E1181B' : '#0B1B2B',
-    },
-  ];
-  // The sensor's state is the badge in the card title (the "Sensor status" row was removed).
-  const sensorRows: { label: string; value: string; fg: string }[] = [
-    { label: pt('fuel.sensorType'), value: pt('fuel.stype.' + fu.sensorType, { defaultValue: fu.sensorType }), fg: '#0B1B2B' },
-    { label: pt('fuel.sensorId'), value: fu.sensorId, fg: '#0B1B2B' },
-    { label: pt('fuel.tankShape'), value: pt('fuel.shape.' + fu.tankShape, { defaultValue: fu.tankShape }), fg: '#0B1B2B' },
-    { label: pt('fuel.calibration'), value: calText(fu.calibration), fg: fu.calibration === 'Calibrated' ? '#0B9467' : '#E8590C' },
-    { label: pt('fuel.interval'), value: pt('fuel.oneMin'), fg: '#0B1B2B' },
-  ];
-  const sensor: [string, string, string] = fu.offline
-    ? [pt('fuel.offline'), '#FDECEC', '#E1181B']
-    : nd
-      ? [pt('fuel.noDataPill'), '#F1F3F5', '#4B5563']
-      : [pt('fuel.online'), '#E6F5EF', '#0B9467'];
   const dot = (bg: string) => <span style={{ width: 9, height: 9, borderRadius: '50%', background: bg }} />;
   const legend: CSSProperties = {
     display: 'inline-flex',
@@ -198,204 +134,28 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
     gap: 6,
     fontSize: 13,
     fontWeight: 500,
-    color: '#4B5563',
+    color: 'var(--stx-fg-4b5563, #4B5563)',
   };
-  const num: CSSProperties = { padding: '8px 12px', textAlign: 'end' };
   // 10 Dec 2026 (the developer's request): Vehicle Details' widget layout, each part its own card with the
   // popup's section heading: Fuel Alert Summary | Fuel History, Fuel Status | Fuel Sensor, Fuel Level
   // Today (full width), Fuel vs Odometer | Average Fleet Mileage.
   return (
     <>
       {/* 11 Dec 2026 (the developer's request): Vehicle Details' Activity Timeline | Odometer Overview with
-          fuel data only, first under the top row (FuelActivity.tsx) */}
+          fuel data only, first under the top row (FuelActivity.tsx). Since 14 Dec 2026 (the developer's
+          requests) the rows are: Fuel Activity Timeline (full width); Fuel Consumption & Refuelling (FuelFlow.tsx)
+          | Fuel vs Odometer; Fuel Level | Fuel Consumption Overview; Fuel Alert Summary | Fuel Consumption vs Cost */}
       <div className="st-dash pp-dash fd-vt" data-st="" data-theme={stTheme()}>
-        <div className="pp-dash-grid">
-          <FuelActivityTimeline v={v} f={fu} />
-          <FuelUseOverview f={fu} />
+        <div className="pp-dash-grid fd-vt__rows">
+          <FuelActivityTimeline v={v} f={fu} rate={c.rate} />
         </div>
       </div>
-      {/* 10 Dec 2026 (the developer's request): Fuel Alert Summary | Fuel History right under the top row (11 Dec: switched) */}
       <div className="fd-row fd-row--two">
-        <FuelAlertSummary f={fu} />
-        <section aria-label={pt('fuel.histTitle')} className="pp-card fd-card">
-          <SectionHead
-            icon={<I d={SM.clock} size={16} />}
-            tone="blue"
-            title={pt('fuel.histTitle')}
-            sub={pt('fuel.last6')}
-          />
-          <div style={{ overflowX: 'auto', borderRadius: 10, boxShadow: 'inset 0 0 0 1px #E3E7EC' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, color: '#0B1B2B' }}>
-              <thead>
-                <tr style={{ background: '#BFE8DA', textAlign: 'start' }}>
-                  {['Date', 'Distance', 'Consumed', 'Refuelled', 'Mileage'].map((h, i) => (
-                    <th key={h} style={{ padding: '9px 12px', textAlign: i ? 'end' : 'start' }}>
-                      {pt('fuel.hcol.' + h)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {fu.history.map((h) => (
-                  <tr key={h.date} style={{ borderTop: '1px solid #EEF0F3' }}>
-                    <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontWeight: 600 }}>
-                      {h.date.replace(/ \d{4}$/, '')}
-                    </td>
-                    <td style={num}>{U(h.distance + ' km')}</td>
-                    <td style={num}>{U(h.consumed + ' L')}</td>
-                    <td style={{ ...num, color: '#0B9467', fontWeight: 600 }}>
-                      {h.refuelled ? U('+' + h.refuelled + ' L') : '—'}
-                    </td>
-                    <td
-                      style={{ ...num, fontWeight: 700, color: h.kmpl >= fu.mileageTarget ? '#0B9467' : '#E8590C' }}
-                    >
-                      {U(h.kmpl + ' km/L')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <FuelFlow f={fu} plate={v.plate} rate={c.rate} />
+        <FuelTrends fu={fu} odometer={v.odometer} rate={c.rate} part="odo" />
       </div>
-    <div className="fd-row fd-row--wide">
-    <section aria-label={pt('fuel.statusTitle')} className="pp-card fd-card">
-      <SectionHead
-        icon={icon}
-        tone="green"
-        title={pt('fuel.statusTitle')}
-        sub={pt('fuel.sub', {
-          t: fuelTypeLabel(fu.fuelType),
-          c: U(fu.capacity + ' L'),
-          s: pt('fuel.stype.' + fu.sensorType, { defaultValue: fu.sensorType }),
-        })}
-        extra={<Pill bg={pill[0]} fg={pill[1]} text={fuelStatusLabel(fu.status)} />}
-      />
-      <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'minmax(0,1.3fr) repeat(3,minmax(0,1fr))', gap: 10 }}>
-        <div
-          style={{
-            gridRow: 'span 2',
-            padding: 16,
-            borderRadius: 12,
-            background: 'linear-gradient(160deg,#F4F8F7,#EEF2F5)',
-            boxShadow: 'inset 0 0 0 1px #E3EAE8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: 10,
-            minWidth: 0,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ ...TILE, width: 30, height: 30, color: '#0E7F5E', boxShadow: 'inset 0 0 0 1px #E3EAE8' }}>
-              {icon}
-            </span>
-            <span style={{ fontSize: 14, fontWeight: 700, color: '#2B3644' }}>{pt('fuel.current')}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <b style={{ fontSize: 36, lineHeight: 1, fontWeight: 700, color: nd ? '#4B5563' : TONE[fu.tone] }}>
-              {nd ? '—' : <bdi>{U(fu.levelL + ' L')}</bdi>}
-            </b>
-            <span style={{ fontSize: 14, fontWeight: 600, color: '#4B5563' }}>
-              {nd ? pt('fuel.noReading') : pt('fuel.pctOf', { p: fu.levelPct, c: U(fu.capacity + ' L') })}
-            </span>
-          </div>
-          <div>
-            <div style={{ position: 'relative', height: 14, borderRadius: 999, background: '#DFE5EA', overflow: 'visible' }}>
-              <span
-                style={{
-                  position: 'absolute',
-                  insetInlineStart: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: (nd ? 0 : fu.levelPct) + '%',
-                  borderRadius: 999,
-                  background:
-                    fu.tone === 'red'
-                      ? 'linear-gradient(90deg,#F90507,#FF6A6A)'
-                      : fu.tone === 'amber'
-                        ? 'linear-gradient(90deg,#FF5A14,#FF9447)'
-                        : 'linear-gradient(90deg,#005965,#009863)',
-                }}
-              />
-              <span
-                title={pt('fuel.lowTitle')}
-                style={{
-                  position: 'absolute',
-                  insetInlineStart: fu.threshold + '%',
-                  top: -4,
-                  bottom: -4,
-                  width: 2,
-                  background: '#E1181B',
-                  borderRadius: 2,
-                }}
-              />
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: 8,
-                fontSize: 13,
-                color: '#4B5563',
-                marginTop: 8,
-              }}
-            >
-              <span>{pt('fuel.lowBelow', { p: fu.threshold })}</span>
-              <span>{pt('fuel.capacity', { c: U(fu.capacity + ' L') })}</span>
-            </div>
-          </div>
-        </div>
-        {stats.map((s) => (
-          <div
-            key={s.label}
-            title={`${s.label}: ${s.value}${s.sub ? ' · ' + s.sub : ''}`}
-            style={{ ...CARD, padding: '12px 14px', gap: 6 }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <span style={{ ...TILE, width: 28, height: 28, flexShrink: 0, background: s.bg, color: s.hue }}>
-                <I d={s.icon} size={16} />
-              </span>
-              <span style={{ ...TRUNC, fontSize: 13, fontWeight: 600, color: '#4B5563' }}>{s.label}</span>
-            </div>
-            <div style={{ ...TRUNC, fontSize: 22, lineHeight: 1.15, fontWeight: 700, color: s.fg }}>{s.value}</div>
-            <div style={{ ...TRUNC, fontSize: 12.5, color: '#4B5563' }}>{s.sub}</div>
-          </div>
-        ))}
-      </div>
-    </section>
-    <section aria-label={pt('fuel.sensorTitle')} className="pp-card fd-card">
-      <SectionHead
-        icon={<I d={SM.chip} size={16} />}
-        tone="teal"
-        title={pt('fuel.sensorTitle')}
-        sub={fu.sensorId || pt('fuel.sensorDetails')}
-        extra={<Pill bg={sensor[1]} fg={sensor[2]} text={sensor[0]} />}
-      />
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
-        {sensorRows.map((r) => (
-          <div
-            key={r.label}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '9px 0',
-              borderBottom: '1px solid #F1F3F5',
-              fontSize: 13,
-            }}
-          >
-            <span style={{ flex: 1, color: '#4B5563', fontWeight: 500 }}>{r.label}</span>
-            <span style={{ fontWeight: 600, color: r.fg, textAlign: 'end' }}>
-              <bdi>{r.value}</bdi>
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
-    </div>
-      {/* 11 Dec 2026 (the developer's request): Fuel Events Today removed, the level chart takes the row */}
-      <div className="fd-row">
+      {/* Fuel History is the table view of the top row's map card (FuelHistoryTable, FuelDetails.tsx, 14 Dec 2026) */}
+      <div className="fd-row fd-row--two">
         <section aria-label={pt('fuel.levelTitle')} className="pp-card fd-card">
           <SectionHead
             icon={<I d={SM.chart} size={16} />}
@@ -433,16 +193,22 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
               display: 'flex',
               alignItems: 'flex-end',
               borderRadius: 10,
-              background: '#F7F8FA',
+              background: 'var(--stx-bg-f7f8fa, #F7F8FA)',
               padding: '8px 8px 4px',
             }}
           >
             {nd ? null : <FuelChart f={fu} y={v.fuelYesterday?.hasSensor ? v.fuelYesterday : undefined} period={lvP} />}
           </div>
         </section>
+        {/* Fuel Consumption Overview keeps its Vehicle Details look (`.st-dash` scope) */}
+        <div className="st-dash pp-dash fd-vt fd-ovw" data-st="" data-theme={stTheme()}>
+          <FuelUseOverview f={fu} />
+        </div>
       </div>
-      {/* 9 Dec 16:01 design: Fuel vs Odometer | Average Fleet Mileage */}
-      <FuelTrends fu={fu} odometer={v.odometer} rate={c.rate} />
+      <div className="fd-row fd-row--two">
+        <FuelAlertSummary f={fu} />
+        <FuelTrends fu={fu} odometer={v.odometer} rate={c.rate} part="cost" />
+      </div>
     </>
   );
 }

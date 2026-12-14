@@ -23,11 +23,13 @@ import {
   useSaveBatch,
   useUserProfiles,
   useVehicleDetails,
+  useVehicleIo,
   type Batch,
   type NotificationRecipientsRow,
   type RuleSettingsRow,
 } from '@iotify/data';
 import { useFleetGroups, useFleetUsers } from '../../fleet-rows';
+import { ioHasFuelSensor } from '../modules/vehicleSections';
 import { recipientsOf, saveRecipients } from '../modules/records';
 import {
   ALERT_SOURCE,
@@ -54,6 +56,7 @@ import {
   suggestionMissing,
   suggests,
   type VehicleFuel,
+  VEHICLE_DETECTED,
 } from './fuelAlerts';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
 /** The Fuel Monitoring category's title and codes (shown only to companies with Fuel Monitoring, N005). */
@@ -186,8 +189,6 @@ const NO_FUEL: VehicleFuel = {
   capacity: null,
   maxLevel: null,
   levelThreshold: null,
-  theftThreshold: null,
-  refuelThreshold: null,
 };
 /** IT-0088: the fuel design's fuel alerts replace the generated four (same codes kept). Fuel Consumption High removed. */
 const FUEL_TYPES: AlertType[] = FUEL_ALERTS.map((a) => ({
@@ -284,8 +285,6 @@ const REF_FIELD_DEFAULTS: Record<string, Record<string, string>> = {
   UNAUTHORIZED_USE: { opStart: '00:00', opEnd: '23:59' },
   LOW_BATTERY: { battLevel: '40' },
   SCHEDULED_MAINTENANCE: { remindDays: '3' },
-  FUEL_FILL: { fillVol: '' },
-  FUEL_THEFT: { drainVol: '' },
   FUEL_MAX: { fuelMax: '' },
   FUEL_MIN: { fuelMin: '' },
 };
@@ -343,9 +342,21 @@ function ruleOf(t: AlertType): Rule {
       kind: 'info',
       def: NO_TRANSMISSION_CONDITION,
     } as Field);
+  // 14 Dec 2026 (the developer's request): Fuel Filling, Fuel Theft and Fuel Drain are detected
+  // with the vehicle's own settings (Manage › Vehicle › Fuel monitoring); their alert keeps only
+  // Interval, Effective till, Notification period, Notification mode and Escalation.
+  // Later the same day (the developer's request): no Interval on Fuel Filling and Fuel Theft
+  // (one-off events, saved with no interval); Fuel Drain keeps it.
+  if (VEHICLE_DETECTED.has(t.code))
+    return {
+      ...r,
+      fields: [],
+      noInterval: t.code === 'FUEL_FILL' || t.code === 'FUEL_THEFT',
+      noIgnore: true,
+    };
   // IT-0063: No Transmission (DEVICE_OFFLINE) keeps its Interval field showing.
   // These fuel alerts fire on their own detection settings: no Interval field.
-  const NO_INTERVAL = new Set(['FUEL_FILL', 'FUEL_THEFT', 'FUEL_MAX', 'FUEL_MIN', 'FUEL_DRAIN']);
+  const NO_INTERVAL = new Set(['FUEL_MAX', 'FUEL_MIN']);
   const noInterval = t.code === 'DEVICE_OFFLINE' ? false : NO_INTERVAL.has(t.code) ? true : r?.noInterval;
   // Bug #45: these alerts fire instantly or as a state — Seconds to Ignore does not apply.
   const NO_IGNORE = new Set([
@@ -354,6 +365,8 @@ function ruleOf(t: AlertType): Rule {
     'SOS', 'PANIC',
     'POWER_CUT', 'ANTI_THEFT', 'LOW_BATTERY',
     'DEVICE_OFFLINE',
+    // 14 Dec 2026 (the developer's request): the Disconnect timeout already sets how long it waits.
+    'FUEL_SENSOR_DISCONNECTED',
   ]);
   if (NO_IGNORE.has(t.code)) return { ...r, fields, noInterval, noIgnore: true };
   return { ...r, fields, noInterval };
@@ -636,7 +649,13 @@ function valuesOf(row: ConfigRow, t: AlertType | undefined): Values {
   return {
     ...base,
     fields,
-    interval: row.intervalValue == null ? '' : String(row.intervalValue),
+    // Fuel Filling / Theft / Drain saved before 14 Dec 2026 had no interval: start from the default.
+    interval:
+      row.intervalValue == null
+        ? t && VEHICLE_DETECTED.has(t.code)
+          ? base.interval
+          : ''
+        : String(row.intervalValue),
     unit: row.intervalUnit ?? 'Minutes',
     effective: row.validUntil ? 'Custom Date Range' : 'Forever',
     rangeFrom: '',
@@ -747,14 +766,14 @@ export const DEFAULT_FUEL_ALERTS = ['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN'] as 
 /**
  * The alert_configs and rule_settings rows of the default fuel alerts for one new vehicle:
  * exactly what Add Alert would submit with the form's starting values (on, every day, all day,
- * Forever, push, no escalation, default severity), with the thresholds suggested from the
- * vehicle's own fuel settings ("Use suggested value").
+ * Forever, push, interval 10 minutes on Fuel Drain only, no escalation, default severity). Their detection settings
+ * are the vehicle's own (Manage › Vehicle › Fuel monitoring, 14 Dec 2026), so no field values.
  */
-export function defaultFuelAlertRows(companyId: string, assetNo: number, fuel: VehicleFuel) {
+export function defaultFuelAlertRows(companyId: string, assetNo: number) {
   return alertConfigRows(
     companyId,
     assetNo,
-    DEFAULT_FUEL_ALERTS.map((code) => ({ code, fields: fuelSuggestion(code, fuel) ?? {} })),
+    DEFAULT_FUEL_ALERTS.map((code) => ({ code })),
   );
 }
 
@@ -901,8 +920,15 @@ export function AlertConfigModule({
   const assets = useVehicleAssets(companyId);
   // IT-0088: each vehicle's fuel settings, for the fuel alerts' suggested thresholds.
   const detailsQ = useVehicleDetails();
+  // 14 Dec 2026: which vehicles have a fuel sensor (fuel alerts need one, and a tank capacity)
+  const ioQ = useVehicleIo();
   const fuelOf = useMemo(() => {
     const det = new Map((detailsQ.data ?? []).map((d) => [String(d.asset_id), d]));
+    const io = new Map<string, NonNullable<typeof ioQ.data>>();
+    for (const r of ioQ.data ?? []) {
+      const k = String(r.asset_id);
+      io.set(k, [...(io.get(k) ?? []), r]);
+    }
     const n = (x: unknown) => (x === '' || x == null || !(Number(x) > 0) ? null : Number(x));
     return new Map(
       (assets.data ?? []).map((a): [string, VehicleFuel] => {
@@ -915,13 +941,12 @@ export function AlertConfigModule({
             capacity: n(d?.tank_capacity_l),
             maxLevel: n(d?.max_fuel_level_l),
             levelThreshold: n(fm.levelThreshold),
-            theftThreshold: n(fm.theftThreshold),
-            refuelThreshold: n(fm.refuelThreshold),
+            sensor: d?.tracking_type !== 'Dashcam' && ioHasFuelSensor(io.get(a.id) ?? []),
           },
         ];
       }),
     );
-  }, [assets.data, detailsQ.data]);
+  }, [assets.data, detailsQ.data, ioQ.data]);
   const groups = useFleetGroups(companyId);
   const operatorsQ = useOperators({ company_id: Number(companyId) });
   const operatorNames = useMemo(
@@ -1709,6 +1734,12 @@ function Settings({
           {l.desc}
         </p>
       )}
+      {VEHICLE_DETECTED.has(t.code) && (
+        <div className="vm-acx__fuelnote">
+          <Icon name="Fuel" size={14} />
+          <span>{ta('form.fuelOnVehicle')}</span>
+        </div>
+      )}
       {fuelHint && (
         <div className="vm-acx__fuelnote">
           <Icon name="Fuel" size={14} />
@@ -2107,6 +2138,31 @@ function AlertForm({
       : existing.filter(
           (x) => chosen.has(x.vehicleId) && typeOf(x.type)?.code === t.code && !mine.has(x.id),
         );
+  /**
+   * Add and Edit Alert, fuel alerts only (14 Dec 2026, the developer's request): the checked vehicles that
+   * are not set up for fuel (no fuel sensor in Manage › Vehicle › Tracking, or no tank capacity in
+   * its Fuel section). Such a vehicle can't get a fuel alert: the tab shows "!", the reason shows
+   * and Submit stays off until it is set up or unchecked.
+   */
+  const unfitOf = (t: AlertType) =>
+    !FUEL_CODE_SET.has(t.code)
+      ? []
+      : [...chosen]
+          .map((id) => {
+            const f = fuelOf.get(id);
+            const miss = [
+              ...(f?.sensor ? [] : [ta('drawer.noFuelSensor')]),
+              ...(f?.capacity ? [] : [ta('drawer.noTankCapacity')]),
+            ];
+            return { plate: plates.get(id) ?? id, miss };
+          })
+          .filter((x) => x.miss.length > 0);
+  const unfitText = (u: { plate: string; miss: string[] }[]) =>
+    u.length === 1
+      ? ta(rule ? 'drawer.notFuelReadyEdit' : 'drawer.notFuelReadyOne', { plate: u[0]!.plate, missing: u[0]!.miss.join(sep()) })
+      : ta('drawer.notFuelReadyMany', {
+          list: u.map((x) => `${x.plate} (${x.miss.join(sep())})`).join(sep()),
+        });
   const dupeText = (d: ConfigRow[]) =>
     d.length === 1
       ? ta('drawer.dupeOne', { plate: d[0]!.plateNo })
@@ -2148,8 +2204,9 @@ function AlertForm({
     const v = valueOf(t);
     setTouched((s) => new Set(s).add(t.code));
     const p = allProblems(t, v);
-    // No second configuration of the same alert for the same vehicle.
-    if (dupesOf(t).length) {
+    // No second configuration of the same alert for the same vehicle; no fuel alert for a
+    // vehicle without a fuel sensor or tank capacity.
+    if (dupesOf(t).length || unfitOf(t).length) {
       setView('cfg');
       return;
     }
@@ -2283,6 +2340,7 @@ function AlertForm({
   const curErrors = current ? errs(current) : {};
   const saveError = current ? errorsOf[current.code] : '';
   const curDupes = current ? dupesOf(current) : [];
+  const curUnfit = current ? unfitOf(current) : [];
   const reviewOf = (t: AlertType, x: Values) => {
     const lk = look(t);
     const l = { ...lk, name: catText(lk.name), desc: catText(lk.desc) };
@@ -2457,8 +2515,20 @@ function AlertForm({
             onClick={() => void submit()}
             // Bug #72 (Jameel, 12 Dec 2026): an alert already submitted with these exact values
             // can't be submitted again (changing a value enables Submit to save the change).
-            disabled={!!busy || !current || curDupes.length > 0 || (selected.length > 1 && isSaved(current))}
-            title={curDupes.length ? dupeText(curDupes) : undefined}
+            disabled={
+              !!busy ||
+              !current ||
+              curDupes.length > 0 ||
+              curUnfit.length > 0 ||
+              (selected.length > 1 && isSaved(current))
+            }
+            title={
+              curDupes.length
+                ? dupeText(curDupes)
+                : curUnfit.length
+                  ? unfitText(curUnfit)
+                  : undefined
+            }
           >
             {busy
               ? ta('drawer.submitting', {
@@ -2589,7 +2659,7 @@ function AlertForm({
                   const bad =
                     !!errorsOf[t.code] ||
                     Object.keys(errs(t)).length > 0 ||
-                    (dupesOf(t).length > 0 && !isSaved(t));
+                    ((dupesOf(t).length > 0 || unfitOf(t).length > 0) && !isSaved(t));
                   const ok = isSaved(t);
                   const changed = !ok && dirty(t);
                   const state =
@@ -2689,6 +2759,11 @@ function AlertForm({
                       ta('drawer.uncheck')
                     )}
                   </span>
+                </div>
+              ) : current && curUnfit.length > 0 && !isSaved(current) ? (
+                <div className="vm-acx__vbar" role="alert">
+                  <Icon name="CircleAlert" size={14} />
+                  <span>{unfitText(curUnfit)}</span>
                 </div>
               ) : current && saveError ? (
                 <div className="vm-acx__vbar" role="alert">

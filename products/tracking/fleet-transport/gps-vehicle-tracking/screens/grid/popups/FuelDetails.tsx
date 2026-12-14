@@ -11,17 +11,16 @@ import {
   FUEL_TYPE,
   SAR,
   fuelCost,
-  fuelStatusLabel,
   fuelTypeLabel,
   regionLabel,
   useFuelRates,
 } from '../../shared/fuel';
 import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
-import { useFuelPrice } from '../fuel';
+import { useFuelPrice, useViewAlerts } from '../fuel';
 import { unitText } from '../locales';
 import { TopRow, VI, ViAddr, ViRow, fuelAlertRows, type InfoSection } from './Details';
 import { Frame, type PopupKind } from './Frame';
-import { FUEL_ICON, FuelSection } from './FuelSection';
+import { FUEL_ICON, FuelHistoryTable, FuelSection } from './FuelSection';
 import { I, TintChip, useToast, type PV } from './kit';
 import { pt } from './locales';
 
@@ -89,6 +88,7 @@ export function FuelDetailsPopup({
   const rates = useFuelRates();
   const price = useFuelPrice();
   const toast = useToast();
+  const viewAlerts = useViewAlerts();
   const [priceOpen, setPriceOpen] = useState(false);
   const fu = v.fuel;
   const rec = fu && fu.hasSensor ? fu : null;
@@ -99,7 +99,9 @@ export function FuelDetailsPopup({
     rates,
   );
   const editPrice = price ? () => setPriceOpen(true) : null;
-  const status = !fu ? pt('fuel.noDataPill') : !rec ? pt('fuel.noSensor') : fuelStatusLabel(rec.status);
+  /** Litres with their cost at the vehicle's fuel price ("5 L · SAR 8.30"; litres only without a price). */
+  const litresCost = (l: number) =>
+    unitText(`${l || 0} L`) + (c.rate ? ` · ${SAR((l || 0) * c.rate)}` : '');
   const statusFg = rec ? (TONE_FG[rec.tone] ?? TONE_FG.grey) : TONE_FG.grey;
   const sensorState = !rec
     ? pt('fuel.noSensor')
@@ -116,13 +118,13 @@ export function FuelDetailsPopup({
       title: pt('fuel.summary'),
       body: (
         <>
-          <div className="vi-stats">
+          <div className="vi-stats" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
             <div className="vi-stat">
               <span className="vi-sic vi-sic--g">
                 <I d={FUEL_ICON} size={15} />
               </span>
               <span>
-                <small>{pt('fuel.fuelLevel')}</small>
+                <small>{pt('fuel.current')}</small>
                 <b style={rec && !nd ? { color: statusFg } : undefined}>
                   <bdi>
                     {rec && !nd
@@ -134,6 +136,19 @@ export function FuelDetailsPopup({
                 </b>
               </span>
             </div>
+          </div>
+          <div className="vi-stats" style={{ marginTop: 6 }}>
+            <div className="vi-stat">
+              <span className="vi-sic vi-sic--g">
+                <I d={P.drop} size={15} />
+              </span>
+              <span>
+                <small>{pt('fuel.refuelled')}</small>
+                <b>
+                  <bdi>{rec && !nd ? litresCost(rec.refuel) : '—'}</bdi>
+                </b>
+              </span>
+            </div>
             <i />
             <div className="vi-stat">
               <span className="vi-sic vi-sic--o">
@@ -142,34 +157,17 @@ export function FuelDetailsPopup({
               <span>
                 <small>{pt('fuel.consumed')}</small>
                 <b>
-                  <bdi>{rec && !nd ? unitText(rec.consumed + ' L') : '—'}</bdi>
+                  <bdi>{rec && !nd ? litresCost(rec.consumed) : '—'}</bdi>
                 </b>
               </span>
             </div>
           </div>
-          <div className="vi-trip">
+          <div className="vi-trip" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
             <div>
               <span className="vi-chip">
                 <b>{pt('fuel.lastRefuel')}</b> <bdi>{rec ? rec.lastRefuel.time : '—'}</bdi>
               </span>
               <ViAddr t={rec?.lastRefuel.at || '—'} />
-            </div>
-            <i />
-            <div>
-              <span className="vi-chip">
-                <b>{pt('fuel.statusL')}</b> <span style={{ color: statusFg, fontWeight: 700 }}>{status}</span>
-              </span>
-              <ViAddr
-                t={
-                  !rec
-                    ? pt('fuel.noSensorFitted')
-                    : nd
-                      ? pt('fuel.noReading')
-                      : pt('fuel.refuelledToday', {
-                          v: unitText(`${rec.refuel ? '+' + rec.refuel : 0} L`),
-                        })
-                }
-              />
             </div>
           </div>
         </>
@@ -235,6 +233,8 @@ export function FuelDetailsPopup({
         alertsSub={pt('fuel.alertsSub')}
         emptyText={pt('fuel.noAlerts')}
         label
+        onViewAll={viewAlerts ? () => viewAlerts(v.plate) : undefined}
+        table={fu?.hasSensor ? { title: pt('fuel.histTitle'), sub: pt('fuel.last6'), body: <FuelHistoryTable fu={fu} /> } : undefined}
       />
       {fu ? (
         <FuelSection v={v} rates={rates} />

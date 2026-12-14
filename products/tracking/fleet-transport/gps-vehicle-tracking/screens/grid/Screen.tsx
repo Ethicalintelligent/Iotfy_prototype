@@ -31,7 +31,8 @@ import { VehiclePopups, type OpenPopup } from './popups';
 import { ScopeAs, stTheme } from '../smart-track/kit';
 import { useFuelRates } from '../shared/fuel';
 import { FuelPriceDialog } from '../shared/FuelPriceDialog';
-import { FuelPriceContext, priceVehiclesOf, withFuel, type FuelPrice } from './fuel';
+import { FuelPriceContext, ViewAlertsContext, priceVehiclesOf, withFuel, type FuelPrice } from './fuel';
+import { setAlertsSearch } from '../shared/alertsSearch';
 import { FuelFooter } from './FuelFooter';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 /** Set by the Dashboard's Fuel tab "Open in Grid View" (dash/fuel/FuelTab.tsx). */
@@ -91,12 +92,23 @@ const LINK_BUTTON = {
 } as const;
 
 /** tableOnly: the List View menu item (11 Dec 2026, Aravind's request): Grid View's list section on its own page. */
-export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext & { tableOnly?: boolean }) {
+export function GridScreen({ companyId, assetGroup, tableOnly, onNavigate }: ScreenContext & { tableOnly?: boolean }) {
   const t = useT(NS);
   const data = useFleetData(companyId, assetGroup);
   const [now] = useState(() => Date.now());
   // Fuel Monitoring (N005): a Vehicle Solution company gets no fuel on cards, list, filter, sort or footer
   const fuelOn = useFuelMonitoring(companyId);
+  // The Fuel Details popup's Alerts "View all": the Alerts page searching the vehicle's plate (14 Dec 2026)
+  const viewAlerts = useMemo(
+    () =>
+      onNavigate
+        ? (plate: string) => {
+            setAlertsSearch(plate);
+            onNavigate('alerts');
+          }
+        : null,
+    [onNavigate],
+  );
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
   const vehicles = useMemo(() => {
     const recs = withDemoActivity(data.vehicles, data.fencesOf, now);
@@ -412,9 +424,10 @@ export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext &
                 ref={scroller}
                 className="vgv-scroll"
                 style={{
-                  // 9 Dec 2026 (Heeba): the pager sits right under the cards, not at the bottom of
-                  // an empty area; the cards still scroll when they are taller than the page
-                  flex: '0 1 auto',
+                  // 14 Dec 2026 (the developer): the card / list area fills the page height, so the
+                  // pager always sits at the bottom of the screen, even with a single vehicle; the
+                  // cards still scroll when they are taller than the page (reverses 9 Dec)
+                  flex: '1 1 auto',
                   minHeight: 0,
                   overflowY: 'auto',
                   // logical sides: the scrollbar's room is on the end side (the left in Arabic)
@@ -476,7 +489,9 @@ export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext &
         </div>
       </div>
       <FuelPriceContext.Provider value={fuelPrice}>
-        <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={closePopup} step={popupStep} />
+        <ViewAlertsContext.Provider value={viewAlerts}>
+          <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={closePopup} step={popupStep} />
+        </ViewAlertsContext.Provider>
       </FuelPriceContext.Provider>
       {priceOpen && (
         <FuelPriceDialog

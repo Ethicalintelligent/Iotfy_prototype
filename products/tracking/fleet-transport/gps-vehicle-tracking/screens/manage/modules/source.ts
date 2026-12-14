@@ -67,6 +67,7 @@ import {
   hasFuelSensor,
   CATEGORY_DETAIL_KEYS,
   calibrationError,
+  detectionError,
   TANK_SHAPES,
   type Catalogue,
   type ZoneItem,
@@ -776,14 +777,13 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
             'fuelCapacity',
             'mileage',
             'oilTankCapacity',
-            'costPerLiter',
             'trackingType',
           ] as const
         )
           // Electric vehicles need no tank capacity or mileage (bug sheet #44).
           .filter((k) => !(electric && (k === 'fuelCapacity' || k === 'mileage')))
           // Without Fuel Monitoring only Type of Fuel and Fuel Tank Capacity are mandatory.
-          .filter((k) => fuelOn || !(k === 'mileage' || k === 'oilTankCapacity' || k === 'costPerLiter'))
+          .filter((k) => fuelOn || !(k === 'mileage' || k === 'oilTankCapacity'))
           .filter((k) => need(k) && !str(v[k]))
           .map((k) => t('src.required', { label: t(`src.label.${k}`) })),
       ];
@@ -811,6 +811,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           ? calibrationError(tracker.fuelMonitoring, Number(v.fuelCapacity) || null)
           : null;
       if (cal) errs.push(t('src.tracking', { msg: cal }));
+      // Fuel alert detection values (Fuel Filled / Theft / Drain, 14 Dec 2026)
+      const det = need('fuelMonitoring') ? detectionError(tracker.fuelMonitoring) : null;
+      if (det) errs.push(t('src.tracking', { msg: det }));
       if (errs.length) throw new FieldProblem(errs.join(' '), onField);
       // New vehicles get their id from core.tracked_asset's sequence.
       const assetNo = id ? Number(id) : (await nextIds('tracked_asset'))[0]!;
@@ -976,15 +979,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const hasFuel = fuelOn && type !== 'Dashcam' && hasFuelSensor(tracker);
       const made: string[] = [];
       if (!id && hasFuel) {
-        const fm = tracker.fuelMonitoring;
-        const pos = (x: unknown) => (Number(x) > 0 ? Number(x) : null);
-        const alerts = defaultFuelAlertRows(companyId, assetNo, {
-          capacity: pos(v.fuelCapacity),
-          maxLevel: pos(v.maxFuelLevel),
-          levelThreshold: pos(fm.levelThreshold),
-          theftThreshold: pos(fm.theftThreshold),
-          refuelThreshold: pos(fm.refuelThreshold),
-        });
+        // Their detection settings are the vehicle's own (Fuel monitoring, 14 Dec 2026).
+        const alerts = defaultFuelAlertRows(companyId, assetNo);
         batch.upserts!.push(
           { table: 'alert_configs', rows: alerts.configs as Rec[] },
           { table: 'rule_settings', rows: alerts.settings as Rec[] },

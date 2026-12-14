@@ -360,14 +360,9 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             placeholder: '0',
             inputMode: 'decimal',
           },
-          {
-            key: 'costPerLiter',
-            label: t('defs.f.costLiter'),
-            type: 'number',
-            required: fuel,
-            placeholder: '0.00',
-            inputMode: 'decimal',
-          },
+          // "Cost/Liter" removed from Add / Edit Vehicle (14 Dec 2026, the developer's request).
+          // The vehicle's own price stays in gps.vehicle_details.cost_per_l (set from the fuel
+          // price dialogs); source.ts reads and writes it back unchanged.
           // "Max Fuel Level (Ltr)" and "Fuel Calibration Value" removed from Add / Edit Vehicle
           // (8 Dec 2026, the developer's request). Stored values stay: source.ts still reads and
           // writes them back unchanged.
