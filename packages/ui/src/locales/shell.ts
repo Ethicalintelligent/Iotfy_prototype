@@ -4,6 +4,12 @@ export const en = {
   language: { label: 'Language', help: 'Language and direction of the application.' },
   search: {
     placeholder: 'Search…',
+    // customer apps: what the header search really finds (pages, the company's vehicles or assets by
+    // name or plate, the user's other apps)
+    phVehicles: 'Search pages, vehicles…',
+    phVehiclesApps: 'Search pages, vehicles, apps…',
+    phAssets: 'Search pages, assets…',
+    phAssetsApps: 'Search pages, assets, apps…',
     hint: 'Type to search pages, vehicles and more.',
     everything: 'Search everything (Ctrl+K)',
     label: 'Search',
@@ -46,6 +52,10 @@ export const ar = {
   language: { label: 'اللغة', help: 'لغة التطبيق واتجاه العرض.' },
   search: {
     placeholder: 'بحث…',
+    phVehicles: 'ابحث عن صفحة أو مركبة…',
+    phVehiclesApps: 'ابحث عن صفحة أو مركبة أو تطبيق…',
+    phAssets: 'ابحث عن صفحة أو أصل…',
+    phAssetsApps: 'ابحث عن صفحة أو أصل أو تطبيق…',
     hint: 'اكتب للبحث في الصفحات والمركبات وغيرها.',
     everything: 'البحث في كل شيء (Ctrl+K)',
     label: 'بحث',

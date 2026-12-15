@@ -418,7 +418,7 @@ export const en = {
     kpi: { distance: 'Distance', trips: 'Trips', running: 'Running', idle: 'Idle', stopped: 'Stopped', max: 'Max speed', active: 'Active days' },
     tlTitle: 'Activity Timeline',
     tlSub: 'Running, stopped, idle and overspeed through each day',
-    search: 'Search...',
+    search: 'Search report name...',
     searchReports: 'Search reports',
     noMatch: 'No report matches',
     chooseDates: 'Choose dates',
@@ -448,7 +448,7 @@ export const en = {
     generate: 'Generate report',
   },
   grid: {
-    searchDays: 'Search days',
+    searchDays: 'Search any column…',
     freeze: 'Freeze columns',
     columns: 'Columns',
     csv: 'Download CSV',

@@ -6,8 +6,8 @@ export const ar: Translation<typeof en> = {
   page: {
     loading: 'جارٍ تحميل المركبات المباشرة…',
     statusFilter: 'تصفية الحالة',
-    search: 'بحث…',
-    searchVehicles: 'البحث عن المركبات',
+    search: 'ابحث باللوحة أو الاسم أو المشغل…',
+    searchVehicles: 'ابحث عن المركبات باللوحة أو الاسم أو المشغل',
     demoTitle: 'المواقع والرحلات والقراءات في هذه الصفحة نشاط تجريبي مُولَّد',
     demo: 'بيانات تجريبية',
     filterButton: 'عوامل تصفية المركبات',
@@ -206,7 +206,7 @@ export const ar: Translation<typeof en> = {
       searchStatus: 'ابحث في حالة المركبة...',
       all: 'جميع المركبات',
       plural: 'المركبات',
-      search: 'ابحث عن المركبات...',
+      search: 'ابحث باللوحة أو الاسم أو المجموعة...',
     },
     extras: {
       unassigned: 'مشغل غير معيّن',

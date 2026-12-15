@@ -1,12 +1,11 @@
-// The page's pop-ups, with the original's markup: new/edit ticket form, "From Alert" list,
-// resolve/reopen note and delete confirmation. Rendered on the page body inside the style scope.
+// The page's pop-ups, with the original's markup: resolve/reopen note, visit, delete confirmation and
+// the field-change confirmation of Ticket Details (14 Dec 2026). Rendered on the page body inside the style scope.
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { usePortalRoot } from '../smart-track/kit';
-import type { DemoAlert } from '../../tickets';
 import { TkIcon } from './icons';
-import { AGENTS, CATEGORIES, PRIORITIES, PRIORITY, Pill, fmt, shortId } from './format';
-import type { Fields, Ticket, TicketAction, TicketData } from './useTicketData';
+import { shortId } from './format';
+import type { Ticket, TicketAction } from './useTicketData';
 import { useT } from '@iotify/ui';
 import { NS } from './locales';
 
@@ -86,286 +85,6 @@ function TkModal({
   );
 }
 
-/** New ticket (optionally from an alert) or edit. */
-export function TicketForm({
-  data,
-  ticket,
-  alert,
-  apply,
-  onClose,
-  onCreated,
-  onSaved,
-}: {
-  data: TicketData;
-  ticket: Ticket | null;
-  alert?: DemoAlert;
-  apply: Apply;
-  onClose: () => void;
-  onCreated: (id: string) => void;
-  onSaved: (t: Ticket) => void;
-}) {
-  const isNew = !ticket;
-  const agent = data.role === 'agent';
-  const v = ticket
-    ? ticket
-    : alert
-      ? {
-          subject: `${alert.type} · ${alert.plate}`,
-          asset_id: alert.asset_id,
-          category: alert.category,
-          priority: alert.priority,
-          assignee: 'Support Desk',
-          description: `${alert.description} at ${fmt(alert.at)} (${alert.location}).`,
-        }
-      : {
-          subject: '',
-          asset_id: '',
-          category: '',
-          priority: 'Medium',
-          assignee: 'Support Desk',
-          description: '',
-        };
-  const s = data.settings;
-  const sla = {
-    Critical: s.sla_critical_h,
-    High: s.sla_high_h,
-    Medium: s.sla_medium_h,
-    Low: s.sla_low_h,
-  };
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    const f = new FormData(e.currentTarget);
-    const get = (k: string) => String(f.get(k) ?? '');
-    const d: Fields = {
-      subject: get('subject').trim(),
-      asset_id: get('plate'),
-      category: get('category') as Fields['category'],
-      priority: get('priority') as Fields['priority'],
-      assignee: agent ? get('assignee') : ticket ? (ticket.assignee ?? null) : null,
-      description: get('description').trim(),
-    };
-    const missing = [];
-    if (!d.subject) missing.push('Subject');
-    if (!d.asset_id) missing.push('Plate Number');
-    if (!d.category) missing.push('Category');
-    if (missing.length) return setError(`Please fill in: ${missing.join(', ')}.`);
-    setBusy(true);
-    let action: TicketAction;
-    if (!ticket) {
-      action = {
-        kind: 'create',
-        fields: d,
-        alert: alert ? { type: alert.type, at: alert.at, location: alert.location } : undefined,
-      };
-    } else {
-      const changes = [];
-      if (ticket.priority !== d.priority) changes.push(`priority to ${d.priority}`);
-      if (ticket.assignee !== d.assignee) changes.push(`assignee to ${d.assignee}`);
-      action = {
-        kind: 'edit',
-        id: ticket.id,
-        fields: d,
-        note: changes.length ? `Changed ${changes.join(', ')}` : 'Ticket details edited',
-      };
-    }
-    apply(action).then(
-      (r) => {
-        setBusy(false);
-        if (ticket) onSaved(ticket);
-        else onCreated(r.id ?? '');
-      },
-      (msg: string) => {
-        setBusy(false);
-        setError(msg);
-      },
-    );
-  };
-
-  return (
-    <TkModal
-      title={
-        isNew ? (alert ? 'New Ticket from Alert' : 'New Ticket') : `Edit ${shortId(ticket.id)}`
-      }
-      error={error}
-      onClose={onClose}
-      onSubmit={submit}
-      foot={
-        <button type="submit" className="td-btn td-btn--primary" disabled={busy}>
-          {isNew ? (
-            <>
-              <TkIcon name="plus" size={15} />
-              Create Ticket
-            </>
-          ) : (
-            'Save'
-          )}
-        </button>
-      }
-    >
-      {alert && (
-        <div className="tk-box tone-teal" style={{ marginBottom: 12 }}>
-          <b>
-            <TkIcon name="siren" size={14} />
-            {alert.type} alert · {alert.plate}
-          </b>
-          {fmt(alert.at)} · {alert.location}
-        </div>
-      )}
-      <div className="td-form__section">
-        <h3>
-          <TkIcon name="ticket" size={18} />
-          Ticket Information
-        </h3>
-        <div className="td-form__grid">
-          <label className="td-field is-wide">
-            <span>
-              Subject <em>*</em>
-            </span>
-            <input
-              name="subject"
-              maxLength={120}
-              defaultValue={v.subject}
-              placeholder="Short summary of the issue"
-              autoFocus
-            />
-          </label>
-          <label className="td-field">
-            <span>
-              Plate Number <em>*</em>
-            </span>
-            <select name="plate" defaultValue={v.asset_id ?? ''}>
-              <option value="">Select vehicle</option>
-              {data.vehicles.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.plate}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="td-field">
-            <span>
-              Category <em>*</em>
-            </span>
-            <select name="category" defaultValue={v.category ?? ''}>
-              <option value="">Select category</option>
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="td-field">
-            <span>
-              Priority <em>*</em>
-            </span>
-            <select name="priority" defaultValue={v.priority ?? 'Medium'}>
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {p} (SLA {String(sla[p])} h)
-                </option>
-              ))}
-            </select>
-          </label>
-          {agent && (
-            <label className="td-field">
-              <span>Assign To</span>
-              <select
-                name="assignee"
-                defaultValue={AGENTS.includes(v.assignee ?? '') ? (v.assignee ?? '') : AGENTS[0]}
-              >
-                {AGENTS.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="td-field is-wide">
-            <span>Description</span>
-            <textarea
-              className="tk-text"
-              name="description"
-              rows={4}
-              placeholder="What happened, when, and what has been tried"
-              defaultValue={v.description ?? ''}
-            />
-          </label>
-        </div>
-      </div>
-    </TkModal>
-  );
-}
-
-/** Pick one of today's alerts to raise a ticket from. */
-export function AlertsDialog({
-  alerts,
-  onPick,
-  onClose,
-}: {
-  alerts: DemoAlert[];
-  onPick: (a: DemoAlert) => void;
-  onClose: () => void;
-}) {
-  return (
-    <TkModal title="New Ticket from Alert" error={null} onClose={onClose}>
-      <p className="td-card__sub" style={{ margin: '0 0 10px' }}>
-        Today's alerts for your vehicles. <span className="td-pill tone-amber">Demo alerts</span>
-      </p>
-      {alerts.length ? (
-        <div className="td-table-wrap">
-          <table className="td-table tk-alerts">
-            <thead>
-              <tr>
-                <th>Alert</th>
-                <th>Plate Number</th>
-                <th>Date &amp; Time</th>
-                <th>Location</th>
-                <th className="num" />
-              </tr>
-            </thead>
-            <tbody>
-              {alerts.map((a, i) => (
-                <tr key={a.id}>
-                  <td>
-                    <Pill tone={PRIORITY[a.priority] ?? 'amber'} dot>
-                      {a.type}
-                    </Pill>
-                  </td>
-                  <td>
-                    <strong>{a.plate}</strong>
-                  </td>
-                  <td className="muted">{fmt(a.at)}</td>
-                  <td className="muted">{a.location}</td>
-                  <td className="num">
-                    <button
-                      type="button"
-                      className="td-btn td-btn--primary"
-                      data-alert={i}
-                      style={{ minHeight: 30, padding: '0 12px' }}
-                      onClick={() => onPick(a)}
-                    >
-                      Create ticket
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="tk-empty">
-          <TkIcon name="inbox" size={28} />
-          No alerts for your vehicles today.
-        </div>
-      )}
-    </TkModal>
-  );
-}
-
 /** Resolve (needs a resolution) or reopen (needs a reason). */
 export function NoteDialog({
   ticket,
@@ -437,6 +156,112 @@ export function NoteDialog({
   );
 }
 
+/** Book a field visit (status Visit Scheduled) or reschedule the booked one (14 Dec 2026, Heeba):
+ *  date and time required, technician and note optional. */
+export function VisitDialog({
+  ticket,
+  reschedule,
+  apply,
+  onClose,
+  onDone,
+}: {
+  ticket: Ticket;
+  reschedule: boolean;
+  apply: Apply;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useT(NS);
+  const local = (d: Date) => {
+    const p = (n: number) => (n < 10 ? '0' : '') + n;
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  const start = () => {
+    if (ticket.visit_at) return local(new Date(ticket.visit_at));
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(10, 0, 0, 0);
+    return local(d);
+  };
+  const [at, setAt] = useState(start);
+  const [tech, setTech] = useState(reschedule ? (ticket.visit_technician ?? '') : '');
+  const [note, setNote] = useState(reschedule ? (ticket.visit_note ?? '') : '');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = () => {
+    const when = at ? new Date(at) : null;
+    if (!when || isNaN(when.getTime())) return setError(t('visit.need'));
+    const visit = { at: when.toISOString(), technician: tech, note };
+    setBusy(true);
+    apply(
+      reschedule
+        ? { kind: 'visit', id: ticket.id, visit }
+        : { kind: 'status', id: ticket.id, status: 'Visit Scheduled', visit },
+    ).then(
+      () => {
+        setBusy(false);
+        onDone();
+      },
+      (msg: string) => {
+        setBusy(false);
+        setError(msg);
+      },
+    );
+  };
+  return (
+    <TkModal
+      title={t(reschedule ? 'visit.rescheduleTitle' : 'visit.title', { id: shortId(ticket.id) })}
+      small
+      error={error}
+      onClose={onClose}
+      onSubmit={submit}
+      foot={
+        <button type="submit" className="td-btn td-btn--primary" disabled={busy}>
+          <TkIcon name="visit" size={15} />
+          {reschedule ? t('visit.reschedule') : t('visit.schedule')}
+        </button>
+      }
+    >
+      <div className="tk-visit">
+      <label className="td-field">
+        <span>
+          {t('visit.when')} <em>*</em>
+        </span>
+        <input
+          className="tk-text"
+          type="datetime-local"
+          name="visit_at"
+          autoFocus
+          value={at}
+          onChange={(e) => setAt(e.target.value)}
+        />
+      </label>
+      <label className="td-field">
+        <span>{t('visit.technician')}</span>
+        <input
+          className="tk-text"
+          name="visit_technician"
+          value={tech}
+          onChange={(e) => setTech(e.target.value)}
+          placeholder={t('visit.technicianPh')}
+        />
+      </label>
+      <label className="td-field">
+        <span>{t('visit.note')}</span>
+        <textarea
+          className="tk-text"
+          name="visit_note"
+          rows={3}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={t('visit.notePh')}
+        />
+      </label>
+      </div>
+    </TkModal>
+  );
+}
+
 export function DeleteConfirm({
   ticket,
   apply,
@@ -491,6 +316,61 @@ export function DeleteConfirm({
               onClick={remove}
             >
               {t('common.delete')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Portal>
+  );
+}
+
+/** Confirm one field change in Ticket Details (14 Dec 2026, Heeba): the field, its previous and its new
+ *  value; Confirm saves (once: the button is off while saving), Cancel keeps the old value. */
+export function FieldConfirm({
+  field,
+  from,
+  to,
+  busy,
+  error,
+  onConfirm,
+  onClose,
+}: {
+  field: string;
+  from: string;
+  to: string;
+  busy: boolean;
+  error: string | null;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const t = useT(NS);
+  return (
+    <Portal>
+      <div className="td-modal tr-fconfirm" role="alertdialog" aria-modal="true" aria-label={t('edit.confirmTitle')}>
+        <div className="td-confirm__scrim" onClick={busy ? undefined : onClose} />
+        <div className="td-confirm__box">
+          <div className="td-confirm__head">
+            <span className="td-confirm__icon">
+              <TkIcon name="edit" size={20} />
+            </span>
+            <h2>{t('edit.confirmTitle')}</h2>
+          </div>
+          <p>{t('edit.confirmText', { field })}</p>
+          <dl className="tr-fconfirm__diff">
+            <dt>{t('edit.previous')}</dt>
+            <dd className="is-old">{from || '—'}</dd>
+            <dt>{t('edit.new')}</dt>
+            <dd className="is-new">{to || '—'}</dd>
+          </dl>
+          <p className="td-confirm__error" hidden={!error} role="alert">
+            {error}
+          </p>
+          <div className="td-confirm__actions">
+            <button type="button" className="td-btn td-btn--ghost" disabled={busy} onClick={onClose}>
+              {t('common.cancel')}
+            </button>
+            <button type="button" className="td-btn tr-fconfirm__yes" disabled={busy} onClick={onConfirm}>
+              {busy ? t('edit.saving') : t('edit.confirm')}
             </button>
           </div>
         </div>

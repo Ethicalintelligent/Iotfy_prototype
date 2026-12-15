@@ -60,6 +60,7 @@ export {
   defineProduct,
   resolveSpec,
   resolveScene,
+  resolveSignInHelp,
   createRegistry,
   type ProductManifest,
   type ManifestAdditions,

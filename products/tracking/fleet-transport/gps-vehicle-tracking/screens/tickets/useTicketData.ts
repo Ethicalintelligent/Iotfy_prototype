@@ -1,14 +1,14 @@
 // Ticket Management data and actions (IT-0033/IT-0034, moved here from screens/TicketsBridge.tsx
 // for the React page, IT-0036):
-//  • reads tickets, history, attachments, settings, the user's read marker, vehicles and groups
+//  • reads tickets, history, attachments, settings, the user's read marker and vehicles
 //    through @iotify/data hooks;
-//  • works out the user's role (Company Admin = support team "agent", fleet roles = "requester",
-//    support session = "viewer") and what they may see and do (rules in ../../tickets.ts);
-//  • gives the page ready-made figures (deadline, overdue, allowed actions, report,
-//    notifications, demo alerts);
+//  • works out the user's role (one design for everyone, the Company Admin's = "agent"; support
+//    session = "viewer") and what they may do (rules in ../../tickets.ts);
+//  • gives the page ready-made figures (allowed actions, report, notifications);
 //  • turns each action into one transaction (useSaveBatch) with its history entry; a failure
 //    rejects with Neon's exact error text (or the rule's message);
-//  • runs the automatic steps (SLA escalation, auto-close) as "System" while a writer has it open.
+//  • runs the automatic auto-close as "System" while a writer has it open (SLA deadlines and SLA
+//    escalation were removed on 14 Dec 2026, Heeba's request).
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@iotify/auth';
 import {
@@ -25,23 +25,18 @@ import {
   type TicketEventsRow,
   type TicketsRow,
 } from '@iotify/data';
-import { sid, useFleetAssets, useFleetGroups } from '../fleet-rows';
-import { sentence } from './format';
+import { sid, useFleetAssets } from '../fleet-rows';
+import { fmt, sentence } from './format';
 import { tt } from './locales';
 import {
   DEFAULT_SETTINGS,
+  SUPPORT_TEAM,
   autoCloses,
+  waitOnMove,
   can,
-  demoAlerts,
-  dueAt,
-  escalations,
-  groupScope,
-  isOverdue,
   nextStatuses,
   notificationsFor,
   report,
-  visibleTickets,
-  type DemoAlert,
   type EventLike,
   type SettingsLike,
   type Status,
@@ -49,21 +44,23 @@ import {
   type TicketRole,
 } from '../../tickets';
 
-/** The form's fields; the vehicle is its gps id as text (the page's select). */
-export type Fields = Pick<
-  Ticket,
-  'subject' | 'asset_id' | 'category' | 'priority' | 'assignee' | 'description'
->;
-type AlertRef = { type: string; at: string; location: string };
+/** The form's fields; the vehicle is its gps id as text (the page's select). No Assign To (EIT Support
+ *  Team handles every ticket) and no Source / Alert since 14 Dec 2026. */
+export type Fields = Pick<Ticket, 'subject' | 'asset_id' | 'category' | 'priority' | 'description'>;
+/** Fields Ticket Details edits one at a time (14 Dec 2026). */
+export type EditableField = keyof Fields;
 export type TicketAction =
   | {
       kind: 'create';
       fields: Fields;
-      alert?: AlertRef;
       /** Several vehicles: one ticket each. */ assetIds?: string[];
     }
-  | { kind: 'edit'; id: string; fields: Fields; note: string }
-  | { kind: 'status'; id: string; status: Status; resolution?: string }
+  /** One field of Ticket Details, after the user confirmed the change (history: "<Field> changed from
+   *  <old> to <new>"). */
+  | { kind: 'field'; id: string; field: EditableField; value: string; note: string }
+  | { kind: 'status'; id: string; status: Status; resolution?: string; visit?: Visit }
+  /** Reschedule the booked visit of a Visit Scheduled ticket. */
+  | { kind: 'visit'; id: string; visit: Visit }
   | { kind: 'reopen'; id: string; reason: string }
   | { kind: 'assign'; id: string; assignee: string }
   | { kind: 'comment'; id: string; text: string }
@@ -80,14 +77,12 @@ export type TicketAction =
 
 /**
  * A ticket as the page shows it: the row (with its gps vehicle and reporter ids as text) plus plate,
- * deadline, overdue, next statuses and rights.
+ * next statuses and rights.
  */
 export interface Ticket extends Omit<TicketsRow, 'asset_id' | 'reporter_id'> {
   asset_id: string | null;
   reporter_id: string | null;
   plate: string;
-  due_at: string;
-  overdue: boolean;
   next: Status[];
   can: {
     edit: boolean;
@@ -114,7 +109,6 @@ export interface TicketData {
   can: { create: boolean; settings: boolean };
   settings: SettingsLike;
   vehicles: { id: string; plate: string }[];
-  alerts: DemoAlert[];
   tickets: Ticket[];
   events: TicketEventsRow[];
   attachments: TicketAttachmentsRow[];
@@ -123,6 +117,21 @@ export interface TicketData {
 }
 
 const MAX_FILE = 1024 * 1024;
+/** A booked field visit (Visit Scheduled, 14 Dec 2026): date and time required, the rest optional. */
+export interface Visit {
+  at: string;
+  technician?: string;
+  note?: string;
+}
+// The visit time in the history line as the page shows dates (24 Nov 2026 03:43 PM).
+const visitText = (v: Visit) =>
+  [
+    fmt(v.at),
+    v.technician?.trim() ? `technician ${v.technician.trim()}` : '',
+    v.note?.trim() ?? '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 /** The fields as tickets columns (asset_id is the gps vehicle number). */
 /** Most vehicles one create can raise tickets for (one ticket each). */
 export const MAX_VEHICLES = 10;
@@ -132,7 +141,6 @@ const clean = (f: Fields): Partial<TicketsRow> => ({
   asset_id: f.asset_id ? Number(f.asset_id) : null,
   category: f.category,
   priority: f.priority,
-  assignee: f.assignee || null,
   description: f.description ? String(f.description).trim() : null,
 });
 
@@ -145,14 +153,9 @@ export function useTicketData(
   // core.app_user ids are numbers; the ticket rules compare text ids.
   const userNo = auth.user?.id ?? null;
   const userId = userNo == null ? null : String(userNo);
-  // Fleet roles are view-only elsewhere, but raise and follow tickets here; support sessions never write.
-  const role: TicketRole = auth.support
-    ? 'viewer'
-    : auth.role === 'fleet'
-      ? 'requester'
-      : readOnly
-        ? 'viewer'
-        : 'agent';
+  // One design for every user, the Company Admin's (14 Dec 2026, Heeba: no separate rules for fleet
+  // users). Support sessions stay view-only (platform rule).
+  const role: TicketRole = auth.support || (readOnly && auth.role !== 'fleet') ? 'viewer' : 'agent';
 
   const tickets = useTickets({ company_id: Number(companyId) });
   const ids = useMemo(() => (tickets.data ?? []).map((t) => t.id), [tickets.data]);
@@ -178,45 +181,20 @@ export function useTicketData(
     { asset_id: assetIds.map(Number) },
     { enabled: assetIds.length > 0 },
   );
-  const groups = useFleetGroups(companyId);
   const save = useSaveBatch();
 
   const settings: SettingsLike = useMemo(() => {
     const s = settingsRows.data?.[0];
-    return s
-      ? {
-          escalation_enabled: s.escalation_enabled ?? DEFAULT_SETTINGS.escalation_enabled,
-          escalate_to: s.escalate_to ?? DEFAULT_SETTINGS.escalate_to,
-          auto_close_days: s.auto_close_days ?? DEFAULT_SETTINGS.auto_close_days,
-          sla_critical_h: Number(s.sla_critical_h),
-          sla_high_h: Number(s.sla_high_h),
-          sla_medium_h: Number(s.sla_medium_h),
-          sla_low_h: Number(s.sla_low_h),
-        }
-      : DEFAULT_SETTINGS;
+    return { auto_close_days: s?.auto_close_days ?? DEFAULT_SETTINGS.auto_close_days };
   }, [settingsRows.data]);
 
-  // Vehicles this user works with: a fleet user only their group and the groups below it.
+  // The company's vehicles (every user sees every vehicle and ticket of the company).
   const scope = useMemo(() => {
     const isVehicle = new Set((vehicles.data ?? []).map((v) => String(v.asset_id)));
-    const groupNames =
-      role === 'requester' ? groupScope(groups.data ?? [], auth.user?.asset_group ?? null) : null;
-    return (assets.data ?? []).filter(
-      (a) =>
-        isVehicle.has(a.id) && (!groupNames || (a.asset_group && groupNames.has(a.asset_group))),
-    );
-  }, [assets.data, vehicles.data, groups.data, role, auth.user?.asset_group]);
+    return (assets.data ?? []).filter((a) => isVehicle.has(a.id));
+  }, [assets.data, vehicles.data]);
 
-  const visible = useMemo(
-    () =>
-      visibleTickets(
-        ticketRows ?? [],
-        role,
-        userId,
-        role === 'requester' ? new Set(scope.map((a) => a.id)) : null,
-      ),
-    [ticketRows, role, userId, scope],
-  );
+  const visible = useMemo(() => ticketRows ?? [], [ticketRows]);
 
   const loading =
     tickets.isLoading ||
@@ -231,7 +209,6 @@ export function useTicketData(
     null;
 
   const data: TicketData = useMemo(() => {
-    const now = Date.now();
     const plate = new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial || a.name || a.id]));
     const shown = new Set(visible.map((t) => t.id));
     const vehicleList = scope
@@ -252,12 +229,9 @@ export function useTicketData(
       can: { create: can(role, 'create'), settings: can(role, 'settings') },
       settings,
       vehicles: vehicleList,
-      alerts: can(role, 'create') ? demoAlerts(vehicleList, now) : [],
       tickets: visible.map((t) => ({
         ...t,
         plate: t.asset_id ? (plate.get(t.asset_id) ?? t.asset_id) : '—',
-        due_at: new Date(dueAt(t, settings)).toISOString(),
-        overdue: isOverdue(t, settings, now),
         next: nextStatuses(role, t.status),
         can: {
           edit: can(role, 'edit', t),
@@ -274,13 +248,12 @@ export function useTicketData(
         0,
         30,
       ),
-      report: report(visible, settings, now),
+      report: report(visible),
     };
   }, [
     visible,
     events.data,
     files.data,
-    settings,
     reads.data,
     ticketReads.data,
     scope,
@@ -307,51 +280,41 @@ export function useTicketData(
     [me],
   );
 
-  // Automatic steps: SLA escalation and auto-close, once per ticket state, by any writer's session.
+  // Automatic step: auto-close, once per ticket, by any writer's session.
   const done = useRef(new Set<string>());
   useEffect(() => {
     if (loading || role === 'viewer' || !ticketRows) return;
     const now = Date.now();
     const all = ticketRows!;
-    const up = escalations(all, settings, now).filter(
-      (e) => !done.current.has(`esc:${e.id}:${e.level}`),
-    );
     const close = autoCloses(all, settings, now).filter((id) => !done.current.has(`close:${id}`));
-    if (!up.length && !close.length) return;
-    up.forEach((e) => done.current.add(`esc:${e.id}:${e.level}`));
+    if (!close.length) return;
     close.forEach((id) => done.current.add(`close:${id}`));
     const at = new Date(now).toISOString();
     save.mutate({
       updates: [
         {
           table: 'tickets',
-          rows: [
-            ...up.map((e) => ({
-              id: e.id,
-              priority: e.priority,
-              assignee: e.assignee,
-              escalation_level: e.level,
-              escalated_at: at,
-              sla_started_at: at,
-            })),
-            ...close.map((id) => ({ id, status: 'Closed' as const, closed_at: at })),
-          ],
+          rows: close.map((id) => ({
+            id,
+            status: 'Closed' as const,
+            closed_at: at,
+            sla_paused_at: null,
+          })),
         },
       ],
       upserts: [
         {
           table: 'ticket_events',
-          rows: [
-            ...up.map((e) => event(e.id, 'Escalated', e.note, 'System')),
-            ...close.map((id) =>
-              event(
-                id,
-                'Closed',
-                `Closed automatically ${settings.auto_close_days} days after it was resolved`,
-                'System',
-              ),
+          rows: close.map((id) =>
+            event(
+              id,
+              'Closed',
+              all.find((t) => t.id === id)?.status === 'Awaiting Response'
+                ? `Closed automatically: no reply from the customer for ${settings.auto_close_days} days`
+                : `Closed automatically ${settings.auto_close_days} days after it was resolved`,
+              'System',
             ),
-          ],
+          ),
         },
       ],
     });
@@ -396,7 +359,13 @@ export function useTicketData(
           upserts: [
             {
               table: 'ticket_settings',
-              rows: [{ ...a.settings, company_id: Number(companyId), updated_at: now }],
+              rows: [
+                {
+                  auto_close_days: a.settings.auto_close_days,
+                  company_id: Number(companyId),
+                  updated_at: now,
+                },
+              ],
             },
           ],
         });
@@ -408,15 +377,13 @@ export function useTicketData(
         const assets = a.assetIds?.length ? a.assetIds : [f.asset_id ? String(f.asset_id) : ''];
         if (assets.length > MAX_VEHICLES)
           return refuse(tt('refuse.upTo', { n: MAX_VEHICLES }));
-        if (role === 'requester' && assets.some((v) => v && !scope.some((s) => s.id === v)))
-          return refuse(tt('refuse.notInGroup'));
         // Company-scoped id (C1-TKT-1055): never the same as another company's ticket.
         const n = (tickets.data ?? []).reduce(
           (max, t) => Math.max(max, Number(/(\d+)$/.exec(t.id)?.[1] ?? 0)),
           1040,
         );
         const ids = assets.map((_, i) => `${companyId}-TKT-${n + 1 + i}`);
-        const created = a.alert ? `Ticket created from a ${a.alert.type} alert` : 'Ticket created';
+        const created = 'Ticket created';
         return run(
           {
             upserts: [
@@ -430,16 +397,9 @@ export function useTicketData(
                   reporter_id: userNo,
                   ...f,
                   asset_id: asset ? Number(asset) : null,
-                  // A requester cannot pick who handles it.
-                  ...(role === 'requester' ? { assignee: settings.escalate_to } : {}),
-                  ...(a.alert
-                    ? {
-                        source: 'Alert' as const,
-                        alert_type: a.alert.type,
-                        alert_at: a.alert.at,
-                        alert_location: a.alert.location,
-                      }
-                    : { source: 'Manual' as const }),
+                  // EIT Support Team handles every new ticket (14 Dec 2026); no Source / Alert choice.
+                  assignee: SUPPORT_TEAM,
+                  source: 'Manual' as const,
                 })),
               },
               {
@@ -454,16 +414,11 @@ export function useTicketData(
                         : created,
                     ),
                   ];
-                  // The first assignment is recorded too, so "Assigned By" is known from the start: a
-                  // requester's ticket goes to the escalation contact automatically (by System).
-                  const to = role === 'requester' ? settings.escalate_to : f.assignee;
-                  if (to)
-                    rows.push({
-                      ...(role === 'requester'
-                        ? event(id, 'Assigned', `Assigned to ${to} automatically`, 'System')
-                        : event(id, 'Assigned', `Assigned to ${to}`)),
-                      created_at: new Date(Date.now() + 1).toISOString(),
-                    });
+                  // The first assignment is recorded too (by System, as it is automatic).
+                  rows.push({
+                    ...event(id, 'Assigned', `Assigned to ${SUPPORT_TEAM} automatically`, 'System'),
+                    created_at: new Date(Date.now() + 1).toISOString(),
+                  });
                   return rows;
                 }),
               },
@@ -489,9 +444,18 @@ export function useTicketData(
       if (a.kind === 'delete') {
         if (!allowed('delete')) return refuse(tt('refuse.delete'));
         batch = { deletes: [{ table: 'tickets', keys: [{ id }] }] };
-      } else if (a.kind === 'edit') {
+      } else if (a.kind === 'field') {
         if (!allowed('edit')) return refuse(tt('refuse.edit'));
-        batch = { updates: [update(clean(a.fields))], upserts: [log('Edited', a.note)] };
+        const v = String(a.value ?? '').trim();
+        if ((a.field === 'subject' || a.field === 'category' || a.field === 'priority') && !v)
+          return refuse(tt('refuse.required'));
+        const row: Partial<TicketsRow> =
+          a.field === 'asset_id'
+            ? { asset_id: v ? Number(v) : null }
+            : a.field === 'description'
+              ? { description: v || null }
+              : ({ [a.field]: v } as Partial<TicketsRow>);
+        batch = { updates: [update(row)], upserts: [log('Edited', a.note)] };
       } else if (a.kind === 'status') {
         if (!a.status || !nextStatuses(role, t.status).includes(a.status))
           return refuse(
@@ -499,7 +463,18 @@ export function useTicketData(
           );
         if (a.status === 'Resolved' && !a.resolution?.trim())
           return refuse(tt('refuse.resolution'));
-        const row: Partial<TicketsRow> = { status: a.status };
+        if (
+          a.status === 'Visit Scheduled' &&
+          !(a.visit?.at && !Number.isNaN(Date.parse(a.visit.at)))
+        )
+          return refuse(tt('refuse.visitAt'));
+        const row: Partial<TicketsRow> = { status: a.status, ...waitOnMove(t, a.status, now) };
+        if (a.status === 'Visit Scheduled')
+          Object.assign(row, {
+            visit_at: new Date(a.visit!.at).toISOString(),
+            visit_technician: a.visit!.technician?.trim() || null,
+            visit_note: a.visit!.note?.trim() || null,
+          });
         if (a.status === 'Resolved')
           Object.assign(row, { resolution: a.resolution!.trim(), resolved_at: now });
         if (a.status === 'Closed') row.closed_at = now;
@@ -509,12 +484,25 @@ export function useTicketData(
             a.status === 'Resolved'
               ? log('Resolved', `Resolved: ${a.resolution!.trim()}`)
               : a.status === 'Closed'
-                ? log(
-                    'Closed',
-                    role === 'requester' ? 'Fix confirmed; ticket closed' : 'Ticket closed',
-                  )
-                : log('Status', `Status changed to ${a.status}`),
+                ? log('Closed', 'Ticket closed')
+                : a.status === 'Visit Scheduled'
+                  ? log('Visit', `Visit scheduled for ${visitText(a.visit!)}`)
+                  : log('Status', `Status changed to ${a.status}`),
           ],
+        };
+      } else if (a.kind === 'visit') {
+        if (!allowed('edit') || t.status !== 'Visit Scheduled') return refuse(tt('refuse.visit'));
+        if (!a.visit.at || Number.isNaN(Date.parse(a.visit.at)))
+          return refuse(tt('refuse.visitAt'));
+        batch = {
+          updates: [
+            update({
+              visit_at: new Date(a.visit.at).toISOString(),
+              visit_technician: a.visit.technician?.trim() || null,
+              visit_note: a.visit.note?.trim() || null,
+            }),
+          ],
+          upserts: [log('Visit', `Visit rescheduled to ${visitText(a.visit)}`)],
         };
       } else if (a.kind === 'reopen') {
         if (!allowed('reopen')) return refuse(tt('refuse.reopen'));
@@ -526,7 +514,7 @@ export function useTicketData(
               reopen_count: (t.reopen_count ?? 0) + 1,
               resolved_at: null,
               closed_at: null,
-              sla_started_at: now,
+              sla_paused_at: null,
             }),
           ],
           upserts: [log('Reopened', `Reopened: ${a.reason.trim()}`)],
@@ -539,7 +527,15 @@ export function useTicketData(
         };
       } else if (a.kind === 'comment') {
         if (!allowed('comment')) return refuse(tt('refuse.comment'));
-        batch = { updates: [update({})], upserts: [log('Comment', String(a.text).trim())] };
+        batch = {
+          updates: [update({})],
+          upserts: [
+            {
+              table: 'ticket_events' as const,
+              rows: [event(id, 'Comment', String(a.text).trim())],
+            },
+          ],
+        };
       } else if (a.kind === 'attach') {
         if (!allowed('attach')) return refuse(tt('refuse.attach'));
         if (a.file.size > MAX_FILE) return refuse(tt('refuse.fileSize'));

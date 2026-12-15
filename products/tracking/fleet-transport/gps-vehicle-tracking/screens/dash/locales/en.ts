@@ -119,7 +119,7 @@ export const en = {
     selectVehicleStatus: 'Select vehicle status',
     searchVehicleStatus: 'Search vehicle status...',
     vehicles: 'Vehicles',
-    searchVehicles: 'Search vehicles...',
+    searchVehicles: 'Search plate or group...',
     allVehicles: 'All vehicles',
     reset: 'Reset',
     submit: 'Submit',

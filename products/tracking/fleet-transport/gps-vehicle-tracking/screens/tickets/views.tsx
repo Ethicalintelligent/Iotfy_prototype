@@ -1,35 +1,13 @@
 // The Reports and Settings views of Ticket Management. IT-0086 refinement: Reports in the theme
 // gradients, Settings laid out like Grid View's Vehicle Settings popup, Back inside each header.
+// 14 Dec 2026 (Heeba): no SLA figures, SLA hours or escalation; Settings keeps only auto-close.
 import { useState, type FormEvent } from 'react';
-import type { SettingsLike } from '../../tickets';
 import { TkIcon } from './icons';
-import { Dropdown, RIcon } from './ref-ui';
-import { AGENTS, PRIORITY, STATUS, fmtCsv, isActive, sentence, shortId } from './format';
+import { RIcon } from './ref-ui';
+import { PRIORITY, STATUS, fmtCsv, sentence, shortId } from './format';
 import type { TicketAction, TicketData } from './useTicketData';
 import { useT } from '@iotify/ui';
 import { NS, tt } from './locales';
-
-/**
- * Settings › Escalate to (9 Dec 2026, Heeba: no browser list): the screens' own Dropdown, sized as the
- * card's other fields (`tr-dd--sin`, ref.css). It lives inside the keyed form, so Edit / Cancel start it
- * again from the saved value; the form reads it as `escalate_to` (hidden input).
- */
-function EscalateTo({ initial, disabled }: { initial: string; disabled: boolean }) {
-  const t = useT(NS);
-  const [v, setV] = useState(initial);
-  return (
-    <Dropdown
-      className="tr-dd--sin"
-      name="escalate_to"
-      label={t('settings.escalateTo')}
-      placeholder={t('common.select')}
-      value={v}
-      onChange={setV}
-      disabled={disabled}
-      options={AGENTS.map((a) => ({ value: a, label: a }))}
-    />
-  );
-}
 
 /** Back to the ticket list, inside the section's own header (IT-0086 refinement). */
 function BackBtn({ onBack }: { onBack: () => void }) {
@@ -98,9 +76,6 @@ function exportCsv(data: TicketData) {
     'assignee',
     'reporter',
     'created',
-    'due',
-    'overdue',
-    'level',
     'reopened',
     'resolved',
     'resolution',
@@ -123,9 +98,6 @@ function exportCsv(data: TicketData) {
         t.assignee,
         t.reporter,
         fmtCsv(t.created_at),
-        isActive(t) ? fmtCsv(t.due_at) : '',
-        t.overdue ? tt('reports.yes') : tt('reports.no'),
-        t.escalation_level || 0,
         t.reopen_count || 0,
         t.resolved_at ? fmtCsv(t.resolved_at) : '',
         t.resolution,
@@ -157,20 +129,12 @@ export function ReportsView({
     [t('reports.total'), r.total, 'brand', 'ticket', t('reports.totalCap')],
     [t('reports.open'), r.open, 'blue', 'open', t('reports.openCap')],
     [
-      t('reports.sla'),
-      r.slaMetPct == null ? '—' : `${r.slaMetPct}%`,
-      'green',
-      'done',
-      t('reports.slaCap'),
-    ],
-    [
       t('reports.avg'),
       r.avgResolutionH == null ? '—' : t('reports.hours', { n: r.avgResolutionH }),
       'purple',
       'clock',
       t('reports.avgCap'),
     ],
-    [t('reports.escalated'), r.escalated, 'red', 'up', t('reports.escalatedCap')],
     [t('reports.reopened'), r.reopened, 'orange', 'reopen', t('reports.reopenedCap')],
     [t('reports.fromAlerts'), r.fromAlerts, 'teal', 'siren', t('reports.fromAlertsCap')],
   ];
@@ -220,18 +184,10 @@ export function ReportsView({
         <Bars title={t('reports.byStatus')} rows={r.byStatus} toneOf={(s) => STATUS[s]?.tone ?? 'gray'} />
         <Bars title={t('reports.byPriority')} rows={r.byPriority} toneOf={(p) => PRIORITY[p] ?? 'gray'} />
         <Bars title={t('reports.byCategory')} rows={r.byCategory} toneOf={() => 'brand'} />
-        <Bars title={t('reports.byAssignee')} rows={r.byAssignee} toneOf={() => 'teal'} names />
       </div>
     </div>
   );
 }
-
-const SLA_FIELDS: [keyof SettingsLike, string][] = [
-  ['sla_critical_h', 'Critical'],
-  ['sla_high_h', 'High'],
-  ['sla_medium_h', 'Medium'],
-  ['sla_low_h', 'Low'],
-];
 
 /**
  * Support team only; read-only until Edit, Save writes, Cancel reverts. Laid out like Grid View's
@@ -256,24 +212,14 @@ export function SettingsView({
   const s = data.settings;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [escOn, setEscOn] = useState(!!s.escalation_enabled);
   const ro = !editing;
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const num = (k: string) => Number(f.get(k));
-    const next = {
-      sla_critical_h: num('sla_critical_h'),
-      sla_high_h: num('sla_high_h'),
-      sla_medium_h: num('sla_medium_h'),
-      sla_low_h: num('sla_low_h'),
-      escalation_enabled: f.get('escalation_enabled') === 'on',
-      escalate_to: String(f.get('escalate_to') ?? ''),
-      auto_close_days: num('auto_close_days'),
-    };
-    if (SLA_FIELDS.some(([k]) => !((next[k as keyof typeof next] as number) > 0)))
-      return setError(t('settings.slaPositive'));
+    const days = Number(f.get('auto_close_days'));
+    if (!Number.isInteger(days) || days < 0 || days > 90) return setError(t('settings.daysRange'));
+    const next = { auto_close_days: days };
     setBusy(true);
     apply({ kind: 'settings', settings: next }).then(
       () => {
@@ -317,7 +263,6 @@ export function SettingsView({
                   id="s-cancel"
                   onClick={() => {
                     setError(null);
-                    setEscOn(!!s.escalation_enabled);
                     setEditing(false);
                   }}
                 >
@@ -333,10 +278,7 @@ export function SettingsView({
                 type="button"
                 className="tr-btn"
                 id="s-edit"
-                onClick={() => {
-                  setEscOn(!!s.escalation_enabled);
-                  setEditing(true);
-                }}
+                onClick={() => setEditing(true)}
               >
                 <TkIcon name="edit" size={14} />
                 {t('common.edit')}
@@ -351,60 +293,6 @@ export function SettingsView({
             </p>
           )}
           <div className="tr-sgrid">
-            <section className="tr-scard">
-              <div className="tr-scard__head">
-                <TkIcon name="clock" size={16} />
-                {t('settings.slaHead')}
-              </div>
-              <div className="tr-sfields">
-                {SLA_FIELDS.map(([name, label]) => (
-                  <label key={name} className="tr-sfield">
-                    <span className="tr-slbl">
-                      {sentence(label)} <i>*</i>
-                    </span>
-                    <span className="tr-sin-wrap">
-                      <input
-                        className="tr-sin"
-                        type="number"
-                        min={1}
-                        step={1}
-                        name={name}
-                        defaultValue={String(s[name] ?? '')}
-                        disabled={ro}
-                        aria-label={t('settings.inHours', { label: sentence(label) })}
-                      />
-                      <em>{t('settings.hours')}</em>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </section>
-            <section className="tr-scard">
-              <label className="tr-scard__head tr-swhead">
-                <TkIcon name="up" size={16} />
-                {t('settings.escalation')}
-                <input
-                  type="checkbox"
-                  name="escalation_enabled"
-                  className="tr-swbox"
-                  defaultChecked={!!s.escalation_enabled}
-                  disabled={ro}
-                  onChange={(e) => setEscOn(e.target.checked)}
-                />
-                <span className="tr-sw" aria-hidden="true" />
-              </label>
-              <p className="tr-snote">
-                {t('settings.escNote')}
-                {!escOn && t('settings.escOff')}
-              </p>
-              <div className="tr-sfield">
-                <span className="tr-slbl">{t('settings.escalateTo')}</span>
-                <EscalateTo
-                  initial={AGENTS.includes(s.escalate_to) ? s.escalate_to : AGENTS[0]!}
-                  disabled={ro}
-                />
-              </div>
-            </section>
             <section className="tr-scard">
               <div className="tr-scard__head">
                 <TkIcon name="done" size={16} />

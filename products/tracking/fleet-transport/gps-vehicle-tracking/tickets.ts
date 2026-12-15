@@ -1,18 +1,41 @@
-// Ticket Management rules (IT-0034): who may do what, the status workflow, SLA deadlines,
-// automatic escalation and auto-close, which tickets a fleet user sees, demo alerts that can
+// Ticket Management rules (IT-0034): who may do what, the status workflow, auto-close (SLA deadlines
+// and SLA escalation were removed on 14 Dec 2026, Heeba's request), which tickets a fleet user sees, demo alerts that can
 // become tickets, notifications and the report figures. Pure functions, unit-tested in
 // tickets.test.ts; screens/tickets/useTicketData.ts uses them, the page only displays.
 
-export type Status = 'Open' | 'In Progress' | 'On Hold' | 'Resolved' | 'Closed';
+export type Status =
+  | 'Open'
+  | 'In Progress'
+  | 'Awaiting Response'
+  | 'On Hold'
+  | 'Visit Scheduled'
+  | 'Resolved'
+  | 'Closed';
 export type Priority = 'Critical' | 'High' | 'Medium' | 'Low';
-/** agent = the company's support team (Company Admin); requester = fleet roles; viewer = support session. */
-export type TicketRole = 'agent' | 'requester' | 'viewer';
+/** agent = whoever uses Support Centre (designed for the Company Admin; 14 Dec 2026, Heeba: no separate
+ *  rules for fleet users); viewer = support session (view-only by the platform rule). */
+export type TicketRole = 'agent' | 'viewer';
 export type TicketAction =
   'create' | 'edit' | 'delete' | 'assign' | 'comment' | 'attach' | 'status' | 'reopen' | 'settings';
 
 export const PRIORITIES: Priority[] = ['Critical', 'High', 'Medium', 'Low'];
-export const STATUSES: Status[] = ['Open', 'In Progress', 'On Hold', 'Resolved', 'Closed'];
-export const MAX_ESCALATION = 3;
+export const STATUSES: Status[] = [
+  'Open',
+  'In Progress',
+  'Awaiting Response',
+  'On Hold',
+  'Visit Scheduled',
+  'Resolved',
+  'Closed',
+];
+/** Statuses that wait for someone outside the support team (14 Dec 2026): the customer's reply or a
+ *  booked field visit. Their start time is kept in sla_paused_at (the column's old name) so a ticket
+ *  awaiting a reply can close itself after the auto-close days. */
+export const WAITING: Status[] = ['Awaiting Response', 'Visit Scheduled'];
+export const isWaiting = (status?: string) => WAITING.includes(status as Status);
+/** Every ticket is handled by EIT's support team (14 Dec 2026, Heeba): new tickets are assigned to it
+ *  and Ticket Details shows it as the assignee. */
+export const SUPPORT_TEAM = 'EIT Support Team';
 const H = 3600_000;
 
 export interface TicketLike {
@@ -28,53 +51,30 @@ export interface TicketLike {
   closed_at?: string | null;
   escalated_at?: string | null;
   sla_started_at?: string | null;
+  sla_paused_at?: string | null;
   escalation_level?: number | null;
   reopen_count?: number | null;
 }
 
+/** Ticket settings in use: only the auto-close days (the table's SLA hours and escalation columns are
+ *  kept for earlier data but no longer read or shown, 14 Dec 2026). */
 export interface SettingsLike {
-  sla_critical_h: number | string;
-  sla_high_h: number | string;
-  sla_medium_h: number | string;
-  sla_low_h: number | string;
-  escalation_enabled: boolean;
-  escalate_to: string;
   auto_close_days: number;
 }
 
-export const DEFAULT_SETTINGS: SettingsLike = {
-  sla_critical_h: 4,
-  sla_high_h: 8,
-  sla_medium_h: 24,
-  sla_low_h: 72,
-  escalation_enabled: true,
-  escalate_to: 'Support Desk',
-  auto_close_days: 7,
-};
+export const DEFAULT_SETTINGS: SettingsLike = { auto_close_days: 7 };
 
 const time = (s?: string | null) => (s ? Date.parse(s) : NaN);
 
-/** SLA hours of a priority. */
-export function slaHours(s: SettingsLike, p?: string): number {
-  const h = {
-    Critical: s.sla_critical_h,
-    High: s.sla_high_h,
-    Medium: s.sla_medium_h,
-    Low: s.sla_low_h,
-  }[p as Priority];
-  return Number(h ?? s.sla_medium_h);
-}
-
 export const isActive = (status?: string) => status !== 'Resolved' && status !== 'Closed';
 
-/** Deadline: from creation, or from the last escalation or reopen (they restart the clock). */
-export function dueAt(t: TicketLike, s: SettingsLike): number {
-  const from = time(t.sla_started_at ?? t.escalated_at ?? t.created_at);
-  return from + slaHours(s, t.priority) * H;
+/** The waiting-since column when a ticket moves: set on entering a waiting status, kept while moving
+ *  between two of them, cleared on leaving. */
+export function waitOnMove(t: TicketLike, to: string, now: string): { sla_paused_at?: string | null } {
+  const was = isWaiting(t.status) && !!t.sla_paused_at;
+  if (isWaiting(to)) return was ? {} : { sla_paused_at: now };
+  return t.sla_paused_at ? { sla_paused_at: null } : {};
 }
-
-export const isOverdue = (t: TicketLike, s: SettingsLike, now: number) =>
-  isActive(t.status) && now > dueAt(t, s);
 
 /** Next statuses the role may set (reopen is its own action). */
 export function nextStatuses(role: TicketRole, status?: string): Status[] {
@@ -82,20 +82,20 @@ export function nextStatuses(role: TicketRole, status?: string): Status[] {
     return (
       (
         {
-          Open: ['In Progress', 'On Hold', 'Resolved'],
-          'In Progress': ['Open', 'On Hold', 'Resolved'],
-          'On Hold': ['In Progress', 'Resolved'],
+          Open: ['In Progress', 'Awaiting Response', 'On Hold', 'Visit Scheduled', 'Resolved'],
+          'In Progress': ['Open', 'Awaiting Response', 'On Hold', 'Visit Scheduled', 'Resolved'],
+          'Awaiting Response': ['In Progress', 'On Hold', 'Visit Scheduled', 'Resolved'],
+          'On Hold': ['In Progress', 'Awaiting Response', 'Visit Scheduled', 'Resolved'],
+          'Visit Scheduled': ['In Progress', 'Awaiting Response', 'On Hold', 'Resolved'],
           Resolved: ['Closed'],
           Closed: [],
         } as Record<string, Status[]>
       )[status ?? ''] ?? []
     );
-  // A requester confirms the fix by closing a resolved ticket.
-  if (role === 'requester') return status === 'Resolved' ? ['Closed'] : [];
   return [];
 }
 
-/** May this role do this to this ticket? (A requester only acts on tickets they can see.) */
+/** May this role do this to this ticket? */
 export function can(role: TicketRole, action: TicketAction, t?: TicketLike): boolean {
   if (role === 'viewer') return false;
   if (role === 'agent') {
@@ -103,21 +103,10 @@ export function can(role: TicketRole, action: TicketAction, t?: TicketLike): boo
     if (action === 'status') return !!t && nextStatuses(role, t.status).length > 0;
     return true;
   }
-  switch (action) {
-    case 'create':
-    case 'comment':
-    case 'attach':
-      return true;
-    case 'reopen':
-      return !!t && !isActive(t.status);
-    case 'status':
-      return !!t && nextStatuses(role, t.status).length > 0;
-    default:
-      return false;
-  }
+  return false;
 }
 
-/** Group names a fleet user sees: their group and every group below it. */
+/** Group names a fleet user sees: their group and every group below it (used by Map View). */
 export function groupScope(
   groups: { name: string; parent_id?: string | null; id: string }[],
   group: string | null,
@@ -138,56 +127,16 @@ export function groupScope(
   return scope;
 }
 
-/** Tickets a user sees: agents all; requesters those on vehicles in their scope or reported by them. */
-export function visibleTickets<T extends TicketLike>(
-  tickets: T[],
-  role: TicketRole,
-  userId: string | null,
-  vehiclesInScope: Set<string> | null,
-): T[] {
-  if (role !== 'requester' || !vehiclesInScope) return tickets;
-  return tickets.filter(
-    (t) =>
-      (t.asset_id && vehiclesInScope.has(t.asset_id)) || (!!userId && t.reporter_id === userId),
-  );
-}
-
-export interface Escalation {
-  id: string;
-  priority: Priority;
-  level: number;
-  assignee: string;
-  note: string;
-}
-
-/**
- * Overdue active tickets move up one priority (Critical stays Critical), go to the escalation
- * assignee, and their SLA clock restarts. At most MAX_ESCALATION times per ticket.
- */
-export function escalations(tickets: TicketLike[], s: SettingsLike, now: number): Escalation[] {
-  if (!s.escalation_enabled) return [];
-  return tickets
-    .filter((t) => isOverdue(t, s, now) && (t.escalation_level ?? 0) < MAX_ESCALATION)
-    .map((t) => {
-      const i = PRIORITIES.indexOf(t.priority as Priority);
-      const priority = PRIORITIES[Math.max(0, (i < 0 ? 2 : i) - 1)]!;
-      const level = (t.escalation_level ?? 0) + 1;
-      return {
-        id: t.id,
-        priority,
-        level,
-        assignee: s.escalate_to,
-        note: `SLA breached: escalated (level ${level})${priority !== t.priority ? `, priority ${t.priority} → ${priority}` : ''}, assigned to ${s.escalate_to}`,
-      };
-    });
-}
-
-/** Resolved tickets nobody reopened within auto_close_days are closed (0 = never). */
+/** Resolved tickets nobody reopened within auto_close_days are closed (0 = never); so are tickets
+ *  Awaiting Response with no reply from the customer for as long (since the wait started). */
 export function autoCloses(tickets: TicketLike[], s: SettingsLike, now: number): string[] {
   if (!s.auto_close_days) return [];
+  const limit = s.auto_close_days * 24 * H;
   return tickets
     .filter(
-      (t) => t.status === 'Resolved' && now - time(t.resolved_at) > s.auto_close_days * 24 * H,
+      (t) =>
+        (t.status === 'Resolved' && now - time(t.resolved_at) > limit) ||
+        (t.status === 'Awaiting Response' && now - time(t.sla_paused_at) > limit),
     )
     .map((t) => t.id);
 }
@@ -243,7 +192,7 @@ export interface EventLike {
   created_at?: string;
 }
 
-/** New activity for a user since they last looked: agents see everything, requesters their tickets. */
+/** New activity for a user since they last looked. */
 export function notificationsFor(
   events: EventLike[],
   visible: TicketLike[],
@@ -261,15 +210,12 @@ export interface TicketReport {
   total: number;
   open: number;
   resolved: number;
-  slaMetPct: number | null;
-  avgResolutionH: number | null;
+    avgResolutionH: number | null;
   reopened: number;
-  escalated: number;
   fromAlerts: number;
   byStatus: [string, number][];
   byPriority: [string, number][];
   byCategory: [string, number][];
-  byAssignee: [string, number][];
 }
 
 const countBy = <T>(rows: T[], key: (r: T) => string, order?: string[]): [string, number][] => {
@@ -280,27 +226,21 @@ const countBy = <T>(rows: T[], key: (r: T) => string, order?: string[]): [string
   return order ? out : out.sort((a, b) => b[1] - a[1]);
 };
 
-/** Report figures. SLA met = resolved within the deadline (or still active and not overdue). */
-export function report(tickets: TicketLike[], s: SettingsLike, now: number): TicketReport {
+/** Report figures (no SLA figures since 14 Dec 2026). */
+export function report(tickets: TicketLike[]): TicketReport {
   const done = tickets.filter((t) => t.resolved_at);
-  const met = tickets.filter((t) =>
-    t.resolved_at ? time(t.resolved_at) <= dueAt(t, s) : !isOverdue(t, s, now),
-  );
   const hours = done.map((t) => (time(t.resolved_at) - time(t.created_at)) / H);
   return {
     total: tickets.length,
     open: tickets.filter((t) => isActive(t.status)).length,
     resolved: tickets.filter((t) => !isActive(t.status)).length,
-    slaMetPct: tickets.length ? Math.round((met.length / tickets.length) * 100) : null,
     avgResolutionH: hours.length
       ? Math.round((hours.reduce((a, b) => a + b, 0) / hours.length) * 10) / 10
       : null,
     reopened: tickets.filter((t) => (t.reopen_count ?? 0) > 0).length,
-    escalated: tickets.filter((t) => (t.escalation_level ?? 0) > 0).length,
     fromAlerts: tickets.filter((t) => t.source === 'Alert').length,
     byStatus: countBy(tickets, (t) => t.status ?? 'Open', STATUSES),
     byPriority: countBy(tickets, (t) => t.priority ?? 'Medium', PRIORITIES),
     byCategory: countBy(tickets, (t) => (t as { category?: string }).category ?? 'Other'),
-    byAssignee: countBy(tickets, (t) => t.assignee || 'Unassigned'),
   };
 }

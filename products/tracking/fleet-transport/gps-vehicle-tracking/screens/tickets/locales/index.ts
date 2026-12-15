@@ -68,6 +68,11 @@ export function historyText(body: string): string {
   if ((m = /^Status changed to (.+)$/.exec(body)))
     return tt('history.statusTo', { status: word(m[1]!) });
   if ((m = /^Attached (.+)$/.exec(body))) return tt('history.attached', { name: m[1] });
+  // One field changed in Ticket Details (14 Dec 2026): Priority changed from "High" to "Critical".
+  if ((m = /^(Subject|Vehicle|Priority|Category|Description) changed from "([\s\S]*)" to "([\s\S]*)"$/.exec(body))) {
+    const key = { Subject: 'subject', Vehicle: 'vehicle', Priority: 'priority', Category: 'category', Description: 'description' }[m[1]!]!;
+    return tt('history.fieldChanged', { field: tt(`info.${key}`), from: word(m[2]!), to: word(m[3]!) });
+  }
   if (body === 'Ticket details edited') return tt('history.detailsEdited');
   if ((m = /^Changed (.+)$/.exec(body))) {
     const parts = m[1]!.split(', ').map((p) => {

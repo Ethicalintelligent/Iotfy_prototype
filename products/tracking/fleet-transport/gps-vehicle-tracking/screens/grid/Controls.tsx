@@ -145,7 +145,8 @@ function VehicleSearch({
                 value={query}
                 onChange={(e) => onQuery(e.target.value)}
                 placeholder={t('controls.searchPlaceholder')}
-                aria-label={t('controls.searchVehicles')}
+                aria-label={t('controls.searchFields')}
+                title={t('controls.searchFields')}
                 autoComplete="off"
                 style={{
                   flex: 1,

@@ -3,18 +3,19 @@
 // Resolved / All, search, filters, Create Support Ticket), ticket list with All / Unread / Read,
 // conversation, details with progress steps, create drawer and filter pop-up.
 // The design decides the look; the live module decides functionality and data: tickets, history,
-// attachments, settings, priority (the severity scale), Source and alert type, SLA, assign, resolve,
-// reopen, edit, delete, notifications, Reports and Settings (useTicketData, rules in ../../tickets.ts).
+// attachments, settings (auto-close), priority (the severity scale), resolve, reopen, field-level edit
+// in Ticket Details, delete (no SLA, Source or Assign To since 14 Dec 2026), notifications, Reports and Settings (useTicketData, rules in ../../tickets.ts).
 // Before IT-0086 the page was IT-0036's card grid (git history).
 import { useEffect, useMemo, useState } from 'react';
 import { useDetailTitle, type ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
 import { TkIcon } from './icons';
-import { DeleteConfirm, NoteDialog, Portal } from './dialogs';
+import { DeleteConfirm, NoteDialog, Portal, VisitDialog } from './dialogs';
 import { CATEGORIES, PRIORITIES, PRIORITY, STATUSES, eventLook, isActive, sentence, shortId } from './format';
 import { useTicketData, type Ticket } from './useTicketData';
 import { ReportsView, SettingsView } from './views';
 import { TicketDrawer } from './TicketDrawer';
+import { EditDrawer } from './EditDrawer';
 import { Chat, Info, isUnreadEvent, lastChange } from './Conversation';
 import { SupportCentre } from './SupportCentre';
 import {
@@ -42,8 +43,10 @@ import { NS, authorText, historyText } from './locales';
 
 type View = 'tickets' | 'reports' | 'settings';
 type Dialog =
-  | { kind: 'form'; ticket: Ticket | null; preset?: Parameters<typeof TicketDrawer>[0]['preset'] }
+  | { kind: 'form'; preset?: Parameters<typeof TicketDrawer>[0]['preset'] }
+  | { kind: 'edit'; ticket: Ticket }
   | { kind: 'note'; ticket: Ticket; note: 'resolve' | 'reopen' }
+  | { kind: 'visit'; ticket: Ticket; reschedule: boolean }
   | { kind: 'delete'; ticket: Ticket }
   | null;
 
@@ -56,8 +59,6 @@ interface Filters {
   status: string[];
   cat: string[];
   prio: string[];
-  src: string[];
-  asg: string[];
 }
 const NO_FILTERS: Filters = {
   created: ANY_DATE,
@@ -68,8 +69,6 @@ const NO_FILTERS: Filters = {
   status: [],
   cat: [],
   prio: [],
-  src: [],
-  asg: [],
 };
 const countFilters = (f: Filters) =>
   [
@@ -81,8 +80,6 @@ const countFilters = (f: Filters) =>
     f.status,
     f.cat,
     f.prio,
-    f.src,
-    f.asg,
   ].filter((x) => (Array.isArray(x) ? x.length > 0 : x)).length;
 const inRange = (day: string, r: DateRange) => {
   const [a, b] = rangeOf(r);
@@ -112,7 +109,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   const bellBox = useOutside(bell, () => setBell(false));
   const filterBox = useOutside(!!draft, () => setDraft(null));
 
-  // Support team starts on everyone's tickets, requesters on their own (the reference's default).
+  // Starts on everyone's tickets (one design for every user, the Company Admin's; 14 Dec 2026).
   const sc = scope ?? (data.role === 'agent' ? 'all' : 'mine');
   const toast = (text: string, error = false) =>
     setToastMsg((p) => ({ text, error, n: (p?.n ?? 0) + 1 }));
@@ -147,7 +144,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
         if (sc === 'mine' && !isMine(t)) return false;
         if (
           s &&
-          ![shortId(t.id), t.subject, t.plate, t.category, t.assignee, t.alert_type]
+          ![shortId(t.id), t.subject, t.plate, t.category]
             .join(' ')
             .toLowerCase()
             .includes(s)
@@ -157,15 +154,9 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           return false;
         if (f.req.length && !f.req.includes(t.reporter || '—')) return false;
         if (f.veh.length && !f.veh.includes(t.asset_id ?? '')) return false;
-        if (
-          f.status.length &&
-          !f.status.some((x) => (x === 'Overdue' ? t.overdue : t.status === x))
-        )
-          return false;
+        if (f.status.length && !f.status.includes(t.status ?? '')) return false;
         if (f.cat.length && !f.cat.includes(t.category)) return false;
         if (f.prio.length && !f.prio.includes(t.priority ?? '')) return false;
-        if (f.src.length && !f.src.includes(t.source ?? 'Manual')) return false;
-        if (f.asg.length && !f.asg.includes(t.assignee || 'Unassigned')) return false;
         if (f.created.mode !== 'any' && !inRange(dayOf(t.created_at), f.created)) return false;
         if (f.updated.mode !== 'any' && !inRange(dayOf(updatedAt(t)), f.updated)) return false;
         return true;
@@ -271,14 +262,9 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     return {
       req: uniq(data.tickets.map((t) => t.reporter || '—')),
       veh: data.vehicles.map((v) => ({ value: v.id, label: v.plate })),
-      status: [...STATUSES, 'Overdue'].map((s) => ({ value: s, label: sentence(s) })),
+      status: STATUSES.map((s) => ({ value: s, label: sentence(s) })),
       cat: CATEGORIES.map((c) => ({ value: c, label: sentence(c) })),
       prio: PRIORITIES.map((p) => ({ value: p, label: sentence(p) })),
-      src: ['Manual', 'Alert'].map((s) => ({ value: s, label: sentence(s) })),
-      asg: uniq(data.tickets.map((t) => t.assignee || 'Unassigned')).map((o) => ({
-        ...o,
-        label: o.value === 'Unassigned' ? sentence(o.value) : o.label,
-      })),
     };
   }, [data.tickets, data.vehicles]);
   const n = data.notifications.length;
@@ -469,7 +455,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           <button
             type="button"
             className="tr-create"
-            onClick={() => setDialog({ kind: 'form', ticket: null })}
+            onClick={() => setDialog({ kind: 'form' })}
           >
             <RIcon name="plus" size={14} />
             <span>{t('bar.create')}</span>
@@ -529,8 +515,6 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                 ['status', 'status'],
                 ['cat', 'tag'],
                 ['prio', 'flag'],
-                ['src', 'siren'],
-                ['asg', 'user'],
               ] as const
             )
               .map(
@@ -659,8 +643,6 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                       <span>
                         · <bdi>{t.plate}</bdi>
                       </span>
-                      {t.source === 'Alert' && <RIcon name="siren" size={11} />}
-                      {t.overdue && <span className="tr-late">{tx('list.overdue')}</span>}
                     </span>
                     <StatusPill status={t.status} small />
                   </div>
@@ -694,11 +676,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           unread={unread}
           updatedAt={updatedAt}
           canCreate={data.can.create}
+          companyId={companyId}
+          role={data.role}
           onOpenTicket={showTicket}
           onViewAll={() => setLanding(false)}
           onCreate={() => {
             setLanding(false);
-            setDialog({ kind: 'form', ticket: null });
+            setDialog({ kind: 'form' });
           }}
         />
       ) : (
@@ -716,13 +700,12 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                     ticket={cur}
                     apply={apply}
                     toast={toast}
-                    onEdit={(t) => setDialog({ kind: 'form', ticket: t })}
+                    onEdit={(t) => setDialog({ kind: 'edit', ticket: t })}
                     onDelete={(t) => setDialog({ kind: 'delete', ticket: t })}
                     onReopen={(t) => setDialog({ kind: 'note', ticket: t, note: 'reopen' })}
                     onFollowUp={(t) =>
                       setDialog({
                         kind: 'form',
-                        ticket: null,
                         preset: {
                           subject: tx('followUp.subject', { subject: t.subject }).slice(0, 120),
                           asset_id: t.asset_id ?? '',
@@ -739,6 +722,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                     apply={apply}
                     toast={toast}
                     onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
+                    onVisit={(t, reschedule) => setDialog({ kind: 'visit', ticket: t, reschedule })}
                   />
                 </>
               ) : (
@@ -781,9 +765,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
 
       {dialog?.kind === 'form' && (
         <TicketDrawer
-          key={dialog.ticket?.id ?? 'new'}
           data={data}
-          ticket={dialog.ticket}
           preset={dialog.preset}
           apply={apply}
           toast={toast}
@@ -802,10 +784,15 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                 : t('toast.created', { id: shortId(id) }),
             );
           }}
-          onSaved={(t) => {
-            closeDialog();
-            toast(tx('toast.saved', { id: shortId(t.id) }));
-          }}
+        />
+      )}
+      {dialog?.kind === 'edit' && (
+        <EditDrawer
+          data={data}
+          ticket={data.tickets.find((x) => x.id === dialog.ticket.id) ?? dialog.ticket}
+          apply={apply}
+          toast={toast}
+          onClose={closeDialog}
         />
       )}
       {dialog?.kind === 'note' && (
@@ -818,6 +805,22 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             closeDialog();
             toast(
               t(dialog.note === 'resolve' ? 'toast.resolved' : 'toast.reopened', {
+                id: shortId(dialog.ticket.id),
+              }),
+            );
+          }}
+        />
+      )}
+      {dialog?.kind === 'visit' && (
+        <VisitDialog
+          ticket={dialog.ticket}
+          reschedule={dialog.reschedule}
+          apply={apply}
+          onClose={closeDialog}
+          onDone={() => {
+            closeDialog();
+            toast(
+              t(dialog.reschedule ? 'toast.visitMoved' : 'toast.visitBooked', {
                 id: shortId(dialog.ticket.id),
               }),
             );

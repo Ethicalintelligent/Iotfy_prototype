@@ -1,11 +1,12 @@
 // The selected ticket in the approved design (IT-0086): conversation (middle) and details (right).
 // Live data and actions only: the ticket's history (useTicketData events) as messages, comments and
-// attachments through apply(), status / assign / resolve / reopen / edit / delete as before.
+// attachments through apply(), status / resolve / reopen / delete; Edit opens EditDrawer (14 Dec 2026:
+// one Edit per field, confirmed before saving).
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useT } from '@iotify/ui';
-import { AGENTS, PRIORITY, isActive, left, ms, roleText, sentence, shortId, size } from './format';
-import { NS, authorText, historyText, tt } from './locales';
-import { Dropdown, Kv, RIcon, StatusPill, whenLong, whenShort } from './ref-ui';
+import { PRIORITY, isActive, ms, roleText, sentence, shortId, size } from './format';
+import { NS, authorText, historyText } from './locales';
+import { Kv, RIcon, StatusPill, whenLong, whenShort } from './ref-ui';
 import type { Ticket, TicketAction, TicketData } from './useTicketData';
 import type { TicketEventsRow, TicketAttachmentsRow } from '@iotify/data';
 
@@ -30,27 +31,6 @@ export function isUnreadEvent(e: TicketEventsRow, data: TicketData) {
     if (own && (e.kind === 'Created' || ms(e.created_at) - ms(t.created_at) < 5000)) return false;
   }
   return true;
-}
-/** Who made the current assignment and when: the newest assign / escalation / edit that changed
- *  the assignee; tickets from before assignments were recorded at creation say "Set when raised". */
-export function assignedBy(t: Ticket, data: TicketData): { by: string; at: string | null } | null {
-  if (!t.assignee) return null;
-  const e = eventsOf(data, t.id)
-    .filter(
-      (x) =>
-        x.kind === 'Assigned' ||
-        (x.kind === 'Escalated' && /assigned to/i.test(x.body ?? '')) ||
-        (x.kind === 'Edited' && /assignee to /i.test(x.body ?? '')),
-    )
-    .pop();
-  if (!e) return { by: tt('info.setWhenRaised'), at: t.created_at ?? null };
-  const by =
-    e.author === 'System'
-      ? e.kind === 'Escalated'
-        ? tt('info.systemSla')
-        : tt('info.systemAuto')
-      : e.author;
-  return { by: by === data.user ? `${by}${tt('common.youSuffix')}` : by, at: e.created_at ?? null };
 }
 export const eventsOf = (data: TicketData, id: string) =>
   data.events.filter((e) => e.ticket_id === id).sort((a, b) => ms(a.created_at) - ms(b.created_at));
@@ -375,7 +355,38 @@ function autoClose(t: Ticket, days: number) {
   return whenLong(new Date(base + days * 86400000).toISOString()).replace(/,.*$/, '');
 }
 
-const STEPS = ['Open', 'In Progress', 'Resolved', 'Closed'];
+// Ticket Details (14 Dec 2026, Heeba's request): an information header (ID and status, subject,
+// vehicle, created by / on, last edited by / on), a horizontal status stepper and the ticket's fields,
+// read-only (Edit is on the conversation heading: EditDrawer.tsx, one Edit per field). No SLA rows;
+// Assigned To is always EIT Support Team.
+/** Status → the s_ icon and colour key of its button. */
+const STATUS_KEY: Record<string, string> = {
+  Open: 'open',
+  'In Progress': 'progress',
+  'Awaiting Response': 'await',
+  'On Hold': 'hold',
+  'Visit Scheduled': 'visit',
+  Resolved: 'resolved',
+  Closed: 'closed',
+};
+const STEPS = ['Open', 'In Progress', 'On Hold', 'Resolved', 'Closed'] as const;
+/** Statuses shown on the stepper's third step (the step reads the actual status). */
+const WAITING = ['On Hold', 'Awaiting Response', 'Visit Scheduled'];
+const stepOf = (status?: string | null) =>
+  WAITING.includes(status ?? '') ? 2 : Math.max(0, STEPS.indexOf((status ?? 'Open') as (typeof STEPS)[number]));
+/** Steps the ticket has really been through (from its history), so a ticket resolved straight from
+ *  Open does not show On Hold as done: the order is not a required path. */
+function visitedSteps(t: Ticket, data: TicketData): Set<number> {
+  const seen = new Set<number>([0, stepOf(t.status)]);
+  for (const e of eventsOf(data, t.id)) {
+    const m = /^(?:Customer replied: )?[Ss]tatus changed to (.+)$/.exec(e.body ?? '');
+    if (m) seen.add(stepOf(m[1]));
+    if (e.kind === 'Resolved') seen.add(3);
+    if (e.kind === 'Visit') seen.add(2);
+    if (e.kind === 'Closed') seen.add(4);
+  }
+  return seen;
+}
 
 export function Info({
   data,
@@ -383,12 +394,15 @@ export function Info({
   apply,
   toast,
   onResolve,
+  onVisit,
 }: {
   data: TicketData;
   ticket: Ticket;
   apply: Apply;
   toast: (text: string, isError?: boolean) => void;
   onResolve: (t: Ticket) => void;
+  /** Book (or, while Visit Scheduled, reschedule) a field visit (14 Dec 2026). */
+  onVisit: (t: Ticket, reschedule: boolean) => void;
 }) {
   const tx = useT(NS);
   const run = (action: TicketAction, done: string) =>
@@ -396,146 +410,157 @@ export function Info({
       () => toast(done),
       (msg: string) => toast(msg, true),
     );
-  const last = lastChange(t, data);
-  const asg = assignedBy(t, data);
+  const ev = eventsOf(data, t.id);
+  const lastEdit = [...ev].reverse().find((e) => e.kind === 'Edited');
   const mine = t.reporter_id != null && t.reporter_id === data.userId;
-  const at = t.status === 'On Hold' ? 1 : Math.max(0, STEPS.indexOf(t.status ?? 'Open'));
+  const at = stepOf(t.status);
+  const visited = visitedSteps(t, data);
   const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
   const moves = t.next.filter((s) => s !== 'Closed' || t.status !== 'Resolved');
   const LABEL: Record<string, string> = {
     Open: tx('info.toOpen'),
     'In Progress': tx('info.toProgress'),
+    'Awaiting Response': tx('info.toAwaiting'),
     'On Hold': tx('info.toHold'),
+    'Visit Scheduled': tx('info.toVisit'),
     Resolved: tx('info.toResolved'),
     Closed: tx('info.toClosed'),
   };
   return (
+    // 14 Dec 2026, Heeba: most important first: ID + status and subject, the key facts as four tiles
+    // (priority, vehicle, category, assigned to), progress, description, then who created / last edited
+    // it in small text. The status buttons are real buttons (status icon and colour). Scrolls inside.
     <aside className="tr-card tr-info" aria-label={tx('info.label')}>
-      <div className="tr-info__top">
-        <Kv label={tx('info.ticketId')}>{shortId(t.id)}</Kv>
-        <StatusPill status={t.status} />
-      </div>
-      <Kv label={tx('info.requestedBy')}>
-        {t.reporter || '—'}
-        {mine ? tx('common.youSuffix') : ''}
-      </Kv>
-      {/* Priority, Vehicle and Source on one row (Heeba, 9 Dec 2026) */}
-      <div className="tr-grid3">
-        <div className="tr-kv">
-          <span>{tx('info.priority')}</span>
-          <b>
-            <span className={`tr-prio tone-${pt}`}>{sentence(t.priority)}</span>
-          </b>
+      <div className="tr-info__body">
+        <div className="tr-ihead">
+          <div className="tr-info__top">
+            <span className="tr-ihead__id">{shortId(t.id)}</span>
+            <StatusPill status={t.status} />
+          </div>
+          <b className="tr-ihead__subj">{t.subject}</b>
         </div>
-        <Kv label={tx('info.vehicle')}>
-          <bdi>{t.plate}</bdi>
-        </Kv>
-        <div className="tr-kv">
-          <span>{tx('info.source')}</span>
-          <b>
-            {t.source === 'Alert'
-              ? tx('info.alertSource', { type: sentence(t.alert_type) })
-              : sentence('Manual')}
-          </b>
+        <div className="tr-facts">
+          <div className="tr-fact">
+            <span className="tr-fact__icon">
+              <RIcon name="flag" size={13} />
+            </span>
+            <span className="tr-fact__txt">
+              <small>{tx('info.priority')}</small>
+              <span className={`tr-prio tone-${pt}`}>{sentence(t.priority)}</span>
+            </span>
+          </div>
+          <div className="tr-fact">
+            <span className="tr-fact__icon">
+              <RIcon name="truck" size={13} />
+            </span>
+            <span className="tr-fact__txt">
+              <small>{tx('info.vehicle')}</small>
+              <b>
+                <bdi>{t.plate}</bdi>
+              </b>
+            </span>
+          </div>
+          <div className="tr-fact">
+            <span className="tr-fact__icon">
+              <RIcon name="tag" size={13} />
+            </span>
+            <span className="tr-fact__txt">
+              <small>{tx('info.category')}</small>
+              <b>{sentence(t.category)}</b>
+            </span>
+          </div>
+          <div className="tr-fact">
+            <span className="tr-fact__icon">
+              <RIcon name="user" size={13} />
+            </span>
+            <span className="tr-fact__txt">
+              <small>{tx('info.assignedTo')}</small>
+              <b>{tx('info.supportTeam')}</b>
+            </span>
+          </div>
         </div>
-      </div>
-      <Kv label={tx('info.category')}>{sentence(t.category)}</Kv>
-      <div className="tr-kv">
-        <span>{tx('info.assignedTo')}</span>
-        {t.can.assign ? (
-          <Dropdown
-            value={t.assignee ?? ''}
-            label={tx('info.assignTo')}
-            placeholder="—"
-            options={[
-              ...(t.assignee && !AGENTS.includes(t.assignee)
-                ? [{ value: t.assignee, label: t.assignee }]
-                : []),
-              ...AGENTS.map((a) => ({ value: a, label: a })),
-            ]}
-            onChange={(who) =>
-              who !== t.assignee &&
-              void run(
-                { kind: 'assign', id: t.id, assignee: who },
-                tx('toast.assigned', { id: shortId(t.id), who }),
-              )
-            }
-          />
-        ) : (
-          <b>{t.assignee || '—'}</b>
-        )}
-      </div>
-      {asg && (
-        <div className="tr-kv">
-          <span>{tx('info.assignedBy')}</span>
-          <b>
-            {asg.by}
-            {asg.at && <small className="tr-kv__when">{whenLong(asg.at)}</small>}
-          </b>
-        </div>
-      )}
-      <div className="tr-kv">
-        <span>{tx('info.slaDue')}</span>
-        <b className={t.overdue ? 'is-late' : undefined}>
-          {isActive(t) ? `${whenLong(t.due_at)} · ${left(t)}` : '—'}
-        </b>
-        {(!!t.escalation_level || !!t.reopen_count) && (
-          <div className="tr-kv__tags">
-            {!!t.escalation_level && (
-              <span className="tr-tag">{tx('info.escalated', { n: t.escalation_level })}</span>
+        <ol className="tr-hsteps" aria-label={tx('info.progress')}>
+          {STEPS.map((s, i) => {
+            const state = i === at ? 'is-cur' : i < at && visited.has(i) ? 'is-done' : i < at ? 'is-skip' : '';
+            return (
+              <li key={s} className={`tr-hstep ${state}`} aria-current={i === at ? 'step' : undefined}>
+                <span className="tr-hstep__dot">
+                  {state === 'is-done' ? <RIcon name="check" size={11} stroke={3} /> : i + 1}
+                </span>
+                <span className="tr-hstep__lbl">{i === 2 && at === 2 ? sentence(t.status) : sentence(s)}</span>
+              </li>
+            );
+          })}
+        </ol>
+        {t.status === 'Visit Scheduled' && t.visit_at && (
+          <div className="tr-kv tr-visit">
+            <span>{tx('info.visit')}</span>
+            <b>{whenLong(t.visit_at)}</b>
+            {(t.visit_technician || t.visit_note) && (
+              <small className="tr-kv__when">
+                {[t.visit_technician, t.visit_note].filter(Boolean).join(' · ')}
+              </small>
             )}
-            {!!t.reopen_count && (
+            {t.can.edit && (
+              <button type="button" className="tr-link" onClick={() => onVisit(t, true)}>
+                {tx('info.reschedule')}
+              </button>
+            )}
+          </div>
+        )}
+        <div className="tr-idesc">
+          <small>{tx('info.description')}</small>
+          <p>{t.description || '—'}</p>
+        </div>
+        <div className="tr-imeta">
+          <div className="tr-imeta__row">
+            <Kv label={tx('info.createdBy')}>
+              {t.reporter || '—'}
+              {mine ? tx('common.youSuffix') : ''}
+            </Kv>
+            <Kv label={tx('info.createdOn')}>{whenLong(t.created_at)}</Kv>
+          </div>
+          <div className="tr-imeta__row">
+            <Kv label={tx('info.lastEditedBy')}>
+              {lastEdit ? authorText(lastEdit.author) : tx('info.notEdited')}
+            </Kv>
+            <Kv label={tx('info.lastEditedOn')}>{lastEdit ? whenLong(lastEdit.created_at) : '—'}</Kv>
+          </div>
+          {!!t.reopen_count && (
+            <div className="tr-kv__tags">
               <span className="tr-tag is-orange">{tx('info.reopened', { n: t.reopen_count })}</span>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="tr-grid2">
-        <Kv label={tx('info.createdBy')}>{t.reporter || '—'}</Kv>
-        <Kv label={tx('info.createdOn')}>{whenLong(t.created_at)}</Kv>
-        <Kv label={tx('info.lastBy')}>{authorText(last.by)}</Kv>
-        <Kv label={tx('info.lastOn')}>{whenLong(last.at)}</Kv>
-      </div>
-      <div className="tr-rule" />
-      <div className="tr-steps" aria-label={tx('info.progress')}>
-        {STEPS.map((s, i) => (
-          <div key={s} className={`tr-step${i < at ? ' is-done' : i === at ? ' is-cur' : ''}`}>
-            <div className="tr-step__rail">
-              <span className="tr-step__num">{i + 1}</span>
-              {i < STEPS.length - 1 && <span className="tr-step__line" />}
             </div>
-            <b>{i === 1 && t.status === 'On Hold' ? tx('info.onHold') : sentence(s)}</b>
-          </div>
-        ))}
+          )}
+        </div>
       </div>
       {moves.length > 0 && (
-        <>
-          <div className="tr-rule" />
-          <div className="tr-acts">
-            <div className="tr-kv">
-              <span>{tx('info.changeStatus')}</span>
-            </div>
-            <div className="tr-acts__row">
-              {moves.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`tr-btn${s === 'Resolved' ? '' : ' tr-btn--ghost'}`}
-                  onClick={() =>
-                    s === 'Resolved'
-                      ? onResolve(t)
+        <div className="tr-acts tr-info__foot">
+          <span className="tr-acts__title">{tx('info.changeStatus')}</span>
+          <div
+            className={`tr-acts__row tr-acts__grid${moves.filter((s) => s !== 'Resolved').length === 1 ? ' is-single' : ''}`}
+          >
+            {[...moves.filter((s) => s !== 'Resolved'), ...moves.filter((s) => s === 'Resolved')].map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={s === 'Resolved' ? 'tr-btn tr-sbtn is-resolve' : `tr-sbtn st-${STATUS_KEY[s] ?? 'open'}`}
+                onClick={() =>
+                  s === 'Resolved'
+                    ? onResolve(t)
+                    : s === 'Visit Scheduled'
+                      ? onVisit(t, false)
                       : void run(
                           { kind: 'status', id: t.id, status: s },
                           tx('toast.nowStatus', { id: shortId(t.id), status: sentence(s, true) }),
                         )
-                  }
-                >
-                  {LABEL[s] ?? s}
-                </button>
-              ))}
-            </div>
+                }
+              >
+                <RIcon name={`s_${STATUS_KEY[s] ?? 'open'}`} size={13} />
+                {LABEL[s] ?? s}
+              </button>
+            ))}
           </div>
-        </>
+        </div>
       )}
     </aside>
   );

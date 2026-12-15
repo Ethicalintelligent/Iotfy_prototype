@@ -10,11 +10,21 @@ import { tt, vocabAr } from './locales';
 export const STATUS: Record<string, { tone: string; icon: string }> = {
   Open: { tone: 'blue', icon: 'open' },
   'In Progress': { tone: 'purple', icon: 'progress' },
+  'Awaiting Response': { tone: 'orange', icon: 'await' },
   'On Hold': { tone: 'amber', icon: 'hold' },
+  'Visit Scheduled': { tone: 'purple', icon: 'visit' },
   Resolved: { tone: 'green', icon: 'done' },
   Closed: { tone: 'gray', icon: 'closed' },
 };
-export const STATUSES: Status[] = ['Open', 'In Progress', 'On Hold', 'Resolved', 'Closed'];
+export const STATUSES: Status[] = [
+  'Open',
+  'In Progress',
+  'Awaiting Response',
+  'On Hold',
+  'Visit Scheduled',
+  'Resolved',
+  'Closed',
+];
 export const PRIORITY: Record<string, string> = {
   Critical: 'red',
   High: 'orange',
@@ -54,17 +64,8 @@ export function sentence(v?: string | null, mid = false): string {
   });
 }
 
-export const AGENTS = [
-  'Support Desk',
-  'Omar Haddad',
-  'Sara Nabil',
-  'Faisal Karim',
-  'Lina Youssef',
-  'Field Technician Team',
-];
 export const ROLE_TEXT: Record<string, string> = {
   agent: 'Support team: you handle tickets.',
-  requester: 'Requester: you raise and follow tickets for your vehicles.',
   viewer: 'View only: changes are not allowed in this session.',
 };
 /** The role note under a ticket in the language shown (render time). */
@@ -80,6 +81,7 @@ const EVENT: Record<string, [string, string]> = {
   Escalated: ['up', 'red'],
   Closed: ['closed', 'gray'],
   Attachment: ['clip', 'blue'],
+  Visit: ['visit', 'purple'],
 };
 /** [icon, tone] of a history entry. */
 export function eventLook(e: { kind: string; body: string }): [string, string] {
@@ -127,19 +129,6 @@ export function fmtCsv(v?: string | number | null) {
 export const isActive = (t: Pick<Ticket, 'status'>) =>
   t.status !== 'Resolved' && t.status !== 'Closed';
 
-/** Time left until the SLA deadline ("4 h 0 min left", "Overdue 2 d"). */
-export function left(t: Ticket) {
-  if (!isActive(t)) return '—';
-  const m = Math.round((ms(t.due_at) - Date.now()) / 60000);
-  const a = Math.abs(m);
-  const s =
-    a >= 1440
-      ? tt('left.days', { n: Math.round(a / 1440) })
-      : a >= 60
-        ? tt('left.hm', { h: Math.floor(a / 60), m: a % 60 })
-        : tt('left.min', { n: a });
-  return m < 0 ? tt('left.overdue', { s }) : tt('left.left', { s });
-}
 export function size(b: number) {
   return b >= 1048576
     ? `${(b / 1048576).toFixed(1)} MB`

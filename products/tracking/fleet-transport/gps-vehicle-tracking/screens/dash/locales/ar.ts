@@ -121,7 +121,7 @@ export const ar: Translation<typeof en> = {
     selectVehicleStatus: 'اختر حالة المركبة',
     searchVehicleStatus: 'بحث في حالة المركبة...',
     vehicles: 'المركبات',
-    searchVehicles: 'بحث في المركبات...',
+    searchVehicles: 'ابحث باللوحة أو المجموعة...',
     allVehicles: 'جميع المركبات',
     reset: 'إعادة تعيين',
     submit: 'إرسال',

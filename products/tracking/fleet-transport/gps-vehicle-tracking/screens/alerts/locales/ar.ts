@@ -5,8 +5,8 @@ import type { en } from './en';
 export const ar: Translation<typeof en> = {
   page: {
     title: 'التنبيهات المباشرة ({{n}})',
-    search: 'بحث…',
-    searchLabel: 'ابحث بالرقم أو المشغل أو النوع…',
+    search: 'ابحث باللوحة أو التنبيه…',
+    searchLabel: 'ابحث باللوحة أو التنبيه أو الخطورة أو حالة الوقود',
     demoTitle: 'التنبيهات وحالة المركبات في هذه الصفحة نشاط تجريبي مُولَّد',
     demo: 'بيانات تجريبية',
     filters: 'عوامل التصفية',
@@ -100,7 +100,7 @@ export const ar: Translation<typeof en> = {
     operator: 'المشغل',
     allOperators: 'جميع المشغلين',
     vehicle: 'المركبة',
-    searchVehicle: 'ابحث عن مركبة أو مجموعة…',
+    searchVehicle: 'ابحث باللوحة أو المجموعة…',
     alertName: 'اسم التنبيه',
     searchAlert: 'ابحث عن اسم التنبيه…',
     pickOne: 'اختر عنصرًا واحدًا على الأقل.',

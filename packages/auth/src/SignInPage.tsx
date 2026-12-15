@@ -42,6 +42,8 @@ export interface SignInPageProps {
   emptyAccounts?: ReactNode;
   /** Called after a successful sign-in (e.g. go to My apps). */
   onSignedIn?: () => void;
+  /** Help for people who cannot sign in, under the sign-in button (a product's contact link). */
+  help?: ReactNode;
 }
 
 /** More demo accounts than this: search box and accounts grouped by company. */
@@ -58,6 +60,7 @@ export function SignInPage({
   brand,
   emptyAccounts,
   onSignedIn,
+  help,
 }: SignInPageProps) {
   const auth = useAuth();
   const [email, setEmail] = useState('');
@@ -172,6 +175,7 @@ export function SignInPage({
           email.
         </p>
       )}
+      {help}
       <DividerText>Demo accounts</DividerText>
       {auth.loading ? (
         <Loading>Loading demo accounts…</Loading>

@@ -625,11 +625,11 @@
 /* The list's search and filter button match Tracking's (tracking/tracking.fix.css): 34px search with a
    1px grey outline, 12px side padding, 13px text, 14px icons, the "Demo data" badge inside the field. */
 .st-alerts .td-alerts__list .td-card__right .td-gv__search {
-  /* Tracking's list search is 222px wide */
-  flex: 0 1 222px;
-  width: 222px;
+  /* Tracking's list search was 222px; 272px (14 Dec 2026, Heeba) so the whole placeholder shows */
+  flex: 0 1 272px;
+  width: 272px;
   min-width: 0;
-  height: 34px;
+  height: 30px; /* 30px like Manage / Reports (14 Dec 2026, Heeba); was Tracking's 34px */
   padding: 0 12px;
   gap: 8px;
   box-shadow: inset 0 0 0 1px var(--stx-ln-e6e9ed, #e6e9ed);
@@ -1206,3 +1206,6 @@
 .st-alerts .td-alerts__fclear:hover {
   background: var(--surface-2);
 }
+
+/* List search and filter button 30px like Manage / Reports' table search (14 Dec 2026, Heeba's request). */
+.st-alerts[data-st] .td-alerts__filter > .td-alerts__filter-btn.td-alerts__filter-btn { height: 30px; min-height: 0; }

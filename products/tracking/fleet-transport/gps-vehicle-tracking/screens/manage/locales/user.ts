@@ -5,7 +5,7 @@ import type { Translation } from '@iotify/ui';
 export const userEn = {
   plural: 'Users',
   noun: 'user',
-  search: 'Search user...',
+  search: 'Search email, name or role...',
   add: 'Add user',
   bulkUpload: 'Bulk upload users',
   viewTitle: 'View User',
@@ -118,7 +118,7 @@ export const userEn = {
 export const userAr: Translation<typeof userEn> = {
   plural: 'المستخدمون',
   noun: 'مستخدم',
-  search: 'بحث عن مستخدم…',
+  search: 'ابحث بالبريد الإلكتروني أو الاسم أو الدور…',
   add: 'إضافة مستخدم',
   bulkUpload: 'رفع المستخدمين دفعة واحدة',
   viewTitle: 'عرض المستخدم',

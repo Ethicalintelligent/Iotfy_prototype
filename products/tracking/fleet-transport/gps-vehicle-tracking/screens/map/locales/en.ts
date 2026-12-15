@@ -3,8 +3,8 @@ export const en = {
   page: {
     loading: 'Loading live vehicles…',
     statusFilter: 'Status filter',
-    search: 'Search…',
-    searchVehicles: 'Search vehicles',
+    search: 'Search plate, name, operator…',
+    searchVehicles: 'Search vehicles by plate, name or operator',
     demoTitle: 'Positions, trips and readings on this page are generated demo activity',
     demo: 'Demo data',
     filterButton: 'Vehicle filters',
@@ -203,7 +203,7 @@ export const en = {
       searchStatus: 'Search vehicle status...',
       all: 'All vehicles',
       plural: 'Vehicles',
-      search: 'Search vehicles...',
+      search: 'Search plate, name or group...',
     },
     extras: {
       unassigned: 'Unassigned operator',

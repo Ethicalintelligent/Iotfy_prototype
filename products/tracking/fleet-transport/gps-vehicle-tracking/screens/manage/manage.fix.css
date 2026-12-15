@@ -1085,3 +1085,171 @@
 .st-manage .vt-fdet__grp + .vt-fdet__grp {margin-top:10px}
 .st-manage .vt-fdet__hd {display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:var(--fs-sm);font-weight:700;color:var(--fg)}
 .st-manage .vt-fdet__hd svg {color:var(--eit-success, var(--brand))}
+
+/* 14 Dec 2026, Heeba: "like Reports". From 1280px the Manage module picker sits in the IoTIFY header
+   row after "Manage" (`grid/HeaderPicker.tsx`, the recorded HeaderSlot exception), 26px like Reports'
+   report picker; the search and the table tools (Freeze and Columns as icon buttons, Export, bulk
+   upload, Multi-Edit, Add) sit in the table card's top row, as Reports' title row. */
+.st-manage.gp-mg-head {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: visible;
+  background: transparent;
+  line-height: normal;
+}
+.st-manage.gp-mg-head > .td-manage {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  background: transparent;
+}
+.st-manage.gp-mg-head[data-st][data-st] .td-manage__bar.td-manage__bar {
+  flex-wrap: nowrap;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.st-manage.gp-mg-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-manage__module {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 2px 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.st-manage.gp-mg-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-manage__picker {
+  height: 22px;
+  min-width: 150px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.st-manage.gp-mg-head[data-st][data-st] .td-manage__bar.td-manage__bar .td-manage__picker svg {
+  width: 13px;
+  height: 13px;
+}
+/* the table card's top row: search on the left, tools on the right, one line */
+.st-manage .td-mg__title.mg-top {
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 0 0 2px;
+}
+.st-manage[data-st] .td-mg__title.mg-top > .td-gv__search {
+  flex: 0 1 280px;
+  min-width: 160px;
+  width: auto;
+  height: 30px;
+}
+.st-manage .td-mg__title.mg-top > .mg-ttools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-inline-start: auto;
+}
+.st-manage[data-st] .td-mg__title.mg-top > .mg-ttools .td-manage__icon {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e1e5ea, #e1e5ea);
+}
+.st-manage[data-st] .td-mg__title.mg-top > .mg-ttools .td-manage__icon:hover:not(:disabled) {
+  background: var(--stx-bg-f5f7f9, #f5f7f9);
+}
+.st-manage[data-st] .td-mg__title.mg-top > .mg-ttools .td-manage__icon.is-on {
+  background: var(--eit-select-bg);
+  color: var(--eit-select-fg);
+  box-shadow: inset 0 0 0 1.5px var(--eit-select-icon);
+}
+.st-manage[data-st] .td-mg__title.mg-top > .mg-ttools .td-manage__icon > svg {
+  width: 14px;
+  height: 14px;
+}
+.st-manage[data-st] .td-mg__title.mg-top > .mg-ttools .td-manage__add {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.st-manage .td-mg__title.mg-top > .mg-ttools .td-pop__menu {
+  left: auto;
+  right: 0;
+}
+[dir='rtl'] .st-manage .td-mg__title.mg-top > .mg-ttools .td-pop__menu {
+  left: 0;
+  right: auto;
+}
+.st-manage .td-mg__title.mg-top + .td-mg__groupbar {
+  margin-top: 0;
+}
+
+/* 14 Dec 2026, Heeba: one line above the table (wide windows): search · the "Drag a column header
+   here to group rows" zone (fills the middle) · the tools and Add at the right end; the zone's Clear is
+   a proper button (white, light red ring, x icon, red text) at its right end. */
+.st-manage .td-mg__title.mg-top > .td-gv__search {
+  order: 1;
+}
+.st-manage .td-mg__title.mg-top > .td-mg__groupbar {
+  order: 2;
+  flex: 1 1 auto;
+  min-width: 160px;
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.st-manage .td-mg__title.mg-top > .mg-ttools {
+  order: 3;
+  margin-inline-start: 0;
+}
+.st-manage .td-mg__groupbar .td-mg__chip {
+  flex: none;
+}
+.st-manage .td-mg__groupbar > span:not(.td-mg__chip) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-manage .td-mg__groupbar .td-mg__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow:
+    0 1px 3px rgba(1, 29, 50, 0.1),
+    inset 0 0 0 1.5px var(--stx-ln-f1c4c4, #f1c4c4);
+  color: var(--stx-fg-c92a2a, #c92a2a);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.st-manage .td-mg__groupbar .td-mg__clear:hover {
+  background: var(--stx-bg-fff5f5, #fff5f5);
+}
+/* Heeba, the same day: the drag zone at the left end, then the search, then the tools, Add last. */
+.st-manage .td-mg__title.mg-top > .td-mg__groupbar {
+  order: 1;
+}
+.st-manage .td-mg__title.mg-top > .td-gv__search {
+  order: 2;
+  flex: 0 1 260px;
+}
