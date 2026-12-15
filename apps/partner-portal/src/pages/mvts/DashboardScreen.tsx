@@ -25,7 +25,7 @@ import {
   type Device,
   type State,
 } from './data/store';
-import { Combo, Ic, MvtsRoot, SEV_TONE, VTG, vtPl } from './ui';
+import { Combo, IconBtn, Ic, MvtsRoot, SEV_TONE, VTG, vtPl } from './ui';
 
 const VT_VK: [string, string][] = [
   ['Reporting', 'green'],
@@ -114,8 +114,13 @@ function Dashboard() {
   const navigate = useNavigate();
   /** Opens the company context on a menu (the design's data-cdctxgo). */
   const coGo = (cid: string, m: string) => () => navigate('/mvts-co/' + cid + '/' + m);
-  /** Opens Subscriptions (the design's dsubs links). */
-  const subsGo = () => navigate('/mvts-subs');
+  /** The design's dsubs links: company subscriptions are in Customers since 14 Dec 2026. */
+  const subsGo =
+    (flag = '') =>
+    () =>
+      navigate(
+        '/mvts-customers?' + new URLSearchParams({ q: fc ? coById(s, fc)?.n || '' : '', flag }),
+      );
   /** Opens Customers with a filter (the design's cust: links; the company filter becomes the search). */
   const cust =
     (more: Record<string, string> = {}) =>
@@ -255,13 +260,13 @@ function Dashboard() {
       'Customers near a plan limit',
       'At 80% or more of a limit',
       'info',
-      subsGo,
+      subsGo('near'),
     ],
     'Subscription requests waiting for the platform': [
       'Subscription requests',
       'Waiting for the platform',
       'neu',
-      subsGo,
+      subsGo(),
     ],
     'Settings to review after a platform default change': [
       'Settings to review',
@@ -459,7 +464,7 @@ function Dashboard() {
             </h2>
             {(
               [
-                ['Active', subN('Active') + subN('Ending soon'), '#009863', subsGo],
+                ['Active', subN('Active') + subN('Ending soon'), '#009863', subsGo('active')],
                 ['Ending in 30 days', subN('Ending soon'), '#e07b00', cust({ flag: 'ending' })],
                 ['Grace period', subN('Grace period'), '#b42318', cust({ flag: 'expired' })],
                 ['Expired', subN('Expired'), '#3b4754', cust({ flag: 'expired' })],
@@ -472,7 +477,7 @@ function Dashboard() {
               </button>
             ))}
             {near ? (
-              <button type="button" className="rdnear" onClick={subsGo}>
+              <button type="button" className="rdnear" onClick={subsGo('near')}>
                 Closest to plan limit: <b>{near.c.n}</b> at {Math.round(near.m * 100)}% of {nearLim}
                 .
               </button>
@@ -520,7 +525,7 @@ function Dashboard() {
                   <th className="r">Alerts today</th>
                   <th style={{ width: 140 }}>Plan usage</th>
                   <th>
-                    <span className="rdsr">Actions</span>
+                    <span className="rdsr">Action</span>
                   </th>
                 </tr>
               </thead>
@@ -542,9 +547,13 @@ function Dashboard() {
                       <td className="r">{x.al}</td>
                       <td>{bar(Math.round(x.m * 100), x.m >= 0.8 ? '#1d4ed8' : '#8296a8')}</td>
                       <td className="r">
-                        <button type="button" className="btn2" onClick={coGo(x.c.id, 'vehicle')}>
-                          Manage
-                        </button>
+                        <div className="acts" style={{ justifyContent: 'flex-end' }}>
+                          <IconBtn
+                            n="building"
+                            label={'Manage ' + x.c.n}
+                            onClick={coGo(x.c.id, 'vehicle')}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))

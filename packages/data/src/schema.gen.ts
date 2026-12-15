@@ -523,6 +523,7 @@ export interface DeviceRow {
   active?: boolean;
   legacy_id?: string | null;
   product_id?: string | null;
+  ownership?: 'PARTNER' | 'CUSTOMER';
 }
 
 export interface DeviceAssignmentsRow {
@@ -1798,6 +1799,7 @@ export interface SimCardRow {
   legacy_id?: string | null;
   imsi?: string | null;
   apn?: string | null;
+  ownership?: 'PARTNER' | 'CUSTOMER';
 }
 
 export interface SolutionRow {
@@ -2484,7 +2486,7 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   data_point_mappings: { columns: ['id', 'model_kind', 'model_id', 'data_point_id', 'protocol', 'address', 'function_code', 'data_type', 'scale', 'value_offset', 'access', 'poll_seconds', 'decoder', 'created_at', 'updated_at', 'interface_id', 'channel_id', 'sensor_model_id'], pk: ['id'] },
   data_points: { columns: ['id', 'name', 'unit', 'direction', 'created_at', 'updated_at'], pk: ['id'] },
   dealers: { columns: ['id', 'name', 'country', 'contact', 'status', 'created_at', 'updated_at', 'reseller_type', 'brand_name', 'brand_logo', 'brand_color', 'support_access_until', 'code', 'business_name', 'tax_id', 'email', 'phone', 'alt_contact_name', 'alt_phone', 'address', 'city', 'state', 'pincode', 'account_manager_id'], pk: ['id'] },
-  device: { columns: ['id', 'public_id', 'created_at', 'company_id', 'imei', 'protocol', 'model', 'model_id', 'sim_card_id', 'secondary_sim_card_id', 'serial_no', 'firmware_version', 'purchase_date', 'warranty_expiry', 'additional_warranty', 'certificate_details', 'reminder_days', 'installer_id', 'io_config', 'modbus_config', 'status', 'updated_by', 'updated_at', 'owner_dealer_id', 'asset_id', 'zone_id', 'device_type', 'primary_unit_id', 'device_name', 'expiry_reminder', 'active', 'legacy_id', 'product_id'], pk: ['id'], auto: true },
+  device: { columns: ['id', 'public_id', 'created_at', 'company_id', 'imei', 'protocol', 'model', 'model_id', 'sim_card_id', 'secondary_sim_card_id', 'serial_no', 'firmware_version', 'purchase_date', 'warranty_expiry', 'additional_warranty', 'certificate_details', 'reminder_days', 'installer_id', 'io_config', 'modbus_config', 'status', 'updated_by', 'updated_at', 'owner_dealer_id', 'asset_id', 'zone_id', 'device_type', 'primary_unit_id', 'device_name', 'expiry_reminder', 'active', 'legacy_id', 'product_id', 'ownership'], pk: ['id'], auto: true },
   device_assignments: { columns: ['id', 'company_id', 'device_unit_id', 'asset_id', 'assigned_from', 'assigned_to', 'created_at', 'updated_at'], pk: ['id'] },
   device_channel_functions: { columns: ['id', 'channel_id', 'data_point_id', 'created_at', 'updated_at'], pk: ['id'] },
   device_channels: { columns: ['id', 'device_model_id', 'interface_id', 'channel_no', 'label', 'direction', 'signal_type', 'electrical_range', 'min_value', 'max_value', 'unit', 'protocol', 'settings', 'created_at', 'updated_at'], pk: ['id'] },
@@ -2567,7 +2569,7 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   sensor_interfaces: { columns: ['id', 'sensor_model_id', 'interface_id', 'protocol', 'created_at', 'updated_at'], pk: ['id'] },
   sensor_models: { columns: ['id', 'maker', 'model', 'status', 'created_at', 'updated_at', 'sensor_type_id', 'category', 'range_min', 'range_max', 'description'], pk: ['id'] },
   sensor_units: { columns: ['id', 'sensor_model_id', 'serial', 'owner_dealer_id', 'device_unit_id', 'interface_id', 'slot', 'calibration', 'slave_address', 'created_at', 'updated_at'], pk: ['id'] },
-  sim_card: { columns: ['id', 'public_id', 'created_at', 'company_id', 'iccid', 'msisdn', 'serial_no', 'provider', 'plan', 'pin_code', 'puk_code', 'support_no', 'purchase_date', 'expiry_date', 'reminder_days', 'installer_id', 'status', 'updated_by', 'updated_at', 'owner_dealer_id', 'network_id', 'identifier_type', 'billing', 'reminders', 'subscription_date', 'expiry_reminder', 'active', 'legacy_id', 'imsi', 'apn'], pk: ['id'], auto: true },
+  sim_card: { columns: ['id', 'public_id', 'created_at', 'company_id', 'iccid', 'msisdn', 'serial_no', 'provider', 'plan', 'pin_code', 'puk_code', 'support_no', 'purchase_date', 'expiry_date', 'reminder_days', 'installer_id', 'status', 'updated_by', 'updated_at', 'owner_dealer_id', 'network_id', 'identifier_type', 'billing', 'reminders', 'subscription_date', 'expiry_reminder', 'active', 'legacy_id', 'imsi', 'apn', 'ownership'], pk: ['id'], auto: true },
   solution: { columns: ['code', 'name', 'active'], pk: ['code'] },
   student_boardings: { columns: ['id', 'company_id', 'student_asset_id', 'vehicle_asset_id', 'action', 'ts', 'stop_name', 'lat', 'lng', 'rfid_tag', 'guardian_notified', 'created_at', 'updated_at'], pk: ['id'], schema: 'telemetry' },
   subscriptions: { columns: ['id', 'seller_id', 'buyer_id', 'product_id', 'plan_id', 'asset_id', 'qty', 'tier', 'start', 'min_term_months', 'status', 'edition_choice', 'item_count', 'package_id', 'created_at', 'updated_at'], pk: ['id'] },
@@ -2817,6 +2819,10 @@ export const VALUES = {
       'INACTIVE',
       'FAULTY',
       'IN_STOCK'
+    ],
+    'ownership': [
+      'PARTNER',
+      'CUSTOMER'
     ]
   },
   'zones': {
@@ -2833,6 +2839,10 @@ export const VALUES = {
       'INACTIVE',
       'SUSPENDED',
       'IN_STOCK'
+    ],
+    'ownership': [
+      'PARTNER',
+      'CUSTOMER'
     ]
   },
   'device_model': {

@@ -74,13 +74,24 @@ import {
 } from './vehicleSections';
 import { defaultFuelAlertRows } from '../alerts/AlertConfigModule';
 import { useNewVehicleAlerts } from '../alerts/vehicleDefaults';
-import { t } from '../locales';
+import { choice, t } from '../locales';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
 
 type Rec = Record<string, unknown>;
 // The app's own messages, in the shown language when the save is checked.
 const SUBSCRIBED = () => t('src.subscribed');
 const PRIMARY_NEEDED = () => t('src.primaryNeeded');
+/** Ownership choices of the Device / SIM forms ↔ core.device / core.sim_card.ownership (CR 023). */
+const OWN_DEVICE = 'Own device';
+const OWN_SIM = 'Own SIM';
+const BY_PARTNER = 'Assigned by partner';
+/** The stored value for a form choice; no choice (bulk upload) on a new record = the company's own. */
+const ownershipOf = (v: unknown, isNew: boolean): 'PARTNER' | 'CUSTOMER' | undefined => {
+  const s = typeof v === 'string' ? v : '';
+  if (s === BY_PARTNER) return 'PARTNER';
+  if (s === OWN_DEVICE || s === OWN_SIM || isNew) return 'CUSTOMER';
+  return undefined;
+};
 const HAS_EXTRAS = (imeis: string[]) => t('src.hasExtras', { list: imeis.join(', ') });
 const PLATE_TAKEN = () => t('src.plateTaken');
 const IMEI_TAKEN = () => t('src.imeiTaken');
@@ -316,6 +327,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         purchaseDate: d?.purchase_date ?? '',
         warrantyExpiry: d?.warranty_expiry ?? '',
         simNo: simOf.get(u.id)?.number ?? '',
+        ownership: choice(u.ownership === 'CUSTOMER' ? OWN_DEVICE : BY_PARTNER),
         status: status(d?.active),
         // Its additional devices (the delete popup names them and unlinks them: #31).
         extras: U.filter((x) => x.primary_unit_id === u.id)
@@ -336,6 +348,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         plan: d?.plan ?? '',
         pukCode: d?.puk_code ?? '',
         supportNo: d?.support_number ?? '',
+        ownership: choice(c.ownership === 'CUSTOMER' ? OWN_SIM : BY_PARTNER),
         status: status(d?.active),
       };
     });
@@ -488,6 +501,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         deviceType: d?.device_type === 'Additional Device' ? SECONDARY : PRIMARY,
         primaryImei: primary?.imei ?? '',
         primaryDevice: d?.primary_unit_id ?? '',
+        ownership: u ? (u.ownership === 'CUSTOMER' ? OWN_DEVICE : BY_PARTNER) : '',
         deviceName: d?.device_name ?? '',
         imei: u?.imei ?? '',
         serialNo: d?.serial_number ?? '',
@@ -524,6 +538,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const d = SD.get(id);
       const r = reminderId(d?.expiry_reminder, SIM_REMINDERS);
       return {
+        ownership: c ? (c.ownership === 'CUSTOMER' ? OWN_SIM : BY_PARTNER) : '',
         simNo: c?.number ?? '',
         serialNo: c?.identifier ?? '',
         pinCode: d?.pin_code ?? '',
@@ -1027,6 +1042,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         expiry_reminder: reminder >= 0 ? DEVICE_REMINDERS[reminder] : null,
         active: str(v.status) !== 'Inactive',
       };
+      const own = ownershipOf(v.ownership, isNew);
+      if (own) unit.ownership = own;
       const b: Batch = { upserts: [], updates: [] };
       if (isNew)
         b.upserts!.push({
@@ -1104,7 +1121,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         parts.push(
           deviceRowsFor(
             x.id ? Number(x.id) : ids.shift()!,
-            x as unknown as Rec,
+            // an additional device takes its primary device's ownership
+            { ...(x as unknown as Rec), ownership: v.ownership } as Rec,
             'Additional Device',
             unitNo,
             !x.id,
@@ -1150,6 +1168,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         expiry_reminder: reminder >= 0 ? SIM_REMINDERS[reminder] : null,
         active: str(v.status) !== 'Inactive',
       };
+      const own = ownershipOf(v.ownership, !id);
+      if (own) row.ownership = own;
       const batch: Batch = id
         ? { updates: [{ table: 'sim_card', rows: [row] }] }
         : {

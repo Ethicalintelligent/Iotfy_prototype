@@ -3,11 +3,14 @@
 // Geozones, Geozone mapping and Alert Configuration (the design's CD_CTXMODS), under the
 // company banner (cdCtxBar). The IoTIFY side menu shows these menus while a company is open
 // (App.tsx), as the design swaps its own side menu.
-// Done: banner, grids (search, fuel Columns pop-up, delete with confirmation, user suspend).
-// Still to convert: the Add / Edit panels, Geozones, Geozone mapping, Alert Configuration.
+// Since 15 Dec 2026 (developer's request) the company menu is **Manage** and **Reports**, the same
+// as in the company's own login: the customer's real GPS Vehicle Tracking screens for the paired
+// real company (CompanyApp.tsx). The design's own module screens below (ModBody: demo grids, Add /
+// Edit panel, Geozones, Geozone mapping, Alert Configuration) are no longer opened from the menu.
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '@iotify/auth';
 import {
   CAT,
   COMPANY_STATUS_TONE,
@@ -24,6 +27,7 @@ import {
   update,
   useMvts,
   planWarn,
+  realIdOf,
   type Company,
   type ModDef,
   type State,
@@ -32,20 +36,20 @@ import { UsageCell } from './SubscriptionsScreen';
 import { Panel } from './Panel';
 import { GeoAssoc, GeoConfig } from './Geo';
 import { AlertConfig } from './AlertConfig';
+import { CompanyApp, MODULE_OF } from './CompanyApp';
 import { Ic, MvtsRoot, fmtT, useToast } from './ui';
 import { CtxPick, noteRecent } from './CtxPick';
 
 /** The company-context menus: key, label and the design's icon. */
+// Manage (one page with the "Manage module" picker) and Reports, as in the company's login
+// (developer's request, 15 Dec 2026). Older links (/mvts-co/<id>/vehicle, …/sim, …) open Manage on
+// that module (MODULE_OF in CompanyApp.tsx).
 export const CTX_MODS: [string, string, string][] = [
-  ['vehicle', 'Vehicles', 'truck'],
-  ['device', 'Devices', 'cpu'],
-  ['sim', 'SIMs', 'sim'],
-  ['operator', 'Operators', 'idcard'],
-  ['user', 'Users', 'user'],
-  ['geoconfig', 'Geozones', 'fence'],
-  ['geoassoc', 'Geozone mapping', 'link'],
-  ['alertconfig', 'Alert Configuration', 'bell'],
+  ['manage', 'Manage', 'sliders'],
+  ['reports', 'Reports', 'reports'],
 ];
+/** The company menu key for a company-context address part ('sim' → 'manage'). */
+export const ctxMenuOf = (mod: string) => (mod === 'reports' ? 'reports' : 'manage');
 const MOD_LAB: Record<string, string> = {
   vehicle: 'Vehicle',
   device: 'Device',
@@ -82,7 +86,8 @@ const FUEL_KEY = 'iotify-mvts28-fuelcols';
 
 export default function CompanyContext() {
   const s = useMvts();
-  const { cid, mod = 'vehicle' } = useParams();
+  const { cid, mod = 'manage' } = useParams();
+  const auth = useAuth();
   const navigate = useNavigate();
   const [toast, showToast] = useToast();
   const co = scope(s).find((c) => c.id === cid && c.status !== 'Draft');
@@ -105,58 +110,86 @@ export default function CompanyContext() {
   const p = plan(s, co);
   const w = planWarn(s, co);
 
-  const body = <ModBody s={s} co={co} mod={mod} ro={ro} toast={showToast} />;
+  const realId = realIdOf(co);
+  // An older link to a module (/mvts-co/<id>/sim …): open Manage on that module.
+  if (MODULE_OF[mod]) {
+    if (realId != null)
+      try {
+        sessionStorage.setItem(`iotify.manage.module.${realId}`, MODULE_OF[mod]!);
+      } catch {
+        /* storage off: Manage opens on Vehicle */
+      }
+    return <Navigate to={'/mvts-co/' + co.id + '/manage'} replace />;
+  }
+  const body =
+    realId == null ? (
+      <MvtsRoot>
+        <div className="note">
+          {co.n} has no account in the database yet, so its Manage and Reports cannot be shown.
+          Activate it in Customers to create it.
+        </div>
+      </MvtsRoot>
+    ) : (
+      <CompanyApp
+        screen={mod === 'reports' ? 'reports' : 'manage'}
+        companyId={realId}
+        companyName={co.n}
+        readOnly={ro || !!auth.support}
+      />
+    );
 
   return (
-    <MvtsRoot toast={toast} workClass={ro ? 'cmro' : ''} top={<CtxPick />}>
-      <div className="cdctxbar" style={{ ['--cc' as any]: coColor(co) }}>
-        <span className="cdctxchip lg" style={{ background: coColor(co) }}>
-          {initials(co.n)}
-        </span>
-        <div className="cdctxt">
-          <b>{co.n}</b>
-          <small>
-            {co.code || ''} · {co.city || co.cty} · {co.sol.map((k) => solName(s, k)).join(', ')}
-          </small>
+    <>
+      <MvtsRoot toast={toast} workClass={ro ? 'cmro' : ''} top={<CtxPick />}>
+        <div className="cdctxbar" style={{ ['--cc' as any]: coColor(co) }}>
+          <span className="cdctxchip lg" style={{ background: coColor(co) }}>
+            {initials(co.n)}
+          </span>
+          <div className="cdctxt">
+            <b>{co.n}</b>
+            <small>
+              {co.code || ''} · {co.city || co.cty} · {co.sol.map((k) => solName(s, k)).join(', ')}
+            </small>
+          </div>
+          <span className={'pill ' + COMPANY_STATUS_TONE[co.status]}>{co.status}</span>
+          <span className="cdctxu">
+            {p ? p.n : 'No plan'} ·{' '}
+            {LIMITS.map(([k, l], i) => (
+              <span key={k}>
+                {i ? ' · ' : ''}
+                {l} <UsageCell s={s} co={co} k={k} />
+              </span>
+            ))}
+          </span>
+          <span className="sp" />
+          <button
+            type="button"
+            className="btn2"
+            onClick={() => navigate('/mvts-customers/' + co.id + '?tab=ops')}
+          >
+            <Ic n="sliders" s={13} />
+            Company settings
+          </button>
+          <button
+            type="button"
+            className="btn2"
+            onClick={() => {
+              navigate('/mvts-dashboard');
+            }}
+          >
+            <Ic n="building" s={13} />
+            All companies
+          </button>
         </div>
-        <span className={'pill ' + COMPANY_STATUS_TONE[co.status]}>{co.status}</span>
-        <span className="cdctxu">
-          {p ? p.n : 'No plan'} ·{' '}
-          {LIMITS.map(([k, l], i) => (
-            <span key={k}>
-              {i ? ' · ' : ''}
-              {l} <UsageCell s={s} co={co} k={k} />
-            </span>
-          ))}
-        </span>
-        <span className="sp" />
-        <button
-          type="button"
-          className="btn2"
-          onClick={() => navigate('/mvts-customers/' + co.id + '?tab=ops')}
-        >
-          <Ic n="sliders" s={13} />
-          Company settings
-        </button>
-        <button
-          type="button"
-          className="btn2"
-          onClick={() => {
-            navigate('/mvts-dashboard');
-          }}
-        >
-          <Ic n="building" s={13} />
-          All companies
-        </button>
-      </div>
-      {ro ? (
-        <div className="note bad">
-          {co.n} is {co.status.toLowerCase()}: read-only. Reactivate it to make changes.
-        </div>
-      ) : null}
-      {w.length ? <div className="note warn">Plan usage: {w.join(' · ')}</div> : null}
+        {ro ? (
+          <div className="note bad">
+            {co.n} is {co.status.toLowerCase()}: read-only. Reactivate it to make changes.
+          </div>
+        ) : null}
+        {w.length ? <div className="note warn">Plan usage: {w.join(' · ')}</div> : null}
+      </MvtsRoot>
       {body}
-    </MvtsRoot>
+    </>
   );
 }
 
@@ -183,11 +216,11 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
   const { s, co, m, ro, toast } = p;
   const mod = m.id;
   // Customers › Manage Company (developer's request, IT-0084): no Add Device / Add SIM here. Devices
-  // reach a customer through the Platform Admin → Partner → Customer assignment (Device inventory);
+  // reach a customer through the Platform Admin → Partner → Customer assignment (Fleet and devices › Devices);
   // existing device and SIM records, Edit and mapping stay. Vehicles can still be added.
   const noAdd = mod === 'device' || mod === 'sim';
   // Devices are the company's real devices from Neon (bug sheet #10 / #11, 12 Dec 2026): read-only
-  // here; the customer manages them in its own app, the partner assigns them in Device inventory.
+  // here; the customer manages them in its own app, the partner assigns them in Fleet and devices › Devices.
   const realDev = mod === 'device' && realLoaded();
   const rows: string[][] = realDev
     ? devices(s, [co.id]).map((d) => [
@@ -203,7 +236,7 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
     : (s.rows[co.id] || {})[mod] || [];
   const realNote = () =>
     toast(
-      'Devices come from the database: the customer manages them, you assign them in Device inventory',
+      'Devices come from the database: the customer manages them, you assign them in Fleet and devices › Devices',
     );
   const [q, setQ] = useState('');
   const [del, setDel] = useState<string | null>(null);
@@ -459,7 +492,7 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
                     {c}
                   </th>
                 ))}
-                <th>Actions</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>

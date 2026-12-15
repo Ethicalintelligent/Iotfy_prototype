@@ -149,6 +149,8 @@ export const en = {
   /** The four list modules (modules/defs.tsx): names, columns, sections, fields. */
   defs: {
       f: {
+        deviceOwnership: 'Device ownership',
+        simOwnership: 'SIM ownership',
         vehicle: 'Vehicle',
         group: 'Group',
         plateNumber: 'Plate number',
@@ -321,6 +323,8 @@ export const en = {
       },
       hint: {
         '820LettersOrDigits': '8–20 letters or digits',
+        ownDevice: 'Own device: bought by your company. Assigned by partner: supplied by your partner.',
+        ownSim: 'Own SIM: bought by your company. Assigned by partner: supplied by your partner.',
         '615DigitsOptional': '6–15 digits, + optional',
         the1822DigitICCID: 'the 18–22 digit ICCID',
         '48Digits': '4–8 digits',
@@ -584,6 +588,9 @@ export const en = {
   choice: {
     engineOFFOnly: 'Engine OFF only',
     anyState: 'Any state',
+    ownDevice: 'Own device',
+    ownSim: 'Own SIM',
+    assignedByPartner: 'Assigned by partner',
     lightDuty: 'Light Duty',
     mediumDuty: 'Medium Duty',
     heavyDuty: 'Heavy Duty',

@@ -515,7 +515,7 @@ export function GeoAssoc({
                   {m.grid.map((c) => (
                     <th key={c}>{c}</th>
                   ))}
-                  <th>Actions</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
