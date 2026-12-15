@@ -5,6 +5,7 @@ import { lazy, Suspense, type ComponentType } from 'react';
 import { Loading } from '@iotify/ui';
 import type { ScreenContext } from '@iotify/app-kit';
 import { useCompanyNoTransmit } from './shared/noTransmit';
+import { useCompanyMarket } from './shared/fuelMarket';
 
 const LOADERS: Record<string, () => Promise<{ default: ComponentType<ScreenContext> }>> = {
   dash: () => import('./dash/Screen'),
@@ -31,10 +32,13 @@ export function screenOf(key: string): ComponentType<ScreenContext> {
     // Bug #58: the company's No Transmission threshold (Partner Portal) is in force before the page
     // computes any vehicle status; a changed value (read again on each visit) re-opens the page with it.
     const nt = useCompanyNoTransmit(ctx.companyId);
-    if (!nt.ready) return <Loading>Loading…</Loading>;
+    // The company's country decides fuel prices, regions and the currency (shared/fuelMarket.ts);
+    // a changed country (read again on each visit) re-opens the page with it.
+    const mk = useCompanyMarket(ctx.companyId);
+    if (!nt.ready || !mk.ready) return <Loading>Loading…</Loading>;
     return (
       <Suspense fallback={<Loading>Loading…</Loading>}>
-        <Lazy key={nt.minutes} {...ctx} />
+        <Lazy key={`${nt.minutes}|${mk.code}`} {...ctx} />
       </Suspense>
     );
   };

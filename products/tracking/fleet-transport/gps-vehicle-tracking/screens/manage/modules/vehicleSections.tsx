@@ -4,6 +4,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import { Icon } from '../../smart-track/kit';
+// registers the fuel alert icons used by the Fuel alert detection groups
+import '../alerts/fuelAlerts';
 import { AddLink, Check, Fieldset, FormCols, Fx, Pill, Portal, Select } from '../ui';
 import {
   MapControls,
@@ -253,7 +255,8 @@ const FUEL_SENSORS: Record<string, string[]> = {
 // Type) and Calibrate Fuel (switch and calibration matrix). The thresholds and the reporting
 // interval were removed on 8 Dec 2026 and put back on 10 Dec 2026 (the developer's requests).
 // Fuel level threshold (%) removed again on 11 Dec 2026 (the developer's request); a stored
-// value stays in asset_info.fuelMonitoring.
+// value stays in asset_info.fuelMonitoring. The theft / refuelling thresholds moved into the
+// Fuel Theft / Fuel Filled detection groups below on 14 Dec 2026 (same stored keys).
 const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: string }[] = [
   {
     key: 'sensorType',
@@ -262,8 +265,6 @@ const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: stri
   },
   { key: 'sensorId', label: 'Fuel sensor ID' },
   { key: 'tankShape', label: 'Fuel tank shape / type', options: TANK_SHAPES },
-  { key: 'theftThreshold', label: 'Fuel theft detection threshold (L)', unit: 'L' },
-  { key: 'refuelThreshold', label: 'Refuelling detection threshold (L)', unit: 'L' },
   {
     key: 'consumptionSource',
     label: 'Fuel consumption source',
@@ -280,6 +281,80 @@ const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: stri
     options: ['Not Calibrated', 'In Progress', 'Calibrated'],
   },
 ];
+
+/**
+ * Fuel alert detection (14 Dec 2026, dev/irfan, the developer's request): the settings of the Fuel
+ * Filling, Fuel Theft and Fuel Drain alerts, moved here from Manage › Alert Configuration and shown
+ * beside Calibrate fuel. Stored with the vehicle in asset_info.fuelMonitoring; an empty value means
+ * the default (shown greyed in the field), the thresholds' default being suggested from the tank.
+ */
+interface DetectField {
+  key: string;
+  unit?: 'L' | 'min' | '%';
+  def?: string;
+  atLeast?: number;
+  options?: string[];
+}
+export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[] }[] = [
+  {
+    code: 'FUEL_FILL',
+    icon: 'FuelFillDrop',
+    fields: [
+      { key: 'refuelThreshold', unit: 'L', atLeast: 0.1 },
+      { key: 'fillWindow', unit: 'min', def: '5', atLeast: 0 },
+    ],
+  },
+  {
+    code: 'FUEL_THEFT',
+    icon: 'FuelLock',
+    fields: [
+      { key: 'theftThreshold', unit: 'L', atLeast: 0.1 },
+      { key: 'drainWindow', unit: 'min', def: '5', atLeast: 0 },
+      { key: 'theftApplyWhen', options: ['Engine OFF only', 'Any state'], def: 'Engine OFF only' },
+    ],
+  },
+  {
+    code: 'FUEL_DRAIN',
+    icon: 'FuelLossDrop',
+    fields: [
+      { key: 'flatDuration', unit: 'min', def: '60', atLeast: 0 },
+      { key: 'levelTolerance', unit: '%', def: '2', atLeast: 0.1 },
+      { key: 'drainApplyWhen', options: ['Any state', 'Engine OFF only'], def: 'Any state' },
+    ],
+  },
+  // 14 Dec 2026 (the developer's request): the fuel design's Fuel Consumption High rule: mileage
+  // (km/L) more than this limit below the vehicle's Mileage target (Fuel section); the design's
+  // demo flags mileage under 82 % of the target, so 18 % by default.
+  {
+    code: 'FUEL_HIGH',
+    icon: 'FuelHigh',
+    fields: [{ key: 'consumptionLimit', unit: '%', def: '18', atLeast: 0.1 }],
+  },
+];
+/** The starting threshold when none is set (the alerts' former suggestion: 10 % / 8 % of the tank). */
+function suggestedDetection(key: string, capacity: number | null) {
+  if (key === 'refuelThreshold') return capacity ? Math.round(capacity * 0.1) : 10;
+  if (key === 'theftThreshold') return capacity ? Math.round(capacity * 0.08) : 10;
+  return null;
+}
+/** A detection value's problem, or null (the alert form's former checks: a number, at least its minimum). */
+function detectionProblem(f: DetectField, raw: unknown) {
+  const s = str(raw).trim();
+  if (f.options || s === '') return null;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0) return t('veh.fdet.number');
+  if (f.atLeast != null && n < f.atLeast) return t('veh.fdet.atLeast', { n: f.atLeast });
+  return null;
+}
+/** The first fuel alert detection problem of a vehicle's fuel monitoring values, or null. */
+export function detectionError(fuel: Record<string, unknown>) {
+  for (const g of FUEL_DETECTION)
+    for (const f of g.fields) {
+      const e = detectionProblem(f, fuel[f.key]);
+      if (e) return `${t(`veh.fdet.${g.code}`)} › ${t(`veh.fdet.${f.key}`)}: ${e}`;
+    }
+  return null;
+}
 
 export interface IoRow {
   sensor: string;
@@ -335,6 +410,16 @@ export const hasFuelSensor = (t: TrackerConfig) =>
   t.analog.some((r) => r.type === FUEL_ANALOG) ||
   t.bluetooth.some((r) => r.input === BLUETOOTH[0]) ||
   t.rs485.includes(SERIAL.rs485[0]!);
+/** The same rule on a vehicle's saved gps.vehicle_io rows (Alert Configuration, 14 Dec 2026). */
+export const ioHasFuelSensor = (
+  rows: readonly { kind?: string | null; analog_type?: string | null; signal?: string | null }[],
+) =>
+  rows.some(
+    (r) =>
+      (r.kind === 'Analog' && r.analog_type === FUEL_ANALOG) ||
+      (r.kind === 'Bluetooth' && r.signal === BLUETOOTH[0]) ||
+      (r.kind === 'RS485' && r.signal === SERIAL.rs485[0]),
+  );
 const listOf = <T,>(v: unknown, f: (x: Record<string, unknown>) => T): T[] =>
   Array.isArray(v) ? v.map((x) => f((x ?? {}) as Record<string, unknown>)) : [];
 /** A tracker configuration from stored values (original `SA`). */
@@ -1298,6 +1383,7 @@ function FuelMonitoring({
           </span>
         </Fx>
       </FormCols>
+      <FuelDetection value={value} capacity={capacity} onChange={up} />
       {editing && (
         <MatrixEditor
           rows={rows}
@@ -1334,6 +1420,68 @@ function steps(empty: number, full: number, step: number, capacity: number | nul
     out.push([r1(empty + ((full - empty) * l) / capacity), r1(l)]);
   out.push([r1(full), r1(capacity)]);
   return out;
+}
+
+/** Fuel Filled, Fuel Theft and Fuel Drain detection, beside Calibrate fuel (14 Dec 2026). */
+function FuelDetection({
+  value,
+  capacity,
+  onChange,
+}: {
+  value: Record<string, unknown>;
+  capacity: number | null;
+  onChange: (p: Record<string, unknown>) => void;
+}) {
+  return (
+    <div className="vt-fdet">
+      <p className="vt-cap">{t('veh.fdet.title')}</p>
+      {FUEL_DETECTION.map((g) => (
+        <section key={g.code} className="vt-fdet__grp" aria-label={t(`veh.fdet.${g.code}`)}>
+          <h5 className="vt-fdet__hd">
+            <Icon name={g.icon} size={14} />
+            {t(`veh.fdet.${g.code}`)}
+          </h5>
+          <FormCols cols={3}>
+            {g.fields.map((f) => {
+              const v = str(value[f.key]);
+              const id = `vt-fdet-${f.key}`;
+              const label = t(`veh.fdet.${f.key}`);
+              if (f.options)
+                return (
+                  <Fx key={f.key} label={label} id={id}>
+                    <Select
+                      value={v || f.def || ''}
+                      onChange={(x) => onChange({ [f.key]: x })}
+                      options={opts(f.options, v)}
+                    />
+                  </Fx>
+                );
+              const sug = suggestedDetection(f.key, capacity);
+              return (
+                <Fx
+                  key={f.key}
+                  label={label}
+                  id={id}
+                  error={detectionProblem(f, value[f.key])}
+                >
+                  <input
+                    type="number"
+                    step="any"
+                    min={0}
+                    value={v}
+                    placeholder={
+                      sug != null ? t('veh.fdet.suggested', { n: sug }) : (f.def ?? '')
+                    }
+                    onChange={(e) => onChange({ [f.key]: e.target.value })}
+                  />
+                </Fx>
+              );
+            })}
+          </FormCols>
+        </section>
+      ))}
+    </div>
+  );
 }
 
 /** The Fuel Calibration Matrix pop-up (original `IJ`). */

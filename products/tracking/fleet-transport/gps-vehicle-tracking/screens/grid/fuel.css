@@ -56,3 +56,6 @@
 .gvf-odo-menu{position:absolute;right:0;top:39px;width:170px;z-index:20;background:var(--stx-bg-ffffff, #fff);border-radius:10px;box-shadow:0 8px 24px rgba(1,29,50,.14),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF);padding:5px;display:flex;flex-direction:column;gap:2px}
 .gvf-odo-opt{height:32px;border:none;border-radius:8px;background:transparent;padding:0 10px;display:flex;align-items:center;cursor:pointer;font-family:inherit;text-align:left;font-size:13px;font-weight:600}
 .gvf-odo-opt:hover{background:var(--stx-bg-f2f4f6, #F2F4F6)!important}
+/* Fuel Details › Fuel vs Odometer and Average Fleet Mileage hover boxes: no SAR column, so narrower (14 Dec 2026, the developer's request). The Dashboard's .dft-ctip is unchanged. */
+.dft-ctip.ftr-ctip{min-width:0;max-width:240px;padding:7px 10px 8px}
+.dft-ctip.ftr-ctip .ctt{grid-template-columns:auto 44px auto;gap:7px}

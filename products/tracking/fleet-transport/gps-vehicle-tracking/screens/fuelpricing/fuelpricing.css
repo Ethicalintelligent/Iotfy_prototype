@@ -36,6 +36,6 @@
   background: #0e7490;
   flex-shrink: 0;
 }
-.td-drawerx .fp-span3 {
-  grid-column: 1 / -1;
+.td-drawerx .fp-span2 {
+  grid-column: span 2;
 }

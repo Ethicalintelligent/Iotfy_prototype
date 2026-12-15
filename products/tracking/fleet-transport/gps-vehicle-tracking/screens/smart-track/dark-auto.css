@@ -10,6 +10,7 @@
   --stx-bg-b9e2cd: oklch(from rgb(185 226 205) 0.27 calc(c * 1.6) h);
   --stx-bg-bce6d5: oklch(from rgb(188 230 213) 0.27 calc(c * 1.6) h);
   --stx-bg-bde4d6: oklch(from rgb(189 228 214) 0.27 calc(c * 1.6) h);
+  --stx-bg-bfe8da: oklch(from rgb(191 232 218) 0.27 calc(c * 1.6) h);
   --stx-bg-bfebd9: oklch(from rgb(191 235 217) 0.27 calc(c * 1.6) h);
   --stx-bg-bfebda: oklch(from rgb(191 235 218) 0.27 calc(c * 1.6) h);
   --stx-bg-c4e0fc: oklch(from rgb(196 224 252) 0.27 calc(c * 1.6) h);
@@ -203,6 +204,7 @@
   --stx-fg-0b6e58: oklch(from rgb(11 110 88) 0.8 c h);
   --stx-fg-0b7a55: oklch(from rgb(11 122 85) 0.8 c h);
   --stx-fg-0b9467: oklch(from rgb(11 148 103) 0.8 c h);
+  --stx-fg-0e7490: oklch(from rgb(14 116 144) 0.8 c h);
   --stx-fg-0e7f5e: oklch(from rgb(14 127 94) 0.8 c h);
   --stx-fg-0e7f72: oklch(from rgb(14 127 114) 0.8 c h);
   --stx-fg-111827: oklch(from rgb(17 24 39) 0.8 c h);
@@ -227,7 +229,6 @@
   --stx-fg-5b6675: var(--st-app-muted);
   --stx-fg-5b6676: var(--st-app-muted);
   --stx-fg-6a3fd0: oklch(from rgb(106 63 208) 0.8 c h);
-  --stx-fg-6b7280: var(--st-app-muted);
   --stx-fg-6b7685: var(--st-app-muted);
   --stx-fg-748093: var(--st-app-muted);
   --stx-fg-7a1616: oklch(from rgb(122 22 22) 0.8 c h);
@@ -284,7 +285,6 @@
   --stx-ln-b0ddcc: oklch(from rgb(176 221 204) 0.42 calc(c * 1.4) h);
   --stx-ln-b9e2cf: oklch(from rgb(185 226 207) 0.42 calc(c * 1.4) h);
   --stx-ln-bdebd9: oklch(from rgb(189 235 217) 0.42 calc(c * 1.4) h);
-  --stx-ln-bfd3fa: oklch(from rgb(191 211 250) 0.42 calc(c * 1.4) h);
   --stx-ln-bfe6d3: oklch(from rgb(191 230 211) 0.42 calc(c * 1.4) h);
   --stx-ln-bfe7e8: oklch(from rgb(191 231 232) 0.42 calc(c * 1.4) h);
   --stx-ln-c3d6ff: oklch(from rgb(195 214 255) 0.42 calc(c * 1.4) h);
@@ -302,6 +302,7 @@
   --stx-ln-d3ede0: var(--st-app-line);
   --stx-ln-d5d9de: var(--st-app-line);
   --stx-ln-d5dadf: var(--st-app-line);
+  --stx-ln-d5dae0: var(--st-app-line);
   --stx-ln-d6e4ff: oklch(from rgb(214 228 255) 0.42 calc(c * 1.4) h);
   --stx-ln-d7d8db: var(--st-app-line);
   --stx-ln-d7dae0: var(--st-app-line);

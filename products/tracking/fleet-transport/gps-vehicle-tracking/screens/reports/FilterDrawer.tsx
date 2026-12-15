@@ -3,6 +3,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Dropdown, ErrorState, Loading } from '../smart-track/kit';
 import { addDays } from './dates';
+import { ampmText } from '../shared/time';
 import { useT } from '@iotify/ui';
 import {
   initialParams,
@@ -177,6 +178,73 @@ function VehicleTree({
   );
 }
 
+const two = (n: number) => String(n).padStart(2, '0');
+const HOURS_24 = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: two(h) }));
+const HOURS_12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => ({ value: String(h), label: two(h) }));
+const MINUTES = Array.from({ length: 60 }, (_, m) => ({ value: two(m), label: two(m) }));
+
+/** A From / To time condition in the report's time format (14 Dec 2026, the developer's rule): hour
+ *  00–23, or 01–12 with AM / PM, and minutes. The value stays "HH:mm" (24-hour) whatever is shown;
+ *  "--" in the hour clears it. Replaces the browser's time box, which ignored the chosen format. */
+function TimeField({
+  value,
+  onChange,
+  h24,
+  label,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  h24: boolean;
+  label: string;
+}) {
+  const t = useT(NS);
+  const m = /^(\d{2}):(\d{2})$/.exec(value);
+  const hour = m ? Number(m[1]) : null;
+  const minute = m ? m[2]! : '';
+  const pm = hour != null && hour >= 12;
+  const set = (h: number, min: string) => onChange(`${two(h)}:${min || '00'}`);
+  const none = { value: '', label: '--' };
+  return (
+    <div className="gp-rpt__time">
+      <Dropdown
+        block
+        fit
+        className="td-ddl--field"
+        aria-label={`${label}: ${t('drawer.hour')}`}
+        placeholder={h24 ? 'HH' : 'hh'}
+        value={hour == null ? '' : String(h24 ? hour : hour % 12 || 12)}
+        options={[none, ...(h24 ? HOURS_24 : HOURS_12)]}
+        onChange={(x) => {
+          if (x === '') return onChange('');
+          const h = Number(x);
+          set(h24 ? h : (h % 12) + (pm ? 12 : 0), minute);
+        }}
+      />
+      <Dropdown
+        block
+        fit
+        className="td-ddl--field"
+        aria-label={`${label}: ${t('drawer.minute')}`}
+        placeholder="mm"
+        value={minute}
+        options={MINUTES}
+        onChange={(x) => set(hour ?? 0, x)}
+      />
+      {!h24 && (
+        <Dropdown
+          block
+          fit
+          className="td-ddl--field"
+          aria-label={`${label}: ${t('drawer.ampm')}`}
+          value={pm ? 'PM' : 'AM'}
+          options={['AM', 'PM'].map((x) => ({ value: x, label: ampmText(x) }))}
+          onChange={(x) => set(((hour ?? 0) % 12) + (x === 'PM' ? 12 : 0), minute)}
+        />
+      )}
+    </div>
+  );
+}
+
 export function FilterDrawer({
   value,
   onApply,
@@ -192,6 +260,7 @@ export function FilterDrawer({
   paramDefs = [],
   noAssets,
   noDates,
+  timeFormat,
 }: {
   value: FilterValue;
   onApply: (v: FilterValue) => void;
@@ -207,6 +276,8 @@ export function FilterDrawer({
   paramDefs?: Param[];
   noAssets: boolean;
   noDates?: boolean;
+  /** Offer the 12-hour / 24-hour choice (the report shows or asks for times). */
+  timeFormat: boolean;
 }) {
   const t = useT(NS);
   const [v, setV] = useState(value);
@@ -256,7 +327,7 @@ export function FilterDrawer({
       onClose={onClose}
       formId="gp-rpt-filters"
       submitLabel={t('drawer.generate')}
-      onReset={() => setV({ ...value, assets: null, h24: false, params: initialParams(paramDefs) })}
+      onReset={() => setV({ ...value, assets: null, h24: true, params: initialParams(paramDefs) })}
     >
       <div className="td-form__scroll">
         <form id="gp-rpt-filters" className="td-form" onSubmit={submit} noValidate>
@@ -354,10 +425,17 @@ export function FilterDrawer({
                         placeholder={p.required ? undefined : (paramPlaceholder(p) ?? t('drawer.any'))}
                         options={(p.options ?? []).map((o) => ({ value: o.id, label: optionLabel(o) }))}
                       />
+                    ) : p.type === 'time' ? (
+                      <TimeField
+                        value={v.params[p.key] ?? ''}
+                        onChange={(x) => setParam(p.key, x)}
+                        h24={v.h24}
+                        label={paramLabel(p)}
+                      />
                     ) : (
                       <input
-                        type={p.type === 'time' ? 'time' : 'number'}
-                        min={p.type === 'number' ? 0 : undefined}
+                        type="number"
+                        min={0}
                         step="any"
                         placeholder={paramPlaceholder(p)}
                         value={v.params[p.key] ?? ''}
@@ -368,17 +446,19 @@ export function FilterDrawer({
                 ))}
               </FormSection>
             )}
-            <FormSection title={t('drawer.timeFormat')} icon="Clock">
-              <Segmented
-                label={t('drawer.timeFormat')}
-                value={v.h24 ? '24h' : '12h'}
-                onChange={(x) => patch({ h24: x === '24h' })}
-                options={[
-                  { id: '12h', label: t('drawer.h12') },
-                  { id: '24h', label: t('drawer.h24') },
-                ]}
-              />
-            </FormSection>
+            {timeFormat && (
+              <FormSection title={t('drawer.timeFormat')} icon="Clock">
+                <Segmented
+                  label={t('drawer.timeFormat')}
+                  value={v.h24 ? '24h' : '12h'}
+                  onChange={(x) => patch({ h24: x === '24h' })}
+                  options={[
+                    { id: '12h', label: t('drawer.h12') },
+                    { id: '24h', label: t('drawer.h24') },
+                  ]}
+                />
+              </FormSection>
+            )}
           </FormSection>
         </form>
       </div>

@@ -625,8 +625,10 @@ const esc = (s: string) =>
  *  (none without a fuel sensor or a reading). */
 function pinLabel(v: PV, col: string) {
   const b = fuelBadge(v.fuel);
+  // litres and percentage ("5 L · 40%"; 14 Dec 2026, dev/irfan, the developer's request: it showed the % only)
+  const level = b && v.fuel?.hasSensor ? unitText(`${v.fuel.levelL} L`) + ' · ' + b.pct : b?.pct;
   const fuel = b
-    ? `<span class="pp-vlabel__fuel" style="background:${b.bg};color:${b.fg}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PUMP_PATHS}</svg><bdi>${esc(b.pct)}</bdi></span>`
+    ? `<span class="pp-vlabel__fuel" style="background:${b.bg};color:${b.fg}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PUMP_PATHS}</svg><bdi>${esc(level ?? '')}</bdi></span>`
     : '';
   return (
     `<span class="pp-vlabel"><i style="background:${col}"></i><bdi>${esc(v.plate)}</bdi>` +
@@ -712,6 +714,10 @@ export interface TopAlert {
 export const fuelAlertRows = (v: PV): TopAlert[] =>
   fuelAlerts(v.fuel).map((a) => ({ title: a.title, desc: a.desc, bg: a.hue, icon: FUEL_ICON, time: a.time }));
 
+/** The map card's map / table switch icons (Fuel Details). */
+const MAP_ICON = '<path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/>';
+const TABLE_ICON = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/>';
+
 /** Vehicle Info | Live Location | Alerts (Vehicle Details; the Fuel Details popup with its own fuel
  *  sections in Vehicle Info and fuel alerts only). */
 export function TopRow({
@@ -722,6 +728,8 @@ export function TopRow({
   alertsSub = pt('details.today'),
   emptyText = pt('details.noAlerts'),
   label = false,
+  onViewAll,
+  table,
 }: {
   v: PV;
   colour?: string;
@@ -731,24 +739,49 @@ export function TopRow({
   emptyText?: string;
   /** the live plate / speed / fuel label above the pin (Fuel Details) */
   label?: boolean;
+  /** "View all" in the Alerts card (Fuel Details in Grid View: opens the Alerts page for the vehicle) */
+  onViewAll?: () => void;
+  /** a table view of the map card (Fuel Details: Fuel History, 14 Dec 2026): a map / table switch on the
+   *  left of the card header picks the view; without it the card is the map only (Vehicle Details) */
+  table?: { title: string; sub: string; body: ReactNode };
 }) {
   const c = home(v);
+  const [view, setView] = useState<'map' | 'table'>('map');
+  const showTable = !!table && view === 'table';
   return (
       <div className="dt-top">
         <VehInfoCard v={v} c={c} colour={colour} sections={sections} />
         <div className="pp-card" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="pp-ch">
-            <span className="pp-ctile green">
-              <I d={IC.pin} size={16} />
-            </span>
+            {table ? (
+              <span className="dt-sw" role="group" aria-label={pt('fuel.viewSwitch')}>
+                {([
+                  ['map', MAP_ICON, pt('fuel.viewMap')],
+                  ['table', TABLE_ICON, pt('fuel.viewTable')],
+                ] as const).map(([k, d, l]) => (
+                  <button key={k} type="button" aria-pressed={view === k} title={l} aria-label={l} onClick={() => setView(k)}>
+                    <I d={d} size={16} />
+                  </button>
+                ))}
+              </span>
+            ) : (
+              <span className="pp-ctile green">
+                <I d={IC.pin} size={16} />
+              </span>
+            )}
             <div>
-              <b>{pt('details.liveLocation')}</b>
-              <small>{pt('details.updated', { t: lastUpdateShown(v) })}</small>
+              <b>{showTable ? table.title : pt('details.liveLocation')}</b>
+              <small>{showTable ? table.sub : pt('details.updated', { t: lastUpdateShown(v) })}</small>
             </div>
-            <span style={{ marginInlineStart: 'auto', fontWeight: 700, color: 'var(--st-text-soft, #4E5A6B)', fontSize: 13 }}>
-              <bdi>{c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : '—'}</bdi>
-            </span>
+            {!showTable && (
+              <span style={{ marginInlineStart: 'auto', fontWeight: 700, color: 'var(--st-text-soft, #4E5A6B)', fontSize: 13 }}>
+                <bdi>{c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : '—'}</bdi>
+              </span>
+            )}
           </div>
+          {showTable ? (
+            <div className="dt-tbl">{table.body}</div>
+          ) : (
           <PopupMap
             center={c}
             zoom={17}
@@ -760,6 +793,7 @@ export function TopRow({
               if (v.img) trimmed(v.img, (u) => mk.setIcon(tkPin(v, u, label)));
             }}
           />
+          )}
         </div>
         <div className="pp-card" style={{ overflow: 'auto' }}>
           <div className="pp-ch">
@@ -771,6 +805,16 @@ export function TopRow({
               <small>{alertsSub}</small>
             </div>
             {alerts.length > 0 && <span className="pp-badge">{alerts.length}</span>}
+            {onViewAll && (
+              <button
+                type="button"
+                className="pp-btn out dt-all"
+                title={pt('fuel.viewAllTitle', { p: v.plate })}
+                onClick={onViewAll}
+              >
+                {pt('fuel.viewAll')}
+              </button>
+            )}
           </div>
           {alerts.length ? (
             alerts.map((a, i) => (

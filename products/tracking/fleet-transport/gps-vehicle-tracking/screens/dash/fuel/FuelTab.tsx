@@ -25,6 +25,7 @@ const S0: State = {
   drp: 'y',
   idp: 'y',
   tthp: 'y',
+  ttcp: 'y',
   tdrp: 'y',
   tidp: 'y',
   pfp: 'y',
@@ -44,7 +45,7 @@ const S0: State = {
   xft: '',
   cm: 'l',
   lvl: 'all',
-  h24d: 'y',
+  h24d: '7',
   dv: null,
   dtab: 'fill',
   full: null,
@@ -131,7 +132,7 @@ export const FuelTab = memo(function FuelTab({
       fuel: data.fuel,
       costOf: data.costOf,
       positions: data.positions,
-      analogFuel: data.analogFuel,
+      fuelLimits: data.fuelLimits,
       open: (plate) => set({ dv: plate, dtab: 'fill' }),
       onFull: (k) =>
         setS((o) => ({ ...o, full: k, pp: k === 'cons' ? o.cp : k === 'odo' ? o.op : 'y' })),
@@ -160,7 +161,7 @@ export const FuelTab = memo(function FuelTab({
     [s, saved, model, data, set, setPrice, onNavigate],
   );
 
-  // Every widget on the tab starts on Yesterday except Fuel vs Odometer, which starts on Last 7 Days (11 Dec 2026, the developer's requests). The tab shows yesterday. Fuel Filled vs Consumed (cp), the open pop-up (pp) and the loss card
+  // Every widget on the tab starts on Yesterday except Fuel vs Odometer and Fuel Consumption & Refuelling (h24d), which start on Last 7 Days (11 and 14 Dec 2026, the developer's requests). The tab shows yesterday. Fuel Filled vs Consumed (cp), the open pop-up (pp) and the loss card
   // (lp) and Fuel vs Odometer (op) each have their own period; vehicle details opened from a pop-up follow that pop-up.
   const views = useMemo(() => {
     const base = computeView('y', ctx);
@@ -199,12 +200,13 @@ export const FuelTab = memo(function FuelTab({
       tTheft: viewOf(s.tthp),
       tDrain: viewOf(s.tdrp),
       tIdle: viewOf(s.tidp),
+      tCons: viewOf(s.ttcp),
       // Vehicle Fuel Performance and Top Fuel Consumption: own periods (11 Dec 2026).
       perf: viewOf(s.pfp),
       top: viewOf(s.tcp),
     };
     return { base, card, pop, loss, odo, six };
-  }, [ctx, s.cp, s.pp, s.lp, s.op, s.thp, s.drp, s.idp, s.tthp, s.tdrp, s.tidp, s.pfp, s.tcp]);
+  }, [ctx, s.cp, s.pp, s.lp, s.op, s.thp, s.drp, s.idp, s.tthp, s.tdrp, s.tidp, s.ttcp, s.pfp, s.tcp]);
 
   // Esc closes the vehicle details first, then the View all pop-up (the price pop-up handles its own).
   const sRef = useRef(s);
@@ -262,7 +264,7 @@ export const FuelTab = memo(function FuelTab({
           gap: 8,
           padding: '0 0 4px',
           fontFamily: FONT,
-          color: '#0B1B2B',
+          color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
         }}
       >
         {base.kpis}
@@ -285,31 +287,35 @@ export const FuelTab = memo(function FuelTab({
           {base.vH24}
           {odo.vOdo}
         </div>
+        {/* 14 Dec 2026, the developer's requests: Vehicle Fuel Performance moved beside Fuel Cost by
+            Day (the empty half); Top Fuel Consumption | the new Top 10 Fuel Consumption Vehicles;
+            then each loss card beside its own Top 10: Fuel Theft | Top 10 Theft, Fuel Drain | Top 10
+            Drain, Idle Fuel | Top 10 Idle. */}
         <div className="g64 g55">
           {base.vCost}
-          <div aria-hidden="true" />
-        </div>
-        {/* 11 Dec 2026, the developer's requests: Vehicle Fuel Performance | Top Fuel Consumption in
-            one row, then Fuel Theft | Fuel Drain | Idle Fuel, then their three Top 10 cards. */}
-        <div className="g64 g55">
           {six.perf.vPerf}
+        </div>
+        <div className="g64 g55">
           {six.top.vBreak}
+          {six.tCons.vTopCons}
         </div>
-        <div className="g3">
+        <div className="g64 g55">
           {six.theft.vTheft}
-          {six.drain.vDrain}
-          {six.idle.vIdle}
-        </div>
-        <div className="g3">
           {six.tTheft.vTopTheft}
+        </div>
+        <div className="g64 g55">
+          {six.drain.vDrain}
           {six.tDrain.vTopDrain}
+        </div>
+        <div className="g64 g55">
+          {six.idle.vIdle}
           {six.tIdle.vTopIdle}
         </div>
       </div>
       {portal &&
         (s.full || s.dv) &&
         createPortal(
-          <div data-dft="1" style={{ fontFamily: FONT, color: '#0B1B2B' }}>
+          <div data-dft="1" style={{ fontFamily: FONT, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>
             {overlay}
           </div>,
           portal,

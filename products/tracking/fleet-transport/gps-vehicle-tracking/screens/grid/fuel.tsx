@@ -198,7 +198,7 @@ export function FuelChart({ f, y, period = 'today' }: { f: FuelRecord; y?: FuelR
   const dayView = period === 'today' || period === 'yesterday';
   if (!view)
     return (
-      <div ref={box} style={{ width: '100%', padding: '24px 8px', textAlign: 'center', fontSize: 13, color: '#4B5563' }}>
+      <div ref={box} style={{ width: '100%', padding: '24px 8px', textAlign: 'center', fontSize: 13, color: 'var(--stx-fg-4b5563, #4B5563)' }}>
         {gt('fuel.noLevel')}
       </div>
     );
@@ -211,8 +211,8 @@ export function FuelChart({ f, y, period = 'today' }: { f: FuelRecord; y?: FuelR
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block' }}>
       {[0, 25, 50, 75, 100].map((p) => (
         <g key={'g' + p}>
-          <line x1={L} x2={W - R} y1={yv(p)} y2={yv(p)} stroke="#E3E7EC" strokeWidth={1} />
-          <text x={L - 6} y={yv(p) + 4} fontSize={12} textAnchor="end" fill="#4B5563">
+          <line x1={L} x2={W - R} y1={yv(p)} y2={yv(p)} style={{ stroke: 'var(--stx-ln-e3e7ec, #E3E7EC)' }} strokeWidth={1} />
+          <text x={L - 6} y={yv(p) + 4} fontSize={12} textAnchor="end" style={{ fill: 'var(--stx-fg-4b5563, #4B5563)' }}>
             {p}
           </text>
         </g>
@@ -224,7 +224,7 @@ export function FuelChart({ f, y, period = 'today' }: { f: FuelRecord; y?: FuelR
           y={H - B + 18}
           fontSize={12}
           textAnchor={x(t) > W - R - 40 ? 'end' : x(t) < L + 30 ? 'start' : 'middle'}
-          fill="#4B5563"
+          style={{ fill: 'var(--stx-fg-4b5563, #4B5563)' }}
         >
           {text}
         </text>
@@ -238,12 +238,12 @@ export function FuelChart({ f, y, period = 'today' }: { f: FuelRecord; y?: FuelR
         fontSize={12}
         fontWeight={600}
         textAnchor="middle"
-        fill="#4B5563"
+        style={{ fill: 'var(--stx-fg-4b5563, #4B5563)' }}
         transform={`rotate(-90 14 ${(T + yv(0)) / 2})`}
       >
         {gt('fuel.axisLevel')}
       </text>
-      <text x={(L + W - R) / 2} y={H - 6} fontSize={12} fontWeight={600} textAnchor="middle" fill="#4B5563">
+      <text x={(L + W - R) / 2} y={H - 6} fontSize={12} fontWeight={600} textAnchor="middle" style={{ fill: 'var(--stx-fg-4b5563, #4B5563)' }}>
         {gt(dayView ? 'fuel.axisTime' : 'fuel.axisDate')}
       </text>
       <line
@@ -319,6 +319,10 @@ export interface FuelPrice {
 }
 export const FuelPriceContext = createContext<FuelPrice | null>(null);
 export const useFuelPrice = () => useContext(FuelPriceContext);
+/** Opens the Alerts page searching a vehicle's plate (Grid View only: popups opened from Map View or
+ *  Centralized Tracking have no page switch, so their Alerts card has no "View all"). */
+export const ViewAlertsContext = createContext<((plate: string) => void) | null>(null);
+export const useViewAlerts = () => useContext(ViewAlertsContext);
 
 /** The price pop-up's vehicle list from the Grid View records. */
 export const priceVehiclesOf = (list: GridVehicle[]): PriceVehicle[] =>

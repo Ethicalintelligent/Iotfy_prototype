@@ -2,7 +2,7 @@
 // "Demo data"). Ported from the approved "EIT Fuel monitoring — Full Prototype" design's shared
 // fuel data (`EIT_FUEL` / `EIT_FUEL_DAY`): one deterministic record per vehicle and completed
 // day, run on the company's real vehicles from Neon, so a report shows the same figures every
-// time. Theft = a sudden drop in the tank level while parked or stopped; leakage = the level
+// time. Theft = a sudden drop in the tank level while the vehicle is not moving; leakage = the level
 // falling faster than the distance driven explains while moving; drain = the level staying flat
 // after it fell below the low fuel threshold.
 import type { ReportVehicle } from './demo';
@@ -74,8 +74,9 @@ export interface FuelDay {
   levelPct: number;
   levelL: number;
   status: string;
-  /** Where the vehicle stood (theft report's "Vehicle Status"). */
-  parked: 'Parked' | 'Stopped' | 'Towed';
+  /** The vehicle's status at the theft (theft report's "Vehicle Status"): the app's own vehicle
+   *  statuses only, never "Parked" (the developer's request, 14 Dec 2026). */
+  vehicleStatus: 'Stopped' | 'Idle' | 'Towed';
 }
 
 const HEAVY = /heavy|truck|trailer|bus|tanker|tipper|lorry/i;
@@ -130,7 +131,7 @@ export function fuelDay(v: ReportVehicle, day: number): FuelDay {
     levelPct: 0,
     levelL: 0,
     status: s.noData ? 'No data' : 'Normal',
-    parked: 'Parked',
+    vehicleStatus: 'Stopped',
   };
   if (!s.hasSensor || s.noData) return empty;
 
@@ -247,7 +248,7 @@ export function fuelDay(v: ReportVehicle, day: number): FuelDay {
     levelPct: endPct,
     levelL: Math.round((cap * endPct) / 100),
     status,
-    parked: h % 7 === 0 ? 'Towed' : h % 3 === 0 ? 'Stopped' : 'Parked',
+    vehicleStatus: h % 7 === 0 ? 'Towed' : h % 3 === 0 ? 'Idle' : 'Stopped',
   };
 }
 
@@ -360,7 +361,7 @@ export function runFuelReport(
               litres: e.litres,
               before: e.before,
               after: e.after,
-              vehicleStatus: f.parked,
+              vehicleStatus: f.vehicleStatus,
               severity: (e.litres ?? 0) >= 30 ? 'High' : 'Medium',
             });
           break;

@@ -131,6 +131,7 @@ const col = {
     key,
     label: tx('col', label),
     width,
+    time: true,
     value: (r: Row) => {
       const v = get(r);
       return v ? fmt(v) : tx('values', none);
@@ -851,7 +852,7 @@ const FUEL_REPORTS: Report[] = [
     group: FUEL,
     singleDay: true,
     subtitle:
-      'Per vehicle: tank level at the start and end of the day, fuel used, added, stolen and leaked, mileage, and whether the level is below the Min or above the Max threshold',
+      'Per vehicle: tank level at the start and end of the day, fuel used, added and stolen, mileage, and whether the level is below the Min or above the Max threshold',
     columns: (f) => [
       plateNo(f, 'Plate no'),
       col.text('levelText', 'Fuel Level', 130, (r) => r.levelText ?? '—', {
@@ -867,9 +868,7 @@ const FUEL_REPORTS: Report[] = [
       qty('mileageTarget', 'Mileage Target', 130, (r) => r.mileageTarget, ''),
       qty('refuel', 'Refuelled', 110, (r) => r.refuel, ' L'),
       qty('theft', 'Theft', 100, (r) => r.theft, ' L'),
-      qty('leak', 'Leakage', 100, (r) => r.leak, ' L'),
       col.text('sensor', 'Sensor', 210, (r) => r.sensor),
-      fuelPill('status', 'Status', 140, (r) => r.status),
     ],
   },
   {
@@ -882,7 +881,6 @@ const FUEL_REPORTS: Report[] = [
     columns: (f) => [
       plateNo(f),
       fuelDay(f),
-      col.text('fuelType', 'Fuel Type', 100, (r) => r.fuelType),
       qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
       qty('consumed', 'Fuel Used', 110, (r) => r.consumed, ' L'),
       qty('kmpl', 'Mileage (km/L)', 130, (r) => r.kmpl, ''),
@@ -906,7 +904,6 @@ const FUEL_REPORTS: Report[] = [
       qty('litres', 'Litres Added', 120, (r) => r.litres, ' L'),
       qty('before', 'Level Before', 120, (r) => r.before, '%'),
       qty('after', 'Level After', 120, (r) => r.after, '%'),
-      fuelPill('status', 'Status', 120, (r) => r.status),
     ],
   },
   {
@@ -922,7 +919,6 @@ const FUEL_REPORTS: Report[] = [
       qty('idleL', 'Idle Fuel', 110, (r) => r.idleL, ' L'),
       qty('consumed', 'Total Fuel Used', 130, (r) => r.consumed, ' L'),
       qty('share', 'Idle Share', 110, (r) => r.share, '%'),
-      fuelPill('status', 'Status', 120, (r) => r.status),
     ],
   },
   {
@@ -961,7 +957,6 @@ const FUEL_REPORTS: Report[] = [
       qty('litres', 'Litres in Tank', 120, (r) => r.litres, ' L'),
       qty('threshold', 'Low Fuel Threshold', 150, (r) => r.threshold, '%'),
       qty('hours', 'Flat For', 100, (r) => r.hours, ' h'),
-      fuelPill('severity', 'Severity', 110, (r) => r.severity),
     ],
   },
 ];
@@ -1082,6 +1077,11 @@ export const filledParams = (values: Record<string, string>) =>
   Object.fromEntries(Object.entries(values ?? {}).filter(([, v]) => v.trim() !== ''));
 
 /** Check of one condition (same messages as the original). */
+/** The report shows a time of day (a time column) or asks for one (a From / To time condition):
+ *  only then does its Report Filters offer the Time format (14 Dec 2026, the developer's rule). */
+export const usesTime = (columns: Column[], params: Param[] = []) =>
+  columns.some((c) => c.time) || params.some((p) => p.type === 'time');
+
 export function paramError(p: Param, raw: string, all: Record<string, string> = {}): string | null {
   const v = raw.trim();
   const label = paramLabel(p).toLowerCase();

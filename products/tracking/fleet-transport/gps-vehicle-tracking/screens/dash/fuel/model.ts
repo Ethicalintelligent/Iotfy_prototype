@@ -57,6 +57,15 @@ const FT_ORDER = ['Fuel'];
 /** Fuel Filled vs Consumed: colour = fuel type, solid = filled, striped = consumed. */
 const FTY: Record<string, string> = { Fuel: '#0077A8' };
 export const ftyCol = (t: string) => FTY[t] || '#8A94A6';
+/** 14 Dec 2026 (the developer's request: one colour per fuel measure on the whole Dashboard): the fuel
+ *  loss measures take the tab's bright gradients (GRAD red / violet / amber / orange, through `GR` above),
+ *  the same as the card headings, KPI cards and Fuel Cost by Day, in charts, legends and the loss pie.
+ *  Other measures (filled, consumed) keep their `FTS` shade; a fuel type outside FT_ORDER stays grey. */
+const MS: Record<string, string> = { theft: '#E1181B', idle: '#6D3FE0', high: '#F59E0B', drain: '#E8590C' };
+export const msCol = (m: string, t: string | undefined) => {
+  const c = ftCol(m, t);
+  return c === '#8A94A6' ? c : (MS[m] ?? c);
+};
 export const STRIPE =
   'repeating-linear-gradient(135deg,rgba(255,255,255,.42) 0 2px,rgba(255,255,255,0) 2px 6px)';
 export const ftCol = (m: string, t: string | undefined) => {
@@ -661,8 +670,8 @@ export const periodLabel = (range: string, ns: number[]) =>
           b: locDate(dayStr(ns[0]!)),
           n: ns.length,
         });
-export const stepText = (range: string) =>
-  range === 't' || range === 'y' ? tx('period.per2h') : tx('period.perDay');
+// One-day periods name no step: the chart's time step depends on the vehicle's reporting.
+export const stepText = (range: string) => (range === 't' || range === 'y' ? '' : tx('period.perDay'));
 
 export interface Bucket {
   label: string;

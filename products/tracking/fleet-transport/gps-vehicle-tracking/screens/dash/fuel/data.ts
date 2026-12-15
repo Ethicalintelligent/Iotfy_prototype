@@ -2,7 +2,7 @@
 // asset_info.fuelMonitoring) turned into the shared demo fuel records (screens/shared/fuel.ts),
 // plus the fuel prices and today's fuel alert counts for the Today Alerts strip.
 import { useCallback, useMemo, useRef } from 'react';
-import { useSaveBatch, useVehicleDetails, useVehicleIo } from '@iotify/data';
+import { useAlertConfigs, useSaveBatch, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets } from '../../fleet-rows';
 import {
   fleetFuel,
@@ -29,19 +29,27 @@ const num = (x: unknown) =>
   x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x);
 const HEAVY = /bus|truck|tanker|trailer|heavy|lorry|tipper|mixer|crane|dumper|prime mover/i;
 
-/** The fuel level sensor's Analog I/O row in Manage › Vehicle (gps.vehicle_io): Min (Act),
- *  Max (Act) and the unit picked in "Analog input" (V, mA, Ω, L, °C, Kg or %). */
-export interface AnalogFuel {
-  min: number | null;
-  max: number | null;
+/** One fuel level threshold from Manage › Alert Configuration (gps.alert_configs `threshold`
+ *  and `threshold_unit`, L or %). */
+export interface FuelThreshold {
+  value: number;
   unit: string;
 }
-/** Manage › Vehicle's analog type for a fuel level sensor (vehicleSections.tsx FUEL_ANALOG). */
-const FUEL_ANALOG = 'Fuel Level Sensor (analog)';
+/** A vehicle's Fuel Min Threshold / Fuel Max Threshold alert rules. */
+export interface FuelLimits {
+  min: FuelThreshold | null;
+  max: FuelThreshold | null;
+}
+const squash = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+/** alert_configs.alert_type of the two rules (Alert Configuration saves the alert's label). */
+const LIMIT_TYPE: Record<string, 'min' | 'max'> = {
+  fuelminthreshold: 'min',
+  fuelmaxthreshold: 'max',
+};
 
 export interface FuelData {
-  /** Per vehicle id: its fuel sensor's Min (Act) / Max (Act) from Manage › Vehicle › Analog I/O. */
-  analogFuel: Map<string, AnalogFuel>;
+  /** Per vehicle id: Fuel Min / Max Threshold from Manage › Alert Configuration. */
+  fuelLimits: Map<string, FuelLimits>;
   fleet: FleetVehicle[];
   inputs: FuelInput[];
   fuel: Map<string, VehicleFuel>;
@@ -58,26 +66,30 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
   const ids = useMemo(() => vehicles.map((v) => v.id), [vehicles]);
   // Same query as the dashboard's fleet (shared cache).
   const details = useVehicleDetails({ asset_id: ids.map(Number) }, { enabled: ids.length > 0 });
-  const io = useVehicleIo(
-    { asset_id: ids.map(Number), kind: 'Analog' },
-    { enabled: ids.length > 0 },
-  );
+  // Same query as Alert Configuration (shared cache).
+  const configs = useAlertConfigs({ company_id: Number(companyId) });
   const save = useSaveBatch();
   const rates = useFuelRates();
 
-  // First fuel level sensor port per vehicle (lowest port number).
-  const analogFuel = useMemo(() => {
-    const m = new Map<string, AnalogFuel>();
-    const rows = (io.data ?? [])
-      .filter((r) => r.kind === 'Analog' && r.analog_type === FUEL_ANALOG)
-      .sort((a, b) => (a.port_no ?? 0) - (b.port_no ?? 0));
-    for (const r of rows) {
-      const id = String(r.asset_id);
-      if (!m.has(id))
-        m.set(id, { min: num(r.min_value), max: num(r.max_value), unit: str(r.signal) ?? '' });
+  // Fuel Min / Max Threshold per vehicle. A turned-on rule wins over a turned-off one.
+  const fuelLimits = useMemo(() => {
+    const m = new Map<string, FuelLimits>();
+    const on = new Set<string>();
+    for (const c of configs.data ?? []) {
+      const k = LIMIT_TYPE[squash(c.alert_type)];
+      const value = num(c.threshold);
+      if (!k || value == null) continue;
+      const id = String(c.asset_id);
+      const key = `${id}:${k}`;
+      const enabled = c.enabled !== false;
+      const cur = m.get(id) ?? { min: null, max: null };
+      if (cur[k] && (on.has(key) || !enabled)) continue;
+      cur[k] = { value, unit: str(c.threshold_unit) ?? '' };
+      if (enabled) on.add(key);
+      m.set(id, cur);
     }
     return m;
-  }, [io.data]);
+  }, [configs.data]);
 
   // The live demo positions move every few seconds; the fuel records only follow the status
   // (offline / never reported) and keep the position they first saw, so their figures stay put.
@@ -168,7 +180,7 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
   }, []);
 
   return useMemo(
-    () => ({ ...base, analogFuel, fuel, costOf, rates, today, saveOwnRate }),
-    [base, analogFuel, fuel, costOf, rates, today, saveOwnRate],
+    () => ({ ...base, fuelLimits, fuel, costOf, rates, today, saveOwnRate }),
+    [base, fuelLimits, fuel, costOf, rates, today, saveOwnRate],
   );
 }

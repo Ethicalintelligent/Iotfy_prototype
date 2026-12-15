@@ -1,9 +1,10 @@
-// Fuel Details (formerly Vehicle Details › Fuel), a widget row (9 Dec 2026, dev/irfan; the developer's EIT Fuel monitoring prototype ›
-// Grid View, version of 9 Dec 16:01): "Fuel vs Odometer" (fuel filled and distance driven per day, last 7 / 15 /
-// 30 days, two bars per day on their own axes) and "Average Fleet Mileage" (km/L per day, last 7 days). Both read
-// the vehicle's shared fuel history (screens/shared/fuel.ts `history90`, demo), as the design does.
+// Fuel Details (formerly Vehicle Details › Fuel), a widget row (9 Dec 2026, dev/irfan; the developer's EIT Fuel
+// monitoring prototype › Grid View, version of 9 Dec 16:01): "Fuel vs Odometer" (fuel filled and distance driven
+// per day, two bars per day on their own axes) and, since 14 Dec 2026 (the developer's request, replacing
+// "Average Fleet Mileage"), "Fuel Consumption vs Cost" (litres used and their cost at the vehicle's fuel price
+// per day, the same chart). Both read the vehicle's shared fuel history (screens/shared/fuel.ts `history90`, demo).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { SAR0, type FuelHistoryDay, type FuelRecord } from '../../shared/fuel';
+import { SAR, currencyText, type FuelHistoryDay, type FuelRecord } from '../../shared/fuel';
 import { num } from '../model';
 import { I, SectionHead } from './kit';
 import { pt } from './locales';
@@ -31,15 +32,15 @@ function useChartTip() {
   });
   return { tip, on };
 }
-/** One tooltip row as on the Dashboard: label, share bar, value, cost (or empty). */
-const TipRow = ({ label, share, color, value, cost }: { label: string; share: number; color: string; value: string; cost?: string }) => (
+/** One tooltip row as on the Dashboard: label, share bar, value. No cost column (14 Dec 2026, the
+ *  developer's request), so the box is the narrow `ftr-ctip` (styles in `../fuel.css`). */
+const TipRow = ({ label, share, color, value }: { label: string; share: number; color: string; value: string }) => (
   <div className="ctt">
     <span>{label}</span>
     <span className="ctb">
       <i style={{ width: `${share > 0 ? Math.max(3, share * 100) : 0}%`, background: gr(color, 0) }} />
     </span>
     <b>{value}</b>
-    <em>{cost ?? ''}</em>
   </div>
 );
 const TipHead = ({ text }: { text: string }) => (
@@ -51,7 +52,7 @@ const TipHead = ({ text }: { text: string }) => (
 const ODO_ICON = '<path d="M3 12h4l3 8 4-16 3 8h4"/>';
 const FUEL_ICON =
   '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/>';
-// 11 Dec 2026 (the developer's request): Today · Last 7 days · Last 30 days · Last month (Last 15 days removed).
+// 11 Dec 2026 (the developer's request): Today Â· Last 7 days Â· Last 30 days Â· Last month (Last 15 days removed).
 const OPTS: [string, string][] = [
   ['today', 'pToday'],
   ['7', 'p7'],
@@ -90,15 +91,32 @@ const niceStep = (x: number) => {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
 };
 
+/** A day of a two-bar chart: `fl` on the left axis, `km` on the right one (names from Fuel vs Odometer). */
 interface OdoDay {
   fl: number;
   km: number;
   lab: string;
   full: string;
 }
-/** The design's odoChart: fuel filled (green, litres, left axis) and odometer distance (teal, km, right axis). */
-function OdoChart({ days, rate }: { days: OdoDay[]; rate: number }) {
+/** One side of a two-bar chart: axis title, tooltip label, colours (bar gradient top / bottom, text), value text. */
+interface Side {
+  axis: string;
+  tip: string;
+  top: string;
+  bottom: string;
+  fg: string;
+  value: (n: number) => string;
+}
+const ODO_SIDES = (): [Side, Side] => [
+  { axis: pt("fuel.litres"), tip: pt("fuel.tipFilled"), top: "#3FBF8C", bottom: "#0B9467", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(fmt(n) + " L") },
+  { axis: pt("fuel.km"), tip: pt("fuel.tipOdometer"), top: "#5EC2CC", bottom: "#2B98A5", fg: "var(--stx-fg-0e7490, #0E7490)", value: (n) => unitText(fmt(n) + " km") },
+];
+/** The design's odoChart: two bars per day on their own axes (Fuel vs Odometer: fuel filled, green, litres,
+ *  left; odometer distance, teal, km, right). Since 14 Dec 2026 also Fuel Consumption vs Cost (litres used,
+ *  left; their cost, right), through `sides`. No SAR value in Fuel vs Odometer's hover box (14 Dec 2026). */
+function OdoChart({ days, sides = ODO_SIDES(), id = "gvo", aria = pt("fuel.odoChartAria") }: { days: OdoDay[]; sides?: [Side, Side]; id?: string; aria?: string }) {
   const { tip, on } = useChartTip();
+  const [sa, sb] = sides;
   const flMax = Math.max(1, ...days.map((d) => d.fl));
   const kmMax = Math.max(1, ...days.map((d) => d.km));
   const W = 560;
@@ -112,6 +130,7 @@ function OdoChart({ days, rate }: { days: OdoDay[]; rate: number }) {
   const n = days.length;
   const mF = niceStep(Math.max(...days.map((d) => d.fl)) / 4) * 4;
   const mK = niceStep(Math.max(...days.map((d) => d.km)) / 4) * 4;
+  const axisNum = (n: number) => (n % 1 ? +n.toFixed(1) : n).toLocaleString("en-US");
   const slot = iw / n;
   const bw = Math.max(4, Math.min(22, slot * 0.3));
   const gap = Math.min(3, slot * 0.06);
@@ -126,46 +145,46 @@ function OdoChart({ days, rate }: { days: OdoDay[]; rate: number }) {
       width="100%"
       style={{ display: 'block', height: 'auto' }}
       role="img"
-      aria-label={pt('fuel.odoChartAria')}
+      aria-label={aria}
     >
       <defs>
-        <linearGradient id="gvof" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3FBF8C" />
-          <stop offset="1" stopColor="#0B9467" />
+        <linearGradient id={id + "f"} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={sa.top} />
+          <stop offset="1" stopColor={sa.bottom} />
         </linearGradient>
-        <linearGradient id="gvok" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5EC2CC" />
-          <stop offset="1" stopColor="#2B98A5" />
+        <linearGradient id={id + "k"} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={sb.top} />
+          <stop offset="1" stopColor={sb.bottom} />
         </linearGradient>
       </defs>
       {[0, 1, 2, 3, 4].map((i) => {
         const y = T + ih - (ih * i) / 4;
         return (
           <g key={'g' + i}>
-            <line x1={L} x2={W - R} y1={y} y2={y} stroke="#E3E7EC" strokeWidth={1} strokeDasharray={i ? '3 3' : undefined} />
-            <text x={L - 7} y={y + 4} textAnchor="end" style={{ fill: '#0B9467', fontSize: 12, fontWeight: 600 }}>
-              {Math.round((mF * i) / 4)}
+            <line x1={L} x2={W - R} y1={y} y2={y} style={{ stroke: 'var(--stx-ln-e3e7ec, #E3E7EC)' }} strokeWidth={1} strokeDasharray={i ? '3 3' : undefined} />
+            <text x={L - 7} y={y + 4} textAnchor="end" style={{ fill: sa.fg, fontSize: 12, fontWeight: 600 }}>
+              {axisNum((mF * i) / 4)}
             </text>
-            <text x={W - R + 7} y={y + 4} style={{ fill: '#0E7490', fontSize: 12, fontWeight: 600 }}>
-              {Math.round((mK * i) / 4).toLocaleString('en-US')}
+            <text x={W - R + 7} y={y + 4} style={{ fill: sb.fg, fontSize: 12, fontWeight: 600 }}>
+              {axisNum((mK * i) / 4)}
             </text>
           </g>
         );
       })}
-      <text x={4} y={T - 14} style={{ fill: '#0B9467', fontSize: 12, fontWeight: 700 }}>
-        {pt('fuel.litres')}
+      <text x={4} y={T - 14} style={{ fill: sa.fg, fontSize: 12, fontWeight: 700 }}>
+        {sa.axis}
       </text>
-      <text x={W - R + 7} y={T - 14} style={{ fill: '#0E7490', fontSize: 12, fontWeight: 700 }}>
-        {pt('fuel.km')}
+      <text x={W - R + 7} y={T - 14} style={{ fill: sb.fg, fontSize: 12, fontWeight: 700 }}>
+        {sb.axis}
       </text>
       {days.map((d, i) => {
         const cx = L + slot * i + slot / 2;
         return (
           <g key={d.full}>
-            {bar(cx - gap / 2 - bw, (d.fl / mF) * ih, 'url(#gvof)')}
-            {bar(cx + gap / 2, (d.km / mK) * ih, 'url(#gvok)')}
+            {bar(cx - gap / 2 - bw, (d.fl / mF) * ih, `url(#${id}f)`)}
+            {bar(cx + gap / 2, (d.km / mK) * ih, `url(#${id}k)`)}
             {(n - 1 - i) % step === 0 && (
-              <text x={cx} y={H - 12} textAnchor="middle" style={{ fill: '#4B5563', fontSize: 12, fontWeight: 500 }}>
+              <text x={cx} y={H - 12} textAnchor="middle" style={{ fill: 'var(--stx-fg-4b5563, #4B5563)', fontSize: 12, fontWeight: 500 }}>
                 {d.lab}
               </text>
             )}
@@ -180,19 +199,8 @@ function OdoChart({ days, rate }: { days: OdoDay[]; rate: number }) {
                 <>
                   <TipHead text={d.full} />
                   <div className="ct2">
-                    <TipRow
-                      label={pt('fuel.tipFilled')}
-                      share={d.fl / flMax}
-                      color="#0B9467"
-                      value={unitText(fmt(d.fl) + ' L')}
-                      cost={rate ? SAR0(d.fl * rate) : ''}
-                    />
-                    <TipRow
-                      label={pt('fuel.tipOdometer')}
-                      share={d.km / kmMax}
-                      color="#2B98A5"
-                      value={unitText(fmt(d.km) + ' km')}
-                    />
+                    <TipRow label={sa.tip} share={d.fl / flMax} color={sa.bottom} value={sa.value(d.fl)} />
+                    <TipRow label={sb.tip} share={d.km / kmMax} color={sb.bottom} value={sb.value(d.km)} />
                   </div>
                 </>,
               )}
@@ -201,128 +209,7 @@ function OdoChart({ days, rate }: { days: OdoDay[]; rate: number }) {
         );
       })}
     </svg>
-    <CTip at={tip} />
-    </>
-  );
-}
-
-interface MgDay {
-  lab: string;
-  kmpl: number;
-  km: number;
-  l: number;
-}
-/** The design's mgChart: mileage (km/L) per day as blue bars. */
-function MgChart({ days, rate }: { days: MgDay[]; rate: number }) {
-  const { tip, on } = useChartTip();
-  const kmMax = Math.max(1, ...days.map((d) => d.km));
-  const lMax = Math.max(1, ...days.map((d) => d.l));
-  const W = 560;
-  const H = 270;
-  const L = 58;
-  const R = 12;
-  const T = 14;
-  const B = 40;
-  const iw = W - L - R;
-  const ih = H - T - B;
-  const n = days.length;
-  const mx = Math.max(...days.map((d) => d.kmpl), 1);
-  const stp = (() => {
-    const r = mx / 4;
-    const p = Math.pow(10, Math.floor(Math.log10(r)));
-    const f = r / p;
-    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
-  })();
-  const top = stp * 4;
-  const slot = iw / n;
-  const bw = Math.max(4, Math.min(56, slot * 0.34));
-  const base = T + ih;
-  // 15 / 30 days: every 3rd / 5th date, counted back from the newest so the last bar is always labelled.
-  const step = n > 20 ? 5 : n > 10 ? 3 : 1;
-  const lines: ReactNode[] = [];
-  for (let i = 0; i <= 8; i++) {
-    const y = T + ih - (ih * i) / 8;
-    lines.push(<line key={'l' + i} x1={L} x2={W - R} y1={y} y2={y} stroke="#E6E9EE" strokeWidth={1} />);
-    if (i % 2 === 0)
-      lines.push(
-        <text key={'t' + i} x={L - 10} y={y + 4} textAnchor="end" style={{ fill: '#4B5563', fontSize: 12 }}>
-          {i ? +((stp * i) / 2).toFixed(2) : 0}
-        </text>,
-      );
-  }
-  return (
-    <>
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      width="100%"
-      style={{ display: 'block', height: 'auto' }}
-      role="img"
-      aria-label={pt('fuel.mgAria')}
-    >
-      <defs>
-        <linearGradient id="gvmg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3FBF8C" />
-          <stop offset="1" stopColor="#0B9467" />
-        </linearGradient>
-      </defs>
-      {lines}
-      <line x1={L} x2={L} y1={T} y2={T + ih} stroke="#E6E9EE" />
-      <text
-        transform={`translate(16 ${T + ih / 2}) rotate(-90)`}
-        textAnchor="middle"
-        style={{ fill: '#4B5563', fontSize: 13 }}
-      >
-        {pt('fuel.mgAxis')}
-      </text>
-      {days.map((d, i) => {
-        const cx = L + slot * i + slot / 2;
-        const h = (d.kmpl / top) * ih;
-        return (
-          <g key={d.lab + i}>
-            {h > 0 && <path d={barPath(cx - bw / 2, bw, base, h, Math.min(3, h))} fill="url(#gvmg)" />}
-            {(n - 1 - i) % step === 0 && (
-              <text x={cx} y={H - 14} textAnchor="middle" style={{ fill: '#4B5563', fontSize: 12 }}>
-                {d.lab}
-              </text>
-            )}
-            <rect
-              x={L + slot * i}
-              y={T}
-              width={slot}
-              height={ih}
-              fill="transparent"
-              {...on(
-                <>
-                  <TipHead text={d.lab} />
-                  <div className="ct2">
-                    <TipRow
-                      label={pt('fuel.tipMileage')}
-                      share={d.kmpl / top}
-                      color="#0B9467"
-                      value={pt('fuel.kmpl', { v: d.kmpl })}
-                    />
-                    <TipRow
-                      label={pt('fuel.tipDistance')}
-                      share={d.km / kmMax}
-                      color="#2B98A5"
-                      value={unitText(fmt(d.km) + ' km')}
-                    />
-                    <TipRow
-                      label={pt('fuel.tipUsed')}
-                      share={d.l / lMax}
-                      color="#C2410C"
-                      value={unitText(fmt(d.l) + ' L')}
-                      cost={rate ? SAR0(d.l * rate) : ''}
-                    />
-                  </div>
-                </>,
-              )}
-            />
-          </g>
-        );
-      })}
-    </svg>
-    <CTip at={tip} />
+    <CTip at={tip} className="ftr-ctip" />
     </>
   );
 }
@@ -414,8 +301,8 @@ function PeriodPicker({ value, onChange }: { value: string; onChange: (v: string
               aria-selected={k === value}
               className="gvf-odo-opt"
               style={{
-                background: k === value ? '#E6F5EF' : undefined,
-                color: k === value ? '#0E7F5E' : '#0B1B2B',
+                background: k === value ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : undefined,
+                color: k === value ? 'var(--stx-fg-0e7f5e, #0E7F5E)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
               }}
               onClick={() => {
                 onChange(k);
@@ -431,10 +318,23 @@ function PeriodPicker({ value, onChange }: { value: string; onChange: (v: string
   );
 }
 
-/** Fuel vs Odometer | Average Fleet Mileage: one widget row of the Fuel Details popup. */
-export function FuelTrends({ fu, odometer, rate = 0 }: { fu: FuelRecord; odometer: string; rate?: number }) {
+/** Fuel vs Odometer or Fuel Consumption vs Cost (`part`), one card each: since 14 Dec 2026 they sit in different
+ *  rows of the Fuel Details popup (FuelSection.tsx), so the caller places each card. */
+// `rate`: the vehicle's fuel price per litre, for Fuel Consumption vs Cost (Fuel vs Odometer shows no SAR value).
+export function FuelTrends({
+  fu,
+  odometer,
+  rate,
+  part,
+}: {
+  fu: FuelRecord;
+  odometer: string;
+  rate?: number;
+  part: 'odo' | 'cost';
+}) {
   const [odoP, setOdoP] = useState('7');
-  const [mgP, setMgP] = useState('7');
+  const [cP, setCP] = useState('7');
+  const price = rate || 0;
   const periodText = (p: string) => pt('fuel.' + OPTS.find((o) => o[0] === p)![1]).toLowerCase();
 
   const h90: FuelHistoryDay[] = fu.history90 ?? fu.history30 ?? fu.history ?? [];
@@ -454,22 +354,27 @@ export function FuelTrends({ fu, odometer, rate = 0 }: { fu: FuelRecord; odomete
   const fills = days.filter((d) => d.fl > 0).length;
   const end = Math.max(0, Math.round((num(odometer) ?? 0) - (odoP === 'today' ? 0 : fu.distToday || 0)));
   const start = Math.max(0, end - km);
-  // Average Fleet Mileage: the period's days (Last 7 / 15 / 30 days, its own filter), oldest first.
-  const lab = (ds: string) => {
-    const p = ds.split(' ');
-    return `${p[0]}.${p[1]}.${(p[2] ?? '').slice(2)}`;
-  };
-  const mgSrc = historyDays(h90, mgP);
-  const mg: MgDay[] = mgSrc
-    ? mgSrc.map((d) => ({ lab: lab(d.date), kmpl: d.kmpl || 0, km: d.distance || 0, l: d.consumed || 0 }))
-    : [{ lab: lab(todayText()), kmpl: fu.kmpl || 0, km: fu.distToday || 0, l: fu.consumed || 0 }];
-  const mgKm = mg.reduce((x, d) => x + d.km, 0);
-  const mgL = mg.reduce((x, d) => x + d.l, 0);
-  const avg = pt('fuel.kmpl', { v: mgL ? +(mgKm / mgL).toFixed(2) : 0 });
+  // Fuel Consumption vs Cost (14 Dec 2026, dev/irfan, the developer's request; replaces Average Fleet Mileage):
+  // litres used per day and their cost at the vehicle's fuel price, its own period filter.
+  const cSrc = historyDays(h90, cP);
+  const cDays: OdoDay[] = cSrc
+    ? cSrc.map((d, i) => ({
+        fl: d.consumed || 0,
+        km: Math.round((d.consumed || 0) * price * 100) / 100,
+        lab: i === cSrc.length - 1 && cP !== "month" ? pt("fuel.yesterday") : noYear(d.date).replace(/^0/, ""),
+        full: d.date,
+      }))
+    : [{ fl: fu.consumed || 0, km: Math.round((fu.consumed || 0) * price * 100) / 100, lab: pt("fuel.pToday"), full: todayText() }];
+  const cL = Math.round(cDays.reduce((x, d) => x + d.fl, 0) * 10) / 10;
+  const cCost = cDays.reduce((x, d) => x + d.km, 0);
+  const cur = currencyText();
+  const cSides: [Side, Side] = [
+    { axis: pt("fuel.litres"), tip: pt("fuel.tipUsed"), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
+    { axis: cur, tip: pt("fuel.tipCost"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => SAR(n) },
+  ];
 
   const swatch = (bg: string) => <span style={{ width: 11, height: 11, borderRadius: 3, background: bg }} />;
-  return (
-    <div className="fd-row fd-row--two">
+  const odoCard = (
       <div className="pp-card fd-card">
         <Head
           icon={ODO_ICON}
@@ -487,25 +392,25 @@ export function FuelTrends({ fu, odometer, rate = 0 }: { fu: FuelRecord; odomete
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div
             title={pt(fills === 1 ? 'fuel.refuels1' : 'fuel.refuelsN', { n: fills, d: n })}
-            style={{ padding: '7px 12px', borderRadius: 10, background: '#E6F5EF', minWidth: 0 }}
+            style={{ padding: '7px 12px', borderRadius: 10, background: 'var(--stx-bg-e6f5ef, #E6F5EF)', minWidth: 0 }}
           >
-            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: '#2B3644' }}>{pt('fuel.totalFilled')}</div>
-            <div style={{ ...TRUNC, fontSize: 18, lineHeight: '24px', fontWeight: 700, color: '#0B9467' }}>
+            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{pt('fuel.totalFilled')}</div>
+            <div style={{ ...TRUNC, fontSize: 18, lineHeight: '24px', fontWeight: 700, color: 'var(--stx-fg-0b9467, #0B9467)' }}>
               {unitText(fmt(fl) + ' L')}
             </div>
           </div>
           <div
             title={pt('fuel.odoRange', { a: fmt(start), b: unitText(fmt(end) + ' km') })}
-            style={{ padding: '7px 12px', borderRadius: 10, background: '#E5F6F7', minWidth: 0 }}
+            style={{ padding: '7px 12px', borderRadius: 10, background: 'var(--stx-bg-e5f6f7, #E5F6F7)', minWidth: 0 }}
           >
-            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: '#2B3644' }}>{pt('fuel.odoDist')}</div>
-            <div style={{ ...TRUNC, fontSize: 18, lineHeight: '24px', fontWeight: 700, color: '#0E7490' }}>
+            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{pt('fuel.odoDist')}</div>
+            <div style={{ ...TRUNC, fontSize: 18, lineHeight: '24px', fontWeight: 700, color: 'var(--stx-fg-0e7490, #0E7490)' }}>
               {unitText(fmt(km) + ' km')}
             </div>
           </div>
         </div>
         <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-          {days.length ? <OdoChart days={days} rate={rate} /> : null}
+          {days.length ? <OdoChart days={days} /> : null}
         </div>
         <div
           style={{
@@ -515,7 +420,7 @@ export function FuelTrends({ fu, odometer, rate = 0 }: { fu: FuelRecord; odomete
             gap: 16,
             fontSize: 13,
             fontWeight: 500,
-            color: '#4B5563',
+            color: 'var(--stx-fg-4b5563, #4B5563)',
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -528,36 +433,57 @@ export function FuelTrends({ fu, odometer, rate = 0 }: { fu: FuelRecord; odomete
           </span>
         </div>
       </div>
+  );
+  const costCard = (
       <div className="pp-card fd-card">
         <Head
           icon={FUEL_ICON}
           tone="green"
-          title={pt('fuel.avgMileage')}
-          sub={pt('fuel.avgSub', { p: periodText(mgP) })}
-          right={
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                fontSize: 13,
-                fontWeight: 600,
-                color: '#2B3644',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span style={{ width: 11, height: 11, borderRadius: '50%', background: '#0B9467' }} />
-              {avg}
-            </div>
-            <PeriodPicker value={mgP} onChange={setMgP} />
-            </div>
-          }
+          title={pt("fuel.fvc")}
+          sub={pt("fuel.fvcSub", { p: periodText(cP) })}
+          right={<PeriodPicker value={cP} onChange={setCP} />}
         />
-        <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-          {mg.length ? <MgChart days={mg} rate={rate} /> : null}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ padding: "7px 12px", borderRadius: 10, background: "var(--stx-bg-e6f5ef, #E6F5EF)", minWidth: 0 }}>
+            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: "var(--stx-fg-2b3644, #2B3644)" }}>{pt("fuel.totalUsed")}</div>
+            <div style={{ ...TRUNC, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: "var(--stx-fg-0b6e58, #0B6E58)" }}>
+              {unitText(fmt(cL) + " L")}
+            </div>
+          </div>
+          <div
+            title={price ? undefined : pt("fuel.fvcNoPrice")}
+            style={{ padding: "7px 12px", borderRadius: 10, background: "var(--stx-bg-e9f7f0, #E9F7F0)", minWidth: 0 }}
+          >
+            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: "var(--stx-fg-2b3644, #2B3644)" }}>{pt("fuel.totalCost")}</div>
+            <div style={{ ...TRUNC, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: "var(--stx-fg-0b9467, #0B9467)" }}>
+              {price ? SAR(cCost) : "—"}
+            </div>
+          </div>
+        </div>
+        <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+          <OdoChart days={cDays} sides={cSides} id="gvc" aria={pt("fuel.fvcAria")} />
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: 16,
+            fontSize: 13,
+            fontWeight: 500,
+            color: "var(--stx-fg-4b5563, #4B5563)",
+          }}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {swatch("#005965")}
+            {pt("fuel.usedL")}
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {swatch("#3FBF8C")}
+            {pt("fuel.costCur", { c: cur })}
+          </span>
         </div>
       </div>
-    </div>
   );
+  return part === 'odo' ? odoCard : costCard;
 }

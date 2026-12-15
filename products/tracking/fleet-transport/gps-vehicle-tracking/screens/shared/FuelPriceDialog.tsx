@@ -10,9 +10,10 @@ import { Dropdown, ScopeAs } from '../smart-track/kit';
 import '../grid/dropdown.css';
 import './fuel-price-dialog.css';
 import {
-  FUEL_REGIONS,
+  currencyText,
   FUEL_TYPE,
   fuelCost,
+  fuelRegions,
   fuelTypeLabel,
   loadRates,
   regionLabel,
@@ -162,7 +163,7 @@ export function FuelPriceDialog({
             color: '#2B3644',
           }}
         >
-          {t('priceDialog.ownRate')}
+          {t('priceDialog.ownRate', { cur: currencyText() })}
           <input
             data-own="1"
             type="number"
@@ -314,7 +315,7 @@ export function FuelPriceDialog({
           >
             <span>{t('priceDialog.colRegion')}</span>
             <span>{t('priceDialog.colFuel')}</span>
-            <span>{t('priceDialog.colAvg')}</span>
+            <span>{t('priceDialog.colAvg', { cur: currencyText() })}</span>
             <span>{t('priceDialog.colVehicles')}</span>
             <span />
           </div>
@@ -324,7 +325,7 @@ export function FuelPriceDialog({
               <Dropdown
                 value={r.region}
                 onChange={(v) => set(i, 'region', v)}
-                options={[...new Set([...FUEL_REGIONS, r.region])].map((x) => ({
+                options={[...new Set([...fuelRegions(), r.region])].map((x) => ({
                   value: x,
                   label: regionLabel(x),
                 }))}
@@ -349,7 +350,7 @@ export function FuelPriceDialog({
                 min="0"
                 step="0.01"
                 value={r.rate}
-                aria-label={t('priceDialog.ariaRate')}
+                aria-label={t('priceDialog.ariaRate', { cur: currencyText() })}
                 onChange={(e) => set(i, 'rate', e.target.value)}
                 style={{
                   width: '100%',
@@ -418,7 +419,7 @@ export function FuelPriceDialog({
               setRows((rs) => [
                 ...rs,
                 {
-                  region: veh ? regionOf(veh) : 'Riyadh',
+                  region: veh ? regionOf(veh) : fuelRegions()[0]!,
                   fuel: FUEL_TYPE,
                   from: new Date().toISOString().slice(0, 10),
                   rate: '',

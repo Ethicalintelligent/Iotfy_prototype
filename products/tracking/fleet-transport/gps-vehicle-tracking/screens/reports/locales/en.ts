@@ -48,6 +48,9 @@ export const en = {
     timeFormat: 'Time format',
     h12: '12-hour',
     h24: '24-hour',
+    hour: 'Hour',
+    minute: 'Minute',
+    ampm: 'AM / PM',
     dayFuture: 'The day is in the future.',
     startAfterEnd: 'The start is after the end.',
     atMostDays: 'Pick at most {{n}} days.',
@@ -241,7 +244,7 @@ export const en = {
     fuel_report: {
       label: 'Fuel Summary Report',
       subtitle:
-        'Per vehicle: tank level at the start and end of the day, fuel used, added, stolen and leaked, mileage, and whether the level is below the Min or above the Max threshold',
+        'Per vehicle: tank level at the start and end of the day, fuel used, added and stolen, mileage, and whether the level is below the Min or above the Max threshold',
     },
     fuel_consumption_report: {
       label: 'Fuel Consumption Report',
@@ -570,7 +573,7 @@ export const en = {
     excessive: 'Excessive',
     high: 'High',
     medium: 'Medium',
-    parked: 'Parked',
+    idle: 'Idle',
     stopped: 'Stopped',
     towed: 'Towed',
     noSensor: 'No sensor',

@@ -5,6 +5,10 @@
 // `alertData.ts` (which stays untouched) and keep those four codes, so saved configurations still
 // open. `fuelSuggestion` is the design's `acFuelDef`: the starting threshold from the vehicle's
 // own Fuel settings (Manage › Vehicle), else from its tank size.
+// 14 Dec 2026 (dev/irfan, the developer's request): Fuel Filling, Fuel Theft and Fuel Drain have no
+// detection fields here any more: they are set per vehicle in Manage › Vehicle › Fuel monitoring
+// (beside Calibrate fuel). Their alert form keeps only Interval, Effective till, Notification
+// period, Notification mode and Escalation.
 import { registerIcons } from '../../smart-track/kit';
 
 registerIcons({
@@ -26,6 +30,12 @@ registerIcons({
       'path',
       { d: 'M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5' },
     ],
+  ],
+  // the fuel design's "fuelHigh": pump with an up-right arrow (Fuel High Consumption, vehicle form)
+  FuelHigh: [
+    ['path', { d: 'M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18' }],
+    ['path', { d: 'M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83' }],
+    ['path', { d: 'M17 3h3v3M20 3l-4 4' }],
   ],
   FuelSignalOff: [
     ['path', { d: 'M2 2l20 20' }],
@@ -100,24 +110,8 @@ export const FUEL_ALERTS: FuelAlert[] = [
     colors: PAL.teal,
     desc: "Triggered when fuel is added to the vehicle's fuel tank and the increase satisfies the configured refueling detection condition.",
     eventOnly: true,
-    fields: [
-      {
-        key: 'fillVol',
-        label: 'Minimum Fill Quantity',
-        kind: 'num',
-        unit: 'L',
-        def: '',
-        required: true,
-        atLeast: 0.1,
-      },
-      {
-        key: 'fillWindow',
-        label: 'Fill Detection Window',
-        kind: 'dur',
-        unit: 'min',
-        def: '5',
-      },
-    ],
+    // Detection settings are set on each vehicle (Manage › Vehicle › Fuel monitoring, 14 Dec 2026).
+    fields: [],
   },
   {
     code: 'FUEL_THEFT',
@@ -128,33 +122,8 @@ export const FUEL_ALERTS: FuelAlert[] = [
     colors: PAL.red,
     desc: 'Triggered when the fuel level decreases unexpectedly beyond the configured fuel drop threshold, indicating possible fuel theft.',
     eventOnly: true,
-    fields: [
-      {
-        key: 'drainVol',
-        label: 'Fuel Decrease Threshold',
-        kind: 'num',
-        unit: 'L',
-        def: '',
-        required: true,
-        atLeast: 0.1,
-        help: 'Smallest sudden drop in tank level counted as theft (fuel removed from the tank while parked or stopped). A steady loss while moving is Fuel Leakage.',
-      },
-      {
-        key: 'drainWindow',
-        label: 'Detection Window',
-        kind: 'dur',
-        unit: 'min',
-        def: '5',
-        required: true,
-      },
-      {
-        key: 'theftApplyWhen',
-        label: 'Apply When',
-        kind: 'sel',
-        options: ['Engine OFF only', 'Any state'],
-        def: 'Engine OFF only',
-      },
-    ],
+    // Detection settings are set on each vehicle (Manage › Vehicle › Fuel monitoring, 14 Dec 2026).
+    fields: [],
   },
   {
     code: 'FUEL_DRAIN',
@@ -164,33 +133,8 @@ export const FUEL_ALERTS: FuelAlert[] = [
     icon: 'FuelLossDrop',
     colors: PAL.amber,
     desc: "Triggered when the tank level stays flat after falling below the vehicle's low fuel threshold.",
-    fields: [
-      {
-        key: 'flatDuration',
-        label: 'Flat Duration',
-        kind: 'dur',
-        unit: 'min',
-        def: '60',
-        required: true,
-        help: "How long the tank level must stay flat after falling below the vehicle's low fuel threshold (Fuel tab) before the alert is raised.",
-      },
-      {
-        key: 'levelTolerance',
-        label: 'Level Tolerance',
-        kind: 'num',
-        unit: '%',
-        def: '2',
-        atLeast: 0.1,
-        help: 'Changes smaller than this are treated as flat (sensor noise).',
-      },
-      {
-        key: 'drainApplyWhen',
-        label: 'Apply When',
-        kind: 'sel',
-        options: ['Any state', 'Engine OFF only'],
-        def: 'Any state',
-      },
-    ],
+    // Detection settings are set on each vehicle (Manage › Vehicle › Fuel monitoring, 14 Dec 2026).
+    fields: [],
   },
   {
     code: 'FUEL_MAX',
@@ -210,21 +154,6 @@ export const FUEL_ALERTS: FuelAlert[] = [
         required: true,
         atLeast: 0,
         unitChoice: level('fuelMax', 'L'),
-      },
-      {
-        key: 'fuelMaxDuration',
-        label: 'Minimum Duration',
-        kind: 'dur',
-        unit: 's',
-        def: '60',
-      },
-      {
-        key: 'fuelMaxRecovery',
-        label: 'Recovery Threshold',
-        kind: 'num',
-        def: '',
-        atLeast: 0,
-        unitChoice: level('fuelMaxRecovery', 'L'),
       },
     ],
   },
@@ -246,21 +175,6 @@ export const FUEL_ALERTS: FuelAlert[] = [
         required: true,
         atLeast: 0,
         unitChoice: level('fuelMin', '%'),
-      },
-      {
-        key: 'fuelMinDuration',
-        label: 'Minimum Duration',
-        kind: 'dur',
-        unit: 's',
-        def: '60',
-      },
-      {
-        key: 'fuelMinRecovery',
-        label: 'Recovery Threshold',
-        kind: 'num',
-        def: '',
-        atLeast: 0,
-        unitChoice: level('fuelMinRecovery', '%'),
       },
     ],
   },
@@ -294,6 +208,8 @@ export const FUEL_ALERTS: FuelAlert[] = [
 ];
 
 export const FUEL_CODES = FUEL_ALERTS.map((a) => a.code);
+/** Alerts whose detection settings live on the vehicle (Manage › Vehicle › Fuel monitoring). */
+export const VEHICLE_DETECTED = new Set(['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN']);
 export const fuelAlertOf = (code: string) => FUEL_ALERTS.find((a) => a.code === code);
 
 /* ------------------------------------------------------------------ suggested thresholds */
@@ -303,21 +219,17 @@ export interface VehicleFuel {
   capacity: number | null;
   maxLevel: number | null;
   levelThreshold: number | null;
-  theftThreshold: number | null;
-  refuelThreshold: number | null;
+  /** A fuel level sensor is configured (Manage › Vehicle › Tracking; not for Dashcam). */
+  sensor?: boolean;
 }
 
 /** Which field each alert suggests, and in which unit (design `AC_FUELMAP`). */
 const SUGGESTS: Record<string, { key: string; unitKey?: string; unit?: string; pick: (d: Defaults) => number | '' }> = {
-  FUEL_FILL: { key: 'fillVol', pick: (d) => d.fill },
-  FUEL_THEFT: { key: 'drainVol', pick: (d) => d.drain },
   FUEL_MAX: { key: 'fuelMaxLitres', unitKey: 'fuelMaxUnit', unit: 'L', pick: (d) => d.max },
   FUEL_MIN: { key: 'fuelMin', unitKey: 'fuelMinUnit', unit: '%', pick: (d) => d.min },
 };
 interface Defaults {
   min: number;
-  drain: number;
-  fill: number;
   max: number | '';
 }
 /** The design's `acFuelDef`. */
@@ -325,8 +237,6 @@ function defaultsOf(f: VehicleFuel): Defaults {
   const cap = f.capacity ?? 0;
   return {
     min: f.levelThreshold ?? 15,
-    drain: f.theftThreshold ?? (cap ? Math.round(cap * 0.08) : 10),
-    fill: f.refuelThreshold ?? (cap ? Math.round(cap * 0.1) : 10),
     max: f.maxLevel ?? (cap ? Math.round(cap * 0.95) : ''),
   };
 }

@@ -2,7 +2,7 @@ import type { Translation } from '@iotify/ui';
 import type { en } from './en';
 
 export const ar: Translation<typeof en> = {
-  country: 'المملكة العربية السعودية',
+  country: { SA: 'المملكة العربية السعودية', IN: 'الهند' },
   col: {
     no: 'الرقم',
     country: 'الدولة',
@@ -13,7 +13,7 @@ export const ar: Translation<typeof en> = {
   },
   plural: 'أسعار الوقود',
   search: 'ابحث عن منطقة أو سعر...',
-  note: 'المملكة العربية السعودية فقط · متوسط سعر اللتر حسب المنطقة. يحل السعر الخاص بالمركبة في الإدارة › المركبة محل هذه الأسعار.',
+  note: '{{country}} فقط · متوسط سعر اللتر حسب المنطقة. يحل السعر الخاص بالمركبة في الإدارة › المركبة محل هذه الأسعار.',
   add: 'إضافة سعر وقود',
   viewTitle: 'عرض سعر الوقود',
   empty: 'لم يتم تحديد أي أسعار للوقود بعد.',
@@ -27,7 +27,7 @@ export const ar: Translation<typeof en> = {
     regionTaken: 'هذه المنطقة لها سعر بالفعل.',
     rate: 'أدخل السعر لكل لتر.',
     rateZero: 'يجب أن يكون السعر أكبر من 0.',
-    rateHigh: 'السعر مرتفع جدًا (الحد الأقصى 20 ر.س / لتر).',
+    rateHigh: 'السعر مرتفع جدًا (الحد الأقصى {{max}} / لتر).',
     from: 'اختر تاريخ بدء هذا السعر.',
   },
   added: 'تمت إضافة سعر الوقود لـ{{region}}',
@@ -39,12 +39,11 @@ export const ar: Translation<typeof en> = {
   field: {
     country: 'الدولة',
     region: 'المنطقة',
-    fuelType: 'نوع الوقود',
-    price: 'السعر لكل لتر (ر.س)',
+    price: 'السعر لكل لتر ({{cur}})',
     from: 'تاريخ السريان',
     notes: 'ملاحظات',
   },
   regionPh: 'المنطقة',
-  pricePh: 'مثال: 1.66',
+  pricePh: 'مثال: {{v}}',
   optional: 'اختياري',
 };

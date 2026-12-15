@@ -26,6 +26,7 @@ import {
   initialParams,
   reportLabel,
   titleCase,
+  usesTime,
   type Report,
 } from './definitions';
 import {
@@ -236,7 +237,8 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
     from: addDays(today, -6),
     to: today,
     day: addDays(today, -1),
-    h24: false,
+    // 24-hour by default (14 Dec 2026, the developer's rule)
+    h24: true,
   });
   const [assets, setAssets] = useState<string[] | null>(null);
   const [paramsById, setParamsById] = useState<Record<string, Record<string, string>>>({});
@@ -277,6 +279,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
       ),
     [report, period.h24, scopeClass, CODE_LABEL],
   );
+  const timed = usesTime(columns, report.params);
 
   const result = useMemo(() => {
     const start = startOfDay(from).getTime();
@@ -312,11 +315,12 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
     [result],
   );
   // Applied filters (8 Dec 2026): each one that differs from the page's start counts once:
-  // the period (start: Yesterday), the picked vehicles, each report condition, the 24-hour format.
+  // the period (start: Yesterday), the picked vehicles, each report condition, the 12-hour format
+  // (only on reports that show or ask for times).
   const paramCount = Object.keys(filled).length;
   const dateOn = !report.noDates && (report.singleDay ? period.day !== addDays(today, -1) : quick !== 'Yesterday');
   const assetsOn = !company && assets !== null;
-  const onCount = (dateOn ? 1 : 0) + (assetsOn ? 1 : 0) + paramCount + (period.h24 ? 1 : 0);
+  const onCount = (dateOn ? 1 : 0) + (assetsOn ? 1 : 0) + paramCount + (!period.h24 && timed ? 1 : 0);
   const filtersOn = onCount > 0;
   const emptyText =
     !company && assets?.length === 0
@@ -383,6 +387,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
         emptyText={emptyText}
         layout={layouts[report.id]}
         onLayout={(l) => setLayouts((all) => ({ ...all, [report.id]: l }))}
+        printedAt={() => fmt.stamp(new Date().toISOString())}
       >
         {filtersOpen && (
           <FilterDrawer
@@ -404,6 +409,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
             paramDefs={report.params}
             noAssets={company}
             noDates={report.noDates}
+            timeFormat={timed}
             onApply={(v: FilterValue) => {
               const { params: next, assets: picked, ...dates } = v;
               const datesChanged = report.singleDay

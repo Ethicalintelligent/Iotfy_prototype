@@ -13,8 +13,9 @@ import { Icon, SmartTrackPage } from '../smart-track/kit';
 import { DataGrid, type GridColumn } from '../manage/grid/DataGrid';
 import { Confirm, Drawer, Fx, FormSection, Select, useToast } from '../manage/ui';
 import {
+  currencyText,
   FUEL_TYPE,
-  PRICE_REGIONS,
+  priceRegions,
   SAR,
   firstOfMonth,
   fuelTypeLabel,
@@ -29,10 +30,11 @@ import './fuelpricing.css';
 import { NS } from './locales';
 import { monthShort } from '../shared/time';
 import { useFuelMonitoring } from '../shared/fuelAccess';
+import { fuelMarket } from '../shared/fuelMarket';
 
 const t = (key: string, opts?: Record<string, unknown>) => tr(NS, key, opts);
-/** The country as shown (one country: Saudi Arabia). */
-const country = () => t('country');
+/** The company's country as shown (Saudi Arabia or India, shared/fuelMarket.ts). */
+const country = () => t(`country.${fuelMarket().code}`);
 /** "SAR 1.66 / L" in the language shown. */
 const perL = (rate: number) => tr('vts-shared', 'fuel.perL', { v: SAR(rate) });
 
@@ -160,7 +162,7 @@ function FuelPricingPage({ readOnly }: ScreenContext) {
         title={
           <span className="fp-note">
             <Icon name="Layers" size={14} />
-            {t('note')}
+            {t('note', { country: country() })}
           </span>
         }
         addLabel={readOnly ? undefined : t('add')}
@@ -230,7 +232,7 @@ function PriceDrawer({
   const [v, setV] = useState<Draft>(start);
   const [err, setErr] = useState<Errors>({});
   const used = new Set(rates.filter((_, k) => k !== index).map((x) => x.region));
-  const regions = PRICE_REGIONS.filter((g) => !used.has(g) || row?.region === g);
+  const regions = priceRegions().filter((g) => !used.has(g) || row?.region === g);
   if (row && !regions.includes(row.region)) regions.unshift(row.region);
   const set = (k: keyof Draft) => (val: string) => {
     setV((d) => ({ ...d, [k]: val }));
@@ -259,8 +261,8 @@ function PriceDrawer({
           ? t('err.rate')
           : !(Number(rate) > 0)
             ? t('err.rateZero')
-            : Number(rate) > 20
-              ? t('err.rateHigh')
+            : Number(rate) > fuelMarket().maxRate
+              ? t('err.rateHigh', { max: SAR(fuelMarket().maxRate) })
               : undefined,
       from: !v.from ? t('err.from') : undefined,
     };
@@ -339,16 +341,13 @@ function PriceDrawer({
               disabled={view}
             />
           </Fx>
-          <Fx label={t('field.fuelType')}>
-            <input value={fuelTypeLabel(FUEL_TYPE)} disabled />
-          </Fx>
-          <Fx label={t('field.price')} required error={err.rate}>
+          <Fx label={t('field.price', { cur: currencyText() })} required error={err.rate}>
             <input
               type="number"
               min="0.01"
-              max="20"
+              max={fuelMarket().maxRate}
               step="0.01"
-              placeholder={view ? '' : t('pricePh')}
+              placeholder={view ? '' : t('pricePh', { v: fuelMarket().ratePlaceholder })}
               value={v.rate}
               onChange={(e) => set('rate')(e.target.value)}
               disabled={view}
@@ -362,7 +361,7 @@ function PriceDrawer({
               disabled={view}
             />
           </Fx>
-          <Fx label={t('field.notes')} className="fp-span3">
+          <Fx label={t('field.notes')} className="fp-span2">
             <input
               placeholder={view ? '' : t('optional')}
               value={v.note}

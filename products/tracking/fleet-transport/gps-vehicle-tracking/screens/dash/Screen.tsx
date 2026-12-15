@@ -1014,12 +1014,14 @@ function Dashboard({
             icon: t.icon,
           };
         }).concat(fuelOn ? [
-          // IT-0089: the fuel design's fuel alerts (today's demo fuel events).
+          // IT-0089: the fuel design's fuel alerts (today's demo fuel events). Since 14 Dec 2026 each takes
+          // the Fuel tab's colour and icon for that alert (theft red, drain orange, filling green, low fuel
+          // amber, sensor offline grey; icons in fuel/tabIcons.tsx).
           { label: dt('ticker.fuelTheft'), value: fuel.today.theft, tone: 'red', icon: 'FuelTheft' },
-          { label: dt('ticker.fuelDrain'), value: fuel.today.drain, tone: 'amber', icon: 'FuelDrain' },
-          { label: dt('ticker.fuelFilling'), value: fuel.today.fill, tone: 'teal', icon: 'FuelFill' },
+          { label: dt('ticker.fuelDrain'), value: fuel.today.drain, tone: 'orange', icon: 'FuelDrain' },
+          { label: dt('ticker.fuelFilling'), value: fuel.today.fill, tone: 'green', icon: 'FuelFill' },
           { label: dt('ticker.lowFuel'), value: fuel.today.low, tone: 'amber', icon: 'FuelLow' },
-          { label: dt('ticker.fuelSensorOffline'), value: fuel.today.offline, tone: 'blue', icon: 'FuelOffline' },
+          { label: dt('ticker.fuelSensorOffline'), value: fuel.today.offline, tone: 'gray', icon: 'FuelOffline' },
         ] : [])}
         onPick={() => onNavigate?.('alerts')}
       />

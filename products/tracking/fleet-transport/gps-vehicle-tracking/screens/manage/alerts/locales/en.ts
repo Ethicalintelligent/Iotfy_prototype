@@ -134,6 +134,8 @@ export const en = {
     fuelSuggestedB: '. Change the value to set your own.',
     fuelPick: 'Pick a vehicle and a suggested threshold fills in.',
     useSuggested: 'Use suggested value',
+    fuelOnVehicle:
+      'Detection settings for this alert are set on each vehicle: Manage › Vehicle › Tracking › Fuel monitoring.',
     minutesToIgnore: 'Minutes to ignore',
     secondsToIgnore: 'Seconds to ignore',
     overspeedIgnoreHelp: 'Wait for the configured duration before generating the overspeed alert.',
@@ -238,6 +240,14 @@ export const en = {
     done: 'Done',
     dupeOne: 'This alert is already configured for this vehicle ({{plate}}).',
     dupeMany: 'This alert is already configured for these vehicles: {{plates}}.',
+    noFuelSensor: 'fuel sensor not configured',
+    noTankCapacity: 'tank capacity not set',
+    notFuelReadyOne:
+      'This vehicle ({{plate}}) cannot get fuel alerts: {{missing}}. Set it in Manage › Vehicle, or uncheck the vehicle.',
+    notFuelReadyEdit:
+      'This vehicle ({{plate}}) cannot get fuel alerts: {{missing}}. Set it in Manage › Vehicle first.',
+    notFuelReadyMany:
+      'These vehicles cannot get fuel alerts: {{list}}. Set them in Manage › Vehicle, or uncheck them.',
     editExisting: 'Edit the existing configuration',
     uncheck: 'Uncheck them under Vehicles, or edit their existing configuration from the list.',
     couldNotSaveA: 'Could not save ',

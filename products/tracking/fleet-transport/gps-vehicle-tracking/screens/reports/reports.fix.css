@@ -496,3 +496,13 @@
   right: auto;
   left: 12px;
 }
+/* From / To time conditions (14 Dec 2026): hour, minute (and AM / PM in 12-hour) side by side in the field */
+.st-reports .gp-rpt__time {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.st-reports .gp-rpt__time > * {
+  flex: 1 1 0;
+  min-width: 0;
+}

@@ -21,7 +21,7 @@ import {
   periods,
   STRIPE,
   T,
-  ftCol,
+  msCol,
   fmt,
   gr,
   grPair,
@@ -480,7 +480,7 @@ export interface Bar {
 export type TipAt = { el: HTMLElement; html: ReactNode } | null;
 /** The design's rich chart tooltip (`.dft-ctip`): on the page body, centred over the bar, below it
  *  when there is no room above, hidden on scroll. */
-export function CTip({ at }: { at: TipAt }) {
+export function CTip({ at, className }: { at: TipAt; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const arrow = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -502,7 +502,7 @@ export function CTip({ at }: { at: TipAt }) {
   }, [at]);
   if (!at) return null;
   return createPortal(
-    <div ref={box} className="dft-ctip" role="tooltip">
+    <div ref={box} className={className ? 'dft-ctip ' + className : 'dft-ctip'} role="tooltip">
       {at.html}
       <span ref={arrow} className="ctar" />
     </div>,
@@ -1008,7 +1008,7 @@ export function FtLegend({
           <span className="lsn">{l}</span>
           {parts.map(([t, v]) => (
             <span key={t} className="lsi">
-              <span className="lsd" style={{ background: gr(ftCol(m, t)) }} />
+              <span className="lsd" style={{ background: gr(msCol(m, t)) }} />
               {fv(t)}
               <b>{fmtV ? fmtV(v) : fmt(r1(v)) + ' ' + uL()}</b>
             </span>

@@ -4,6 +4,7 @@
 // severities from the company's alert_configs where one matches. The alerts themselves and the
 // vehicles' live status are the original's demo generator applied to those vehicles (no table
 // yet), labelled "Demo data" (root CLAUDE.md §8).
+import { clearAlertsSearch, peekAlertsSearch } from '../shared/alertsSearch';
 import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
 import { useAlertConfigs, useGeofences, useOperators, useVehicleDetails } from '@iotify/data';
@@ -203,7 +204,9 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   const configs = useAlertConfigs({ company_id: Number(companyId) });
   const fences = useGeofences({ company_id: Number(companyId) });
   const [filter, setFilter] = useState<AlertFilter>(DEFAULT_FILTER);
-  const [query, setQuery] = useState('');
+  // A search handed over by another page (Grid View's Fuel Details › Alerts › View all, 14 Dec 2026)
+  const [query, setQuery] = useState(peekAlertsSearch);
+  useEffect(() => clearAlertsSearch(), []);
   const [picked, setPicked] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // 9 Dec 2026 (Heeba): the list is paged with the Manage table's pager; a new search, filter or

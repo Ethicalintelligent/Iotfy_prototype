@@ -79,11 +79,14 @@ export interface Formats {
 export function formats(assetLabel: string, h24: boolean): Formats {
   // Dates "3 Dec 2026" (the one date look, 9 Dec 2026; ZONE is the company zone of shared/time.ts).
   const dayFmt = { format: (d: Date) => fmtDate(d) };
-  const timeFmt = new Intl.DateTimeFormat(h24 ? 'en-GB' : 'en-US', {
+  // 14 Dec 2026 (the developer's rule for every report): 24-hour "HH:mm:ss" by default, 12-hour
+  // "hh:mm:ss AM/PM" when picked in Report Filters; grid, search, column filters, CSV and Print all use it.
+  const timeFmt = new Intl.DateTimeFormat('en-US', {
     timeZone: ZONE,
     hour: '2-digit',
     minute: '2-digit',
-    hour12: !h24,
+    second: '2-digit',
+    hourCycle: h24 ? 'h23' : 'h12',
   });
   const ar = activeLanguage() === 'ar';
   // Arabic: the same clock with ص / م for AM / PM.

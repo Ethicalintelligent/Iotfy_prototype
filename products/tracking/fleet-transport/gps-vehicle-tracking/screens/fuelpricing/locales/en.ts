@@ -1,6 +1,7 @@
 // Manage › Fuel Pricing texts (namespace 'vts-fuelpricing').
 export const en = {
-  country: 'Saudi Arabia',
+  // The company's country (core.company.country_code, shared/fuelMarket.ts).
+  country: { SA: 'Saudi Arabia', IN: 'India' },
   col: {
     no: 'No.',
     country: 'Country',
@@ -11,7 +12,7 @@ export const en = {
   },
   plural: 'fuel prices',
   search: 'Search region or price...',
-  note: "Saudi Arabia only · average price per litre by region. A vehicle's own price in Manage › Vehicle overrides these.",
+  note: "{{country}} only · average price per litre by region. A vehicle's own price in Manage › Vehicle overrides these.",
   add: 'Add Fuel Price',
   viewTitle: 'View fuel price',
   empty: 'No fuel prices are set yet.',
@@ -25,7 +26,7 @@ export const en = {
     regionTaken: 'This region already has a price.',
     rate: 'Enter the price per litre.',
     rateZero: 'Price must be more than 0.',
-    rateHigh: 'Price looks too high (max SAR 20 / L).',
+    rateHigh: 'Price looks too high (max {{max}} / L).',
     from: 'Select the date this price starts.',
   },
   added: 'Fuel price added for {{region}}',
@@ -37,12 +38,11 @@ export const en = {
   field: {
     country: 'Country',
     region: 'Region',
-    fuelType: 'Fuel Type',
-    price: 'Price per Litre (SAR)',
+    price: 'Price per Litre ({{cur}})',
     from: 'Effective From',
     notes: 'Notes',
   },
   regionPh: 'Region',
-  pricePh: 'e.g. 1.66',
+  pricePh: 'e.g. {{v}}',
   optional: 'Optional',
 };

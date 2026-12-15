@@ -14,6 +14,8 @@ export interface Column {
   render?: (row: Row) => ReactNode;
   strong?: boolean;
   sub?: string;
+  /** Shows a time of day (the report then offers the 12-hour / 24-hour choice). */
+  time?: boolean;
 }
 
 export interface Sort {
