@@ -297,7 +297,7 @@
 .pp-scrim .pp-body{overflow:visible!important}
 .pp-scrim.pp--report .pp-body{overflow:auto!important;padding-top:6px!important;padding-bottom:16px!important}
 /* Fuel Details: its sections are taller than the popup, so its body scrolls (as Vehicle Details) */
-.pp-scrim.pp--fuel .pp-body{overflow:auto!important;position:relative;padding-bottom:12px!important}
+.pp-scrim:is(.pp--fuel,.pp--temp) .pp-body{overflow:auto!important;position:relative;padding-bottom:12px!important}
 .pp-scrim .pp-body > .pp-card,.pp-scrim .pp-im3 > .pp-card,.pp-scrim .pp-sgrid > .pp-card,.pp-scrim .pp-out .pp-card,.pp-scrim .pp-kpi,.pp-scrim .pp-rhead{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 .pp-scrim .pp-vgreen{box-shadow:0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 .pp-scrim .pp-imp{box-shadow:inset 0 0 0 1px #F5B5B5,0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
@@ -389,14 +389,14 @@
 .pp-tsh,.pp-tsh *{text-shadow:0 1px 2px rgba(1,21,44,.32)}
 .pp-tsh svg,.pp-tsh svg *{text-shadow:none}
 /* Vehicle Details: info, map and alerts fill the visible popup height (no cropping on open) */
-.pp-scrim:is(.pp--details,.pp--fuel) .dt-top{height:calc(100% - 16px);min-height:0}
-.pp-scrim:is(.pp--details,.pp--fuel) .dt-top > .pp-card{min-height:0;overflow:auto!important;scrollbar-width:thin}
-.pp-scrim:is(.pp--details,.pp--fuel) .dt-top .pp-map{min-height:0!important;flex:1 1 auto}
+.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top{height:calc(100% - 16px);min-height:0}
+.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > .pp-card{min-height:0;overflow:auto!important;scrollbar-width:thin}
+.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top .pp-map{min-height:0!important;flex:1 1 auto}
 .pp-scrim.pp--details .dt-tiles{grid-template-columns:1fr}
 /* the Vehicle Info card sets the row height; map and alerts are cropped to it */
-.pp-scrim:is(.pp--details,.pp--fuel) .dt-top{height:auto!important;max-height:none!important}
-.pp-scrim:is(.pp--details,.pp--fuel) .dt-top > .pp-card:first-child{height:auto!important;overflow:visible!important}
-.pp-scrim:is(.pp--details,.pp--fuel) .dt-top > .pp-card:not(:first-child){height:0;min-height:100%}
+.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top{height:auto!important;max-height:none!important}
+.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > .pp-card:first-child{height:auto!important;overflow:visible!important}
+.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > .pp-card:not(:first-child){height:0;min-height:100%}
 .st-dash.pp-dash{margin-top:10px!important}
 /* Grid View popups: 10px around and between sections, all popups */
 .pp-scrim .pp-body,.pp-scrim.pp--details .pp-body,.pp-scrim.pp--report .pp-body,.pp-scrim.pp--nearby .pp-body,.pp-scrim.pp--immob .pp-body,.pp-scrim.pp--settings .pp-body,.pp-scrim.pp--live .pp-body{padding:10px!important}
@@ -416,9 +416,9 @@
 .pp-ctile.red{background:linear-gradient(135deg,#FF3B3B 0%,#E0161B 100%)}
 .pp-vred .pp-row svg{color:var(--stx-fg-c8101a, #C8101A)}
 /* Vehicle Details and Immobilizer: 6px between the map and its section */
-.pp-scrim:is(.pp--details,.pp--immob,.pp--fuel) .pp-card:has(> .pp-map){padding:12px 8px 8px!important}
-.pp-scrim:is(.pp--details,.pp--immob,.pp--fuel) .pp-card:has(> .pp-map) > .pp-ch{padding-left:4px!important;padding-right:4px!important}
-.pp-scrim:is(.pp--details,.pp--immob,.pp--fuel) .pp-card:has(> .pp-map) > .pp-ch{margin-bottom:8px!important}
+.pp-scrim:is(.pp--details,.pp--immob,.pp--fuel,.pp--temp) .pp-card:has(> .pp-map){padding:12px 8px 8px!important}
+.pp-scrim:is(.pp--details,.pp--immob,.pp--fuel,.pp--temp) .pp-card:has(> .pp-map) > .pp-ch{padding-left:4px!important;padding-right:4px!important}
+.pp-scrim:is(.pp--details,.pp--immob,.pp--fuel,.pp--temp) .pp-card:has(> .pp-map) > .pp-ch{margin-bottom:8px!important}
 /* Immobilizer popup: red gradient header icon (destructive action) */
 .pp-scrim.pp--immob .pp-head .nb-htile{background:linear-gradient(135deg,#FF3B3B 0%,#C8101A 100%)!important;color:#fff!important;box-shadow:0 2px 6px rgba(224,22,27,.3)!important}
 /* all popups: no extra space between the header and the first sections */

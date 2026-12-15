@@ -10,6 +10,7 @@ export const ar: Translation<typeof en> = {
     aria: 'عرض لوحة المعلومات',
     overview: 'نظرة عامة',
     fuel: 'الوقود',
+    temp: 'الحرارة',
     overviewNote: 'حالة الأسطول ونشاطه · اليوم، {{d}}',
   },
   ticker: {
@@ -19,6 +20,12 @@ export const ar: Translation<typeof en> = {
     fuelFilling: 'تعبئة الوقود',
     lowFuel: 'انخفاض الوقود',
     fuelSensorOffline: 'حساس الوقود غير متصل',
+    highTemp: 'حرارة مرتفعة',
+    lowTemp: 'حرارة منخفضة',
+    coolingOff: 'التبريد متوقف',
+    highHum: 'رطوبة مرتفعة',
+    lowHum: 'رطوبة منخفضة',
+    tempOffline: 'مستشعر الحرارة غير متصل',
   },
   period: {
     live: 'مباشر',

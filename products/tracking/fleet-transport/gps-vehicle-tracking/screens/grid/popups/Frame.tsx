@@ -28,6 +28,7 @@ import '../dropdown.css';
 export type PopupKind =
   | 'details'
   | 'fuel'
+  | 'temp'
   | 'live'
   | 'history'
   | 'nearby'
@@ -39,6 +40,7 @@ export type PopupKind =
 export const NAV: [PopupKind, string][] = [
   ['details', 'Vehicle details'],
   ['fuel', 'Fuel details'],
+  ['temp', 'Temperature details'],
   ['live', 'Live monitor'],
   ['history', 'Track history'],
   ['nearby', 'Nearby vehicles'],
@@ -54,6 +56,7 @@ export function ActionIcon({ kind, size = 15 }: { kind: PopupKind; size?: number
   if (kind === 'nearby') return <IcoNearby size={size} tone="dark" />;
   if (kind === 'history') return <I d={IC.history} size={size} />;
   if (kind === 'fuel') return <Icon name="fuel" size={size} />;
+  if (kind === 'temp') return <Icon name="temp" size={size} />;
   const name = ({ live: 'live', report: 'report', immob: 'immob', settings: 'settings' } as const)[
     kind
   ];
