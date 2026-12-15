@@ -1533,7 +1533,7 @@ body:has(.st-tickets .tr) .ui-ph__sep {
 /* 14 Dec 2026, Heeba: the quick filters take Grid View's status pill look (StatusPills, IT-0053): 26px,
    8px corners, white with a grey ring, a coloured dot, the label and a round count; the selected one is
    the status gradient with white text, a white dot and a see-through count. Colours are the ticket
-   status pills' (Open blue, In progress teal, On hold amber, Resolved green; All slate). They stay on
+   status pills' (Open blue, In progress cyan (15 Dec 2026), On hold amber, Resolved green; All slate). They stay on
    the heading line, before View all tickets (the line scrolls sideways if it ever runs out of room). */
 .st-tickets .sc-qf {
   gap: 6px;
@@ -1556,7 +1556,7 @@ body:has(.st-tickets .tr) .ui-ph__sep {
   line-height: 1;
 }
 .st-tickets .sc-qf__btn.tone-open { --qf-dot: #0363ff; --qf-fg: var(--stx-fg-0363ff, #0363ff); --qf-grad: linear-gradient(90deg, #0363ff 0%, #5b9bff 100%); --qf-ring: #8bb8ff; }
-.st-tickets .sc-qf__btn.tone-in-progress { --qf-dot: #0a6e86; --qf-fg: var(--stx-fg-0a6e86, #0a6e86); --qf-grad: linear-gradient(90deg, #0a6e86 0%, #14a9c4 100%); --qf-ring: #7fd3e3; }
+.st-tickets .sc-qf__btn.tone-in-progress { --qf-dot: #07b1b4; --qf-fg: #079c9f; --qf-grad: linear-gradient(90deg, #2b98a5 0%, #86d0d6 100%); --qf-ring: #b4e4e6; }
 .st-tickets .sc-qf__btn.tone-on-hold { --qf-dot: #d9a300; --qf-fg: var(--stx-fg-b26a00, #b26a00); --qf-grad: linear-gradient(90deg, #d9a300 0%, #ffd43b 100%); --qf-ring: #ffe066; }
 .st-tickets .sc-qf__btn.tone-resolved { --qf-dot: #009863; --qf-fg: var(--stx-fg-009863, #009863); --qf-grad: linear-gradient(90deg, #009863 0%, #34c38f 100%); --qf-ring: #6fdbb0; }
 .st-tickets .sc-qf__btn:hover {
@@ -2020,18 +2020,6 @@ body:has(.st-tickets .tr) .ui-ph__sep {
 }
 .st-tickets .lc-msgs { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .st-tickets .lc-empty { padding: 24px 16px; text-align: center; font-size: 12px; color: var(--stx-fg-748093, #748093); }
-  width: 100%;
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px;
-  border: 0; border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
-  background: var(--stx-bg-ffffff, #fff);
-  color: inherit; text-align: start; cursor: pointer;
-}
-  width: 30px; height: 30px; flex: none; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 700; color: #0e7f5e;
-  background: color-mix(in srgb, var(--brand-mint, #03ad86) 22%, var(--surface, #fff));
-}
 .st-tickets .lc-msg { max-width: 82%; align-self: flex-start; display: flex; flex-direction: column; gap: 3px; }
 .st-tickets .lc-msg.is-mine { align-self: flex-end; align-items: flex-end; }
 .st-tickets .lc-msg__who { font-size: 11px; font-weight: 600; color: var(--stx-fg-3d4a5c, #3d4a5c); }
@@ -2082,3 +2070,1032 @@ body:has(.st-tickets .tr) .ui-ph__sep {
 .st-tickets .lc-send:disabled { opacity: 0.5; cursor: default; }
 .st-tickets .lc-ro { flex: none; padding: 10px 12px; font-size: 11.5px; color: var(--stx-fg-748093, #748093); border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
 [dir='rtl'] .st-tickets .lc-send svg, [dir='rtl'] .st-tickets .lc-hbtn svg { transform: scaleX(-1); }
+/* 15 Dec 2026, Heeba: the header buttons' rings and glow were cut: the page stylesheet clips
+   .st-tickets sideways (overflow-x: clip); the header strip must not clip. */
+.st-tickets.sc-hdr {
+  overflow: visible;
+}
+/* 15 Dec 2026, Heeba: "Support Tickets" on one line: the heading never wraps; the filters and the gaps a
+   little tighter so everything still fits at 1280px. */
+.st-tickets .sc-side .sc-card__head {
+  gap: 8px;
+}
+.st-tickets .sc-side .sc-card__head h2 {
+  flex: none;
+  white-space: nowrap;
+}
+.st-tickets .sc-side .sc-qf {
+  gap: 3px;
+}
+.st-tickets .sc-side .sc-qf__btn {
+  padding: 0 3px 0 6px;
+}
+/* 15 Dec 2026, Heeba: Create ticket was crowded against the language button: 10px of room after it. */
+.st-tickets.sc-hdr {
+  margin-inline-end: 10px;
+}
+
+/* Email Support window (15 Dec 2026, Heeba): Live Chat's frame (.lc) with Compose / Sent tabs. */
+.st-tickets .lc.em { width: 380px; height: min(560px, calc(100vh - 110px)); }
+.st-tickets .lc.em.is-min { height: auto; width: 280px; }
+.st-tickets .lc.em input, .st-tickets .lc.em textarea { font-family: inherit; }
+.st-tickets .em-tabs {
+  flex: none; display: flex; gap: 4px; padding: 8px 12px 0;
+  border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .em-tabs button {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px 8px; border: 0; background: none; cursor: pointer;
+  font-size: 12px; font-weight: 600; color: var(--stx-fg-748093, #748093);
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.st-tickets .em-tabs button.is-on { color: #0e7f5e; border-bottom-color: #03ad86; }
+.st-tickets .em-tabs em {
+  font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700;
+  color: #0e7f5e; background: color-mix(in srgb, var(--brand-mint, #03ad86) 18%, var(--surface, #fff));
+}
+.st-tickets .em-ok {
+  flex: none; padding: 6px 12px; font-size: 11.5px; color: #0e7f5e;
+  background: color-mix(in srgb, var(--brand-mint, #03ad86) 12%, var(--surface, #fff));
+}
+.st-tickets .em-form {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+}
+.st-tickets .em-line { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
+.st-tickets .em-line > span:first-child { width: 40px; flex: none; color: var(--stx-fg-748093, #748093); font-weight: 600; }
+.st-tickets .em-chip {
+  padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: #0e7f5e;
+  background: color-mix(in srgb, var(--brand-mint, #03ad86) 16%, var(--surface, #fff));
+}
+.st-tickets .em-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--stx-fg-3d4a5c, #3d4a5c); }
+.st-tickets .em-field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--stx-fg-3d4a5c, #3d4a5c); }
+.st-tickets .em-field i { font-style: normal; color: #f90507; }
+.st-tickets .em-field input, .st-tickets .em-field textarea {
+  box-sizing: border-box; width: 100%;
+  padding: 7px 10px; border: 1px solid var(--stx-ln-dfe3e8, #dfe3e8); border-radius: 8px;
+  font-size: 12.5px; font-weight: 400; color: var(--stx-fg-011d32, #011d32);
+  background: var(--stx-bg-ffffff, #fff); outline: none;
+}
+.st-tickets .em-field input { height: 32px; }
+.st-tickets .em-field--grow { flex: 1; min-height: 120px; }
+.st-tickets .em-field--grow textarea { flex: 1; min-height: 100px; resize: none; line-height: 1.45; }
+.st-tickets .em-field input:focus, .st-tickets .em-field textarea:focus { border-color: #03ad86; }
+.st-tickets .em-files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.st-tickets .em-files small { font-size: 11px; color: var(--stx-fg-748093, #748093); }
+.st-tickets .em-attach {
+  height: 26px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px;
+  border: 0; border-radius: 7px; cursor: pointer; font-size: 11.5px; font-weight: 600; color: #0e7f5e;
+  background: color-mix(in srgb, var(--brand-mint, #03ad86) 16%, var(--surface, #fff));
+}
+.st-tickets .em-attach:disabled { opacity: 0.5; cursor: default; }
+.st-tickets .em-pill {
+  max-width: 150px; height: 24px; display: inline-flex; align-items: center; gap: 4px; padding: 0 4px 0 8px;
+  border-radius: 999px; font-size: 11px; background: var(--stx-bg-f5f7f9, #f5f7f9);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .em-pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tickets .em-pill button {
+  width: 16px; height: 16px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--stx-fg-3d4a5c, #3d4a5c); background: none;
+}
+.st-tickets .em-pill button:hover { background: var(--stx-bg-e9ecef, #e9ecef); }
+.st-tickets .em-foot {
+  flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 8px 12px;
+  border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .em-reset {
+  height: 32px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer;
+  font-size: 12px; font-weight: 600; color: var(--stx-fg-3d4a5c, #3d4a5c);
+  background: var(--stx-bg-f5f7f9, #f5f7f9);
+}
+.st-tickets .em-send {
+  height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px;
+  border: 0; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; color: #fff;
+  background: linear-gradient(90deg, #009863, #005965); box-shadow: 0 0 0 1.5px #03ad86;
+}
+.st-tickets .em-reset:disabled, .st-tickets .em-send:disabled { opacity: 0.5; cursor: default; }
+.st-tickets .em-list {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px; background: var(--stx-bg-f9f9fb, #f9f9fb);
+}
+.st-tickets .em-item {
+  border-radius: 10px; background: var(--stx-bg-ffffff, #fff);
+  box-shadow: 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .em-item.is-open { box-shadow: 0 0 0 1.5px #03ad86; }
+.st-tickets .em-item__head {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px;
+  padding: 9px 11px; border: 0; background: none; cursor: pointer; text-align: start; color: inherit;
+}
+.st-tickets .em-item__subj { font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tickets .em-item__meta { grid-column: 1 / -1; font-size: 10.5px; color: var(--stx-fg-748093, #748093); }
+.st-tickets .em-item__peek {
+  grid-column: 1 / -1; font-size: 11.5px; color: var(--stx-fg-3d4a5c, #3d4a5c);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.st-tickets .em-st {
+  align-self: start; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  color: #0363ff; background: var(--stx-bg-e8f0ff, #e8f0ff);
+}
+.st-tickets .em-st.is-read { color: #0e7f5e; background: color-mix(in srgb, var(--brand-mint, #03ad86) 16%, var(--surface, #fff)); }
+.st-tickets .em-item__body {
+  padding: 0 11px 10px; display: flex; flex-direction: column; gap: 6px;
+  font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.st-tickets .em-file {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px;
+  font-size: 11.5px; color: inherit; text-decoration: none; white-space: nowrap;
+  background: var(--stx-bg-f5f7f9, #f5f7f9);
+}
+.st-tickets .em-file span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.st-tickets .em-file small { color: var(--stx-fg-748093, #748093); }
+
+/* Support Tickets card: status dropdown (15 Dec 2026, Heeba) in place of the pill row. */
+.st-tickets .sc-side .sc-card__head .sc-qf-dd { width: 168px; margin-inline-end: auto; }
+.st-tickets .sc-qf-dd .tr-dd__opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.st-tickets .sc-qf-dd .tr-dd__opt small {
+  min-width: 20px; height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700; color: var(--stx-fg-3d4a5c, #3d4a5c); background: var(--stx-bg-f2f4f6, #f2f4f6);
+}
+.st-tickets .sc-qf-dd .tr-dd__opt.is-on small { color: #0e7f5e; background: color-mix(in srgb, var(--brand-mint, #03ad86) 18%, var(--surface, #fff)); }
+
+/* Ticket bar inside the Support Tickets card head (15 Dec 2026, Heeba): no card of its own, fills the
+   head after the title; the filter pop-up opens under the head on the right. */
+.st-tickets .sc-side .sc-card__head { gap: 10px; }
+.st-tickets .tr-bar.tr-bar--inline {
+  flex: 1 1 auto; min-width: 0; min-height: 0; padding: 0;
+  flex-wrap: nowrap; background: none; box-shadow: none; z-index: 5;
+}
+.st-tickets .tr-bar--inline .tr-bar__left { gap: 8px; flex-shrink: 1; min-width: 0; }
+.st-tickets .tr-bar--inline .tr-bar__right { gap: 8px; min-width: 0; }
+.st-tickets .tr-bar--inline .tr-bar__tools { gap: 6px; min-width: 0; }
+.st-tickets .tr-bar--inline .tr-search { flex: 1 1 200px; min-width: 120px; width: auto; }
+.st-tickets .tr-bar--inline .tr-dd--scope { width: 138px; }
+.st-tickets .tr-bar--inline .sc-qf-dd { width: 150px; margin-inline-end: 0; }
+.st-tickets .sc-side > .tr-filter { margin-top: 0; }
+/* The card title stays for screen readers only: the scope dropdown names the list and the head needs the room. */
+.st-tickets .sc-card__head h2.sc-vh {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.st-tickets .tr-bar--inline .tr-dd--scope { width: 132px; }
+.st-tickets .tr-bar--inline .tr-dd--scope.sc-qf-dd { width: 128px; }
+.st-tickets .tr-bar--inline .tr-search { flex: 1 1 180px; min-width: 110px; }
+.st-tickets .tr-bar--inline .tr-dd--scope:not(.sc-qf-dd) { width: 146px; }
+.st-tickets .tr-bar--inline .tr-search { min-width: 100px; }
+/* the filter pop-up floats under the head without moving the table */
+.st-tickets .sc-card.sc-side { position: relative; }
+.st-tickets .sc-side > .tr-filter { position: absolute; top: 40px; inset-inline-end: 14px; width: 0; height: 0; margin: 0; }
+.st-tickets .tr-bar--inline .tr-bar__left { flex-shrink: 0; }
+.st-tickets .tr-bar--inline .tr-bar__right { flex: 1 1 0; min-width: 0; }
+.st-tickets .tr-bar--inline .tr-search { flex: 1 1 auto; min-width: 0; max-width: 260px; }
+[dir='rtl'] .st-tickets .sc-side > .tr-filter .tr-filter__box { right: auto; left: 0; }
+
+/* Live Chat and Email Support as right-hand application drawers (15 Dec 2026, Heeba): full height,
+   the page's drawer look (scrim, glass panel, header with a gradient icon tile); Esc or the scrim closes. */
+.st-tickets .lc-scrim { z-index: 1000; }
+.st-tickets .lc.lc--drawer {
+  inset-inline-end: 0;
+  top: 0;
+  bottom: 0;
+  width: 440px;
+  height: auto;
+  max-width: 100vw;
+  border-radius: 0;
+  z-index: 1001;
+  background: var(--stx-bg-ffffffb8, rgba(255, 255, 255, 0.92));
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.25);
+  animation: lc-drawer-in 0.22s ease-out;
+}
+.st-tickets .lc.lc--drawer.em { width: 480px; height: auto; }
+@keyframes lc-drawer-in { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+[dir='rtl'] .st-tickets .lc.lc--drawer { animation-name: lc-drawer-in-rtl; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.25); }
+@keyframes lc-drawer-in-rtl { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.st-tickets .lc--drawer .lc-head {
+  min-height: 56px;
+  padding: 10px 12px 10px 14px;
+  gap: 10px;
+  background: var(--stx-bg-ffffff66, rgba(255, 255, 255, 0.4));
+  border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .lc--drawer .lc-tile { width: 36px; height: 36px; border-radius: 10px; }
+.st-tickets .lc--drawer .lc-tile svg { width: 17px; height: 17px; }
+.st-tickets .lc--drawer .lc-titles > div:first-child { font-size: 16px; }
+.st-tickets .lc--drawer .lc-titles > div:last-child { font-size: 11.5px; }
+.st-tickets .lc--drawer .lc-hbtn { width: 28px; height: 28px; border-radius: 8px; }
+@media (max-width: 640px) {
+  .st-tickets .lc.lc--drawer, .st-tickets .lc.lc--drawer.em { width: 100vw; }
+}
+
+/* Email Support drawer as an activity feed (15 Dec 2026, Heeba's reference): writing box on top, then a
+   timeline of sent emails and attached files. */
+.st-tickets .lc.lc--drawer.em { width: 560px; }
+.st-tickets .ef { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.st-tickets .ef-compose { display: flex; gap: 10px; align-items: flex-start; }
+.st-tickets .ef-av {
+  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #0e7f5e;
+  background: color-mix(in srgb, var(--brand-mint, #03ad86) 20%, var(--surface, #fff));
+}
+.st-tickets .ef-box {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  border-radius: 10px; background: var(--stx-bg-ffffff, #fff);
+  box-shadow: 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-tickets .ef-box:focus-within { box-shadow: 0 0 0 1.5px #03ad86; }
+.st-tickets .ef-to { display: flex; align-items: center; gap: 6px; padding: 8px 12px 0; font-size: 11.5px; color: var(--stx-fg-748093, #748093); }
+.st-tickets .ef-to b { font-weight: 600; color: #0e7f5e; }
+.st-tickets .ef-subj {
+  margin: 4px 12px 0; height: 30px; padding: 0; border: 0; border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+  font-size: 13px; font-weight: 600; color: var(--stx-fg-011d32, #011d32); background: none; outline: none;
+}
+.st-tickets .ef-tools { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
+.st-tickets .ef-tools button {
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--stx-fg-3d4a5c, #3d4a5c); background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-tickets .ef-tools button:hover { background: var(--stx-bg-f5f7f9, #f5f7f9); }
+.st-tickets .ef-sep { width: 1px; height: 16px; margin: 0 3px; background: var(--stx-ln-e3e6ea, #e3e6ea); }
+.st-tickets .ef-box textarea {
+  min-height: 84px; resize: vertical; padding: 10px 12px; border: 0; outline: none;
+  font-family: inherit; font-size: 12.5px; line-height: 1.5; color: var(--stx-fg-011d32, #011d32); background: none;
+}
+.st-tickets .ef-files { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
+.st-tickets .ef-foot { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
+.st-tickets .ef-foot small { flex: 1; min-width: 0; font-size: 10.5px; color: var(--stx-fg-748093, #748093); }
+.st-tickets .ef-attach {
+  width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #0e7f5e; background: color-mix(in srgb, var(--brand-mint, #03ad86) 16%, var(--surface, #fff));
+}
+.st-tickets .ef-attach:disabled { opacity: 0.5; cursor: default; }
+.st-tickets .ef .em-send { height: 30px; }
+.st-tickets .ef-note { border-radius: 8px; }
+.st-tickets .ef-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.st-tickets .ef-item { position: relative; display: flex; gap: 10px; padding-bottom: 14px; }
+.st-tickets .ef-item::before {
+  content: ''; position: absolute; inset-inline-start: 14px; top: 30px; bottom: 0; width: 1px;
+  background: var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-tickets .ef-item:last-child::before { display: none; }
+.st-tickets .ef-ic {
+  width: 28px; height: 28px; flex: none; border-radius: 8px; margin-inline-start: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.st-tickets .ef-ic.is-mail { color: #b7791f; background: #fff3d6; }
+.st-tickets .ef-ic.is-file { color: var(--stx-fg-3d4a5c, #3d4a5c); background: var(--stx-bg-eef1f5, #eef1f5); }
+.st-tickets .ef-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
+.st-tickets .ef-what { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--stx-fg-3d4a5c, #3d4a5c); }
+.st-tickets .ef-what b { color: var(--stx-fg-011d32, #011d32); font-weight: 700; }
+.st-tickets .ef-what .em-st { margin-inline-start: auto; }
+.st-tickets .ef-sub { font-size: 11.5px; color: var(--stx-fg-748093, #748093); overflow-wrap: anywhere; }
+.st-tickets .ef-sub:first-of-type { color: var(--stx-fg-3d4a5c, #3d4a5c); }
+.st-tickets .ef-body {
+  margin-top: 6px; padding: 10px 12px; border-radius: 8px; max-height: 240px; overflow-y: auto;
+  font-size: 12.5px; line-height: 1.55; color: var(--stx-fg-011d32, #011d32); overflow-wrap: anywhere;
+  background: var(--stx-bg-f5f7f9, #f5f7f9); box-shadow: inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .ef-body p, .st-tickets .ef-body ul, .st-tickets .ef-body ol, .st-tickets .ef-body blockquote { margin: 0 0 6px; }
+.st-tickets .ef-body > :last-child { margin-bottom: 0; }
+.st-tickets .ef-body ul, .st-tickets .ef-body ol { padding-inline-start: 18px; }
+.st-tickets .ef-body blockquote { padding-inline-start: 10px; border-inline-start: 3px solid var(--stx-ln-d7d8db, #d7d8db); color: var(--stx-fg-3d4a5c, #3d4a5c); }
+.st-tickets .ef-body a, .st-tickets .ef-file { color: #0e7f5e; text-decoration: underline; }
+.st-tickets .ef-file { font-size: 11.5px; overflow-wrap: anywhere; }
+.st-tickets .ef-time { margin-top: 4px; font-size: 10.5px; color: var(--stx-fg-748093, #748093); font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+@media (max-width: 640px) { .st-tickets .lc.lc--drawer.em { width: 100vw; } }
+
+/* One size for Call, Live Chat, Email Support and Create Support Ticket (15 Dec 2026, Heeba): the same
+   full-height right-hand drawer, 640px wide (full width on phones), the same 56px header with a 36px
+   gradient icon tile, 16px title, 11.5px subtitle and 28px close button. */
+.st-tickets .tr-drawer:not(.tr-tkdrawer),
+.st-tickets .lc.lc--drawer,
+.st-tickets .lc.lc--drawer.em,
+.st-tickets .sc-dlg.sc-dlg--drawer {
+  width: 640px;
+  max-width: 100vw;
+}
+/* Call: from a centred box to the drawer */
+.st-tickets .sc-dlg.sc-dlg--drawer {
+  left: auto;
+  inset-inline-end: 0;
+  top: 0;
+  bottom: 0;
+  transform: none;
+  border-radius: 0;
+  padding: 0;
+  gap: 0;
+  background: var(--stx-bg-ffffffb8, rgba(255, 255, 255, 0.92));
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.25);
+  animation: lc-drawer-in 0.22s ease-out;
+}
+[dir='rtl'] .st-tickets .sc-dlg.sc-dlg--drawer { animation-name: lc-drawer-in-rtl; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.25); }
+.st-tickets .sc-dlg--drawer > :not(.sc-dlg__head):not(.sc-dlg__foot) { margin: 16px 16px 0; }
+.st-tickets .sc-dlg--drawer .sc-dlg__foot {
+  margin-top: auto;
+  padding: 10px 16px;
+  border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+  background: var(--stx-bg-ffffffdb, rgba(255, 255, 255, 0.86));
+}
+/* the shared header */
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__head,
+.st-tickets .lc--drawer .lc-head,
+.st-tickets .sc-dlg--drawer .sc-dlg__head {
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 10px 12px 10px 16px;
+  gap: 10px;
+  border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+  background: var(--stx-bg-ffffff66, rgba(255, 255, 255, 0.4));
+}
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__icon,
+.st-tickets .lc--drawer .lc-tile,
+.st-tickets .sc-dlg--drawer .sc-dlg__head .sc-tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__icon svg,
+.st-tickets .lc--drawer .lc-tile svg,
+.st-tickets .sc-dlg--drawer .sc-dlg__head .sc-tile svg { width: 17px; height: 17px; }
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__title,
+.st-tickets .lc--drawer .lc-titles > div:first-child,
+.st-tickets .sc-dlg--drawer .sc-dlg__titles > div:first-child { font-size: 16px; font-weight: 700; line-height: 1.25; }
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__sub,
+.st-tickets .lc--drawer .lc-titles > div:last-child,
+.st-tickets .sc-dlg--drawer .sc-dlg__titles > div + div { font-size: 11.5px; font-weight: 500; color: var(--stx-fg-748093, #748093); }
+.st-tickets .sc-dlg--drawer .sc-dlg__titles { flex: 1; min-width: 0; }
+.st-tickets .sc-dlg--drawer .sc-dlg__head .sc-x { align-self: center; }
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__head .tr-x,
+.st-tickets .lc--drawer .lc-hbtn,
+.st-tickets .sc-dlg--drawer .sc-dlg__head .sc-x { width: 28px; height: 28px; border-radius: 8px; flex: none; }
+@media (max-width: 640px) {
+  .st-tickets .tr-drawer:not(.tr-tkdrawer),
+  .st-tickets .lc.lc--drawer,
+  .st-tickets .lc.lc--drawer.em,
+  .st-tickets .sc-dlg.sc-dlg--drawer { width: 100vw; }
+}
+[dir='rtl'] .st-tickets .tr-drawer:not(.tr-tkdrawer) { right: auto; left: 0; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.25); }
+/* Call Support: the number and hours from Settings (15 Dec 2026, Heeba) */
+.st-tickets .sc-dlg__row .sc-dlg__val { font-weight: 700; font-style: normal; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .sc-dlg__row a.sc-dlg__val { color: #0e7f5e; text-decoration: none; font-size: 15px; }
+.st-tickets .sc-dlg__row a.sc-dlg__val:hover { text-decoration: underline; }
+.st-tickets a.sc-primary { text-decoration: none; display: inline-flex; align-items: center; }
+.st-tickets .tr-sin-wrap > .tr-sin.tr-sin--text { padding-right: 10px; padding-inline: 10px; }
+/* Live Chat bubbles in the ticket conversation's look (15 Dec 2026, Heeba: the dark gradient was too
+   heavy): yours light mint with dark text, support's light grey; 10px corners; same text size. */
+.st-tickets .lc-msg .lc-bubble {
+  border-radius: 10px;
+  padding: 9px 13px;
+  font-size: 12.5px;
+  color: var(--stx-fg-011d32, #011d32);
+  background: var(--stx-bg-f7f8fa, #f7f8fa);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .lc-msg.is-mine .lc-bubble {
+  color: var(--stx-fg-011d32, #011d32);
+  background: var(--stx-bg-e7f8ef, #e7f8ef);
+  box-shadow: none;
+}
+.st-tickets .lc--drawer .lc-msgs { background: var(--stx-bg-ffffff, #fff); }
+/* Drawer footer buttons in the Manage popups' style (15 Dec 2026, Heeba): two equal halves, 34px,
+   bold 13px, 10px corners; the secondary white with a 1px line, the main one the brand gradient with
+   its ring and glow; footer 10px 12px. Call Support (and Create / Edit ticket, which share it). */
+.st-tickets .sc-dlg--drawer .sc-dlg__foot,
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__foot {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.st-tickets .sc-dlg--drawer .sc-dlg__foot > :is(.sc-ghost, .sc-primary),
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__foot > button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.st-tickets .sc-dlg--drawer .sc-dlg__foot > .sc-ghost {
+  color: var(--stx-fg-011d32, #011d32);
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-dde2e7, #dde2e7);
+}
+.st-tickets .sc-dlg--drawer .sc-dlg__foot > .sc-ghost:hover { background: var(--stx-bg-f5f7f9, #f5f7f9); }
+.st-tickets .sc-dlg--drawer .sc-dlg__foot > .sc-primary {
+  color: #fff;
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow: 0 0 0 1.5px #03ad86, 0 4px 14px rgba(0, 152, 99, 0.25);
+}
+.st-tickets .sc-dlg--drawer .sc-dlg__foot > .sc-primary:disabled {
+  opacity: 0.5;
+  box-shadow: 0 0 0 1.5px #03ad86;
+}
+.st-tickets .sc-dlg .sc-dlg__row.is-set > span.sc-dlg__val, .st-tickets .sc-dlg .sc-dlg__row.is-set > a.sc-dlg__val { font-style: normal; font-weight: 700; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .sc-dlg .sc-dlg__row.is-set > a.sc-dlg__val { color: #0e7f5e; }
+/* Reports / Settings inside the Support Tickets card, in place of the table (15 Dec 2026, Heeba):
+   the card's toolbar stays; its Reports / Settings buttons work as tabs; the view scrolls inside. */
+.st-tickets .sc-side > .sc-panel { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; }
+.st-tickets .sc-panel > .tr-panel { flex: 1 0 auto; min-height: 0; }
+.st-tickets .sc-panel #view-reports > .td-card,
+.st-tickets .sc-panel #view-settings .tr-set__form { box-shadow: none; }
+/* inside the card neither Reports nor Settings has its own outer frame (Heeba: Settings had one, Reports not) */
+.st-tickets .sc-panel .tr-set { box-shadow: none; border-radius: 0; background: none; min-height: 0; flex: 1 0 auto; }
+
+/* Call, Live Chat, Email Support and the help drawer in the Create Support Ticket drawer's frame
+   (15 Dec 2026, Heeba): same glass panel, header and footer; the content sits in white section cards
+   (Heeba: "give content white fill so it's visible"), Create / Edit ticket too. */
+/* cards: the Manage popups' glass card (Heeba, later the same day: "follow the Manage side popup"; replaces the white fill) */
+.st-tickets .tr-drawer .tr-sec {
+  background: var(--stx-bg-ffffff8c, rgba(255, 255, 255, 0.55));
+  box-shadow: 0 4px 18px rgba(1, 29, 50, 0.08), inset 0 0 0 1px var(--stx-ln-ffffffcc, rgba(255, 255, 255, 0.8));
+}
+.st-tickets .tr-drawer__body.ef { padding: 10px 12px; gap: 10px; }
+/* Live Chat: one card filling the drawer, messages scroll inside it, the message box at its bottom */
+.st-tickets .lc-drawer .tr-drawer__body { overflow: hidden; }
+.st-tickets .lc-drawer .lc-card { flex: 1 1 auto; min-height: 0; gap: 0; }
+.st-tickets .lc-drawer .lc-card .tr-sec__head { margin-bottom: 4px; }
+.st-tickets .lc-drawer .lc-msgs { flex: 1; min-height: 0; padding: 10px 2px; background: none; }
+.st-tickets .lc-drawer .lc-compose { padding: 10px 0 0; background: none; }
+.st-tickets .lc-drawer .lc-ro { padding: 10px 0 0; }
+.st-tickets .lc-drawer .lc-err { border-radius: 8px; }
+/* Help: a topic's heading opens that topic (All Help Topics) */
+.st-tickets .sc-helpdrawer .sc-drawer__group { gap: 8px; }
+.st-tickets button.tr-sec__head.sc-sec-link {
+  width: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--stx-ln-f2f4f6, #f2f4f6);
+  background: none; cursor: pointer; text-align: start; font-family: inherit;
+}
+.st-tickets button.sc-sec-link > span { flex: 1; min-width: 0; }
+.st-tickets button.sc-sec-link > svg:last-child { color: var(--stx-fg-748093, #748093); }
+.st-tickets button.sc-sec-link:hover > span { color: #0e7f5e; }
+[dir='rtl'] .st-tickets button.sc-sec-link > svg:last-child { transform: scaleX(-1); }
+.st-tickets .sc-helpfoot { align-items: center; }
+.st-tickets .sc-helpfoot > span { flex: 1 1 0; min-width: 0; font-size: 12px; font-weight: 600; color: var(--stx-fg-5b6676, #5b6676); }
+/* Call: the number and hours, then the note, inside the card */
+.st-tickets .sc-calldrawer .sc-dlg__rows { box-shadow: inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2); }
+/* footer buttons: links (Call now) look like the buttons */
+.st-tickets .tr-drawer:not(.tr-tkdrawer) .tr-drawer__foot > a.tr-btn {
+  flex: 1 1 0; min-width: 0; height: 34px; box-sizing: border-box; border-radius: 10px;
+  font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.st-tickets .sc-calldrawer .sc-dlg__row.is-set > span.sc-dlg__val { font-style: normal; font-weight: 700; color: var(--stx-fg-011d32, #011d32); }
+/* Bug (15 Dec 2026, Heeba): in the 640px drawer the Plate number list (272px, right-aligned) ran past the
+   drawer's left edge and was cut. Inside a form field it now opens from the field's start edge, at least
+   as wide as the field. */
+.st-tickets .tr-field .tr-ms__pop { right: auto; left: 0; min-width: 100%; }
+[dir='rtl'] .st-tickets .tr-field .tr-ms__pop { left: auto; right: 0; }
+.st-tickets .sc-calldrawer .sc-dlg__rows { background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef); }
+/* sent email text box: white fill (Heeba, 15 Dec 2026) */
+.st-tickets .em-drawer .ef-body { background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef); }
+/* Live Chat messages readable on the glass card (Heeba, 15 Dec 2026): the message area is white like the
+   fields, your bubbles a clearer mint with a thin green edge. */
+.st-tickets .lc-drawer .lc-msgs {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .lc-drawer .lc-msg.is-mine .lc-bubble {
+  background: var(--stx-bg-dff5ea, #dff5ea);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-b8e6d0, #b8e6d0);
+}
+.st-tickets .lc-drawer .lc-msg__meta { color: var(--stx-fg-5b6676, #5b6676); }
+/* Live Chat card spacing (Heeba, 15 Dec 2026: too much space above and below the white message area):
+   one even 8px gap between heading, messages and message box; no extra line or padding above the box. */
+.st-tickets .tr-drawer.lc-drawer .tr-sec.lc-card { gap: 8px; }
+.st-tickets .tr-drawer.lc-drawer .lc-card > .tr-sec__head { margin: 0; }
+.st-tickets .tr-drawer.lc-drawer .lc-card > .lc-compose,
+.st-tickets .tr-drawer.lc-drawer .lc-card > .lc-ro { padding: 0; border-top: 0; }
+/* Call Support note: its grey fill vanished on the glass card (Heeba, 15 Dec 2026): white with a 1px edge, like the rows above. */
+.st-tickets .sc-calldrawer .sc-dlg__note { background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef); }
+/* Message fields lower (Heeba, 15 Dec 2026): Live Chat one line (34px, as the Send button; grows up to 96px
+   while typing longer text is scrolled), Email and Create / Edit ticket message 56px. */
+.st-tickets .tr-drawer.lc-drawer .lc-compose { align-items: center; }
+.st-tickets .tr-drawer.lc-drawer .lc-compose textarea { height: 34px; min-height: 34px; padding: 7px 10px; line-height: 18px; }
+.st-tickets .tr-drawer .ef-box textarea { min-height: 56px; height: 56px; }
+.st-tickets .tr-drawer .tr-field textarea { height: 56px; }
+.st-tickets .tr-drawer .tr-field textarea.tr-input, .st-tickets .tr-drawer .tr-field > textarea, .st-tickets .tr-drawer .tr-sec .tr-field textarea { height: 56px; min-height: 56px; }
+/* Live Chat: one section only (Heeba, 15 Dec 2026: "section inside section"): the card itself is the white
+   message area; the messages have no box of their own and the message box sits at the card's bottom. */
+.st-tickets .tr-drawer.lc-drawer .tr-sec.lc-card {
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: 0 4px 18px rgba(1, 29, 50, 0.08), inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .tr-drawer.lc-drawer .lc-card .lc-msgs { padding: 2px 0 8px; border-radius: 0; background: none; box-shadow: none; }
+.st-tickets .tr-drawer.lc-drawer .lc-card > .lc-compose { padding-top: 10px; border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
+/* Ticket details drawer header (15 Dec 2026, Heeba: "add a header and details"): the Support drawers'
+   56px header across the top: icon tile, "Ticket Details", ID · subject; status, priority and vehicle,
+   then the close button (it was on the drawer's outer edge). The panel loses its top padding. */
+.st-tickets .tr-drawer.tr-tkdrawer { padding: 0; }
+.st-tickets .tr-tkdrawer > .tr--drawer { padding: 12px; }
+.st-tickets .tr-tkdrawer .tr-tkdrawer__head {
+  box-sizing: border-box; min-height: 56px; padding: 10px 12px 10px 16px; gap: 10px;
+  border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+  background: var(--stx-bg-ffffff, #fff);
+}
+.st-tickets .tr-tkdrawer .tr-tkdrawer__head .tr-drawer__icon { width: 36px; height: 36px; border-radius: 10px; }
+.st-tickets .tr-tkdrawer .tr-drawer__title { font-size: 16px; font-weight: 700; line-height: 1.25; }
+.st-tickets .tr-tkdrawer .tr-drawer__sub {
+  font-size: 11.5px; font-weight: 500; color: var(--stx-fg-748093, #748093);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.st-tickets .tr-tkdrawer__titles { flex: 1 1 auto; min-width: 0; }
+.st-tickets .tr-tkdrawer__meta { flex: none; display: flex; align-items: center; gap: 10px; }
+.st-tickets .tr-tkdrawer__plate {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 700; color: var(--stx-fg-011d32, #011d32);
+  background: var(--stx-bg-f5f7f9, #f5f7f9); box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-tickets .tr-tkdrawer__plate svg { color: #0e7f5e; }
+.st-tickets .tr-tkdrawer__head .tr-x { margin-left: 0; width: 28px; height: 28px; border-radius: 8px; flex: none; }
+@media (max-width: 640px) {
+  .st-tickets .tr-drawer.tr-tkdrawer { padding: 0; }
+  .st-tickets .tr-tkdrawer__meta .tr-prio, .st-tickets .tr-tkdrawer__plate { display: none; }
+}
+.st-tickets .tr-drawer.tr-drawer.tr-tkdrawer { padding: 0; }
+.st-tickets .tr-drawer.tr-tkdrawer > .tr--drawer { box-sizing: border-box; padding: 12px; }
+/* Edit / Delete at the end of each ticket row (15 Dec 2026, Heeba: "as in Manage and Reports"): the Manage
+   table's row actions (28px icon buttons, grey pencil, red bin, light hover), an "Actions" column. The
+   drawer's details panel no longer shows them (they are in the row). */
+.st-tickets .sc-tbl col.sc-tc-act { width: 76px; }
+.st-tickets .sc-tbl :is(th, td).sc-tk-act { text-align: center; padding-inline: 4px; }
+.st-tickets .sc-acts { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.st-tickets .sc-act {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px;
+  background: none; cursor: pointer; color: var(--stx-fg-748093, #748093);
+  transition: background 0.12s, color 0.12s;
+}
+.st-tickets .sc-act:hover { background: var(--stx-bg-f2f4f6, #f2f4f6); color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .sc-act.is-danger { color: #f90507; }
+.st-tickets .sc-act.is-danger:hover { background: var(--stx-bg-ffecec, #ffecec); color: #f90507; }
+.st-tickets .sc-act:focus-visible { outline: 2px solid #03ad86; outline-offset: 1px; }
+.st-tickets .tr-tkdrawer .tr-ihead__acts { display: none; }
+/* Reports and Settings inside the card: one header and one edge (15 Dec 2026, Heeba: "inconsistency of
+   the button sizes and overall alignment"). Both headers: 32px back button, 32px gradient icon tile, 16px
+   title, 12px subtitle, 32px action button (Export CSV / Edit / Cancel / Save), a line under the header;
+   every card, tile row and section starts on the header's left edge and ends on its right edge. */
+.st-tickets .sc-panel #view-reports > .td-card { padding: 0; margin: 0 0 12px !important; background: none; box-shadow: none; border-radius: 0; }
+.st-tickets .sc-panel #view-reports > .td-card > .td-card__body { padding: 12px 0 0; }
+.st-tickets .sc-panel :is(#view-reports > .td-card > .td-card__head, .tr-set__head) {
+  display: flex; align-items: center; gap: 10px; min-height: 0; margin: 0;
+  padding: 0 0 10px; border: 0; border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2); background: none;
+}
+.st-tickets .sc-panel :is(#view-reports, .tr-set) .tr-back {
+  width: 32px; height: 32px; min-width: 32px; padding: 0; border-radius: 8px; flex: none;
+}
+.st-tickets .sc-panel #view-reports > .td-card > .td-card__head > .td-badge,
+.st-tickets .sc-panel .tr-set__icon {
+  width: 32px; height: 32px; min-width: 32px; border-radius: 9px; flex: none;
+  display: grid; place-items: center;
+}
+.st-tickets .sc-panel #view-reports > .td-card > .td-card__head > .td-badge svg,
+.st-tickets .sc-panel .tr-set__icon svg { width: 16px; height: 16px; }
+.st-tickets .sc-panel :is(#view-reports > .td-card > .td-card__head .td-card__titles, .tr-set__titles) { flex: 1 1 auto; min-width: 0; }
+.st-tickets .sc-panel :is(#view-reports > .td-card > .td-card__head .td-card__title, .tr-set__titles h2) {
+  margin: 0; font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--stx-fg-011d32, #011d32);
+}
+.st-tickets .sc-panel :is(#view-reports > .td-card > .td-card__head .td-card__sub, .tr-set__titles p) {
+  margin: 1px 0 0; font-size: 12px; font-weight: 500; line-height: 1.3; color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .sc-panel :is(#view-reports > .td-card > .td-card__head .td-card__right, .tr-set__acts) {
+  display: flex; align-items: center; gap: 8px; margin: 0; flex: none;
+}
+.st-tickets .sc-panel :is(#btn-export, .tr-set__acts .tr-btn) {
+  height: 32px; min-height: 32px; padding: 0 14px; box-sizing: border-box; border-radius: 9px;
+  gap: 6px; font-size: 13px; font-weight: 700;
+}
+.st-tickets .sc-panel :is(#btn-export, .tr-set__acts .tr-btn) svg { width: 14px; height: 14px; }
+.st-tickets .sc-panel .tr-set__body { padding: 12px 0 0; }
+.st-tickets .sc-panel .tr-set__form { padding: 0; }
+/* Reports and Settings header controls at the ticket bar's size (Heeba, 15 Dec 2026: "table view header
+   has one size, settings and reports another"): 26px back button, icon tile and action buttons, 8px
+   corners, 12px button text; title 14px, subtitle 11.5px. */
+.st-tickets .sc-panel :is(#view-reports, .tr-set) .tr-back { width: 26px; height: 26px; min-width: 26px; border-radius: 8px; }
+.st-tickets .sc-panel #view-reports > .td-card > .td-card__head > .td-badge,
+.st-tickets .sc-panel .tr-set__icon { width: 26px; height: 26px; min-width: 26px; border-radius: 8px; }
+.st-tickets .sc-panel #view-reports > .td-card > .td-card__head > .td-badge svg,
+.st-tickets .sc-panel .tr-set__icon svg { width: 14px; height: 14px; }
+.st-tickets .sc-panel :is(#view-reports > .td-card > .td-card__head .td-card__title, .tr-set__titles h2) { font-size: 14px; }
+.st-tickets .sc-panel :is(#view-reports > .td-card > .td-card__head .td-card__sub, .tr-set__titles p) { font-size: 11.5px; }
+.st-tickets .sc-panel :is(#btn-export, .tr-set__acts .tr-btn) {
+  height: 26px; min-height: 26px; padding: 0 12px; border-radius: 8px; font-size: 12px; gap: 5px;
+}
+.st-tickets .sc-panel :is(#btn-export, .tr-set__acts .tr-btn) svg { width: 13px; height: 13px; }
+/* Row Edit / Delete: the Manage table's own icons (RowEdit / RowDelete) and sizes (28px, 15px icons) */
+.st-tickets .sc-act { width: 28px; height: 28px; border-radius: 6px; }
+/* The ticket bar stays put when switching Table / Reports / Settings (Heeba, 15 Dec 2026: "moving down and
+   lightly expanded"): the head was 30px tall but squeezed to 26px only beside the long table; now always
+   26px (the controls' height) and never squeezed. */
+.st-tickets .sc-side > .sc-card__head { flex: none; height: 26px; min-height: 26px; }
+
+/* Support Centre consistency pass (15 Dec 2026, Heeba: "fix them" after the design review). */
+/* 2. both card heads 26px, on the same line; View all topics as tall as the bar's controls */
+.st-tickets .sc-topics-card > .sc-card__head { flex: none; height: 26px; min-height: 26px; }
+.st-tickets .sc-topics-card .sc-more { height: 26px; min-height: 26px; box-sizing: border-box; padding-block: 0; }
+/* 3. headings stay centred (Heeba's 14 Dec rule, as every module's table); cell padding evened out */
+.st-tickets .sc-tbl :is(thead th, tbody td):not(.sc-tk-act) { padding-inline: 12px; }
+/* 4. (On hold dark text tried and reverted the same day, Heeba: white text stays) */
+/* 6. the table's scrollbar thin and themed (no arrow buttons), and room under the last row */
+.st-tickets .sc-side .sc-tbl {
+  scrollbar-width: thin;
+  scrollbar-color: var(--stx-ln-c9d0d8, #c9d0d8) transparent;
+  padding-bottom: 6px;
+  box-sizing: border-box;
+}
+.st-tickets .sc-side .sc-tbl::-webkit-scrollbar { width: 6px; height: 6px; }
+.st-tickets .sc-side .sc-tbl::-webkit-scrollbar-button { display: none; }
+.st-tickets .sc-side .sc-tbl::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--stx-ln-c9d0d8, #c9d0d8); }
+/* 8. filter button square like the other bar buttons (widens only for its count; keeps the app's mint
+   filter look), Demo data tag inside the search box */
+.st-tickets .sc-side .tr-fbtn { width: auto; min-width: 26px; padding: 0 5px; box-sizing: border-box; }
+.st-tickets .tr-search > .tr-demo { flex: none; margin-inline-start: auto; }
+.st-tickets .tr-search > input { min-width: 0; }
+/* help search inside the topics drawer: the table search's look, full width; "no answers" card */
+.st-tickets .sc-helpdrawer .sc-helpsearch { width: 100%; max-width: none; height: 32px; flex: none; box-sizing: border-box; background: var(--stx-bg-ffffff, #fff); }
+.st-tickets .sc-helpdrawer .sc-helpsearch input { flex: 1; }
+.st-tickets .sc-helpnone { flex-direction: row; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--stx-fg-3d4a5c, #3d4a5c); }
+/* the help card title stays on one line (Arabic wrapped it once the head became 26px) */
+.st-tickets .sc-topics-card > .sc-card__head h2 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-tickets .sc-topics-card .sc-more { flex: none; white-space: nowrap; }
+/* Ticket details drawer without repeats (15 Dec 2026, Heeba: "redesign excluding the repeated data"):
+   the header names the ticket (Ticket Details, ID · subject) and shows its status; the details panel drops
+   its own ID / subject / status block and starts with Priority (priority, vehicle, category, people,
+   dates, progress and actions appear once). The conversation gets the thin themed scrollbar and the
+   56px message field of the other drawers. */
+.st-tickets .tr-tkdrawer .tr-ihead { display: none; }
+.st-tickets .tr-tkdrawer .tr-info > .tr-facts:first-of-type,
+.st-tickets .tr-tkdrawer .tr-info .tr-facts:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.st-tickets .tr-tkdrawer .tr-thread {
+  scrollbar-width: thin;
+  scrollbar-color: var(--stx-ln-c9d0d8, #c9d0d8) transparent;
+}
+.st-tickets .tr-tkdrawer .tr-thread::-webkit-scrollbar { width: 6px; }
+.st-tickets .tr-tkdrawer .tr-thread::-webkit-scrollbar-button { display: none; }
+.st-tickets .tr-tkdrawer .tr-thread::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--stx-ln-c9d0d8, #c9d0d8); }
+.st-tickets .tr-tkdrawer .tr-compose textarea { height: 56px; min-height: 56px; }
+
+/* 15 Dec 2026, Heeba: Email Support popup texts without "Email"; the initials inside the message box
+   (on the "To" row), visible Subject / Message labels. */
+.st-tickets .em-drawer .ef-to { gap: 6px; padding: 8px 12px 2px; }
+.st-tickets .em-drawer .ef-to .ef-av { width: 24px; height: 24px; font-size: 10px; margin-inline-end: 2px; }
+.st-tickets .em-drawer .ef-subjrow {
+  display: flex; align-items: center; gap: 8px; margin: 2px 12px 0;
+  border-bottom: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .em-drawer .ef-subjrow .ef-subj { flex: 1; min-width: 0; margin: 0; border-bottom: 0; }
+.st-tickets .em-drawer .ef-lbl { flex: none; font-size: 11.5px; font-weight: 600; color: var(--stx-fg-748093, #748093); }
+.st-tickets .em-drawer .ef-lbl--msg { display: block; padding: 8px 12px 0; }
+
+/* 15 Dec 2026, Heeba: Live Chat suggested questions (as in other apps' chats), above the message box. */
+.st-tickets .lc-drawer .lc-sugg { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 0 2px; border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
+.st-tickets .lc-drawer .lc-sugg__lbl { font-size: 11px; font-weight: 600; color: var(--stx-fg-748093, #748093); }
+.st-tickets .lc-drawer .lc-sugg__list { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; scrollbar-color: #c9d0d8 transparent; }
+.st-tickets .lc-drawer .lc-chip {
+  flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 14px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 12px; font-weight: 600; color: #0e7f5e;
+  background: var(--stx-bg-eef9f5, #eef9f5); box-shadow: inset 0 0 0 1px var(--stx-ln-b8e6d0, #b8e6d0);
+}
+.st-tickets .lc-drawer .lc-chip:hover { background: var(--stx-bg-dff5ea, #dff5ea); }
+.st-tickets .lc-drawer .lc-chip:focus-visible { outline: 2px solid #03ad86; outline-offset: 1px; }
+.st-tickets .lc-drawer .lc-chip:disabled { opacity: .55; cursor: default; }
+.st-tickets .tr-drawer.lc-drawer .lc-sugg + .lc-compose { border-top: 0; padding-top: 6px; }
+
+/* 15 Dec 2026, Heeba: Previous Messages as email records (one card each, newest first), outgoing with a
+   subtle green mark, incoming (replies from support, when the record has them) neutral. */
+.st-tickets .em-drawer .em-feed .ef-item { padding-bottom: 10px; }
+.st-tickets .em-drawer .em-feed .ef-item::before { top: 32px; }
+.st-tickets .em-drawer .em-dir { margin-top: 2px; }
+.st-tickets .em-drawer .em-rec.is-out .em-dir { color: #0e7f5e; background: var(--stx-bg-dff5ea, #dff5ea); }
+.st-tickets .em-drawer .em-rec.is-in .em-dir { color: var(--stx-fg-3d4a5c, #3d4a5c); background: var(--stx-bg-eef1f5, #eef1f5); }
+.st-tickets .em-drawer .em-card {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  border-radius: 10px; background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+  border-inline-start: 3px solid #03ad86;
+}
+.st-tickets .em-drawer .em-rec.is-in .em-card { border-inline-start-color: var(--stx-ln-c9d0d8, #c9d0d8); background: var(--stx-bg-f9f9fb, #f9f9fb); }
+.st-tickets .em-drawer .em-card__head { display: flex; align-items: flex-start; gap: 8px; }
+.st-tickets .em-drawer .em-card__subj {
+  flex: 1; min-width: 0; margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.35;
+  color: var(--stx-fg-011d32, #011d32); overflow-wrap: anywhere;
+}
+.st-tickets .em-drawer .em-card__meta {
+  margin: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 2px;
+  font-size: 11.5px; color: var(--stx-fg-3d4a5c, #3d4a5c);
+}
+.st-tickets .em-drawer .em-card__meta > div { grid-column: 1; display: flex; gap: 4px; min-width: 0; }
+.st-tickets .em-drawer .em-card__meta dt { flex: none; color: var(--stx-fg-748093, #748093); font-weight: 600; }
+.st-tickets .em-drawer .em-card__meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.st-tickets .em-drawer .em-card__meta dd b { color: var(--stx-fg-011d32, #011d32); font-weight: 700; }
+.st-tickets .em-drawer .em-addr { margin-inline-start: 4px; color: var(--stx-fg-748093, #748093); }
+.st-tickets .em-drawer .em-card__time {
+  grid-column: 2; grid-row: 1; align-self: start; white-space: nowrap;
+  font-size: 10.5px; color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .em-drawer .em-card .ef-body { margin: 0; }
+.st-tickets .em-drawer .em-st { flex: none; }
+.st-tickets .em-drawer .em-st.is-sent { color: #0e7f5e; background: var(--stx-bg-dff5ea, #dff5ea); }
+.st-tickets .em-drawer .em-st.is-read,
+.st-tickets .em-drawer .em-st.is-delivered { color: #0363ff; background: var(--stx-bg-e8f0ff, #e8f0ff); }
+.st-tickets .em-drawer .em-st.is-failed { color: #d92d20; background: var(--stx-bg-ffecec, #ffecec); }
+.st-tickets .em-drawer .em-st.is-received { color: var(--stx-fg-3d4a5c, #3d4a5c); background: var(--stx-bg-eef1f5, #eef1f5); }
+.st-tickets .em-drawer .em-files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.st-tickets .em-drawer .em-file {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 28px; padding: 0 4px 0 8px;
+  border-radius: 8px; background: var(--stx-bg-f5f7f9, #f5f7f9); box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+  font-size: 11.5px; color: var(--stx-fg-3d4a5c, #3d4a5c);
+}
+.st-tickets .em-drawer .em-file__name { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .em-drawer .em-file__size { flex: none; color: var(--stx-fg-748093, #748093); }
+.st-tickets .em-drawer .em-file__btn {
+  flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: #0e7f5e; background: none;
+}
+.st-tickets .em-drawer .em-file__btn:hover { background: var(--stx-bg-dff5ea, #dff5ea); }
+.st-tickets .em-drawer .em-demo { flex: none; align-self: start; }
+
+/* 15 Dec 2026, Heeba: Ticket Activity History in the Ticket Details popup: a vertical timeline (green
+   dots with the activity's icon, a connecting line), one compact white card per activity, newest first. */
+.st-tickets .tr-act { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
+.st-tickets .tr-act__head { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .tr-act__hico {
+  width: 24px; height: 24px; flex: none; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; background: linear-gradient(90deg, #009863 0%, #005965 100%);
+}
+.st-tickets .tr-act__count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700; color: #0e7f5e; background: var(--stx-bg-dff5ea, #dff5ea);
+}
+.st-tickets .tr-act__empty {
+  margin: 0; padding: 12px; border-radius: 10px; text-align: center; font-size: 12px;
+  color: var(--stx-fg-748093, #748093); background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .tr-act__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.st-tickets .tr-act__item { position: relative; display: flex; gap: 10px; }
+.st-tickets .tr-act__item::before {
+  content: ''; position: absolute; inset-inline-start: 12px; top: 26px; bottom: -8px; width: 2px; border-radius: 1px;
+  background: var(--stx-ln-d5efe4, #d5efe4);
+}
+.st-tickets .tr-act__item:last-child::before { display: none; }
+.st-tickets .tr-act__dot {
+  position: relative; z-index: 1; width: 26px; height: 26px; flex: none; border-radius: 50%; margin-top: 2px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #0e7f5e; background: var(--stx-bg-dff5ea, #dff5ea); box-shadow: 0 0 0 3px var(--stx-bg-ffffff, #fff), inset 0 0 0 1px var(--stx-ln-b8e6d0, #b8e6d0);
+}
+.st-tickets .tr-act__item.is-created .tr-act__dot,
+.st-tickets .tr-act__item.is-resolved .tr-act__dot { color: #fff; background: linear-gradient(135deg, #03ad86 0%, #0e7f5e 100%); box-shadow: 0 0 0 3px var(--stx-bg-ffffff, #fff); }
+.st-tickets .tr-act__card {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 8px 10px;
+  border-radius: 10px; background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .tr-act__title { font-size: 12.5px; font-weight: 700; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .tr-act__field { font-size: 11px; font-weight: 600; color: var(--stx-fg-748093, #748093); }
+.st-tickets .tr-act__change { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.st-tickets .tr-act__val {
+  max-width: 100%; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; overflow-wrap: anywhere;
+  color: var(--stx-fg-3d4a5c, #3d4a5c); background: var(--stx-bg-f5f7f9, #f5f7f9); box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-tickets .tr-act__val.is-from { text-decoration: line-through; text-decoration-color: var(--stx-ln-c9d0d8, #c9d0d8); }
+.st-tickets .tr-act__val.is-to { color: #0e7f5e; background: var(--stx-bg-eef9f5, #eef9f5); box-shadow: inset 0 0 0 1px var(--stx-ln-b8e6d0, #b8e6d0); }
+.st-tickets .tr-act__arrow { font-size: 12px; color: var(--stx-fg-748093, #748093); }
+[dir='rtl'] .st-tickets .tr-act__arrow { transform: scaleX(-1); }
+.st-tickets .tr-act__note {
+  margin: 0; padding: 6px 8px; border-radius: 6px; font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--stx-fg-3d4a5c, #3d4a5c); background: var(--stx-bg-f9f9fb, #f9f9fb); border-inline-start: 2px solid #03ad86;
+}
+.st-tickets .tr-act__note span { font-weight: 700; }
+.st-tickets .tr-act__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 10.5px; color: var(--stx-fg-748093, #748093); }
+.st-tickets .tr-act__meta b { font-weight: 700; color: var(--stx-fg-3d4a5c, #3d4a5c); }
+/* Same day (Heeba): the popup's right side is the Ticket Activity History (no conversation, no message box). */
+.st-tickets .tr-chat--act .tr-thread--act { padding: 14px 16px; }
+.st-tickets .tr-chat--act .tr-act { padding-top: 0; border-top: 0; }
+.st-tickets .tr-chat--act .tr-act__head { font-size: 14px; }
+.st-tickets .tr-chat--act .tr-act__list { gap: 10px; }
+/* 16 Dec 2026, Heeba: the Ticket Details popup only needs room for the details (340px) and the
+   activity timeline, so it is 860px instead of 80% of the window (smaller windows keep their rules). */
+.st-tickets .tr-drawer.tr-drawer.tr-tkdrawer { width: min(860px, 92vw); }
+@media (max-width: 640px) {
+  .st-tickets .tr-drawer.tr-drawer.tr-tkdrawer { width: 100vw; }
+}
+
+/* 16 Dec 2026, Heeba: description in the Ticket Details popup's details panel; Newest / Oldest first
+   toggle in the Ticket Activity History header. */
+.st-tickets .tr-idesc { display: flex; flex-direction: column; gap: 4px; padding: 10px 0 2px; border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
+.st-tickets .tr-idesc small { font-size: 12px; font-weight: 600; color: var(--stx-fg-748093, #748093); }
+.st-tickets .tr-idesc p {
+  margin: 0; max-height: 96px; overflow-y: auto; padding: 8px 10px; border-radius: 8px;
+  font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--stx-fg-011d32, #011d32); background: var(--stx-bg-f9f9fb, #f9f9fb); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+  scrollbar-width: thin; scrollbar-color: #c9d0d8 transparent;
+}
+.st-tickets .tr-idesc p.is-empty { color: var(--stx-fg-748093, #748093); }
+.st-tickets .tr-act__sort {
+  margin-inline-start: auto; display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px;
+  background: var(--stx-bg-f5f7f9, #f5f7f9); box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-tickets .tr-act__sort button {
+  height: 24px; padding: 0 10px; border: 0; border-radius: 6px; cursor: pointer; background: none;
+  font: inherit; font-size: 11.5px; font-weight: 600; color: var(--stx-fg-3d4a5c, #3d4a5c);
+}
+.st-tickets .tr-act__sort button.is-on { color: #fff; background: linear-gradient(90deg, #009863 0%, #005965 100%); }
+.st-tickets .tr-act__sort button:focus-visible { outline: 2px solid #03ad86; outline-offset: 1px; }
+.st-tickets .tr-act__item.is-resolved .tr-act__dot { color: #fff; }
+/* 16 Dec 2026, Heeba: description 2 lines with Show more / Show less, so the details panel does not scroll. */
+.st-tickets .tr-idesc p {
+  max-height: none; overflow: hidden; padding: 6px 10px;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+.st-tickets .tr-idesc p.is-open { display: block; -webkit-line-clamp: unset; line-clamp: none; }
+.st-tickets .tr-idesc__more {
+  align-self: flex-start; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 11.5px; font-weight: 700; color: #0e7f5e;
+}
+.st-tickets .tr-idesc__more:hover { text-decoration: underline; }
+/* Same day: a little tighter in the popup so every ticket's details fit at 1280 × 593 without scrolling
+   (rows 23px instead of 27, 8px between blocks, 12px padding). */
+.st-tickets .tr-tkdrawer .tr-info__body { padding: 12px; gap: 8px; }
+.st-tickets .tr-tkdrawer .tr-fact,
+.st-tickets .tr-tkdrawer .tr-imeta .tr-kv { padding-top: 4px; padding-bottom: 4px; }
+.st-tickets .tr-tkdrawer .tr-idesc { padding-top: 8px; }
+/* the clamp shows exactly 2 lines (a 3rd line peeked into the bottom padding) */
+.st-tickets .tr-idesc p:not(.is-open) { max-height: none; padding-top: 0; padding-bottom: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+/* 16 Dec 2026, Heeba: more room above and below the description text (it looked crowded). */
+.st-tickets .tr-idesc p { padding: 10px 12px; line-height: 1.55; }
+.st-tickets .tr-idesc p:not(.is-open) { padding-top: 0; padding-bottom: 0; border-top-width: 10px; border-bottom-width: 10px; }
+.st-tickets .tr-idesc { gap: 6px; }
+
+/* 16 Dec 2026, Heeba: the app's pop-up glass (My Profile / Manage: panel white 0.72 + blur, header 0.4,
+   cards 0.55 with a soft shadow and a white edge) on the View Ticket (Ticket Details) and Live Chat
+   pop-ups; the content inside the cards stays solid white so it reads clearly. */
+.st-tickets .tr-drawer.tr-drawer.tr-tkdrawer {
+  background: var(--stx-bg-ffffffb8, rgba(255, 255, 255, 0.72));
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+.st-tickets .tr-tkdrawer .tr-tkdrawer__head { background: var(--stx-bg-ffffff66, rgba(255, 255, 255, 0.4)); }
+.st-tickets .tr-tkdrawer .tr-card.tr-info,
+.st-tickets .tr-tkdrawer .tr-card.tr-chat,
+.st-tickets .tr-drawer.lc-drawer .tr-sec.lc-card {
+  background: var(--stx-bg-ffffff8c, rgba(255, 255, 255, 0.55));
+  box-shadow: 0 4px 18px rgba(1, 29, 50, 0.08), inset 0 0 0 1px var(--stx-ln-ffffffcc, rgba(255, 255, 255, 0.8));
+}
+.st-tickets .tr-tkdrawer .tr-chat .tr-thread { background: none; }
+.st-tickets .tr-tkdrawer .tr-info__foot { background: none; }
+/* content on the glass: white boxes */
+.st-tickets .tr-tkdrawer .tr-hsteps,
+.st-tickets .tr-tkdrawer .tr-idesc p { background: var(--stx-bg-ffffff, #fff); }
+.st-tickets .tr-tkdrawer .tr-act__card { box-shadow: 0 1px 4px rgba(1, 29, 50, 0.05), inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef); }
+.st-tickets .tr-tkdrawer .tr-act__sort { background: var(--stx-bg-ffffff, #fff); }
+.st-tickets .tr-drawer.lc-drawer .lc-msg:not(.is-mine) .lc-bubble { background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef); }
+.st-tickets .tr-drawer.lc-drawer .lc-chip { background: var(--stx-bg-ffffff, #fff); }
+.st-tickets .tr-drawer.lc-drawer .lc-card > .lc-compose,
+.st-tickets .tr-drawer.lc-drawer .lc-sugg { border-top-color: var(--stx-ln-ffffffcc, rgba(255, 255, 255, 0.8)); }
+/* the description box's edge on its outer border (the inner ring showed as two lines inside the box) */
+.st-tickets .tr-idesc p { box-shadow: none; outline: 1px solid var(--stx-ln-e9ecef, #e9ecef); outline-offset: -1px; }
+/* 16 Dec 2026, Heeba: Live Chat bubbles lower (6px 11px, line 1.4) and solid: a white base with the
+   green tint on top (yours), so the glass behind no longer shows through. */
+.st-tickets .tr-drawer.lc-drawer .lc-msg .lc-bubble { padding: 6px 11px; line-height: 1.4; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble {
+  background: linear-gradient(rgba(3, 173, 134, 0.14), rgba(3, 173, 134, 0.14)), var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-b8e6d0, #b8e6d0);
+}
+/* 16 Dec 2026, Heeba ("the UI is not proper"): each bubble only as wide as its text (they were all
+   stretched to the time line's width), yours on the right with the small corner at the bottom right,
+   support's on the left with it at the bottom left; the time line smaller and lighter, a little space
+   from the card's edge. */
+.st-tickets .tr-drawer.lc-drawer .lc-card .lc-msgs { padding: 4px 4px 8px; gap: 12px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg { max-width: 78%; gap: 4px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg .lc-bubble { width: fit-content; max-width: 100%; align-self: flex-start; border-radius: 12px 12px 12px 4px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble { align-self: flex-end; border-radius: 12px 12px 4px 12px; }
+[dir='rtl'] .st-tickets .tr-drawer.lc-drawer .lc-msg .lc-bubble { border-radius: 12px 12px 4px 12px; }
+[dir='rtl'] .st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble { border-radius: 12px 12px 12px 4px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg__meta { font-size: 10px; font-weight: 500; white-space: nowrap; color: var(--stx-fg-748093, #748093); }
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble { margin-inline-start: auto; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-msg__meta { text-align: end; }
+
+/* 16 Dec 2026, Heeba ("now is horrible"): Live Chat in the usual chat-app layout. The day is a small
+   centred label above its messages; each bubble holds the text and, at its bottom right, the time and
+   the Sent / Seen tick; comfortable padding, 13px text. Replaces the date line under every bubble. */
+.st-tickets .tr-drawer.lc-drawer .lc-card .lc-msgs { padding: 4px 6px 10px; gap: 6px; }
+.st-tickets .tr-drawer.lc-drawer .lc-day { display: flex; justify-content: center; margin: 6px 0 4px; }
+.st-tickets .tr-drawer.lc-drawer .lc-day span {
+  padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  color: var(--stx-fg-5b6676, #5b6676); background: var(--stx-bg-ffffff, #fff);
+  box-shadow: 0 1px 3px rgba(1, 29, 50, 0.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .tr-drawer.lc-drawer .lc-msg { max-width: 75%; gap: 3px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg .lc-bubble {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; column-gap: 10px; row-gap: 2px;
+  min-width: 64px; padding: 7px 10px 6px 12px; font-size: 13px; line-height: 1.45;
+  box-shadow: 0 1px 2px rgba(1, 29, 50, 0.06), inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble {
+  box-shadow: 0 1px 2px rgba(1, 29, 50, 0.06), inset 0 0 0 1px var(--stx-ln-b8e6d0, #b8e6d0);
+}
+.st-tickets .tr-drawer.lc-drawer .lc-bubble__text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .tr-drawer.lc-drawer .lc-bubble__meta {
+  flex: none; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 3px;
+  font-size: 10px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--stx-fg-748093, #748093);
+  transform: translateY(2px);
+}
+.st-tickets .tr-drawer.lc-drawer .lc-tick { display: inline-flex; color: var(--stx-fg-748093, #748093); }
+.st-tickets .tr-drawer.lc-drawer .lc-tick.is-seen { color: #03ad86; }
+
+/* 16 Dec 2026, Heeba: automatic replies in Live Chat: a small "Automatic reply" tag after the
+   assistant's name, and three bouncing dots while it is "typing". */
+.st-tickets .tr-drawer.lc-drawer .lc-msg__who { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.st-tickets .tr-drawer.lc-drawer .lc-auto {
+  padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 700;
+  color: #0e7f5e; background: var(--stx-bg-dff5ea, #dff5ea);
+}
+.st-tickets .tr-drawer.lc-drawer .lc-dots { display: inline-flex; gap: 4px; padding: 4px 2px; }
+.st-tickets .tr-drawer.lc-drawer .lc-dots i {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--stx-fg-748093, #748093);
+  animation: lc-dot 1s infinite ease-in-out;
+}
+.st-tickets .tr-drawer.lc-drawer .lc-dots i:nth-child(2) { animation-delay: .15s; }
+.st-tickets .tr-drawer.lc-drawer .lc-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes lc-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-3px); opacity: 1; } }
+
+/* 16 Dec 2026, Heeba: Live Chat History (button in the header, list of sessions, read-only transcript). */
+.st-tickets .lc-histbtn.is-on { background: linear-gradient(135deg, #03ad86, #0e7f5e); color: #fff; }
+.st-tickets .lc-histhead {
+  display: flex; align-items: center; gap: 10px; padding: 0 0 8px; margin-bottom: 4px;
+  border-bottom: 1px solid var(--stx-ln-e9ecef, #e9ecef); font-size: 12px; color: var(--stx-fg-011d32, #011d32);
+}
+.st-tickets .lc-histhead b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tickets .lc-histback {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 26px; padding: 0 10px 0 6px;
+  border: 0; border-radius: 8px; background: #e6f7f2; color: #0e7f5e; font: inherit; font-weight: 600; cursor: pointer;
+}
+.st-tickets .lc-histback:hover { background: #d3f1e8; }
+.st-tickets .lc-sessions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.st-tickets .lc-session {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; text-align: start;
+  border: 0; border-radius: 10px; background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+  color: var(--stx-fg-011d32, #011d32); font: inherit; cursor: pointer;
+}
+.st-tickets .lc-session:hover { box-shadow: inset 0 0 0 1px #9fdcc9; background: #f6fcfa; }
+.st-tickets .lc-session__ico {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px;
+  background: linear-gradient(135deg, #03ad86, #0e7f5e); color: #fff;
+}
+.st-tickets .lc-session__main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.st-tickets .lc-session__top { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
+.st-tickets .lc-session__top small { color: #748093; font-size: 11px; }
+.st-tickets .lc-session__preview { font-size: 11.5px; color: #5b6676; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tickets .lc-session__count {
+  flex: none; font-size: 10.5px; font-weight: 700; color: #0e7f5e; background: #e6f7f2; border-radius: 999px; padding: 2px 8px;
+}
+.st-tickets .lc-session > svg { flex: none; color: #9aa3b2; }
+[dir='rtl'] .st-tickets .lc-session > svg, [dir='rtl'] .st-tickets .lc-histback svg { transform: scaleX(-1); }
+
+/* 16 Dec 2026, Heeba: the View Ticket header's status pill fills the header (taller, larger text). */
+.st-tickets .tr-tkdrawer__meta .tr-pill { height: 28px; padding: 0 12px 0 9px; font-size: 12px; gap: 6px; }
+.st-tickets .tr-tkdrawer__meta .tr-pill > svg { width: 14px; height: 14px; }
+
+/* 16 Dec 2026, Heeba ("looks like WhatsApp, change it lightly"): a support-chat look instead.
+   The day is a thin divider line with the date in it; the assistant / support messages have a round
+   headset avatar beside them; your messages are the theme gradient with white text; the time and the
+   Sent / Seen tick sit under the bubble, not inside it. */
+.st-tickets .tr-drawer.lc-drawer .lc-day { align-items: center; gap: 10px; margin: 8px 0 6px; }
+.st-tickets .tr-drawer.lc-drawer .lc-day::before,
+.st-tickets .tr-drawer.lc-drawer .lc-day::after { content: ''; flex: 1; height: 1px; background: var(--stx-ln-e3e6ea, #e3e6ea); }
+.st-tickets .tr-drawer.lc-drawer .lc-day span { padding: 0; background: none; box-shadow: none; font-size: 10.5px; color: var(--stx-fg-748093, #748093); }
+.st-tickets .tr-drawer.lc-drawer .lc-msg:not(.is-mine) { position: relative; padding-inline-start: 34px; max-width: 80%; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg:not(.is-mine)::before {
+  content: ''; position: absolute; inset-inline-start: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 14v-2a9 9 0 0 1 18 0v2'/%3E%3Cpath d='M21 15a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-5H5a2 2 0 0 0-2 2z'/%3E%3C/svg%3E") center / 14px no-repeat,
+    linear-gradient(135deg, #03ad86, #0e7f5e);
+  box-shadow: 0 1px 3px rgba(1, 29, 50, 0.15);
+}
+.st-tickets .tr-drawer.lc-drawer .lc-msg .lc-bubble { display: block; min-width: 0; padding: 8px 12px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg .lc-bubble { border-radius: 4px 14px 14px 14px; }
+[dir='rtl'] .st-tickets .tr-drawer.lc-drawer .lc-msg .lc-bubble { border-radius: 14px 4px 14px 14px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble,
+[dir='rtl'] .st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble { border-radius: 14px 14px 4px 14px; }
+[dir='rtl'] .st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble { border-radius: 14px 14px 14px 4px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble {
+  background: linear-gradient(135deg, #03ad86, #0e7f5e); box-shadow: 0 2px 6px rgba(3, 173, 134, 0.22);
+}
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble__text { color: #fff; }
+.st-tickets .tr-drawer.lc-drawer .lc-bubble__meta { margin: 0; padding: 0 4px; transform: none; font-size: 10px; }
+.st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble__meta { align-self: flex-end; }

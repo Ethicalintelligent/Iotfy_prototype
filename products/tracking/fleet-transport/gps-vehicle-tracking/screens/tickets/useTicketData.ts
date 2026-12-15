@@ -185,7 +185,11 @@ export function useTicketData(
 
   const settings: SettingsLike = useMemo(() => {
     const s = settingsRows.data?.[0];
-    return { auto_close_days: s?.auto_close_days ?? DEFAULT_SETTINGS.auto_close_days };
+    return {
+      auto_close_days: s?.auto_close_days ?? DEFAULT_SETTINGS.auto_close_days,
+      support_phone: s?.support_phone ?? null,
+      support_hours: s?.support_hours ?? null,
+    };
   }, [settingsRows.data]);
 
   // The company's vehicles (every user sees every vehicle and ticket of the company).
@@ -214,7 +218,12 @@ export function useTicketData(
     const vehicleList = scope
       .map((a) => ({ id: a.id, plate: String(plate.get(a.id)) }))
       .sort((a, b) => a.plate.localeCompare(b.plate));
-    const ev = (events.data ?? []).filter((e) => shown.has(e.ticket_id));
+    // Not shown, counted as unread or notified (15 Dec 2026, Heeba), but kept in the database: old SLA
+    // escalation entries (SLA was removed on 14 Dec 2026) and assignment entries (every ticket goes to the
+    // EIT Support Team).
+    const ev = (events.data ?? []).filter(
+      (e) => shown.has(e.ticket_id) && e.kind !== 'Escalated' && e.kind !== 'Assigned',
+    );
     return {
       loading,
       error,
@@ -263,6 +272,7 @@ export function useTicketData(
     role,
     me,
     userId,
+    settings,
   ]);
 
   const latest = useRef(data);
@@ -362,12 +372,18 @@ export function useTicketData(
               rows: [
                 {
                   auto_close_days: a.settings.auto_close_days,
+                  ...('support_phone' in a.settings ? { support_phone: a.settings.support_phone || null } : {}),
+                  ...('support_hours' in a.settings ? { support_hours: a.settings.support_hours || null } : {}),
                   company_id: Number(companyId),
                   updated_at: now,
                 },
               ],
             },
           ],
+        }).then(async (r) => {
+          // re-read so Settings and the Call drawer show the saved values at once
+          await settingsRows.refetch();
+          return r;
         });
       }
       if (a.kind === 'create') {

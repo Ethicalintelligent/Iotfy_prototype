@@ -6,18 +6,20 @@
 // attachments, settings (auto-close), priority (the severity scale), resolve, reopen, field-level edit
 // in Ticket Details, delete (no SLA, Source or Assign To since 14 Dec 2026), notifications, Reports and Settings (useTicketData, rules in ../../tickets.ts).
 // Before IT-0086 the page was IT-0036's card grid (git history).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useDetailTitle, type ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
 import { TkIcon } from './icons';
 import { DeleteConfirm, NoteDialog, Portal, VisitDialog } from './dialogs';
-import { CATEGORIES, PRIORITIES, PRIORITY, STATUSES, eventLook, isActive, sentence, shortId } from './format';
+import { CATEGORIES, PRIORITIES, PRIORITY, STATUSES, isActive, sentence, shortId } from './format';
 import { useTicketData, type Ticket } from './useTicketData';
 import { ReportsView, SettingsView } from './views';
 import { TicketDrawer } from './TicketDrawer';
 import { EditDrawer } from './EditDrawer';
 import { Chat, Info, isUnreadEvent, lastChange } from './Conversation';
+import { ActivityHistory } from './Activity';
 import { SupportCentre } from './SupportCentre';
+import { TicketVehiclePopup } from './VehiclePopup';
 import {
   ANY_DATE,
   DateFilter,
@@ -29,7 +31,6 @@ import {
   dayOf,
   rangeOf,
   useOutside,
-  whenShort,
   type DateRange,
 } from './ref-ui';
 import './tickets.css';
@@ -39,7 +40,7 @@ import '../shared/header-26.css';
 import { FilterCount } from '../shared/FilterCount';
 import '../shared/compact-spacing.css';
 import { useT } from '@iotify/ui';
-import { NS, authorText, historyText } from './locales';
+import { NS } from './locales';
 
 type View = 'tickets' | 'reports' | 'settings';
 type Dialog =
@@ -92,6 +93,10 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   const { data, apply } = useTicketData(companyId, readOnly);
   // The page opens on the Support Centre landing page; its links open the ticket screen.
   const [landing, setLanding] = useState(true);
+  // 15 Dec 2026 (Heeba's brief): a ticket row on the landing page opens the ticket's existing details
+  // (conversation + details panel) in a large right-hand drawer over the table; closing it keeps the
+  // table's scope, tabs, status, search and filters.
+  const [drawerId, setDrawerId] = useState<string | null>(null);
   const [view, setView] = useState<View>('tickets');
   const [scope, setScope] = useState<'mine' | 'all' | null>(null);
   const [tab, setTab] = useState<'open' | 'resolved' | 'all'>('all');
@@ -100,13 +105,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [draft, setDraft] = useState<Filters | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [bell, setBell] = useState(false);
   const [editSettings, setEditSettings] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
+  // the vehicle whose Grid View popup is open (Ticket Details › plate, 15 Dec 2026)
+  const [vehiclePopup, setVehiclePopup] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<{ text: string; error: boolean; n: number } | null>(
     null,
   );
-  const bellBox = useOutside(bell, () => setBell(false));
   const filterBox = useOutside(!!draft, () => setDraft(null));
 
   // Starts on everyone's tickets (one design for every user, the Company Admin's; 14 Dec 2026).
@@ -174,6 +179,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
       (tab === 'all' || (tab === 'open' ? isActive(t) : !isActive(t))) &&
       (read === 'all' || (read === 'unread' ? unread.has(t.id) : !unread.has(t.id))),
   );
+  // The Support Centre landing page's table follows the bar (15 Dec 2026, Heeba: the bar lives on the landing page).
+  const landingList = base.filter((t) => tab === 'all' || (tab === 'open' ? isActive(t) : !isActive(t)));
   const cur = data.tickets.find((t) => t.id === selected) ?? null;
 
   // Keep the selection while it is listed, else the first ticket of the list.
@@ -192,27 +199,22 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data],
   );
-  // every ticket the user can see, newest change first (the Support Centre card lists them all)
-  const allSorted = useMemo(
-    () => [...data.tickets].sort((a, b) => Date.parse(updatedAt(b) ?? '') - Date.parse(updatedAt(a) ?? '')),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data],
-  );
   const showTicket = (id: string) => {
     setLanding(false);
     setView('tickets');
     // a ticket that is not the user's own opens in All Users' Tickets, so it is in the list
     const tk = data.tickets.find((t) => t.id === id);
-    setScope(tk && !isMine(tk) ? 'all' : 'mine');
-    setTab('all');
     setRead('all');
-    setQ('');
-    setFilters(NO_FILTERS);
+    if (!landingList.some((t) => t.id === id)) {
+      setScope(tk && !isMine(tk) ? 'all' : 'mine');
+      setTab('all');
+      setQ('');
+      setFilters(NO_FILTERS);
+    }
     open(id);
   };
   const toLanding = () => {
     setDraft(null);
-    setBell(false);
     setDialog(null);
     setEditSettings(false);
     setView('tickets');
@@ -233,7 +235,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   // Escape on the ticket screen goes back to the Support Centre (the design), unless a pop-up is
   // open (it closes first) or the user is typing.
   useEffect(() => {
-    if (landing || dialog || draft || bell) return;
+    if (landing || dialog || draft) return;
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const el = document.activeElement as HTMLElement | null;
@@ -253,7 +255,67 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     // while that Escape is still being handled (a drawer just closed) does not see it.
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
-  }, [landing, dialog, draft, bell]);
+  }, [landing, dialog, draft]);
+
+  useEffect(() => {
+    if (!drawerId || dialog || vehiclePopup) return;
+    // an Escape that just closed a dialog on top (still being dispatched) must not close the drawer too
+    const since = performance.now();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.timeStamp < since) return;
+      if (document.querySelector('.st-tickets [role="listbox"], .st-tickets [role="menu"]')) return;
+      if (document.querySelectorAll('.st-tickets [role="dialog"]').length > 1) return;
+      setDrawerId(null);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [drawerId, dialog, vehiclePopup]);
+  const openDrawer = (id: string) => {
+    setDrawerId(id);
+    if (unread.has(id) && !data.readOnly)
+      apply({ kind: 'read', id }).catch((msg: string) => toast(String(msg), true));
+  };
+  const drawerTicket = drawerId ? (data.tickets.find((x) => x.id === drawerId) ?? null) : null;
+
+  // The existing Ticket Details (conversation + details panel) for a ticket: the ticket screen and the
+  // landing page's drawer show the same components.
+  const details = (tk: Ticket, inDrawer = false) => (
+    <>
+      <Chat
+        key={tk.id}
+        activity={inDrawer ? <ActivityHistory data={data} ticket={tk} /> : undefined}
+        data={data}
+        ticket={tk}
+        apply={apply}
+        toast={toast}
+        onReopen={(t) => setDialog({ kind: 'note', ticket: t, note: 'reopen' })}
+        onFollowUp={(t) =>
+          setDialog({
+            kind: 'form',
+            preset: {
+              subject: tx('followUp.subject', { subject: t.subject }).slice(0, 120),
+              asset_id: t.asset_id ?? '',
+              category: t.category,
+              priority: t.priority ?? 'Medium',
+              description: tx('followUp.description', { id: shortId(t.id) }),
+            },
+          })
+        }
+      />
+      <Info
+        data={data}
+        ticket={tk}
+        apply={apply}
+        toast={toast}
+        onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
+        onVisit={(t, reschedule) => setDialog({ kind: 'visit', ticket: t, reschedule })}
+        onEdit={(t) => setDialog({ kind: 'edit', ticket: t })}
+        onDelete={(t) => setDialog({ kind: 'delete', ticket: t })}
+        onVehicle={setVehiclePopup}
+        showDescription={inDrawer}
+      />
+    </>
+  );
 
   const fCount = countFilters(filters);
   const opts = useMemo(() => {
@@ -267,13 +329,14 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
       prio: PRIORITIES.map((p) => ({ value: p, label: sentence(p) })),
     };
   }, [data.tickets, data.vehicles]);
-  const n = data.notifications.length;
   const closeDialog = () => setDialog(null);
   const fd = draft ?? filters;
   const setFd = (patch: Partial<Filters>) => setDraft((p) => ({ ...(p ?? filters), ...patch }));
 
-  const bar = (
-    <div className="tr-card tr-bar">
+  // 15 Dec 2026, Heeba: the bar sits in the Support Centre's Support Tickets card head (inline), with the
+  // card's status dropdown after Open / Resolved / All.
+  const renderBar = (extra?: ReactNode, inline = false) => (
+    <div className={inline ? 'tr-bar tr-bar--inline' : 'tr-card tr-bar'}>
       <div className="tr-bar__left">
         <Dropdown
           className="tr-dd--scope"
@@ -310,9 +373,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             </button>
           ))}
         </div>
-        <span className="tr-demo" title={t('common.demoTitle')}>
-          {t('common.demo')}
-        </span>
+        {extra}
       </div>
       <div className="tr-bar__right">
         <div className="tr-bar__tools">
@@ -325,6 +386,10 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               placeholder={t('bar.search')}
               aria-label={t('bar.searchAria')}
             />
+            {/* 15 Dec 2026, Heeba: the Demo data tag inside the search box (Tracking's list search), no longer floating in the bar */}
+            <span className="tr-demo" title={t('common.demoTitle')}>
+              {t('common.demo')}
+            </span>
             {q && (
               <button
                 type="button"
@@ -346,6 +411,20 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           >
             <RIcon name="funnel" size={14} />
             <FilterCount n={fCount} />
+          </button>
+          {/* Table view beside Reports and Settings (15 Dec 2026, Heeba): lit while the tickets table shows */}
+          <button
+            type="button"
+            className={`tr-ibtn${view === 'tickets' ? ' is-on' : ''}`}
+            title={t('bar.table')}
+            aria-label={t('bar.table')}
+            aria-pressed={view === 'tickets'}
+            onClick={() => {
+              setView('tickets');
+              setEditSettings(false);
+            }}
+          >
+            <RIcon name="table" size={14} />
           </button>
           <button
             type="button"
@@ -372,95 +451,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               <RIcon name="gear" size={14} />
             </button>
           )}
-          <div className="tr-bell" ref={bellBox}>
-            <button
-              type="button"
-              className={`tr-ibtn${bell ? ' is-on' : ''}`}
-              title={t('bar.notifications')}
-              aria-haspopup="true"
-              aria-expanded={bell}
-              aria-label={t('bar.notificationsNew', { n })}
-              onClick={() => setBell((b) => !b)}
-            >
-              <RIcon name="bell" size={14} />
-              {n > 0 && <em>{n > 9 ? '9+' : n}</em>}
-            </button>
-            {bell && (
-              <div className="tr-bellpop" role="dialog" aria-label={t('bar.notifications')}>
-                <div className="tr-bellpop__head">
-                  <b>{t('bar.notificationsN', { n })}</b>
-                  {n > 0 && !data.readOnly && (
-                    <button
-                      type="button"
-                      className="tr-link"
-                      onClick={() =>
-                        apply({ kind: 'seen' }).then(
-                          () => {
-                            setBell(false);
-                            toast(t('bar.allRead'));
-                          },
-                          (msg: string) => toast(msg, true),
-                        )
-                      }
-                    >
-                      {t('bar.markAllRead')}
-                    </button>
-                  )}
-                </div>
-                {n ? (
-                  <ul className="tr-bellpop__list">
-                    {data.notifications.map((e) => {
-                      const [icon, tone] = eventLook(e);
-                      return (
-                        <li key={e.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setView('tickets');
-                              setTab('all');
-                              setRead('all');
-                              setScope('all');
-                              setBell(false);
-                              open(e.ticket_id);
-                            }}
-                          >
-                            <span className={`tr-bellpop__icon tone-${tone}`}>
-                              <TkIcon name={icon} size={12} />
-                            </span>
-                            <span>
-                              <b>
-                                {shortId(e.ticket_id)} · {authorText(e.author)}
-                              </b>
-                              <span>{historyText(e.body)}</span>
-                              <small>{whenShort(e.created_at)}</small>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <div className="tr-empty">
-                    <span className="tr-empty__icon">
-                      <RIcon name="inbox" size={18} />
-                    </span>
-                    {t('bar.upToDate')}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
         </div>
-        {data.can.create && (
-          <button
-            type="button"
-            className="tr-create"
-            onClick={() => setDialog({ kind: 'form' })}
-          >
-            <RIcon name="plus" size={14} />
-            <span>{t('bar.create')}</span>
-          </button>
-        )}
       </div>
     </div>
   );
@@ -667,64 +658,64 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
 
   return (
     <SmartTrackPage scope="st-tickets">
-      {landing ? (
-        <SupportCentre
-          tickets={mine}
-          allTickets={allSorted}
-          loading={data.loading}
-          error={data.error}
-          unread={unread}
-          updatedAt={updatedAt}
-          canCreate={data.can.create}
+      {vehiclePopup && (
+        <TicketVehiclePopup
           companyId={companyId}
-          role={data.role}
-          onOpenTicket={showTicket}
-          onViewAll={() => setLanding(false)}
-          onCreate={() => {
-            setLanding(false);
-            setDialog({ kind: 'form' });
-          }}
+          vehicleId={vehiclePopup}
+          onClose={() => setVehiclePopup(null)}
         />
+      )}
+      {landing ? (
+        <div className="tr tr--landing">
+          <SupportCentre
+            tickets={mine}
+            allTickets={landingList}
+            loading={data.loading}
+            error={data.error}
+            unread={unread}
+            updatedAt={updatedAt}
+            canCreate={data.can.create}
+            companyId={companyId}
+            role={data.role}
+            onOpenTicket={openDrawer}
+            onEditTicket={(t) => setDialog({ kind: 'edit', ticket: t })}
+            onDeleteTicket={(t) => setDialog({ kind: 'delete', ticket: t })}
+            panel={
+              view === 'tickets' ? null : (
+                      <div className="tr-panel">
+                        {view === 'reports' && (
+                          <ReportsView data={data} toast={toast} onBack={() => setView('tickets')} />
+                        )}
+                        {view === 'settings' && (
+                          <SettingsView
+                            data={data}
+                            editing={editSettings}
+                            setEditing={setEditSettings}
+                            apply={apply}
+                            toast={toast}
+                            onBack={() => {
+                              setEditSettings(false);
+                              setView('tickets');
+                            }}
+                          />
+                        )}
+                      </div>
+              )
+            }
+            call={{ phone: data.settings.support_phone, hours: data.settings.support_hours }}
+            toolbar={(dd) => renderBar(dd, true)}
+            toolbarPop={filterPop || null}
+            onCreate={() => {
+              setDialog({ kind: 'form' });
+            }}
+          />
+        </div>
       ) : (
         <div className="tr">
-          {bar}
-          {filterPop}
-          {view === 'tickets' ? (
             <div className="tr-cols">
               {side}
               {cur ? (
-                <>
-                  <Chat
-                    key={cur.id}
-                    data={data}
-                    ticket={cur}
-                    apply={apply}
-                    toast={toast}
-                    onEdit={(t) => setDialog({ kind: 'edit', ticket: t })}
-                    onDelete={(t) => setDialog({ kind: 'delete', ticket: t })}
-                    onReopen={(t) => setDialog({ kind: 'note', ticket: t, note: 'reopen' })}
-                    onFollowUp={(t) =>
-                      setDialog({
-                        kind: 'form',
-                        preset: {
-                          subject: tx('followUp.subject', { subject: t.subject }).slice(0, 120),
-                          asset_id: t.asset_id ?? '',
-                          category: t.category,
-                          priority: t.priority ?? 'Medium',
-                          description: tx('followUp.description', { id: shortId(t.id) }),
-                        },
-                      })
-                    }
-                  />
-                  <Info
-                    data={data}
-                    ticket={cur}
-                    apply={apply}
-                    toast={toast}
-                    onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
-                    onVisit={(t, reschedule) => setDialog({ kind: 'visit', ticket: t, reschedule })}
-                  />
-                </>
+                details(cur)
               ) : (
                 <div
                   className="tr-card tr-empty"
@@ -738,31 +729,48 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                 </div>
               )}
             </div>
-          ) : (
-            <>
-              <div className="tr-panel">
-                {view === 'reports' && (
-                  <ReportsView data={data} toast={toast} onBack={() => setView('tickets')} />
-                )}
-                {view === 'settings' && (
-                  <SettingsView
-                    data={data}
-                    editing={editSettings}
-                    setEditing={setEditSettings}
-                    apply={apply}
-                    toast={toast}
-                    onBack={() => {
-                      setEditSettings(false);
-                      setView('tickets');
-                    }}
-                  />
-                )}
-              </div>
-            </>
-          )}
         </div>
       )}
 
+      {landing && drawerTicket && (
+        <Portal>
+          <div className="tr-drawer__scrim tr-tkdrawer__scrim" onClick={() => setDrawerId(null)} />
+          <div
+            className="tr-drawer tr-tkdrawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('drawerView.title', { id: shortId(drawerTicket.id) })}
+          >
+            {/* header in the other Support drawers' style (15 Dec 2026, Heeba): which ticket (ID · subject) and its status; priority, vehicle and the rest only in the details panel (no repeats) */}
+            <div className="tr-drawer__head tr-tkdrawer__head">
+              <span className="tr-drawer__icon">
+                <RIcon name="tag" size={17} />
+              </span>
+              <div className="tr-tkdrawer__titles">
+                <div className="tr-drawer__title">{t('drawerView.heading')}</div>
+                <div className="tr-drawer__sub" title={drawerTicket.subject}>
+                  <bdi>{shortId(drawerTicket.id)}</bdi> · {drawerTicket.subject}
+                </div>
+              </div>
+              <div className="tr-tkdrawer__meta">
+                <StatusPill status={drawerTicket.status} />
+              </div>
+              <button
+                type="button"
+                className="tr-x"
+                title={tx('common.close')}
+                aria-label={tx('common.close')}
+                onClick={() => setDrawerId(null)}
+              >
+                <RIcon name="x" size={14} />
+              </button>
+            </div>
+            <div className="tr tr--drawer">
+              <div className="tr-cols tr-cols--drawer">{details(drawerTicket, true)}</div>
+            </div>
+          </div>
+        </Portal>
+      )}
       {dialog?.kind === 'form' && (
         <TicketDrawer
           data={data}
@@ -772,6 +780,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           onClose={closeDialog}
           onCreated={(id, ids) => {
             closeDialog();
+            if (landing) setDrawerId(id);
             setTab('all');
             setRead('all');
             setQ('');

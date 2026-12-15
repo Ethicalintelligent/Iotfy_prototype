@@ -686,8 +686,8 @@
   box-shadow: inset 0 0 0 1px #8bb8ff;
 }
 .st-tickets .tr-pill.is-progress {
-  background: linear-gradient(90deg, #0a6e86 0%, #14a9c4 100%);
-  box-shadow: inset 0 0 0 1px #7fd3e3;
+  background: linear-gradient(90deg, #2b98a5 0%, #86d0d6 100%);
+  box-shadow: inset 0 0 0 1px #b4e4e6;
 }
 .st-tickets .tr-pill.is-hold {
   background: linear-gradient(90deg, #d9a300 0%, var(--stx-bg-ffd43b, #ffd43b) 100%);
@@ -3183,28 +3183,11 @@
 .st-tickets .tr-hstep + .tr-hstep::before {
   top: 10px;
 }
-.st-tickets .tr-idesc {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.st-tickets .tr-idesc > small,
 .st-tickets .tr-acts__title {
   font-size: 10px;
   font-weight: 700;
   color: var(--stx-fg-748093, #748093);
   letter-spacing: 0.02em;
-}
-.st-tickets .tr-idesc > p {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--stx-bg-f9f9fb, #f9f9fb);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--stx-fg-3d4a5c, #3d4a5c);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .st-tickets .tr-imeta .tr-kv > span {
   font-size: 9.5px;
@@ -3258,7 +3241,7 @@
   outline-offset: 2px;
 }
 .st-tickets .tr-sbtn.st-open { --c: #1c7ed6; }
-.st-tickets .tr-sbtn.st-progress { --c: #0c8599; }
+.st-tickets .tr-sbtn.st-progress { --c: #079c9f; }
 .st-tickets .tr-sbtn.st-await { --c: #e8590c; }
 .st-tickets .tr-sbtn.st-hold { --c: #b08800; }
 .st-tickets .tr-sbtn.st-visit { --c: #6741d9; }
@@ -3284,4 +3267,379 @@
   background: linear-gradient(90deg, #009863 0%, #005965 100%);
   color: #fff;
   text-shadow: 0 1px 2px rgba(1, 29, 50, 0.35);
+}
+
+/* One "Change status" button with a menu + Resolve (15 Dec 2026, Heeba; replaces a button per status). */
+.st-tickets .tr-info__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.st-tickets .tr-smenu {
+  position: relative;
+}
+.st-tickets .tr-smenu__btn {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--stx-bg-ffffff, #fff);
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 1.5px #03ad86,
+    0 1px 3px rgba(1, 29, 50, 0.1);
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.st-tickets .tr-smenu__btn > span:not(.tr-smenu__chev) {
+  flex: 1;
+  text-align: start;
+}
+.st-tickets .tr-smenu__btn:hover,
+.st-tickets .tr-smenu__btn.is-open {
+  background: color-mix(in srgb, var(--brand-mint, #03ad86) 12%, var(--surface, #fff));
+  box-shadow:
+    inset 0 0 0 1.5px #03ad86,
+    0 2px 6px rgba(1, 29, 50, 0.14);
+}
+.st-tickets .tr-smenu__btn:focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: 2px;
+}
+.st-tickets .tr-smenu__chev {
+  display: inline-flex;
+  transform: rotate(180deg);
+  transition: transform 0.15s;
+}
+.st-tickets .tr-smenu__btn.is-open .tr-smenu__chev {
+  transform: none;
+}
+.st-tickets .tr-smenu__list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  padding: 4px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow:
+    0 8px 24px rgba(1, 29, 50, 0.18),
+    0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .tr-smenu__item {
+  --c: #1c7ed6;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--stx-fg-011d32, #011d32);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.st-tickets .tr-smenu__item:hover,
+.st-tickets .tr-smenu__item:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--c) 10%, var(--surface, #fff));
+}
+.st-tickets .tr-smenu__ico {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, var(--surface, #fff));
+}
+.st-tickets .tr-smenu__item.st-open { --c: #1c7ed6; }
+.st-tickets .tr-smenu__item.st-progress { --c: #079c9f; }
+.st-tickets .tr-smenu__item.st-await { --c: #e8590c; }
+.st-tickets .tr-smenu__item.st-hold { --c: #b08800; }
+.st-tickets .tr-smenu__item.st-visit { --c: #6741d9; }
+.st-tickets .tr-smenu__item.st-closed { --c: #495057; }
+.st-tickets .tr-info__foot > .tr-sbtn.is-resolve {
+  width: 100%;
+  height: 34px;
+  color: #fff;
+  background: linear-gradient(90deg, #009863, #005965);
+  box-shadow:
+    inset 0 0 0 1.5px #03ad86,
+    0 2px 6px rgba(3, 173, 134, 0.3);
+}
+
+/* 15 Dec 2026, Heeba: the conversation header without the mint fill (plain card, thin line under it). */
+.st-tickets .tr-chat__head {
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--stx-ln-f2f4f6, #f2f4f6);
+}
+/* 15 Dec 2026, Heeba: the ticket list's tab row (All / Unread / Read) as high as the conversation
+   header beside it: both 41px, contents centred. */
+.st-tickets .tr-side__head,
+.st-tickets .tr-chat__head {
+  box-sizing: border-box;
+  height: 41px;
+  padding-block: 0;
+  justify-content: center;
+}
+.st-tickets .tr-chat__head {
+  justify-content: flex-start;
+}
+/* 15 Dec 2026, Heeba: no conversation header; Edit and Delete sit after the status pill in Ticket Details. */
+.st-tickets .tr-ihead__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.st-tickets .tr-ihead__acts {
+  display: inline-flex;
+  gap: 4px;
+}
+.st-tickets .tr-ihead__acts .tr-ibtn {
+  width: 24px;
+  height: 24px;
+}
+
+/* 15 Dec 2026, Heeba: no boxes in Ticket Details; every detail on one line (icon, label, value on the
+   right): priority, vehicle, category, assigned to, created / last edited. The steps keep their box. */
+.st-tickets .tr-facts {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.st-tickets .tr-fact,
+.st-tickets .tr-imeta .tr-kv {
+  padding: 6px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--stx-ln-f2f4f6, #f2f4f6);
+}
+.st-tickets .tr-fact__icon {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+}
+.st-tickets .tr-fact__txt {
+  flex: 1;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+.st-tickets .tr-fact__txt > small,
+.st-tickets .tr-imeta .tr-kv > span {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .tr-fact__txt > b,
+.st-tickets .tr-fact__txt > .tr-prio,
+.st-tickets .tr-imeta .tr-kv > b {
+  flex: 1;
+  min-width: 0;
+  text-align: end;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-tickets .tr-fact__txt > .tr-prio {
+  justify-content: flex-end;
+}
+.st-tickets .tr-imeta {
+  gap: 0;
+  padding-top: 0;
+  box-shadow: none;
+}
+.st-tickets .tr-imeta__row {
+  display: contents;
+}
+.st-tickets .tr-imeta .tr-kv {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+.st-tickets .tr-imeta .tr-kv > b {
+  font-weight: 600;
+  color: var(--stx-fg-011d32, #011d32);
+}
+/* 15 Dec 2026, Heeba: no icons on the detail lines; the subject alone at the top, bold and dark (the
+   category is a detail line again). */
+.st-tickets .tr-ihead {
+  gap: 0;
+}
+.st-tickets .tr-ihead .tr-ihead__subj {
+  margin-top: 4px;
+}
+/* Ticket Details › the plate opens the vehicle's popup (15 Dec 2026, Heeba): a link in the theme green. */
+.st-tickets .tr-vlink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.st-tickets .tr-vlink:hover {
+  color: #03ad86;
+}
+.st-tickets .tr-vlink:focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* 15 Dec 2026, Heeba: a faint WhatsApp-style pattern of general GPS-tracking icons (location pin, satellite,
+   signal waves, compass, crosshair, dotted route, globe; drawn for this page, rounded corners and line
+   ends) on the conversation's white background. */
+.st-tickets .tr-thread {
+  background-color: var(--stx-bg-ffffff, #fff);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22180%22%20viewBox%3D%220%200%20200%20180%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22rgba(3%2C173%2C134%2C0.11)%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate(14%2014)%20rotate(-6)%22%3E%3Cpath%20d%3D%22M9%2018s-6-5.2-6-9.6a6%206%200%200%201%2012%200C15%2012.8%209%2018%209%2018z%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228.4%22%20r%3D%222.2%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(86%2010)%20rotate(8)%22%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%226%22%20height%3D%226%22%20rx%3D%221.6%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%227%22%20width%3D%225%22%20height%3D%224%22%20rx%3D%221.2%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%227%22%20width%3D%225%22%20height%3D%224%22%20rx%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M9%2012v3M6.5%2017.5a3.5%203.5%200%200%201%205%200%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(150%2030)%20rotate(0)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2213%22%20r%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M5.5%209.5a5%205%200%200%201%207%200M3%207a8.5%208.5%200%200%201%2012%200%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(46%2060)%20rotate(0)%22%3E%3Ccircle%20cx%3D%223%22%20cy%3D%2215%22%20r%3D%222%22%2F%3E%3Cpath%20d%3D%22M5%2015h6a3%203%200%200%200%200-6H8a3%203%200%200%201%200-6h5%22%20stroke-dasharray%3D%220.1%203%22%2F%3E%3Cpath%20d%3D%22M15.5%205.2s-2-1.8-2-3.2a2%202%200%200%201%204%200c0%201.4-2%203.2-2%203.2z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(118%2066)%20rotate(-10)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%227.5%22%2F%3E%3Cpath%20d%3D%22M11.8%206.2%2010%2010l-3.8%201.8L8%208z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(12%20102)%20rotate(0)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%225.5%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M9%201v3M9%2014v3M1%209h3M14%209h3%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(80%20118)%20rotate(6)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%227.5%22%2F%3E%3Cpath%20d%3D%22M1.5%209h15M9%201.5c2.2%202%203.3%204.5%203.3%207.5S11.2%2014.5%209%2016.5C6.8%2014.5%205.7%2012%205.7%209S6.8%203.5%209%201.5z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(146%20124)%20rotate(-8)%22%3E%3Cpath%20d%3D%22M9%2018s-6-5.2-6-9.6a6%206%200%200%201%2012%200C15%2012.8%209%2018%209%2018z%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228.4%22%20r%3D%222.2%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(38%20150)%20rotate(4)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2213%22%20r%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M5.5%209.5a5%205%200%200%201%207%200M3%207a8.5%208.5%200%200%201%2012%200%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(172%2092)%20rotate(10)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%225.5%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M9%201v3M9%2014v3M1%209h3M14%209h3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 200px 180px;
+}
+.st-tickets[data-theme='dark'] .tr-thread,
+[data-theme='dark'] .st-tickets .tr-thread {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22180%22%20viewBox%3D%220%200%20200%20180%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22rgba(3%2C173%2C134%2C0.08)%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate(14%2014)%20rotate(-6)%22%3E%3Cpath%20d%3D%22M9%2018s-6-5.2-6-9.6a6%206%200%200%201%2012%200C15%2012.8%209%2018%209%2018z%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228.4%22%20r%3D%222.2%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(86%2010)%20rotate(8)%22%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%226%22%20height%3D%226%22%20rx%3D%221.6%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%227%22%20width%3D%225%22%20height%3D%224%22%20rx%3D%221.2%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%227%22%20width%3D%225%22%20height%3D%224%22%20rx%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M9%2012v3M6.5%2017.5a3.5%203.5%200%200%201%205%200%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(150%2030)%20rotate(0)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2213%22%20r%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M5.5%209.5a5%205%200%200%201%207%200M3%207a8.5%208.5%200%200%201%2012%200%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(46%2060)%20rotate(0)%22%3E%3Ccircle%20cx%3D%223%22%20cy%3D%2215%22%20r%3D%222%22%2F%3E%3Cpath%20d%3D%22M5%2015h6a3%203%200%200%200%200-6H8a3%203%200%200%201%200-6h5%22%20stroke-dasharray%3D%220.1%203%22%2F%3E%3Cpath%20d%3D%22M15.5%205.2s-2-1.8-2-3.2a2%202%200%200%201%204%200c0%201.4-2%203.2-2%203.2z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(118%2066)%20rotate(-10)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%227.5%22%2F%3E%3Cpath%20d%3D%22M11.8%206.2%2010%2010l-3.8%201.8L8%208z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(12%20102)%20rotate(0)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%225.5%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M9%201v3M9%2014v3M1%209h3M14%209h3%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(80%20118)%20rotate(6)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%227.5%22%2F%3E%3Cpath%20d%3D%22M1.5%209h15M9%201.5c2.2%202%203.3%204.5%203.3%207.5S11.2%2014.5%209%2016.5C6.8%2014.5%205.7%2012%205.7%209S6.8%203.5%209%201.5z%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(146%20124)%20rotate(-8)%22%3E%3Cpath%20d%3D%22M9%2018s-6-5.2-6-9.6a6%206%200%200%201%2012%200C15%2012.8%209%2018%209%2018z%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228.4%22%20r%3D%222.2%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(38%20150)%20rotate(4)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2213%22%20r%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M5.5%209.5a5%205%200%200%201%207%200M3%207a8.5%208.5%200%200%201%2012%200%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(172%2092)%20rotate(10)%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%225.5%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M9%201v3M9%2014v3M1%209h3M14%209h3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+}
+
+/* 15 Dec 2026, Heeba: In progress takes the app's cyan (Towed / Fuel Max Threshold: #07B1B4, gradient
+   #2B98A5 → #86D0D6, tint #E1F6F6) so it no longer looks like Open's blue: pills, quick filters, status menu,
+   report bars and its history / bell icon. */
+.st-tickets .tr-bellpop__icon.tone-cyan {
+  background: var(--stx-bg-e3f7f7, #e3f7f7);
+  color: #079c9f;
+}
+.st-tickets #view-reports .tone-cyan { --g: linear-gradient(90deg, #2b98a5 0%, #86d0d6 100%); --ring: #b4e4e6; }
+[data-theme='dark'] .st-tickets .sc-qf__btn.tone-in-progress {
+  --qf-fg: #5fd3d6;
+}
+
+/* Reports KPI tiles sized as the Dashboard's Vehicle Status Summary tiles, spread over the full width
+   (15 Dec 2026, Heeba's request). */
+.st-tickets #view-reports .td-tiles.tk-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.st-tickets #view-reports .tk-tiles .td-tile {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 0;
+  min-width: 0;
+  min-height: 72px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--stx-bg-f9f9fb, #f9f9fb);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-f2f4f6, #f2f4f6);
+}
+.st-tickets #view-reports .tk-tiles .td-tile > .td-badge {
+  grid-row: 1 / 4;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.st-tickets #view-reports .tk-tiles .td-tile > .td-badge svg { width: 18px; height: 18px; }
+.st-tickets #view-reports .tk-tiles .td-tile__label {
+  grid-column: 2;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-tickets #view-reports .tk-tiles .td-tile__value {
+  grid-column: 2;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 28px;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+  white-space: nowrap;
+}
+.st-tickets #view-reports .tk-tiles .td-tile__caption {
+  grid-column: 2;
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ticket details in a large right-hand drawer over the Support Centre table (15 Dec 2026, Heeba's brief):
+   the existing conversation + details panel, unchanged; 80% wide on desktop, 92% on tablets, full
+   screen on phones; under the page's other dialogs (edit, delete, notes), which open on top of it. */
+.st-tickets .tr-drawer__scrim.tr-tkdrawer__scrim { z-index: 990; }
+.st-tickets .tr-drawer.tr-tkdrawer {
+  z-index: 991;
+  width: 80vw;
+  max-width: none;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--stx-bg-f4f6f8, #f4f6f8);
+  animation: tr-tkdrawer-in 0.22s ease-out;
+}
+@keyframes tr-tkdrawer-in { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+[dir='rtl'] .st-tickets .tr-drawer.tr-tkdrawer { right: auto; left: 0; animation-name: tr-tkdrawer-in-rtl; }
+@keyframes tr-tkdrawer-in-rtl { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.st-tickets .tr--drawer { flex: 1; min-height: 0; }
+.st-tickets .tr-cols.tr-cols--drawer { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+@container (max-width: 819px) {
+  .st-tickets .tr-cols.tr-cols--drawer { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(380px, 1fr) auto; }
+}
+/* close button: on the drawer's outer edge, over the scrim */
+.st-tickets .tr-tkdrawer__x {
+  position: absolute;
+  top: 12px;
+  right: calc(100% + 10px);
+  width: 30px; height: 30px;
+}
+[dir='rtl'] .st-tickets .tr-tkdrawer__x { right: auto; left: calc(100% + 10px); }
+@media (max-width: 1024px) {
+  .st-tickets .tr-drawer.tr-tkdrawer { width: 92vw; }
+}
+@media (max-width: 640px) {
+  .st-tickets .tr-drawer.tr-tkdrawer { width: 100vw; padding: 48px 8px 8px; }
+  .st-tickets .tr-tkdrawer__x { right: 10px; top: 10px; }
+  [dir='rtl'] .st-tickets .tr-tkdrawer__x { left: 10px; right: auto; }
+}
+
+/* Ticket drawer (15 Dec 2026, Heeba): details on the left, conversation on the right (mirrored in
+   Arabic by the grid); the conversation background is plain white, no pattern (replaces the GPS-icon
+   pattern above, everywhere). */
+.st-tickets .tr-cols.tr-cols--drawer { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
+.st-tickets .tr-cols--drawer > .tr-info { order: -1; }
+.st-tickets .tr-thread,
+.st-tickets[data-theme='dark'] .tr-thread,
+[data-theme='dark'] .st-tickets .tr-thread { background-image: none; }
+@container (max-width: 819px) {
+  .st-tickets .tr-cols.tr-cols--drawer { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(380px, 1fr); }
 }

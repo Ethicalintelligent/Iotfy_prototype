@@ -9,7 +9,7 @@ import { tt, vocabAr } from './locales';
 
 export const STATUS: Record<string, { tone: string; icon: string }> = {
   Open: { tone: 'blue', icon: 'open' },
-  'In Progress': { tone: 'purple', icon: 'progress' },
+  'In Progress': { tone: 'cyan', icon: 'progress' },
   'Awaiting Response': { tone: 'orange', icon: 'await' },
   'On Hold': { tone: 'amber', icon: 'hold' },
   'Visit Scheduled': { tone: 'purple', icon: 'visit' },

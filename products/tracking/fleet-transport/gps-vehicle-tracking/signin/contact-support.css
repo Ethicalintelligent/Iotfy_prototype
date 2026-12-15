@@ -803,3 +803,64 @@
   body:has(.gvt-cs-help) .ui-signin__cardhead{padding:12px 24px}
   body:has(.gvt-cs-help) .ui-signin__form{gap:10px;padding:14px 24px 16px}
 }
+
+/* 15 Dec 2026, Heeba: Call · Email · Live Chat tabs under the header, in the user-type cards' look. */
+.gvt-cs-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px 24px 0;
+}
+.gvt-cs-tab {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--cs-line);
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.gvt-cs-tab svg { color: var(--cs-muted); }
+.gvt-cs-tab:hover { border-color: var(--cs-mint-line); }
+.gvt-cs-tab.is-on {
+  border-color: #03ad86;
+  background: var(--cs-pick);
+  color: var(--cs-ink);
+}
+.gvt-cs-tab.is-on svg { color: var(--cs-green); }
+.gvt-cs-tab:focus-visible { outline: 2px solid #03ad86; outline-offset: 2px; }
+.gvt-cs-rows { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.gvt-cs-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cs-field);
+  border: 1px solid var(--cs-field-line);
+}
+.gvt-cs-rows dt { font-size: 13px; font-weight: 600; color: var(--cs-muted); }
+.gvt-cs-rows dd { margin: 0; font-size: 13px; font-weight: 700; color: var(--cs-ink); }
+.gvt-cs-rows dd.is-empty { font-weight: 600; color: var(--cs-muted); }
+.gvt-cs-alt .gvt-cs-demo { max-width: none; }
+.gvt-cs-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.gvt-cs-primary:disabled { opacity: 0.5; cursor: not-allowed; filter: none; box-shadow: none; }
+@media (max-width: 640px) {
+  .gvt-cs-tabs { padding: 12px 16px 0; gap: 6px; }
+  .gvt-cs-tab { font-size: 12.5px; gap: 6px; }
+}
+/* Same day: the three channels are icon-only buttons in the header, before Back to login. */
+.gvt-cs-head .gvt-cs-tabs { display: flex; gap: 8px; padding: 0; }
+.gvt-cs-head .gvt-cs-tab { width: 36px; height: 36px; padding: 0; gap: 0; }
+@media (max-width: 640px) {
+  .gvt-cs-head .gvt-cs-tabs { gap: 6px; padding: 0; }
+  .gvt-cs-head .gvt-cs-tab { width: 32px; height: 32px; }
+}

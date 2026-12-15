@@ -3,7 +3,14 @@
 // EIT Track - Full Prototype › Contact Support), laid out for the web: a centred pop-up, two field
 // columns, fixed footer. Inquiry Category has its own list per user type (Heeba, 14 Dec 2026). There is no table for guest requests yet, so Submit only confirms on screen and says
 // so (demo, nothing is saved).
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import './contact-support.css';
 
@@ -32,6 +39,13 @@ const GUEST_CATEGORIES = [
 ] as const;
 
 type UserType = 'registered' | 'guest';
+/** 15 Dec 2026, Heeba: Call · Email · Live Chat tabs at the top; Email is the request form. */
+type Channel = 'call' | 'email' | 'chat';
+const CHANNELS: [Channel, string, string][] = [
+  ['call', 'phone', 'Call'],
+  ['email', 'mail', 'Email'],
+  ['chat', 'chat', 'Live Chat'],
+];
 interface Form {
   type: UserType;
   name: string;
@@ -63,7 +77,11 @@ function fileProblem(file: File): string | null {
   return 'Attach a JPG, PNG or PDF file.';
 }
 const sizeText = (n: number) =>
-  n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+  n < 1024
+    ? `${n} B`
+    : n < 1024 * 1024
+      ? `${Math.round(n / 1024)} KB`
+      : `${(n / 1024 / 1024).toFixed(1)} MB`;
 const SUBJECT_MAX = 100;
 const DESCRIPTION_MAX = 2000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -81,6 +99,11 @@ const PATHS: Record<string, string> = {
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   tick: '<path d="m5 12 5 5 9-10"/>',
+  phone:
+    '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 
 /** "SIM / Connectivity" → "SIM / connectivity", "GPS Not Updating" → "GPS not updating". */
@@ -259,6 +282,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState<Form>(EMPTY);
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState(false);
+  const [channel, setChannel] = useState<Channel>('email');
   const [file, setFile] = useState<File | null>(null);
   const [fileNote, setFileNote] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -331,13 +355,64 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
             <h2 id="gvt-cs-title">Contact Support</h2>
             <p>Tell us how we can help. You don’t need to sign in.</p>
           </div>
+          {/* icon only, active one highlighted (Heeba, 15 Dec 2026) */}
+          <div className="gvt-cs-tabs" role="tablist" aria-label="Ways to contact support">
+            {CHANNELS.map(([id, icon, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                title={label}
+                aria-label={label}
+                aria-selected={channel === id}
+                className={`gvt-cs-tab${channel === id ? ' is-on' : ''}`}
+                onClick={() => setChannel(id)}
+              >
+                <Icon name={icon} size={18} />
+              </button>
+            ))}
+          </div>
           <button type="button" className="gvt-cs-back" onClick={onClose}>
             <Icon name="back" size={16} />
             Back to login
           </button>
         </header>
 
-        {sent ? (
+        {channel === 'call' ? (
+          <div className="gvt-cs-body gvt-cs-alt" role="tabpanel">
+            <h3 className="gvt-cs-section">
+              <Icon name="phone" />
+              Call Support
+            </h3>
+            {/* No support number exists for people who are not signed in yet (it is set per company
+                in Support Tickets › Settings), so nothing is invented. */}
+            <dl className="gvt-cs-rows">
+              <div>
+                <dt>Phone number</dt>
+                <dd className="is-empty">Not configured</dd>
+              </div>
+              <div>
+                <dt>Support hours</dt>
+                <dd className="is-empty">Not configured</dd>
+              </div>
+            </dl>
+            <p className="gvt-cs-demo">
+              The EIT support number is not set yet. Use Email to send us a request and we will
+              reply.
+            </p>
+          </div>
+        ) : channel === 'chat' ? (
+          <div className="gvt-cs-body gvt-cs-done" role="tabpanel">
+            <span className="gvt-cs-done__icon">
+              <Icon name="lock" size={26} />
+            </span>
+            <h3>Sign in to chat with support</h3>
+            <p>
+              Live Chat is available after you sign in: open <b>Support Centre › Live Chat</b>.
+              Can’t sign in? Send us a request by Email.
+            </p>
+          </div>
+        ) : sent ? (
           <div className="gvt-cs-body gvt-cs-done" role="status">
             <span className="gvt-cs-done__icon">
               <Icon name="check" size={28} />
@@ -476,7 +551,11 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
                   one file, JPG or PNG up to 5 MB, PDF up to 10 MB. */}
               <Field label="Attachment" optional wide box>
                 <div className="gvt-cs-attach">
-                  <button type="button" className="gvt-cs-attach__btn" onClick={() => picker.current?.click()}>
+                  <button
+                    type="button"
+                    className="gvt-cs-attach__btn"
+                    onClick={() => picker.current?.click()}
+                  >
                     <Icon name="upload" size={18} />
                     {file ? 'Replace file' : 'Attach file'}
                   </button>
@@ -516,7 +595,9 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
                 {fileNote ? (
                   <span className="gvt-cs-err">{fileNote}</span>
                 ) : (
-                  <span className="gvt-cs-hint">One file · JPG or PNG up to 5 MB, PDF up to 10 MB</span>
+                  <span className="gvt-cs-hint">
+                    One file · JPG or PNG up to 5 MB, PDF up to 10 MB
+                  </span>
                 )}
               </Field>
             </div>
@@ -524,7 +605,31 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
         )}
 
         <footer className="gvt-cs-foot">
-          {sent ? (
+          {channel === 'call' ? (
+            <>
+              <button type="button" className="gvt-cs-ghost" onClick={() => setChannel('email')}>
+                Send a request
+              </button>
+              <button
+                type="button"
+                className="gvt-cs-primary"
+                disabled
+                title="The support number is not configured"
+              >
+                <Icon name="phone" size={15} />
+                Call now
+              </button>
+            </>
+          ) : channel === 'chat' ? (
+            <>
+              <button type="button" className="gvt-cs-ghost" onClick={() => setChannel('email')}>
+                Send a request
+              </button>
+              <button type="button" className="gvt-cs-primary" onClick={onClose}>
+                Back to login
+              </button>
+            </>
+          ) : sent ? (
             <button type="button" className="gvt-cs-primary" onClick={onClose}>
               Back to login
             </button>
