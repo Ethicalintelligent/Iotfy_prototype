@@ -26,6 +26,7 @@ import {
   reportsFor,
   filledParams,
   initialParams,
+  PRICE_LOG_CODE,
   reportLabel,
   titleCase,
   usesTime,
@@ -52,6 +53,9 @@ import '../shared/compact-spacing.css';
 import { useT } from '@iotify/ui';
 import { NS } from './locales';
 import { useFuelMonitoring } from '../shared/fuelAccess';
+import { useFuelPriceLog } from '../shared/fuelPriceLog';
+import { useFuelRates } from '../shared/fuel';
+import { priceLogRows } from './priceLog';
 import { activityReportRows, reportViewText } from './activity';
 
 // Shown texts (render time): the noun and the vehicle column's label.
@@ -140,6 +144,7 @@ function useReportData(companyId: string, assetGroup: string | null) {
         deviceMake: m?.maker ?? null,
         deviceModel: m?.model ?? null,
         purchaseDate: unit?.purchase_date?.slice(0, 10) ?? null,
+        ownRate: d?.cost_per_l ?? null,
       });
     }
     return out;
@@ -240,12 +245,18 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
   const [reportId, setReportId] = useState(reports[0]!.id);
   const report: Report = (reports.find((r) => r.id === reportId) ?? reports[0])!;
   const company = report.scope === 'company';
+  // Fuel Pricing Change Report: rows from the price change log kept in this browser (not demo).
+  const priceLogReport = report.code === PRICE_LOG_CODE;
   // User Activity Report: recorded activity, not demo (bug sheet Report #3, 15 Dec 2026).
   const activityReport = report.code === 'USER_ACTIVITY';
+  const priceLog = useFuelPriceLog();
+  // Fuel prices: the fuel cost reports re-run when a price is saved.
+  const fuelRates = useFuelRates();
   const label = reportLabel(report);
   const today = todayIn();
   const [quick, setQuick] = useState(report.startQuick ?? 'Yesterday');
-  /** The period a report opens on (User Activity: Today; others: Yesterday). */
+  /** The period a report opens on (User Activity and Fuel Pricing Change Report: Today; others:
+   *  Yesterday). */
   const startQuick = report.startQuick ?? 'Yesterday';
   /** The page's start for the date fields and time format. */
   const startPeriod = () => ({
@@ -313,6 +324,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
   const result = useMemo(() => {
     const start = startOfDay(from).getTime();
     const end = startOfDay(addDays(to, 1)).getTime();
+    if (priceLogReport) return { rows: priceLogRows(priceLog, start, end, filled), truncated: false };
     if (activityReport) {
       if (!data.activity) return undefined;
       const all = activityReportRows(data.activity, companyId, start, end, filled);
@@ -344,6 +356,9 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
     assets,
     companyId,
     run,
+    priceLogReport,
+    priceLog,
+    fuelRates,
   ]);
 
   // Reports › User Activity Report: every report the user is shown (opening the page, picking a
@@ -423,7 +438,11 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
               <Icon name={report.icon} size={16} />
               <h2>{titleCase(label)}</h2>
             </div>
-            <span className="gp-rpt__demo">{activityReport ? t('page.recorded') : t('page.demo')}</span>
+            <span className="gp-rpt__demo">{priceLogReport
+                ? t('page.browserData')
+                : activityReport
+                  ? t('page.recorded')
+                  : t('page.demo')}</span>
             {!report.noDates && (
               <span className="gp-rpt__range">
                 <Icon name="CalendarDays" size={14} />
@@ -447,14 +466,18 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
           })
         }
         loading={
-          activityReport
+          priceLogReport
+            ? false
+            : activityReport
               ? data.activityPending
               : company
                 ? data.usersPending
                 : data.vehiclesPending
         }
         error={
-          activityReport
+          priceLogReport
+            ? null
+            : activityReport
               ? data.activityError
               : company
                 ? data.usersError

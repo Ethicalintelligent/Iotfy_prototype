@@ -454,6 +454,7 @@ export const en = {
         rgn: 'By region',
       },
       groupBy: 'Group by',
+      cardSubStep: 'Fleet fuel consumed · litres {{s}}',
     },
     bands: {
       title: 'Vehicles by Fuel Consumption',

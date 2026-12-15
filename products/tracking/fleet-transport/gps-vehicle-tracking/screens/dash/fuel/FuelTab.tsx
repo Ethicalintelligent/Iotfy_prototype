@@ -45,7 +45,7 @@ const S0: State = {
   xft: '',
   cm: 'l',
   lvl: 'all',
-  h24d: '7',
+  h24d: 'y',
   dv: null,
   dtab: 'fill',
   full: null,
@@ -161,7 +161,7 @@ export const FuelTab = memo(function FuelTab({
     [s, saved, model, data, set, setPrice, onNavigate],
   );
 
-  // Every widget on the tab starts on Yesterday except Fuel vs Odometer and Fuel Consumption & Refuelling (h24d), which start on Last 7 Days (11 and 14 Dec 2026, the developer's requests). The tab shows yesterday. Fuel Filled vs Consumed (cp), the open pop-up (pp) and the loss card
+  // Every widget on the tab starts on Yesterday except Fuel vs Odometer, which starts on Last 7 Days (11 Dec 2026, the developer's request; Fuel Consumption & Refuelling (h24d) back on Yesterday since 15 Dec 2026). The tab shows yesterday. Fuel Filled vs Consumed (cp), the open pop-up (pp) and the loss card
   // (lp) and Fuel vs Odometer (op) each have their own period; vehicle details opened from a pop-up follow that pop-up.
   const views = useMemo(() => {
     const base = computeView('y', ctx);

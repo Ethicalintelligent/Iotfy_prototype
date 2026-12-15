@@ -5,6 +5,8 @@ import { duration, type Formats } from './dates';
 import type { Column, Row } from './grid/model';
 import { Pill } from './ui';
 import { codeText, rt, tx } from './locales';
+import { regionLabel, SAR } from '../shared/fuel';
+import { tr } from '@iotify/ui';
 
 /** A unit after a number in the language shown (" km" → " كم"). */
 const unitText = (unit: string) =>
@@ -830,6 +832,19 @@ const FUEL_TONES: Record<string, string> = {
   'Fuel leakage': 'red',
   'Low fuel': 'red',
   'Theft detected': 'red',
+  // Fuel Pricing Change Report actions
+  // 15 Dec 2026: the six new fuel reports
+  Refuel: 'green',
+  Theft: 'red',
+  Drain: 'amber',
+  Online: 'green',
+  Offline: 'red',
+  'No sensor': 'gray',
+  Calibrated: 'green',
+  'Not calibrated': 'amber',
+  Added: 'green',
+  Edited: 'blue',
+  Deleted: 'red',
   'On target': 'green',
   'Below target': 'amber',
   Excessive: 'red',
@@ -852,6 +867,30 @@ const qty = (key: string, label: string, width: number, get: Get<number | null |
   const c = col.num(key, label, width, get, unit);
   return { ...c, value: (r: Row) => (get(r) == null ? '—' : c.value(r)) } as Column;
 };
+/** A price per litre in the company's currency ("SAR 1.66 / L"), "—" when there is none. */
+const price = (key: string, label: string, get: Get<number | null | undefined>): Column => ({
+  key,
+  label: tx('col', label),
+  width: 140,
+  value: (r: Row) => {
+    const v = get(r);
+    return v == null ? '—' : tr('vts-shared', 'fuel.perL', { v: SAR(v) });
+  },
+  sortValue: (r: Row) => get(r) ?? -Infinity,
+});
+/** An amount in the company's currency ("SAR 12.40"), "—" when there is no price. */
+const cost = (key: string, label: string, get: Get<number | null | undefined>, width = 130): Column => ({
+  key,
+  label: tx('col', label),
+  width,
+  value: (r: Row) => {
+    const v = get(r);
+    return v == null ? '—' : SAR(v);
+  },
+  sortValue: (r: Row) => get(r) ?? -Infinity,
+});
+/** The Fuel Pricing Change Report's code (its rows come from the browser's change log, not a generator). */
+export const PRICE_LOG_CODE = 'FUEL_PRICE_CHANGE';
 const plateNo = (f: Formats, label = 'Plate No') => ({ ...asset(f), label: tx('col', label) });
 const fuelDay = (f: Formats) => col.day('day', 'Date', 120, (r) => r.day, f);
 
@@ -969,6 +1008,185 @@ const FUEL_REPORTS: Report[] = [
       qty('litres', 'Litres in Tank', 120, (r) => r.litres, ' L'),
       qty('threshold', 'Low Fuel Threshold', 150, (r) => r.threshold, '%'),
       qty('hours', 'Flat For', 100, (r) => r.hours, ' h'),
+    ],
+  },
+  // 15 Dec 2026 (dev/irfan, the developer's request): six more fuel reports, from the same demo fuel
+  // data as the reports above (fuelDemo.ts, labelled "Demo data"). Prices: the vehicle's own Cost/Liter,
+  // else its region's price in Manage › Fuel Pricing ("—" when neither is set).
+  {
+    id: 'fuel_cost_report',
+    code: 'FUEL_COST',
+    label: 'Fuel Cost Report',
+    icon: 'Wallet',
+    group: FUEL,
+    subtitle: 'Cost of the fuel each vehicle used per day, and of the fuel lost to idling and theft',
+    columns: (f) => [
+      plateNo(f, 'Plate no'),
+      fuelDay(f),
+      group(),
+      qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
+      qty('consumed', 'Fuel used', 110, (r) => r.consumed, ' L'),
+      price('price', 'Price per litre', (r) => r.price),
+      cost('fuelCost', 'Fuel cost', (r) => r.fuelCost),
+      qty('idleL', 'Idle fuel', 110, (r) => r.idleL, ' L'),
+      cost('idleCost', 'Idle cost', (r) => r.idleCost),
+      qty('theft', 'Theft', 100, (r) => r.theft, ' L'),
+      cost('theftCost', 'Theft cost', (r) => r.theftCost),
+      cost('lossCost', 'Total loss cost', (r) => r.lossCost, 140),
+      cost('totalCost', 'Total cost', (r) => r.totalCost),
+    ],
+  },
+  {
+    id: 'fuel_efficiency_report',
+    code: 'FUEL_EFFICIENCY',
+    label: 'Fuel Efficiency Report',
+    icon: 'Trophy',
+    group: FUEL,
+    subtitle: "Each vehicle's mileage over the period against its Mileage target, best first",
+    columns: (f) => [
+      qty('rank', 'Rank', 80, (r) => r.rank, ''),
+      plateNo(f, 'Plate no'),
+      group(),
+      vehicleType(),
+      qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
+      qty('consumed', 'Fuel used', 110, (r) => r.consumed, ' L'),
+      qty('kmpl', 'Mileage (km/L)', 130, (r) => r.kmpl, ''),
+      qty('mileageTarget', 'Mileage target (km/L)', 170, (r) => r.mileageTarget, ''),
+      qty('diff', 'Difference (km/L)', 150, (r) => r.diff, ''),
+      qty('extra', 'Extra fuel used', 130, (r) => r.extra, ' L'),
+      cost('extraCost', 'Extra cost', (r) => r.extraCost),
+      fuelPill('status', 'Status', 130, (r) => r.status),
+    ],
+  },
+  {
+    id: 'fuel_high_consumption_report',
+    code: 'FUEL_HIGH_CONSUMPTION',
+    label: 'High Fuel Consumption Report',
+    icon: 'TriangleAlert',
+    group: FUEL,
+    subtitle: 'Days a vehicle used more fuel than its Mileage target allows for the distance driven',
+    params: [
+      { key: 'minExcess', label: 'Excess at least', type: 'number', unit: '%', placeholder: 'e.g. 10' },
+    ],
+    columns: (f) => [
+      plateNo(f, 'Plate no'),
+      fuelDay(f),
+      qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
+      qty('consumed', 'Fuel used', 110, (r) => r.consumed, ' L'),
+      qty('expected', 'Expected fuel', 130, (r) => r.expected, ' L'),
+      qty('excess', 'Excess fuel', 120, (r) => r.excess, ' L'),
+      qty('excessPct', 'Excess %', 100, (r) => r.excessPct, '%'),
+      cost('excessCost', 'Excess cost', (r) => r.excessCost),
+      qty('idleL', 'Idle fuel', 110, (r) => r.idleL, ' L'),
+      col.text('operator', 'Operator', 150, (r) => r.operator, words),
+    ],
+  },
+  {
+    id: 'fuel_level_threshold_report',
+    code: 'FUEL_LEVEL_THRESHOLD',
+    label: 'Fuel Level Threshold Report',
+    icon: 'Fuel',
+    group: FUEL,
+    subtitle: 'Each time the tank level went below the Min or reached the Max threshold, and for how long',
+    params: [
+      {
+        key: 'levelEvent',
+        label: 'Event',
+        type: 'select',
+        options: ['Below Min', 'Above Max'].map((x) => ({ id: x, label: x })),
+      },
+    ],
+    columns: (f) => [
+      plateNo(f, 'Plate no'),
+      col.at('at', 'Date & time', 190, (r) => r.at, f.stamp),
+      fuelPill('event', 'Event', 120, (r) => r.event),
+      qty('pct', 'Fuel level (%)', 120, (r) => r.pct, ''),
+      qty('litres', 'Fuel level (L)', 120, (r) => r.litres, ''),
+      qty('minPct', 'Min threshold (%)', 150, (r) => r.minPct, ''),
+      qty('maxPct', 'Max threshold (%)', 150, (r) => r.maxPct, ''),
+      col.dur('seconds', 'Duration', 120, (r) => r.seconds),
+      place('location', 'Location', (r) => r.location),
+      col.text('operator', 'Operator', 150, (r) => r.operator, words),
+    ],
+  },
+  // Fuel Sensor Health Report removed 15 Dec 2026 (dev/irfan, the developer's request).
+  {
+    id: 'fuel_events_report',
+    code: 'FUEL_EVENTS',
+    label: 'Fuel Event Log Report',
+    icon: 'ClipboardList',
+    group: FUEL,
+    subtitle: 'Every fuel event in one list: refuels, thefts, drains and low fuel',
+    params: [
+      {
+        key: 'fuelEvent',
+        label: 'Event',
+        type: 'select',
+        options: ['Refuel', 'Theft', 'Drain', 'Low fuel'].map((x) => ({ id: x, label: x })),
+      },
+    ],
+    columns: (f) => [
+      plateNo(f, 'Plate no'),
+      col.at('at', 'Date & time', 190, (r) => r.at, f.stamp),
+      fuelPill('event', 'Event', 110, (r) => r.event),
+      qty('litres', 'Litres', 100, (r) => r.litres, ' L'),
+      qty('beforeL', 'Level before (L)', 140, (r) => r.beforeL, ''),
+      qty('afterL', 'Level after (L)', 130, (r) => r.afterL, ''),
+      qty('before', 'Level before (%)', 140, (r) => r.before, ''),
+      qty('after', 'Level after (%)', 130, (r) => r.after, ''),
+      col.dur('seconds', 'Duration', 120, (r) => r.seconds),
+      place('location', 'Location', (r) => r.location),
+      col.text('operator', 'Operator', 150, (r) => r.operator, words),
+    ],
+  },
+  // 15 Dec 2026 (dev/irfan, the developer's request): every Add, Edit and Delete of a region price in
+  // Manage › Fuel Pricing (and the Fuel Price per Litre pop-up), from the change log kept beside the
+  // prices in this browser (shared/fuelPriceLog.ts; rows built in priceLog.ts). Real actions, not demo.
+  {
+    id: 'fuel_price_change_report',
+    code: PRICE_LOG_CODE,
+    label: 'Fuel Pricing Change Report',
+    icon: 'Receipt',
+    group: FUEL,
+    scope: 'company',
+    startQuick: 'Today',
+    subtitle: 'Every fuel price added, edited or deleted: what changed, who changed it and when',
+    params: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: ['Added', 'Edited', 'Deleted'].map((a) => ({ id: a, label: a })),
+      },
+      {
+        key: 'source',
+        label: 'Changed in',
+        type: 'select',
+        options: ['Fuel Pricing', 'Fuel price pop-up'].map((a) => ({ id: a, label: a })),
+      },
+    ],
+    columns: (f) => [
+      col.at('at', 'Date & time', 190, (r) => r.at, f.stamp),
+      fuelPill('action', 'Action', 110, (r) => r.action),
+      col.text(
+        'region',
+        'Region',
+        170,
+        (r) =>
+          r.oldRegion && r.oldRegion !== r.region
+            ? `${regionLabel(r.oldRegion)} → ${regionLabel(r.region)}`
+            : regionLabel(r.region),
+        { strong: true },
+      ),
+      price('oldRate', 'Old price', (r) => r.oldRate),
+      price('newRate', 'New price', (r) => r.newRate),
+      col.day('oldFrom', 'Old effective from', 150, (r) => r.oldFrom, f),
+      col.day('newFrom', 'New effective from', 150, (r) => r.newFrom, f),
+      col.text('note', 'Notes', 220, (r) => r.note),
+      col.text('byName', 'Changed by', 170, (r) => r.byName),
+      col.text('byEmail', 'E-mail', 200, (r) => r.byEmail),
+      col.text('byRole', 'Role', 130, (r) => r.byRole, words),
+      col.text('source', 'Changed in', 150, (r) => r.source, words),
     ],
   },
 ];

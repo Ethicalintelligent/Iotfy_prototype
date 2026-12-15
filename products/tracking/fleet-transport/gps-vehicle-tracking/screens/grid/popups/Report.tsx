@@ -12,7 +12,7 @@ import { dashActivity } from './dash';
 import { Dropdown } from '../../smart-track/kit';
 import { DataGrid, type GridRow } from './DataGrid';
 import { Frame, type PopupKind } from './Frame';
-import { I, IC, addDays, clock12, fmtDay, fmtLong, hm, iso, rng, type PV } from './kit';
+import { I, IC, addDays, clock12, fmtDay, fmtLong, hasDriver, hm, iso, rng, type PV } from './kit';
 import './popups-report.css';
 import { hmText, isArabic, pt } from './locales';
 import { unitText } from '../locales';
@@ -20,10 +20,17 @@ import { intlLocale } from '@iotify/ui';
 import { FilterCount } from '../../shared/FilterCount';
 import { stTheme } from '../../smart-track/kit';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
+// 15 Dec 2026: the Reports page's Fuel Reports, run for this one vehicle (same definitions and demo generator)
+import { REPORTS, reportLabel, type Report as ReportDef } from '../../reports/definitions';
+import { fuelDay, runFuelReport } from '../../reports/fuelDemo';
+import { formats } from '../../reports/dates';
+import { rt, tx } from '../../reports/locales';
+import type { ReportVehicle } from '../../reports/demo';
+import { FUEL_TYPE, fuelCost, loadRates, SAR } from '../../shared/fuel';
 
-type RKind = 'activity' | 'trips' | 'stops' | 'overspeed' | 'idle';
+type RKind = 'activity' | 'trips' | 'stops' | 'overspeed' | 'idle' | 'fuel';
 /** The five demo tables (columns of each kind). */
-const KINDS: Record<RKind, string[]> = {
+const KINDS: Record<Exclude<RKind, 'fuel'>, string[]> = {
   activity: ['Date', 'Trips', 'Distance', 'Running', 'Idle', 'Stopped', 'Max speed'],
   trips: ['Date', 'Start', 'End', 'From', 'To', 'Distance', 'Duration'],
   stops: ['Date', 'Stopped at', 'Resumed at', 'Duration', 'Location'],
@@ -81,16 +88,45 @@ const RLIST: [string, string, RKind, string][] = [
   ['operator', 'Operator report', 'trips', RI.idcard],
   ['alertmail', 'Alert mail report', 'stops', RI.mail],
   ['util', 'Utilization report', 'activity', RI.pie],
-  ['fuel', 'Fuel report', 'activity', RI.fuel],
+  // 15 Dec 2026 (the developer's request): the single "Fuel report" (which showed the activity table) is
+  // replaced by the Reports page's Fuel Reports for this vehicle, in their order (FUEL_LIST below)
   ['tempr', 'Temperature report', 'activity', RI.temp],
 ];
+/** The Reports page's per-vehicle Fuel Reports (the company-wide Fuel Pricing Change Report is left out). */
+const FUEL_DEFS: ReportDef[] = REPORTS.filter((r) => r.group === 'Fuel Reports' && r.scope !== 'company');
+const FUEL_ICON: Record<string, string> = {
+  fuel_consumption_report: RI.clip,
+  idle_fuel_report: RI.pause,
+  fuel_theft_report: RI.warn,
+  fuel_cost_report:
+    '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  fuel_efficiency_report: RI.gauge,
+  fuel_high_consumption_report: RI.bars,
+  fuel_events_report: RI.clipok,
+};
+const FUEL_LIST: [string, string, RKind, string][] = FUEL_DEFS.map((r) => [r.id, r.label, 'fuel', FUEL_ICON[r.id] ?? RI.fuel]);
+const FUEL_BY_ID = new Map(FUEL_DEFS.map((r) => [r.id, r]));
+/** The full list: the vehicle reports, then the fuel reports (after Utilization, as the old Fuel report), then Temperature. */
+const ALL_LIST: [string, string, RKind, string][] = [...RLIST.slice(0, -1), ...FUEL_LIST, ...RLIST.slice(-1)];
 const RTYPES: Record<string, { n: string; k: RKind; ic: string }> = Object.fromEntries(
-  RLIST.map(([id, n, k, ic]) => [id, { n, k, ic }]),
+  ALL_LIST.map(([id, n, k, ic]) => [id, { n, k, ic }]),
 );
+/** A fuel report's name: the Reports page's (translated there), in sentence case in English as this list. */
+const fuelName = (id: string) => {
+  const l = reportLabel(FUEL_BY_ID.get(id)!);
+  return isArabic() ? l : l.charAt(0) + l.slice(1).toLowerCase();
+};
 /** A report type's name in the language shown (the ids and English names stay as they are). */
-const rName = (id: string) => pt('report.type.' + id, { defaultValue: RTYPES[id]?.n ?? id });
+const rName = (id: string) =>
+  FUEL_BY_ID.has(id) ? fuelName(id) : pt('report.type.' + id, { defaultValue: RTYPES[id]?.n ?? id });
 /** The report name as a heading: Title Case in English, the name as it is in Arabic. */
-const rHead = (id: string) => (isArabic() ? rName(id) : titleCase(RTYPES[id]!.n));
+const rHead = (id: string) =>
+  FUEL_BY_ID.has(id) ? reportLabel(FUEL_BY_ID.get(id)!) : isArabic() ? rName(id) : titleCase(RTYPES[id]!.n);
+/** A fuel report's sub-title from the Reports page, in the language shown. */
+const fuelSub = (id: string) => {
+  const r = FUEL_BY_ID.get(id);
+  return r ? rt(`reports.${r.id}.subtitle`, { defaultValue: r.subtitle }) : '';
+};
 /** A column heading (stored English) shown in the language in use. */
 const colText = (c: string) => pt('report.col.' + c, { defaultValue: c });
 /** Durations and figures with units in the language shown. */
@@ -274,8 +310,103 @@ function rcCharts(days: Day[]) {
   );
 }
 
+/**
+ * A Fuel Report for this vehicle (15 Dec 2026): the Reports page's own definition (columns, labels, status pills)
+ * and demo generator (`reports/fuelDemo.ts`, completed days only, labelled demo), so the rows match Reports ›
+ * Fuel Reports for the same vehicle and days. Above the table: seven fuel KPI cards for the period.
+ */
+function buildFuel(v: PV, typeId: string, from: Date, to: Date): Result {
+  const def = FUEL_BY_ID.get(typeId)!;
+  // the vehicle as the Reports page builds it (id, plate, type, operator, own price): same demo figures
+  const rv: ReportVehicle = {
+    id: v.id,
+    name: v.plate,
+    groupId: null,
+    group: null,
+    vehicleType: v.reportType ?? null,
+    operator: hasDriver(v) ? { name: v.operator } : null,
+    ownRate: v.fuelOwnRate ?? null,
+  };
+  const end = +addDays(to, 1);
+  // the grid's row shape (a key per row), as the Reports page gives its rows
+  const data = runFuelReport(def.code, [rv], +from, end).map((r, i) => ({ ...r, __k: String(i) }));
+  const fmt = formats(pt('report.vehicleNo'), false);
+  const cols = def.columns(fmt);
+  // a one-day report on the Reports page (Fuel Summary) covers the popup's whole period here: each row's date
+  // after the plate, in the Reports page's own Date column look
+  if (def.singleDay && !cols.some((c) => c.key === 'day'))
+    cols.splice(1, 0, {
+      key: 'day',
+      label: tx('col', 'Date'),
+      width: 120,
+      value: (r) => fmt.day(r.day as string),
+      sortValue: (r) => String(r.day ?? ''),
+    });
+  const rows: GridRow[] = data.map((r) => {
+    const t = cols.map((c) => c.value(r));
+    return {
+      c: cols.map((c, i) => (c.render ? c.render(r) : t[i])),
+      t,
+      k: cols.map((c, i) => (c.sortValue ? c.sortValue(r) : t[i]!)),
+    };
+  });
+  // the period's completed days (as the reports): fuel used, refuelled, stolen, idle, distance, cost
+  const now = Date.now();
+  let km = 0;
+  let used = 0;
+  let refuel = 0;
+  let theft = 0;
+  let idle = 0;
+  let nDays = 0;
+  let sensor = true;
+  for (let d = +from; d + 864e5 <= Math.min(end, now) + 1; d += 864e5) {
+    const f = fuelDay(rv, d);
+    sensor = f.hasSensor;
+    if (!f.hasSensor || f.noData) continue;
+    nDays++;
+    km += f.distance;
+    used += f.consumed;
+    refuel += f.refuel;
+    theft += f.theft;
+    idle += f.idleL;
+  }
+  const rate = fuelCost({ id: rv.id, plate: rv.name, ownRate: rv.ownRate }, FUEL_TYPE, loadRates()).rate;
+  const L = (n: number) => unitText(n.toFixed(1) + ' L');
+  const dash = !sensor || !nDays;
+  const kpi = (l: string, val: string) => (
+    <div key={l} className="pp-kpi">
+      <span>{l}</span>
+      <b>
+        <bdi>{dash ? '—' : val}</bdi>
+      </b>
+    </div>
+  );
+  const note = !sensor
+    ? pt('report.fuelNoSensor')
+    : !nDays
+      ? pt('report.fuelCompletedOnly')
+      : pt('report.fuelDemo');
+  const body = (
+    <>
+      <p className="rp-fsub">{fuelSub(typeId)}</p>
+      <div className="pp-kpis">
+        {kpi(pt('report.fkpi.distance'), unitText(km.toFixed(1) + ' km'))}
+        {kpi(pt('report.fkpi.used'), L(used))}
+        {kpi(pt('report.fkpi.mileage'), used > 0 ? unitText((km / used).toFixed(1) + ' km/L') : '—')}
+        {kpi(pt('report.fkpi.refuel'), L(refuel))}
+        {kpi(pt('report.fkpi.theft'), L(theft))}
+        {kpi(pt('report.fkpi.idle'), L(idle))}
+        {kpi(pt('report.fkpi.cost'), rate > 0 ? SAR(used * rate) : '—')}
+      </div>
+      <p className="rp-fnote">{note}</p>
+    </>
+  );
+  return { v, type: typeId, from, to, body, grid: { cols: cols.map((c) => c.label), rows } };
+}
+
 function build(v: PV, typeId: string, from: Date, to: Date): Result {
-  const type = RTYPES[typeId]!.k;
+  if (FUEL_BY_ID.has(typeId)) return buildFuel(v, typeId, from, to);
+  const type = RTYPES[typeId]!.k as Exclude<RKind, 'fuel'>;
   const r = rng(v.plate + type + iso(from) + iso(to));
   const quiet = v.status === 'Yet to Transmit';
   const days: Day[] = [];
@@ -392,9 +523,9 @@ function TypeSelect({ type, onPick }: { type: string; onPick: (k: string) => voi
   const inp = useRef<HTMLInputElement>(null);
   const openRef = useRef(open);
   openRef.current = open;
-  // the Fuel report only for companies with Fuel Monitoring (N005)
+  // the Fuel Reports only for companies with Fuel Monitoring (N005)
   const fuelOn = useFuelMonitoring();
-  const types = fuelOn ? RLIST : RLIST.filter((x) => x[0] !== 'fuel');
+  const types = fuelOn ? ALL_LIST : RLIST;
   const list = types.filter((x) => !q || rName(x[0]).toLowerCase().includes(q.toLowerCase()) || x[1].toLowerCase().includes(q.toLowerCase()));
   const a = Math.max(0, Math.min(act, list.length - 1));
   const close = () => {

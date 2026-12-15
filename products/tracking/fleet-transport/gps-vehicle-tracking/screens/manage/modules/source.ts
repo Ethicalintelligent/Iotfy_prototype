@@ -72,7 +72,6 @@ import {
   type Catalogue,
   type ZoneItem,
 } from './vehicleSections';
-import { defaultFuelAlertRows } from '../alerts/AlertConfigModule';
 import { useNewVehicleAlerts } from '../alerts/vehicleDefaults';
 import { t } from '../locales';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
@@ -973,25 +972,15 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         kind: 'document',
         files: (v.documents as FileRef[]) ?? [],
       });
-      // A new vehicle with a fuel sensor gets the default fuel alerts (Fuel Filling, Fuel Theft,
-      // Fuel Drain) in the same transaction; without a fuel sensor, none (9 Dec 2026).
-      // only for companies with Fuel Monitoring (dev/irfan, 11 Dec), also for the global defaults below
+      // Default alerts of a new vehicle come ONLY from the Partner Portal (Setup › Default alerts),
+      // never from a list in the customer app (developer's request, 15 Dec 2026: the fixed Fuel
+      // Filling / Theft / Drain of 9 Dec are gone). Fuel alerts of that list need a fuel sensor and
+      // a company with Fuel Monitoring (dev/irfan, 11 Dec). Same transaction as the vehicle; never
+      // ones the company's plan lacks.
       const hasFuel = fuelOn && type !== 'Dashcam' && hasFuelSensor(tracker);
-      const made: string[] = [];
-      if (!id && hasFuel) {
-        // Their detection settings are the vehicle's own (Fuel monitoring, 14 Dec 2026).
-        const alerts = defaultFuelAlertRows(companyId, assetNo);
-        batch.upserts!.push(
-          { table: 'alert_configs', rows: alerts.configs as Rec[] },
-          { table: 'rule_settings', rows: alerts.settings as Rec[] },
-        );
-        made.push('FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN');
-      }
-      // The platform's global default alerts (Partner Portal › Setup › Default alerts), in the
-      // same transaction; never ones the company's plan lacks or the vehicle already has.
       let note = '';
       if (!id) {
-        const defs = await newVehicleAlerts.rowsFor(assetNo, { hasFuel, existing: made });
+        const defs = await newVehicleAlerts.rowsFor(assetNo, { hasFuel });
         note = defs.note;
         if (defs.configs.length)
           batch.upserts!.push(

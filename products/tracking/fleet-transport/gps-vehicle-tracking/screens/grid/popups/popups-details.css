@@ -324,7 +324,7 @@ html .pp-scrim.pp--fuel .pp-body > * + *:not(.dt-tip){margin-top:8px!important}
 .fd-row--two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fd-card{display:flex;flex-direction:column;gap:10px;min-width:0}
 html .pp-scrim.pp--fuel .fd-row .pp-ch{margin-bottom:0!important}
-.pp-scrim.pp--fuel .fd-row > .pp-card,.pp-scrim.pp--fuel .fd-row .fd-dash > .td-card{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
+.pp-scrim.pp--fuel .fd-row > .pp-card,.pp-scrim.pp--fuel .fd-ovw > .vd-odo,.pp-scrim.pp--fuel .fd-row .fd-dash > .td-card{box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)!important}
 html .pp-scrim.pp--fuel .fd-dash{margin-top:0!important;min-width:0;display:flex}
 html .pp-scrim.pp--fuel .fd-dash > .td-card{flex:1;height:auto!important;min-height:0;margin:0}
 @media (max-width:900px){.fd-row--wide,.fd-row--two{grid-template-columns:1fr}}
@@ -386,7 +386,7 @@ html .pp-scrim.pp--fuel .pp-dash .vx-panel.vd-odo{height:auto!important}
 .pp-scrim.pp--fuel .fd-vt .vd-odo__cards{grid-auto-rows:minmax(100px,1fr);gap:8px}
 .pp-scrim.pp--fuel .fd-vt .vd-odo__card svg{width:40px;height:40px;margin-top:6px}
 .pp-scrim.pp--fuel .fd-vt .vd-odo__card b{margin-top:6px;font-size:17px;line-height:21px}
-/* Fuel Details › map card: map / table switch on the left of its header and the Fuel History table view
+/* Fuel Details › map card: map / table switch in the right corner of its header and the Fuel History table view
    (14 Dec 2026, dev/irfan); the active icon has the heading tile's green look */
 .pp-scrim .dt-sw{flex:none;display:inline-flex;gap:3px;padding:3px;border-radius:10px;background:var(--stx-bg-f1f3f5, #F1F3F5)}
 .pp-scrim .dt-sw button{width:28px;height:28px;padding:0;border:0;border-radius:8px;display:grid;place-items:center;background:transparent;color:var(--stx-fg-4b5563, #4B5563);cursor:pointer;transition:background .15s,color .15s}
@@ -400,3 +400,16 @@ html .pp-scrim.pp--fuel .pp-dash .vx-panel.vd-odo{height:auto!important}
 .pp-scrim.pp--fuel .fd-ovw{display:flex;flex-direction:column;min-width:0}
 .pp-scrim.pp--fuel .fd-ovw > .vd-odo{flex:1}
 .pp-scrim.pp--fuel .fd-flow.fd-card{gap:8px}
+/* Fuel Details › Fuel summary (15 Dec 2026, dev/irfan, the developer's request: "single line, don't use 2 lines"):
+   each figure box shows its label and its value on one line, value at the end; the label gives way first. */
+html .pp-scrim.pp--fuel .vi-stat--row > span:last-child{flex:1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:6px}
+html .pp-scrim.pp--fuel .vi-stat--row small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html .pp-scrim.pp--fuel .vi-stat--row b{flex:none}
+/* Fuel Details: every chart in the theme green-teal gradient only (15 Dec 2026, dev/irfan, the developer's request:
+   "use gradient colour only in all charts, no different colours"). Only inside the fuel popup; Vehicle Details and
+   the Dashboard keep their colours. Shades: #005965 deep teal, #0B6E58, #0E7F5E, #009863 brand, #0B9467, #1FA97A,
+   #03AD86 mint, #3FBF8C, #9BE3C3, #A9D8C3, #BFE8DA, #E6F5EF. */
+/* Fuel Consumption & Refuelling: legend marks and end labels as the chart's theme colours (FuelFlow THEME_PAL) */
+html .pp-scrim.pp--fuel .fd-flow{--h24-end-u:#005965;--h24-end-f:#0B9467}
+html .pp-scrim.pp--fuel .fd-flow .h24lg .h24lu{background:linear-gradient(90deg,#009863,#005965)}
+html .pp-scrim.pp--fuel .fd-flow .h24lg .h24lf{background:#03AD86}

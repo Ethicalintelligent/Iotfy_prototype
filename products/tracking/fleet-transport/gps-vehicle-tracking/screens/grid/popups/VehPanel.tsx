@@ -14,6 +14,13 @@ import { useThemedTooltips } from '../useThemedTooltips';
 import { I, IC, Pic, stopMap, gaugeOf, hasDriver, hm, opId, rng, st, type PV } from './kit';
 import { unitText, valueText } from '../locales';
 import { hmText, pt } from './locales';
+import { PumpIcon, type FuelTile } from '../../tracking/fuel';
+
+/** 15 Dec 2026: the Tracking info card's fuel parts (Fuel figure, pump sensor icon), Fuel Monitoring only. */
+export interface PanelFuel {
+  tile: FuelTile;
+  sensor: { color: string; title: string };
+}
 
 export interface DateItem {
   day: string;
@@ -38,7 +45,7 @@ const fillOf = (c: string) =>
       ? 'linear-gradient(90deg, rgb(124, 135, 152) 0%, rgb(174, 181, 192) 100%)'
       : c;
 
-function Sensors({ v }: { v: PV }) {
+function Sensors({ v, fuel }: { v: PV; fuel?: PanelFuel['sensor'] }) {
   const val = (k: string) => v.ind[k] ?? '—';
   const shown = (k: string) => valueText(val(k));
   const col = (k: string) => v.indColor[k] ?? NEUTRAL;
@@ -88,6 +95,12 @@ function Sensors({ v }: { v: PV }) {
       <span className="pp-sens" title={pt('panel.ac', { v: valueText(ac) })} style={{ ...SENS_BOX, color: ac === 'On' ? 'var(--stx-fg-1e88e5, rgb(30, 136, 229))' : 'var(--stx-fg-b3b9c0, rgb(179, 185, 192))' }}>
         {svg('<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"></path>')}
       </span>
+      {fuel ? (
+        // the fuel sensor as Tracking's: the design's pump in the sensor's colour
+        <span className="pp-sens" title={fuel.title} style={{ ...SENS_BOX, color: fuel.color }}>
+          <PumpIcon size={12} width={2.5} />
+        </span>
+      ) : (
       <span className="pp-sens" title={pt('panel.fuelNc')} style={{ ...SENS_BOX, color: 'var(--stx-fg-b3b9c0, rgb(179, 185, 192))' }}>
         {svg(
           '<path d="M1 5V2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3ZM0 10h8v1H0Z" fill="currentColor"></path><rect x="1" y="5" width="6" height="5" fill="currentColor" fill-opacity="1"></rect><rect x="2" y="2" width="4" height="2" fill="#fff" fill-opacity=".85"></rect><path d="M7 7.5h2.5a1 1 0 0 0 1-1V3.5L9 2" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path>',
@@ -95,6 +108,7 @@ function Sensors({ v }: { v: PV }) {
           '0 0 12 12',
         )}
       </span>
+      )}
       <span className="pp-sens" title={pt('panel.front', { v: shown('front door') })} style={{ ...SENS_BOX, color: col('front door') }}>
         {doorSvg(`<g>${DOOR}</g>`)}
       </span>
@@ -240,8 +254,11 @@ export function VehPanel({
   dates,
   onPickDate,
   onPlayDate,
+  fuel,
 }: {
   v: PV;
+  /** Fuel Monitoring companies: Tracking's Fuel figure and fuel sensor (live = now, history = playback moment) */
+  fuel?: PanelFuel;
   speed: number;
   /** the status shown (playback status in Track History) */
   status: string;
@@ -438,9 +455,25 @@ export function VehPanel({
               <span style={{ fontSize: 12, lineHeight: '15px', fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{unitText(v.odometer)}</span>
             </div>
             <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, rgb(227, 230, 234))', flexShrink: 0 }} />
+            {fuel && (
+              // 15 Dec 2026: Tracking's Fuel figure (level, bar, litres used), same sizes as its info card
+              <>
+                <div title={fuel.tile.title} style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0, minWidth: 78 }}>
+                  <span style={{ ...LAB, fontWeight: 400 }}>{pt('panel.fuelLabel')}</span>
+                  <span style={{ fontSize: 12, lineHeight: '15px', fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: fuel.tile.color }}>
+                    <bdi>{fuel.tile.text}</bdi>
+                  </span>
+                  <span style={{ display: 'block', height: 4, borderRadius: 3, background: 'var(--stx-bg-eef0f3, #EEF0F3)', overflow: 'hidden' }}>
+                    <span style={{ display: 'block', height: '100%', width: fuel.tile.w, background: fuel.tile.color, borderRadius: 3 }} />
+                  </span>
+                  <span style={{ ...LAB, fontWeight: 400, whiteSpace: 'nowrap' }}>{fuel.tile.used}</span>
+                </div>
+                <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, rgb(227, 230, 234))', flexShrink: 0 }} />
+              </>
+            )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
               <span style={{ ...LAB, fontWeight: 400, whiteSpace: 'nowrap' }}>{pt('panel.sensors')}</span>
-              <Sensors v={v} />
+              <Sensors v={v} fuel={fuel?.sensor} />
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, width: '100%' }}>

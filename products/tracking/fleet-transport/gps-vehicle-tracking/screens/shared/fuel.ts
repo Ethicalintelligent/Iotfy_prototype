@@ -162,18 +162,21 @@ interface Special {
 /** The design's hand-picked cases, so the demo shows each state. Given to the company's vehicles
  *  in id order (vehicles that are offline or have never reported keep that state instead). */
 const ROLES: Special[] = [
-  { level: 62, refuel: 135 }, // refuelled today
+  { level: 62, refuel: 135, theft: 18, yTheft: 0 }, // refuelled today, then siphoned
   { level: 9, drainFlat: 14 }, // drain: below the low threshold since yesterday 14:00
   { theft: 38, level: 22, thAt: 2, yThAt: 1 }, // theft while towed
   { noSensor: true }, // no fuel sensor fitted
   { theft: 24, level: 31, thAt: 10, yThAt: 22 },
-  { leak: 16, level: 52 }, // leakage while moving
+  { leak: 16, level: 52, yTheft: 21, yThAt: 23 }, // leakage while moving, theft yesterday night
   { theft: 45, yTheft: 0, level: 40, thAt: 6 }, // theft today while parked
   { yTheft: 30, level: 36, yThAt: 3 }, // theft yesterday night
   { leak: 22, yLeak: 0, level: 58, lkAt: 7 }, // leakage today
   { leak: 9, level: 47, lkAt: 1, yLkAt: 12 }, // small leakage today and yesterday
-  { level: 64, refuel: 160, yLeak: 12, yLkAt: 17 }, // refuelled today, leaked yesterday
+  { level: 64, refuel: 160, yLeak: 12, yLkAt: 17, yTheft: 27, yThAt: 2 }, // refuelled today, leaked and siphoned yesterday
   { level: 11, drainFlat: 19 }, // drain since yesterday 19:00
+  { theft: 52, level: 34, thAt: 4, yTheft: 19, yThAt: 21 }, // theft today and yesterday
+  { theft: 29, level: 44, thAt: 11, yTheft: 0 }, // theft today late morning
+  { theft: 33, level: 27, thAt: 1, yThAt: 2 }, // theft at night, two nights running
 ];
 
 function today(v: FuelInput, sp: Special): Fuel {
@@ -203,7 +206,14 @@ function today(v: FuelInput, sp: Special): Fuel {
         : h % 4 === 0
           ? Math.round(capacity * 0.45)
           : 0;
-  const theft = noData ? 0 : sp.theft || 0;
+  // Vehicles past the hand-picked cases: about one in three has a theft today (demo).
+  const theft = noData
+    ? 0
+    : sp.theft != null
+      ? sp.theft
+      : Object.keys(sp).length === 0 && h % 3 === 1
+        ? Math.round(capacity * (0.08 + ((h >>> 6) % 10) / 100))
+        : 0;
   const leak = noData ? 0 : sp.leak || 0;
   const leakAt = sp.lkAt != null ? sp.lkAt : 3;
   const leakH = 3;
@@ -293,7 +303,13 @@ function today(v: FuelInput, sp: Special): Fuel {
       consumed: r1(dist / k),
       refuelled: hh % 3 === 0 ? Math.round(capacity * 0.5) : 0,
       kmpl: k,
-      theft: i === 3 && theft ? theft : 0,
+      // A theft on about one day in six (demo), plus today's amount repeated on day 4.
+      theft:
+        i === 3 && theft
+          ? theft
+          : hh % 6 === 2
+            ? Math.round(capacity * (0.06 + ((hh >>> 4) % 9) / 100))
+            : 0,
       leak: i === 4 && leak ? leak - 4 : 0,
     };
   });

@@ -758,29 +758,13 @@ function problems(t: AlertType, v: Values) {
   return e;
 }
 
-/* ------------------------------------------------------------------ default fuel alerts */
-
-/** Created with a new vehicle that has a fuel sensor (9 Dec 2026, the developer's request). */
-export const DEFAULT_FUEL_ALERTS = ['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN'] as const;
-
-/**
- * The alert_configs and rule_settings rows of the default fuel alerts for one new vehicle:
- * exactly what Add Alert would submit with the form's starting values (on, every day, all day,
- * Forever, push, interval 10 minutes on Fuel Drain only, no escalation, default severity). Their detection settings
- * are the vehicle's own (Manage › Vehicle › Fuel monitoring, 14 Dec 2026), so no field values.
- */
-export function defaultFuelAlertRows(companyId: string, assetNo: number) {
-  return alertConfigRows(
-    companyId,
-    assetNo,
-    DEFAULT_FUEL_ALERTS.map((code) => ({ code })),
-  );
-}
+/* ------------------------------------------------------------------ default alerts of a new vehicle */
 
 /**
  * The alert_configs and rule_settings rows of alerts created automatically for one new vehicle:
  * what Add Alert would submit with the form's starting values, with the given field values and
- * severity on top (fuel defaults above, and the platform's global default alerts).
+ * severity on top. Only the Partner Portal's default alerts use it: the customer app has no
+ * default alert list of its own (the fixed fuel defaults were removed, 15 Dec 2026).
  */
 export function alertConfigRows(
   companyId: string,

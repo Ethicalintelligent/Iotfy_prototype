@@ -1,0 +1,240 @@
+// Fuel Details popup › Fuel Cost by Day (15 Dec 2026, dev/irfan, the developer's request: "Fuel Cost by Day,
+// this widget add in grid view fuel popup"). The Dashboard Fuel tab's card (dash/fuel/view.tsx `vCost`) for this
+// one vehicle: the same day tabs (last 30 days, five at a time, arrows for earlier days, Yesterday picked first)
+// and the same tiles in the Overview's Distribution Summary look, with the same markup and class names, so the
+// Dashboard's styles (dash.css `.st-dash .vs-dist`, dash/fuel.css `[data-dft] .xtab…`, `.xdist`) apply. The
+// figures use the Dashboard's own day records and events (`buildVehicles`, `makeModel`), so the popup and the
+// Dashboard agree. One vehicle has one fuel type, so there is no fuel type dropdown or split. Per vehicle the
+// drain tile shows the hours the level stayed flat (the Dashboard counts vehicles) and the filled tile counts
+// refuel events. The popup's own heading (IT-0055 "one heading style"). Demo data, as on the Dashboard.
+import { useMemo, useState, type ReactNode } from 'react';
+import { SAR, SAR0, dayStr, type FuelCost } from '../../shared/fuel';
+import { GRAD, buildVehicles, fmt, lit, makeModel, r1, sum, type FEv } from '../../dash/fuel/model';
+import { Ic } from '../../dash/fuel/parts';
+import { dayMonth, ft, locDate, uL, weekdayLong, weekdayShort } from '../../dash/fuel/locales';
+import { stTheme } from '../../smart-track/kit';
+import { I, SectionHead, type PV } from './kit';
+import { pt } from './locales';
+// The Dashboard Fuel tab's styles (every rule is under `[data-dft]` or `.xdist`, so only this card takes them).
+import '../../dash/fuel.css';
+
+const COST = '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>';
+const XDAYS = 30;
+const XVIEW = 5;
+const XMAXS = XDAYS - XVIEW;
+/** The tiles' colours (Dashboard `XC`). */
+const XC: Record<string, string> = {
+  blue: '#0363FF',
+  green: '#009863',
+  red: '#F90507',
+  violet: '#7C4DFF',
+  orange: '#FF5A14',
+  amber: '#D98E04',
+};
+
+export interface XZ {
+  consL: number;
+  cons: number;
+  fillL: number;
+  fill: number;
+  fillN: number;
+  thL: number;
+  th: number;
+  thN: number;
+  idL: number;
+  id: number;
+  drH: number;
+  drN: number;
+  hcL: number;
+  hc: number;
+}
+const ZERO: XZ = { consL: 0, cons: 0, fillL: 0, fill: 0, fillN: 0, thL: 0, th: 0, thN: 0, idL: 0, id: 0, drH: 0, drN: 0, hcL: 0, hc: 0 };
+
+export const xDate = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d;
+};
+
+/** This vehicle's fuel figures per day, index = days back (0 = today so far … 30), from the Dashboard's own
+ *  model, so every popup card that uses it agrees with the Dashboard. Empty without a fuel sensor. Also used
+ *  by Fuel Expenses vs Idling Losses (FuelExpenses.tsx). */
+/** Each day's figures, index = days ago (0 = today) up to `count` (default the card's 30 days; Fuel Expenses asks
+ *  for more to cover Last month, 15 Dec 2026). */
+export function useVehicleFuelDays(v: PV, cost: FuelCost, count: number = XDAYS): XZ[] {
+  return useMemo(() => {
+    if (!v.fuel?.hasSensor) return [] as XZ[];
+    const V = buildVehicles(
+      [{ id: v.id, plate: v.plate, name: v.name, driver: '', group: '', vtype: '', vstatus: '', loc: v.location }],
+      new Map([[v.id, { today: v.fuel, yesterday: v.fuelYesterday ?? v.fuel }]]),
+      () => cost,
+      false,
+    )[0]!;
+    const { dayRec, eventsOf } = makeModel();
+    // The Dashboard's idle share and high-consumption rules (view.tsx `lsIdle`, `hcOf`).
+    const f = V.f;
+    const idleShare =
+      (f.consumed ? Math.min(0.3, (f.idleL || 0) / f.consumed) : 0.06 + (V.h % 8) / 100) || 0.08;
+    const dayOf = (n: number): XZ => {
+      const live = !(n === 0 ? V.ft.noData : V.f.noData);
+      if (!live) return ZERO;
+      const ev = eventsOf(V, n, {});
+      const of = (k: string) => ev.filter((e) => e.type === k);
+      const L = (l: FEv[]) => sum(l, lit);
+      const z = { consL: 0, fillL: 0, thL: 0, idL: 0 };
+      if (n === 0) {
+        z.consL = V.ft.consumed || 0;
+        z.fillL = V.ft.refuel || 0;
+        z.thL = V.ft.theft || 0;
+        z.idL = V.ft.idleL || 0;
+      } else {
+        z.consL = dayRec(V, n).consumed || 0;
+        z.idL = r1(z.consL * idleShare);
+        z.fillL = L(of('fill'));
+        z.thL = L(of('theft'));
+      }
+      const fd = n === 0 ? V.ft : V.fy;
+      const d = dayRec(V, n);
+      const hcL = fd.noData || !d.kmpl || d.kmpl >= V.target * 0.82 ? 0 : Math.max(0, r1(d.consumed - d.distance / V.target));
+      const dr = of('drain');
+      return {
+        consL: z.consL,
+        cons: z.consL * V.rate,
+        fillL: z.fillL,
+        fill: z.fillL * V.rate,
+        fillN: of('fill').length,
+        thL: z.thL,
+        th: z.thL * V.rate,
+        thN: of('theft').length,
+        idL: z.idL,
+        id: z.idL * V.rate,
+        drH: r1(sum(dr, (e) => e.hours || 0)),
+        drN: dr.length,
+        hcL,
+        hc: hcL * V.rate,
+      };
+    };
+    return Array.from({ length: count + 1 }, (_, n) => dayOf(n));
+  }, [v.id, v.plate, v.name, v.location, v.fuel, v.fuelYesterday, cost, count]);
+}
+
+export function FuelCostDay({ v, cost }: { v: PV; cost: FuelCost }) {
+  // Dashboard start state: first tab today (xd 0), Yesterday picked (xs 1).
+  const [xd, setXd] = useState(0);
+  const [xs, setXs] = useState(1);
+  const days = useVehicleFuelDays(v, cost);
+
+  if (!days.length) return null;
+
+  const xw = Math.min(xd, XMAXS);
+  const sel = Math.max(xw, Math.min(xw + XVIEW - 1, xs));
+  const Z = days[sel] ?? ZERO;
+  const PZ = days[sel + 1] ?? ZERO;
+  const xLbl = (n: number) => (n === 0 ? ft('period.today') : n === 1 ? ft('period.yesterday') : weekdayLong(xDate(n)));
+  const xShort = (n: number) => (n <= 1 ? xLbl(n) : weekdayShort(xDate(n)));
+  const xn = (k: number) => ft(k === 1 ? 'x.eventOne' : 'x.eventMany', { n: k });
+  const xChg = (a: number, b: number, bad?: boolean) => {
+    if (!b) return <span className="xtc">{a ? ft('x.new') : ft('x.noChange')}</span>;
+    const p = Math.round(((a - b) / b) * 100);
+    const cl = !p || !bad ? '' : p > 0 ? ' bad' : ' good';
+    return (
+      <span className={'xtc' + cl}>
+        {p > 0 ? '▲ ' : p < 0 ? '▼ ' : ''}
+        {Math.abs(p)}%
+      </span>
+    );
+  };
+  const nav = (dir: 'newer' | 'older') => {
+    const d = Math.max(0, Math.min(XMAXS, xw + (dir === 'older' ? 1 : -1)));
+    setXd(d);
+    setXs(Math.max(d, Math.min(d + XVIEW - 1, sel)));
+  };
+  const arrow = (dir: 'newer' | 'older', dis: boolean, lbl: string, d: string) => (
+    <button type="button" className="xtn" disabled={dis} title={lbl} aria-label={lbl} onClick={() => nav(dir)}>
+      <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }} aria-hidden="true">
+        <path d={d} />
+      </svg>
+    </button>
+  );
+  const tab = (n: number) => {
+    const z = days[n] ?? ZERO;
+    return (
+      <button
+        key={n}
+        type="button"
+        className={n === sel ? 'xtab on' : 'xtab'}
+        aria-pressed={n === sel}
+        title={`${xLbl(n)}, ${locDate(dayStr(n))}${n === 0 ? ' ' + ft('x.soFar') : ''}: ${SAR0(z.cons)} · ${fmt(r1(z.consL))} ${uL()}`}
+        onClick={() => setXs(n)}
+      >
+        <span className="xtr">
+          <span>{xShort(n)}</span>
+          <b>{dayMonth(xDate(n))}</b>
+        </span>
+        <em>
+          {SAR0(z.cons)} / {fmt(r1(z.consL))} {uL()}
+        </em>
+      </button>
+    );
+  };
+  /** share of the day's fuel consumed (drain: share of the day the level stayed flat) */
+  const pct = (a: number, b: number) => (b ? Math.max(0, Math.min(100, Math.round((a / b) * 1000) / 10)) : 0);
+  // [label, icon, colour, value, unit, pill, note, change, bar %, bar text]
+  const tiles: [string, string, string, string, string, string, string, ReactNode, number, string][] = [
+    [ft('col.fuelConsumed'), 'fuel', 'blue', fmt(r1(Z.consL)), uL(), SAR0(Z.cons), Z.consL ? SAR(Z.cons / Z.consL) + ' / ' + uL() : '—', xChg(Z.cons, PZ.cons), Z.consL ? 100 : 0, ft('x.barAll')],
+    [ft('col.fuelFilled'), 'refuel', 'green', fmt(r1(Z.fillL)), uL(), SAR0(Z.fill), xn(Z.fillN), xChg(Z.fill, PZ.fill), pct(Z.fillL, Z.consL), ''],
+    [ft('loss.theft'), 'theft', 'red', fmt(r1(Z.thL)), uL(), SAR0(Z.th), xn(Z.thN), xChg(Z.th, PZ.th, true), pct(Z.thL, Z.consL), ''],
+    [ft('loss.idle'), 'pulse', 'violet', fmt(r1(Z.idL)), uL(), SAR0(Z.id), ft('x.engineOn'), xChg(Z.id, PZ.id, true), pct(Z.idL, Z.consL), ''],
+    [ft('dv.drain'), 'drain', 'orange', fmt(Z.drH), ft('loss.hFlatUnit'), xn(Z.drN), ft('x.noFuelLost'), xChg(Z.drH, PZ.drH, true), pct(Z.drH, 24), 'day'],
+    [ft('x.highCons'), 'high', 'amber', fmt(r1(Z.hcL)), uL(), SAR0(Z.hc), pt('fuel.cbdOverTarget'), xChg(Z.hc, PZ.hc, true), pct(Z.hcL, Z.consL), ''],
+  ];
+
+  return (
+    <section aria-label={ft('x.title')} className="pp-card fd-card fd-cbd" data-dft="">
+      <SectionHead icon={<I d={COST} size={16} />} tone="green" title={ft('x.title')} sub={pt('fuel.cbdSub')} />
+      <div className="xtabs">
+        {arrow('newer', xw === 0, ft('x.later'), 'm15 18-6-6 6-6')}
+        <div className="xtl">{Array.from({ length: XVIEW }, (_, i) => xw + i).map(tab)}</div>
+        {arrow('older', xw >= XMAXS, ft('x.earlier'), 'm9 18 6-6-6-6')}
+      </div>
+      <div className="st-dash fd-cbd__dash" data-st="" data-theme={stTheme()}>
+        <div className="vs-dist xdist">
+          <div className="td-dist">
+            {tiles.map(([l, icn, g, val, u, pill, note, chg, p, barKey]) => {
+              const bar =
+                barKey === 'day'
+                  ? pt('fuel.cbdBarDay', { p: fmt(p) })
+                  : barKey || ft('x.barCons', { p: fmt(p) });
+              return (
+                <div
+                  key={l}
+                  className="td-dist__item"
+                  style={{
+                    ['--tone' as string]: XC[g] ?? '#4B5563',
+                    ['--vs-grad' as string]: GRAD[g],
+                    ['--pct' as string]: p,
+                  }}
+                  title={`${l} · ${xLbl(sel)}: ${val} ${u} · ${pill} · ${note} · ${bar}`}
+                >
+                  <span className="td-dist__icon">
+                    <Ic k={icn} s={22} />
+                  </span>
+                  <span className="td-dist__label">{l}</span>
+                  <span className="td-dist__sub">{pill}</span>
+                  <strong className="td-dist__pct">
+                    {val}
+                    <em>{u}</em>
+                  </strong>
+                  <span className="xdc">
+                    <small title={ft('x.vsBefore')}>{ft('x.vsBefore')}</small>
+                    {chg}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

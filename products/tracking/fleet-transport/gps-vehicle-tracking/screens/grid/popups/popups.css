@@ -658,3 +658,41 @@
 .pp-figs .is-warn {
   color: var(--stx-fg-f90507, #f90507);
 }
+
+/* Fuel in the Live Tracking / Track History popups (15 Dec 2026, dev/irfan, the developer's request: Tracking's
+   fuel parts, same look; components from tracking/fuel.tsx). Closed panel: the "Fuel ·" button left of the
+   Alerts button (top 82 = 10 + 36 + 36), top-aligned. Open panel: top-right, left of the tool column, its
+   top level with Distance & duration (46px), clear of the info card (bottom 126) and the left map controls. */
+.pp-scrim .pp-fuelbtn {
+  position: absolute;
+  top: 82px;
+  right: 50px;
+  z-index: 4999;
+}
+.pp-scrim .pp-fuelwrap {
+  position: absolute;
+  left: 56px;
+  right: 50px;
+  top: 46px;
+  bottom: 126px;
+  z-index: 1000;
+  pointer-events: none;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+}
+/* route fuel pins (refuel / theft): 26 × 32, standing on their point; faded ahead of the playback */
+.pp-scrim .pp-fuelpin {
+  filter: drop-shadow(0 2px 3px rgba(1, 29, 50, 0.3));
+  cursor: default;
+}
+/* the vehicle pin's hover: plate and Tracking's fuel badge */
+.pp-scrim .pp-fueltip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pp-scrim .pp-fueltip b {
+  font-weight: 700;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+}

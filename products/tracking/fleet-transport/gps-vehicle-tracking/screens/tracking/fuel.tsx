@@ -248,12 +248,36 @@ export function FuelBadge({ f }: { f: Fuel | undefined }) {
 
 /* ------------------------------------------------------------------ route fuel pins */
 
-const PIN_COLOR = (k: FuelEvent['kind']) => (k === 'refuel' ? '#0B9467' : k === 'leak' ? '#BE185D' : '#E1181B');
+const PIN_COLOR = (k: FuelEvent['kind']) => (k === 'refuel' ? '#0B9467' : '#E1181B');
+/** Track History shows refuels and thefts only: leakage is never mentioned there (no pin, mark or note). */
 const routeEvents = (f: Fuel | undefined) =>
-  hasData(f) ? f.events.filter((e) => e.kind !== 'low' && e.kind !== 'drain') : [];
+  hasData(f) ? f.events.filter((e) => e.kind === 'refuel' || e.kind === 'theft') : [];
+
+/** Each route fuel pin: its share of the playback window (0..1), kind and hover text. */
+export function fuelPinPoints(f: Fuel | undefined) {
+  if (!hasData(f)) return [];
+  const n = f.series.length - 1 || 12;
+  return routeEvents(f).map((e) => ({
+    fr: e.t / n,
+    kind: e.kind,
+    title: `${T(e.kind === 'refuel' ? 'fuel.pinRefuel' : 'fuel.pinTheft')}${litresShown(e.litres + ' L')} · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`,
+  }));
+}
+
+/** The route fuel pin as HTML (Grid View's popup maps draw Leaflet icons, not React markers). */
+export const fuelPinSvg = (kind: FuelEvent['kind']) =>
+  `<svg viewBox="0 0 24 30" width="26" height="32" style="display:block" aria-hidden="true"><path d="M12 29s9-9.2 9-16A9 9 0 0 0 3 13c0 6.8 9 16 9 16Z" fill="${PIN_COLOR(kind)}" stroke="#fff" stroke-width="2"/><path d="M12 6.5c-.3 1.6-1.3 3-2.5 4S8 12.5 8 13.6a4 4 0 0 0 8 0c0-1.1-.5-2.2-1.5-3.1S12.3 8.1 12 6.5z" fill="#fff"/></svg>`;
+
+/** The marker's fuel badge as HTML (Grid View's popup pin tooltip); '' without a sensor or a reading. */
+export function fuelBadgeHtml(f: Fuel | undefined) {
+  const b = fuelBadge(f);
+  if (!b) return '';
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  return `<span class="td-fuelbadge" title="${esc(b.text)}" style="display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 5px;border-radius:4px;background:${b.bg};color:${b.fg};font-weight:700;font-size:10px"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0" aria-hidden="true">${PUMP_D.map((d) => `<path d="${d}"/>`).join('')}</svg>${b.pct}</span>`;
+}
 
 /**
- * The route's fuel pins (design Track History Route Layer): each refuel / theft / leak at its share
+ * The route's fuel pins (design Track History Route Layer): each refuel / theft at its share
  * of the playback window, reached (opacity 1) or ahead (0.55). `at(fr)` gives the route point.
  */
 export function fuelPins(f: Fuel | undefined, progress: number, at: (fr: number) => [number, number]) {
@@ -261,7 +285,7 @@ export function fuelPins(f: Fuel | undefined, progress: number, at: (fr: number)
   const n = f.series.length - 1 || 12;
   return routeEvents(f).map((e, i) => {
     const fr = e.t / n;
-    const title = `${T(e.kind === 'refuel' ? 'fuel.pinRefuel' : e.kind === 'leak' ? 'fuel.pinLeak' : 'fuel.pinTheft')}${litresShown(e.litres + ' L')} · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`;
+    const title = `${T(e.kind === 'refuel' ? 'fuel.pinRefuel' : 'fuel.pinTheft')}${litresShown(e.litres + ' L')} · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`;
     return {
       id: `fuel-${i}`,
       at: at(fr),
@@ -400,7 +424,7 @@ export function PlaybackFuelButton({
 /**
  * The design's Fuel Monitoring panel over the Track History map: the 12 h fuel series laid over the
  * playback window (which starts at `startHour`), the level following the playback `progress` (0..1),
- * refuel / theft / leak marks, and "has not reported" / "no fuel sensor" states. Close hides it;
+ * refuel / theft marks (no leakage), and "has not reported" / "no fuel sensor" states. Close hides it;
  * `PlaybackFuelButton` (beside the map's Alerts button) opens it again.
  */
 export function PlaybackFuelPanel({
@@ -483,7 +507,7 @@ export function PlaybackFuelPanel({
     const passed = evs.filter((e) => e.t <= tNow);
     const last = passed[passed.length - 1];
     const word = (e: FuelEvent, past: boolean) =>
-      T(e.kind === 'refuel' ? (past ? 'fuel.refuelled' : 'fuel.pinRefuel') : e.kind === 'leak' ? (past ? 'fuel.leakage' : 'fuel.leakMoving') : 'fuel.theft');
+      T(e.kind === 'refuel' ? (past ? 'fuel.refuelled' : 'fuel.pinRefuel') : 'fuel.theft');
     const evNote = last
       ? `${word(last, true)}${T('fuel.litresAt', { l: last.litres, t: at(last.t) })}`
       : evs.length
@@ -585,9 +609,6 @@ export function PlaybackFuelPanel({
               <polyline points={donePts} fill="none" stroke="#0B1B2B" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               {evs.map((e, k) => (
                 <g key={k}>
-                  {e.kind === 'leak' && (
-                    <rect x={X(e.t)} y="0" width={X(e.tEnd ?? e.t) - X(e.t)} height={H} fill="#BE185D" opacity=".1" />
-                  )}
                   <line
                     x1={X(e.t)}
                     x2={X(e.t)}

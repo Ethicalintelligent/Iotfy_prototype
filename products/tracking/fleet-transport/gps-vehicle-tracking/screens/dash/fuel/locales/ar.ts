@@ -455,6 +455,7 @@ export const ar: Translation<typeof en> = {
         rgn: 'حسب المنطقة',
       },
       groupBy: 'التجميع حسب',
+      cardSubStep: 'استهلاك الوقود للأسطول · لترات {{s}}',
     },
     bands: {
       title: 'المركبات حسب استهلاك الوقود',

@@ -276,6 +276,8 @@ export interface PV {
   fuel?: GridVehicle['fuel'];
   fuelYesterday?: GridVehicle['fuel'];
   fuelOwnRate?: number | null;
+  /** the vehicle's type for the fuel reports (Vehicle Report popup), as the Reports page */
+  reportType?: string | null;
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -308,6 +310,7 @@ export function toPV(v: GridVehicle): PV {
     fuel: v.fuel,
     fuelYesterday: v.fuelYesterday,
     fuelOwnRate: v.fuelOwnRate,
+    reportType: v.reportType,
   };
 }
 

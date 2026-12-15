@@ -161,3 +161,44 @@ html .pp-scrim.pp--report .pp-body > .rp-drawer{margin:0!important}
 .pp-scrim.pp--report .rp-audit{padding:0 4px}
 .pp-scrim.pp--report .rp-foot{padding:10px 12px;background:var(--stx-bg-ffffffdb, rgba(255,255,255,.86));backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid var(--stx-ln-eef0f2, #EEF0F2)}
 .pp-scrim.pp--report .rp-foot .pp-btn{height:34px}
+
+/* Fuel Reports in the Vehicle Report popup (15 Dec 2026): the Reports page's sub-title and note lines, and its
+   status pills (white pill, light outline, coloured dot), which are styled only inside the Reports page. */
+.pp-scrim .pp-out .rp-fsub {
+  margin: -2px 0 0;
+  font-size: 12px;
+  color: var(--stx-fg-6b7685, #6b7685);
+}
+.pp-scrim .pp-out .rp-fnote {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--stx-fg-6b7685, #6b7685);
+}
+.pp-scrim .pp-out .td-pill {
+  --pp-tone: #8a94a6;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pp-scrim .pp-out .td-pill > .td-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pp-tone);
+  flex: none;
+}
+.pp-scrim .pp-out .td-pill.tone-green { --pp-tone: #12955f; }
+.pp-scrim .pp-out .td-pill.tone-red { --pp-tone: #e0161a; }
+.pp-scrim .pp-out .td-pill.tone-blue { --pp-tone: #0363ff; }
+.pp-scrim .pp-out .td-pill.tone-amber { --pp-tone: #f59e0b; }
+.pp-scrim .pp-out .td-pill.tone-gray { --pp-tone: #8a94a6; }

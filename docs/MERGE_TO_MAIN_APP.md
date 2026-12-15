@@ -36,6 +36,12 @@ mapping, last synced prototype commit, how to compare, what the main app keeps) 
 Always analyse, compare and check the prototype against the main app before changing anything, apply only what the
 owner approved, and update the docs.
 
+## Change prompts
+
+From 14 Dec 2026 every prototype change is also written as a ready-to-paste prompt in
+[`CHANGE_PROMPTS.md`](CHANGE_PROMPTS.md). Merging can then be done by giving those prompts to a Claude session in the
+main application, instead of porting prototype code. Mark each entry `Merged (<date>)` once it is in the main app.
+
 ## Finding what changed
 
 The main app's `PROTOTYPE_SYNC.md` §2 names the last prototype commit it has. In this repository:

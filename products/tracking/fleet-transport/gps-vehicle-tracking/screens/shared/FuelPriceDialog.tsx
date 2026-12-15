@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '@iotify/ui';
+import { useAuth } from '@iotify/auth';
+import { recordRateDiff, ROLE_WORDS } from './fuelPriceLog';
 import { NS } from './locales';
 import { Dropdown, ScopeAs } from '../smart-track/kit';
 import '../grid/dropdown.css';
@@ -67,6 +69,7 @@ export function FuelPriceDialog({
   const [busy, setBusy] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const t = useT(NS);
+  const auth = useAuth();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -112,7 +115,15 @@ export function FuelPriceDialog({
         const next = own === '' ? null : Number(own);
         if (next !== (veh.ownRate ?? null)) await onSaveOwn(veh.id, next);
       }
+      const before = loadRates();
       saveRates(parsed());
+      // The change log (Reports › Fuel Pricing Change Report).
+      recordRateDiff(before, parsed(), {
+        byName: auth.user?.name || auth.user?.email || '',
+        byEmail: auth.user?.email || '',
+        byRole: (auth.role && ROLE_WORDS[auth.role]) || '',
+        source: 'Fuel price pop-up',
+      });
       onClose();
       onSaved?.();
     } catch (e) {
