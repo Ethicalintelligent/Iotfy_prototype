@@ -6,13 +6,11 @@ import { useState, type ReactNode } from 'react';
 import {
   CAT,
   PARTNER,
-  ROLE_NAME,
   partnerName,
   alertsOf,
   audit,
   devices,
   emailOk,
-  fmtNow,
   nt,
   scope,
   sla,
@@ -20,21 +18,11 @@ import {
   subSt,
   update,
   useMvts,
-  type Company,
   type State,
 } from './data/store';
-import {
-  SEVS,
-  applyTemplate,
-  coKeys,
-  fmtVal,
-  masterPol,
-  parseVal,
-  res,
-  tileAt,
-} from './data/alerts';
+import { SEVS, tileAt } from './data/alerts';
 import { AuditTable } from './CustomersScreen';
-import { Ic, MvtsRoot, downloadCsv, fmtT, useToast } from './ui';
+import { IconBtn, Ic, MvtsRoot, downloadCsv, fmtT, useToast } from './ui';
 import { DefaultAlerts } from './DefaultAlerts';
 import { CtxPick } from './CtxPick';
 
@@ -42,17 +30,37 @@ const cos = (s: State) => scope(s).filter((c) => c.status !== 'Draft');
 const solN = (s: State, k: string) => (s.CM.pub.sol[k] || {}).n || k;
 
 /* ================================ Reports ================================ */
-const REP: [string, string][] = [
-  ['company', 'Company summary'],
-  ['solution', 'Solution-wise customers'],
-  ['devices', 'Device utilisation'],
-  ['expiry', 'Subscription expiry'],
-  ['activity', 'Customer activity'],
-  ['alerts', 'Alerts across companies'],
-  ['tickets', 'Tickets and support'],
-  ['notify', 'Notification usage'],
+/** The partner's reports: id, name, group, icon (GPS Vehicle Tracking's report icons) and subtitle.
+ *  Shown in the company login's Reports look (PartnerReports.tsx, 15 Dec 2026). */
+export const REP: [string, string, string, string, string][] = [
+  [
+    'company',
+    'Company summary',
+    'Customers',
+    'ClipboardList',
+    'Every customer with its plan details',
+  ],
+  ['solution', 'Solution-wise customers', 'Customers', 'LayoutGrid', 'Customers per solution'],
+  ['expiry', 'Subscription expiry', 'Customers', 'CalendarDays', 'Subscriptions ending in 90 days'],
+  ['activity', 'Customer activity', 'Customers', 'LogIn', 'Users, sign-ins and changes'],
+  ['devices', 'Device utilisation', 'Devices', 'Activity', 'Devices online and not transmitting'],
+  [
+    'alerts',
+    'Alerts across companies',
+    'Alerts and support',
+    'Siren',
+    'Alerts available and configured',
+  ],
+  [
+    'tickets',
+    'Tickets and support',
+    'Alerts and support',
+    'ClipboardCheck',
+    'Support and alert tickets',
+  ],
+  ['notify', 'Notification usage', 'Alerts and support', 'Mail', 'E-mail and SMS sent'],
 ];
-function repData(s: State, k: string): [string[], (string | number)[][]] {
+export function repData(s: State, k: string): [string[], (string | number)[][]] {
   const C = cos(s);
   const st = (id: string) => s.acStore[id] || { cfg: {} };
   if (k === 'company')
@@ -156,83 +164,6 @@ function repData(s: State, k: string): [string[], (string | number)[][]] {
     }),
   ];
 }
-export function ReportsScreen() {
-  const s = useMvts();
-  const [toast, showToast] = useToast();
-  const [k, setK] = useState('company');
-  const [h, rows] = repData(s, k);
-  return (
-    <MvtsRoot toast={toast} top={<CtxPick />}>
-      <div className="sgrid cmgrid">
-        <div className="card">
-          <div className="chead">
-            <h3>Reports</h3>
-          </div>
-          <div className="slist">
-            {REP.map(([id, l]) => (
-              <button
-                type="button"
-                key={id}
-                className={'sitem' + (id === k ? ' on' : '')}
-                onClick={() => setK(id)}
-              >
-                <span>
-                  <b>{l}</b>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="card">
-          <div className="chead">
-            <h3>{REP.find((r) => r[0] === k)![1]}</h3>
-            <span className="sp" />
-            <small>{rows.length} rows · your customers only</small>
-            <button
-              type="button"
-              className="btn2"
-              onClick={() => showToast('Exported ' + downloadCsv('report-' + k, h, rows) + ' rows')}
-            >
-              <Ic n="download" s={13} />
-              Export CSV
-            </button>
-          </div>
-          <div className="gridwrap cmtw">
-            <table className="cmtbl">
-              <thead>
-                <tr>
-                  {h.map((x) => (
-                    <th key={x}>{x}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.length ? (
-                  rows.map((r, i) => (
-                    <tr key={i}>
-                      {r.map((v, j) => (
-                        <td key={j} className={j ? undefined : 'key'}>
-                          {String(v)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={h.length} className="hint">
-                      No data
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </MvtsRoot>
-  );
-}
-
 /* ================================ Audit log ================================ */
 export function AuditScreen() {
   const s = useMvts();
@@ -341,12 +272,10 @@ const Tile = ({ n, size }: { n: string; size: number }) => (
 export function SetupScreen() {
   const s = useMvts();
   const [toast, showToast] = useToast();
-  const [tab, setTab] = useState('wl');
-  const myPtn = PARTNER ? s.CM.ptns.find((x: any) => x.id === PARTNER) : null;
+  // White label, Customer templates and Solutions you offer were removed at the developer's
+  // request (15 Dec 2026); the code is in git history.
+  const [tab, setTab] = useState('team');
   const tabs: [string, string][] = [
-    ['wl', 'White label'],
-    ['tpl', 'Customer templates'],
-    ['offer', 'Solutions you offer'],
     ['team', 'My team'],
     ['cat', 'Product catalogue'],
     // Global default alerts for every new vehicle (12 Dec 2026; not in the design, see CLAUDE.md)
@@ -366,21 +295,7 @@ export function SetupScreen() {
           </button>
         ))}
       </div>
-      {tab === 'wl' && myPtn && myPtn.own !== 'platform' ? (
-        <WhiteLabel s={s} toast={showToast} />
-      ) : tab === 'wl' ? (
-        // no partner record (platform staff) or a platform-branded partner: the design shows this note
-        <div className="note">
-          Direct customers use the platform brand, managed by Platform Admin. Partner Partners
-          manage their own white label here.
-        </div>
-      ) : tab === 'tpl' ? (
-        <Templates s={s} toast={showToast} />
-      ) : tab === 'offer' && myPtn ? (
-        <Offer s={s} />
-      ) : tab === 'offer' ? (
-        <div className="note">Platform staff can offer every solution to direct customers.</div>
-      ) : tab === 'team' ? (
+      {tab === 'team' ? (
         <Team s={s} toast={showToast} />
       ) : tab === 'defal' ? (
         <DefaultAlerts toast={showToast} />
@@ -501,7 +416,7 @@ function Team({ s, toast }: { s: State; toast: (m: string) => void }) {
               <th>E-mail</th>
               <th>Role</th>
               <th>Status</th>
-              <th></th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -528,15 +443,18 @@ function Team({ s, toast }: { s: State; toast: (m: string) => void }) {
                   </span>
                 </td>
                 <td>
-                  {m.status !== 'Inactive' ? (
-                    <button type="button" className="btn2" onClick={() => setSt(m.id, false)}>
-                      Deactivate
-                    </button>
-                  ) : (
-                    <button type="button" className="btn2" onClick={() => setSt(m.id, true)}>
-                      Activate
-                    </button>
-                  )}
+                  <div className="acts">
+                    {m.status !== 'Inactive' ? (
+                      <IconBtn
+                        n="ban"
+                        label="Deactivate"
+                        danger
+                        onClick={() => setSt(m.id, false)}
+                      />
+                    ) : (
+                      <IconBtn n="check" label="Activate" onClick={() => setSt(m.id, true)} />
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -547,429 +465,6 @@ function Team({ s, toast }: { s: State; toast: (m: string) => void }) {
   );
 }
 
-/* ---------- Customer templates (cmTplView) ---------- */
-interface TplRow {
-  aid: number;
-  k: string;
-  v: any;
-}
-function Templates({ s, toast }: { s: State; toast: (m: string) => void }) {
-  const list = s.CM.tpls.filter((t: any) => t.ptn === PARTNER);
-  const [selId, setSelId] = useState('');
-  const [ed, setEd] = useState<{ id: string; n: string; desc: string; rows: TplRow[] } | null>(
-    null,
-  );
-  const [err, setErr] = useState('');
-  const sel = list.find((t: any) => t.id === selId);
-  const keyOpts = (aid: number) => coKeys(s, aid).filter(([k]) => masterPol(s, aid, k) !== 'lock');
-  const label = (aid: number, k: string) =>
-    (coKeys(s, aid).find((x) => x[0] === k) || [k, k, null]) as [string, string, any];
-  const nm = (aid: number) =>
-    (s.alerts.find((a) => a.id === aid) || ({} as any)).n || 'Alert ' + aid;
-  const setRow = (i: number, p: 'aid' | 'k' | 'v', raw: string) => {
-    if (!ed) return;
-    const rows = ed.rows.map((r) => ({ ...r }));
-    const r = rows[i]!;
-    if (p === 'aid') {
-      r.aid = +raw;
-      const ks = keyOpts(r.aid);
-      r.k = ks[0] ? ks[0][0] : '';
-      r.v = r.k ? res(s, null, r.aid, r.k).v : '';
-    } else if (p === 'k') {
-      r.k = raw;
-      r.v = res(s, null, r.aid, raw).v;
-    } else {
-      const f = label(r.aid, r.k)[2];
-      r.v =
-        r.k === 'tk' || r.k === 'on'
-          ? raw === '1'
-          : r.k === 'sev'
-            ? raw
-            : f
-              ? parseVal(f, raw)
-              : raw;
-    }
-    setEd({ ...ed, rows });
-  };
-  const save = () => {
-    if (!ed) return;
-    const n = ed.n.trim();
-    if (!n) return setErr('Enter a name.');
-    if (list.some((t: any) => t.id !== ed.id && t.n.toLowerCase() === n.toLowerCase()))
-      return setErr('A template with this name exists.');
-    let id = ed.id;
-    update((st) => {
-      const ov: any = {};
-      ed.rows.forEach((r) => {
-        if (!r.k) return;
-        (ov[r.aid] = ov[r.aid] || {})[r.k] = r.v;
-      });
-      let t = st.CM.tpls.find((x: any) => x.id === ed.id);
-      if (!t) {
-        t = { id: 't' + (st.CM.tpls.length + 1) + (Date.now() % 1000), ptn: PARTNER };
-        st.CM.tpls.push(t);
-      }
-      t.n = n;
-      t.desc = ed.desc;
-      t.ov = ov;
-      id = t.id;
-      st.CM.aud.unshift({
-        at: fmtNow(),
-        by: ROLE_NAME,
-        co: '',
-        what: 'Template ' + t.n + ' saved',
-      });
-    });
-    setEd(null);
-    setSelId(id);
-    setErr('');
-    toast('Template saved');
-  };
-  const apply = (tid: string) => {
-    update((st) => {
-      const t = st.CM.tpls.find((x: any) => x.id === tid);
-      st.CM.cos
-        .filter((c: any) => c.tpl === t.id)
-        .forEach((co: any) => {
-          Object.keys(co.ov).forEach((a) =>
-            Object.keys(co.ov[a]).forEach((k) => {
-              if (co.ov[a][k].tpl === t.id) delete co.ov[a][k];
-            }),
-          );
-          applyTemplate(st, co, t, 'Template updated');
-          const u = inherit(st, co);
-          if (u) co.upd = { n: u, at: fmtNow() };
-          st.CM.aud.unshift({
-            at: fmtNow(),
-            by: ROLE_NAME,
-            co: co.n,
-            what: 'Template ' + t.n + ' re-applied',
-          });
-        });
-    });
-    toast('Template applied to its customers');
-  };
-  const ctl = (r: TplRow, i: number) => {
-    const kk = label(r.aid, r.k);
-    const f = kk[2];
-    if (r.k === 'sev')
-      return (
-        <select className="cmin" value={r.v} onChange={(e) => setRow(i, 'v', e.target.value)}>
-          {SEVS.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-      );
-    if (r.k === 'tk' || r.k === 'on')
-      return (
-        <select
-          className="cmin"
-          value={r.v ? '1' : '0'}
-          onChange={(e) => setRow(i, 'v', e.target.value)}
-        >
-          <option value="1">{r.k === 'tk' ? 'Yes' : 'On when added'}</option>
-          <option value="0">{r.k === 'tk' ? 'No' : 'Off when added'}</option>
-        </select>
-      );
-    if (!f) return null;
-    return <FieldCtl f={f} v={r.v} onChange={(v) => setRow(i, 'v', v)} />;
-  };
-  let det: ReactNode = null;
-  if (ed)
-    det = (
-      <div className="sec">
-        <h4>
-          <Ic n="copy" s={16} />
-          {ed.id ? 'Edit template' : 'New template'}
-        </h4>
-        <div className="cmform cm1">
-          <label className="cmf">
-            <span>Name *</span>
-            <input
-              className="cmin"
-              value={ed.n}
-              onChange={(e) => setEd({ ...ed, n: e.target.value })}
-            />
-          </label>
-          <label className="cmf">
-            <span>Description</span>
-            <input
-              className="cmin"
-              value={ed.desc}
-              onChange={(e) => setEd({ ...ed, desc: e.target.value })}
-            />
-          </label>
-        </div>
-        <div className="gridwrap cmtw" style={{ padding: '8px 0' }}>
-          <table className="cmtbl">
-            <thead>
-              <tr>
-                <th>Alert</th>
-                <th>Value</th>
-                <th>Customer starts with</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {ed.rows.length ? (
-                ed.rows.map((r, i) => {
-                  const ks = keyOpts(r.aid);
-                  return (
-                    <tr key={i}>
-                      <td>
-                        <select
-                          className="cmin"
-                          value={r.aid}
-                          onChange={(e) => setRow(i, 'aid', e.target.value)}
-                        >
-                          {s.alerts.map((a) => (
-                            <option value={a.id} key={a.id}>
-                              {a.n}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        {ks.length ? (
-                          <select
-                            className="cmin"
-                            value={r.k}
-                            onChange={(e) => setRow(i, 'k', e.target.value)}
-                          >
-                            {ks.map(([k, l]) => (
-                              <option value={k} key={k}>
-                                {l}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="hint">Nothing adjustable</span>
-                        )}
-                      </td>
-                      <td>{ks.length ? ctl(r, i) : null}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="acx"
-                          aria-label="Remove"
-                          onClick={() => setEd({ ...ed, rows: ed.rows.filter((_, j) => j !== i) })}
-                        >
-                          <Ic n="trash" s={13} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={4} className="hint">
-                    No values yet: the template then uses product defaults
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="hint">
-          Only values the product lets providers change are offered. A template never adds an alert:
-          customers only get alerts from their solutions.
-        </div>
-        <div className="err">{err}</div>
-        <div className="acts2">
-          <button
-            type="button"
-            className="btn2"
-            onClick={() =>
-              setEd({ ...ed, rows: [...ed.rows, { aid: 1, k: 'f:speed_limit', v: 80 }] })
-            }
-          >
-            <Ic n="plus" s={13} />
-            Add value
-          </button>
-          <span className="sp" />
-          <button
-            type="button"
-            className="btn2"
-            onClick={() => {
-              setEd(null);
-              setErr('');
-            }}
-          >
-            Cancel
-          </button>
-          <button type="button" className="cta" onClick={save}>
-            <Ic n="check" s={14} />
-            Save template
-          </button>
-        </div>
-      </div>
-    );
-  else if (sel) {
-    const users = s.CM.cos.filter((c: any) => c.tpl === sel.id);
-    const vals = Object.entries(sel.ov).flatMap(([a, o]: [string, any]) =>
-      Object.entries(o).map(([k, v]) => [+a, k, v] as [number, string, any]),
-    );
-    det = (
-      <div className="sec">
-        <h4>
-          <Ic n="copy" s={16} />
-          {sel.n}
-          <span className="sp" />
-          <button
-            type="button"
-            className="btn2"
-            onClick={() =>
-              setEd({
-                id: sel.id,
-                n: sel.n,
-                desc: sel.desc,
-                rows: vals.map(([aid, k, v]) => ({ aid, k, v })),
-              })
-            }
-          >
-            <Ic n="edit" s={13} />
-            Edit
-          </button>
-        </h4>
-        <div className="cmnote">{sel.desc || ''}</div>
-        <div className="gridwrap cmtw" style={{ padding: '8px 0' }}>
-          <table className="cmtbl">
-            <thead>
-              <tr>
-                <th>Alert</th>
-                <th>Value</th>
-                <th>Customer starts with</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vals.length ? (
-                vals.map(([aid, k, v]) => {
-                  const kk = label(aid, k);
-                  return (
-                    <tr key={aid + k}>
-                      <td className="key">{nm(aid)}</td>
-                      <td>{kk[1]}</td>
-                      <td>
-                        {k === 'tk'
-                          ? v
-                            ? 'Yes'
-                            : 'No'
-                          : k === 'on'
-                            ? v
-                              ? 'On'
-                              : 'Off'
-                            : fmtVal(v, kk[2])}
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={3} className="hint">
-                    Product defaults
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="note">
-          {users.length} customer{users.length === 1 ? '' : 's'} created with this template
-          {users.length ? ': ' + users.map((c: any) => c.n).join(', ') : ''}. Editing it does not
-          change them until you apply it.
-          {users.length ? (
-            <>
-              <span className="sp" />
-              <button type="button" className="cta" onClick={() => apply(sel.id)}>
-                Apply to these customers
-              </button>
-            </>
-          ) : null}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="sgrid cmgrid2">
-      <div className="card">
-        <div className="chead">
-          <h3>Customer templates</h3>
-          <span className="sp" />
-          <button
-            type="button"
-            className="cta"
-            onClick={() => {
-              setEd({ id: '', n: '', desc: '', rows: [] });
-              setSelId('');
-            }}
-          >
-            <Ic n="plus" s={14} />
-            New template
-          </button>
-        </div>
-        <div className="slist">
-          {list.length ? (
-            list.map((t: any) => (
-              <button
-                type="button"
-                key={t.id}
-                className={'sitem' + (t.id === selId ? ' on' : '')}
-                onClick={() => {
-                  setSelId(t.id);
-                  setEd(null);
-                }}
-              >
-                <span>
-                  <b>{t.n}</b>
-                  <small>
-                    {Object.values(t.ov).reduce(
-                      (n: number, o: any) => n + Object.keys(o).length,
-                      0,
-                    )}{' '}
-                    values · {s.CM.cos.filter((c: any) => c.tpl === t.id).length} customers
-                  </small>
-                </span>
-              </button>
-            ))
-          ) : (
-            <div className="hint" style={{ padding: 10 }}>
-              No templates yet
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="scol">
-        {det || (
-          <div className="note">
-            A template is a named set of starting values for new customers, applied as your
-            overrides. It never defines alerts.
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-/** Default values a company has not set follow the provider's values (cmApplyInherit). */
-function inherit(s: State, co: Company): number {
-  const st = s.acStore[co.id];
-  if (!st) return 0;
-  let n = 0;
-  Object.keys(st.cfg).forEach((k) => {
-    const aid = +k,
-      c = st.cfg[k],
-      A = s.alerts.find((x) => x.id === aid);
-    if (!c || !A || !c.set) return;
-    (A.f || []).forEach((f: any) => {
-      if (!s.CM.pub.al[aid].f[f.k] || c.set[f.k]) return;
-      const v = res(s, co, aid, 'f:' + f.k).v;
-      if (JSON.stringify(c.v[f.k]) !== JSON.stringify(v)) {
-        c.v[f.k] = JSON.parse(JSON.stringify(v));
-        n++;
-      }
-    });
-  });
-  return n;
-}
 /** The design's cmCtl: the control for one alert field. */
 function FieldCtl({
   f,
@@ -1572,325 +1067,5 @@ function Catalogue({ s }: { s: State }) {
       </div>
       {body}
     </>
-  );
-}
-
-/* ---------- Setup › Solutions you offer (cdOfferView) ---------- */
-function Offer({ s }: { s: State }) {
-  const p = s.CM.ptns.find((x: any) => x.id === PARTNER);
-  const set = (k: string, on: boolean) =>
-    update((st) => {
-      const q = st.CM.ptns.find((x: any) => x.id === PARTNER);
-      q.offer = on ? [...new Set([...q.offer, k])] : q.offer.filter((x: string) => x !== k);
-      st.CM.aud.unshift({
-        at: fmtNow(),
-        by: ROLE_NAME,
-        co: '',
-        what: 'Offer changed: ' + q.offer.map((x: string) => solN(st, x)).join(', '),
-      });
-    });
-  return (
-    <div className="sec">
-      <h4>
-        <Ic n="layers" s={16} />
-        Solutions you offer
-      </h4>
-      <div className="cmchips">
-        {Object.entries(s.CM.pub.sol).map(([k, x]: [string, any]) => (
-          <label className="cmck" key={k}>
-            <input
-              type="checkbox"
-              checked={p.offer.includes(k)}
-              onChange={(e) => set(k, e.target.checked)}
-            />
-            {x.n} <small className="hint">{x.al.length} alerts</small>
-          </label>
-        ))}
-      </div>
-      <div className="hint" style={{ marginTop: 6 }}>
-        Only these can be assigned to your customers. The product team defines what each solution
-        contains.
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Setup › White label, for a partner with its own brand (cdWlView) ---------- */
-const SMS_TONE: Record<string, string> = { Approved: 'ok', Pending: 'warn' };
-function WhiteLabel({ s, toast }: { s: State; toast: (m: string) => void }) {
-  const b = s.CM.ptns.find((x: any) => x.id === PARTNER).brand;
-  const edit = (fn: (b: any) => void) =>
-    update((st) => fn(st.CM.ptns.find((x: any) => x.id === PARTNER).brand));
-  /** Text fields save when they lose focus, as the design's change event. */
-  const setB = (k: string, v: string) => {
-    if (b[k] === v) return;
-    edit((x) => (x[k] = v));
-    update((st) =>
-      st.CM.aud.unshift({ at: fmtNow(), by: ROLE_NAME, co: '', what: 'Brand ' + k + ' changed' }),
-    );
-  };
-  const txt = (k: string, label: string, extra: Record<string, any> = {}, cls = 'cmf') => (
-    <label className={cls}>
-      <span>{label}</span>
-      <input
-        className="cmin"
-        key={b[k]}
-        defaultValue={b[k]}
-        onBlur={(e) => setB(k, e.target.value)}
-        {...extra}
-      />
-    </label>
-  );
-  const upload = (k: 'logo' | 'favicon', f?: File) => {
-    if (!f) return;
-    if (f.size > (k === 'logo' ? 200 : 50) * 1024) return toast('File too large');
-    const rd = new FileReader();
-    rd.onload = () => {
-      edit((x) => (x[k] = rd.result));
-      update((st) => audit(st, '', 'White label', k + ' uploaded', '', f.name, ''));
-    };
-    rd.readAsDataURL(f);
-  };
-  const verify = (what: 'sender' | 'domain') => {
-    edit((x) => (what === 'sender' ? (x.senderSt = 'Verified') : (x.domainSt = 'Verified')));
-    update((st) =>
-      audit(
-        st,
-        '',
-        'White label',
-        (what === 'sender' ? 'E-mail sender ' : 'Custom domain ') + 'verified',
-        '',
-        'Verified',
-        '',
-      ),
-    );
-    toast('Verified');
-  };
-  const smsId = (k: string, v: string) => {
-    if (!/^[A-Za-z0-9]{0,11}$/.test(v)) return toast('Sender ID: up to 11 letters and digits');
-    edit((x) => (x.sms[k] = { id: v.toUpperCase(), st: '' }));
-  };
-  const smsReq = (k: string) => {
-    const nst = b.sms[k].st === 'Pending' ? 'Approved' : 'Pending';
-    edit((x) => (x.sms[k].st = nst));
-    update((st) =>
-      audit(
-        st,
-        '',
-        'White label',
-        'SMS sender ' + b.sms[k].id + ' (' + k + ') ' + nst,
-        '',
-        nst,
-        '',
-      ),
-    );
-  };
-  const ctys = ['India', 'UAE', 'Saudi Arabia'];
-  return (
-    <div className="sgrid cmgrid2">
-      <div className="scol">
-        <div className="sec">
-          <h4>
-            <Ic n="brush" s={16} />
-            Identity
-          </h4>
-          <div className="cmform">
-            {txt('name', 'Product name *')}
-            {txt('ini', 'Initials (shown without a logo)', { maxLength: 3 })}
-            <label className="cmf">
-              <span>Brand colour</span>
-              <input
-                className="cmin"
-                type="color"
-                value={b.color}
-                style={{ width: 80, padding: 2 }}
-                onChange={(e) => setB('color', e.target.value)}
-              />
-            </label>
-            <label className="cmf">
-              <span>Logo (PNG or SVG, max 200 KB)</span>
-              <input
-                type="file"
-                accept="image/png,image/svg+xml"
-                onChange={(e) => upload('logo', e.target.files?.[0])}
-              />
-            </label>
-            <label className="cmf">
-              <span>Favicon (PNG, max 50 KB)</span>
-              <input
-                type="file"
-                accept="image/png"
-                onChange={(e) => upload('favicon', e.target.files?.[0])}
-              />
-            </label>
-            {txt('email', 'Support e-mail')}
-            {txt('phone', 'Support phone')}
-            {txt('login', 'Login page welcome text', {}, 'cmf s2')}
-          </div>
-        </div>
-        <div className="sec">
-          <h4>
-            <Ic n="inbox" s={16} />
-            E-mail sender
-          </h4>
-          <div className="cmform">
-            {txt('sender', 'Sender name')}
-            {txt('senderEmail', 'Sender address')}
-            <div className="cmf">
-              <span>Status</span>
-              <b>
-                <span className={'pill ' + (b.senderSt === 'Verified' ? 'ok' : 'warn')}>
-                  {b.senderSt}
-                </span>
-              </b>
-            </div>
-          </div>
-          <div className="hint">
-            Add the SPF and DKIM records shown by the platform to your domain&apos;s DNS, then
-            verify. Until verified, e-mails use the platform sender with your name.
-          </div>
-          <div className="acts2">
-            <span className="sp" />
-            <button type="button" className="btn2" onClick={() => verify('sender')}>
-              Verify sender (prototype)
-            </button>
-          </div>
-        </div>
-        <div className="sec">
-          <h4>
-            <Ic n="globe" s={16} />
-            Custom domain
-          </h4>
-          <div className="cmform">
-            {txt('domain', 'Domain', { placeholder: 'track.yourbrand.com' })}
-            <div className="cmf">
-              <span>Status</span>
-              <b>
-                {b.domain ? (
-                  <span className={'pill ' + (b.domainSt === 'Verified' ? 'ok' : 'warn')}>
-                    {b.domainSt || 'Pending'}
-                  </span>
-                ) : (
-                  '—'
-                )}
-              </b>
-            </div>
-          </div>
-          {b.domain ? (
-            <>
-              <div className="hint">
-                Create a CNAME record: <code>{b.domain}</code> →{' '}
-                <code>partners.eit-platform.example</code>. The platform issues the certificate
-                after verification. Customers then sign in at https://{b.domain}.
-              </div>
-              <div className="acts2">
-                <span className="sp" />
-                <button type="button" className="btn2" onClick={() => verify('domain')}>
-                  Check DNS (prototype)
-                </button>
-              </div>
-            </>
-          ) : null}
-        </div>
-        <div className="sec">
-          <h4>
-            <Ic n="bell" s={16} />
-            SMS sender ID
-          </h4>
-          <div className="gridwrap cmtw" style={{ padding: 0 }}>
-            <table className="cmtbl">
-              <thead>
-                <tr>
-                  <th>Country</th>
-                  <th>Sender ID</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {ctys.map((k) => {
-                  const r = b.sms[k] || { id: '', st: '' };
-                  return (
-                    <tr key={k}>
-                      <td className="key">{k}</td>
-                      <td>
-                        <input
-                          className="cmin"
-                          value={r.id}
-                          maxLength={11}
-                          placeholder="Up to 11 characters"
-                          style={{ width: 150 }}
-                          onChange={(e) => smsId(k, e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        {r.st ? (
-                          <span className={'pill ' + (SMS_TONE[r.st] || 'neu')}>{r.st}</span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td>
-                        {r.id && r.st !== 'Approved' ? (
-                          <button type="button" className="btn2" onClick={() => smsReq(k)}>
-                            {r.st === 'Pending'
-                              ? 'Mark approved (prototype)'
-                              : 'Request registration'}
-                          </button>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div className="hint">
-            Registered per country with the SMS provider (for example DLT in India). Until approved,
-            SMS use the platform sender.
-          </div>
-        </div>
-      </div>
-      <div className="scol">
-        <div className="sec">
-          <h4>
-            <Ic n="eye" s={16} />
-            Preview
-          </h4>
-          <div className="cdprev-login" style={{ ['--bc' as any]: b.color }}>
-            {b.logo ? (
-              <img src={b.logo} alt="" style={{ maxHeight: 36 }} />
-            ) : (
-              <span className="cmbini" style={{ ['--bc' as any]: b.color }}>
-                {b.ini}
-              </span>
-            )}
-            <b>{b.login}</b>
-            <span className="cdfake">Username</span>
-            <span className="cdfake">Password</span>
-            <span className="cdfakebtn">Sign in</span>
-            <small className="hint">{b.domain ? 'https://' + b.domain : 'Platform domain'}</small>
-          </div>
-          <div className="cdprev-mail">
-            <div className="cdpm-h" style={{ background: b.color }}>
-              {b.logo ? <img src={b.logo} alt="" style={{ maxHeight: 20 }} /> : b.name}
-            </div>
-            <div className="cdpm-b">
-              <small className="hint">
-                From: {b.sender} &lt;
-                {b.senderSt === 'Verified' ? b.senderEmail : 'no-reply@eit-platform.example'}&gt;
-              </small>
-              <b>Overspeed alert · TN 09 BX 4412</b>
-              <span>Speed 96 km/h exceeded the 80 km/h limit.</span>
-              <small className="hint">Support: {b.email}</small>
-            </div>
-          </div>
-          <div className="cdprev-sms">
-            <b>{(b.sms.UAE || {}).st === 'Approved' ? b.sms.UAE.id : 'EITALRT'}</b>
-            <span>Overspeed: D 45120 at 112 km/h. Reply STOP to opt out.</span>
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }

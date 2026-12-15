@@ -14,6 +14,13 @@ export type { DefaultAlertType } from './screens/manage/alerts/AlertConfigModule
  *  Fleet Management's Manage screens so they look and work exactly like this product's Manage. */
 export const loadManageKit = () => import('./screens/manage/kit');
 export type ManageKit = typeof import('./screens/manage/kit');
+/** The customer's Manage and Reports screens, loaded on demand (15 Dec 2026): the Partner Portal's
+ *  Customers › Manage company shows them for the customer's company, exactly as its login does. */
+export const loadManageScreen = () => import('./screens/manage/Screen');
+export const loadReportsScreen = () => import('./screens/reports/Screen');
+/** Reports' page kit (frame, picker, report grid), loaded on demand: the Partner Portal's Reports. */
+export const loadReportsKit = () => import('./screens/reports/kit');
+export type ReportsKit = typeof import('./screens/reports/kit');
 /** Ticket Management, loaded on demand (also Fleet Management's Ticket Management menu item). */
 export const loadTicketsScreen = () => import('./screens/tickets/Screen');
 export type {

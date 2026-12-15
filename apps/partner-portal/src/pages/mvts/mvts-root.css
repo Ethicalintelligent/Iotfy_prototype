@@ -38,3 +38,17 @@
 [data-mvts28] .toast {
   z-index: var(--z-toast, 400);
 }
+
+/* No empty space at the top of the pages (developer's request, 14 Dec 2026): the content starts at
+   the shell's own 10px gap under the header, and the company picker (MvtsRoot `top`) sits in the
+   IoTIFY header row (HeaderSlot) instead of taking a row of its own. */
+[data-mvts28].mvts28-root .work,
+[data-mvts28].mvts28-root.gvt section.work .sx {
+  padding-top: 0;
+}
+/* the picker sits in the shell header's right slot, keeping the design's scope for its look */
+[data-mvts28].mvts-top {
+  display: flex;
+  align-items: center;
+  font-family: var(--font);
+}

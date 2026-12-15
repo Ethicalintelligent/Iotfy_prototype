@@ -23,7 +23,7 @@ import {
 } from './data/store';
 import { solIds } from './data/company';
 import { auditLine } from './data/alerts';
-import { Ic, MvtsRoot, PhSelect, fmtT, useToast } from './ui';
+import { IconBtn, Ic, MvtsRoot, PhSelect, fmtT, useToast } from './ui';
 import { CtxPick } from './CtxPick';
 
 const PRI = ['Critical', 'High', 'Medium', 'Low'];
@@ -711,7 +711,7 @@ function Support({ s, toast, breach }: { s: State; toast: (m: string) => void; b
                   <th>Status</th>
                   <th>Assignee</th>
                   <th>SLA</th>
-                  <th />
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -749,16 +749,16 @@ function Support({ s, toast, breach }: { s: State; toast: (m: string) => void; b
                           )}
                         </td>
                         <td>
-                          <button
-                            type="button"
-                            className="btn2"
-                            onClick={() => {
-                              setTkSel(x.id);
-                              setTxt('');
-                            }}
-                          >
-                            Open
-                          </button>
+                          <div className="acts">
+                            <IconBtn
+                              n="eye"
+                              label="Open ticket"
+                              onClick={() => {
+                                setTkSel(x.id);
+                                setTxt('');
+                              }}
+                            />
+                          </div>
                         </td>
                       </tr>
                     );

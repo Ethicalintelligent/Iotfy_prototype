@@ -177,7 +177,7 @@ export function AlertConfig({
                 {AC_GC.map(([k, l]) => (
                   <th key={k}>{l}</th>
                 ))}
-                <th>Actions</th>
+                <th>Action</th>
               </tr>
               <tr className="acfrow">
                 {AC_GC.map(([k, l]) => (

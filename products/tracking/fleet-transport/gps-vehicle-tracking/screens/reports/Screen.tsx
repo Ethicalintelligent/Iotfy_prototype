@@ -189,7 +189,7 @@ export default function ReportsScreen({ companyId, assetGroup }: ScreenContext) 
  * fills the window below the IoTIFY header, so its height is measured: the space from its top to
  * the window's bottom, less the page's 10px bottom padding, in the page frame's (zoomed) pixels.
  */
-function FitHeight({ children }: { children: React.ReactNode }) {
+export function FitHeight({ children }: { children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {

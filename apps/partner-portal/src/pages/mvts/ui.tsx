@@ -2,6 +2,7 @@
 // same markup and class names as the design, so its scoped stylesheet (mvts.css) styles them.
 // Deliberate exception to root CLAUDE.md §3 (the developer asked for the exact design): see CLAUDE.md here.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HeaderSlot } from '@iotify/app-kit';
 import { ICONS } from './icons';
 import './mvts.css';
 import './mvts-root.css';
@@ -26,6 +27,34 @@ export function Ic({ n, s = 15 }: { n: string; s?: number }) {
   );
 }
 
+/**
+ * A table row action as an icon (developer's request, 14 Dec 2026: every grid's actions are icons).
+ * The name is the tooltip and the screen-reader label. Put them in `<div className="acts">`.
+ */
+export function IconBtn(p: {
+  n: string;
+  label: string;
+  onClick?: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+  /** shown pressed (e.g. View while its detail row is open) */
+  on?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={'ibt' + (p.danger ? ' del' : '') + (p.on ? ' on' : '')}
+      aria-label={p.label}
+      aria-pressed={p.on === undefined ? undefined : p.on}
+      title={p.label}
+      disabled={p.disabled}
+      onClick={p.onClick}
+    >
+      <Ic n={p.n} s={15} />
+    </button>
+  );
+}
+
 /** The design's page root: its stylesheet only applies inside this element. */
 export function MvtsRoot({
   children,
@@ -35,7 +64,7 @@ export function MvtsRoot({
   bare,
   top,
 }: {
-  /** shown at the top right of the page (the design's header company picker, CtxPick.tsx) */
+  /** shown in the IoTIFY header row, before the search (the design's header company picker, CtxPick.tsx; 14 Dec 2026) */
   top?: ReactNode;
   children: ReactNode;
   /** extra class on the root (e.g. "cpapp" inside the customer's application, the design's body class) */
@@ -55,9 +84,11 @@ export function MvtsRoot({
         ) : (
           <div className="sx" id="cmx">
             {top ? (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-                {top}
-              </div>
+              <HeaderSlot side="right">
+                <div data-mvts28="" className="mvts-top gvt">
+                  {top}
+                </div>
+              </HeaderSlot>
             ) : null}
             {children}
           </div>

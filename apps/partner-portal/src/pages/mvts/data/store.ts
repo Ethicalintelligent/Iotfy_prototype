@@ -43,6 +43,8 @@ export interface Device {
   coName?: string;
   /** true for a real core.device row (Neon), not the design's demo data. */
   real?: boolean;
+  /** real devices: PARTNER = given by the Platform Admin / partner, CUSTOMER = the customer's own */
+  owner?: 'PARTNER' | 'CUSTOMER';
 }
 export interface State {
   CM: any;
@@ -280,7 +282,7 @@ function setVal(s: State, co: Company | undefined, k: string): number {
 /* ---------- devices, vehicles, SIMs ---------- */
 /**
  * The signed-in partner's real devices (core.device with its owner_dealer_id, the same rows as
- * Devices › Device inventory), loaded by `RealDevicesFeed` (12 Dec 2026, Platform portal bug sheet
+ * Fleet and devices › Devices), loaded by `RealDevicesFeed` (12 Dec 2026, Platform portal bug sheet
  * #10 / #11). null = not signed in as a partner yet (the design's demo devices are used).
  */
 export interface RealDevice {

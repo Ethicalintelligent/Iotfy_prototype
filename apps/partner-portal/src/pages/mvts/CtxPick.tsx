@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { COMPANY_STATUS_TONE, scope, solName, useMvts } from './data/store';
-import { CTX_MODS, coColor, initials } from './CompanyContext';
+import { CTX_MODS, coColor, ctxMenuOf, initials } from './CompanyContext';
 import { Ic } from './ui';
 
 /** Companies opened recently, newest first (kept while the portal is open, as in the design). */
@@ -48,8 +48,12 @@ export function CtxPick() {
     setQ('');
     if (!cid) return navigate('/mvts-dashboard');
     noteRecent(cid);
-    const mod =
-      m && CTX_MODS.some((x) => x[0] === (m[2] || 'vehicle')) ? m[2] || 'vehicle' : 'vehicle';
+    // from the Reports page a company opens on its own Reports (15 Dec 2026)
+    const mod = pathname.startsWith('/mvts-reports')
+      ? 'reports'
+      : m && CTX_MODS.some((x) => x[0] === ctxMenuOf(m[2] || 'manage'))
+        ? ctxMenuOf(m[2] || 'manage')
+        : 'manage';
     navigate('/mvts-co/' + cid + '/' + mod);
   };
   return (

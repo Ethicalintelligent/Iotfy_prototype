@@ -147,6 +147,8 @@ export const ar: Translation<typeof en> = {
   },
   defs: {
     f: {
+      deviceOwnership: 'ملكية الجهاز',
+      simOwnership: 'ملكية الشريحة',
       vehicle: 'مركبة',
       group: 'المجموعة',
       plateNumber: 'رقم اللوحة',
@@ -319,6 +321,8 @@ export const ar: Translation<typeof en> = {
     },
     hint: {
       '820LettersOrDigits': 'من 8 إلى 20 حرفًا أو رقمًا',
+      ownDevice: 'جهاز خاص: اشترته شركتك. مُسند من الشريك: قدّمه شريكك.',
+      ownSim: 'شريحة خاصة: اشترتها شركتك. مُسندة من الشريك: قدّمها شريكك.',
       '615DigitsOptional': 'من 6 إلى 15 رقمًا، و+ اختيارية',
       the1822DigitICCID: 'رقم ICCID المكوّن من 18 إلى 22 رقمًا',
       '48Digits': 'من 4 إلى 8 أرقام',
@@ -577,6 +581,9 @@ export const ar: Translation<typeof en> = {
   choice: {
     engineOFFOnly: 'المحرك متوقف فقط',
     anyState: 'أي حالة',
+    ownDevice: 'جهاز خاص',
+    ownSim: 'شريحة خاصة',
+    assignedByPartner: 'مُسند من الشريك',
     lightDuty: 'خفيفة',
     mediumDuty: 'متوسطة',
     heavyDuty: 'ثقيلة',
