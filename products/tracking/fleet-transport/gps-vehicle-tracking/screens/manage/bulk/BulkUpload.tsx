@@ -4,7 +4,8 @@
 // Saving goes to Neon: vehicles in one transaction, the others row by row through the module's
 // own save (modules/source.ts).
 import { useRef, useState } from 'react';
-import { useNextIds, useSaveBatch, type Batch } from '@iotify/data';
+import { useNextIds, type Batch } from '@iotify/data';
+import { useManageSave } from '../activity';
 import { useFleetAssets } from '../../fleet-rows';
 import { ErrorState, Icon, Loading, Modal, Table } from '../../smart-track/kit';
 import { exportCsv } from '../grid/export';
@@ -638,7 +639,7 @@ function VehicleImport({
   onDone: (n: number) => void;
 }) {
   const assets = useFleetAssets(companyId);
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'list');
   // The platform's global default alerts for every new vehicle (12 Dec 2026).
   const newVehicleAlerts = useNewVehicleAlerts(companyId);
   const nextIds = useNextIds();

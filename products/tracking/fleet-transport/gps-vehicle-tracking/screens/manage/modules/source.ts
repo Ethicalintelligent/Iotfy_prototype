@@ -24,7 +24,6 @@ import {
   useGeofences,
   useNextIds,
   useOperators,
-  useSaveBatch,
   useSimCard,
   useSubscriptions,
   useVehicleDetails,
@@ -33,6 +32,7 @@ import {
   useVehicleLookups,
   type Batch,
 } from '@iotify/data';
+import { useManageSave } from '../activity';
 import {
   FieldProblem,
   str,
@@ -174,7 +174,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   // The company row, for its partner (dealer_id): devices and SIMs the customer adds belong to that
   // partner, so they show in the partner's Device inventory (Platform portal bug sheet #11, 12 Dec 2026).
   const companyRow = useCompany({ id: company });
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'list');
   const nextIds = useNextIds();
   // The platform's global default alerts for every new vehicle (12 Dec 2026).
   const newVehicleAlerts = useNewVehicleAlerts(companyId);

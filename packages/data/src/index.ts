@@ -14,6 +14,7 @@ export {
   ReadOnlyData,
   useReadOnly,
   useSaveBatch,
+  useCachedRows,
   useSaveRecord,
   useUpdateRecord,
   useMarkOnce,

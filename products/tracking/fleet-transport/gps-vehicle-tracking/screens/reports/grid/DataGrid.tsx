@@ -27,7 +27,8 @@ import {
   type Sort,
 } from './model';
 
-export const PAGE_SIZES = [10, 25, 50, 100];
+/** Rows per page: 50 by default, larger pages only (bug sheet Report #10, #18). */
+export const PAGE_SIZES = [50, 100, 200, 500];
 const LABEL_PAD = 18;
 const DRAG_TYPE = 'text/x-gp-column';
 const GHOST_ICON =
@@ -131,7 +132,7 @@ export function DataGrid({
   const t = useT(NS);
   const rtl = useLanguage().dir === 'rtl';
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const [size, setSize] = useState(PAGE_SIZES[0]!);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [overBar, setOverBar] = useState(false);
   const [menu, setMenu] = useState<{ key: string; anchor: HTMLElement; view: MenuView } | null>(

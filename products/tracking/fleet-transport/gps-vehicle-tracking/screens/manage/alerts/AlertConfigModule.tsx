@@ -20,7 +20,6 @@ import {
   useNotificationRecipients,
   useOperators,
   useRuleSettings,
-  useSaveBatch,
   useUserProfiles,
   useVehicleDetails,
   useVehicleIo,
@@ -28,6 +27,7 @@ import {
   type NotificationRecipientsRow,
   type RuleSettingsRow,
 } from '@iotify/data';
+import { useManageSave } from '../activity';
 import { useFleetGroups, useFleetUsers } from '../../fleet-rows';
 import { ioHasFuelSensor } from '../modules/vehicleSections';
 import { recipientsOf, saveRecipients } from '../modules/records';
@@ -956,7 +956,7 @@ export function AlertConfigModule({
       ),
     [operatorsQ.data],
   );
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'alertconfig');
   const toast = useToast();
   const [editing, setEditing] = useState<ConfigRow | 'new' | null>(null);
   // IT-0041: the row's View action opens the same form read-only.
@@ -1953,7 +1953,7 @@ function AlertForm({
   onEditExisting: (r: ConfigRow) => void;
   onSaved: (n: number) => void;
 }) {
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'alertconfig');
   // the Fuel Monitoring category only for companies with Fuel Monitoring (N005)
   const fuelOn = useFuelMonitoring(companyId);
   // The directory: the company's users (core.app_user + gps.user_profiles), as the original's recipients list.

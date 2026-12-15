@@ -3,10 +3,12 @@
 // drag, column menu, paging), Export CSV and Print. Vehicles, groups, operators, devices, SIMs
 // and users come from Neon through @iotify/data; the report figures are the original page's
 // demo generator run on those vehicles and users, labelled "Demo data" (root CLAUDE.md §8).
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useActivityLog } from '@iotify/auth';
 import {
   useOperators,
   useRoles,
+  useUserActivity,
   useVehicleDetails,
 } from '@iotify/data';
 import {
@@ -36,7 +38,7 @@ import {
   type ReportUser,
   type ReportVehicle,
 } from './demo';
-import { FilterDrawer, QUICK_RANGES, type FilterValue, type Scope } from './FilterDrawer';
+import { FilterDrawer, quickRangesOf, type FilterValue, type Scope } from './FilterDrawer';
 import { ManageGrid } from './grid/ManageGrid';
 import { fitLabels, type Layout, type Row } from './grid/model';
 import { ReportPicker } from './ReportPicker';
@@ -50,6 +52,7 @@ import '../shared/compact-spacing.css';
 import { useT } from '@iotify/ui';
 import { NS } from './locales';
 import { useFuelMonitoring } from '../shared/fuelAccess';
+import { activityReportRows, reportViewText } from './activity';
 
 // Shown texts (render time): the noun and the vehicle column's label.
 const noun = (t: (k: string) => string) => ({ one: t('page.vehicle'), many: t('page.vehicles') });
@@ -70,6 +73,9 @@ function useReportData(companyId: string, assetGroup: string | null) {
   const models = useFleetModels();
   const users = useFleetUsers(companyId);
   const roles = useRoles();
+  // User Activity Report: what the company's users really did (core.user_activity, bug sheet
+  // Report #3). Read again on every visit, so other users' changes show up.
+  const activity = useUserActivity({ company_id: Number(companyId) });
 
   const scope = useMemo(() => {
     if (!assets.data || !groups.data || (assetIds.length && !details.data)) return undefined;
@@ -165,7 +171,11 @@ function useReportData(companyId: string, assetGroup: string | null) {
     vehicleError,
     usersPending: users.isPending,
     usersError: (users.error ?? null) as Error | null,
+    activity: activity.data,
+    activityPending: activity.isPending,
+    activityError: (activity.error ?? null) as Error | null,
     retry: () => {
+      void activity.refetch();
       void assets.refetch();
       void groups.refetch();
       void details.refetch();
@@ -230,16 +240,34 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
   const [reportId, setReportId] = useState(reports[0]!.id);
   const report: Report = (reports.find((r) => r.id === reportId) ?? reports[0])!;
   const company = report.scope === 'company';
+  // User Activity Report: recorded activity, not demo (bug sheet Report #3, 15 Dec 2026).
+  const activityReport = report.code === 'USER_ACTIVITY';
   const label = reportLabel(report);
   const today = todayIn();
-  const [quick, setQuick] = useState('Yesterday');
-  const [period, setPeriod] = useState({
+  const [quick, setQuick] = useState(report.startQuick ?? 'Yesterday');
+  /** The period a report opens on (User Activity: Today; others: Yesterday). */
+  const startQuick = report.startQuick ?? 'Yesterday';
+  /** The page's start for the date fields and time format. */
+  const startPeriod = () => ({
     from: addDays(today, -6),
     to: today,
     day: addDays(today, -1),
     // 24-hour by default (14 Dec 2026, the developer's rule)
     h24: true,
   });
+  const [period, setPeriod] = useState(startPeriod);
+  // Each report opens with its own default filters (bug sheet Report #7, #17, 15 Dec 2026): picking
+  // another report resets the period (to its own start), the picked vehicles, the report conditions
+  // and the time format; nothing carries over from the report before (e.g. Last 30 days).
+  const pickReport = (id: string) => {
+    const next = reports.find((r) => r.id === id);
+    if (!next || id === report.id) return;
+    setQuick(next.startQuick ?? 'Yesterday');
+    setPeriod(startPeriod());
+    setAssets(null);
+    setParamsById({});
+    setReportId(id);
+  };
   const [assets, setAssets] = useState<string[] | null>(null);
   const [paramsById, setParamsById] = useState<Record<string, Record<string, string>>>({});
   const params = paramsById[report.id] ?? initialParams(report.params);
@@ -279,11 +307,17 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
       ),
     [report, period.h24, scopeClass, CODE_LABEL],
   );
-  const timed = usesTime(columns, report.params);
+  // Utilization has no Time format choice (bug sheet Report #6).
+  const timed = !report.noTimeFormat && usesTime(columns, report.params);
 
   const result = useMemo(() => {
     const start = startOfDay(from).getTime();
     const end = startOfDay(addDays(to, 1)).getTime();
+    if (activityReport) {
+      if (!data.activity) return undefined;
+      const all = activityReportRows(data.activity, companyId, start, end, filled);
+      return { rows: all.slice(0, COMMON_LIMIT), truncated: all.length > COMMON_LIMIT };
+    }
     if (company) {
       if (!data.users) return undefined;
       const all = runUserReport(report.code, companyId, data.users, start, end, filled);
@@ -303,12 +337,43 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
     to,
     filled,
     data.users,
+    data.activity,
+    activityReport,
     data.scope,
     data.vehicles,
     assets,
     companyId,
     run,
   ]);
+
+  // Reports › User Activity Report: every report the user is shown (opening the page, picking a
+  // report, Generate report) is logged with its name, period and vehicles (bug sheet Report #11).
+  const logActivity = useActivityLog();
+  const viewText = !data.scope && !company
+    ? null
+    : reportViewText(
+        report.label,
+        report.noDates ? null : { from, to },
+        company
+          ? null
+          : (assets ?? data.scope!.assets.map((a) => a.id)).map(
+              (id) => data.scope!.assets.find((a) => a.id === id)?.name ?? id,
+            ),
+        data.scope?.assets.length ?? 0,
+      );
+  useEffect(() => {
+    if (!viewText) return;
+    logActivity({
+      module: 'Reports',
+      section: report.label,
+      action: 'REPORT_RUN',
+      recordId: report.code,
+      recordName: report.label,
+      newValue: viewText,
+    });
+    // `run`: the same filters generated again is a new view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewText, run]);
 
   const rows: Row[] = useMemo(
     () => (result?.rows ?? []).map((r, i) => ({ ...r, __k: String(i) })),
@@ -318,7 +383,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
   // the period (start: Yesterday), the picked vehicles, each report condition, the 12-hour format
   // (only on reports that show or ask for times).
   const paramCount = Object.keys(filled).length;
-  const dateOn = !report.noDates && (report.singleDay ? period.day !== addDays(today, -1) : quick !== 'Yesterday');
+  const dateOn = !report.noDates && (report.singleDay ? period.day !== addDays(today, -1) : quick !== startQuick);
   const assetsOn = !company && assets !== null;
   const onCount = (dateOn ? 1 : 0) + (assetsOn ? 1 : 0) + paramCount + (!period.h24 && timed ? 1 : 0);
   const filtersOn = onCount > 0;
@@ -335,7 +400,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
         key={report.id}
         picker={
           <>
-            <ReportPicker reports={reports} value={report.id} onChange={setReportId} />
+            <ReportPicker reports={reports} value={report.id} onChange={pickReport} />
             <span className="rp-fwrap">
               <button
                 type="button"
@@ -358,7 +423,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
               <Icon name={report.icon} size={16} />
               <h2>{titleCase(label)}</h2>
             </div>
-            <span className="gp-rpt__demo">{t('page.demo')}</span>
+            <span className="gp-rpt__demo">{activityReport ? t('page.recorded') : t('page.demo')}</span>
             {!report.noDates && (
               <span className="gp-rpt__range">
                 <Icon name="CalendarDays" size={14} />
@@ -381,8 +446,20 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
             report: company ? label.toLowerCase() : CODE_LABEL.toLowerCase(),
           })
         }
-        loading={company ? data.usersPending : data.vehiclesPending}
-        error={company ? data.usersError : data.vehicleError}
+        loading={
+          activityReport
+              ? data.activityPending
+              : company
+                ? data.usersPending
+                : data.vehiclesPending
+        }
+        error={
+          activityReport
+              ? data.activityError
+              : company
+                ? data.usersError
+                : data.vehicleError
+        }
         onRetry={data.retry}
         emptyText={emptyText}
         layout={layouts[report.id]}
@@ -410,6 +487,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
             noAssets={company}
             noDates={report.noDates}
             timeFormat={timed}
+            noToday={report.noToday}
             onApply={(v: FilterValue) => {
               const { params: next, assets: picked, ...dates } = v;
               const datesChanged = report.singleDay
@@ -420,7 +498,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
               setParamsById((all) => ({ ...all, [report.id]: next }));
               if (!report.singleDay && !report.noDates && (dates.from !== from || dates.to !== to))
                 setQuick(
-                  QUICK_RANGES.find((r) => {
+                  quickRangesOf(report.noToday).find((r) => {
                     const [f, t] = r.days(today);
                     return f === dates.from && t === dates.to;
                   })?.label ?? 'Custom',

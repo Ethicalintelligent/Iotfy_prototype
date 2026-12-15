@@ -36,6 +36,12 @@ export interface Report {
   scope?: 'company';
   singleDay?: boolean;
   noDates?: boolean;
+  /** The period the report opens on when the page's period is still untouched (default Yesterday). */
+  startQuick?: string;
+  /** No "Today" in Report Filters › Quick range (bug sheet Report #20, 15 Dec 2026). */
+  noToday?: boolean;
+  /** No Time format choice in Report Filters; its From / To times are 24-hour (bug sheet Report #6). */
+  noTimeFormat?: boolean;
   params?: Param[];
   columns: (f: Formats) => Column[];
 }
@@ -235,36 +241,23 @@ const exceeds = (): Column => {
 /* ------------------------------------------------------------------ common reports */
 
 const COMMON = 'Common reports';
-const MODULES = [
-  'Auth',
-  'Users',
-  'Roles',
-  'Company',
-  'Profile',
-  'Devices',
-  'Reports',
-  'Tracking',
-  'Import',
-  'Other',
-];
+// Only what core.user_activity records (bug sheet Report #3, #11, #13, #14, 15 Dec 2026): Manage
+// adds, edits, deletes, imports and views, My Profile edits and password changes, reports shown,
+// Tracking live track and track history views, sign-outs. Add a module or action here when
+// something new starts writing it.
+const MODULES = ['Manage', 'Profile', 'Reports', 'Tracking', 'Auth'];
 const ACTIONS = [
-  'LOGIN_SUCCESS',
-  'LOGIN_FAILURE',
-  'LOGOUT',
-  'PASSWORD_CHANGED',
-  'USER_CHANGED',
-  'USER_ROLES_CHANGED',
-  'USER_SCOPE_CHANGED',
-  'ROLE_CHANGED',
-  'COMPANY_CHANGED',
-  'SOLUTIONS_CHANGED',
+  'RECORD_ADDED',
+  'RECORD_EDITED',
+  'RECORD_DELETED',
+  'RECORDS_IMPORTED',
+  'RECORD_VIEWED',
   'PROFILE_CHANGED',
-  'DEVICE_COMMAND',
-  'DEVICE_MODEL_CHANGED',
-  'SENSOR_TYPE_CHANGED',
+  'PASSWORD_CHANGED',
   'REPORT_RUN',
-  'EXPORT',
+  'LIVE_TRACK_VIEWED',
   'LOCATION_HISTORY_VIEWED',
+  'LOGOUT',
 ];
 
 const COMMON_REPORTS: Report[] = [
@@ -276,6 +269,8 @@ const COMMON_REPORTS: Report[] = [
     group: COMMON,
     scope: 'company',
     subtitle: 'Who changed what in the company, and when',
+    // Opens on today's activity (bug sheet Report #12, 15 Dec 2026).
+    startQuick: 'Today',
     params: [
       {
         key: 'module',
@@ -292,15 +287,28 @@ const COMMON_REPORTS: Report[] = [
     ],
     columns: (f) => [
       col.text('companyCode', 'Company ID', 120, (r) => r.companyCode),
-      col.text('module', 'Module name', 130, (r) => r.module, {
-        strong: true,
-        render: (r: Row) => textCell(tx('options', String(r.module ?? ''))),
-      }),
+      // "Manage › Vehicle": the module and, for Manage, which of its modules.
+      col.text(
+        'module',
+        'Module name',
+        170,
+        (r) => (r.section && r.section !== r.module ? `${r.module} › ${r.section}` : r.module),
+        {
+          strong: true,
+          render: (r: Row) =>
+            textCell(
+              [r.module, r.section && r.section !== r.module ? r.section : null]
+                .filter(Boolean)
+                .map((x) => tx('options', String(x)))
+                .join(' › '),
+            ),
+        },
+      ),
       col.text('action', 'Action', 180, (r) => humanize(r.action), {
         render: (r: Row) => textCell(codeText(r.action as string)),
       }),
-      col.text('oldValue', 'Old value', 180, (r) => r.oldValue),
-      col.text('newValue', 'New value', 180, (r) => r.newValue),
+      col.text('oldValue', 'Old value', 300, (r) => r.oldValue),
+      col.text('newValue', 'New value', 300, (r) => r.newValue),
       col.at('at', 'Activity date & time', 190, (r) => r.at, f.stamp),
       col.text('performedBy', 'Performed by', 170, (r) => r.performedBy),
       col.text('ipDevice', 'Device & IP address', 260, (r) =>
@@ -344,6 +352,8 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
     label: 'Executive summary report',
     icon: 'ClipboardList',
     subtitle: 'Day summary of every vehicle: begin and end, running, idle, stop and distance',
+    // Opens on Yesterday (bug sheet Report #16, 15 Dec 2026; the default, written out).
+    startQuick: 'Yesterday',
     columns: (f) => [
       asset(f),
       vehicleType(),
@@ -786,6 +796,8 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
     label: 'Utilization report',
     icon: 'ChartPie',
     subtitle: 'How much of the available hours each vehicle was used',
+    // Bug sheet Report #6 (15 Dec 2026): no Time format choice (the columns are durations).
+    noTimeFormat: true,
     params: [param.fromTime('Available from'), param.toTime('Available to')],
     columns: (f) => [
       asset(f),
@@ -1036,12 +1048,34 @@ const alertTypeOptions = ALERT_TYPES.map(([id, label]) => ({ id, label })).sort(
   a.label.localeCompare(b.label),
 );
 
+/** Reports whose Quick range has no "Today" (bug sheet Report #20, 15 Dec 2026). Speed and Driver
+ *  behaviour pick one day and have no Quick range. */
+const NO_TODAY = new Set([
+  'VEHICLE_EXECUTIVE_SUMMARY',
+  'VEHICLE_STATUS_SUMMARY',
+  'VEHICLE_OVERSPEED',
+  'VEHICLE_SPEED',
+  'VEHICLE_STOP',
+  'VEHICLE_ALERT',
+  'VEHICLE_MOVEMENT',
+  'VEHICLE_ACTIVITY_CONSOLIDATE',
+  'VEHICLE_NO_TRANSMISSION',
+  'VEHICLE_IDLE_VIOLATION',
+  'VEHICLE_CONSOLIDATE_SUMMARY',
+  'VEHICLE_ENGINE_HOURS',
+  'VEHICLE_DRIVER_BEHAVIOUR',
+  'VEHICLE_DAILY_MOVEMENT',
+  'VEHICLE_TRIP',
+  'VEHICLE_UTILIZATION',
+]);
+
 /** All 30 reports, in the original's order and groups. */
 export const REPORTS: Report[] = [
   ...COMMON_REPORTS,
   ...VEHICLE_REPORTS.map((r): Report => ({
     ...r,
     group: VEHICLE,
+    ...(NO_TODAY.has(r.code) ? { noToday: true } : {}),
     params: r.params?.map((p) =>
       p.key === 'alertType' && !p.options?.length ? { ...p, options: alertTypeOptions } : p,
     ),

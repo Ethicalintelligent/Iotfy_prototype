@@ -9,6 +9,18 @@ export {
   type AuthValue,
   type SupportState,
 } from './AuthProvider';
+export {
+  useActivitySave,
+  useActivityLog,
+  activityEventRow,
+  activityRows,
+  withActivity,
+  deviceText,
+  type ActivityScope,
+  type ActivityContext,
+  type ActivityRow,
+  type ActivityEvent,
+} from './activity';
 export { SignInPage, type SignInPageProps } from './SignInPage';
 export { UserMenu } from './UserMenu';
 export {
