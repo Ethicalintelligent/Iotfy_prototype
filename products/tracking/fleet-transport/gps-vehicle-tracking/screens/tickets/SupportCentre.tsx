@@ -2,17 +2,18 @@
 // (SUPPORT_CENTRE_STANDALONE.html › "Support Centre screen"): banner with help search, the four
 // contact options, Popular Help Topics (side drawer with questions and answers) and the user's
 // latest support tickets (live data). Styles in support.css.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Portal } from './dialogs';
 import { StatusPill } from './ref-ui';
 import { PRIORITY, sentence, shortId } from './format';
 import { type ChannelId } from './helpTopics';
 import { useT } from '@iotify/ui';
 import { HeaderSlot } from '@iotify/app-kit';
-import { stTheme } from '../smart-track/kit';
+import { Icon, stTheme } from '../smart-track/kit';
 import { NS, channel, helpTopics, tt } from './locales';
 import type { Ticket } from './useTicketData';
 import { LiveChat } from './LiveChat';
+import { EmailSupport } from './EmailSupport';
 import type { TicketRole } from '../../tickets';
 import './support.css';
 
@@ -84,24 +85,6 @@ function agoText(iso?: string | null) {
   return tt('ago.weeks', { n: w });
 }
 
-type QuickFilter =
-  | 'all'
-  | 'Open'
-  | 'In Progress'
-  | 'Awaiting Response'
-  | 'On Hold'
-  | 'Visit Scheduled'
-  | 'Resolved';
-// 14 Dec 2026, Heeba: Awaiting response and Visit scheduled added after their statuses were.
-const QUICK: QuickFilter[] = [
-  'all',
-  'Open',
-  'In Progress',
-  'Awaiting Response',
-  'On Hold',
-  'Visit Scheduled',
-  'Resolved',
-];
 
 interface Props {
   /** The user's own tickets (reported by or assigned to them), newest change first. */
@@ -116,8 +99,18 @@ interface Props {
   companyId: string;
   role: TicketRole;
   onOpenTicket: (id: string) => void;
-  onViewAll: () => void;
+  /** Edit / Delete at the end of each row (15 Dec 2026, Heeba: as the Manage and Reports tables). */
+  onEditTicket?: (t: Ticket) => void;
+  onDeleteTicket?: (t: Ticket) => void;
+  /** The ticket bar for the card head; gets the statuses dropdown to place after Open / Resolved / All. */
+  toolbar: (extra: ReactNode) => ReactNode;
+  /** The bar's filter pop-up, under the card head. */
+  toolbarPop: ReactNode;
+  /** Reports or Settings, shown inside the card in place of the table (15 Dec 2026, Heeba); null = the table. */
+  panel?: ReactNode;
   onCreate: () => void;
+  /** Call Support number and hours from Support Tickets › Settings (15 Dec 2026); empty = not set. */
+  call: { phone?: string | null; hours?: string | null };
 }
 
 export function SupportCentre({
@@ -130,106 +123,80 @@ export function SupportCentre({
   companyId,
   role,
   onOpenTicket,
-  onViewAll,
+  onEditTicket,
+  onDeleteTicket,
+  toolbar,
+  toolbarPop,
+  panel,
   onCreate,
+  call,
 }: Props) {
   const tx = useT(NS);
   const TOPICS = helpTopics();
   const CHANNELS = { call: channel('call'), chat: channel('chat'), email: channel('email') };
   const [q, setQ] = useState('');
-  const [qOpen, setQOpen] = useState(false);
   const [topic, setTopic] = useState<string | null>(null);
   const [faqOpen, setFaqOpen] = useState<Record<string, boolean>>({});
   const [dlg, setDlg] = useState<ChannelId | null>(null);
   // Live Chat window (14 Dec 2026, Heeba: a real chat, gps.support_chat_messages)
   const [chatOpen, setChatOpen] = useState(false);
-  // Quick status filter of the tickets card (14 Dec 2026, Heeba): All, Open, In Progress, On Hold, Resolved.
-  const [qf, setQf] = useState<QuickFilter>('all');
+  // Email Support window (15 Dec 2026, Heeba: write the email here, gps.support_emails)
+  const [mailOpen, setMailOpen] = useState(false);
 
   const openTopic = (id: string, qi = 0) => {
     setTopic(id);
     setFaqOpen(id === 'all' ? {} : { [`${id}:${qi}`]: true });
-    setQOpen(false);
+    setQ('');
   };
   const create = () => {
     setTopic(null);
     setDlg(null);
-    setQOpen(false);
     onCreate();
   };
 
-  // Escape closes the top layer: dialog, then drawer, then search results.
+  // Escape closes the top layer: dialog, then drawer.
   useEffect(() => {
-    if (!dlg && !topic && !qOpen) return;
+    if (!dlg && !topic) return;
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       if (dlg) setDlg(null);
       else if (topic) setTopic(null);
-      else setQOpen(false);
     };
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
-  }, [dlg, topic, qOpen]);
+  }, [dlg, topic]);
 
+  // help search inside the topics drawer: every topic's questions and answers
   const s = q.trim().toLowerCase();
-  const faqHits: { q: string; topic: string; icon: string; open: () => void }[] = [];
-  const tkHits: Ticket[] = [];
-  if (s) {
-    TOPICS.forEach((t) =>
-      t.faqs.forEach((f, i) => {
-        if (`${f[0]} ${f[1]} ${t.title}`.toLowerCase().includes(s))
-          faqHits.push({ q: f[0], topic: t.title, icon: t.icon, open: () => openTopic(t.id, i) });
-      }),
-    );
-    // every ticket the user can see (14 Dec 2026: was only the user's own)
-    allTickets.forEach((t) => {
-      if (`${shortId(t.id)} ${t.subject} ${t.status}`.toLowerCase().includes(s)) tkHits.push(t);
-    });
-  }
-  const res = { faq: faqHits.slice(0, 5), tk: tkHits.slice(0, 3) };
-  const showResults = !!s && qOpen;
+  const recent = allTickets;
   // every ticket the user can see (11 Dec 2026, Heeba: list them all to fill the card; it scrolls inside;
   // was the user's latest 3)
-  const counts = Object.fromEntries(
-    QUICK.map((k) => [k, k === 'all' ? allTickets.length : allTickets.filter((t) => t.status === k).length]),
-  ) as Record<QuickFilter, number>;
-  const recent = qf === 'all' ? allTickets : allTickets.filter((t) => t.status === qf);
 
-  const drawerTopics = topic === 'all' ? TOPICS : TOPICS.filter((t) => t.id === topic);
+  const baseTopics = topic === 'all' ? TOPICS : TOPICS.filter((t) => t.id === topic);
+  // while searching: every topic, only the questions whose question or answer matches
+  const drawerTopics = s
+    ? TOPICS.map((t) => ({ ...t, faqs: t.faqs.filter((f) => `${f[0]} ${f[1]} ${t.title}`.toLowerCase().includes(s)) })).filter((t) => t.faqs.length)
+    : baseTopics;
   const head =
     topic === 'all'
       ? { title: tx('sc.allTopics'), desc: tx('sc.allTopicsDesc'), icon: 'book' }
-      : drawerTopics[0];
+      : baseTopics[0];
   const ch = dlg ? CHANNELS[dlg] : null;
 
   const ticketsCard = (
     <section aria-labelledby="sc-tk-h" className="sc-card sc-side">
       <div className="sc-card__head">
-        <h2 id="sc-tk-h">{tx('sc.allTicketsTitle')}</h2>
-        <div className="sc-qf" role="radiogroup" aria-label={tx('sc.quickFilters')}>
-          {QUICK.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={qf === k}
-              className={`sc-qf__btn tone-${k === 'all' ? 'all' : k.toLowerCase().replace(/ /g, '-')}${qf === k ? ' is-on' : ''}`}
-              title={`${k === 'all' ? tx('sc.qfAll') : sentence(k)}: ${counts[k]}`}
-              onClick={() => setQf(k)}
-            >
-              <span className="sc-qf__dot" />
-              {k === 'all' ? tx('sc.qfAll') : sentence(k)}
-              <span className="sc-qf__n">{counts[k]}</span>
-            </button>
-          ))}
-        </div>
-        <button type="button" className="sc-more" onClick={onViewAll}>
-          {tx('sc.viewAllTickets')} <ScIcon name="chev" size={13} stroke={2.4} />
-        </button>
+        <h2 id="sc-tk-h" className="sc-vh">{tx('sc.allTicketsTitle')}</h2>
+        {/* 15 Dec 2026, Heeba: the ticket bar (scope, Open / Resolved / All, search, filter, Reports,
+            Settings) sits here with the statuses dropdown; no View all tickets (a row opens the ticket screen). */}
+        {/* 15 Dec 2026, Heeba: no statuses dropdown here; Status is in the filter pop-up. */}
+        {toolbar(null)}
       </div>
       {/* 14 Dec 2026, Heeba: the Reports / Manage table look (a real table: the shared mint heading row,
           30.5px rows with a light ring and rounded ends). */}
+      {toolbarPop}
+      {panel ? <div className="sc-panel">{panel}</div> : (
       <div className="sc-tk sc-tbl">
         <table aria-label={tx('sc.latest')}>
           <colgroup>
@@ -238,6 +205,7 @@ export function SupportCentre({
             <col className="sc-tc-pr" />
             <col className="sc-tc-st" />
             <col className="sc-tc-upd" />
+            <col className="sc-tc-act" />
           </colgroup>
           <thead>
             <tr>
@@ -246,12 +214,13 @@ export function SupportCentre({
               <th scope="col" className="sc-tk-pr">{tx('sc.colPriority')}</th>
               <th scope="col">{tx('sc.colStatus')}</th>
               <th scope="col" className="sc-tk-upd">{tx('sc.colUpdated')}</th>
+              <th scope="col" className="sc-tk-act">{tx('sc.colActions')}</th>
             </tr>
           </thead>
           <tbody>
             {loading || error ? (
               <tr className="sc-tbl__msg">
-                <td colSpan={5} className={error ? 'is-error' : undefined} role={error ? 'alert' : undefined}>
+                <td colSpan={6} className={error ? 'is-error' : undefined} role={error ? 'alert' : undefined}>
                   {error ? tx('common.couldNotLoad', { error }) : tx('common.loading')}
                 </td>
               </tr>
@@ -290,17 +259,47 @@ export function SupportCentre({
                       <StatusPill status={t.status} />
                     </td>
                     <td className="sc-tk-upd">{agoText(updatedAt(t))}</td>
+                    <td className="sc-tk-act" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => {
+                        // only the keys that would open the ticket; Esc must still reach the drawers
+                        if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+                      }}>
+                      <span className="sc-acts">
+                        {t.can.edit && onEditTicket && (
+                          <button
+                            type="button"
+                            className="sc-act"
+                            title={tx('chat.edit')}
+                            aria-label={`${tx('chat.edit')}: ${shortId(t.id)}`}
+                            onClick={() => onEditTicket(t)}
+                          >
+                            <Icon name="RowEdit" size={15} />
+                          </button>
+                        )}
+                        {t.can.delete && onDeleteTicket && (
+                          <button
+                            type="button"
+                            className="sc-act is-danger"
+                            title={tx('chat.delete')}
+                            aria-label={`${tx('chat.delete')}: ${shortId(t.id)}`}
+                            onClick={() => onDeleteTicket(t)}
+                          >
+                            <Icon name="RowDelete" size={15} />
+                          </button>
+                        )}
+                      </span>
+                    </td>
                   </tr>
                 );
               })
             ) : (
               <tr className="sc-tbl__msg">
-                <td colSpan={5}>{allTickets.length ? tx('sc.noneInFilter') : tx('sc.none')}</td>
+                <td colSpan={6}>{allTickets.length ? tx('sc.noneInFilter') : tx('sc.none')}</td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 
@@ -316,7 +315,15 @@ export function SupportCentre({
               key={id}
               type="button"
               className="sc-hdr__icon"
-              onClick={() => (id === 'chat' ? setChatOpen(true) : setDlg(id))}
+              onClick={() => {
+                if (id === 'chat') {
+                  setMailOpen(false);
+                  setChatOpen(true);
+                } else if (id === 'email') {
+                  setChatOpen(false);
+                  setMailOpen(true);
+                } else setDlg(id);
+              }}
               title={CHANNELS[id].title}
               aria-label={CHANNELS[id].title}
             >
@@ -352,110 +359,7 @@ export function SupportCentre({
                 {tx('sc.viewAllTopics')} <ScIcon name="chev" size={13} stroke={2.4} />
               </button>
             </div>
-            {/* 14 Dec 2026, Heeba: the Support Centre help search moved here from Contact Support */}
-            <div className="sc-searchbox" role="search" aria-label={tx('sc.label')}>
-              <div className="sc-search">
-                <span className="sc-search__icon">
-                  <ScIcon name="search" size={14} />
-                </span>
-                <input
-                  value={q}
-                  onChange={(e) => {
-                    setQ(e.target.value);
-                    setQOpen(true);
-                  }}
-                  onFocus={() => setQOpen(true)}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return;
-                    if (res.faq[0]) res.faq[0].open();
-                    else if (res.tk[0]) onOpenTicket(res.tk[0].id);
-                  }}
-                  placeholder={tx('sc.search')}
-                  aria-label={tx('sc.searchAria')}
-                  role="combobox"
-                  aria-expanded={showResults}
-                />
-                {q && (
-                  <button
-                    type="button"
-                    className="sc-search__x"
-                    title={tx('sc.clearSearch')}
-                    aria-label={tx('sc.clearSearch')}
-                    onClick={() => {
-                      setQ('');
-                      setQOpen(false);
-                    }}
-                  >
-                    <ScIcon name="x" size={12} stroke={2.2} />
-                  </button>
-                )}
-              </div>
-              {showResults && (
-                <>
-                  <div className="sc-results__scrim" onClick={() => setQOpen(false)} />
-                  <div className="sc-results" role="listbox" aria-label={tx('sc.results')}>
-                    {res.faq.length > 0 && (
-                      <>
-                        <div className="sc-results__head">{tx('sc.articles')}</div>
-                        {res.faq.map((r) => (
-                          <button
-                            key={r.q}
-                            type="button"
-                            role="option"
-                            aria-selected={false}
-                            className="sc-result"
-                            onClick={r.open}
-                          >
-                            <span className="sc-result__icon">
-                              <ScIcon name={r.icon} size={15} />
-                            </span>
-                            <span className="sc-result__text">
-                              <b>{r.q}</b>
-                              <small>{r.topic}</small>
-                            </span>
-                          </button>
-                        ))}
-                      </>
-                    )}
-                    {res.tk.length > 0 && (
-                      <>
-                        <div className="sc-results__head">{tx('sc.allTicketsTitle')}</div>
-                        {res.tk.map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            role="option"
-                            aria-selected={false}
-                            className="sc-result"
-                            onClick={() => onOpenTicket(t.id)}
-                          >
-                            <span className="sc-result__icon is-ticket">
-                              <ScIcon name="ticket" size={15} />
-                            </span>
-                            <span className="sc-result__text">
-                              <b>{t.subject}</b>
-                              <small>
-                                {shortId(t.id)} · {sentence(t.status)}
-                              </small>
-                            </span>
-                          </button>
-                        ))}
-                      </>
-                    )}
-                    {!res.faq.length && !res.tk.length && (
-                      <div className="sc-results__none">
-                        <span>{tx('sc.noResults', { q })}</span>
-                        {canCreate && (
-                          <button type="button" onClick={create}>
-                            {tx('sc.createInstead')}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
+            {/* 15 Dec 2026, Heeba: the help search moved into the All Help Topics drawer (the table search finds tickets) */}
             <div className="sc-topics">
               {TOPICS.map((t) => (
                 <button
@@ -481,22 +385,22 @@ export function SupportCentre({
         </div>
       </div>
 
-      {/* Topic drawer */}
+      {/* Topic drawer: the Create Support Ticket drawer's frame (15 Dec 2026, Heeba), one white card per topic */}
       {head && topic && (
         <Portal>
-          <div className="sc-scrim" onClick={() => setTopic(null)} />
-          <aside className="sc-drawer" role="dialog" aria-modal="true" aria-label={head.title}>
-            <div className="sc-drawer__head">
-              <span className="sc-tile">
+          <div className="tr-drawer__scrim" onClick={() => setTopic(null)} />
+          <aside className="tr-drawer sc-helpdrawer" role="dialog" aria-modal="true" aria-label={head.title}>
+            <div className="tr-drawer__head">
+              <span className="tr-drawer__icon">
                 <ScIcon name={head.icon} />
               </span>
-              <div className="sc-drawer__titles">
-                <div>{head.title}</div>
-                <div>{head.desc}</div>
+              <div style={{ minWidth: 0 }}>
+                <div className="tr-drawer__title">{head.title}</div>
+                <div className="tr-drawer__sub">{head.desc}</div>
               </div>
               <button
                 type="button"
-                className="sc-x"
+                className="tr-x"
                 title={tx('common.close')}
                 aria-label={tx('common.close')}
                 onClick={() => setTopic(null)}
@@ -504,21 +408,45 @@ export function SupportCentre({
                 <ScIcon name="x" size={14} stroke={2.2} />
               </button>
             </div>
-            <div className="sc-drawer__body">
-              {drawerTopics.map((t, gi) => (
-                <div key={t.id} className="sc-drawer__group">
-                  {topic === 'all' && (
-                    <button
-                      type="button"
-                      className="sc-group"
-                      style={{ marginTop: gi ? 10 : 0 }}
-                      onClick={() => openTopic(t.id)}
-                    >
-                      <span>
-                        <ScIcon name={t.icon} size={14} />
-                      </span>
-                      <span>{t.title}</span>
+            <div className="tr-drawer__body">
+              <label className="tr-search sc-helpsearch" role="search">
+                <ScIcon name="search" size={14} />
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={tx('sc.searchHelp')}
+                  aria-label={tx('sc.searchHelp')}
+                />
+                {q && (
+                  <button type="button" className="tr-search__x" aria-label={tx('sc.clearSearch')} onClick={() => setQ('')}>
+                    <ScIcon name="x" size={12} stroke={2.2} />
+                  </button>
+                )}
+              </label>
+              {s && !drawerTopics.length && (
+                <section className="tr-sec sc-helpnone">
+                  <span>{tx('sc.noResults', { q })}</span>
+                  {canCreate && (
+                    <button type="button" className="tr-btn tr-btn--ghost" onClick={create}>
+                      {tx('sc.createInstead')}
                     </button>
+                  )}
+                </section>
+              )}
+              {drawerTopics.map((t) => (
+                <section key={t.id} className="tr-sec sc-drawer__group">
+                  {topic === 'all' || s ? (
+                    <button type="button" className="tr-sec__head sc-sec-link" onClick={() => openTopic(t.id)}>
+                      <ScIcon name={t.icon} size={16} />
+                      <span>{t.title}</span>
+                      <ScIcon name="chev" size={13} stroke={2.4} />
+                    </button>
+                  ) : (
+                    <div className="tr-sec__head">
+                      <ScIcon name="info" size={16} />
+                      {tx('sc.qa')}
+                    </div>
                   )}
                   {t.faqs.map((f, i) => {
                     const key = `${t.id}:${i}`;
@@ -539,13 +467,13 @@ export function SupportCentre({
                       </div>
                     );
                   })}
-                </div>
+                </section>
               ))}
             </div>
-            <div className="sc-drawer__foot">
+            <div className="tr-drawer__foot sc-helpfoot">
               <span>{tx('sc.noAnswer')}</span>
               {canCreate && (
-                <button type="button" className="sc-primary" onClick={create}>
+                <button type="button" className="tr-btn tr-btn--lg" onClick={create}>
                   <ScIcon name="plus" size={15} stroke={2.6} /> {tx('sc.createSupport')}
                 </button>
               )}
@@ -554,22 +482,22 @@ export function SupportCentre({
         </Portal>
       )}
 
-      {/* Channel dialog (Call / Chat / Email) */}
+      {/* Call Support: the Create Support Ticket drawer's frame (15 Dec 2026, Heeba) */}
       {ch && (
         <Portal>
-          <div className="sc-scrim is-dark" onClick={() => setDlg(null)} />
-          <div className="sc-dlg" role="dialog" aria-modal="true" aria-label={ch.title}>
-            <div className="sc-dlg__head">
-              <span className="sc-tile is-44">
+          <div className="tr-drawer__scrim" onClick={() => setDlg(null)} />
+          <div className="tr-drawer sc-calldrawer" role="dialog" aria-modal="true" aria-label={ch.title}>
+            <div className="tr-drawer__head">
+              <span className="tr-drawer__icon">
                 <ScIcon name={ch.icon} />
               </span>
-              <div className="sc-dlg__titles">
-                <div>{ch.title}</div>
-                <div>{ch.sub}</div>
+              <div style={{ minWidth: 0 }}>
+                <div className="tr-drawer__title">{ch.title}</div>
+                <div className="tr-drawer__sub">{ch.sub}</div>
               </div>
               <button
                 type="button"
-                className="sc-x"
+                className="tr-x"
                 title={tx('common.close')}
                 aria-label={tx('common.close')}
                 onClick={() => setDlg(null)}
@@ -577,41 +505,62 @@ export function SupportCentre({
                 <ScIcon name="x" size={14} stroke={2.2} />
               </button>
             </div>
-            <div className="sc-dlg__rows">
-              {ch.rows.map(([k, v]) => (
-                <div key={k} className="sc-dlg__row">
-                  <span>{k}</span>
-                  <span>{v}</span>
-                  <span className="sc-cfg">{tx('sc.configurable')}</span>
+            <div className="tr-drawer__body">
+              <section className="tr-sec">
+                <div className="tr-sec__head">
+                  <ScIcon name={ch.icon} size={16} />
+                  {tx('sc.contactDetails')}
                 </div>
-              ))}
+                <div className="sc-dlg__rows">
+                  {ch.rows.map(([k, v], i) => {
+                    // Call: the number and hours set in Support Tickets › Settings
+                    const set = dlg === 'call' ? (i === 0 ? call.phone : i === 1 ? call.hours : null) : null;
+                    return (
+                      <div key={k} className={`sc-dlg__row${set ? ' is-set' : ''}`}>
+                        <span>{k}</span>
+                        {set && i === 0 ? (
+                          <a className="sc-dlg__val" href={`tel:${set.replace(/[^+0-9]/g, '')}`} dir="ltr">
+                            {set}
+                          </a>
+                        ) : (
+                          <span className={set ? 'sc-dlg__val' : undefined}>{set ?? v}</span>
+                        )}
+                        {!set && <span className="sc-cfg">{tx('sc.configurable')}</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="sc-dlg__note">
+                  <span>
+                    <ScIcon name="info" size={15} />
+                  </span>
+                  <span>{dlg === 'call' && call.phone ? tx('sc.callNote') : ch.note}</span>
+                </div>
+              </section>
             </div>
-            <div className="sc-dlg__note">
-              <span>
-                <ScIcon name="info" size={15} />
-              </span>
-              <span>{ch.note}</span>
-            </div>
-            <div className="sc-dlg__foot">
+            <div className="tr-drawer__foot">
               {canCreate && (
-                <button type="button" className="sc-ghost" onClick={create}>
+                <button type="button" className="tr-btn tr-btn--ghost tr-btn--lg" onClick={create}>
                   {tx('sc.createTicketInstead')}
                 </button>
               )}
-              <button
-                type="button"
-                className="sc-primary"
-                disabled
-                title={tx('sc.available')}
-              >
-                <ScIcon name={ch.icon} size={15} stroke={2.2} />
-                {ch.action}
-              </button>
+              {dlg === 'call' && call.phone ? (
+                <a className="tr-btn tr-btn--lg" href={`tel:${call.phone.replace(/[^+0-9]/g, '')}`}>
+                  <ScIcon name={ch.icon} size={15} stroke={2.2} />
+                  {ch.action}
+                </a>
+              ) : (
+                <button type="button" className="tr-btn tr-btn--lg" disabled title={tx('sc.available')}>
+                  <ScIcon name={ch.icon} size={15} stroke={2.2} />
+                  {ch.action}
+                </button>
+              )}
             </div>
           </div>
         </Portal>
       )}
       {chatOpen && <LiveChat companyId={companyId} role={role} onClose={() => setChatOpen(false)} />}
+      {mailOpen && <EmailSupport companyId={companyId} role={role} onClose={() => setMailOpen(false)} />}
     </div>
   );
 }

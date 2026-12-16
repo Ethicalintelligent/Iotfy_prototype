@@ -219,7 +219,11 @@ export function SettingsView({
     const f = new FormData(e.currentTarget);
     const days = Number(f.get('auto_close_days'));
     if (!Number.isInteger(days) || days < 0 || days > 90) return setError(t('settings.daysRange'));
-    const next = { auto_close_days: days };
+    const phone = String(f.get('support_phone') ?? '').trim();
+    const hours = String(f.get('support_hours') ?? '').trim();
+    if (phone && !/^\+?[0-9 ()-]{4,30}$/.test(phone)) return setError(t('settings.phoneInvalid'));
+    if (hours.length > 100) return setError(t('settings.hoursLong'));
+    const next = { auto_close_days: days, support_phone: phone || null, support_hours: hours || null };
     setBusy(true);
     apply({ kind: 'settings', settings: next }).then(
       () => {
@@ -315,6 +319,42 @@ export function SettingsView({
                 </span>
               </label>
               <p className="tr-snote">{t('settings.autoNote')}</p>
+            </section>
+            {/* 15 Dec 2026, Heeba: the Call Support number and hours (Support Centre › Call drawer). */}
+            <section className="tr-scard">
+              <div className="tr-scard__head">
+                <TkIcon name="phone" size={16} />
+                {t('settings.call')}
+              </div>
+              <label className="tr-sfield">
+                <span className="tr-slbl">{t('settings.phone')}</span>
+                <span className="tr-sin-wrap">
+                  <input
+                    className="tr-sin tr-sin--text"
+                    type="tel"
+                    name="support_phone"
+                    maxLength={30}
+                    placeholder={t('settings.phonePh')}
+                    defaultValue={s.support_phone ?? ''}
+                    disabled={ro}
+                  />
+                </span>
+              </label>
+              <label className="tr-sfield">
+                <span className="tr-slbl">{t('settings.hours')}</span>
+                <span className="tr-sin-wrap">
+                  <input
+                    className="tr-sin tr-sin--text"
+                    type="text"
+                    name="support_hours"
+                    maxLength={100}
+                    placeholder={t('settings.hoursPh')}
+                    defaultValue={s.support_hours ?? ''}
+                    disabled={ro}
+                  />
+                </span>
+              </label>
+              <p className="tr-snote">{t('settings.callNote')}</p>
             </section>
           </div>
         </div>

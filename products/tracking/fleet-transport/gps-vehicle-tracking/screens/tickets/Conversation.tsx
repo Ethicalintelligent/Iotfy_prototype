@@ -2,11 +2,11 @@
 // Live data and actions only: the ticket's history (useTicketData events) as messages, comments and
 // attachments through apply(), status / resolve / reopen / delete; Edit opens EditDrawer (14 Dec 2026:
 // one Edit per field, confirmed before saving).
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useT } from '@iotify/ui';
 import { PRIORITY, isActive, ms, roleText, sentence, shortId, size } from './format';
 import { NS, authorText, historyText } from './locales';
-import { Kv, RIcon, StatusPill, whenLong, whenShort } from './ref-ui';
+import { Kv, RIcon, StatusPill, useOutside, whenLong, whenShort } from './ref-ui';
 import type { Ticket, TicketAction, TicketData } from './useTicketData';
 import type { TicketEventsRow, TicketAttachmentsRow } from '@iotify/data';
 
@@ -49,19 +49,19 @@ export function Chat({
   ticket: t,
   apply,
   toast,
-  onEdit,
-  onDelete,
   onReopen,
   onFollowUp,
+  activity,
 }: {
   data: TicketData;
   ticket: Ticket;
   apply: Apply;
   toast: (text: string, isError?: boolean) => void;
-  onEdit: (t: Ticket) => void;
-  onDelete: (t: Ticket) => void;
   onReopen: (t: Ticket) => void;
   onFollowUp: (t: Ticket) => void;
+  /** Ticket Details popup (Heeba, 15 Dec 2026): Ticket Activity History in place of the conversation,
+   *  no message box; the resolved / closed actions (reopen, confirm, follow-up) stay. */
+  activity?: ReactNode;
 }) {
   const tx = useT(NS);
   const [reply, setReply] = useState('');
@@ -127,132 +127,90 @@ export function Chat({
   const who = (name: string) => (name === data.user ? tx('common.you') : authorText(name));
 
   return (
-    <section className="tr-card tr-chat" aria-label={tx('chat.label')}>
-      <header className="tr-chat__head">
-        <div className="tr-chat__titles">
-          <span className="tr-chat__subj">{t.subject}</span>
-          <span className="tr-chat__type">
-            {sentence(t.category)}
-            {t.plate && t.plate !== '—' ? (
-              <>
-                {' · '}
-                <bdi>{t.plate}</bdi>
-              </>
-            ) : (
-              ''
-            )}
-          </span>
-        </div>
-        {(t.can.edit || t.can.delete) && (
-          <div className="tr-chat__acts">
-            {t.can.edit && (
-              <button
-                type="button"
-                className="tr-ibtn"
-                aria-label={tx('chat.edit')}
-                title={tx('chat.edit')}
-                onClick={() => onEdit(t)}
-              >
-                <RIcon name="edit" size={13} />
-              </button>
-            )}
-            {t.can.delete && (
-              <button
-                type="button"
-                className="tr-ibtn is-danger"
-                aria-label={tx('chat.delete')}
-                title={tx('chat.delete')}
-                onClick={() => onDelete(t)}
-              >
-                <RIcon name="trash" size={13} />
-              </button>
-            )}
-          </div>
-        )}
-      </header>
-      <div className="tr-thread">
-        {events.flatMap((e) => {
-          const mine = e.author === data.user;
-          const isNew = e.id === firstNew;
-          const divider = isNew && (
-            <div key={`${e.id}-new`} className="tr-new" role="separator">
-              {newIds.size === 1
-                ? tx('chat.newMessage')
-                : tx('chat.newMessages', { n: newIds.size })}
+    <section
+      className={`tr-card tr-chat${activity ? ' tr-chat--act' : ''}`}
+      aria-label={activity ? tx('act.title') : tx('chat.label')}
+    >
+      {/* No header (15 Dec 2026, Heeba): subject, category and vehicle are in Ticket Details, whose
+          top row now holds Edit and Delete. */}
+      {activity ? (
+        <div className="tr-thread tr-thread--act">{activity}</div>
+      ) : (
+        <div className="tr-thread">
+          {events.flatMap((e) => {
+            const mine = e.author === data.user;
+            const isNew = e.id === firstNew;
+            const divider = isNew && (
+              <div key={`${e.id}-new`} className="tr-new" role="separator">
+                {newIds.size === 1
+                  ? tx('chat.newMessage')
+                  : tx('chat.newMessages', { n: newIds.size })}
+              </div>
+            );
+            if (e.kind === 'Created') {
+              return [
+                divider,
+                <div key={e.id} className={`tr-msg${mine ? ' is-mine' : ''}`}>
+                  <span className="tr-msg__meta">
+                    <b>{who(t.reporter || e.author)}</b> · {whenShort(t.created_at ?? e.created_at)}
+                  </span>
+                  <div className="tr-msg__bubble">{t.description || t.subject}</div>
+                </div>,
+                // No "Raised from … alert" line (15 Dec 2026, Heeba: unnecessary).
+              ];
+            }
+            if (e.kind === 'Comment' || e.kind === 'Attachment') {
+              const f = e.kind === 'Attachment' ? fileOf(e) : undefined;
+              return [
+                divider,
+                <div key={e.id} className={`tr-msg${mine ? ' is-mine' : ''}`}>
+                  <span className="tr-msg__meta">
+                    <b>{who(e.author)}</b> · {whenShort(e.created_at)}
+                  </span>
+                  <div className="tr-msg__bubble">
+                    {e.kind === 'Comment' && <span>{e.body}</span>}
+                    {e.kind === 'Attachment' &&
+                      (f ? (
+                        <a
+                          className="tr-file"
+                          href={f.data_url}
+                          download={f.file_name}
+                          title={tx('chat.download', { name: f.file_name })}
+                        >
+                          <span className="tr-file__icon">
+                            <RIcon name="file" size={14} />
+                          </span>
+                          <span>
+                            <b>{f.file_name}</b>
+                            <small>{size(f.size_bytes)}</small>
+                          </span>
+                        </a>
+                      ) : (
+                        <span>{e.body}</span>
+                      ))}
+                  </div>
+                </div>,
+              ];
+            }
+            return [
+              divider,
+              <div key={e.id} className="tr-sys">
+                {historyText(e.body)}
+                <small>
+                  {who(e.author)} · {whenShort(e.created_at)}
+                </small>
+              </div>,
+            ];
+          })}
+          {t.resolution && !isActive(t) && (
+            <div className="tr-sys">
+              {tx('chat.resolution', { text: t.resolution })}
+              <small>{whenShort(t.resolved_at)}</small>
             </div>
-          );
-          if (e.kind === 'Created') {
-            return [
-              divider,
-              <div key={e.id} className={`tr-msg${mine ? ' is-mine' : ''}`}>
-                <span className="tr-msg__meta">
-                  <b>{who(t.reporter || e.author)}</b> · {whenShort(t.created_at ?? e.created_at)}
-                </span>
-                <div className="tr-msg__bubble">{t.description || t.subject}</div>
-              </div>,
-              t.source === 'Alert' && (
-                <div key={`${e.id}-alert`} className="tr-sys is-alert">
-                  {tx('chat.raisedFrom', {
-                    type: sentence(t.alert_type, true),
-                    at: whenShort(t.alert_at),
-                  })}
-                  {t.alert_location ? ` · ${t.alert_location}` : ''}
-                  <small>{tx('common.demoAlert')}</small>
-                </div>
-              ),
-            ];
-          }
-          if (e.kind === 'Comment' || e.kind === 'Attachment') {
-            const f = e.kind === 'Attachment' ? fileOf(e) : undefined;
-            return [
-              divider,
-              <div key={e.id} className={`tr-msg${mine ? ' is-mine' : ''}`}>
-                <span className="tr-msg__meta">
-                  <b>{who(e.author)}</b> · {whenShort(e.created_at)}
-                </span>
-                <div className="tr-msg__bubble">
-                  {e.kind === 'Comment' && <span>{e.body}</span>}
-                  {e.kind === 'Attachment' &&
-                    (f ? (
-                      <a
-                        className="tr-file"
-                        href={f.data_url}
-                        download={f.file_name}
-                        title={tx('chat.download', { name: f.file_name })}
-                      >
-                        <span className="tr-file__icon">
-                          <RIcon name="file" size={14} />
-                        </span>
-                        <span>
-                          <b>{f.file_name}</b>
-                          <small>{size(f.size_bytes)}</small>
-                        </span>
-                      </a>
-                    ) : (
-                      <span>{e.body}</span>
-                    ))}
-                </div>
-              </div>,
-            ];
-          }
-          return [
-            divider,
-            <div key={e.id} className="tr-sys">
-              {historyText(e.body)}
-              <small>
-                {who(e.author)} · {whenShort(e.created_at)}
-              </small>
-            </div>,
-          ];
-        })}
-        {t.resolution && !isActive(t) && (
-          <div className="tr-sys">
-            {tx('chat.resolution', { text: t.resolution })}
-            <small>{whenShort(t.resolved_at)}</small>
-          </div>
-        )}
-        <div ref={end} />
-      </div>
+          )}
+          <div ref={end} />
+        </div>
+      )}
       {t.status === 'Resolved' && (t.next.includes('Closed') || t.can.reopen) ? (
         <div className="tr-foot">
           <div className="tr-warn" role="note">
@@ -295,9 +253,7 @@ export function Chat({
       ) : !isActive(t) ? (
         <div className="tr-foot">
           <span className="tr-foot__msg">
-            {t.status === 'Closed'
-              ? tx('chat.closedMsg')
-              : tx('chat.isResolved')}
+            {t.status === 'Closed' ? tx('chat.closedMsg') : tx('chat.isResolved')}
           </span>
           <div className="tr-foot__btns">
             {t.can.reopen && (
@@ -312,7 +268,7 @@ export function Chat({
             )}
           </div>
         </div>
-      ) : t.can.comment ? (
+      ) : activity ? null : t.can.comment ? (
         <div className="tr-compose">
           <textarea
             placeholder={tx('chat.placeholder')}
@@ -325,7 +281,11 @@ export function Chat({
             }}
           />
           {t.can.attach && (
-            <label className="tr-attach" title={tx('chat.attach')} aria-label={tx('chat.attachAria')}>
+            <label
+              className="tr-attach"
+              title={tx('chat.attach')}
+              aria-label={tx('chat.attachAria')}
+            >
               <RIcon name="clip" size={15} />
               <input type="file" hidden onChange={attach} />
             </label>
@@ -373,7 +333,9 @@ const STEPS = ['Open', 'In Progress', 'On Hold', 'Resolved', 'Closed'] as const;
 /** Statuses shown on the stepper's third step (the step reads the actual status). */
 const WAITING = ['On Hold', 'Awaiting Response', 'Visit Scheduled'];
 const stepOf = (status?: string | null) =>
-  WAITING.includes(status ?? '') ? 2 : Math.max(0, STEPS.indexOf((status ?? 'Open') as (typeof STEPS)[number]));
+  WAITING.includes(status ?? '')
+    ? 2
+    : Math.max(0, STEPS.indexOf((status ?? 'Open') as (typeof STEPS)[number]));
 /** Steps the ticket has really been through (from its history), so a ticket resolved straight from
  *  Open does not show On Hold as done: the order is not a required path. */
 function visitedSteps(t: Ticket, data: TicketData): Set<number> {
@@ -395,14 +357,25 @@ export function Info({
   toast,
   onResolve,
   onVisit,
+  onEdit,
+  onDelete,
+  onVehicle,
+  showDescription = false,
 }: {
   data: TicketData;
   ticket: Ticket;
   apply: Apply;
+  /** Ticket Details popup (16 Dec 2026, Heeba): the description under the facts, as the popup has no
+   *  conversation (where it is the first message); ID and subject are in the popup header. */
+  showDescription?: boolean;
   toast: (text: string, isError?: boolean) => void;
   onResolve: (t: Ticket) => void;
   /** Book (or, while Visit Scheduled, reschedule) a field visit (14 Dec 2026). */
   onVisit: (t: Ticket, reschedule: boolean) => void;
+  onEdit: (t: Ticket) => void;
+  onDelete: (t: Ticket) => void;
+  /** The plate opens the vehicle's Grid View popup (15 Dec 2026, Heeba). */
+  onVehicle: (vehicleId: string) => void;
 }) {
   const tx = useT(NS);
   const run = (action: TicketAction, done: string) =>
@@ -417,6 +390,22 @@ export function Info({
   const visited = visitedSteps(t, data);
   const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
   const moves = t.next.filter((s) => s !== 'Closed' || t.status !== 'Resolved');
+  // 15 Dec 2026, Heeba: one "Change status" button with a menu instead of a button per status;
+  // Resolve stays its own big button.
+  const others = moves.filter((s) => s !== 'Resolved');
+  const [menu, setMenu] = useState(false);
+  const menuBox = useOutside(menu, () => setMenu(false));
+  useEffect(() => setMenu(false), [t.id, t.status]);
+  const move = (s: string) => {
+    setMenu(false);
+    if (s === 'Resolved') onResolve(t);
+    else if (s === 'Visit Scheduled') onVisit(t, false);
+    else
+      void run(
+        { kind: 'status', id: t.id, status: s as never },
+        tx('toast.nowStatus', { id: shortId(t.id), status: sentence(s, true) }),
+      );
+  };
   const LABEL: Record<string, string> = {
     Open: tx('info.toOpen'),
     'In Progress': tx('info.toProgress'),
@@ -435,59 +424,118 @@ export function Info({
         <div className="tr-ihead">
           <div className="tr-info__top">
             <span className="tr-ihead__id">{shortId(t.id)}</span>
-            <StatusPill status={t.status} />
+            <span className="tr-ihead__end">
+              <StatusPill status={t.status} />
+              {(t.can.edit || t.can.delete) && (
+                <div className="tr-ihead__acts">
+                  {t.can.edit && (
+                    <button
+                      type="button"
+                      className="tr-ibtn"
+                      aria-label={tx('chat.edit')}
+                      title={tx('chat.edit')}
+                      onClick={() => onEdit(t)}
+                    >
+                      <RIcon name="edit" size={13} />
+                    </button>
+                  )}
+                  {t.can.delete && (
+                    <button
+                      type="button"
+                      className="tr-ibtn is-danger"
+                      aria-label={tx('chat.delete')}
+                      title={tx('chat.delete')}
+                      onClick={() => onDelete(t)}
+                    >
+                      <RIcon name="trash" size={13} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </span>
           </div>
           <b className="tr-ihead__subj">{t.subject}</b>
         </div>
         <div className="tr-facts">
           <div className="tr-fact">
-            <span className="tr-fact__icon">
-              <RIcon name="flag" size={13} />
-            </span>
             <span className="tr-fact__txt">
               <small>{tx('info.priority')}</small>
               <span className={`tr-prio tone-${pt}`}>{sentence(t.priority)}</span>
             </span>
           </div>
           <div className="tr-fact">
-            <span className="tr-fact__icon">
-              <RIcon name="truck" size={13} />
-            </span>
             <span className="tr-fact__txt">
               <small>{tx('info.vehicle')}</small>
               <b>
-                <bdi>{t.plate}</bdi>
+                {t.asset_id ? (
+                  <button
+                    type="button"
+                    className="tr-vlink"
+                    title={tx('info.openVehicle')}
+                    onClick={() => onVehicle(String(t.asset_id))}
+                  >
+                    <bdi>{t.plate}</bdi>
+                  </button>
+                ) : (
+                  <bdi>{t.plate}</bdi>
+                )}
               </b>
             </span>
           </div>
           <div className="tr-fact">
-            <span className="tr-fact__icon">
-              <RIcon name="tag" size={13} />
-            </span>
             <span className="tr-fact__txt">
               <small>{tx('info.category')}</small>
               <b>{sentence(t.category)}</b>
             </span>
           </div>
           <div className="tr-fact">
-            <span className="tr-fact__icon">
-              <RIcon name="user" size={13} />
-            </span>
             <span className="tr-fact__txt">
               <small>{tx('info.assignedTo')}</small>
               <b>{tx('info.supportTeam')}</b>
             </span>
           </div>
         </div>
+        {showDescription && <Description key={t.id} text={t.description} />}
+        {/* No description (15 Dec 2026, Heeba: it is the first message of the conversation); created /
+            last edited above the progress steps (Heeba, the same day). */}
+        <div className="tr-imeta">
+          <div className="tr-imeta__row">
+            <Kv label={tx('info.createdBy')}>
+              {t.reporter || '—'}
+              {mine ? tx('common.youSuffix') : ''}
+            </Kv>
+            <Kv label={tx('info.createdOn')}>{whenLong(t.created_at)}</Kv>
+          </div>
+          <div className="tr-imeta__row">
+            <Kv label={tx('info.lastEditedBy')}>
+              {lastEdit ? authorText(lastEdit.author) : tx('info.notEdited')}
+            </Kv>
+            <Kv label={tx('info.lastEditedOn')}>
+              {lastEdit ? whenLong(lastEdit.created_at) : '—'}
+            </Kv>
+          </div>
+          {!!t.reopen_count && (
+            <div className="tr-kv__tags">
+              <span className="tr-tag is-orange">{tx('info.reopened', { n: t.reopen_count })}</span>
+            </div>
+          )}
+        </div>
         <ol className="tr-hsteps" aria-label={tx('info.progress')}>
           {STEPS.map((s, i) => {
-            const state = i === at ? 'is-cur' : i < at && visited.has(i) ? 'is-done' : i < at ? 'is-skip' : '';
+            const state =
+              i === at ? 'is-cur' : i < at && visited.has(i) ? 'is-done' : i < at ? 'is-skip' : '';
             return (
-              <li key={s} className={`tr-hstep ${state}`} aria-current={i === at ? 'step' : undefined}>
+              <li
+                key={s}
+                className={`tr-hstep ${state}`}
+                aria-current={i === at ? 'step' : undefined}
+              >
                 <span className="tr-hstep__dot">
                   {state === 'is-done' ? <RIcon name="check" size={11} stroke={3} /> : i + 1}
                 </span>
-                <span className="tr-hstep__lbl">{i === 2 && at === 2 ? sentence(t.status) : sentence(s)}</span>
+                <span className="tr-hstep__lbl">
+                  {i === 2 && at === 2 ? sentence(t.status) : sentence(s)}
+                </span>
               </li>
             );
           })}
@@ -508,60 +556,87 @@ export function Info({
             )}
           </div>
         )}
-        <div className="tr-idesc">
-          <small>{tx('info.description')}</small>
-          <p>{t.description || '—'}</p>
-        </div>
-        <div className="tr-imeta">
-          <div className="tr-imeta__row">
-            <Kv label={tx('info.createdBy')}>
-              {t.reporter || '—'}
-              {mine ? tx('common.youSuffix') : ''}
-            </Kv>
-            <Kv label={tx('info.createdOn')}>{whenLong(t.created_at)}</Kv>
-          </div>
-          <div className="tr-imeta__row">
-            <Kv label={tx('info.lastEditedBy')}>
-              {lastEdit ? authorText(lastEdit.author) : tx('info.notEdited')}
-            </Kv>
-            <Kv label={tx('info.lastEditedOn')}>{lastEdit ? whenLong(lastEdit.created_at) : '—'}</Kv>
-          </div>
-          {!!t.reopen_count && (
-            <div className="tr-kv__tags">
-              <span className="tr-tag is-orange">{tx('info.reopened', { n: t.reopen_count })}</span>
-            </div>
-          )}
-        </div>
       </div>
       {moves.length > 0 && (
         <div className="tr-acts tr-info__foot">
-          <span className="tr-acts__title">{tx('info.changeStatus')}</span>
-          <div
-            className={`tr-acts__row tr-acts__grid${moves.filter((s) => s !== 'Resolved').length === 1 ? ' is-single' : ''}`}
-          >
-            {[...moves.filter((s) => s !== 'Resolved'), ...moves.filter((s) => s === 'Resolved')].map((s) => (
+          {others.length > 0 && (
+            <div className="tr-smenu" ref={menuBox}>
               <button
-                key={s}
                 type="button"
-                className={s === 'Resolved' ? 'tr-btn tr-sbtn is-resolve' : `tr-sbtn st-${STATUS_KEY[s] ?? 'open'}`}
-                onClick={() =>
-                  s === 'Resolved'
-                    ? onResolve(t)
-                    : s === 'Visit Scheduled'
-                      ? onVisit(t, false)
-                      : void run(
-                          { kind: 'status', id: t.id, status: s },
-                          tx('toast.nowStatus', { id: shortId(t.id), status: sentence(s, true) }),
-                        )
-                }
+                className={`tr-smenu__btn${menu ? ' is-open' : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={menu}
+                onClick={() => setMenu((v) => !v)}
               >
-                <RIcon name={`s_${STATUS_KEY[s] ?? 'open'}`} size={13} />
-                {LABEL[s] ?? s}
+                <RIcon name="s_progress" size={13} />
+                <span>{tx('info.changeStatus')}</span>
+                <span className="tr-smenu__chev">
+                  <RIcon name="chev" size={14} />
+                </span>
               </button>
-            ))}
-          </div>
+              {menu && (
+                <div className="tr-smenu__list" role="menu" aria-label={tx('info.changeStatus')}>
+                  {others.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      role="menuitem"
+                      className={`tr-smenu__item st-${STATUS_KEY[s] ?? 'open'}`}
+                      onClick={() => move(s)}
+                    >
+                      <span className="tr-smenu__ico">
+                        <RIcon name={`s_${STATUS_KEY[s] ?? 'open'}`} size={13} />
+                      </span>
+                      {LABEL[s] ?? s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {moves.includes('Resolved') && (
+            <button
+              type="button"
+              className="tr-btn tr-sbtn is-resolve"
+              onClick={() => move('Resolved')}
+            >
+              <RIcon name="s_resolved" size={13} />
+              {LABEL.Resolved}
+            </button>
+          )}
         </div>
       )}
     </aside>
+  );
+}
+
+/** The popup's description: 2 lines, "Show more" / "Show less" when longer (16 Dec 2026, Heeba: no
+ *  scrolling in the details panel). */
+function Description({ text }: { text?: string | null }) {
+  const tx = useT(NS);
+  const box = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (el && !open) setLong(el.scrollHeight > el.clientHeight + 1);
+  }, [text, open]);
+  return (
+    <div className="tr-idesc">
+      <small>{tx('info.description')}</small>
+      <p ref={box} dir="auto" className={`${text ? '' : 'is-empty'}${open ? ' is-open' : ''}`}>
+        {text || tx('info.noDescription')}
+      </p>
+      {long && (
+        <button
+          type="button"
+          className="tr-idesc__more"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {tx(open ? 'info.showLess' : 'info.showMore')}
+        </button>
+      )}
+    </div>
   );
 }

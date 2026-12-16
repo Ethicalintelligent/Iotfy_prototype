@@ -60,6 +60,9 @@ export interface TicketLike {
  *  kept for earlier data but no longer read or shown, 14 Dec 2026). */
 export interface SettingsLike {
   auto_close_days: number;
+  /** Call Support (15 Dec 2026): the number and hours shown in the Support Centre's Call drawer. */
+  support_phone?: string | null;
+  support_hours?: string | null;
 }
 
 export const DEFAULT_SETTINGS: SettingsLike = { auto_close_days: 7 };

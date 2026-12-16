@@ -1854,6 +1854,25 @@ export interface SupportChatMessagesRow {
   read_at?: string | null;
   created_at?: string;
   updated_at?: string;
+  session_id?: string | null;
+}
+
+export interface SupportEmailsRow {
+  id: string;
+  company_id: number;
+  user_id: number;
+  author_name: string;
+  from_email?: string | null;
+  subject: string;
+  body: string;
+  attachments?: unknown;
+  status?: 'Sent' | 'Delivered' | 'Failed' | 'Received' | 'Read';
+  read_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  direction?: 'out' | 'in';
+  cc?: string | null;
+  demo?: boolean;
 }
 
 export interface SupportSessionsRow {
@@ -1949,6 +1968,8 @@ export interface TicketSettingsRow {
   escalation_enabled?: boolean;
   escalate_to?: string;
   auto_close_days?: number;
+  support_phone?: string | null;
+  support_hours?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -2426,6 +2447,7 @@ export interface CoreTables {
   student_boardings: StudentBoardingsRow;
   subscriptions: SubscriptionsRow;
   support_chat_messages: SupportChatMessagesRow;
+  support_emails: SupportEmailsRow;
   support_sessions: SupportSessionsRow;
   tank_details: TankDetailsRow;
   telecom_site_details: TelecomSiteDetailsRow;
@@ -2573,7 +2595,8 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   solution: { columns: ['code', 'name', 'active'], pk: ['code'] },
   student_boardings: { columns: ['id', 'company_id', 'student_asset_id', 'vehicle_asset_id', 'action', 'ts', 'stop_name', 'lat', 'lng', 'rfid_tag', 'guardian_notified', 'created_at', 'updated_at'], pk: ['id'], schema: 'telemetry' },
   subscriptions: { columns: ['id', 'seller_id', 'buyer_id', 'product_id', 'plan_id', 'asset_id', 'qty', 'tier', 'start', 'min_term_months', 'status', 'edition_choice', 'item_count', 'package_id', 'created_at', 'updated_at'], pk: ['id'] },
-  support_chat_messages: { columns: ['id', 'company_id', 'user_id', 'author_id', 'author_name', 'from_support', 'body', 'read_at', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
+  support_chat_messages: { columns: ['id', 'company_id', 'user_id', 'author_id', 'author_name', 'from_support', 'body', 'read_at', 'session_id', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
+  support_emails: { columns: ['id', 'company_id', 'user_id', 'author_name', 'from_email', 'subject', 'body', 'attachments', 'status', 'direction', 'cc', 'demo', 'read_at', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   support_sessions: { columns: ['id', 'actor_user_id', 'target_level', 'target_account_id', 'product_id', 'reason', 'started_at', 'ended_at', 'created_at', 'updated_at', 'link_opened_at'], pk: ['id'] },
   tank_details: { columns: ['asset_id', 'shape', 'product', 'capacity_l', 'height_mm', 'diameter_mm', 'length_mm', 'width_mm', 'sensor_offset_mm', 'strapping_table', 'low_level_pct', 'high_level_pct', 'created_at', 'updated_at'], pk: ['asset_id'], schema: 'gps' },
   telecom_site_details: { columns: ['asset_id', 'site_code', 'tower_type', 'operator_name', 'tenant_count', 'grid_connected', 'has_generator', 'battery_bank_ah', 'rectifier_model', 'lat', 'lng', 'created_at', 'updated_at'], pk: ['asset_id'], schema: 'gps' },
@@ -2581,7 +2604,7 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   ticket_events: { columns: ['id', 'ticket_id', 'kind', 'author', 'body', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   ticket_notification_reads: { columns: ['user_id', 'seen_at', 'created_at', 'updated_at'], pk: ['user_id'], schema: 'gps' },
   ticket_reads: { columns: ['user_id', 'ticket_id', 'seen_at', 'created_at', 'updated_at'], pk: ['user_id', 'ticket_id'], schema: 'gps' },
-  ticket_settings: { columns: ['company_id', 'sla_critical_h', 'sla_high_h', 'sla_medium_h', 'sla_low_h', 'escalation_enabled', 'escalate_to', 'auto_close_days', 'created_at', 'updated_at'], pk: ['company_id'], schema: 'gps' },
+  ticket_settings: { columns: ['company_id', 'sla_critical_h', 'sla_high_h', 'sla_medium_h', 'sla_low_h', 'escalation_enabled', 'escalate_to', 'auto_close_days', 'support_phone', 'support_hours', 'created_at', 'updated_at'], pk: ['company_id'], schema: 'gps' },
   tickets: { columns: ['id', 'company_id', 'asset_id', 'subject', 'category', 'priority', 'status', 'assignee', 'reporter', 'description', 'created_at', 'updated_at', 'reporter_id', 'source', 'alert_type', 'alert_at', 'alert_location', 'resolution', 'resolved_at', 'closed_at', 'reopen_count', 'escalation_level', 'escalated_at', 'sla_started_at', 'sla_paused_at', 'visit_at', 'visit_technician', 'visit_note'], pk: ['id'], schema: 'gps' },
   tracked_asset: { columns: ['id', 'public_id', 'created_at', 'company_id', 'asset_type', 'code', 'name', 'branch_id', 'group_id', 'icon_url', 'image_url', 'reference_key', 'tags', 'remark', 'asset_info', 'watch_mode', 'rest_days', 'status', 'created_by', 'updated_by', 'updated_at', 'asset_type_id', 'site_id', 'carried_by', 'legacy_id'], pk: ['id'], auto: true },
   user_profiles: { columns: ['user_id', 'first_name', 'last_name', 'user_name', 'mobile', 'postal_code', 'address_line1', 'address_line2', 'city', 'state', 'country', 'active', 'suspended', 'created_at', 'updated_at', 'photo'], pk: ['user_id'], schema: 'gps' },
