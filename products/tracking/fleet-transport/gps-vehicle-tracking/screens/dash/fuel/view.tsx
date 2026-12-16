@@ -4126,13 +4126,15 @@ export function computeView(range: string, x: Ctx): View {
 
   /* Fuel Alerts (design 10 Dec): today's fuel alerts (Fuel Filling, Theft, Drain, Max / Min
      Threshold, Sensor Disconnected) whose time has passed, newest first, in the look of the Overview
-     tab's "Alerts · Today" card. Not clickable. Leakage and Fuel Consumption High are not alerts. */
+     tab's "Alerts · Today" card. Not clickable. Leakage is not an alert; Fuel High Consumption is
+     one again since 16 Dec 2026 (the developer's request). */
   const FA_GRAD: Partial<Record<TKey, string>> = {
     fill: 'green',
     theft: 'red',
     drain: 'orange',
     max: 'blue',
     min: 'amber',
+    high: 'amber',
     disc: 'grey',
   };
   const faTxt = (e: FEv) => {
@@ -4147,7 +4149,10 @@ export function computeView(range: string, x: Ctx): View {
             ? ft('fa.below', { p: e.pct, m: MINP })
             : e.type === 'max'
               ? ft('fa.tankAt', { p: e.pct })
-              : ft('fa.noReading');
+              : e.type === 'high'
+                ? ft('fa.highUse', { k: e.kmpl, target: e.V.target }) +
+                  ' · +' + fmt(e.litres) + ' ' + uL()
+                : ft('fa.noReading');
   };
   const faNowD = new Date();
   const faNow = faNowD.getHours() + faNowD.getMinutes() / 60;

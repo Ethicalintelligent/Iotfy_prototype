@@ -673,6 +673,7 @@ export const en = {
     FUEL_DRAIN: 'Fuel drain',
     FUEL_MAX: 'Fuel max threshold',
     FUEL_MIN: 'Fuel min threshold',
+    FUEL_HIGH: 'Fuel high consumption',
     FUEL_SENSOR_DISCONNECTED: 'Fuel sensor disconnected',
   },
   /** Fixed words shown in cells (fuel statuses, "Still stopped"…), by their English text. */

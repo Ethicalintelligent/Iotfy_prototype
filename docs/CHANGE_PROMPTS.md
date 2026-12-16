@@ -868,3 +868,66 @@ the entry's **Status** here to `Merged (<date>)`.
 - Files: `products/tracking/fleet-transport/gps-vehicle-tracking/screens/shared/fuel.ts` (`ROLES`, `today()` theft, `history90` theft), `screens/reports/fuelDemo.ts` (`fuelDay` theft frequency)
 - Commit: not committed yet
 - Migration: none
+
+### CP-25 · 16 Dec 2026 · GPS Vehicle Tracking · Fuel High Consumption alert (Alert Configuration, Alerts, Dashboard, Alert Report)
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, add the fuel alert **"Fuel High Consumption"** (it was removed on 9 Dec
+> 2026; this brings it back). Rule: the vehicle's mileage for a day (km/L = distance ÷ fuel used) is more than the
+> vehicle's **Consumption limit (%)** below its **Mileage target (km/L)** set on the vehicle, i.e. km/L < target ×
+> (1 − limit ÷ 100). The extra fuel is "fuel used − distance ÷ target" litres; only a positive amount raises it.
+> - **Manage › Vehicle › Tracking › Analog I/O › Fuel monitoring › Fuel data configuration:** keep the existing group
+>   **"Fuel High Consumption"** with its one field **"Consumption limit (%)"** (empty = 18, shown greyed as the
+>   placeholder; a number, minimum 0.1). Saved with the vehicle in its fuel monitoring settings (`consumptionLimit`).
+> - **Manage › Alert Configuration › Add / Edit Alert:** a new alert in the **Fuel monitoring** category, after "Fuel
+>   min threshold" and before "Fuel sensor disconnected": name "Fuel High Consumption", pump icon with an up-right
+>   arrow, dark amber tile (#B45309 → #F5A70A), default severity **Medium**, description "Triggered when the
+>   vehicle's mileage (km/L) falls more than the consumption limit below the mileage target set on the vehicle.".
+>   Like Fuel Filling / Fuel Theft / Fuel Drain it has **no detection fields** of its own, only the note "Detection
+>   settings for this alert are set on each vehicle: Manage › Vehicle › Tracking › Fuel monitoring.", and **no
+>   Interval and no Seconds to ignore** (saved with an empty interval); it keeps Effective till, Notification period,
+>   Notification mode and Escalation (event conditions only). Arabic name "استهلاك الوقود المرتفع". It also appears
+>   in the Partner Portal's Setup › Default alerts list (same alert catalogue).
+> - **Alerts page:** fuel alert rows of type "Fuel High Consumption" (amber, same icon) for vehicles with a fuel
+>   sensor that have this alert **configured and On** in Alert Configuration (the page's existing rule): today's
+>   row "Active", rows of the 6 days before "Cleared". Description "<km/L> km/L against the <target> km/L target ·
+>   +<litres> L over"; Litres column "+<litres> L" in amber; Fuel value = litres × the vehicle's fuel price; severity
+>   Medium over 5 L, else Low (unless the vehicle's rule sets one). "Fuel at this alert" card: first box "Over
+>   target" with the litres in amber. Search finds it by its name.
+> - **Dashboard › Fuel tab:** "Total Fuel Alerts · Today" lists today's Fuel High Consumption alerts (amber trend
+>   icon tile; line "<plate> · <km/L> km/L vs <target> km/L target · +<litres> L"), and "Fuel Alert Summary" gets
+>   a "Fuel High Consumption" row (amber) between Fuel Min Threshold and Fuel Sensor Disconnected, counted in the
+>   totals.
+> - **Reports › Alert Report:** the Alert type filter offers "Fuel high consumption".
+> Data: `core.tracked_asset.attributes → fuelMonitoring.consumptionLimit` (read), `gps.vehicle_details.mileage_km_l`
+> (Mileage target), `gps.alert_configs` / `gps.rule_settings` rows with alert type "Fuel High Consumption" (written by
+> Alert Configuration like every alert). Fuel readings are demo (labelled "Demo data"). Keep every other alert, the
+> loss pie's "High consumption" figure and all other pages unchanged.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/alerts/fuelAlerts.ts` (`FUEL_HIGH`, `VEHICLE_DETECTED`), `screens/manage/alerts/AlertConfigModule.tsx` (`ruleOf`), `screens/manage/alerts/locales/cat.ts`, `screens/alerts/fuel.ts` (`hcAdd`, `fuelSeverity`), `screens/alerts/demo.ts`, `screens/alerts/FuelCard.tsx`, `screens/alerts/icons.ts`, `screens/alerts/locales/*`, `screens/dash/fuel/model.ts` (`T.high`, `eventsOf`), `screens/dash/fuel/data.ts` (`consLimit`), `screens/dash/fuel/view.tsx` (`FA_GRAD`, `faTxt`), `screens/reports/definitions.tsx` (`ALERT_TYPES`)
+- Commit: not committed yet
+- Migration: none
+
+### CP-26 · 16 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details › Fuel Expenses vs Idling Losses tooltip position
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, Grid View › vehicle popup › **Fuel Details** tab, card **"Fuel Expenses
+> vs Idling Losses"**: hovering a day (or week) column shows the dark chart tooltip (date, Fuel Expenses, Idling
+> Losses, Total, each with its share bar and SAR value) **centred just above the hovered column, with its arrow
+> pointing at it** (below the column when there is no room above), exactly like the tooltip of the "Fuel
+> Consumption vs Cost" chart beside it. Bug fixed: the tooltip appeared in the window's top-left corner, away from
+> the chart. Cause to check for: the chart's column elements must keep the same identity between renders (a stable
+> key per calendar day / week, never one that includes the current time), so the tooltip measures the element that
+> is on screen. Keep the chart, its texts, colours, period dropdown and the tooltip's content unchanged. Data: none.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/FuelExpenses.tsx` (column key)
+- Commit: not committed yet
+- Migration: none

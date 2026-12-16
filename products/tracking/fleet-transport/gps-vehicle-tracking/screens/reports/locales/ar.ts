@@ -669,6 +669,7 @@ export const ar: Translation<typeof en> = {
     FUEL_DRAIN: 'استنزاف الوقود',
     FUEL_MAX: 'الحد الأقصى للوقود',
     FUEL_MIN: 'الحد الأدنى للوقود',
+    FUEL_HIGH: 'استهلاك الوقود المرتفع',
     FUEL_SENSOR_DISCONNECTED: 'انفصال مستشعر الوقود',
   },
   values: {

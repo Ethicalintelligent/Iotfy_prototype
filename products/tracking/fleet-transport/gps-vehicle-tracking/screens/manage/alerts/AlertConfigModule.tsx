@@ -190,7 +190,7 @@ const NO_FUEL: VehicleFuel = {
   maxLevel: null,
   levelThreshold: null,
 };
-/** IT-0088: the fuel design's fuel alerts replace the generated four (same codes kept). Fuel Consumption High removed. */
+/** IT-0088: the fuel design's fuel alerts replace the generated four (same codes kept). Fuel High Consumption back since 16 Dec 2026. */
 const FUEL_TYPES: AlertType[] = FUEL_ALERTS.map((a) => ({
   code: a.code,
   label: a.name,
@@ -346,12 +346,13 @@ function ruleOf(t: AlertType): Rule {
   // with the vehicle's own settings (Manage › Vehicle › Fuel monitoring); their alert keeps only
   // Interval, Effective till, Notification period, Notification mode and Escalation.
   // Later the same day (the developer's request): no Interval on Fuel Filling and Fuel Theft
-  // (one-off events, saved with no interval); Fuel Drain keeps it.
+  // (one-off events, saved with no interval); Fuel Drain keeps it. Fuel High Consumption (16 Dec
+  // 2026) is judged once per trip / day against the vehicle's Mileage target: no Interval either.
   if (VEHICLE_DETECTED.has(t.code))
     return {
       ...r,
       fields: [],
-      noInterval: t.code === 'FUEL_FILL' || t.code === 'FUEL_THEFT',
+      noInterval: t.code === 'FUEL_FILL' || t.code === 'FUEL_THEFT' || t.code === 'FUEL_HIGH',
       noIgnore: true,
     };
   // IT-0063: No Transmission (DEVICE_OFFLINE) keeps its Interval field showing.

@@ -324,7 +324,8 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
   },
   // 14 Dec 2026 (the developer's request): the fuel design's Fuel Consumption High rule: mileage
   // (km/L) more than this limit below the vehicle's Mileage target (Fuel section); the design's
-  // demo flags mileage under 82 % of the target, so 18 % by default.
+  // demo flags mileage under 82 % of the target, so 18 % by default. Since 16 Dec 2026 the Fuel High
+  // Consumption alert (Alert Configuration, Alerts page, Dashboard) uses it.
   {
     code: 'FUEL_HIGH',
     icon: 'FuelHigh',

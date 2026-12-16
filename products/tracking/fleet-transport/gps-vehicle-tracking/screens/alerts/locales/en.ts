@@ -113,6 +113,7 @@ export const en = {
     removed: 'Removed',
     leaked: 'Leaked',
     filled: 'Filled',
+    overTarget: 'Over target',
     tank: 'Tank',
     beforeAfter: 'Before → After',
     valueLost: 'Value lost',
@@ -154,6 +155,7 @@ export const en = {
     FUEL_LEAKAGE: 'Fuel Leakage',
     FUEL_MIN_THRESHOLD: 'Fuel Min Threshold',
     FUEL_MAX_THRESHOLD: 'Fuel Max Threshold',
+    FUEL_HIGH_CONSUMPTION: 'Fuel High Consumption',
     FUEL_SENSOR_OFFLINE: 'Fuel Sensor Offline',
     MOVEMENT: 'Movement',
     STOP: 'Stop',
@@ -202,6 +204,8 @@ export const en = {
       'Triggers an alert when the tank level stays flat after falling below the low fuel threshold (the vehicle is running on empty and has not been refuelled).',
     FUEL_MIN_THRESHOLD: 'Triggers an alert when the tank level falls below the threshold set in Manage > Alert Configuration.',
     FUEL_MAX_THRESHOLD: 'Triggers an alert when the tank level goes above the maximum level set on the vehicle.',
+    FUEL_HIGH_CONSUMPTION:
+      'Triggers an alert when the vehicle’s mileage (km/L) falls more than the Consumption limit below the Mileage target set on the vehicle.',
     FUEL_SENSOR_OFFLINE: 'Triggers an alert when the fuel sensor stops sending readings.',
   },
   /** The demo alerts' descriptions (generated text, translated where shown). */
@@ -220,6 +224,7 @@ export const en = {
     flat: 'Level flat at {{a}}% below the {{t}}% threshold since {{since}} ({{h}} h)',
     low: 'Level {{a}}% ({{l}} L), below the {{t}}% threshold',
     noReading: 'No fuel reading since {{time}} · last level {{p}}%',
+    highUse: '{{k}} km/L against the {{target}} km/L target · +{{l}} L over',
   },
   place: {
     lastKnown: 'Last known position',

@@ -82,6 +82,7 @@ export const en = {
       max: 'Fuel Max Threshold',
       min: 'Fuel Min Threshold',
       disc: 'Fuel Sensor Disconnected',
+      high: 'Fuel High Consumption',
     },
     odo: {
       filled: 'Filled',
@@ -527,6 +528,7 @@ export const en = {
       below: 'Level {{p}}% · below {{m}}%',
       tankAt: 'Tank at {{p}}%',
       noReading: 'No reading from the fuel sensor',
+      highUse: '{{k}} km/L vs {{target}} km/L target',
       title: 'Total Fuel Alerts',
       count: '{{n}} fuel alerts today',
       none: 'No fuel alerts today.',

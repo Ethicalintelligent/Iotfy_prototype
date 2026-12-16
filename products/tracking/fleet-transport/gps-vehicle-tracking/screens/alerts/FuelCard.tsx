@@ -18,6 +18,7 @@ export const FUEL_HUE: Record<string, string> = {
   FUEL_DRAIN: '#B45309',
   FUEL_MIN_THRESHOLD: '#E8590C',
   FUEL_MAX_THRESHOLD: '#0E7490',
+  FUEL_HIGH_CONSUMPTION: '#B45309',
   FUEL_SENSOR_OFFLINE: '#6B7280',
 };
 const RED = '#C21416';
@@ -27,9 +28,10 @@ export function fuelLitres(type: string, f: FuelAlert) {
   if (f.litres == null) return { text: '—', color: '#0B1B2B' };
   const loss = FUEL_LOSS.has(type);
   const gain = type === 'FUEL_FILLING';
+  const over = type === 'FUEL_HIGH_CONSUMPTION';
   return {
-    text: `${loss ? '−' : gain ? '+' : ''}${tr(NS, 'fuel.litres', { n: f.litres })}`,
-    color: loss ? RED : gain ? '#0B7A55' : '#0B1B2B',
+    text: `${loss ? '−' : gain || over ? '+' : ''}${tr(NS, 'fuel.litres', { n: f.litres })}`,
+    color: loss ? RED : gain ? '#0B7A55' : over ? '#B45309' : '#0B1B2B',
   };
 }
 /** "44% → 22%", "9%" or "—" (the design's Level Before → After). */
@@ -116,10 +118,18 @@ export function FuelCard({
                 ? 'fuel.leaked'
                 : type === 'FUEL_FILLING'
                   ? 'fuel.filled'
-                  : 'fuel.tank',
+                  : type === 'FUEL_HIGH_CONSUMPTION'
+                    ? 'fuel.overTarget'
+                    : 'fuel.tank',
           ),
           value: t('fuel.litres', { n: fu.litres != null ? fu.litres : f.capacity }),
-          color: loss ? RED : type === 'FUEL_FILLING' ? '#0B7A55' : '#0B1B2B',
+          color: loss
+            ? RED
+            : type === 'FUEL_FILLING'
+              ? '#0B7A55'
+              : type === 'FUEL_HIGH_CONSUMPTION'
+                ? '#B45309'
+                : '#0B1B2B',
         },
     { label: t('fuel.beforeAfter'), value: fuelLevels(fu), color: '#0B1B2B' },
     {

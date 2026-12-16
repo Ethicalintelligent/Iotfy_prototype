@@ -84,6 +84,7 @@ export const ar: Translation<typeof en> = {
       max: 'الحد الأقصى للوقود',
       min: 'الحد الأدنى للوقود',
       disc: 'انقطاع حساس الوقود',
+      high: 'استهلاك الوقود المرتفع',
     },
     odo: {
       filled: 'المعبأ',
@@ -528,6 +529,7 @@ export const ar: Translation<typeof en> = {
       below: 'المستوى {{p}}% · دون {{m}}%',
       tankAt: 'الخزان عند {{p}}%',
       noReading: 'لا توجد قراءة من حساس الوقود',
+      highUse: '{{k}} كم/لتر مقابل الهدف {{target}} كم/لتر',
       title: 'إجمالي تنبيهات الوقود',
       count: '{{n}} تنبيهات وقود اليوم',
       none: 'لا توجد تنبيهات وقود اليوم.',

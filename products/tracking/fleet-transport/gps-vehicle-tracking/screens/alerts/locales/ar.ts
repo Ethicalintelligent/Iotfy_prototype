@@ -116,6 +116,7 @@ export const ar: Translation<typeof en> = {
     removed: 'المسحوب',
     leaked: 'المتسرّب',
     filled: 'المُعبّأ',
+    overTarget: 'فوق الهدف',
     tank: 'الخزان',
     beforeAfter: 'قبل ← بعد',
     valueLost: 'القيمة المفقودة',
@@ -156,6 +157,7 @@ export const ar: Translation<typeof en> = {
     FUEL_LEAKAGE: 'تسرّب الوقود',
     FUEL_MIN_THRESHOLD: 'الحد الأدنى للوقود',
     FUEL_MAX_THRESHOLD: 'الحد الأقصى للوقود',
+    FUEL_HIGH_CONSUMPTION: 'استهلاك الوقود المرتفع',
     FUEL_SENSOR_OFFLINE: 'حساس الوقود غير متصل',
     MOVEMENT: 'حركة',
     STOP: 'توقف',
@@ -202,6 +204,8 @@ export const ar: Translation<typeof en> = {
       'يُطلق تنبيهًا عندما يبقى مستوى الخزان ثابتًا بعد انخفاضه دون حد الوقود المنخفض (المركبة تعمل على خزان شبه فارغ ولم تُعبَّأ).',
     FUEL_MIN_THRESHOLD: 'يُطلق تنبيهًا عندما ينخفض مستوى الخزان دون الحد المحدد في الإدارة > إعدادات التنبيهات.',
     FUEL_MAX_THRESHOLD: 'يُطلق تنبيهًا عندما يتجاوز مستوى الخزان الحد الأقصى المحدد للمركبة.',
+    FUEL_HIGH_CONSUMPTION:
+      'يُطلق تنبيهًا عندما ينخفض معدل استهلاك المركبة (كم/لتر) بأكثر من حد الاستهلاك عن هدف المسافة المحدد للمركبة.',
     FUEL_SENSOR_OFFLINE: 'يُطلق تنبيهًا عندما يتوقف حساس الوقود عن إرسال القراءات.',
   },
   desc: {
@@ -219,6 +223,7 @@ export const ar: Translation<typeof en> = {
     flat: 'المستوى ثابت عند {{a}}% دون حد {{t}}% منذ {{since}} ({{h}} س)',
     low: 'المستوى {{a}}% ({{l}} لتر)، دون حد {{t}}%',
     noReading: 'لا توجد قراءة وقود منذ {{time}} · آخر مستوى {{p}}%',
+    highUse: '{{k}} كم/لتر مقابل الهدف {{target}} كم/لتر · +{{l}} لتر زيادة',
   },
   place: {
     lastKnown: 'آخر موقع معروف',

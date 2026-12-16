@@ -101,6 +101,12 @@ export const PAGE_ICONS: Record<string, IconNode> = {
     ['path', { d: PUMP_B }],
     ['path', { d: 'M7 6.5h4' }],
   ],
+  // Fuel High Consumption: the design's `fuelHigh` (pump with an up-right arrow).
+  AlertFuelHigh: [
+    ['path', { d: PUMP_A }],
+    ['path', { d: PUMP_B }],
+    ['path', { d: 'M17 3h3v3M20 3l-4 4' }],
+  ],
   AlertFuelOff: [
     ['path', { d: 'M2 2l20 20' }],
     ['path', { d: PUMP_A }],

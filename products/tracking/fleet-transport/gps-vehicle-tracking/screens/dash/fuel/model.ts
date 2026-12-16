@@ -123,6 +123,8 @@ export const PILL: Record<string, [string, string]> = {
 export const MINP = 15;
 export const MAXP = 95;
 export const HIGHP = 90;
+/** Fuel High Consumption's default Consumption limit (%), as on the vehicle form. */
+export const CONS_LIMIT = 18;
 
 /* ------------------------------------------------------------------ event types */
 /** The fuel event types, matching Manage > Alert Configuration. */
@@ -134,6 +136,9 @@ export const T = {
   max: { name: 'Fuel Max Threshold', hue: '#0363FF', icon: 'max' },
   min: { name: 'Fuel Min Threshold', hue: '#D97706', icon: 'low' },
   disc: { name: 'Fuel Sensor Disconnected', hue: '#4B5563', icon: 'offline' },
+  // 16 Dec 2026: Fuel High Consumption is an alert again (trend icon, amber: the tab's high
+  // consumption look).
+  high: { name: 'Fuel High Consumption', hue: '#B45309', icon: 'high' },
 } as const;
 export type TKey = keyof typeof T;
 export const TKEYS = Object.keys(T) as TKey[];
@@ -174,6 +179,8 @@ export interface FleetVehicle {
   loc: string;
   /** The vehicle's picture (Top vehicle cards). */
   image?: string;
+  /** Fuel High Consumption's Consumption limit (%) from Manage › Vehicle › Fuel monitoring. */
+  consLimit?: number;
 }
 
 export interface FV {
@@ -197,6 +204,8 @@ export interface FV {
   rateOwn: boolean;
   cap: number;
   target: number;
+  /** Fuel High Consumption fires when the day's km/L is under target × (1 − limit / 100). */
+  consLimit: number;
   disc: boolean;
   sensor: string;
   band: Band;
@@ -279,6 +288,7 @@ export function buildVehicles(
       rateOwn: C.source === 'vehicle',
       cap: 0,
       target: 1,
+      consLimit: v.consLimit ?? CONS_LIMIT,
       disc: false,
       sensor: '',
       band: 'normal',
@@ -575,6 +585,13 @@ export function makeModel(): Model {
               ? n === 1 || hh % 6 === 0
               : hh % 37 === 0;
       if (discNow) add('disc', f.noData ? 0 : 9, { loc: V.loc });
+      // Fuel High Consumption (16 Dec 2026; the fuel design's `hcAdd`): the day's mileage is more
+      // than the vehicle's Consumption limit below its Mileage target; litres = fuel used over what
+      // the target allows for the distance (the loss pie's "High consumption" uses the same day).
+      if (!f.noData && d.kmpl && d.kmpl < V.target * (1 - V.consLimit / 100)) {
+        const over = r1(d.consumed - d.distance / V.target);
+        if (over > 0) add('high', n === 0 ? 11 : 18, { litres: over, kmpl: d.kmpl, loc: V.loc });
+      }
       out.forEach((e) => {
         const old = e.n > 7;
         const hx = hsh(e.id);
@@ -615,7 +632,11 @@ export function makeModel(): Model {
                     ? 'Medium'
                     : e.type === 'max'
                       ? 'Low'
-                      : 'Info';
+                      : e.type === 'high'
+                        ? lit(e) > 5
+                          ? 'Medium'
+                          : 'Low'
+                        : 'Info';
         e.time = e.type === 'disc' && f.noData ? '—' : hhmm(e.t);
       });
       list = out;

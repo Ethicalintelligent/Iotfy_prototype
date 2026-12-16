@@ -1254,12 +1254,13 @@ const ALERT_TYPES: [string, string][] = [
   ['BT_TEMP_4', 'BT temperature 4'],
   ['DOOR_OPEN', 'Door open'],
   ['DOOR_OPEN_BACK', 'Door open (back)'],
-  // IT-0088: the fuel design's fuel alerts (Fuel Consumption High and Fuel Leakage removed).
+  // IT-0088: the fuel design's fuel alerts (Fuel Leakage removed; Fuel High Consumption back 16 Dec 2026).
   ['FUEL_FILL', 'Fuel filling'],
   ['FUEL_THEFT', 'Fuel theft'],
   ['FUEL_DRAIN', 'Fuel drain'],
   ['FUEL_MAX', 'Fuel max threshold'],
   ['FUEL_MIN', 'Fuel min threshold'],
+  ['FUEL_HIGH', 'Fuel high consumption'],
   ['FUEL_SENSOR_DISCONNECTED', 'Fuel sensor disconnected'],
 ];
 const alertTypeOptions = ALERT_TYPES.map(([id, label]) => ({ id, label })).sort((a, b) =>

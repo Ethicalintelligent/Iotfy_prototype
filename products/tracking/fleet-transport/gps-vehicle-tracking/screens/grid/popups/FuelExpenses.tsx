@@ -197,7 +197,10 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
             const hi = hOf(c.idle);
             const hf = hOf(c.fuel);
             return (
-              <g key={c.from.toISOString()}>
+              // Keyed by calendar day, not `toISOString()`: `xDate` carries the current time, so an ISO key changed on
+              // every render, the bars were re-created on hover and the tooltip measured a removed element (it showed
+              // in the window's top-left corner instead of over the bar).
+              <g key={c.from.toDateString()}>
                 {/* Fuel Expenses on the left, Idling Losses on the right, each with rounded top corners */}
                 {hf > 0 && <path d={barPath(cx - gap / 2 - bw, bw, base, hf, Math.min(4, bw / 2, hf))} fill="url(#gvef)" />}
                 {hi > 0 && <path d={barPath(cx + gap / 2, bw, base, hi, Math.min(4, bw / 2, hi))} fill="url(#gvei)" />}
