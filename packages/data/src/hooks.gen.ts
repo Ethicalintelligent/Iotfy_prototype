@@ -120,6 +120,7 @@ export const useSolution = (filter?: Filter<'solution'>, options?: TableQueryOpt
 export const useStudentBoardings = (filter?: Filter<'student_boardings'>, options?: TableQueryOptions) => useTable('student_boardings', filter, options);
 export const useSubscriptions = (filter?: Filter<'subscriptions'>, options?: TableQueryOptions) => useTable('subscriptions', filter, options);
 export const useSupportChatMessages = (filter?: Filter<'support_chat_messages'>, options?: TableQueryOptions) => useTable('support_chat_messages', filter, options);
+export const useSupportContacts = (filter?: Filter<'support_contacts'>, options?: TableQueryOptions) => useTable('support_contacts', filter, options);
 export const useSupportEmails = (filter?: Filter<'support_emails'>, options?: TableQueryOptions) => useTable('support_emails', filter, options);
 export const useSupportSessions = (filter?: Filter<'support_sessions'>, options?: TableQueryOptions) => useTable('support_sessions', filter, options);
 export const useTankDetails = (filter?: Filter<'tank_details'>, options?: TableQueryOptions) => useTable('tank_details', filter, options);

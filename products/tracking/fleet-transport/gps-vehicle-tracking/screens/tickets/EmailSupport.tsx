@@ -13,12 +13,13 @@
 //    the message. The reply is saved like any email (no link column; the subject ties it together).
 //  • Support sessions (view-only, platform rule): can read the timeline, cannot send.
 // A failed save shows Neon's exact text and keeps the draft.
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@iotify/auth';
 import { useSaveBatch, useSupportEmails, type SupportEmailsRow } from '@iotify/data';
 import { useT } from '@iotify/ui';
 import { Portal } from './dialogs';
 import { NS } from './locales';
+import { FormatBar, Formatted, applyFormat, type FormatKind } from './RichText';
 import { fmtDate } from '../shared/time';
 import type { TicketRole } from '../../tickets';
 
@@ -89,8 +90,6 @@ const I = {
   clip: '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
   upload:
     '<path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/>',
-  bold: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
-  italic: '<path d="M14 5h-4M14 19h-4M14 5l-4 14"/>',
   ul: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   ol: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5h1v4M4 9h2M4 14h2l-2 3h2"/>',
   quote: '<path d="M7 7h4v4c0 3-2 5-4 5M14 7h4v4c0 3-2 5-4 5"/>',
@@ -102,91 +101,6 @@ const I = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 };
 
-/** Inline marks: **bold**, _italic_, [text](https://…). */
-function inline(text: string, key: string): ReactNode[] {
-  const out: ReactNode[] = [];
-  const re = /\*\*([^*]+)\*\*|_([^_]+)_|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let i = 0;
-  while ((m = re.exec(text))) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    const k = `${key}-${i++}`;
-    if (m[1] != null) out.push(<b key={k}>{m[1]}</b>);
-    else if (m[2] != null) out.push(<i key={k}>{m[2]}</i>);
-    else
-      out.push(
-        <a key={k} href={m[4]} target="_blank" rel="noopener noreferrer">
-          {m[3]}
-        </a>,
-      );
-    last = re.lastIndex;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
-}
-
-/** The stored light markdown as React: paragraphs, "- " / "1. " lists, "> " quotes. */
-function Formatted({ text }: { text: string }) {
-  const blocks: ReactNode[] = [];
-  const lines = text.split('\n');
-  let i = 0;
-  while (i < lines.length) {
-    const l = lines[i]!;
-    const k = `b${i}`;
-    if (/^\s*[-*] /.test(l) || /^\s*\d+\. /.test(l)) {
-      const ordered = /^\s*\d+\. /.test(l);
-      const items: ReactNode[] = [];
-      while (
-        i < lines.length &&
-        (ordered ? /^\s*\d+\. /.test(lines[i]!) : /^\s*[-*] /.test(lines[i]!))
-      ) {
-        items.push(<li key={i}>{inline(lines[i]!.replace(/^\s*([-*]|\d+\.) /, ''), `l${i}`)}</li>);
-        i++;
-      }
-      blocks.push(ordered ? <ol key={k}>{items}</ol> : <ul key={k}>{items}</ul>);
-      continue;
-    }
-    if (/^> ?/.test(l)) {
-      const q: string[] = [];
-      while (i < lines.length && /^> ?/.test(lines[i]!)) q.push(lines[i++]!.replace(/^> ?/, ''));
-      blocks.push(
-        <blockquote key={k}>
-          {q.map((x, j) => (
-            <Fragment key={j}>
-              {j > 0 && <br />}
-              {inline(x, `${k}-${j}`)}
-            </Fragment>
-          ))}
-        </blockquote>,
-      );
-      continue;
-    }
-    if (!l.trim()) {
-      i++;
-      continue;
-    }
-    const p: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i]!.trim() &&
-      !/^\s*([-*]|\d+\.) /.test(lines[i]!) &&
-      !/^> ?/.test(lines[i]!)
-    )
-      p.push(lines[i++]!);
-    blocks.push(
-      <p key={k}>
-        {p.map((x, j) => (
-          <Fragment key={j}>
-            {j > 0 && <br />}
-            {inline(x, `${k}-${j}`)}
-          </Fragment>
-        ))}
-      </p>,
-    );
-  }
-  return <>{blocks}</>;
-}
 
 export function EmailSupport({
   companyId,
@@ -267,36 +181,17 @@ export function EmailSupport({
   };
 
   // Formatting bar: wraps the selection (bold, italic, link) or prefixes the selected lines (lists, quote).
-  const format = (kind: 'bold' | 'italic' | 'ul' | 'ol' | 'quote' | 'link') => {
+  const format = (kind: FormatKind) => {
     const el = area.current;
     if (!el) return;
-    const { selectionStart: a, selectionEnd: b, value } = el;
-    const sel = value.slice(a, b);
-    let next = value;
-    let caretA = a;
-    let caretB = b;
-    if (kind === 'bold' || kind === 'italic' || kind === 'link') {
-      const word = sel || tx(kind === 'link' ? 'mail.fmtLinkText' : 'mail.fmtText');
-      const wrapped =
-        kind === 'bold' ? `**${word}**` : kind === 'italic' ? `_${word}_` : `[${word}](https://)`;
-      next = value.slice(0, a) + wrapped + value.slice(b);
-      const lead = kind === 'bold' ? 2 : 1;
-      caretA = a + lead;
-      caretB = caretA + word.length;
-    } else {
-      const lineStart = value.lastIndexOf('\n', a - 1) + 1;
-      const block = value.slice(lineStart, b) || '';
-      const lines = block.split('\n');
-      const done = lines
-        .map((l, i) => (kind === 'ul' ? `- ${l}` : kind === 'ol' ? `${i + 1}. ${l}` : `> ${l}`))
-        .join('\n');
-      next = value.slice(0, lineStart) + done + value.slice(b);
-      caretA = caretB = lineStart + done.length;
-    }
-    setBody(next.slice(0, MAX_BODY));
+    const r = applyFormat(el.value, el.selectionStart, el.selectionEnd, kind, {
+      text: tx('mail.fmtText'),
+      link: tx('mail.fmtLinkText'),
+    });
+    setBody(r.next.slice(0, MAX_BODY));
     requestAnimationFrame(() => {
       el.focus();
-      el.setSelectionRange(caretA, caretB);
+      el.setSelectionRange(r.caretA, r.caretB);
     });
   };
 
@@ -332,14 +227,6 @@ export function EmailSupport({
   };
 
   const stamp = (iso?: string | null) => `${fmtDate(iso ?? '')} · ${clock(iso)}`;
-  const tools: [keyof typeof I, 'bold' | 'italic' | 'ul' | 'ol' | 'quote' | 'link', string][] = [
-    ['bold', 'bold', tx('mail.fmtBold')],
-    ['italic', 'italic', tx('mail.fmtItalic')],
-    ['ul', 'ul', tx('mail.fmtUl')],
-    ['ol', 'ol', tx('mail.fmtOl')],
-    ['quote', 'quote', tx('mail.fmtQuote')],
-    ['link', 'link', tx('mail.fmtLink')],
-  ];
 
   return (
     <Portal>
@@ -415,24 +302,7 @@ export function EmailSupport({
                     />
                   </label>
                   <span className="ef-lbl ef-lbl--msg">{tx('mail.message')}</span>
-                  <div className="ef-tools" role="toolbar" aria-label={tx('mail.fmtBar')}>
-                    {tools.map(([icon, kind, label], i) => (
-                      <Fragment key={kind}>
-                        {(i === 2 || i === 4 || i === 5) && (
-                          <span className="ef-sep" aria-hidden="true" />
-                        )}
-                        <button
-                          type="button"
-                          title={label}
-                          aria-label={label}
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => format(kind)}
-                        >
-                          <Ico d={I[icon]} size={13} />
-                        </button>
-                      </Fragment>
-                    ))}
-                  </div>
+                  <FormatBar onFormat={format} />
                   <textarea
                     ref={area}
                     value={body}

@@ -13,13 +13,14 @@
 //  • Support sessions (view-only, platform rule): read, cannot send.
 // A message shows "Sent" only after Neon saved it ("Seen" once support read it); a failed save shows
 // Neon's exact text and keeps the draft. New messages: re-read every 5 s while open (no live socket yet).
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useAuth } from '@iotify/auth';
 import { useSaveBatch, useSupportChatMessages, type SupportChatMessagesRow } from '@iotify/data';
 import { useT } from '@iotify/ui';
 import { Portal } from './dialogs';
 import { whenShort } from './ref-ui';
-import { NS } from './locales';
+import { NS, helpTopics } from './locales';
+import { ScIcon } from './SupportCentre';
 import type { TicketRole } from '../../tickets';
 
 const POLL_MS = 5000;
@@ -74,12 +75,19 @@ export function LiveChat({
   companyId,
   role,
   onClose,
+  tabs,
+  swapped = false,
 }: {
   companyId: string;
   role: TicketRole;
   onClose: () => void;
+  /** Call / Live Chat / Email tabs (16 Dec 2026, the brief #3), fixed under the header. */
+  tabs?: ReactNode;
+  /** Opened from a tab of another pop-up: shown in place, without sliding in. */
+  swapped?: boolean;
 }) {
   const tx = useT(NS);
+  const [greetAt] = useState(() => new Date().toISOString());
   const auth = useAuth();
   const me = auth.user?.name ?? 'User';
   const myNo = auth.user?.id == null ? null : Number(auth.user.id);
@@ -95,6 +103,22 @@ export function LiveChat({
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
+  // Topic flow (16 Dec 2026, the brief #2): every help topic at once. 'chat' = something was asked
+  // (the suggested questions show under the conversation).
+  const [view, setView] = useState<'topics' | 'chat'>('topics');
+  const topics = helpTopics();
+  // 16 Dec 2026, Heeba ("why does it open a new page?"): a topic no longer replaces the chat; the pick
+  // shows as the user's message and the support team answers with that topic's questions as reply
+  // buttons, in the same conversation. A question goes to the chat with its answer, as before.
+  const [picked, setPicked] = useState<{ id: string; at: string } | null>(null);
+  const pickedTopic = topics.find((t) => t.id === picked?.id) ?? null;
+  const pickTopic = (id: string) => {
+    setPicked({ id, at: new Date().toISOString() });
+    requestAnimationFrame(() => {
+      const el = listRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    });
+  };
 
   // re-read while the window is open
   const refetch = q.refetch;
@@ -161,7 +185,7 @@ export function LiveChat({
   };
 
   // text = a suggested question (sent as it is, like the quick replies in chat apps)
-  const send = async (text?: string) => {
+  const send = async (text?: string, answer?: string) => {
     const body = (text ?? draft).trim();
     if (!body || myNo == null || !canSend || save.isPending || typing) return;
     setError(null);
@@ -170,6 +194,7 @@ export function LiveChat({
         upserts: [{ table: 'support_chat_messages', rows: [row(body, false)] }],
       } as never);
       if (text == null) setDraft('');
+      setView('chat');
       void refetch();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -184,7 +209,7 @@ export function LiveChat({
           upserts: [
             {
               table: 'support_chat_messages',
-              rows: [row(tx(key ? `live.a.${key}` : 'live.a.default'), true)],
+              rows: [row(answer ?? tx(key ? `live.a.${key}` : 'live.a.default'), true)],
             },
           ],
         } as never)
@@ -235,7 +260,7 @@ export function LiveChat({
     list.map((m, i) => {
       const mine = !m.from_support;
       const [day, t] = dayAndTime(m.created_at);
-      const prevDay = i > 0 ? dayAndTime(list[i - 1]!.created_at)[0] : null;
+      const prevDay = i > 0 ? dayAndTime(list[i - 1]!.created_at)[0] : dayAndTime(greetAt)[0];
       return (
         <Fragment key={m.id}>
           {day !== prevDay && (
@@ -263,7 +288,7 @@ export function LiveChat({
       {/* 15 Dec 2026, Heeba: the Create Support Ticket drawer's frame (glass panel, header, white section card). */}
       <div className="tr-drawer__scrim" onClick={onClose} />
       <section
-        className="tr-drawer lc-drawer"
+        className={`tr-drawer lc-drawer${swapped ? ' is-swap' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={tx('live.title')}
@@ -276,6 +301,7 @@ export function LiveChat({
             <div className="tr-drawer__title">{tx('live.title')}</div>
             <div className="tr-drawer__sub">{tx('live.sub')}</div>
           </div>
+          {tabs}
           <button
             type="button"
             className="tr-x"
@@ -296,18 +322,85 @@ export function LiveChat({
             <div className="lc-msgs" ref={listRef}>
               {q.isLoading && <div className="lc-empty">{tx('live.loading')}</div>}
               <>
-                {/* greeting of a new session: shown, not saved */}
+                {/* 16 Dec 2026, Heeba: one conversation: the greeting, the topics, a picked topic's questions,
+                    then the saved messages, all in one scrolling chat (nothing leaves the screen). Shown, not saved. */}
                 {!q.isLoading && (
-                  <div className="lc-msg">
-                    <div className="lc-msg__who">
-                      {tx('live.assistant')} <span className="lc-auto">{tx('live.auto')}</span>
-                    </div>
+                  <>
+                {/* 16 Dec 2026, Heeba: the start page looks like a chat: the greeting is a message from the
+                    support team (avatar, name, time) and the topics are reply buttons under it. */}
+                <div className="lc-day" role="separator">
+                  <span>{dayAndTime(greetAt)[0]}</span>
+                </div>
+                <div className="lc-greet">
+                  <div className="lc-msg lc-greet__msg">
+                    <div className="lc-msg__who">{tx('info.supportTeam')}</div>
                     <div className="lc-bubble">
-                      <span className="lc-bubble__text">
-                        {tx('live.greeting', { name: me.split(' ')[0] })}
+                      <span className="lc-bubble__text" dir="auto">
+                        {tx('live.pickTopic', { name: me.split(' ')[0] })}
                       </span>
                     </div>
+                    <span className="lc-bubble__meta">{dayAndTime(greetAt)[1]}</span>
                   </div>
+                </div>
+                <div className="lc-quick__label">{tx('live.faqLabel')}</div>
+                <div className="lc-topics__grid lc-quick">
+                  {topics.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="listitem"
+                      className={`lc-topic${picked?.id === t.id ? ' is-on' : ''}`}
+                      title={t.title}
+                      onClick={() => pickTopic(t.id)}
+                    >
+                      <span className="lc-topic__ico">
+                        <ScIcon name={t.icon} size={16} />
+                      </span>
+                      <span className="lc-topic__txt">
+                        <b>{t.title}</b>
+                      </span>
+                      <span className="lc-topic__go" aria-hidden="true">
+                        <ScIcon name="chev" size={14} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {pickedTopic && (
+                  <>
+                    <div className="lc-msg is-mine">
+                      <div className="lc-bubble">
+                        <span className="lc-bubble__text" dir="auto">
+                          {pickedTopic.title}
+                        </span>
+                      </div>
+                      <span className="lc-bubble__meta">{dayAndTime(picked!.at)[1]}</span>
+                    </div>
+                    <div className="lc-msg lc-greet__msg">
+                      <div className="lc-msg__who">{tx('info.supportTeam')}</div>
+                      <div className="lc-bubble">
+                        <span className="lc-bubble__text" dir="auto">
+                          {tx('live.topicReply', { topic: pickedTopic.title })}
+                        </span>
+                      </div>
+                      <span className="lc-bubble__meta">{dayAndTime(picked!.at)[1]}</span>
+                    </div>
+                    <div className="lc-qlist" role="group" aria-label={pickedTopic.title}>
+                      {pickedTopic.faqs.map(([qq, aa]) => (
+                        <button
+                          key={qq}
+                          type="button"
+                          className="lc-qbtn"
+                          disabled={!canSend || save.isPending || typing}
+                          onClick={() => void send(qq, aa)}
+                        >
+                          <span dir="auto">{qq}</span>
+                          <ScIcon name="chev" size={12} />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                  </>
                 )}
                 {messages(thread)}
                 {typing && (
@@ -330,11 +423,14 @@ export function LiveChat({
             )}
             {
               <>
-                {canSend && (
+                {canSend && view === 'chat' && (
                   // 15 Dec 2026, Heeba: suggested questions, as in other apps' chats; a click sends it.
                   <div className="lc-sugg" role="group" aria-label={tx('live.suggested')}>
                     <span className="lc-sugg__lbl">{tx('live.suggested')}</span>
                     <div className="lc-sugg__list">
+                      <button type="button" className="lc-chip lc-chip--topics" onClick={() => listRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}>
+                        {tx('live.allTopics')}
+                      </button>
                       {SUGGESTIONS.map((k) => (
                         <button
                           key={k}

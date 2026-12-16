@@ -43,6 +43,53 @@ export const CATEGORIES = [
   'Billing',
   'Other',
 ] as const;
+/** Add Ticket's Feature (16 Dec 2026, the brief): the company's product a ticket is about. Names come
+ *  from core.nodes; these are only the fallbacks while they load. Empty feature = N004 (every ticket
+ *  raised before the Feature field was about vehicle tracking). */
+export const DEFAULT_FEATURE = 'N004';
+export const FEATURE_NAMES: Record<string, string> = {
+  N004: 'GPS Vehicle Tracking',
+  N005: 'Fuel Monitoring',
+  N006: 'Temperature Monitoring',
+};
+/** Categories per feature (Heeba, 16 Dec 2026: vehicle tracking keeps its nine; related ones for the
+ *  others). A product without its own list gets the general ones. Stored values; core 046 allows them. */
+const GENERAL = ['Installation', 'Sensor Calibration', 'Application Issue', 'Billing', 'Other'];
+export const FEATURE_CATEGORIES: Record<string, readonly string[]> = {
+  N004: CATEGORIES,
+  N005: [
+    'Fuel Sensor Offline',
+    'Fuel Level Inaccurate',
+    'Fuel Theft / Drain Alert',
+    'Refuel Not Detected',
+    'Sensor Calibration',
+    'Installation',
+    'Fuel Reports',
+    'Application Issue',
+    'Billing',
+    'Other',
+  ],
+  N006: [
+    'Temperature Sensor Offline',
+    'Temperature Reading Inaccurate',
+    'Temperature Alert',
+    'Sensor Calibration',
+    'Installation',
+    'Temperature Reports',
+    'Application Issue',
+    'Billing',
+    'Other',
+  ],
+};
+export const categoriesOf = (feature?: string | null): readonly string[] =>
+  FEATURE_CATEGORIES[feature || DEFAULT_FEATURE] ?? GENERAL;
+/** A feature's name as shown (Arabic when known). */
+export const featureName = (id?: string | null, name?: string | null): string => {
+  const n = name || FEATURE_NAMES[id || DEFAULT_FEATURE] || id || '';
+  return vocabAr(n) ?? n;
+};
+/** Every category of every feature, once (filters). */
+export const ALL_CATEGORIES: string[] = [...new Set(Object.values(FEATURE_CATEGORIES).flat())];
 /** Display label of a stored Title Case value (status, priority, category, alert type) in
  *  sentence case, abbreviations kept: "In Progress" → "In progress", "SIM / Connectivity" →
  *  "SIM / connectivity", "GPS Not Updating" → "GPS not updating" (capitalization standard,

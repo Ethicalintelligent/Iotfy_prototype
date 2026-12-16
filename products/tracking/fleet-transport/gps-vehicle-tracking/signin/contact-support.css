@@ -1024,3 +1024,15 @@ a.gvt-cs-primary:active { color: #fff; text-decoration: none; }
 .gvt-cs .gvt-cs-chat__box input { height: 48px; font-size: 16.5px; }
 .gvt-cs .gvt-cs-chat__send { width: 48px; height: 48px; }
 .gvt-cs .gvt-cs-chat .gvt-cs-demo { font-size: 14px; line-height: 1.45; padding: 10px 14px; border-radius: 10px; }
+/* 16 Dec 2026, Heeba: opens as the app's side drawer (the Support Centre drawers: right edge, full
+   height, soft left shadow, header and footer fixed) instead of a centred box; no User ID field;
+   every field shows without scrolling. */
+.gvt-cs-layer { display: block; padding: 0; }
+.gvt-cs {
+  position: absolute; top: 0; right: 0;
+  width: 640px; max-width: 92vw; max-height: none;
+  border-radius: 0;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.25), inset 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+[dir='rtl'] .gvt-cs { right: auto; left: 0; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.25); }
+.gvt-cs-grid { align-items: end; }

@@ -89,7 +89,6 @@ const CHANNELS: [Channel, string, string][] = [
 interface Form {
   type: UserType;
   name: string;
-  userId: string;
   email: string;
   phone: string;
   category: string;
@@ -99,7 +98,6 @@ interface Form {
 const EMPTY: Form = {
   type: 'registered',
   name: '',
-  userId: '',
   email: '',
   phone: '',
   category: '',
@@ -326,7 +324,6 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
   const account = me
     ? {
         name: me.name ?? '',
-        userId: me.public_id ?? '',
         email: me.email ?? '',
         phone: me.mobile ?? '',
       }
@@ -486,7 +483,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
       if (!account) return next;
       return v === 'registered'
         ? { ...next, ...account }
-        : { ...next, name: '', userId: '', email: '', phone: '' };
+        : { ...next, name: '', email: '', phone: '' };
     });
   const nameField = (focus: boolean) => (
     <Field label="Full name" optional={registered} required={!registered} error={show('name')}>
@@ -552,6 +549,19 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
   useLayoutEffect(() => {
     if (formRef.current) formRef.current.scrollTop = 0;
   }, [channel, sent, chat?.id]);
+  // 16 Dec 2026, Heeba: no scrolling in the drawer: each view starts at the window fit, then shrinks
+  // just enough for its content to show whole (short windows).
+  useLayoutEffect(() => {
+    setZoom(fit());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channel, sent, f.type]);
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    const body = form?.querySelector<HTMLElement>('.gvt-cs-body');
+    if (!form || !body) return;
+    const over = body.scrollHeight - body.clientHeight;
+    if (over > 1) setZoom((z) => (z * form.clientHeight) / (form.clientHeight + over));
+  });
 
   return (
     <div className="gvt-cs-layer">
@@ -559,7 +569,9 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
       <form
         ref={formRef}
         className="gvt-cs"
-        style={{ zoom }}
+        // 16 Dec 2026, Heeba: the app's side drawer (right edge, full height); zoom keeps the reference's
+        // proportions and the height is the window's, so everything shows without scrolling
+        style={{ zoom, height: `calc(100dvh / ${zoom})` }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="gvt-cs-title"
@@ -750,16 +762,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
             </h3>
             <div className="gvt-cs-grid">
               {nameField(true)}
-              {registered && (
-                <Field label="User ID" optional>
-                  <input
-                    value={f.userId}
-                    readOnly={linked}
-                    onChange={(e) => set({ userId: e.target.value })}
-                    placeholder="Your EIT Smart Track user ID"
-                  />
-                </Field>
-              )}
+              {/* 16 Dec 2026, Heeba: no User ID field */}
               {emailField}
               <Field label="Contact number" optional>
                 <input

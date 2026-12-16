@@ -13,7 +13,10 @@ import { Icon, stTheme } from '../smart-track/kit';
 import { NS, channel, helpTopics, tt } from './locales';
 import type { Ticket } from './useTicketData';
 import { LiveChat } from './LiveChat';
-import { EIT_SUPPORT, composeEmail, gmailComposeUrl, mailtoUrl } from '../shared/eitSupport';
+import { RegionCards } from './RegionContacts';
+import { SupportTabs, type SupportTab } from './SupportTabs';
+import { mailtoUrl } from '../shared/eitSupport';
+import type { SupportContactsRow } from '@iotify/data';
 import type { TicketRole } from '../../tickets';
 import './support.css';
 
@@ -109,10 +112,10 @@ interface Props {
   /** Reports or Settings, shown inside the card in place of the table (15 Dec 2026, Heeba); null = the table. */
   panel?: ReactNode;
   onCreate: () => void;
-  /** Call Support number and hours from Support Tickets › Settings (15 Dec 2026); empty = not set. */
-  call: { phone?: string | null; hours?: string | null };
   /** Email Support response time from Support Tickets › Settings (16 Dec 2026); empty = not set. */
   emailResponse?: string | null;
+  /** India / Saudi Arabia support contacts (gps.support_contacts, 16 Dec 2026). */
+  contacts: SupportContactsRow[];
 }
 
 export function SupportCentre({
@@ -132,8 +135,8 @@ export function SupportCentre({
   toolbarPop,
   panel,
   onCreate,
-  call,
   emailResponse,
+  contacts,
 }: Props) {
   const tx = useT(NS);
   const TOPICS = helpTopics();
@@ -144,10 +147,18 @@ export function SupportCentre({
   const [dlg, setDlg] = useState<ChannelId | null>(null);
   // Live Chat window (14 Dec 2026, Heeba: a real chat, gps.support_chat_messages)
   const [chatOpen, setChatOpen] = useState(false);
-  // Email Support (16 Dec 2026, the manager's requirement): the Call Support style pop-up showing the EIT
-  // Support Team's address; a click opens Gmail's compose window (mailto: fallback). The in-app email
-  // window of 15 Dec (EmailSupport.tsx, gps.support_emails) is no longer opened from here.
-  const supportEmail = EIT_SUPPORT.email;
+  // a tab switch shows the other pop-up in place (no slide-in, no scrim fade)
+  const [swapped, setSwapped] = useState(false);
+  const pickTab = (id: SupportTab) => {
+    setSwapped(true);
+    if (id === 'chat') {
+      setDlg(null);
+      setChatOpen(true);
+    } else {
+      setChatOpen(false);
+      setDlg(id);
+    }
+  };
 
   const openTopic = (id: string, qi = 0) => {
     setTopic(id);
@@ -322,8 +333,11 @@ export function SupportCentre({
               type="button"
               className="sc-hdr__icon"
               onClick={() => {
-                if (id === 'chat') setChatOpen(true);
-                else {
+                setSwapped(false);
+                if (id === 'chat') {
+                  setDlg(null);
+                  setChatOpen(true);
+                } else {
                   setChatOpen(false);
                   setDlg(id);
                 }
@@ -489,16 +503,17 @@ export function SupportCentre({
       {/* Call Support: the Create Support Ticket drawer's frame (15 Dec 2026, Heeba) */}
       {ch && (
         <Portal>
-          <div className="tr-drawer__scrim" onClick={() => setDlg(null)} />
-          <div className="tr-drawer sc-calldrawer" role="dialog" aria-modal="true" aria-label={ch.title}>
+          <div className={`tr-drawer__scrim${swapped ? ' is-swap' : ''}`} onClick={() => setDlg(null)} />
+          <div className={`tr-drawer sc-calldrawer${swapped ? ' is-swap' : ''}`} role="dialog" aria-modal="true" aria-label={ch.title}>
             <div className="tr-drawer__head">
               <span className="tr-drawer__icon">
                 <ScIcon name={ch.icon} />
               </span>
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="tr-drawer__title">{ch.title}</div>
                 <div className="tr-drawer__sub">{ch.sub}</div>
               </div>
+              <SupportTabs active={dlg === 'email' ? 'email' : 'call'} onPick={pickTab} />
               <button
                 type="button"
                 className="tr-x"
@@ -510,79 +525,29 @@ export function SupportCentre({
               </button>
             </div>
             <div className="tr-drawer__body">
-              <section className="tr-sec">
-                <div className="tr-sec__head">
-                  <ScIcon name={ch.icon} size={16} />
-                  {tx('sc.contactDetails')}
-                </div>
-                <div className="sc-dlg__rows">
-                  {ch.rows.map(([k, v], i) => {
-                    // Call: the number and hours set in Support Tickets › Settings
-                    // Email: the EIT Support Team's address (screens/shared/eitSupport.ts)
-                    const set =
-                      dlg === 'call'
-                        ? i === 0
-                          ? call.phone
-                          : i === 1
-                            ? call.hours
-                            : null
-                        : dlg === 'email'
-                          ? i === 0
-                            ? supportEmail
-                            : i === 1
-                              ? emailResponse
-                              : null
-                          : null;
-                    return (
-                      <div key={k} className={`sc-dlg__row${set ? ' is-set' : ''}`}>
-                        <span>{k}</span>
-                        {set && i === 0 && dlg === 'email' ? (
-                          <a
-                            className="sc-dlg__val"
-                            href={gmailComposeUrl(set)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            dir="ltr"
-                            title={tx('sc.emailTitle')}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              composeEmail(set);
-                            }}
-                          >
-                            {set}
-                          </a>
-                        ) : set && i === 0 ? (
-                          <a className="sc-dlg__val" href={`tel:${set.replace(/[^+0-9]/g, '')}`} dir="ltr">
-                            {set}
-                          </a>
-                        ) : (
-                          <span className={set ? 'sc-dlg__val' : undefined}>{set ?? v}</span>
-                        )}
-                        {!set && <span className="sc-cfg">{tx('sc.configurable')}</span>}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="sc-dlg__note">
-                  <span>
-                    <ScIcon name="info" size={15} />
-                  </span>
-                  <span>
-                    {dlg === 'call' && call.phone ? (
-                      tx('sc.callNote')
-                    ) : dlg === 'email' ? (
-                      <>
-                        {tx('sc.emailNote')}{' '}
-                        <a className="sc-dlg__alt" href={mailtoUrl(supportEmail)}>
+              {/* 16 Dec 2026 (the brief): India and Saudi Arabia, each with its number (tel:) or email (Gmail),
+                  operating schedule, weekly off days, exceptions and time zone (gps.support_contacts). */}
+              <RegionCards kind={dlg === 'email' ? 'email' : 'call'} contacts={contacts} />
+              <div className="sc-dlg__note sc-reg__note">
+                <span>
+                  <ScIcon name="info" size={15} />
+                </span>
+                <span>
+                  {dlg === 'email' ? (
+                    <>
+                      {tx('contacts.emailNote')}{' '}
+                      {emailResponse && <>{tx('contacts.reply', { v: emailResponse })}{' '}</>}
+                      {contacts.find((c) => c.email) && (
+                        <a className="sc-dlg__alt" href={mailtoUrl(contacts.find((c) => c.email)!.email!)}>
                           {tx('sc.emailApp')}
                         </a>
-                      </>
-                    ) : (
-                      ch.note
-                    )}
-                  </span>
-                </div>
-              </section>
+                      )}
+                    </>
+                  ) : (
+                    tx('contacts.callNote')
+                  )}
+                </span>
+              </div>
             </div>
             <div className="tr-drawer__foot">
               {canCreate && (
@@ -590,27 +555,19 @@ export function SupportCentre({
                   {tx('sc.createTicketInstead')}
                 </button>
               )}
-              {dlg === 'email' ? (
-                <button type="button" className="tr-btn tr-btn--lg" onClick={() => composeEmail(supportEmail)}>
-                  <ScIcon name={ch.icon} size={15} stroke={2.2} />
-                  {ch.action}
-                </button>
-              ) : dlg === 'call' && call.phone ? (
-                <a className="tr-btn tr-btn--lg" href={`tel:${call.phone.replace(/[^+0-9]/g, '')}`}>
-                  <ScIcon name={ch.icon} size={15} stroke={2.2} />
-                  {ch.action}
-                </a>
-              ) : (
-                <button type="button" className="tr-btn tr-btn--lg" disabled title={tx('sc.available')}>
-                  <ScIcon name={ch.icon} size={15} stroke={2.2} />
-                  {ch.action}
-                </button>
-              )}
             </div>
           </div>
         </Portal>
       )}
-      {chatOpen && <LiveChat companyId={companyId} role={role} onClose={() => setChatOpen(false)} />}
+      {chatOpen && (
+        <LiveChat
+          companyId={companyId}
+          role={role}
+          swapped={swapped}
+          tabs={<SupportTabs active="chat" onPick={pickTab} />}
+          onClose={() => setChatOpen(false)}
+        />
+      )}
     </div>
   );
 }

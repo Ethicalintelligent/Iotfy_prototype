@@ -12,7 +12,10 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@iotify/auth';
 import {
+  useNodes,
   useSaveBatch,
+  useSubscriptions,
+  useSupportContacts,
   useTicketAttachments,
   useTicketEvents,
   useTicketNotificationReads,
@@ -21,12 +24,13 @@ import {
   useTickets,
   useVehicleDetails,
   type Batch,
+  type SupportContactsRow,
   type TicketAttachmentsRow,
   type TicketEventsRow,
   type TicketsRow,
 } from '@iotify/data';
 import { sid, useFleetAssets } from '../fleet-rows';
-import { fmt, sentence } from './format';
+import { FEATURE_NAMES, fmt, sentence } from './format';
 import { tt } from './locales';
 import {
   DEFAULT_SETTINGS,
@@ -46,9 +50,12 @@ import {
 
 /** The form's fields; the vehicle is its gps id as text (the page's select). No Assign To (EIT Support
  *  Team handles every ticket) and no Source / Alert since 14 Dec 2026. */
-export type Fields = Pick<Ticket, 'subject' | 'asset_id' | 'category' | 'priority' | 'description'>;
+export type Fields = Pick<
+  Ticket,
+  'subject' | 'asset_id' | 'category' | 'priority' | 'description' | 'feature'
+>;
 /** Fields Ticket Details edits one at a time (14 Dec 2026). */
-export type EditableField = keyof Fields;
+export type EditableField = Exclude<keyof Fields, 'feature'>;
 export type TicketAction =
   | {
       kind: 'create';
@@ -57,23 +64,60 @@ export type TicketAction =
     }
   /** One field of Ticket Details, after the user confirmed the change (history: "<Field> changed from
    *  <old> to <new>"). */
-  | { kind: 'field'; id: string; field: EditableField; value: string; note: string }
-  | { kind: 'status'; id: string; status: Status; resolution?: string; visit?: Visit }
+  | { kind: 'field'; id: string; field: EditableField; value: string; note: string; extra?: ActionExtra }
+  /** Edit ticket's one Save (16 Dec 2026): every changed field in one transaction, a history entry each. */
+  | {
+      kind: 'fields';
+      id: string;
+      changes: { field: EditableField; value: string; note: string }[];
+      extra?: ActionExtra;
+    }
+  | {
+      kind: 'status';
+      id: string;
+      status: Status;
+      resolution?: string;
+      visit?: Visit;
+      extra?: ActionExtra;
+    }
   /** Reschedule the booked visit of a Visit Scheduled ticket. */
   | { kind: 'visit'; id: string; visit: Visit }
-  | { kind: 'reopen'; id: string; reason: string }
+  | { kind: 'reopen'; id: string; reason: string; extra?: ActionExtra }
   | { kind: 'assign'; id: string; assignee: string }
-  | { kind: 'comment'; id: string; text: string }
+  /** A comment (rich text) with optional files (16 Dec 2026). */
+  | { kind: 'comment'; id: string; text: string; extra?: ActionExtra }
   | {
       kind: 'attach';
       id: string;
       file: { name: string; type: string; size: number; dataUrl: string };
     }
   | { kind: 'delete'; id: string }
-  | { kind: 'settings'; settings: Partial<SettingsLike> }
+  | {
+      kind: 'settings';
+      settings: Partial<SettingsLike>;
+      /** India / Saudi Arabia support contacts (gps.support_contacts, 16 Dec 2026), saved with the settings. */
+      contacts?: SupportContactsRow[];
+    }
   | { kind: 'seen' }
   /** Opening a ticket: its history up to now is read for this user (gps.ticket_reads). */
   | { kind: 'read'; id: string };
+
+/** A file picked for a comment or an action (stored in the row, as the other ticket files). */
+export interface PickedFile {
+  name: string;
+  type: string;
+  size: number;
+  dataUrl: string;
+}
+/** Comment and files given with an action (16 Dec 2026, the brief): saved on the action's history
+ *  entry (ticket_events.comment) and as files pointing to it (ticket_attachments.event_id), in the same
+ *  transaction as the action. */
+export interface ActionExtra {
+  comment?: string;
+  files?: PickedFile[];
+}
+/** Files a comment or action may carry, and their limits (the module's 1 MB per file). */
+export const ACTION_FILES = { max: 5, maxBytes: 1024 * 1024, types: /\.(pdf|docx?|xlsx?|csv|txt|jpe?g|png)$/i };
 
 /**
  * A ticket as the page shows it: the row (with its gps vehicle and reporter ids as text) plus plate,
@@ -109,6 +153,10 @@ export interface TicketData {
   can: { create: boolean; settings: boolean };
   settings: SettingsLike;
   vehicles: { id: string; plate: string }[];
+  /** The company's products (Add Ticket's Feature, 16 Dec 2026): active subscriptions, core.nodes names. */
+  features: { id: string; name: string }[];
+  /** Regional support contacts (gps.support_contacts): India first, then Saudi Arabia. */
+  contacts: SupportContactsRow[];
   tickets: Ticket[];
   events: TicketEventsRow[];
   attachments: TicketAttachmentsRow[];
@@ -140,6 +188,7 @@ const clean = (f: Fields): Partial<TicketsRow> => ({
   subject: String(f.subject ?? '').trim(),
   asset_id: f.asset_id ? Number(f.asset_id) : null,
   category: f.category,
+  feature: f.feature || null,
   priority: f.priority,
   description: f.description ? String(f.description).trim() : null,
 });
@@ -181,6 +230,14 @@ export function useTicketData(
     { asset_id: assetIds.map(Number) },
     { enabled: assetIds.length > 0 },
   );
+  // Add Ticket's Feature list: the company's own products (active subscriptions), named from core.nodes.
+  const subs = useSubscriptions({ buyer_id: String(companyId) });
+  const subIds = useMemo(
+    () => [...new Set((subs.data ?? []).filter((s) => s.status === 'Active' || s.status === 'Trial').map((s) => s.product_id).filter(Boolean))] as string[],
+    [subs.data],
+  );
+  const nodes = useNodes({ id: subIds }, { enabled: subIds.length > 0 });
+  const contactRows = useSupportContacts({ company_id: Number(companyId) });
   const save = useSaveBatch();
 
   const settings: SettingsLike = useMemo(() => {
@@ -239,6 +296,13 @@ export function useTicketData(
       can: { create: can(role, 'create'), settings: can(role, 'settings') },
       settings,
       vehicles: vehicleList,
+      contacts: [...(contactRows.data ?? [])].sort((a, b) => (a.region === 'IN' ? -1 : b.region === 'IN' ? 1 : 0)),
+      features: subIds
+        .map((id) => ({
+          id,
+          name: (nodes.data ?? []).find((n) => n.id === id)?.name ?? FEATURE_NAMES[id] ?? id,
+        }))
+        .sort((a, b) => (a.id === 'N004' ? -1 : b.id === 'N004' ? 1 : a.name.localeCompare(b.name))),
       tickets: visible.map((t) => ({
         ...t,
         plate: t.asset_id ? (plate.get(t.asset_id) ?? t.asset_id) : '—',
@@ -274,6 +338,9 @@ export function useTicketData(
     me,
     userId,
     settings,
+    subIds,
+    nodes.data,
+    contactRows.data,
   ]);
 
   const latest = useRef(data);
@@ -383,10 +450,18 @@ export function useTicketData(
                 },
               ],
             },
+            ...(a.contacts?.length
+              ? [
+                  {
+                    table: 'support_contacts' as const,
+                    rows: a.contacts.map((c) => ({ ...c, company_id: Number(companyId), updated_at: now })),
+                  },
+                ]
+              : []),
           ],
         }).then(async (r) => {
           // re-read so Settings and the Call drawer show the saved values at once
-          await settingsRows.refetch();
+          await Promise.all([settingsRows.refetch(), contactRows.refetch()]);
           return r;
         });
       }
@@ -476,7 +551,29 @@ export function useTicketData(
               ? { description: v || null }
               : ({ [a.field]: v } as Partial<TicketsRow>);
         batch = { updates: [update(row)], upserts: [log('Edited', a.note)] };
+      } else if (a.kind === 'fields') {
+        if (!allowed('edit')) return refuse(tt('refuse.edit'));
+        if (!a.changes.length) return refuse(tt('refuse.unknown'));
+        const row: Partial<TicketsRow> = {};
+        for (const c of a.changes) {
+          const v = String(c.value ?? '').trim();
+          if ((c.field === 'subject' || c.field === 'category' || c.field === 'priority') && !v)
+            return refuse(tt('refuse.required'));
+          Object.assign(
+            row,
+            c.field === 'asset_id'
+              ? { asset_id: v ? Number(v) : null }
+              : c.field === 'description'
+                ? { description: v || null }
+                : { [c.field]: v },
+          );
+        }
+        batch = {
+          updates: [update(row)],
+          upserts: [{ table: 'ticket_events' as const, rows: a.changes.map((c) => event(id, 'Edited', c.note)) }],
+        };
       } else if (a.kind === 'status') {
+        if (a.status === t.status) return refuse(tt('refuse.sameStatus'));
         if (!a.status || !nextStatuses(role, t.status).includes(a.status))
           return refuse(
             tt('refuse.status', { from: sentence(t.status, true), to: sentence(a.status, true) }),
@@ -547,12 +644,14 @@ export function useTicketData(
         };
       } else if (a.kind === 'comment') {
         if (!allowed('comment')) return refuse(tt('refuse.comment'));
+        const text = String(a.text ?? '').trim();
+        if (!text && !a.extra?.files?.length) return refuse(tt('refuse.emptyComment'));
         batch = {
           updates: [update({})],
           upserts: [
             {
               table: 'ticket_events' as const,
-              rows: [event(id, 'Comment', String(a.text).trim())],
+              rows: [event(id, 'Comment', text || tt('act.filesOnly'))],
             },
           ],
         };
@@ -580,6 +679,33 @@ export function useTicketData(
           ],
         };
       } else return refuse(tt('refuse.unknown'));
+      // Comment and files given with the action: on its own history entry (one entry, no duplicates).
+      const extra = 'extra' in a ? a.extra : undefined;
+      if (extra && (extra.comment?.trim() || extra.files?.length)) {
+        const files = extra.files ?? [];
+        if (files.length > ACTION_FILES.max) return refuse(tt('refuse.tooManyFiles', { n: ACTION_FILES.max }));
+        if (files.some((f) => f.size > ACTION_FILES.maxBytes)) return refuse(tt('refuse.fileSize'));
+        if (files.some((f) => !ACTION_FILES.types.test(f.name))) return refuse(tt('refuse.fileType'));
+        const entry = batch.upserts?.find((u) => u.table === 'ticket_events')?.rows[0] as
+          | (TicketEventsRow & { comment?: string | null })
+          | undefined;
+        if (!entry) return refuse(tt('refuse.unknown'));
+        if (a.kind !== 'comment' && extra.comment?.trim()) entry.comment = extra.comment.trim();
+        if (files.length)
+          batch.upserts!.push({
+            table: 'ticket_attachments',
+            rows: files.map((f, i) => ({
+              id: `${id}-F${Date.now().toString(36)}${i}${Math.random().toString(36).slice(2, 5)}`,
+              ticket_id: id,
+              file_name: f.name,
+              mime_type: f.type || null,
+              size_bytes: f.size,
+              data_url: f.dataUrl,
+              uploaded_by: me,
+              event_id: entry.id,
+            })),
+          });
+      }
       return run(batch, id);
     },
     [companyId, me, userId, role, mutateAsync, scope, settings, tickets.data, event],
