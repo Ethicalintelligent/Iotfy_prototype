@@ -455,6 +455,8 @@ function MarkerMap({
   const pins = useRef(new Map<string, L.Marker>());
   const fitted = useRef<string | null>(null);
   const touched = useRef(false);
+  /** UMAR sheet 09-12-26, #13: the user dragged the map since the last focus, so it stops following. */
+  const dragged = useRef(false);
   const [ready, setReady] = useState(false);
   const [layer, setLayer] = useState(savedLayer);
   const [hosts, setHosts] = useState<Record<string, HTMLElement>>({});
@@ -529,6 +531,8 @@ function MarkerMap({
     clusters.current = L.layerGroup().addTo(m);
     const onZoom = () => reclusterRef.current() && collectHosts();
     m.on('zoomend', onZoom);
+    const onDrag = () => (dragged.current = true);
+    m.on('dragstart', onDrag);
     // The page frame settles its size after the map is made: until the user moves the map, fit the
     // vehicles again when the size changes (so the first view is the same as the original's).
     const el = box.current;
@@ -547,6 +551,7 @@ function MarkerMap({
       el.removeEventListener('pointerdown', touch);
       el.removeEventListener('wheel', touch);
       m.off('zoomend', onZoom);
+      m.off('dragstart', onDrag);
       own.clear();
       m.remove();
       map.current = null;
@@ -603,12 +608,20 @@ function MarkerMap({
     if (fitted.current !== fitKey && markers.length) {
       fitted.current = fitKey;
       fit();
+    } else if (markers.length === 1 && !dragged.current) {
+      // UMAR sheet 09-12-26, #13: while one vehicle is tracked (the filter or status leaves one), the map
+      // keeps it in the centre as it moves (same zoom), until the user drags the map; Recenter follows again.
+      const one = markers[0]!;
+      const c = m.getCenter();
+      if (Math.abs(c.lat - one.lat) > 1e-6 || Math.abs(c.lng - one.lng) > 1e-6)
+        m.panTo([one.lat, one.lng], { animate: true });
     }
   }, [markers, ready]);
 
   const fit = () => {
     const m = map.current;
     if (!m) return;
+    dragged.current = false;
     m.invalidateSize();
     const pts = markers.map((mk) => [mk.lat, mk.lng] as [number, number]);
     if (pts.length === 1) m.setView(pts[0]!, 15);

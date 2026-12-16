@@ -626,8 +626,8 @@ export function MapControls({
 
 /* ------------------------------------------------------------------ layer picker */
 
-/** Tile URL of the tile under a point, for the layer thumbnails. */
-function tileUrl(
+/** Tile URL of the tile under a point, for the layer thumbnails (also Grid View's popup maps, UMAR sheet 09-12-26, #20). */
+export function tileUrl(
   url: string,
   subdomains: string | undefined,
   [lat, lng]: [number, number],

@@ -50,8 +50,14 @@ export function LiveMap({
   clusterTitle,
   share,
   onMapClick,
+  fitKey = '',
 }: {
   markers: MapMarker[];
+  /**
+   * UMAR sheet 09-12-26, #16: the search, filter and status choice. When it changes, the map focuses again on the
+   * vehicles shown (one vehicle: zoomed to it); before, it fitted only once when the page opened.
+   */
+  fitKey?: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
   /** A click on the map itself (not on a vehicle or cluster). */
@@ -69,7 +75,9 @@ export function LiveMap({
   const tones = useRef(new Map<string, string>());
   const clusters = useRef<L.LayerGroup | null>(null);
   const zoneGroup = useRef<L.FeatureGroup | null>(null);
-  const fitted = useRef(false);
+  const fitted = useRef<string | null>(null);
+  /** #16: the user dragged the map since the last focus, so a lone vehicle is no longer followed. */
+  const dragged = useRef(false);
   const select = useRef(onSelect);
   select.current = onSelect;
   const mapClick = useRef(onMapClick);
@@ -91,7 +99,7 @@ export function LiveMap({
     return () => {
       p.clear();
       t.clear();
-      fitted.current = false;
+      fitted.current = null;
     };
   }, []);
 
@@ -102,11 +110,14 @@ export function LiveMap({
     const onZoom = () => recluster.current();
     // Vehicle and cluster markers don't pass their clicks on to the map, so this is a click on the map itself.
     const onClick = () => mapClick.current?.();
+    const onDrag = () => (dragged.current = true);
     m.on('zoomend', onZoom);
     m.on('click', onClick);
+    m.on('dragstart', onDrag);
     return () => {
       m.off('zoomend', onZoom);
       m.off('click', onClick);
+      m.off('dragstart', onDrag);
       clusters.current?.remove();
       clusters.current = null;
     };
@@ -157,16 +168,25 @@ export function LiveMap({
         placed.current.delete(id);
         tones.current.delete(id);
       }
-    if (!fitted.current && markers.length) {
-      fitted.current = true;
-      fitTo(
-        m,
-        markers.map((k) => [k.lat, k.lng]),
-        15,
-      );
+    if (fitted.current !== fitKey && markers.length) {
+      fitted.current = fitKey;
+      dragged.current = false;
+      // #16: one vehicle left by the search / filter / status: centred at street level
+      if (markers.length === 1) m.setView([markers[0]!.lat, markers[0]!.lng], SELECTED_ZOOM);
+      else
+        fitTo(
+          m,
+          markers.map((k) => [k.lat, k.lng]),
+          15,
+        );
+    } else if (markers.length === 1 && !selectedId && !dragged.current) {
+      // #16: the lone vehicle stays in the centre as it moves (same zoom) until the user drags the map
+      const c = m.getCenter();
+      const k = markers[0]!;
+      if (Math.abs(c.lat - k.lat) > 1e-6 || Math.abs(c.lng - k.lng) > 1e-6) m.panTo([k.lat, k.lng]);
     }
     recluster.current();
-  }, [markers, selectedId, ready, map]);
+  }, [markers, selectedId, ready, map, fitKey]);
 
   // A picked vehicle: zoom in to street level on it (closer if the user is already closer), so the vehicles parked
   // around it are no longer hidden in a cluster or at country level (bug sheet 4 Dec 2026, #37; it only panned).
@@ -177,7 +197,10 @@ export function LiveMap({
   }, [selectedId, map]);
 
   const recenter = () => {
-    if (map.current && markers.length)
+    dragged.current = false;
+    if (map.current && markers.length === 1)
+      map.current.setView([markers[0]!.lat, markers[0]!.lng], Math.max(map.current.getZoom(), 15));
+    else if (map.current && markers.length)
       fitTo(
         map.current,
         markers.map((k) => [k.lat, k.lng]),

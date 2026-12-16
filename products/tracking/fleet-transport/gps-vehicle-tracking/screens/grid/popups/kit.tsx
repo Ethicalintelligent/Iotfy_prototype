@@ -20,6 +20,8 @@ import { isUnassigned, statusText, type GridVehicle, type Status } from '../mode
 import { intlLocale } from '@iotify/ui';
 import { unitText, valueText } from '../locales';
 import { isArabic, pt } from './locales';
+import { LAYERS, tileUrl, type TileLayerDef } from '../../map/leaflet';
+import { word as layerWord } from '../../map/locales';
 
 /* ================================================================ icons */
 export const IC = {
@@ -580,22 +582,55 @@ export function pinMarker(ll: L.LatLngExpression, v: PV, selected: boolean, opts
 }
 
 /* ================================================================ map box with Tracking's controls */
-const STREET = {
-  url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-};
-const LIGHT = {
-  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-  attribution: 'Tiles © Esri',
-};
-const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 /** The map view for a vehicle without a position (no pin), as the main app. */
 export const WORLD: [number, number] = [20, 0];
 export const WORLD_ZOOM = 2;
 
+/** What the Share button copies: a short text and a Google Maps link to the position. */
+export interface ShareLink {
+  text: string;
+  link: string;
+}
+/**
+ * UMAR sheet 09-12-26, #23 / #24: really copy to the clipboard. The browser's clipboard first; where it is missing or
+ * refused (an http page, a frame without permission) the old copy command through a hidden text box. True only when
+ * the text is on the clipboard.
+ */
+export async function copyText(text: string): Promise<boolean> {
+  const legacy = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    const was = document.activeElement as HTMLElement | null;
+    document.body.appendChild(ta);
+    ta.select();
+    let ok: boolean;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    was?.focus?.({ preventScroll: true });
+    return ok;
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return legacy();
+    }
+  }
+  return legacy();
+}
+export const mapsLink = (p: [number, number]) => `https://maps.google.com/?q=${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+
 export interface MapOpts {
   light?: boolean;
-  share?: boolean;
+  /** the Share button; it copies what the function gives (null: no position to share) */
+  share?: () => ShareLink | null;
   /** where "Centre on vehicle" goes (defaults to the start centre); null: nowhere (no position) */
   center?: () => [number, number] | null;
 }
@@ -623,17 +658,19 @@ export function PopupMap({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const layers = useRef<{ street: L.TileLayer; sat: L.TileLayer; onSat: boolean } | null>(null);
+  // UMAR sheet 09-12-26, #20 (and #25, Track History): the layer button opens Map View's full list of map layers
+  // (Street, Satellite, Hybrid, Humanitarian, … Google traffic) instead of switching Street ↔ Satellite only.
+  const tiles = useRef<L.LayerGroup | null>(null);
+  const [layer, setLayer] = useState(opts.light ? 'esri-street' : 'street');
+  const [layersOpen, setLayersOpen] = useState<{ left: number; top: number } | null>(null);
+  const layerBox = useRef<HTMLDivElement>(null);
+  const layerMenu = useRef<HTMLDivElement>(null);
   const toast = useToast();
   const optsRef = useRef(opts);
   optsRef.current = opts;
   useEffect(() => {
     if (!box.current) return;
     const m = L.map(box.current, { zoomControl: false }).setView(center ?? WORLD, center ? zoom : WORLD_ZOOM);
-    const base = opts.light ? LIGHT : STREET;
-    const street = L.tileLayer(base.url, { maxZoom: 19, attribution: base.attribution }).addTo(m);
-    const sat = L.tileLayer(SAT, { maxZoom: 19, attribution: 'Esri' });
-    layers.current = { street, sat, onSat: false };
     map.current = m;
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(box.current);
@@ -645,10 +682,49 @@ export function PopupMap({
       onMap?.(null);
       m.remove();
       map.current = null;
+      tiles.current = null;
     };
     // the map is made once per box
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // #20: the picked layer (with its labels overlay for the hybrid layers)
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    tiles.current?.remove();
+    const l: TileLayerDef = LAYERS.find((x) => x.id === layer) ?? LAYERS[0]!;
+    const o = { maxZoom: 19, maxNativeZoom: l.maxNativeZoom ?? 19, subdomains: l.subdomains ?? 'abc' };
+    tiles.current = L.layerGroup([
+      L.tileLayer(l.url, { ...o, attribution: l.attribution }),
+      ...(l.overlays ?? []).map((u) => L.tileLayer(u, o)),
+    ]).addTo(m);
+  }, [layer]);
+  // #20: the layer menu closes on a click outside it or Esc
+  useEffect(() => {
+    if (!layersOpen) return;
+    const down = (e: Event) => {
+      const t = e.target as Node;
+      if (!layerBox.current?.contains(t) && !layerMenu.current?.contains(t)) setLayersOpen(null);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setLayersOpen(null);
+      }
+    };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('keydown', key, true);
+    };
+  }, [layersOpen]);
+  const thumbAt = (): { c: [number, number]; z: number } => {
+    const m = map.current;
+    if (!m) return { c: center ?? WORLD, z: 12 };
+    const c = m.getCenter();
+    return { c: [c.lat, c.lng], z: Math.max(2, Math.min(13, Math.round(m.getZoom()))) };
+  };
   return (
     <div className={className} style={style}>
       <div ref={box} style={{ position: 'absolute', inset: 0 }}>
@@ -670,27 +746,75 @@ export function PopupMap({
           >
             <I d={IC.locate} />
           </button>
-          <button
-            type="button"
-            title={pt('kit.layers')}
-            onClick={() => {
-              const m = map.current;
-              const l = layers.current;
-              if (!m || !l) return;
-              l.onSat = !l.onSat;
-              if (l.onSat) {
-                m.removeLayer(l.street);
-                l.sat.addTo(m);
-              } else {
-                m.removeLayer(l.sat);
-                l.street.addTo(m);
-              }
-            }}
-          >
-            <I d={IC.layers} />
-          </button>
+          <div className="pp-lyr" ref={layerBox}>
+            <button
+              type="button"
+              title={pt('kit.layers')}
+              aria-haspopup="menu"
+              aria-expanded={!!layersOpen}
+              className={layersOpen ? 'is-on' : undefined}
+              onClick={(e) => {
+                // the menu floats over the popup (fixed, beside the button), so the small map never cuts it off
+                const r = e.currentTarget.getBoundingClientRect();
+                setLayersOpen((o) =>
+                  o ? null : { left: r.right + 8, top: Math.max(8, Math.min(r.top - 10, window.innerHeight - 340)) },
+                );
+              }}
+            >
+              <I d={IC.layers} />
+            </button>
+            {layersOpen &&
+              (() => {
+                const at = thumbAt();
+                return createPortal(
+                  <div
+                    ref={layerMenu}
+                    className="pp-lyr__menu"
+                    role="menu"
+                    aria-label={pt('kit.layers')}
+                    style={layersOpen}
+                    onMouseDown={(e) => e.stopPropagation()}
+                  >
+                    <strong className="pp-lyr__head">{pt('kit.layers')}</strong>
+                    <div className="pp-lyr__grid">
+                      {LAYERS.map((l) => (
+                        <button
+                          key={l.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={l.id === layer}
+                          className="pp-lyr__item"
+                          onClick={() => {
+                            setLayer(l.id);
+                            setLayersOpen(null);
+                          }}
+                        >
+                          <span className="pp-lyr__thumb">
+                            <img src={tileUrl(l.url, l.subdomains, at.c, Math.min(at.z, l.maxNativeZoom ?? 19))} alt="" loading="lazy" />
+                            {l.overlays?.map((u) => (
+                              <img key={u} src={tileUrl(u, undefined, at.c, at.z)} alt="" loading="lazy" />
+                            ))}
+                          </span>
+                          <span>{layerWord(l.name)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>,
+                  document.body,
+                );
+              })()}
+          </div>
           {opts.share && (
-            <button type="button" title={pt('kit.share')} onClick={() => toast(pt('kit.linkCopied'))}>
+            <button
+              type="button"
+              title={pt('kit.share')}
+              onClick={() => {
+                // #23 / #24: the toast says "copied" only after the link is really on the clipboard
+                const s = optsRef.current.share?.();
+                if (!s) return toast(pt('kit.noShare'));
+                void copyText(s.text + '\n' + s.link).then((ok) => toast(pt(ok ? 'kit.linkCopied' : 'kit.copyFailed')));
+              }}
+            >
               <I d={IC.share} size={15} />
             </button>
           )}

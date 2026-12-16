@@ -142,6 +142,9 @@ export function Ticker({
   const anim = useRef<Animation | null>(null);
   const hold = useRef({ hover: false, focus: false });
   const [copies, setCopies] = useState(1);
+  // UMAR sheet 09-12-26, #15: the chips fit in the strip, so they are shown once and stand still. Before, the strip
+  // always copied them to fill its width and scrolled, so a single alert (e.g. one Wake-up) showed again and again.
+  const [fits, setFits] = useState(false);
   const has = items.length > 0;
 
   useLayoutEffect(() => {
@@ -150,7 +153,10 @@ export function Ticker({
     if (!vp || !set) return;
     const fit = () => {
       const w = set.offsetWidth;
-      if (w) setCopies(Math.max(1, Math.ceil(vp.clientWidth / w)));
+      if (!w) return;
+      const all = w <= vp.clientWidth;
+      setFits(all);
+      setCopies(all ? 1 : Math.max(1, Math.ceil(vp.clientWidth / w)));
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -163,6 +169,7 @@ export function Ticker({
     const tr = track.current;
     const h = half.current;
     if (
+      fits ||
       !tr ||
       !h ||
       typeof tr.animate !== 'function' ||
@@ -198,7 +205,7 @@ export function Ticker({
       anim.current?.cancel();
       anim.current = null;
     };
-  }, [has]);
+  }, [has, fits]);
 
   const sync = () => {
     const a = anim.current;
@@ -269,9 +276,11 @@ export function Ticker({
           <div className="td-ticker__half" ref={half}>
             {sets(true)}
           </div>
-          <div className="td-ticker__half" aria-hidden="true">
-            {sets(false)}
-          </div>
+          {!fits && (
+            <div className="td-ticker__half" aria-hidden="true">
+              {sets(false)}
+            </div>
+          )}
         </div>
       </div>
     </div>

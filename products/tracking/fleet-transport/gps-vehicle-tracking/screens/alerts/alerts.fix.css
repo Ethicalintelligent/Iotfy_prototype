@@ -1209,3 +1209,16 @@
 
 /* List search and filter button 30px like Manage / Reports' table search (14 Dec 2026, Heeba's request). */
 .st-alerts[data-st] .td-alerts__filter > .td-alerts__filter-btn.td-alerts__filter-btn { height: 30px; min-height: 0; }
+
+/* UMAR sheet 09-12-26, #12: a geofence alert's zone type pill and zone name under the alert's line. */
+.st-alerts .td-avd__alert-head .td-avd__zone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-weight: 600;
+}
+.st-alerts .td-avd__alert-head .td-avd__zone > .td-pill {
+  font-size: 10.5px;
+  padding: 1px 8px;
+}

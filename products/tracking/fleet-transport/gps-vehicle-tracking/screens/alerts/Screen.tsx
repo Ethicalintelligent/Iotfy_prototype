@@ -7,7 +7,13 @@
 import { clearAlertsSearch, peekAlertsSearch } from '../shared/alertsSearch';
 import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
-import { useAlertConfigs, useGeofences, useOperators, useVehicleDetails } from '@iotify/data';
+import {
+  useAlertConfigs,
+  useGeofences,
+  useOperators,
+  useVehicleDetails,
+  useVehicleGeofences,
+} from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups } from '../fleet-rows';
 import { useFleetLive } from '../map/useFleetLive';
 import { statusOf as liveStatusOf } from '../map/model';
@@ -52,6 +58,7 @@ import {
   VehicleInfo,
   alertKey,
   type AlertRow,
+  type AlertZone,
   type VehicleRow,
 } from './side';
 import { localStamp, today, formatStamp } from './time';
@@ -232,6 +239,39 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
     .filter((v) => v.tracked)
     .map((v) => v.id)
     .join(',');
+  // UMAR sheet 09-12-26, #12: the zones each vehicle is associated with (Manage › Geo Association), so a
+  // geofence entry / exit alert names its zone and the zone's type (Preferred / Restricted / General).
+  const zoneLinks = useVehicleGeofences(
+    { asset_id: trackedIds ? trackedIds.split(',').map(Number) : [] },
+    { enabled: !!trackedIds },
+  );
+  const fenceZones = useMemo(() => {
+    const byId = new Map<string, AlertZone>();
+    const byName = new Map<string, AlertZone>();
+    for (const f of fences.data ?? []) {
+      const z: AlertZone = { name: f.name, type: f.zone_type ?? 'General' };
+      if (f.active !== false) byId.set(String(f.id), z);
+      byName.set(f.name, z);
+    }
+    const ofVehicle = new Map<string, AlertZone[]>();
+    for (const l of zoneLinks.data ?? []) {
+      const z = byId.get(String(l.geofence_id));
+      const id = String(l.asset_id);
+      if (z) ofVehicle.set(id, [...(ofVehicle.get(id) ?? []), z]);
+    }
+    return { byName, ofVehicle };
+  }, [fences.data, zoneLinks.data]);
+  /**
+   * #12: the zone of a geofence alert, by the Dashboard's Geofence Monitoring rule (sheet #9): one of the
+   * active zones the vehicle is associated with, the same alert always getting the same zone. A vehicle
+   * with no associated zone keeps the zone named in the alert text (its type when that zone exists).
+   */
+  const zoneOfAlert = (a: { assetId: string; ts: string; message: string | null }) => {
+    const mine = fenceZones.ofVehicle.get(a.assetId);
+    if (mine?.length) return mine[Math.floor(Date.parse(a.ts) / 60_000) % mine.length]!;
+    const name = a.message?.replace(/^(Entered|Left) /, '');
+    return (name && fenceZones.byName.get(name)) || null;
+  };
   const fenceNames = (fences.data ?? [])
     .map((f) => f.name)
     .filter(Boolean)
@@ -357,12 +397,18 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
       const v = vehicles.get(a.assetId);
       const f = 'fuel' in a ? (a as FuelDemoAlert).fuel : undefined;
       const fuelSev = f && !severity.has(`${a.assetId}|${a.type}`) ? fuelSeverity(a.type, f) : null;
+      const zone =
+        a.type === 'GEOFENCE_ENTER' || a.type === 'GEOFENCE_EXIT' ? zoneOfAlert(a) : null;
+      const message = zone
+        ? `${a.type === 'GEOFENCE_ENTER' ? 'Entered' : 'Left'} ${zone.name} (${zone.type} zone)`
+        : a.message;
       return {
         id: a.id,
         at: localStamp(new Date(a.ts)),
         type: a.type,
         label: names.get(a.type) ?? style.label,
-        description: tidyDescription(a.message) || style.about,
+        description: tidyDescription(message) || style.about,
+        zone,
         plateNo: v?.plate ?? t('page.vehicleFallback', { id: a.assetId.slice(0, 8) }),
         assetId: a.assetId,
         location: f?.at ?? null,
@@ -379,7 +425,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
     });
     return { rows, more: false };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, filter, history, vehicles, names, severity, onRule]);
+  }, [loaded, filter, history, vehicles, names, severity, onRule, fenceZones]);
 
   const q = query.trim().toLowerCase();
   const searched = q

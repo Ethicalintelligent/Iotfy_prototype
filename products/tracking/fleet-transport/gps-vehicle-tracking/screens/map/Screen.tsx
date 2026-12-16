@@ -623,7 +623,10 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
       address: loc && loc !== '—' ? loc : (coords ?? t('page.noLocation')),
       addressTitle: coords,
       ignition: attrs(picked).ignition ?? 'Not reported',
-      odometer: km != null && km > 0 ? t('unit.km', { n: fmt(Math.round(km)) }) : '—',
+      // UMAR sheet 09-12-26, #17: the vehicle's total odometer (the stored reading Grid View and Alerts show);
+      // a vehicle without one says so instead of a bare dash
+      odometer:
+        km != null && km > 0 ? t('unit.km', { n: fmt(Math.round(km)) }) : t('picked.noOdometer'),
       driver: driverOf(picked.id),
       fuel: fuelOn ? fuelTile(fuelOf(picked)) : undefined,
     };
@@ -766,6 +769,8 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
             <section className="td-card gp-mapcard">
               <LiveMap
                 markers={markers}
+                // UMAR sheet 09-12-26, #16: re-focus when the search, filters, status pill or low-fuel chip change
+                fitKey={JSON.stringify([q, status, applied, extras, lowFuel])}
                 selectedId={selected}
                 onSelect={pickFromMap}
                 onMapClick={() => setSelected(null)}

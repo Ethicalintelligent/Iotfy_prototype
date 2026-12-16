@@ -499,3 +499,12 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
 .st-dash .vs-act .td-tl__tip.is-end {transform:translateX(-100%)}
 .st-dash .vs-act .td-tl__tip.is-start {transform:none}
 .st-dash .vs-act .td-tl__tip b {width:8px;height:8px;border-radius:50%;background:var(--tone);flex:none}
+/* UMAR sheet 09-12-26, #14: the Activity Overview tooltip had the card's own background (in dark the same colour as
+   the card), so it looked see-through and its text ran over the hour labels and the bars of the row above. It is now an
+   opaque, inverted box (dark with light text in light mode, light with dark text in dark mode) with an arrow to the
+   hovered bar, drawn above every chart element. */
+.st-dash .vs-act .td-tl__tip {z-index:30;background:var(--fg);color:var(--bg);box-shadow:0 4px 14px rgba(1,29,50,.28);padding:6px 10px;line-height:1.2}
+.st-dash .vs-act .td-tl__tip::after {content:'';position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--fg)}
+.st-dash .vs-act .td-tl__tip.is-start::after {left:12px;margin-left:0}
+.st-dash .vs-act .td-tl__tip.is-end::after {left:auto;right:12px;margin-left:0}
+.st-dash .vs-act .td-tl__tip b {box-shadow:0 0 0 1.5px var(--bg)}

@@ -6,6 +6,7 @@ import {
   useOperators,
   useVehicleDetails,
   useVehicleGeofences,
+  useVehicleIo,
 } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import { vehicleType, type VehicleType } from './vehicleTypes';
@@ -100,6 +101,8 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
   const groupRows = useFleetGroups(companyId);
   const fenceRows = useGeofences({ company_id: Number(companyId) });
   const links = useVehicleGeofences();
+  // UMAR sheet 09-12-26, #18: the digital inputs set up in Manage › Vehicle › Tracking (gps.vehicle_io)
+  const io = useVehicleIo({ kind: 'Digital input' });
 
   const groups: Group[] = useMemo(
     () =>
@@ -190,6 +193,14 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
     return m;
   }, [links.data]);
 
+  /** #18: each vehicle's digital input signals (A/C, Seatbelt, Door Sensor…), for vehicles that have any set up. */
+  const inputsOf = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const r of io.data ?? [])
+      if (r.signal) m.set(String(r.asset_id), [...(m.get(String(r.asset_id)) ?? []), r.signal]);
+    return m;
+  }, [io.data]);
+
   const pending = assets.isPending || (ids.length > 0 && details.isPending);
   const error = assets.error ?? details.error ?? null;
   return {
@@ -198,6 +209,7 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
     groupsError: groupRows.error,
     fences,
     fencesOf,
+    inputsOf,
     isPending: pending,
     error,
     refetch: () => {

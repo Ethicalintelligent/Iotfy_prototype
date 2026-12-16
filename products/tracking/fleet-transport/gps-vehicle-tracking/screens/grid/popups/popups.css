@@ -658,3 +658,15 @@
 .pp-figs .is-warn {
   color: var(--stx-fg-f90507, #f90507);
 }
+/* UMAR sheet 09-12-26, #20 / #25: the popup maps' layer menu, Map View's full list of map layers with a thumbnail each,
+   opening right of the control column (Map View's layer picker look in the popup's control style) */
+.pp-lyr{position:relative}
+.pp-mctl .pp-lyr > button.is-on{box-shadow:0 0 0 1.5px #03AD86,0 0 10px rgba(3,173,134,.35)}
+.pp-lyr__menu{position:fixed;z-index:7000;width:316px;max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;font-family:inherit;padding:10px;border-radius:12px;background:var(--stx-bg-ffffff, #fff);box-shadow:0 8px 24px rgba(2,27,58,.22),0 1px 3px rgba(2,27,58,.12),inset 0 0 0 1px var(--stx-ln-dce5e1, #DCE5E1)}
+.pp-lyr__head{display:block;margin:0 0 8px;font-size:12px;font-weight:700;color:var(--stx-fg-021b3a, #021B3A)}
+.pp-lyr__grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pp-lyr__item{cursor:pointer;border:0;background:var(--stx-bg-ffffff, #fff);width:auto;height:auto;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--stx-ln-dce5e1, #DCE5E1);font-size:11px;font-weight:600;line-height:1.2;text-align:center;color:var(--stx-fg-021b3a, #021B3A)}
+.pp-lyr__item[aria-checked='true']{box-shadow:inset 0 0 0 2px #03AD86;color:var(--stx-fg-0e7f5e, #0E7F5E)}
+.pp-lyr__thumb{position:relative;display:block;height:52px;border-radius:6px;overflow:hidden;background:var(--stx-bg-f1f3f5, #F1F3F5)}
+.pp-lyr__item:hover{background:var(--stx-bg-f5f7f9, #F5F7F9)}
+.pp-lyr__thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

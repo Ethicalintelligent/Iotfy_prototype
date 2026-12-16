@@ -7,7 +7,7 @@
 import L from 'leaflet';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Indicator, type IndicatorIcon } from '../icons';
-import { ActivityTimeline, DriversCard, OdoOverview, dashAlerts, dashSpeed, vtKm } from './dash';
+import { ActivityTimeline, DriversCard, OdoOverview, dashAlerts, dashSpeed, vtDay, vtKm } from './dash';
 import { Frame, type PopupKind } from './Frame';
 import { NOT_ASSIGNED, operatorText } from '../model';
 import { sensorText, unitText, valueText } from '../locales';
@@ -61,12 +61,13 @@ function todayAlerts(v: PV) {
 }
 
 /* ================================================================ Device & Health */
-type Tone = 'ok' | 'bad' | 'warn' | 'off' | 'na';
-/** no data / not configured = Not available; engine Off = Off; door Open and GSM Weak = Warning;
+type Tone = 'ok' | 'bad' | 'warn' | 'off' | 'nc' | 'na';
+/** UMAR sheet 09-12-26, #21: not configured = Not configured (was counted as "Not available"); no data = No data; engine Off = Off; door Open and GSM Weak = Warning;
  *  seat belt Unfastened, GSM No signal, battery low, disconnected = Issue. */
 function healthTone(k: string, val: string): Tone {
   val = val || '—';
-  if (/not configured|no data|^—$/i.test(val)) return 'na';
+  if (/not configured/i.test(val)) return 'nc';
+  if (/no data|^—$/i.test(val)) return 'na';
   if (k === 'engine') return /^on/i.test(val) ? 'ok' : /^off/i.test(val) ? 'off' : 'na';
   if (k === 'door' && /^open/i.test(val)) return 'warn';
   if (k === 'gsm' && /weak/i.test(val)) return 'warn';
@@ -154,7 +155,7 @@ function DeviceHealth({ v }: { v: PV }) {
     ['Engine', IC.key, find(/ignition/), 'engine'],
   ];
   const by = Object.fromEntries(items.map((x) => [x[0], x]));
-  const cnt: Record<Tone, number> = { ok: 0, bad: 0, warn: 0, off: 0, na: 0 };
+  const cnt: Record<Tone, number> = { ok: 0, bad: 0, warn: 0, off: 0, nc: 0, na: 0 };
   items.forEach((x) => cnt[healthTone(x[3], x[2])]++);
   const info: [string, string, string][] = [
     [DEV_CHIP, pt('details.modelProtocol'), 'FMB920 · TELTONIKA_FMB'],
@@ -198,12 +199,13 @@ function DeviceHealth({ v }: { v: PV }) {
               ['bad', 'issue'],
               ['warn', 'warning'],
               ['off', 'off'],
+              ['nc', 'nc'],
               ['na', 'na'],
             ] as [Tone, string][]
           )
             .filter((k) => cnt[k[0]])
             .map((k) => (
-              <span key={k[0]} className={'dh-c dh-c--' + k[0]}>
+              <span key={k[0]} className={'dh-c dh-c--' + (k[0] === 'nc' ? 'na dh-c--nc' : k[0])}>
                 <i />
                 <b>{cnt[k[0]]}</b>
                 {pt('details.' + k[1] + ((k[0] === 'bad' || k[0] === 'warn') && cnt[k[0]] > 1 ? 's' : ''))}
@@ -221,7 +223,7 @@ function DeviceHealth({ v }: { v: PV }) {
           const [main, detail] = dhSplit(cap(x[2]));
           const label = pt('details.dh.' + x[0], { defaultValue: x[0] });
           return (
-            <div key={n} className={'dh-r dh-r--' + t} title={label + ': ' + valueText(x[2])}>
+            <div key={n} className={'dh-r dh-r--' + (t === 'nc' ? 'na dh-r--nc' : t)} title={label + ': ' + valueText(x[2])}>
               {card && colour ? (
                 <span className="ic ic--card">
                   <span style={{ color: colour, display: 'grid', placeItems: 'center' }}>
@@ -411,14 +413,19 @@ function VehInfoCard({
   /** replaces Trip summary / Operator info / Vehicle details (the Fuel Details popup's fuel sections) */
   sections?: InfoSection[];
 }) {
-  const moved = ['Running', 'Idle', 'Overspeed', 'Stopped'].includes(v.status);
   const d = useMemo(() => {
     const tr = rng(v.plate + 'trip');
-    const quiet = !moved;
-    const f0 = 6 * 60 + 40 + Math.floor(tr() * 60);
-    const l0 = 16 * 60 + Math.floor(tr() * 90);
-    const first = quiet ? null : clockS(f0, Math.floor(tr() * 60));
-    const last = quiet || v.status === 'Running' ? null : clockS(l0, Math.floor(tr() * 60));
+    // UMAR sheet 09-12-26, #19: First start and Last stop come from today's activity, the same day the Activity
+    // Timeline below draws (vtDay): the start of the first engine-on stretch (running, idle or overspeed) and the end
+    // of the last one; "—" while that last stretch is still going on. Before, both were random times unrelated to it.
+    const day = vtDay(v, 0);
+    const on = (day?.spans ?? []).filter((s) => s[2] === 'running' || s[2] === 'idle' || s[2] === 'overspeed');
+    const firstOn = on[0];
+    const lastOn = on[on.length - 1];
+    const quiet = !firstOn;
+    const first = firstOn ? clockS(firstOn[0], 0) : null;
+    const going = !!day && !!lastOn && lastOn[1] >= day.L - 1;
+    const last = lastOn && !going ? clockS(lastOn[1], 0) : null;
     const km = quiet ? 0 : (vtKm(v, 0) ?? 0);
     const mx = quiet ? 0 : 55 + Math.floor(tr() * 50);
     const a1 = quiet ? pt('details.noTripYet') : inRiyadh(PLACES[Math.floor(tr() * PLACES.length)]!);
@@ -426,7 +433,7 @@ function VehInfoCard({
       ? inRiyadh(v.location !== '—' ? v.location : PLACES[Math.floor(tr() * PLACES.length)]!)
       : '—';
     return { first, last, km, mx, a1, a2 };
-  }, [v, moved]);
+  }, [v]);
   const mk = modelOf(v);
   const firstKey = sections?.[0]?.key ?? 'trip';
   const [open, setOpen] = useState<string | null>(firstKey);

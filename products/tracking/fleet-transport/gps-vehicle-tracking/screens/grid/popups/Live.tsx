@@ -31,6 +31,7 @@ import {
   WORLD_ZOOM,
   demoBase,
   home,
+  mapsLink,
   iso,
   pad,
   pinMarker,
@@ -145,6 +146,8 @@ type DateMode = 'today' | 'yesterday' | 'last7' | 'custom';
 const STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
 /** 10 Dec 2026: the popup's overspeed limit (km/h): playback status, red speed and the Overspeed count */
 const OVERSPEED_KMH = 90;
+/** #26: the zoom playback starts at when following the vehicle (street level) */
+const FOLLOW_ZOOM = 15;
 interface HFState extends Range {
   mode: DateMode;
   op: string;
@@ -782,9 +785,41 @@ export function LivePopup({
     // timeAt follows plan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, mode, plan, v]);
+  // UMAR sheet 09-12-26, #26: during playback the map follows the vehicle. Play zooms to street level on it (or keeps a
+  // closer zoom) and every step pans to it; dragging the map stops following until Play or "Centre on vehicle".
+  const follow = useRef(true);
+  const idxNow = useRef(idx);
+  idxNow.current = idx;
   useEffect(() => {
-    hMarker.current?.setLatLng(plan.pts[idx]!);
+    if (!map) return;
+    const off = () => {
+      follow.current = false;
+    };
+    map.on('dragstart', off);
+    return () => {
+      map.off('dragstart', off);
+    };
+  }, [map]);
+  useEffect(() => {
+    if (!on || !map || mode !== 'history') return;
+    follow.current = true;
+    map.setView(plan.pts[idxNow.current]!, Math.max(map.getZoom(), FOLLOW_ZOOM), { animate: false });
+    // only when playback starts (or the day changes while playing)
+  }, [on, map, mode, plan]);
+  useEffect(() => {
+    const p = plan.pts[idx]!;
+    hMarker.current?.setLatLng(p);
+    if (on && map && mode === 'history' && follow.current)
+      map.panTo(p, { animate: true, duration: Math.min(0.4, MS_PER_EVENT / sp / 1000) });
+    // the marker and the pan follow the playback position only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, plan]);
+  /** Moving the slider while paused keeps the vehicle on screen (pans only when it would leave the view). */
+  const scrubTo = (i: number) => {
+    setIdx(i);
+    const p = plan.pts[i];
+    if (map && p && !map.getBounds().pad(-0.1).contains(p)) map.panTo(p);
+  };
   useEffect(() => {
     if (!on || mode !== 'history') return;
     const t = window.setInterval(() => {
@@ -835,7 +870,7 @@ export function LivePopup({
       <div className="pp-tl-track">
         <i className="pp-tl-fill" style={{ width: fill + '%' }} />
         <span className="pp-tl-thumb" style={{ left: fill + '%' }} />
-        <input type="range" min={0} max={last} value={idx} aria-label={pt('live.position')} onChange={(e) => setIdx(+e.target.value)} />
+        <input type="range" min={0} max={last} value={idx} aria-label={pt('live.position')} onChange={(e) => scrubTo(+e.target.value)} />
       </div>
       <span className="pp-tl-end">{timeAt(last)}</span>
       <div className="pp-tl-spd">
@@ -887,7 +922,22 @@ export function LivePopup({
       <PopupMap
         center={hist ? base : c}
         zoom={17}
-        opts={{ share: true, center: () => c }}
+        opts={{
+          // #23 / #24: Share copies a Google Maps link: Live = where the vehicle is now, Track History = the playback
+          // position, with its day and time
+          share: () => {
+            const p = hist ? plan.pts[idx] : livePos;
+            if (!p) return null;
+            const when = hist ? pt('kit.shareHistory', { t: fmtDay(new Date(day + 'T00:00')) + ' ' + timeAt(idx) }) : pt('kit.shareLive');
+            return { text: `EIT Track · ${v.plate}\n${when}`, link: mapsLink(p) };
+          },
+          // Track History: "Centre on vehicle" goes to the playback position and follows it again (#26)
+          center: () => {
+            if (!hist) return c;
+            follow.current = true;
+            return plan.pts[idx] ?? null;
+          },
+        }}
         style={{ flex: 1, minHeight: 320, borderRadius: 12 }}
         onMap={setMap}
       >
