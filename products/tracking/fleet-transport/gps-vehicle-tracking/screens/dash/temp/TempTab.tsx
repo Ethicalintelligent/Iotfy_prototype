@@ -7,13 +7,15 @@ import { StatusSummary } from './cards/StatusSummary';
 import { CoolingExpense } from './cards/CoolingExpense';
 import { AlertSummary } from './cards/AlertSummary';
 import { Activity } from './cards/Activity';
-import { HumidityTrend } from './cards/HumidityTrend';
 import { RangeSummary } from './cards/RangeSummary';
-import { TempTrend } from './cards/TempTrend';
+import { FleetHumidityTrend, FleetTempTrend } from './cards/FleetTrend';
 import { ProfileDistribution } from './cards/ProfileDistribution';
 import { TopExcursion } from './cards/TopExcursion';
+import { TopOperators } from './cards/TopOperators';
 import { RealTimeTemp, TempExcursions, TempAlerts } from './cards/RealTimeRow';
 import { useLang } from './kit';
+import { useRef } from 'react';
+import { DarkTips } from './cards/darkTips';
 
 const row = (last = false): React.CSSProperties => ({
   padding: last ? '8px 0 14px' : '8px 0 0',
@@ -24,8 +26,11 @@ const row = (last = false): React.CSSProperties => ({
 
 export function TempTab({ data, onNavigate }: { data: TempData; onNavigate?: (key: string) => void }) {
   useLang();
+  const box = useRef<HTMLDivElement>(null);
   return (
-    <div className="dtt" data-dtt="">
+    <div ref={box} className="dtt" data-dtt="">
+      {/* 15 Dec 2026 (Azeem): every tooltip on the tab in the same dark look. */}
+      <DarkTips root={box} />
       {/* Right under the tab row, the same 10px gap as the Overview tab's first card. */}
       <StatusSummary data={data} />
       {/* The Fuel tab's "Real-Time Fuel Status | Fuel Theft, Idle & Drain | Fuel Alerts" row, for
@@ -46,17 +51,22 @@ export function TempTab({ data, onNavigate }: { data: TempData; onNavigate?: (ke
       {/* 11 Dec 2026 (the developer's requests): the new Temperature Trend (one vehicle's temperature
           against its range) on the left, Activity Overview on the right. Temperature Deviation Summary removed. */}
       <div style={row()}>
-        <TempTrend data={data} />
+        {/* 15 Dec 2026 (Azeem): the fleet average per day, not one vehicle (Grid View's pop-up keeps that). */}
+        <FleetTempTrend data={data} />
         <Activity data={data} />
       </div>
       {/* Humidity Trend | Time in Range Summary in one row (11 Dec 2026, the developer's request). */}
       <div style={row()}>
-        <HumidityTrend data={data} />
+        <FleetHumidityTrend data={data} />
         <RangeSummary data={data} />
       </div>
-      <div style={row(true)}>
+      <div style={row()}>
         <ProfileDistribution data={data} />
         <TopExcursion data={data} />
+      </div>
+      {/* 15 Dec 2026 (Azeem): Top Drivers (cargo temperature), full width. */}
+      <div style={{ ...row(true), gridTemplateColumns: 'minmax(0,1fr)' }}>
+        <TopOperators data={data} />
       </div>
     </div>
   );

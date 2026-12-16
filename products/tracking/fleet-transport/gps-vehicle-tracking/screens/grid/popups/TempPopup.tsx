@@ -2,8 +2,8 @@
 // icon like fuel details in every vehicle card, when clicking bring the needed information for a single
 // vehicle"). Its own tab right after Fuel Details, built like Fuel Details: Vehicle Details' top row
 // (Vehicle Info with temperature sections | Live Location | today's temperature alerts), then widget
-// cards: Temperature Today (chart) | Today's Statistics, Humidity Today (chart) | Temperature Events
-// Today. Figures are the shared temperature demo data (screens/shared/temp.ts), the same generator as
+// cards: Temperature Events Today | Today's Statistics, then the Dashboard's Temperature cards for this
+// vehicle (TempDashCards.tsx, 15 Dec 2026). Figures are the shared temperature demo data (screens/shared/temp.ts), the same generator as
 // the Dashboard's Temperature tab; labelled demo.
 import type { ReactNode } from 'react';
 import { useLanguage } from '@iotify/ui';
@@ -11,10 +11,8 @@ import {
   ALERT_META,
   STATES,
   dewPoint,
-  fmtDur,
   fmtT,
   hhmm,
-  tempChart,
   type Run,
   type TempAlert,
   type TempEvent,
@@ -25,7 +23,7 @@ import { TopRow, ViAddr, ViRow, type InfoSection, type TopAlert } from './Detail
 import { Frame, type PopupKind } from './Frame';
 import { I, SectionHead, TintChip, type PV } from './kit';
 import { pt } from './locales';
-import { TempAlertSummary } from './TempAlertSummary';
+import { TempDashCards } from './TempDashCards';
 
 /** The design's small icons. */
 const P = {
@@ -34,7 +32,6 @@ const P = {
   box: '<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
   sensor: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>',
   chart: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',
-  stats: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M12.5 17V8"/><path d="M17 17v-6"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
 };
 
@@ -58,6 +55,8 @@ function alertDesc(a: TempAlert): string {
       return (ev.peak != null ? pt('temp.peak', { v: Math.round(ev.peak) + '%' }) + ' · ' : '') + dur;
     case 'Cooling Off':
       return pt('temp.coolFor', { d: dur });
+    case 'Condensation Risk':
+      return pt('temp.dewGap', { g: ev.peak != null ? fmtT(ev.peak) : '—' }) + ' · ' + dur;
     default:
       return pt('temp.offSince', { t: a.time });
   }
@@ -74,67 +73,10 @@ const alertRows = (v: PV): TopAlert[] =>
       time: a.time,
     }));
 
-function Pill({ bg, fg, text }: { bg: string; fg: string; text: string }) {
-  return (
-    <span
-      style={{
-        marginInlineStart: 'auto',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 6,
-        height: 24,
-        padding: '0 10px',
-        borderRadius: 999,
-        background: bg,
-        color: fg,
-        fontSize: 12.5,
-        fontWeight: 700,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      <span style={{ width: 7, height: 7, borderRadius: '50%', background: fg }} />
-      {text}
-    </span>
-  );
-}
-
-/** A label / value line of a widget card. */
-function Line({ l, v, fg }: { l: string; v: ReactNode; fg?: string }) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '8px 0',
-        borderBottom: '1px solid var(--stx-ln-f1f3f5, #F1F3F5)',
-        fontSize: 13,
-      }}
-    >
-      <span style={{ flex: 1, color: 'var(--stx-fg-4b5563, #4B5563)', fontWeight: 500 }}>{l}</span>
-      <span style={{ fontWeight: 700, color: fg ?? 'var(--stx-fg-0b1b2b, #0B1B2B)', textAlign: 'end' }}>
-        <bdi>{v}</bdi>
-      </span>
-    </div>
-  );
-}
-
-/** An SVG chart string from tempChart, stretched to its card. */
-function Chart({ svg }: { svg: string }) {
-  return (
-    <div
-      className="tdp-chart"
-      style={{ flex: 1, minHeight: 200, direction: 'ltr' }}
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
-  );
-}
-
 const stateText = (r: TempRecord) =>
   r.noData ? pt('temp.noData') : tt('common.state.' + r.state);
-const humText = (r: TempRecord) => tt('common.hum.' + r.hState);
 
-type EvKind = TempEvent['kind'] | 'hhigh' | 'hlow';
+type EvKind = TempEvent['kind'] | 'hhigh' | 'hlow' | 'caution' | 'dew';
 interface Ev extends Run {
   kind: EvKind;
   hum?: boolean;
@@ -147,6 +89,8 @@ const EV_COLOR: Record<EvKind, string> = {
   offline: STATES.off.color,
   hhigh: ALERT_META['High Humidity'].color,
   hlow: ALERT_META['Low Humidity'].color,
+  caution: '#E07B00',
+  dew: ALERT_META['Condensation Risk'].color,
 };
 
 /** Today's temperature and humidity events (excursions, cooling off, offline): newest first. */
@@ -169,7 +113,13 @@ function eventsOf(r: TempRecord): Ev[] {
       end: x.end ?? hhmm(x.e + 1),
     };
   });
-  return [...temp, ...hum].sort((a, b) => b.s - a.s);
+  // 15 Dec 2026: Caution required (more than CAUTION_MARGIN °C outside the range) and Dew risk stretches,
+  // as on the Dashboard
+  const extra: Ev[] = [
+    ...(r.caution ?? []).map((x: Run) => ({ ...x, kind: 'caution' as const, start: x.start ?? hhmm(x.s), end: x.end ?? hhmm(x.e + 1) })),
+    ...(r.dewRisk ?? []).map((x: Run) => ({ ...x, kind: 'dew' as const, start: x.start ?? hhmm(x.s), end: x.end ?? hhmm(x.e + 1) })),
+  ];
+  return [...temp, ...hum, ...extra].sort((a, b) => b.s - a.s);
 }
 
 export function TempDetailsPopup({
@@ -232,9 +182,7 @@ export function TempDetailsPopup({
     : rec.offline
       ? pt('temp.offline')
       : pt('temp.online');
-  const sensorPill = rec.noData || rec.offline ? STATES.off : STATES.ok;
   const dew = dewPoint(rec.t1, rec.humNow);
-  const s = rec.stats;
   const hr = rec.humRange;
   const tempColor = rec.t1 == null ? undefined : st.fg;
   const humColor =
@@ -304,7 +252,7 @@ export function TempDetailsPopup({
       title: pt('temp.profileSec'),
       body: (
         <>
-          <ViRow l={pt('temp.profile')} val={`${tt('common.profile.' + p.name)} · ${p.id}`} />
+          <ViRow l={pt('temp.profile')} val={`${tt('common.profile.' + p.name, { defaultValue: p.name })} · ${p.id}`} />
           <ViRow l={pt('temp.cargo')} val={p.cargo} />
           <ViRow l={pt('temp.range')} val={`${fmtT(p.min)} – ${fmtT(p.max)}`} />
           <ViRow l={pt('temp.setpoint')} val={fmtT(p.set)} />
@@ -335,137 +283,68 @@ export function TempDetailsPopup({
     },
   ];
 
-  const tChart = tempChart({
-    maxLabel: tt('common.chartMax'),
-    minLabel: tt('common.chartMin'),
-    w: 760,
-    h: 230,
-    data: rec.series,
-    data2: rec.probes > 1 ? rec.series2 : undefined,
-    from: 0,
-    to: Math.max(1, rec.last),
-    band: { min: p.min, max: p.max },
-    shade: [
-      ...rec.exc.map((x) => ({ s: x.s, e: x.e, color: x.type === 'low' ? STATES.low.color : STATES.high.color })),
-      ...rec.reeferOff.map((x) => ({ s: x.s, e: x.e, color: ALERT_META['Cooling Off'].color })),
-    ],
-    empty: pt('temp.noReading'),
-  });
-  const hChart = tempChart({
-    maxLabel: tt('common.chartMax'),
-    minLabel: tt('common.chartMin'),
-    w: 1180,
-    h: 200,
-    unit: '%',
-    color: '#0E7C86',
-    data: rec.hum,
-    from: 0,
-    to: Math.max(1, rec.last),
-    band: { min: hr.min, max: hr.max },
-    shade: eventsOf(rec)
-      .filter((x) => x.hum)
-      .map((x) => ({ s: x.s, e: x.e, color: x.kind === 'hhigh' ? '#0E7C86' : '#E3940E' })),
-    empty: pt('temp.noReading'),
-  });
   const events = eventsOf(rec);
-  const humPill = rec.hState === 'off' ? STATES.off : rec.hState === 'ok' ? STATES.ok : { tint: '#FFF4E0', fg: humColor ?? '#C27803' };
 
+  const eventsCard = (
+    <section aria-label={pt('temp.eventsTitle')} className="pp-card fd-card">
+      <SectionHead
+        icon={<I d={P.list} size={16} />}
+        tone="red"
+        title={pt('temp.eventsTitle')}
+        sub={pt('temp.eventsSub')}
+        extra={events.length ? <span className="pp-badge" style={{ marginInlineStart: 'auto' }}>{events.length}</span> : undefined}
+      />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflow: 'auto', maxHeight: 220 }}>
+        {events.length ? (
+          events.map((e, i) => (
+            <div
+              key={e.kind + e.s + ':' + i}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '8px 10px',
+                borderRadius: 10,
+                background: 'var(--stx-bg-f7f9fa, #F7F9FA)',
+                boxShadow: 'inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
+              }}
+            >
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: EV_COLOR[e.kind], flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <b style={{ display: 'block', fontSize: 13, color: EV_COLOR[e.kind] }}>{evName(e)}</b>
+                <small style={{ fontSize: 12, color: 'var(--stx-fg-6b7685, #6B7685)' }}>
+                  <bdi>
+                    {pt('temp.evLine', {
+                      s: e.start ?? '',
+                      e: e.ongoing ? pt('temp.ongoing') : (e.end ?? ''),
+                      d: durText(e.min),
+                    })}
+                  </bdi>
+                </small>
+              </span>
+              {e.peak != null && e.kind !== 'offline' && (
+                <b style={{ fontSize: 13, whiteSpace: 'nowrap' }}>
+                  <bdi>
+                    {e.kind === 'dew'
+                      ? pt('temp.dewGap', { g: fmtT(e.peak) })
+                      : pt('temp.peak', { v: e.hum ? Math.round(e.peak) + '%' : fmtT(e.peak) })}
+                  </bdi>
+                </b>
+              )}
+            </div>
+          ))
+        ) : (
+          <div style={{ color: 'var(--stx-fg-6b7685, #6B7685)', fontSize: 13, padding: '12px 0' }}>
+            {pt('temp.noEvents')}
+          </div>
+        )}
+      </div>
+    </section>
+  );
   return frame(
     <>
-      {/* 11 Dec 2026 (the developer's request): Temperature Alert Summary, as Fuel Details' Fuel Alert Summary */}
-      <div className="fd-row fd-row--two">
-        {v.tempDay && <TempAlertSummary day={v.tempDay} />}
-        <section aria-label={pt('temp.eventsTitle')} className="pp-card fd-card">
-          <SectionHead
-            icon={<I d={P.list} size={16} />}
-            tone="red"
-            title={pt('temp.eventsTitle')}
-            sub={pt('temp.eventsSub')}
-            extra={events.length ? <span className="pp-badge" style={{ marginInlineStart: 'auto' }}>{events.length}</span> : undefined}
-          />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflow: 'auto', maxHeight: 220 }}>
-            {events.length ? (
-              events.map((e, i) => (
-                <div
-                  key={e.kind + e.s + ':' + i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    background: 'var(--stx-bg-f7f9fa, #F7F9FA)',
-                    boxShadow: 'inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
-                  }}
-                >
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: EV_COLOR[e.kind], flexShrink: 0 }} />
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <b style={{ display: 'block', fontSize: 13, color: EV_COLOR[e.kind] }}>{evName(e)}</b>
-                    <small style={{ fontSize: 12, color: 'var(--stx-fg-6b7685, #6B7685)' }}>
-                      <bdi>
-                        {pt('temp.evLine', {
-                          s: e.start ?? '',
-                          e: e.ongoing ? pt('temp.ongoing') : (e.end ?? ''),
-                          d: durText(e.min),
-                        })}
-                      </bdi>
-                    </small>
-                  </span>
-                  {e.peak != null && e.kind !== 'offline' && (
-                    <b style={{ fontSize: 13, whiteSpace: 'nowrap' }}>
-                      <bdi>{pt('temp.peak', { v: e.hum ? Math.round(e.peak) + '%' : fmtT(e.peak) })}</bdi>
-                    </b>
-                  )}
-                </div>
-              ))
-            ) : (
-              <div style={{ color: 'var(--stx-fg-6b7685, #6B7685)', fontSize: 13, padding: '12px 0' }}>
-                {pt('temp.noEvents')}
-              </div>
-            )}
-          </div>
-        </section>
-      </div>
-      <div className="fd-row fd-row--wide">
-        <section aria-label={pt('temp.chartTitle')} className="pp-card fd-card">
-          <SectionHead
-            icon={<I d={P.chart} size={16} />}
-            tone="blue"
-            title={pt('temp.chartTitle')}
-            sub={pt('temp.chartSub', { p2: rec.probes > 1 ? pt('temp.probe2') : '' })}
-            extra={<Pill bg={st.tint} fg={st.fg} text={stateText(rec)} />}
-          />
-          <Chart svg={tChart} />
-        </section>
-        <section aria-label={pt('temp.statsTitle')} className="pp-card fd-card">
-          <SectionHead
-            icon={<I d={P.stats} size={16} />}
-            tone="teal"
-            title={pt('temp.statsTitle')}
-            sub={pt('temp.statsSub')}
-            extra={<Pill bg={sensorPill.tint} fg={sensorPill.fg} text={sensor} />}
-          />
-          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
-            <Line l={pt('temp.min')} v={s.min != null ? fmtT(s.min) : '—'} fg={s.min != null && s.min < p.min ? STATES.low.fg : undefined} />
-            <Line l={pt('temp.max')} v={s.max != null ? fmtT(s.max) : '—'} fg={s.max != null && s.max > p.max ? STATES.high.fg : undefined} />
-            <Line l={pt('temp.avg')} v={s.avg != null ? fmtT(s.avg) : '—'} />
-            <Line l={pt('temp.inRange')} v={s.inRangePct != null ? s.inRangePct + '%' : '—'} fg={STATES.ok.fg} />
-            <Line l={pt('temp.outOfRange')} v={s.outMin ? fmtDur(s.outMin) : '—'} fg={s.outMin ? STATES.high.fg : undefined} />
-            <Line l={pt('temp.coolingOff')} v={s.reeferOffMin ? fmtDur(s.reeferOffMin) : '—'} fg={s.reeferOffMin ? ALERT_META['Cooling Off'].color : undefined} />
-            <Line l={pt('temp.mkt')} v={s.mkt != null ? fmtT(s.mkt) : '—'} />
-          </div>
-        </section>
-      </div>
-        <section style={{ minHeight: 280 }} aria-label={pt('temp.humTitle')} className="pp-card fd-card">
-          <SectionHead
-            icon={<I d={P.drop} size={16} />}
-            tone="teal"
-            title={pt('temp.humTitle')}
-            sub={pt('temp.humSub', { min: hr.min, max: hr.max })}
-            extra={<Pill bg={humPill.tint} fg={humPill.fg} text={humText(rec)} />}
-          />
-          <Chart svg={hChart} />
-        </section>
+      {/* 15 Dec 2026 (the developer's request): the cards in the Dashboard's (priority) order, see TempDashCards */}
+      <TempDashCards v={v} events={eventsCard} />
     </>,
     sections,
   );

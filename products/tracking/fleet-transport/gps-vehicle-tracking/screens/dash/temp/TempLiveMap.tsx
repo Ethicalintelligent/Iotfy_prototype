@@ -5,7 +5,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Ic } from '../fuel/parts';
+import { CTip, Ic, type TipAt } from '../fuel/parts';
 import { tt } from './locales';
 
 function markOn(g: L.LayerGroup, plate: string | null) {
@@ -34,8 +34,11 @@ const PIN_SVG =
 export function TempLiveMap({
   pins,
   card,
+  hover,
 }: {
   pins: TempPin[];
+  /** What a pin shows while hovered (15 Dec 2026, Azeem: everything the list row shows), in the dark tooltip. */
+  hover?: (plate: string) => ReactNode;
   /** The pin card of a vehicle (close calls the given function). */
   card: (plate: string, close: () => void) => ReactNode;
 }) {
@@ -47,6 +50,7 @@ export function TempLiveMap({
   const selRef = useRef(sel);
   selRef.current = sel;
   const pick = useRef((plate: string) => setSel((o) => (o === plate ? null : plate)));
+  const [tip, setTip] = useState<{ el: HTMLElement; plate: string } | null>(null);
 
   useEffect(() => {
     if (!box.current) return;
@@ -72,13 +76,22 @@ export function TempLiveMap({
     g.clearLayers();
     pins.forEach((p) => {
       // Pins on the right side show their label on the left (the design's `lvr`).
-      const html = `<button type="button" class="lvpin${p.alert ? ' lva' : ''}" data-plate="${esc(p.plate)}" aria-label="${esc(p.aria)}"><i style="background:${p.color}"></i>${PIN_SVG}<span>${esc(p.label)}</span></button>`;
+      const html = `<button type="button" class="lvpin${p.alert ? ' lva' : ''}" data-plate="${esc(p.plate)}" aria-label="${esc(p.aria)}"><i style="background:${p.color}"></i>${PIN_SVG}${hover ? '' : `<span>${esc(p.label)}</span>`}</button>`;
+      // 15 Dec 2026 (Azeem): with the full hover card the one-line label is left out.
       L.marker(p.at, {
         icon: L.divIcon({ className: 'lvpin-host', html, iconSize: [0, 0] }),
         keyboard: false,
         riseOnHover: true,
       })
-        .on('click', () => pick.current(p.plate))
+        .on('click', () => {
+          setTip(null);
+          pick.current(p.plate);
+        })
+        .on('mouseover', (e) => {
+          const el = (e.target as L.Marker).getElement()?.querySelector<HTMLElement>('.lvpin');
+          if (el) setTip({ el, plate: p.plate });
+        })
+        .on('mouseout', () => setTip(null))
         .addTo(g);
     });
     const b = L.latLngBounds(pins.map((p) => p.at));
@@ -96,8 +109,11 @@ export function TempLiveMap({
     flip();
     markOn(g, selRef.current);
     m.on('moveend zoomend', flip);
+    const hide = () => setTip(null);
+    m.on('movestart zoomstart', hide);
     return () => {
       m.off('moveend zoomend', flip);
+      m.off('movestart zoomstart', hide);
     };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -137,6 +153,11 @@ export function TempLiveMap({
       </div>
       <span className="lvdemo">{tt('rtRow.live.demo')}</span>
       {shown && card(shown, () => setSel(null))}
+      {/* No hover card over the pin whose own card is open. */}
+      {(() => {
+        const html = hover && tip && tip.plate !== shown && tip.el.isConnected ? hover(tip.plate) : null;
+        return html && tip ? <CTip at={{ el: tip.el, html } as TipAt} /> : null;
+      })()}
     </div>
   );
 }

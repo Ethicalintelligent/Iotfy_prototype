@@ -56,6 +56,7 @@ import {
   type VehicleFuel,
 } from './fuelAlerts';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
+import { DEFAULT_TEMP_ALERTS, TEMP_ALERTS, TEMP_CATEGORY, TEMP_CODES } from './tempAlerts';
 /** The Fuel Monitoring category's title and codes (shown only to companies with Fuel Monitoring, N005). */
 const FUEL_CATEGORY = 'Fuel Monitoring';
 const FUEL_CODE_SET = new Set<string>(FUEL_CODES);
@@ -106,7 +107,15 @@ type Field = {
   /** IT-0088: lowest / highest allowed value (fuel alerts, the design's "Minimum" / "Maximum"). */
   atLeast?: number;
   atMost?: number;
+  /** Temperature Monitoring (15 Dec 2026): a temperature, may be below zero. */
+  signed?: boolean;
+  /** Temperature Monitoring: shown and checked only while another field has this value. */
+  showWhen?: { key: string; is: string };
 };
+/** Whether a field is shown with these values (showWhen). */
+const fieldShown = (f: Field, v: Record<string, string>) => !f.showWhen || v[f.showWhen.key] === f.showWhen.is;
+/** A number field that may be negative: a temperature (°C) without a lower limit of its own. */
+const signedField = (f: Field) => !!f.signed || (f.unit === '°C' && f.atLeast == null);
 interface Rule {
   fields: Field[];
   ignoreDefault?: string;
@@ -141,7 +150,9 @@ const CATEGORIES = (ALERT_DATA.k0 as unknown as { title: string; codes: string[]
       : c.title === 'Fuel Monitoring'
         ? { ...c, codes: FUEL_CODES }
         : c,
-  );
+  )
+  // Temperature Monitoring (15 Dec 2026): after Fuel Monitoring (tempAlerts.ts)
+  .flatMap((c) => (c.title === 'Fuel Monitoring' ? [c, { title: TEMP_CATEGORY, codes: TEMP_CODES }] : [c]));
 /** The original page's "Not available yet" alert (Unauthorized Operator); available since IT-0067. */
 const UNAVAILABLE = ALERT_DATA.il as unknown as {
   key: string;
@@ -171,8 +182,7 @@ const UNAUTHORIZED_OPERATOR: AlertType = {
 const _EXCL48 = new Set([
   'MOVEMENT', 'BATTERY_DRAIN',
   'MAINTENANCE_DUE', 'SCHEDULED_MAINTENANCE',
-  'TEMP_1', 'TEMP_2', 'TEMP_3', 'TEMP_4',
-  'BT_TEMP_1', 'BT_TEMP_2', 'BT_TEMP_3', 'BT_TEMP_4',
+  // (TEMP_1–4 / BT_TEMP_1–4 are back since 15 Dec 2026, in Temperature Monitoring)
   // Bug #57 (Jameel, 12 Dec 2026): Panel Alarm is not a vehicle alert; removed from Device & Security.
   'DEVICE_TAMPER',
 ]);
@@ -199,6 +209,17 @@ const FUEL_TYPES: AlertType[] = FUEL_ALERTS.map((a) => ({
   defaultSeverity: a.severity,
   fields: [],
 }));
+/** Temperature Monitoring (15 Dec 2026): the Temperature tab's alerts (tempAlerts.ts). */
+const TEMP_TYPES: AlertType[] = TEMP_ALERTS.map((a) => ({
+  code: a.code,
+  label: a.name,
+  icon: a.icon,
+  colors: a.colors,
+  desc: a.desc,
+  defaultSeverity: a.severity,
+  fields: [],
+}));
+const TEMP_RULES = Object.fromEntries(TEMP_ALERTS.map((a) => [a.code, { fields: a.fields as Field[] }]));
 const GENERATED_RULES = ALERT_DATA.MK as unknown as Record<
   string,
   Omit<Rule, 'fields'> & { fields?: Field[] }
@@ -218,6 +239,7 @@ const TYPES = [
     (t) => !_EXCL48.has(t.code) && !t.code.startsWith('FUEL_'),
   ),
   ...FUEL_TYPES,
+  ...TEMP_TYPES,
   UNAUTHORIZED_OPERATOR,
 ] as AlertType[];
 const LOOK = {
@@ -225,6 +247,7 @@ const LOOK = {
   ...Object.fromEntries(
     FUEL_ALERTS.map((a) => [a.code, { name: a.name, kind: a.kind, desc: a.desc }]),
   ),
+  ...Object.fromEntries(TEMP_ALERTS.map((a) => [a.code, { name: a.name, kind: a.kind, desc: a.desc }])),
   [UNAVAILABLE.key]: { name: UNAVAILABLE.name, kind: 'Persisting state' },
   // 12 Dec 2026 (the developer's request): No Transmission fires on the status change.
   DEVICE_OFFLINE: {
@@ -242,11 +265,13 @@ const LOOK = {
 const COLORS = {
   ...(ALERT_DATA.SK as unknown as Record<string, string[]>),
   ...Object.fromEntries(FUEL_ALERTS.map((a) => [a.code, [...a.colors]])),
+  ...Object.fromEntries(TEMP_ALERTS.map((a) => [a.code, [...a.colors]])),
   [UNAVAILABLE.key]: UNAVAILABLE.colors,
 } as Record<string, string[]>;
 const RULES = {
   ...GENERATED_RULES,
   ...FUEL_RULES,
+  ...TEMP_RULES,
   [UNAVAILABLE.key]: {
     fields: [
       {
@@ -354,6 +379,8 @@ function ruleOf(t: AlertType): Rule {
     'SOS', 'PANIC',
     'POWER_CUT', 'ANTI_THEFT', 'LOW_BATTERY',
     'DEVICE_OFFLINE',
+    // Temperature Monitoring: the alarm delay / durations replace Seconds to Ignore
+    ...TEMP_ALERTS.map((a) => a.code),
   ]);
   if (NO_IGNORE.has(t.code)) return { ...r, fields, noInterval, noIgnore: true };
   return { ...r, fields, noInterval };
@@ -702,16 +729,16 @@ function problems(t: AlertType, v: Values) {
   const e: Record<string, string> = {};
   const r = ruleOf(t);
   for (const f of r.fields) {
-    if (f.kind === 'info' || f.kind === 'tog') continue;
+    if (f.kind === 'info' || f.kind === 'tog' || !fieldShown(f, v.fields)) continue;
     const k = fieldKey(f, v.fields);
     const s = (v.fields[k] ?? '').trim();
     if ((f.kind === 'num' || f.kind === 'dur') && f.required !== false && f.required) {
-      if (s === '' || !Number.isFinite(Number(s)) || Number(s) < 0)
+      if (s === '' || !Number.isFinite(Number(s)) || (!signedField(f) && Number(s) < 0))
         e[f.key] = ta('errors.numberZero');
     } else if (f.required && f.kind === 'multi' && !s) e[f.key] = ta('errors.selectOne');
     else if (f.required && !s) e[f.key] = ta('errors.required');
     // IT-0067: an optional number (Identification Timeout) may be empty, but not text.
-    else if ((f.kind === 'num' || f.kind === 'dur') && s && !(Number(s) >= 0))
+    else if ((f.kind === 'num' || f.kind === 'dur') && s && !(signedField(f) ? Number.isFinite(Number(s)) : Number(s) >= 0))
       e[f.key] = ta('errors.numberZero');
     // IT-0088: the fuel design's limits (its messages "Minimum 0.1", "Maximum 300").
     if (!e[f.key] && s !== '' && Number.isFinite(Number(s))) {
@@ -756,6 +783,15 @@ export function defaultFuelAlertRows(companyId: string, assetNo: number, fuel: V
     assetNo,
     DEFAULT_FUEL_ALERTS.map((code) => ({ code, fields: fuelSuggestion(code, fuel) ?? {} })),
   );
+}
+
+/**
+ * Temperature Monitoring (15 Dec 2026, the developer's request): created with a new vehicle that
+ * has a temperature sensor: High / Low Temperature (from its cargo profile), Reefer Off and
+ * Temperature Sensor Offline, with the form's starting values.
+ */
+export function defaultTempAlertRows(companyId: string, assetNo: number) {
+  return alertConfigRows(companyId, assetNo, DEFAULT_TEMP_ALERTS.map((code) => ({ code })));
 }
 
 /**
@@ -1301,7 +1337,7 @@ function FieldInput({
       <>
         <input
           type="number"
-          min={0}
+          min={signedField(f) ? undefined : 0}
           step="any"
           value={v}
           placeholder={f.placeholder ? catText(f.placeholder) : ta('form.value')}
@@ -1731,7 +1767,7 @@ function Settings({
           )}
         </div>
       )}
-      {r.fields.map((f) => (
+      {r.fields.filter((f) => fieldShown(f, v.fields)).map((f) => (
         <FieldInput
           key={f.key}
           f={f}
@@ -2308,7 +2344,7 @@ function AlertForm({
         ),
       ],
       ...(l.desc ? ([[ta('review.description'), l.desc]] as [string, ReactNode][]) : []),
-      ...r.fields.map((f): [string, ReactNode] => [
+      ...r.fields.filter((f) => fieldShown(f, x.fields)).map((f): [string, ReactNode] => [
         show(f.label),
         f.kind === 'info'
           ? catText(f.def ?? '')

@@ -5,3 +5,13 @@
 [data-dtt] .rsum-opt:hover {
   background: var(--stx-bg-f2f4f6, #F2F4F6) !important;
 }
+/* Band rows and the back button (15 Dec 2026 rebuild). */
+[data-dtt] .rsum-row:not(:disabled):hover {
+  background: var(--stx-bg-f2f4f6, #F2F4F6) !important;
+}
+[data-dtt] .rsum-back:hover {
+  background: var(--stx-bg-f7f8fa, #F7F8FA) !important;
+}
+[dir='rtl'] [data-dtt] .rsum-arrow {
+  transform: scaleX(-1);
+}

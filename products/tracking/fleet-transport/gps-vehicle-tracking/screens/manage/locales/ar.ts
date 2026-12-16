@@ -726,6 +726,8 @@ export const ar: Translation<typeof en> = {
     geoconfig: 'إعداد السياج الجغرافي',
     geoassoc: 'ربط السياج الجغرافي',
     alertconfig: 'إعداد التنبيهات',
+    cargo: 'ملف الحمولة',
+    tempsetup: 'إعداد الحرارة',
     imported: {
       vehicle: 'تم استيراد مركبة واحدة.',
       vehicles: 'عدد المركبات المستوردة: {{n}}.',

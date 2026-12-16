@@ -25,3 +25,8 @@
 [data-dtt] .dtt-lvt tr.on td{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB)}
 [data-dtt] .dtt-lvt tr.on td:first-child{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 1px 0 0 var(--stx-ln-92dbcb, #92DBCB)}
 [data-dtt] .dtt-lvt tr.on td:last-child{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB),inset -1px 0 0 var(--stx-ln-92dbcb, #92DBCB)}
+/* Temperature Excursions (14 Dec 2026, the developer's request): donut and tiles at the top, the
+   Caution required box (more than 5 °C outside the range) in the space under them. */
+[data-dtt] .dtt-rt .pz{flex:0 0 auto;padding-top:4px}
+/* Same look as the tiles above (.lzt), with an amber outline. */
+[data-dtt] .dtt-rt .lzt.dtt-caution{margin-top:auto;box-shadow:inset 0 0 0 1px #E07B00}

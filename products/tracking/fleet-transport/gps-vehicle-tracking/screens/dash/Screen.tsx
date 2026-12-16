@@ -60,6 +60,7 @@ import { dt, vehicleTypeText } from './locales';
 import { locDate } from './fuel/locales';
 import './dash.css';
 import './dash.fix.css';
+import { useTempSetupSync } from '../shared/tempSetup';
 import '../shared/header-26.css';
 
 registerIcons(PAGE_ICONS);
@@ -329,6 +330,8 @@ function useLive(vehicles: Vehicle[], companyId: string, assetGroup: string | nu
 
 export default function DashboardScreen({ companyId, assetGroup, onNavigate }: ScreenContext) {
   const fleet = useFleet(companyId, assetGroup);
+  // Temperature tab: the company's cargo profiles, vehicle setup and rules from Manage
+  useTempSetupSync(companyId);
   return (
     <SmartTrackPage scope="st-dash" scroll>
       {fleet.isPending ? (
@@ -1035,6 +1038,8 @@ function Dashboard({
           { label: dt('ticker.coolingOff'), value: temp.today['Cooling Off'], tone: 'purple', icon: 'TempCoolOff' },
           { label: dt('ticker.highHum'), value: temp.today['High Humidity'], tone: 'teal', icon: 'HumHigh' },
           { label: dt('ticker.lowHum'), value: temp.today['Low Humidity'], tone: 'amber', icon: 'HumLow' },
+          // 15 Dec 2026 (the developer's request): today's dew-risk alerts
+          { label: dt('ticker.dewRisk'), value: temp.today['Condensation Risk'], tone: 'orange', icon: 'DewRisk' },
           { label: dt('ticker.tempOffline'), value: temp.today['Temp Sensor Offline'], tone: 'gray', icon: 'TempOffline' },
         ])}
         onPick={() => onNavigate?.('alerts')}

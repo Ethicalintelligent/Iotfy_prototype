@@ -1,30 +1,32 @@
-// Temperature tab › Time in Range Summary (design: "Temp Range Summary Card"): how many vehicles
-// with a temperature sensor spent which share of the period inside their range, as six bars, with
-// total / average / lowest / highest and a period picker. Demo data.
+// Temperature tab › Time in Range Summary. Rebuilt 15 Dec 2026 from the management's drawing (the old
+// card's Avg / Lowest / Highest tiles and its bars did not relate to each other): a column bar chart, one
+// column per fixed time-in-range band (95–100, 90–95, 80–90, 50–80, < 50 % of the period in range, plus
+// "No readings"), its height = the share of the vehicles with a sensor, labelled with the % and the vehicle
+// count. The worst band below 90 % that has vehicles is marked. A click on a column lists its vehicles. Demo data.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TempData } from '../data';
 import { CARD, Ic, useLang } from '../kit';
 import { register, tt } from '../locales';
+import { AxisFrame } from './chartHover';
 import { rangeSummary } from '../locales/rangeSummary';
 import './RangeSummary.css';
 
 register('rangeSummary', rangeSummary);
 
-const TRUCK =
-  '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>';
 const THERMO = '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>';
-const DOWN = '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>';
-const UP = '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>';
-const RANGES = ['< 80', '80 - 85', '85 - 90', '90 - 95', '95 - 98', '98 - 100'];
-const LOWS = [-Infinity, 80, 85, 90, 95, 98];
-const FILLS = [
-  'linear-gradient(180deg,#0E7F5E 0%,#0A5C4A 100%)',
-  'linear-gradient(180deg,#14A564 0%,#0E7F5E 100%)',
-  'linear-gradient(180deg,#5FC28D 0%,#14A564 100%)',
-  'linear-gradient(180deg,#9EDDBB 0%,#5FC28D 100%)',
-  'linear-gradient(180deg,#C6EBD8 0%,#9EDDBB 100%)',
-  'linear-gradient(180deg,#E7F8EF 0%,#C6EBD8 100%)',
-].reverse();
+const WARN = '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>';
+
+/** Fixed bands, best first (top of the bar). `lo` inclusive; 95–100 includes 100. */
+const BANDS = [
+  { key: 'b95', lo: 95, hi: 101, label: '95–100', color: '#0E7F5E' },
+  { key: 'b90', lo: 90, hi: 95, label: '90–95', color: '#5FC28D' },
+  { key: 'b80', lo: 80, hi: 90, label: '80–90', color: '#F5A70A' },
+  { key: 'b50', lo: 50, hi: 80, label: '50–80', color: '#F97316' },
+  { key: 'b0', lo: -1, hi: 50, label: '< 50', color: '#E5191C' },
+] as const;
+const NONE = { key: 'none', label: '', color: '#C4CBD4' } as const;
+type BandKey = (typeof BANDS)[number]['key'] | 'none';
+
 type Period = 'today' | 'yesterday' | 'last7' | 'last30';
 const PERIODS: Period[] = ['today', 'yesterday', 'last7', 'last30'];
 const DAYS: Record<Period, number[]> = {
@@ -34,13 +36,23 @@ const DAYS: Record<Period, number[]> = {
   last30: Array.from({ length: 30 }, (_, i) => i + 1),
 };
 const r1 = (n: number) => Math.round(n * 10) / 10;
-const inBand = (p: number, i: number) => p >= (LOWS[i] ?? -Infinity) && (i === RANGES.length - 1 || p < (LOWS[i + 1] ?? Infinity));
+const bandOf = (p: number | null): BandKey => (p == null ? 'none' : (BANDS.find((b) => p >= b.lo && p < b.hi)?.key ?? 'b0'));
+const isoNum = (s: string) => String.fromCharCode(0x2066) + s + String.fromCharCode(0x2069);
+
+interface Veh {
+  id: string;
+  plate: string;
+  name: string;
+  pct: number | null;
+  band: BandKey;
+}
 
 export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: string) => void }) {
   useLang();
   const [period, setPeriod] = useState<Period>('yesterday');
   const [open, setOpen] = useState(false);
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useState<BandKey | null>(null);
+  const [pick, setPick] = useState<BandKey | null>(null);
   const ddRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -56,36 +68,62 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
       window.removeEventListener('keydown', key);
     };
   }, [open]);
+  useEffect(() => setPick(null), [period]);
 
   // Per vehicle with a sensor: time in range % for the period (average of the days with readings).
-  const pd = useMemo(() => {
+  const vehicles: Veh[] = useMemo(() => {
     const temp = data.temp;
-    const fleet = temp.inputs.filter((v) => temp.get(v.id, 0).hasSensor);
-    const vehicles = fleet.map((v) => {
-      const pcts: number[] = [];
-      for (const d of DAYS[period]) {
-        const r = temp.get(v.id, d);
-        const p = r.hasSensor ? r.stats.inRangePct : null;
-        if (p != null) pcts.push(p);
-      }
-      return { plate: v.plate, pct: pcts.length ? r1(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null };
-    });
-    return { total: fleet.length, vehicles };
-  }, [data.temp, period]);
+    return temp.inputs
+      .filter((v) => temp.get(v.id, 0).hasSensor)
+      .map((v) => {
+        const pcts: number[] = [];
+        for (const d of DAYS[period]) {
+          const r = temp.get(v.id, d);
+          const p = r.hasSensor ? r.stats.inRangePct : null;
+          if (p != null) pcts.push(p);
+        }
+        const pct = pcts.length ? r1(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
+        const f = data.byId.get(v.id);
+        return { id: v.id, plate: v.plate, name: f?.name || f?.vtype || '', pct, band: bandOf(pct) };
+      });
+  }, [data, period]);
 
-  const withData = pd.vehicles.filter((v): v is { plate: string; pct: number } => v.pct != null);
-  const counts = RANGES.map((_, i) => withData.filter((v) => inBand(v.pct, i)).length);
-  const avg = withData.length ? r1(withData.reduce((a, v) => a + v.pct, 0) / withData.length) : 0;
-  const lo = withData.length ? Math.min(...withData.map((v) => v.pct)) : 0;
-  const hi = withData.length ? Math.max(...withData.map((v) => v.pct)) : 0;
-  const max = Math.max(1, ...counts);
-  const stats = [
-    { icon: TRUCK, value: pd.total, unit: '', label: tt('rangeSummary.total') },
-    { icon: THERMO, value: avg, unit: '%', label: tt('rangeSummary.avg') },
-    { icon: DOWN, value: lo, unit: '%', label: tt('rangeSummary.lowest') },
-    { icon: UP, value: hi, unit: '%', label: tt('rangeSummary.highest') },
-  ];
+  const total = vehicles.length;
+  const rows = [...BANDS, NONE].map((b) => {
+    const list = vehicles.filter((v) => v.band === b.key).sort((a, c) => (a.pct ?? -1) - (c.pct ?? -1));
+    return { ...b, n: list.length, share: total ? Math.round((list.length / total) * 100) : 0, list };
+  });
+  // the share labels must add up to 100: give the rounding difference to the biggest piece
+  const diff = 100 - rows.reduce((a, r) => a + r.share, 0);
+  if (total && diff) {
+    const big = rows.reduce((a, r) => (r.n > a.n ? r : a), rows[0]!);
+    big.share += diff;
+  }
+  const worst = [...rows].reverse().find((r) => r.key !== 'none' && r.n > 0 && (r.key === 'b0' || r.key === 'b50' || r.key === 'b80'));
+  const bandName = (k: BandKey) => (k === 'none' ? tt('rangeSummary.noReadings') : tt('rangeSummary.band', { b: isoNum((rows.find((r) => r.key === k)?.label ?? '') + '%') }));
+  const vehTxt = (n: number) => tt(n === 1 ? 'rangeSummary.vehOne' : 'rangeSummary.vehMany', { n });
+  const shown = rows.filter((r) => r.key !== 'none' || r.n > 0);
+  const picked = pick ? rows.find((r) => r.key === pick) : null;
   const pLabel = (p: Period) => tt('common.period.' + p);
+  // y-axis follows the tallest bar: the smallest nice top (4 equal steps) that holds it
+  const top = Math.max(0, ...shown.map((r) => r.share));
+  const yMax = [8, 12, 16, 20, 40, 60, 80, 100].find((m) => m >= top) ?? 100;
+  const ticks = [4, 3, 2, 1, 0].map((k) => (yMax / 4) * k);
+  const hPct = (share: number) => (share / yMax) * 100;
+  // detail tiles: the same vehicles as the bars
+  const withR = vehicles.filter((v) => v.pct != null);
+  const mean = withR.length ? r1(withR.reduce((a, v) => a + (v.pct as number), 0) / withR.length) : null;
+  const lowest = withR.reduce<Veh | null>((a, v) => (a == null || (v.pct as number) < (a.pct as number) ? v : a), null);
+  const colorOf = (p: number | null) => (p == null ? '#94A0AF' : BANDS.find((b) => b.key === bandOf(p))!.color);
+  const below = rows.filter((r) => r.key === 'b50' || r.key === 'b0').reduce((a, r) => a + r.n, 0);
+  const noneN = rows.find((r) => r.key === 'none')?.n ?? 0;
+  const kpis: { key: string; label: string; value: string; note?: string; fg: string; tip: string }[] = [
+    { key: 'veh', label: tt('rangeSummary.kpi.vehicles'), value: String(total), fg: '#0B1B2B', tip: tt('rangeSummary.tip.vehicles') },
+    { key: 'mean', label: tt('rangeSummary.kpi.mean'), value: mean == null ? '—' : mean + '%', fg: colorOf(mean), tip: tt('rangeSummary.tip.mean') },
+    { key: 'low', label: tt('rangeSummary.kpi.lowest'), value: lowest ? lowest.pct + '%' : '—', fg: colorOf(lowest?.pct ?? null), tip: tt('rangeSummary.tip.lowest') },
+    { key: 'below', label: tt('rangeSummary.kpi.below'), value: String(below), fg: below ? '#E5191C' : '#0B1B2B', tip: tt('rangeSummary.tip.below') },
+    { key: 'none', label: tt('rangeSummary.kpi.none'), value: String(noneN), fg: noneN ? '#5B6572' : '#0B1B2B', tip: tt('rangeSummary.tip.none') },
+  ];
 
   return (
     <div data-screen-label="Temp Range Summary Card" style={{ ...CARD, height: 428, flexShrink: 0 }}>
@@ -212,125 +250,185 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
         </div>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '12px 16px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 8, flexShrink: 0 }}>
-          {stats.map((s) => (
-            <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <span
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  background: '#E7F8EF',
-                  color: '#0E7F5E',
-                  display: 'grid',
-                  placeItems: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Ic d={s.icon} s={16} />
-              </span>
-              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                <span style={{ whiteSpace: 'nowrap' }} dir="ltr">
-                  <span style={{ fontSize: 15, lineHeight: '19px', fontWeight: 700, color: '#0B1B2B' }}>{s.value}</span>
-                  {s.unit && <span style={{ fontSize: 10, fontWeight: 600, color: '#0B1B2B', marginLeft: 3 }}>{s.unit}</span>}
-                </span>
-                <span
-                  title={s.label}
-                  style={{ fontSize: 10, lineHeight: '13px', fontWeight: 400, color: '#748093', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                >
-                  {s.label}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div dir="ltr" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-          <span style={{ fontSize: 11, fontWeight: 600, color: '#0E7F5E' }}>{tt('rangeSummary.lowest')}</span>
-          <span style={{ fontSize: 11, fontWeight: 600, color: '#0E7F5E' }}>{tt('rangeSummary.highest')}</span>
-        </div>
-
-        <div
-          dir="ltr"
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(6,minmax(0,1fr))',
-            gap: 6,
-            alignItems: 'end',
-            boxShadow: 'inset 0 -2px 0 #E7F8EF',
-          }}
-        >
-          {counts.map((n, i) => {
-            const range = RANGES[i] ?? '';
-            const plates = withData.filter((v) => inBand(v.pct, i)).map((v) => v.plate);
-            const title =
-              tt(n === 1 ? 'rangeSummary.tipOne' : 'rangeSummary.tipMany', { range, n }) +
-              (n ? ' (' + plates.join(', ') + ')' : '');
-            return (
+      <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '12px 16px 14px', display: 'flex' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {/* Detail tiles, all from the same vehicles as the bars (the Humidity Graph's tile look). */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 8, flexShrink: 0 }}>
+            {kpis.map((k) => (
               <div
-                key={range}
-                title={title}
-                onMouseEnter={() => setHover(i)}
-                onMouseLeave={() => setHover(null)}
+                key={k.key}
+                title={k.tip}
                 style={{
-                  height: '100%',
+                  height: 52,
+                  boxSizing: 'border-box',
+                  padding: '7px 10px',
+                  borderRadius: 10,
+                  background: '#F7F8FA',
+                  boxShadow: 'inset 0 0 0 1px #EEF0F2',
                   display: 'flex',
                   flexDirection: 'column',
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  gap: 3,
-                  cursor: 'default',
+                  justifyContent: 'space-between',
+                  minWidth: 0,
                 }}
               >
-                <span style={{ fontSize: 12, lineHeight: '16px', fontWeight: 700, color: '#0B1B2B' }}>{n}</span>
-                <span style={{ color: '#0E7F5E', display: 'grid', placeItems: 'center' }}>
-                  <Ic d={TRUCK} s={15} />
+                <span style={{ fontSize: 10, fontWeight: 600, color: '#4B5563', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.label}</span>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: 5, minWidth: 0, whiteSpace: 'nowrap' }}>
+                  <span dir="ltr" style={{ fontSize: 16, lineHeight: '18px', fontWeight: 700, color: k.fg }}>{k.value}</span>
+                  {k.note && <bdi style={{ fontSize: 10, fontWeight: 600, color: '#748093', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.note}</bdi>}
                 </span>
-                <div
+              </div>
+            ))}
+          </div>
+          {!picked ? (
+            <div style={{ flex: 1, minHeight: 0, borderRadius: 10, boxShadow: 'inset 0 0 0 1px #E9ECEF', padding: '8px 10px 4px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexShrink: 0 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#0B1B2B' }}>{tt('rangeSummary.rowsTitle')}</span>
+                <span style={{ marginInlineStart: 'auto', fontSize: 10, color: '#94A0AF' }}>{tt('rangeSummary.barNote', { n: total })}</span>
+              </div>
+              {/* Bar chart: one column per band, height = share of the vehicles (0–100 %). */}
+              {/* 15 Dec 2026 (Azeem): axis titles: x = time at the allowed temperature (the bands), y = share of the vehicles. */}
+              <AxisFrame x={tt('common.axis.inRangeBand')} y={tt('common.axis.vehiclesShare')}>
+                <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '34px minmax(0,1fr)', gridTemplateRows: 'minmax(0,1fr) 34px' }}>
+                  <div style={{ paddingTop: 34, minHeight: 0 }}>
+                    <div style={{ position: 'relative', height: '100%' }}>
+                      {ticks.map((t) => (
+                        <span key={t} dir="ltr" style={{ position: 'absolute', insetInlineEnd: 6, top: `${100 - hPct(t)}%`, transform: 'translateY(-50%)', fontSize: 9.5, fontWeight: 600, color: '#94A0AF' }}>
+                          {t}%
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ paddingTop: 34, minHeight: 0 }}>
+                    <div style={{ position: 'relative', height: '100%' }}>
+                      {ticks.map((t) => (
+                        <span key={t} style={{ position: 'absolute', left: 0, right: 0, top: `${100 - hPct(t)}%`, borderTop: t === 0 ? '1px solid #D5DAE0' : '1px dashed #E9ECEF' }} />
+                      ))}
+                      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', gap: 10, padding: '0 8px' }}>
+                        {shown.map((r) => {
+                          const on = hover === r.key;
+                          return (
+                            <button
+                              key={r.key}
+                              type="button"
+                              disabled={!r.n}
+                              title={`${bandName(r.key)} · ${vehTxt(r.n)} · ${r.share}%`}
+                              onClick={() => setPick(r.key)}
+                              onMouseEnter={() => setHover(r.key)}
+                              onMouseLeave={() => setHover(null)}
+                              style={{ flex: '1 1 0', maxWidth: 58, height: '100%', position: 'relative', border: 'none', background: 'none', padding: 0, cursor: r.n ? 'pointer' : 'default', fontFamily: 'inherit' }}
+                            >
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  bottom: 0,
+                                  left: 0,
+                                  right: 0,
+                                  height: `${hPct(r.share)}%`,
+                                  minHeight: r.n ? 4 : 0,
+                                  borderRadius: '7px 7px 2px 2px',
+                                  background: `linear-gradient(180deg, ${r.color} 0%, ${r.color}C0 100%)`,
+                                  boxShadow: on ? `0 0 0 2px #fff, 0 0 0 3.5px ${r.color}` : 'none',
+                                  transition: 'height .3s',
+                                }}
+                              />
+                              <span style={{ position: 'absolute', left: -14, right: -14, bottom: `calc(${hPct(r.share)}% + 4px)`, display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.2 }}>
+                                <b dir="ltr" style={{ fontSize: 13, fontWeight: 800, color: r.n ? r.color : '#94A0AF' }}>{r.share}%</b>
+                                <span style={{ fontSize: 9.5, color: '#748093', whiteSpace: 'nowrap' }}>{vehTxt(r.n)}</span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <div />
+                  <div style={{ display: 'flex', justifyContent: 'space-around', gap: 10, padding: '0 8px' }}>
+                    {shown.map((r) => {
+                      const bad = worst?.key === r.key;
+                      return (
+                        <span key={r.key} title={bad ? tt('rangeSummary.attention') : undefined} style={{ flex: '1 1 0', maxWidth: 58, paddingTop: 6, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, textAlign: 'center' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10.5, fontWeight: 700, whiteSpace: 'nowrap', color: bad ? r.color : '#0B1B2B' }}>
+                            <span style={{ width: 8, height: 8, borderRadius: 2, background: r.color, flexShrink: 0 }} />
+                            {r.key === 'none' ? tt('rangeSummary.noReadings') : isoNum(r.label + '%')}
+                          </span>
+                          {bad && (
+                            <span style={{ color: r.color, display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 9, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              <Ic d={WARN} s={10} />
+                              {tt('rangeSummary.attention')}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              </AxisFrame>
+            </div>
+          ) : (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="rsum-back"
+                  onClick={() => setPick(null)}
+                  aria-label={tt('rangeSummary.back')}
+                  title={tt('rangeSummary.back')}
                   style={{
-                    position: 'relative',
-                    width: '100%',
-                    height: `calc(${Math.round(Math.sqrt(n / max) * 100)}% * 0.78 + 14px)`,
-                    borderRadius: '6px 6px 0 0',
-                    background: FILLS[i],
-                    boxShadow: hover === i ? '0 0 0 2px #fff, 0 0 0 3.5px #14A564' : 'none',
-                    transition: 'height .35s ease, box-shadow .15s',
+                    width: 26,
+                    height: 26,
+                    border: 'none',
+                    borderRadius: 8,
+                    background: '#fff',
+                    boxShadow: 'inset 0 0 0 1px #E3E6EA',
+                    display: 'grid',
+                    placeItems: 'center',
+                    cursor: 'pointer',
+                    color: '#0B1B2B',
                   }}
                 >
-                  <span
+                  <Ic d='<path d="m15 18-6-6 6-6"/>' s={14} style={{ transform: document.documentElement.dir === 'rtl' ? 'scaleX(-1)' : undefined }} />
+                </button>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: picked.color, flexShrink: 0 }} />
+                <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {bandName(picked.key)} · {vehTxt(picked.n)} · <bdi dir="ltr">{picked.share}%</bdi>
+                </span>
+              </div>
+              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                {picked.list.map((v) => (
+                  <div
+                    key={v.id}
                     style={{
-                      position: 'absolute',
-                      left: '50%',
-                      bottom: -6,
-                      width: 10,
-                      height: 10,
-                      marginLeft: -5,
-                      borderRadius: '50%',
-                      background: '#fff',
-                      boxShadow: 'inset 0 0 0 1.5px #0E7F5E',
+                      flexShrink: 0,
+                      height: 42,
+                      borderRadius: 10,
+                      background: '#F7F8FA',
+                      boxShadow: 'inset 0 0 0 1px #EEF0F2',
+                      padding: '0 12px',
                       display: 'grid',
-                      placeItems: 'center',
+                      gridTemplateColumns: 'minmax(0,1fr) 110px 52px',
+                      alignItems: 'center',
+                      gap: 10,
                     }}
                   >
-                    <span style={{ width: 3, height: 3, borderRadius: '50%', background: '#0E7F5E' }} />
-                  </span>
-                </div>
+                    <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                      <b style={{ fontSize: 12 }}>
+                        <bdi>{v.plate}</bdi>
+                      </b>
+                      <span style={{ fontSize: 10, color: '#748093', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.name}</span>
+                    </span>
+                    <span style={{ height: 6, borderRadius: 99, background: '#E9ECEF', overflow: 'hidden' }} dir="ltr">
+                      <span style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(100, v.pct ?? 0))}%`, background: picked.color, borderRadius: 99 }} />
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: v.pct == null ? '#94A0AF' : picked.color, textAlign: 'end' }} dir="ltr">
+                      {v.pct == null ? '—' : v.pct + '%'}
+                    </span>
+                  </div>
+                ))}
               </div>
-            );
-          })}
+              <span style={{ fontSize: 10, color: '#94A0AF', flexShrink: 0 }}>{tt('rangeSummary.listNote')}</span>
+            </>
+          )}
         </div>
-
-        <div dir="ltr" style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: 6, flexShrink: 0, marginTop: 2 }}>
-          {RANGES.map((r) => (
-            <span key={r} style={{ textAlign: 'center', fontSize: 10, fontWeight: 400, color: '#0B1B2B', whiteSpace: 'nowrap' }}>
-              {r}
-            </span>
-          ))}
-        </div>
-        <span style={{ textAlign: 'center', fontSize: 11, fontWeight: 500, color: '#0B1B2B', flexShrink: 0 }}>{tt('rangeSummary.axis')}</span>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@
 // Where Neon knows a vehicle's type, model, operator, IMEI or SIM, that real value is shown
 // instead of the generator's invented one.
 import { FUEL_CODES, fuelOfDay, runFuelReport } from './fuelDemo';
+import { TEMP_CODES, runTempReport } from './tempDemo';
 import { ZONE } from './dates';
 
 export interface ReportVehicle {
@@ -25,6 +26,10 @@ export interface ReportVehicle {
   deviceMake?: string | null;
   deviceModel?: string | null;
   purchaseDate?: string | null;
+  /** A tracker is fitted (no tracker = yet to transmit; Temperature reports). */
+  hasTracker?: boolean;
+  /** The vehicle's own fuel price per litre (Temperature reports' reefer cost). */
+  ownRate?: number | null;
 }
 
 export interface ReportUser {
@@ -115,7 +120,6 @@ const DAILY = new Set([
   'VEHICLE_OPERATOR',
   'VEHICLE_ALERT_MAIL',
   'VEHICLE_UTILIZATION',
-  'VEHICLE_TEMPERATURE',
 ]);
 
 function vehicleRows(
@@ -494,28 +498,6 @@ function vehicleRows(
         });
         break;
       }
-      case 'VEHICLE_TEMPERATURE':
-        for (let s = 1; s <= 2; s++) {
-          const min = round1(-20 + r() * 6);
-          const max = round1(min + 2 + r() * 8);
-          rows.push({
-            ...base,
-            vehicleType: type,
-            day: dayOf(day),
-            sensor: s === 1 ? 'Chamber front' : 'Chamber rear',
-            minTemp: min,
-            avgTemp: round1((min + max) / 2),
-            maxTemp: max,
-            low: -20,
-            high: -12,
-            outOfRangeSeconds: max > -12 ? Math.floor(r() * 3600) : 0,
-            begin: iso(at(6)),
-            end: iso(at(19)),
-            beginLocation: pick(r, PLACES),
-            endLocation: pick(r, PLACES),
-          });
-        }
-        break;
     }
   }
   return rows;
@@ -636,7 +618,9 @@ export function runVehicleReport(
   from: number,
   to: number,
   params: Record<string, string>,
+  all: ReportVehicle[] = vehicles,
 ): DemoRow[] {
+  if (TEMP_CODES.has(code)) return runTempReport(code, vehicles, from, to, all);
   if (FUEL_CODES.has(code)) return runFuelReport(code, vehicles, from, to);
   return DAILY.has(code)
     ? vehicles.flatMap((v) => vehicleRows(code, v, from, to, params))

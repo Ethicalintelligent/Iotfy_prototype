@@ -2,7 +2,7 @@
 export const activity = {
   en: {
     title: 'Temperature Activity Overview',
-    sub: 'Cargo temperature state through the day · Demo data',
+    sub: 'Hour by hour: was each cargo at the right temperature?',
     selectVehicle: 'Select vehicle',
     selectDate: 'Select date',
     allVehicles: 'All vehicles',
@@ -14,9 +14,9 @@ export const activity = {
     vehicle: 'Vehicle',
     st: {
       ok: 'In range',
-      high: 'Above range',
-      low: 'Below range',
-      reefer: 'Cooling off',
+      high: 'High range',
+      low: 'Low range',
+      reefer: 'Reefer off',
       off: 'Sensor offline',
     },
     dh: '{{h}}h {{m}}m',
@@ -25,10 +25,13 @@ export const activity = {
     lowest: 'Lowest {{t}}',
     peak: 'Peak {{t}}',
     range: '{{a}} to {{b}}',
+    subOne: 'Hour by hour over the last 7 days: was the cargo at the right temperature?',
+    day: 'Day',
+    inRangePct: '{{p}}% in range',
   },
   ar: {
     title: 'نظرة عامة على نشاط الحرارة',
-    sub: 'حالة حرارة الحمولة على مدار اليوم · بيانات تجريبية',
+    sub: 'ساعة بساعة: هل كانت كل حمولة بالحرارة الصحيحة؟',
     selectVehicle: 'اختر المركبة',
     selectDate: 'اختر التاريخ',
     allVehicles: 'كل المركبات',
@@ -40,9 +43,9 @@ export const activity = {
     vehicle: 'المركبة',
     st: {
       ok: 'ضمن النطاق',
-      high: 'أعلى من النطاق',
-      low: 'أقل من النطاق',
-      reefer: 'التبريد متوقف',
+      high: 'نطاق مرتفع',
+      low: 'نطاق منخفض',
+      reefer: 'المبرّد متوقف',
       off: 'المستشعر غير متصل',
     },
     dh: '{{h}}س {{m}}د',
@@ -51,5 +54,8 @@ export const activity = {
     lowest: 'الأدنى {{t}}',
     peak: 'الذروة {{t}}',
     range: 'من {{a}} إلى {{b}}',
+    subOne: 'ساعة بساعة خلال آخر 7 أيام: هل كانت الحمولة بالحرارة الصحيحة؟',
+    day: 'اليوم',
+    inRangePct: '{{p}}% ضمن النطاق',
   },
 };
