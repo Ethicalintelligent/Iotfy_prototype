@@ -73,6 +73,7 @@ export const en = {
     pick: 'Pick one of the choices.',
   },
   grid: {
+    export: 'Export',
     exportCsv: 'Export CSV',
     print: 'Print',
     reportTools: 'Report tools',

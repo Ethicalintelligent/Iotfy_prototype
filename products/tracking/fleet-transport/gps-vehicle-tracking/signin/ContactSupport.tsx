@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useAuth } from '@iotify/auth';
 import './contact-support.css';
+import { EIT_SUPPORT } from '../screens/shared/eitSupport';
 
 /** Registered users' sign-in inquiry categories (14 Dec 2026, Heeba's list). */
 const LOGIN_CATEGORIES = [
@@ -42,15 +43,9 @@ const GUEST_CATEGORIES = [
 type UserType = 'registered' | 'guest';
 /** 15 Dec 2026, Heeba: Call · Email · Live Chat tabs at the top; Email is the request form. */
 type Channel = 'call' | 'email' | 'chat';
-/** EIT's support line for people who are not signed in yet (16 Dec 2026, Heeba: a fixed EIT number in
- *  the app; demo values, labelled demo on screen). Signed-in users see their company's own number
- *  from Support Tickets › Settings. Change it here. */
-const EIT_SUPPORT = {
-  phone: '+966 11 000 0000',
-  hours: 'Sun–Thu, 8:00 AM – 6:00 PM (Riyadh time)',
-  /** Where Email requests go (demo address, labelled demo on screen). */
-  email: 'support@eit-smarttrack.demo',
-};
+// EIT's support line and email for people who are not signed in yet (16 Dec 2026, Heeba; demo values,
+// labelled demo on screen) now live in screens/shared/eitSupport.ts, shared with Support Centre ›
+// Email Support. Signed-in users' Call Support shows their company's number from Support Tickets › Settings.
 
 /** 16 Dec 2026, Heeba: what one request or chat carries about the person. A guest is never linked to
  *  an account; a registered user is linked only when actually signed in (a typed email is not proof). */

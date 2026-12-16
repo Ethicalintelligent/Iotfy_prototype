@@ -377,8 +377,8 @@ export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext &
         style={{
           height: '100%',
           boxSizing: 'border-box',
-          // IT-0053: 10px from the 26px header controls (7px above the header row's edge) to the cards
-          padding: '3px 8px 8px',
+          // IT-0053: 8px from the 26px header controls (7px above the header row's edge) to the cards
+          padding: '2px 8px 8px',
           display: 'flex',
           gap: 8,
           overflow: 'hidden',

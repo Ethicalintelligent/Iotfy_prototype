@@ -8,6 +8,9 @@
 //  • Formatting is kept as light markdown in the stored text (**bold**, _italic_, "- ", "1. ", "> ",
 //    [text](url)) and shown formatted in the timeline (no HTML is stored or injected).
 //  • The prototype has no mail server: the saved row is the sent email. Nothing is generated.
+//  • Reply (16 Dec 2026, Heeba): each email received from EIT Support has a Reply button; it fills the
+//    Subject with "Re: <subject>", shows "Replying to …" above the box (× cancels) and puts the cursor in
+//    the message. The reply is saved like any email (no link column; the subject ties it together).
 //  • Support sessions (view-only, platform rule): can read the timeline, cannot send.
 // A failed save shows Neon's exact text and keeps the draft.
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -91,6 +94,7 @@ const I = {
   ul: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   ol: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5h1v4M4 9h2M4 14h2l-2 3h2"/>',
   quote: '<path d="M7 7h4v4c0 3-2 5-4 5M14 7h4v4c0 3-2 5-4 5"/>',
+  reply: '<path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
   inbox:
     '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"/>',
   open: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
@@ -212,6 +216,21 @@ export function EmailSupport({
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  /** The received email being answered (Reply), or null for a new email. */
+  const [replyTo, setReplyTo] = useState<Mail | null>(null);
+  const startReply = (m: Mail) => {
+    const subj = (m.subject ?? '').trim();
+    setReplyTo(m);
+    setSubject((/^re:/i.test(subj) ? subj : `Re: ${subj}`).slice(0, MAX_SUBJECT));
+    setNote(null);
+    bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => area.current?.focus());
+  };
+  const cancelReply = () => {
+    setReplyTo(null);
+    setSubject('');
+  };
 
   const sent = useMemo(() => [...(q.data ?? [])].sort((a, b) => time(b) - time(a)), [q.data]);
 
@@ -304,6 +323,7 @@ export function EmailSupport({
       setSubject('');
       setBody('');
       setFiles([]);
+      setReplyTo(null);
       setNote({ text: tx('mail.sentOk') });
       void q.refetch();
     } catch (err) {
@@ -350,7 +370,7 @@ export function EmailSupport({
           </button>
         </div>
 
-        <div className="tr-drawer__body ef">
+        <div className="tr-drawer__body ef" ref={bodyRef}>
           <section className="tr-sec">
             <div className="tr-sec__head">
               <Ico d={I.mail} size={16} />
@@ -360,6 +380,23 @@ export function EmailSupport({
               <div className="ef-compose">
                 {/* 15 Dec 2026, Heeba: the profile initials sit inside the message box, on the "To" row. */}
                 <div className="ef-box">
+                  {replyTo && (
+                    <div className="em-replying" role="status">
+                      <Ico d={I.reply} size={13} />
+                      <span className="em-replying__text" dir="auto">
+                        {tx('mail.replyingTo')} <b>{replyTo.subject}</b> ·{' '}
+                        {stamp(replyTo.created_at)}
+                      </span>
+                      <button
+                        type="button"
+                        title={tx('mail.cancelReply')}
+                        aria-label={tx('mail.cancelReply')}
+                        onClick={cancelReply}
+                      >
+                        <Ico d={I.x} size={11} />
+                      </button>
+                    </div>
+                  )}
                   <div className="ef-to">
                     <span className="ef-av" aria-hidden="true">
                       {initials(me)}
@@ -579,6 +616,19 @@ export function EmailSupport({
                             </li>
                           ))}
                         </ul>
+                      )}
+                      {incoming && canSend && (
+                        <footer className="em-card__foot">
+                          <button
+                            type="button"
+                            className={`em-reply${replyTo?.id === m.id ? ' is-on' : ''}`}
+                            title={tx('mail.replyTitle')}
+                            onClick={() => startReply(m)}
+                          >
+                            <Ico d={I.reply} size={13} />
+                            {tx('mail.reply')}
+                          </button>
+                        </footer>
                       )}
                     </article>
                   </li>

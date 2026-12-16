@@ -820,7 +820,16 @@ export function ReportPopup({
           <>
             {head}
             {out.body}
-            <DataGrid key={out.type + iso(out.from) + iso(out.to) + out.v.plate} title={rName(out.type)} cols={out.grid.cols} rows={out.grid.rows} />
+            <DataGrid
+              key={out.type + iso(out.from) + iso(out.to) + out.v.plate}
+              title={rName(out.type)}
+              cols={out.grid.cols}
+              rows={out.grid.rows}
+              exportTitle={`${rName(out.type)} · ${out.v.plate} (${fmtLong(out.from)}${iso(out.from) === iso(out.to) ? '' : ` – ${fmtLong(out.to)}`})`}
+              exportFile={`${out.type}-${out.v.plate}-${iso(out.from)}-to-${iso(out.to)}`
+                .toLowerCase()
+                .replace(/[^\p{L}\p{N}]+/gu, '-')}
+            />
           </>
         )}
       </div>

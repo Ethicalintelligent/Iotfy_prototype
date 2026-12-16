@@ -451,6 +451,8 @@ export const en = {
     searchDays: 'Search any column…',
     freeze: 'Freeze columns',
     columns: 'Columns',
+    xlsx: 'Download Excel (.xlsx)',
+    xlsxDone: '{{title}} · Excel downloaded ({{n}} rows, demo)',
     csv: 'Download CSV',
     csvDone: '{{title}} · CSV downloaded ({{n}} rows, demo)',
     groupedBy: 'Grouped by',

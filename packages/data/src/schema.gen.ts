@@ -1968,6 +1968,7 @@ export interface TicketSettingsRow {
   auto_close_days?: number;
   support_phone?: string | null;
   support_hours?: string | null;
+  support_email_response?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -2001,6 +2002,8 @@ export interface TicketsRow {
   visit_at?: string | null;
   visit_technician?: string | null;
   visit_note?: string | null;
+  /** Invented demo ticket, shown with a Demo tag (core 044). */
+  demo?: boolean;
 }
 
 export interface TrackedAssetRow {
@@ -2602,8 +2605,8 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   ticket_events: { columns: ['id', 'ticket_id', 'kind', 'author', 'body', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   ticket_notification_reads: { columns: ['user_id', 'seen_at', 'created_at', 'updated_at'], pk: ['user_id'], schema: 'gps' },
   ticket_reads: { columns: ['user_id', 'ticket_id', 'seen_at', 'created_at', 'updated_at'], pk: ['user_id', 'ticket_id'], schema: 'gps' },
-  ticket_settings: { columns: ['company_id', 'sla_critical_h', 'sla_high_h', 'sla_medium_h', 'sla_low_h', 'escalation_enabled', 'escalate_to', 'auto_close_days', 'support_phone', 'support_hours', 'created_at', 'updated_at'], pk: ['company_id'], schema: 'gps' },
-  tickets: { columns: ['id', 'company_id', 'asset_id', 'subject', 'category', 'priority', 'status', 'assignee', 'reporter', 'description', 'created_at', 'updated_at', 'reporter_id', 'source', 'alert_type', 'alert_at', 'alert_location', 'resolution', 'resolved_at', 'closed_at', 'reopen_count', 'escalation_level', 'escalated_at', 'sla_started_at', 'sla_paused_at', 'visit_at', 'visit_technician', 'visit_note'], pk: ['id'], schema: 'gps' },
+  ticket_settings: { columns: ['company_id', 'sla_critical_h', 'sla_high_h', 'sla_medium_h', 'sla_low_h', 'escalation_enabled', 'escalate_to', 'auto_close_days', 'support_phone', 'support_hours', 'support_email_response', 'created_at', 'updated_at'], pk: ['company_id'], schema: 'gps' },
+  tickets: { columns: ['id', 'company_id', 'asset_id', 'subject', 'category', 'priority', 'status', 'assignee', 'reporter', 'description', 'created_at', 'updated_at', 'reporter_id', 'source', 'alert_type', 'alert_at', 'alert_location', 'resolution', 'resolved_at', 'closed_at', 'reopen_count', 'escalation_level', 'escalated_at', 'sla_started_at', 'sla_paused_at', 'visit_at', 'visit_technician', 'visit_note', 'demo'], pk: ['id'], schema: 'gps' },
   tracked_asset: { columns: ['id', 'public_id', 'created_at', 'company_id', 'asset_type', 'code', 'name', 'branch_id', 'group_id', 'icon_url', 'image_url', 'reference_key', 'tags', 'remark', 'asset_info', 'watch_mode', 'rest_days', 'status', 'created_by', 'updated_by', 'updated_at', 'asset_type_id', 'site_id', 'carried_by', 'legacy_id'], pk: ['id'], auto: true },
   user_profiles: { columns: ['user_id', 'first_name', 'last_name', 'user_name', 'mobile', 'postal_code', 'address_line1', 'address_line2', 'city', 'state', 'country', 'active', 'suspended', 'created_at', 'updated_at', 'photo'], pk: ['user_id'], schema: 'gps' },
   user_settings: { columns: ['user_id', 'theme_mode', 'theme_color', 'landing_page', 'map_type', 'currency', 'time_zone', 'distance_unit', 'speed_unit', 'temperature_unit', 'language', 'created_at', 'updated_at'], pk: ['user_id'], schema: 'gps' },

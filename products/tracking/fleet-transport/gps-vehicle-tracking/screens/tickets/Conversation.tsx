@@ -529,9 +529,17 @@ export function Info({
                 key={s}
                 className={`tr-hstep ${state}`}
                 aria-current={i === at ? 'step' : undefined}
+                // 16 Dec 2026, Heeba: a step the ticket never went through reads as skipped, not as still to come
+                title={state === 'is-skip' ? tx('info.skipped') : undefined}
               >
                 <span className="tr-hstep__dot">
-                  {state === 'is-done' ? <RIcon name="check" size={11} stroke={3} /> : i + 1}
+                  {state === 'is-done' ? (
+                    <RIcon name="check" size={11} stroke={3} />
+                  ) : state === 'is-skip' ? (
+                    <span aria-label={tx('info.skipped')}>–</span>
+                  ) : (
+                    i + 1
+                  )}
                 </span>
                 <span className="tr-hstep__lbl">
                   {i === 2 && at === 2 ? sentence(t.status) : sentence(s)}

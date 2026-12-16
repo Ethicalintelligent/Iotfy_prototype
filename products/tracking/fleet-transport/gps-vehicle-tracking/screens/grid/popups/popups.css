@@ -658,3 +658,7 @@
 .pp-figs .is-warn {
   color: var(--stx-fg-f90507, #f90507);
 }
+
+/* Map outlines visible (16 Dec 2026, Heeba): every popup map gets its 1px #CDD3D9 line drawn OVER the tiles
+   (the inset shadow on .pp-map itself sat under the tile layer, so it was not seen). */
+.pp-map::after{content:"";position:absolute;inset:0;z-index:899;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--stx-ln-cdd3d9, #CDD3D9);pointer-events:none}

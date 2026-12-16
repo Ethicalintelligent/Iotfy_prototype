@@ -3,8 +3,8 @@
 //  • One design for every user: the user chats with the EIT Support Team in their own conversation
 //    (company_id + user_id).
 //  • Sessions (16 Dec 2026, Heeba): every opening of Live Chat is a new session (its own session_id);
-//    the chat shows only this session. The History button lists every session (newest first; messages
-//    from before sessions existed are "Earlier messages") and shows each one again, read-only.
+//    the chat shows only this session. Every session stays saved in Neon (for the support team and
+//    disputes); users have no Chat history view (removed 16 Dec 2026, Heeba's manager: not needed).
 //  • Automatic replies (16 Dec 2026, Heeba): after each message the EIT Support Assistant answers: a
 //    suggested question with its help text, anything else with an acknowledgement. They are saved as
 //    support messages without an agent (author_id empty) and labelled "Automatic reply". A greeting opens
@@ -26,8 +26,6 @@ const POLL_MS = 5000;
 const MAX_LEN = 2000;
 /** The automatic reply comes after a short "typing" pause. */
 const AUTO_REPLY_MS = 1200;
-/** Messages saved before sessions existed (no session_id). */
-const EARLIER = '__earlier__';
 
 type Msg = SupportChatMessagesRow;
 const time = (m: Msg) => Date.parse(m.created_at ?? '') || 0;
@@ -60,9 +58,6 @@ const I = {
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/><path d="M8 9h8M8 13h5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
-  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
-  back: '<path d="m15 18-6-6 6-6"/>',
-  chev: '<path d="m9 18 6-6-6-6"/>',
 };
 
 /** Suggested questions (keys in locales live.q.*; their automatic answers in live.a.*). */
@@ -74,13 +69,6 @@ const SUGGESTIONS = [
   'ticket',
   'password',
 ] as const;
-
-interface Session {
-  key: string;
-  msgs: Msg[];
-  start: string;
-  end: string;
-}
 
 export function LiveChat({
   companyId,
@@ -104,8 +92,6 @@ export function LiveChat({
   const save = useSaveBatch();
 
   const [sessionId] = useState(() => newId(companyId, 'S'));
-  // 'chat' = this session; 'history' = the list of sessions; else the key of a past session
-  const [view, setView] = useState<string>('chat');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
@@ -119,23 +105,7 @@ export function LiveChat({
 
   const all = useMemo(() => [...(q.data ?? [])].sort((a, b) => time(a) - time(b)), [q.data]);
   const thread = useMemo(() => all.filter((m) => m.session_id === sessionId), [all, sessionId]);
-  const sessions = useMemo(() => {
-    const by = new Map<string, Msg[]>();
-    for (const m of all) {
-      const k = m.session_id || EARLIER;
-      by.set(k, [...(by.get(k) ?? []), m]);
-    }
-    return [...by.entries()]
-      .map(([key, msgs]): Session => ({
-        key,
-        msgs,
-        start: msgs[0]!.created_at ?? '',
-        end: msgs[msgs.length - 1]!.created_at ?? '',
-      }))
-      .sort((a, b) => Date.parse(b.end) - Date.parse(a.end));
-  }, [all]);
-  const past = view !== 'chat' && view !== 'history' ? sessions.find((s) => s.key === view) : null;
-  const shown = view === 'chat' ? thread : (past?.msgs ?? []);
+  const shown = thread;
 
   // Support's replies are read when the window shows them (not in a view-only session).
   const unreadIds = shown
@@ -160,19 +130,15 @@ export function LiveChat({
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = listRef.current;
-    if (el) el.scrollTop = view === 'history' ? 0 : el.scrollHeight;
-  }, [shown.length, typing, view]);
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [shown.length, typing]);
 
-  // Esc: back from a past session or the history, else close
-  const viewRef = useRef(view);
-  viewRef.current = view;
+  // Esc closes the chat
   useEffect(() => {
     const key = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
-      const v = viewRef.current;
-      if (v === 'chat') onClose();
-      else setView(v === 'history' ? 'chat' : 'history');
+      onClose();
     };
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
@@ -292,18 +258,6 @@ export function LiveChat({
         </Fragment>
       );
     });
-  const sessionTitle = (s: Session) => {
-    if (s.key === sessionId) return tx('live.current');
-    if (s.key === EARLIER) return tx('live.earlier');
-    return dayAndTime(s.start)[0];
-  };
-  const sessionWhen = (s: Session) => {
-    const [d1, t1] = dayAndTime(s.start);
-    const [d2, t2] = dayAndTime(s.end);
-    return d1 === d2 ? `${t1} – ${t2}` : `${d1}, ${t1} – ${d2}, ${t2}`;
-  };
-  const preview = (s: Session) => (s.msgs.find((m) => !m.from_support) ?? s.msgs[0])?.body ?? '';
-
   return (
     <Portal>
       {/* 15 Dec 2026, Heeba: the Create Support Ticket drawer's frame (glass panel, header, white section card). */}
@@ -324,16 +278,6 @@ export function LiveChat({
           </div>
           <button
             type="button"
-            className={`tr-x lc-histbtn${view !== 'chat' ? ' is-on' : ''}`}
-            title={tx('live.history')}
-            aria-label={tx('live.history')}
-            aria-pressed={view !== 'chat'}
-            onClick={() => setView((v) => (v === 'chat' ? 'history' : 'chat'))}
-          >
-            <Ico d={I.history} size={15} />
-          </button>
-          <button
-            type="button"
             className="tr-x"
             title={tx('common.close')}
             aria-label={tx('common.close')}
@@ -349,100 +293,42 @@ export function LiveChat({
                 {q.error.message}
               </div>
             )}
-            {view !== 'chat' && (
-              <div className="lc-histhead">
-                <button
-                  type="button"
-                  className="lc-histback"
-                  onClick={() => setView(view === 'history' ? 'chat' : 'history')}
-                >
-                  <Ico d={I.back} size={14} />
-                  {view === 'history' ? tx('live.backToChat') : tx('live.allSessions')}
-                </button>
-                <b>
-                  {view === 'history'
-                    ? tx('live.history')
-                    : past
-                      ? `${sessionTitle(past)} · ${sessionWhen(past)}`
-                      : ''}
-                </b>
-              </div>
-            )}
             <div className="lc-msgs" ref={listRef}>
               {q.isLoading && <div className="lc-empty">{tx('live.loading')}</div>}
-              {view === 'history' ? (
-                !q.isLoading && !sessions.length ? (
-                  <div className="lc-empty">{tx('live.noSessions')}</div>
-                ) : (
-                  <ul className="lc-sessions">
-                    {sessions.map((s) => (
-                      <li key={s.key}>
-                        <button
-                          type="button"
-                          className="lc-session"
-                          onClick={() => setView(s.key === sessionId ? 'chat' : s.key)}
-                        >
-                          <span className="lc-session__ico">
-                            <Ico d={I.chat} size={14} />
-                          </span>
-                          <span className="lc-session__main">
-                            <span className="lc-session__top">
-                              <b>{sessionTitle(s)}</b>
-                              <small>{sessionWhen(s)}</small>
-                            </span>
-                            <span className="lc-session__preview" dir="auto">
-                              {preview(s)}
-                            </span>
-                          </span>
-                          <span className="lc-session__count">
-                            {tx('live.nMessages', { n: s.msgs.length })}
-                          </span>
-                          <Ico d={I.chev} size={14} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )
-              ) : view === 'chat' ? (
-                <>
-                  {/* greeting of a new session: shown, not saved */}
-                  {!q.isLoading && (
-                    <div className="lc-msg">
-                      <div className="lc-msg__who">
-                        {tx('live.assistant')} <span className="lc-auto">{tx('live.auto')}</span>
-                      </div>
-                      <div className="lc-bubble">
-                        <span className="lc-bubble__text">
-                          {tx('live.greeting', { name: me.split(' ')[0] })}
-                        </span>
-                      </div>
+              <>
+                {/* greeting of a new session: shown, not saved */}
+                {!q.isLoading && (
+                  <div className="lc-msg">
+                    <div className="lc-msg__who">
+                      {tx('live.assistant')} <span className="lc-auto">{tx('live.auto')}</span>
                     </div>
-                  )}
-                  {messages(thread)}
-                  {typing && (
-                    <div className="lc-msg lc-typing" aria-live="polite">
-                      <div className="lc-bubble">
-                        <span className="lc-dots" aria-label={tx('live.typing')}>
-                          <i />
-                          <i />
-                          <i />
-                        </span>
-                      </div>
+                    <div className="lc-bubble">
+                      <span className="lc-bubble__text">
+                        {tx('live.greeting', { name: me.split(' ')[0] })}
+                      </span>
                     </div>
-                  )}
-                </>
-              ) : (
-                messages(shown)
-              )}
+                  </div>
+                )}
+                {messages(thread)}
+                {typing && (
+                  <div className="lc-msg lc-typing" aria-live="polite">
+                    <div className="lc-bubble">
+                      <span className="lc-dots" aria-label={tx('live.typing')}>
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </>
             </div>
             {error && (
               <div className="lc-err" role="alert">
                 {error}
               </div>
             )}
-            {view !== 'chat' ? (
-              view !== 'history' && <div className="lc-ro">{tx('live.pastSession')}</div>
-            ) : (
+            {
               <>
                 {canSend && (
                   // 15 Dec 2026, Heeba: suggested questions, as in other apps' chats; a click sends it.
@@ -489,7 +375,7 @@ export function LiveChat({
                   <div className="lc-ro">{tx('live.readOnly')}</div>
                 )}
               </>
-            )}
+            }
           </section>
         </div>
       </section>

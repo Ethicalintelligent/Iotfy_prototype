@@ -8,6 +8,7 @@ import { Icon, stTheme } from '../../smart-track/kit';
 import { localStamp } from '../../shared/time';
 import { CheckRow, PopSearch, SEARCH_FROM, SearchBox, matches, usePop } from '../ui';
 import { DataGrid } from './DataGrid';
+import { exportExcel } from '../../manage/grid/export';
 import {
   EMPTY_LAYOUT,
   applyView,
@@ -34,10 +35,8 @@ function useWide() {
   return wide;
 }
 
-const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const today = () => new Date().toISOString().slice(0, 10);
 
 function exportCsv(name: string, cols: Column[], rows: Row[]) {
   const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
@@ -48,7 +47,7 @@ function exportCsv(name: string, cols: Column[], rows: Row[]) {
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${slug(name)}-${today()}.csv`;
+  a.download = `${name}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -58,7 +57,8 @@ function printTable(name: string, cols: Column[], rows: Row[]) {
   if (!w) return;
   // Arabic: the printout reads right to left (English unchanged).
   const ar = activeLanguage() === 'ar';
-  w.document.write(`<!doctype html><html${ar ? ' lang="ar" dir="rtl"' : ''}><head><meta charset="utf-8"><title>${esc(name)}</title>
+  w.document
+    .write(`<!doctype html><html${ar ? ' lang="ar" dir="rtl"' : ''}><head><meta charset="utf-8"><title>${esc(name)}</title>
     <style>body{font:600 12px 'Instrument Sans',system-ui,sans-serif;margin:24px;color:#011D32}h1{font-size:16px;font-weight:700;margin:0 0 4px}p{color:#748093;margin:0 0 16px}
     table{border-collapse:collapse;width:100%}th,td{border:1px solid #E9ECEF;padding:6px 8px;text-align:left}th{background:#E9F7F0;font-weight:700}${ar ? "body{font-family:'Instrument Sans','Noto Sans Arabic',system-ui,sans-serif}th,td{text-align:right}" : ''}</style></head>
     <body><h1>${esc(name)}</h1><p>${esc(rt('grid.printed', { n: rows.length, at: localStamp() }))}</p>
@@ -71,6 +71,10 @@ function printTable(name: string, cols: Column[], rows: Row[]) {
 
 export function ManageGrid({
   picker,
+  range,
+  exportTitle,
+  exportFile,
+  exportSheet,
   title,
   rows,
   columns,
@@ -85,6 +89,14 @@ export function ManageGrid({
   children,
 }: {
   picker: ReactNode;
+  /** The report's period, shown on the right side of the header (16 Dec 2026). */
+  range?: ReactNode;
+  /** Title written in the exported file (report name and period). */
+  exportTitle: string;
+  /** Download name without extension (report name and period dates). */
+  exportFile: string;
+  /** Excel sheet tab name (the report name; tabs hold 31 characters). */
+  exportSheet: string;
   title: ReactNode;
   rows: Row[];
   columns: Column[];
@@ -123,51 +135,43 @@ export function ManageGrid({
   // 9 Dec 2026 (Heeba): the table tools (Freeze, Columns, Export, Print) sit in the report's title
   // row after the search; the header keeps the report picker and the filter.
   const tools = (
-      <>
-        <FreezeMenu columns={shownCols} frozen={frozen} onChange={(f) => update({ frozen: f })} />
-        <ColumnsMenu
-          columns={all}
-          hidden={hidden}
-          onChange={(h) =>
-            update({
-              hidden: h,
-              frozen: frozen.filter((k) => !h.includes(k)),
-              groupBy: groupBy.filter((k) => !h.includes(k)),
-              filters: Object.fromEntries(Object.entries(filters).filter(([k]) => !h.includes(k))),
-            })
-          }
-          onResetOrder={order?.length ? () => update({ order: undefined }) : undefined}
-        />
-        <button
-          type="button"
-          className="td-manage__icon"
-          title={t('grid.exportCsv')}
-          aria-label={t('grid.exportCsv')}
-          aria-busy={false}
-          disabled={!canExport}
-          onClick={() => exportCsv(plural, visible, shownRows)}
-        >
-          <Icon name="Download" size={17} />
-        </button>
-        <button
-          type="button"
-          className="td-manage__icon"
-          title={t('grid.print')}
-          aria-label={t('grid.print')}
-          aria-busy={false}
-          disabled={!canExport}
-          onClick={() => printTable(plural, visible, shownRows)}
-        >
-          <Icon name="Printer" size={17} />
-        </button>
-      </>
+    <>
+      <FreezeMenu columns={shownCols} frozen={frozen} onChange={(f) => update({ frozen: f })} />
+      <ColumnsMenu
+        columns={all}
+        hidden={hidden}
+        onChange={(h) =>
+          update({
+            hidden: h,
+            frozen: frozen.filter((k) => !h.includes(k)),
+            groupBy: groupBy.filter((k) => !h.includes(k)),
+            filters: Object.fromEntries(Object.entries(filters).filter(([k]) => !h.includes(k))),
+          })
+        }
+        onResetOrder={order?.length ? () => update({ order: undefined }) : undefined}
+      />
+      {/* 16 Dec 2026: Export offers Excel (.xlsx) beside CSV, both with the rows and columns shown
+            (period, filters, search, column filters, sort and hidden columns applied) */}
+      <ExportMenu
+        disabled={!canExport}
+        onExcel={() => exportExcel(exportTitle, visible, shownRows, exportFile, exportSheet)}
+        onCsv={() => exportCsv(exportFile, visible, shownRows)}
+      />
+      <button
+        type="button"
+        className="td-manage__icon"
+        title={t('grid.print')}
+        aria-label={t('grid.print')}
+        aria-busy={false}
+        disabled={!canExport}
+        onClick={() => printTable(plural, visible, shownRows)}
+      >
+        <Icon name="Printer" size={17} />
+      </button>
+    </>
   );
 
-  const bar = (
-      <div className="td-manage__bar">
-        {picker}
-      </div>
-  );
+  const bar = <div className="td-manage__bar">{picker}</div>;
 
   return (
     <div className="td-manage">
@@ -177,6 +181,17 @@ export function ManageGrid({
               recorded HeaderSlot exception), wrapped in the page's scope and frame classes so its
               styles apply unchanged. The hidden stub keeps the grid's "module look" selectors
               (`.td-manage:has(> .td-manage__bar > .td-manage__module)`) matching. */}
+          {range && (
+            <HeaderSlot side="right">
+              <section
+                className="st-reports gp-rpt-head gp-rpt-head--range"
+                data-st=""
+                data-theme={stTheme()}
+              >
+                {range}
+              </section>
+            </HeaderSlot>
+          )}
           <HeaderSlot side="left">
             <section
               className="st-reports gp-rpt-head"
@@ -194,7 +209,10 @@ export function ManageGrid({
           </div>
         </>
       ) : (
-        bar
+        <div className="td-manage__bar">
+          {picker}
+          {range && <span className="gp-rpt__rangeend">{range}</span>}
+        </div>
       )}
       <DataGrid
         title={title}
@@ -271,7 +289,11 @@ function FreezeMenu({
         <Icon name="Snowflake" size={16} />
       </button>
       {open && (
-        <div className="td-pop__menu td-pop__menu--freeze" role="group" aria-label={t('grid.freeze')}>
+        <div
+          className="td-pop__menu td-pop__menu--freeze"
+          role="group"
+          aria-label={t('grid.freeze')}
+        >
           <span className="td-freeze__k">{t('grid.freeze')}</span>
           <div className="td-freeze__row">
             <span>{t('grid.frozenFromLeft')}</span>
@@ -380,6 +402,56 @@ function ColumnsMenu({
               {t('grid.resetOrder')}
             </button>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Export menu: Excel (.xlsx) and CSV (the page's export pop-up look, as Manage's). */
+function ExportMenu({
+  disabled,
+  onExcel,
+  onCsv,
+}: {
+  disabled: boolean;
+  onExcel: () => void;
+  onCsv: () => void;
+}) {
+  const t = useT(NS);
+  const { open, setOpen, ref } = usePop();
+  const run = (f: () => void) => () => {
+    setOpen(false);
+    f();
+  };
+  return (
+    <div className="td-pop" ref={ref}>
+      <button
+        type="button"
+        className="td-manage__icon"
+        title={t('grid.export')}
+        aria-label={t('grid.export')}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="Download" size={17} />
+      </button>
+      {open && (
+        <div
+          className="td-pop__menu td-pop__menu--export"
+          role="menu"
+          aria-label={t('grid.export')}
+        >
+          <button type="button" role="menuitem" onClick={run(onExcel)}>
+            <Icon name="FileSpreadsheet" size={16} />
+            Excel<small>.xlsx</small>
+          </button>
+          <button type="button" role="menuitem" onClick={run(onCsv)}>
+            <Icon name="FileText" size={16} />
+            CSV<small>.csv</small>
+          </button>
         </div>
       )}
     </div>

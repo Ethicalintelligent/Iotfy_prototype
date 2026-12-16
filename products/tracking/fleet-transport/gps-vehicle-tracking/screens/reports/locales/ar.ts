@@ -74,6 +74,7 @@ export const ar: Translation<typeof en> = {
     pick: 'اختر أحد الخيارات.',
   },
   grid: {
+    export: 'تصدير',
     exportCsv: 'تصدير CSV',
     print: 'طباعة',
     reportTools: 'أدوات التقرير',

@@ -13,7 +13,7 @@ import { Icon, stTheme } from '../smart-track/kit';
 import { NS, channel, helpTopics, tt } from './locales';
 import type { Ticket } from './useTicketData';
 import { LiveChat } from './LiveChat';
-import { EmailSupport } from './EmailSupport';
+import { EIT_SUPPORT, composeEmail, gmailComposeUrl, mailtoUrl } from '../shared/eitSupport';
 import type { TicketRole } from '../../tickets';
 import './support.css';
 
@@ -111,6 +111,8 @@ interface Props {
   onCreate: () => void;
   /** Call Support number and hours from Support Tickets › Settings (15 Dec 2026); empty = not set. */
   call: { phone?: string | null; hours?: string | null };
+  /** Email Support response time from Support Tickets › Settings (16 Dec 2026); empty = not set. */
+  emailResponse?: string | null;
 }
 
 export function SupportCentre({
@@ -131,6 +133,7 @@ export function SupportCentre({
   panel,
   onCreate,
   call,
+  emailResponse,
 }: Props) {
   const tx = useT(NS);
   const TOPICS = helpTopics();
@@ -141,8 +144,10 @@ export function SupportCentre({
   const [dlg, setDlg] = useState<ChannelId | null>(null);
   // Live Chat window (14 Dec 2026, Heeba: a real chat, gps.support_chat_messages)
   const [chatOpen, setChatOpen] = useState(false);
-  // Email Support window (15 Dec 2026, Heeba: write the email here, gps.support_emails)
-  const [mailOpen, setMailOpen] = useState(false);
+  // Email Support (16 Dec 2026, the manager's requirement): the Call Support style pop-up showing the EIT
+  // Support Team's address; a click opens Gmail's compose window (mailto: fallback). The in-app email
+  // window of 15 Dec (EmailSupport.tsx, gps.support_emails) is no longer opened from here.
+  const supportEmail = EIT_SUPPORT.email;
 
   const openTopic = (id: string, qi = 0) => {
     setTopic(id);
@@ -317,13 +322,11 @@ export function SupportCentre({
               type="button"
               className="sc-hdr__icon"
               onClick={() => {
-                if (id === 'chat') {
-                  setMailOpen(false);
-                  setChatOpen(true);
-                } else if (id === 'email') {
+                if (id === 'chat') setChatOpen(true);
+                else {
                   setChatOpen(false);
-                  setMailOpen(true);
-                } else setDlg(id);
+                  setDlg(id);
+                }
               }}
               title={CHANNELS[id].title}
               aria-label={CHANNELS[id].title}
@@ -515,11 +518,40 @@ export function SupportCentre({
                 <div className="sc-dlg__rows">
                   {ch.rows.map(([k, v], i) => {
                     // Call: the number and hours set in Support Tickets › Settings
-                    const set = dlg === 'call' ? (i === 0 ? call.phone : i === 1 ? call.hours : null) : null;
+                    // Email: the EIT Support Team's address (screens/shared/eitSupport.ts)
+                    const set =
+                      dlg === 'call'
+                        ? i === 0
+                          ? call.phone
+                          : i === 1
+                            ? call.hours
+                            : null
+                        : dlg === 'email'
+                          ? i === 0
+                            ? supportEmail
+                            : i === 1
+                              ? emailResponse
+                              : null
+                          : null;
                     return (
                       <div key={k} className={`sc-dlg__row${set ? ' is-set' : ''}`}>
                         <span>{k}</span>
-                        {set && i === 0 ? (
+                        {set && i === 0 && dlg === 'email' ? (
+                          <a
+                            className="sc-dlg__val"
+                            href={gmailComposeUrl(set)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            dir="ltr"
+                            title={tx('sc.emailTitle')}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              composeEmail(set);
+                            }}
+                          >
+                            {set}
+                          </a>
+                        ) : set && i === 0 ? (
                           <a className="sc-dlg__val" href={`tel:${set.replace(/[^+0-9]/g, '')}`} dir="ltr">
                             {set}
                           </a>
@@ -535,7 +567,20 @@ export function SupportCentre({
                   <span>
                     <ScIcon name="info" size={15} />
                   </span>
-                  <span>{dlg === 'call' && call.phone ? tx('sc.callNote') : ch.note}</span>
+                  <span>
+                    {dlg === 'call' && call.phone ? (
+                      tx('sc.callNote')
+                    ) : dlg === 'email' ? (
+                      <>
+                        {tx('sc.emailNote')}{' '}
+                        <a className="sc-dlg__alt" href={mailtoUrl(supportEmail)}>
+                          {tx('sc.emailApp')}
+                        </a>
+                      </>
+                    ) : (
+                      ch.note
+                    )}
+                  </span>
                 </div>
               </section>
             </div>
@@ -545,7 +590,12 @@ export function SupportCentre({
                   {tx('sc.createTicketInstead')}
                 </button>
               )}
-              {dlg === 'call' && call.phone ? (
+              {dlg === 'email' ? (
+                <button type="button" className="tr-btn tr-btn--lg" onClick={() => composeEmail(supportEmail)}>
+                  <ScIcon name={ch.icon} size={15} stroke={2.2} />
+                  {ch.action}
+                </button>
+              ) : dlg === 'call' && call.phone ? (
                 <a className="tr-btn tr-btn--lg" href={`tel:${call.phone.replace(/[^+0-9]/g, '')}`}>
                   <ScIcon name={ch.icon} size={15} stroke={2.2} />
                   {ch.action}
@@ -561,7 +611,6 @@ export function SupportCentre({
         </Portal>
       )}
       {chatOpen && <LiveChat companyId={companyId} role={role} onClose={() => setChatOpen(false)} />}
-      {mailOpen && <EmailSupport companyId={companyId} role={role} onClose={() => setMailOpen(false)} />}
     </div>
   );
 }

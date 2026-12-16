@@ -100,10 +100,15 @@ function zip(files: { name: string; data: Uint8Array }[]): Uint8Array {
   return out;
 }
 
-export function buildXlsx(title: string, header: string[], rows: string[][]): Uint8Array {
+export function buildXlsx(
+  title: string,
+  header: string[],
+  rows: string[][],
+  tab = title,
+): Uint8Array {
   // 2 branding rows above the data: row 1 = EIT Smart Track, row 2 = title + date.
   const BRAND_ROW = 1; // 1-based row of "EIT Smart Track"
-  const META_ROW = 2;  // 1-based row of title + date
+  const META_ROW = 2; // 1-based row of title + date
   const DATA_START = 3; // 1-based row of data header
   const all = [header, ...rows];
   const n = header.length;
@@ -116,12 +121,10 @@ export function buildXlsx(title: string, header: string[], rows: string[][]): Ui
   const brandRow = `<row r="${BRAND_ROW}">${cell('EIT Smart Track', `A${BRAND_ROW}`, 2)}</row>`;
   const metaRow = `<row r="${META_ROW}">${cell(title, `A${META_ROW}`, 3)}${cell(t('grid.generated', { date: today() }), `${colName(Math.max(n - 1, 0))}${META_ROW}`, 3)}</row>`;
   const data = all
-    .map(
-      (r, ri) => {
-        const rowNum = ri + DATA_START;
-        return `<row r="${rowNum}">${r.map((v, ci) => cell(v, `${colName(ci)}${rowNum}`, ri === 0 ? 1 : 0)).join('')}</row>`;
-      },
-    )
+    .map((r, ri) => {
+      const rowNum = ri + DATA_START;
+      return `<row r="${rowNum}">${r.map((v, ci) => cell(v, `${colName(ci)}${rowNum}`, ri === 0 ? 1 : 0)).join('')}</row>`;
+    })
     .join('');
   const headerRef = `A${DATA_START}:${colName(Math.max(n - 1, 0))}${all.length + DATA_START - 1}`;
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -131,7 +134,7 @@ export function buildXlsx(title: string, header: string[], rows: string[][]): Ui
 <sheetData>${brandRow}${metaRow}${data}</sheetData>
 ${n ? `<autoFilter ref="${headerRef}"/>` : ''}
 </worksheet>`;
-  const name = xml(sheetName(title));
+  const name = xml(sheetName(tab));
   const files: [string, string][] = [
     [
       '[Content_Types].xml',
@@ -211,17 +214,25 @@ function download(blob: Blob, name: string) {
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function exportExcel<R>(title: string, cols: Col<R>[], rows: R[]) {
+/** `file`: the download's name without the extension (default: the title + today's date). */
+export function exportExcel<R>(
+  title: string,
+  cols: Col<R>[],
+  rows: R[],
+  file?: string,
+  sheet?: string,
+) {
   const bytes = buildXlsx(
     title,
     cols.map((c) => c.label),
     rows.map((r) => cols.map((c) => c.value(r))),
+    sheet,
   );
   download(
     new Blob([bytes as BlobPart], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     }),
-    `${slug(title)}-${today()}.xlsx`,
+    `${file ?? `${slug(title)}-${today()}`}.xlsx`,
   );
 }
 

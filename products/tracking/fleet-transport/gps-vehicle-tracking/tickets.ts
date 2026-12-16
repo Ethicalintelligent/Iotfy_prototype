@@ -63,6 +63,8 @@ export interface SettingsLike {
   /** Call Support (15 Dec 2026): the number and hours shown in the Support Centre's Call drawer. */
   support_phone?: string | null;
   support_hours?: string | null;
+  /** Email Support (16 Dec 2026): the reply time shown in the Support Centre's Email Support pop-up. */
+  support_email_response?: string | null;
 }
 
 export const DEFAULT_SETTINGS: SettingsLike = { auto_close_days: 7 };

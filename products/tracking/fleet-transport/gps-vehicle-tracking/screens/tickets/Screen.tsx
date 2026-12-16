@@ -703,6 +703,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               )
             }
             call={{ phone: data.settings.support_phone, hours: data.settings.support_hours }}
+            emailResponse={data.settings.support_email_response}
             toolbar={(dd) => renderBar(dd, true)}
             toolbarPop={filterPop || null}
             onCreate={() => {
@@ -753,6 +754,12 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                 </div>
               </div>
               <div className="tr-tkdrawer__meta">
+                {/* 16 Dec 2026, Heeba: invented demo tickets carry a Demo tag (gps.tickets.demo, core 044) instead of "Demo ticket:" in the description */}
+                {drawerTicket.demo && (
+                  <span className="tr-demo tr-tkdemo" title={t('common.demoTitle')}>
+                    {t('mail.demo')}
+                  </span>
+                )}
                 <StatusPill status={drawerTicket.status} />
               </div>
               <button

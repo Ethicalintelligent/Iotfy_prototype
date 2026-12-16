@@ -1111,12 +1111,17 @@
   box-shadow: inset 0 0 0 1.5px var(--eit-mint);
   color: var(--eit-teal-deep);
 }
+/* the ⓘ and its note (display: contents keeps the header's layout unchanged) */
+.ui-ph__infowrap {
+  display: contents;
+}
 .ui-ph__desc {
   position: absolute;
   z-index: var(--z-dropdown);
   top: 34px;
   left: 0;
-  max-width: 560px;
+  /* never wider than the window (phones) */
+  max-width: min(560px, calc(100vw - 24px));
   margin: 0;
   padding: 10px 12px;
   background: var(--surface);

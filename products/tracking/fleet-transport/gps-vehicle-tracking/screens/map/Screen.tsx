@@ -123,7 +123,7 @@ function EntityMedia({ v, size }: { v: Vehicle | undefined; size: number }) {
 
 /**
  * The original makes the page exactly one window high (map down to the bottom edge). IT-0053: the
- * content starts 10px under the visible header controls (26px pills and search). The page frame
+ * content starts 8px under (10px, then 11px, before 16 Dec 2026) the visible header controls (26px pills and search). The page frame
  * clips above its own top edge, so the frame itself moves up (map.fix.css `[data-vt-lift]`, with
  * the frame's margin and height as variables) and still ends at the window's bottom; then the
  * content is stretched down to the usual 8px bottom spacing.
@@ -146,7 +146,7 @@ function useMapFit() {
         .filter((x): x is Element => !!x)
         .map((x) => x.getBoundingClientRect().bottom);
       if (!tpage || !ctl.length) return;
-      const delta = Math.max(...ctl) + 10 - tpage.getBoundingClientRect().top;
+      const delta = Math.max(...ctl) + 8 - tpage.getBoundingClientRect().top;
       const mt = parseFloat(getComputedStyle(frame).marginTop) || 0;
       if (Math.abs(delta) >= 0.5 || frame.dataset.vtLift === undefined) {
         const top = frame.getBoundingClientRect().top + delta;

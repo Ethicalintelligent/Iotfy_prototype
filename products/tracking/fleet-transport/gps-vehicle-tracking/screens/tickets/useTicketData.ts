@@ -189,6 +189,7 @@ export function useTicketData(
       auto_close_days: s?.auto_close_days ?? DEFAULT_SETTINGS.auto_close_days,
       support_phone: s?.support_phone ?? null,
       support_hours: s?.support_hours ?? null,
+      support_email_response: s?.support_email_response ?? null,
     };
   }, [settingsRows.data]);
 
@@ -374,6 +375,9 @@ export function useTicketData(
                   auto_close_days: a.settings.auto_close_days,
                   ...('support_phone' in a.settings ? { support_phone: a.settings.support_phone || null } : {}),
                   ...('support_hours' in a.settings ? { support_hours: a.settings.support_hours || null } : {}),
+                  ...('support_email_response' in a.settings
+                    ? { support_email_response: a.settings.support_email_response || null }
+                    : {}),
                   company_id: Number(companyId),
                   updated_at: now,
                 },

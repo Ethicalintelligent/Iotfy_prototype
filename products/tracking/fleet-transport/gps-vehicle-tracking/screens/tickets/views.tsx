@@ -8,6 +8,7 @@ import { PRIORITY, STATUS, fmtCsv, sentence, shortId } from './format';
 import type { TicketAction, TicketData } from './useTicketData';
 import { useT } from '@iotify/ui';
 import { NS, tt } from './locales';
+import { exportExcel } from '../manage/grid/export';
 
 /** Back to the ticket list, inside the section's own header (IT-0086 refinement). */
 function BackBtn({ onBack }: { onBack: () => void }) {
@@ -49,7 +50,9 @@ function Bars({
         <ul className="tk-bars">
           {rows.map(([label, n]) => (
             <li key={label} className={`tone-${toneOf(label)}`}>
-              <span>{names ? (label === 'Unassigned' ? sentence(label) : label) : sentence(label)}</span>
+              <span>
+                {names ? (label === 'Unassigned' ? sentence(label) : label) : sentence(label)}
+              </span>
               <span className="tk-track">
                 <i style={{ width: `${Math.round((n / max) * 100)}%` }} />
               </span>
@@ -62,9 +65,9 @@ function Bars({
   );
 }
 
-function exportCsv(data: TicketData) {
+function ticketCols() {
   // Headers in the language shown; the values stay as stored.
-  const cols = [
+  return [
     'id',
     'subject',
     'plate',
@@ -80,38 +83,53 @@ function exportCsv(data: TicketData) {
     'resolved',
     'resolution',
   ].map((k) => tt(`csv.${k}`));
+}
+
+function exportCsv(data: TicketData) {
+  const cols = ticketCols();
   const q = (v: unknown) => {
     const s = v == null ? '' : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const lines = [cols.join(',')].concat(
-    data.tickets.map((t) =>
-      [
-        shortId(t.id),
-        t.subject,
-        t.plate,
-        t.category,
-        t.priority,
-        t.status,
-        t.source,
-        t.alert_type,
-        t.assignee,
-        t.reporter,
-        fmtCsv(t.created_at),
-        t.reopen_count || 0,
-        t.resolved_at ? fmtCsv(t.resolved_at) : '',
-        t.resolution,
-      ]
-        .map(q)
-        .join(','),
-    ),
-  );
+  const lines = [cols.join(',')].concat(ticketRows(data).map((r) => r.map(q).join(',')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' }));
   a.download = `tickets-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+/** 16 Dec 2026: the same columns and rows as the CSV, as an Excel (.xlsx) file. */
+function exportXlsx(data: TicketData) {
+  const cols = ticketCols();
+  exportExcel(
+    tt('reports.title'),
+    cols.map((label, i) => ({ label, value: (r: string[]) => r[i] ?? '' })),
+    ticketRows(data),
+    `tickets-${new Date().toISOString().slice(0, 10)}`,
+  );
+}
+
+function ticketRows(data: TicketData): string[][] {
+  return data.tickets.map((t) =>
+    [
+      shortId(t.id),
+      t.subject,
+      t.plate,
+      t.category,
+      t.priority,
+      t.status,
+      t.source,
+      t.alert_type,
+      t.assignee,
+      t.reporter,
+      fmtCsv(t.created_at),
+      t.reopen_count || 0,
+      t.resolved_at ? fmtCsv(t.resolved_at) : '',
+      t.resolution,
+    ].map((v) => (v == null ? '' : String(v))),
+  );
 }
 
 export function ReportsView({
@@ -163,6 +181,18 @@ export function ReportsView({
               <TkIcon name="download" size={15} />
               {t('reports.export')}
             </button>
+            <button
+              type="button"
+              className="td-btn td-btn--ghost"
+              id="btn-export-xlsx"
+              onClick={() => {
+                exportXlsx(data);
+                toast(t('toast.exported', { n: data.tickets.length }));
+              }}
+            >
+              <TkIcon name="download" size={15} />
+              {t('reports.exportXlsx')}
+            </button>
           </div>
         </header>
         <div className="td-card__body">
@@ -181,8 +211,16 @@ export function ReportsView({
         </div>
       </section>
       <div className="tk-report">
-        <Bars title={t('reports.byStatus')} rows={r.byStatus} toneOf={(s) => STATUS[s]?.tone ?? 'gray'} />
-        <Bars title={t('reports.byPriority')} rows={r.byPriority} toneOf={(p) => PRIORITY[p] ?? 'gray'} />
+        <Bars
+          title={t('reports.byStatus')}
+          rows={r.byStatus}
+          toneOf={(s) => STATUS[s]?.tone ?? 'gray'}
+        />
+        <Bars
+          title={t('reports.byPriority')}
+          rows={r.byPriority}
+          toneOf={(p) => PRIORITY[p] ?? 'gray'}
+        />
         <Bars title={t('reports.byCategory')} rows={r.byCategory} toneOf={() => 'brand'} />
       </div>
     </div>
@@ -223,7 +261,14 @@ export function SettingsView({
     const hours = String(f.get('support_hours') ?? '').trim();
     if (phone && !/^\+?[0-9 ()-]{4,30}$/.test(phone)) return setError(t('settings.phoneInvalid'));
     if (hours.length > 100) return setError(t('settings.hoursLong'));
-    const next = { auto_close_days: days, support_phone: phone || null, support_hours: hours || null };
+    const reply = String(f.get('support_email_response') ?? '').trim();
+    if (reply.length > 100) return setError(t('settings.replyLong'));
+    const next = {
+      auto_close_days: days,
+      support_phone: phone || null,
+      support_hours: hours || null,
+      support_email_response: reply || null,
+    };
     setBusy(true);
     apply({ kind: 'settings', settings: next }).then(
       () => {
@@ -278,12 +323,7 @@ export function SettingsView({
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="tr-btn"
-                id="s-edit"
-                onClick={() => setEditing(true)}
-              >
+              <button type="button" className="tr-btn" id="s-edit" onClick={() => setEditing(true)}>
                 <TkIcon name="edit" size={14} />
                 {t('common.edit')}
               </button>
@@ -355,6 +395,28 @@ export function SettingsView({
                 </span>
               </label>
               <p className="tr-snote">{t('settings.callNote')}</p>
+            </section>
+            {/* 16 Dec 2026, Heeba: the Email Support response time (Support Centre › Email Support). */}
+            <section className="tr-scard">
+              <div className="tr-scard__head">
+                <TkIcon name="mail" size={16} />
+                {t('settings.email')}
+              </div>
+              <label className="tr-sfield">
+                <span className="tr-slbl">{t('settings.reply')}</span>
+                <span className="tr-sin-wrap">
+                  <input
+                    className="tr-sin tr-sin--text"
+                    type="text"
+                    name="support_email_response"
+                    maxLength={100}
+                    placeholder={t('settings.replyPh')}
+                    defaultValue={s.support_email_response ?? ''}
+                    disabled={ro}
+                  />
+                </span>
+              </label>
+              <p className="tr-snote">{t('settings.emailNote')}</p>
             </section>
           </div>
         </div>

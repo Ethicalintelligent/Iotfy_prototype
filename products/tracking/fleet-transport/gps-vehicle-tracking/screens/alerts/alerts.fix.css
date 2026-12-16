@@ -597,7 +597,7 @@
 }
 .st-alerts[data-fit] .td-content {
   padding: 0 8px 8px;
-  margin-top: calc(-3px * var(--st-unzoom, 1));
+  margin-top: calc(-6px * var(--st-unzoom, 1));
   gap: 8px;
 }
 @media (min-width: 1200px) {
@@ -1096,3 +1096,49 @@
 
 /* List search and filter button 30px like Manage / Reports' table search (14 Dec 2026, Heeba's request). */
 .st-alerts[data-st] .td-alerts__filter > .td-alerts__filter-btn.td-alerts__filter-btn { height: 30px; min-height: 0; }
+
+/* 16 Dec 2026, Heeba ("the alert rows are dark, follow the reference"): row tints as measured in the
+   reference (EIT Track - Full Prototype (standalone) (3).html › Alerts, 1920 × 890): about 5% of the
+   alert colour as the fill and 14% as the 1px outline (the generated alerts.css had 7% / 18%, which with
+   our stronger alert colours looked twice as dark); hover 9%. The selected row keeps its own look. */
+.st-alerts .td-alerts__grid tbody tr:not(.is-active) td:not(.td-empty) {
+  background: color-mix(in srgb, var(--tone) 5%, var(--surface));
+  border-block-color: color-mix(in srgb, var(--tone) 14%, var(--surface));
+}
+.st-alerts .td-alerts__grid tbody tr:not(.is-active) td:first-child:not(.td-empty) { border-left-color: color-mix(in srgb, var(--tone) 14%, var(--surface)); }
+.st-alerts .td-alerts__grid tbody tr:not(.is-active) td:last-child:not(.td-empty) { border-right-color: color-mix(in srgb, var(--tone) 14%, var(--surface)); }
+.st-alerts .td-alerts__grid tbody tr:not(.is-active):hover td:not(.td-empty) { background: color-mix(in srgb, var(--tone) 9%, var(--surface)); }
+/* 16 Dec 2026, Heeba: the selected row keeps the normal row fill (5%); only its thick outline in the
+   alert colour marks it (was a stronger 12% fill). */
+.st-alerts .td-alerts__grid tbody tr:is(.is-active, :focus-visible) td:not(.td-empty),
+.st-alerts .td-alerts__grid tbody tr:is(.is-active, :focus-visible):hover td:not(.td-empty) {
+  background: color-mix(in srgb, var(--tone) 5%, var(--surface));
+}
+
+/* Selected alert card tighter (16 Dec 2026, Heeba: "a lot of space on all 4 sides and above and below the
+   location"): 10px around (was 14), 8px between the header and the map, 6px between the map and the
+   location line (were 10). */
+.st-alerts .td-avd--alert {
+  padding: 10px;
+  gap: 8px;
+}
+.st-alerts .td-avd--alert > .td-avd__addr {
+  margin-top: -2px;
+}
+
+/* Description and Date & time in regular weight (16 Dec 2026, Heeba; were 600 / 500) */
+.st-alerts .td-alerts__table tbody :is(.td-alerts__desc, .td-alerts__time) {
+  font-weight: 400;
+}
+
+/* Severity pills left-aligned under their heading (16 Dec 2026, Heeba; were centred). `start` follows Arabic. */
+.st-alerts .td-alerts__table .td-alerts__sev {
+  text-align: start;
+}
+
+/* Alert List card 8px at the left and right too (16 Dec 2026, Heeba; were 12px), like its 8px top and the
+   other tables' cards. */
+.st-alerts .td-alerts__list > :is(.td-card__head, .td-card__body) {
+  padding-left: 8px;
+  padding-right: 8px;
+}

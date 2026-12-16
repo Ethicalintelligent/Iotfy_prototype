@@ -313,7 +313,7 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
    The page may be zoomed to fit, so the header height is given in page pixels. */
 .st-dash .td-ticker {
   position: sticky;
-  top: calc(48px * var(--st-unzoom, 1));
+  top: calc(42px * var(--st-unzoom, 1)); /* 48px before 16 Dec 2026 (header spacing 11 → 8px) */
   z-index: 30;
 }
 /* The space under the header search equals the space above it: 8px (Heeba, 11 Dec 2026; keep it).
