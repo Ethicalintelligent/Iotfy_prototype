@@ -2,6 +2,7 @@
 // manifest.ts: its id (core.nodes.id, which gives the name and kind), sign-in scene and screen
 // spec. Editions EXTEND their base's manifest; packages COMPOSE their members' manifests.
 // customer-apps finds them all with import.meta.glob, so adding a product means adding a folder.
+import type { ComponentType } from 'react';
 import type { IconName } from '@iotify/ui';
 import type { CustomScreen, KpiSpec, ProductSpec, TableSpec } from './spec';
 import type { DemoContext } from './demo';
@@ -29,6 +30,11 @@ export interface ProductManifest {
   id: string;
   /** Sign-in illustration ('vehicle', 'construct'…; Step 12). */
   scene?: string;
+  /**
+   * Shown under the sign-in form for people who cannot sign in (e.g. a "Need help?" link that opens
+   * the product's own contact form). Give a React.lazy component so the manifest stays light.
+   */
+  signInHelp?: ComponentType;
   /** The product's own spec (standalone and base products). */
   spec?: ProductSpec;
   /** Edition: the base product's manifest it extends. */
@@ -109,6 +115,18 @@ export function resolveSpec(m: ProductManifest): ProductSpec {
   return applyAdditions(
     rest.reduce((acc, s) => combine(acc, s, false), first),
     m.add,
+  );
+}
+
+/** The sign-in help: its own, else what it extends, else its first member's. */
+export function resolveSignInHelp(m: ProductManifest): ComponentType | undefined {
+  return (
+    m.signInHelp ??
+    (m.extends
+      ? resolveSignInHelp(m.extends)
+      : m.members?.[0]
+        ? resolveSignInHelp(m.members[0])
+        : undefined)
   );
 }
 

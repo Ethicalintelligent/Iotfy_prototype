@@ -450,6 +450,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         noServerFilter: true,
       },
       { key: 'simNo', label: t('defs.f.simCardNo'), width: 175, noServerFilter: true },
+      { key: 'ownership', label: t('defs.f.ownership'), width: 175, noServerFilter: true },
       { key: 'status', label: t('defs.f.status'), width: 150, kind: 'status' },
     ],
     sections: [
@@ -459,6 +460,15 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         icon: 'Info',
         cols: 3,
         fields: [
+          {
+            // Who owns it (core change request 025): the company's own or supplied by its partner.
+            key: 'ownership',
+            label: t('defs.f.deviceOwnership'),
+            type: 'radio',
+            options: ['Own device', 'Assigned by partner'],
+            required: true,
+            hint: t('defs.hint.ownDevice'),
+          },
           {
             key: 'deviceType',
             label: t('defs.f.deviceType'),
@@ -563,6 +573,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
       { key: 'plan', label: t('defs.f.plan'), width: 175 },
       { key: 'pukCode', label: t('defs.f.pukCode'), width: 175 },
       { key: 'supportNo', label: t('defs.f.supportNumber'), width: 175 },
+      { key: 'ownership', label: t('defs.f.ownership'), width: 175, noServerFilter: true },
       { key: 'status', label: t('defs.f.status'), width: 150, kind: 'status' },
     ],
     sections: [
@@ -572,6 +583,15 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         icon: 'Info',
         cols: 3,
         fields: [
+          {
+            // Who owns it (core change request 025): the company's own or supplied by its partner.
+            key: 'ownership',
+            label: t('defs.f.simOwnership'),
+            type: 'radio',
+            options: ['Own SIM', 'Assigned by partner'],
+            required: true,
+            hint: t('defs.hint.ownSim'),
+          },
           {
             key: 'simNo',
             label: t('defs.f.simCardNo'),

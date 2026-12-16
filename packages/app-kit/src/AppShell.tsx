@@ -63,6 +63,8 @@ export interface AppShellProps {
   notifications?: ShellNotification[];
   /** Search results beyond the menu pages (assets, products…). */
   search?: (query: string) => SearchResult[];
+  /** Header search placeholder naming what it finds (default: the shell's "Search…"). */
+  searchPlaceholder?: string;
   /** Shown above the header (support session banner). */
   banner?: ReactNode;
   children: ReactNode;
@@ -150,7 +152,7 @@ function Shell(p: AppShellProps) {
         lead={<HeaderSlotTarget side="left" />}
         tools={
           <>
-            <HeaderSearch query={q} onQueryChange={setQ} results={results} />
+            <HeaderSearch query={q} onQueryChange={setQ} results={results} placeholder={p.searchPlaceholder} />
             <HeaderSlotTarget side="right" />
             {p.tools}
             {p.languageSwitch}

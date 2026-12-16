@@ -1,0 +1,6 @@
+/* Temperature tab › Cooling Expense Monitor: the design's style-hover and thin scrollbar. */
+[data-dtt] .tce-row:hover { background: var(--stx-bg-f7f8fa, #F7F8FA); }
+[data-dtt] .tce-list { scrollbar-width: thin; scrollbar-color: #C3CAD3 transparent; }
+[data-dtt] .tce-list::-webkit-scrollbar { width: 6px; }
+[data-dtt] .tce-list::-webkit-scrollbar-thumb { background: #C3CAD3; border-radius: 99px; }
+[data-dtt] .tce-list::-webkit-scrollbar-track { background: transparent; }

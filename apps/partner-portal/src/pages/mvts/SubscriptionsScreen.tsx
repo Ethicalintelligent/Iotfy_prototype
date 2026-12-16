@@ -1,29 +1,28 @@
-// MVTS - Configuration (28) › Partner portal › Subscriptions (the design's cdSubsView), as React.
+// MVTS - Configuration (28) › Partner portal › Plans (the design's cdSubsView, plans part), as React.
+// Each company's subscription (plan, status, end, usage) is in Customers (list columns and filter,
+// and the company's Plan and solutions tab); this menu keeps only the plans (14 Dec 2026, developer's
+// request: the company list was shown twice).
 // By partner type (IT-0084): platform staff assign platform plans (read-only Platform plans);
 // a partner with its own brand (Falcon Telematics) sees its platform allowance and owns its plans
 // (Your plans: New plan, Edit). The design's platform-managed partner (Requests to the platform) is
 // not used (developer's decision, IT-0084).
 /* eslint-disable @typescript-eslint/no-explicit-any -- the design's demo records are loosely shaped */
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   LIMITS,
   PARTNER,
   audit,
-  fmtDate,
   limit,
   scope,
   solName,
-  subSt,
   update,
   usage,
   useMvts,
   type Company,
   type State,
 } from './data/store';
-import { limTxt, planName } from './data/company';
-import { Ic, MvtsRoot, useToast } from './ui';
-import { CtxPick } from './CtxPick';
+import { limTxt } from './data/company';
+import { IconBtn, Ic, MvtsRoot, useToast } from './ui';
 
 const FEAT = [
   'Ticket Management',
@@ -35,23 +34,16 @@ const FEAT = [
 
 export default function SubscriptionsScreen() {
   const s = useMvts();
-  const navigate = useNavigate();
   const [toast, showToast] = useToast();
-  const [tab, setTab] = useState<'cos' | 'plans'>('cos');
   const [form, setForm] = useState<{ id: string } | null>(null);
   const cos = scope(s).filter((c) => c.status !== 'Draft');
-  const planNm = (id: string) => (s.CM.plans.find((x: any) => x.id === id) || {}).n || '—';
   const p = PARTNER ? s.CM.ptns.find((x: any) => x.id === PARTNER) : null;
   const own = PARTNER || 'platform';
   const ed = own !== 'platform';
   const tot = (k: string) => cos.reduce((n, c) => n + usage(s, c)[k]!, 0);
-  const tabs: [typeof tab, string][] = [
-    ['cos', 'Company subscriptions'],
-    ['plans', own === 'platform' ? 'Platform plans' : 'Your plans'],
-  ];
 
   return (
-    <MvtsRoot top={<CtxPick />} toast={toast}>
+    <MvtsRoot toast={toast}>
       {!PARTNER ? (
         <div className="note">
           <Ic n="info" s={14} />
@@ -84,148 +76,42 @@ export default function SubscriptionsScreen() {
           </div>
         </>
       )}
-      <div className="tabs">
-        {tabs.map(([k, l]) => (
-          <button
-            type="button"
-            key={k}
-            className={'tab' + (k === tab ? ' on' : '')}
-            onClick={() => setTab(k)}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-      {tab === 'cos' ? (
+      <>
+        {form && ed ? (
+          <PlanForm
+            s={s}
+            own={own}
+            id={form.id}
+            onClose={() => setForm(null)}
+            onSaved={(n) => {
+              setForm(null);
+              showToast('Plan saved: ' + n);
+            }}
+          />
+        ) : null}
         <div className="card">
-          <div className="gridwrap cmtw">
-            <table className="cmtbl">
-              <thead>
-                <tr>
-                  <th>Company</th>
-                  <th>Plan</th>
-                  <th>Status</th>
-                  <th>Ends</th>
-                  {LIMITS.map((x) => (
-                    <th key={x[0]}>{x[1]}</th>
-                  ))}
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {cos.length ? (
-                  cos.map((c) => {
-                    const ss = Object.values(c.subs || {}).filter((x) => x.status !== 'Removed');
-                    const sts = ss.map(subSt);
-                    const st =
-                      ['Expired', 'Grace period', 'Ending soon', 'Active'].find((x) =>
-                        sts.includes(x),
-                      ) || '—';
-                    const end = ss
-                      .map((x) => x.end)
-                      .filter(Boolean)
-                      .sort()[0];
-                    return (
-                      <tr key={c.id}>
-                        <td className="key">{c.n}</td>
-                        <td>
-                          {planName(s, c)}
-                          {c.planNext ? (
-                            <>
-                              <br />
-                              <small className="hint">→ {planNm(c.planNext)} at renewal</small>
-                            </>
-                          ) : null}
-                        </td>
-                        <td>
-                          <span
-                            className={
-                              'pill ' +
-                              (st === 'Active'
-                                ? 'ok'
-                                : st === 'Ending soon'
-                                  ? 'warn'
-                                  : st === '—'
-                                    ? 'neu'
-                                    : 'bad')
-                            }
-                          >
-                            {st}
-                          </span>
-                          {c.status !== 'Active' ? (
-                            <>
-                              {' '}
-                              <small className="hint">{c.status}</small>
-                            </>
-                          ) : null}
-                        </td>
-                        <td>{end ? fmtDate(end) : 'Open-ended'}</td>
-                        {LIMITS.map(([k]) => (
-                          <td key={k}>
-                            <UsageCell s={s} co={c} k={k} />
-                          </td>
-                        ))}
-                        <td>
-                          <button
-                            type="button"
-                            className="btn2"
-                            onClick={() => navigate('/mvts-customers/' + c.id + '?tab=subs')}
-                          >
-                            Open
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={8} className="hint">
-                      No customers yet
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+          <div className="chead">
+            <h3>{own === 'platform' ? 'Platform plans' : 'Your plans'}</h3>
+            <span className="sp" />
+            <small>
+              {own === 'platform'
+                ? 'Set by Platform Admin'
+                : 'Customers see the plan name, limits and features'}
+            </small>
+            {ed && !form ? (
+              <button type="button" className="cta" onClick={() => setForm({ id: '' })}>
+                <Ic n="plus" s={14} />
+                New plan
+              </button>
+            ) : null}
           </div>
+          <PlanTable
+            s={s}
+            plans={s.CM.plans.filter((x: any) => x.own === own)}
+            onEdit={ed ? (id) => setForm({ id }) : undefined}
+          />
         </div>
-      ) : (
-        <>
-          {form && ed ? (
-            <PlanForm
-              s={s}
-              own={own}
-              id={form.id}
-              onClose={() => setForm(null)}
-              onSaved={(n) => {
-                setForm(null);
-                showToast('Plan saved: ' + n);
-              }}
-            />
-          ) : null}
-          <div className="card">
-            <div className="chead">
-              <h3>{own === 'platform' ? 'Platform plans' : 'Your plans'}</h3>
-              <span className="sp" />
-              <small>
-                {own === 'platform'
-                  ? 'Set by Platform Admin'
-                  : 'Customers see the plan name, limits and features'}
-              </small>
-              {ed && !form ? (
-                <button type="button" className="cta" onClick={() => setForm({ id: '' })}>
-                  <Ic n="plus" s={14} />
-                  New plan
-                </button>
-              ) : null}
-            </div>
-            <PlanTable
-              s={s}
-              plans={s.CM.plans.filter((x: any) => x.own === own)}
-              onEdit={ed ? (id) => setForm({ id }) : undefined}
-            />
-          </div>
-        </>
-      )}
+      </>
     </MvtsRoot>
   );
 }
@@ -271,7 +157,7 @@ function PlanTable({
             <th>Months</th>
             <th>Status</th>
             <th>Companies</th>
-            {onEdit ? <th /> : null}
+            {onEdit ? <th>Action</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -296,9 +182,9 @@ function PlanTable({
                     {p.legacy ? (
                       <small className="hint">Legacy</small>
                     ) : (
-                      <button type="button" className="btn2" onClick={() => onEdit(p.id)}>
-                        Edit
-                      </button>
+                      <div className="acts">
+                        <IconBtn n="edit" label="Edit plan" onClick={() => onEdit(p.id)} />
+                      </div>
                     )}
                   </td>
                 ) : null}

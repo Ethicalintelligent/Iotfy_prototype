@@ -342,8 +342,8 @@ export function DataGrid({
     );
   }
 
-  // 9 Dec 2026 (Heeba): the group-by drop zone (drops and chips work as before), on its own line
-  // under the title row.
+  // The group-by drop zone (drops and chips work as before): since 14 Dec 2026 (Heeba) in the title
+  // row, between the report name and the search / tools (it was on its own line under it).
   const groupBar = (
       <div
         className={`td-mg__groupbar ${overBar ? 'is-over' : ''}`}
@@ -370,7 +370,8 @@ export function DataGrid({
               </span>
             ))}
             <button type="button" className="td-mg__clear" onClick={() => regroup([])}>
-              {t('grid.clear')}
+              <Icon name="X" size={13} />
+              {t('grid.clearGrouping')}
             </button>
           </>
         ) : (
@@ -384,13 +385,15 @@ export function DataGrid({
       {title ? (
         <div className="td-mg__title">
           {title}
+          {groupBar}
           {search}
         </div>
       ) : (
-        search
+        <>
+          {search}
+          {groupBar}
+        </>
       )}
-      {/* 9 Dec 2026 (Heeba): the group-by drop zone on its own line under the title row */}
-      {groupBar}
       <div className="td-mg__scroll">
         <table
           className="td-mg__table"

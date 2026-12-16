@@ -1,0 +1,805 @@
+/* Contact Support for people who cannot sign in (12 Dec 2026, Heeba). Look from the approved mobile
+   design (white card, mint headset tile, radio cards, green section headings, grey-filled fields,
+   gradient Submit), laid out for the web: 720px pop-up, two field columns, footer fixed at the
+   bottom, body scrolls. Light values are the design's; the dark block follows the app's dark mode. */
+.gvt-cs-help,
+.gvt-cs-layer {
+  --cs-surface: #fff;
+  --cs-ink: #011d32;
+  --cs-text: #3d4a5c;
+  --cs-muted: #748093;
+  --cs-line: #e9ecef;
+  --cs-field: #f9f9fb;
+  --cs-field-line: #e3e6ea;
+  --cs-mint: #e6f5ef;
+  --cs-mint-line: #bdebd9;
+  --cs-green: #0b9467;
+  --cs-green-ink: #0b6e58;
+  --cs-pick: #eff9f5;
+  --cs-red: #d92d20;
+}
+/* Dark: the app's own dark palette (packages/ui tokens), so this form matches the app and its
+   contrast rules (control edges --eit-border-input 3:1, red --danger, green fills --grad-brand). */
+[data-theme='dark'] .gvt-cs-help,
+[data-theme='dark'] .gvt-cs-layer {
+  --cs-surface: var(--surface);
+  --cs-ink: var(--eit-ink-app);
+  --cs-text: var(--eit-ink-soft);
+  --cs-muted: var(--muted);
+  --cs-line: var(--border);
+  --cs-field: var(--input-bg);
+  --cs-field-line: var(--eit-border-input);
+  --cs-mint: var(--eit-select-bg);
+  --cs-mint-line: var(--eit-select-ring);
+  --cs-green: var(--eit-select-icon);
+  --cs-green-ink: var(--link);
+  --cs-pick: var(--eit-select-bg);
+  --cs-red: var(--danger);
+  --cs-primary: var(--grad-brand);
+}
+
+/* The link under the sign-in button */
+.gvt-cs-help {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--cs-muted);
+}
+.gvt-cs-help button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--cs-green-ink);
+  cursor: pointer;
+}
+.gvt-cs-help button:hover {
+  text-decoration: underline;
+}
+
+/* Pop-up */
+.gvt-cs-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-family: inherit;
+}
+.gvt-cs-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(1, 15, 30, 0.6);
+  backdrop-filter: blur(2px);
+}
+.gvt-cs {
+  position: relative;
+  width: min(720px, 100%);
+  max-height: min(860px, 100%);
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  box-shadow: 0 24px 64px rgba(1, 15, 30, 0.35);
+  overflow: hidden;
+}
+.gvt-cs h2,
+.gvt-cs h3,
+.gvt-cs p {
+  margin: 0;
+}
+
+/* Header: tile, titles, Back to Login */
+.gvt-cs-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--cs-line);
+}
+.gvt-cs-tile {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--cs-mint);
+  color: var(--cs-green);
+  display: grid;
+  place-items: center;
+}
+.gvt-cs-titles {
+  flex: 1;
+  min-width: 0;
+}
+.gvt-cs-titles h2 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  color: var(--cs-ink);
+}
+.gvt-cs-titles p {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--cs-muted);
+}
+.gvt-cs-back {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid var(--cs-field-line);
+  border-radius: 10px;
+  background: var(--cs-surface);
+  color: var(--cs-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.gvt-cs-back:hover {
+  border-color: var(--cs-mint-line);
+}
+
+/* Body */
+.gvt-cs-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gvt-cs-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cs-muted);
+}
+.gvt-cs-opt {
+  font-weight: 500;
+}
+.gvt-cs-req {
+  color: var(--cs-red);
+}
+.gvt-cs-count {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* User Type: two radio cards side by side */
+.gvt-cs-type {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+.gvt-cs-type legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  margin-bottom: 8px;
+}
+.gvt-cs-radio {
+  position: relative;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--cs-line);
+  background: var(--cs-surface);
+  color: var(--cs-ink);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.gvt-cs-radio.is-on {
+  border-color: #03ad86;
+  background: var(--cs-pick);
+}
+.gvt-cs-radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.gvt-cs-radio__dot {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--cs-muted);
+  box-sizing: border-box;
+}
+.gvt-cs-radio.is-on .gvt-cs-radio__dot {
+  border: 5px solid #03ad86;
+  background: #fff;
+}
+.gvt-cs-radio:has(input:focus-visible) {
+  outline: 2px solid #03ad86;
+  outline-offset: 2px;
+}
+
+/* Section headings */
+.gvt-cs-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--cs-line);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cs-ink);
+}
+.gvt-cs-section svg {
+  color: var(--cs-green);
+}
+
+/* Fields */
+.gvt-cs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+}
+.gvt-cs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.gvt-cs-field.is-wide {
+  grid-column: 1 / -1;
+}
+.gvt-cs-field input,
+.gvt-cs-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--cs-field-line);
+  border-radius: 10px;
+  background: var(--cs-field);
+  color: var(--cs-ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+.gvt-cs-field input {
+  height: 40px;
+  padding: 0 14px;
+}
+.gvt-cs-field textarea {
+  min-height: 112px;
+  padding: 10px 14px;
+  resize: vertical;
+}
+.gvt-cs-field input::placeholder,
+.gvt-cs-field textarea::placeholder {
+  color: var(--cs-muted);
+  opacity: 0.85;
+}
+.gvt-cs-field input:focus,
+.gvt-cs-field textarea:focus {
+  outline: none;
+  border-color: #03ad86;
+  box-shadow: 0 0 0 3px rgba(3, 173, 134, 0.15);
+}
+.gvt-cs-field.has-error input,
+.gvt-cs-field.has-error textarea {
+  border-color: var(--cs-red);
+}
+.gvt-cs-err {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cs-red);
+}
+
+/* Sent */
+.gvt-cs-done {
+  align-items: center;
+  text-align: center;
+  padding: 40px 32px;
+  gap: 10px;
+}
+.gvt-cs-done__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--cs-mint);
+  color: var(--cs-green);
+  display: grid;
+  place-items: center;
+}
+.gvt-cs-done h3 {
+  font-size: 18px;
+  color: var(--cs-ink);
+}
+.gvt-cs-done b {
+  color: var(--cs-ink);
+}
+.gvt-cs-demo {
+  max-width: 440px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--cs-field);
+  font-size: 12px;
+  color: var(--cs-muted);
+}
+
+/* Footer: Clear Form | Submit Request */
+.gvt-cs-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--cs-line);
+  background: var(--cs-surface);
+}
+.gvt-cs-ghost,
+.gvt-cs-primary {
+  height: 40px;
+  min-width: 150px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gvt-cs-ghost {
+  border: 1.5px solid var(--cs-field-line);
+  background: var(--cs-surface);
+  color: var(--cs-text);
+}
+.gvt-cs-ghost:hover {
+  border-color: var(--cs-mint-line);
+}
+.gvt-cs-primary {
+  border: none;
+  background: var(--cs-primary, linear-gradient(90deg, #009863 0%, #005965 100%));
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(3, 173, 134, 0.3);
+}
+.gvt-cs-primary:hover {
+  filter: brightness(1.06);
+}
+
+/* Narrow windows: one column, buttons share the row */
+@media (max-width: 640px) {
+  .gvt-cs-layer {
+    padding: 12px;
+  }
+  .gvt-cs-head {
+    flex-wrap: wrap;
+  }
+  .gvt-cs-back {
+    order: 3;
+  }
+  .gvt-cs-grid,
+  .gvt-cs-type {
+    grid-template-columns: 1fr;
+  }
+  .gvt-cs-ghost,
+  .gvt-cs-primary {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Inquiry Category: the design's select box (grey fill, chevron) with a themed menu */
+.gvt-cs-select {
+  position: relative;
+}
+.gvt-cs-select__btn {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--cs-field-line);
+  border-radius: 10px;
+  background: var(--cs-field);
+  color: var(--cs-ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.gvt-cs-select__btn.is-empty {
+  color: var(--cs-muted);
+}
+.gvt-cs-select__btn svg {
+  flex: none;
+  color: var(--cs-muted);
+  transition: transform 0.15s;
+}
+.gvt-cs-select__btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.gvt-cs-select__btn:focus-visible,
+.gvt-cs-select__btn[aria-expanded='true'] {
+  outline: none;
+  border-color: #03ad86;
+  box-shadow: 0 0 0 3px rgba(3, 173, 134, 0.15);
+}
+.gvt-cs-field.has-error .gvt-cs-select__btn {
+  border-color: var(--cs-red);
+}
+.gvt-cs-select__menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--cs-surface);
+  box-shadow:
+    0 12px 32px rgba(1, 15, 30, 0.22),
+    inset 0 0 0 1px var(--cs-line);
+}
+.gvt-cs-select__menu li {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--cs-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.gvt-cs-select__menu li.is-hi {
+  background: var(--cs-pick);
+}
+.gvt-cs-select__menu li.is-on {
+  font-weight: 700;
+  color: var(--cs-green-ink);
+}
+/* Attachment at the end (12 Dec 2026, Heeba's screenshot): one "Attach File" button (cloud icon,
+   light grey fill, 1.5px edge, 10px corners, bold dark text), the hint under it in grey, and the
+   picked file as a row (name, size, remove). */
+.gvt-cs-attach {
+  display: flex;
+}
+.gvt-cs-attach__btn {
+  height: 42px;
+  padding: 0 20px 0 16px;
+  border: 1.5px solid var(--cs-field-line);
+  border-radius: 10px;
+  background: var(--cs-field);
+  color: var(--cs-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.gvt-cs-attach__btn:hover {
+  border-color: var(--cs-mint-line);
+}
+.gvt-cs-attach__btn:focus-visible {
+  outline: 2px solid #03ad86;
+  outline-offset: 2px;
+}
+.gvt-cs-hint {
+  font-size: 12px;
+  color: var(--cs-muted);
+}.gvt-cs-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gvt-cs-files li {
+  height: 36px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--cs-field-line);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--cs-ink);
+}
+.gvt-cs-files li > svg {
+  flex: none;
+  color: var(--cs-green);
+}
+.gvt-cs-files__name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gvt-cs-files__size {
+  flex: none;
+  color: var(--cs-muted);
+  font-size: 11.5px;
+}
+.gvt-cs-files button {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--cs-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.gvt-cs-files button:hover {
+  background: var(--cs-field);
+  color: var(--cs-red);
+}
+/* 12 Dec 2026, Heeba: match the screenshot (mobile Contact Support) more closely on the web.
+   Measured from the screenshot (about 1.8 px per CSS px): white card 20px corners; 40px mint
+   round headset tile; title 18px bold, subtitle 13px grey; Back to Login an outlined button UNDER
+   the titles (aligned with the tile), then a hairline; User Type radio cards STACKED full width
+   (44px, selected mint with a green 1.5px edge); section headings 15px bold with a green icon and
+   a hairline under; labels 12px grey, "(optional)" lighter; fields 40px, 10px corners, light grey
+   fill; footer: Clear Form | Submit Request, two equal buttons filling the row. */
+.gvt-cs {
+  width: min(680px, 100%);
+}
+.gvt-cs-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 16px;
+  padding: 22px 24px 18px;
+}
+.gvt-cs-tile {
+  width: 44px;
+  height: 44px;
+}
+.gvt-cs-titles h2 {
+  font-size: 18px;
+  line-height: 24px;
+}
+.gvt-cs-titles p {
+  font-size: 13px;
+  line-height: 18px;
+}
+.gvt-cs-back {
+  grid-column: 1 / -1;
+  justify-self: start;
+  height: 34px;
+  padding: 0 16px 0 12px;
+  border-width: 1.5px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.gvt-cs-body {
+  padding: 18px 24px 22px;
+  gap: 18px;
+}
+.gvt-cs-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.gvt-cs-opt {
+  font-weight: 400;
+}
+.gvt-cs-type {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.gvt-cs-type legend {
+  margin-bottom: 10px;
+}
+.gvt-cs-radio {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.gvt-cs-radio__dot {
+  width: 18px;
+  height: 18px;
+}
+.gvt-cs-section {
+  font-size: 15px;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+.gvt-cs-grid {
+  gap: 16px 16px;
+}
+.gvt-cs-field input,
+.gvt-cs-select__btn {
+  height: 40px;
+  border-radius: 10px;
+}
+.gvt-cs-field textarea {
+  border-radius: 10px;
+}
+.gvt-cs-foot {
+  padding: 16px 24px 20px;
+  gap: 16px;
+}
+.gvt-cs-foot > button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.gvt-cs-ghost {
+  color: var(--cs-muted);
+}
+/* 14 Dec 2026, Heeba: compact and fully visible, measured from her screenshot of the popup
+   (1920 × 890 window): popup 864px wide and 16px from the window's top and bottom, 22px corners;
+   header one row: 54px round tile, title 22px, subtitle 15px, Back to Login on the RIGHT (42px,
+   outlined); User Type cards SIDE BY SIDE (48px); sections 19px with a hairline under; fields in
+   THREE columns (16px apart, 42px high, labels 15.5px, text 15.5px); Inquiry category, Subject,
+   Description and Attachment full width; footer Clear Form | Submit Request, two equal 50px
+   buttons. Registered user: Full name | User ID | Email, then Contact number; non-registered
+   user: Full name | Email | Contact number on one row. Replaces the 12 Dec stacked layout. */
+.gvt-cs-layer {
+  padding: 16px;
+}
+.gvt-cs {
+  width: min(864px, 100%);
+  max-height: 100%;
+  border-radius: 22px;
+}
+.gvt-cs-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+}
+.gvt-cs-tile {
+  width: 54px;
+  height: 54px;
+}
+.gvt-cs-titles h2 {
+  font-size: 22px;
+  line-height: 28px;
+}
+.gvt-cs-titles p {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.gvt-cs-back {
+  grid-column: auto;
+  height: 42px;
+  padding: 0 16px 0 14px;
+  border-radius: 10px;
+  font-size: 15.5px;
+}
+.gvt-cs-body {
+  padding: 20px 24px 22px;
+  gap: 20px;
+}
+.gvt-cs-label {
+  font-size: 15.5px;
+}
+.gvt-cs-count {
+  font-size: 13.5px;
+}
+.gvt-cs-type {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 16px;
+}
+.gvt-cs-type legend {
+  margin-bottom: 10px;
+}
+.gvt-cs-radio {
+  height: 48px;
+  padding: 0 16px;
+  font-size: 16.5px;
+}
+.gvt-cs-radio__dot {
+  width: 20px;
+  height: 20px;
+}
+.gvt-cs-section {
+  font-size: 19px;
+  padding-bottom: 12px;
+}
+.gvt-cs-section svg {
+  width: 20px;
+  height: 20px;
+}
+.gvt-cs-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+.gvt-cs-field {
+  gap: 8px;
+}
+.gvt-cs-field input,
+.gvt-cs-select__btn {
+  height: 42px;
+  font-size: 15.5px;
+}
+.gvt-cs-field textarea {
+  font-size: 15.5px;
+}
+.gvt-cs-hint,
+.gvt-cs-err {
+  font-size: 13px;
+}
+.gvt-cs-attach__btn {
+  font-size: 15px;
+}
+.gvt-cs-foot {
+  padding: 16px 24px;
+  gap: 16px;
+}
+.gvt-cs-foot > button {
+  height: 50px;
+  font-size: 18px;
+}
+/* narrow windows: one column, user types stacked, Back to Login under the titles */
+@media (max-width: 760px) {
+  .gvt-cs-grid,
+  .gvt-cs-type {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gvt-cs-head {
+    flex-wrap: wrap;
+  }
+}
+/* Inquiry category menu sized to the form (14 Dec 2026, Heeba: "fix the dropdown size"): rows 40px
+   4px apart, 8px inside the menu (Heeba: more vertical space), with the fields' 15px text, all seven options shown without a scrollbar, and the menu opens
+   upward when it would run under the footer. */
+.gvt-cs-select__menu{max-height:min(384px,75vh);padding:8px;border-radius:12px;display:flex;flex-direction:column;gap:6px}
+.gvt-cs-select__menu li{height:44px;flex:none;padding:0 16px;border-radius:8px;font-size:17px;line-height:24px;font-weight:400;color:var(--cs-ink)}
+.gvt-cs-select__menu li.is-on{font-weight:600}
+.gvt-cs-select__menu.is-up{top:auto;bottom:calc(100% + 6px)}
+/* Fields as the reference screenshot (14 Dec 2026, Heeba): regular-weight field text and placeholders,
+   42px boxes, a little more space between sections and rows, and the content ending 48px from the
+   card's right edge (room for the scrollbar), so three columns of 253px at 864px. */
+.gvt-cs-field input,.gvt-cs-field textarea,.gvt-cs-select__btn{font-weight:400;font-size:16px}
+.gvt-cs-field input,.gvt-cs-select__btn{height:42px;padding-inline:16px}
+.gvt-cs-field textarea{padding:12px 16px}
+.gvt-cs-body{padding:22px 28px 22px 24px;gap:20px;scrollbar-gutter:stable}
+.gvt-cs-grid{gap:21px 16px}
+/* Fields as the reference HTML's sign-in Email / Password boxes (14 Dec 2026, Heeba; EIT Track - Full
+   Prototype › sign-in, measured from its picture at 1920 × 890): 44px boxes, 8px corners, 1px #D7D8DB
+   edge, #F9F9FB fill, 16px regular text, #748093 placeholder, 16px inner padding; labels 16px semibold
+   in the dark ink, 10px above the box. Dark mode keeps the app's dark tokens. */
+.gvt-cs-layer{--cs-field-edge:#d7d8db}
+[data-theme='dark'] .gvt-cs-layer{--cs-field-edge:var(--eit-border-input)}
+.gvt-cs-field{gap:10px}
+.gvt-cs-label{font-size:16px;font-weight:600;color:var(--cs-ink)}
+.gvt-cs-label .gvt-cs-opt{font-weight:400;color:var(--cs-muted)}
+.gvt-cs-field input,.gvt-cs-select__btn{height:44px}
+.gvt-cs-field input,.gvt-cs-field textarea,.gvt-cs-select__btn{border:1px solid var(--cs-field-edge);border-radius:8px;background:var(--cs-field);font-size:16px;font-weight:400;padding-inline:16px}
+.gvt-cs-field input::placeholder,.gvt-cs-field textarea::placeholder{color:var(--cs-muted);opacity:1}
+.gvt-cs-select__btn.is-empty{color:var(--cs-muted)}
+/* Sign-in page without a window scroll (14 Dec 2026, Heeba): on short windows (a 150% scaled laptop
+   shows about 1280 × 593) the hero and the sign-in card are tightened so the page fits the window.
+   Only this product's sign-in page (it holds .gvt-cs-help); the shared page is unchanged elsewhere. */
+@media (max-height: 760px) {
+  body:has(.gvt-cs-help) .ui-signin{min-height:100dvh}
+  body:has(.gvt-cs-help) .ui-signin__hero{padding:24px 56px;gap:14px}
+  body:has(.gvt-cs-help) .ui-signin__side{padding:12px 32px}
+  body:has(.gvt-cs-help) .ui-signin__cardhead{padding:12px 24px}
+  body:has(.gvt-cs-help) .ui-signin__form{gap:10px;padding:14px 24px 16px}
+}

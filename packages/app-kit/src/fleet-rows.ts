@@ -82,6 +82,8 @@ export interface FleetDevice {
   extended_warranty: string | null;
   expiry_reminder: string | null;
   active: boolean;
+  /** PARTNER = given by the partner, CUSTOMER = the company's own (core change request 025) */
+  ownership: 'PARTNER' | 'CUSTOMER';
 }
 export interface FleetSim {
   id: string;
@@ -101,6 +103,8 @@ export interface FleetSim {
   expiry_reminder: string | null;
   active: boolean;
   status: string;
+  /** PARTNER = given by the partner, CUSTOMER = the company's own (core change request 025) */
+  ownership: 'PARTNER' | 'CUSTOMER';
 }
 export interface FleetUser {
   id: string;
@@ -228,6 +232,7 @@ export function useFleetDevices(companyId: string | null | undefined): FleetQuer
           extended_warranty: d.additional_warranty ?? null,
           expiry_reminder: d.expiry_reminder ?? null,
           active: d.active !== false,
+          ownership: d.ownership ?? 'PARTNER',
         })),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -276,6 +281,7 @@ export function useFleetSims(companyId: string | null | undefined): FleetQuery<F
             expiry_reminder: s.expiry_reminder ?? null,
             active: s.active !== false,
             status: s.status ?? 'ACTIVE',
+            ownership: s.ownership ?? 'PARTNER',
           }));
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

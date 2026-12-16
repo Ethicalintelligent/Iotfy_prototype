@@ -1,4 +1,4 @@
-// Partner portal (dealers): the Vehicle Tracking (MVTS) partner screens and Device inventory.
+// Partner portal (dealers): the Vehicle Tracking (MVTS) partner screens (devices on the real database).
 // Support links open the console view-only.
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { HeroList, type IconName } from '@iotify/ui';
@@ -9,30 +9,28 @@ import MvtsFleet from './pages/mvts/FleetScreen';
 import MvtsCustomers from './pages/mvts/CustomersScreen';
 import MvtsSubs from './pages/mvts/SubscriptionsScreen';
 import MvtsHelp from './pages/mvts/HelpScreen';
-import { DeviceInventoryPage } from './pages/devices/DeviceInventoryPage';
 import {
   AuditScreen as MvtsAudit,
-  ReportsScreen as MvtsReports,
   SetupScreen as MvtsSetup,
 } from './pages/mvts/PartnerAdmin';
-import MvtsCompany, { CTX_MODS } from './pages/mvts/CompanyContext';
+import MvtsReports from './pages/mvts/PartnerReports';
+import MvtsCompany, { CTX_MODS, ctxMenuOf } from './pages/mvts/CompanyContext';
 import { coById, setPartner, useMvts } from './pages/mvts/data/store';
 import { RealDevicesFeed } from './pages/mvts/RealDevicesFeed';
 import { partnerRoleLabel } from './pages/partnerRoles';
 
 const SECTIONS = [
   // MVTS - Configuration (28), Partner view: one menu per design screen, converted one by one.
-  // Menu order (developer's choice, IT-0084); Device inventory (IT-0081) is on the real database
-  // (Platform Admin → Partner → Customer).
+  // Menu order (developer's choice, IT-0084). Fleet and devices: Fleet and Device inventory (IT-0081,
+  // real database: Platform Admin → Partner → Customer) as one menu (developer's request, 14 Dec 2026).
   // The "Partner business" menus (Companies … Settings) were removed at the developer's request (12 Dec 2026).
   {
     heading: 'Vehicle Tracking (MVTS)',
     items: [
       { key: 'mvts-dashboard', label: 'Dashboard', icon: 'dashboard' as const },
-      { key: 'devices', label: 'Device inventory', icon: 'chip' as const },
       { key: 'mvts-customers', label: 'Customers', icon: 'companies' as const },
-      { key: 'mvts-fleet', label: 'Fleet', icon: 'vehicles' as const },
-      { key: 'mvts-subs', label: 'Subscriptions', icon: 'subs' as const },
+      { key: 'mvts-fleet', label: 'Fleet and devices', icon: 'vehicles' as const },
+      { key: 'mvts-subs', label: 'Plans', icon: 'subs' as const },
       { key: 'mvts-reports', label: 'Reports', icon: 'chart' as const },
       { key: 'mvts-setup', label: 'Setup', icon: 'sliders' as const },
       { key: 'mvts-help', label: 'Requests and support', icon: 'support' as const },
@@ -41,15 +39,10 @@ const SECTIONS = [
   },
 ];
 /** MVTS company context: the IoTIFY side menu shows the company's Manage menus (the design swaps its side menu). */
+// Manage and Reports, the same icons as in the company's login (15 Dec 2026)
 const CTX_ICONS: Record<string, IconName> = {
-  vehicle: 'vehicles',
-  device: 'chip',
-  sim: 'signal',
-  operator: 'users',
-  user: 'user',
-  geoconfig: 'geofence',
-  geoassoc: 'link',
-  alertconfig: 'bell',
+  manage: 'users',
+  reports: 'chart',
 };
 const ctxSections = (coName: string) => [
   { heading: '', items: [{ key: 'co-back', label: 'All companies', icon: 'back' as IconName }] },
@@ -61,16 +54,12 @@ const ctxSections = (coName: string) => [
 const TITLES: Record<string, [string, string]> = {
   'mvts-dashboard': ['Dashboard', 'Vehicle Tracking across your customer companies (demo data).'],
   'mvts-fleet': [
-    'Fleet',
-    'Vehicles, devices and SIMs of all your companies in one list (demo data).',
+    'Fleet and devices',
+    'Vehicles, devices and SIM cards of all your customers. Assign devices from your stock on the Devices tab (vehicles and SIM cards: demo data).',
   ],
   'mvts-help': [
     'Requests and support',
     'Alert requests and support tickets from your customers (demo data).',
-  ],
-  devices: [
-    'Device inventory',
-    'Devices the Platform Admin gave your account: assign them to your customers.',
   ],
   'mvts-reports': ['Reports', 'Reports across your customer companies (demo data).'],
   'mvts-audit': ['Audit log', 'Every change made for your customers (demo data).'],
@@ -78,7 +67,10 @@ const TITLES: Record<string, [string, string]> = {
     'Setup',
     'White label, customer templates, solutions, team and the product catalogue (demo data).',
   ],
-  'mvts-subs': ['Subscriptions', 'Plans and subscriptions of your customer companies (demo data).'],
+  'mvts-subs': [
+    'Plans',
+    'The plans you give your customers. Each customer’s subscription is in Customers (demo data).',
+  ],
   'mvts-customers': [
     'Customers',
     'Your customer companies: onboard, open and manage them (demo data).',
@@ -127,7 +119,7 @@ export function App() {
 
   const coM = pathname.match(/^\/mvts-co\/([^/]+)(?:\/([^/]+))?/);
   const ctxCo = coM ? coById(mvts, coM[1]!) : undefined;
-  const ctxMod = coM ? coM[2] || 'vehicle' : '';
+  const ctxMod = coM ? ctxMenuOf(coM[2] || 'manage') : '';
   const active = ctxCo ? 'co:' + ctxMod : pathname.split('/')[1] || 'mvts-dashboard';
   const [title, description] = ctxCo
     ? [
@@ -173,7 +165,8 @@ export function App() {
         <Route path="/mvts-subs" element={<MvtsSubs />} />
         <Route path="/mvts-help" element={<MvtsHelp />} />
         <Route path="/mvts-reports" element={<MvtsReports />} />
-        <Route path="/devices" element={<DeviceInventoryPage />} />
+        {/* Device inventory is now Fleet and devices › Devices (14 Dec 2026) */}
+        <Route path="/devices" element={<Navigate to="/mvts-fleet?tab=dev" replace />} />
         <Route path="/mvts-audit" element={<MvtsAudit />} />
         <Route path="/mvts-setup" element={<MvtsSetup />} />
         <Route path="/mvts-co/:cid/:mod?" element={<MvtsCompany />} />

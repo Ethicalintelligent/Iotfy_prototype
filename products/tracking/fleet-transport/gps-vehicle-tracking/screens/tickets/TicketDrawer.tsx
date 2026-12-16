@@ -1,20 +1,18 @@
-// Create / edit ticket in the approved design's "Create Support Ticket" drawer (IT-0086).
-// The live form's fields, rules and actions are kept: Source (Manual / Alert) with the alert picker
-// (the former "From Alert" list), Plate Number, Category, Priority with its SLA hours, Assign To
-// (support team), Subject, Description; required Subject, Plate Number and Category; create / edit
-// through useTicketData. Files picked here are attached right after the ticket is created (1 MB each,
-// the live attachment rule).
+// Create ticket in the approved design's "Create Support Ticket" drawer (IT-0086).
+// Fields: Plate Number (one ticket per vehicle), Category, Priority, Subject, Description and
+// Attachments; required Subject, Plate Number and Category. Since 14 Dec 2026 (Heeba's request) there
+// is no Source / Alert choice and no Assign To (EIT Support Team handles every ticket), and the drawer
+// only creates: Ticket Details edits one field at a time. Files picked here are attached right after
+// the ticket is created (1 MB each, the live attachment rule).
 import { useEffect, useState } from 'react';
-import type { DemoAlert } from '../../tickets';
 import { Portal } from './dialogs';
-import { AGENTS, CATEGORIES, PRIORITIES, fmt, fmtTime, sentence, shortId, size } from './format';
+import { CATEGORIES, PRIORITIES, sentence, size } from './format';
 import { Dropdown, MultiSelect, RIcon } from './ref-ui';
 import { useT } from '@iotify/ui';
-import { NS, alertDescText, vocabAr } from './locales';
+import { NS } from './locales';
 import {
   MAX_VEHICLES,
   type Fields,
-  type Ticket,
   type TicketAction,
   type TicketData,
 } from './useTicketData';
@@ -25,14 +23,11 @@ const FILL_IN = '\u0000fill-in';
 const MAX_FILES = 5;
 type Apply = (action: TicketAction) => Promise<{ id?: string; ids?: string[] }>;
 interface Draft {
-  source: 'Manual' | 'Alert';
-  alertId: string;
   asset_id: string;
   /** Create: the picked vehicles (one ticket each). */
   asset_ids: string[];
   category: string;
   priority: string;
-  assignee: string;
   subject: string;
   description: string;
 }
@@ -45,68 +40,31 @@ interface Picked {
 
 export function TicketDrawer({
   data,
-  ticket,
-  alert,
   preset,
   apply,
   toast,
   onClose,
   onCreated,
-  onSaved,
 }: {
   data: TicketData;
-  ticket: Ticket | null;
-  alert?: DemoAlert;
   /** Starting values for a follow-up ticket. */
   preset?: Partial<Draft>;
   apply: Apply;
   toast: (text: string, error?: boolean) => void;
   onClose: () => void;
   onCreated: (id: string, ids: string[]) => void;
-  onSaved: (t: Ticket) => void;
 }) {
   const tx = useT(NS);
-  const agent = data.role === 'agent';
-  const fromAlert = (a: DemoAlert): Partial<Draft> => ({
-    source: 'Alert',
-    alertId: a.id,
-    subject: `${vocabAr(a.type) ?? a.type} · ${a.plate}`,
-    asset_id: a.asset_id,
-    asset_ids: [a.asset_id],
-    category: a.category,
-    priority: a.priority,
-    description: tx('drawer.alertDesc', {
-      description: alertDescText(a.description),
-      at: fmt(a.at),
-      location: a.location,
-    }),
-  });
-  const initial: Draft = ticket
-    ? {
-        source: ticket.source === 'Alert' ? 'Alert' : 'Manual',
-        alertId: '',
-        asset_id: ticket.asset_id ?? '',
-        asset_ids: [],
-        category: ticket.category ?? '',
-        priority: ticket.priority ?? 'Medium',
-        assignee: ticket.assignee ?? 'Support Desk',
-        subject: ticket.subject ?? '',
-        description: ticket.description ?? '',
-      }
-    : {
-        source: 'Manual',
-        alertId: '',
-        asset_id: '',
-        asset_ids: [],
-        category: '',
-        priority: 'Medium',
-        assignee: 'Support Desk',
-        subject: '',
-        description: '',
-        ...preset,
-        ...(preset?.asset_id ? { asset_ids: [preset.asset_id] } : {}),
-        ...(alert ? fromAlert(alert) : {}),
-      };
+  const initial: Draft = {
+    asset_id: '',
+    asset_ids: [],
+    category: '',
+    priority: 'Medium',
+    subject: '',
+    description: '',
+    ...preset,
+    ...(preset?.asset_id ? { asset_ids: [preset.asset_id] } : {}),
+  };
   const [d, setD] = useState<Draft>(initial);
   const [files, setFiles] = useState<Picked[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -120,30 +78,18 @@ export function TicketDrawer({
     return () => document.removeEventListener('keydown', key);
   }, [onClose]);
 
-  const s = data.settings;
-  const sla: Record<string, unknown> = {
-    Critical: s.sla_critical_h,
-    High: s.sla_high_h,
-    Medium: s.sla_medium_h,
-    Low: s.sla_low_h,
-  };
-  const picked = data.alerts.find((a) => a.id === d.alertId);
-  // New tickets (Manual or Alert) can be raised for several vehicles at once (one ticket each,
-  // the picked alert's details copied to every one); an edited ticket keeps its single vehicle.
-  const multi = !ticket;
-  const tooMany = multi && d.asset_ids.length > MAX_VEHICLES;
+  // A ticket can be raised for several vehicles at once (one ticket each).
+  const tooMany = d.asset_ids.length > MAX_VEHICLES;
   const missing = [
     !d.subject.trim() && 'Subject',
-    (multi ? !d.asset_ids.length : !d.asset_id) && 'Plate number',
+    !d.asset_ids.length && 'Plate number',
     !d.category && 'Category',
-    d.source === 'Alert' && !ticket && !d.alertId && 'Alert',
   ].filter(Boolean) as string[];
   const bad = (k: string) => tried && missing.includes(k);
   const FIELD: Record<string, string> = {
     Subject: 'drawer.subject',
     'Plate number': 'drawer.plate',
     Category: 'drawer.category',
-    Alert: 'drawer.alert',
   };
   const fillIn = () =>
     tx('drawer.fillIn', { fields: missing.map((k) => tx(FIELD[k] ?? k)).join(', ') });
@@ -176,41 +122,15 @@ export function TicketDrawer({
     if (tooMany) return setError(tx('drawer.pickUpTo', { n: MAX_VEHICLES }));
     const fields: Fields = {
       subject: d.subject.trim(),
-      asset_id: multi ? (d.asset_ids[0] ?? '') : d.asset_id,
+      asset_id: d.asset_ids[0] ?? '',
       category: d.category as Fields['category'],
       priority: d.priority as Fields['priority'],
-      assignee: agent ? d.assignee : ticket ? (ticket.assignee ?? null) : null,
       description: d.description.trim(),
     };
-    let action: TicketAction;
-    if (!ticket) {
-      action = {
-        kind: 'create',
-        fields,
-        alert:
-          d.source === 'Alert' && picked
-            ? { type: picked.type, at: picked.at, location: picked.location }
-            : undefined,
-        assetIds: multi ? d.asset_ids : undefined,
-      };
-    } else {
-      const changes = [];
-      if (ticket.priority !== fields.priority) changes.push(`priority to ${fields.priority}`);
-      if (ticket.assignee !== fields.assignee) changes.push(`assignee to ${fields.assignee}`);
-      action = {
-        kind: 'edit',
-        id: ticket.id,
-        fields,
-        note: changes.length ? `Changed ${changes.join(', ')}` : 'Ticket details edited',
-      };
-    }
+    const action: TicketAction = { kind: 'create', fields, assetIds: d.asset_ids };
     setBusy(true);
     apply(action).then(
       async (r) => {
-        if (ticket) {
-          setBusy(false);
-          return onSaved(ticket);
-        }
         const id = r.id ?? '';
         const ids = r.ids?.length ? r.ids : [id];
         // The picked files go on every ticket raised.
@@ -233,12 +153,6 @@ export function TicketDrawer({
   };
 
   const vehicleOpts = data.vehicles.map((v) => ({ value: v.id, label: v.plate }));
-  const alertOpts = data.alerts.map((a) => ({
-    value: a.id,
-    label: `${sentence(a.type)} · ${a.plate}`,
-    hint: fmtTime(a.at),
-  }));
-
   return (
     <Portal>
       <div className="tr-drawer__scrim" onClick={onClose} />
@@ -246,18 +160,18 @@ export function TicketDrawer({
         className="tr-drawer"
         role="dialog"
         aria-modal="true"
-        aria-label={ticket ? tx('drawer.edit') : tx('drawer.create')}
+        aria-label={tx('drawer.create')}
       >
         <div className="tr-drawer__head">
           <span className="tr-drawer__icon">
-            <RIcon name={ticket ? 'edit' : 'plus'} size={18} />
+            <RIcon name="plus" size={18} />
           </span>
           <div style={{ minWidth: 0 }}>
             <div className="tr-drawer__title">
-              {ticket ? tx('drawer.editTitle', { id: shortId(ticket.id) }) : tx('drawer.create')}
+              {tx('drawer.create')}
             </div>
             <div className="tr-drawer__sub">
-              {ticket ? tx('drawer.editSub') : tx('drawer.createSub')}
+              {tx('drawer.createSub')}
             </div>
           </div>
           <button type="button" className="tr-x" aria-label={tx('common.close')} onClick={onClose}>
@@ -276,100 +190,26 @@ export function TicketDrawer({
               {tx('drawer.details')}
             </div>
             <div className="tr-fgrid">
-              <div className="tr-field">
-                <span className="tr-field__label">
-                  {tx('drawer.source')} <em>*</em>
-                </span>
-                <Dropdown
-                  value={d.source}
-                  label={tx('drawer.source')}
-                  placeholder={tx('drawer.selectSource')}
-                  disabled={!!ticket}
-                  options={[
-                    { value: 'Manual', label: sentence('Manual') },
-                    { value: 'Alert', label: sentence('Alert') },
-                  ]}
-                  onChange={(v) =>
-                    set(v === 'Manual' ? { source: 'Manual', alertId: '' } : { source: 'Alert' })
-                  }
-                />
-              </div>
-              <div className={`tr-field${bad('Alert') ? ' is-bad' : ''}`}>
-                <span className="tr-field__label">
-                  {tx('drawer.alertType')}
-                  {d.source === 'Alert' && !ticket && <em> *</em>}
-                </span>
-                {ticket ? (
-                  <Dropdown
-                    value="x"
-                    label={tx('drawer.alertType')}
-                    placeholder="—"
-                    disabled
-                    options={[{ value: 'x', label: sentence(ticket.alert_type) || '—' }]}
-                    onChange={() => undefined}
-                  />
-                ) : (
-                  <Dropdown
-                    value={d.alertId}
-                    label={tx('drawer.alertType')}
-                    placeholder={
-                      d.source === 'Alert'
-                        ? alertOpts.length
-                          ? tx('drawer.selectAlert')
-                          : tx('drawer.noAlerts')
-                        : tx('drawer.alertFirst')
-                    }
-                    disabled={d.source !== 'Alert' || !alertOpts.length}
-                    options={alertOpts}
-                    onChange={(v) => {
-                      const a = data.alerts.find((x) => x.id === v);
-                      if (a) set(fromAlert(a));
-                    }}
-                  />
-                )}
-              </div>
               <div className={`tr-field${bad('Plate number') || tooMany ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
                   {tx('drawer.plate')} <em>*</em>
-                  {multi && (
-                    <small className="tr-field__note" title={tx('drawer.perVehicle')}>
-                      {tooMany
-                        ? tx('drawer.max', { n: MAX_VEHICLES })
-                        : d.asset_ids.length > 1
-                          ? tx('drawer.nTickets', { n: d.asset_ids.length })
-                          : tx('drawer.eachMax', { n: MAX_VEHICLES })}
-                    </small>
-                  )}
+                  <small className="tr-field__note" title={tx('drawer.perVehicle')}>
+                    {tooMany
+                      ? tx('drawer.max', { n: MAX_VEHICLES })
+                      : d.asset_ids.length > 1
+                        ? tx('drawer.nTickets', { n: d.asset_ids.length })
+                        : tx('drawer.eachMax', { n: MAX_VEHICLES })}
+                  </small>
                 </span>
-                {multi ? (
-                  <MultiSelect
-                    label={tx('drawer.plate')}
-                    allText={tx('drawer.selectVehicles')}
-                    search={tx('drawer.searchVehicle')}
-                    options={vehicleOpts}
-                    value={d.asset_ids}
-                    onChange={(v) => set({ asset_ids: v })}
-                  />
-                ) : (
-                  <Dropdown
-                    value={d.asset_id}
-                    label={tx('drawer.plate')}
-                    placeholder={tx('drawer.selectVehicle')}
-                    options={vehicleOpts}
-                    onChange={(v) => set({ asset_id: v })}
-                  />
-                )}
+                <MultiSelect
+                  label={tx('drawer.plate')}
+                  allText={tx('drawer.selectVehicles')}
+                  search={tx('drawer.searchVehicle')}
+                  options={vehicleOpts}
+                  value={d.asset_ids}
+                  onChange={(v) => set({ asset_ids: v })}
+                />
               </div>
-              {picked && d.source === 'Alert' && (
-                <div className="tr-alertbox">
-                  <RIcon name="siren" size={15} />
-                  <span>
-                    <b>{tx('drawer.alertBox', { type: sentence(picked.type), plate: picked.plate })}</b>
-                    {fmt(picked.at)} · {picked.location} ·{' '}
-                    <span className="tr-demo">{tx('common.demoAlert')}</span>
-                  </span>
-                </div>
-              )}
               <div className={`tr-field${bad('Category') ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
                   {tx('drawer.category')} <em>*</em>
@@ -393,23 +233,10 @@ export function TicketDrawer({
                   options={PRIORITIES.map((p) => ({
                     value: p,
                     label: sentence(p),
-                    hint: tx('drawer.slaHint', { h: String(sla[p]) }),
                   }))}
                   onChange={(v) => set({ priority: v })}
                 />
               </div>
-              {agent && (
-                <div className="tr-field">
-                  <span className="tr-field__label">{tx('drawer.assignTo')}</span>
-                  <Dropdown
-                    value={AGENTS.includes(d.assignee) ? d.assignee : AGENTS[0]!}
-                    label={tx('drawer.assignTo')}
-                    placeholder={tx('common.select')}
-                    options={AGENTS.map((a) => ({ value: a, label: a }))}
-                    onChange={(v) => set({ assignee: v })}
-                  />
-                </div>
-              )}
               <div className={`tr-field is-wide${bad('Subject') ? ' is-bad' : ''}`}>
                 <label htmlFor="tr-subject">
                   {tx('drawer.subject')} <em>*</em>
@@ -436,7 +263,7 @@ export function TicketDrawer({
                   {d.description.length.toLocaleString('en-US')} / 2,000
                 </span>
               </div>
-              {!ticket && (
+              {
                 <div className="tr-field is-wide">
                   <span className="tr-field__label">
                     {tx('drawer.attachments')}{' '}
@@ -487,7 +314,7 @@ export function TicketDrawer({
                     )}
                   </div>
                 </div>
-              )}
+              }
             </div>
           </section>
         </div>
@@ -510,7 +337,7 @@ export function TicketDrawer({
             disabled={busy}
             onClick={submit}
           >
-            {ticket ? tx('common.save') : tx('drawer.submit')}
+            {tx('drawer.submit')}
           </button>
         </div>
       </div>

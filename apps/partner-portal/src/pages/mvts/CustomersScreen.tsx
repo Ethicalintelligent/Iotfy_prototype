@@ -9,6 +9,9 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   COMPANY_STATUS_TONE,
+  LIMITS,
+  limit,
+  usage,
   CTY,
   ROLE_NAME,
   alertsOf,
@@ -35,7 +38,7 @@ import {
   type Company,
   type State,
 } from './data/store';
-import { Ic, MvtsRoot, PhSelect, fmtT, useToast } from './ui';
+import { IconBtn, Ic, MvtsRoot, PhSelect, fmtT, useToast } from './ui';
 import { CtxPick } from './CtxPick';
 import { CompanyRolesSection } from './CompanyRoles';
 import { useAuth } from '@iotify/auth';
@@ -43,6 +46,8 @@ import { useAppUser, useNextIds, useSaveBatch } from '@iotify/data';
 import { useCompanyRoleChoices } from '@iotify/app-kit';
 import { SettingsTab } from './SettingsTab';
 import { PlanTab } from './PlanTab';
+import { UsageCell } from './SubscriptionsScreen';
+import { planName } from './data/company';
 import { Wizard, continueWiz, newWiz, type WizState } from './Wizard';
 import { activate } from './data/alerts';
 import {
@@ -54,7 +59,23 @@ import {
 } from './RealCompany';
 
 const D = 864e5;
-type Flag = '' | 'pending' | 'ending' | 'expired' | 'trial' | 'new';
+type Flag = '' | 'pending' | 'active' | 'ending' | 'grace' | 'expired' | 'trial' | 'near' | 'new';
+/** Subscription filter of the list (Subscriptions › Company subscriptions moved here, 14 Dec 2026). */
+const SUB_FLAGS: [Flag, string][] = [
+  ['active', 'Active'],
+  ['ending', 'Ending in 30 days'],
+  ['grace', 'Grace period'],
+  ['expired', 'Expired'],
+  ['trial', 'In trial'],
+  ['near', 'Near a plan limit (80%)'],
+];
+const SUB_TONE: Record<string, string> = {
+  Active: 'ok',
+  Trial: 'info',
+  'Ending soon': 'warn',
+  'Grace period': 'bad',
+  Expired: 'bad',
+};
 const WS: [string, string][] = [
   ['overview', 'Overview'],
   ['ops', 'Operations'],
@@ -150,6 +171,39 @@ function CustList({
   if (f.sol) list = list.filter((c) => c.sol.includes(f.sol));
   if (f.flag === 'pending')
     list = list.filter((c) => c.status === 'Pending activation' || c.status === 'Draft');
+  /** The company's subscription at a glance: the most urgent state of its solutions and the first end. */
+  const subOf = (c: Company) => {
+    const ss = subsOf(c).filter((x) => x.status !== 'Removed');
+    const sts = ss.map(subSt);
+    return {
+      st:
+        ['Expired', 'Grace period', 'Ending soon', 'Trial', 'Active'].find((x) =>
+          sts.includes(x),
+        ) || '',
+      end: ss
+        .map((x) => x.end)
+        .filter(Boolean)
+        .sort()[0] as string | undefined,
+    };
+  };
+  /** The plan limit closest to full (for the Plan usage column and the 80% filter). */
+  const topUse = (c: Company) => {
+    const u = usage(s, c);
+    const all = LIMITS.flatMap(([k, l]) => {
+      const m = limit(s, c, k);
+      return m == null ? [] : [{ k, l, pc: m ? u[k]! / m : 1 }];
+    });
+    return all.sort((a, b) => b.pc - a.pc)[0];
+  };
+  const planNm = (id: string) => (s.CM.plans.find((x: any) => x.id === id) || {}).n || '—';
+  // active = a running subscription (also one ending within 30 days), as the Dashboard counts them
+  if (f.flag === 'active')
+    list = list.filter((c) =>
+      subsOf(c).some((x) => subSt(x) === 'Active' || subSt(x) === 'Ending soon'),
+    );
+  if (f.flag === 'grace')
+    list = list.filter((c) => subsOf(c).some((x) => subSt(x) === 'Grace period'));
+  if (f.flag === 'near') list = list.filter((c) => (topUse(c)?.pc ?? 0) >= 0.8);
   if (f.flag === 'ending')
     list = list.filter((c) => subsOf(c).some((x) => subSt(x) === 'Ending soon'));
   if (f.flag === 'expired')
@@ -223,10 +277,13 @@ function CustList({
           empty="All solutions"
           opts={Object.entries(s.CM.pub.sol).map(([k, x]: [string, any]) => [k, x.n])}
         />
+        <PhSelect
+          value={SUB_FLAGS.some((x) => x[0] === f.flag) ? f.flag : ''}
+          onChange={(v) => setF({ ...f, flag: v as Flag })}
+          empty="All subscriptions"
+          opts={SUB_FLAGS}
+        />
         {chip('pending', 'Pending activation')}
-        {chip('ending', 'Ending in 30 days')}
-        {chip('expired', 'Expired subscription')}
-        {chip('trial', 'In trial')}
         {chip('new', 'New in 30 days')}
         <span className="sp" />
         <CtxPick />
@@ -241,36 +298,55 @@ function CustList({
             <thead>
               <tr>
                 <th>Company</th>
-                <th>Country</th>
                 <th>Status</th>
+                <th>Plan</th>
+                <th>Subscription</th>
+                <th>Plan usage</th>
                 <th>Solutions</th>
                 <th>Users</th>
-                <th>Devices</th>
-                <th>Next contract end</th>
-                <th />
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
               {list.length ? (
                 list.map((co) => {
-                  const end = subsOf(co)
-                    .filter((x) => x.status !== 'Removed')
-                    .map((x) => x.end)
-                    .filter(Boolean)
-                    .sort()[0];
-                  const ending = subsOf(co).some((x) => subSt(x) === 'Ending soon');
+                  const sub = subOf(co);
+                  const use = topUse(co);
                   return (
                     <tr key={co.id}>
                       <td className="key">
                         {co.n}
-                        <div className="hint">{co.code || ''}</div>
+                        <div className="hint">{[co.code, co.cty].filter(Boolean).join(' · ')}</div>
                       </td>
-                      <td>{co.cty}</td>
                       <td>
                         <span className={'pill ' + (COMPANY_STATUS_TONE[co.status] || 'neu')}>
                           {co.status}
                         </span>
                         {co.suspPend ? <div className="hint">Suspension scheduled</div> : null}
+                      </td>
+                      <td>
+                        {planName(s, co)}
+                        {co.planNext ? (
+                          <div className="hint">→ {planNm(co.planNext)} at renewal</div>
+                        ) : null}
+                      </td>
+                      <td>
+                        {sub.st ? (
+                          <span className={'pill ' + SUB_TONE[sub.st]}>{sub.st}</span>
+                        ) : (
+                          <span className="hint">None</span>
+                        )}
+                        {sub.end ? <div className="hint">Ends {fmtDate(sub.end)}</div> : null}
+                      </td>
+                      <td>
+                        {use ? (
+                          <>
+                            <UsageCell s={s} co={co} k={use.k} />
+                            <div className="hint">{use.l}</div>
+                          </>
+                        ) : (
+                          <span className="hint">No limits</span>
+                        )}
                       </td>
                       <td>
                         {co.sol.length
@@ -283,26 +359,14 @@ function CustList({
                           : '—'}
                       </td>
                       <td>{(co.users || []).filter((u: any) => u.status !== 'Inactive').length}</td>
-                      <td>{devices(s, [co.id]).length}</td>
                       <td>
-                        {end ? fmtDate(end) : '—'}
-                        {ending ? (
-                          <>
-                            {' '}
-                            <span className="pill warn">Ending</span>
-                          </>
-                        ) : null}
-                      </td>
-                      <td>
-                        {co.status === 'Draft' ? (
-                          <button type="button" className="btn2" onClick={() => onContinue(co)}>
-                            Continue setup
-                          </button>
-                        ) : (
-                          <button type="button" className="btn2" onClick={() => onOpen(co.id)}>
-                            Open
-                          </button>
-                        )}
+                        <div className="acts">
+                          {co.status === 'Draft' ? (
+                            <IconBtn n="edit" label="Continue setup" onClick={() => onContinue(co)} />
+                          ) : (
+                            <IconBtn n="eye" label={'Open ' + co.n} onClick={() => onOpen(co.id)} />
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1275,7 +1339,7 @@ function Users(p: { s: State; co: Company; edit: Edit; toast: (m: string) => voi
               <th>Role</th>
               <th>Status</th>
               <th>Password</th>
-              <th />
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -1297,20 +1361,25 @@ function Users(p: { s: State; co: Company; edit: Edit; toast: (m: string) => voi
                   </td>
                   <td>{x.pw ? 'Set' : <span className="err">Not set</span>}</td>
                   <td>
-                    {x.status !== 'Inactive' ? (
-                      <button type="button" className="btn2" onClick={() => open(x.id)}>
-                        {x.pw ? 'Change password' : 'Set password'}
-                      </button>
-                    ) : null}{' '}
-                    {x.status !== 'Inactive' ? (
-                      <button type="button" className="btn2" onClick={() => void act('off', x)}>
-                        Deactivate
-                      </button>
-                    ) : (
-                      <button type="button" className="btn2" onClick={() => void act('on', x)}>
-                        Activate
-                      </button>
-                    )}
+                    <div className="acts">
+                      {x.status !== 'Inactive' ? (
+                        <>
+                          <IconBtn
+                            n="lock"
+                            label={x.pw ? 'Change password' : 'Set password'}
+                            onClick={() => open(x.id)}
+                          />
+                          <IconBtn
+                            n="ban"
+                            label="Deactivate"
+                            danger
+                            onClick={() => void act('off', x)}
+                          />
+                        </>
+                      ) : (
+                        <IconBtn n="check" label="Activate" onClick={() => void act('on', x)} />
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))

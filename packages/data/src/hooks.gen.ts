@@ -119,6 +119,7 @@ export const useSimCard = (filter?: Filter<'sim_card'>, options?: TableQueryOpti
 export const useSolution = (filter?: Filter<'solution'>, options?: TableQueryOptions) => useTable('solution', filter, options);
 export const useStudentBoardings = (filter?: Filter<'student_boardings'>, options?: TableQueryOptions) => useTable('student_boardings', filter, options);
 export const useSubscriptions = (filter?: Filter<'subscriptions'>, options?: TableQueryOptions) => useTable('subscriptions', filter, options);
+export const useSupportChatMessages = (filter?: Filter<'support_chat_messages'>, options?: TableQueryOptions) => useTable('support_chat_messages', filter, options);
 export const useSupportSessions = (filter?: Filter<'support_sessions'>, options?: TableQueryOptions) => useTable('support_sessions', filter, options);
 export const useTankDetails = (filter?: Filter<'tank_details'>, options?: TableQueryOptions) => useTable('tank_details', filter, options);
 export const useTelecomSiteDetails = (filter?: Filter<'telecom_site_details'>, options?: TableQueryOptions) => useTable('telecom_site_details', filter, options);

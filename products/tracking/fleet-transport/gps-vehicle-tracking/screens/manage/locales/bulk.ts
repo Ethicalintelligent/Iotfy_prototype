@@ -11,6 +11,8 @@ export const bulkEn = {
     sims: 'SIM Cards',
   },
   hint: {
+    ownDevice: 'Own device or Assigned by partner; empty = Own device',
+    ownSim: 'Own SIM or Assigned by partner; empty = Own SIM',
     date: 'A date: YYYY-MM-DD or DD/MM/YYYY',
     tagId: "e.g. OPR-1042; not yet another operator's",
     contactNo: 'e.g. +91 98400 22110',
@@ -125,6 +127,8 @@ export const bulkAr: Translation<typeof bulkEn> = {
     sims: 'شرائح SIM',
   },
   hint: {
+    ownDevice: 'القيمة Own device أو Assigned by partner؛ والفارغ = Own device',
+    ownSim: 'القيمة Own SIM أو Assigned by partner؛ والفارغ = Own SIM',
     date: 'تاريخ: YYYY-MM-DD أو DD/MM/YYYY',
     tagId: 'مثال: OPR-1042؛ غير مستخدم لمشغل آخر',
     contactNo: 'مثال: +91 98400 22110',

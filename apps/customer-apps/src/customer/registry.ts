@@ -4,6 +4,7 @@ import {
   GENERIC_SPEC,
   createRegistry,
   resolveScene,
+  resolveSignInHelp,
   resolveSpec,
   type ProductSpec,
 } from '@iotify/app-kit';
@@ -26,6 +27,12 @@ export function manifestFor(id: string, tree?: Tree | null) {
 export function specFor(id: string, tree?: Tree | null): ProductSpec {
   const m = manifestFor(id, tree);
   return m ? resolveSpec(m) : GENERIC_SPEC;
+}
+
+/** The product's help for people who cannot sign in (e.g. a contact form), if it has one. */
+export function signInHelpFor(id: string, tree?: Tree | null) {
+  const m = manifestFor(id, tree);
+  return m ? resolveSignInHelp(m) : undefined;
 }
 
 export function sceneFor(id: string, tree?: Tree | null): string | undefined {

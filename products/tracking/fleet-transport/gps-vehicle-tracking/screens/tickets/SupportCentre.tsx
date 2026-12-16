@@ -2,14 +2,18 @@
 // (SUPPORT_CENTRE_STANDALONE.html › "Support Centre screen"): banner with help search, the four
 // contact options, Popular Help Topics (side drawer with questions and answers) and the user's
 // latest support tickets (live data). Styles in support.css.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Portal } from './dialogs';
 import { StatusPill } from './ref-ui';
-import { sentence, shortId } from './format';
+import { PRIORITY, sentence, shortId } from './format';
 import { type ChannelId } from './helpTopics';
 import { useT } from '@iotify/ui';
+import { HeaderSlot } from '@iotify/app-kit';
+import { stTheme } from '../smart-track/kit';
 import { NS, channel, helpTopics, tt } from './locales';
 import type { Ticket } from './useTicketData';
+import { LiveChat } from './LiveChat';
+import type { TicketRole } from '../../tickets';
 import './support.css';
 
 const P: Record<string, string> = {
@@ -80,6 +84,25 @@ function agoText(iso?: string | null) {
   return tt('ago.weeks', { n: w });
 }
 
+type QuickFilter =
+  | 'all'
+  | 'Open'
+  | 'In Progress'
+  | 'Awaiting Response'
+  | 'On Hold'
+  | 'Visit Scheduled'
+  | 'Resolved';
+// 14 Dec 2026, Heeba: Awaiting response and Visit scheduled added after their statuses were.
+const QUICK: QuickFilter[] = [
+  'all',
+  'Open',
+  'In Progress',
+  'Awaiting Response',
+  'On Hold',
+  'Visit Scheduled',
+  'Resolved',
+];
+
 interface Props {
   /** The user's own tickets (reported by or assigned to them), newest change first. */
   tickets: Ticket[];
@@ -90,19 +113,22 @@ interface Props {
   unread: Map<string, number>;
   updatedAt: (t: Ticket) => string | null | undefined;
   canCreate: boolean;
+  companyId: string;
+  role: TicketRole;
   onOpenTicket: (id: string) => void;
   onViewAll: () => void;
   onCreate: () => void;
 }
 
 export function SupportCentre({
-  tickets,
   allTickets,
   loading,
   error,
   unread,
   updatedAt,
   canCreate,
+  companyId,
+  role,
   onOpenTicket,
   onViewAll,
   onCreate,
@@ -115,6 +141,10 @@ export function SupportCentre({
   const [topic, setTopic] = useState<string | null>(null);
   const [faqOpen, setFaqOpen] = useState<Record<string, boolean>>({});
   const [dlg, setDlg] = useState<ChannelId | null>(null);
+  // Live Chat window (14 Dec 2026, Heeba: a real chat, gps.support_chat_messages)
+  const [chatOpen, setChatOpen] = useState(false);
+  // Quick status filter of the tickets card (14 Dec 2026, Heeba): All, Open, In Progress, On Hold, Resolved.
+  const [qf, setQf] = useState<QuickFilter>('all');
 
   const openTopic = (id: string, qi = 0) => {
     setTopic(id);
@@ -152,7 +182,8 @@ export function SupportCentre({
           faqHits.push({ q: f[0], topic: t.title, icon: t.icon, open: () => openTopic(t.id, i) });
       }),
     );
-    tickets.forEach((t) => {
+    // every ticket the user can see (14 Dec 2026: was only the user's own)
+    allTickets.forEach((t) => {
       if (`${shortId(t.id)} ${t.subject} ${t.status}`.toLowerCase().includes(s)) tkHits.push(t);
     });
   }
@@ -160,7 +191,10 @@ export function SupportCentre({
   const showResults = !!s && qOpen;
   // every ticket the user can see (11 Dec 2026, Heeba: list them all to fill the card; it scrolls inside;
   // was the user's latest 3)
-  const recent = allTickets;
+  const counts = Object.fromEntries(
+    QUICK.map((k) => [k, k === 'all' ? allTickets.length : allTickets.filter((t) => t.status === k).length]),
+  ) as Record<QuickFilter, number>;
+  const recent = qf === 'all' ? allTickets : allTickets.filter((t) => t.status === qf);
 
   const drawerTopics = topic === 'all' ? TOPICS : TOPICS.filter((t) => t.id === topic);
   const head =
@@ -169,59 +203,157 @@ export function SupportCentre({
       : drawerTopics[0];
   const ch = dlg ? CHANNELS[dlg] : null;
 
-  const contact = (id: ChannelId | 'ticket'): ReactNode => {
-    if (id === 'ticket')
-      return (
-        <article key="ticket" className="sc-contact is-primary">
-          <div className="sc-contact__top">
-            <span className="sc-contact__icon">
-              <ScIcon name="ticket" />
-            </span>
-            <div className="sc-contact__text">
-              <h3>{tx('sc.createTitle')}</h3>
-              <p title={tx('sc.createDesc')}>{tx('sc.createDesc')}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="sc-contact__btn"
-            onClick={create}
-            disabled={!canCreate}
-            title={canCreate ? undefined : tx('sc.viewOnly')}
-          >
-            <ScIcon name="plus" size={15} stroke={2.2} />
-            {tx('sc.createTicket')}
-          </button>
-        </article>
-      );
-    const c = CHANNELS[id];
-    return (
-      <article key={id} className="sc-contact">
-        <div className="sc-contact__top">
-          <span className="sc-contact__icon">
-            <ScIcon name={c.icon} />
-          </span>
-          <div className="sc-contact__text">
-            <h3>{c.title}</h3>
-            <p title={c.desc}>{c.desc}</p>
-          </div>
+  const ticketsCard = (
+    <section aria-labelledby="sc-tk-h" className="sc-card sc-side">
+      <div className="sc-card__head">
+        <h2 id="sc-tk-h">{tx('sc.allTicketsTitle')}</h2>
+        <div className="sc-qf" role="radiogroup" aria-label={tx('sc.quickFilters')}>
+          {QUICK.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={qf === k}
+              className={`sc-qf__btn tone-${k === 'all' ? 'all' : k.toLowerCase().replace(/ /g, '-')}${qf === k ? ' is-on' : ''}`}
+              title={`${k === 'all' ? tx('sc.qfAll') : sentence(k)}: ${counts[k]}`}
+              onClick={() => setQf(k)}
+            >
+              <span className="sc-qf__dot" />
+              {k === 'all' ? tx('sc.qfAll') : sentence(k)}
+              <span className="sc-qf__n">{counts[k]}</span>
+            </button>
+          ))}
         </div>
-        <button type="button" className="sc-contact__btn" onClick={() => setDlg(id)}>
-          <ScIcon name={c.icon} size={15} stroke={2.2} />
-          {c.button}
+        <button type="button" className="sc-more" onClick={onViewAll}>
+          {tx('sc.viewAllTickets')} <ScIcon name="chev" size={13} stroke={2.4} />
         </button>
-      </article>
-    );
-  };
+      </div>
+      {/* 14 Dec 2026, Heeba: the Reports / Manage table look (a real table: the shared mint heading row,
+          30.5px rows with a light ring and rounded ends). */}
+      <div className="sc-tk sc-tbl">
+        <table aria-label={tx('sc.latest')}>
+          <colgroup>
+            <col className="sc-tc-id" />
+            <col />
+            <col className="sc-tc-pr" />
+            <col className="sc-tc-st" />
+            <col className="sc-tc-upd" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">{tx('sc.colId')}</th>
+              <th scope="col">{tx('sc.colSubject')}</th>
+              <th scope="col" className="sc-tk-pr">{tx('sc.colPriority')}</th>
+              <th scope="col">{tx('sc.colStatus')}</th>
+              <th scope="col" className="sc-tk-upd">{tx('sc.colUpdated')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading || error ? (
+              <tr className="sc-tbl__msg">
+                <td colSpan={5} className={error ? 'is-error' : undefined} role={error ? 'alert' : undefined}>
+                  {error ? tx('common.couldNotLoad', { error }) : tx('common.loading')}
+                </td>
+              </tr>
+            ) : recent.length ? (
+              recent.map((t) => {
+                const isNew = unread.has(t.id);
+                return (
+                  <tr
+                    key={t.id}
+                    tabIndex={0}
+                    className={`sc-tbl__row${isNew ? ' is-unread' : ''}`}
+                    title={tx('sc.open', { id: shortId(t.id) })}
+                    onClick={() => onOpenTicket(t.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenTicket(t.id);
+                      }
+                    }}
+                  >
+                    <td className="sc-tk-id">
+                      {isNew && <span className="tr-dot" title={tx('sc.unreadReply')} />}
+                      {shortId(t.id)}
+                    </td>
+                    <td className="sc-tk-sub">{t.subject}</td>
+                    <td className="sc-tk-pr">
+                      {t.priority ? (
+                        <span className={`tr-prio tone-${PRIORITY[t.priority] ?? 'amber'}`}>
+                          {sentence(t.priority)}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="sc-tk-st">
+                      <StatusPill status={t.status} />
+                    </td>
+                    <td className="sc-tk-upd">{agoText(updatedAt(t))}</td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr className="sc-tbl__msg">
+                <td colSpan={5}>{allTickets.length ? tx('sc.noneInFilter') : tx('sc.none')}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 
   return (
     <div className="sc">
-      <div className="sc-root">
-        {/* Banner */}
-        <section aria-label={tx('sc.label')} className="sc-hero">
-          {/* 11 Dec 2026, Heeba: no picture, icon or heading above the search; the banner is only the search */}
-          <div className="sc-hero-text">
-            <div className="sc-searchbox">
+      {/* 14 Dec 2026, Heeba: Call, Live chat and Email as icon buttons and Create ticket as the main
+          button in the IoTIFY header (the recorded header exception); the row of four tiles is gone and the
+          tickets table starts level with Popular Help Topics. */}
+      <HeaderSlot side="right">
+        <section className="st-tickets sc-hdr" data-st="" data-theme={stTheme()} aria-label={tx('sc.contact')}>
+          {(['call', 'chat', 'email'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="sc-hdr__icon"
+              onClick={() => (id === 'chat' ? setChatOpen(true) : setDlg(id))}
+              title={CHANNELS[id].title}
+              aria-label={CHANNELS[id].title}
+            >
+              <ScIcon name={CHANNELS[id].icon} size={14} />
+            </button>
+          ))}
+          <button
+            type="button"
+            className="sc-hdr__create"
+            onClick={create}
+            disabled={!canCreate}
+            title={canCreate ? tx('sc.createDesc') : tx('sc.viewOnly')}
+          >
+            <ScIcon name="plus" size={13} stroke={2.4} />
+            {tx('sc.createTicket')}
+          </button>
+        </section>
+      </HeaderSlot>
+      {/* 14 Dec 2026, Heeba: Contact Support full width on top (four options in one row, help search in
+          its heading), then Support Tickets (75%) beside Popular Help Topics (25%, a slim list). */}
+      <div className="sc-root sc-stack">
+        {/* Contact options */}
+        <div className="sc-body">
+        {/* 14 Dec 2026, Heeba: the four options sit over the tickets table, as wide as it; Help Topics
+            takes the whole right column from the top. */}
+        <div className="sc-left">
+        {ticketsCard}
+        </div>
+          <section aria-labelledby="sc-topics-h" className="sc-card sc-topics-card">
+            <div className="sc-card__head">
+              <h2 id="sc-topics-h">{tx('sc.topics')}</h2>
+              <button type="button" className="sc-more" onClick={() => openTopic('all')}>
+                {tx('sc.viewAllTopics')} <ScIcon name="chev" size={13} stroke={2.4} />
+              </button>
+            </div>
+            {/* 14 Dec 2026, Heeba: the Support Centre help search moved here from Contact Support */}
+            <div className="sc-searchbox" role="search" aria-label={tx('sc.label')}>
               <div className="sc-search">
                 <span className="sc-search__icon">
                   <ScIcon name="search" size={14} />
@@ -287,7 +419,7 @@ export function SupportCentre({
                     )}
                     {res.tk.length > 0 && (
                       <>
-                        <div className="sc-results__head">{tx('sc.myTickets')}</div>
+                        <div className="sc-results__head">{tx('sc.allTicketsTitle')}</div>
                         {res.tk.map((t) => (
                           <button
                             key={t.id}
@@ -324,26 +456,6 @@ export function SupportCentre({
                 </>
               )}
             </div>
-          </div>
-        </section>
-
-        {/* Contact options */}
-        <section aria-labelledby="sc-contact-h" className="sc-contacts-wrap">
-          <h2 id="sc-contact-h">{tx('sc.contact')}</h2>
-          <div className="sc-contacts">
-            {(['call', 'chat', 'ticket', 'email'] as const).map(contact)}
-          </div>
-        </section>
-
-        {/* Topics + tickets */}
-        <div className="sc-bottom">
-          <section aria-labelledby="sc-topics-h" className="sc-card">
-            <div className="sc-card__head">
-              <h2 id="sc-topics-h">{tx('sc.topics')}</h2>
-              <button type="button" className="sc-more" onClick={() => openTopic('all')}>
-                {tx('sc.viewAllTopics')} <ScIcon name="chev" size={13} stroke={2.4} />
-              </button>
-            </div>
             <div className="sc-topics">
               {TOPICS.map((t) => (
                 <button
@@ -355,7 +467,9 @@ export function SupportCentre({
                   <span className="sc-topic__icon">
                     <ScIcon name={t.icon} size={16} />
                   </span>
-                  <span className="sc-topic__title">{t.title}</span>
+                  <span className="sc-topic__title" title={t.title}>
+                    {t.title}
+                  </span>
                   <span className="sc-topic__chev">
                     <ScIcon name="chev" size={13} stroke={2.4} />
                   </span>
@@ -364,68 +478,6 @@ export function SupportCentre({
             </div>
           </section>
 
-          <section aria-labelledby="sc-tk-h" className="sc-card">
-            <div className="sc-card__head">
-              <h2 id="sc-tk-h">{tx('sc.allTicketsTitle')}</h2>
-              <button type="button" className="sc-more" onClick={onViewAll}>
-                {tx('sc.viewAllTickets')} <ScIcon name="chev" size={13} stroke={2.4} />
-              </button>
-            </div>
-            <div role="table" aria-label={tx('sc.latest')} className="sc-tk">
-              <div role="row" className="sc-tk-row sc-tk-row--head">
-                <span role="columnheader">{tx('sc.colId')}</span>
-                <span role="columnheader" className="sc-tk-sub">
-                  {tx('sc.colSubject')}
-                </span>
-                <span role="columnheader">{tx('sc.colStatus')}</span>
-                <span role="columnheader" className="sc-tk-upd">
-                  {tx('sc.colUpdated')}
-                </span>
-              </div>
-              <div role="rowgroup" className="sc-tk__rows">
-              {loading || error ? (
-                <div
-                  className={`sc-tk__empty${error ? ' is-error' : ''}`}
-                  role={error ? 'alert' : undefined}
-                >
-                  {error ? tx('common.couldNotLoad', { error }) : tx('common.loading')}
-                </div>
-              ) : recent.length ? (
-                recent.map((t) => {
-                  const isNew = unread.has(t.id);
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="row"
-                      className={`sc-tk-row${isNew ? ' is-unread' : ''}`}
-                      title={tx('sc.open', { id: shortId(t.id) })}
-                      onClick={() => onOpenTicket(t.id)}
-                    >
-                      <span role="cell" className="sc-tk-id">
-                        {isNew && <span className="tr-dot" title={tx('sc.unreadReply')} />}
-                        {shortId(t.id)}
-                      </span>
-                      <span role="cell" className="sc-tk-sub">
-                        {t.subject}
-                      </span>
-                      <span role="cell" className="sc-tk-st">
-                        <StatusPill status={t.status} />
-                      </span>
-                      <span role="cell" className="sc-tk-upd">
-                        {agoText(updatedAt(t))}
-                      </span>
-                    </button>
-                  );
-                })
-              ) : (
-                <div className="sc-tk__empty">
-                  {tx('sc.none')}
-                </div>
-              )}
-              </div>
-            </div>
-          </section>
         </div>
       </div>
 
@@ -559,6 +611,7 @@ export function SupportCentre({
           </div>
         </Portal>
       )}
+      {chatOpen && <LiveChat companyId={companyId} role={role} onClose={() => setChatOpen(false)} />}
     </div>
   );
 }

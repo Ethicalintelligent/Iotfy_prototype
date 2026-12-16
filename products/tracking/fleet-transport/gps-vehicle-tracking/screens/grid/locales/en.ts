@@ -16,7 +16,8 @@ export const en = {
   controls: {
     searchVehicles: 'Search vehicles',
     searching: 'Searching: {{q}}',
-    searchPlaceholder: 'Search vehicles…',
+    searchPlaceholder: 'Search plate, name, operator…',
+    searchFields: 'Search vehicles by plate, name, operator, type or group',
     clearSearch: 'Clear search',
     clear: 'Clear',
     vehicleFilters: 'Vehicle filters',
@@ -84,6 +85,7 @@ export const en = {
   actions: {
     details: 'Vehicle details',
     fuel: 'Fuel details',
+    temp: 'Temperature details',
     live: 'Live monitor',
     history: 'Track history',
     nearby: 'Nearby vehicles',

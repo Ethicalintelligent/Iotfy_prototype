@@ -55,8 +55,9 @@
 /* Round 9: the "Sensors" label is decided by card width for the whole grid (all cards share one
    width, so it is never mixed). Since the Fuel details button (10 Dec 2026) the action row needs
    about 474px with the label (date tab + 8 actions + Sensors), so from 481px every card shows it,
-   below that every card shows the icon only (it was cut off at 421–480px). */
-@container (max-width: 480px) {
+   below that every card shows the icon only (it was cut off at 421–480px). Since the Temperature
+   details button (11 Dec 2026, one more 26px action) it needs about 504px, so the label shows from 511px. */
+@container (max-width: 510px) {
   .st-grid .vgv-sens-label {
     display: none;
   }
@@ -68,10 +69,20 @@
     gap: 2px !important;
   }
 }
+/* 11 Dec 2026: 421–470px cards (Arabic date tab is wider) keep the actions 1px apart */
+@container (max-width: 470px) {
+  .st-grid .vgv-actrow {
+    gap: 1px !important;
+  }
+}
 @container (max-width: 420px) {
-  /* narrowest cards (about 397px on a 1280px screen): 24px actions, slimmer date tab */
+  /* narrowest cards (about 397px on a 1280px screen): 22px actions (24px before the Temperature
+     details button, 11 Dec 2026), slimmer date tab */
   .st-grid .vgv-actrow .h-act {
-    width: 24px !important;
+    width: 22px !important;
+  }
+  .st-grid .h-sens {
+    padding: 0 4px !important;
   }
   .st-grid .vgv-actrow > :first-child {
     padding: 0 9px 0 10px !important;

@@ -36,6 +36,8 @@ const PATHS = {
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
   chip: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
   temperature: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
+  /* temperature add-on (11 Dec 2026): the card's Temperature details action (thermometer with its scale) */
+  temp: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/><path d="M12 15.5v-4"/><path d="M17.5 6h2M17.5 9.5h2"/>',
   load: '<path d="M12 3a2.5 2.5 0 0 1 2.5 2.5c0 .6-.2 1.1-.5 1.5h3.6a1 1 0 0 1 1 .8L21 20a1 1 0 0 1-1 1.2H4A1 1 0 0 1 3 20L5.4 7.8a1 1 0 0 1 1-.8H10c-.3-.4-.5-.9-.5-1.5A2.5 2.5 0 0 1 12 3Z"/>',
   door: '<path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"/><path d="M2 20h20"/><path d="M14 12v.01"/>',
   acStar: '<path d="M12 2v20M4.9 4.9l14.2 14.2M2 12h20M4.9 19.1 19.1 4.9"/>',

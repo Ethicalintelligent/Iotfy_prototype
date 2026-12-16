@@ -44,7 +44,7 @@ import {
 } from './data/company';
 import { SelTabs } from './Selector';
 import { useSolutionSync } from './data/neonSolutions';
-import { Ic, fmtT } from './ui';
+import { IconBtn, Ic, fmtT } from './ui';
 
 const D = 864e5;
 const GRACE = 3;
@@ -453,7 +453,7 @@ export function PlanTab({ s, co, toast }: { s: State; co: Company; toast: (m: st
                 <th>Start</th>
                 <th>End</th>
                 <th>Alerts</th>
-                <th />
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -488,37 +488,27 @@ export function PlanTab({ s, co, toast }: { s: State; co: Company; toast: (m: st
                       </td>
                       <td>
                         {st === 'Removed' ? null : (
-                          <>
+                          <div className="acts">
                             {st !== 'Expired' ? (
-                              <>
-                                <button type="button" className="btn2" onClick={openAsg}>
-                                  Edit alerts and reports
-                                </button>{' '}
-                              </>
+                              <IconBtn n="sliders" label="Edit alerts and reports" onClick={openAsg} />
                             ) : null}
                             {can ? (
                               <>
-                                <button type="button" className="btn2" onClick={() => renew(k)}>
-                                  Renew 1 year
-                                </button>
+                                <IconBtn n="hist" label="Renew 1 year" onClick={() => renew(k)} />
                                 {st !== 'Expired' ? (
-                                  <>
-                                    {' '}
-                                    <button
-                                      type="button"
-                                      className="btn2"
-                                      onClick={() => {
-                                        setRm(k);
-                                        setRmWhy('');
-                                      }}
-                                    >
-                                      Remove
-                                    </button>
-                                  </>
+                                  <IconBtn
+                                    n="trash"
+                                    label="Remove solution"
+                                    danger
+                                    onClick={() => {
+                                      setRm(k);
+                                      setRmWhy('');
+                                    }}
+                                  />
                                 ) : null}
                               </>
                             ) : null}
-                          </>
+                          </div>
                         )}
                       </td>
                     </tr>

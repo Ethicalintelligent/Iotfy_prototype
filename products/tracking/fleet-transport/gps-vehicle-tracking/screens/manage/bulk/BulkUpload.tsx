@@ -48,6 +48,14 @@ const statusHint = () => t('bulk.hint.status');
 /** English values (lists, makers) inside an Arabic sentence keep their own order (bidi isolate). */
 const iso = (s: string) => (activeLanguage() === 'ar' ? `\u2068${s}\u2069` : s);
 const MAX_ROWS = 1000;
+/** Ownership column (core change request 025): empty = the company's own. */
+function ownership(v: string, own: string, fail: Fail) {
+  const s = (v ?? '').trim().toLowerCase();
+  if (!s || s === own.toLowerCase()) return own;
+  if (s === 'assigned by partner') return 'Assigned by partner';
+  fail('ownership', t('bulk.err.oneOf', { list: iso(own + ', Assigned by partner') }));
+  return own;
+}
 
 const SHOWN = 200;
 const REMINDERS = [
@@ -254,6 +262,7 @@ function devicesConfig(source: ModuleSource): BulkConfig {
     partial: true,
     columns: [
       { key: 'deviceName', label: 'Device name', hint: t('bulk.hint.deviceName') },
+      { key: 'ownership', label: 'Ownership', hint: t('bulk.hint.ownDevice') },
       {
         key: 'imei',
         label: 'IMEI no',
@@ -318,6 +327,7 @@ function devicesConfig(source: ModuleSource): BulkConfig {
       if (!c.model) fail('model', t('bulk.err.required'));
       else if (maker && !model) fail('model', t('bulk.err.notModelOf', { maker: iso(maker) }));
       return {
+        ownership: ownership(c.ownership!, 'Own device', fail),
         deviceType: 'Primary Device',
         deviceName: c.deviceName,
         imei,
@@ -349,6 +359,7 @@ function simsConfig(source: ModuleSource): BulkConfig {
         required: true,
         hint: t('bulk.hint.msisdn'),
       },
+      { key: 'ownership', label: 'Ownership', hint: t('bulk.hint.ownSim') },
       {
         key: 'iccid',
         label: 'Serial number',
@@ -393,6 +404,7 @@ function simsConfig(source: ModuleSource): BulkConfig {
         else fail('expiryReminder', t('bulk.err.reminders', { list: iso(REMINDER_LIST) }));
       }
       return {
+        ownership: ownership(c.ownership!, 'Own SIM', fail),
         simNo: msisdn,
         serialNo: iccid,
         pinCode: pin,

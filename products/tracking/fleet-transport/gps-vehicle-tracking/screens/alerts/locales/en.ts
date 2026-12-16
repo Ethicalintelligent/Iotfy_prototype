@@ -2,8 +2,8 @@
 export const en = {
   page: {
     title: 'Live Alerts ({{n}})',
-    search: 'Search…',
-    searchLabel: 'Search plate, operator, type…',
+    search: 'Search plate or alert…',
+    searchLabel: 'Search by plate, alert, severity or fuel status',
     demoTitle: 'The alerts and vehicle status on this page are generated demo activity',
     demo: 'Demo data',
     filters: 'Filters',
@@ -97,7 +97,7 @@ export const en = {
     operator: 'Operator',
     allOperators: 'All operators',
     vehicle: 'Vehicle',
-    searchVehicle: 'Search vehicle or group…',
+    searchVehicle: 'Search plate or group…',
     alertName: 'Alert name',
     searchAlert: 'Search alert name…',
     pickOne: 'Pick at least one.',

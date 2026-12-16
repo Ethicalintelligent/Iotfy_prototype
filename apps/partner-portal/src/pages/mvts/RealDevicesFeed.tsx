@@ -1,7 +1,7 @@
 // Partner Portal › Vehicle Tracking (MVTS): the signed-in partner's real devices for the MVTS screens
 // (Platform portal bug sheet #10 / #11, 12 Dec 2026, developer's request "switch them to real devices").
-// Reads the same rows as Devices › Device inventory (core.device with the partner's owner_dealer_id)
-// and hands them to the store (`setRealDevices`), so Fleet › Devices, the Dashboard, Customers,
+// Reads the same rows as Fleet and devices › Devices (core.device with the partner's owner_dealer_id)
+// and hands them to the store (`setRealDevices`), so Fleet and devices, the Dashboard, Customers,
 // Reports, plan usage and Manage Company › Devices show what the Platform Admin allocated and what
 // customers added. Renders nothing.
 import { useEffect } from 'react';
@@ -16,6 +16,7 @@ import {
   useSimCard,
   useTrackedAsset,
   useVehicleLiveStates,
+  type DeviceRow,
 } from '@iotify/data';
 import { setRealDevices, type RealDevice } from './data/store';
 
@@ -28,7 +29,7 @@ const PRODUCT_SOL: Record<string, string> = {
   N010: 'wm',
 };
 
-/** Postgres timestamp text as milliseconds (as Device inventory reads it). */
+/** Postgres timestamp text as milliseconds (as devices/inventory.tsx reads it). */
 const toTime = (v: string | null | undefined) =>
   v ? Date.parse(v.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) : NaN;
 
@@ -40,6 +41,8 @@ export function RealDevicesFeed({ dealer }: { dealer: string }) {
   const models = useDeviceModel();
   const makers = useDeviceManufacturer();
   const companyIds = (companies.data ?? []).map((c) => c.id!);
+  // Devices the partner's customers hold, also ones saved without this partner (customers' own).
+  const coDevs = useDevice({ company_id: companyIds }, { enabled: companyIds.length > 0 });
   const assets = useTrackedAsset({ company_id: companyIds }, { enabled: companyIds.length > 0 });
   const live = [
     useVehicleLiveStates(),
@@ -65,8 +68,9 @@ export function RealDevicesFeed({ dealer }: { dealer: string }) {
     const makerById = new Map((makers.data ?? []).map((m) => [m.id, m.name]));
     const assetById = new Map((assets.data ?? []).map((a) => [a.id, a]));
     const simById = new Map((sims.data ?? []).map((x) => [x.id, x]));
-    const list: RealDevice[] = devs.data
-      .slice()
+    const byId = new Map<number, DeviceRow>();
+    for (const d of [...devs.data, ...(coDevs.data ?? [])]) byId.set(d.id!, d);
+    const list: RealDevice[] = [...byId.values()]
       .sort((a, b) => (b.id ?? 0) - (a.id ?? 0))
       .map((d) => {
         const m = d.model_id != null ? modelById.get(d.model_id) : undefined;
@@ -92,6 +96,7 @@ export function RealDevicesFeed({ dealer }: { dealer: string }) {
             warranty: d.warranty_expiry ?? '',
             last: t == null || Number.isNaN(t) ? 0 : t,
             real: true,
+            owner: d.ownership === 'CUSTOMER' ? 'CUSTOMER' : 'PARTNER',
           },
         };
       });
@@ -99,6 +104,7 @@ export function RealDevicesFeed({ dealer }: { dealer: string }) {
   }, [
     dealer,
     devs.data,
+    coDevs.data,
     companies.data,
     models.data,
     makers.data,

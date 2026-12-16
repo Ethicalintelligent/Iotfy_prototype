@@ -517,7 +517,7 @@ export function TrackingPage({
                   type="search"
                   value={c}
                   onChange={(ev?: any) => f(ev.target.value)}
-                  placeholder={T('common.searchDots')}
+                  placeholder={T('list.searchNoun')}
                   title={T('list.searchVehicles')}
                   aria-label={T('list.searchVehicles')}
                 />

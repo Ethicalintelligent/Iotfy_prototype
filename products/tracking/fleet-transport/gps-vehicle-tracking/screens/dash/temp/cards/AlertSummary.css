@@ -1,0 +1,4 @@
+/* Temperature Alert Summary: the design's style-hover on the count cells. */
+[data-dtt] .tas-cell:hover {
+  transform: scale(1.04);
+}

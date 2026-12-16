@@ -204,7 +204,7 @@ export default function ReportsScreen({ companyId, assetGroup }: ScreenContext) 
  * fills the window below the IoTIFY header, so its height is measured: the space from its top to
  * the window's bottom, less the page's 10px bottom padding, in the page frame's (zoomed) pixels.
  */
-function FitHeight({ children }: { children: React.ReactNode }) {
+export function FitHeight({ children }: { children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -430,6 +430,14 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
                 {filtersOn && <FilterCount n={onCount} />}
               </button>
             </span>
+            {/* 14 Dec 2026, Heeba: the report's period in the page header after the filter that sets
+                it, as plain text (it is information, not a button) */}
+            {!report.noDates && (
+              <span className="gp-rpt__range">
+                <Icon name="CalendarDays" size={13} />
+                {t('page.showing', { range: showing })}
+              </span>
+            )}
           </>
         }
         title={
@@ -443,12 +451,6 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
                 : activityReport
                   ? t('page.recorded')
                   : t('page.demo')}</span>
-            {!report.noDates && (
-              <span className="gp-rpt__range">
-                <Icon name="CalendarDays" size={14} />
-                {t('page.showing', { range: showing })}
-              </span>
-            )}
             {result?.truncated && (
               <p className="gp-note tone-amber gp-rpt__trunc">
                 <Icon name="TriangleAlert" size={15} />
@@ -460,11 +462,7 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
         rows={rows}
         columns={columns}
         plural={t('page.records', { report: label })}
-        searchPlaceholder={
-          t('page.searchReport', {
-            report: company ? label.toLowerCase() : CODE_LABEL.toLowerCase(),
-          })
-        }
+        searchPlaceholder={t('page.searchReport')}
         loading={
           priceLogReport
             ? false

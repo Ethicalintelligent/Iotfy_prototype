@@ -523,6 +523,7 @@ export interface DeviceRow {
   active?: boolean;
   legacy_id?: string | null;
   product_id?: string | null;
+  ownership?: 'PARTNER' | 'CUSTOMER';
 }
 
 export interface DeviceAssignmentsRow {
@@ -1798,6 +1799,7 @@ export interface SimCardRow {
   legacy_id?: string | null;
   imsi?: string | null;
   apn?: string | null;
+  ownership?: 'PARTNER' | 'CUSTOMER';
 }
 
 export interface SolutionRow {
@@ -1837,6 +1839,19 @@ export interface SubscriptionsRow {
   edition_choice?: string | null;
   item_count?: number | null;
   package_id?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface SupportChatMessagesRow {
+  id: string;
+  company_id: number;
+  user_id: number;
+  author_id?: number | null;
+  author_name: string;
+  from_support?: boolean;
+  body: string;
+  read_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -1904,7 +1919,7 @@ export interface TicketAttachmentsRow {
 export interface TicketEventsRow {
   id: string;
   ticket_id: string;
-  kind: 'Created' | 'Comment' | 'Status' | 'Assigned' | 'Edited' | 'Resolved' | 'Reopened' | 'Escalated' | 'Closed' | 'Attachment';
+  kind: 'Created' | 'Comment' | 'Status' | 'Assigned' | 'Edited' | 'Resolved' | 'Reopened' | 'Escalated' | 'Closed' | 'Attachment' | 'Visit';
   author: string;
   body: string;
   created_at?: string;
@@ -1946,7 +1961,7 @@ export interface TicketsRow {
   subject: string;
   category: 'Device Offline' | 'GPS Not Updating' | 'SIM / Connectivity' | 'Hardware Fault' | 'Installation' | 'Sensor Calibration' | 'Application Issue' | 'Billing' | 'Other';
   priority?: 'Critical' | 'High' | 'Medium' | 'Low';
-  status?: 'Open' | 'In Progress' | 'On Hold' | 'Resolved' | 'Closed';
+  status?: 'Open' | 'In Progress' | 'Awaiting Response' | 'On Hold' | 'Visit Scheduled' | 'Resolved' | 'Closed';
   assignee?: string | null;
   reporter?: string | null;
   description?: string | null;
@@ -1964,6 +1979,10 @@ export interface TicketsRow {
   escalation_level?: number;
   escalated_at?: string | null;
   sla_started_at?: string | null;
+  sla_paused_at?: string | null;
+  visit_at?: string | null;
+  visit_technician?: string | null;
+  visit_note?: string | null;
 }
 
 export interface TrackedAssetRow {
@@ -2427,6 +2446,7 @@ export interface CoreTables {
   solution: SolutionRow;
   student_boardings: StudentBoardingsRow;
   subscriptions: SubscriptionsRow;
+  support_chat_messages: SupportChatMessagesRow;
   support_sessions: SupportSessionsRow;
   tank_details: TankDetailsRow;
   telecom_site_details: TelecomSiteDetailsRow;
@@ -2488,7 +2508,7 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   data_point_mappings: { columns: ['id', 'model_kind', 'model_id', 'data_point_id', 'protocol', 'address', 'function_code', 'data_type', 'scale', 'value_offset', 'access', 'poll_seconds', 'decoder', 'created_at', 'updated_at', 'interface_id', 'channel_id', 'sensor_model_id'], pk: ['id'] },
   data_points: { columns: ['id', 'name', 'unit', 'direction', 'created_at', 'updated_at'], pk: ['id'] },
   dealers: { columns: ['id', 'name', 'country', 'contact', 'status', 'created_at', 'updated_at', 'reseller_type', 'brand_name', 'brand_logo', 'brand_color', 'support_access_until', 'code', 'business_name', 'tax_id', 'email', 'phone', 'alt_contact_name', 'alt_phone', 'address', 'city', 'state', 'pincode', 'account_manager_id'], pk: ['id'] },
-  device: { columns: ['id', 'public_id', 'created_at', 'company_id', 'imei', 'protocol', 'model', 'model_id', 'sim_card_id', 'secondary_sim_card_id', 'serial_no', 'firmware_version', 'purchase_date', 'warranty_expiry', 'additional_warranty', 'certificate_details', 'reminder_days', 'installer_id', 'io_config', 'modbus_config', 'status', 'updated_by', 'updated_at', 'owner_dealer_id', 'asset_id', 'zone_id', 'device_type', 'primary_unit_id', 'device_name', 'expiry_reminder', 'active', 'legacy_id', 'product_id'], pk: ['id'], auto: true },
+  device: { columns: ['id', 'public_id', 'created_at', 'company_id', 'imei', 'protocol', 'model', 'model_id', 'sim_card_id', 'secondary_sim_card_id', 'serial_no', 'firmware_version', 'purchase_date', 'warranty_expiry', 'additional_warranty', 'certificate_details', 'reminder_days', 'installer_id', 'io_config', 'modbus_config', 'status', 'updated_by', 'updated_at', 'owner_dealer_id', 'asset_id', 'zone_id', 'device_type', 'primary_unit_id', 'device_name', 'expiry_reminder', 'active', 'legacy_id', 'product_id', 'ownership'], pk: ['id'], auto: true },
   device_assignments: { columns: ['id', 'company_id', 'device_unit_id', 'asset_id', 'assigned_from', 'assigned_to', 'created_at', 'updated_at'], pk: ['id'] },
   device_channel_functions: { columns: ['id', 'channel_id', 'data_point_id', 'created_at', 'updated_at'], pk: ['id'] },
   device_channels: { columns: ['id', 'device_model_id', 'interface_id', 'channel_no', 'label', 'direction', 'signal_type', 'electrical_range', 'min_value', 'max_value', 'unit', 'protocol', 'settings', 'created_at', 'updated_at'], pk: ['id'] },
@@ -2571,10 +2591,11 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   sensor_interfaces: { columns: ['id', 'sensor_model_id', 'interface_id', 'protocol', 'created_at', 'updated_at'], pk: ['id'] },
   sensor_models: { columns: ['id', 'maker', 'model', 'status', 'created_at', 'updated_at', 'sensor_type_id', 'category', 'range_min', 'range_max', 'description'], pk: ['id'] },
   sensor_units: { columns: ['id', 'sensor_model_id', 'serial', 'owner_dealer_id', 'device_unit_id', 'interface_id', 'slot', 'calibration', 'slave_address', 'created_at', 'updated_at'], pk: ['id'] },
-  sim_card: { columns: ['id', 'public_id', 'created_at', 'company_id', 'iccid', 'msisdn', 'serial_no', 'provider', 'plan', 'pin_code', 'puk_code', 'support_no', 'purchase_date', 'expiry_date', 'reminder_days', 'installer_id', 'status', 'updated_by', 'updated_at', 'owner_dealer_id', 'network_id', 'identifier_type', 'billing', 'reminders', 'subscription_date', 'expiry_reminder', 'active', 'legacy_id', 'imsi', 'apn'], pk: ['id'], auto: true },
+  sim_card: { columns: ['id', 'public_id', 'created_at', 'company_id', 'iccid', 'msisdn', 'serial_no', 'provider', 'plan', 'pin_code', 'puk_code', 'support_no', 'purchase_date', 'expiry_date', 'reminder_days', 'installer_id', 'status', 'updated_by', 'updated_at', 'owner_dealer_id', 'network_id', 'identifier_type', 'billing', 'reminders', 'subscription_date', 'expiry_reminder', 'active', 'legacy_id', 'imsi', 'apn', 'ownership'], pk: ['id'], auto: true },
   solution: { columns: ['code', 'name', 'active'], pk: ['code'] },
   student_boardings: { columns: ['id', 'company_id', 'student_asset_id', 'vehicle_asset_id', 'action', 'ts', 'stop_name', 'lat', 'lng', 'rfid_tag', 'guardian_notified', 'created_at', 'updated_at'], pk: ['id'], schema: 'telemetry' },
   subscriptions: { columns: ['id', 'seller_id', 'buyer_id', 'product_id', 'plan_id', 'asset_id', 'qty', 'tier', 'start', 'min_term_months', 'status', 'edition_choice', 'item_count', 'package_id', 'created_at', 'updated_at'], pk: ['id'] },
+  support_chat_messages: { columns: ['id', 'company_id', 'user_id', 'author_id', 'author_name', 'from_support', 'body', 'read_at', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   support_sessions: { columns: ['id', 'actor_user_id', 'target_level', 'target_account_id', 'product_id', 'reason', 'started_at', 'ended_at', 'created_at', 'updated_at', 'link_opened_at', 'mode'], pk: ['id'] },
   tank_details: { columns: ['asset_id', 'shape', 'product', 'capacity_l', 'height_mm', 'diameter_mm', 'length_mm', 'width_mm', 'sensor_offset_mm', 'strapping_table', 'low_level_pct', 'high_level_pct', 'created_at', 'updated_at'], pk: ['asset_id'], schema: 'gps' },
   telecom_site_details: { columns: ['asset_id', 'site_code', 'tower_type', 'operator_name', 'tenant_count', 'grid_connected', 'has_generator', 'battery_bank_ah', 'rectifier_model', 'lat', 'lng', 'created_at', 'updated_at'], pk: ['asset_id'], schema: 'gps' },
@@ -2583,7 +2604,7 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   ticket_notification_reads: { columns: ['user_id', 'seen_at', 'created_at', 'updated_at'], pk: ['user_id'], schema: 'gps' },
   ticket_reads: { columns: ['user_id', 'ticket_id', 'seen_at', 'created_at', 'updated_at'], pk: ['user_id', 'ticket_id'], schema: 'gps' },
   ticket_settings: { columns: ['company_id', 'sla_critical_h', 'sla_high_h', 'sla_medium_h', 'sla_low_h', 'escalation_enabled', 'escalate_to', 'auto_close_days', 'created_at', 'updated_at'], pk: ['company_id'], schema: 'gps' },
-  tickets: { columns: ['id', 'company_id', 'asset_id', 'subject', 'category', 'priority', 'status', 'assignee', 'reporter', 'description', 'created_at', 'updated_at', 'reporter_id', 'source', 'alert_type', 'alert_at', 'alert_location', 'resolution', 'resolved_at', 'closed_at', 'reopen_count', 'escalation_level', 'escalated_at', 'sla_started_at'], pk: ['id'], schema: 'gps' },
+  tickets: { columns: ['id', 'company_id', 'asset_id', 'subject', 'category', 'priority', 'status', 'assignee', 'reporter', 'description', 'created_at', 'updated_at', 'reporter_id', 'source', 'alert_type', 'alert_at', 'alert_location', 'resolution', 'resolved_at', 'closed_at', 'reopen_count', 'escalation_level', 'escalated_at', 'sla_started_at', 'sla_paused_at', 'visit_at', 'visit_technician', 'visit_note'], pk: ['id'], schema: 'gps' },
   tracked_asset: { columns: ['id', 'public_id', 'created_at', 'company_id', 'asset_type', 'code', 'name', 'branch_id', 'group_id', 'icon_url', 'image_url', 'reference_key', 'tags', 'remark', 'asset_info', 'watch_mode', 'rest_days', 'status', 'created_by', 'updated_by', 'updated_at', 'asset_type_id', 'site_id', 'carried_by', 'legacy_id'], pk: ['id'], auto: true },
   user_activity: { columns: ['id', 'company_id', 'module', 'section', 'action', 'record_table', 'record_id', 'record_name', 'field', 'old_value', 'new_value', 'user_id', 'user_name', 'ip_address', 'device', 'created_at', 'updated_at'], pk: ['id'] },
   user_profiles: { columns: ['user_id', 'first_name', 'last_name', 'user_name', 'mobile', 'postal_code', 'address_line1', 'address_line2', 'city', 'state', 'country', 'active', 'suspended', 'created_at', 'updated_at', 'photo'], pk: ['user_id'], schema: 'gps' },
@@ -2783,6 +2804,10 @@ export const VALUES = {
       'INACTIVE',
       'FAULTY',
       'IN_STOCK'
+    ],
+    'ownership': [
+      'PARTNER',
+      'CUSTOMER'
     ]
   },
   'zones': {
@@ -2799,6 +2824,10 @@ export const VALUES = {
       'INACTIVE',
       'SUSPENDED',
       'IN_STOCK'
+    ],
+    'ownership': [
+      'PARTNER',
+      'CUSTOMER'
     ]
   },
   'device_model': {
@@ -3113,36 +3142,6 @@ export const VALUES = {
       'Critical'
     ]
   },
-  'tickets': {
-    'category': [
-      'Device Offline',
-      'GPS Not Updating',
-      'SIM / Connectivity',
-      'Hardware Fault',
-      'Installation',
-      'Sensor Calibration',
-      'Application Issue',
-      'Billing',
-      'Other'
-    ],
-    'priority': [
-      'Critical',
-      'High',
-      'Medium',
-      'Low'
-    ],
-    'source': [
-      'Manual',
-      'Alert'
-    ],
-    'status': [
-      'Open',
-      'In Progress',
-      'On Hold',
-      'Resolved',
-      'Closed'
-    ]
-  },
   'vehicle_lookups': {
     'kind': [
       'category',
@@ -3182,6 +3181,38 @@ export const VALUES = {
       'None'
     ]
   },
+  'tickets': {
+    'priority': [
+      'Critical',
+      'High',
+      'Medium',
+      'Low'
+    ],
+    'source': [
+      'Manual',
+      'Alert'
+    ],
+    'status': [
+      'Open',
+      'In Progress',
+      'Awaiting Response',
+      'On Hold',
+      'Visit Scheduled',
+      'Resolved',
+      'Closed'
+    ],
+    'category': [
+      'Device Offline',
+      'GPS Not Updating',
+      'SIM / Connectivity',
+      'Hardware Fault',
+      'Installation',
+      'Sensor Calibration',
+      'Application Issue',
+      'Billing',
+      'Other'
+    ]
+  },
   'ticket_events': {
     'kind': [
       'Created',
@@ -3193,7 +3224,8 @@ export const VALUES = {
       'Reopened',
       'Escalated',
       'Closed',
-      'Attachment'
+      'Attachment',
+      'Visit'
     ]
   },
   'bin_details': {

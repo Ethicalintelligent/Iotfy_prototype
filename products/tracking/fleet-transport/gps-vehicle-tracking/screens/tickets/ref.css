@@ -2674,3 +2674,614 @@
 .st-tickets .tr-grid3 .tr-kv > span {
   white-space: nowrap;
 }
+
+/* 12 Dec 2026, Heeba: the details panel fills its column; its details scroll inside it and the
+   status buttons (Change status: In progress, On hold, Resolve, ...) stay fixed at its bottom. */
+.st-tickets .tr-info {
+  align-self: stretch;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+.st-tickets .tr-info__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.st-tickets .tr-info__foot {
+  flex: none;
+  padding: 12px 16px 16px;
+}
+@container (max-width: 819px) {
+  .st-tickets .tr-info {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .st-tickets .tr-info__body {
+    overflow: visible;
+  }
+}
+/* 12 Dec 2026, Heeba: the status buttons keep one layout at every panel width (they sized to their
+   labels and wrapped differently before): two equal columns, a single secondary button and Resolve
+   take the full width. */
+.st-tickets .tr-acts__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.st-tickets .tr-acts__grid > .tr-btn {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-tickets .tr-acts__grid > .tr-btn:not(.tr-btn--ghost),
+.st-tickets .tr-acts__grid.is-single > .tr-btn--ghost {
+  grid-column: 1 / -1;
+}/* 14 Dec 2026, Heeba: the two new statuses' pills, in the same gradient look as the others:
+   Awaiting response orange (the customer's turn), Visit scheduled violet (a booked visit). */
+.st-tickets .tr-pill.is-await {
+  background: linear-gradient(90deg, #e8590c 0%, #ff922b 100%);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-ffc078, #ffc078);
+}
+.st-tickets .tr-pill.is-visit {
+  background: linear-gradient(90deg, #6741d9 0%, #9775fa 100%);
+  box-shadow: inset 0 0 0 1px #c4b5fd;
+}
+/* Schedule / reschedule visit dialog: one-line fields at the field height, 12px between fields. */
+.st-tickets .tk-visit .td-field + .td-field {
+  margin-top: 12px;
+}
+.st-tickets .tk-visit input.tk-text {
+  min-height: 0;
+  height: 38px;
+  font-family: inherit;
+  resize: none;
+}
+/* 14 Dec 2026, Heeba: a lower conversation header (10px instead of 14px top / bottom, 2px between
+   the subject and its line) with the edit and delete buttons centred on its height. */
+.st-tickets .tr-chat__head {
+  padding: 10px 16px;
+  align-items: center;
+}
+.st-tickets .tr-chat__titles {
+  gap: 2px;
+}
+
+/* ================================================================ Ticket Details (14 Dec 2026, Heeba)
+   Information header (ID + status, subject, vehicle, created / last edited), horizontal status stepper,
+   one Edit per field (pencil beside the label; Save / Cancel under the editor) and the confirmation of a
+   field change. The conversation header takes the table heading's mint (shared/table-head.css). */
+.st-tickets .tr-chat__head {
+  background: color-mix(in srgb, var(--brand-mint, #03ad86) 26%, var(--surface, #fff));
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--brand-mint, #03ad86) 45%, var(--surface, #fff));
+}
+.st-tickets .tr-chat__head .tr-chat__subj {
+  color: var(--fg, #0b1b2b);
+}
+.st-tickets .tr-chat__head .tr-chat__type {
+  color: color-mix(in srgb, var(--fg, #0b1b2b) 72%, transparent);
+}
+.st-tickets .tr-ihead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  box-shadow: inset 0 -1px 0 var(--stx-ln-f2f4f6, #f2f4f6);
+}
+.st-tickets .tr-ihead .tr-info__top {
+  align-items: center;
+}
+.st-tickets .tr-ihead__id {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+  font-variant-numeric: tabular-nums;
+}
+.st-tickets .tr-ihead__subj {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--stx-fg-011d32, #011d32);
+  overflow-wrap: anywhere;
+}
+.st-tickets .tr-ihead__veh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--stx-bg-eaf7f1, #eaf7f1);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-b9e2cf, #b9e2cf);
+  color: var(--stx-fg-011d32, #011d32);
+  font-size: 12px;
+  font-weight: 700;
+}
+.st-tickets .tr-ihead__veh svg {
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+}
+.st-tickets .tr-imeta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  box-shadow: inset 0 1px 0 var(--stx-ln-f2f4f6, #f2f4f6);
+}
+.st-tickets .tr-imeta__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.st-tickets .tr-imeta .tr-kv > b {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+/* Horizontal stepper: five dots on one line joined by thin lines; done = green tick, current = the
+   brand gradient with a halo, skipped (not passed through) and upcoming = grey. */
+.st-tickets .tr-hsteps {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow-x: auto;
+}
+.st-tickets .tr-hstep {
+  position: relative;
+  min-width: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+.st-tickets .tr-hstep + .tr-hstep::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  inset-inline-end: calc(50% + 13px);
+  width: calc(100% - 26px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--stx-bg-e3e6ea, #e3e6ea);
+}
+.st-tickets .tr-hstep.is-done + .tr-hstep::before,
+.st-tickets .tr-hstep.is-done + .tr-hstep.is-cur::before {
+  background: #0b8f6a;
+}
+.st-tickets .tr-hstep__dot {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1.5px var(--stx-ln-d7d8db, #d7d8db);
+  color: var(--stx-fg-748093, #748093);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.st-tickets .tr-hstep.is-done .tr-hstep__dot {
+  background: var(--stx-bg-e7f8ef, #e7f8ef);
+  box-shadow: inset 0 0 0 1.5px #0b8f6a;
+  color: var(--stx-fg-0b8f6a, #0b8f6a);
+}
+.st-tickets .tr-hstep.is-cur .tr-hstep__dot {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow:
+    inset 0 0 0 1.5px #03ad86,
+    0 0 0 4px var(--stx-ln-e7f8ef, #e7f8ef);
+  color: #fff;
+}
+.st-tickets .tr-hstep.is-skip .tr-hstep__dot {
+  box-shadow: inset 0 0 0 1.5px var(--stx-ln-d7d8db, #d7d8db);
+  background: var(--stx-bg-f9f9fb, #f9f9fb);
+}
+.st-tickets .tr-hstep__lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .tr-hstep.is-done .tr-hstep__lbl {
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+}
+.st-tickets .tr-hstep.is-cur .tr-hstep__lbl {
+  font-weight: 700;
+  color: var(--stx-fg-011d32, #011d32);
+}
+/* One field with its own Edit */
+.st-tickets .tr-ef {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.st-tickets .tr-ef__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+}
+.st-tickets .tr-ef__head > span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--stx-fg-748093, #748093);
+  letter-spacing: 0.02em;
+}
+.st-tickets .tr-ef__edit {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+  cursor: pointer;
+  opacity: 0.75;
+}
+.st-tickets .tr-ef__edit:hover:not(:disabled),
+.st-tickets .tr-ef__edit:focus-visible {
+  opacity: 1;
+  background: var(--stx-bg-eaf7f1, #eaf7f1);
+}
+.st-tickets .tr-ef__edit:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.st-tickets .tr-ef__val {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--stx-fg-011d32, #011d32);
+  overflow-wrap: anywhere;
+}
+.st-tickets .tr-ef__text {
+  display: block;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+}
+.st-tickets .tr-ef.is-editing {
+  padding: 8px;
+  margin: -2px -4px;
+  border-radius: 10px;
+  background: var(--stx-bg-f6fbf9, #f6fbf9);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-b9e2cf, #b9e2cf);
+}
+.st-tickets .tr-ef__form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.st-tickets .tr-ef__input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-d7d8db, #d7d8db);
+  color: var(--stx-fg-011d32, #011d32);
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+.st-tickets .tr-ef__input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+.st-tickets .tr-ef__err {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--stx-fg-c92a2a, #c92a2a);
+}
+.st-tickets .tr-ef__btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.st-tickets .tr-btn--sm {
+  height: 26px;
+  padding: 0 12px;
+  font-size: 11.5px;
+}
+/* Confirmation of a field change */
+.st-tickets .tr-fconfirm .td-confirm__icon {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  color: #fff;
+}
+.st-tickets .tr-fconfirm__diff {
+  margin: 4px 0 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  font-size: 12.5px;
+  text-align: start;
+}
+.st-tickets .tr-fconfirm__diff dt {
+  font-weight: 600;
+  color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .tr-fconfirm__diff dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  max-height: 80px;
+  overflow-y: auto;
+}
+.st-tickets .tr-fconfirm__diff dd.is-old {
+  color: var(--stx-fg-748093, #748093);
+  text-decoration: line-through;
+}
+.st-tickets .tr-fconfirm__diff dd.is-new {
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+}
+.st-tickets .tr-fconfirm .tr-fconfirm__yes {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+  color: #fff;
+}
+.st-tickets .tr-fconfirm .tr-fconfirm__yes:disabled {
+  opacity: 0.6;
+}
+/* the panel body is a scrolling flex column: its parts keep their own height */
+.st-tickets .tr-info__body > * {
+  flex: none;
+}
+/* Edit ticket panel (14 Dec 2026): the fields one under the other, each with its own Edit. */
+.st-tickets .tr-eflist {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.st-tickets .tr-eflist .tr-ef {
+  padding-bottom: 12px;
+  box-shadow: inset 0 -1px 0 var(--stx-ln-f2f4f6, #f2f4f6);
+}
+.st-tickets .tr-eflist .tr-ef:last-child {
+  box-shadow: none;
+}
+.st-tickets .tr-eflist .tr-ef.is-editing {
+  padding: 10px;
+  margin: 0 -4px;
+  box-shadow: inset 0 0 0 1px var(--stx-ln-b9e2cf, #b9e2cf);
+}
+.st-tickets .tr-eflist .tr-ef__head > span {
+  font-size: 12px;
+}
+.st-tickets .tr-eflist .tr-ef__val {
+  font-size: 13px;
+}
+.st-tickets .tr-editdrawer .tr-drawer__foot {
+  justify-content: flex-end;
+}
+/* 14 Dec 2026, Heeba: a slimmer conversation header (5px top / bottom, tighter lines, 24px buttons). */
+.st-tickets .tr-chat__head {
+  padding: 5px 14px;
+}
+.st-tickets .tr-chat__head .tr-chat__titles {
+  gap: 0;
+}
+.st-tickets .tr-chat__head .tr-chat__subj {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.st-tickets .tr-chat__head .tr-chat__type {
+  font-size: 11px;
+  line-height: 1.3;
+}
+.st-tickets .tr-chat__head .tr-ibtn {
+  width: 24px;
+  height: 24px;
+}
+/* Edit ticket = the Create form (14 Dec 2026, Heeba): same grid and boxes; a pencil after each label,
+   locked boxes until their pencil is clicked, Save / Cancel under the box being edited. */
+.st-tickets .tr-ef2 > .tr-field__label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.st-tickets .tr-ef2 .tr-ef__edit {
+  margin-inline-start: 2px;
+}
+.st-tickets .tr-ef2:not(.is-editing) input[readonly],
+.st-tickets .tr-ef2:not(.is-editing) textarea[readonly] {
+  cursor: default;
+}
+.st-tickets .tr-ef2:not(.is-editing) input[readonly]:focus,
+.st-tickets .tr-ef2:not(.is-editing) textarea[readonly]:focus {
+  outline: none;
+  box-shadow: none;
+}
+.st-tickets .tr-ef2 .tr-ef__btns {
+  margin-top: 6px;
+}
+.st-tickets .tr-ef2 .tr-ef__err {
+  display: block;
+  margin-top: 4px;
+}
+
+/* ================================================================ Ticket Details layout (14 Dec 2026, Heeba)
+   Key facts as four tiles, description in a soft box, created / edited in small text, and status buttons
+   that look like buttons: white with the status colour (ring, icon, text), a soft shadow and a hover
+   tint; Resolve the brand gradient across the full width. */
+.st-tickets .tr-info__body {
+  gap: 12px;
+}
+.st-tickets .tr-ihead {
+  gap: 6px;
+  padding-bottom: 0;
+  box-shadow: none;
+}
+.st-tickets .tr-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.st-tickets .tr-fact {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: var(--stx-bg-f9f9fb, #f9f9fb);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .tr-fact__icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--stx-bg-eaf7f1, #eaf7f1);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-b9e2cf, #b9e2cf);
+  color: var(--stx-fg-0e7f5e, #0e7f5e);
+}
+.st-tickets .tr-fact__txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.st-tickets .tr-fact__txt > small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .tr-fact__txt > b,
+.st-tickets .tr-fact__txt > .tr-prio {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-tickets .tr-hsteps {
+  padding: 10px 4px 8px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-tickets .tr-hstep + .tr-hstep::before {
+  top: 10px;
+}
+.st-tickets .tr-idesc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.st-tickets .tr-idesc > small,
+.st-tickets .tr-acts__title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--stx-fg-748093, #748093);
+  letter-spacing: 0.02em;
+}
+.st-tickets .tr-idesc > p {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--stx-bg-f9f9fb, #f9f9fb);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.st-tickets .tr-imeta .tr-kv > span {
+  font-size: 9.5px;
+}
+.st-tickets .tr-imeta .tr-kv > b {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+}
+.st-tickets .tr-info__foot {
+  box-shadow: inset 0 1px 0 var(--stx-ln-f2f4f6, #f2f4f6);
+  padding-top: 10px;
+}
+.st-tickets .tr-sbtn {
+  --c: #1c7ed6;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent),
+    0 1px 3px rgba(1, 29, 50, 0.1);
+  color: var(--c);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.st-tickets .tr-sbtn svg {
+  flex: none;
+}
+.st-tickets .tr-sbtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--c) 9%, var(--surface, #fff));
+  box-shadow:
+    inset 0 0 0 1.5px var(--c),
+    0 2px 6px rgba(1, 29, 50, 0.14);
+  transform: translateY(-1px);
+}
+.st-tickets .tr-sbtn:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+.st-tickets .tr-sbtn.st-open { --c: #1c7ed6; }
+.st-tickets .tr-sbtn.st-progress { --c: #0c8599; }
+.st-tickets .tr-sbtn.st-await { --c: #e8590c; }
+.st-tickets .tr-sbtn.st-hold { --c: #b08800; }
+.st-tickets .tr-sbtn.st-visit { --c: #6741d9; }
+.st-tickets .tr-sbtn.st-closed { --c: #495057; }
+.st-tickets .tr-acts__grid > .tr-sbtn.is-resolve {
+  grid-column: 1 / -1;
+  height: 34px;
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1.5px #03ad86,
+    0 2px 6px rgba(3, 173, 134, 0.3);
+}
+.st-tickets .tr-acts__grid.is-single > .tr-sbtn:not(.is-resolve) {
+  grid-column: 1 / -1;
+}
+.st-tickets .tr-fact__txt > b {
+  color: var(--stx-fg-011d32, #011d32);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.st-tickets .tr-acts__grid > .tr-sbtn.is-resolve,
+.st-tickets .tr-acts__grid > .tr-sbtn.is-resolve:hover:not(:disabled) {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(1, 29, 50, 0.35);
+}

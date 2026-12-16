@@ -31,6 +31,7 @@ import { VehiclePopups, type OpenPopup } from './popups';
 import { ScopeAs, stTheme } from '../smart-track/kit';
 import { useFuelRates } from '../shared/fuel';
 import { FuelPriceDialog } from '../shared/FuelPriceDialog';
+import { withTemp } from './temp';
 import { FuelPriceContext, ViewAlertsContext, priceVehiclesOf, withFuel, type FuelPrice } from './fuel';
 import { setAlertsSearch } from '../shared/alertsSearch';
 import { FuelFooter } from './FuelFooter';
@@ -112,7 +113,7 @@ export function GridScreen({ companyId, assetGroup, tableOnly, onNavigate }: Scr
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
   const vehicles = useMemo(() => {
     const recs = withDemoActivity(data.vehicles, data.fencesOf, now);
-    return fuelOn ? withFuel(recs, data.vehicles) : recs;
+    return withTemp(fuelOn ? withFuel(recs, data.vehicles) : recs);
   }, [data.vehicles, data.fencesOf, now, fuelOn]);
   const rates = useFuelRates();
   const [priceOpen, setPriceOpen] = useState(false);

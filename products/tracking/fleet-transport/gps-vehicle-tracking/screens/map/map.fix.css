@@ -463,3 +463,6 @@
 .st-map .td-trkf.has-tree .td-trkf__tree :is(.td-check.is-all, .td-afilter__group-head) small {
   color: var(--stx-fg-8a94a3, #8a94a3);
 }
+
+/* List search 30px like Manage / Reports' table search (14 Dec 2026, Heeba's request). */
+.st-map[data-st] .vt-map-searchrow > .td-gv__search.td-gv__search { height: 30px; min-height: 0; }

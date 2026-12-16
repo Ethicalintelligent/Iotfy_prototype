@@ -678,7 +678,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                       open={filterOpen}
                       onClick={() => setFilterOpen((o) => !o)}
                       title="Vehicle filters"
-                      height={34}
+                      height={30}
                       iconSize={14}
                     />
                   </span>

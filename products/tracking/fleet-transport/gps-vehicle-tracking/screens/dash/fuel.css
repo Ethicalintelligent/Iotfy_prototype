@@ -606,7 +606,7 @@
 [data-dft] .h24lg em{font-style:normal;font-size:11.5px;color:var(--stx-fg-4b5563, #4B5563)}
 /* 14 Dec 2026: filled = the tab's filling green, used = the consumed blue (one colour per fuel measure) */
 .dft-ctip em.h24tf{color:#7FE0C4}
-.dft-ctip em.h24tu{color:#A9C4FF}
+.dft-ctip em.h24tu{color:var(--stx-fg-a9c4ff, #A9C4FF)}
 @media (max-width:900px){[data-dft] .h24sts.h24s5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Total consumed fuel | Total fuel filled in one card, split by a thin line (11 Dec 2026, the developer's request). */
 [data-dft] .h24sts.h24s4{grid-template-columns:repeat(4,minmax(0,auto))}

@@ -1,6 +1,7 @@
 // Grid View (approved design, Vehicle-Grid-View-standalone.html): the page's types, colour rules,
 // status table, filters and sorting, exactly as in the design's script.
 import type { Fuel } from '../shared/fuel';
+import type { TempAlert, TempRec } from '../shared/temp';
 import { statusLabel } from '../shared/status';
 
 export type Status =
@@ -79,6 +80,11 @@ export interface GridVehicle extends Omit<DemoRecord, 'plate'> {
   fuelOwnRate?: number | null;
   /** The vehicle's type for the fuel reports' demo figures (vehicle_details.vehicle_type, else category), as Reports. */
   reportType?: string | null;
+  /** Temperature add-on (11 Dec 2026): today's temperature record and alerts (shared/temp.ts, demo). */
+  temp?: TempRec;
+  tempAlerts?: TempAlert[];
+  /** the record n days ago (0 = today), for the Temperature Alert Summary */
+  tempDay?: (n: number) => TempRec;
 }
 
 /* ---------- colour rules ---------- */
