@@ -116,3 +116,12 @@ html[dir='rtl'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-c
   border-radius: 8px !important;
   box-shadow: inset 0 0 0 1px var(--gvt-th-ring) !important;
 }
+
+/* 16 Dec 2026, Heeba: lower table headings in Manage, Reports, Alerts and Support Centre (tickets):
+   28px (were 35–38px: the 10px padding above); text, colours, dividers and icons unchanged. */
+html :is(.st-manage, .st-reports, .st-alerts, .st-tickets) table > thead > tr:first-child > th {
+  height: 28px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 1.2;
+}

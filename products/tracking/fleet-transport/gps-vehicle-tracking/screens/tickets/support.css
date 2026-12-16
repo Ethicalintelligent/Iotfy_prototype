@@ -3099,3 +3099,67 @@ body:has(.st-tickets .tr) .ui-ph__sep {
 .st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble__text { color: #fff; }
 .st-tickets .tr-drawer.lc-drawer .lc-bubble__meta { margin: 0; padding: 0 4px; transform: none; font-size: 10px; }
 .st-tickets .tr-drawer.lc-drawer .lc-msg.is-mine .lc-bubble__meta { align-self: flex-end; }
+
+/* 16 Dec 2026, Heeba: Ticket Reports as Ticket Settings. The figure tiles and the By Status / Priority /
+   Category cards get Settings' raised card look (white, 12px corners, 1px ring, soft shadow; .tr-scard);
+   the line under the Reports title is one 1px line like Settings' (it was a border plus a shadow line),
+   and the chart cards' titles have no line under them, as Settings' cards. */
+.st-tickets #view-reports > .td-card > .td-card__head { box-shadow: none; }
+.st-tickets #view-reports .td-tiles .td-tile.td-tile,
+.st-tickets #view-reports .tk-report > .td-card {
+  border: 0; border-radius: 12px; background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e8ebee, #e8ebee), 0 2px 6px rgba(1, 29, 50, 0.06), 0 8px 24px rgba(1, 29, 50, 0.1);
+}
+.st-tickets #view-reports .tk-report > .td-card > .td-card__head { border-bottom: 0; box-shadow: none; }
+
+/* 16 Dec 2026, Heeba: a light emboss on the Ticket Reports KPI tiles (the Dashboard KPI cards' look). */
+.st-tickets #view-reports .td-tiles .td-tile.td-tile {
+  background: linear-gradient(180deg, #ffffff 0%, #f3f5f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(1, 29, 50, 0.07),
+    inset 0 0 0 1px #e6e9ed,
+    0 1px 2px rgba(1, 29, 50, 0.06),
+    0 4px 10px rgba(1, 29, 50, 0.07);
+}
+[data-theme='dark'] .st-tickets #view-reports .td-tiles .td-tile.td-tile,
+[data-theme='dark'].st-tickets #view-reports .td-tiles .td-tile.td-tile {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 100%), var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* 16 Dec 2026, Heeba: softer shadows in Ticket Reports and Ticket Settings (were 0 2px 6px / 0 8px 24px). */
+.st-tickets #view-settings .tr-scard,
+.st-tickets #view-reports .tk-report > .td-card {
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e8ebee, #e8ebee), 0 1px 3px rgba(1, 29, 50, 0.05), 0 2px 6px rgba(1, 29, 50, 0.04);
+}
+.st-tickets #view-reports .td-tiles .td-tile.td-tile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(1, 29, 50, 0.06),
+    inset 0 0 0 1px #e6e9ed,
+    0 1px 2px rgba(1, 29, 50, 0.04),
+    0 2px 5px rgba(1, 29, 50, 0.04);
+}
+[data-theme='dark'] .st-tickets #view-reports .td-tiles .td-tile.td-tile,
+[data-theme='dark'].st-tickets #view-reports .td-tiles .td-tile.td-tile {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+
+/* 16 Dec 2026, Heeba ("lightly increase it"): between the first and the softened shadow. */
+.st-tickets #view-settings .tr-scard,
+.st-tickets #view-reports .tk-report > .td-card {
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e8ebee, #e8ebee), 0 2px 4px rgba(1, 29, 50, 0.05), 0 4px 14px rgba(1, 29, 50, 0.07);
+}
+.st-tickets #view-reports .td-tiles .td-tile.td-tile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(1, 29, 50, 0.06),
+    inset 0 0 0 1px #e6e9ed,
+    0 1px 3px rgba(1, 29, 50, 0.05),
+    0 3px 8px rgba(1, 29, 50, 0.06);
+}

@@ -153,12 +153,17 @@ export function SignInPage({
         onChange={setPassword}
         placeholder="Any password (demo)"
       />
-      <div>
+      {/* 16 Dec 2026, Heeba: the note sits on the checkbox's line, so ticking never changes the form's height */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
         <CheckboxField label="Keep me signed in" checked={remember} onChange={setRemember} />
         {!remember && (
-          <p className="ui-muted" style={{ fontSize: 12, margin: '4px 0 0 26px' }}>
+          <span
+            className="ui-muted"
+            title="You’ll be signed out when you close this tab."
+            style={{ fontSize: 'var(--text-md)', marginInlineStart: 'auto', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+          >
             You’ll be signed out when you close this tab.
-          </p>
+          </span>
         )}
       </div>
       {error && (
@@ -166,7 +171,7 @@ export function SignInPage({
           {error}
         </Note>
       )}
-      <Button type="submit" variant="primary" style={{ minHeight: 40, fontSize: 13 }}>
+      <Button type="submit" variant="primary" style={{ fontSize: 13 }}>
         Sign in
       </Button>
       {entry.app !== 'admin' && (

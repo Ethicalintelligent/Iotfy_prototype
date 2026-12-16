@@ -493,3 +493,28 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
 /* 11 Dec 2026 (Heeba, Arabic): Top 10 cards: the top label ("غير مستخدمة منذ") stays on one line as in English, so the
    card's bottom box keeps its 10px gap above the card's edge instead of touching it */
 [dir='rtl'] .st-dash .vs-top--unused .td-pcard__hl small {white-space:nowrap}
+
+/* 16 Dec 2026, Heeba: a light emboss on the Dashboard KPI cards (Vehicle Status Summary tiles and the
+   Fuel tab's Today / Yesterday cards): white-to-soft-grey face, a bright top edge, a faint bottom edge
+   and a soft drop shadow, so they look slightly raised. Same look as Support Centre › Ticket Reports. */
+.st-dash .vs-status .td-tile,
+.st-dash [data-dft] .kps .k {
+  background: linear-gradient(180deg, #ffffff 0%, #f3f5f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(1, 29, 50, 0.07),
+    inset 0 0 0 1px #e6e9ed,
+    0 1px 2px rgba(1, 29, 50, 0.06),
+    0 4px 10px rgba(1, 29, 50, 0.07);
+}
+[data-theme='dark'] .st-dash .vs-status .td-tile,
+[data-theme='dark'].st-dash .vs-status .td-tile,
+[data-theme='dark'] .st-dash [data-dft] .kps .k,
+[data-theme='dark'].st-dash [data-dft] .kps .k {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 100%), var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 4px 10px rgba(0, 0, 0, 0.3);
+}

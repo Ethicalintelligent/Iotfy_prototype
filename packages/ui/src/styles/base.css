@@ -96,6 +96,16 @@ kbd {
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
 }
+/* 16 Dec 2026, Heeba: light theme too: a field the browser fills in (saved email / password) keeps
+   the app's white field and outline instead of the browser's light blue. */
+.ui-input:-webkit-autofill,
+.ui-input:-webkit-autofill:hover,
+.ui-input:-webkit-autofill:focus {
+  -webkit-box-shadow: var(--ring-input), 0 0 0 1000px var(--input-bg) inset;
+  box-shadow: var(--ring-input), 0 0 0 1000px var(--input-bg) inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+}
 [data-theme='dark'] hr {
   border: 0;
   border-top: 1px solid var(--border);

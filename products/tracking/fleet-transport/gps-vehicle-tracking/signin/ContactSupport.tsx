@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useAuth } from '@iotify/auth';
 import './contact-support.css';
 
 /** Registered users' sign-in inquiry categories (14 Dec 2026, Heeba's list). */
@@ -41,6 +42,50 @@ const GUEST_CATEGORIES = [
 type UserType = 'registered' | 'guest';
 /** 15 Dec 2026, Heeba: Call · Email · Live Chat tabs at the top; Email is the request form. */
 type Channel = 'call' | 'email' | 'chat';
+/** EIT's support line for people who are not signed in yet (16 Dec 2026, Heeba: a fixed EIT number in
+ *  the app; demo values, labelled demo on screen). Signed-in users see their company's own number
+ *  from Support Tickets › Settings. Change it here. */
+const EIT_SUPPORT = {
+  phone: '+966 11 000 0000',
+  hours: 'Sun–Thu, 8:00 AM – 6:00 PM (Riyadh time)',
+  /** Where Email requests go (demo address, labelled demo on screen). */
+  email: 'support@eit-smarttrack.demo',
+};
+
+/** 16 Dec 2026, Heeba: what one request or chat carries about the person. A guest is never linked to
+ *  an account; a registered user is linked only when actually signed in (a typed email is not proof). */
+interface Identity {
+  userType: UserType;
+  /** The signed-in account's id, or null (guests, and registered users who are not signed in). */
+  accountId: number | null;
+  verified: boolean;
+  name: string;
+  email: string;
+  phone: string;
+}
+interface ChatMsg {
+  mine: boolean;
+  text: string;
+  at: Date;
+}
+interface ChatSession {
+  id: string;
+  who: Identity;
+  msgs: ChatMsg[];
+}
+const clock = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+/** Automatic replies while no agent has joined (demo, as the signed-in Live Chat). */
+function autoReply(text: string, who: Identity): string {
+  const t = text.toLowerCase();
+  if (/password|otp|log ?in|sign ?in|locked/.test(t))
+    return 'For sign-in problems, use “Forgot password” on the sign-in page first. If the email or OTP does not arrive, tell us your registered email and we will check your account.';
+  if (/demo|price|pricing|plan|cost|buy/.test(t))
+    return 'Our sales team can book a demo and share pricing. Leave your contact number here or send a request from the Email tab.';
+  if (/dealer|install|device/.test(t))
+    return 'We can connect you with an EIT dealer or installer near you. Which city are you in?';
+  return `Thanks${who.name ? `, ${who.name.split(' ')[0]}` : ''}. A support agent will join this chat shortly. We will also reply to ${who.email}.`;
+}
+
 const CHANNELS: [Channel, string, string][] = [
   ['call', 'phone', 'Call'],
   ['email', 'mail', 'Email'],
@@ -103,6 +148,7 @@ const PATHS: Record<string, string> = {
     '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 
@@ -279,9 +325,26 @@ function Field({
 }
 
 function ContactSupport({ onClose }: { onClose: () => void }) {
-  const [f, setF] = useState<Form>(EMPTY);
+  // A signed-in person (if the pop-up is ever opened inside the app) fills Your Details from the
+  // account; on the sign-in page nobody is signed in, so the fields start empty.
+  const me = useAuth().user;
+  const account = me
+    ? {
+        name: me.name ?? '',
+        userId: me.public_id ?? '',
+        email: me.email ?? '',
+        phone: me.mobile ?? '',
+      }
+    : null;
+  const [f, setF] = useState<Form>(() => (account ? { ...EMPTY, ...account } : EMPTY));
   const [tried, setTried] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<{ who: Identity; to: string } | null>(null);
+  const busy = useRef(false);
+  const [chat, setChat] = useState<ChatSession | null>(null);
+  const [chatTried, setChatTried] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [typing, setTyping] = useState(false);
+  const msgEnd = useRef<HTMLDivElement>(null);
   const [channel, setChannel] = useState<Channel>('email');
   const [file, setFile] = useState<File | null>(null);
   const [fileNote, setFileNote] = useState<string | null>(null);
@@ -295,6 +358,8 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
   };
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
   const registered = f.type === 'registered';
+  /** Registered and signed in: details come from the account and are not typed. */
+  const linked = registered && !!account;
 
   // Same proportions as the reference (864 x 858 on a 1920 x 890 window) on any screen scaling.
   const fit = () => Math.min(1, window.innerWidth / 1920, window.innerHeight / 890);
@@ -314,31 +379,190 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
     return () => document.removeEventListener('keydown', key);
   }, []);
 
-  const errors: Partial<Record<keyof Form, string>> = {};
-  if (!f.email.trim()) errors.email = 'Enter your email address.';
-  else if (!EMAIL.test(f.email.trim())) errors.email = 'Enter a valid email address.';
+  // Your Details rules per user type (also used by Live Chat before it starts).
+  const who: Partial<Record<keyof Form, string>> = {};
+  if (!registered && !f.name.trim()) who.name = 'Enter your full name.';
+  if (!f.email.trim())
+    who.email = registered ? 'Enter your registered email address.' : 'Enter your email address.';
+  else if (!EMAIL.test(f.email.trim())) who.email = 'Enter a valid email address.';
+  const identity = (): Identity => ({
+    userType: f.type,
+    accountId: linked && me?.id != null ? me.id : null,
+    verified: linked,
+    name: f.name.trim(),
+    email: f.email.trim(),
+    phone: f.phone.trim(),
+  });
+  const errors: Partial<Record<keyof Form, string>> = { ...who };
   if (!f.category) errors.category = 'Select an inquiry category.';
   if (!f.subject.trim()) errors.subject = 'Enter a subject.';
   if (!f.description.trim()) errors.description = 'Describe what you need help with.';
-  const show = (k: keyof Form) => (tried ? errors[k] : undefined);
+  const show = (k: keyof Form) =>
+    channel === 'chat' ? (chatTried ? who[k] : undefined) : tried ? errors[k] : undefined;
+
+  // Email request: sent once (a second click or Enter does nothing). There is no table for requests
+  // from people who are not signed in yet, so it is confirmed on screen only (labelled demo).
+  const sendRequest = () => {
+    setTried(true);
+    if (Object.keys(errors).length) return focusProblem();
+    if (busy.current) return;
+    busy.current = true;
+    setSent({ who: identity(), to: EIT_SUPPORT.email });
+  };
+  // 16 Dec 2026, Heeba: a refused Start chat / Submit puts the cursor in the first field to fix, inside
+  // this pop-up (never the sign-in form behind it), and scrolls it into view.
+  const focusProblem = () =>
+    window.setTimeout(() => {
+      const el = formRef.current?.querySelector<HTMLElement>('.gvt-cs-body [aria-invalid="true"]');
+      el?.focus();
+      el?.scrollIntoView({ block: 'nearest' });
+    }, 0);
+  const startChat = () => {
+    setChatTried(true);
+    if (Object.keys(who).length) return focusProblem();
+    const w = identity();
+    setChat({
+      id: `${w.verified ? 'ACC' : w.userType === 'guest' ? 'GUEST' : 'REG'}-${Date.now().toString(36).toUpperCase()}`,
+      who: w,
+      msgs: [
+        {
+          mine: false,
+          at: new Date(),
+          text: `Hi${w.name ? ` ${w.name.split(' ')[0]}` : ''}, welcome to EIT Support. How can we help you today?`,
+        },
+      ],
+    });
+    setDraft('');
+  };
+  const sendMsg = () => {
+    const text = draft.trim();
+    if (!text || !chat || typing) return;
+    const w = chat.who;
+    setChat((c) => c && { ...c, msgs: [...c.msgs, { mine: true, text, at: new Date() }] });
+    setDraft('');
+    setTyping(true);
+    window.setTimeout(() => {
+      setTyping(false);
+      setChat(
+        (c) =>
+          c && {
+            ...c,
+            msgs: [...c.msgs, { mine: false, text: autoReply(text, w), at: new Date() }],
+          },
+      );
+    }, 1200);
+  };
+  useEffect(() => {
+    if (channel !== 'chat' || chat) return;
+    const box = formRef.current?.querySelector<HTMLInputElement>(
+      '.gvt-cs-body input:not([type=radio]):not([readonly])',
+    );
+    const empty = [
+      ...(formRef.current?.querySelectorAll<HTMLInputElement>(
+        '.gvt-cs-body input:not([type=radio]):not([readonly])',
+      ) ?? []),
+    ].find((i) => !i.value);
+    (empty ?? box)?.focus();
+  }, [channel, chat]);
+  useEffect(() => {
+    msgEnd.current?.scrollIntoView({ block: 'end' });
+  }, [chat?.msgs.length, typing]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    setTried(true);
-    if (Object.keys(errors).length) return;
-    setSent(true);
+    if (channel === 'chat') return chat ? sendMsg() : startChat();
+    if (channel === 'email' && !sent) sendRequest();
   };
   const clear = () => {
-    setF((x) => ({ ...EMPTY, type: x.type }));
+    setF((x) =>
+      x.type === 'registered' && account ? { ...EMPTY, ...account } : { ...EMPTY, type: x.type },
+    );
     setFile(null);
     setFileNote(null);
     setTried(false);
   };
 
+  // Switching type changes only Your Details (and the category list, which differs per type).
+  // Signed in: Registered user fills from the account; a guest never keeps the account's details.
+  const pickType = (v: UserType) =>
+    setF((x) => {
+      if (x.type === v) return x;
+      const next = { ...x, type: v, category: '' };
+      if (!account) return next;
+      return v === 'registered'
+        ? { ...next, ...account }
+        : { ...next, name: '', userId: '', email: '', phone: '' };
+    });
+  const nameField = (focus: boolean) => (
+    <Field label="Full name" optional={registered} required={!registered} error={show('name')}>
+      <input
+        ref={focus ? first : undefined}
+        value={f.name}
+        readOnly={linked && !!account?.name}
+        onChange={(e) => set({ name: e.target.value })}
+        placeholder="e.g. Ahmed Al-Harbi"
+        autoComplete="name"
+        aria-invalid={!!show('name')}
+      />
+    </Field>
+  );
+  const emailField = (
+    <Field
+      label={registered ? 'Registered email address' : 'Email address'}
+      required
+      error={show('email')}
+    >
+      <input
+        type="email"
+        value={f.email}
+        readOnly={linked}
+        onChange={(e) => set({ email: e.target.value })}
+        placeholder="name@company.com"
+        autoComplete="email"
+        aria-invalid={!!show('email')}
+      />
+    </Field>
+  );
+  const typePicker = (
+    <fieldset className="gvt-cs-type">
+      <legend className="gvt-cs-label">
+        <span>
+          User type<span className="gvt-cs-req"> *</span>
+        </span>
+      </legend>
+      {(
+        [
+          ['registered', 'Registered user'],
+          ['guest', 'Non-registered user'],
+        ] as const
+      ).map(([v, label]) => (
+        <label key={v} className={`gvt-cs-radio${f.type === v ? ' is-on' : ''}`}>
+          <input
+            type="radio"
+            name="gvt-cs-type"
+            value={v}
+            checked={f.type === v}
+            onChange={() => pickType(v)}
+          />
+          <span className="gvt-cs-radio__dot" />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+
+  // 16 Dec 2026, Heeba: every tab has the same height (set in CSS), and the frame never stays scrolled
+  // (a focused field could scroll it and move the header).
+  const formRef = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    if (formRef.current) formRef.current.scrollTop = 0;
+  }, [channel, sent, chat?.id]);
+
   return (
     <div className="gvt-cs-layer">
       <div className="gvt-cs-scrim" onClick={onClose} />
       <form
+        ref={formRef}
         className="gvt-cs"
         style={{ zoom }}
         role="dialog"
@@ -384,34 +608,114 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
               <Icon name="phone" />
               Call Support
             </h3>
-            {/* No support number exists for people who are not signed in yet (it is set per company
-                in Support Tickets › Settings), so nothing is invented. */}
             <dl className="gvt-cs-rows">
               <div>
                 <dt>Phone number</dt>
-                <dd className="is-empty">Not configured</dd>
+                <dd dir="ltr">{EIT_SUPPORT.phone}</dd>
               </div>
               <div>
                 <dt>Support hours</dt>
-                <dd className="is-empty">Not configured</dd>
+                <dd>{EIT_SUPPORT.hours}</dd>
               </div>
             </dl>
             <p className="gvt-cs-demo">
-              The EIT support number is not set yet. Use Email to send us a request and we will
-              reply.
+              Demo number: EIT's support line will be set here. Outside support hours, use Email to
+              send us a request and we will reply.
             </p>
           </div>
         ) : channel === 'chat' ? (
-          <div className="gvt-cs-body gvt-cs-done" role="tabpanel">
-            <span className="gvt-cs-done__icon">
-              <Icon name="lock" size={26} />
-            </span>
-            <h3>Sign in to chat with support</h3>
-            <p>
-              Live Chat is available after you sign in: open <b>Support Centre › Live Chat</b>.
-              Can’t sign in? Send us a request by Email.
-            </p>
-          </div>
+          chat ? (
+            <div className="gvt-cs-body gvt-cs-chat" role="tabpanel">
+              <h3 className="gvt-cs-section">
+                <Icon name="chat" />
+                Live Chat
+              </h3>
+              <div className="gvt-cs-chat__who">
+                <Icon name="chat" size={16} />
+                <span className="gvt-cs-chat__as">
+                  Chatting as <b>{chat.who.name || chat.who.email}</b> ·{' '}
+                  {chat.who.verified
+                    ? 'your account'
+                    : chat.who.userType === 'guest'
+                      ? 'guest'
+                      : 'registered user, not signed in'}
+                </span>
+                <span className="gvt-cs-chat__id">Session {chat.id}</span>
+              </div>
+              <div className="gvt-cs-chat__msgs" aria-live="polite">
+                {chat.msgs.map((m, i) => (
+                  <div key={i} className={`gvt-cs-msg${m.mine ? ' is-mine' : ''}`}>
+                    {!m.mine && (
+                      <span className="gvt-cs-msg__by">EIT Support · automatic reply</span>
+                    )}
+                    <p>{m.text}</p>
+                    <span className="gvt-cs-msg__at">{clock(m.at)}</span>
+                  </div>
+                ))}
+                {typing && (
+                  <div className="gvt-cs-msg gvt-cs-msg--typing" aria-label="Support is typing">
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                )}
+                <div ref={msgEnd} />
+              </div>
+              <div className="gvt-cs-chat__box">
+                <input
+                  value={draft}
+                  maxLength={DESCRIPTION_MAX}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Type your message"
+                  aria-label="Message"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className="gvt-cs-chat__send"
+                  disabled={!draft.trim() || typing}
+                  title="Send"
+                  aria-label="Send"
+                >
+                  <Icon name="send" size={17} />
+                </button>
+              </div>
+              <p className="gvt-cs-demo">
+                Demo chat: replies are automatic and messages are not saved yet (there is no table
+                for chats from people who are not signed in).
+              </p>
+            </div>
+          ) : (
+            <div className="gvt-cs-body" role="tabpanel">
+              <h3 className="gvt-cs-section">
+                <Icon name="chat" />
+                Live Chat
+              </h3>
+              {typePicker}
+              <h3 className="gvt-cs-section">
+                <Icon name="user" />
+                Your Details
+              </h3>
+
+              {linked ? (
+                <p className="gvt-cs-chat__note">
+                  You are signed in, so this chat is linked to your account (<b>{f.email}</b>).
+                </p>
+              ) : (
+                <>
+                  <p className="gvt-cs-chat__note">
+                    {registered
+                      ? 'Enter your registered email address so our team can find your account. You don’t need to sign in.'
+                      : 'Tell us your name and email to start. You don’t need an account or to register.'}
+                  </p>
+                  <div className="gvt-cs-grid gvt-cs-grid--two">
+                    {nameField(false)}
+                    {emailField}
+                  </div>
+                </>
+              )}
+            </div>
+          )
         ) : sent ? (
           <div className="gvt-cs-body gvt-cs-done" role="status">
             <span className="gvt-cs-done__icon">
@@ -419,78 +723,49 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
             </span>
             <h3>Request received</h3>
             <p>
-              Thank you. Our support team will reply to <b>{f.email.trim()}</b>.
+              Thank you. Our support team will reply to <b>{sent.who.email}</b>.
+            </p>
+            <p>
+              Sent as{' '}
+              <b>
+                {sent.who.userType === 'guest'
+                  ? 'a non-registered user (guest)'
+                  : sent.who.verified
+                    ? 'a registered user (your account)'
+                    : 'a registered user (not signed in)'}
+              </b>{' '}
+              to {sent.to}.
             </p>
             <p className="gvt-cs-demo">
               Demo: this request is not saved or sent yet (there is no table for requests from
-              people who are not signed in).
+              people who are not signed in), and the support address is a demo address.
             </p>
           </div>
         ) : (
           <div className="gvt-cs-body">
-            <fieldset className="gvt-cs-type">
-              <legend className="gvt-cs-label">
-                <span>
-                  User type<span className="gvt-cs-req"> *</span>
-                </span>
-              </legend>
-              {(
-                [
-                  ['registered', 'Registered user'],
-                  ['guest', 'Non-registered user'],
-                ] as const
-              ).map(([v, label]) => (
-                <label key={v} className={`gvt-cs-radio${f.type === v ? ' is-on' : ''}`}>
-                  <input
-                    type="radio"
-                    name="gvt-cs-type"
-                    value={v}
-                    checked={f.type === v}
-                    onChange={() => set({ type: v, category: '' })}
-                  />
-                  <span className="gvt-cs-radio__dot" />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
+            <h3 className="gvt-cs-section">
+              <Icon name="mail" />
+              Email Support
+            </h3>
+            {typePicker}
 
             <h3 className="gvt-cs-section">
               <Icon name="user" />
               Your Details
             </h3>
             <div className="gvt-cs-grid">
-              <Field label="Full name" optional>
-                <input
-                  ref={first}
-                  value={f.name}
-                  onChange={(e) => set({ name: e.target.value })}
-                  placeholder="e.g. Ahmed Al-Harbi"
-                  autoComplete="name"
-                />
-              </Field>
+              {nameField(true)}
               {registered && (
                 <Field label="User ID" optional>
                   <input
                     value={f.userId}
+                    readOnly={linked}
                     onChange={(e) => set({ userId: e.target.value })}
                     placeholder="Your EIT Smart Track user ID"
                   />
                 </Field>
               )}
-              <Field
-                label={registered ? 'Registered email address' : 'Email address'}
-                required
-                error={show('email')}
-              >
-                <input
-                  type="email"
-                  value={f.email}
-                  onChange={(e) => set({ email: e.target.value })}
-                  placeholder="name@company.com"
-                  autoComplete="email"
-                  aria-invalid={!!show('email')}
-                />
-              </Field>
+              {emailField}
               <Field label="Contact number" optional>
                 <input
                   type="tel"
@@ -610,25 +885,44 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
               <button type="button" className="gvt-cs-ghost" onClick={() => setChannel('email')}>
                 Send a request
               </button>
-              <button
-                type="button"
+              <a
                 className="gvt-cs-primary"
-                disabled
-                title="The support number is not configured"
+                href={`tel:${EIT_SUPPORT.phone.replace(/[^+0-9]/g, '')}`}
+                title={`Call ${EIT_SUPPORT.phone}`}
               >
                 <Icon name="phone" size={15} />
                 Call now
-              </button>
+              </a>
             </>
           ) : channel === 'chat' ? (
-            <>
-              <button type="button" className="gvt-cs-ghost" onClick={() => setChannel('email')}>
-                Send a request
-              </button>
-              <button type="button" className="gvt-cs-primary" onClick={onClose}>
-                Back to login
-              </button>
-            </>
+            chat ? (
+              <>
+                <button
+                  type="button"
+                  className="gvt-cs-ghost"
+                  onClick={() => {
+                    setChat(null);
+                    setTyping(false);
+                    setChatTried(false);
+                  }}
+                >
+                  End chat
+                </button>
+                <button type="button" className="gvt-cs-primary" onClick={onClose}>
+                  Back to login
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="gvt-cs-ghost" onClick={() => setChannel('email')}>
+                  Send a request
+                </button>
+                <button type="submit" className="gvt-cs-primary">
+                  <Icon name="chat" size={15} />
+                  Start chat
+                </button>
+              </>
+            )
           ) : sent ? (
             <button type="button" className="gvt-cs-primary" onClick={onClose}>
               Back to login
