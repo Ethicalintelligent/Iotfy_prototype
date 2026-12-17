@@ -3,12 +3,12 @@ export const alertSummary = {
   en: {
     title: 'Temperature Alert Summary',
     sub: 'Temperature alerts of each type, per period',
-    category: 'Category',
+    category: 'Alerts',
     total: 'Total alerts',
     cat: {
       high: 'High temperature',
       low: 'Low temperature',
-      caution: 'Caution required',
+      caution: 'Critical',
       reefer: 'Reefer off',
       hum: 'Humidity risk',
       dew: 'Dew risk',
@@ -23,12 +23,12 @@ export const alertSummary = {
   ar: {
     title: 'ملخص تنبيهات الحرارة',
     sub: 'تنبيهات الحرارة من كل نوع حسب الفترة',
-    category: 'الفئة',
+    category: 'التنبيهات',
     total: 'إجمالي التنبيهات',
     cat: {
       high: 'حرارة مرتفعة',
       low: 'حرارة منخفضة',
-      caution: 'يتطلب الحذر',
+      caution: 'حرج',
       reefer: 'المبرّد متوقف',
       hum: 'خطر الرطوبة',
       dew: 'خطر الندى',

@@ -16,6 +16,8 @@ export interface HeatPoint {
   h: number;
   /** vehicles cooling in this point */
   n: number;
+  /** km driven while the reefer ran in this point */
+  km?: number;
 }
 
 const ML = 44; // left margin (y labels)

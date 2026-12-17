@@ -1237,14 +1237,6 @@ const ALERT_TYPES: [string, string][] = [
   ['LOW_BATTERY', 'Low battery'],
   ['BATTERY_DRAIN', 'Battery drain'],
   ['TOWED', 'Towed'],
-  ['TEMP_1', 'Temperature 1'],
-  ['TEMP_2', 'Temperature 2'],
-  ['TEMP_3', 'Temperature 3'],
-  ['TEMP_4', 'Temperature 4'],
-  ['BT_TEMP_1', 'BT temperature 1'],
-  ['BT_TEMP_2', 'BT temperature 2'],
-  ['BT_TEMP_3', 'BT temperature 3'],
-  ['BT_TEMP_4', 'BT temperature 4'],
   ['DOOR_OPEN', 'Door open'],
   ['DOOR_OPEN_BACK', 'Door open (back)'],
   // Temperature Monitoring alerts (Alert Configuration, 15 Dec 2026)
@@ -1256,7 +1248,6 @@ const ALERT_TYPES: [string, string][] = [
   ['DEW_RISK', 'Dew risk'],
   ['REEFER_OFF', 'Reefer off'],
   ['TEMP_SENSOR_OFFLINE', 'Temperature sensor offline'],
-  ['DOOR_OPEN_REEFER', 'Door open while reefer on'],
   // IT-0088: the fuel design's fuel alerts (Fuel Consumption High and Fuel Leakage removed).
   ['FUEL_FILL', 'Fuel filling'],
   ['FUEL_THEFT', 'Fuel theft'],

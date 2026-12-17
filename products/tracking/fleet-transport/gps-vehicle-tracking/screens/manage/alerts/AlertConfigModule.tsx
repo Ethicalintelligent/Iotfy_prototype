@@ -182,7 +182,8 @@ const UNAUTHORIZED_OPERATOR: AlertType = {
 const _EXCL48 = new Set([
   'MOVEMENT', 'BATTERY_DRAIN',
   'MAINTENANCE_DUE', 'SCHEDULED_MAINTENANCE',
-  // (TEMP_1–4 / BT_TEMP_1–4 are back since 15 Dec 2026, in Temperature Monitoring)
+  // Per-probe temperature alerts: High / Low Temperature in Temperature Monitoring pick the probe (16 Dec 2026).
+  'TEMP_1', 'TEMP_2', 'TEMP_3', 'TEMP_4', 'BT_TEMP_1', 'BT_TEMP_2', 'BT_TEMP_3', 'BT_TEMP_4',
   // Bug #57 (Jameel, 12 Dec 2026): Panel Alarm is not a vehicle alert; removed from Device & Security.
   'DEVICE_TAMPER',
 ]);

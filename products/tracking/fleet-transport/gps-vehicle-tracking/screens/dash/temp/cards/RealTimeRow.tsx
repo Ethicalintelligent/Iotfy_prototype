@@ -14,7 +14,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { fmtNum } from '@iotify/ui';
 import type { TempData } from '../data';
-import { Ic as TIc, durText, useLang } from '../kit';
+import { Ic as TIc, useLang } from '../kit';
 import { register, tt } from '../locales';
 import { rtRow } from '../locales/rtRow';
 import { CTip, Dd, Donut, VCard, Ic, type DSeg, type TipAt } from '../../fuel/parts';
@@ -556,7 +556,7 @@ export function TempExcursions({ data }: { data: TempData }) {
       {/* Caution required (14 Dec 2026, the developer's request): time more than CAUTION_MARGIN °C outside
           the range. It is part of the High / Low range time (a severity), so it is not a slice of the donut. */}
       <div className="lzt dtt-caution" title={T('exc.cautionTip', { m: CAUTION_MARGIN })}>
-        <span className="lzi" style={{ background: GRAD.amber }}>
+        <span className="lzi" style={{ background: 'linear-gradient(135deg,#7F1D1D 0%,#C53030 100%)' }}>
           <TIc d='<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>' s={15} />
         </span>
         <span className="lzn">
@@ -591,35 +591,42 @@ const AL_GRAD: Record<TempAlertType, string> = {
 };
 const ampmSec = (t: string) => locTime(ampm12(t));
 
-// 15 Dec 2026 (Azeem: "1 h 5 m ongoing means what?"): each row says what its alert is about, against the
-// vehicle's own limit; how long it lasted is in the hover text in plain words.
-function alertText(a: TempAlert, data: TempData): string {
+// 16 Dec 2026 (the developer's request): the reading is in the header ("Low temperature (−2.8°C)") and the
+// line under it is one short sentence against the vehicle's own limit ("Vehicle KSA 4077 at −2.8°C
+// (Allowed: 0.0°C). Check cooling/ambient drift."). The hover no longer adds how long / where.
+const isoT = (x: string) => String.fromCharCode(0x2066) + x + String.fromCharCode(0x2069);
+function alertView(a: TempAlert, data: TempData): { head: string; line: string } {
   const ev = a.ev;
   const rec = data.temp.get(a.id, 0);
   const prof = rec.hasSensor ? rec.profile : a.profile;
   const hum = rec.hasSensor ? rec.humRange : { min: a.profile.hMin, max: a.profile.hMax };
   const pk = ev.peak;
+  const name = tt('common.alert.' + a.type);
+  const plate = isoT(a.plate);
+  const head = (v: string | null) => (v == null ? name : T('alerts.head', { name, v: isoT(v) }));
   switch (a.type) {
     case 'High Temperature':
-      return pk != null ? T('alerts.text.highT', { v: fmtT(pk), lim: fmtT(prof.max) }) : T('alerts.text.highT0', { lim: fmtT(prof.max) });
-    case 'Low Temperature':
-      return pk != null ? T('alerts.text.lowT', { v: fmtT(pk), lim: fmtT(prof.min) }) : T('alerts.text.lowT0', { lim: fmtT(prof.min) });
+    case 'Low Temperature': {
+      const lim = fmtT(a.type === 'High Temperature' ? prof.max : prof.min);
+      if (pk == null) return { head: name, line: plate + ' · ' + T(a.type === 'High Temperature' ? 'alerts.text.highT0' : 'alerts.text.lowT0', { lim }) };
+      return { head: head(fmtT(pk)), line: T('alerts.line.temp', { plate, v: isoT(fmtT(pk)), lim: isoT(lim) }) };
+    }
     case 'High Humidity':
-      return pk != null ? T('alerts.text.highH', { v: Math.round(pk), lim: hum.max }) : T('alerts.text.highH0', { lim: hum.max });
-    case 'Low Humidity':
-      return pk != null ? T('alerts.text.lowH', { v: Math.round(pk), lim: hum.min }) : T('alerts.text.lowH0', { lim: hum.min });
+    case 'Low Humidity': {
+      const lim = a.type === 'High Humidity' ? hum.max : hum.min;
+      if (pk == null) return { head: name, line: plate + ' · ' + T(a.type === 'High Humidity' ? 'alerts.text.highH0' : 'alerts.text.lowH0', { lim }) };
+      const v = Math.round(pk);
+      return { head: head(v + '%'), line: T('alerts.line.hum', { plate, v: isoT(String(v)), lim: isoT(String(lim)) }) };
+    }
     case 'Cooling Off':
-      return T('alerts.text.cool');
-    case 'Condensation Risk':
-      return T('alerts.text.dew', { g: pk != null ? fmtT(pk) : '—' });
+      return { head: name, line: T('alerts.line.cool', { plate }) };
+    case 'Condensation Risk': {
+      const g = pk != null ? fmtT(pk) : '—';
+      return { head: head(pk != null ? g : null), line: T('alerts.line.dew', { plate, g: isoT(g) }) };
+    }
     default:
-      return T('alerts.offSince', { t: ampmSec(a.time) });
+      return { head: name, line: T('alerts.line.off', { plate, t: isoT(ampmSec(a.time)) }) };
   }
-}
-/** How long the alert lasted, in plain words (hover text). */
-function alertSpan(a: TempAlert): string {
-  if (a.type === 'Temp Sensor Offline') return '';
-  return a.ev.ongoing ? T('alerts.text.still', { d: durText(a.ev.min) }) : T('alerts.text.lasted', { d: durText(a.ev.min) });
 }
 
 export function TempAlerts({ data }: { data: TempData }) {
@@ -639,23 +646,19 @@ export function TempAlerts({ data }: { data: TempData }) {
         ) : null
       }
     >
-      <div className="fal">
+      <div className="fal" data-tal="">
         <div className="fals">
           {list.length ? (
             list.map((a, i) => {
-              const name = tt('common.alert.' + a.type);
-              const txt = alertText(a, data);
-              const span = alertSpan(a);
+              const { head, line } = alertView(a, data);
               return (
                 <div className="fali" key={a.id + a.type + a.i + ':' + i}>
                   <span className="ft" style={{ background: GRAD[AL_GRAD[a.type]] }}>
                     <TIc d={ALERT_META[a.type].icon} s={16} />
                   </span>
                   <span className="fm">
-                    <b title={name}>{name}</b>
-                    <span title={[a.plate, txt, span, a.loc].filter(Boolean).join(' · ')}>
-                      {a.plate} · {txt}
-                    </span>
+                    <b title={head}>{head}</b>
+                    <span title={line}>{line}</span>
                   </span>
                   <span className="fw">
                     <Ic k="clock" s={12} />

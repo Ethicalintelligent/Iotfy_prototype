@@ -363,6 +363,8 @@
 [data-dft] .lvm .lvzc,[data-dft] .lvm .lvdemo{z-index:5}
 /* Design of 9 Dec 12:41: rich bar tooltip, Fuel Filled vs Consumed legend and summary, Fuel Cost by Day tabs and tiles, four-card row, Fuel vs Odometer chart. */
 .dft-ctip{position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;min-width:230px;max-width:300px;padding:8px 11px 9px;border-radius:9px;background:linear-gradient(180deg,#0A2A44 0%,#01152C 100%);color:#fff;font:500 11px/16px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 0 0 1px rgba(3,173,134,.45),0 8px 24px rgba(1,29,50,.28),0 2px 6px rgba(1,29,50,.18);opacity:0;transform:translateY(2px);transition:opacity .12s ease,transform .12s ease}
+/* Temperature tooltips (DarkTips, 16 Dec 2026): as wide as the text, so a short label ("Map view") gets a small box */
+.dft-ctip.dft-ctip--fit{min-width:0;width:max-content}
 .dft-ctip .ctar{position:absolute;width:8px;height:8px;margin-left:-4px;background:#01152C;transform:rotate(45deg);box-shadow:1px 1px 0 rgba(3,173,134,.45)}
 .dft-ctip .ct1{display:flex;align-items:baseline;gap:8px;padding-bottom:6px;margin-bottom:6px;box-shadow:inset 0 -1px 0 rgba(255,255,255,.14);white-space:nowrap}
 .dft-ctip .ct1 span{flex:1;font-weight:600;color:#C9D4E0}

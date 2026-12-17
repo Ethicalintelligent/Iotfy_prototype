@@ -463,3 +463,35 @@
 .st-map .td-trkf.has-tree .td-trkf__tree :is(.td-check.is-all, .td-afilter__group-head) small {
   color: var(--stx-fg-8a94a3, #8a94a3);
 }
+
+/* Temperature Monitoring (16 Dec 2026, dev/azeem): the "Out of range" chip beside "Low fuel" (one row, 6px apart), and
+   the details card's Temperature line: reading and state in the state colour, profile range / humidity / reefer under it. */
+.st-map .vt-map-fuelrow {
+  gap: 6px;
+}
+.st-map .vh-mapview .vh-mapview__pickedtemp {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.st-map .vh-mapview .vh-mapview__pickedtemp .vh-mapview__pickedline > b,
+.st-map .vh-mapview .vh-mapview__pickedtemp .vh-mapview__pickedline > small {
+  unicode-bidi: isolate;
+}
+.st-map .vh-mapview .vh-mapview__pickedtemp .vh-mapview__pickedline > small {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st-map .vh-mapview .vh-mapview__pickedsub {
+  display: block;
+  margin-left: 108px;
+  color: var(--stx-fg-6b7685, #6B7685);
+  font-size: 11px;
+  line-height: 1.35;
+}
+[dir='rtl'] .st-map .vh-mapview .vh-mapview__pickedsub {
+  margin-left: 0;
+  margin-right: 108px;
+}

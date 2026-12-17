@@ -59,6 +59,32 @@ export const LOOK_GOOD: Look = {
   badgeShadow: 'rgba(14,127,94,.3)',
 };
 
+/** Reefer off (violet, the Excursions card's reefer colour) and All (orange), 16 Dec 2026. */
+export const LOOK_REEFER: Look = {
+  main: '#6B3FE0',
+  tile: 'linear-gradient(135deg,#7C4DFF 0%,#B39BFF 100%)',
+  ring: '#C9B5FF',
+  firstBg: '#F4EFFF',
+  bg: '#F9F6FF',
+  firstRing: '#6B3FE0',
+  cardRing: '#C9B5FF',
+  iconBg: '#EAE1FF',
+  boxBg: '#F0EAFF',
+  badgeShadow: 'rgba(107,63,224,.3)',
+};
+export const LOOK_ALL: Look = {
+  main: '#C2410C',
+  tile: 'linear-gradient(135deg,#EA580C 0%,#FDA35C 100%)',
+  ring: '#FDBA8C',
+  firstBg: '#FFF3EB',
+  bg: '#FFF8F3',
+  firstRing: '#C2410C',
+  cardRing: '#FDBA8C',
+  iconBg: '#FFE4D2',
+  boxBg: '#FFEDE0',
+  badgeShadow: 'rgba(194,65,12,.3)',
+};
+
 export interface TopItem {
   id: string;
   rank: number;
@@ -152,6 +178,7 @@ export function TopCarousel({
   empty,
   texts,
   label,
+  bar,
 }: {
   look: Look;
   icon: string;
@@ -165,6 +192,8 @@ export function TopCarousel({
   empty: string;
   texts: { prev: string; next: string };
   label: string;
+  /** A row above the cards (Top 10 Excursion's All / High / Low / Reefer off filter). */
+  bar?: ReactNode;
 }) {
   const ar = isAr();
   const [st, setSt] = useState({ key: resetKey, start: 0 });
@@ -181,7 +210,8 @@ export function TopCarousel({
     <div data-screen-label={label} style={{ ...cardFrame, width: '100%' }}>
       <Head tile={C.tile} ring={C.ring} icon={icon} title={title} sub={sub} right={right} />
 
-      <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '12px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: bar ? '10px 0 12px' : '12px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: bar ? 'flex-start' : 'center' }}>
+        {bar && <div style={{ flexShrink: 0, marginBottom: 20, display: 'flex', justifyContent: 'center' }}>{bar}</div>}
         <div style={{ position: 'relative', alignSelf: 'stretch', height: 239, flexShrink: 0, boxSizing: 'border-box', padding: '0 36px', display: 'flex', justifyContent: 'center', gap: 10 }}>
           {n === 0 ? (
             <div style={{ alignSelf: 'center', fontSize: 12, color: '#748093', textAlign: 'center' }}>{empty}</div>
@@ -261,7 +291,7 @@ export function TopCarousel({
                     >
                       {v.name}
                     </span>
-                    {v.sub && <span style={{ fontSize: 9.5, lineHeight: '12px', color: '#5C6878', whiteSpace: 'nowrap' }}>{v.sub}</span>}
+                    {v.sub && <span style={{ maxWidth: '100%', fontSize: 9.5, lineHeight: '12px', color: '#5C6878', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.sub}</span>}
                     <div
                       style={{
                         alignSelf: 'stretch',

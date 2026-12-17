@@ -29,6 +29,8 @@ interface Op {
   low: number;
   reeferOff: number;
   reeferMin: number;
+  hum: number;
+  dew: number;
 }
 
 const isNone = (d: string | null | undefined) => !d || d.toLowerCase() === 'not assigned' || d.toLowerCase() === tt('common.notAssigned').toLowerCase();
@@ -43,7 +45,7 @@ function operators(data: TempData, period: Period): (Op & { pct: number })[] {
     for (const d of PERIOD_DAYS[period]) {
       const rec = data.temp.get(v.id, d);
       if (!rec.hasSensor || !rec.stats.readings || rec.stats.inRangePct == null) continue;
-      const o = by.get(key) ?? { name, ids: [], plates: [], readings: 0, inRange: 0, outMin: 0, exc: 0, high: 0, low: 0, reeferOff: 0, reeferMin: 0 };
+      const o = by.get(key) ?? { name, ids: [], plates: [], readings: 0, inRange: 0, outMin: 0, exc: 0, high: 0, low: 0, reeferOff: 0, reeferMin: 0, hum: 0, dew: 0 };
       if (!o.plates.includes(v.plate)) {
         o.plates.push(v.plate);
         o.ids.push(v.id);
@@ -58,6 +60,8 @@ function operators(data: TempData, period: Period): (Op & { pct: number })[] {
       }
       o.reeferOff += rec.reeferOff.length;
       o.reeferMin += rec.reeferOff.reduce((a, x) => a + x.min, 0);
+      o.hum += rec.hExc.length;
+      o.dew += rec.dewRisk.length;
       by.set(key, o);
     }
   }
@@ -89,6 +93,8 @@ export function TopOperators({ data }: { data: TempData }) {
               hours: durText(o.readings * SLOT),
               high: { v: o.high, tone: o.high ? 'red' : undefined },
               low: { v: o.low, tone: o.low ? 'blue' : undefined },
+              hum: { v: o.hum, tone: o.hum ? 'purple' : undefined },
+              dew: { v: o.dew, tone: o.dew ? 'amber' : undefined },
               reefer: o.reeferOff ? { v: `${o.reeferOff} · ${durText(o.reeferMin)}`, tone: 'red' } : 0,
               out: { v: durText(o.outMin), tone: o.outMin ? 'red' : undefined },
               score: { v: s, badge: rating(s) },
@@ -115,8 +121,11 @@ export function TopOperators({ data }: { data: TempData }) {
         { key: 'rank', label: K('col.rank'), type: 'rank' },
         { key: 'op', label: K('col.op'), type: 'entity' },
         { key: 'hours', label: K('col.hours') },
-        { key: 'high', label: K('col.high') },
-        { key: 'low', label: K('col.low') },
+        // 16 Dec 2026 (the developer's request): the tab's own words High range / Low range, plus Humidity and Dew risk.
+        { key: 'high', label: tt('common.state.high') },
+        { key: 'low', label: tt('common.state.low') },
+        { key: 'hum', label: K('col.hum') },
+        { key: 'dew', label: K('col.dew') },
         { key: 'reefer', label: K('col.reefer') },
         { key: 'out', label: K('col.out') },
         { key: 'score', label: K('col.score'), type: 'score' },

@@ -25,6 +25,19 @@ function body(text: string) {
   );
 }
 
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** 16 Dec 2026 (the developer's request: "no need of hover where it only repeats the text; hover only where
+ *  it is needed"): true when every part of the tip is already written in the element and nothing of it is
+ *  cut off, so the tip would only repeat what is on screen (e.g. "High range" on the High range row). A
+ *  text cut with "…" keeps its tip, so the full text can still be read. */
+function repeatsVisible(el: HTMLElement, text: string): boolean {
+  const cut = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+  if (cut) return false;
+  const seen = norm(el.innerText || el.textContent || '');
+  return text.split(' · ').every((p) => !norm(p) || seen.includes(norm(p)));
+}
+
 export function DarkTips({ root }: { root: RefObject<HTMLElement> }) {
   const [at, setAt] = useState<TipAt>(null);
   useEffect(() => {
@@ -43,7 +56,7 @@ export function DarkTips({ root }: { root: RefObject<HTMLElement> }) {
       const text = el.getAttribute('data-tip') || '';
       if (el === cur) return;
       cur = el;
-      setAt(text ? { el, html: body(text) } : null);
+      setAt(text && !repeatsVisible(el, text) ? { el, html: body(text), fit: true } : null);
     };
     const out = (e: Event) => {
       if (!cur) return;

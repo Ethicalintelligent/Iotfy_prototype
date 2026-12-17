@@ -3,7 +3,7 @@
 export const rtRow = {
   en: {
     live: {
-      title: 'Real-Time Vehicle & Temperature Status',
+      title: 'Real-Time Vehicle Location & Temperature',
       subMap: 'Cargo temperature on the map',
       // List view: hovering a cell shows that cell's details only (15 Dec 2026, Azeem's request).
       tip: {
@@ -64,7 +64,7 @@ export const rtRow = {
       alertsToday: 'Alerts today: {{n}}',
       aHigh: 'High range: {{n}} today',
       aLow: 'Low range: {{n}} today',
-      aCaution: 'Caution required: more than 5 °C outside the range',
+      aCaution: 'Critical: more than 5 °C outside the range',
       aHHigh: 'High humidity: {{n}} today',
       aHLow: 'Low humidity: {{n}} today',
       noAlerts: 'No temperature alerts today',
@@ -79,7 +79,7 @@ export const rtRow = {
     exc: {
       title: 'Temperature Excursions',
       sub: 'Hours outside the allowed temperature',
-      hoursAtRisk: 'hours at risk',
+      hoursAtRisk: 'Hours at risk',
       none: 'No time out of range in this period',
       high: 'High range',
       low: 'Low range',
@@ -88,9 +88,9 @@ export const rtRow = {
       vehicle: '1 vehicle',
       unitH: 'h',
       tip: '{{l}}: {{h}} h ({{p}}%)',
-      caution: 'Caution required',
+      caution: 'Critical',
       cautionSub: 'Over {{m}} °C outside the range',
-      cautionTip: 'Caution required: time the cargo was more than {{m}} °C above its maximum or below its minimum (part of the High / Low range time)',
+      cautionTip: 'Critical: time the cargo was more than {{m}} °C above its maximum or below its minimum (part of the High / Low range time)',
     },
     alerts: {
       title: 'Temperature Alerts',
@@ -117,11 +117,21 @@ export const rtRow = {
         lasted: 'Lasted {{d}}',
         still: 'Still going, {{d}} so far',
       },
+      // 16 Dec 2026 (the developer's request): the value in the header, a short sentence under it.
+      head: '{{name}} ({{v}})',
+      // 17 Dec 2026 (the developer's request): a formal message only; no guess at the cause (doors, seals).
+      line: {
+        temp: 'Vehicle {{plate}} at {{v}} (Allowed: {{lim}}). Check cooling/ambient drift.',
+        hum: 'Vehicle {{plate}} at {{v}}% RH (Allowed: {{lim}}%). Please check the cargo humidity.',
+        cool: 'Vehicle {{plate}}: the reefer was switched off. Please check the reefer.',
+        dew: 'Vehicle {{plate}}: the cargo is within {{g}} of its dew point. Please check the cargo humidity.',
+        off: 'Vehicle {{plate}}: no reading since {{t}}. Please check the temperature sensor.',
+      },
     },
   },
   ar: {
     live: {
-      title: 'حالة المركبات والحرارة في الوقت الفعلي',
+      title: 'موقع المركبات والحرارة في الوقت الفعلي',
       tip: {
         vehicleName: 'اسم المركبة',
         vehicleType: 'نوع المركبة',
@@ -181,7 +191,7 @@ export const rtRow = {
       alertsToday: 'تنبيهات اليوم: {{n}}',
       aHigh: 'نطاق مرتفع: {{n}} اليوم',
       aLow: 'نطاق منخفض: {{n}} اليوم',
-      aCaution: 'يتطلب الحذر: أكثر من 5 °م خارج النطاق',
+      aCaution: 'حرج: أكثر من 5 °م خارج النطاق',
       aHHigh: 'رطوبة مرتفعة: {{n}} اليوم',
       aHLow: 'رطوبة منخفضة: {{n}} اليوم',
       noAlerts: 'لا توجد تنبيهات حرارة اليوم',
@@ -205,9 +215,9 @@ export const rtRow = {
       vehicle: 'مركبة واحدة',
       unitH: 'س',
       tip: '{{l}}: {{h}} س ({{p}}%)',
-      caution: 'يتطلب الحذر',
+      caution: 'حرج',
       cautionSub: 'أكثر من {{m}} °م خارج النطاق',
-      cautionTip: 'يتطلب الحذر: الوقت الذي كانت فيه الشحنة أعلى من حدها الأقصى أو أقل من حدها الأدنى بأكثر من {{m}} °م (جزء من وقت النطاق المرتفع / المنخفض)',
+      cautionTip: 'حرج: الوقت الذي كانت فيه الشحنة أعلى من حدها الأقصى أو أقل من حدها الأدنى بأكثر من {{m}} °م (جزء من وقت النطاق المرتفع / المنخفض)',
     },
     alerts: {
       title: 'تنبيهات الحرارة',
@@ -233,6 +243,14 @@ export const rtRow = {
         dew: 'اقتربت الحمولة حتى {{g}} من نقطة الندى',
         lasted: 'استمر {{d}}',
         still: 'لا يزال مستمرًا، {{d}} حتى الآن',
+      },
+      head: '{{name}} ({{v}})',
+      line: {
+        temp: 'المركبة {{plate}} عند {{v}} (المسموح: {{lim}}). تحقّق من التبريد/تأثير حرارة المحيط.',
+        hum: 'المركبة {{plate}} عند {{v}}% رطوبة (المسموح: {{lim}}%). يرجى التحقق من رطوبة الحمولة.',
+        cool: 'المركبة {{plate}}: تم إيقاف المبرّد. يرجى التحقق من المبرّد.',
+        dew: 'المركبة {{plate}}: الحمولة على بُعد {{g}} من نقطة الندى. يرجى التحقق من رطوبة الحمولة.',
+        off: 'المركبة {{plate}}: لا توجد قراءة منذ {{t}}. يرجى التحقق من حساس الحرارة.',
       },
     },
   },

@@ -1,6 +1,6 @@
 // Manage › Temperature Setup (Temperature Monitoring, 15 Dec 2026, dev/azeem, the developer's request:
 // "complete fully whatever needed"). One row per vehicle: its cargo profile (gps.cargo_profiles), probes,
-// own range / humidity, sensor and calibration, reefer unit, reefer fuel use and cargo door input, saved in
+// own range / humidity, sensor and calibration, reefer unit and reefer fuel use, saved in
 // gps.vehicle_temp_settings; the toolbar's "Temperature rules" edits the company's rules (gps.temp_rules).
 // Migration db/migrations/core/042_vehicle_temp_settings.sql. Built from Manage's own grid / drawer.
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -482,9 +482,6 @@ function SetupDrawer({
           <Fx label={st('field.reeferInput')}>{input('reeferInput', { ph: st('ph.input') })}</Fx>
           <Fx label={st('field.fuel')} required error={err.fuel} hint={view ? undefined : st('hint.fuel')}>
             {input('fuel', { type: 'number', step: '0.1', ltr: true })}
-          </Fx>
-          <Fx label={st('field.door')} hint={view ? undefined : st('hint.door')} style={{ gridColumn: '1 / -1' }}>
-            {input('door', { ph: st('ph.input') })}
           </Fx>
         </FormSection>
       </form>

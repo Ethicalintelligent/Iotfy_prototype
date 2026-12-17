@@ -24,6 +24,11 @@ const ST: Record<K, { hue: string; bg: string }> = {
 };
 const LEGEND: K[] = ['ok', 'high', 'low', 'reefer', 'off'];
 const N_DATES = 9;
+/** Date ranges of Grid View's one-vehicle card (one row per day, newest first). */
+const SPANS = [7, 15, 30] as const;
+type SpanDays = (typeof SPANS)[number];
+/** "Last 7 days" / "Last 30 days" are the tab's own period words (right Arabic plural); 15 has its own text. */
+const spanText = (n: SpanDays) => (n === 7 ? tt('common.period.last7') : n === 30 ? tt('common.period.last30') : tt('activity.lastDays', { n }));
 const WIN = 5;
 const DAY_MS = 86_400_000;
 
@@ -127,6 +132,8 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
   const [veh, setVeh] = useState<string>('all');
   const [open, setOpen] = useState<'veh' | 'date' | null>(null);
   const [hover, setHover] = useState<{ v: string; i: number } | null>(null);
+  // 16 Dec 2026 (the developer's request): Grid View's one-vehicle card picks its date range (rows = days)
+  const [span, setSpan] = useState<SpanDays>(7);
   const vehRef = useRef<HTMLDivElement>(null);
   const dateRef = useRef<HTMLDivElement>(null);
 
@@ -180,12 +187,13 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
   const maxWin = N_DATES - WIN;
   const dates = Array.from({ length: N_DATES }, (_, i) => dayLabel(i));
   const list = veh === 'all' ? vehicles : vehicles.filter((v) => v.id === veh);
-  // Grid View's Temperature Details (one vehicle): one row per day of the last 7 days instead of one per vehicle.
+  // Grid View's Temperature Details (one vehicle): one row per day of the picked range (Last 7 / 15 / 30 days)
+  // instead of one per vehicle.
   const single = !!data.single;
   const one = vehicles[0];
   const rows = single
     ? one
-      ? Array.from({ length: 7 }, (_, i) => {
+      ? Array.from({ length: span }, (_, i) => {
           const segs = dayFor(one.id, i);
           const on = segs.filter((g) => g.k !== 'off').reduce((a, g) => a + g.d, 0);
           const ok = segs.filter((g) => g.k === 'ok').reduce((a, g) => a + g.d, 0);
@@ -210,8 +218,8 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
       data-screen-label="Temp Activity Card"
       style={{
         width: '100%',
-        height: single ? '100%' : 428,
-        minHeight: single ? 360 : undefined,
+        // one vehicle: 7 day rows fit; longer ranges scroll inside the card
+        height: single ? 376 : 428,
         boxSizing: 'border-box',
         flexShrink: 0,
         background: '#fff',
@@ -247,6 +255,40 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
           <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tt('activity.title')}</span>
           <span style={{ fontSize: 11, lineHeight: '15px', fontWeight: 400, color: '#94A0AF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tt(single ? 'activity.subOne' : 'activity.sub')}</span>
         </div>
+        {single && (
+          <div ref={dateRef} style={{ position: 'relative', flexShrink: 0 }}>
+            <button type="button" className="tac-btn" onClick={() => setOpen((o) => (o === 'date' ? null : 'date'))} aria-label={tt('activity.selectRange')} aria-expanded={open === 'date'} style={{ ...PICK_BTN, width: 128 }}>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flexShrink: 0 }}>
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+              <span style={{ flex: 1, minWidth: 0, textAlign: 'start', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{spanText(span)}</span>
+              <Chev open={open === 'date'} />
+            </button>
+            {open === 'date' && (
+              <div style={{ ...MENU, width: 150 }}>
+                {SPANS.map((n) => {
+                  const sel = n === span;
+                  return (
+                    <button
+                      type="button"
+                      key={n}
+                      className="tac-opt"
+                      onClick={() => {
+                        setSpan(n);
+                        setOpen(null);
+                        setHover(null);
+                      }}
+                      style={{ height: 28, border: 'none', borderRadius: 8, background: sel ? '#E7F8EF' : 'transparent', padding: '0 9px', display: 'flex', alignItems: 'center', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'start', fontSize: 10.5, fontWeight: 600, color: sel ? '#0E7F5E' : '#0B1B2B' }}
+                    >
+                      {spanText(n)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
         {!single && (<>
         <div ref={vehRef} style={{ position: 'relative', flexShrink: 0 }}>
           <button type="button" className="tac-btn" onClick={() => setOpen((o) => (o === 'veh' ? null : 'veh'))} aria-label={tt('activity.selectVehicle')} style={{ ...PICK_BTN, width: 132 }}>
@@ -323,7 +365,8 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
               <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
-          <div style={{ display: 'flex', borderRadius: 8, boxShadow: 'inset 0 0 0 1px #E3E6EA', background: '#fff', padding: 2, gap: 2 }}>
+          {/* 16 Dec 2026 (the developer's request): the day tabs fill the row between the arrows. */}
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', borderRadius: 8, boxShadow: 'inset 0 0 0 1px #E3E6EA', background: '#fff', padding: 2, gap: 2 }}>
             {dates.slice(win, win + WIN).map((d, j) => {
               const i = win + j;
               const st = i === date ? on : off;
@@ -332,7 +375,7 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
                   type="button"
                   key={i}
                   onClick={() => pickDate(i)}
-                  style={{ height: 28, minWidth: 58, padding: '0 10px', border: 'none', borderRadius: 6, background: st.bg, boxShadow: st.ring, color: st.color, fontFamily: 'inherit', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s' }}
+                  style={{ flex: '1 1 0', height: 28, minWidth: 58, padding: '0 10px', border: 'none', borderRadius: 6, background: st.bg, boxShadow: st.ring, color: st.color, fontFamily: 'inherit', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s' }}
                 >
                   {d}
                 </button>

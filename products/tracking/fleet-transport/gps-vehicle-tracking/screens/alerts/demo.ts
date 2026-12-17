@@ -162,14 +162,6 @@ const EVENT_TYPES: [string, string][] = [
   ['SCHEDULED_MAINTENANCE', 'Scheduled maintenance'],
   ['ANTI_THEFT', 'Anti-theft'],
   ['BATTERY_DRAIN', 'Battery drain'],
-  ['TEMP_1', 'Temperature 1'],
-  ['TEMP_2', 'Temperature 2'],
-  ['TEMP_3', 'Temperature 3'],
-  ['TEMP_4', 'Temperature 4'],
-  ['BT_TEMP_1', 'BT temperature 1'],
-  ['BT_TEMP_2', 'BT temperature 2'],
-  ['BT_TEMP_3', 'BT temperature 3'],
-  ['BT_TEMP_4', 'BT temperature 4'],
   ['DOOR_OPEN', 'Door open'],
   ['DOOR_OPEN_BACK', 'Door open (back)'],
   // Temperature Monitoring (15 Dec 2026): Alert Configuration's temperature alerts (same codes)
@@ -181,7 +173,6 @@ const EVENT_TYPES: [string, string][] = [
   ['DEW_RISK', 'Dew risk'],
   ['REEFER_OFF', 'Reefer off'],
   ['TEMP_SENSOR_OFFLINE', 'Temperature sensor offline'],
-  ['DOOR_OPEN_REEFER', 'Door open while reefer on'],
   // The fuel types are in TYPES (with their own look), so they are not repeated here.
 ];
 

@@ -1,12 +1,12 @@
 // Temperature Details › the Dashboard's Temperature cards for this one vehicle (15 Dec 2026, the developer's
 // request: every Dashboard temperature feature in Grid View for a single vehicle). The Dashboard's own
 // cards (same code, look and texts) get a TempData that holds only this vehicle, so each card's figures
-// are this vehicle's, in the Dashboard's order: Temperature Excursions | the popup's Events Today, Temperature
-// Alert Summary | Reefer Expense Monitor, Temperature Graph | the popup's Today's Statistics, Humidity Graph |
-// Time in Range (its days, `VehicleRange`). Fleet-only cards (Status
+// are this vehicle's, in this order (16 Dec 2026, after the popup's Events Today card was removed): Temperature Excursions |
+// Temperature Alert Summary, Time in Range (its days, `VehicleRange`) | Reefer Expense Monitor, Temperature
+// Graph | Humidity Graph, Temperature Activity Overview (full width, last). Fleet-only cards (Status
 // Summary, Real-Time Temperature, Activity, Cargo Profile Distribution, Top Excursion) are left out: for
-// one vehicle the popup's own Vehicle Info, Alerts and Events already show them. Demo data.
-import { useMemo, useRef, type ReactNode } from 'react';
+// one vehicle the popup's own Vehicle Info and Alerts already show them. Demo data.
+import { useMemo, useRef } from 'react';
 import { DarkTips } from '../../dash/temp/cards/darkTips';
 import { FUEL_TYPE, fuelCost, useFuelRates } from '../../shared/fuel';
 import type { TempData } from '../../dash/temp/data';
@@ -23,7 +23,7 @@ import type { PV } from './kit';
 
 const row: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 };
 
-export function TempDashCards({ v, events }: { v: PV; events?: ReactNode }) {
+export function TempDashCards({ v }: { v: PV }) {
   const rates = useFuelRates();
   const box = useRef<HTMLDivElement>(null);
   const fleet = v.tempFleet;
@@ -47,31 +47,29 @@ export function TempDashCards({ v, events }: { v: PV; events?: ReactNode }) {
   return (
     <div ref={box} className="dtt" data-dtt="" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <DarkTips root={box} />
-      {/* the Dashboard's rows: Excursions (with this vehicle's events); Alert Summary | Reefer Expense;
-          Temperature Graph | Temperature Activity Overview (this vehicle, last 7 days); Humidity Graph | Time in Range */}
+      {/* rows (16 Dec 2026, the developer's request): Excursions | Alert Summary (as tall as Excursions, its rows
+          scroll); Time in Range | Reefer Expense; Temperature Graph | Humidity Graph; Temperature Activity Overview
+          (this vehicle, last 7 days; full width, last) */}
       <div style={row} data-dft="1">
         <div className="dtt-rt" style={{ margin: 0, display: 'grid' }}>
           <TempExcursions data={one} />
         </div>
-        {events}
-      </div>
-      <div style={row}>
-        {/* the Reefer Expense card sets the row's height; the Alert Summary fills it and its rows scroll */}
+        {/* Temperature Excursions sets the row's height; the Alert Summary fills it and its rows scroll */}
         <div style={{ position: 'relative', minHeight: 0 }}>
           <div style={{ position: 'absolute', inset: 0, display: 'flex' }}>
             <AlertSummary data={one} />
           </div>
         </div>
+      </div>
+      <div style={row}>
+        <VehicleRange data={one} id={v.id} />
         <CoolingExpense data={one} />
       </div>
       <div style={row}>
         <TempTrend data={one} />
-        <Activity data={one} />
-      </div>
-      <div style={row}>
         <HumidityTrend data={one} />
-        <VehicleRange data={one} id={v.id} />
       </div>
+      <Activity data={one} />
     </div>
   );
 }

@@ -28,13 +28,6 @@ registerIcons({
     ['path', { d: 'M5 13a10 10 0 0 1 5.24-2.76' }],
     ['path', { d: 'M12 20h.01' }],
   ],
-  DoorReefer: [
-    ['path', { d: 'M13 4h3a2 2 0 0 1 2 2v14' }],
-    ['path', { d: 'M2 20h3' }],
-    ['path', { d: 'M13 20h9' }],
-    ['path', { d: 'M10 12v.01' }],
-    ['path', { d: 'M13 4.56v16.22a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.51-1.94l4-1A2 2 0 0 1 13 4.56Z' }],
-  ],
 });
 
 const PAL = {
@@ -46,6 +39,8 @@ const PAL = {
   violet: ['#7C4DFF', '#B39BFF'],
   grey: ['#5B6572', '#A3ADB8'],
   pink: ['#FF5398', '#FF8EBB'],
+  // Critical temperature: dark red (16 Dec 2026)
+  crit: ['#7F1D1D', '#C53030'],
 } as const;
 
 export interface TempField {
@@ -182,7 +177,7 @@ export const TEMP_ALERTS: TempAlert[] = [
     kind: 'Measured threshold',
     severity: 'HIGH',
     icon: 'TempCaution',
-    colors: PAL.orange,
+    colors: PAL.crit,
     desc: 'Triggered when the cargo temperature goes far outside its range (a severe excursion).',
     fields: [
       probe('cautionProbe'),
@@ -335,42 +330,12 @@ export const TEMP_ALERTS: TempAlert[] = [
       },
     ],
   },
-  {
-    code: 'DOOR_OPEN_REEFER',
-    name: 'Door Open While Reefer On',
-    kind: 'Persisting state',
-    severity: 'MEDIUM',
-    icon: 'DoorReefer',
-    colors: PAL.pink,
-    desc: 'Triggered when a cargo door stays open while the reefer is cooling.',
-    fields: [
-      {
-        key: 'doorReeferDoor',
-        label: 'Door',
-        kind: 'sel',
-        options: ['Rear door', 'Front door', 'Any door'],
-        def: 'Rear door',
-      },
-      {
-        key: 'doorReeferMax',
-        label: 'Open Longer Than',
-        kind: 'dur',
-        unit: 'min',
-        def: '5',
-        required: true,
-        atMost: 240,
-      },
-    ],
-  },
 ];
 
-/** The sensor alerts kept from the generated catalogue (per probe), after the new ones. */
-export const SENSOR_TEMP_CODES = [
-  'TEMP_1', 'TEMP_2', 'TEMP_3', 'TEMP_4',
-  'BT_TEMP_1', 'BT_TEMP_2', 'BT_TEMP_3', 'BT_TEMP_4',
-];
 export const TEMP_CATEGORY = 'Temperature Monitoring';
-export const TEMP_CODES = [...TEMP_ALERTS.map((a) => a.code), ...SENSOR_TEMP_CODES];
+// The per-probe TEMP_1–4 / BT_TEMP_1–4 were removed (16 Dec 2026, the developer's request): High / Low
+// Temperature pick the probe themselves.
+export const TEMP_CODES = TEMP_ALERTS.map((a) => a.code);
 export const tempAlertOf = (code: string) => TEMP_ALERTS.find((a) => a.code === code);
 /** Created with a new vehicle that has a temperature sensor (15 Dec 2026, the developer's request). */
 export const DEFAULT_TEMP_ALERTS = ['TEMP_HIGH', 'TEMP_LOW', 'REEFER_OFF', 'TEMP_SENSOR_OFFLINE'] as const;

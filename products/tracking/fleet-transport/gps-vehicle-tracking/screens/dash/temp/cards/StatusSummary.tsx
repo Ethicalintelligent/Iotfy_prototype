@@ -21,7 +21,7 @@ const TEMP_STATES: { key: Key; full?: boolean; tile: string; sub: string; d: str
   { key: 'ok', tile: 'linear-gradient(135deg,#005965 0%,#009863 100%)', sub: '#009863', d: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>' },
   { key: 'high', tile: 'linear-gradient(135deg,#F90507 0%,#FF8887 100%)', sub: '#F90507', d: THERMO + '<path d="M19 10V4M16 7l3-3 3 3"/>' },
   { key: 'low', tile: 'linear-gradient(135deg,#0363FF 0%,#74AAFF 100%)', sub: '#0363FF', d: THERMO + '<path d="M19 4v6M16 7l3 3 3-3"/>' },
-  { key: 'caution', full: true, tile: 'linear-gradient(135deg,#E07B00 0%,#FFB547 100%)', sub: '#C76A00', d: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>' },
+  { key: 'caution', full: true, tile: 'linear-gradient(135deg,#7F1D1D 0%,#C53030 100%)', sub: '#9B1C1C', d: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>' },
   { key: 'hum', full: true, tile: 'linear-gradient(135deg,#6D28D9 0%,#A78BFA 100%)', sub: '#6D28D9', d: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>' },
   // 15 Dec 2026: cargo within DEW_GAP °C of its dew point now (condensation risk).
   { key: 'dew', full: true, tile: 'linear-gradient(135deg,#D97706 0%,#FBBF24 100%)', sub: '#B45309', d: '<path d="M12 3S6 9.5 6 14a6 6 0 0 0 12 0c0-4.5-6-11-6-11Z"/><path d="M9.5 15.5a2.5 2.5 0 0 0 2.5 2"/>' },

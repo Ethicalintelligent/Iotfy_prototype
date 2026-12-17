@@ -9,7 +9,7 @@
 //   vehicle's Cooling Fuel Use (L/h, Manage, default 2.0) × its fuel price per litre. No budget.
 // The vehicle-on window of each day and the km driven are the design's demo schedule (kept here);
 // readings are the shared demo temperature data. Demo data (labelled).
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { TempData } from '../data';
 import { CARD, Ic, useLang } from '../kit';
 import { register, tt } from '../locales';
@@ -124,7 +124,7 @@ function costSeries(data: TempData, per: Period): { points: HeatPoint[]; slots: 
   const one = days.length === 1;
   const nowH = Math.floor((data.temp.now * SLOT) / 60);
   const count = one ? (days[0] === 0 ? nowH + 1 : 24) : days.length;
-  const acc = Array.from({ length: count }, () => ({ v: 0, h: 0, vs: new Set<string>() }));
+  const acc = Array.from({ length: count }, () => ({ v: 0, h: 0, km: 0, vs: new Set<string>() }));
   for (const v of data.temp.inputs) {
     if (!data.temp.get(v.id, 0).hasSensor) continue;
     const rate = data.rateOf(v.id);
@@ -134,12 +134,16 @@ function costSeries(data: TempData, per: Period): { points: HeatPoint[]; slots: 
       if (!t.hasSensor) return;
       const w = onWindow(t.plate, n);
       const end = Math.min(w.s + w.len - 1, t.last);
+      // the day's km (the tile's figure) spread evenly over its readings while on
+      const d = dayCalc(t, n);
+      const kmPer = d.onH > 0 ? d.km / (d.onH / SLOT_H) : 0;
       for (let i = w.s; i <= end; i++) {
         if (t.series[i] == null) continue;
         const b = acc[one ? Math.floor((i * SLOT) / 60) : days.length - 1 - di];
         if (!b) continue;
         b.v += SLOT_H * use * rate;
         b.h += SLOT_H;
+        b.km += kmPer;
         b.vs.add(v.id);
       }
     });
@@ -156,9 +160,67 @@ function costSeries(data: TempData, per: Period): { points: HeatPoint[]; slots: 
       label = `${d.getDate()} ${monthShort(d.getMonth() + 1)}`;
       title = fmtLocalDate(d);
     }
-    return { label, title, v: b.v, h: b.h, n: b.vs.size };
+    return { label, title, v: b.v, h: b.h, km: b.km, n: b.vs.size };
   });
   return { points, slots: one ? 24 : days.length, every: one ? 3 : days.length > 10 ? 5 : 1 };
+}
+
+const INFO_D = '<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path>';
+
+/** 16 Dec 2026 (the developer's request): the cost rule behind an "i" button in the header; a click
+ *  shows it (another click, a click outside or Esc hides it). */
+function RuleInfo() {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', down);
+    window.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('mousedown', down);
+      window.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  return (
+    <span ref={box} style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+      <button
+        type="button"
+        aria-label={T('info')}
+        aria-expanded={open}
+        title={open ? undefined : T('info')}
+        onClick={() => setOpen((o) => !o)}
+        style={{ width: 20, height: 20, padding: 0, border: 'none', borderRadius: '50%', background: open ? '#F0EAFF' : 'transparent', color: open ? '#6B3FE0' : '#94A0AF', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+      >
+        <Ic d={INFO_D} s={14} />
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          style={{
+            position: 'absolute',
+            top: 26,
+            insetInlineStart: -10,
+            zIndex: 30,
+            width: 300,
+            boxSizing: 'border-box',
+            padding: '8px 10px',
+            borderRadius: 8,
+            background: '#0B1B2B',
+            color: '#fff',
+            fontSize: 11,
+            lineHeight: '16px',
+            fontWeight: 500,
+            whiteSpace: 'normal',
+            boxShadow: '0 8px 24px rgba(1,29,50,.24)',
+          }}
+        >
+          {T('rule')}
+        </span>
+      )}
+    </span>
+  );
 }
 
 export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: string) => void }) {
@@ -175,8 +237,12 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
   // 15 Dec 2026 (Azeem): the tiles show only their total (no "GPS distance" or "SAR … per vehicle" line);
   // which vehicles the totals cover is said once, in the note row ("All 10 vehicles").
   const days1 = rows[0]?.days ?? 0;
-  const scope = data.single ? T(days1 === 1 ? 'thisVehicleOne' : 'thisVehicle', { n: days1 }) : T(n === 1 ? 'allVehiclesOne' : 'allVehicles', { n });
   const kpis = [
+    // 17 Dec 2026 (the developer's request: "12 vehicles, why All 10 vehicles?"): a tile like the others
+    // saying how many of the vehicles with a sensor ran their reefer in the period ("10 of 12").
+    data.single
+      ? { label: T('vehDays'), value: String(days1), fg: '#0B1B2B', bg: '#F7F8FA', ring: '#E9ECEF', title: T('vehDaysTip') }
+      : { label: T('vehRan'), value: String.fromCharCode(0x2066) + T('vehOf', { n, total: rows.length }) + String.fromCharCode(0x2069), fg: '#0B1B2B', bg: '#F7F8FA', ring: '#E9ECEF', title: T('vehRanTip', { n, total: rows.length }) },
     {
       label: T('kpiOn'),
       value: hrs(totH),
@@ -248,7 +314,10 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
           <Ic d='<path d="M3 3v18h18"></path><path d="M7 15h3v3H7zM12 11h3v7h-3zM17 7h3v11h-3z"></path>' s={15} />
         </span>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0 }}>
-          <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, whiteSpace: 'nowrap' }}>{T('title')}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, whiteSpace: 'nowrap' }}>{T('title')}</span>
+            <RuleInfo />
+          </span>
           <span
             style={{ fontSize: 11, lineHeight: '15px', fontWeight: 400, color: '#94A0AF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
           >
@@ -259,21 +328,9 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
       </div>
 
       <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '10px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div
-          title={T('rule')}
-          style={{ height: 22, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 10.5, color: '#748093', whiteSpace: 'nowrap' }}
-        >
-          <span
-            title={data.single ? undefined : T('allTip')}
-            style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 5, height: 20, padding: '0 8px', borderRadius: 99, background: '#F7F3FF', boxShadow: 'inset 0 0 0 1px #E4DAFB', color: '#6B3FE0', fontSize: 10.5, fontWeight: 700 }}
-          >
-            <Ic d='<path d="M10 17h4V5H2v12h3"></path><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"></path><circle cx="7.5" cy="17.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle>' s={12} />
-            {scope}
-          </span>
-          <Ic d='<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path>' s={13} />
-          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{T('rule')}</span>
-        </div>
-        <div style={{ height: 54, flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
+        {/* 17 Dec 2026 (the developer's requests): one row of four tiles (vehicles, hours, km, cost), so the chart is taller. */}
+        <div style={{ height: 54, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0, height: 54, display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 8 }}>
           {kpis.map((k, i) => (
             <div
               key={i}
@@ -298,6 +355,7 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
             </div>
           ))}
         </div>
+        </div>
 
         {/* 14 Dec 2026 (the developer's request with an example): the fleet's cooling cost over the period as a
             heat line (green low → red high): one point per hour (Today / Yesterday) or per day (7 / 30 days). */}
@@ -321,7 +379,7 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
             )}
             {legend({ width: 12, height: 0, borderTop: '2px dashed #EF4444' }, T('legPeak'))}
           </div>
-          <AxisFrame x={tt(period === 'today' || period === 'yesterday' ? 'common.axis.timeOfDay' : 'common.axis.date')} y={tt('common.axis.reeferCost')}>
+          <AxisFrame x={T(period === 'today' || period === 'yesterday' ? 'axisHour' : 'axisDay')} y={T('axisCost')}>
           <CostHeatChart
             points={series.points}
             slots={series.slots}
@@ -331,6 +389,7 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
             lines={(p) => [
               { label: T('tipCostL'), value: sar(p.v), color: '#FF9A9C' },
               { label: T('tipDevice'), value: hrs(p.h), color: '#C9B5FF' },
+              { label: T('tipKmRun'), value: kms(p.km ?? 0), color: '#8FE0B5' },
               { label: T('tipVehicles'), value: String(p.n) },
             ]}
           />

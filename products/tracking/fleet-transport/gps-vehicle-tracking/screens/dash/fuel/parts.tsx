@@ -477,7 +477,8 @@ export interface Bar {
   html?: ReactNode;
   segs?: BarSeg[];
 }
-export type TipAt = { el: HTMLElement; html: ReactNode } | null;
+/** `fit` (16 Dec 2026, the Temperature tooltips): the box is as wide as its text (up to 300px) instead of 230px at least. */
+export type TipAt = { el: HTMLElement; html: ReactNode; fit?: boolean } | null;
 /** The design's rich chart tooltip (`.dft-ctip`): on the page body, centred over the bar, below it
  *  when there is no room above, hidden on scroll. */
 export function CTip({ at }: { at: TipAt }) {
@@ -502,7 +503,7 @@ export function CTip({ at }: { at: TipAt }) {
   }, [at]);
   if (!at) return null;
   return createPortal(
-    <div ref={box} className="dft-ctip" role="tooltip">
+    <div ref={box} className={at.fit ? 'dft-ctip dft-ctip--fit' : 'dft-ctip'} role="tooltip">
       {at.html}
       <span ref={arrow} className="ctar" />
     </div>,

@@ -2,8 +2,8 @@
 // icon like fuel details in every vehicle card, when clicking bring the needed information for a single
 // vehicle"). Its own tab right after Fuel Details, built like Fuel Details: Vehicle Details' top row
 // (Vehicle Info with temperature sections | Live Location | today's temperature alerts), then widget
-// cards: Temperature Events Today | Today's Statistics, then the Dashboard's Temperature cards for this
-// vehicle (TempDashCards.tsx, 15 Dec 2026). Figures are the shared temperature demo data (screens/shared/temp.ts), the same generator as
+// the Dashboard's Temperature cards for this vehicle (TempDashCards.tsx, 15 Dec 2026; the Temperature
+// Events Today card was removed on 16 Dec 2026: it repeated the Alerts list). Figures are the shared temperature demo data (screens/shared/temp.ts), the same generator as
 // the Dashboard's Temperature tab; labelled demo.
 import type { ReactNode } from 'react';
 import { useLanguage } from '@iotify/ui';
@@ -12,16 +12,13 @@ import {
   STATES,
   dewPoint,
   fmtT,
-  hhmm,
-  type Run,
   type TempAlert,
-  type TempEvent,
   type TempRecord,
 } from '../../shared/temp';
 import { tt } from '../../dash/temp/locales';
 import { TopRow, ViAddr, ViRow, type InfoSection, type TopAlert } from './Details';
 import { Frame, type PopupKind } from './Frame';
-import { I, SectionHead, TintChip, type PV } from './kit';
+import { I, TintChip, type PV } from './kit';
 import { pt } from './locales';
 import { TempDashCards } from './TempDashCards';
 
@@ -31,8 +28,6 @@ const P = {
   drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
   box: '<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
   sensor: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>',
-  chart: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',
-  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
 };
 
 /** Minutes as "1 h 05 m" / "25 min" in the language shown. */
@@ -75,52 +70,6 @@ const alertRows = (v: PV): TopAlert[] =>
 
 const stateText = (r: TempRecord) =>
   r.noData ? pt('temp.noData') : tt('common.state.' + r.state);
-
-type EvKind = TempEvent['kind'] | 'hhigh' | 'hlow' | 'caution' | 'dew';
-interface Ev extends Run {
-  kind: EvKind;
-  hum?: boolean;
-}
-const evName = (e: Ev) => pt('temp.ev.' + e.kind);
-const EV_COLOR: Record<EvKind, string> = {
-  high: STATES.high.color,
-  low: STATES.low.color,
-  reefer: ALERT_META['Cooling Off'].color,
-  offline: STATES.off.color,
-  hhigh: ALERT_META['High Humidity'].color,
-  hlow: ALERT_META['Low Humidity'].color,
-  caution: '#E07B00',
-  dew: ALERT_META['Condensation Risk'].color,
-};
-
-/** Today's temperature and humidity events (excursions, cooling off, offline): newest first. */
-function eventsOf(r: TempRecord): Ev[] {
-  const temp: Ev[] = r.events?.length
-    ? r.events.map((e) => ({ ...e }))
-    : [
-        ...r.exc.map((x: Run) => ({ ...x, kind: (x.type === 'low' ? 'low' : 'high') as EvKind })),
-        ...r.reeferOff.map((x: Run) => ({ ...x, kind: 'reefer' as const })),
-      ];
-  const hum: Ev[] = r.hExc.map((x: Run) => {
-    const seg = r.hum.slice(x.s, x.e + 1).filter((h): h is number => h != null);
-    const high = x.type === 'hhigh' || (seg.length > 0 && seg[0]! > r.humRange.max);
-    return {
-      ...x,
-      kind: high ? 'hhigh' : 'hlow',
-      hum: true,
-      peak: seg.length ? (high ? Math.max(...seg) : Math.min(...seg)) : undefined,
-      start: x.start ?? hhmm(x.s),
-      end: x.end ?? hhmm(x.e + 1),
-    };
-  });
-  // 15 Dec 2026: Caution required (more than CAUTION_MARGIN °C outside the range) and Dew risk stretches,
-  // as on the Dashboard
-  const extra: Ev[] = [
-    ...(r.caution ?? []).map((x: Run) => ({ ...x, kind: 'caution' as const, start: x.start ?? hhmm(x.s), end: x.end ?? hhmm(x.e + 1) })),
-    ...(r.dewRisk ?? []).map((x: Run) => ({ ...x, kind: 'dew' as const, start: x.start ?? hhmm(x.s), end: x.end ?? hhmm(x.e + 1) })),
-  ];
-  return [...temp, ...hum, ...extra].sort((a, b) => b.s - a.s);
-}
 
 export function TempDetailsPopup({
   v,
@@ -283,68 +232,11 @@ export function TempDetailsPopup({
     },
   ];
 
-  const events = eventsOf(rec);
-
-  const eventsCard = (
-    <section aria-label={pt('temp.eventsTitle')} className="pp-card fd-card">
-      <SectionHead
-        icon={<I d={P.list} size={16} />}
-        tone="red"
-        title={pt('temp.eventsTitle')}
-        sub={pt('temp.eventsSub')}
-        extra={events.length ? <span className="pp-badge" style={{ marginInlineStart: 'auto' }}>{events.length}</span> : undefined}
-      />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflow: 'auto', maxHeight: 220 }}>
-        {events.length ? (
-          events.map((e, i) => (
-            <div
-              key={e.kind + e.s + ':' + i}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '8px 10px',
-                borderRadius: 10,
-                background: 'var(--stx-bg-f7f9fa, #F7F9FA)',
-                boxShadow: 'inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)',
-              }}
-            >
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: EV_COLOR[e.kind], flexShrink: 0 }} />
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <b style={{ display: 'block', fontSize: 13, color: EV_COLOR[e.kind] }}>{evName(e)}</b>
-                <small style={{ fontSize: 12, color: 'var(--stx-fg-6b7685, #6B7685)' }}>
-                  <bdi>
-                    {pt('temp.evLine', {
-                      s: e.start ?? '',
-                      e: e.ongoing ? pt('temp.ongoing') : (e.end ?? ''),
-                      d: durText(e.min),
-                    })}
-                  </bdi>
-                </small>
-              </span>
-              {e.peak != null && e.kind !== 'offline' && (
-                <b style={{ fontSize: 13, whiteSpace: 'nowrap' }}>
-                  <bdi>
-                    {e.kind === 'dew'
-                      ? pt('temp.dewGap', { g: fmtT(e.peak) })
-                      : pt('temp.peak', { v: e.hum ? Math.round(e.peak) + '%' : fmtT(e.peak) })}
-                  </bdi>
-                </b>
-              )}
-            </div>
-          ))
-        ) : (
-          <div style={{ color: 'var(--stx-fg-6b7685, #6B7685)', fontSize: 13, padding: '12px 0' }}>
-            {pt('temp.noEvents')}
-          </div>
-        )}
-      </div>
-    </section>
-  );
   return frame(
     <>
-      {/* 15 Dec 2026 (the developer's request): the cards in the Dashboard's (priority) order, see TempDashCards */}
-      <TempDashCards v={v} events={eventsCard} />
+      {/* 15 Dec 2026 (the developer's request): the cards in the Dashboard's (priority) order, see TempDashCards;
+          16 Dec 2026: the Temperature Events Today card removed (it repeated the Alerts list in the top row) */}
+      <TempDashCards v={v} />
     </>,
     sections,
   );
