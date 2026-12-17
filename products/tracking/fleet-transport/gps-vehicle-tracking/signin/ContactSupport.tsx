@@ -14,7 +14,18 @@ import {
 import { createPortal } from 'react-dom';
 import { useAuth } from '@iotify/auth';
 import './contact-support.css';
-import { EIT_SUPPORT } from '../screens/shared/eitSupport';
+import { EIT_REGIONS, EIT_SUPPORT } from '../screens/shared/eitSupport';
+// 17 Dec 2026, Heeba: Call in the Support Centre's region design (region switch, day tiles, exceptions,
+// time zone), with EIT's own regional contacts; the ticket stylesheets are scoped to .st-tickets
+import { RegionCards, RegionTabs, defaultRegion } from '../screens/tickets/RegionContacts';
+import { stTheme } from '../screens/smart-track/kit';
+// 17 Dec 2026, Heeba: the app's Live Chat card (ChatView) for the sign-in chat too
+import { ChatView, SUGGESTIONS, autoAnswer } from '../screens/tickets/LiveChat';
+import { NS as TICKETS_NS } from '../screens/tickets/locales';
+import { useT } from '@iotify/ui';
+import type { SupportChatMessagesRow } from '@iotify/data';
+import '../screens/tickets/ref.css';
+import '../screens/tickets/support.css';
 
 /** Registered users' sign-in inquiry categories (14 Dec 2026, Heeba's list). */
 const LOGIN_CATEGORIES = [
@@ -82,9 +93,10 @@ function autoReply(text: string, who: Identity): string {
 }
 
 const CHANNELS: [Channel, string, string][] = [
+  // 17 Dec 2026, Heeba: the same order as the app's Support Centre (Call · Live Chat · Email)
   ['call', 'phone', 'Call'],
-  ['email', 'mail', 'Email'],
   ['chat', 'chat', 'Live Chat'],
+  ['email', 'mail', 'Email'],
 ];
 interface Form {
   type: UserType;
@@ -338,6 +350,9 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
   const [typing, setTyping] = useState(false);
   const msgEnd = useRef<HTMLDivElement>(null);
   const [channel, setChannel] = useState<Channel>('email');
+  const [regPick, setRegPick] = useState<string | null>(null);
+  const region = EIT_REGIONS.some((c) => c.region === regPick) ? regPick! : defaultRegion(EIT_REGIONS);
+  const regContact = EIT_REGIONS.find((c) => c.region === region) ?? EIT_REGIONS[0]!;
   const [file, setFile] = useState<File | null>(null);
   const [fileNote, setFileNote] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -352,15 +367,6 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
   const registered = f.type === 'registered';
   /** Registered and signed in: details come from the account and are not typed. */
   const linked = registered && !!account;
-
-  // Same proportions as the reference (864 x 858 on a 1920 x 890 window) on any screen scaling.
-  const fit = () => Math.min(1, window.innerWidth / 1920, window.innerHeight / 890);
-  const [zoom, setZoom] = useState(fit);
-  useEffect(() => {
-    const on = () => setZoom(fit());
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
 
   const close = useRef(onClose);
   close.current = onClose;
@@ -416,34 +422,37 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
     setChat({
       id: `${w.verified ? 'ACC' : w.userType === 'guest' ? 'GUEST' : 'REG'}-${Date.now().toString(36).toUpperCase()}`,
       who: w,
-      msgs: [
-        {
-          mine: false,
-          at: new Date(),
-          text: `Hi${w.name ? ` ${w.name.split(' ')[0]}` : ''}, welcome to EIT Support. How can we help you today?`,
-        },
-      ],
+      msgs: [],
     });
     setDraft('');
   };
-  const sendMsg = () => {
-    const text = draft.trim();
-    if (!text || !chat || typing) return;
+  // the app's Live Chat card (17 Dec 2026, Heeba): a suggested or topic question gets the app's own
+  // answer, anything else the sign-in automatic reply; shown on screen only (no table for guests' chats)
+  const txT = useT(TICKETS_NS);
+  const sendMsg = async (text: string, answer?: string): Promise<boolean> => {
+    if (!text || !chat || typing) return false;
     const w = chat.who;
     setChat((c) => c && { ...c, msgs: [...c.msgs, { mine: true, text, at: new Date() }] });
-    setDraft('');
     setTyping(true);
+    const reply =
+      answer || SUGGESTIONS.some((k) => txT(`live.q.${k}`) === text) ? autoAnswer(txT, text, answer) : autoReply(text, w);
     window.setTimeout(() => {
       setTyping(false);
-      setChat(
-        (c) =>
-          c && {
-            ...c,
-            msgs: [...c.msgs, { mine: false, text: autoReply(text, w), at: new Date() }],
-          },
-      );
+      setChat((c) => c && { ...c, msgs: [...c.msgs, { mine: false, text: reply, at: new Date() }] });
     }, 1200);
+    return true;
   };
+  const chatRows: SupportChatMessagesRow[] = (chat?.msgs ?? []).map((m, i) => ({
+    id: `${chat!.id}-${i}`,
+    company_id: 0,
+    user_id: 0,
+    author_id: m.mine ? 0 : null,
+    author_name: m.mine ? chat!.who.name || chat!.who.email : txT('live.assistant'),
+    from_support: !m.mine,
+    body: m.text,
+    session_id: chat!.id,
+    created_at: m.at.toISOString(),
+  }));
   useEffect(() => {
     if (channel !== 'chat' || chat) return;
     const box = formRef.current?.querySelector<HTMLInputElement>(
@@ -462,7 +471,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (channel === 'chat') return chat ? sendMsg() : startChat();
+    if (channel === 'chat') return chat ? undefined : startChat();
     if (channel === 'email' && !sent) sendRequest();
   };
   const clear = () => {
@@ -516,12 +525,8 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
     </Field>
   );
   const typePicker = (
-    <fieldset className="gvt-cs-type">
-      <legend className="gvt-cs-label">
-        <span>
-          User type<span className="gvt-cs-req"> *</span>
-        </span>
-      </legend>
+    // 17 Dec 2026, Heeba: no "User type" label; the two choices sit on the section title's line
+    <fieldset className="gvt-cs-type" aria-label="User type">
       {(
         [
           ['registered', 'Registered user'],
@@ -549,19 +554,8 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
   useLayoutEffect(() => {
     if (formRef.current) formRef.current.scrollTop = 0;
   }, [channel, sent, chat?.id]);
-  // 16 Dec 2026, Heeba: no scrolling in the drawer: each view starts at the window fit, then shrinks
-  // just enough for its content to show whole (short windows).
-  useLayoutEffect(() => {
-    setZoom(fit());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [channel, sent, f.type]);
-  useLayoutEffect(() => {
-    const form = formRef.current;
-    const body = form?.querySelector<HTMLElement>('.gvt-cs-body');
-    if (!form || !body) return;
-    const over = body.scrollHeight - body.clientHeight;
-    if (over > 1) setZoom((z) => (z * form.clientHeight) / (form.clientHeight + over));
-  });
+  // 17 Dec 2026, Heeba: no zoom any more; the drawer has the app drawers' real sizes (640px wide,
+  // 32px fields, 12px text) and only its body scrolls when a window is too short.
 
   return (
     <div className="gvt-cs-layer">
@@ -569,9 +563,8 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
       <form
         ref={formRef}
         className="gvt-cs"
-        // 16 Dec 2026, Heeba: the app's side drawer (right edge, full height); zoom keeps the reference's
-        // proportions and the height is the window's, so everything shows without scrolling
-        style={{ zoom, height: `calc(100dvh / ${zoom})` }}
+        // 16 Dec 2026, Heeba: the app's side drawer (right edge, full height)
+        style={{ height: '100dvh' }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="gvt-cs-title"
@@ -603,102 +596,72 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
-          <button type="button" className="gvt-cs-back" onClick={onClose}>
-            <Icon name="back" size={16} />
-            Back to login
+          {/* 17 Dec 2026, Heeba: a close (×) instead of "Back to login", the app pop-ups' close look */}
+          <button type="button" className="gvt-cs-x" title="Close" aria-label="Close" onClick={onClose}>
+            <Icon name="x" size={14} />
           </button>
         </header>
 
         {channel === 'call' ? (
           <div className="gvt-cs-body gvt-cs-alt" role="tabpanel">
-            <h3 className="gvt-cs-section">
-              <Icon name="phone" />
-              Call Support
-            </h3>
-            <dl className="gvt-cs-rows">
-              <div>
-                <dt>Phone number</dt>
-                <dd dir="ltr">{EIT_SUPPORT.phone}</dd>
+            <section className="gvt-cs-card">
+              <h3 className="gvt-cs-section">
+                <Icon name="phone" />
+                Call Support
+              </h3>
+              <div className="st-tickets gvt-cs-lcscope gvt-cs-region" data-st="" data-theme={stTheme()}>
+                <div className="tr-drawer sc-calldrawer gvt-cs-lc">
+                <section className="tr-sec sc-reggroup">
+                  <RegionTabs contacts={EIT_REGIONS} value={region} onPick={setRegPick} />
+                  <RegionCards kind="call" contacts={EIT_REGIONS} region={region} />
+                  <div className="sc-dlg__note sc-reg__note">
+                    <span>
+                      <Icon name="info" size={15} />
+                    </span>
+                    <span>
+                      Times are in the region’s own time zone. Demo numbers: EIT’s support lines will be
+                      set here. Outside support hours, use Email to send us a request.
+                    </span>
+                  </div>
+                </section>
+                </div>
               </div>
-              <div>
-                <dt>Support hours</dt>
-                <dd>{EIT_SUPPORT.hours}</dd>
-              </div>
-            </dl>
-            <p className="gvt-cs-demo">
-              Demo number: EIT's support line will be set here. Outside support hours, use Email to
-              send us a request and we will reply.
-            </p>
+            </section>
           </div>
         ) : channel === 'chat' ? (
           chat ? (
             <div className="gvt-cs-body gvt-cs-chat" role="tabpanel">
-              <h3 className="gvt-cs-section">
-                <Icon name="chat" />
-                Live Chat
-              </h3>
-              <div className="gvt-cs-chat__who">
-                <Icon name="chat" size={16} />
-                <span className="gvt-cs-chat__as">
-                  Chatting as <b>{chat.who.name || chat.who.email}</b> ·{' '}
-                  {chat.who.verified
-                    ? 'your account'
-                    : chat.who.userType === 'guest'
-                      ? 'guest'
-                      : 'registered user, not signed in'}
-                </span>
-                <span className="gvt-cs-chat__id">Session {chat.id}</span>
-              </div>
-              <div className="gvt-cs-chat__msgs" aria-live="polite">
-                {chat.msgs.map((m, i) => (
-                  <div key={i} className={`gvt-cs-msg${m.mine ? ' is-mine' : ''}`}>
-                    {!m.mine && (
-                      <span className="gvt-cs-msg__by">EIT Support · automatic reply</span>
-                    )}
-                    <p>{m.text}</p>
-                    <span className="gvt-cs-msg__at">{clock(m.at)}</span>
-                  </div>
-                ))}
-                {typing && (
-                  <div className="gvt-cs-msg gvt-cs-msg--typing" aria-label="Support is typing">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                )}
-                <div ref={msgEnd} />
-              </div>
-              <div className="gvt-cs-chat__box">
-                <input
-                  value={draft}
-                  maxLength={DESCRIPTION_MAX}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Type your message"
-                  aria-label="Message"
-                  autoFocus
+              {/* 17 Dec 2026, Heeba: the app's Live Chat (greeting, help topics, bubbles, suggested questions,
+                  message box), scoped as in the app */}
+              <div className="st-tickets gvt-cs-lcscope" data-st="" data-theme={stTheme()}>
+                <div className="tr-drawer lc-drawer gvt-cs-lc">
+                <ChatView
+                  name={chat.who.name || chat.who.email}
+                  messages={chatRows}
+                  typing={typing}
+                  busy={false}
+                  canSend
+                  onSend={sendMsg}
                 />
-                <button
-                  type="submit"
-                  className="gvt-cs-chat__send"
-                  disabled={!draft.trim() || typing}
-                  title="Send"
-                  aria-label="Send"
-                >
-                  <Icon name="send" size={17} />
-                </button>
+                </div>
               </div>
               <p className="gvt-cs-demo">
-                Demo chat: replies are automatic and messages are not saved yet (there is no table
-                for chats from people who are not signed in).
+                Demo chat as <b>{chat.who.name || chat.who.email}</b> (
+                {chat.who.verified ? 'your account' : chat.who.userType === 'guest' ? 'guest' : 'registered user, not signed in'}
+                ): replies are automatic and messages are not saved yet (no table for chats from people who are
+                not signed in).
               </p>
             </div>
           ) : (
             <div className="gvt-cs-body" role="tabpanel">
+              <section className="gvt-cs-card">
               <h3 className="gvt-cs-section">
                 <Icon name="chat" />
                 Live Chat
               </h3>
               {typePicker}
+              </section>
+              <section className="gvt-cs-card">
               <h3 className="gvt-cs-section">
                 <Icon name="user" />
                 Your Details
@@ -721,6 +684,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
                   </div>
                 </>
               )}
+              </section>
             </div>
           )
         ) : sent ? (
@@ -750,12 +714,16 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <div className="gvt-cs-body">
+            {/* 17 Dec 2026, Heeba: each group in its own section card, as the app's drawers */}
+            <section className="gvt-cs-card">
             <h3 className="gvt-cs-section">
               <Icon name="mail" />
               Email Support
             </h3>
             {typePicker}
+            </section>
 
+            <section className="gvt-cs-card">
             <h3 className="gvt-cs-section">
               <Icon name="user" />
               Your Details
@@ -774,13 +742,16 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
                 />
               </Field>
             </div>
+            </section>
 
+            <section className="gvt-cs-card">
             <h3 className="gvt-cs-section">
               <Icon name="info" />
               Request Details
             </h3>
-            <div className="gvt-cs-grid">
-              <Field label="Inquiry category" required wide box error={show('category')}>
+            {/* 17 Dec 2026, Heeba: Inquiry category and Subject side by side (half each) */}
+            <div className="gvt-cs-grid gvt-cs-grid--two">
+              <Field label="Inquiry category" required box error={show('category')}>
                 <Select
                   value={f.category}
                   options={registered ? LOGIN_CATEGORIES : GUEST_CATEGORIES}
@@ -792,7 +763,6 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
               <Field
                 label="Subject"
                 required
-                wide
                 count={`${f.subject.length} / ${SUBJECT_MAX}`}
                 error={show('subject')}
               >
@@ -874,6 +844,7 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
                 )}
               </Field>
             </div>
+            </section>
           </div>
         )}
 
@@ -885,11 +856,11 @@ function ContactSupport({ onClose }: { onClose: () => void }) {
               </button>
               <a
                 className="gvt-cs-primary"
-                href={`tel:${EIT_SUPPORT.phone.replace(/[^+0-9]/g, '')}`}
-                title={`Call ${EIT_SUPPORT.phone}`}
+                href={`tel:${(regContact.phone ?? '').replace(/[^+0-9]/g, '')}`}
+                title={`Call ${regContact.phone}`}
               >
                 <Icon name="phone" size={15} />
-                Call now
+                Call {regContact.label}
               </a>
             </>
           ) : channel === 'chat' ? (

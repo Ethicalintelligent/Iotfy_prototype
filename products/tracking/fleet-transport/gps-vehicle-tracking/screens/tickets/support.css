@@ -3895,3 +3895,410 @@ html .st-tickets .ax-dlg .rt-box.ef-box textarea { min-height: 72px; height: 72p
 .st-tickets .sc-reg__tz { font-weight: 600; }
 .st-tickets .sc-reg__main { margin-bottom: 2px; }
 .st-tickets .sc-reg__main .sc-reg__val { font-size: 13px; }
+/* 17 Dec 2026, Heeba: Edit ticket keeps a pencil per field (unlocks it) and one Save at the end; an
+   unlocked field's button turns into × (puts the field back as it was). */
+.st-tickets .tr-ef2 .tr-ef__edit.is-on { color: var(--stx-fg-d92d20, #d92d20); }
+/* 17 Dec 2026, Heeba: the view dropdown reads "All users' tickets": wide enough for it */
+.st-tickets .tr-bar--inline .tr-dd--scope:not(.sc-qf-dd) { width: 148px; }
+/* 17 Dec 2026, Heeba: one 8px gap between every control over the ticket table (dropdowns, search and
+   tool buttons, also between the left and right groups). */
+.st-tickets .tr-bar.tr-bar--inline { gap: 8px; }
+.st-tickets .tr-bar--inline .tr-bar__left,
+.st-tickets .tr-bar--inline .tr-bar__right,
+.st-tickets .tr-bar--inline .tr-bar__tools { gap: 8px; }
+.st-tickets .tr-bar--inline .tr-bar__left > *,
+.st-tickets .tr-bar--inline .tr-bar__tools > * { margin: 0; }
+.st-tickets .tr-bar--inline .tr-search { max-width: none; flex: 1 1 auto; }
+.st-tickets .tr-bar--inline .tr-bar__right { justify-content: flex-start; }
+/* 17 Dec 2026, Heeba ("the call and email pop-up is still very raw"): region card redesign. White card,
+   head (region badge, name, Demo, Open / Closed now), a mint contact tile with the number / address and
+   its action, the week as seven day tiles (hours or Off; today ringed), then Holidays and Time zone rows
+   with icons. */
+.st-tickets .sc-reg { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+.st-tickets .sc-reg__head { margin: 0; padding: 0; border: 0; font-size: 14px; }
+.st-tickets .sc-reg__flag { width: 26px; height: 20px; border-radius: 6px; font-size: 10px; }
+.st-tickets .sc-reg__now { display: inline-flex; align-items: center; gap: 5px; }
+.st-tickets .sc-reg__now::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.st-tickets .sc-reg__main {
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 10px 10px 12px; border-radius: 12px;
+  background: linear-gradient(90deg, var(--stx-bg-eef9f5, #eef9f5), var(--stx-bg-ffffff, #fff));
+  box-shadow: inset 0 0 0 1px var(--stx-ln-b8e6d0, #b8e6d0);
+}
+.st-tickets .sc-reg__main .sc-reg__ico { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(90deg, #009863, #005965); box-shadow: 0 0 0 3px var(--stx-bg-ffffff, #fff); }
+.st-tickets .sc-reg__who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.st-tickets .sc-reg__who small { font-size: 11px; font-weight: 600; color: var(--stx-fg-748093, #748093); }
+.st-tickets .sc-reg__who .sc-reg__val { margin: 0; font-size: 15px; font-weight: 700; color: var(--stx-fg-011d32, #011d32); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tickets .sc-reg__who .sc-reg__unset { margin: 0; }
+.st-tickets .sc-reg__act {
+  flex: none; height: 32px; padding: 0 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 700; color: #fff; text-decoration: none;
+  background: linear-gradient(90deg, #009863, #005965); box-shadow: inset 0 0 0 1.5px #03ad86, 0 2px 6px rgba(0, 89, 101, .25);
+}
+.st-tickets .sc-reg__act:hover { filter: brightness(1.06); }
+.st-tickets .sc-reg__act:focus-visible { outline: 2px solid #03ad86; outline-offset: 2px; }
+.st-tickets .sc-reg__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.st-tickets .sc-reg__day {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px; border-radius: 10px; text-align: center;
+  background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-tickets .sc-reg__day b { font-size: 11.5px; font-weight: 700; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .sc-reg__day small { font-size: 10.5px; font-weight: 600; line-height: 1.3; color: #0e7f5e; }
+.st-tickets .sc-reg__day.is-open { background: var(--stx-bg-eef9f5, #eef9f5); box-shadow: inset 0 0 0 1px var(--stx-ln-b8e6d0, #b8e6d0); }
+.st-tickets .sc-reg__day.is-off { background: var(--stx-bg-f5f7f9, #f5f7f9); }
+.st-tickets .sc-reg__day.is-off b, .st-tickets .sc-reg__day.is-off small { color: var(--stx-fg-748093, #748093); }
+.st-tickets .sc-reg__day.is-today { box-shadow: inset 0 0 0 2px #03ad86; }
+.st-tickets .sc-reg__rows { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2); }
+.st-tickets .sc-reg__row { display: grid; grid-template-columns: 20px 92px minmax(0, 1fr); align-items: center; gap: 6px; font-size: 12px; }
+.st-tickets .sc-reg__rico { display: inline-flex; color: #0e7f5e; }
+.st-tickets .sc-reg__rlbl { font-weight: 600; color: var(--stx-fg-748093, #748093); }
+.st-tickets .sc-reg__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-tickets .sc-reg__chip {
+  padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 500; color: var(--stx-fg-3d4a5c, #3d4a5c);
+  background: var(--stx-bg-fff4e5, #fff4e5); box-shadow: inset 0 0 0 1px #ffd8a8;
+}
+.st-tickets .sc-reg__chip b { font-weight: 700; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .sc-reg__none { color: var(--stx-fg-748093, #748093); }
+.st-tickets .sc-reg__tz { font-weight: 600; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .sc-reg__tz em { margin-inline-start: 8px; font-style: normal; font-weight: 600; color: #0e7f5e; }
+[data-theme='dark'] .st-tickets .sc-reg__chip { background: rgba(255, 152, 0, .12); box-shadow: inset 0 0 0 1px rgba(255, 152, 0, .35); }
+
+/* 17 Dec 2026, Heeba: "when scrolling the settings, don't scroll the header". The Settings header
+   (Back, title, Edit / Cancel / Save) stays pinned at the top of the card's scroll area while the
+   cards under it scroll; the card's white is behind it so nothing shows through. */
+.st-tickets .sc-panel .tr-set__head {
+  position: sticky; top: 0; z-index: 3;
+  background: var(--stx-bg-ffffff, #fff);
+}
+/* the panel between them is overflow:auto (it never scrolls itself), which would catch the sticky
+   header; on the Settings view it lets the card's scroll area do the scrolling. */
+.st-tickets .sc-panel > .tr-panel:has(#view-settings) { overflow: visible; }
+/* the header look rule above (:is with #view-reports) clears its background, so this one is stronger */
+.st-tickets .sc-side .sc-panel #view-settings.tr-set .tr-set__head { background: var(--stx-bg-ffffff, #fff); }
+
+/* 17 Dec 2026, Heeba (View Ticket details, refine only): every detail row (Priority, Vehicle, Feature,
+   Category, Assigned to, Created by, Created on) is one two-column grid line: the label left-aligned
+   in the first column, the value left-aligned from the same fixed start (42% of the card), never
+   right-aligned; same row height, spacing and hairline. Muted grey labels, dark navy values, one
+   weight each. Long values wrap inside their column. The Description follows in its own white card.
+   Only the details scroll; the progress steps and Resolve stay fixed at the bottom. */
+.st-tickets .tr-tkdrawer .tr-info__body { overflow-y: auto; overflow-x: hidden; min-height: 0; gap: 0; }
+.st-tickets .tr-tkdrawer .tr-facts,
+.st-tickets .tr-tkdrawer .tr-imeta { margin: 0; padding: 0; border: 0; gap: 0; box-shadow: none; }
+.st-tickets .tr-tkdrawer .tr-fact,
+.st-tickets .tr-tkdrawer .tr-imeta .tr-kv {
+  display: block; padding: 8px 0; margin: 0;
+  box-shadow: inset 0 -1px 0 var(--stx-ln-f2f4f6, #f2f4f6);
+}
+.st-tickets .tr-tkdrawer .tr-fact__txt,
+.st-tickets .tr-tkdrawer .tr-imeta .tr-kv {
+  display: grid; grid-template-columns: 42% minmax(0, 1fr); column-gap: 10px; align-items: baseline;
+}
+.st-tickets .tr-tkdrawer .tr-fact__txt > small,
+.st-tickets .tr-tkdrawer .tr-imeta .tr-kv > span {
+  text-align: start; font-size: 12px; line-height: 16px; font-weight: 500;
+  color: var(--stx-fg-748093, #748093);
+}
+.st-tickets .tr-tkdrawer .tr-fact__txt > b,
+.st-tickets .tr-tkdrawer .tr-fact__txt > .tr-prio,
+.st-tickets .tr-tkdrawer .tr-imeta .tr-kv > b {
+  min-width: 0; text-align: start; justify-content: flex-start; justify-self: start;
+  font-size: 12px; line-height: 16px; font-weight: 600;
+  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+}
+.st-tickets .tr-tkdrawer .tr-fact__txt > b,
+.st-tickets .tr-tkdrawer .tr-imeta .tr-kv > b { color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .tr-tkdrawer .tr-fact .tr-vlink { text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.st-tickets .tr-tkdrawer .tr-imeta .tr-kv__tags { padding-top: 8px; }
+/* Description: separate white card under the details */
+.st-tickets .tr-tkdrawer .tr-idesc {
+  margin-top: 10px; padding: 10px 12px; gap: 6px; border: 0; border-radius: 10px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: 0 1px 4px rgba(1, 29, 50, 0.05), inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .tr-tkdrawer .tr-idesc small { font-weight: 500; }
+.st-tickets .tr-tkdrawer .tr-idesc .tr-idesc__p {
+  padding: 0; outline: 0; box-shadow: none; background: none; text-align: start;
+  font-size: 12px; line-height: 1.55; color: var(--stx-fg-011d32, #011d32);
+  overflow-wrap: anywhere;
+}
+.st-tickets .tr-tkdrawer .tr-idesc .tr-idesc__p:not(.is-open) { border-top-width: 0; border-bottom-width: 0; }
+/* same day: the Description card sits between Assigned to and Created by, 10px from each */
+.st-tickets .tr-tkdrawer .tr-idesc { margin-bottom: 2px; }
+
+/* 17 Dec 2026, Heeba (Call / Email pop-up): one region at a time, picked with a segmented switch at the
+   top (the app's toggle look: light track, active = brand gradient), the day tiles with the hours on
+   one line (shorter tiles), and a footer with two equal buttons: Create a ticket instead (outlined)
+   and the picked region's Call / Email button (gradient). */
+.st-tickets .sc-regtabs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
+  padding: 4px; border-radius: 10px;
+  background: var(--stx-bg-f5f7f9, #f5f7f9); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+.st-tickets .sc-regtab {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0;
+  height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--stx-fg-3d4a5c, #3d4a5c);
+}
+.st-tickets .sc-regtab:hover { background: var(--stx-bg-ffffff, #fff); }
+.st-tickets .sc-regtab:focus-visible { outline: 2px solid #03ad86; outline-offset: 1px; }
+.st-tickets .sc-regtab.is-on {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%); color: #fff;
+  box-shadow: inset 0 0 0 1.5px #03ad86, 0 2px 6px rgba(0, 152, 99, 0.25);
+}
+.st-tickets .sc-regtab__flag {
+  display: inline-grid; place-items: center; min-width: 22px; height: 18px; padding: 0 4px; border-radius: 5px;
+  font-size: 10px; font-weight: 800; background: var(--stx-bg-e6f6f0, #e6f6f0); color: #0e7f5e;
+}
+.st-tickets .sc-regtab.is-on .sc-regtab__flag { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.st-tickets .sc-regtab__dot { width: 7px; height: 7px; border-radius: 50%; background: #a0a8b3; flex: none; }
+.st-tickets .sc-regtab__dot.is-open { background: #22c55e; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2); }
+.st-tickets .sc-regtab.is-on .sc-regtab__dot { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5); }
+
+.st-tickets .sc-reg__day { padding: 6px 4px; gap: 2px; min-height: 0; }
+.st-tickets .sc-reg__day small { white-space: nowrap; font-size: 10.5px; }
+
+.st-tickets .sc-regfoot { display: flex; gap: 10px; }
+.st-tickets .sc-regfoot > .tr-btn { flex: 1 1 0; min-width: 0; justify-content: center; text-decoration: none; }
+.st-tickets .sc-regfoot > a.tr-btn, .st-tickets .sc-regfoot > a.tr-btn:hover { color: #fff; }
+.st-tickets .sc-regfoot > .sc-regcta:disabled { opacity: 0.55; cursor: default; }
+/* same day, Heeba ("give white, no visibility" … "white only for these fills, not the entire section"):
+   only the contact tile and the day tiles are solid white (their coloured rings and texts stay);
+   the region card and the switch keep their glass look. */
+.st-tickets .sc-calldrawer .sc-reg__main,
+.st-tickets .sc-calldrawer .sc-reg__day.is-open,
+.st-tickets .sc-calldrawer .sc-reg__day.is-off { background: var(--stx-bg-ffffff, #fff); }
+
+/* 17 Dec 2026, Heeba: Suggested questions can be minimised: its title row is a button with an arrow on
+   the right (down = open, turned up = minimised, only the title line shows); it minimises itself once
+   the user starts typing. */
+.st-tickets .lc-drawer .lc-sugg__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  padding: 2px 2px 2px 0; border: 0; background: none; cursor: pointer; font: inherit; text-align: start;
+  color: var(--stx-fg-748093, #748093); border-radius: 6px;
+}
+.st-tickets .lc-drawer .lc-sugg__head:hover { color: #0e7f5e; }
+.st-tickets .lc-drawer .lc-sugg__head:hover .lc-sugg__lbl { color: #0e7f5e; }
+.st-tickets .lc-drawer .lc-sugg__head:focus-visible { outline: 2px solid #03ad86; outline-offset: 1px; }
+.st-tickets .lc-drawer .lc-sugg__head svg { flex: none; transition: transform 0.18s ease; }
+.st-tickets .lc-drawer .lc-sugg.is-min .lc-sugg__head svg { transform: rotate(180deg); }
+.st-tickets .lc-drawer .lc-sugg.is-min { gap: 0; padding-bottom: 0; }
+/* same day, Heeba: the tile outlines a little darker (open / contact #9AD8BE, was #B8E6D0; off #DCE0E5), and the
+   Exceptions date chips on white (their amber outline and text stay). */
+.st-tickets .sc-calldrawer .sc-reg__main { box-shadow: inset 0 0 0 1px var(--stx-ln-9ad8be, #9ad8be); }
+.st-tickets .sc-calldrawer .sc-reg__day.is-open:not(.is-today) { box-shadow: inset 0 0 0 1px var(--stx-ln-9ad8be, #9ad8be); }
+.st-tickets .sc-calldrawer .sc-reg__day.is-off:not(.is-today) { box-shadow: inset 0 0 0 1px var(--stx-ln-dce0e5, #dce0e5); }
+.st-tickets .sc-calldrawer .sc-reg__chip { background: var(--stx-bg-ffffff, #fff); }
+/* same day, Heeba ("keep the earlier fill plus one white fill"): the date chip keeps its amber fill, and
+   the Exceptions value sits in a white box behind it (light outline, 3px around the chips). */
+.st-tickets .sc-calldrawer .sc-reg__chip { background: var(--stx-bg-fff4e5, #fff4e5); }
+.st-tickets .sc-calldrawer .sc-reg__chips:has(.sc-reg__chip) {
+  justify-self: start; width: fit-content; max-width: 100%; padding: 3px; border-radius: 14px;
+  background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
+}
+/* 17 Dec 2026, Heeba: the progress steps and Resolve keep the details' spacing from the card: 12px left,
+   right and bottom (were 16px), as the rows above them. */
+.st-tickets .tr-tkdrawer .tr-info__foot.tr-info__foot { padding: 10px 12px 12px; }
+/* same day, Heeba: a light shadow under the progress steps (the Description card's: soft drop + its light edge). */
+.st-tickets .tr-tkdrawer .tr-info__foot .tr-hsteps { box-shadow: 0 2px 8px rgba(1, 29, 50, 0.07), inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef); }
+/* 17 Dec 2026, Heeba: Change status's outline dimmed (1px #9AD8BE, the Call / Email tiles' mint; was 1.5px
+   #03AD86); hover / open a little stronger (#6FCAA8). Every Change status button. */
+.st-tickets .tr-smenu .tr-smenu__btn { box-shadow: inset 0 0 0 1px var(--stx-ln-9ad8be, #9ad8be), 0 1px 3px rgba(1, 29, 50, 0.08); }
+.st-tickets .tr-smenu .tr-smenu__btn:hover, .st-tickets .tr-smenu .tr-smenu__btn.is-open { box-shadow: inset 0 0 0 1px var(--stx-ln-6fcaa8, #6fcaa8), 0 2px 6px rgba(1, 29, 50, 0.12); }
+
+/* 17 Dec 2026, Heeba ("no smooth navigation between Email, Chat and Call"): the switch flickered because
+   the new pop-up skipped one frame (portal root found after the first render: fixed in usePortalRoot);
+   the content now changes in place with no fade, the frame and header never move. */
+.st-tickets .tr-drawer.is-swap .tr-drawer__icon { transition: background 0.2s; }
+.st-tickets .sc-tabs__tab { transition: background-color 0.2s, color 0.2s, box-shadow 0.2s; }
+
+/* 17 Dec 2026, Heeba: the Ticket Reports header (Back, title, Export Excel) stays fixed while the report
+   scrolls, as Settings: sticky at the top of the card's scroll area on the card's white; the panels
+   between it and the scroll area must not clip or scroll themselves. */
+.st-tickets .sc-panel > .tr-panel:has(#view-reports) { overflow: visible; }
+.st-tickets .sc-panel #view-reports > .td-card { overflow: visible; }
+.st-tickets .sc-side .sc-panel #view-reports > .td-card > .td-card__head {
+  position: sticky; top: 0; z-index: 3; background: var(--stx-bg-ffffff, #fff);
+}
+/* (same day) the header was pinned only inside its own small card (header + tiles, 125px), so it left
+   with that card after a short scroll. Inside the Support Centre card that wrapper has no frame of its
+   own, so it is dissolved (display: contents) and the header stays pinned for the whole report. */
+.st-tickets .sc-side .sc-panel #view-reports > .td-card { display: contents; }
+
+/* 17 Dec 2026, Heeba: a little less space between the ticket bar and the Reports / Settings header:
+   10px, as above the ticket table (was 16px). */
+.st-tickets .sc-card > .sc-panel:has(#view-reports, #view-settings) { margin-top: -2px; }
+/* the ticket table's column headings stay fixed while its rows scroll (as the Reports and Settings
+   headers); they keep their own fill, drawn above the rows. */
+.st-tickets .sc-tk .sc-tbl thead th { position: sticky; top: 0; z-index: 2; }
+
+/* 17 Dec 2026, Heeba: the ticket table is paged with the Alerts list pager (Manage's `Pager`), its
+   styles copied from alerts.fix.css and re-scoped to `.st-tickets`. */
+.st-tickets .sc-side .td-mg__pager {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+.st-tickets .sc-side .td-mg__pageinfo b {
+  color: var(--fg);
+}
+.st-tickets .sc-side .td-mg__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--control-xs);
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1.5px var(--line-soft);
+  font-size: 11px;
+}
+.st-tickets .sc-side .td-mg__size .td-ddl,
+.st-tickets .sc-side .td-mg__size .td-ddl:hover:not(:disabled) {
+  gap: 8px;
+  height: 19px;
+  padding: 2px 4px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: none;
+}
+.st-tickets .sc-side .td-mg__size .td-ddl:focus-visible {
+  box-shadow: var(--ring-brand);
+}
+.st-tickets .sc-side .td-mg__size .td-ddl__chev {
+  width: 12px;
+  height: 12px;
+  color: var(--mgx-chev);
+}
+.st-tickets .sc-side .td-mg__spacer {
+  flex: 1;
+}
+.st-tickets .sc-side .td-mg__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.st-tickets .sc-side .td-mg__step,
+.st-tickets .sc-side .td-mg__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-xs);
+  min-width: var(--control-xs);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line-soft);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+.st-tickets .sc-side .td-mg__step {
+  gap: 6px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-weight: var(--fw-semibold);
+}
+.st-tickets .sc-side .td-mg__step > svg {
+  width: 15px;
+  height: 15px;
+}
+.st-tickets .sc-side .td-mg__step:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.st-tickets .sc-side .td-mg__num,
+.st-tickets .sc-side .td-mg__num:hover:not(.is-active) {
+  padding: 0 8px;
+  color: var(--eit-link);
+  font-weight: var(--fw-bold);
+}
+.st-tickets .sc-side .td-mg__num:hover:not(.is-active) {
+  background: var(--surface-2);
+}
+.st-tickets .sc-side .td-mg__num.is-active {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--brand-mint);
+  color: var(--eit-link);
+  text-shadow: none;
+}
+.st-tickets .sc-side .td-mg__step:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+.st-tickets .sc-side .td-mg__gap {
+  display: grid;
+  place-items: center;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  color: var(--muted);
+  font-weight: var(--fw-bold);
+}
+@media (max-width: 639px) {
+  .st-tickets .sc-side .td-mg__step span {
+    display: none;
+  }
+  .st-tickets .sc-side .td-mg__step {
+    padding: 0 8px;
+  }
+}
+
+[dir='rtl'] .st-tickets .td-mg__step svg {
+  transform: scaleX(-1);
+}
+/* 17 Dec 2026, Heeba ("use the compact pagination"): the compact pager of Reports, Manage and Alerts
+   (shared/table-head.css, 16 Dec): 24px controls, 6px from the divider to the controls and 6px under them. */
+html .st-tickets .sc-side .td-mg__pager {
+  padding-top: 6px !important;
+  margin-top: 4px;
+}
+html .st-tickets .sc-side:has(> .td-mg__pager) { padding-bottom: 6px !important; }
+html .st-tickets .sc-side .td-mg__pager :is(.td-mg__size, .td-mg__step, .td-mg__num) {
+  height: 24px !important;
+  min-height: 24px;
+}
+html .st-tickets .sc-side .td-mg__pager .td-mg__num { min-width: 24px !important; }
+/* 17 Dec 2026, Heeba ("a more compact layout using the existing UI"): India and Saudi Arabia side by
+   side, like Auto-close and Email Support above them (same card, fields and day tiles). In each card:
+   Phone | Time zone, then Email across; the seven days in two columns; exceptions with the label on the
+   left of their rows. One column again when the Settings area is narrow. */
+.st-tickets .sc-panel #view-settings .sc-rege { grid-column: auto; min-width: 0; }
+.st-tickets .sc-rege__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas: 'phone tz' 'email email';
+}
+.st-tickets .sc-rege__grid > .tr-sfield:nth-child(1) { grid-area: phone; }
+.st-tickets .sc-rege__grid > .tr-sfield:nth-child(2) { grid-area: email; }
+.st-tickets .sc-rege__grid > .tr-sfield:nth-child(3) { grid-area: tz; }
+.st-tickets .sc-rege__week { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.st-tickets .sc-rege__day { padding: 4px 8px; min-height: 32px; }
+.st-tickets .sc-rege__day input[type='time'] { width: 74px; }
+.st-tickets .sc-rege__ex { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.st-tickets .sc-rege__ex > .tr-slbl { flex: none; margin: 0; }
+.st-tickets .sc-rege__ex > :not(.tr-slbl) { flex: 1 1 100%; }
+.st-tickets .sc-rege__ex > .tr-slbl + * { flex: 1 1 0; min-width: 0; }
+@container (max-width: 760px) {
+  .st-tickets .sc-panel #view-settings .sc-rege { grid-column: 1 / -1; }
+}
+/* 17 Dec 2026, Heeba ("group the current contents to one section"): in the Call / Email pop-up the region
+   switch, the region's details and the note sit in one card; the region part inside is flat (no second
+   card), with a hairline between the details and the note. */
+.st-tickets .sc-calldrawer .sc-reggroup { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.st-tickets .sc-calldrawer .sc-reggroup > .sc-reg {
+  padding: 0; margin: 0; background: none; box-shadow: none; border: 0; border-radius: 0;
+}
+.st-tickets .sc-calldrawer .sc-reggroup > .sc-reg__note {
+  margin: 0; padding-top: 10px; border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+  background: none; box-shadow: none; border-radius: 0;
+}
+/* 17 Dec 2026, Heeba: the region switch (Call and Email pop-ups) white, its unselected region white too;
+   hover keeps a light grey so it still reacts. */
+.st-tickets .sc-calldrawer .sc-regtabs { background: var(--stx-bg-ffffff, #fff); }
+.st-tickets .sc-calldrawer .sc-regtab:not(.is-on) { background: var(--stx-bg-ffffff, #fff); }
+.st-tickets .sc-calldrawer .sc-regtab:not(.is-on):hover { background: var(--stx-bg-f5f7f9, #f5f7f9); }

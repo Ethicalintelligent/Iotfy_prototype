@@ -1036,3 +1036,220 @@ a.gvt-cs-primary:active { color: #fff; text-decoration: none; }
 }
 [dir='rtl'] .gvt-cs { right: auto; left: 0; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.25); }
 .gvt-cs-grid { align-items: end; }
+
+/* 17 Dec 2026, Heeba ("very small, not following the application's popup width, field size and font
+   size: apply everything"): the drawer has the app drawers' real sizes (Support Tickets › Create
+   Support Ticket, measured at 1440 × 900): no zoom, 640px wide; 56px header with a 36px icon tile,
+   16px title and 11.5px subtitle; 10px body padding with each group in a section card (12px 14px,
+   10px corners, 8px apart); 14px section titles; 12px labels; 32px fields with 12px text and 8px
+   corners; 34px footer buttons. The sign-in page's own colours (light and dark) are kept. */
+.gvt-cs-layer .gvt-cs { width: 640px; max-width: 100vw; font-size: 12px; }
+.gvt-cs-layer .gvt-cs-head { min-height: 56px; padding: 10px 12px 10px 16px; gap: 10px; align-items: center; }
+.gvt-cs-layer .gvt-cs-tile { width: 36px; height: 36px; min-width: 36px; border-radius: 10px; }
+.gvt-cs-layer .gvt-cs-tile svg { width: 18px; height: 18px; }
+.gvt-cs-layer .gvt-cs-titles h2 { font-size: 16px; line-height: 20px; }
+.gvt-cs-layer .gvt-cs-titles p { font-size: 11.5px; line-height: 15px; margin-top: 1px; }
+.gvt-cs-layer .gvt-cs-head .gvt-cs-tabs { gap: 6px; }
+.gvt-cs-layer .gvt-cs-head .gvt-cs-tab { width: 30px; height: 30px; border-radius: 8px; }
+.gvt-cs-layer .gvt-cs-head .gvt-cs-tab svg { width: 15px; height: 15px; }
+.gvt-cs-layer .gvt-cs-back { height: 30px; padding: 0 10px; gap: 6px; font-size: 12px; border-radius: 8px; }
+.gvt-cs-layer .gvt-cs-back svg { width: 14px; height: 14px; }
+
+.gvt-cs-layer .gvt-cs-body { padding: 10px; gap: 8px; display: flex; flex-direction: column; overflow-y: auto; }
+.gvt-cs-layer .gvt-cs-card {
+  display: flex; flex-direction: column; gap: 10px; flex: none;
+  padding: 12px 14px; border-radius: 10px;
+  background: var(--cs-surface);
+  box-shadow: 0 4px 18px rgba(1, 29, 50, 0.08), inset 0 0 0 1px var(--cs-line);
+}
+.gvt-cs-layer .gvt-cs-section {
+  margin: 0; padding: 0; border: 0; gap: 8px;
+  font-size: 14px; line-height: 18px; font-weight: 700;
+}
+.gvt-cs-layer .gvt-cs-section svg { width: 16px; height: 16px; }
+.gvt-cs-layer .gvt-cs-grid { gap: 10px 12px; }
+.gvt-cs-layer .gvt-cs-field { gap: 5px; }
+.gvt-cs-layer .gvt-cs-label { font-size: 12px; line-height: 15px; font-weight: 600; }
+.gvt-cs-layer .gvt-cs-count,
+.gvt-cs-layer .gvt-cs-hint,
+.gvt-cs-layer .gvt-cs-err,
+.gvt-cs-layer .gvt-cs-help { font-size: 11px; line-height: 14px; }
+.gvt-cs-layer .gvt-cs-field input,
+.gvt-cs-layer .gvt-cs-select__btn {
+  height: 32px; padding: 0 12px; font-size: 12px; border-radius: 8px;
+}
+.gvt-cs-layer .gvt-cs-select__btn svg { width: 14px; height: 14px; }
+.gvt-cs-layer .gvt-cs-select__menu { font-size: 12px; }
+.gvt-cs-layer .gvt-cs-opt { min-height: 30px; padding: 6px 12px; font-size: 12px; }
+.gvt-cs-layer .gvt-cs-field textarea {
+  min-height: 96px; padding: 10px 12px; font-size: 12px; line-height: 1.45; border-radius: 8px;
+}
+.gvt-cs-layer .gvt-cs-type { gap: 8px; }
+.gvt-cs-layer .gvt-cs-radio { height: 32px; padding: 0 12px; gap: 8px; font-size: 12px; border-radius: 8px; }
+.gvt-cs-layer .gvt-cs-radio__dot { width: 14px; height: 14px; }
+.gvt-cs-layer .gvt-cs-attach__btn { height: 30px; padding: 0 12px; gap: 6px; font-size: 12px; border-radius: 8px; }
+.gvt-cs-layer .gvt-cs-attach__btn svg { width: 14px; height: 14px; }
+.gvt-cs-layer .gvt-cs-files { font-size: 12px; }
+.gvt-cs-layer .gvt-cs-demo,
+.gvt-cs-layer .gvt-cs-alt .gvt-cs-demo,
+.gvt-cs-layer .gvt-cs-done .gvt-cs-demo,
+.gvt-cs-layer .gvt-cs-chat .gvt-cs-demo { font-size: 11.5px; line-height: 1.45; padding: 8px 12px; border-radius: 8px; margin: 0; }
+.gvt-cs-layer .gvt-cs-chat__note { font-size: 12px; line-height: 1.5; margin: 0; }
+
+/* Call tab rows and Live Chat at the same scale */
+.gvt-cs-layer .gvt-cs-alt .gvt-cs-rows { gap: 8px; margin: 0; }
+.gvt-cs-layer .gvt-cs-alt .gvt-cs-rows > div { min-height: 32px; padding: 6px 12px; border-radius: 8px; }
+.gvt-cs-layer .gvt-cs-alt .gvt-cs-rows dt,
+.gvt-cs-layer .gvt-cs-alt .gvt-cs-rows dd { font-size: 12px; }
+.gvt-cs-layer .gvt-cs-chat__who { font-size: 12px; padding: 8px 12px; gap: 8px; border-radius: 8px; }
+.gvt-cs-layer .gvt-cs-chat__id { font-size: 11px; }
+.gvt-cs-layer .gvt-cs-chat__msgs { gap: 10px; }
+.gvt-cs-layer .gvt-cs-msg p { font-size: 12.5px; line-height: 1.45; padding: 8px 12px; }
+.gvt-cs-layer .gvt-cs-msg__by { font-size: 11px; }
+.gvt-cs-layer .gvt-cs-msg__at { font-size: 10.5px; }
+.gvt-cs-layer .gvt-cs-chat__box input { height: 32px; font-size: 12px; padding-inline: 12px; }
+.gvt-cs-layer .gvt-cs-chat__send { width: 32px; height: 32px; }
+.gvt-cs-layer .gvt-cs-done h3 { font-size: 16px; }
+.gvt-cs-layer .gvt-cs-done p { font-size: 12.5px; }
+.gvt-cs-layer .gvt-cs-done__icon { width: 48px; height: 48px; }
+
+/* footer: the app drawer's 34px buttons */
+.gvt-cs-layer .gvt-cs-foot { padding: 10px 12px; gap: 10px; }
+.gvt-cs-layer .gvt-cs-foot > button,
+.gvt-cs-layer .gvt-cs-foot > a { height: 34px; font-size: 13px; border-radius: 8px; gap: 6px; }
+.gvt-cs-layer .gvt-cs-foot svg { width: 14px; height: 14px; }
+
+/* 17 Dec 2026, Heeba: the user type radios on the first section's title line (no "User type" label);
+   no scrollbar in the drawer: the Description box takes the room that is left (min 64px), so the form
+   fits the window; on a very short window the body can still be moved by wheel or touch, without a bar. */
+.gvt-cs-layer .gvt-cs-card:has(> .gvt-cs-type) { flex-direction: row; align-items: center; gap: 12px; }
+.gvt-cs-layer .gvt-cs-card:has(> .gvt-cs-type) > .gvt-cs-section { flex: none; white-space: nowrap; }
+.gvt-cs-layer .gvt-cs-card > .gvt-cs-type { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gvt-cs-layer .gvt-cs-card > .gvt-cs-type .gvt-cs-radio { min-width: 0; white-space: nowrap; }
+.gvt-cs-layer .gvt-cs-body { scrollbar-width: none; }
+.gvt-cs-layer .gvt-cs-body::-webkit-scrollbar { display: none; }
+.gvt-cs-layer .gvt-cs-body > .gvt-cs-card:last-child:has(textarea) { flex: 1 1 auto; min-height: 0; }
+.gvt-cs-layer .gvt-cs-card:has(textarea) > .gvt-cs-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.gvt-cs-layer .gvt-cs-card:has(textarea) .gvt-cs-field:has(textarea) { min-height: 0; }
+.gvt-cs-layer .gvt-cs-field textarea { flex: 1 1 auto; min-height: 64px; height: 100%; resize: none; }
+/* (same day) the stretching Description box overlapped Subject on short windows: fixed height instead,
+   96px, 64px on windows under 760px high; the rest of the form keeps its own size. */
+.gvt-cs-layer .gvt-cs-body > .gvt-cs-card:last-child:has(textarea) { flex: none; }
+.gvt-cs-layer .gvt-cs-card:has(textarea) > .gvt-cs-grid { flex: none; grid-template-rows: none; }
+.gvt-cs-layer .gvt-cs-field textarea { flex: none; height: 96px; min-height: 96px; }
+@media (max-height: 760px) { .gvt-cs-layer .gvt-cs-field textarea { height: 64px; min-height: 64px; } .gvt-cs-layer .gvt-cs-body { gap: 6px; } .gvt-cs-layer .gvt-cs-card { padding: 10px 12px; gap: 8px; } }
+/* 17 Dec 2026, Heeba ("fix the inquiry dropdown size"): the open list at the app dropdowns' size:
+   30px rows, 12px text, 8px corners, 4px padding, 2px apart, at most 240px tall (then it scrolls). */
+.gvt-cs-layer .gvt-cs-select__menu { max-height: min(240px, 60vh); padding: 4px; gap: 2px; border-radius: 8px; }
+.gvt-cs-layer .gvt-cs-select__menu li { height: 30px; padding: 0 10px; border-radius: 6px; font-size: 12px; line-height: 16px; }
+.gvt-cs-layer .gvt-cs-select__menu li svg { width: 13px; height: 13px; }
+.gvt-cs-layer .gvt-cs-select__menu.is-up { bottom: calc(100% + 4px); }
+.gvt-cs-layer .gvt-cs-select__menu:not(.is-up) { top: calc(100% + 4px); }
+
+/* 17 Dec 2026, Heeba ("the glassy and header effects of our application's side pop-up are missing:
+   apply them exactly so it does not stand out of the theme"): the app drawers' glass (Support
+   Tickets / My Profile / Manage: scrim rgba(1,29,50,.32) + 3px blur; panel 72 % surface + 20px blur
+   and 1.6 saturation; header 40 %, section cards 55 % with a soft shadow and a white edge, footer
+   86 %), built from this page's own surface colour so it follows light and dark like the app does.
+   Header as the app's: gradient icon tile with a white icon, hairline under it. Fields stay solid. */
+.gvt-cs-layer .gvt-cs-scrim { background: rgba(1, 29, 50, 0.32); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.gvt-cs-layer .gvt-cs {
+  background: color-mix(in srgb, var(--cs-surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.25), inset 1px 0 0 rgba(255, 255, 255, 0.6);
+}
+[data-theme='dark'] .gvt-cs-layer .gvt-cs { box-shadow: -12px 0 40px rgba(0, 0, 0, 0.25), inset 1px 0 0 var(--cs-line); }
+.gvt-cs-layer .gvt-cs-head {
+  background: color-mix(in srgb, var(--cs-surface) 40%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--cs-line) 70%, transparent);
+}
+.gvt-cs-layer .gvt-cs-tile {
+  background: linear-gradient(90deg, #009863 0%, #005965 100%); color: #fff;
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+.gvt-cs-layer .gvt-cs-tile svg { color: #fff; }
+.gvt-cs-layer .gvt-cs-body { background: none; }
+.gvt-cs-layer .gvt-cs-card {
+  background: color-mix(in srgb, var(--cs-surface) 55%, transparent);
+  box-shadow: 0 4px 18px rgba(1, 29, 50, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-card { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2), inset 0 0 0 1px var(--cs-line); }
+.gvt-cs-layer .gvt-cs-foot {
+  background: color-mix(in srgb, var(--cs-surface) 86%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--cs-line) 70%, transparent);
+}
+/* Inquiry category | Subject on one row; the counter stays beside Subject's label */
+.gvt-cs-layer .gvt-cs-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 17 Dec 2026, Heeba: close (×) instead of "Back to login" in the header, in the app pop-ups' close look
+   (white, soft shadow with a 1px ring, grey × with a 2px stroke, light grey on hover; 30px like the tabs). */
+.gvt-cs-layer .gvt-cs-x {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0;
+  border-radius: 9px; cursor: pointer; color: #3d4a5c; background: #fff;
+  box-shadow: 0 2px 6px rgba(1, 29, 50, 0.16), inset 0 0 0 1px #eef0f2;
+}
+.gvt-cs-layer .gvt-cs-x svg { width: 14px; height: 14px; stroke-width: 2; }
+.gvt-cs-layer .gvt-cs-x:hover { background: #f5f7f9; }
+.gvt-cs-layer .gvt-cs-x:focus-visible { outline: 2px solid #03ad86; outline-offset: 2px; }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-x {
+  color: var(--cs-text); background: var(--cs-surface);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--cs-line);
+}
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-x:hover { background: var(--cs-field); }
+/* 17 Dec 2026, Heeba: Call in the Support Centre's region design (`.gvt-cs-region` wraps the ticket
+   module's region parts, scoped `.st-tickets`). The Call Support card is already the section, so the
+   group inside is flat. In dark the ticket module's white fills come from the app shell's variables,
+   which the sign-in page does not have, so the tiles take the sign-in page's own colours here. */
+.gvt-cs-layer .gvt-cs-region { font-family: inherit; }
+.gvt-cs-layer .gvt-cs-region .sc-reggroup { padding: 0; background: none; box-shadow: none; border: 0; }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-regtabs,
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-regtab:not(.is-on),
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__day,
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__day.is-off {
+  background: var(--cs-field); box-shadow: inset 0 0 0 1px var(--cs-line);
+}
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-regtab:not(.is-on):hover { background: var(--cs-surface); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__main,
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__day.is-open {
+  background: rgba(3, 173, 134, 0.12); box-shadow: inset 0 0 0 1px rgba(3, 173, 134, 0.45);
+}
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__day.is-today { box-shadow: inset 0 0 0 2px #03ad86; }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__main .sc-reg__ico { box-shadow: 0 0 0 3px var(--cs-field); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region :is(.sc-reg__day b, .sc-reg__who .sc-reg__val, .sc-reg__name, .sc-reg__tz) { color: var(--cs-text); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region :is(.sc-reg__day small) { color: #4fd1a5; }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region :is(.sc-reg__day.is-off b, .sc-reg__day.is-off small, .sc-reg__who small, .sc-reg__rlbl) { color: var(--cs-muted); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg { background: none; box-shadow: none; }
+/* 17 Dec 2026, Heeba: the sign-in Live Chat is the app's chat card (ChatView, scoped `.st-tickets`),
+   filling the pop-up body; only its messages scroll. */
+.gvt-cs-layer .gvt-cs-chat { display: flex; flex-direction: column; gap: 8px; }
+.gvt-cs-layer .gvt-cs-lc { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; font-family: inherit; }
+.gvt-cs-layer .gvt-cs-lc > .lc-card { flex: 1 1 auto; min-height: 0; margin: 0; }
+.gvt-cs-layer .gvt-cs-chat > .gvt-cs-demo { flex: none; margin: 0; }
+/* the chat's own styles are written for the app's Live Chat pop-up (`.tr-drawer.lc-drawer`), so the
+   wrapper carries those classes; here it is a plain block inside the sign-in pop-up, not a drawer */
+.gvt-cs-layer .gvt-cs-lcscope { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; font-family: inherit; }
+.gvt-cs-layer .gvt-cs-lcscope > .tr-drawer.gvt-cs-lc {
+  position: static; inset: auto; z-index: auto; width: auto; max-width: none; height: auto;
+  background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+  animation: none; transform: none; border: 0; border-radius: 0;
+}
+/* 17 Dec 2026, Heeba ("the Call Support UI has issues"): the Call Support card is the section, so the
+   region group inside is flat (no card in a card) and lines up with it; readable region name and
+   Open now / Closed now in dark; the holiday box takes the field colour in dark (it was white). */
+.gvt-cs-layer .gvt-cs-region .tr-drawer .tr-sec.sc-reggroup {
+  padding: 0; margin: 0; background: none; box-shadow: none; border: 0; border-radius: 0;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.gvt-cs-layer .gvt-cs-region .tr-drawer .tr-sec.sc-reg { padding: 0; background: none; box-shadow: none; border: 0; }
+.gvt-cs-layer .gvt-cs-region .sc-reg__head { border: 0; padding: 0; }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__name { color: var(--cs-text); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__now { color: var(--cs-muted); background: var(--cs-field); box-shadow: inset 0 0 0 1px var(--cs-line); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__now.is-open { color: #4fd1a5; background: rgba(3, 173, 134, 0.14); box-shadow: inset 0 0 0 1px rgba(3, 173, 134, 0.5); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-reg__chips:has(.sc-reg__chip) { background: var(--cs-field); box-shadow: inset 0 0 0 1px var(--cs-line); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-calldrawer .sc-reg__chip {
+  color: var(--cs-text); background: rgba(255, 152, 0, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 152, 0, 0.45);
+}
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-calldrawer .sc-reg__chip b { color: #ffb74d; }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-calldrawer .sc-reg__day.is-off:not(.is-today) { box-shadow: inset 0 0 0 1px var(--cs-line); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-calldrawer .sc-reg__head .sc-reg__name { color: var(--cs-ink); }
+[data-theme='dark'] .gvt-cs-layer .gvt-cs-region .sc-calldrawer :is(.sc-reg__day:not(.is-off) b, .sc-reg__who .sc-reg__val) { color: var(--cs-ink); }

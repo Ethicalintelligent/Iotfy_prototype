@@ -412,9 +412,10 @@ export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext &
                 ref={scroller}
                 className="vgv-scroll"
                 style={{
-                  // 9 Dec 2026 (Heeba): the pager sits right under the cards, not at the bottom of
-                  // an empty area; the cards still scroll when they are taller than the page
-                  flex: '0 1 auto',
+                  // 17 Dec 2026 (Heeba, every pager in the app): the card / list area fills the page,
+                  // so the pager stays at the bottom whatever the number of rows; it scrolls inside
+                  // when taller (replaces 9 Dec's "pager right under the cards")
+                  flex: '1 1 auto',
                   minHeight: 0,
                   overflowY: 'auto',
                   // logical sides: the scrollbar's room is on the end side (the left in Arabic)

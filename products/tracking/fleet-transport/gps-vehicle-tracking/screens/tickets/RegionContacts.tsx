@@ -48,8 +48,28 @@ export function tzOffset(tz: string): string {
   }
 }
 
+/** The region's weekday now (its own time zone). */
+function todayKey(c: Contact): DayKey | null {
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: c.time_zone || 'UTC', weekday: 'short' })
+      .format(new Date())
+      .toLowerCase()
+      .slice(0, 3) as DayKey;
+  } catch {
+    return null;
+  }
+}
+/** The region's local time now ("21:40"). */
+function localNow(c: Contact): string {
+  try {
+    return new Intl.DateTimeFormat('en-GB', { timeZone: c.time_zone || 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+  } catch {
+    return '';
+  }
+}
+
 /** Is the region open right now (its own time zone, exceptions first)? */
-function openNow(c: Contact): boolean | null {
+export function openNow(c: Contact): boolean | null {
   try {
     const tz = c.time_zone || 'UTC';
     const now = new Date();
@@ -108,7 +128,105 @@ const exDate = (iso: string) =>
   );
 
 /** Call Support / Email Support: one card per region. */
-export function RegionCards({ kind, contacts }: { kind: 'call' | 'email'; contacts: Contact[] }) {
+/** The region the pop-up starts on: the first one open now, else the first one. */
+export const defaultRegion = (contacts: Contact[]) =>
+  (contacts.find((c) => openNow(c)) ?? contacts[0])?.region ?? null;
+
+/** 17 Dec 2026, Heeba: the Call / Email pop-up shows one region at a time, picked here
+ *  (flag code, name and an open dot), with one call / email button in the footer. */
+export function RegionTabs({
+  contacts,
+  value,
+  onPick,
+}: {
+  contacts: Contact[];
+  value: string | null;
+  onPick: (region: string) => void;
+}) {
+  const tx = useT(NS);
+  if (contacts.length < 2) return null;
+  return (
+    <div className="sc-regtabs" role="tablist" aria-label={tx('contacts.pickRegion')}>
+      {contacts.map((c) => {
+        const open = openNow(c);
+        const on = c.region === value;
+        return (
+          <button
+            key={c.region}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            className={`sc-regtab${on ? ' is-on' : ''}`}
+            onClick={() => onPick(c.region)}
+          >
+            <span className="sc-regtab__flag" aria-hidden="true">{c.region}</span>
+            {tx(`contacts.region.${c.region}`)}
+            {open != null && (
+              <span
+                className={`sc-regtab__dot${open ? ' is-open' : ''}`}
+                title={tx(open ? 'contacts.openNow' : 'contacts.closedNow')}
+                aria-label={tx(open ? 'contacts.openNow' : 'contacts.closedNow')}
+              />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 17 Dec 2026, Heeba: the pop-up's one main button, for the picked region: "Call India" dials its
+ *  number (tel:), "Email India" opens Gmail with its address (mailto: fallback). Disabled when the
+ *  region has no number / address yet. */
+export function RegionAction({ kind, contact }: { kind: 'call' | 'email'; contact?: Contact | null }) {
+  const tx = useT(NS);
+  const value = contact ? (kind === 'call' ? contact.phone : contact.email) : '';
+  const name = contact ? tx(`contacts.region.${contact.region}`) : '';
+  const label = tx(kind === 'call' ? 'contacts.callRegion' : 'contacts.emailRegion', { r: name });
+  if (!value)
+    return (
+      <button type="button" className="tr-btn tr-btn--lg sc-regcta" disabled title={tx('contacts.notSet')}>
+        <ScIcon name={kind === 'call' ? 'phone' : 'mail'} size={15} />
+        {label}
+      </button>
+    );
+  return kind === 'call' ? (
+    <a
+      className="tr-btn tr-btn--lg sc-regcta"
+      href={`tel:${value.replace(/[^+0-9]/g, '')}`}
+      title={`${tx('contacts.callTitle')}: ${value}`}
+    >
+      <ScIcon name="phone" size={15} />
+      {label}
+    </a>
+  ) : (
+    <a
+      className="tr-btn tr-btn--lg sc-regcta"
+      href={gmailComposeUrl(value)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`${tx('sc.emailTitle')}: ${value}`}
+      onClick={(e) => {
+        e.preventDefault();
+        composeEmail(value);
+      }}
+    >
+      <ScIcon name="mail" size={15} />
+      {label}
+    </a>
+  );
+}
+
+export function RegionCards({
+  kind,
+  contacts,
+  region,
+}: {
+  kind: 'call' | 'email';
+  contacts: Contact[];
+  /** Only this region (the pop-up's region picker); all regions when not given. */
+  region?: string | null;
+}) {
   const tx = useT(NS);
   if (!contacts.length)
     return (
@@ -116,13 +234,12 @@ export function RegionCards({ kind, contacts }: { kind: 'call' | 'email'; contac
         <p className="sc-reg__empty">{tx('contacts.none')}</p>
       </section>
     );
+  const shown = region ? contacts.filter((c) => c.region === region) : contacts;
   return (
     <>
-      {contacts.map((c) => {
+      {shown.map((c) => {
         const value = kind === 'call' ? c.phone : c.email;
         const open = openNow(c);
-        const lines = scheduleLines(c);
-        const off = offDays(c);
         const ex = [...(c.exceptions ?? [])].sort((a, b) => a.date.localeCompare(b.date));
         return (
           <section key={c.region} className="tr-sec sc-reg" aria-label={c.label}>
@@ -142,69 +259,75 @@ export function RegionCards({ kind, contacts }: { kind: 'call' | 'email'; contac
                 </span>
               )}
             </div>
+            {/* 17 Dec 2026, Heeba ("still very raw"): contact tile with its action, the week as 7 day tiles
+                (hours or Off, today ringed), holidays as chips, time zone with the local time now. */}
             <div className="sc-reg__main">
               <span className="sc-reg__ico">
-                <ScIcon name={kind === 'call' ? 'phone' : 'mail'} size={15} />
+                <ScIcon name={kind === 'call' ? 'phone' : 'mail'} size={16} />
               </span>
-              <span className="sc-reg__lbl">{tx(kind === 'call' ? 'contacts.phone' : 'contacts.email')}</span>
-              {value ? (
-                kind === 'call' ? (
-                  <a className="sc-reg__val" dir="ltr" href={`tel:${value.replace(/[^+0-9]/g, '')}`} title={tx('contacts.callTitle')}>
-                    {value}
-                  </a>
+              <span className="sc-reg__who">
+                <small>{tx(kind === 'call' ? 'contacts.phone' : 'contacts.email')}</small>
+                {value ? (
+                  <b className="sc-reg__val" dir="ltr">{value}</b>
                 ) : (
-                  <a
-                    className="sc-reg__val"
-                    dir="ltr"
-                    href={gmailComposeUrl(value)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={tx('sc.emailTitle')}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      composeEmail(value);
-                    }}
-                  >
-                    {value}
-                  </a>
-                )
-              ) : (
-                <span className="sc-reg__unset">{tx('contacts.notSet')}</span>
-              )}
+                  <span className="sc-reg__unset">{tx('contacts.notSet')}</span>
+                )}
+              </span>
+              {/* 17 Dec 2026, Heeba: the call / email action is the pop-up's footer button (RegionAction) */}
             </div>
-            <dl className="sc-reg__sched">
-              <dt>{tx('contacts.hours')}</dt>
-              <dd>
-                {lines.length
-                  ? lines.map((l) => (
-                      <span key={l.days} className="sc-reg__line">
-                        <b>{l.days}</b>
-                        <span dir="ltr">{l.hours}</span>
-                      </span>
-                    ))
-                  : tx('contacts.noHours')}
-              </dd>
-              <dt>{tx('contacts.weeklyOff')}</dt>
-              <dd>{off.length ? off.join(', ') : tx('contacts.noOff')}</dd>
-              <dt>{tx('contacts.exceptions')}</dt>
-              <dd>
-                {ex.length
-                  ? ex.map((e) => (
-                      <span key={e.date} className="sc-reg__line">
-                        <b>{exDate(e.date)}</b>
-                        <span>
-                          {e.closed || !e.open ? tx('contacts.closed') : <span dir="ltr">{`${e.open} – ${e.close}`}</span>}
+            <div className="sc-reg__week" role="list" aria-label={tx('contacts.hours')}>
+              {weekOrder(c.region).map((k) => {
+                const d = dayOf(c, k);
+                const on = isOpenDay(d);
+                const isToday = k === todayKey(c);
+                return (
+                  <span
+                    key={k}
+                    role="listitem"
+                    className={`sc-reg__day${on ? ' is-open' : ' is-off'}${isToday ? ' is-today' : ''}`}
+                    title={`${dayName(k, true)}: ${on ? `${d.open} – ${d.close}` : tx('contacts.off')}${isToday ? ` · ${tx('contacts.today')}` : ''}`}
+                  >
+                    <b>{dayName(k)}</b>
+                    {on ? (
+                      // 17 Dec 2026, Heeba: the hours on one line
+                      <small dir="ltr">{`${d.open}–${d.close}`}</small>
+                    ) : (
+                      <small>{tx('contacts.off')}</small>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+            <div className="sc-reg__rows">
+              <div className="sc-reg__row">
+                <span className="sc-reg__rico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+                </span>
+                <span className="sc-reg__rlbl">{tx('contacts.exceptions')}</span>
+                <span className="sc-reg__chips">
+                  {ex.length
+                    ? ex.map((e) => (
+                        <span key={e.date} className="sc-reg__chip">
+                          <b>{exDate(e.date)}</b>
                           {e.note ? ` · ${e.note}` : ''}
+                          {' · '}
+                          {e.closed || !e.open ? tx('contacts.closed') : <span dir="ltr">{`${e.open} – ${e.close}`}</span>}
                         </span>
-                      </span>
-                    ))
-                  : tx('contacts.noExceptions')}
-              </dd>
-              <dt>{tx('contacts.timeZone')}</dt>
-              <dd dir="ltr" className="sc-reg__tz">
-                {c.time_zone} {tzOffset(c.time_zone || 'UTC') && `(${tzOffset(c.time_zone || 'UTC')})`}
-              </dd>
-            </dl>
+                      ))
+                    : <span className="sc-reg__none">{tx('contacts.noExceptions')}</span>}
+                </span>
+              </div>
+              <div className="sc-reg__row">
+                <span className="sc-reg__rico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+                </span>
+                <span className="sc-reg__rlbl">{tx('contacts.timeZone')}</span>
+                <span className="sc-reg__tz" dir="ltr">
+                  {c.time_zone} · {tzOffset(c.time_zone || 'UTC')}
+                  {localNow(c) && <em>{tx('contacts.localNow', { t: localNow(c) })}</em>}
+                </span>
+              </div>
+            </div>
           </section>
         );
       })}

@@ -498,6 +498,8 @@ export function Info({
             <StatusMenu ticket={t} onResolve={onResolve} onVisit={onVisit} onStatus={onStatus} />
           </div>
         )}
+        {/* 17 Dec 2026, Heeba: the Description in its own white card after Assigned to, above
+            Created by / on */}
         {showDescription && <Description key={t.id} text={t.description} />}
         {/* No description (15 Dec 2026, Heeba: it is the first message of the conversation); created /
             last edited above the progress steps (Heeba, the same day). */}

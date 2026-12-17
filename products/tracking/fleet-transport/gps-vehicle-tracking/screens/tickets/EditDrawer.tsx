@@ -1,6 +1,7 @@
 // Edit ticket (14 Dec 2026, Heeba's request): the Edit button on Ticket Details opens this side panel with
 // the Create form's UI (same drawer, grid, labels and boxes). Since 16 Dec 2026 (Heeba: "one global save
-// at the end of the form as usual") every field is editable at once and the footer has Cancel and Save;
+// at the end of the form as usual") the footer has Cancel and Save; since 17 Dec (Heeba) every field is
+// locked with its own Edit (pencil) that unlocks it (several may be open; × puts the field back);
 // Save shows each changed field with its previous and new value, a comment and files (ActionDialog),
 // and writes all changes in one transaction after Confirm: one history entry per field ("Priority
 // changed from "High" to "Critical""), the comment and files on the first.
@@ -8,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@iotify/ui';
 import { Portal } from './dialogs';
 import { ActionConfirm } from './ActionDialog';
-import { RichTextArea } from './RichText';
+import { Formatted, RichTextArea } from './RichText';
 import { PRIORITIES, categoriesOf, sentence, shortId } from './format';
 import { NS } from './locales';
 import { Dropdown, RIcon } from './ref-ui';
@@ -43,6 +44,20 @@ export function EditDrawer({
   const raw = (f: EditableField) => String((f === 'asset_id' ? t.asset_id : t[f]) ?? '');
   const start = () => Object.fromEntries(FIELDS.map((f) => [f, raw(f)])) as Record<EditableField, string>;
   const [form, setForm] = useState(start);
+  const [open, setOpen] = useState<Set<EditableField>>(new Set());
+  const unlock = (f: EditableField) => setOpen((o) => new Set(o).add(f));
+  const relock = (f: EditableField) => {
+    setOpen((o) => {
+      const n = new Set(o);
+      n.delete(f);
+      return n;
+    });
+    setForm((x) => ({ ...x, [f]: raw(f) }));
+    if (bad === f) {
+      setBad(null);
+      setError(null);
+    }
+  };
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,28 +156,50 @@ export function EditDrawer({
               {FIELDS.map((f) => {
                 const value = form[f];
                 const wide = f === 'subject' || f === 'description';
+                const on = open.has(f);
                 return (
-                  <div key={f} className={`tr-field tr-ef2${wide ? ' is-wide' : ''}${bad === f ? ' is-bad' : ''}`}>
+                  <div
+                    key={f}
+                    className={`tr-field tr-ef2${wide ? ' is-wide' : ''}${on ? ' is-editing' : ''}${bad === f ? ' is-bad' : ''}`}
+                  >
                     <span className="tr-field__label">
                       {label(f)}
                       {required(f) && <em> *</em>}
+                      <button
+                        type="button"
+                        className={`tr-ef__edit${on ? ' is-on' : ''}`}
+                        disabled={busy}
+                        title={on ? tx('edit.undoField', { field: label(f) }) : tx('edit.editField', { field: label(f) })}
+                        aria-label={on ? tx('edit.undoField', { field: label(f) }) : tx('edit.editField', { field: label(f) })}
+                        onClick={() => (on ? relock(f) : unlock(f))}
+                      >
+                        <RIcon name={on ? 'x' : 'edit'} size={13} />
+                      </button>
                     </span>
                     {f === 'subject' && (
                       <input
                         maxLength={120}
+                        readOnly={!on}
+                        autoFocus={on}
                         value={value}
                         aria-label={label(f)}
                         onChange={(e) => set(f, e.target.value)}
                       />
                     )}
-                    {f === 'description' && (
-                      <RichTextArea maxLength={2000} value={value} label={label(f)} onChange={(v) => set(f, v)} />
-                    )}
+                    {f === 'description' &&
+                      (on ? (
+                        <RichTextArea maxLength={2000} autoFocus value={value} label={label(f)} onChange={(v) => set(f, v)} />
+                      ) : (
+                        <div className="tr-ef__rt ef-rt" dir="auto" aria-label={label(f)}>
+                          {value ? <Formatted text={value} /> : null}
+                        </div>
+                      ))}
                     {(f === 'asset_id' || f === 'priority' || f === 'category') && (
                       <Dropdown
                         value={value}
                         label={label(f)}
                         placeholder={tx('common.select')}
+                        disabled={!on}
                         options={
                           f === 'asset_id'
                             ? data.vehicles.some((v) => v.id === value) || !value

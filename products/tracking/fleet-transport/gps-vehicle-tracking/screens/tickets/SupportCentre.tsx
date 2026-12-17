@@ -13,11 +13,13 @@ import { Icon, stTheme } from '../smart-track/kit';
 import { NS, channel, helpTopics, tt } from './locales';
 import type { Ticket } from './useTicketData';
 import { LiveChat } from './LiveChat';
-import { RegionCards } from './RegionContacts';
+import { RegionAction, RegionCards, RegionTabs, defaultRegion } from './RegionContacts';
 import { SupportTabs, type SupportTab } from './SupportTabs';
 import { mailtoUrl } from '../shared/eitSupport';
 import type { SupportContactsRow } from '@iotify/data';
 import type { TicketRole } from '../../tickets';
+import { Pager } from '../manage/grid/DataGrid';
+import { PAGE_SIZES } from '../manage/grid/filters';
 import './support.css';
 
 const P: Record<string, string> = {
@@ -187,6 +189,15 @@ export function SupportCentre({
   // help search inside the topics drawer: every topic's questions and answers
   const s = q.trim().toLowerCase();
   const recent = allTickets;
+  // 17 Dec 2026, Heeba: the table is paged with the Alerts list's pager (Manage's `Pager`); a new
+  // filter, search or page size goes back to page 1.
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(PAGE_SIZES[1]!);
+  const listKey = recent.map((t) => t.id).join(',');
+  useEffect(() => setPage(0), [listKey, size]);
+  const pages = Math.max(1, Math.ceil(recent.length / size));
+  const at = Math.min(page, pages - 1);
+  const pageRows = recent.slice(at * size, at * size + size);
   // every ticket the user can see (11 Dec 2026, Heeba: list them all to fill the card; it scrolls inside;
   // was the user's latest 3)
 
@@ -200,6 +211,11 @@ export function SupportCentre({
       ? { title: tx('sc.allTopics'), desc: tx('sc.allTopicsDesc'), icon: 'book' }
       : baseTopics[0];
   const ch = dlg ? CHANNELS[dlg] : null;
+  // 17 Dec 2026, Heeba: the Call / Email pop-up shows one region (picked at its top, starting on the
+  // first one open now) and one main button for it in the footer.
+  const [regPick, setRegPick] = useState<string | null>(null);
+  const region = contacts.some((c) => c.region === regPick) ? regPick : defaultRegion(contacts);
+  const regContact = contacts.find((c) => c.region === region) ?? null;
 
   const ticketsCard = (
     <section aria-labelledby="sc-tk-h" className="sc-card sc-side">
@@ -242,7 +258,7 @@ export function SupportCentre({
                 </td>
               </tr>
             ) : recent.length ? (
-              recent.map((t) => {
+              pageRows.map((t) => {
                 const isNew = unread.has(t.id);
                 return (
                   <tr
@@ -316,6 +332,17 @@ export function SupportCentre({
           </tbody>
         </table>
       </div>
+      )}
+      {!panel && !loading && !error && recent.length > 0 && (
+        <Pager
+          page={at}
+          pages={pages}
+          total={recent.length}
+          entries={recent.length}
+          size={size}
+          onPage={setPage}
+          onSize={setSize}
+        />
       )}
     </section>
   );
@@ -509,7 +536,7 @@ export function SupportCentre({
               <span className="tr-drawer__icon">
                 <ScIcon name={ch.icon} />
               </span>
-              <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="sc-swapin" key={dlg} style={{ minWidth: 0, flex: 1 }}>
                 <div className="tr-drawer__title">{ch.title}</div>
                 <div className="tr-drawer__sub">{ch.sub}</div>
               </div>
@@ -524,10 +551,13 @@ export function SupportCentre({
                 <ScIcon name="x" size={14} stroke={2.2} />
               </button>
             </div>
-            <div className="tr-drawer__body">
+            <div className="tr-drawer__body sc-swapin" key={dlg}>
               {/* 16 Dec 2026 (the brief): India and Saudi Arabia, each with its number (tel:) or email (Gmail),
                   operating schedule, weekly off days, exceptions and time zone (gps.support_contacts). */}
-              <RegionCards kind={dlg === 'email' ? 'email' : 'call'} contacts={contacts} />
+              {/* 17 Dec 2026, Heeba: the region switch, the region's details and the note in ONE section */}
+              <section className="tr-sec sc-reggroup">
+              <RegionTabs contacts={contacts} value={region} onPick={setRegPick} />
+              <RegionCards kind={dlg === 'email' ? 'email' : 'call'} contacts={contacts} region={region} />
               <div className="sc-dlg__note sc-reg__note">
                 <span>
                   <ScIcon name="info" size={15} />
@@ -537,8 +567,8 @@ export function SupportCentre({
                     <>
                       {tx('contacts.emailNote')}{' '}
                       {emailResponse && <>{tx('contacts.reply', { v: emailResponse })}{' '}</>}
-                      {contacts.find((c) => c.email) && (
-                        <a className="sc-dlg__alt" href={mailtoUrl(contacts.find((c) => c.email)!.email!)}>
+                      {regContact?.email && (
+                        <a className="sc-dlg__alt" href={mailtoUrl(regContact.email)}>
                           {tx('sc.emailApp')}
                         </a>
                       )}
@@ -548,13 +578,15 @@ export function SupportCentre({
                   )}
                 </span>
               </div>
+              </section>
             </div>
-            <div className="tr-drawer__foot">
+            <div className="tr-drawer__foot sc-regfoot">
               {canCreate && (
                 <button type="button" className="tr-btn tr-btn--ghost tr-btn--lg" onClick={create}>
                   {tx('sc.createTicketInstead')}
                 </button>
               )}
+              <RegionAction kind={dlg === 'email' ? 'email' : 'call'} contact={regContact} />
             </div>
           </div>
         </Portal>

@@ -580,3 +580,6 @@
   display: inline-flex;
   align-items: center;
 }
+/* 17 Dec 2026, Heeba: in the header the report's period ("Showing: …") comes first and the global
+   search after it, on the right (before the language switch). Only the order changes. */
+.ui-ph__tools .gp-rpt-head--range { order: -1; margin-inline-end: 4px; }
