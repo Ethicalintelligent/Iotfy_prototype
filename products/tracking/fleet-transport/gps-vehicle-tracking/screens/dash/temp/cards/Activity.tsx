@@ -1,7 +1,7 @@
 // Temperature tab › Temperature Activity Overview (design: "Temp Activity Card.dc.html", 428px).
 // One timeline row per vehicle with a sensor: the cargo temperature state through the chosen day,
 // one segment per run of the same state (5-minute demo readings, shared/temp.ts).
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fmtNum } from '@iotify/ui';
 import type { TempData } from '../data';
 import { useLang } from '../kit';
@@ -29,7 +29,8 @@ const SPANS = [7, 15, 30] as const;
 type SpanDays = (typeof SPANS)[number];
 /** "Last 7 days" / "Last 30 days" are the tab's own period words (right Arabic plural); 15 has its own text. */
 const spanText = (n: SpanDays) => (n === 7 ? tt('common.period.last7') : n === 30 ? tt('common.period.last30') : tt('activity.lastDays', { n }));
-const WIN = 5;
+/** Fewest day tabs shown; more are shown when the row has room (17 Dec 2026). */
+const MIN_WIN = 3;
 const DAY_MS = 86_400_000;
 
 const stName = (k: K) => tt('activity.st.' + k);
@@ -135,6 +136,10 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
   // 16 Dec 2026 (the developer's request): Grid View's one-vehicle card picks its date range (rows = days)
   const [span, setSpan] = useState<SpanDays>(7);
   const vehRef = useRef<HTMLDivElement>(null);
+  // 17 Dec 2026 (the developer's request): as many day tabs as fit between the arrows, each at its own width
+  const tabsRoom = useRef<HTMLDivElement>(null);
+  const tabsMeasure = useRef<HTMLDivElement>(null);
+  const [WIN, setFit] = useState(5);
   const dateRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -186,6 +191,34 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
   };
   const maxWin = N_DATES - WIN;
   const dates = Array.from({ length: N_DATES }, (_, i) => dayLabel(i));
+  // Count the tabs that fit from the current first one (hidden copy of every tab gives their widths).
+  const datesKey = dates.join('|');
+  useLayoutEffect(() => {
+    const room = tabsRoom.current;
+    const meas = tabsMeasure.current;
+    if (!room || !meas) return;
+    const fit = () => {
+      const avail = room.clientWidth - 4 - 34; // group padding, then the › arrow (26) and its gap (8)
+      const ws = Array.from(meas.children, (c) => (c as HTMLElement).offsetWidth);
+      let n = 0;
+      let used = 0;
+      // widest stretch of tabs so the count does not change while paging
+      const tab = Math.max(...ws.slice(2), 0);
+      for (let i = 0; i < ws.length; i++) {
+        const w = (i < 2 ? ws[i] ?? 0 : tab) + (n ? 2 : 0);
+        if (used + w > avail) break;
+        used += w;
+        n++;
+      }
+      const f = Math.max(MIN_WIN, Math.min(N_DATES, n));
+      setFit(f);
+      setWin((w) => Math.min(w, N_DATES - f));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(room);
+    return () => ro.disconnect();
+  }, [datesKey]);
   const list = veh === 'all' ? vehicles : vehicles.filter((v) => v.id === veh);
   // Grid View's Temperature Details (one vehicle): one row per day of the picked range (Last 7 / 15 / 30 days)
   // instead of one per vehicle.
@@ -365,8 +398,16 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
               <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
-          {/* 16 Dec 2026 (the developer's request): the day tabs fill the row between the arrows. */}
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', borderRadius: 8, boxShadow: 'inset 0 0 0 1px #E3E6EA', background: '#fff', padding: 2, gap: 2 }}>
+          {/* 17 Dec 2026 (the developer's request): tabs keep their own width; as many as fit are shown. */}
+          <div ref={tabsRoom} style={{ flex: 1, minWidth: 0, position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div ref={tabsMeasure} aria-hidden="true" style={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none', display: 'flex', gap: 2 }}>
+            {dates.map((d, i) => (
+              <span key={i} style={{ minWidth: 58, padding: '0 10px', boxSizing: 'border-box', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {d}
+              </span>
+            ))}
+          </div>
+          <div style={{ display: 'flex', borderRadius: 8, boxShadow: 'inset 0 0 0 1px #E3E6EA', background: '#fff', padding: 2, gap: 2 }}>
             {dates.slice(win, win + WIN).map((d, j) => {
               const i = win + j;
               const st = i === date ? on : off;
@@ -375,7 +416,7 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
                   type="button"
                   key={i}
                   onClick={() => pickDate(i)}
-                  style={{ flex: '1 1 0', height: 28, minWidth: 58, padding: '0 10px', border: 'none', borderRadius: 6, background: st.bg, boxShadow: st.ring, color: st.color, fontFamily: 'inherit', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s' }}
+                  style={{ height: 28, minWidth: 58, padding: '0 10px', border: 'none', borderRadius: 6, background: st.bg, boxShadow: st.ring, color: st.color, fontFamily: 'inherit', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s' }}
                 >
                   {d}
                 </button>
@@ -387,6 +428,7 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
               <path d="m9 18 6-6-6-6" />
             </svg>
           </button>
+          </div>
         </div>
         )}
 
@@ -414,7 +456,7 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
         </div>
 
         <div className="tac-rows" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          {rows.map((v) => {
+          {rows.map((v, row) => {
             const segs = v.segs;
             const hv = hover && hover.v === v.key ? segs[hover.i] : undefined;
             return (
@@ -426,7 +468,7 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
                     <span style={{ fontSize: 9, fontWeight: 400, color: '#748093', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.sub}</span>
                   </div>
                 </div>
-                <div style={{ flex: 1, minWidth: 0, position: 'relative', height: '100%', direction: 'ltr' }}>
+                <div data-no-dark-tip="" style={{ flex: 1, minWidth: 0, position: 'relative', height: '100%', direction: 'ltr' }}>
                   {marks.map((m) => (
                     <span key={m.label} style={{ position: 'absolute', top: 0, bottom: 0, left: m.left, width: 1, background: '#F2F4F6' }} />
                   ))}
@@ -438,7 +480,6 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
                           key={i}
                           onMouseEnter={() => setHover({ v: v.key, i })}
                           onMouseLeave={() => setHover(null)}
-                          title={`${stName(g.k)} · ${dur(g.d)}`}
                           style={{
                             position: 'absolute',
                             top: 0,
@@ -459,7 +500,8 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
                     <div
                       style={{
                         position: 'absolute',
-                        bottom: 'calc(50% + 8px)',
+                        // 17 Dec 2026: the first row opens its card below the bar (above, the list cut it off)
+                        ...(row === 0 ? { top: 'calc(50% + 8px)' } : { bottom: 'calc(50% + 8px)' }),
                         left: `${Math.min(85, Math.max(15, ((hv.start + hv.d / 2) / 1440) * 100))}%`,
                         transform: 'translateX(-50%)',
                         zIndex: 4,

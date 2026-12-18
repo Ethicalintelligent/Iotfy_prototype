@@ -237,6 +237,7 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
   // 15 Dec 2026 (Azeem): the tiles show only their total (no "GPS distance" or "SAR … per vehicle" line);
   // which vehicles the totals cover is said once, in the note row ("All 10 vehicles").
   const days1 = rows[0]?.days ?? 0;
+  // 18 Dec 2026 (the developer's request): all four tiles in one colour (the first tile's grey look).
   const kpis = [
     // 17 Dec 2026 (the developer's request: "12 vehicles, why All 10 vehicles?"): a tile like the others
     // saying how many of the vehicles with a sensor ran their reefer in the period ("10 of 12").
@@ -246,26 +247,26 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
     {
       label: T('kpiOn'),
       value: hrs(totH),
-      fg: '#7C4DFF',
-      bg: '#F7F3FF',
-      ring: '#E4DAFB',
+      fg: '#0B1B2B',
+      bg: '#F7F8FA',
+      ring: '#E9ECEF',
       title: T('kpiOnTip'),
     },
     {
       label: T('kpiKm'),
       value: kms(totKm),
-      fg: '#05703A',
-      bg: '#EEF8F3',
-      ring: '#CFEBDD',
+      fg: '#0B1B2B',
+      bg: '#F7F8FA',
+      ring: '#E9ECEF',
       title: T('kpiKmTip'),
     },
     // 14 Dec 2026 (the developer's request): no Cooling fuel tile (the litres stay in the cost tooltip).
     {
       label: T('kpiCost'),
       value: sar(totCost),
-      fg: '#B4232A',
-      bg: '#FFF5F5',
-      ring: '#F8D7D8',
+      fg: '#0B1B2B',
+      bg: '#F7F8FA',
+      ring: '#E9ECEF',
       title: T('kpiCostTip'),
     },
   ];

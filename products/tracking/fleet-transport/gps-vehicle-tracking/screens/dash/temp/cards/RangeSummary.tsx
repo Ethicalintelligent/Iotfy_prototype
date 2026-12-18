@@ -1,6 +1,6 @@
 // Temperature tab › Time in Range Summary. Rebuilt 15 Dec 2026 from the management's drawing (the old
 // card's Avg / Lowest / Highest tiles and its bars did not relate to each other): a column bar chart, one
-// column per fixed time-in-range band (95–100, 90–95, 80–90, 50–80, < 50 % of the period in range, plus
+// column per fixed time-in-range band (since 18 Dec 2026 ten 10-point bands 100–90 … 10–0 % of the period in range, plus
 // "No readings"), its height = the share of the vehicles with a sensor, labelled with the % and the vehicle
 // count. The worst band below 90 % that has vehicles is marked. A click on a column lists its vehicles. Demo data.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,16 +16,15 @@ register('rangeSummary', rangeSummary);
 const THERMO = '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>';
 const WARN = '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>';
 
-/** Fixed bands, best first (top of the bar). `lo` inclusive; 95–100 includes 100. */
-const BANDS = [
-  { key: 'b95', lo: 95, hi: 101, label: '95–100', color: '#0E7F5E' },
-  { key: 'b90', lo: 90, hi: 95, label: '90–95', color: '#5FC28D' },
-  { key: 'b80', lo: 80, hi: 90, label: '80–90', color: '#F5A70A' },
-  { key: 'b50', lo: 50, hi: 80, label: '50–80', color: '#F97316' },
-  { key: 'b0', lo: -1, hi: 50, label: '< 50', color: '#E5191C' },
-] as const;
+/** Fixed 10-point bands, best first (18 Dec 2026, the developer's request: "100–90, 90–80, 80–70 …").
+ *  `lo` inclusive; 100–90 includes 100. Green for the good bands to red for the worst. */
+const BAND_COLORS = ['#0E7F5E', '#3BAA6E', '#7CC36B', '#C4C536', '#F5C20A', '#F5A70A', '#F98B16', '#F26B1D', '#E8431E', '#E5191C'];
+const BANDS = BAND_COLORS.map((color, i) => {
+  const hi = 100 - i * 10;
+  return { key: 'b' + (hi - 10), lo: hi - 10, hi: i === 0 ? 101 : hi, label: hi + '–' + (hi - 10), color };
+});
 const NONE = { key: 'none', label: '', color: '#C4CBD4' } as const;
-type BandKey = (typeof BANDS)[number]['key'] | 'none';
+type BandKey = string;
 
 type Period = 'today' | 'yesterday' | 'last7' | 'last30';
 const PERIODS: Period[] = ['today', 'yesterday', 'last7', 'last30'];
@@ -37,6 +36,12 @@ const DAYS: Record<Period, number[]> = {
 };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const bandOf = (p: number | null): BandKey => (p == null ? 'none' : (BANDS.find((b) => p >= b.lo && p < b.hi)?.key ?? 'b0'));
+/** Bands under 80 % (the "Below 80%" tile and the "Needs attention" mark). */
+const isLow = (k: BandKey) => k !== 'none' && Number(k.slice(1)) < 80;
+/** No readings stands apart from the bands: a dashed line and room before it. */
+const SEP = { marginInlineStart: 6, borderInlineStart: '1px dashed #C4CBD4', paddingInlineStart: 10 } as const;
+/** 10 bands and No readings in one grid, shared by the bars and their labels so they line up. */
+const COLS = { display: 'grid', gridTemplateColumns: 'repeat(10, minmax(0,1fr)) minmax(0,1.8fr)', columnGap: 4, padding: '0 4px' } as const;
 const isoNum = (s: string) => String.fromCharCode(0x2066) + s + String.fromCharCode(0x2069);
 
 interface Veh {
@@ -99,10 +104,11 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
     const big = rows.reduce((a, r) => (r.n > a.n ? r : a), rows[0]!);
     big.share += diff;
   }
-  const worst = [...rows].reverse().find((r) => r.key !== 'none' && r.n > 0 && (r.key === 'b0' || r.key === 'b50' || r.key === 'b80'));
+  const worst = [...rows].reverse().find((r) => r.n > 0 && isLow(r.key));
   const bandName = (k: BandKey) => (k === 'none' ? tt('rangeSummary.noReadings') : tt('rangeSummary.band', { b: isoNum((rows.find((r) => r.key === k)?.label ?? '') + '%') }));
   const vehTxt = (n: number) => tt(n === 1 ? 'rangeSummary.vehOne' : 'rangeSummary.vehMany', { n });
-  const shown = rows.filter((r) => r.key !== 'none' || r.n > 0);
+  // every band and No readings always show (No readings as its own column after a divider)
+  const shown = rows;
   const picked = pick ? rows.find((r) => r.key === pick) : null;
   const pLabel = (p: Period) => tt('common.period.' + p);
   // y-axis follows the tallest bar: the smallest nice top (4 equal steps) that holds it
@@ -115,7 +121,7 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
   const mean = withR.length ? r1(withR.reduce((a, v) => a + (v.pct as number), 0) / withR.length) : null;
   const lowest = withR.reduce<Veh | null>((a, v) => (a == null || (v.pct as number) < (a.pct as number) ? v : a), null);
   const colorOf = (p: number | null) => (p == null ? '#94A0AF' : BANDS.find((b) => b.key === bandOf(p))!.color);
-  const below = rows.filter((r) => r.key === 'b50' || r.key === 'b0').reduce((a, r) => a + r.n, 0);
+  const below = rows.filter((r) => isLow(r.key)).reduce((a, r) => a + r.n, 0);
   const noneN = rows.find((r) => r.key === 'none')?.n ?? 0;
   const kpis: { key: string; label: string; value: string; note?: string; fg: string; tip: string }[] = [
     { key: 'veh', label: tt('rangeSummary.kpi.vehicles'), value: String(total), fg: '#0B1B2B', tip: tt('rangeSummary.tip.vehicles') },
@@ -303,7 +309,7 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
                       {ticks.map((t) => (
                         <span key={t} style={{ position: 'absolute', left: 0, right: 0, top: `${100 - hPct(t)}%`, borderTop: t === 0 ? '1px solid #D5DAE0' : '1px dashed #E9ECEF' }} />
                       ))}
-                      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', gap: 10, padding: '0 8px' }}>
+                      <div style={{ position: 'absolute', inset: 0, ...COLS, alignItems: 'end' }}>
                         {shown.map((r) => {
                           const on = hover === r.key;
                           return (
@@ -315,14 +321,14 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
                               onClick={() => setPick(r.key)}
                               onMouseEnter={() => setHover(r.key)}
                               onMouseLeave={() => setHover(null)}
-                              style={{ flex: '1 1 0', maxWidth: 58, height: '100%', position: 'relative', border: 'none', background: 'none', padding: 0, cursor: r.n ? 'pointer' : 'default', fontFamily: 'inherit' }}
+                              style={{ minWidth: 0, ...(r.key === 'none' ? SEP : {}), height: '100%', position: 'relative', border: 'none', background: 'none', padding: 0, cursor: r.n ? 'pointer' : 'default', fontFamily: 'inherit' }}
                             >
                               <span
                                 style={{
                                   position: 'absolute',
                                   bottom: 0,
-                                  left: 0,
-                                  right: 0,
+                                  insetInlineStart: r.key === 'none' ? SEP.paddingInlineStart + 4 : 4,
+                                  insetInlineEnd: 4,
                                   height: `${hPct(r.share)}%`,
                                   minHeight: r.n ? 4 : 0,
                                   borderRadius: '7px 7px 2px 2px',
@@ -333,7 +339,7 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
                               />
                               <span style={{ position: 'absolute', left: -14, right: -14, bottom: `calc(${hPct(r.share)}% + 4px)`, display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.2 }}>
                                 <b dir="ltr" style={{ fontSize: 13, fontWeight: 800, color: r.n ? r.color : '#94A0AF' }}>{r.share}%</b>
-                                <span style={{ fontSize: 9.5, color: '#748093', whiteSpace: 'nowrap' }}>{vehTxt(r.n)}</span>
+                                {r.n > 0 && <span style={{ fontSize: 9.5, color: '#748093', whiteSpace: 'nowrap' }}>{vehTxt(r.n)}</span>}
                               </span>
                             </button>
                           );
@@ -342,21 +348,16 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
                     </div>
                   </div>
                   <div />
-                  <div style={{ display: 'flex', justifyContent: 'space-around', gap: 10, padding: '0 8px' }}>
+                  <div style={{ ...COLS, alignItems: 'start' }}>
                     {shown.map((r) => {
                       const bad = worst?.key === r.key;
                       return (
-                        <span key={r.key} title={bad ? tt('rangeSummary.attention') : undefined} style={{ flex: '1 1 0', maxWidth: 58, paddingTop: 6, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, textAlign: 'center' }}>
+                        <span key={r.key} title={bad ? tt('rangeSummary.attention') : undefined} style={{ minWidth: 0, ...(r.key === 'none' ? SEP : {}), paddingTop: 6, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, textAlign: 'center' }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10.5, fontWeight: 700, whiteSpace: 'nowrap', color: bad ? r.color : '#0B1B2B' }}>
-                            <span style={{ width: 8, height: 8, borderRadius: 2, background: r.color, flexShrink: 0 }} />
-                            {r.key === 'none' ? tt('rangeSummary.noReadings') : isoNum(r.label + '%')}
+                            {/* 18 Dec 2026: the worst band below 80 % shows a warning sign instead of its dot ("Needs attention" on hover) */}
+                            {bad ? <span style={{ display: 'inline-flex', color: r.color, flexShrink: 0 }}><Ic d={WARN} s={11} /></span> : <span style={{ width: 8, height: 8, borderRadius: 2, background: r.color, flexShrink: 0 }} />}
+                            {r.key === 'none' ? tt('rangeSummary.noReadings') : isoNum(r.label)}
                           </span>
-                          {bad && (
-                            <span style={{ color: r.color, display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 9, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                              <Ic d={WARN} s={10} />
-                              {tt('rangeSummary.attention')}
-                            </span>
-                          )}
                         </span>
                       );
                     })}

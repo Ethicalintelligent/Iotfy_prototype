@@ -21,7 +21,12 @@ interface Row {
   plate: string;
   model: string;
   img: string;
+  /** performance score 0–100: 70% time in range + 30% closeness to the set point */
+  score: number;
+  /** mean % of time in the allowed range */
   pct: number;
+  /** mean closeness to the set point, % */
+  near: number;
   exc: number;
   /** hours with readings in the period */
   hrs: number;
@@ -33,6 +38,8 @@ function rows(data: TempData, period: Period): Row[] {
   const out: Row[] = [];
   for (const v of T.inputs) {
     const pcts: number[] = [];
+    let nearSum = 0;
+    let nearN = 0;
     let exc = 0;
     let readings = 0;
     let prof: Profile | null = null;
@@ -41,25 +48,39 @@ function rows(data: TempData, period: Period): Row[] {
       if (!rec.hasSensor) continue;
       prof = rec.profile;
       if (rec.stats.inRangePct != null) pcts.push(rec.stats.inRangePct);
+      // closeness to the set point: 100 at the set point, 0 at the range limit (or beyond)
+      const p = rec.profile;
+      const half = Math.max(p.set - p.min, p.max - p.set);
+      if (half > 0)
+        for (const t of rec.series) {
+          if (t == null) continue;
+          nearSum += Math.max(0, 1 - Math.abs(t - p.set) / half);
+          nearN++;
+        }
       readings += rec.stats.readings || 0;
       exc += rec.exc.filter((x) => x.type === 'high' || x.type === 'low').length;
     }
     if (!prof || !pcts.length) continue;
     const f = data.byId.get(v.id);
+    const pct = pcts.reduce((a, b) => a + b, 0) / pcts.length;
+    const near = nearN ? (nearSum / nearN) * 100 : 0;
     out.push({
       id: v.id,
       plate: v.plate,
       model: f?.name || '',
       img: f?.image || (v.heavy ? truckPicture : vanPicture),
-      pct: Math.round((pcts.reduce((a, b) => a + b, 0) / pcts.length) * 10) / 10,
+      score: Math.round((pct * 0.7 + near * 0.3) * 10) / 10,
+      pct: Math.round(pct * 10) / 10,
+      near: Math.round(near),
       exc,
       hrs: Math.round((readings * SLOT) / 60),
       profile: prof,
     });
   }
-  // 17 Dec 2026: ties (e.g. three vehicles at 100%) are ordered by fewer times out of range, then more
-  // hours monitored (more proof), then plate, so the order never depends on the list order.
-  return out.sort((a, b) => b.pct - a.pct || a.exc - b.exc || b.hrs - a.hrs || a.plate.localeCompare(b.plate)).slice(0, 10);
+  // 17 Dec 2026 (the developer's request: not three vehicles on the same 100%): ranked by a performance
+  // score = 70% time in range + 30% closeness to the set point, so vehicles that all stayed in range are
+  // told apart by how steadily they held the set point. Ties: fewer alerts, more hours, then plate.
+  return out.sort((a, b) => b.score - a.score || a.exc - b.exc || b.hrs - a.hrs || a.plate.localeCompare(b.plate)).slice(0, 10);
 }
 
 const THERMO = (
@@ -85,7 +106,9 @@ export function TopPerformance({ data }: { data: TempData }) {
       profile: tt('common.profile.' + v.profile.name, { defaultValue: v.profile.name }),
       min: fmtT(v.profile.min),
       max: fmtT(v.profile.max),
+      score: v.score,
       pct: v.pct,
+      near: v.near,
       n: v.exc,
       h: v.hrs,
     }),
@@ -93,8 +116,8 @@ export function TopPerformance({ data }: { data: TempData }) {
     label: [K('label1'), K('label2')],
     value: (
       <>
-        <span style={{ fontSize: 19, fontWeight: 700 }}>{v.pct}</span>
-        <span style={{ fontSize: 10, fontWeight: 600, marginLeft: 2 }}>%</span>
+        <span style={{ fontSize: 19, fontWeight: 700 }}>{v.score}</span>
+        <span style={{ fontSize: 10, fontWeight: 600, marginLeft: 2 }}>/100</span>
       </>
     ),
     media: <img src={v.img} alt={v.model} style={{ width: 72, height: 54, objectFit: 'contain', display: 'block' }} />,

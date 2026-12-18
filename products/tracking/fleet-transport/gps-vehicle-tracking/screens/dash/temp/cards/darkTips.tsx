@@ -48,6 +48,8 @@ export function DarkTips({ root }: { root: RefObject<HTMLElement> }) {
       const t = e.target as Element | null;
       const el = t?.closest?.('[title],[data-tip]') as HTMLElement | null;
       if (!el || !box.contains(el)) return;
+      // a card that draws its own hover (e.g. the Activity Overview bars, 17 Dec 2026) opts out
+      if (el.closest('[data-no-dark-tip]')) return;
       const title = el.getAttribute('title');
       if (title != null) {
         el.setAttribute('data-tip', title);

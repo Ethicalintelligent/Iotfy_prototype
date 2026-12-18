@@ -79,7 +79,7 @@ export const rtRow = {
     exc: {
       title: 'Temperature Excursions',
       sub: 'Hours outside the allowed temperature',
-      hoursAtRisk: 'Hours at risk',
+      hoursAtRisk: 'Hours',
       none: 'No time out of range in this period',
       high: 'High range',
       low: 'Low range',
@@ -122,10 +122,10 @@ export const rtRow = {
       // 17 Dec 2026 (the developer's request): a formal message only; no guess at the cause (doors, seals).
       line: {
         temp: 'Vehicle {{plate}} at {{v}} (Allowed: {{lim}}). Check cooling/ambient drift.',
-        hum: 'Vehicle {{plate}} at {{v}}% RH (Allowed: {{lim}}%). Please check the cargo humidity.',
-        cool: 'Vehicle {{plate}}: the reefer was switched off. Please check the reefer.',
-        dew: 'Vehicle {{plate}}: the cargo is within {{g}} of its dew point. Please check the cargo humidity.',
-        off: 'Vehicle {{plate}}: no reading since {{t}}. Please check the temperature sensor.',
+        hum: 'Vehicle {{plate}} at {{v}}% RH (Allowed: {{lim}}%). Check the cargo humidity.',
+        cool: 'Vehicle {{plate}}: the reefer was switched off. Check the reefer.',
+        dew: 'Vehicle {{plate}}: the cargo is within {{g}} of its dew point. Check the cargo humidity.',
+        off: 'Vehicle {{plate}}: no reading since {{t}}. Check the temperature sensor.',
       },
     },
   },
@@ -206,7 +206,7 @@ export const rtRow = {
     exc: {
       title: 'تجاوزات الحرارة',
       sub: 'ساعات خارج الحرارة المسموحة',
-      hoursAtRisk: 'ساعات الخطر',
+      hoursAtRisk: 'ساعات',
       none: 'لا يوجد وقت خارج النطاق في هذه الفترة',
       high: 'نطاق مرتفع',
       low: 'نطاق منخفض',
@@ -247,10 +247,10 @@ export const rtRow = {
       head: '{{name}} ({{v}})',
       line: {
         temp: 'المركبة {{plate}} عند {{v}} (المسموح: {{lim}}). تحقّق من التبريد/تأثير حرارة المحيط.',
-        hum: 'المركبة {{plate}} عند {{v}}% رطوبة (المسموح: {{lim}}%). يرجى التحقق من رطوبة الحمولة.',
-        cool: 'المركبة {{plate}}: تم إيقاف المبرّد. يرجى التحقق من المبرّد.',
-        dew: 'المركبة {{plate}}: الحمولة على بُعد {{g}} من نقطة الندى. يرجى التحقق من رطوبة الحمولة.',
-        off: 'المركبة {{plate}}: لا توجد قراءة منذ {{t}}. يرجى التحقق من حساس الحرارة.',
+        hum: 'المركبة {{plate}} عند {{v}}% رطوبة (المسموح: {{lim}}%). تحقّق من رطوبة الحمولة.',
+        cool: 'المركبة {{plate}}: تم إيقاف المبرّد. تحقّق من المبرّد.',
+        dew: 'المركبة {{plate}}: الحمولة على بُعد {{g}} من نقطة الندى. تحقّق من رطوبة الحمولة.',
+        off: 'المركبة {{plate}}: لا توجد قراءة منذ {{t}}. تحقّق من حساس الحرارة.',
       },
     },
   },

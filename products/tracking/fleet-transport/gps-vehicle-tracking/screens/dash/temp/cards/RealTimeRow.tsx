@@ -32,6 +32,7 @@ import {
 import { locTime } from '../../fuel/locales';
 import '../../fuel.css';
 import './RealTimeRow.css';
+import { alertView } from './alertText';
 
 register('rtRow', rtRow);
 
@@ -561,10 +562,8 @@ export function TempExcursions({ data }: { data: TempData }) {
         </span>
         <span className="lzn">
           {T('exc.caution')}
-          <em>
-            {T('exc.cautionSub', { m: CAUTION_MARGIN })}
-            {!data.single && <> · {vsTxt(f.vs.caution.size)}</>}
-          </em>
+          {/* 18 Dec 2026 (the developer's request): only the vehicle count, like the rows above (the rule stays in the hover) */}
+          {!data.single && <em>{vsTxt(f.vs.caution.size)}</em>}
         </span>
         <span className="lzv">
           <span>
@@ -591,42 +590,10 @@ const AL_GRAD: Record<TempAlertType, string> = {
 };
 const ampmSec = (t: string) => locTime(ampm12(t));
 
-// 16 Dec 2026 (the developer's request): the reading is in the header ("Low temperature (−2.8°C)") and the
-// line under it is one short sentence against the vehicle's own limit ("Vehicle KSA 4077 at −2.8°C
-// (Allowed: 0.0°C). Check cooling/ambient drift."). The hover no longer adds how long / where.
-const isoT = (x: string) => String.fromCharCode(0x2066) + x + String.fromCharCode(0x2069);
-function alertView(a: TempAlert, data: TempData): { head: string; line: string } {
-  const ev = a.ev;
+/** The vehicle's own limits for an alert's wording (alertText.ts). */
+function alertOf(a: TempAlert, data: TempData) {
   const rec = data.temp.get(a.id, 0);
-  const prof = rec.hasSensor ? rec.profile : a.profile;
-  const hum = rec.hasSensor ? rec.humRange : { min: a.profile.hMin, max: a.profile.hMax };
-  const pk = ev.peak;
-  const name = tt('common.alert.' + a.type);
-  const plate = isoT(a.plate);
-  const head = (v: string | null) => (v == null ? name : T('alerts.head', { name, v: isoT(v) }));
-  switch (a.type) {
-    case 'High Temperature':
-    case 'Low Temperature': {
-      const lim = fmtT(a.type === 'High Temperature' ? prof.max : prof.min);
-      if (pk == null) return { head: name, line: plate + ' · ' + T(a.type === 'High Temperature' ? 'alerts.text.highT0' : 'alerts.text.lowT0', { lim }) };
-      return { head: head(fmtT(pk)), line: T('alerts.line.temp', { plate, v: isoT(fmtT(pk)), lim: isoT(lim) }) };
-    }
-    case 'High Humidity':
-    case 'Low Humidity': {
-      const lim = a.type === 'High Humidity' ? hum.max : hum.min;
-      if (pk == null) return { head: name, line: plate + ' · ' + T(a.type === 'High Humidity' ? 'alerts.text.highH0' : 'alerts.text.lowH0', { lim }) };
-      const v = Math.round(pk);
-      return { head: head(v + '%'), line: T('alerts.line.hum', { plate, v: isoT(String(v)), lim: isoT(String(lim)) }) };
-    }
-    case 'Cooling Off':
-      return { head: name, line: T('alerts.line.cool', { plate }) };
-    case 'Condensation Risk': {
-      const g = pk != null ? fmtT(pk) : '—';
-      return { head: head(pk != null ? g : null), line: T('alerts.line.dew', { plate, g: isoT(g) }) };
-    }
-    default:
-      return { head: name, line: T('alerts.line.off', { plate, t: isoT(ampmSec(a.time)) }) };
-  }
+  return alertView(a, rec.hasSensor ? rec.profile : a.profile, rec.hasSensor ? rec.humRange : { min: a.profile.hMin, max: a.profile.hMax });
 }
 
 export function TempAlerts({ data }: { data: TempData }) {
@@ -650,7 +617,7 @@ export function TempAlerts({ data }: { data: TempData }) {
         <div className="fals">
           {list.length ? (
             list.map((a, i) => {
-              const { head, line } = alertView(a, data);
+              const { head, line } = alertOf(a, data);
               return (
                 <div className="fali" key={a.id + a.type + a.i + ':' + i}>
                   <span className="ft" style={{ background: GRAD[AL_GRAD[a.type]] }}>

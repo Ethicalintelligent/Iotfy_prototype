@@ -12,7 +12,6 @@ import {
   STATES,
   dewPoint,
   fmtT,
-  type TempAlert,
   type TempRecord,
 } from '../../shared/temp';
 import { tt } from '../../dash/temp/locales';
@@ -21,6 +20,7 @@ import { Frame, type PopupKind } from './Frame';
 import { I, TintChip, type PV } from './kit';
 import { pt } from './locales';
 import { TempDashCards } from './TempDashCards';
+import { alertTime, alertView } from '../../dash/temp/cards/alertText';
 
 /** The design's small icons. */
 const P = {
@@ -30,43 +30,19 @@ const P = {
   sensor: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>',
 };
 
-/** Minutes as "1 h 05 m" / "25 min" in the language shown. */
-const durText = (m: number) => {
-  const h = Math.floor(m / 60);
-  const mm = m % 60;
-  return h ? tt('common.hm', { h, m: String(mm).padStart(2, '0') }) : tt('common.min', { n: mm });
-};
-
-/** An alert's one-line description (as the Dashboard's Temperature Alerts card). */
-function alertDesc(a: TempAlert): string {
-  const ev = a.ev;
-  const dur = durText(ev.min) + (ev.ongoing ? ' · ' + pt('temp.ongoing') : '');
-  switch (a.type) {
-    case 'High Temperature':
-    case 'Low Temperature':
-      return (ev.peak != null ? pt('temp.peak', { v: fmtT(ev.peak) }) + ' · ' : '') + dur;
-    case 'High Humidity':
-    case 'Low Humidity':
-      return (ev.peak != null ? pt('temp.peak', { v: Math.round(ev.peak) + '%' }) + ' · ' : '') + dur;
-    case 'Cooling Off':
-      return pt('temp.coolFor', { d: dur });
-    case 'Condensation Risk':
-      return pt('temp.dewGap', { g: ev.peak != null ? fmtT(ev.peak) : '—' }) + ' · ' + dur;
-    default:
-      return pt('temp.offSince', { t: a.time });
-  }
-}
-const alertRows = (v: PV): TopAlert[] =>
-  (v.tempAlerts ?? [])
+/** Today's alerts, newest first, worded and timed as the Dashboard's Temperature Alerts card
+ *  (17 Dec 2026, the developer's request): reading in the heading, one sentence under it. */
+const alertRows = (v: PV): TopAlert[] => {
+  const rec = v.temp && v.temp.hasSensor ? v.temp : null;
+  return (v.tempAlerts ?? [])
     .slice()
     .sort((a, b) => b.i - a.i)
-    .map((a) => ({
-      title: tt('common.alert.' + a.type),
-      desc: alertDesc(a),
-      bg: ALERT_META[a.type].color,
-      icon: ALERT_META[a.type].icon,
-      time: a.time,
-    }));
+    .map((a) => {
+      const prof = rec ? rec.profile : a.profile;
+      const { head, line } = alertView(a, prof, rec ? rec.humRange : { min: prof.hMin, max: prof.hMax });
+      return { title: head, desc: line, bg: ALERT_META[a.type].color, icon: ALERT_META[a.type].icon, time: alertTime(a.time) };
+    });
+};
 
 const stateText = (r: TempRecord) =>
   r.noData ? pt('temp.noData') : tt('common.state.' + r.state);
