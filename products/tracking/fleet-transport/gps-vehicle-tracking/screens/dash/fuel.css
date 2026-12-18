@@ -760,6 +760,9 @@
 [data-dft] .h24sts.h24s3 .h24veh>span{flex:0 1 auto;display:inline-flex;align-items:baseline;gap:4px;overflow:visible;text-overflow:clip}
 [data-dft] .h24sts.h24s3 .h24veh>span b{font-size:14px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B)}
 @media (max-width:900px){[data-dft] .h24sts.h24s3{grid-template-columns:minmax(0,1fr)}}
+/* Grid View's Fuel Details popup (one vehicle, 18 Dec 2026): the same one-line boxes, only consumed and refilled */
+[data-dft] .h24sts.h24s3.h24s2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){[data-dft] .h24sts.h24s3.h24s2{grid-template-columns:minmax(0,1fr)}}
 /* Fuel vs Odometer (18 Dec 2026, the developer's request): axis titles (left fuel, right odometer distance; class .odat,
    X date / time), in the look of the other charts' axis titles; the three figure boxes as low as the Fuel
    Consumption & Refuelling boxes (9px 10px padding, 10.5px labels, 14px values, 10.5px units). */

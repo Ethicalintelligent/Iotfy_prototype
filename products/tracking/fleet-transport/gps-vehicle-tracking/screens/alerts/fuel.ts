@@ -9,6 +9,7 @@ import { useSaveBatch, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets } from '../fleet-rows';
 import { vehicleType } from '../dash/vehicle-types';
 import { fleetFuel, type FuelInput, type FuelRecord } from '../shared/fuel';
+import { minKmplOf } from '../dash/fuel/model';
 import { CENTER, seeded, type DemoAlert } from './demo';
 
 /** What a fuel alert row carries for the table's fuel columns and the "Fuel at this alert" card. */
@@ -78,8 +79,6 @@ export const FUEL_VALUED = new Set([
   'FUEL_DRAIN',
   'FUEL_HIGH_CONSUMPTION',
 ]);
-/** Fuel High Consumption's default Consumption limit (%), as on the vehicle form (Fuel monitoring). */
-export const CONSUMPTION_LIMIT_DEFAULT = 18;
 
 /** The design's fuel rows for every vehicle with a working fuel sensor, newest first. */
 function fuelRows(
@@ -87,8 +86,8 @@ function fuelRows(
   records: Map<string, FuelRecord>,
   midnight: Date,
   now: number,
-  /** Each vehicle's Consumption limit (%) from Manage › Vehicle › Fuel monitoring. */
-  limits: Map<string, number>,
+  /** Each vehicle's Minimum mileage (km/L) from Manage › Vehicle › Fuel monitoring. */
+  minimums: Map<string, number>,
 ): FuelDemoAlert[] {
   const out: FuelDemoAlert[] = [];
   inputs.forEach((v, vi) => {
@@ -158,9 +157,9 @@ function fuelRows(
       }
     }
     // Fuel High Consumption (16 Dec 2026; the fuel design's `hcAdd`): the day's mileage (km/L) is
-    // more than the vehicle's Consumption limit below its Mileage target; litres = fuel used over
-    // what the target allows for the distance driven.
-    const factor = 1 - (limits.get(v.id) ?? CONSUMPTION_LIMIT_DEFAULT) / 100;
+    // under the vehicle's Minimum mileage (18 Dec 2026; empty = `minKmplOf`'s default); litres =
+    // fuel used over what the target allows for the distance driven.
+    const minKmpl = minKmplOf(f.mileageTarget, minimums.get(v.id));
     const hcAdd = (
       kmpl: number | null,
       dist: number,
@@ -169,7 +168,7 @@ function fuelRows(
       daysAgo: number,
       status: FuelAlert['status'],
     ) => {
-      if (!kmpl || kmpl >= f.mileageTarget * factor) return;
+      if (!kmpl || kmpl >= minKmpl) return;
       const over = Math.round((used - dist / f.mileageTarget) * 10) / 10;
       if (over > 0)
         add(
@@ -238,11 +237,11 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
         calibration: str(fm.calibration),
       };
     });
-    // Each vehicle's Consumption limit (%) for Fuel High Consumption (empty = the default).
-    const limits = new Map<string, number>();
+    // Each vehicle's Minimum mileage (km/L) for Fuel High Consumption (empty = the default).
+    const minimums = new Map<string, number>();
     for (const v of vehiclesRef.current) {
-      const lim = num(obj(attrs.get(v.id)?.fuelMonitoring).consumptionLimit);
-      if (lim != null && lim > 0) limits.set(v.id, lim);
+      const min = num(obj(attrs.get(v.id)?.fuelMonitoring).minMileage);
+      if (min != null && min > 0) minimums.set(v.id, min);
     }
     const records = new Map<string, FuelRecord>();
     for (const [id, f] of fleetFuel(inputs)) {
@@ -251,7 +250,7 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
     }
     // The design numbers its rows in the order of its vehicle list (id order, as fleetFuel).
     const ordered = [...inputs].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
-    return fuelRows(ordered, records, new Date(day), Date.now(), limits);
+    return fuelRows(ordered, records, new Date(day), Date.now(), minimums);
   }, [details.data, assets.data, statusKey, day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveRef = useRef({ save, details });

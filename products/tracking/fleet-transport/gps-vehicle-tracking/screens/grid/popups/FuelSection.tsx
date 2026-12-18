@@ -8,12 +8,14 @@ import { fuelCost, fuelTypeLabel, type FuelHistoryDay, type FuelRate, type FuelR
 import { unitText } from '../locales';
 import { pt } from './locales';
 import { FuelAlertSummary } from './FuelAlertSummary';
-import { FuelActivityTimeline, FuelUseOverview } from './FuelActivity';
+import { FuelActivityTimeline } from './FuelActivity';
 import { stTheme } from '../../smart-track/kit';
 import { FuelTrends } from './FuelTrends';
 import { FuelFlow } from './FuelFlow';
 import { FuelCostDay } from './FuelCostDay';
 import { FuelExpenses } from './FuelExpenses';
+import { FuelLoss } from './FuelLoss';
+import { FuelMileage } from './FuelMileage';
 import { I, SectionHead, type PV } from './kit';
 
 export const FUEL_ICON =
@@ -154,20 +156,23 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
       {/* Fuel History is the table view of the top row's map card (FuelHistoryTable, FuelDetails.tsx, 14 Dec 2026).
           15 Dec 2026 (the developer's request): the Fuel Level chart card is removed; Fuel Alert Summary takes its
           place, Fuel Cost by Day takes Fuel Alert Summary's, and Fuel Expenses vs Idling Losses is full width. */}
+      {/* 18 Dec 2026 (the developer's request): Fuel Consumption Overview removed from the popup; since the same day
+          ("add the recommended widgets") the Dashboard's Fuel Theft, Idle & Drain pie for this vehicle takes the right
+          half (FuelLoss.tsx). */}
       <div className="fd-row fd-row--two">
-        <FuelAlertSummary f={fu} limit={v.fuelConsLimit} />
-        {/* Fuel Consumption Overview keeps its Vehicle Details look (`.st-dash` scope) */}
-        <div className="st-dash pp-dash fd-vt fd-ovw" data-st="" data-theme={stTheme()}>
-          <FuelUseOverview f={fu} />
-        </div>
+        <FuelAlertSummary f={fu} minKmpl={v.fuelMinKmpl} />
+        <FuelLoss v={v} cost={c} />
       </div>
       <div className="fd-row fd-row--two">
         <FuelCostDay v={v} cost={c} />
         <FuelTrends fu={fu} odometer={v.odometer} rate={c.rate} part="cost" />
       </div>
-      {/* 15 Dec 2026 (the developer's request): Fuel Expenses vs Idling Losses half width (left half, the right half empty) */}
+      {/* 15 Dec 2026 (the developer's request): Fuel Expenses vs Idling Losses half width (left half); since 18 Dec 2026
+          ("add the recommended widgets") Mileage vs Target, the Dashboard's Vehicle Performance for this vehicle by day,
+          on the right (FuelMileage.tsx). */}
       <div className="fd-row fd-row--two">
         <FuelExpenses v={v} cost={c} />
+        <FuelMileage fu={fu} />
       </div>
     </>
   );

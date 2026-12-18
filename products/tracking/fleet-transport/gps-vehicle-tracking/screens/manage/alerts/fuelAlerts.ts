@@ -181,7 +181,8 @@ export const FUEL_ALERTS: FuelAlert[] = [
   // 16 Dec 2026 (dev/irfan, the developer's request "Add Fuel High consumption alert"; reverses the
   // 9 Dec removal): the fuel design's "Fuel Consumption High" (its name, rule, icon `fuelHigh` and
   // amber #B45309), named "Fuel High Consumption" as on the vehicle form. Its one setting, the
-  // Consumption limit (%), is set per vehicle in Manage › Vehicle › Fuel monitoring (default 18 %).
+  // Minimum mileage (km/L) (18 Dec 2026; was a Consumption limit (%)), is set per vehicle in Manage ›
+  // Vehicle › Fuel monitoring (empty = 82 % of the Mileage target).
   {
     code: 'FUEL_HIGH',
     name: 'Fuel High Consumption',
@@ -189,7 +190,7 @@ export const FUEL_ALERTS: FuelAlert[] = [
     severity: 'MEDIUM',
     icon: 'FuelHigh',
     colors: ['#B45309', '#F5A70A'],
-    desc: "Triggered when the vehicle's mileage (km/L) falls more than the consumption limit below the mileage target set on the vehicle.",
+    desc: "Triggered when the vehicle's mileage (km/L) falls below the minimum mileage set on the vehicle.",
     eventOnly: true,
     fields: [],
   },

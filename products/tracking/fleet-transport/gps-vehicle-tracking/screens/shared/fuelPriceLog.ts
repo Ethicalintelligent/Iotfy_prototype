@@ -19,6 +19,8 @@ export interface PriceSnapshot {
   region: string;
   rate: number;
   from: string;
+  /** Start time on `from` (HH:mm); missing on rows saved before 18 Dec 2026. */
+  time?: string;
   note: string;
 }
 
@@ -48,6 +50,7 @@ export const snapshot = (r: FuelRate): PriceSnapshot => ({
   rate: Number(r.rate),
   // rows saved without an Effective From show (and save) the 1st of this month
   from: r.from || firstOfMonth(),
+  ...(r.time ? { time: r.time } : {}),
   note: r.note || '',
 });
 

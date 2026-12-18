@@ -148,9 +148,11 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 > - Figures: the vehicles with a fuel sensor that reported, after the tab's filters (same data as the Fuel Filled vs
 >   Consumed chart).
 > The "Top 10 Fuel Consumption Vehicles" card is CP-29; the rest of the tab stays unchanged. No data change.
+> - **Axis values** on the chart (the Y-axis numbers and the X-axis time / date labels): **12px, Medium (500)**,
+>   grey #6B7685 (were 10px); the highlighted day label (Yesterday) stays bold. Axis titles and everything else unchanged.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `dash/fuel/view.tsx` (`vBreak`, `ftBarC` `col`, `BarChart` `xLabel` / `yLabel` / `deg`), `dash/fuel/parts.tsx` (`BarChart` `deg`), `dash/fuel.css`, `dash/fuel/locales/en.ts` / `ar.ts` (`top.title`, `top.cardSubStep`, `top.axisY`)
+- Files: `dash/fuel/view.tsx` (`vBreak`, `ftBarC` `col`, `BarChart` `xLabel` / `yLabel` / `deg`), `dash/fuel/parts.tsx` (`BarChart` `deg` / `axisFont`), `dash/fuel.css`, `dash/fuel/locales/en.ts` / `ar.ts` (`top.title`, `top.cardSubStep`, `top.axisY`)
 - Commit: d0dc85e and later (not committed yet)
 - Migration: none
 
@@ -198,9 +200,9 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >    **Three separate boxes** in one row (the third a little wider: 1 : 1 : 1.15; stacked under 900px), each **one
 >    line** (label on the left, value on the right; a narrow label is cut with "…", the value always shows whole; values
 >    bold **14px**, units and cost 10.5px):
->    - **Fuel consumed** (no "Total"; Arabic "الوقود المستهلك"): "229.5 L - SAR 361" (litres and cost in the period, joined
->      by a hyphen "-", not "·");
->    - **Fuel refilled** (no "Total"; Arabic "الوقود المعاد تعبئته"): "0 L - SAR 0";
+>    - **Fuel consumed** (no "Total"; Arabic "الوقود المستهلك"): "229.5 L (SAR 361)" (litres and cost in the period, the
+>      cost in brackets after the litres, no "-" or "·");
+>    - **Fuel refilled** (no "Total"; Arabic "الوقود المعاد تعبئته"): "0 L (SAR 0)";
 >    - **vehicle counts**, spread across the box, each a grey label with its number in bold (14px): **All vehicles 9**
 >      (the vehicles on the card, as in the subtitle), **Consumed 8** (vehicles that used fuel in the period),
 >      **Refilled 2** (vehicles with at least one refuel in the period). Arabic "كل المركبات", "استهلكت", "أعيدت
@@ -236,89 +238,99 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 - Commit: d0dc85e and later (not committed yet)
 - Migration: none
 
-### CP-6 · 16 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Fuel Consumption & Refuelling
+### CP-6 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Fuel Consumption & Refuelling
 - **IT number:** none
 - **Developer:** Irfan
 - **Status:** Not merged
 
 **Prompt**
 > In the customer app, GPS Vehicle Tracking, Grid View, open a vehicle's **Fuel Details** popup, card **Fuel
-> Consumption & Refuelling** (this vehicle's running totals of fuel used and filled, Litres | currency switch, figure
-> boxes, chart, period dropdown Today · Yesterday · Last 7 days):
-> - Opens on **Yesterday** (it opened on Today); Yesterday shows one point per hour for the whole day. The dropdown
->   keeps its three choices; the pick changes only this card.
-> - **Theme colours only:** green heading tile (was blue); "Fuel consumed" line along the brand gradient (#009863 →
->   #005965) with a deep teal area and dots; "Fuel filled" step line and dots mint #03AD86; end tags deep teal
->   ("Consumed …") and #0B9467 ("Filled …"); legend marks the same.
-> - **Chart behaviour as the Dashboard Fuel tab's card:** "Consumed" wording (end tag, legend "Fuel consumed · running
->   total", tooltip); end tags about 22px from their dot, joined to it by a short solid line in the tag's colour;
->   each refuel pin has a thin grey dashed guide (1px #C3C9D2, dashes 3 / 3) down to its step on the Fuel filled line;
->   no dashed guide on hover (only the two dots and the tooltip); tooltip with 3 rows (period line, "Consumed this
->   hour" / "Consumed this day", "Refuelled · …" when there was a refuel) and one divider under the heading.
-> - **Figure boxes:** only the one card with Total consumed fuel and Total fuel filled side by side (litres · SAR),
->   taking the whole row. Remove the Average fuel cost, Peak hour (hh:00–hh:00) and Off-peak hour (hh:00–hh:00) boxes.
-> - **Unchanged in the popup:** no axis titles, no Last 30 days / Last month.
+> Consumption & Refuelling** (this vehicle's running totals of fuel consumed and refilled, Litres | currency switch,
+> figure boxes, chart, period dropdown Today · Yesterday · Last 7 days). It follows the Dashboard Fuel tab's card
+> (CP-5), for one vehicle:
+> - Opens on **Yesterday**; Yesterday shows one point per hour for the whole day. The dropdown keeps its three choices
+>   (no Last 24 hours / Last 30 days / Last month); the pick changes only this card.
+> - **Title** "Fuel Consumption & Refuelling" (no period). **Subtitle** a plain description without the date / time:
+>   **"Track fuel consumed and refilled over time (litres)"**, in currency mode "Track the cost of fuel consumed and
+>   refilled over time (SAR)" (Arabic "تتبع الوقود المستهلك والمعاد تعبئته بمرور الوقت (لتر)" / "تتبع تكلفة الوقود
+>   المستهلك والمعاد تعبئته بمرور الوقت (ر.س)"); the Dashboard's "across vehicles" is left out (one vehicle).
+> - **Figure boxes:** two separate boxes side by side (one column under 900px), each **one line** in the Dashboard's
+>   box look (mint fill #EEF8F3, 1px #D3EDE0 outline, radius 10px; label 10.5px on the left, value bold 14px on the
+>   right, units and cost 10.5px; a narrow label is cut with "…", the value always shows whole): **"Fuel consumed"**
+>   "229.5 L - SAR 361" and **"Fuel refilled"** "0 L - SAR 0" (no "Total", a hyphen "-" between litres and cost). No
+>   vehicle count box (one vehicle). No Average fuel cost, Peak hour or Off-peak hour boxes.
+> - **Theme colours only** (the popup's rule, CP-8): green heading tile; "Fuel consumed" line along the brand gradient
+>   (#009863 → #005965) with a deep teal area and dots; "Fuel refilled" step line and dots mint #03AD86; end tags deep
+>   teal ("Consumed …") and #0B9467 (**"Refilled …"**, was "Filled …"); legend marks the same.
+> - **Chart behaviour as the Dashboard:** end tags about 22px from their dot, joined by a short solid line in the tag's
+>   colour; each refuel pin has a thin grey dashed guide (1px #C3C9D2, dashes 3 / 3) down to its step; no dashed guide
+>   on hover (only the two dots and the tooltip); tooltip with 3 rows (period line, "Consumed this hour" / "Consumed
+>   this day", "Refuelled · …" when there was a refuel) and one divider under the heading.
+> - **Axis titles** (11px, semibold, grey #6B7685): Y written upwards left of the numbers, "Fuel (L)" in Litres,
+>   "Fuel cost (SAR)" in currency mode; X "Time (hours)" centred under the labels for Today / Yesterday, **no X
+>   title** for Last 7 days.
+> - **Legend:** one centred row, 12px, only **"Fuel consumed"** and **"Fuel refilled"** (no "· running total", no
+>   "Refuel (litres filled)" item), no note under it.
 > No data change. Nothing else in the popup changes.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `grid/popups/FuelFlow.tsx` (`period`, `THEME_PAL`), `dash/fuel/view.tsx` (`FlowChart` `pal`)
-- Commit: d0dc85e and later (not committed yet)
+- Files: `grid/popups/FuelFlow.tsx` (`period`, `THEME_PAL`, boxes `.h24s3.h24s2`), `dash/fuel/view.tsx` (`FlowChart` `pal`, `fillName`, `xLabel`, `yLabel`), `dash/fuel.css` (`.h24s2`), `grid/popups/locales/en.ts` / `ar.ts` (`fuel.flowSub`, `fuel.flowSubCost`)
+- Commit: d0dc85e and later (18 Dec changes not committed yet)
 - Migration: none
 
-### CP-7 · 15 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Fuel Cost by Day
+### CP-7 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Day-wise Overall Fuel Status (was Fuel Cost by Day)
 - **IT number:** none
 - **Developer:** Irfan
 - **Status:** Not merged
 
 **Prompt**
-> In the customer app, GPS Vehicle Tracking, Grid View, open a vehicle's **Fuel Details** popup. Add the Dashboard
-> Fuel tab's **Fuel Cost by Day** widget for this one vehicle as a new card, in the left half of the row "Fuel Cost by
-> Day | Fuel Consumption vs Cost" (see CP-8 for the popup's widget order), with the popup's usual card heading (30px
-> green icon tile with the cost icon, title "Fuel Cost by Day", subtitle "This vehicle · pick a day · changes are
-> against the day before"):
-> The card looks like the Dashboard's Fuel Cost by Day card (CP-28), for one vehicle:
-> - **Day tabs:** the last 30 days, **three tabs at a time** (the card is narrower than the Dashboard's, which shows
->   four), sharing the row equally between a ‹ "Later days" and a › "Earlier days" button (one day per click, disabled
->   at the ends). On open: Today, Yesterday and the day before, with **Yesterday** selected (green gradient).
->   Each tab has two rows:
->   - the day and date with the day's **fuel price per litre** after it on the same line: "Today 16 Dec  SAR 2.20 / L"
->     (price bold green, white on the selected tab; "—" on a day without data or without a price). When a tab is too
->     narrow the day word is shortened with "…" first; date and price always show in full;
->   - that day's fuel cost and litres: "SAR 91 / 7.6 L".
->   The price is the vehicle's own price per litre (its Cost/Litre, else its region's price from Fuel Pricing). Hover
->   text gives the full date, "(so far)" for today, cost, litres and the price.
+> In the customer app, GPS Vehicle Tracking, Grid View, open a vehicle's **Fuel Details** popup. The card in the left
+> half of the row "Day-wise Overall Fuel Status | Fuel Consumption vs Cost" (see CP-8 for the popup's widget order) is
+> the Dashboard Fuel tab's **Day-wise Overall Fuel Status** card (CP-28) for this one vehicle, with the popup's usual
+> card heading (30px green icon tile with the cost icon):
+> - **Title** "Day-wise Overall Fuel Status" (Arabic "الحالة الإجمالية للوقود حسب اليوم"), **subtitle** "Day-wise
+>   overview of this vehicle's fuel status" (Arabic "نظرة يومية على حالة الوقود لهذه المركبة").
+> - **Day tabs:** the last 30 days, **five tabs at a time** as on the Dashboard, sharing the row equally between a ‹
+>   "Later days" and a › "Earlier days" button (one day per click, disabled at the ends). On open: Today, Yesterday and
+>   the three days before, with **Yesterday** selected (green gradient). Each tab has two rows: **only the date**
+>   ("18 Dec", bold; no day word, no price) and **only the day's fuel price per litre** ("SAR 2.20 / L", bold green,
+>   white on the selected tab; "—" on a day without data or without a price). The day's cost and litres are not shown
+>   on the tab. The price is the vehicle's own price per litre (its Cost/Litre, else its region's price from Fuel
+>   Pricing).
 > - **Six tiles** for the selected day, in the Dashboard's tile look and colours (hexagon icon, name in the tile
->   colour, dashed line, pill, big value with unit, a **count line** in the tile colour under the value, bar, then
->   "Vs previous day" with the change in %, ▲ / ▼, red when a loss grows, green when it falls; "new" or "no change"
->   when the day before was 0):
->   1. Fuel consumed (blue): litres, pill = cost, note = price per litre, bar full, empty count line.
->   2. Fuel filled (green): litres, pill = cost, count line = refuel events ("1 event" / "N events"), bar = share of
->      the litres consumed.
->   3. Fuel theft (red): litres, pill = cost, count line = theft events, bar = share of consumed.
->   4. **Fuel consumption (idle)** (violet; Arabic "استهلاك الوقود (خمول)"): litres, pill = cost, note "engine on, not
->      moving", bar = share of consumed, empty count line.
->   5. Fuel drain (orange): hours the level stayed flat, unit "h flat", pill **"No fuel lost"**, count line = drain
->      events, bar = share of the day (hours / 24), hover "Bar shows N% of the day flat".
->   6. High fuel consumption (amber): litres used over the vehicle's mileage target that day (only on days its km/L
+>   colour, dashed line, pill, big value with unit, a count line in the tile colour under the value, bar, then **"Vs
+>   prev"** (Arabic "مقابل السابق") with the change in %, ▲ / ▼, red when a loss grows, green when it falls; "new" or
+>   "no change" when the day before was 0), in the Dashboard's **order**:
+>   1. Fuel filled (green): litres, pill = cost, count line = refuel events ("1 event" / "N events"), bar = share of the
+>      litres consumed.
+>   2. Fuel consumed (blue): litres, pill = cost, bar full, empty count line.
+>   3. **Idle consumption** (violet; Arabic "استهلاك الخمول"): litres, pill = cost, bar = share of consumed, empty count
+>      line.
+>   4. High fuel consumption (amber): litres used over the vehicle's mileage target that day (only on days its km/L
 >      fell below 82% of the target), pill = cost, count line "over the mileage target" when there are such litres
 >      (else empty), bar = share of consumed.
->   Empty count lines keep their height so all bars stay level. Each tile's hover text lists its name, day, value,
->   count line, pill, note and what the bar shows. (Where the Dashboard counts vehicles, the popup counts this
->   vehicle's events.)
-> - Figures use the same daily fuel records, events and price as the Dashboard (the vehicle's own price per litre, else
->   its region's), so the popup and the Dashboard show the same numbers for this vehicle. One vehicle has one fuel type,
->   so there is no fuel type dropdown and no fuel type split in the tiles.
-> - A vehicle without a fuel sensor does not show the card. English and Arabic texts (Arabic: "هذه المركبة · اختر يومًا ·
->   التغيير مقارنة باليوم السابق", "فوق هدف الكفاءة", "الشريط يوضح N% من اليوم بمستوى ثابت"). Demo data, labelled as the
->   rest of the popup.
+>   5. Fuel drain (orange): hours the level stayed flat, unit "h flat", **no pill** (the place stays empty so the values
+>      line up; no "No fuel lost"), count line = drain events, bar = share of the day (hours / 24).
+>   6. Fuel theft (red): litres, pill = cost, count line = theft events, bar = share of consumed.
+>   Empty count lines keep their height so all bars stay level. (Where the Dashboard counts vehicles, the popup counts
+>   this vehicle's events.)
+>   **"Vs prev" always in full** (never cut to "Vs pr…" / "V…"): the tiles are too narrow for it and the change on one
+>   line, so in the popup "Vs prev" sits on its own line and the change ("▲ 358%", "no change", "new") under it, both
+>   centred, the same in every tile (the Dashboard keeps them on one line).
+> - **No hover texts** anywhere in the card (day tabs, tiles, arrows, "Vs prev"); screen readers still read each tab's
+>   and tile's full text.
+> - Figures use the same daily fuel records, events and price as the Dashboard, so the popup and the Dashboard show the
+>   same numbers for this vehicle. One vehicle has one fuel type, so there is no fuel type dropdown and no fuel type
+>   split in the tiles. A vehicle without a fuel sensor does not show the card. Demo data, labelled as the rest of the
+>   popup.
 > No data change.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `grid/popups/FuelCostDay.tsx` (`XVIEW = 3`, `pr`, `tiles`, `.xtp`, `.xdv`), `grid/popups/FuelSection.tsx`, `grid/popups/locales/en.ts` / `ar.ts` (`fuel.cbd*`); styles and texts shared with the Dashboard (`dash/fuel.css`, `dash/fuel/locales` `x.price`, `x.idleCons`, `x.noFuelLostPill`)
-- Commit: d0dc85e; Dashboard look not committed yet
+- Files: `grid/popups/FuelCostDay.tsx` (`XVIEW = 5`, `pr`, `tiles`, `ORDER`, `.xtp`, `.xdv`), `grid/popups/popups-details.css` (`.pp--fuel … .xdc`), `grid/popups/FuelSection.tsx`, `grid/popups/locales/en.ts` / `ar.ts` (`fuel.cbdSub`); styles and texts shared with the Dashboard (`dash/fuel.css`, `dash/fuel/locales` `x.title`, `x.price`, `x.idleCons`, `x.vsBefore`)
+- Commit: d0dc85e; 18 Dec changes not committed yet
 - Migration: none
 
-### CP-8 · 17 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › widget order, card look and colours
+### CP-8 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › widget order, card look and colours
 - **IT number:** none
 - **Developer:** Irfan
 - **Status:** Not merged
@@ -331,16 +343,18 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 > - **Order** (each row two equal halves, 8px apart, one column under 900px, unless full width):
 >   1. Fuel Activity Timeline (full width).
 >   2. Fuel Consumption & Refuelling | Fuel vs Odometer.
->   3. Fuel Alert Summary | Fuel Consumption Overview.
+>   3. Fuel Alert Summary | Fuel Theft, Idle & Drain (CP-43) (**Fuel Consumption Overview removed** on 18 Dec 2026, the
+>      developer's request; Vehicle Details keeps its own Odometer / fuel overview).
 >   4. Fuel Cost by Day (CP-7) | Fuel Consumption vs Cost.
->   5. Fuel Expenses vs Idling Losses (CP-9) in the **left half**; the right half stays empty (whole width under 900px).
+>   5. Fuel Expenses vs Idling Losses (CP-9) | Mileage vs Target (CP-43).
 > - **Colours:** only the charts use the theme's green-teal shades (no blue, cyan, red, orange, amber or violet), and
 >   only inside this popup:
 >   - Fuel Consumption & Refuelling: see CP-6. Fuel Expenses vs Idling Losses: see CP-9. Fuel Consumption vs Cost
 >     already uses theme colours.
 >   - **Fuel vs Odometer:** green heading tile (was teal); Fuel filled bars deep teal (gradient #1FA97A → #005965,
 >     values #0B6E58), Odometer bars mint (#9BE3C3 → #3FBF8C, values #0B9467); the Odometer distance box pale green,
->     its value #0B9467; legend swatches the same.
+>     its value #0B9467; legend swatches the same. (Since 18 Dec 2026 the bars are fuel **consumed** and the boxes,
+>     axis titles and legend follow the Dashboard: see CP-38.)
 >   - **Fuel Activity Timeline** and **Fuel Consumption Overview** look exactly like their Vehicle Details popup
 >     counterparts (Activity Timeline in Vehicle Details' status colours; Odometer Overview's teal heading badge and
 >     teal day pills).
@@ -349,32 +363,34 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >     threshold blue #0363FF, Fuel min threshold amber #D97706, Fuel high consumption dark amber #B45309, Fuel sensor
 >     offline grey #4B5563 (cells a light tint of the colour, stronger for longer periods); Total alerts figures as on
 >     the Dashboard.
-> - **Fuel Alert Summary rows** (columns Today | Last 7 days | Last 30 days, unchanged), in the **Dashboard Fuel tab's
+> - **Fuel Alert Summary rows** (columns Today | Last 7 days | Last 30 days, unchanged; subtitle and first column
+>   heading since 18 Dec 2026: see CP-40), in the **Dashboard Fuel tab's
 >   Fuel Alert Summary order**: "Fuel filling", "Fuel theft", "Fuel drain", "Fuel max threshold", "Fuel min
 >   threshold", **"Fuel high consumption"** (new row; trend-up arrow icon; Arabic "استهلاك الوقود المرتفع"), "Fuel
 >   sensor offline". Fuel high consumption counts the days (today; today + the 6 days before; today + the 29 days
 >   before) on which the vehicle's mileage was a Fuel High Consumption alert, by the same rule as the Alerts page and
->   the Dashboard (CP-18): the day's km/L < Mileage target × (1 − the vehicle's **Consumption limit (%)** ÷ 100, empty
->   = 18) and fuel used − distance ÷ target > 0 litres. It is included in "Total alerts".
+>   the Dashboard (CP-18): the day's km/L < the vehicle's **Minimum mileage (km/L)** (empty = 82 % of the Mileage
+>   target) and fuel used − distance ÷ target > 0 litres. It is included in "Total alerts".
 >   - Fuel Cost by Day keeps the Dashboard's colour per tile.
 > - **Card look:** Fuel Consumption Overview (fuel used per day, last 6 days) gets the same outline and shadow as the
 >   other fuel cards: 1px #E8EBEE outline, shadow 0 2px 6px rgba(1,29,50,.06), 0 8px 24px rgba(1,29,50,.10), same
 >   corners.
 > - **Compact trend cards** (Fuel vs Odometer, Fuel Consumption vs Cost; Fuel Expenses vs Idling Losses the same, CP-9),
 >   in the Dashboard Fuel tab's sizes: heading unchanged; total boxes padding 5px 10px, label 11px semibold, value 15px
->   bold / 20px line height (was 18px / 24px); chart drawn at 560 × 200 scaled to the card width (was 560 × 250, about
+>   bold / 20px line height (was 18px / 24px; since 18 Dec 2026 one-line boxes, see CP-42); chart drawn at 560 × 200 scaled to the card width (was 560 × 250, about
 >   208px high in a half-width card), all chart text 11px (axis numbers, axis titles "Litres" / "km" / "SAR", day and
->   week labels); legend 12px text, 10px swatches, 14px apart. Cards in a two-card row take the taller card's height.
+>   week labels); legend 12px text, 10px swatches, 14px apart. (Since 18 Dec 2026 Fuel vs Odometer and Fuel
+>   Consumption vs Cost: chart 588 × 188 with the axis titles written upwards beside 10px axis numbers, see CP-38.) Cards in a two-card row take the taller card's height.
 > Each card keeps its own content, filters and behaviour. The Dashboard and Vehicle Details keep their colours. Data:
-> the Fuel high consumption row reads `core.tracked_asset.attributes → fuelMonitoring.consumptionLimit` and
+> the Fuel high consumption row reads `core.tracked_asset.attributes → fuelMonitoring.minMileage` and
 > `gps.vehicle_details.mileage_km_l` (Mileage target); fuel readings are demo (labelled). No data change.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `grid/popups/FuelSection.tsx` (order), `grid/popups/FuelTrends.tsx` (`OdoChart`, `odoCard`, `costCard`), `grid/popups/FuelAlertSummary.tsx` (`HUE`, `CATS`, `isHigh`), `grid/useFleetData.ts` (`consLimitOf`), `grid/fuel.tsx` (`fuelConsLimit`), `grid/popups/kit.tsx`, `grid/popups/locales/*` (`fuel.asum.high`), `grid/popups/FuelActivity.tsx`, `grid/popups/popups-details.css` (`.pp--fuel`, `.fd-ovw > .vd-odo`)
+- Files: `grid/popups/FuelSection.tsx` (order), `grid/popups/FuelTrends.tsx` (`OdoChart`, `odoCard`, `costCard`), `grid/popups/FuelAlertSummary.tsx` (`HUE`, `CATS`, `isHigh`), `grid/useFleetData.ts` (`minKmplOf`), `grid/fuel.tsx` (`fuelMinKmpl`), `grid/popups/kit.tsx`, `grid/popups/locales/*` (`fuel.asum.high`), `grid/popups/FuelActivity.tsx`, `grid/popups/popups-details.css` (`.pp--fuel`, `.fd-ovw > .vd-odo`)
 - Commit: d0dc85e
 - Migration: none
 
-### CP-9 · 16 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Fuel Expenses vs Idling Losses
+### CP-9 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Fuel Expenses vs Idling Losses
 - **IT number:** none
 - **Developer:** Irfan
 - **Status:** Not merged
@@ -389,9 +405,9 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >    أسبوع، آخر 30 يومًا", "… لكل أسبوع، الشهر الماضي"). On the right only the **period dropdown** (same as the popup's Fuel
 >    vs Odometer card: calendar icon, period name, green chevron): **"Last 7 days"** (default), "Last 30 days", "Last
 >    month" (the whole previous calendar month); Arabic "آخر 7 أيام", "آخر 30 يومًا", "الشهر الماضي".
-> 2. **Two total boxes** side by side, 10px apart, padding 5px 10px, label 11px semibold, value 15px bold: "Total fuel
->    expenses" (#E6F5EF box, value #0B6E58, e.g. "SAR 216.00") and "Total idling losses" (#E9F7F0 box, value #0B9467)
->    for the period. Arabic "إجمالي مصروفات الوقود", "إجمالي خسائر التباطؤ".
+> 2. **Two total boxes** side by side: "Total fuel expenses" (e.g. "SAR 216.00") and "Total idling losses" for the
+>    period, in the popup's one figure-box look since 18 Dec 2026 (CP-42: one line, mint fill, label 10.5px grey, value
+>    bold 14px dark; were two lines, 15px values in #0B6E58 / #0B9467 on #E6F5EF / #E9F7F0). Arabic "إجمالي مصروفات الوقود", "إجمالي خسائر التباطؤ".
 > 3. **Double bar chart** (560 × 200 drawing size scaled to the card, about 208px high; all chart text 11px): Last 7
 >    days one group **per day** (the 7 completed days ending yesterday); Last 30 days / Last month one group **per
 >    calendar week** (Sunday–Saturday, the first and last week cut to the period). Each group: two bars side by side,
@@ -733,23 +749,27 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 - Commit: d0dc85e
 - Migration: none
 
-### CP-18 · 16 Dec 2026 · GPS Vehicle Tracking · Fuel High Consumption alert (Alert Configuration, Alerts, Dashboard, Alert Report)
+### CP-18 · 18 Dec 2026 · GPS Vehicle Tracking · Fuel High Consumption alert (Alert Configuration, Alerts, Dashboard, Alert Report)
 - **IT number:** none
 - **Developer:** Irfan
 - **Status:** Not merged
 
 **Prompt**
 > In the customer app, GPS Vehicle Tracking, add the fuel alert **"Fuel High Consumption"** (it was removed on 9 Dec
-> 2026; this brings it back). Rule: the vehicle's mileage for a day (km/L = distance ÷ fuel used) is more than the
-> vehicle's **Consumption limit (%)** below its **Mileage target (km/L)** set on the vehicle, i.e. km/L < target ×
-> (1 − limit ÷ 100). The extra fuel is "fuel used − distance ÷ target" litres; only a positive amount raises it.
+> 2026; this brings it back). Rule: the vehicle's mileage for a day (km/L = distance ÷ fuel used) is below the
+> vehicle's **Minimum mileage (km/L)**; when the vehicle has no Minimum mileage, below 82 % of its **Mileage target
+> (km/L)** (target × 0.82). The extra fuel is "fuel used − distance ÷ Mileage target" litres; only a positive amount
+> raises it.
 > - **Manage › Vehicle › Tracking › Analog I/O › Fuel monitoring › Fuel data configuration:** keep the existing group
->   **"Fuel High Consumption"** with its one field **"Consumption limit (%)"** (empty = 18, shown greyed as the
->   placeholder; a number, minimum 0.1). Saved with the vehicle in its fuel monitoring settings (`consumptionLimit`).
+>   **"Fuel High Consumption"** with its one field **"Minimum mileage (km/L)"** (Arabic "الحد الأدنى لمعدل الاستهلاك
+>   (كم/لتر)"; replaces the former "Consumption limit (%)" field). Empty = the default: the field shows "<82 % of the
+>   vehicle's Mileage (km/L), one decimal> (suggested)" greyed as its placeholder (no placeholder when the Fuel
+>   section's Mileage is empty); a number, minimum 0.1 ("Minimum 0.1."). Saved with the vehicle in its fuel
+>   monitoring settings (`minMileage`). An old saved `consumptionLimit` is no longer read.
 > - **Manage › Alert Configuration › Add / Edit Alert:** a new alert in the **Fuel monitoring** category, after "Fuel
 >   min threshold" and before "Fuel sensor disconnected": name "Fuel High Consumption", pump icon with an up-right
 >   arrow, dark amber tile (#B45309 → #F5A70A), default severity **Medium**, description "Triggered when the
->   vehicle's mileage (km/L) falls more than the consumption limit below the mileage target set on the vehicle.".
+>   vehicle's mileage (km/L) falls below the minimum mileage set on the vehicle.".
 >   Like Fuel Filling / Fuel Theft / Fuel Drain it has **no detection fields** of its own, only the note "Detection
 >   settings for this alert are set on each vehicle: Manage › Vehicle › Tracking › Fuel monitoring.", and **no
 >   Interval and no Seconds to ignore** (saved with an empty interval); it keeps Effective till, Notification period,
@@ -758,7 +778,8 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 > - **Alerts page:** fuel alert rows of type "Fuel High Consumption" (amber, same icon) for vehicles with a fuel
 >   sensor that have this alert **configured and On** in Alert Configuration (the page's existing rule): today's
 >   row "Active", rows of the 6 days before "Cleared". Description "<km/L> km/L against the <target> km/L target ·
->   +<litres> L over"; Litres column "+<litres> L" in amber; Fuel value = litres × the vehicle's fuel price; severity
+>   +<litres> L over"; the alert type's info text "Triggers an alert when the vehicle’s mileage (km/L) falls below
+>   the Minimum mileage set on the vehicle."; Litres column "+<litres> L" in amber; Fuel value = litres × the vehicle's fuel price; severity
 >   Medium over 5 L, else Low (unless the vehicle's rule sets one). "Fuel at this alert" card: first box "Over
 >   target" with the litres in amber. Search finds it by its name.
 > - **Dashboard › Fuel tab:** "Total Fuel Alerts · Today" lists today's Fuel High Consumption alerts (amber trend
@@ -767,14 +788,14 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >   a "Fuel High Consumption" row (amber) between Fuel Min Threshold and Fuel Sensor Disconnected, counted in the
 >   totals.
 > - **Reports › Alert Report:** the Alert type filter offers "Fuel high consumption".
-> Data: `core.tracked_asset.attributes → fuelMonitoring.consumptionLimit` (read), `gps.vehicle_details.mileage_km_l`
+> Data: `core.tracked_asset.attributes → fuelMonitoring.minMileage` (read), `gps.vehicle_details.mileage_km_l`
 > (Mileage target), `gps.alert_configs` / `gps.rule_settings` rows with alert type "Fuel High Consumption" (written by
 > Alert Configuration like every alert). Fuel readings are demo (labelled "Demo data"). Keep every other alert, the
 > loss pie's "High consumption" figure and all other pages unchanged.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `manage/alerts/fuelAlerts.ts` (`FUEL_HIGH`, `VEHICLE_DETECTED`), `manage/alerts/AlertConfigModule.tsx` (`ruleOf`), `manage/alerts/locales/cat.ts`, `alerts/fuel.ts` (`hcAdd`, `fuelSeverity`), `alerts/demo.ts`, `alerts/FuelCard.tsx`, `alerts/icons.ts`, `alerts/locales/*`, `dash/fuel/model.ts` (`T.high`, `eventsOf`), `dash/fuel/data.ts` (`consLimit`), `dash/fuel/view.tsx` (`FA_GRAD`, `faTxt`), `reports/definitions.tsx` (`ALERT_TYPES`)
-- Commit: 04ed32b
+- Files: `manage/alerts/fuelAlerts.ts` (`FUEL_HIGH`, `VEHICLE_DETECTED`), `manage/alerts/AlertConfigModule.tsx` (`ruleOf`), `manage/alerts/locales/cat.ts`, `alerts/fuel.ts` (`hcAdd`, `fuelSeverity`), `alerts/demo.ts`, `alerts/FuelCard.tsx`, `alerts/icons.ts`, `alerts/locales/*`, `dash/fuel/model.ts` (`T.high`, `eventsOf`, `minKmplOf`), `dash/fuel/data.ts` (`minKmpl`), `manage/modules/vehicleSections.tsx` (`FUEL_DETECTION` `minMileage`, `suggestedDetection`), `dash/fuel/view.tsx` (`FA_GRAD`, `faTxt`), `reports/definitions.tsx` (`ALERT_TYPES`)
+- Commit: 04ed32b (Minimum mileage: not committed yet)
 - Migration: none
 
 ### CP-19 · 16 Dec 2026 · GPS Vehicle Tracking · Sidebar › page description shown over the brand header (main app only)
@@ -813,7 +834,7 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 - Commit: none (no prototype change)
 - Migration: none
 
-### CP-20 · 16 Dec 2026 · GPS Vehicle Tracking · Dashboard › Fuel tab › Overall Fuel Consumption in Idle Status (was Idle Fuel)
+### CP-20 · 18 Dec 2026 · GPS Vehicle Tracking · Dashboard › Fuel tab › Overall Fuel Consumption in Idle Status (was Idle Fuel)
 - **IT number:** none
 - **Developer:** Irfan
 - **Status:** Not merged
@@ -851,9 +872,11 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >   "Overall …" charts of the Fuel tab use this top-to-bottom gradient; every other chart keeps its own bar colours.
 > - Bars, tooltips and the period dropdown are unchanged. Data: unchanged (demo where the fuel data is demo,
 >   labelled "Demo data" on the tab).
+> - **Axis values** on the chart (the Y-axis numbers and the X-axis time / date labels): **12px, Medium (500)**,
+>   grey #6B7685 (were 10px); the highlighted day label (Yesterday) stays bold. Axis titles and everything else unchanged.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `dash/fuel/view.tsx` (`vIdle`), `dash/fuel/parts.tsx` (`BarChart` `xLabel` / `yLabel` / `deg`), `dash/fuel/locales/en.ts` / `ar.ts` (`idle.title`, `idle.cardSub`, `usedLabel`, `vehTotal`, `hoursLabel`, `axisY`, `axisHours`, `axisDays`), `dash/fuel/model.ts` (`idleLph`), `dash/fuel.css` (`.figs-plain`)
+- Files: `dash/fuel/view.tsx` (`vIdle`), `dash/fuel/parts.tsx` (`BarChart` `xLabel` / `yLabel` / `deg` / `axisFont`), `dash/fuel/locales/en.ts` / `ar.ts` (`idle.title`, `idle.cardSub`, `usedLabel`, `vehTotal`, `hoursLabel`, `axisY`, `axisHours`, `axisDays`), `dash/fuel/model.ts` (`idleLph`), `dash/fuel.css` (`.figs-plain`)
 - Commit: not committed yet
 - Migration: none
 
@@ -919,7 +942,7 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 - Commit: not committed yet
 - Migration: none
 
-### CP-23 · 17 Dec 2026 · GPS Vehicle Tracking · Dashboard › Fuel tab › Overall Fuel Drain Vehicles (was Fuel Drain)
+### CP-23 · 18 Dec 2026 · GPS Vehicle Tracking · Dashboard › Fuel tab › Overall Fuel Drain Vehicles (was Fuel Drain)
 - **IT number:** none
 - **Developer:** Irfan
 - **Status:** Not merged
@@ -955,9 +978,11 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >   "Overall …" charts of the Fuel tab use this top-to-bottom gradient; every other chart keeps its own bar colours.
 > - The period dropdown and the View all pop-up's contents are unchanged. Data: unchanged (demo fuel data,
 >   labelled "Demo data" on the tab).
+> - **Axis values** on the chart (the Y-axis numbers and the X-axis time / date labels): **12px, Medium (500)**,
+>   grey #6B7685 (were 10px); the highlighted day label (Yesterday) stays bold. Axis titles and everything else unchanged.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `dash/fuel/view.tsx` (`vDrain`; `lossOf`: `drainIn`, `drN`, `by[t].dn`), `dash/fuel/parts.tsx` (`BarChart` `xLabel` / `yLabel` / `deg`), `dash/fuel/locales/en.ts` / `ar.ts` (`drain.title`, `drain.cardSub`, `drain.hours`, `drain.vehicles`, `drain.axisY`, `drain.tipN`), `dash/fuel.css` (`.figs-plain`)
+- Files: `dash/fuel/view.tsx` (`vDrain`; `lossOf`: `drainIn`, `drN`, `by[t].dn`), `dash/fuel/parts.tsx` (`BarChart` `xLabel` / `yLabel` / `deg` / `axisFont`), `dash/fuel/locales/en.ts` / `ar.ts` (`drain.title`, `drain.cardSub`, `drain.hours`, `drain.vehicles`, `drain.axisY`, `drain.tipN`), `dash/fuel.css` (`.figs-plain`)
 - Commit: not committed yet
 - Migration: none
 
@@ -1020,9 +1045,11 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >   "Overall …" charts of the Fuel tab use this top-to-bottom gradient; every other chart keeps its own bar colours.
 > - Unchanged: bars (litres lost to theft per 2-hour step or per day), period dropdown, View all pop-up contents. Data: demo
 >   fuel data, labelled "Demo data" on the tab.
+> - **Axis values** on the chart (the Y-axis numbers and the X-axis time / date labels): **12px, Medium (500)**,
+>   grey #6B7685 (were 10px); the highlighted day label (Yesterday) stays bold. Axis titles and everything else unchanged.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `dash/fuel/view.tsx` (`vTheft`), `dash/fuel/parts.tsx` (`BarChart` `deg`), `dash/fuel/locales/en.ts` / `ar.ts` (`theft.title`, `theft.vehicles`, `theft.axisY`)
+- Files: `dash/fuel/view.tsx` (`vTheft`), `dash/fuel/parts.tsx` (`BarChart` `deg` / `axisFont`), `dash/fuel/locales/en.ts` / `ar.ts` (`theft.title`, `theft.vehicles`, `theft.axisY`)
 - Commit: not committed yet
 - Migration: none
 
@@ -1138,8 +1165,8 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 > 8. **No hover texts** anywhere in the card: hovering a day tab, a tile, the ‹ › arrows or "Vs prev" shows no tooltip
 >    (the litres of a day are no longer shown anywhere in the card). Screen readers still read each tab's and tile's
 >    full text.
-> Nothing else on the tab changes. Grid View's Fuel Details popup has its own copy of this card (CP-7); it is not part of
-> this change.
+> Nothing else on the tab changes. Grid View's Fuel Details popup has its own copy of this card; since 18 Dec 2026 it
+> follows this look too (CP-7).
 
 **Prototype reference** (for checking only, not to copy)
 - Files: `dash/fuel/view.tsx` (`xDay` `pr` / `thV` / `hcN`, `XVIEW = 5`, `xTab`, `XT`, `XT_ORDER`, `xVeh`, `xn`), `dash/fuel.css` (`.xtl` `--xview`, `.xtab .xtr`, `.xtp`, `.xdv`), `dash/fuel/locales/en.ts` / `ar.ts` (`x.title`, `x.sub`, `x.vsBefore`, `x.price`, `x.idleCons`, `x.veh*`, `x.vehicleOne/Many`)
@@ -1200,9 +1227,11 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >    under it, the vehicle picture and plate, and a footer **"Refuels"** with the number of refuels in the period.
 > Both cards use the fleet's vehicles with a fuel sensor that reported, after the Fuel tab's filters, the same
 > refuel data as the other fuel cards. Nothing else on the tab changes.
+> - **Axis values** on the Overall Fuel Refilled in Vehicles chart (the Y-axis numbers and the X-axis time / date labels): **12px, Medium (500)**,
+>   grey #6B7685 (were 10px); the highlighted day label (Yesterday) stays bold. Axis titles and everything else unchanged.
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `dash/fuel/view.tsx` (`vFill`, `flTop`, `vTopFill`), `dash/fuel/parts.tsx` (`BarChart` `deg`), `dash/fuel/FuelTab.tsx` (periods `tfp` / `ttfp`, the new row), `dash/fuel.css` (`.vs-ftop--fill`), `dash/fuel/locales/en.ts` / `ar.ts` (`fill.*`, `top10.fillT` / `fillS` / `refuels`)
+- Files: `dash/fuel/view.tsx` (`vFill`, `flTop`, `vTopFill`), `dash/fuel/parts.tsx` (`BarChart` `deg` / `axisFont`), `dash/fuel/FuelTab.tsx` (periods `tfp` / `ttfp`, the new row), `dash/fuel.css` (`.vs-ftop--fill`), `dash/fuel/locales/en.ts` / `ar.ts` (`fill.*`, `top10.fillT` / `fillS` / `refuels`)
 - Commit: not committed yet
 - Migration: none
 
@@ -1270,7 +1299,7 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >   alerts over time by type"). Arabic: "عدد تنبيهات الوقود التي تم إنشاؤها خلال الفترة المحددة".
 > - First column heading of the table: **"Alerts"** (was "Category"). Arabic: "التنبيهات" (was "الفئة").
 > Title, rows, columns, counts, colours and the Total alerts row are unchanged. Grid View's Fuel Details popup has its
-> own Fuel Alert Summary and is not part of this change.
+> own Fuel Alert Summary; since 18 Dec 2026 it has the same subtitle and "Alerts" heading (CP-40).
 
 **Prototype reference** (for checking only, not to copy)
 - Files: `dash/fuel/locales/en.ts`, `ar.ts` (`asum.sub`, `asum.category`), used in `dash/fuel/view.tsx` (Fuel Alert Summary card)
@@ -1361,8 +1390,8 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 > badge, red count badge on the right, a scrolling list of today's fuel alerts, newest first; each row: coloured icon
 > tile, alert name in bold, a line under it, the time with a clock icon on the right):
 > - **Title:** "Today Fuel Alerts" (Arabic "تنبيهات الوقود اليوم").
-> - **Subtitle:** "Fuel-related alerts generated across all vehicles today" (was "Today"; Arabic "تنبيهات الوقود
->   التي تم إنشاؤها لجميع المركبات اليوم").
+> - **Subtitle:** "Fuel-related alerts generated across all vehicles" (was "Today"; no "today" at the end; Arabic
+>   "تنبيهات الوقود التي تم إنشاؤها لجميع المركبات").
 > - **Time** with **seconds**: "10:03:00 AM" (was "10:03 AM"), in the same format as the Top 10 Fuel Theft Vehicles
 >   footer.
 > - **Row layout:** the time (clock icon + time) moves up to the **top line**, on the right of the alert name; the
@@ -1384,13 +1413,309 @@ Prototype paths below are inside `products/tracking/fleet-transport/gps-vehicle-
 >   - **Fuel Sensor Disconnected:** unchanged, "No reading from the fuel sensor".
 >   The max / min threshold in litres is the one that raised the demo alert: 95% (max) and 15% (min) of the vehicle's
 >   tank. Litres are whole numbers with " L".
-> - **Hover on the line:** the same text, then " · <place>" (no place for Fuel High Consumption).
+> - **Hover on the line:** only the line itself, "<plate> - <text>" (no place added).
+> - **Hover on the subtitle:** the full subtitle (it is cut with "…" when the card is narrow). Every card on the Fuel
+>   tab does the same for its subtitle.
 > Arabic: "تمت إعادة التعبئة من … إلى …", "انخفاض من … إلى …", "مستوى الوقود …% لمدة … ساعة", "الاستهلاك … كم/لتر
 > مقابل … كم/لتر", "ارتفع إلى … (الحد الأقصى …)", "انخفض إلى … (الحد الأدنى …)".
 > Unchanged: which alerts are listed (only those whose time has passed), order, icons, colours, the count badge and
 > the empty message. Demo fuel data (labelled on the tab).
 
 **Prototype reference** (for checking only, not to copy)
-- Files: `dash/fuel/view.tsx` (`faTxt`, `vAlerts`, `thWhen`), `dash/fuel.css` (`.fali` grid), `dash/fuel/locales/en.ts` / `ar.ts` (`fa.*`)
+- Files: `dash/fuel/view.tsx` (`faTxt`, `vAlerts`, `thWhen`), `dash/fuel/parts.tsx` (`Card` / `VCard` subtitle `title`), `dash/fuel.css` (`.fali` grid), `dash/fuel/locales/en.ts` / `ar.ts` (`fa.*`)
+- Commit: not committed yet
+- Migration: none
+
+### CP-38 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Fuel vs Odometer: fuel consumed, Dashboard boxes, axis titles and legend
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, Grid View, open a vehicle's **Fuel Details** popup, card **Fuel vs
+> Odometer** (right half of the row under the Fuel Activity Timeline; period dropdown Today · Last 7 days · Last 30
+> days · Last month, starting on Last 7 days). Make it look and read like the Dashboard Fuel tab's Fuel vs Odometer
+> card (CP-27), for this one vehicle; title unchanged:
+> - **Fuel consumed instead of fuel filled:** the left bars are the litres the vehicle **consumed** per day (Today: so
+>   far today). The hover box's first row reads **"Consumed"** (Arabic "المستهلك"). The screen-reader text says "Fuel
+>   consumed and odometer distance per day".
+> - **Subtitle:** "Fuel consumed and odometer distance · <period>" with the period as dates only: "· 11 Dec 2026 – 17 Dec
+>   2026" (Last 7 / 30 days, Last month), "· Today, 18 Dec 2026" for Today (Arabic "الوقود المستهلك والمسافة حسب عداد
+>   المسافات"). It was "Fuel filled and distance driven per day, last 7 days".
+> - **Figure boxes:** two boxes sharing the row equally, each **one line** (label left, value right, vertically
+>   centred; a narrow label is cut with "…", the value always whole), in the Fuel Consumption & Refuelling boxes' look:
+>   mint fill #EEF8F3, 1px #D3EDE0 outline, radius 10px, padding 9px 10px, labels 10.5px semibold grey, values bold 14px
+>   dark, units 10.5px: **"Fuel consumed"** "229.5 L" (was "Total fuel filled") and **"Odometer distance"** "1,204 km".
+>   No vehicle count box (one vehicle). The odometer range ("Odometer 18,200 → 19,404 km") stays in the distance box's
+>   tooltip; the refuel count tooltip is removed.
+> - **Axis titles** written upwards (11px, semibold, grey #6B7685): left **"Fuel (L)"** left of its numbers, right
+>   **"Odometer distance (km)"** right of its numbers (Arabic "الوقود (لتر)", "مسافة العداد (كم)"); they replace the small
+>   "Litres" / "km" titles above the chart. No X title (the period is in days). The **axis numbers** on both sides are
+>   10px (were 11px); the day labels keep 11px. The chart is drawn at 588 × 188 so the plot keeps its size.
+> - **Legend** (centred, 12px): **"Fuel consumed (L) · left axis"** and **"Odometer distance (km) · right axis"** (were
+>   "Fuel filled (L)" and "Odometer (km)").
+> - **Colours unchanged** (the popup's theme rule, CP-8): consumed bars deep teal (#1FA97A → #005965), odometer bars mint
+>   (#9BE3C3 → #3FBF8C), green heading tile.
+> - **Fuel Consumption vs Cost** (the next row) draws the same chart, so it gets the same axis titles written upwards:
+>   left "Fuel (L)", right "Fuel cost (SAR)", and 10px axis numbers; its legend and data are unchanged; its boxes take the same one-line look (CP-42).
+> Demo fuel data, labelled as the rest of the popup. No data change.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `grid/popups/FuelTrends.tsx` (`ODO_SIDES`, `OdoChart` axis titles, `days`, `odoSpan`, `odoCard` `.odtt`, `cSides`), `dash/fuel.css` (`.odtt`), `dash/fuel/locales` (`odo.*`), `grid/popups/locales/en.ts` / `ar.ts` (`fuel.odoChartAria`)
+- Commit: not committed yet
+- Migration: none
+
+### CP-39 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Today Fuel Alerts (top row Alerts card)
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, Grid View, open a vehicle's **Fuel Details** popup, the **Alerts** card on
+> the right of the top row (red bell tile, count badge, "View all", the vehicle's fuel alerts of today, newest first).
+> Make it like the Dashboard Fuel tab's **Today Fuel Alerts** card (CP-37), for this one vehicle:
+> - **Title** "Today Fuel Alerts" (was "Alerts"; Arabic "تنبيهات الوقود اليوم"), **no subtitle** (was "Fuel · today");
+>   unlike the Dashboard's card, which keeps its subtitle (the developer's request).
+> - **Time with seconds:** "10:03:00 AM" (was "10:03").
+> - **Description line** (the plate is not repeated: the popup is for one vehicle), per alert:
+>   - Fuel Filling: "Refilled from <litres before> L to <litres after> L" (was "+135 L · 62% → 96% · <place>").
+>   - Fuel Theft: "Drop from <litres before> L to <litres after> L".
+>   - Fuel Drain: "Fuel level <percent>% for <hours> h" (without hours: "Fuel level <percent>%").
+>   - Fuel Min Threshold: "Decreased to <tank level> L (min threshold <threshold> L)"; the threshold is the vehicle's
+>     low-fuel threshold (% of the tank) in litres.
+>   - Fuel Leakage keeps its own text (not an alert on the Dashboard).
+>   Litres are the tank percentages × the vehicle's tank capacity, whole numbers with " L". The full text shows on hover
+>   when it is cut.
+> - **Row layout:** the time (clock icon + time) moves up to the **alert name's line**, on the right; the description
+>   below takes the **full width** of the row (from the icon's right to the row's right edge), cut with "…" only if
+>   still too long. The icon stays on the left, centred on both lines.
+> Only the Fuel Details popup changes; Vehicle Details' Alerts card keeps its title, texts and layout. Count badge,
+> "View all", colours, icons, order and the empty message are unchanged. Demo fuel data.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `grid/popups/FuelDetails.tsx` (`fuelTodayRows`, `alertsSub=''`), `grid/popups/Details.tsx` (`TopRow` `alertsTitle`, `timeOnTop`, no subtitle line when empty), `grid/popups/popups-details.css` (`.dt-ftop`), `dash/fuel/locales` (`fa.*`)
+- Commit: not committed yet
+- Migration: none
+
+### CP-40 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › Fuel Alert Summary: subtitle and first column heading
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, Grid View, open a vehicle's **Fuel Details** popup, card **Fuel Alert
+> Summary**. As the Dashboard's card (CP-33):
+> - Subtitle: **"Count of fuel-related alerts generated during the selected period"** (was "Fuel alerts over time by
+>   type"; Arabic "عدد تنبيهات الوقود التي تم إنشاؤها خلال الفترة المحددة").
+> - First column heading of the table: **"Alerts"** (was "Alert type"; Arabic "التنبيهات", was "نوع التنبيه").
+> Rows, columns (Today | Last 7 days | Last 30 days), counts, colours and Total alerts are unchanged. The Temperature
+> Alert Summary keeps its texts.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `grid/popups/locales/en.ts` / `ar.ts` (`fuel.asum.sub`, `fuel.asum.type`), used in `grid/popups/FuelAlertSummary.tsx`
+- Commit: not committed yet
+- Migration: none
+
+### CP-41 · 18 Dec 2026 · GPS Vehicle Tracking · Dashboard › Fuel tab › top cards: no hover text
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, **Dashboard › Fuel tab**, the four cards in the top row (**Vehicles with
+> Fuel Sensors**, **Total Fuel Consumed**, **Total Fuel Filled**, **Total Fuel Lost**; Today | Yesterday values) show
+> **no hover tooltip** any more. Remove the explanation that appeared when the mouse was over a card (e.g. "Litres
+> used today so far and yesterday by vehicles with a fuel sensor, and their cost (litres × each vehicle's fuel price
+> per litre)"). The cards' titles, icons, values, SAR costs, colours and layout are unchanged.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `dash/fuel/view.tsx` (`K2`: the `tip` argument and the card's `title` removed)
+- Commit: not committed yet
+- Migration: none
+
+### CP-42 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › one figure-box look for every widget
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, Grid View, open a vehicle's **Fuel Details** popup. Every widget that has
+> figure boxes above its chart uses **one box look**, the Dashboard Fuel tab's one-line box (as in Fuel vs Odometer,
+> CP-38), with the same sizes and colours:
+> - Box: mint fill #EEF8F3, 1px #D3EDE0 outline, radius 10px, padding 9px 10px; boxes 8px apart, sharing the row
+>   equally (two per row).
+> - One line: the **label** on the left (10.5px, semibold, grey #4B5563; cut with "…" when narrow), the **value** on the
+>   right (bold 14px, dark #0B1B2B, always whole), units and costs after the value 10.5px semibold grey #6B7685.
+> Widgets:
+> 1. **Fuel Consumption & Refuelling:** "Fuel consumed 15.1 L - SAR 181", "Fuel refilled 0 L - SAR 0" (were 15px values
+>    and 5px padding; now 14px and the same height as the others).
+> 2. **Fuel vs Odometer:** "Fuel consumed 73.7 L", "Odometer distance 1,391 km" (unchanged; the reference look).
+> 3. **Fuel Consumption vs Cost:** "Total fuel consumed 73.7 L", "Total fuel cost SAR 1,234.50" (were two lines, 15px
+>    values in deep teal #0B6E58 / green #0B9467 on #E6F5EF / #E9F7F0).
+> 4. **Fuel Expenses vs Idling Losses:** "Total fuel expenses SAR 216.00", "Total idling losses SAR 18.40" (same change
+>    as 3).
+> Labels, values, tooltips ("No fuel price set…" on the cost box, the odometer range on the distance box) and the charts
+> are unchanged. In dark mode the boxes use the Dashboard's dark colours.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `grid/popups/popups-details.css` (`.fd-flow .h24st`), `grid/popups/FuelTrends.tsx` (`odoCard`, `costCard` `.odtt`), `grid/popups/FuelExpenses.tsx` (`box`, `.odtt`), `dash/fuel.css` (`.odtt`)
+- Commit: not committed yet
+- Migration: none
+
+### CP-43 · 18 Dec 2026 · GPS Vehicle Tracking · Grid View › Fuel Details popup › two Dashboard widgets for one vehicle: Fuel Theft, Idle & Drain and Mileage vs Target
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, Grid View, open a vehicle's **Fuel Details** popup. Add two widgets taken
+> from the Dashboard Fuel tab and adapted to this one vehicle. They fill the two empty right halves (CP-8 order):
+> - **Row 3 right, "Fuel Theft, Idle & Drain"** (the Dashboard's loss pie): subtitle "Share of this vehicle's fuel lost
+>   or wasted, litres"; period dropdown Today · Last 7 days (default) · Last 30 days · Last month. Left: the glass pie
+>   with the total in the middle ("litres lost") and % labels on the slices. Right: one row per slice, in the
+>   Dashboard's row look: icon tile, name, change against the period before (▲ red more lost, ▼ green less, "New",
+>   "No change"; the period before in the hover), litres and share %:
+>   - Fuel theft: litres, its cost and the number of theft events ("SAR 25 · 2 events").
+>   - Idle fuel: litres and its cost.
+>   - High consumption: litres over the mileage target and their cost.
+>   - Fuel drain (no slice, no fuel lost): hours the level stayed flat and the number of drain events.
+>   With no loss in the period: "No fuel lost or wasted in this period." **Looks exactly like the Dashboard's card**
+>   (an exception to the popup's green chart rule, CP-8): the Dashboard's colours for slices and icon tiles (theft red
+>   #E1181B, idle violet #6D3FE0, high consumption amber #F59E0B, drain orange #E8590C, as gradients), the same 172px
+>   glass pie, and a red heading icon tile.
+> - **Row 5 right, "Mileage vs Target"** (the Dashboard's Vehicle Performance Based on Fuel, by day): subtitle "Daily
+>   mileage against this vehicle's target · N of M days on target"; period dropdown Last 7 days (default) · Last 30
+>   days · Last month. Two one-line boxes in the popup's box look (CP-42): "Assigned mileage 12 KMPL" and "Actual mileage
+>   10.4 KMPL 87% ▼" (period distance ÷ fuel used; ▲ green above the target, ▼ red below, none at 100%). Chart: one bar
+>   per day of the vehicle's KMPL (deep teal at or above the target, mint below), a dashed dark line at the target, Y
+>   axis "Mileage (KMPL)" written upwards, dates under the bars (the last day "Yesterday"), the Dashboard's dark hover
+>   box (date, actual KMPL with %, assigned KMPL). Legend under it: On or above target · Below target · Mileage target.
+> Both use the popup's heading layout and are demo data, like the rest of the popup. English and Arabic texts.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `grid/popups/FuelLoss.tsx`, `grid/popups/FuelMileage.tsx`, `grid/popups/FuelSection.tsx`, `grid/popups/locales/en.ts` / `ar.ts` (`fuel.loss*`, `fuel.mvt*`), Dashboard source `dash/fuel/view.tsx` (`vLoss`, `vPerf`)
+- Commit: not committed yet
+- Migration: none
+
+### CP-44 · 18 Dec 2026 · GPS Vehicle Tracking · Manage › Vehicle › Multi-Edit: no Fuel section, no Fuel data configuration
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, Manage › Vehicle: the vehicle's fuel fields belong to one vehicle, so they
+> are shown only in **Add Vehicle** and **Edit Vehicle** (and View), never in **Multi-Edit** (several vehicles ticked
+> in the grid › Multi-Edit):
+> - The **Fuel** section ("Type of fuel", "Fuel tank capacity (litre)", "Mileage (km/L)", "Oil capacity (litre)") is
+>   not shown in Multi-Edit, and its step is not in the form's step bar there. Multi-Edit never changes these values.
+> - Tracking › Analog I/O (Analog type "Fuel Level Sensor (analog)") › Fuel monitoring: the **"Fuel data
+>   configuration"** block (groups Fuel Filled, Fuel Theft, Fuel Drain, Fuel High Consumption with their fields) is not
+>   shown in Multi-Edit. The rest of the Fuel monitoring block (sensor type, manufacturer, model, sensor ID, tank
+>   shape, thresholds, consumption source, reporting interval, calibration status, Calibrate fuel) stays in Multi-Edit.
+> - When Multi-Edit changes a Fuel monitoring field, each vehicle **keeps its own** Fuel data configuration values
+>   (`refuelThreshold`, `fillWindow`, `theftThreshold`, `drainWindow`, `theftApplyWhen`, `drainMinLevel`,
+>   `drainApplyWhen`, `minMileage`): only the fields changed in Multi-Edit are written to every ticked vehicle.
+> - Add Vehicle and Edit Vehicle are unchanged: both blocks show and save as before (the Fuel section's fields are
+>   optional, see CP-47).
+> Data: unchanged tables (`gps.vehicle_details` for the Fuel section; the vehicle's fuel monitoring settings in
+> `asset_info.fuelMonitoring`). Keep everything else in Multi-Edit as it is.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `manage/modules/defs.tsx` (Fuel section `noMulti`, vehicle `mergeMulti`), `manage/form/types.ts` (`SectionDef.noMulti`, `ModuleDef.mergeMulti`), `manage/form/ModuleForm.tsx` (sections filtered in Multi-Edit), `manage/modules/vehicleSections.tsx` (`TrackerPane` / `FuelMonitoring` `multi`: no `FuelDetection`)
+- Commit: not committed yet
+- Migration: none
+
+### CP-45 · 18 Dec 2026 · GPS Vehicle Tracking · Manage › Fuel Pricing › price by date and time, Add / Edit form, Default price
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, **Manage › Fuel Pricing** (shown only to companies with Fuel Monitoring):
+> - **Prices by date and time.** A city can have several fuel prices. Each price is used from its date and time until
+>   the next price of that city starts; the price used for a vehicle is the city's latest price whose date and time
+>   has passed. Before a city's first price starts, or when the city has no price, the **default price** is used (if
+>   set). A vehicle's own price (Manage › Vehicle) still comes first.
+> - **Grid:** columns in this order: **No.**, **Date** (bold, "15 Dec 2026"), **Time** ("12:00 AM", 12-hour with
+>   AM / PM; a price saved without a time shows 12:00 AM), **Country**, **City**, **Fuel Type** (dot + "Fuel"),
+>   **Price per Litre** (bold, "SAR 20.00 / L"), Actions (view, edit, delete). The "Effective From" column is gone.
+>   Search placeholder "Search date, city or price...". The note line left of the search reads: "Each price is used
+>   from its date and time until the next price starts. Before the first price, the default price is used."
+> - **Default price chip** right of the note, before the search: wallet icon, "Default price", then the value
+>   ("Not set" while none, else "SAR 1.66 / L") and a small "Set" (none) / "Edit" (set) tag. Orange outline and text
+>   while not set, green once set. Users who can only view see the chip without the tag (disabled while not set).
+>   Clicking it opens the **Default Fuel Price** side drawer: pencil icon tile, title "Default Fuel Price", subtitle
+>   "Used before the first fuel price starts", one section **"Default Price"** (fuel icon) with **Country** (greyed,
+>   the company's country), **Fuel Type** (greyed, "Fuel"), **Price per Litre (SAR)** * (placeholder "e.g. 1.66") in
+>   one row, then **Notes** across the row (placeholder "Optional"). Footer **Reset** / **Save Changes**. Checks as the
+>   price form: empty "Enter the price per litre.", 0 or less "Price must be more than 0.", over the country's maximum
+>   "Price looks too high (max SAR 20.00 / L)." Save closes it with the toast "Default fuel price saved". One default
+>   price per company (per country).
+> - **Add Fuel Price / Edit Fuel Price drawer:** subtitle (Add) "Add the price per litre and when it starts"; section
+>   "Fuel Price" with, row 1: **Date** * (date picker, today by default), **Time** * (time picker, the current time by
+>   default), **Country** (greyed); row 2: **City** * (dropdown, placeholder "City"; every city of the country is
+>   offered), **Fuel Type** (greyed, "Fuel"), **Price per Litre (SAR)** * ("e.g. 1.66"); row 3: **Notes** across the
+>   form ("Optional"). Errors: "Select the date this price starts.", "Select the time this price starts.",
+>   "Select a city.", the price checks above, and "This city already has a price starting at this date and time."
+>   when the same city already has a price at exactly that date and time. View shows the same fields read-only.
+> - Arabic texts: Date "التاريخ", Time "الوقت", City "المدينة", AM / PM "ص" / "م", Default price "السعر الافتراضي",
+>   Not set "غير محدد", Set "تحديد", drawer title "سعر الوقود الافتراضي", subtitle "يُستخدم قبل بدء أول سعر وقود".
+> Data: the price rows gain a start **time** (HH:mm) beside the start date; the default price (price per litre, notes)
+> is stored per company. In the prototype both are browser demo settings (no table yet); in the main app use its fuel
+> price table / API (add the time column and a default price record there). Every Add / Edit / Delete is still recorded
+> for the Fuel Pricing Change Report. Keep the Fuel price pop-ups in Grid View, Alerts and Dashboard as they are.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `fuelpricing/Screen.tsx` (columns, `DefaultDrawer`, `PriceDrawer`), `fuelpricing/fuelpricing.css` (`.fp-def`, `.fp-span3`), `fuelpricing/locales/en.ts` / `ar.ts` (`col.*`, `field.*`, `def.*`), `shared/fuel.ts` (`FuelRate.time`, `rateStart`, `loadDefaultPrice` / `saveDefaultPrice` / `useDefaultFuelPrice`, `fuelCost` source `default`), `shared/fuelPriceLog.ts` (`time` in the snapshot), `shared/locales/en.ts` / `ar.ts` (`fuel.basisDefault`)
+- Commit: not committed yet
+- Migration: none
+
+### CP-46 · 18 Dec 2026 · GPS Vehicle Tracking · Dashboard › Overview / Fuel / Temperature tabs in the header row
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, **Dashboard**: the tab row (Overview · Fuel · Temperature, with its note
+> and, on the Fuel tab, the "Avg fuel price SAR … / L · Edit" chip) no longer sits in its own row under the Today
+> Alerts strip. It moves into the **page header row**, right after the "Dashboard" title and its info icon, on one line
+> (the same header place Grid View uses for its status pills and Reports for its report picker):
+> - Tabs: one white box (1px light-grey outline, 8px corners, 2px inside padding) with **26px** total height; each tab
+>   22px high, 12px side padding, 6px corners, icon 13px + label 12px bold; the selected tab has the green gradient
+>   (#009863 → #005965) with white text. Same tabs as before (Fuel only with Fuel Monitoring), same remembered choice.
+> - After the tabs, the grey 11px note: Overview "Fleet status and activity · Today, 18 Dec 2026", Fuel and Temperature
+>   "Demo data".
+> - Fuel tab, Company Admin only: the Avg fuel price chip follows the note, 26px high (its Edit button 20px), and opens
+>   the same Fuel price pop-up.
+> - The page content now starts with the Today Alerts strip (full width, as before), then the selected tab's cards.
+> - Dark theme: the tabs, note and chip keep their dark colours in the header.
+> Keep the header's search, language, bell and profile unchanged, and everything inside the tabs unchanged.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `dash/Screen.tsx` (tab row inside `HeaderSlot side="left"`, wrapper `.st-dash.dft-head`, hidden `.dft-tabrow` stub for the Today Alerts strip), `dash/dash.fix.css` (`.st-dash.dft-head` rules)
+- Commit: not committed yet
+- Migration: none
+
+### CP-47 · 18 Dec 2026 · GPS Vehicle Tracking · Manage › Vehicle › Fuel section: no mandatory fields
+- **IT number:** none
+- **Developer:** Irfan
+- **Status:** Not merged
+
+**Prompt**
+> In the customer app, GPS Vehicle Tracking, **Manage › Vehicle › Add Vehicle / Edit Vehicle**, section **Fuel**: none
+> of its four fields is mandatory any more: "Type of fuel" (still always "Diesel" and greyed out), "Fuel tank capacity
+> (litre)", "Mileage (km/L)" and "Oil capacity (litre)".
+> - No red "*" after these labels, and no "… is required" message, on the field or on Save, when they are empty;
+>   this applies with or without Fuel Monitoring and for every fuel type.
+> - A vehicle saves with any of them empty; an empty field is stored as empty (null).
+> - Kept: when a value is typed, "Fuel tank capacity" and "Mileage" must still be more than 0 ("Fuel Tank Capacity
+>   must be more than 0." / "Mileage must be more than 0."); the placeholders stay "0".
+> - The other required fields of the vehicle (Category, Plate number, Call sign, Model, Tracking type, and the device
+>   manufacturer / model when tracking is not Dashcam) stay required.
+> Data: `gps.vehicle_details` (`fuel_type`, `tank_capacity_l`, `mileage_km_l`, `oil_capacity_l`), unchanged columns.
+> Keep everything else in the form as it is.
+
+**Prototype reference** (for checking only, not to copy)
+- Files: `manage/modules/defs.tsx` (Fuel section fields without `required` / `requiredIf`), `manage/modules/source.ts` (`saveVehicle` required list)
 - Commit: not committed yet
 - Migration: none

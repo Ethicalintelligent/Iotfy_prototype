@@ -39,3 +39,56 @@
 .td-drawerx .fp-span2 {
   grid-column: span 2;
 }
+.td-drawerx .fp-span3 {
+  grid-column: 1 / -1;
+}
+/* Default price chip (18 Dec 2026, the developer's screenshot): beside the note, opens the Default
+   Fuel Price drawer. Orange while not set; tints work on the light and dark page. */
+.st-manage .td-manage:has(.fp-note) .fp-note {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.st-manage .fp-def {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-inline-start: 8px;
+  padding: 0 4px 0 9px;
+  border: 1.5px solid rgba(234, 88, 12, 0.55);
+  border-radius: var(--radius-md);
+  background: rgba(249, 115, 22, 0.08);
+  color: #c2410c;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.st-manage .fp-def b {
+  font-weight: var(--fw-bold);
+}
+.st-manage .fp-def em {
+  margin-inline-start: 2px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(249, 115, 22, 0.14);
+  font-style: normal;
+  font-weight: var(--fw-bold);
+}
+.st-manage .fp-def:hover:not(:disabled) {
+  background: rgba(249, 115, 22, 0.14);
+}
+.st-manage .fp-def.is-set {
+  border-color: rgba(14, 127, 94, 0.45);
+  background: rgba(3, 173, 134, 0.08);
+  color: #0e7f5e;
+}
+.st-manage .fp-def.is-set em {
+  background: rgba(3, 173, 134, 0.14);
+}
+.st-manage .fp-def:disabled {
+  cursor: default;
+}

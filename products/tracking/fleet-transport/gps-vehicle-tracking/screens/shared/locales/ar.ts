@@ -72,6 +72,7 @@ export const ar: Translation<typeof en> = {
     basisOwn: 'السعر الخاص بالمركبة (الإدارة)',
     basisRegion: 'متوسط سعر الوقود في {{region}}',
     basisNone: 'لم يُحدَّد سعر لـ{{region}}',
+    basisDefault: 'سعر الوقود الافتراضي',
     type: { Fuel: 'وقود', Diesel: 'ديزل', Petrol: 'بنزين' },
     status: {
       noData: 'لا توجد بيانات',

@@ -123,8 +123,14 @@ export const PILL: Record<string, [string, string]> = {
 export const MINP = 15;
 export const MAXP = 95;
 export const HIGHP = 90;
-/** Fuel High Consumption's default Consumption limit (%), as on the vehicle form. */
+/** Fuel High Consumption without a Minimum mileage: the day's km/L under the target less this %. */
 export const CONS_LIMIT = 18;
+/**
+ * Fuel High Consumption's minimum mileage (km/L): the vehicle's own Minimum mileage (Manage ›
+ * Vehicle › Fuel monitoring, 18 Dec 2026), else the Mileage target less CONS_LIMIT %.
+ */
+export const minKmplOf = (target: number, own?: number | null) =>
+  own != null && own > 0 ? own : target * (1 - CONS_LIMIT / 100);
 /** Fuel Drain's default Minimum fuel level (L), as on the vehicle form. */
 export const DRAIN_MIN_L = 1;
 
@@ -181,8 +187,8 @@ export interface FleetVehicle {
   loc: string;
   /** The vehicle's picture (Top vehicle cards). */
   image?: string;
-  /** Fuel High Consumption's Consumption limit (%) from Manage › Vehicle › Fuel monitoring. */
-  consLimit?: number;
+  /** Fuel High Consumption's Minimum mileage (km/L) from Manage › Vehicle › Fuel monitoring. */
+  minKmpl?: number;
   /** Fuel Drain's Minimum fuel level (L) from Manage › Vehicle › Fuel monitoring. */
   drainMin?: number;
 }
@@ -208,8 +214,8 @@ export interface FV {
   rateOwn: boolean;
   cap: number;
   target: number;
-  /** Fuel High Consumption fires when the day's km/L is under target × (1 − limit / 100). */
-  consLimit: number;
+  /** Fuel High Consumption fires when the day's km/L is under this (empty = `minKmplOf`'s default). */
+  minKmpl?: number;
   /** Fuel Drain's Minimum fuel level (L) (the vehicle's, else DRAIN_MIN_L). */
   drainMin: number;
   disc: boolean;
@@ -294,7 +300,7 @@ export function buildVehicles(
       rateOwn: C.source === 'vehicle',
       cap: 0,
       target: 1,
-      consLimit: v.consLimit ?? CONS_LIMIT,
+      minKmpl: v.minKmpl,
       drainMin: v.drainMin ?? DRAIN_MIN_L,
       disc: false,
       sensor: '',
@@ -593,9 +599,9 @@ export function makeModel(): Model {
               : hh % 37 === 0;
       if (discNow) add('disc', f.noData ? 0 : 9, { loc: V.loc });
       // Fuel High Consumption (16 Dec 2026; the fuel design's `hcAdd`): the day's mileage is more
-      // than the vehicle's Consumption limit below its Mileage target; litres = fuel used over what
+      // the vehicle's Minimum mileage (`minKmplOf`); litres = fuel used over what
       // the target allows for the distance (the loss pie's "High consumption" uses the same day).
-      if (!f.noData && d.kmpl && d.kmpl < V.target * (1 - V.consLimit / 100)) {
+      if (!f.noData && d.kmpl && d.kmpl < minKmplOf(V.target, V.minKmpl)) {
         const over = r1(d.consumed - d.distance / V.target);
         if (over > 0) add('high', n === 0 ? 11 : 18, { litres: over, kmpl: d.kmpl, loc: V.loc });
       }

@@ -122,9 +122,10 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
           st === 'moving' || st === 'overspeed' ? 'Moving' : st === 'idle' ? 'Idle' : 'Stopped',
         loc,
         image: v.image,
-        consLimit: (() => {
-          const n = Number(fm.consumptionLimit);
-          return fm.consumptionLimit != null && fm.consumptionLimit !== '' && n > 0 ? n : undefined;
+        // Fuel High Consumption's Minimum mileage (km/L); empty = the default (18 Dec 2026).
+        minKmpl: (() => {
+          const n = Number(fm.minMileage);
+          return fm.minMileage != null && fm.minMileage !== '' && n > 0 ? n : undefined;
         })(),
         // Fuel Drain's Minimum fuel level (L), 0 allowed; empty = the default (16 Dec 2026).
         drainMin: (() => {

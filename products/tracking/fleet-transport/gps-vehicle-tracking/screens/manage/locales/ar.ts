@@ -498,7 +498,7 @@ export const ar: Translation<typeof en> = {
       FUEL_THEFT: 'سرقة الوقود',
       FUEL_DRAIN: 'تصريف الوقود',
       FUEL_HIGH: 'استهلاك الوقود المرتفع',
-      consumptionLimit: 'حد الاستهلاك (%)',
+      minMileage: 'الحد الأدنى لمعدل الاستهلاك (كم/لتر)',
       refuelThreshold: 'أقل كمية تعبئة (لتر)',
       fillWindow: 'مدة الانتظار بعد التعبئة (دقيقة)',
       theftThreshold: 'حد انخفاض الوقود (لتر)',

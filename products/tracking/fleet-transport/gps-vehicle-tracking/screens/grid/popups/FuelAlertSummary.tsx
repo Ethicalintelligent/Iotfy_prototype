@@ -7,13 +7,13 @@
 // days from the vehicle's fuel history (a refuel or a theft on that day).
 // 17 Dec 2026 (the developer's request): a Fuel high consumption row, and the rows in the Dashboard Fuel tab's
 // Fuel Alert Summary order (fill, theft, drain, max, min, high consumption, sensor offline). High consumption
-// uses the Dashboard's / Alerts page's rule on each day (today and the history days): the day's km/L under
-// Mileage target × (1 − the vehicle's Consumption limit / 100) with fuel used over what the target allows.
+// uses the Dashboard's / Alerts page's rule on each day (today and the history days): the day's km/L under the
+// vehicle's Minimum mileage (`minKmplOf`) with fuel used over what the target allows.
 import type { FuelRecord } from '../../shared/fuel';
 import { stTheme } from '../../smart-track/kit';
 import { DASH } from './dashIcons';
 import { DashHead, html } from './dash';
-import { CONS_LIMIT, T } from '../../dash/fuel/model';
+import { minKmplOf, T } from '../../dash/fuel/model';
 import { pt } from './locales';
 
 const svg = (d: string) =>
@@ -58,10 +58,10 @@ const periods = () => [pt('fuel.asum.today'), pt('fuel.p7'), pt('fuel.p30')];
 const catName = (c: { k: Key; title: string }) => pt('fuel.asum.' + c.k, { defaultValue: c.title });
 
 /** Whether a day's mileage is a Fuel High Consumption alert (the Dashboard's and Alerts page's rule). */
-const isHigh = (kmpl: number | null | undefined, dist: number, used: number, target: number, limit: number) =>
-  !!kmpl && target > 0 && kmpl < target * (1 - limit / 100) && Math.round((used - dist / target) * 10) / 10 > 0;
+const isHigh = (kmpl: number | null | undefined, dist: number, used: number, target: number, min: number | null) =>
+  !!kmpl && target > 0 && kmpl < minKmplOf(target, min) && Math.round((used - dist / target) * 10) / 10 > 0;
 
-function counts(f: FuelRecord, limit: number): Record<Key, [number, number, number]> {
+function counts(f: FuelRecord, min: number | null): Record<Key, [number, number, number]> {
   const today: Record<Key, number> = { fill: 0, theft: 0, drain: 0, min: 0, max: 0, high: 0, offline: 0 };
   if (!f.noData) {
     for (const e of f.events) {
@@ -73,7 +73,7 @@ function counts(f: FuelRecord, limit: number): Record<Key, [number, number, numb
       else if (e.kind === 'low') today.min++;
     }
     if (f.offline) today.offline++;
-    if (isHigh(f.kmpl, f.distToday, f.consumed, f.mileageTarget, limit)) today.high++;
+    if (isHigh(f.kmpl, f.distToday, f.consumed, f.mileageTarget, min)) today.high++;
   }
   const past = (days: number, k: 'refuelled' | 'theft') =>
     (f.history30 ?? []).slice(0, days).filter((h) => (h[k] || 0) > 0).length;
@@ -82,7 +82,7 @@ function counts(f: FuelRecord, limit: number): Record<Key, [number, number, numb
       ? 0
       : (f.history30 ?? [])
           .slice(0, days)
-          .filter((h) => isHigh(h.kmpl, h.distance, h.consumed, f.mileageTarget, limit)).length;
+          .filter((h) => isHigh(h.kmpl, h.distance, h.consumed, f.mileageTarget, min)).length;
   const out = {} as Record<Key, [number, number, number]>;
   for (const c of CATS) {
     const t = today[c.k];
@@ -93,9 +93,9 @@ function counts(f: FuelRecord, limit: number): Record<Key, [number, number, numb
   return out;
 }
 
-/** `limit`: the vehicle's Consumption limit (%) from Manage › Vehicle › Fuel monitoring (empty = 18 %). */
-export function FuelAlertSummary({ f, limit }: { f: FuelRecord; limit?: number | null }) {
-  const vals = counts(f, limit ?? CONS_LIMIT);
+/** `minKmpl`: the vehicle's Minimum mileage (km/L) from Manage › Vehicle › Fuel monitoring (empty = the default). */
+export function FuelAlertSummary({ f, minKmpl }: { f: FuelRecord; minKmpl?: number | null }) {
+  const vals = counts(f, minKmpl ?? null);
   const max = [0, 1, 2].map((i) => Math.max(...CATS.map((c) => vals[c.k][i]!)));
   const tot = [0, 1, 2].map((i) => CATS.reduce((s, c) => s + vals[c.k][i]!, 0));
   const tt = ['green', 'blue', 'purple'];

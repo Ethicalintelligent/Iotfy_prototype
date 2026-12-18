@@ -779,25 +779,9 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     const saveVehicle = async (id: string | null, v: Values, touched?: string[]) => {
       // Multi-Edit checks only the fields it changes (bug sheet #12).
       const need = (k: string) => !touched || touched.includes(k);
-      const electric = str(v.fuelType) === 'Electric';
+      // The Fuel section's fields are optional (18 Dec 2026, the developer's request).
       const errs = [
-        ...(
-          [
-            'category',
-            'plateNo',
-            'callSign',
-            'model',
-            'fuelType',
-            'fuelCapacity',
-            'mileage',
-            'oilTankCapacity',
-            'trackingType',
-          ] as const
-        )
-          // Electric vehicles need no tank capacity or mileage (bug sheet #44).
-          .filter((k) => !(electric && (k === 'fuelCapacity' || k === 'mileage')))
-          // Without Fuel Monitoring only Type of Fuel and Fuel Tank Capacity are mandatory.
-          .filter((k) => fuelOn || !(k === 'mileage' || k === 'oilTankCapacity'))
+        ...(['category', 'plateNo', 'callSign', 'model', 'trackingType'] as const)
           .filter((k) => need(k) && !str(v[k]))
           .map((k) => t('src.required', { label: t(`src.label.${k}`) })),
       ];

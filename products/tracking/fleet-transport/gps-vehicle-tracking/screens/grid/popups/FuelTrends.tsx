@@ -3,7 +3,7 @@
 // per day, two bars per day on their own axes) and, since 14 Dec 2026 (the developer's request, replacing
 // "Average Fleet Mileage"), "Fuel Consumption vs Cost" (litres used and their cost at the vehicle's fuel price
 // per day, the same chart). Both read the vehicle's shared fuel history (screens/shared/fuel.ts `history90`, demo).
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SAR, currencyText, type FuelHistoryDay, type FuelRecord } from '../../shared/fuel';
 import { num } from '../model';
 import { I, SectionHead } from './kit';
@@ -12,6 +12,7 @@ import { unitText } from '../locales';
 // The Dashboard Fuel tab's dark chart tooltip (11 Dec 2026, the developer's request: "hover like dashboard").
 import { CTip, type TipAt } from '../../dash/fuel/parts';
 import { gr } from '../../dash/fuel/model';
+import { ft, uKm, uL } from '../../dash/fuel/locales';
 // The period dropdown's styles; imported here too because Map View and Centralized Tracking open these popups.
 import '../fuel.css';
 // `.dft-ctip` (the tooltip's look; every rule in this sheet is prefixed, so nothing else changes).
@@ -79,7 +80,6 @@ const todayText = () => {
 };
 const fmt = (n: number) => n.toLocaleString('en-US');
 const noYear = (d: string) => d.replace(/ \d{4}$/, '');
-const TRUNC: CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 
 /** A bar with rounded top corners (the design's path). */
 const barPath = (x: number, w: number, base: number, h: number, r: number) => {
@@ -109,9 +109,11 @@ interface Side {
   fg: string;
   value: (n: number) => string;
 }
+// 18 Dec 2026 (as the Dashboard's Fuel vs Odometer, CP-27): fuel consumed (was filled), the axis titles
+// "Fuel (L)" and "Odometer distance (km)", hover row "Consumed".
 const ODO_SIDES = (): [Side, Side] => [
-  { axis: pt("fuel.litres"), tip: pt("fuel.tipFilled"), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
-  { axis: pt("fuel.km"), tip: pt("fuel.tipOdometer"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(fmt(n) + " km") },
+  { axis: ft('odo.axisL', { u: uL() }), tip: ft('odo.consumed'), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
+  { axis: ft('odo.axisR', { u: uKm() }), tip: pt("fuel.tipOdometer"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(fmt(n) + " km") },
 ];
 /** The design's odoChart: two bars per day on their own axes (Fuel vs Odometer: fuel filled, green, litres,
  *  left; odometer distance, teal, km, right). Since 14 Dec 2026 also Fuel Consumption vs Cost (litres used,
@@ -121,11 +123,13 @@ function OdoChart({ days, sides = ODO_SIDES(), id = "gvo", aria = pt("fuel.odoCh
   const [sa, sb] = sides;
   const flMax = Math.max(1, ...days.map((d) => d.fl));
   const kmMax = Math.max(1, ...days.map((d) => d.km));
-  const W = 560;
-  const H = 200;
-  const L = 40;
-  const R = 46;
-  const T = 26;
+  // 18 Dec 2026 (as the Dashboard): the axis titles are written upwards beside the numbers (they were above
+  // the plot), so the chart is a little wider and less tall; the plot keeps its size.
+  const W = 588;
+  const H = 188;
+  const L = 54;
+  const R = 60;
+  const T = 14;
   const B = 28;
   const iw = W - L - R;
   const ih = H - T - B;
@@ -164,19 +168,28 @@ function OdoChart({ days, sides = ODO_SIDES(), id = "gvo", aria = pt("fuel.odoCh
         return (
           <g key={'g' + i}>
             <line x1={L} x2={W - R} y1={y} y2={y} style={{ stroke: 'var(--stx-ln-e3e7ec, #E3E7EC)' }} strokeWidth={1} strokeDasharray={i ? '3 3' : undefined} />
-            <text x={L - 7} y={y + 4} textAnchor="end" style={{ fill: sa.fg, fontSize: 11, fontWeight: 600 }}>
+            <text x={L - 7} y={y + 4} textAnchor="end" style={{ fill: sa.fg, fontSize: 10, fontWeight: 600 }}>
               {axisNum((mF * i) / 4)}
             </text>
-            <text x={W - R + 7} y={y + 4} style={{ fill: sb.fg, fontSize: 11, fontWeight: 600 }}>
+            <text x={W - R + 7} y={y + 4} style={{ fill: sb.fg, fontSize: 10, fontWeight: 600 }}>
               {axisNum((mK * i) / 4)}
             </text>
           </g>
         );
       })}
-      <text x={4} y={T - 12} style={{ fill: sa.fg, fontSize: 11, fontWeight: 700 }}>
+      {/* Y axis titles written upwards (the Dashboard's `.odat`: 11px, semibold, grey) */}
+      <text
+        transform={`translate(14 ${T + ih / 2}) rotate(-90)`}
+        textAnchor="middle"
+        style={{ fill: 'var(--stx-fg-6b7685, #6B7685)', fontSize: 11, fontWeight: 600 }}
+      >
         {sa.axis}
       </text>
-      <text x={W - R + 7} y={T - 12} style={{ fill: sb.fg, fontSize: 11, fontWeight: 700 }}>
+      <text
+        transform={`translate(${W - 4} ${T + ih / 2}) rotate(-90)`}
+        textAnchor="middle"
+        style={{ fill: 'var(--stx-fg-6b7685, #6B7685)', fontSize: 11, fontWeight: 600 }}
+      >
         {sb.axis}
       </text>
       {days.map((d, i) => {
@@ -351,18 +364,24 @@ export function FuelTrends({
   const h90: FuelHistoryDay[] = fu.history90 ?? fu.history30 ?? fu.history ?? [];
   // Fuel vs Odometer: the period's days, oldest first (7 / 30 days end yesterday; Today is today so far).
   const src = historyDays(h90, odoP);
+  // 18 Dec 2026 (as the Dashboard): litres consumed per day (were litres filled).
   const days: OdoDay[] = src
     ? src.map((d, i) => ({
-        fl: d.refuelled || 0,
+        fl: d.consumed || 0,
         km: d.distance || 0,
         lab: i === src.length - 1 && odoP !== 'month' ? pt('fuel.yesterday') : noYear(d.date).replace(/^0/, ''),
         full: d.date,
       }))
-    : [{ fl: fu.refuel || 0, km: fu.distToday || 0, lab: pt('fuel.pToday'), full: todayText() }];
-  const n = days.length;
-  const fl = days.reduce((x, d) => x + d.fl, 0);
+    : [{ fl: fu.noData ? 0 : fu.consumed || 0, km: fu.distToday || 0, lab: pt('fuel.pToday'), full: todayText() }];
+  const fl = Math.round(days.reduce((x, d) => x + d.fl, 0) * 10) / 10;
   const km = days.reduce((x, d) => x + d.km, 0);
-  const fills = days.filter((d) => d.fl > 0).length;
+  // The period as dates only, as the Dashboard's subtitle ("11 Dec 2026 – 17 Dec 2026"; Today: "Today, 18 Dec 2026").
+  const d1 = (s: string) => s.replace(/^0/, '');
+  const odoSpan = src
+    ? src.length
+      ? d1(src[0]!.date) + (src.length > 1 ? ' – ' + d1(src[src.length - 1]!.date) : '')
+      : ''
+    : ft('period.today') + ', ' + d1(todayText());
   const end = Math.max(0, Math.round((num(odometer) ?? 0) - (odoP === 'today' ? 0 : fu.distToday || 0)));
   const start = Math.max(0, end - km);
   // Fuel Consumption vs Cost (14 Dec 2026, dev/irfan, the developer's request; replaces Average Fleet Mileage):
@@ -380,44 +399,42 @@ export function FuelTrends({
   const cCost = cDays.reduce((x, d) => x + d.km, 0);
   const cur = currencyText();
   const cSides: [Side, Side] = [
-    { axis: pt("fuel.litres"), tip: pt("fuel.tipUsed"), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
-    { axis: cur, tip: pt("fuel.tipCost"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => SAR(n) },
+    // axis titles written upwards as Fuel vs Odometer's (18 Dec 2026): "Fuel (L)", "Fuel cost (SAR)"
+    { axis: ft('odo.axisL', { u: uL() }), tip: pt("fuel.tipUsed"), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
+    { axis: pt("fuel.costCur", { c: cur }), tip: pt("fuel.tipCost"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => SAR(n) },
   ];
 
   const swatch = (bg: string) => <span style={{ width: 10, height: 10, borderRadius: 3, background: bg }} />;
   const odoCard = (
-      <div className="pp-card fd-card">
+      // `data-dft`: the Dashboard Fuel tab's `.odtt` box styles (18 Dec 2026)
+      <div className="pp-card fd-card" data-dft="">
         <Head
           icon={ODO_ICON}
           tone="green"
           title={pt('fuel.fvo')}
-          sub={
-            days.length ? pt('fuel.fvoSub', { p: periodText(odoP) }) : pt('fuel.fvoNone')
-          }
+          // 18 Dec 2026 (as the Dashboard): "Fuel consumed and odometer distance · <dates>"
+          sub={odoSpan ? ft('odo.sub') + ' · ' + odoSpan : ft('odo.sub')}
           right={
             <PeriodPicker value={odoP} onChange={setOdoP} />
           }
         />
-        {/* 11 Dec 2026 (the developer's request): two lines per box (label, value), shorter boxes; the
-            refuel count and the odometer range are in the box's tooltip */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <div
-            title={pt(fills === 1 ? 'fuel.refuels1' : 'fuel.refuelsN', { n: fills, d: n })}
-            style={{ padding: '5px 10px', borderRadius: 10, background: 'var(--stx-bg-e6f5ef, #E6F5EF)', minWidth: 0 }}
-          >
-            <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{pt('fuel.totalFilled')}</div>
-            <div style={{ ...TRUNC, fontSize: 15, lineHeight: '20px', fontWeight: 700, color: 'var(--stx-fg-0b6e58, #0B6E58)' }}>
-              {unitText(fmt(fl) + ' L')}
-            </div>
+        {/* 18 Dec 2026 (as the Dashboard's Fuel vs Odometer boxes, CP-27): one line each, label left and value
+            right, the Fuel Consumption & Refuelling boxes' mint look; "Fuel consumed" (was "Total fuel filled").
+            No vehicle count box (one vehicle). The odometer range stays in the distance box's tooltip. */}
+        <div className="odtt" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
+          <div>
+            <span>{ft('col.fuelConsumed')}</span>
+            <b>
+              {fmt(fl)}
+              <small>{uL()}</small>
+            </b>
           </div>
-          <div
-            title={pt('fuel.odoRange', { a: fmt(start), b: unitText(fmt(end) + ' km') })}
-            style={{ padding: '5px 10px', borderRadius: 10, background: 'var(--stx-bg-e9f7f0, #E9F7F0)', minWidth: 0 }}
-          >
-            <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{pt('fuel.odoDist')}</div>
-            <div style={{ ...TRUNC, fontSize: 15, lineHeight: '20px', fontWeight: 700, color: 'var(--stx-fg-0b9467, #0B9467)' }}>
-              {unitText(fmt(km) + ' km')}
-            </div>
+          <div title={pt('fuel.odoRange', { a: fmt(start), b: unitText(fmt(end) + ' km') })}>
+            <span>{ft('odo.distance')}</span>
+            <b>
+              {fmt(km)}
+              <small>{uKm()}</small>
+            </b>
           </div>
         </div>
         <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
@@ -434,19 +451,21 @@ export function FuelTrends({
             color: 'var(--stx-fg-4b5563, #4B5563)',
           }}
         >
+          {/* 18 Dec 2026 (as the Dashboard): "Fuel consumed (L) · left axis", "Odometer distance (km) · right axis" */}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             {swatch('#005965')}
-            {pt('fuel.filledL')}
+            {ft('odo.legFill')}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             {swatch('#3FBF8C')}
-            {pt('fuel.odoKm')}
+            {ft('odo.legKm')}
           </span>
         </div>
       </div>
   );
   const costCard = (
-      <div className="pp-card fd-card">
+      // `data-dft`: the Dashboard's `.odtt` boxes, the one figure-box look of the Fuel popup (18 Dec 2026)
+      <div className="pp-card fd-card" data-dft="">
         <Head
           icon={FUEL_ICON}
           tone="green"
@@ -454,21 +473,19 @@ export function FuelTrends({
           sub={pt("fuel.fvcSub", { p: periodText(cP) })}
           right={<PeriodPicker value={cP} onChange={setCP} />}
         />
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <div style={{ padding: "5px 10px", borderRadius: 10, background: "var(--stx-bg-e6f5ef, #E6F5EF)", minWidth: 0 }}>
-            <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: "var(--stx-fg-2b3644, #2B3644)" }}>{pt("fuel.totalUsed")}</div>
-            <div style={{ ...TRUNC, fontSize: 15, lineHeight: "20px", fontWeight: 700, color: "var(--stx-fg-0b6e58, #0B6E58)" }}>
-              {unitText(fmt(cL) + " L")}
-            </div>
+        {/* 18 Dec 2026 (the developer's request): one line each (label left, value right), the same size and
+            colours as the other boxes in the popup (was two lines, 15px green values) */}
+        <div className="odtt" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
+          <div>
+            <span>{pt("fuel.totalUsed")}</span>
+            <b>
+              {fmt(cL)}
+              <small>{uL()}</small>
+            </b>
           </div>
-          <div
-            title={price ? undefined : pt("fuel.fvcNoPrice")}
-            style={{ padding: "5px 10px", borderRadius: 10, background: "var(--stx-bg-e9f7f0, #E9F7F0)", minWidth: 0 }}
-          >
-            <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: "var(--stx-fg-2b3644, #2B3644)" }}>{pt("fuel.totalCost")}</div>
-            <div style={{ ...TRUNC, fontSize: 15, lineHeight: "20px", fontWeight: 700, color: "var(--stx-fg-0b9467, #0B9467)" }}>
-              {price ? SAR(cCost) : "—"}
-            </div>
+          <div title={price ? undefined : pt("fuel.fvcNoPrice")}>
+            <span>{pt("fuel.totalCost")}</span>
+            <b>{price ? SAR(cCost) : "—"}</b>
           </div>
         </div>
         <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>

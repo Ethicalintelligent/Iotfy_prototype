@@ -276,7 +276,7 @@ export function ModuleForm({
             const have = new Set(mine.map(key));
             out[k] = [...mine, ...extra.filter((x) => !have.has(key(x)))];
           }
-          return out;
+          return m.mergeMulti ? m.mergeMulti(current, out) : out;
         };
         let saved = 0;
         const failed: { id: string; message: string }[] = [];
@@ -335,7 +335,12 @@ export function ModuleForm({
     errors,
     openNested: (module, field, many) => setNested({ module, field, multi: many }),
   };
-  const steps = useMemo(() => m.sections.map((s) => ({ id: s.id, label: s.step ?? s.title })), [m]);
+  // Sections marked noMulti (e.g. the vehicle's Fuel section) are left out of Multi-Edit.
+  const sections = useMemo(
+    () => m.sections.filter((s) => !(multi && s.noMulti)),
+    [m, multi],
+  );
+  const steps = useMemo(() => sections.map((s) => ({ id: s.id, label: s.step ?? s.title })), [sections]);
   const title = multi
     ? t('form.editMany', { n: ids.length, plural: m.plural })
     : readOnly
@@ -384,7 +389,7 @@ export function ModuleForm({
         <div ref={body} className="td-form__scroll">
           <form key={resetKey} id={formId} className="td-form" onSubmit={(e) => void submit(e)} noValidate>
             {banner && <Banner>{banner}</Banner>}
-            {m.sections.map((s) => (
+            {sections.map((s) => (
               <FormSection
                 key={s.id}
                 id={`${formId}-${s.id}`}

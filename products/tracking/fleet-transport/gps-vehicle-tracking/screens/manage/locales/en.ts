@@ -504,7 +504,7 @@ export const en = {
       FUEL_THEFT: 'Fuel Theft',
       FUEL_DRAIN: 'Fuel Drain',
       FUEL_HIGH: 'Fuel High Consumption',
-      consumptionLimit: 'Consumption limit (%)',
+      minMileage: 'Minimum mileage (km/L)',
       refuelThreshold: 'Minimum fill quantity (L)',
       fillWindow: 'Wait time after filling (min)',
       theftThreshold: 'Fuel decrease threshold (L)',

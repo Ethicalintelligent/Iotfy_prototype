@@ -182,7 +182,9 @@ export function Card({ icon, g, title, sub, right, children }: CardProps) {
         </span>
         <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column' }}>
           <span className="ct">{title}</span>
-          <span className="cs tr">{sub}</span>
+          <span className="cs tr" title={typeof sub === 'string' ? sub : undefined}>
+            {sub}
+          </span>
         </div>
         {right}
       </div>
@@ -211,7 +213,9 @@ export function VCard({
         </span>
         <div style={{ flex: 1, minWidth: 120, display: 'flex', flexDirection: 'column' }}>
           <span className="ct">{title}</span>
-          <span className="cs tr">{sub}</span>
+          <span className="cs tr" title={typeof sub === 'string' ? sub : undefined}>
+            {sub}
+          </span>
         </div>
         {right}
       </div>
@@ -606,6 +610,7 @@ export function BarChart({
   xLabel,
   yLabel,
   deg = 0,
+  axisFont = 10,
 }: {
   groups: BarGroup[];
   barW?: number;
@@ -620,7 +625,11 @@ export function BarChart({
    *  strong colour at the top fading lighter down (17 Dec 2026, the developer's request, only on the
    *  five Overall Fuel charts). */
   deg?: number;
+  /** Size of the axis values (Y numbers, X labels). 18 Dec 2026 (the developer's request): 12px Medium on
+   *  the five Overall Fuel charts; every other chart keeps 10px. */
+  axisFont?: number;
 }) {
+  const big = axisFont > 10;
   const max = Math.max(1, ...groups.map((g) => Math.max(...g.bars.map((b) => b.v))));
   const tk = tick || nice(max, 4);
   const top = Math.ceil(max / tk) * tk || 1;
@@ -679,7 +688,16 @@ export function BarChart({
             }}
           >
             <span
-              style={{ position: 'absolute', left: -38, width: 32, textAlign: 'right', top: -7, fontSize: 10, color: '#6B7685' }}
+              style={{
+                position: 'absolute',
+                left: -38,
+                width: 32,
+                textAlign: 'right',
+                top: big ? -8 : -7,
+                fontSize: axisFont,
+                ...(big ? { fontWeight: 500 } : null),
+                color: '#6B7685',
+              }}
             >
               {fmt(y)}
             </span>
@@ -733,7 +751,7 @@ export function BarChart({
               flex: 1,
               minWidth: 0,
               textAlign: 'center',
-              fontSize: 10,
+              fontSize: axisFont,
               fontWeight: g.bold ? 700 : 500,
               color: g.bold ? '#0B1B2B' : '#6B7685',
               whiteSpace: 'nowrap',

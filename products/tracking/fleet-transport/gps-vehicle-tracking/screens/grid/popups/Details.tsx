@@ -726,12 +726,19 @@ export function TopRow({
   sections,
   alerts,
   alertsSub = pt('details.today'),
+  alertsTitle,
+  timeOnTop = false,
   emptyText = pt('details.noAlerts'),
   label = false,
   onViewAll,
   table,
 }: {
   v: PV;
+  /** the Alerts card's title (default "Alerts"; Fuel Details: "Today Fuel Alerts", 18 Dec 2026) */
+  alertsTitle?: string;
+  /** alert rows in the Dashboard's Today Fuel Alerts layout: the time on the title line, the description
+   *  across the full row under it (Fuel Details, 18 Dec 2026; `.dt-ftop` in popups-details.css) */
+  timeOnTop?: boolean;
   colour?: string;
   sections?: InfoSection[];
   alerts: TopAlert[];
@@ -802,14 +809,14 @@ export function TopRow({
           />
           )}
         </div>
-        <div className="pp-card" style={{ overflow: 'auto' }}>
+        <div className={timeOnTop ? 'pp-card dt-ftop' : 'pp-card'} style={{ overflow: 'auto' }}>
           <div className="pp-ch">
             <span className="pp-ctile red">
               <I d={IC.bell} size={16} />
             </span>
             <div>
-              <b>{pt('details.alerts')}</b>
-              <small>{alertsSub}</small>
+              <b>{alertsTitle ?? pt('details.alerts')}</b>
+              {alertsSub ? <small>{alertsSub}</small> : null}
             </div>
             {alerts.length > 0 && <span className="pp-badge">{alerts.length}</span>}
             {onViewAll && (

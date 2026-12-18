@@ -164,6 +164,53 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+/* 18 Dec 2026 (dev/irfan, the developer's request): the tab row sits in the IoTIFY header row after
+   "Dashboard" (HeaderSlot, the recorded header exception), 26px like the other pages' header controls
+   (Grid View's pills, Reports' picker). The scope wrapper takes no page background. */
+.st-dash.dft-head {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: visible;
+  background: transparent;
+  line-height: normal;
+}
+.st-dash.dft-head .dft-tabrow {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.st-dash.dft-head .dft-tabs {
+  padding: 2px;
+  border-radius: 8px;
+}
+.st-dash.dft-head .dft-tabs button {
+  height: 22px;
+  padding: 0 12px;
+  border-radius: 6px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.st-dash.dft-head .dft-tabs button svg {
+  width: 13px;
+  height: 13px;
+}
+.st-dash.dft-head .dft-tabnote {
+  white-space: nowrap;
+}
+.st-dash.dft-head .dft-tabright {
+  margin-left: 0;
+  margin-inline-start: 4px;
+  flex-wrap: nowrap;
+}
+.st-dash.dft-head .dft-tabright > [data-dft] {
+  height: 26px !important;
+}
+.st-dash.dft-head .dft-tabright > [data-dft] button {
+  height: 20px !important;
+}
 /* Dark theme (11 Dec 2026): the Overview / Fuel tabs, the "Demo data" note and the Avg fuel
    price chip (FuelTabRight reads the --dft-* variables, light values as fallbacks). */
 :is(div, section)[data-st][data-theme='dark'] .dft-tabrow {

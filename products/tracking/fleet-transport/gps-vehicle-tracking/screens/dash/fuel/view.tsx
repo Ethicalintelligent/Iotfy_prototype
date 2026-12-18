@@ -910,11 +910,10 @@ export function computeView(range: string, x: Ctx): View {
     label: string,
     icon: string,
     hue: string,
-    tip: string,
     cell: (d: KD) => Cell,
     cols?: [string, Cell][],
   ) => (
-    <div className="k" key={label} title={tip}>
+    <div className="k" key={label}>
       <div className="kh">
         <span className="kic" style={{ background: ktile(hue) }}>
           <Ic k={icon} s={18} />
@@ -970,7 +969,6 @@ export function computeView(range: string, x: Ctx): View {
           ft('kpi.withSensors'),
           'car',
           '#0B1B2B',
-          'All vehicles, and those fitted with a fuel level sensor',
           () => ['', '', ''],
           [
             [ft('kpi.totalVehicles'), [String(kVS.length), '', '']],
@@ -981,7 +979,6 @@ export function computeView(range: string, x: Ctx): View {
           ft('kpi.consumed'),
           'fuel',
           '#0363FF',
-          'Litres used today so far and yesterday by vehicles with a fuel sensor, and their cost (litres × each vehicle’s fuel price per litre)',
           (d) => [
             fmt(d.consL),
             uL(),
@@ -994,7 +991,6 @@ export function computeView(range: string, x: Ctx): View {
           ft('kpi.filled'),
           'refuel',
           '#0B9467',
-          'Litres added at fuel filling events, and their cost, today so far and yesterday',
           (d) => [
             fmt(d.fillL),
             uL(),
@@ -1007,7 +1003,6 @@ export function computeView(range: string, x: Ctx): View {
           ft('kpi.lost'),
           'theft',
           '#E1181B',
-          'Litres lost to fuel theft (sudden drop while parked or stopped). Drain is not a loss: it is the level staying flat after reaching the low fuel threshold',
           // 10 Dec 2026: the value line already gives the litres; the line under it is the cost only,
           // as on the other cards (red while fuel was stolen)
           (d) => [
@@ -2726,6 +2721,7 @@ export function computeView(range: string, x: Ctx): View {
         barW={lbk.length > 12 ? 10 : 18}
         h={226}
         deg={180}
+        axisFont={12}
         yLabel={ft('idle.axisY', { u: uL() })}
         xLabel={ft(lbk[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
       />
@@ -2765,6 +2761,7 @@ export function computeView(range: string, x: Ctx): View {
         barW={lbk.length > 12 ? 10 : 18}
         h={226}
         deg={180}
+        axisFont={12}
         yLabel={ft('theft.axisY', { u: uL() })}
         xLabel={ft(lbk[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
       />
@@ -2811,6 +2808,7 @@ export function computeView(range: string, x: Ctx): View {
         barW={lbk.length > 12 ? 10 : 18}
         h={226}
         deg={180}
+        axisFont={12}
         // 16 Dec 2026 (the developer's request, as the Idle card): no legend under the chart; axis titles instead
         tick={Math.max(1, Math.ceil(Math.max(0, ...lbd.map((b) => b.drN)) / 4))}
         yLabel={ft('drain.axisY')}
@@ -3174,6 +3172,7 @@ export function computeView(range: string, x: Ctx): View {
         barW={bkvT.length > 12 ? 10 : 18}
         h={226}
         deg={180}
+        axisFont={12}
         // 16 Dec 2026 (the developer's request): no legend under the chart; X and Y axis titles instead
         yLabel={ft('top.axisY', { u: uL() })}
         xLabel={ft(bkvT[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
@@ -3216,6 +3215,7 @@ export function computeView(range: string, x: Ctx): View {
         barW={bkvT.length > 12 ? 10 : 18}
         h={226}
         deg={180}
+        axisFont={12}
         yLabel={ft('fill.axisY', { u: uL() })}
         xLabel={ft(bkvT[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
       />
@@ -4424,8 +4424,8 @@ export function computeView(range: string, x: Ctx): View {
             removed on 16 Dec 2026. */}
         <div className="h24sts h24s3">
           {/* 18 Dec 2026 (the developer's request): no "Total" in the names, and "-" between litres and cost (was "·") */}
-          {h24St(ft('col.fuelConsumed'), fmt(r1(h24Tot)), uL(), '- ' + SAR0(h24Cost))}
-          {h24St(ft('h24.legRefilled'), fmt(r1(flowFill)), uL(), '- ' + SAR0(flowFillC))}
+          {h24St(ft('col.fuelConsumed'), fmt(r1(h24Tot)), uL(), '(' + SAR0(h24Cost) + ')')}
+          {h24St(ft('h24.legRefilled'), fmt(r1(flowFill)), uL(), '(' + SAR0(flowFillC) + ')')}
           <div className="h24st h24veh">
             <span>
               {ft('h24.vehAll')} <b>{LIVE.length}</b>
@@ -4539,9 +4539,8 @@ export function computeView(range: string, x: Ctx): View {
                 </span>
                 <span className="fm">
                   <b title={evName(e.type, T[e.type].name)}>{evName(e.type, T[e.type].name)}</b>
-                  <span
-                    title={e.V.plate + ' - ' + faTxt(e) + (e.loc && e.type !== 'high' ? ' · ' + e.loc : '')}
-                  >
+                  {/* 18 Dec 2026 (the developer's request): the hover shows only the line itself (no place) */}
+                  <span title={e.V.plate + ' - ' + faTxt(e)}>
                     {e.V.plate} - {faTxt(e)}
                   </span>
                 </span>

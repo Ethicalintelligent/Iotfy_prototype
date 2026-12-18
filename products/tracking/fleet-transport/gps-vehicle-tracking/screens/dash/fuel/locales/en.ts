@@ -583,7 +583,7 @@ export const en = {
       noReading: 'No reading from the fuel sensor',
       highUse: 'Consumed {{k}} KMPL Vs {{target}} KMPL',
       title: 'Today Fuel Alerts',
-      sub: 'Fuel-related alerts generated across all vehicles today',
+      sub: 'Fuel-related alerts generated across all vehicles',
       count: '{{n}} fuel alerts today',
       none: 'No fuel alerts today.',
     },
