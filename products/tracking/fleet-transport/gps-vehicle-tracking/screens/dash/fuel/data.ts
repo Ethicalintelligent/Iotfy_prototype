@@ -122,6 +122,10 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
           st === 'moving' || st === 'overspeed' ? 'Moving' : st === 'idle' ? 'Idle' : 'Stopped',
         loc,
         image: v.image,
+        consLimit: (() => {
+          const n = Number(fm.consumptionLimit);
+          return fm.consumptionLimit != null && fm.consumptionLimit !== '' && n > 0 ? n : undefined;
+        })(),
       });
       inputs.push({
         id: v.id,

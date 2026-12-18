@@ -78,6 +78,8 @@ export interface GridVehicle extends Omit<DemoRecord, 'plate'> {
   /** Yesterday's full fuel day (the Fuel Level chart's "Yesterday", 11 Dec 2026). */
   fuelYesterday?: Fuel;
   fuelOwnRate?: number | null;
+  /** The vehicle's type for the fuel reports' demo figures (vehicle_details.vehicle_type, else category), as Reports. */
+  reportType?: string | null;
   /** Temperature add-on (11 Dec 2026): today's temperature record and alerts (shared/temp.ts, demo). */
   temp?: TempRec;
   tempAlerts?: TempAlert[];

@@ -3,8 +3,10 @@
 // gps.user_profiles (one row per user). Read-only until Edit Profile; Save Changes writes both in one
 // transaction; Cancel goes back without saving; a failed save shows Neon's exact error.
 import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { useAppUser, useSaveBatch, useUserProfiles, type Batch } from '@iotify/data';
+import { useAppUser, useUserProfiles, type Batch } from '@iotify/data';
 import { hashPassword } from '../password';
+import { useActivitySave } from '../activity';
+import { useAuth } from '../AuthProvider';
 import { tr, useLanguage, useT } from '@iotify/ui';
 import { COUNTRY_KEYS, NS } from '../locales';
 import {
@@ -440,7 +442,28 @@ function ProfileEdit({
   const pwId = useId();
   const countryBtn = useRef<HTMLButtonElement>(null);
   const fileIn = useRef<HTMLInputElement>(null);
-  const save = useSaveBatch();
+  // Save Changes also writes the User Activity Report's rows (core.user_activity), in the same
+  // transaction: one per changed field, the password only as "Password changed".
+  const auth = useAuth();
+  const save = useActivitySave({
+    companyId: auth.user?.company_id ?? auth.companyId,
+    module: 'Profile',
+    sections: [
+      ['app_user', 'My profile'],
+      ['user_profiles', 'My profile'],
+    ],
+    editAction: 'PROFILE_CHANGED',
+    newDetailsAsFields: true,
+    // The name is saved from first + last name: those two are logged instead.
+    skip: ['app_user.name'],
+    labels: {
+      email: 'Email ID',
+      user_name: 'Username',
+      address_line1: 'Address line 1',
+      address_line2: 'Address line 2',
+      postal_code: 'Pincode',
+    },
+  });
   const set = (k: keyof Values) => (val: string) => setF((x) => ({ ...x, [k]: val }));
   const countries =
     f.country && !COUNTRIES.includes(f.country) ? [f.country, ...COUNTRIES] : COUNTRIES;

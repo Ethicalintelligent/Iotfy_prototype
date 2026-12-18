@@ -78,7 +78,7 @@ export interface Unit {
   oper: Oper;
   /** last report (ms), 0 = never */
   last: number;
-  /** PARTNER = given by the Platform Admin / partner; CUSTOMER = the customer's own (CR 023) */
+  /** PARTNER = given by the Platform Admin / partner; CUSTOMER = the customer's own (CR 025) */
   owner: 'PARTNER' | 'CUSTOMER';
 }
 

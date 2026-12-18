@@ -9,6 +9,7 @@ import type { FuelRecord } from '../../shared/fuel';
 import { stTheme } from '../../smart-track/kit';
 import { DASH } from './dashIcons';
 import { DashHead, html } from './dash';
+import { T } from '../../dash/fuel/model';
 import { pt } from './locales';
 
 const svg = (d: string) =>
@@ -23,8 +24,11 @@ const DOWN = '<path d="m6 9 6 6 6-6"/><path d="M4 20h16"/>';
 const OFF = '<path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.43"/><path d="M2 8.82a15 15 0 0 1 4.18-2.65"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/>';
 
 type Key = 'fill' | 'theft' | 'drain' | 'min' | 'max' | 'offline';
-// The Dashboard's heat table colours its rows by position (green, blue, amber, teal, red, blue: dash.css
-// `.vs-alerts … tr:nth-child`), so the rows are ordered for each icon to match its row's colour.
+// Each row takes its alert's own colour, the same as the Dashboard Fuel tab's Fuel Alert Summary (`T[k].hue`;
+// 15 Dec 2026, the developer's request: "use the Dashboard's alert colours"). Before, the Dashboard's heat table
+// coloured the rows by position (dash.css `.vs-alerts … tr:nth-child`).
+/** The Dashboard's alert key for each row (Fuel sensor offline is its Fuel Sensor Disconnected). */
+const HUE: Record<Key, string> = { fill: T.fill.hue, max: T.max.hue, drain: T.drain.hue, offline: T.disc.hue, theft: T.theft.hue, min: T.min.hue };
 const CATS: { k: Key; title: string; tone: string; icon: string }[] = [
   { k: 'fill', title: 'Fuel filling', tone: 'green', icon: PUMP },
   { k: 'max', title: 'Fuel max threshold', tone: 'blue', icon: UP },
@@ -86,10 +90,11 @@ export function FuelAlertSummary({ f }: { f: FuelRecord }) {
               </thead>
               <tbody>
                 {CATS.map((c) => (
-                  <tr key={c.k}>
+                  <tr key={c.k} style={{ ['--vs-hc' as string]: HUE[c.k] }}>
                     <td>
                       <span
                         className={`td-heat__cat tone-${c.tone}`}
+                        style={{ ['--tone' as string]: HUE[c.k] }}
                         title={catName(c)}
                         dangerouslySetInnerHTML={html(svg(c.icon) + `<span>${catName(c)}</span>`)}
                       />

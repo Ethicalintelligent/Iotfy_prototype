@@ -31,6 +31,11 @@ import { NS } from './locales';
 import { monthShort } from '../shared/time';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import { fuelMarket } from '../shared/fuelMarket';
+import { useAuth } from '@iotify/auth';
+import { recordPriceChange, ROLE_WORDS, snapshot, type PriceChange } from '../shared/fuelPriceLog';
+
+/** Who is saving, for the Fuel Pricing Change Report (shared/fuelPriceLog.ts). */
+type Who = Pick<PriceChange, 'byName' | 'byEmail' | 'byRole' | 'source'>;
 
 const t = (key: string, opts?: Record<string, unknown>) => tr(NS, key, opts);
 /** The company's country as shown (Saudi Arabia or India, shared/fuelMarket.ts). */
@@ -84,6 +89,13 @@ export default function FuelPricingScreen(ctx: ScreenContext) {
 
 function FuelPricingPage({ readOnly }: ScreenContext) {
   const rates = useFuelRates();
+  const auth = useAuth();
+  const who: Who = {
+    byName: auth.user?.name || auth.user?.email || '',
+    byEmail: auth.user?.email || '',
+    byRole: (auth.role && ROLE_WORDS[auth.role]) || '',
+    source: 'Fuel Pricing',
+  };
   const toast = useToast(2200);
   const [open, setOpen] = useState<{ mode: Mode; i: number | null } | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
@@ -145,7 +157,9 @@ function FuelPricingPage({ readOnly }: ScreenContext) {
   );
 
   const remove = (r: Row) => {
+    const gone = rates[r.i];
     saveRates(rates.filter((_, k) => k !== r.i));
+    if (gone) recordPriceChange({ action: 'Deleted', before: snapshot(gone), after: null, ...who });
     setDeleting(null);
     toast.show(t('deleted', { region: regionLabel(r.region) }));
   };
@@ -180,6 +194,7 @@ function FuelPricingPage({ readOnly }: ScreenContext) {
           index={open.i}
           rates={rates}
           readOnly={!!readOnly}
+          who={who}
           onClose={() => setOpen(null)}
           onEdit={() => setOpen({ mode: 'edit', i: open.i })}
           onSaved={(msg) => {
@@ -207,6 +222,7 @@ function PriceDrawer({
   index,
   rates,
   readOnly,
+  who,
   onClose,
   onEdit,
   onSaved,
@@ -215,6 +231,7 @@ function PriceDrawer({
   index: number | null;
   rates: FuelRate[];
   readOnly: boolean;
+  who: Who;
   onClose: () => void;
   onEdit: () => void;
   onSaved: (msg: string) => void;
@@ -279,6 +296,11 @@ function PriceDrawer({
     if (mode === 'add') all.push(saved);
     else if (index != null) all[index] = saved;
     saveRates(all);
+    // The change log (Fuel Pricing Change Report): an Edit that changes nothing is not recorded.
+    const before = row ? snapshot(row) : null;
+    const after = snapshot(saved);
+    if (!before || JSON.stringify(before) !== JSON.stringify(after))
+      recordPriceChange({ action: mode === 'add' ? 'Added' : 'Edited', before, after, ...who });
     onSaved(
       t(mode === 'add' ? 'added' : 'updated', { region: regionLabel(v.region) }),
     );

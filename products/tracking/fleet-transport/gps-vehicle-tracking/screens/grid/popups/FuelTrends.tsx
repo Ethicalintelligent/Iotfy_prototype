@@ -59,8 +59,10 @@ const OPTS: [string, string][] = [
   ['30', 'p30'],
   ['month', 'pMonth'],
 ];
+/** Fuel History's periods (the Fuel Details top row's table, 15 Dec 2026): the same choices without Today. */
+export const HIST_OPTS: [string, string][] = OPTS.slice(1);
 /** A period's days from the fuel history (h90[i] is i + 1 days ago), oldest first; null for Today. */
-function historyDays(h90: FuelHistoryDay[], p: string): FuelHistoryDay[] | null {
+export function historyDays(h90: FuelHistoryDay[], p: string): FuelHistoryDay[] | null {
   if (p === 'today') return null;
   if (p !== 'month') return h90.slice(0, +p).reverse();
   // Last month: the whole previous calendar month.
@@ -108,8 +110,8 @@ interface Side {
   value: (n: number) => string;
 }
 const ODO_SIDES = (): [Side, Side] => [
-  { axis: pt("fuel.litres"), tip: pt("fuel.tipFilled"), top: "#3FBF8C", bottom: "#0B9467", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(fmt(n) + " L") },
-  { axis: pt("fuel.km"), tip: pt("fuel.tipOdometer"), top: "#5EC2CC", bottom: "#2B98A5", fg: "var(--stx-fg-0e7490, #0E7490)", value: (n) => unitText(fmt(n) + " km") },
+  { axis: pt("fuel.litres"), tip: pt("fuel.tipFilled"), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
+  { axis: pt("fuel.km"), tip: pt("fuel.tipOdometer"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(fmt(n) + " km") },
 ];
 /** The design's odoChart: two bars per day on their own axes (Fuel vs Odometer: fuel filled, green, litres,
  *  left; odometer distance, teal, km, right). Since 14 Dec 2026 also Fuel Consumption vs Cost (litres used,
@@ -120,11 +122,11 @@ function OdoChart({ days, sides = ODO_SIDES(), id = "gvo", aria = pt("fuel.odoCh
   const flMax = Math.max(1, ...days.map((d) => d.fl));
   const kmMax = Math.max(1, ...days.map((d) => d.km));
   const W = 560;
-  const H = 250;
+  const H = 200;
   const L = 40;
   const R = 46;
-  const T = 30;
-  const B = 32;
+  const T = 26;
+  const B = 28;
   const iw = W - L - R;
   const ih = H - T - B;
   const n = days.length;
@@ -162,19 +164,19 @@ function OdoChart({ days, sides = ODO_SIDES(), id = "gvo", aria = pt("fuel.odoCh
         return (
           <g key={'g' + i}>
             <line x1={L} x2={W - R} y1={y} y2={y} style={{ stroke: 'var(--stx-ln-e3e7ec, #E3E7EC)' }} strokeWidth={1} strokeDasharray={i ? '3 3' : undefined} />
-            <text x={L - 7} y={y + 4} textAnchor="end" style={{ fill: sa.fg, fontSize: 12, fontWeight: 600 }}>
+            <text x={L - 7} y={y + 4} textAnchor="end" style={{ fill: sa.fg, fontSize: 11, fontWeight: 600 }}>
               {axisNum((mF * i) / 4)}
             </text>
-            <text x={W - R + 7} y={y + 4} style={{ fill: sb.fg, fontSize: 12, fontWeight: 600 }}>
+            <text x={W - R + 7} y={y + 4} style={{ fill: sb.fg, fontSize: 11, fontWeight: 600 }}>
               {axisNum((mK * i) / 4)}
             </text>
           </g>
         );
       })}
-      <text x={4} y={T - 14} style={{ fill: sa.fg, fontSize: 12, fontWeight: 700 }}>
+      <text x={4} y={T - 12} style={{ fill: sa.fg, fontSize: 11, fontWeight: 700 }}>
         {sa.axis}
       </text>
-      <text x={W - R + 7} y={T - 14} style={{ fill: sb.fg, fontSize: 12, fontWeight: 700 }}>
+      <text x={W - R + 7} y={T - 12} style={{ fill: sb.fg, fontSize: 11, fontWeight: 700 }}>
         {sb.axis}
       </text>
       {days.map((d, i) => {
@@ -184,7 +186,7 @@ function OdoChart({ days, sides = ODO_SIDES(), id = "gvo", aria = pt("fuel.odoCh
             {bar(cx - gap / 2 - bw, (d.fl / mF) * ih, `url(#${id}f)`)}
             {bar(cx + gap / 2, (d.km / mK) * ih, `url(#${id}k)`)}
             {(n - 1 - i) % step === 0 && (
-              <text x={cx} y={H - 12} textAnchor="middle" style={{ fill: 'var(--stx-fg-4b5563, #4B5563)', fontSize: 12, fontWeight: 500 }}>
+              <text x={cx} y={H - 10} textAnchor="middle" style={{ fill: 'var(--stx-fg-4b5563, #4B5563)', fontSize: 11, fontWeight: 500 }}>
                 {d.lab}
               </text>
             )}
@@ -225,8 +227,17 @@ const Head = ({ icon, tone, title, sub, right }: { icon: string; tone: string; t
   />
 );
 
-/** The period dropdown (Last 7 / 15 / 30 days) of both trend widgets; each widget keeps its own choice. */
-function PeriodPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** The period dropdown of both trend widgets and of Fuel History (its own `opts`, 15 Dec 2026); each
+ *  widget keeps its own choice. */
+export function PeriodPicker({
+  value,
+  onChange,
+  opts = OPTS,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  opts?: [string, string][];
+}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -247,7 +258,7 @@ function PeriodPicker({ value, onChange }: { value: string; onChange: (v: string
       document.removeEventListener('keydown', esc, true);
     };
   }, [open]);
-  const label = pt('fuel.' + OPTS.find((o) => o[0] === value)![1]);
+  const label = pt('fuel.' + opts.find((o) => o[0] === value)![1]);
   return (
     <div ref={box} style={{ position: 'relative' }}>
       <button
@@ -293,7 +304,7 @@ function PeriodPicker({ value, onChange }: { value: string; onChange: (v: string
       </button>
       {open && (
         <div className="gvf-odo-menu" role="listbox" aria-label={pt('fuel.periodList')}>
-          {OPTS.map(([k, l]) => (
+          {opts.map(([k, l]) => (
             <button
               key={k}
               type="button"
@@ -373,12 +384,12 @@ export function FuelTrends({
     { axis: cur, tip: pt("fuel.tipCost"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => SAR(n) },
   ];
 
-  const swatch = (bg: string) => <span style={{ width: 11, height: 11, borderRadius: 3, background: bg }} />;
+  const swatch = (bg: string) => <span style={{ width: 10, height: 10, borderRadius: 3, background: bg }} />;
   const odoCard = (
       <div className="pp-card fd-card">
         <Head
           icon={ODO_ICON}
-          tone="teal"
+          tone="green"
           title={pt('fuel.fvo')}
           sub={
             days.length ? pt('fuel.fvoSub', { p: periodText(odoP) }) : pt('fuel.fvoNone')
@@ -392,19 +403,19 @@ export function FuelTrends({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div
             title={pt(fills === 1 ? 'fuel.refuels1' : 'fuel.refuelsN', { n: fills, d: n })}
-            style={{ padding: '7px 12px', borderRadius: 10, background: 'var(--stx-bg-e6f5ef, #E6F5EF)', minWidth: 0 }}
+            style={{ padding: '5px 10px', borderRadius: 10, background: 'var(--stx-bg-e6f5ef, #E6F5EF)', minWidth: 0 }}
           >
-            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{pt('fuel.totalFilled')}</div>
-            <div style={{ ...TRUNC, fontSize: 18, lineHeight: '24px', fontWeight: 700, color: 'var(--stx-fg-0b9467, #0B9467)' }}>
+            <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{pt('fuel.totalFilled')}</div>
+            <div style={{ ...TRUNC, fontSize: 15, lineHeight: '20px', fontWeight: 700, color: 'var(--stx-fg-0b6e58, #0B6E58)' }}>
               {unitText(fmt(fl) + ' L')}
             </div>
           </div>
           <div
             title={pt('fuel.odoRange', { a: fmt(start), b: unitText(fmt(end) + ' km') })}
-            style={{ padding: '7px 12px', borderRadius: 10, background: 'var(--stx-bg-e5f6f7, #E5F6F7)', minWidth: 0 }}
+            style={{ padding: '5px 10px', borderRadius: 10, background: 'var(--stx-bg-e9f7f0, #E9F7F0)', minWidth: 0 }}
           >
-            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{pt('fuel.odoDist')}</div>
-            <div style={{ ...TRUNC, fontSize: 18, lineHeight: '24px', fontWeight: 700, color: 'var(--stx-fg-0e7490, #0E7490)' }}>
+            <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{pt('fuel.odoDist')}</div>
+            <div style={{ ...TRUNC, fontSize: 15, lineHeight: '20px', fontWeight: 700, color: 'var(--stx-fg-0b9467, #0B9467)' }}>
               {unitText(fmt(km) + ' km')}
             </div>
           </div>
@@ -417,18 +428,18 @@ export function FuelTrends({
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'center',
-            gap: 16,
-            fontSize: 13,
+            gap: 14,
+            fontSize: 12,
             fontWeight: 500,
             color: 'var(--stx-fg-4b5563, #4B5563)',
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {swatch('#0B9467')}
+            {swatch('#005965')}
             {pt('fuel.filledL')}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {swatch('#2B98A5')}
+            {swatch('#3FBF8C')}
             {pt('fuel.odoKm')}
           </span>
         </div>
@@ -444,18 +455,18 @@ export function FuelTrends({
           right={<PeriodPicker value={cP} onChange={setCP} />}
         />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <div style={{ padding: "7px 12px", borderRadius: 10, background: "var(--stx-bg-e6f5ef, #E6F5EF)", minWidth: 0 }}>
-            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: "var(--stx-fg-2b3644, #2B3644)" }}>{pt("fuel.totalUsed")}</div>
-            <div style={{ ...TRUNC, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: "var(--stx-fg-0b6e58, #0B6E58)" }}>
+          <div style={{ padding: "5px 10px", borderRadius: 10, background: "var(--stx-bg-e6f5ef, #E6F5EF)", minWidth: 0 }}>
+            <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: "var(--stx-fg-2b3644, #2B3644)" }}>{pt("fuel.totalUsed")}</div>
+            <div style={{ ...TRUNC, fontSize: 15, lineHeight: "20px", fontWeight: 700, color: "var(--stx-fg-0b6e58, #0B6E58)" }}>
               {unitText(fmt(cL) + " L")}
             </div>
           </div>
           <div
             title={price ? undefined : pt("fuel.fvcNoPrice")}
-            style={{ padding: "7px 12px", borderRadius: 10, background: "var(--stx-bg-e9f7f0, #E9F7F0)", minWidth: 0 }}
+            style={{ padding: "5px 10px", borderRadius: 10, background: "var(--stx-bg-e9f7f0, #E9F7F0)", minWidth: 0 }}
           >
-            <div style={{ ...TRUNC, fontSize: 12, fontWeight: 600, color: "var(--stx-fg-2b3644, #2B3644)" }}>{pt("fuel.totalCost")}</div>
-            <div style={{ ...TRUNC, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: "var(--stx-fg-0b9467, #0B9467)" }}>
+            <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: "var(--stx-fg-2b3644, #2B3644)" }}>{pt("fuel.totalCost")}</div>
+            <div style={{ ...TRUNC, fontSize: 15, lineHeight: "20px", fontWeight: 700, color: "var(--stx-fg-0b9467, #0B9467)" }}>
               {price ? SAR(cCost) : "—"}
             </div>
           </div>
@@ -468,8 +479,8 @@ export function FuelTrends({
             display: "flex",
             flexWrap: "wrap",
             justifyContent: "center",
-            gap: 16,
-            fontSize: 13,
+            gap: 14,
+            fontSize: 12,
             fontWeight: 500,
             color: "var(--stx-fg-4b5563, #4B5563)",
           }}

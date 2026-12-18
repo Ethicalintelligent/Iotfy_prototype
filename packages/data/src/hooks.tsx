@@ -235,6 +235,21 @@ export function useSaveBatch() {
   });
 }
 
+/**
+ * The rows of a table that screens have already read (every filter's result together), without
+ * reading Neon again: what a record looked like before a save, e.g. for an activity log.
+ */
+export function useCachedRows() {
+  const qc = useQueryClient();
+  return useCallback(
+    <T extends TableName>(table: T): RowOf<T>[] =>
+      qc
+        .getQueriesData<RowOf<T>[]>({ queryKey: ['core', table] })
+        .flatMap(([, rows]) => (Array.isArray(rows) ? rows : [])),
+    [qc],
+  );
+}
+
 /** Insert or update one record at once (button actions: Add, Send, Accept…). */
 export function useSaveRecord() {
   const save = useSaveBatch();

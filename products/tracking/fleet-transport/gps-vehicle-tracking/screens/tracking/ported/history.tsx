@@ -854,6 +854,7 @@ export function TrackHistory({
   operatorLog,
   initialPanel = null,
   vehicleStep,
+  onRange,
 }: any) {
   var vl: any;
   // Fuel (8 Dec 2026): the vehicle's demo fuel (route fuel pins, info card Fuel figure, Fuel Monitoring panel).
@@ -997,6 +998,11 @@ export function TrackHistory({
     // The day's recorded events: playback steps through them (shared/playback.ts).
     evTimes = useMemo<number[]>(() => (se?.points ?? []).map((p?: any) => p.t), [se]),
     F = usePlayback(_t, Qe, evTimes);
+  // The history's date range, for the user activity log (bug sheet Report #11, 15 Dec 2026).
+  useEffect(() => {
+    onRange?.(A.first, A.last);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [A.first, A.last]);
   useEffect(() => {
     if (E) {
       {

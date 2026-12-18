@@ -327,6 +327,10 @@
 [data-dft] .g21{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
 [data-dft] .vb2{display:flex;flex-direction:column;gap:9px}
 [data-dft] .g3o .cb>.vb2{flex:1;justify-content:space-between;padding:4px 0}
+/* 15 Dec 2026, the developer's request: Vehicle Fuel Performance (beside Fuel Cost by Day) spreads its
+   rows over the card height, at least 14px apart, instead of bunching at the top. */
+[data-dft] .g55>.c>.cb:has(>.vb2){flex:1}
+[data-dft] .g55 .cb>.vb2{flex:1;gap:14px;justify-content:space-evenly;padding:4px 0}
 [data-dft] .hr{display:flex;flex-direction:column;gap:4px;padding:3px 4px;margin:0 -4px;border-radius:6px}
 [data-dft] .hr[data-dfa]{cursor:pointer}[data-dft] .hr[data-dfa]:hover{background:var(--stx-bg-f7f8fa, #F7F8FA)}
 [data-dft] .hrt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;min-width:0}
@@ -674,3 +678,7 @@
    developer's request), only the carousel's side arrows page through the vehicles. The Overview tab's
    Top 10 cards keep their pager. */
 .st-dash .vs-top.vs-ftop .td-pager{display:none}
+/* A card beside a Top 10 card has the Top 10 card's 62px header, so the two header lines are level
+   (15 Dec 2026, dev/irfan, the developer's request; the card head's inline 54px left it 8px higher):
+   Top Fuel Consumption, Fuel Theft, Fuel Drain and Idle Fuel. */
+[data-dft] .g55:has(.vs-ftop)>.c>.ch{min-height:62px!important}

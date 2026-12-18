@@ -1,14 +1,15 @@
 // Fuel Details popup › Fuel Consumption & Refuelling (14 Dec 2026, dev/irfan, the developer's request: "add
 // the Dashboard's Fuel Consumption & Refuelling widget in the Grid fuel popup"). The Dashboard Fuel tab's own
 // chart (`FlowChart` from dash/fuel/view.tsx), figures, legend and Litres | currency switch, for this one
-// vehicle: Today (so far) and Yesterday one point per hour, Last 7 days one point per day. The popup's own
+// vehicle: Today (so far) and Yesterday one point per hour, Last 7 days one point per day; opens on Yesterday
+// (15 Dec 2026, the developer's request). The popup's own
 // heading (IT-0055 "one heading style") and period dropdown; no note under the legend (the popup's own
 // "demo data" line labels it), and a lower chart so the row stays short. Demo data, as on the Dashboard: each day's litres
 // (shared/fuel.ts) are spread over the hours with the Dashboard's driving pattern; refuels are today's fuel
 // events at their hour, and on earlier days at the Fuel Activity Timeline's demo time, so both widgets agree.
 import { useMemo, useState } from 'react';
 import { SAR, SAR0, currencyText, hsh, type FuelRecord } from '../../shared/fuel';
-import { FlowChart, type FlowPt } from '../../dash/fuel/view';
+import { FlowChart, type FlowPal, type FlowPt } from '../../dash/fuel/view';
 import { Seg } from '../../dash/fuel/parts';
 import { fmt, r1 } from '../../dash/fuel/model';
 import { ft, uL } from '../../dash/fuel/locales';
@@ -17,6 +18,9 @@ import { I, SectionHead, fmtDay, rng } from './kit';
 import { pt } from './locales';
 // The Dashboard Fuel tab's styles (every rule is under `[data-dft]`, so only this card takes them).
 import '../../dash/fuel.css';
+/** The popup's charts use only the theme green-teal gradient (15 Dec 2026, the developer's request): fuel used
+ *  deep teal along the brand gradient, fuel filled mint. */
+const THEME_PAL: FlowPal = { used: '#005965', usedA: '#009863', usedB: '#005965', fill: '#03AD86' };
 
 const TREND = '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>';
 /** The Dashboard's hourly driving pattern (dash/fuel/view.tsx `H24P`). */
@@ -33,7 +37,7 @@ const dateOf = (back: number) => {
 };
 
 export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rate: number }) {
-  const [period, setPeriod] = useState<Period>('today');
+  const [period, setPeriod] = useState<Period>('yesterday');
   const [cost, setCost] = useState(false);
   const now = new Date().getHours();
   const nowF = now + new Date().getMinutes() / 60;
@@ -146,7 +150,7 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
       <section aria-label={ft('h24.title')} className="pp-card fd-card fd-flow" data-dft="">
         <SectionHead
           icon={<I d={TREND} size={16} />}
-          tone="blue"
+          tone="green"
           title={ft('h24.title')}
           sub={pt(cost ? 'fuel.flowSubCost' : 'fuel.flowSub', { cur: currencyText() }) + ' · ' + span}
           extra={
@@ -192,6 +196,7 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
             every={period === 'last7' ? 1 : 3}
             day={period === 'last7'}
             height={240}
+            pal={THEME_PAL}
           />
           <div className="h24lg">
             <div>

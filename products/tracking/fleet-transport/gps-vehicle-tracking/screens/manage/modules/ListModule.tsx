@@ -15,6 +15,7 @@ import {
 } from '../form/types';
 import { Confirm, Pill, Toast, ViewOnly, errText } from '../ui';
 import { choice, t } from '../locales';
+import { useManageViewLog } from '../activity';
 
 const STATUS_TONE: Record<string, string> = {
   Active: 'green',
@@ -139,6 +140,8 @@ export function ListModule({
     setTimeout(() => setToast((x) => (x === t ? null : x)), 3500);
   };
   const columns = useMemo(() => m.columns.map(toColumn), [m]);
+  // Reports › User Activity Report: which record was viewed (bug sheet Report #11).
+  const viewed = useManageViewLog();
   const data = source.rows(m.id);
   const remove = async () => {
     if (!deleting) return;
@@ -189,7 +192,10 @@ export function ListModule({
       searchPlaceholder={m.search}
       addLabel={m.addLabel}
       onAdd={canEdit ? () => setForm({ id: null }) : undefined}
-      onView={(r) => setForm({ id: r.id, view: true })}
+      onView={(r) => {
+        setForm({ id: r.id, view: true });
+        viewed(m.id, r.id, m.name(r) || r.id);
+      }}
       onEdit={canEdit ? (r) => setForm({ id: r.id }) : undefined}
       onDelete={canEdit ? (r) => setDeleting({ row: r }) : undefined}
       loading={data.loading}

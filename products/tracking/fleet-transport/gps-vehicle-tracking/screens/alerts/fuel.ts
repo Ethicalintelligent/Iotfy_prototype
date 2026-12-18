@@ -62,6 +62,8 @@ export function fuelSeverity(type: string, f: Pick<FuelAlert, 'litres' | 'hours'
       return 'Medium';
     case 'FUEL_MAX_THRESHOLD':
       return 'Low';
+    case 'FUEL_HIGH_CONSUMPTION':
+      return (f.litres ?? 0) > 5 ? 'Medium' : 'Low';
     default:
       return null;
   }
@@ -69,7 +71,15 @@ export function fuelSeverity(type: string, f: Pick<FuelAlert, 'litres' | 'hours'
 
 /** Fuel types whose litres are a loss (shown as "−N L" in red) or a gain ("+N L" in green). */
 export const FUEL_LOSS = new Set(['FUEL_THEFT', 'FUEL_LEAKAGE', 'FUEL_DRAIN']);
-export const FUEL_VALUED = new Set(['FUEL_FILLING', 'FUEL_THEFT', 'FUEL_LEAKAGE', 'FUEL_DRAIN']);
+export const FUEL_VALUED = new Set([
+  'FUEL_FILLING',
+  'FUEL_THEFT',
+  'FUEL_LEAKAGE',
+  'FUEL_DRAIN',
+  'FUEL_HIGH_CONSUMPTION',
+]);
+/** Fuel High Consumption's default Consumption limit (%), as on the vehicle form (Fuel monitoring). */
+export const CONSUMPTION_LIMIT_DEFAULT = 18;
 
 /** The design's fuel rows for every vehicle with a working fuel sensor, newest first. */
 function fuelRows(
@@ -77,6 +87,8 @@ function fuelRows(
   records: Map<string, FuelRecord>,
   midnight: Date,
   now: number,
+  /** Each vehicle's Consumption limit (%) from Manage › Vehicle › Fuel monitoring. */
+  limits: Map<string, number>,
 ): FuelDemoAlert[] {
   const out: FuelDemoAlert[] = [];
   inputs.forEach((v, vi) => {
@@ -145,6 +157,30 @@ function fuelRows(
         );
       }
     }
+    // Fuel High Consumption (16 Dec 2026; the fuel design's `hcAdd`): the day's mileage (km/L) is
+    // more than the vehicle's Consumption limit below its Mileage target; litres = fuel used over
+    // what the target allows for the distance driven.
+    const factor = 1 - (limits.get(v.id) ?? CONSUMPTION_LIMIT_DEFAULT) / 100;
+    const hcAdd = (
+      kmpl: number | null,
+      dist: number,
+      used: number,
+      t: number,
+      daysAgo: number,
+      status: FuelAlert['status'],
+    ) => {
+      if (!kmpl || kmpl >= f.mileageTarget * factor) return;
+      const over = Math.round((used - dist / f.mileageTarget) * 10) / 10;
+      if (over > 0)
+        add(
+          'FUEL_HIGH_CONSUMPTION',
+          t,
+          daysAgo,
+          { litres: over, before: null, after: null, at: v.loc || '—', hours: null, status },
+          `${kmpl} km/L against the ${f.mileageTarget} km/L target · +${over} L over`,
+        );
+    };
+    hcAdd(f.kmpl, f.distToday, f.consumed, 11, 0, 'Active');
     if (f.offline)
       add(
         'FUEL_SENSOR_OFFLINE',
@@ -157,6 +193,7 @@ function fuelRows(
       const old = { before: null, after: null, status: 'Cleared' as const };
       if (h.refuelled)
         add('FUEL_FILLING', 8 + ((d * 3 + vi) % 9), d + 1, { ...old, litres: h.refuelled, at: 'Refuel station', hours: null }, `+${h.refuelled} L filled`);
+      hcAdd(h.kmpl, h.distance, h.consumed, 18, d + 1, 'Cleared');
       if (h.theft)
         add('FUEL_THEFT', 2 + ((d + vi) % 4), d + 1, { ...old, litres: h.theft, at: v.loc || '—', hours: null }, `−${h.theft} L sudden drop`);
     });
@@ -201,6 +238,12 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
         calibration: str(fm.calibration),
       };
     });
+    // Each vehicle's Consumption limit (%) for Fuel High Consumption (empty = the default).
+    const limits = new Map<string, number>();
+    for (const v of vehiclesRef.current) {
+      const lim = num(obj(attrs.get(v.id)?.fuelMonitoring).consumptionLimit);
+      if (lim != null && lim > 0) limits.set(v.id, lim);
+    }
     const records = new Map<string, FuelRecord>();
     for (const [id, f] of fleetFuel(inputs)) {
       const t = f.today;
@@ -208,7 +251,7 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
     }
     // The design numbers its rows in the order of its vehicle list (id order, as fleetFuel).
     const ordered = [...inputs].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
-    return fuelRows(ordered, records, new Date(day), Date.now());
+    return fuelRows(ordered, records, new Date(day), Date.now(), limits);
   }, [details.data, assets.data, statusKey, day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveRef = useRef({ save, details });

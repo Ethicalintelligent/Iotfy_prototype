@@ -6,7 +6,7 @@ The IoTIFY database has **three schemas**. Each one holds a different **kind** o
 
 | Schema | Kind of table | In one line | Tables |
 |---|---|---|---|
-| **`core`** | Top-level records | The main things everything else points to: companies, users, assets, devices, models, products. | 46 |
+| **`core`** | Top-level records | The main things everything else points to: companies, users, assets, devices, models, products. | 47 |
 | **`gps`** | Details and setup | Extra fields for one record, and the settings people configure: vehicle details, personal details, alert setup, geofences, tickets. | 33 |
 | **`telemetry`** | Big tables | What devices send and what is computed from it: positions, events, alerts, readings, live states, summaries. | 33 |
 
@@ -37,7 +37,7 @@ There are no other schemas: no `telematics` (removed in IT-0042) and no `proto_<
 | Devices and models | `device`, `sim_card`, `device_model`, `device_manufacturer`, `device_protocol`, `device_assignments`, `device_interfaces`, `interfaces`, `sensor_models`, `sensor_units`, `sensor_interfaces`, `data_point_mappings` | Device units (IMEI, firmware, warranty), SIM cards (each with its `ownership`: PARTNER or the customer's own, CR 025, migration 040), device and sensor models, manufacturers, protocols, which device is fitted to which asset, how each model reports each data point |
 | Network and data points | `networks`, `data_points`, `device_data_points`, `sensor_data_points` | Connection types (LoRaWAN, NB-IoT, 4G…), the things that can be measured, and which models report them |
 | Prices and sales | `price_plans`, `price_rules`, `hardware_prices`, `quotes`, `quote_lines`, `subscriptions`, `partner_device_allocations` | Prices, quotes from dealers, what each company has bought, device units the Platform has allocated to a partner per product and model (core change request 010) |
-| Other | `lookups`, `vehicle_lookups`, `documents`, `support_sessions`, `fuel_entries` | Value lists for drop-downs, uploaded files, logged support sessions, fuel typed in by hand |
+| Other | `lookups`, `vehicle_lookups`, `documents`, `support_sessions`, `fuel_entries`, `user_activity` | Value lists for drop-downs, uploaded files, logged support sessions, fuel typed in by hand, what users did in Manage and My Profile (the User Activity Report; core change request 030, migration 045) |
 
 **Ids:** the tables that came from the admin application (`company`, `app_user`, `tracked_asset`, `device`, `sim_card`, `asset_group`, `branch`, `device_model`…) have number ids that the database gives. The app reserves new ones with `useNextIds`. The old text id is kept in `legacy_id`.
 

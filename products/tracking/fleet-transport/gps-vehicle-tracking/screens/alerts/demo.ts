@@ -136,6 +136,15 @@ const TYPES: AlertStyle[] = [
     tone: 'teal',
     about: 'Triggers an alert when the tank level goes above the maximum level set on the vehicle.',
   },
+  // 16 Dec 2026: Fuel High Consumption is back (the design's "Fuel Consumption High", amber).
+  {
+    id: 'FUEL_HIGH_CONSUMPTION',
+    label: 'Fuel High Consumption',
+    icon: 'AlertFuelHigh',
+    tone: 'amber',
+    about:
+      'Triggers an alert when the vehicle’s mileage (km/L) falls more than the Consumption limit below the Mileage target set on the vehicle.',
+  },
   {
     id: 'FUEL_SENSOR_OFFLINE',
     label: 'Fuel Sensor Offline',

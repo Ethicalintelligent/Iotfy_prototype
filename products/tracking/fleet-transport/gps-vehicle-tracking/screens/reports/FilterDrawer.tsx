@@ -39,6 +39,10 @@ export const QUICK_RANGES = [
   { id: '30d', label: 'Last 30 days', days: (t: string) => [addDays(t, -29), t] },
 ];
 
+/** The Quick range choices of a report: without "Today" when the report has none (bug sheet Report #20). */
+export const quickRangesOf = (noToday?: boolean) =>
+  noToday ? QUICK_RANGES.filter((r) => r.id !== 'today') : QUICK_RANGES;
+
 const NO_GROUP = '__none';
 
 /** Groups as a tree, in name order (as the original). */
@@ -203,17 +207,20 @@ function TimeField({
   const minute = m ? m[2]! : '';
   const pm = hour != null && hour >= 12;
   const set = (h: number, min: string) => onChange(`${two(h)}:${min || '00'}`);
-  const none = { value: '', label: '--' };
+  // The hour list's first row ("HH" / "hh") is the Dropdown's own empty choice and clears the
+  // time; no second "--" row, which had the same empty value and showed a second tick
+  // (bug sheet Report #15, 15 Dec 2026).
   return (
     <div className="gp-rpt__time">
       <Dropdown
         block
         fit
         className="td-ddl--field"
+        menuClassName="gp-rpt__timemenu"
         aria-label={`${label}: ${t('drawer.hour')}`}
         placeholder={h24 ? 'HH' : 'hh'}
         value={hour == null ? '' : String(h24 ? hour : hour % 12 || 12)}
-        options={[none, ...(h24 ? HOURS_24 : HOURS_12)]}
+        options={h24 ? HOURS_24 : HOURS_12}
         onChange={(x) => {
           if (x === '') return onChange('');
           const h = Number(x);
@@ -224,6 +231,7 @@ function TimeField({
         block
         fit
         className="td-ddl--field"
+        menuClassName="gp-rpt__timemenu"
         aria-label={`${label}: ${t('drawer.minute')}`}
         placeholder="mm"
         value={minute}
@@ -235,6 +243,7 @@ function TimeField({
           block
           fit
           className="td-ddl--field"
+          menuClassName="gp-rpt__timemenu"
           aria-label={`${label}: ${t('drawer.ampm')}`}
           value={pm ? 'PM' : 'AM'}
           options={['AM', 'PM'].map((x) => ({ value: x, label: ampmText(x) }))}
@@ -261,6 +270,7 @@ export function FilterDrawer({
   noAssets,
   noDates,
   timeFormat,
+  noToday,
 }: {
   value: FilterValue;
   onApply: (v: FilterValue) => void;
@@ -278,6 +288,8 @@ export function FilterDrawer({
   noDates?: boolean;
   /** Offer the 12-hour / 24-hour choice (the report shows or asks for times). */
   timeFormat: boolean;
+  /** No "Today" in the Quick range (bug sheet Report #20). */
+  noToday?: boolean;
 }) {
   const t = useT(NS);
   const [v, setV] = useState(value);
@@ -302,13 +314,14 @@ export function FilterDrawer({
   );
   const setParam = (key: string, val: string) =>
     setV((x) => ({ ...x, params: { ...x.params, [key]: val } }));
+  const ranges = quickRangesOf(noToday);
   const quick =
-    QUICK_RANGES.find((r) => {
+    ranges.find((r) => {
       const [a, b] = r.days(today);
       return a === v.from && b === v.to;
     })?.id ?? '';
   const pickQuick = (id: string) => {
-    const r = QUICK_RANGES.find((x) => x.id === id);
+    const r = ranges.find((x) => x.id === id);
     if (r) {
       const [from, to] = r.days(today);
       patch({ from, to });
@@ -382,7 +395,7 @@ export function FilterDrawer({
                         label={t('drawer.quickRange')}
                         value={quick}
                         onChange={pickQuick}
-                        options={QUICK_RANGES.map(({ id }) => ({ id, label: t(`quick.${id}`) }))}
+                        options={ranges.map(({ id }) => ({ id, label: t(`quick.${id}`) }))}
                       />
                     </FormField>
                     <FormField label={t('drawer.fromDate')}>
@@ -429,7 +442,7 @@ export function FilterDrawer({
                       <TimeField
                         value={v.params[p.key] ?? ''}
                         onChange={(x) => setParam(p.key, x)}
-                        h24={v.h24}
+                        h24={timeFormat ? v.h24 : true}
                         label={paramLabel(p)}
                       />
                     ) : (

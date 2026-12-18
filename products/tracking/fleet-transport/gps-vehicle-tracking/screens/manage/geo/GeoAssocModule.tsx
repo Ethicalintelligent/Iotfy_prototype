@@ -16,11 +16,11 @@ import {
 import L from 'leaflet';
 import {
   useNotificationRecipients,
-  useSaveBatch,
   useVehicleGeofences,
   type Batch,
   type NotificationRecipientsRow,
 } from '@iotify/data';
+import { useManageSave } from '../activity';
 import { useFleetGroups } from '../../fleet-rows';
 import { recipientsOf, saveRecipients, type RecipientRow } from '../modules/records';
 import { ErrorState, Icon } from '../../smart-track/kit';
@@ -225,7 +225,7 @@ export function GeoAssocModule({
   const links = useVehicleGeofences();
   const recipients = useNotificationRecipients({ source_table: SOURCE });
   const zonesQ = useZones(companyId);
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'geoassoc');
   const toast = useToast();
   const [layout, setLayout] = useState<GridLayout>(HIDDEN_BY_DEFAULT);
   const [editing, setEditing] = useState<Assoc | 'new' | null>(null);
@@ -910,7 +910,7 @@ function AssocForm({
   onClose: () => void;
   onSaved: (n: number, added: boolean) => void;
 }) {
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'geoassoc');
   const start = {
     zones: new Set(row ? [row.geofenceId] : []),
     vehicles: new Set(row ? [row.vehicleId] : []),

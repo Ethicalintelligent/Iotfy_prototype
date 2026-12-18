@@ -4,7 +4,8 @@
 // The password is never stored: only its PBKDF2 hash in core.app_user.password_hash (IT-0038,
 // modules/password.ts), from the form and from bulk upload. An empty password keeps the hash.
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useCompany, useNextIds, useRoles, useSaveBatch, useUserProfiles, type Batch } from '@iotify/data';
+import { useCompany, useNextIds, useRoles, useUserProfiles, type Batch } from '@iotify/data';
+import { useManageSave } from '../activity';
 import { useFleetUsers } from '../../fleet-rows';
 import { useCompanyRoleChoices } from '@iotify/app-kit';
 import { DEMO_PASSWORD_HASH, useAuth } from '@iotify/auth';
@@ -144,7 +145,7 @@ export function UserModule({
   const users = useFleetUsers(companyId);
   const profiles = useUserProfiles();
   const roles = useRoles();
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'user');
   const nextIds = useNextIds();
   const { user: me } = useAuth();
   const canEdit = !readOnly;
@@ -577,7 +578,7 @@ function UserForm({
   onClose: () => void;
   onSaved: (name: string, added: boolean) => void;
 }) {
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'user');
   const nextIds = useNextIds();
   const start = {
     firstName: user?.firstName ?? '',

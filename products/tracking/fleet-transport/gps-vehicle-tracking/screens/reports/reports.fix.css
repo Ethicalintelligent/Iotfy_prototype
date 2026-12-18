@@ -507,6 +507,15 @@
   min-width: 0;
 }
 
+/* Report Filters › From / To time lists (15 Dec 2026, dev/irfan, the developer's request: "increase
+   the dropdown size a little"): the open hour / minute / AM-PM list was exactly as wide as its 72px
+   box, so the tick cut the text ("A" for "AM"); it is now 104px wide (hour and minute lists with their search box too), text and tick side by
+   side. The boxes keep their size. (The menu is portaled, so the class is not under .st-reports.) */
+.td-pop__menu--float.gp-rpt__timemenu {
+  min-width: 104px !important;
+  width: 104px !important;
+}
+
 /* 14 Dec 2026, Heeba: (1) the report's period ("Showing: 13 Dec 2026") sits in the page header after
    the filter button, as plain grey text with a small calendar icon (it is information, not a
    button); (2) the "Drag a column header here to group rows" zone sits in the title row, between the

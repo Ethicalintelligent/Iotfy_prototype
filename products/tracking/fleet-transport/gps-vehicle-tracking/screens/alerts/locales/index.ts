@@ -49,6 +49,10 @@ const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
     (m) => tr(NS, 'desc.low', { a: m[1], l: m[2], t: m[3] }),
   ],
   [
+    /^([\d.]+) km\/L against the ([\d.]+) km\/L target · \+([\d.]+) L over$/,
+    (m) => tr(NS, 'desc.highUse', { k: m[1], target: m[2], l: m[3] }),
+  ],
+  [
     /^No fuel reading since (\S+) · last level (\d+)%$/,
     (m) => tr(NS, 'desc.noReading', { time: m[1], p: m[2] }),
   ],

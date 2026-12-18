@@ -398,6 +398,15 @@ export interface FlowPt {
 // tab's filling green and fuel used the consumed blue (they were the other way round on this chart).
 const FLOW_FILL = '#0B9467';
 const FLOW_USED = '#0363FF';
+/** The flow chart's series colours: fuel used (`used` for the area and dots, `usedA` → `usedB` along the
+ *  line) and fuel filled (`fill`). */
+export interface FlowPal {
+  used: string;
+  usedA: string;
+  usedB: string;
+  fill: string;
+}
+const FLOW_PAL: FlowPal = { used: FLOW_USED, usedA: '#4D8EFF', usedB: '#0350CC', fill: FLOW_FILL };
 /** Fuel Consumption & Refuelling (11 Dec 2026, replaces Fuel Consumption · Last 24 Hours and Fuel Filled
  *  vs Consumed): two running totals on one scale, fuel used (blue area line, the tab's consumed colour) and
  *  fuel filled (green step line, the tab's filling colour), refuel pins above the hour they happened, totals at the line ends,
@@ -411,6 +420,7 @@ export function FlowChart({
   every,
   day,
   height = 300,
+  pal = FLOW_PAL,
 }: {
   pts: FlowPt[];
   cost: boolean;
@@ -420,6 +430,9 @@ export function FlowChart({
   day: boolean;
   /** drawing height in px (Grid View's Fuel Details popup draws it lower) */
   height?: number;
+  /** line, area and dot colours (15 Dec 2026: Grid View's Fuel Details popup passes the theme green-teal
+   *  gradient; the Dashboard keeps its blue / green) */
+  pal?: FlowPal;
 }) {
   const [tip, setTip] = useState<TipAt>(null);
   const [wid, setWid] = useState(0);
@@ -553,12 +566,12 @@ export function FlowChart({
       >
         <defs>
           <linearGradient id="h24g" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={FLOW_USED} stopOpacity=".22" />
-            <stop offset="1" stopColor={FLOW_USED} stopOpacity="0" />
+            <stop offset="0" stopColor={pal.used} stopOpacity=".22" />
+            <stop offset="1" stopColor={pal.used} stopOpacity="0" />
           </linearGradient>
           <linearGradient id="h24s" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#4D8EFF" />
-            <stop offset="1" stopColor="#0350CC" />
+            <stop offset="0" stopColor={pal.usedA} />
+            <stop offset="1" stopColor={pal.usedB} />
           </linearGradient>
         </defs>
         {grid.map((v) => (
@@ -606,7 +619,7 @@ export function FlowChart({
         )}
         {area && <path d={area} fill="url(#h24g)" />}
         {fillPath && (
-          <path d={fillPath} fill="none" stroke={FLOW_FILL} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={fillPath} fill="none" stroke={pal.fill} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         )}
         {line && (
           <path d={line} fill="none" stroke="url(#h24s)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
@@ -618,7 +631,7 @@ export function FlowChart({
               x2={xk(p.k).toFixed(1)}
               y1={34}
               y2={Math.max(34, y(cf[p.k]!) - 4).toFixed(1)}
-              stroke={FLOW_FILL}
+              stroke={pal.fill}
               strokeOpacity=".45"
               strokeWidth="1.5"
               strokeDasharray="4 3"
@@ -634,8 +647,8 @@ export function FlowChart({
         ))}
         {n > 0 && (
           <>
-            <circle cx={xk(n - 1).toFixed(1)} cy={y(cf[n - 1]!).toFixed(1)} r="4.5" fill={FLOW_FILL} stroke="#fff" strokeWidth="2" />
-            <circle cx={xy[n - 1]![0].toFixed(1)} cy={xy[n - 1]![1].toFixed(1)} r="4.5" fill={FLOW_USED} stroke="#fff" strokeWidth="2" />
+            <circle cx={xk(n - 1).toFixed(1)} cy={y(cf[n - 1]!).toFixed(1)} r="4.5" fill={pal.fill} stroke="#fff" strokeWidth="2" />
+            <circle cx={xy[n - 1]![0].toFixed(1)} cy={xy[n - 1]![1].toFixed(1)} r="4.5" fill={pal.used} stroke="#fff" strokeWidth="2" />
           </>
         )}
         {ends.map(({ l, yy, v, c, w, x0 }) => (
@@ -723,8 +736,8 @@ export function FlowChart({
                 strokeWidth="1"
                 strokeDasharray="3 3"
               />
-              <circle cx={xk(k).toFixed(1)} cy={y(cf[k]!).toFixed(1)} r="5" fill={FLOW_FILL} stroke="#fff" strokeWidth="2" />
-              <circle className="h24d" cx={xk(k).toFixed(1)} cy={xy[k]![1].toFixed(1)} r="5" fill={FLOW_USED} stroke="#fff" strokeWidth="2" />
+              <circle cx={xk(k).toFixed(1)} cy={y(cf[k]!).toFixed(1)} r="5" fill={pal.fill} stroke="#fff" strokeWidth="2" />
+              <circle className="h24d" cx={xk(k).toFixed(1)} cy={xy[k]![1].toFixed(1)} r="5" fill={pal.used} stroke="#fff" strokeWidth="2" />
             </g>
           );
         })}
@@ -1630,13 +1643,10 @@ export function computeView(range: string, x: Ctx): View {
   const fleetMil = r1(sum(effL, (p) => p.d) / (sum(effL, (p) => p.c) || 1));
   const best = effL[0];
   const worst = effL[effL.length - 1];
-  const perfV = s.perf || 'best';
-  const pList =
-    perfV === 'best'
-      ? effL
-      : perfV === 'worst'
-        ? effL.slice().reverse()
-        : effL.slice().sort((a, b) => b.c - a.c);
+  // Only Best and Worst (15 Dec 2026, the developer's request: "Highest use" removed); a saved
+  // older choice falls back to Best.
+  const perfV = s.perf === 'worst' ? 'worst' : 'best';
+  const pList = perfV === 'best' ? effL : effL.slice().reverse();
   const efficient = (
     <Card
       icon={<Ic k="leaf" />}
@@ -1648,7 +1658,6 @@ export function computeView(range: string, x: Ctx): View {
           items={[
             ['best', ft('perf.best')],
             ['worst', ft('perf.worst')],
-            ['cons', ft('perf.highest')],
           ]}
           cur={perfV}
           onPick={(v) => set({ perf: v })}
@@ -1695,7 +1704,7 @@ export function computeView(range: string, x: Ctx): View {
             p.V.name,
             p.V.driver,
             fmt(p.d) + ' ' + uKm(),
-            perfV === 'cons' ? <b>{fmt(p.c)} {uL()}</b> : fmt(p.c) + ' ' + uL(),
+            fmt(p.c) + ' ' + uL(),
             <Rate V={p.V}>{SAR(p.c * p.V.rate)}</Rate>,
             fmt(p.per100),
             <b>{fmt(p.kmpl)} {ft('unit.kmL')}</b>,
@@ -2533,13 +2542,13 @@ export function computeView(range: string, x: Ctx): View {
   );
 
   const pTop = top5(pList);
-  const pMax = Math.max(1, ...pTop.map((p) => (perfV === 'cons' ? p.c : p.ach)));
+  const pMax = Math.max(1, ...pTop.map((p) => p.ach));
   const vPerf = (
     <VCard
       icon={<Ic k="leaf" />}
       g="green"
       title={ft('perf.title')}
-      sub={perfV === 'cons' ? ft('perf.subCons') : ft('perf.subMileage')}
+      sub={ft('perf.subMileage')}
       right={
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <Dd
@@ -2554,7 +2563,6 @@ export function computeView(range: string, x: Ctx): View {
             opts={[
               ['best', ft('perf.optBest')],
               ['worst', ft('perf.optWorst')],
-              ['cons', ft('perf.optHighest')],
             ]}
             label={ft('show')}
             icon="ddlist"
@@ -2564,28 +2572,17 @@ export function computeView(range: string, x: Ctx): View {
       }
     >
       <HBars
-        rows={pTop.map((p) =>
-          perfV === 'cons'
-            ? {
-                plate: p.V.plate,
-                label: p.V.plate,
-                sub: p.V.driver,
-                val: fmt(p.c) + ' ' + uL(),
-                pct: (p.c / pMax) * 100,
-                c: '#0363FF',
-              }
-            : {
-                plate: p.V.plate,
-                label: p.V.plate,
-                sub: ft('perf.ofTarget', { a: fmt(p.kmpl), b: fmt(p.V.target) }),
-                val: p.ach + '%',
-                vc: p.ach >= 100 ? '#0B7A55' : p.ach >= 90 ? '#B45309' : '#C21416',
-                pct: (p.ach / Math.max(130, pMax)) * 100,
-                mark: (100 / Math.max(130, pMax)) * 100,
-                markTip: ft('col.mileageTarget'),
-                c: p.ach >= 100 ? '#0B9467' : p.ach >= 90 ? '#F59E0B' : '#E1181B',
-              },
-        )}
+        rows={pTop.map((p) => ({
+          plate: p.V.plate,
+          label: p.V.plate,
+          sub: ft('perf.ofTarget', { a: fmt(p.kmpl), b: fmt(p.V.target) }),
+          val: p.ach + '%',
+          vc: p.ach >= 100 ? '#0B7A55' : p.ach >= 90 ? '#B45309' : '#C21416',
+          pct: (p.ach / Math.max(130, pMax)) * 100,
+          mark: (100 / Math.max(130, pMax)) * 100,
+          markTip: ft('col.mileageTarget'),
+          c: p.ach >= 100 ? '#0B9467' : p.ach >= 90 ? '#F59E0B' : '#E1181B',
+        }))}
         empty={ft('empty.noFuelUsed')}
       />
     </VCard>
@@ -2906,52 +2903,46 @@ export function computeView(range: string, x: Ctx): View {
     />
   );
 
-  const cbyL: Record<string, string> = {
-    veh: 'Vehicle',
-    drv: 'Driver',
-    grp: 'Group',
-    rgn: 'Region',
-  };
-  const cbyKey = (k: string) => (k in cbyL ? k : 'veh');
+  /* Top Fuel Consumption as a day-wise bar chart (15 Dec 2026, dev/irfan, the developer's request: "like
+     Fuel Theft", "not particular vehicle data, only day wise fuel consumption"; was a top-6 list by
+     vehicle / driver / group / region with a Group by dropdown): the fleet's litres consumed per step of
+     the card's own period (tcp), the same steps as Fuel Theft (a single day in 2-hour steps, longer
+     periods one bar per day), figure boxes above and the legend below, as the Fuel Theft card.
+     Vehicles with a fuel sensor that reported, after the tab's filters (demo fuel data). */
+  const csL = r1(sum(bkvT, (b) => b.cons));
+  const csC = sum(aggL, (a) => a.m);
+  const csDays = bkvT.map((b) =>
+    b.bold && !b.hours ? { ...b, name: b.name || b.label, label: dayLabel(b.days[0]!), bold: false } : b,
+  );
   const vBreak = (
     <VCard
       icon={<Ic k="list" />}
       g="blue"
       title={ft('top.title')}
-      sub={ft('top.sub.' + cbyKey(s.cby))}
-      right={
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Dd
-            id="cons-period"
-            cur={range}
-            opts={periods6()}
-            onPick={(v) => set({ tcp: v })}
-          />
-          <Dd
-            id="cons-by"
-            cur={s.cby}
-            opts={Object.keys(cbyL).map((k): Opt => [k, ft('top.by.' + k)])}
-            label={ft('top.groupBy')}
-            icon="ddlist"
-            onPick={(v) => set({ cby: v })}
-          />
-        </span>
-      }
+      sub={ft('top.cardSubStep', { s: stepText(range) }).trim()}
+      right={<Dd id="cons-period" cur={range} opts={periods6()} onPick={(v) => set({ tcp: v })} />}
     >
-      <HBars
-        rows={aggL.slice(0, 6).map((a) => ({
-          plate: s.cby === 'veh' ? a.k : undefined,
-          label: s.cby === 'fuel' ? fv(a.k) : a.k,
-          sub:
-            s.cby !== 'veh'
-              ? vehN(a.n)
-              : fmt(r1((a.c / (a.d || 1)) * 100)) + ' ' + ft('col.per100'),
-          val: `${fmt(r1(a.c))} ${uL()} · ${SAR0(a.m)}`,
-          pct: (a.c / aggMax) * 100,
-          c: consCol(a.k),
-        }))}
-        empty={ft('cons.none')}
+      <Mini
+        box
+        list={[
+          [ft('col.fuelConsumed'), fmt(csL) + ' ' + uL()],
+          [ft('col.fuelCost'), SAR0(csC)],
+        ]}
       />
+      <BarChart
+        groups={csDays.map((b) => ({
+          label: b.label,
+          bold: b.bold,
+          bars: [ftBarC(b, 'cons', 'cons', ft('col.fuelConsumed'))],
+        }))}
+        barW={bkvT.length > 12 ? 10 : 18}
+        h={210}
+      />
+      <div className="lsl">
+        <FtLegend
+          groups={[['cons', perName, kTypes.map((t): [string, number] => [t, sum(bkvT, (b) => b.by[t]!.cons)])]]}
+        />
+      </div>
     </VCard>
   );
 
@@ -4135,13 +4126,15 @@ export function computeView(range: string, x: Ctx): View {
 
   /* Fuel Alerts (design 10 Dec): today's fuel alerts (Fuel Filling, Theft, Drain, Max / Min
      Threshold, Sensor Disconnected) whose time has passed, newest first, in the look of the Overview
-     tab's "Alerts · Today" card. Not clickable. Leakage and Fuel Consumption High are not alerts. */
+     tab's "Alerts · Today" card. Not clickable. Leakage is not an alert; Fuel High Consumption is
+     one again since 16 Dec 2026 (the developer's request). */
   const FA_GRAD: Partial<Record<TKey, string>> = {
     fill: 'green',
     theft: 'red',
     drain: 'orange',
     max: 'blue',
     min: 'amber',
+    high: 'amber',
     disc: 'grey',
   };
   const faTxt = (e: FEv) => {
@@ -4156,7 +4149,10 @@ export function computeView(range: string, x: Ctx): View {
             ? ft('fa.below', { p: e.pct, m: MINP })
             : e.type === 'max'
               ? ft('fa.tankAt', { p: e.pct })
-              : ft('fa.noReading');
+              : e.type === 'high'
+                ? ft('fa.highUse', { k: e.kmpl, target: e.V.target }) +
+                  ' · +' + fmt(e.litres) + ' ' + uL()
+                : ft('fa.noReading');
   };
   const faNowD = new Date();
   const faNow = faNowD.getHours() + faNowD.getMinutes() / 60;

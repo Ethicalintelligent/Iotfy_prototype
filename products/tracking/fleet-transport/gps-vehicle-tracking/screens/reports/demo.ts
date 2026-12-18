@@ -25,6 +25,8 @@ export interface ReportVehicle {
   deviceMake?: string | null;
   deviceModel?: string | null;
   purchaseDate?: string | null;
+  /** The vehicle's own fuel price per litre (gps.vehicle_details.cost_per_l), for the fuel cost reports. */
+  ownRate?: number | null;
 }
 
 export interface ReportUser {
@@ -637,7 +639,7 @@ export function runVehicleReport(
   to: number,
   params: Record<string, string>,
 ): DemoRow[] {
-  if (FUEL_CODES.has(code)) return runFuelReport(code, vehicles, from, to);
+  if (FUEL_CODES.has(code)) return runFuelReport(code, vehicles, from, to, params);
   return DAILY.has(code)
     ? vehicles.flatMap((v) => vehicleRows(code, v, from, to, params))
     : summaryRows(code, vehicles, from, to, params);

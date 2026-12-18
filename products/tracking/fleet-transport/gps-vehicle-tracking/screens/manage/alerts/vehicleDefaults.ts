@@ -50,7 +50,7 @@ export const ALERT_FEATURE: Record<string, string> = {
 };
 const featureOf = (code: string) => ALERT_FEATURE[code];
 
-/** Fuel alerts need a fuel sensor on the vehicle (as the fuel defaults of 9 Dec 2026). */
+/** Fuel alerts need a fuel sensor on the vehicle (and a company with Fuel Monitoring). */
 const needsFuel = (code: string) => code.startsWith('FUEL_');
 
 /** The alert types with their starting values (loads Alert Configuration on demand). */
@@ -59,8 +59,9 @@ export const loadDefaultAlertTypes = (): Promise<DefaultAlertType[]> =>
 
 /**
  * For one company: a function giving the default alert rows of a new vehicle (async: the row
- * builder of Alert Configuration is loaded on demand). `existing` are alert types already in the
- * same save (e.g. the fuel defaults), so nothing is created twice.
+ * builder of Alert Configuration is loaded on demand). `existing` are alert types the vehicle
+ * already has, so nothing is created twice. The Partner Portal's list is the only source of default
+ * alerts: the customer app adds none of its own (15 Dec 2026).
  */
 export function useNewVehicleAlerts(companyId: string) {
   const picker = useDefaultAlertPicker(companyId, DEFAULT_ALERT_PRODUCT, featureOf);

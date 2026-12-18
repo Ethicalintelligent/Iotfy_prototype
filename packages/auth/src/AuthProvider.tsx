@@ -24,6 +24,7 @@ import {
 } from '@iotify/data';
 import { createRules, type Rules } from '@iotify/core';
 import { verifyPassword } from './password';
+import { activityEventRow, deviceText } from './activity';
 import {
   APPS,
   EIT_BRAND,
@@ -324,6 +325,29 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
 
   const signOut = useCallback(() => {
     const home = stored?.home || '/';
+    // A company user's sign-out goes to the user activity log (Reports › User Activity Report,
+    // Module Auth, Action Logout; bug sheet Report #13, 15 Dec 2026). Not during a support session
+    // (view-only) and never blocking the sign-out: a failed log write is ignored.
+    const logout =
+      user && !support
+        ? activityEventRow(
+            {
+              module: 'Auth',
+              section: 'Sign out',
+              action: 'LOGOUT',
+              recordTable: 'app_user',
+              recordId: String(user.id),
+              recordName: user.name,
+            },
+            {
+              companyId,
+              userId: user.id ?? null,
+              userName: user.name ?? null,
+              device: typeof navigator === 'undefined' ? null : deviceText(navigator.userAgent),
+            },
+          )
+        : null;
+    if (logout) save.mutate('user_activity', logout, { onError: () => undefined });
     persist(null);
     persistSupport(null);
     // the next sign-in applies that account's saved theme again (UserMenu's useSavedTheme)
@@ -333,7 +357,7 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
       /* no session storage */
     }
     navigate(home);
-  }, [stored, persist, persistSupport, navigate]);
+  }, [stored, persist, persistSupport, navigate, user, support, companyId, save]);
 
   // A role switch re-reads everything, so the new role sees the latest data (legacy parity).
   const switchUser = useCallback(

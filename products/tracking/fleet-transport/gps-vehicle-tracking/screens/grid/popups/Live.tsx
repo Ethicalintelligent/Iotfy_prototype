@@ -19,6 +19,17 @@ import { intlLocale } from '@iotify/ui';
 import { isArabic, pt } from './locales';
 import { VehPanel, type DateItem } from './VehPanel';
 import { HistoryDrawer, type HistoryDrawerKind } from './HistoryDrawers';
+// 15 Dec 2026: Tracking's fuel parts in both tabs (Fuel Monitoring companies only)
+import {
+  PlaybackFuelButton,
+  PlaybackFuelPanel,
+  fuelBadgeHtml,
+  fuelPinPoints,
+  fuelPinSvg,
+  fuelSensor,
+  fuelTile,
+  useTrackFuelOn,
+} from '../../tracking/fuel';
 import {
   I,
   IC,
@@ -580,6 +591,23 @@ export function LivePopup({
     MINI_CARD = m;
     setMini(m);
   };
+  // 15 Dec 2026 (the developer's request): Tracking › Live Track / Track History's fuel parts, same look:
+  // the info card's Fuel figure and pump sensor, the pin's fuel badge, the route fuel pins and the Playback
+  // Fuel Panel / "Fuel ·" button. Today's shared demo fuel of the vehicle (as Tracking), Fuel Monitoring only.
+  const fuelOn = useTrackFuelOn();
+  const fuelNow = fuelOn ? v.fuel : undefined;
+  const [fuelOpen, setFuelOpen] = useState(true);
+  /** the pin's hover: plate and the fuel badge (Tracking's marker tooltip shows the badge) */
+  const fuelTip = (m: L.Marker) => {
+    const b = fuelBadgeHtml(fuelNow);
+    if (b)
+      m.bindTooltip(`<span class="pp-fueltip"><b>${v.plate.replace(/</g, '&lt;')}</b>${b}</span>`, {
+        direction: 'top',
+        offset: [0, -30],
+        className: 'pp-fueltip-box',
+      });
+    return m;
+  };
 
   /* ---------------- live */
   const live = useMemo(() => {
@@ -641,7 +669,7 @@ export function LivePopup({
       );
     } else map.setView(c, 17);
     // no ripple on this map's pin (only Nearby's selected pin ripples)
-    const mk = pinMarker(c, v, false, { zIndexOffset: 1000 }).addTo(map);
+    const mk = fuelTip(pinMarker(c, v, false, { zIndexOffset: 1000 })).addTo(map);
     layers.push(mk);
     setLivePos(c);
     setLiveSpd(parseInt(v.speed, 10) || 0);
@@ -676,7 +704,9 @@ export function LivePopup({
         window.clearTimeout(t);
       });
     };
-  }, [map, mode, live, v, c, running]);
+    // fuelTip reads fuelNow (follows v)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, mode, live, v, c, running, fuelOn]);
 
   /* ---------------- history */
   const [hFrom, setHFrom] = useState(() => (openDay ?? iso(new Date())) + 'T00:00');
@@ -764,7 +794,7 @@ export function LivePopup({
           .bindTooltip(pt('live.stopAt', { n: sk + 1, t: timeAt(si) })),
       ),
     );
-    const mk = pinMarker(pts[0]!, v, false, { zIndexOffset: 1000 }).addTo(map);
+    const mk = fuelTip(pinMarker(pts[0]!, v, false, { zIndexOffset: 1000 })).addTo(map);
     hMarker.current = mk;
     layers.push(mk);
     const bb = line.getBounds();
@@ -781,10 +811,31 @@ export function LivePopup({
     };
     // timeAt follows plan
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, mode, plan, v]);
+  }, [map, mode, plan, v, fuelOn]);
   useEffect(() => {
     hMarker.current?.setLatLng(plan.pts[idx]!);
   }, [idx, plan]);
+  /* Tracking's route fuel pins: refuel / theft at their share of the day's playback, faded until reached */
+  const fuelMarks = useRef<{ fr: number; m: L.Marker }[]>([]);
+  useEffect(() => {
+    if (!map || mode !== 'history' || !fuelOn) return;
+    const n = plan.pts.length - 1;
+    const marks = fuelPinPoints(fuelNow).map((p) => ({
+      fr: p.fr,
+      m: L.marker(plan.pts[Math.round(Math.min(1, Math.max(0, p.fr)) * n)]!, {
+        icon: L.divIcon({ className: 'pp-fuelpin', iconSize: [26, 32], iconAnchor: [13, 32], html: fuelPinSvg(p.kind) }),
+        zIndexOffset: 500,
+        keyboard: false,
+      })
+        .bindTooltip(p.title, { direction: 'top', offset: [0, -30] })
+        .addTo(map),
+    }));
+    fuelMarks.current = marks;
+    return () => {
+      fuelMarks.current = [];
+      marks.forEach((k) => map.removeLayer(k.m));
+    };
+  }, [map, mode, plan, fuelOn, fuelNow]);
   useEffect(() => {
     if (!on || mode !== 'history') return;
     const t = window.setInterval(() => {
@@ -805,6 +856,12 @@ export function LivePopup({
   };
   const last = plan.pts.length - 1;
   const fill = (idx / last) * 100;
+  // fuel at the playback moment: the 12 h fuel series laid over the day's playback window, from its start (as Tracking)
+  const fuelPct = last > 0 ? idx / last : 0;
+  const fuelStart = plan.t0 / 60;
+  useEffect(() => {
+    fuelMarks.current.forEach((k) => k.m.setOpacity(k.fr <= fuelPct ? 1 : 0.55));
+  }, [fuelPct, plan, fuelOn, fuelNow]);
   const hs = plan.hsp[idx]!;
   const hStatus = hs > OVERSPEED_KMH ? 'Overspeed' : hs > 0 ? 'Running' : 'Stopped';
   const dateItems: DateItem[] = days.map((dy) => {
@@ -917,6 +974,7 @@ export function LivePopup({
               loc={livePos}
               mini={mini}
               onMini={toggleMini}
+              fuel={fuelOn ? { tile: fuelTile(fuelNow), sensor: fuelSensor(fuelNow) } : undefined}
             />
           </>
         ) : (
@@ -937,6 +995,7 @@ export function LivePopup({
               loc={plan.pts[idx]!}
               mini={mini}
               onMini={toggleMini}
+              fuel={fuelOn ? { tile: fuelTile(fuelNow, fuelPct), sensor: fuelSensor(fuelNow) } : undefined}
               dates={dateItems}
               onPickDate={(i) => setHDay(days[i]!)}
               onPlayDate={(i) => {
@@ -960,6 +1019,25 @@ export function LivePopup({
                 <Icon name={k === 'distance' ? 'Timer' : 'Bell'} size={15} />
               </button>
             ))}
+            {fuelOn && !fuelOpen && (
+              // Tracking's closed-panel button, left of the Alerts button and top-aligned with it
+              <div className="pp-fuelbtn" ref={stopMap}>
+                <PlaybackFuelButton f={fuelNow} progress={fuelPct} onOpen={() => setFuelOpen(true)} />
+              </div>
+            )}
+            {fuelOn && (
+              // Tracking's Playback Fuel Panel, top-right beside the tool column (level with Distance & duration)
+              <div className="pp-fuelwrap" ref={stopMap}>
+                <PlaybackFuelPanel
+                  f={fuelNow}
+                  plate={v.plate}
+                  progress={fuelPct}
+                  startHour={fuelStart}
+                  open={fuelOpen}
+                  setOpen={setFuelOpen}
+                />
+              </div>
+            )}
             {drawer && (
               <HistoryDrawer
                 kind={drawer}

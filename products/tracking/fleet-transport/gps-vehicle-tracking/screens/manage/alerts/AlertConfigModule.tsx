@@ -20,7 +20,6 @@ import {
   useNotificationRecipients,
   useOperators,
   useRuleSettings,
-  useSaveBatch,
   useUserProfiles,
   useVehicleDetails,
   useVehicleIo,
@@ -28,6 +27,7 @@ import {
   type NotificationRecipientsRow,
   type RuleSettingsRow,
 } from '@iotify/data';
+import { useManageSave } from '../activity';
 import { useFleetGroups, useFleetUsers } from '../../fleet-rows';
 import { ioHasFuelSensor } from '../modules/vehicleSections';
 import { recipientsOf, saveRecipients } from '../modules/records';
@@ -190,7 +190,7 @@ const NO_FUEL: VehicleFuel = {
   maxLevel: null,
   levelThreshold: null,
 };
-/** IT-0088: the fuel design's fuel alerts replace the generated four (same codes kept). Fuel Consumption High removed. */
+/** IT-0088: the fuel design's fuel alerts replace the generated four (same codes kept). Fuel High Consumption back since 16 Dec 2026. */
 const FUEL_TYPES: AlertType[] = FUEL_ALERTS.map((a) => ({
   code: a.code,
   label: a.name,
@@ -346,12 +346,13 @@ function ruleOf(t: AlertType): Rule {
   // with the vehicle's own settings (Manage › Vehicle › Fuel monitoring); their alert keeps only
   // Interval, Effective till, Notification period, Notification mode and Escalation.
   // Later the same day (the developer's request): no Interval on Fuel Filling and Fuel Theft
-  // (one-off events, saved with no interval); Fuel Drain keeps it.
+  // (one-off events, saved with no interval); Fuel Drain keeps it. Fuel High Consumption (16 Dec
+  // 2026) is judged once per trip / day against the vehicle's Mileage target: no Interval either.
   if (VEHICLE_DETECTED.has(t.code))
     return {
       ...r,
       fields: [],
-      noInterval: t.code === 'FUEL_FILL' || t.code === 'FUEL_THEFT',
+      noInterval: t.code === 'FUEL_FILL' || t.code === 'FUEL_THEFT' || t.code === 'FUEL_HIGH',
       noIgnore: true,
     };
   // IT-0063: No Transmission (DEVICE_OFFLINE) keeps its Interval field showing.
@@ -758,29 +759,13 @@ function problems(t: AlertType, v: Values) {
   return e;
 }
 
-/* ------------------------------------------------------------------ default fuel alerts */
-
-/** Created with a new vehicle that has a fuel sensor (9 Dec 2026, the developer's request). */
-export const DEFAULT_FUEL_ALERTS = ['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN'] as const;
-
-/**
- * The alert_configs and rule_settings rows of the default fuel alerts for one new vehicle:
- * exactly what Add Alert would submit with the form's starting values (on, every day, all day,
- * Forever, push, interval 10 minutes on Fuel Drain only, no escalation, default severity). Their detection settings
- * are the vehicle's own (Manage › Vehicle › Fuel monitoring, 14 Dec 2026), so no field values.
- */
-export function defaultFuelAlertRows(companyId: string, assetNo: number) {
-  return alertConfigRows(
-    companyId,
-    assetNo,
-    DEFAULT_FUEL_ALERTS.map((code) => ({ code })),
-  );
-}
+/* ------------------------------------------------------------------ default alerts of a new vehicle */
 
 /**
  * The alert_configs and rule_settings rows of alerts created automatically for one new vehicle:
  * what Add Alert would submit with the form's starting values, with the given field values and
- * severity on top (fuel defaults above, and the platform's global default alerts).
+ * severity on top. Only the Partner Portal's default alerts use it: the customer app has no
+ * default alert list of its own (the fixed fuel defaults were removed, 15 Dec 2026).
  */
 export function alertConfigRows(
   companyId: string,
@@ -956,7 +941,7 @@ export function AlertConfigModule({
       ),
     [operatorsQ.data],
   );
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'alertconfig');
   const toast = useToast();
   const [editing, setEditing] = useState<ConfigRow | 'new' | null>(null);
   // IT-0041: the row's View action opens the same form read-only.
@@ -1953,7 +1938,7 @@ function AlertForm({
   onEditExisting: (r: ConfigRow) => void;
   onSaved: (n: number) => void;
 }) {
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'alertconfig');
   // the Fuel Monitoring category only for companies with Fuel Monitoring (N005)
   const fuelOn = useFuelMonitoring(companyId);
   // The directory: the company's users (core.app_user + gps.user_profiles), as the original's recipients list.

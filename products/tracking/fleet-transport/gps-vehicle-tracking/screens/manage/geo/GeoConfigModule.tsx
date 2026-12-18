@@ -3,7 +3,8 @@
 // intervals, and Add / Edit Zone with drawing on the map. Saved in gps.geofences.
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import L from 'leaflet';
-import { useSaveBatch, useVehicleGeofences, type Batch } from '@iotify/data';
+import { useVehicleGeofences, type Batch } from '@iotify/data';
+import { useManageSave } from '../activity';
 import { ErrorState, Icon, Loading } from '../../smart-track/kit';
 import type { GridLayout } from '../grid/DataGrid';
 import {
@@ -498,7 +499,7 @@ export function GeoConfigModule({
   const canEdit = !readOnly;
   const zonesQ = useZones(companyId);
   const links = useVehicleGeofences();
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'geoconfig');
   const toast = useToast();
   const [q, setQ] = useState('');
   const [shape, setShape] = useState('all');
@@ -942,7 +943,7 @@ function ZoneForm({
   onClose: () => void;
   onSaved: (name: string, added: boolean) => void;
 }) {
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'geoconfig');
   const s = zone ?? { ...NO_SETTINGS, name: '' };
   const start = {
     name: zone?.name ?? '',

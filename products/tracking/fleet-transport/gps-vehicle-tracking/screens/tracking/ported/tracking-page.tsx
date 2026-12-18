@@ -37,6 +37,7 @@ import {
 import { VehicleFilterPanel, useCentralFilter } from './vehicle-filter';
 import { T, isRtl, kmh } from '../locales';
 import { LowFuelChip } from '../fuel';
+import { useActivityLog } from '@iotify/auth';
 
 export const TRACK_TABS: any = [
   {
@@ -142,7 +143,45 @@ export function TrackerHead({ kind, row, tab, onTab, renderMedia, children }: an
   );
 }
 
+/** "2026-12-14" → "14 Dec 2026" for the activity log (stored in English, like its other values). */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const logDay = (d: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : d;
+};
+
 export function TrackBody({ kind, row, tab, date, head, panel, step }: any) {
+  // Reports › User Activity Report: which vehicle's live track or history was viewed, and for
+  // which days (bug sheet Report #11, 15 Dec 2026).
+  const logActivity = useActivityLog();
+  const plate = kind.code?.(row) || row.name || String(row.id);
+  const what = plate && row.name && plate !== row.name ? `${plate} · ${row.name}` : plate;
+  useEffect(() => {
+    if (tab === 'history') return;
+    logActivity({
+      module: 'Tracking',
+      section: 'Live track',
+      action: 'LIVE_TRACK_VIEWED',
+      recordTable: 'tracked_asset',
+      recordId: String(row.id),
+      recordName: plate,
+      newValue: what,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [row.id, tab]);
+  const onRange = useCallback(
+    (first: string, last: string) =>
+      logActivity({
+        module: 'Tracking',
+        section: 'Track history',
+        action: 'LOCATION_HISTORY_VIEWED',
+        recordTable: 'tracked_asset',
+        recordId: String(row.id),
+        recordName: plate,
+        newValue: `${what} · ${first === last ? logDay(first) : `${logDay(first)} – ${logDay(last)}`}`,
+      }),
+    [logActivity, row.id, plate, what],
+  );
   const s = profileFor(kind.profile, row.id),
     a = kind.marker?.(row.id),
     l = kind.vehicleInfo?.(row.id),
@@ -162,6 +201,7 @@ export function TrackBody({ kind, row, tab, date, head, panel, step }: any) {
       operatorLog={kind.operatorLog}
       initialPanel={panel ?? null}
       vehicleStep={step}
+      onRange={onRange}
     />
   ) : (
     <LiveTrack

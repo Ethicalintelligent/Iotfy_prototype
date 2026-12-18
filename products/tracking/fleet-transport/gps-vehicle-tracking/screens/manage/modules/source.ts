@@ -24,7 +24,6 @@ import {
   useGeofences,
   useNextIds,
   useOperators,
-  useSaveBatch,
   useSimCard,
   useSubscriptions,
   useVehicleDetails,
@@ -33,6 +32,7 @@ import {
   useVehicleLookups,
   type Batch,
 } from '@iotify/data';
+import { useManageSave } from '../activity';
 import {
   FieldProblem,
   str,
@@ -72,7 +72,6 @@ import {
   type Catalogue,
   type ZoneItem,
 } from './vehicleSections';
-import { defaultFuelAlertRows } from '../alerts/AlertConfigModule';
 import { useNewVehicleAlerts } from '../alerts/vehicleDefaults';
 import { choice, t } from '../locales';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
@@ -81,7 +80,7 @@ type Rec = Record<string, unknown>;
 // The app's own messages, in the shown language when the save is checked.
 const SUBSCRIBED = () => t('src.subscribed');
 const PRIMARY_NEEDED = () => t('src.primaryNeeded');
-/** Ownership choices of the Device / SIM forms ↔ core.device / core.sim_card.ownership (CR 023). */
+/** Ownership choices of the Device / SIM forms ↔ core.device / core.sim_card.ownership (CR 025). */
 const OWN_DEVICE = 'Own device';
 const OWN_SIM = 'Own SIM';
 const BY_PARTNER = 'Assigned by partner';
@@ -185,7 +184,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   // The company row, for its partner (dealer_id): devices and SIMs the customer adds belong to that
   // partner, so they show in the partner's Device inventory (Platform portal bug sheet #11, 12 Dec 2026).
   const companyRow = useCompany({ id: company });
-  const save = useSaveBatch();
+  const save = useManageSave(companyId, 'list');
   const nextIds = useNextIds();
   // The platform's global default alerts for every new vehicle (12 Dec 2026).
   const newVehicleAlerts = useNewVehicleAlerts(companyId);
@@ -988,25 +987,15 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         kind: 'document',
         files: (v.documents as FileRef[]) ?? [],
       });
-      // A new vehicle with a fuel sensor gets the default fuel alerts (Fuel Filling, Fuel Theft,
-      // Fuel Drain) in the same transaction; without a fuel sensor, none (9 Dec 2026).
-      // only for companies with Fuel Monitoring (dev/irfan, 11 Dec), also for the global defaults below
+      // Default alerts of a new vehicle come ONLY from the Partner Portal (Setup › Default alerts),
+      // never from a list in the customer app (developer's request, 15 Dec 2026: the fixed Fuel
+      // Filling / Theft / Drain of 9 Dec are gone). Fuel alerts of that list need a fuel sensor and
+      // a company with Fuel Monitoring (dev/irfan, 11 Dec). Same transaction as the vehicle; never
+      // ones the company's plan lacks.
       const hasFuel = fuelOn && type !== 'Dashcam' && hasFuelSensor(tracker);
-      const made: string[] = [];
-      if (!id && hasFuel) {
-        // Their detection settings are the vehicle's own (Fuel monitoring, 14 Dec 2026).
-        const alerts = defaultFuelAlertRows(companyId, assetNo);
-        batch.upserts!.push(
-          { table: 'alert_configs', rows: alerts.configs as Rec[] },
-          { table: 'rule_settings', rows: alerts.settings as Rec[] },
-        );
-        made.push('FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN');
-      }
-      // The platform's global default alerts (Partner Portal › Setup › Default alerts), in the
-      // same transaction; never ones the company's plan lacks or the vehicle already has.
       let note = '';
       if (!id) {
-        const defs = await newVehicleAlerts.rowsFor(assetNo, { hasFuel, existing: made });
+        const defs = await newVehicleAlerts.rowsFor(assetNo, { hasFuel });
         note = defs.note;
         if (defs.configs.length)
           batch.upserts!.push(

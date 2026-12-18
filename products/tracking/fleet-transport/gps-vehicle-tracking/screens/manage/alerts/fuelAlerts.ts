@@ -178,6 +178,21 @@ export const FUEL_ALERTS: FuelAlert[] = [
       },
     ],
   },
+  // 16 Dec 2026 (dev/irfan, the developer's request "Add Fuel High consumption alert"; reverses the
+  // 9 Dec removal): the fuel design's "Fuel Consumption High" (its name, rule, icon `fuelHigh` and
+  // amber #B45309), named "Fuel High Consumption" as on the vehicle form. Its one setting, the
+  // Consumption limit (%), is set per vehicle in Manage › Vehicle › Fuel monitoring (default 18 %).
+  {
+    code: 'FUEL_HIGH',
+    name: 'Fuel High Consumption',
+    kind: 'Measured threshold',
+    severity: 'MEDIUM',
+    icon: 'FuelHigh',
+    colors: ['#B45309', '#F5A70A'],
+    desc: "Triggered when the vehicle's mileage (km/L) falls more than the consumption limit below the mileage target set on the vehicle.",
+    eventOnly: true,
+    fields: [],
+  },
   {
     code: 'FUEL_SENSOR_DISCONNECTED',
     name: 'Fuel Sensor Disconnected',
@@ -209,7 +224,7 @@ export const FUEL_ALERTS: FuelAlert[] = [
 
 export const FUEL_CODES = FUEL_ALERTS.map((a) => a.code);
 /** Alerts whose detection settings live on the vehicle (Manage › Vehicle › Fuel monitoring). */
-export const VEHICLE_DETECTED = new Set(['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN']);
+export const VEHICLE_DETECTED = new Set(['FUEL_FILL', 'FUEL_THEFT', 'FUEL_DRAIN', 'FUEL_HIGH']);
 export const fuelAlertOf = (code: string) => FUEL_ALERTS.find((a) => a.code === code);
 
 /* ------------------------------------------------------------------ suggested thresholds */

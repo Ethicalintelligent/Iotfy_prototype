@@ -276,6 +276,8 @@ export interface PV {
   fuel?: GridVehicle['fuel'];
   fuelYesterday?: GridVehicle['fuel'];
   fuelOwnRate?: number | null;
+  /** the vehicle's type for the fuel reports (Vehicle Report popup), as the Reports page */
+  reportType?: string | null;
   /** temperature add-on (11 Dec 2026): today's record and alerts (Grid View only) */
   temp?: GridVehicle['temp'];
   tempAlerts?: GridVehicle['tempAlerts'];
@@ -312,6 +314,7 @@ export function toPV(v: GridVehicle): PV {
     fuel: v.fuel,
     fuelYesterday: v.fuelYesterday,
     fuelOwnRate: v.fuelOwnRate,
+    reportType: v.reportType,
     temp: v.temp,
     tempAlerts: v.tempAlerts,
     tempDay: v.tempDay,

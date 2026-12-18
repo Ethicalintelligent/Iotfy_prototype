@@ -12,7 +12,6 @@ import {
   SAR,
   fuelCost,
   fuelTypeLabel,
-  regionLabel,
   useFuelRates,
 } from '../../shared/fuel';
 import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
@@ -21,6 +20,7 @@ import { unitText } from '../locales';
 import { TopRow, VI, ViAddr, ViRow, fuelAlertRows, type InfoSection } from './Details';
 import { Frame, type PopupKind } from './Frame';
 import { FUEL_ICON, FuelHistoryTable, FuelSection } from './FuelSection';
+import { HIST_OPTS, PeriodPicker, historyDays } from './FuelTrends';
 import { I, TintChip, useToast, type PV } from './kit';
 import { pt } from './locales';
 
@@ -90,7 +90,13 @@ export function FuelDetailsPopup({
   const toast = useToast();
   const viewAlerts = useViewAlerts();
   const [priceOpen, setPriceOpen] = useState(false);
+  // Fuel History's period (15 Dec 2026, the developer's request: more than 6 days, with a filter)
+  const [histP, setHistP] = useState('7');
   const fu = v.fuel;
+  const histDays = fu?.hasSensor
+    ? [...(historyDays(fu.history90 ?? fu.history30 ?? fu.history, histP) ?? [])].reverse()
+    : [];
+  const histLabel = pt('fuel.' + HIST_OPTS.find((o) => o[0] === histP)![1]);
   const rec = fu && fu.hasSensor ? fu : null;
   const nd = !rec || rec.noData;
   const c = fuelCost(
@@ -119,7 +125,7 @@ export function FuelDetailsPopup({
       body: (
         <>
           <div className="vi-stats" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
-            <div className="vi-stat">
+            <div className="vi-stat vi-stat--row">
               <span className="vi-sic vi-sic--g">
                 <I d={FUEL_ICON} size={15} />
               </span>
@@ -128,7 +134,10 @@ export function FuelDetailsPopup({
                 <b style={rec && !nd ? { color: statusFg } : undefined}>
                   <bdi>
                     {rec && !nd
-                      ? unitText(`${rec.levelL} L`) + ` · ${rec.levelPct}%`
+                      ? // 15 Dec 2026 (the developer's request): the fuel in the tank with its value ("5 L · 40% · SAR 8.30")
+                        unitText(`${rec.levelL} L`) +
+                        ` · ${rec.levelPct}%` +
+                        (c.rate ? ` · ${SAR(rec.levelL * c.rate)}` : '')
                       : rec
                         ? '—'
                         : pt('fuel.noSensor')}
@@ -137,20 +146,28 @@ export function FuelDetailsPopup({
               </span>
             </div>
           </div>
-          <div className="vi-stats" style={{ marginTop: 6 }}>
-            <div className="vi-stat">
+          {/* 15 Dec 2026 (the developer's request): Refuelled today and Consumed today each on its own line, with
+              their cost (they were side by side) */}
+          <div className="vi-stats" style={{ gridTemplateColumns: 'minmax(0,1fr)', marginTop: 6 }}>
+            <div className="vi-stat vi-stat--row">
               <span className="vi-sic vi-sic--g">
                 <I d={P.drop} size={15} />
               </span>
               <span>
-                <small>{pt('fuel.refuelled')}</small>
+                {/* 15 Dec 2026 (the developer's request): today's number of refuels in brackets ("Refuelled today (1)"),
+                    the same refuel events as the Fuel Activity Timeline's marks */}
+                <small>
+                  {pt('fuel.refuelled')}
+                  {rec && !nd ? ` (${rec.events.filter((e) => e.kind === 'refuel' && e.litres).length})` : ''}
+                </small>
                 <b>
                   <bdi>{rec && !nd ? litresCost(rec.refuel) : '—'}</bdi>
                 </b>
               </span>
             </div>
-            <i />
-            <div className="vi-stat">
+          </div>
+          <div className="vi-stats" style={{ gridTemplateColumns: 'minmax(0,1fr)', marginTop: 6 }}>
+            <div className="vi-stat vi-stat--row">
               <span className="vi-sic vi-sic--o">
                 <I d={VI.gauge} size={15} />
               </span>
@@ -180,7 +197,6 @@ export function FuelDetailsPopup({
       body: (
         <>
           <ViRow l={pt('fuel.fuelType')} val={fuelTypeLabel(fu?.fuelType || FUEL_TYPE)} />
-          <ViRow l={pt('fuel.region')} val={regionLabel(c.region)} />
           <CostRow
             value={
               c.rate
@@ -234,7 +250,16 @@ export function FuelDetailsPopup({
         emptyText={pt('fuel.noAlerts')}
         label
         onViewAll={viewAlerts ? () => viewAlerts(v.plate) : undefined}
-        table={fu?.hasSensor ? { title: pt('fuel.histTitle'), sub: pt('fuel.last6'), body: <FuelHistoryTable fu={fu} /> } : undefined}
+        table={
+          fu?.hasSensor
+            ? {
+                title: pt('fuel.histTitle'),
+                sub: histLabel,
+                body: <FuelHistoryTable fu={fu} days={histDays} />,
+                extra: <PeriodPicker value={histP} onChange={setHistP} opts={HIST_OPTS} />,
+              }
+            : undefined
+        }
       />
       {fu ? (
         <FuelSection v={v} rates={rates} />

@@ -741,9 +741,10 @@ export function TopRow({
   label?: boolean;
   /** "View all" in the Alerts card (Fuel Details in Grid View: opens the Alerts page for the vehicle) */
   onViewAll?: () => void;
-  /** a table view of the map card (Fuel Details: Fuel History, 14 Dec 2026): a map / table switch on the
-   *  left of the card header picks the view; without it the card is the map only (Vehicle Details) */
-  table?: { title: string; sub: string; body: ReactNode };
+  /** a table view of the map card (Fuel Details: Fuel History, 14 Dec 2026): a map / table switch in the
+   *  right corner of the card header picks the view; without it the card is the map only (Vehicle Details).
+   *  `extra` (Fuel History's period dropdown, 15 Dec 2026) sits before the switch while the table shows. */
+  table?: { title: string; sub: string; body: ReactNode; extra?: ReactNode };
 }) {
   const c = home(v);
   const [view, setView] = useState<'map' | 'table'>('map');
@@ -753,8 +754,27 @@ export function TopRow({
         <VehInfoCard v={v} c={c} colour={colour} sections={sections} />
         <div className="pp-card" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="pp-ch">
-            {table ? (
-              <span className="dt-sw" role="group" aria-label={pt('fuel.viewSwitch')}>
+            <span className="pp-ctile green">
+              <I d={showTable ? TABLE_ICON : IC.pin} size={16} />
+            </span>
+            <div>
+              <b>{showTable ? table.title : pt('details.liveLocation')}</b>
+              <small>{showTable ? table.sub : pt('details.updated', { t: lastUpdateShown(v) })}</small>
+            </div>
+            {!showTable && (
+              <span style={{ marginInlineStart: 'auto', fontWeight: 700, color: 'var(--st-text-soft, #4E5A6B)', fontSize: 13 }}>
+                <bdi>{c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : '—'}</bdi>
+              </span>
+            )}
+            {showTable && table.extra && <div style={{ marginInlineStart: 'auto', flex: 'none' }}>{table.extra}</div>}
+            {table && (
+              // the map / table switch sits in the header's right corner (14 Dec 2026, dev/irfan)
+              <span
+                className="dt-sw"
+                role="group"
+                aria-label={pt('fuel.viewSwitch')}
+                style={showTable && !table.extra ? { marginInlineStart: 'auto' } : undefined}
+              >
                 {([
                   ['map', MAP_ICON, pt('fuel.viewMap')],
                   ['table', TABLE_ICON, pt('fuel.viewTable')],
@@ -763,19 +783,6 @@ export function TopRow({
                     <I d={d} size={16} />
                   </button>
                 ))}
-              </span>
-            ) : (
-              <span className="pp-ctile green">
-                <I d={IC.pin} size={16} />
-              </span>
-            )}
-            <div>
-              <b>{showTable ? table.title : pt('details.liveLocation')}</b>
-              <small>{showTable ? table.sub : pt('details.updated', { t: lastUpdateShown(v) })}</small>
-            </div>
-            {!showTable && (
-              <span style={{ marginInlineStart: 'auto', fontWeight: 700, color: 'var(--st-text-soft, #4E5A6B)', fontSize: 13 }}>
-                <bdi>{c ? `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` : '—'}</bdi>
               </span>
             )}
           </div>

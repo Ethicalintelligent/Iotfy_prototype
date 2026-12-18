@@ -114,6 +114,7 @@ export function withDemoActivity(
       odometer: v.odometerKm != null && v.odometerKm > 0 ? formatKm(v.odometerKm) : '—',
       group: v.groupName ?? '',
       typeLabel: v.type.label,
+      reportType: v.vehicleType || v.category || null,
       image: picture ?? v.type.image,
       imageFit: picture ? 'contain' : 'cover',
       fleetManager: v.fleetManager,
