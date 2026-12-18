@@ -890,3 +890,96 @@ dropdown, it wraps; it is never cut off.
 
 ### Data / backend
 - None (text only).
+
+---
+
+## P-0034 · Dashboard · Fuel tab · Fuel vs Odometer: no hover text on the Vehicles box
+- **Date / by:** 18 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (18 Dec 2026)
+- **Status in the prototype:** Done (18 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Dashboard › Fuel tab › **Fuel vs Odometer** card, the three boxes above the
+chart (Fuel consumed, Odometer distance, Vehicles "9 / 9").
+
+**Now:** hovering the **Vehicles** box shows the browser tooltip "Vehicles with fuel consumed or odometer distance
+in the period, of all vehicles with a fuel sensor".
+
+**After the change:** no tooltip appears on hover. The box's label and value ("Vehicles", "9 / 9") are unchanged.
+The other two boxes had no tooltip and stay as they are. The chart's own bar tooltip is not changed.
+
+### Acceptance checks
+1. Open Dashboard › Fuel, hover the Vehicles box in Fuel vs Odometer: no tooltip.
+2. The box still shows the vehicle count and "/ total".
+3. Same in Arabic.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/fuel/view.tsx`: the Fuel vs Odometer `.odtt`
+  boxes (the `title` on the Vehicles box was removed; the text `odo.vehiclesTip` is no longer used).
+
+### Data / backend
+- None (display only).
+
+---
+
+## P-0035 · Grid View · Fuel Details popup · Mileage vs Target: plain subtitle
+- **Date / by:** 18 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (18 Dec 2026)
+- **Status in the prototype:** Done (18 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Grid View › a vehicle's **Fuel Details** popup › **Mileage vs Target** card,
+the grey line under the title.
+
+**Now:** "Daily mileage against this vehicle's target · 2 of 7 days on target" (the count of days at or above
+the target in the chosen period).
+
+**After the change:** only a description, with no count: **"Daily mileage (km/L) compared with this vehicle's
+mileage target"**. Arabic: **"الكفاءة اليومية (كم/لتر) مقارنةً بالكفاءة المستهدفة لهذه المركبة"**. The text is the
+same for every period (Last 7 days, Last 30 days, …). The chart, its bars, the target line, the boxes and the
+period dropdown are unchanged.
+
+### Acceptance checks
+1. Open Grid View › Fuel Details for a vehicle with a fuel sensor: the Mileage vs Target subtitle reads exactly
+   "Daily mileage (km/L) compared with this vehicle's mileage target".
+2. Change the period: the subtitle stays the same, no "N of N days on target".
+3. Switch to Arabic: the Arabic text above shows.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/FuelMileage.tsx`: `SectionHead sub`.
+- `.../screens/grid/popups/locales/en.ts` and `ar.ts`: `fuel.mvtSub`.
+
+### Data / backend
+- None (text only).
+
+---
+
+## P-0036 · Grid View · Fuel Details popup · Fuel Expenses vs Idling Losses: plain subtitle
+- **Date / by:** 18 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (18 Dec 2026)
+- **Status in the prototype:** Done (18 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Grid View › a vehicle's **Fuel Details** popup › **Fuel Expenses vs Idling
+Losses** card, the grey line under the title.
+
+**Now:** the line repeats the period chosen in the card's dropdown: "Refuel spend and idling cost per day, last
+7 days" (Last 7 days), "… per week, last 30 days" (Last 30 days), "… per week, last month" (Last month).
+
+**After the change:** one description for every period, without the period: **"Money spent on refuelling
+compared with the cost of fuel lost while idling"**. Arabic: **"المبالغ المنفقة على التعبئة مقارنةً بتكلفة الوقود
+المهدر أثناء التباطؤ"**. The period stays visible in the dropdown on the right. The chart (a column per day for
+Last 7 days, per week for the longer periods), the boxes and the dropdown are unchanged.
+
+### Acceptance checks
+1. Open Grid View › Fuel Details: the card's subtitle reads exactly "Money spent on refuelling compared with the
+   cost of fuel lost while idling".
+2. Pick Last 30 days and Last month: the subtitle does not change; the chart still switches to weekly columns.
+3. Arabic: the Arabic text above shows.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/FuelExpenses.tsx`: `SectionHead sub`.
+- `.../screens/grid/popups/locales/en.ts` and `ar.ts`: `fuel.expSub` (`expSub7` and `expSubMonth` removed).
+
+### Data / backend
+- None (text only).

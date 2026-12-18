@@ -3395,7 +3395,8 @@ export function computeView(range: string, x: Ctx): View {
             <small>{uKm()}</small>
           </b>
         </div>
-        <div title={ft('odo.vehiclesTip')}>
+        {/* No hover text on the Vehicles box (18 Dec 2026, the developer's request; prompt P-0034). */}
+        <div>
           <span>{ft('odo.vehicles')}</span>
           <b>
             {fmt(oVeh)}

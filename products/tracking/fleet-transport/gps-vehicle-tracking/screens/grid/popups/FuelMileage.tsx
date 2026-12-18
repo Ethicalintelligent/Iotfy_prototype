@@ -55,7 +55,6 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
   const used = src.reduce((s, d) => s + (d.consumed || 0), 0);
   const actual = used > 0 ? r1(dist / used) : 0;
   const ach = Math.round((actual / target) * 100);
-  const onDays = src.filter((d) => d.kmpl >= target).length;
 
   // The chart, in Fuel vs Odometer's drawing size.
   const W = 588;
@@ -106,7 +105,8 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
         icon={<I d={ICON} size={16} />}
         tone="green"
         title={pt('fuel.mvtTitle')}
-        sub={pt('fuel.mvtSub', { n: fmt(onDays), t: fmt(n) })}
+        // A plain description, no '2 of 7 days on target' count (18 Dec 2026, the developer's request; P-0035).
+        sub={pt('fuel.mvtSub')}
         extra={
           <span style={{ marginInlineStart: 'auto' }}>
             <PeriodPicker value={per} onChange={setPer} opts={HIST_OPTS} />
