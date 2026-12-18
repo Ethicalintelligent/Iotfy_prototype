@@ -1,7 +1,7 @@
 // Temperature tab › Temperature Activity Overview (design: "Temp Activity Card.dc.html", 428px).
 // One timeline row per vehicle with a sensor: the cargo temperature state through the chosen day,
 // one segment per run of the same state (5-minute demo readings, shared/temp.ts).
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fmtNum } from '@iotify/ui';
 import type { TempData } from '../data';
 import { useLang } from '../kit';
@@ -24,7 +24,13 @@ const ST: Record<K, { hue: string; bg: string }> = {
 };
 const LEGEND: K[] = ['ok', 'high', 'low', 'reefer', 'off'];
 const N_DATES = 9;
-const WIN = 5;
+/** Date ranges of Grid View's one-vehicle card (one row per day, newest first). */
+const SPANS = [7, 15, 30] as const;
+type SpanDays = (typeof SPANS)[number];
+/** "Last 7 days" / "Last 30 days" are the tab's own period words (right Arabic plural); 15 has its own text. */
+const spanText = (n: SpanDays) => (n === 7 ? tt('common.period.last7') : n === 30 ? tt('common.period.last30') : tt('activity.lastDays', { n }));
+/** Fewest day tabs shown; more are shown when the row has room (17 Dec 2026). */
+const MIN_WIN = 3;
 const DAY_MS = 86_400_000;
 
 const stName = (k: K) => tt('activity.st.' + k);
@@ -127,7 +133,13 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
   const [veh, setVeh] = useState<string>('all');
   const [open, setOpen] = useState<'veh' | 'date' | null>(null);
   const [hover, setHover] = useState<{ v: string; i: number } | null>(null);
+  // 16 Dec 2026 (the developer's request): Grid View's one-vehicle card picks its date range (rows = days)
+  const [span, setSpan] = useState<SpanDays>(7);
   const vehRef = useRef<HTMLDivElement>(null);
+  // 17 Dec 2026 (the developer's request): as many day tabs as fit between the arrows, each at its own width
+  const tabsRoom = useRef<HTMLDivElement>(null);
+  const tabsMeasure = useRef<HTMLDivElement>(null);
+  const [WIN, setFit] = useState(5);
   const dateRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -179,7 +191,49 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
   };
   const maxWin = N_DATES - WIN;
   const dates = Array.from({ length: N_DATES }, (_, i) => dayLabel(i));
+  // Count the tabs that fit from the current first one (hidden copy of every tab gives their widths).
+  const datesKey = dates.join('|');
+  useLayoutEffect(() => {
+    const room = tabsRoom.current;
+    const meas = tabsMeasure.current;
+    if (!room || !meas) return;
+    const fit = () => {
+      const avail = room.clientWidth - 4 - 34; // group padding, then the › arrow (26) and its gap (8)
+      const ws = Array.from(meas.children, (c) => (c as HTMLElement).offsetWidth);
+      let n = 0;
+      let used = 0;
+      // widest stretch of tabs so the count does not change while paging
+      const tab = Math.max(...ws.slice(2), 0);
+      for (let i = 0; i < ws.length; i++) {
+        const w = (i < 2 ? ws[i] ?? 0 : tab) + (n ? 2 : 0);
+        if (used + w > avail) break;
+        used += w;
+        n++;
+      }
+      const f = Math.max(MIN_WIN, Math.min(N_DATES, n));
+      setFit(f);
+      setWin((w) => Math.min(w, N_DATES - f));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(room);
+    return () => ro.disconnect();
+  }, [datesKey]);
   const list = veh === 'all' ? vehicles : vehicles.filter((v) => v.id === veh);
+  // Grid View's Temperature Details (one vehicle): one row per day of the picked range (Last 7 / 15 / 30 days)
+  // instead of one per vehicle.
+  const single = !!data.single;
+  const one = vehicles[0];
+  const rows = single
+    ? one
+      ? Array.from({ length: span }, (_, i) => {
+          const segs = dayFor(one.id, i);
+          const on = segs.filter((g) => g.k !== 'off').reduce((a, g) => a + g.d, 0);
+          const ok = segs.filter((g) => g.k === 'ok').reduce((a, g) => a + g.d, 0);
+          return { key: 'd' + i, segs, img: null as string | null, alt: '', title: dayLabel(i), sub: on ? tt('activity.inRangePct', { p: Math.round((ok / on) * 100) }) : tt('activity.noReadings') };
+        })
+      : []
+    : list.map((v) => ({ key: v.id, segs: dayFor(v.id, date), img: v.img as string | null, alt: v.type, title: v.plate, sub: v.type }));
   const vehLabel = veh === 'all' ? tt('activity.allVehicles') : (vehicles.find((v) => v.id === veh)?.plate ?? veh);
   const marks = Array.from({ length: 13 }, (_, i) => ({
     label: `${pad(i * 2)}:00`,
@@ -197,7 +251,8 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
       data-screen-label="Temp Activity Card"
       style={{
         width: '100%',
-        height: 428,
+        // one vehicle: 7 day rows fit; longer ranges scroll inside the card
+        height: single ? 376 : 428,
         boxSizing: 'border-box',
         flexShrink: 0,
         background: '#fff',
@@ -231,8 +286,43 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
         </span>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0 }}>
           <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tt('activity.title')}</span>
-          <span style={{ fontSize: 11, lineHeight: '15px', fontWeight: 400, color: '#94A0AF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tt('activity.sub')}</span>
+          <span style={{ fontSize: 11, lineHeight: '15px', fontWeight: 400, color: '#94A0AF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tt(single ? 'activity.subOne' : 'activity.sub')}</span>
         </div>
+        {single && (
+          <div ref={dateRef} style={{ position: 'relative', flexShrink: 0 }}>
+            <button type="button" className="tac-btn" onClick={() => setOpen((o) => (o === 'date' ? null : 'date'))} aria-label={tt('activity.selectRange')} aria-expanded={open === 'date'} style={{ ...PICK_BTN, width: 128 }}>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flexShrink: 0 }}>
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+              <span style={{ flex: 1, minWidth: 0, textAlign: 'start', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{spanText(span)}</span>
+              <Chev open={open === 'date'} />
+            </button>
+            {open === 'date' && (
+              <div style={{ ...MENU, width: 150 }}>
+                {SPANS.map((n) => {
+                  const sel = n === span;
+                  return (
+                    <button
+                      type="button"
+                      key={n}
+                      className="tac-opt"
+                      onClick={() => {
+                        setSpan(n);
+                        setOpen(null);
+                        setHover(null);
+                      }}
+                      style={{ height: 28, border: 'none', borderRadius: 8, background: sel ? '#E7F8EF' : 'transparent', padding: '0 9px', display: 'flex', alignItems: 'center', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'start', fontSize: 10.5, fontWeight: 600, color: sel ? '#0E7F5E' : '#0B1B2B' }}
+                    >
+                      {spanText(n)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        {!single && (<>
         <div ref={vehRef} style={{ position: 'relative', flexShrink: 0 }}>
           <button type="button" className="tac-btn" onClick={() => setOpen((o) => (o === 'veh' ? null : 'veh'))} aria-label={tt('activity.selectVehicle')} style={{ ...PICK_BTN, width: 132 }}>
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flexShrink: 0 }}>
@@ -297,15 +387,26 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
             </div>
           )}
         </div>
+        </>)}
       </div>
 
       <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '10px 12px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {!single && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <button type="button" className="tac-btn" onClick={() => setWin((w) => Math.max(0, w - 1))} disabled={win === 0} aria-label={tt('activity.newer')} style={{ ...ROUND_BTN, opacity: win === 0 ? 0.45 : 1 }}>
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
               <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
+          {/* 17 Dec 2026 (the developer's request): tabs keep their own width; as many as fit are shown. */}
+          <div ref={tabsRoom} style={{ flex: 1, minWidth: 0, position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div ref={tabsMeasure} aria-hidden="true" style={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none', display: 'flex', gap: 2 }}>
+            {dates.map((d, i) => (
+              <span key={i} style={{ minWidth: 58, padding: '0 10px', boxSizing: 'border-box', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {d}
+              </span>
+            ))}
+          </div>
           <div style={{ display: 'flex', borderRadius: 8, boxShadow: 'inset 0 0 0 1px #E3E6EA', background: '#fff', padding: 2, gap: 2 }}>
             {dates.slice(win, win + WIN).map((d, j) => {
               const i = win + j;
@@ -327,11 +428,13 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
               <path d="m9 18 6-6-6-6" />
             </svg>
           </button>
+          </div>
         </div>
+        )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           <span style={{ width: 120, flexShrink: 0, fontSize: 10, fontWeight: 500, color: '#748093', whiteSpace: 'nowrap' }}>{tt('activity.timeHours')}</span>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 12px' }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '4px 12px' }}>
             {LEGEND.map((k) => (
               <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 500, color: '#0B1B2B', whiteSpace: 'nowrap' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: ST[k].bg }} />
@@ -342,9 +445,9 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
         </div>
 
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexShrink: 0, height: 14, boxShadow: 'inset 0 -1px 0 #EEF0F2', paddingBottom: 4 }}>
-          <span style={{ width: 120, flexShrink: 0, fontSize: 9.5, fontWeight: 500, color: '#748093', textAlign: 'center' }}>{tt('activity.vehicle')}</span>
+          <span style={{ width: 120, flexShrink: 0, fontSize: 9.5, fontWeight: 500, color: '#748093', textAlign: 'center' }}>{tt(single ? 'activity.day' : 'activity.vehicle')}</span>
           <div style={{ flex: 1, minWidth: 0, position: 'relative', height: 12, direction: 'ltr' }}>
-            {marks.map((m) => (
+            {marks.filter((_, i) => !single || i % 2 === 0).map((m) => (
               <span key={m.label} style={{ position: 'absolute', top: 0, left: m.left, transform: m.tx, fontSize: 9.5, lineHeight: '12px', fontWeight: 500, color: '#748093', whiteSpace: 'nowrap' }}>
                 {m.label}
               </span>
@@ -353,31 +456,30 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
         </div>
 
         <div className="tac-rows" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          {list.map((v) => {
-            const segs = dayFor(v.id, date);
-            const hv = hover && hover.v === v.id ? segs[hover.i] : undefined;
+          {rows.map((v, row) => {
+            const segs = v.segs;
+            const hv = hover && hover.v === v.key ? segs[hover.i] : undefined;
             return (
-              <div key={v.id} style={{ flex: '1 0 36px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: 'inset 0 -1px 0 #F2F4F6' }}>
+              <div key={v.key} style={{ flex: '1 0 36px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: 'inset 0 -1px 0 #F2F4F6' }}>
                 <div style={{ width: 120, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-                  <img src={v.img} alt={v.type} style={{ width: 34, height: 22, objectFit: 'contain', display: 'block', flexShrink: 0 }} />
+                  {v.img && <img src={v.img} alt={v.alt} style={{ width: 34, height: 22, objectFit: 'contain', display: 'block', flexShrink: 0 }} />}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-                    <span style={{ fontSize: 10, fontWeight: 600, color: '#0B1B2B', whiteSpace: 'nowrap' }}>{v.plate}</span>
-                    <span style={{ fontSize: 9, fontWeight: 400, color: '#748093', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.type}</span>
+                    <span style={{ fontSize: 10, fontWeight: 600, color: '#0B1B2B', whiteSpace: 'nowrap' }}>{v.title}</span>
+                    <span style={{ fontSize: 9, fontWeight: 400, color: '#748093', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.sub}</span>
                   </div>
                 </div>
-                <div style={{ flex: 1, minWidth: 0, position: 'relative', height: '100%', direction: 'ltr' }}>
+                <div data-no-dark-tip="" style={{ flex: 1, minWidth: 0, position: 'relative', height: '100%', direction: 'ltr' }}>
                   {marks.map((m) => (
                     <span key={m.label} style={{ position: 'absolute', top: 0, bottom: 0, left: m.left, width: 1, background: '#F2F4F6' }} />
                   ))}
                   <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 4.5, marginTop: -2.25, borderRadius: 99, background: '#E3E6EA' }}>
                     {segs.map((g, i) => {
-                      const active = hover != null && hover.v === v.id && hover.i === i;
+                      const active = hover != null && hover.v === v.key && hover.i === i;
                       return (
                         <span
                           key={i}
-                          onMouseEnter={() => setHover({ v: v.id, i })}
+                          onMouseEnter={() => setHover({ v: v.key, i })}
                           onMouseLeave={() => setHover(null)}
-                          title={`${stName(g.k)} · ${dur(g.d)}`}
                           style={{
                             position: 'absolute',
                             top: 0,
@@ -398,7 +500,8 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
                     <div
                       style={{
                         position: 'absolute',
-                        bottom: 'calc(50% + 8px)',
+                        // 17 Dec 2026: the first row opens its card below the bar (above, the list cut it off)
+                        ...(row === 0 ? { top: 'calc(50% + 8px)' } : { bottom: 'calc(50% + 8px)' }),
                         left: `${Math.min(85, Math.max(15, ((hv.start + hv.d / 2) / 1440) * 100))}%`,
                         transform: 'translateX(-50%)',
                         zIndex: 4,

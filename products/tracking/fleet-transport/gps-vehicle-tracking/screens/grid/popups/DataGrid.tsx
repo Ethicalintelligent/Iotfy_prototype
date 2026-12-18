@@ -6,6 +6,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Dropdown } from '../../smart-track/kit';
 import { I, IC, useToast } from './kit';
 import { pt } from './locales';
+import { exportExcel } from '../../manage/grid/export';
 
 export interface GridRow {
   /** cell contents as shown */
@@ -16,7 +17,21 @@ export interface GridRow {
   k: (number | string)[];
 }
 
-export function DataGrid({ title, cols, rows }: { title: string; cols: string[]; rows: GridRow[] }) {
+export function DataGrid({
+  title,
+  cols,
+  rows,
+  exportTitle = title,
+  exportFile,
+}: {
+  title: string;
+  cols: string[];
+  rows: GridRow[];
+  /** Title written in the Excel file (report, vehicle and period; 16 Dec 2026). */
+  exportTitle?: string;
+  /** Download name without extension (default: the title). */
+  exportFile?: string;
+}) {
   const toast = useToast();
   const [q, setQ] = useState('');
   const [f, setF] = useState<string[]>(() => cols.map(() => ''));
@@ -91,13 +106,34 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
       .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-    a.download = title.replace(/\s+/g, '-').toLowerCase() + '.csv';
+    a.download = (exportFile ?? title.replace(/\s+/g, '-').toLowerCase()) + '.csv';
     a.click();
     URL.revokeObjectURL(a.href);
     toast(pt('grid.csvDone', { title, n: list.length }));
   };
+  // 16 Dec 2026: Excel (.xlsx) beside CSV, the same rows and columns (search, filters, sort, hidden columns)
+  const excel = () => {
+    exportExcel(
+      exportTitle,
+      vis.map((i) => ({ label: cols[i]!, value: (r: GridRow) => r.t[i]! })),
+      list,
+      exportFile ?? title.replace(/\s+/g, '-').toLowerCase(),
+      title,
+    );
+    toast(pt('grid.xlsxDone', { title, n: list.length }));
+  };
   const go = (g: string | number) =>
-    setPage(g === 'first' ? 0 : g === 'back' ? cur - 1 : g === 'next' ? cur + 1 : g === 'last' ? pages - 1 : +g);
+    setPage(
+      g === 'first'
+        ? 0
+        : g === 'back'
+          ? cur - 1
+          : g === 'next'
+            ? cur + 1
+            : g === 'last'
+              ? pages - 1
+              : +g,
+    );
 
   return (
     <div className="rg-wrap">
@@ -114,7 +150,11 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
             }}
           />
         </label>
-        <button type="button" className={'rg-tbtn rg-freeze' + (freeze ? ' on' : '')} onClick={() => setFreeze(!freeze)}>
+        <button
+          type="button"
+          className={'rg-tbtn rg-freeze' + (freeze ? ' on' : '')}
+          onClick={() => setFreeze(!freeze)}
+        >
           <I d={IC.freeze} size={15} />
           {pt('grid.freeze')}
         </button>
@@ -146,7 +186,22 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
             </div>
           )}
         </div>
-        <button type="button" className="rg-tbtn rg-ico rg-dl" title={pt('grid.csv')} onClick={csv}>
+        <button
+          type="button"
+          className="rg-tbtn rg-ico rg-dl"
+          title={pt('grid.xlsx')}
+          aria-label={pt('grid.xlsx')}
+          onClick={excel}
+        >
+          <I d={IC.sheet} />
+        </button>
+        <button
+          type="button"
+          className="rg-tbtn rg-ico rg-dl"
+          title={pt('grid.csv')}
+          aria-label={pt('grid.csv')}
+          onClick={csv}
+        >
           <I d={IC.download} />
         </button>
       </div>
@@ -169,7 +224,12 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
           {group != null ? (
             <span className="rg-gchip">
               {pt('grid.groupedBy')} <b>{cols[group]}</b>
-              <button type="button" className="rg-ungroup" title={pt('grid.ungroup')} onClick={() => setGroup(null)}>
+              <button
+                type="button"
+                className="rg-ungroup"
+                title={pt('grid.ungroup')}
+                onClick={() => setGroup(null)}
+              >
                 <I d={IC.close} size={12} />
               </button>
             </span>
@@ -195,7 +255,9 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
                       }}
                       onClick={(e) => {
                         if ((e.target as HTMLElement).closest('.rg-dots, .rg-pop')) return;
-                        setSort(sort && sort.i === i ? (sort.d > 0 ? { i, d: -1 } : null) : { i, d: 1 });
+                        setSort(
+                          sort && sort.i === i ? (sort.d > 0 ? { i, d: -1 } : null) : { i, d: 1 },
+                        );
                       }}
                     >
                       <span>
@@ -285,7 +347,8 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
         </div>
         <div className="rg-foot">
           <span className="rg-count">
-            {pt('grid.page')} <b>{cur + 1}</b> {pt('grid.of')} <b>{pages}</b> · {pt('grid.total', { n: list.length })}
+            {pt('grid.page')} <b>{cur + 1}</b> {pt('grid.of')} <b>{pages}</b> ·{' '}
+            {pt('grid.total', { n: list.length })}
           </span>
           <span className="rg-per">
             {pt('grid.perPage')}{' '}

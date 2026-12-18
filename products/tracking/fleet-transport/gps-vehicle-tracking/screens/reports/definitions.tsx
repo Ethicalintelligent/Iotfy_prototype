@@ -1,4 +1,4 @@
-// The 30 reports of the original page (2 common, 20 vehicle, 7 fuel (IT-0088), temperature): labels, icons,
+// The reports of the original page (2 common, 20 vehicle, 7 fuel (IT-0088), 9 temperature (15 Dec 2026)): labels, icons,
 // sub-titles, conditions (params) and columns, copied from the original.
 import type { ReactNode } from 'react';
 import { duration, type Formats } from './dates';
@@ -1191,33 +1191,251 @@ const FUEL_REPORTS: Report[] = [
   },
 ];
 
+/* ------------------------------------------------------------------ temperature monitoring reports */
+// 15 Dec 2026 (dev/azeem): the Temperature Monitoring group. Rows: `tempDemo.ts` (demo, labelled), the
+// shared temperature generator of the Dashboard's Temperature tab, so the figures match it.
+
+const TEMP = 'Temperature monitoring';
+const TEMP_TONES: Record<string, string> = {
+  'In range': 'green',
+  'High range': 'red',
+  'Low range': 'blue',
+  'Reefer off': 'amber',
+  'No reading': 'gray',
+  On: 'green',
+  Off: 'amber',
+  Good: 'green',
+  Fair: 'amber',
+  Poor: 'red',
+  'No data': 'gray',
+  Online: 'green',
+  Gaps: 'amber',
+  'Sensor offline': 'red',
+  Calibrated: 'green',
+  Due: 'amber',
+  Excellent: 'green',
+  'Very good': 'green',
+  'Needs review': 'red',
+};
+const tempPill = (key: string, label: string, width: number, get: Get<string | null | undefined>) =>
+  ({
+    key,
+    label: tx('col', label),
+    width,
+    value: (r: Row) => get(r) ?? '',
+    render: (r: Row): ReactNode => {
+      const v = get(r);
+      return v ? <Pill tone={TEMP_TONES[v] ?? 'gray'}>{tx('values', v)}</Pill> : '—';
+    },
+  }) as Column;
+const deg = (key: string, label: string, width: number, get: Get<number | null | undefined>) => qty(key, label, width, get, ' °C');
+const tempDay = (f: Formats) => col.day('day', 'Date', 120, (r) => r.day, f);
+const profile = () => col.text('profile', 'Cargo profile', 130, (r) => r.profile);
+const allowed = () => col.text('range', 'Allowed range', 140, range);
+
 const range = (r: { low?: number | null; high?: number | null }) =>
   r.low == null && r.high == null ? '' : rt('unit.rangeTo', { low: r.low ?? '—', high: r.high ?? '—' });
 
-const TEMPERATURE_REPORT: Report = {
-  id: 'temperature_report',
-  code: 'VEHICLE_TEMPERATURE',
-  label: 'Temperature report',
-  icon: 'Thermometer',
-  group: 'Temperature monitoring',
-  subtitle: 'Lowest, average and highest temperature of each sensor per day, and time out of range',
-  columns: (f) => [
-    asset(f),
-    col.text('vehicleType', 'Vehicle type', 130, (r) => r.vehicleType),
-    col.text('sensor', 'Sensor', 140, (r) => r.sensor),
-    col.day('day', 'Date', 120, (r) => r.day, f),
-    col.num('minTemp', 'Min temp', 110, (r) => r.minTemp, ' °C'),
-    col.num('avgTemp', 'Avg temp', 110, (r) => r.avgTemp, ' °C'),
-    col.num('maxTemp', 'Max temp', 110, (r) => r.maxTemp, ' °C'),
-    col.text('range', 'Allowed range', 140, range),
-    col.dur('outOfRangeSeconds', 'Time out of range', 140, (r) => r.outOfRangeSeconds),
-    col.at('begin', 'Begin date & time', 190, (r) => r.begin, f.stamp),
-    col.text('beginLocation', 'Begin location', 200, (r) => r.beginLocation),
-    col.at('end', 'End date & time', 190, (r) => r.end, f.stamp),
-    col.text('endLocation', 'End location', 200, (r) => r.endLocation),
-    group(),
-  ],
-};
+const TEMP_REPORTS: Report[] = [
+  {
+    id: 'temperature_report',
+    code: 'VEHICLE_TEMPERATURE',
+    label: 'Temperature Report',
+    icon: 'Thermometer',
+    group: TEMP,
+    subtitle: 'Lowest, mean and highest temperature of each probe per day, and time out of range',
+    columns: (f) => [
+      asset(f),
+      vehicleType(),
+      col.text('sensor', 'Sensor', 110, (r) => r.sensor),
+      tempDay(f),
+      profile(),
+      deg('minTemp', 'Min temp', 110, (r) => r.minTemp),
+      deg('meanTemp', 'Mean temp', 110, (r) => r.meanTemp),
+      deg('maxTemp', 'Max temp', 110, (r) => r.maxTemp),
+      allowed(),
+      col.dur('outOfRangeSeconds', 'Time out of range', 140, (r) => r.outOfRangeSeconds),
+      col.at('begin', 'Begin date & time', 190, (r) => r.begin, f.stamp),
+      col.text('beginLocation', 'Begin location', 200, (r) => r.beginLocation),
+      col.at('end', 'End date & time', 190, (r) => r.end, f.stamp),
+      col.text('endLocation', 'End location', 200, (r) => r.endLocation),
+      group(),
+    ],
+  },
+  {
+    id: 'temperature_log_report',
+    code: 'TEMP_LOG',
+    label: 'Temperature Log Report',
+    icon: 'FileText',
+    group: TEMP,
+    singleDay: true,
+    subtitle: 'Every reading of the day (one every 5 minutes): probes, humidity, dew point and reefer',
+    columns: (f) => [
+      asset(f),
+      col.at('at', 'Time', 110, (r) => r.at, f.time),
+      profile(),
+      deg('probe1', 'Probe 1', 100, (r) => r.probe1),
+      col.text('otherProbes', 'Other probes', 150, (r) => r.otherProbes),
+      qty('humidity', 'Humidity', 100, (r) => r.humidity, ' %'),
+      deg('dew', 'Dew point', 100, (r) => r.dew),
+      tempPill('reefer', 'Reefer', 100, (r) => r.reefer),
+      tempPill('state', 'Status', 120, (r) => r.state),
+      allowed(),
+      place('location', 'Location', (r) => r.location),
+    ],
+  },
+  {
+    id: 'temperature_excursion_report',
+    code: 'TEMP_EXCURSION',
+    label: 'Temperature Excursion Report',
+    icon: 'TriangleAlert',
+    group: TEMP,
+    subtitle: 'Every time the cargo went above its maximum or below its minimum temperature',
+    columns: (f) => [
+      asset(f),
+      tempDay(f),
+      profile(),
+      tempPill('side', 'Excursion', 120, (r) => r.side),
+      col.at('start', 'Start time', 110, (r) => r.start, f.time),
+      col.at('end', 'End time', 110, (r) => r.end, f.time, 'Ongoing'),
+      col.dur('durationSeconds', 'Duration', 110, (r) => r.durationSeconds),
+      deg('peak', 'Peak', 100, (r) => r.peak),
+      deg('limit', 'Limit', 100, (r) => r.limit),
+      deg('overBy', 'Over by', 100, (r) => r.overBy),
+      place('location', 'Location', (r) => r.location),
+      operator(),
+    ],
+  },
+  {
+    id: 'temperature_in_range_report',
+    code: 'TEMP_IN_RANGE',
+    label: 'Time in Range Report',
+    icon: 'Thermometer',
+    group: TEMP,
+    subtitle: 'Per vehicle and day: how much of the time the cargo stayed at its allowed temperature',
+    columns: (f) => [
+      asset(f),
+      tempDay(f),
+      profile(),
+      allowed(),
+      col.dur('monitoredSeconds', 'Time monitored', 130, (r) => r.monitoredSeconds),
+      qty('inRangePct', 'Time in range', 120, (r) => r.inRangePct, ' %'),
+      col.dur('aboveSeconds', 'Above max', 110, (r) => r.aboveSeconds),
+      col.dur('belowSeconds', 'Below min', 110, (r) => r.belowSeconds),
+      col.num('excursions', 'Excursions', 100, (r) => r.excursions),
+      tempPill('status', 'Status', 110, (r) => r.status),
+      operator(),
+    ],
+  },
+  {
+    id: 'humidity_report',
+    code: 'TEMP_HUMIDITY',
+    label: 'Humidity Report',
+    icon: 'Droplets',
+    group: TEMP,
+    subtitle: 'Lowest, mean and highest humidity per day, time outside the allowed humidity and dew risk',
+    columns: (f) => [
+      asset(f),
+      tempDay(f),
+      profile(),
+      qty('hMin', 'Min humidity', 120, (r) => r.hMin, ' %'),
+      qty('hMean', 'Mean humidity', 120, (r) => r.hMean, ' %'),
+      qty('hMax', 'Max humidity', 120, (r) => r.hMax, ' %'),
+      col.text('hRange', 'Allowed humidity', 140, (r) => r.hRange),
+      qty('hInRangePct', 'Time in range', 120, (r) => r.hInRangePct, ' %'),
+      col.dur('hOutSeconds', 'Time out of range', 140, (r) => r.hOutSeconds),
+      col.dur('dewRiskSeconds', 'Dew risk time', 120, (r) => r.dewRiskSeconds),
+    ],
+  },
+  {
+    id: 'reefer_running_report',
+    code: 'REEFER_RUNNING',
+    label: 'Reefer Running Report',
+    icon: 'Snowflake',
+    group: TEMP,
+    subtitle: 'Per vehicle and day: reefer running hours and km, the fuel it used and its cost',
+    columns: (f) => [
+      asset(f),
+      tempDay(f),
+      profile(),
+      col.at('from', 'Running from', 120, (r) => r.from, f.time),
+      col.at('to', 'Running to', 120, (r) => r.to, f.time),
+      qty('runningH', 'Running hours', 120, (r) => r.runningH, ' h'),
+      qty('runningKm', 'Running km', 110, (r) => r.runningKm, ' km'),
+      qty('use', 'Reefer fuel use (L/h)', 150, (r) => r.use, ''),
+      qty('fuelL', 'Fuel used', 110, (r) => r.fuelL, ' L'),
+      qty('rate', 'Fuel price (SAR/L)', 140, (r) => r.rate, ''),
+      qty('cost', 'Running cost (SAR)', 150, (r) => r.cost, ''),
+    ],
+  },
+  {
+    id: 'reefer_off_report',
+    code: 'REEFER_OFF',
+    label: 'Reefer Off Report',
+    icon: 'Power',
+    group: TEMP,
+    subtitle: 'Every time the reefer was switched off, with the cargo temperature before, during and after',
+    columns: (f) => [
+      asset(f),
+      tempDay(f),
+      profile(),
+      col.at('start', 'Start time', 110, (r) => r.start, f.time),
+      col.at('end', 'End time', 110, (r) => r.end, f.time, 'Ongoing'),
+      col.dur('durationSeconds', 'Duration', 110, (r) => r.durationSeconds),
+      deg('before', 'Temp before', 110, (r) => r.before),
+      deg('peak', 'Highest temp', 110, (r) => r.peak),
+      deg('after', 'Temp after', 110, (r) => r.after),
+      allowed(),
+      place('location', 'Location', (r) => r.location),
+      operator(),
+    ],
+  },
+  {
+    id: 'temperature_sensor_health_report',
+    code: 'TEMP_SENSOR_HEALTH',
+    label: 'Temperature Sensor Health Report',
+    icon: 'WifiOff',
+    group: TEMP,
+    subtitle: 'Per sensor and day: readings received, gaps, battery and calibration',
+    columns: (f) => [
+      asset(f),
+      tempDay(f),
+      col.text('sensorId', 'Sensor ID', 110, (r) => r.sensorId),
+      col.text('sensorModel', 'Sensor model', 190, (r) => r.sensorModel),
+      col.num('probes', 'Probes', 80, (r) => r.probes),
+      col.num('received', 'Readings received', 140, (r) => r.received),
+      col.num('expected', 'Readings expected', 140, (r) => r.expected),
+      qty('missingPct', 'Missing', 100, (r) => r.missingPct, ' %'),
+      col.num('gaps', 'Gaps', 80, (r) => r.gaps),
+      col.dur('longestGapSeconds', 'Longest gap', 110, (r) => r.longestGapSeconds),
+      qty('battery', 'Battery', 90, (r) => r.battery, ' %'),
+      tempPill('calibration', 'Calibration', 120, (r) => r.calibration),
+      tempPill('status', 'Status', 120, (r) => r.status),
+    ],
+  },
+  {
+    id: 'operator_temperature_report',
+    code: 'TEMP_OPERATOR',
+    label: 'Operator Temperature Performance Report',
+    icon: 'Trophy',
+    group: TEMP,
+    subtitle: 'Operators ranked by how long their cargo stayed at its allowed temperature in the period',
+    columns: () => [
+      col.num('rank', 'Rank', 70, (r) => r.rank),
+      { ...col.text('operator', 'Operator', 170, (r) => r.operator), strong: true },
+      col.text('tagId', 'Tag ID', 110, (r) => r.tagId),
+      col.text('vehicles', 'Vehicles', 170, (r) => r.vehicles),
+      col.dur('monitoredSeconds', 'Time monitored', 130, (r) => r.monitoredSeconds),
+      col.num('high', 'Above max', 100, (r) => r.high),
+      col.num('low', 'Below min', 100, (r) => r.low),
+      col.num('reeferOff', 'Reefer off', 100, (r) => r.reeferOff),
+      col.dur('reeferSeconds', 'Reefer off time', 130, (r) => r.reeferSeconds),
+      col.dur('outSeconds', 'Time out of range', 140, (r) => r.outSeconds),
+      qty('inRangePct', 'Time in range', 120, (r) => r.inRangePct, ' %'),
+      tempPill('rating', 'Rating', 130, (r) => r.rating),
+    ],
+  },
+];
 
 /** Vehicle alert types offered in the Alert Report's "Alert type" (the original's event types). */
 const ALERT_TYPES: [string, string][] = [
@@ -1244,16 +1462,17 @@ const ALERT_TYPES: [string, string][] = [
   ['LOW_BATTERY', 'Low battery'],
   ['BATTERY_DRAIN', 'Battery drain'],
   ['TOWED', 'Towed'],
-  ['TEMP_1', 'Temperature 1'],
-  ['TEMP_2', 'Temperature 2'],
-  ['TEMP_3', 'Temperature 3'],
-  ['TEMP_4', 'Temperature 4'],
-  ['BT_TEMP_1', 'BT temperature 1'],
-  ['BT_TEMP_2', 'BT temperature 2'],
-  ['BT_TEMP_3', 'BT temperature 3'],
-  ['BT_TEMP_4', 'BT temperature 4'],
   ['DOOR_OPEN', 'Door open'],
   ['DOOR_OPEN_BACK', 'Door open (back)'],
+  // Temperature Monitoring alerts (Alert Configuration, 15 Dec 2026)
+  ['TEMP_HIGH', 'High temperature'],
+  ['TEMP_LOW', 'Low temperature'],
+  ['TEMP_CAUTION', 'Caution required'],
+  ['HUMIDITY_HIGH', 'High humidity'],
+  ['HUMIDITY_LOW', 'Low humidity'],
+  ['DEW_RISK', 'Dew risk'],
+  ['REEFER_OFF', 'Reefer off'],
+  ['TEMP_SENSOR_OFFLINE', 'Temperature sensor offline'],
   // IT-0088: the fuel design's fuel alerts (Fuel Leakage removed; Fuel High Consumption back 16 Dec 2026).
   ['FUEL_FILL', 'Fuel filling'],
   ['FUEL_THEFT', 'Fuel theft'],
@@ -1300,7 +1519,7 @@ export const REPORTS: Report[] = [
     ),
   })),
   ...FUEL_REPORTS,
-  TEMPERATURE_REPORT,
+  ...TEMP_REPORTS,
 ];
 
 /** Starting values of a report's conditions. */
@@ -1353,7 +1572,7 @@ const GROUP_KEYS: Record<string, string> = {
   [COMMON]: 'common',
   [VEHICLE]: 'vehicle',
   [FUEL]: 'fuel',
-  'Temperature monitoring': 'temperature',
+  [TEMP]: 'temperature',
 };
 /** A report's name in the language shown (as stored: sentence case). */
 export const reportLabel = (r: Report) => rt(`reports.${r.id}.label`, { defaultValue: r.label });

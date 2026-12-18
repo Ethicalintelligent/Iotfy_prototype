@@ -6,8 +6,9 @@
 // the ticket is created (1 MB each, the live attachment rule).
 import { useEffect, useState } from 'react';
 import { Portal } from './dialogs';
-import { CATEGORIES, PRIORITIES, sentence, size } from './format';
+import { PRIORITIES, categoriesOf, featureName, sentence, size } from './format';
 import { Dropdown, MultiSelect, RIcon } from './ref-ui';
+import { RichTextArea } from './RichText';
 import { useT } from '@iotify/ui';
 import { NS } from './locales';
 import {
@@ -26,6 +27,8 @@ interface Draft {
   asset_id: string;
   /** Create: the picked vehicles (one ticket each). */
   asset_ids: string[];
+  /** The company product the ticket is about (16 Dec 2026, the brief): picked before the Category. */
+  feature: string;
   category: string;
   priority: string;
   subject: string;
@@ -58,6 +61,7 @@ export function TicketDrawer({
   const initial: Draft = {
     asset_id: '',
     asset_ids: [],
+    feature: '',
     category: '',
     priority: 'Medium',
     subject: '',
@@ -83,12 +87,14 @@ export function TicketDrawer({
   const missing = [
     !d.subject.trim() && 'Subject',
     !d.asset_ids.length && 'Plate number',
+    !d.feature && 'Feature',
     !d.category && 'Category',
   ].filter(Boolean) as string[];
   const bad = (k: string) => tried && missing.includes(k);
   const FIELD: Record<string, string> = {
     Subject: 'drawer.subject',
     'Plate number': 'drawer.plate',
+    Feature: 'drawer.feature',
     Category: 'drawer.category',
   };
   const fillIn = () =>
@@ -124,6 +130,7 @@ export function TicketDrawer({
       subject: d.subject.trim(),
       asset_id: d.asset_ids[0] ?? '',
       category: d.category as Fields['category'],
+      feature: d.feature,
       priority: d.priority as Fields['priority'],
       description: d.description.trim(),
     };
@@ -210,6 +217,21 @@ export function TicketDrawer({
                   onChange={(v) => set({ asset_ids: v })}
                 />
               </div>
+              <div className={`tr-field${bad('Feature') ? ' is-bad' : ''}`}>
+                <span className="tr-field__label">
+                  {tx('drawer.feature')} <em>*</em>
+                </span>
+                <Dropdown
+                  value={d.feature}
+                  label={tx('drawer.feature')}
+                  placeholder={tx('drawer.selectFeature')}
+                  options={data.features.map((f) => ({ value: f.id, label: featureName(f.id, f.name) }))}
+                  // the categories follow the feature: a category the new feature does not have is cleared
+                  onChange={(v) =>
+                    set({ feature: v, category: categoriesOf(v).includes(d.category) ? d.category : '' })
+                  }
+                />
+              </div>
               <div className={`tr-field${bad('Category') ? ' is-bad' : ''}`}>
                 <span className="tr-field__label">
                   {tx('drawer.category')} <em>*</em>
@@ -217,8 +239,9 @@ export function TicketDrawer({
                 <Dropdown
                   value={d.category}
                   label={tx('drawer.category')}
-                  placeholder={tx('drawer.selectCategory')}
-                  options={CATEGORIES.map((c) => ({ value: c, label: sentence(c) }))}
+                  disabled={!d.feature}
+                  placeholder={d.feature ? tx('drawer.selectCategory') : tx('drawer.featureFirst')}
+                  options={categoriesOf(d.feature).map((c) => ({ value: c, label: sentence(c) }))}
                   onChange={(v) => set({ category: v })}
                 />
               </div>
@@ -237,7 +260,7 @@ export function TicketDrawer({
                   onChange={(v) => set({ priority: v })}
                 />
               </div>
-              <div className={`tr-field is-wide${bad('Subject') ? ' is-bad' : ''}`}>
+              <div className={`tr-field is-two${bad('Subject') ? ' is-bad' : ''}`}>
                 <label htmlFor="tr-subject">
                   {tx('drawer.subject')} <em>*</em>
                 </label>
@@ -252,12 +275,14 @@ export function TicketDrawer({
               </div>
               <div className="tr-field is-wide">
                 <label htmlFor="tr-desc">{tx('drawer.message')}</label>
-                <textarea
+                {/* 16 Dec 2026 (the brief, #7): Email Support's formatting bar; stored as light markdown */}
+                <RichTextArea
                   id="tr-desc"
                   maxLength={2000}
                   value={d.description}
+                  label={tx('drawer.message')}
                   placeholder={tx('drawer.messagePlaceholder')}
-                  onChange={(e) => set({ description: e.target.value })}
+                  onChange={(v) => set({ description: v })}
                 />
                 <span className="tr-field__count">
                   {d.description.length.toLocaleString('en-US')} / 2,000

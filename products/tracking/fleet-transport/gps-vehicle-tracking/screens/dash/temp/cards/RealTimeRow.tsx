@@ -7,20 +7,22 @@
 //   operator with tag ID, temperature, status, min / max today, last updated; 11 Dec 2026: Humidity and
 //   Alerts columns removed at the developer's request).
 // - Temperature Excursions: donut of the hours above range, below range and with the
-//   cooling off, for the chosen period; humidity out of range and the total below it.
+//   cooling off, for the chosen period. The "Humidity out of range" and "Total time at risk" tiles
+//   under it were removed on 14 Dec 2026 (the developer's request).
 // - Temperature Alerts: today's temperature and humidity alerts, newest first.
 // All figures are the shared demo temperature data (shared/temp.ts), labelled "Demo data" in the tab row.
 import { useMemo, useState, type ReactNode } from 'react';
 import { fmtNum } from '@iotify/ui';
 import type { TempData } from '../data';
-import { Ic as TIc, durText, useLang } from '../kit';
+import { Ic as TIc, useLang } from '../kit';
 import { register, tt } from '../locales';
 import { rtRow } from '../locales/rtRow';
-import { Dd, Donut, VCard, Ic, type DSeg } from '../../fuel/parts';
+import { CTip, Dd, Donut, VCard, Ic, type DSeg, type TipAt } from '../../fuel/parts';
 import { GRAD, gr } from '../../fuel/model';
 import { TempLiveMap, type TempPin } from '../TempLiveMap';
 import {
   ALERT_META,
+  CAUTION_MARGIN,
   fmtT,
   type TempAlert,
   type TempAlertType,
@@ -30,11 +32,51 @@ import {
 import { locTime } from '../../fuel/locales';
 import '../../fuel.css';
 import './RealTimeRow.css';
+import { alertView } from './alertText';
 
 register('rtRow', rtRow);
 
 const T = (k: string, o?: Record<string, unknown>) => tt('rtRow.' + k, o as never);
 const THERMO = '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>';
+const USER = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
+const TAG = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M7 11h10"/>';
+const TRUCK = '<path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>';
+const BOX = '<path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
+const CLOCK = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
+const CAL = '<path d="M8 2v4M16 2v4M3 10h18"/><rect width="18" height="18" x="3" y="4" rx="2"/>';
+
+/** One line of a cell tooltip: icon, grey label, white value (temperatures kept left-to-right). */
+type TipLine = { i: string; l: string; v: string; c?: string; ltr?: boolean };
+/** The list view's cell tooltip (Fuel tab's dark chart tooltip): a header line, then the cell's details. */
+function CellTip({ head, lines }: { head: TipLine; lines: TipLine[] }) {
+  const row = (x: TipLine, big = false) => (
+    <>
+      <span style={{ color: big ? '#7FE0C4' : '#9FB0C2', display: 'inline-flex' }}>
+        <TIc d={x.i} s={big ? 14 : 12} />
+      </span>
+      <span style={{ flex: 1, fontWeight: 600, color: '#C9D4E0' }}>{x.l}</span>
+      <b dir={x.ltr ? 'ltr' : undefined} style={{ fontSize: big ? 12.5 : 11.5, fontWeight: 700, color: x.c ?? '#fff' }}>
+        {x.v}
+      </b>
+    </>
+  );
+  return (
+    <>
+      <div className="ct1" style={{ alignItems: 'center', ...(lines.length ? {} : { paddingBottom: 0, marginBottom: 0, boxShadow: 'none' }) }}>
+        {row(head, true)}
+      </div>
+      {lines.length > 0 && (
+        <div className="ct2">
+          {lines.map((x) => (
+            <div key={x.l} style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+              {row(x)}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
 
 /** Status colours of the temperature design's live table: [label key, fg, bg]. */
 const ST: Record<string, [string, string, string]> = {
@@ -44,6 +86,8 @@ const ST: Record<string, [string, string, string]> = {
   off: ['off', '#748093', '#F2F4F6'],
   none: ['none', '#8A94A6', '#F2F4F6'],
 };
+/** State colours readable on the dark tooltip. */
+const TIP_C: Record<string, string> = { ok: '#7FE0C4', high: '#FF8A8C', low: '#8DB6FF', off: '#C9D4E0', none: '#C9D4E0' };
 const stLabel = (k: string) => tt('common.state.' + (ST[k]?.[0] ?? 'off'));
 const ampm = (t: string | null) => (t ? locTime(ampm12(t)) : '—');
 const ampm12 = (t: string) => {
@@ -167,7 +211,7 @@ export function RealTimeTemp({ data }: { data: TempData }) {
         {t.hasSensor && (
           <div className="lvpg">
             <span>{T('live.profile')}</span>
-            <b>{tt('common.profile.' + t.profile.name)}</b>
+            <b>{tt('common.profile.' + t.profile.name, { defaultValue: t.profile.name })}</b>
             <span>{T('live.allowed')}</span>
             <b>
               {fmtT(t.profile.min)} … {fmtT(t.profile.max)}
@@ -207,7 +251,17 @@ export function RealTimeTemp({ data }: { data: TempData }) {
     >
       {isMap ? (
         <div className="lvmw">
-          <TempLiveMap pins={pins} card={pinCard} />
+          <TempLiveMap
+            pins={pins}
+            card={pinCard}
+            hover={(plate) => {
+              const r = rows.find((q) => q.plate === plate);
+              if (!r) return null;
+              if (!r.t.hasSensor) return <CellTip head={{ i: TRUCK, l: r.plate, v: '' }} lines={[{ i: THERMO, l: T('live.tip.status'), v: stLabel('none'), c: TIP_C.none }]} />;
+              const fx = rowFacts(data, r);
+              return <CellTip head={fx.all.head} lines={fx.all.lines} />;
+            }}
+          />
           <div className="lvlg">
             {(['ok', 'high', 'low', 'off', 'none'] as const)
               .filter((k) => cnt[k])
@@ -224,6 +278,50 @@ export function RealTimeTemp({ data }: { data: TempData }) {
       )}
     </VCard>
   );
+}
+
+/** One live row's values as tooltip lines: per list cell, and all of them for the map pin's hover. */
+function rowFacts(data: TempData, r: LiveRow) {
+  const t = r.t as TempRecord;
+  const p = t.profile;
+  const offline = t.state === 'off';
+  const st = t.stats;
+  const lr = lastReading(data, r.id, t);
+  const tag = data.tagOf(r.id);
+  const tc = TIP_C[t.state] ?? '#fff';
+  const now = offline ? (t.lastT1 != null ? fmtT(t.lastT1) : '—') : t.noData ? '—' : fmtT(t.t1);
+  const mm = (v: number | null, low: boolean): TipLine => ({
+    i: THERMO,
+    l: T(low ? 'live.minToday' : 'live.maxToday'),
+    v: v == null ? '—' : fmtT(v),
+    c: v == null ? '#C9D4E0' : low ? (v < p.min ? TIP_C.low : '#fff') : v > p.max ? TIP_C.high : '#fff',
+    ltr: v != null,
+  });
+  const cargo: TipLine = { i: BOX, l: T('live.profile'), v: tt('common.profile.' + p.name, { defaultValue: p.name }) };
+  const vtype: TipLine[] = r.vtype ? [{ i: TRUCK, l: T('live.tip.vehicleType'), v: r.vtype }] : [];
+  const operator: TipLine = { i: USER, l: T('live.col.operator'), v: r.driver || T('live.notAssigned'), c: r.driver ? '#fff' : '#C9D4E0' };
+  const tagLine: TipLine[] = r.driver ? [{ i: TAG, l: T('live.tip.tagId'), v: tag || '—' }] : [];
+  const temp: TipLine = { i: THERMO, l: T('live.cargoTemp'), v: now, c: offline ? '#C9D4E0' : tc, ltr: true };
+  const status: TipLine = { i: THERMO, l: T('live.tip.status'), v: stLabel(t.state), c: tc };
+  const time = lr.n == null ? T('live.never') : ampm(lr.at);
+  const day = lr.n == null ? '' : dayLabel(lr.n);
+  const updated: TipLine = { i: CLOCK, l: T('live.col.updated'), v: time };
+  const dayLine: TipLine[] = day ? [{ i: CAL, l: T('live.tip.day'), v: day }] : [];
+  return {
+    now,
+    vehicle: { head: { i: TRUCK, l: r.plate, v: '' } as TipLine, lines: [cargo, ...vtype] },
+    operator: { head: operator, lines: tagLine },
+    temp: { head: temp },
+    status: { head: status },
+    min: { head: mm(st.min, true) },
+    max: { head: mm(st.max, false) },
+    updated: { head: updated, lines: dayLine },
+    /** Everything the list row shows, for the map pin's hover. */
+    all: {
+      head: { i: TRUCK, l: r.plate, v: '' } as TipLine,
+      lines: [cargo, ...vtype, operator, ...tagLine, temp, status, mm(st.min, true), mm(st.max, false), { ...updated, v: [day, time].filter(Boolean).join(' ') }],
+    },
+  };
 }
 
 /** The temperature design's live table ("Temp Live Table Card"), same columns, widths and colours. */
@@ -247,9 +345,17 @@ function LiveTable({
     ['max', '58px', 'left'],
     ['updated', '64px', 'right'],
   ];
+  // 15 Dec 2026 (Azeem's request): no tooltip for the whole row; hovering a cell shows only that
+  // cell's details in the dark tooltip, with icons.
+  const [tip, setTip] = useState<TipAt>(null);
+  const hov = (head: TipLine, lines: TipLine[] = []) => ({
+    onMouseEnter: (e: React.MouseEvent<HTMLElement>) => setTip({ el: e.currentTarget, html: <CellTip head={head} lines={lines} /> }),
+    onMouseLeave: () => setTip(null),
+  });
   return (
-    <div className="lvw">
-      <div>
+    <div className="lvw" onScroll={() => setTip(null)}>
+      <CTip at={tip} />
+      <div onScroll={() => setTip(null)}>
         <table className="lvt dtt-lvt">
           <colgroup>
             {cols.map(([k, w]) => (
@@ -258,9 +364,9 @@ function LiveTable({
           </colgroup>
           <thead>
             <tr>
-              {cols.map(([k, , al]) => (
-                <th key={k} style={{ textAlign: al, padding: '0 5px' }}
-                >
+              {/* Column headings centred (14 Dec 2026, the developer's request). */}
+              {cols.map(([k]) => (
+                <th key={k} style={{ textAlign: 'center', padding: '0 5px' }}>
                   {T('live.col.' + k)}
                 </th>
               ))}
@@ -277,21 +383,29 @@ function LiveTable({
                 const st = t.stats;
                 const lr = lastReading(data, r.id, t);
                 const tag = data.tagOf(r.id);
-                const lastTxt = lr.n == null ? '' : ` · ${T('live.lastReading', { d: dayLabel(lr.n), t: ampm(lr.at) })}`;
-                const tip = `${r.plate} · ${r.driver || T('live.noOperator')} · ${tt('common.profile.' + p.name)} (${fmtT(p.min)} … ${fmtT(p.max)}) · ${stLabel(t.state)}${st.min != null && st.max != null ? ' · ' + T('live.minMax', { min: fmtT(st.min), max: fmtT(st.max) }) : ''}${offline ? (lr.n == null ? ' · ' + T('live.never') : lastTxt) : ''}`;
                 const td = (extra: React.CSSProperties = {}): React.CSSProperties => ({ padding: '0 8px', ...extra });
+                // 15 Dec 2026 (Azeem): a cell's tooltip shows only that cell's own value (what "…" hides).
+                const fx = rowFacts(data, r);
+                const now = fx.now;
+                const tipVehicle = hov(fx.vehicle.head, fx.vehicle.lines);
+                const tipOperator = hov(fx.operator.head, fx.operator.lines);
+                const tipTemp = hov(fx.temp.head);
+                const tipStatus = hov(fx.status.head);
+                const tipMin = hov(fx.min.head);
+                const tipMax = hov(fx.max.head);
+                const tipUpd = hov(fx.updated.head, fx.updated.lines);
                 return (
-                  <tr key={r.id} className={on ? 'on' : undefined} onClick={() => setSel((s) => (s === r.plate ? null : r.plate))} title={tip} style={{ cursor: 'pointer' }}>
-                    <td style={{ padding: '0 8px' }}>
+                  <tr key={r.id} className={on ? 'on' : undefined} onClick={() => setSel((s) => (s === r.plate ? null : r.plate))} style={{ cursor: 'pointer' }}>
+                    <td style={{ padding: '0 8px' }} {...tipVehicle}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
                         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--stx-fg-0b1b2b, #0B1B2B)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.plate}</span>
                         <span style={{ fontSize: 9.5, color: 'var(--stx-fg-748093, #748093)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {tt('common.profile.' + p.name)}
+                          {tt('common.profile.' + p.name, { defaultValue: p.name })}
                           {r.vtype ? ' · ' + r.vtype : ''}
                         </span>
                       </div>
                     </td>
-                    <td title={r.driver ? r.driver + (tag ? ' · ' + T('live.tagId', { id: tag }) : '') : T('live.notAssigned')} style={td({ whiteSpace: 'nowrap', overflow: 'hidden' })}>
+                    <td style={td({ whiteSpace: 'nowrap', overflow: 'hidden' })} {...tipOperator}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
                         <span style={{ fontSize: 11, fontWeight: 500, color: r.driver ? 'var(--stx-fg-0b1b2b, #0B1B2B)' : 'var(--stx-fg-94a0af, #94A0AF)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {r.driver || T('live.notAssigned')}
@@ -303,17 +417,13 @@ function LiveTable({
                         )}
                       </div>
                     </td>
-                    <td style={td({ padding: '0 4px', whiteSpace: 'nowrap', overflow: 'hidden' })}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-                        <span dir="ltr" style={{ fontSize: 11.5, fontWeight: 700, color: offline ? '#748093' : fg, textAlign: 'start' }}>
-                          {offline ? (t.lastT1 != null ? fmtT(t.lastT1) : '—') : t.noData ? '—' : fmtT(t.t1)}
-                        </span>
-                        <span dir="ltr" style={{ fontSize: 9.5, color: 'var(--stx-fg-748093, #748093)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'start' }}>
-                          {p.min}…{p.max}°C
-                        </span>
-                      </div>
+                    {/* Current temperature only (15 Dec 2026, Azeem: no allowed-range line under it; it is in the tooltip). */}
+                    <td style={td({ padding: '0 4px', whiteSpace: 'nowrap', overflow: 'hidden' })} {...tipTemp}>
+                      <span dir="ltr" style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: offline ? '#748093' : fg, textAlign: 'start' }}>
+                        {now}
+                      </span>
                     </td>
-                    <td style={td({ padding: '0 4px', textOverflow: 'clip' })}>
+                    <td style={td({ padding: '0 4px', textOverflow: 'clip' })} {...tipStatus}>
                       <span style={{ height: 20, padding: '0 8px', borderRadius: 999, background: pbg, color: fg, fontSize: 10, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                         <span style={{ width: 6, height: 6, borderRadius: '50%', background: fg }} />
                         {stLabel(t.state)}
@@ -321,19 +431,19 @@ function LiveTable({
                     </td>
                     <td
                       dir="ltr"
-                      title={st.min == null ? T('live.noReadingsToday') : T('live.minTip', { v: fmtT(st.min), m: fmtT(p.min) })}
+                      {...tipMin}
                       style={{ padding: '0 4px', whiteSpace: 'nowrap', fontSize: 11, fontWeight: 600, textAlign: 'start', color: st.min == null ? 'var(--stx-fg-94a0af, #94A0AF)' : st.min < p.min ? '#0363FF' : 'var(--stx-fg-0b1b2b, #0B1B2B)' }}
                     >
                       {st.min == null ? '—' : fmtT(st.min)}
                     </td>
                     <td
                       dir="ltr"
-                      title={st.max == null ? T('live.noReadingsToday') : T('live.maxTip', { v: fmtT(st.max), m: fmtT(p.max) })}
+                      {...tipMax}
                       style={{ padding: '0 2px', whiteSpace: 'nowrap', fontSize: 11, fontWeight: 600, textAlign: 'start', color: st.max == null ? 'var(--stx-fg-94a0af, #94A0AF)' : st.max > p.max ? '#F90507' : 'var(--stx-fg-0b1b2b, #0B1B2B)' }}
                     >
                       {st.max == null ? '—' : fmtT(st.max)}
                     </td>
-                    <td style={{ padding: '0 8px', textAlign: 'end', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '0 8px', textAlign: 'end', whiteSpace: 'nowrap' }} {...tipUpd}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'flex-end' }}>
                         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>{lr.n == null ? '—' : ampm(lr.at)}</span>
                         <span style={{ fontSize: 9.5, color: 'var(--stx-fg-748093, #748093)' }}>{lr.n == null ? T('live.never') : dayLabel(lr.n)}</span>
@@ -371,8 +481,8 @@ export function TempExcursions({ data }: { data: TempData }) {
   useLang();
   const [per, setPer] = useState<Period>('today');
   const f = useMemo(() => {
-    const m = { high: 0, low: 0, cool: 0, hum: 0 };
-    const vs = { high: new Set<string>(), low: new Set<string>(), cool: new Set<string>(), hum: new Set<string>() };
+    const m = { high: 0, low: 0, cool: 0, caution: 0 };
+    const vs = { high: new Set<string>(), low: new Set<string>(), cool: new Set<string>(), caution: new Set<string>() };
     for (const v of data.temp.inputs)
       for (const d of DAYS[per]) {
         const t = data.temp.get(v.id, d);
@@ -386,12 +496,12 @@ export function TempExcursions({ data }: { data: TempData }) {
           m.cool += x.min;
           vs.cool.add(v.id);
         });
-        t.hExc.forEach((x) => {
-          m.hum += x.min;
-          vs.hum.add(v.id);
+        t.caution.forEach((x) => {
+          m.caution += x.min;
+          vs.caution.add(v.id);
         });
       }
-    return { h: { high: r1(m.high / 60), low: r1(m.low / 60), cool: r1(m.cool / 60), hum: r1(m.hum / 60) }, vs };
+    return { h: { high: r1(m.high / 60), low: r1(m.low / 60), cool: r1(m.cool / 60) }, caution: r1(m.caution / 60), vs };
   }, [data, per]);
   const tot = r1(f.h.high + f.h.low + f.h.cool);
   const pct = (v: number) => (tot ? Math.round((v / tot) * 100) : 0);
@@ -419,7 +529,8 @@ export function TempExcursions({ data }: { data: TempData }) {
     >
       <div className="pz">
         <div className="pzc">
-          {tot ? <Donut segs={segs} big={fmtNum(tot)} small={T('exc.hoursAtRisk')} px={172} lab /> : <div className="empty">{T('exc.none')}</div>}
+          {/* 15 Dec 2026 (the developer's request): the donut also shows when nothing was out of range (empty ring, 0) */}
+          <Donut segs={segs} big={fmtNum(tot)} small={T('exc.hoursAtRisk')} px={172} lab />
         </div>
         <div className="lzk">
           {KEYS.map(([k, , g, icon]) => (
@@ -429,7 +540,8 @@ export function TempExcursions({ data }: { data: TempData }) {
               </span>
               <span className="lzn" title={T('exc.' + k)}>
                 {T('exc.' + k)}
-                <em>{vsTxt(f.vs[k].size)}</em>
+                {/* 15 Dec 2026 (Azeem): Grid View's popup is one vehicle, so no vehicle count there */}
+                {!data.single && <em>{vsTxt(f.vs[k].size)}</em>}
               </span>
               <span className="lzv">
                 <span>
@@ -442,27 +554,24 @@ export function TempExcursions({ data }: { data: TempData }) {
           ))}
         </div>
       </div>
-      <div className="lzf">
-        <div className="lzfc">
-          <span className="lzi" style={{ background: GRAD.teal }}>
-            <TIc d={ALERT_META['High Humidity'].icon} s={14} />
+      {/* Caution required (14 Dec 2026, the developer's request): time more than CAUTION_MARGIN °C outside
+          the range. It is part of the High / Low range time (a severity), so it is not a slice of the donut. */}
+      <div className="lzt dtt-caution" title={T('exc.cautionTip', { m: CAUTION_MARGIN })}>
+        <span className="lzi" style={{ background: 'linear-gradient(135deg,#7F1D1D 0%,#C53030 100%)' }}>
+          <TIc d='<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>' s={15} />
+        </span>
+        <span className="lzn">
+          {T('exc.caution')}
+          {/* 18 Dec 2026 (the developer's request): only the vehicle count, like the rows above (the rule stays in the hover) */}
+          {!data.single && <em>{vsTxt(f.vs.caution.size)}</em>}
+        </span>
+        <span className="lzv">
+          <span>
+            {fmtNum(f.caution)}
+            <small>{T('exc.unitH')}</small>
           </span>
-          <div>
-            <span>{T('exc.humNote')}</span>
-            <b>{T('exc.humVal', { v: vsTxt(f.vs.hum.size), h: fmtNum(f.h.hum) })}</b>
-          </div>
-        </div>
-        <div className="lzfc lzx">
-          <span className="lzi" style={{ background: GRAD.red }}>
-            <TIc d={THERMO} s={14} />
-          </span>
-          <div>
-            <span>{T('exc.total')}</span>
-            <b>
-              {fmtNum(tot)} {T('exc.unitH')}
-            </b>
-          </div>
-        </div>
+          <span className="lzp">{tot ? Math.round((f.caution / tot) * 100) : 0}%</span>
+        </span>
       </div>
     </VCard>
   );
@@ -474,27 +583,17 @@ const AL_GRAD: Record<TempAlertType, string> = {
   'High Temperature': 'red',
   'Low Temperature': 'blue',
   'Cooling Off': 'violet',
+  'Condensation Risk': 'amber',
   'High Humidity': 'teal',
   'Low Humidity': 'amber',
   'Temp Sensor Offline': 'grey',
 };
 const ampmSec = (t: string) => locTime(ampm12(t));
 
-function alertText(a: TempAlert): string {
-  const ev = a.ev;
-  const dur = durText(ev.min) + (ev.ongoing ? ' · ' + T('alerts.ongoing') : '');
-  switch (a.type) {
-    case 'High Temperature':
-    case 'Low Temperature':
-      return (ev.peak != null ? T('alerts.peak', { v: fmtT(ev.peak) }) + ' · ' : '') + dur;
-    case 'High Humidity':
-    case 'Low Humidity':
-      return (ev.peak != null ? T('alerts.peak', { v: Math.round(ev.peak) + '%' }) + ' · ' : '') + dur;
-    case 'Cooling Off':
-      return T('alerts.coolFor', { d: dur });
-    default:
-      return T('alerts.offSince', { t: ampmSec(a.time) });
-  }
+/** The vehicle's own limits for an alert's wording (alertText.ts). */
+function alertOf(a: TempAlert, data: TempData) {
+  const rec = data.temp.get(a.id, 0);
+  return alertView(a, rec.hasSensor ? rec.profile : a.profile, rec.hasSensor ? rec.humRange : { min: a.profile.hMin, max: a.profile.hMax });
 }
 
 export function TempAlerts({ data }: { data: TempData }) {
@@ -514,22 +613,19 @@ export function TempAlerts({ data }: { data: TempData }) {
         ) : null
       }
     >
-      <div className="fal">
+      <div className="fal" data-tal="">
         <div className="fals">
           {list.length ? (
             list.map((a, i) => {
-              const name = tt('common.alert.' + a.type);
-              const txt = alertText(a);
+              const { head, line } = alertOf(a, data);
               return (
                 <div className="fali" key={a.id + a.type + a.i + ':' + i}>
                   <span className="ft" style={{ background: GRAD[AL_GRAD[a.type]] }}>
                     <TIc d={ALERT_META[a.type].icon} s={16} />
                   </span>
                   <span className="fm">
-                    <b title={name}>{name}</b>
-                    <span title={a.plate + ' · ' + txt + (a.loc ? ' · ' + a.loc : '')}>
-                      {a.plate} · {txt}
-                    </span>
+                    <b title={head}>{head}</b>
+                    <span title={line}>{line}</span>
                   </span>
                   <span className="fw">
                     <Ic k="clock" s={12} />

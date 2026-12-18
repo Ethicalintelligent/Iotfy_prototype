@@ -1,16 +1,20 @@
-// Edit ticket (14 Dec 2026, Heeba's request): the Edit button on the conversation heading opens this
-// side panel with the Create form's UI (same drawer, grid, labels and boxes), every box locked. Each field has its own Edit: only that field opens, with Save
-// and Cancel; Save shows the field, its previous and its new value, and writes only after Confirm. The
-// change goes into the ticket history ("Priority changed from "High" to "Critical"").
+// Edit ticket (14 Dec 2026, Heeba's request): the Edit button on Ticket Details opens this side panel with
+// the Create form's UI (same drawer, grid, labels and boxes). Since 16 Dec 2026 (Heeba: "one global save
+// at the end of the form as usual") the footer has Cancel and Save; since 17 Dec (Heeba) every field is
+// locked with its own Edit (pencil) that unlocks it (several may be open; × puts the field back);
+// Save shows each changed field with its previous and new value, a comment and files (ActionDialog),
+// and writes all changes in one transaction after Confirm: one history entry per field ("Priority
+// changed from "High" to "Critical""), the comment and files on the first.
 import { useEffect, useState } from 'react';
 import { useT } from '@iotify/ui';
-import { FieldConfirm, Portal } from './dialogs';
-import { CATEGORIES, PRIORITIES, sentence, shortId } from './format';
+import { Portal } from './dialogs';
+import { ActionConfirm } from './ActionDialog';
+import { Formatted, RichTextArea } from './RichText';
+import { PRIORITIES, categoriesOf, sentence, shortId } from './format';
 import { NS } from './locales';
 import { Dropdown, RIcon } from './ref-ui';
-import type { EditableField, Ticket, TicketAction, TicketData } from './useTicketData';
+import type { ActionExtra, EditableField, Ticket, TicketAction, TicketData } from './useTicketData';
 
-type Edit = { field: EditableField; value: string } | null;
 /** The English field names used in the history line. */
 const FIELD_EN: Record<EditableField, string> = {
   subject: 'Subject',
@@ -37,25 +41,41 @@ export function EditDrawer({
   onClose: () => void;
 }) {
   const tx = useT(NS);
-  const [edit, setEdit] = useState<Edit>(null);
+  const raw = (f: EditableField) => String((f === 'asset_id' ? t.asset_id : t[f]) ?? '');
+  const start = () => Object.fromEntries(FIELDS.map((f) => [f, raw(f)])) as Record<EditableField, string>;
+  const [form, setForm] = useState(start);
+  const [open, setOpen] = useState<Set<EditableField>>(new Set());
+  const unlock = (f: EditableField) => setOpen((o) => new Set(o).add(f));
+  const relock = (f: EditableField) => {
+    setOpen((o) => {
+      const n = new Set(o);
+      n.delete(f);
+      return n;
+    });
+    setForm((x) => ({ ...x, [f]: raw(f) }));
+    if (bad === f) {
+      setBad(null);
+      setError(null);
+    }
+  };
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bad, setBad] = useState<EditableField | null>(null);
 
-  // Esc: the confirmation first, then the field being edited, then the panel.
+  const changed = FIELDS.filter((f) => form[f].trim() !== raw(f).trim());
+
+  // Esc: the confirmation first (it handles its own), then the panel.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || busy) return;
-      if (confirm) setConfirm(false);
-      else if (edit) setEdit(null);
-      else onClose();
+      if (e.key !== 'Escape' || busy || confirm || e.defaultPrevented) return;
+      onClose();
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [confirm, edit, busy, onClose]);
+  }, [confirm, busy, onClose]);
 
   const plateOf = (id: string) => data.vehicles.find((v) => v.id === id)?.plate ?? id;
-  const raw = (f: EditableField) => String((f === 'asset_id' ? t.asset_id : t[f]) ?? '');
   const shown = (f: EditableField, v: string) =>
     !v ? '' : f === 'asset_id' ? plateOf(v) : f === 'priority' || f === 'category' ? sentence(v) : v;
   const label = (f: EditableField) =>
@@ -69,32 +89,43 @@ export function EditDrawer({
       }[f],
     );
   const required = (f: EditableField) => f !== 'description';
+  const set = (f: EditableField, v: string) => {
+    setForm((x) => ({ ...x, [f]: v }));
+    if (bad === f) {
+      setBad(null);
+      setError(null);
+    }
+  };
 
   const save = () => {
-    if (!edit) return;
-    const v = edit.value.trim();
-    if (required(edit.field) && !v) return setError(tx('edit.required', { field: label(edit.field) }));
-    if (v === raw(edit.field).trim()) return setEdit(null);
+    const missing = FIELDS.find((f) => required(f) && !form[f].trim());
+    if (missing) {
+      setBad(missing);
+      return setError(tx('edit.required', { field: label(missing) }));
+    }
+    if (!changed.length) return;
     setError(null);
     setConfirm(true);
   };
-  const commit = () => {
-    if (!edit || busy) return;
-    const f = edit.field;
-    // The history line is stored in English, like every other entry (translated when shown).
-    const en = (v: string) => (f === 'asset_id' ? (v ? plateOf(v) : '') : v);
-    const note = `${FIELD_EN[f]} changed from "${clip(en(raw(f).trim())) || '—'}" to "${clip(en(edit.value.trim())) || '—'}"`;
+  const commit = (extra: ActionExtra) => {
+    // The history lines are stored in English, like every other entry (translated when shown).
+    const en = (f: EditableField, v: string) => (f === 'asset_id' ? (v ? plateOf(v) : '') : v);
+    const changes = changed.map((f) => ({
+      field: f,
+      value: form[f],
+      note: `${FIELD_EN[f]} changed from "${clip(en(f, raw(f).trim())) || '—'}" to "${clip(en(f, form[f].trim())) || '—'}"`,
+    }));
     setBusy(true);
-    apply({ kind: 'field', id: t.id, field: f, value: edit.value, note }).then(
+    return apply({ kind: 'fields', id: t.id, changes, extra }).then(
       () => {
         setBusy(false);
         setConfirm(false);
-        setEdit(null);
-        toast(tx('edit.saved', { field: label(f), id: shortId(t.id) }));
+        toast(tx('edit.savedAll', { id: shortId(t.id), n: changes.length }));
+        onClose();
       },
       (msg: string) => {
         setBusy(false);
-        setError(msg);
+        throw msg;
       },
     );
   };
@@ -123,52 +154,46 @@ export function EditDrawer({
             </div>
             <div className="tr-fgrid">
               {FIELDS.map((f) => {
-                const on = edit?.field === f;
-                const value = on ? edit.value : raw(f);
-                const set = (v: string) => setEdit({ field: f, value: v });
+                const value = form[f];
                 const wide = f === 'subject' || f === 'description';
+                const on = open.has(f);
                 return (
-                  <div key={f} className={`tr-field tr-ef2${wide ? ' is-wide' : ''}${on ? ' is-editing' : ''}`}>
+                  <div
+                    key={f}
+                    className={`tr-field tr-ef2${wide ? ' is-wide' : ''}${on ? ' is-editing' : ''}${bad === f ? ' is-bad' : ''}`}
+                  >
                     <span className="tr-field__label">
                       {label(f)}
                       {required(f) && <em> *</em>}
-                      {!on && (
-                        <button
-                          type="button"
-                          className="tr-ef__edit"
-                          disabled={!!edit}
-                          title={tx('edit.editField', { field: label(f) })}
-                          aria-label={tx('edit.editField', { field: label(f) })}
-                          onClick={() => {
-                            setError(null);
-                            setEdit({ field: f, value: raw(f) });
-                          }}
-                        >
-                          <RIcon name="edit" size={13} />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className={`tr-ef__edit${on ? ' is-on' : ''}`}
+                        disabled={busy}
+                        title={on ? tx('edit.undoField', { field: label(f) }) : tx('edit.editField', { field: label(f) })}
+                        aria-label={on ? tx('edit.undoField', { field: label(f) }) : tx('edit.editField', { field: label(f) })}
+                        onClick={() => (on ? relock(f) : unlock(f))}
+                      >
+                        <RIcon name={on ? 'x' : 'edit'} size={13} />
+                      </button>
                     </span>
                     {f === 'subject' && (
                       <input
                         maxLength={120}
-                        autoFocus={on}
                         readOnly={!on}
+                        autoFocus={on}
                         value={value}
                         aria-label={label(f)}
-                        onChange={(e) => set(e.target.value)}
-                        onKeyDown={(e) => on && e.key === 'Enter' && save()}
+                        onChange={(e) => set(f, e.target.value)}
                       />
                     )}
-                    {f === 'description' && (
-                      <textarea
-                        maxLength={2000}
-                        autoFocus={on}
-                        readOnly={!on}
-                        value={value}
-                        aria-label={label(f)}
-                        onChange={(e) => set(e.target.value)}
-                      />
-                    )}
+                    {f === 'description' &&
+                      (on ? (
+                        <RichTextArea maxLength={2000} autoFocus value={value} label={label(f)} onChange={(v) => set(f, v)} />
+                      ) : (
+                        <div className="tr-ef__rt ef-rt" dir="auto" aria-label={label(f)}>
+                          {value ? <Formatted text={value} /> : null}
+                        </div>
+                      ))}
                     {(f === 'asset_id' || f === 'priority' || f === 'category') && (
                       <Dropdown
                         value={value}
@@ -180,62 +205,49 @@ export function EditDrawer({
                             ? data.vehicles.some((v) => v.id === value) || !value
                               ? data.vehicles.map((v) => ({ value: v.id, label: v.plate }))
                               : [{ value, label: t.plate }, ...data.vehicles.map((v) => ({ value: v.id, label: v.plate }))]
-                            : (f === 'priority' ? PRIORITIES : CATEGORIES).map((v) => ({
+                            : (f === 'priority' ? PRIORITIES : categoriesOf(t.feature)).map((v) => ({
                                 value: v,
                                 label: sentence(v),
                               }))
                         }
-                        onChange={set}
+                        onChange={(v) => set(f, v)}
                       />
-                    )}
-                    {on && (
-                      <>
-                        {error && !confirm && (
-                          <span className="tr-ef__err" role="alert">
-                            {error}
-                          </span>
-                        )}
-                        <div className="tr-ef__btns">
-                          <button
-                            type="button"
-                            className="tr-btn tr-btn--ghost tr-btn--sm"
-                            onClick={() => {
-                              setEdit(null);
-                              setError(null);
-                            }}
-                          >
-                            {tx('common.cancel')}
-                          </button>
-                          <button type="button" className="tr-btn tr-btn--sm" onClick={save}>
-                            {tx('common.save')}
-                          </button>
-                        </div>
-                      </>
                     )}
                   </div>
                 );
               })}
             </div>
+            {error && !confirm && (
+              <p className="tr-ef__err" role="alert">
+                {error}
+              </p>
+            )}
           </section>
         </div>
         <div className="tr-drawer__foot">
           <button type="button" className="tr-btn tr-btn--ghost tr-btn--lg" disabled={busy} onClick={onClose}>
-            {tx('common.close')}
+            {tx('common.cancel')}
+          </button>
+          <button
+            type="button"
+            className="tr-btn tr-btn--lg"
+            disabled={busy || !changed.length}
+            title={changed.length ? undefined : tx('edit.noChanges')}
+            onClick={save}
+          >
+            {tx('common.save')}
           </button>
         </div>
       </div>
-      {confirm && edit && (
-        <FieldConfirm
-          field={label(edit.field)}
-          from={shown(edit.field, raw(edit.field))}
-          to={shown(edit.field, edit.value.trim())}
-          busy={busy}
-          error={error}
-          onConfirm={commit}
+      {confirm && (
+        <ActionConfirm
+          title={tx('edit.confirmTitle')}
+          text={tx('edit.confirmAll', { count: changed.length })}
+          changes={changed.map((f) => ({ field: label(f), from: shown(f, raw(f)), to: shown(f, form[f].trim()) }))}
+          onConfirm={(_c, extra) => commit(extra)}
           onClose={() => {
             if (busy) return;
             setConfirm(false);
-            setError(null);
           }}
         />
       )}

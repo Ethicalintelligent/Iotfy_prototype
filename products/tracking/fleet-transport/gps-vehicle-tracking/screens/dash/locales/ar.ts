@@ -22,9 +22,10 @@ export const ar: Translation<typeof en> = {
     fuelSensorOffline: 'حساس الوقود غير متصل',
     highTemp: 'حرارة مرتفعة',
     lowTemp: 'حرارة منخفضة',
-    coolingOff: 'التبريد متوقف',
+    coolingOff: 'المبرّد متوقف',
     highHum: 'رطوبة مرتفعة',
     lowHum: 'رطوبة منخفضة',
+    dewRisk: 'خطر الندى',
     tempOffline: 'مستشعر الحرارة غير متصل',
   },
   period: {

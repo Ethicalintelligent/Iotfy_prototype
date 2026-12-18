@@ -63,9 +63,8 @@
 body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead {
   flex-wrap: nowrap;
 }
-body:has(.st-central:not(.st-portal) .vh-multitrack)
-  .ui-ph__lead
-  > :is(.ui-ph__title, .ui-ph__info) {
+body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead > .ui-ph__title,
+body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   flex-shrink: 0;
 }
 
@@ -78,7 +77,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack)
 .st-central:has(> .td-app .vh-multitrack) .td-content,
 .st-central .td-content:has(> .vh-multitrack) {
   padding-top: 0;
-  margin-top: calc(-3px * var(--st-unzoom, 1));
+  margin-top: calc(-6px * var(--st-unzoom, 1));
 }
 .st-central[data-fit] .td-content:has(> .vh-multitrack) > * {
   flex: 1 1 auto;
@@ -2359,3 +2358,10 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
 .st-central .mt-bdate__own {font-size:11px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685);white-space:nowrap}
 [dir='rtl'] .st-central .mt-bdate__menu {left:auto;right:0}
 .st-central .mt-bar:has(.mt-bdate__menu) {overflow:visible!important;z-index:30}
+
+/* Map outlines visible (16 Dec 2026, Heeba: "mini map borders are invisible"): the 1px line over the
+   mini maps and the large view's maps is #CDD3D9 (was #E3E6EA, lost on light map tiles). */
+.st-central .mt-tile__map::after,
+.st-central .td-tmap::after {
+  box-shadow: inset 0 0 0 1px var(--stx-ln-cdd3d9, #cdd3d9);
+}

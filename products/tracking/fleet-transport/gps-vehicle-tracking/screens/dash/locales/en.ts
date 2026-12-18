@@ -20,9 +20,10 @@ export const en = {
     fuelSensorOffline: 'Fuel Sensor Offline',
     highTemp: 'High Temperature',
     lowTemp: 'Low Temperature',
-    coolingOff: 'Cooling Off',
+    coolingOff: 'Reefer Off',
     highHum: 'High Humidity',
     lowHum: 'Low Humidity',
+    dewRisk: 'Dew Risk',
     tempOffline: 'Temp Sensor Offline',
   },
   period: {

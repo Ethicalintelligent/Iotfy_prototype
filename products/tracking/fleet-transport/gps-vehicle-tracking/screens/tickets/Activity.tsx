@@ -1,20 +1,34 @@
 // Ticket Activity History (15–16 Dec 2026, Heeba's request) for the Ticket Details popup: an audit trail
 // built only from the ticket's own saved history (gps.ticket_events through useTicketData), newest
-// first. Messages and files of the conversation are not activity (they stay in the conversation), and
-// Email / Live Chat are separate tables, so nothing of those shows here. The previous status of a
+// first. Since 16 Dec 2026 (brief "Action Comments") comments and files are activity too: Add Comment
+// (rich text and files) at the top, each entry's own comment (ticket_events.comment) and files
+// (ticket_attachments.event_id) under it. Email / Live Chat are separate tables, so nothing of those
+// shows here. The previous status of a
 // status change is worked out by replaying the ticket's earlier entries (the stored text holds only the
 // new status); the previous / new value of an edited field is the one the edit stored.
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useT } from '@iotify/ui';
-import { sentence } from './format';
+import { FilePicks, useFilePicks } from './ActionDialog';
+import { Formatted, RichTextArea, plainText } from './RichText';
+import { sentence, shortId, size } from './format';
 import { NS, authorText, historyText } from './locales';
 import { RIcon, whenLong } from './ref-ui';
+import { TkIcon } from './icons';
 import { eventsOf } from './Conversation';
-import type { Ticket, TicketData } from './useTicketData';
-import type { TicketEventsRow } from '@iotify/data';
+import type { Ticket, TicketAction, TicketData } from './useTicketData';
+import type { TicketAttachmentsRow, TicketEventsRow } from '@iotify/data';
 
 type Kind =
-  'created' | 'status' | 'priority' | 'edited' | 'resolved' | 'closed' | 'reopened' | 'visit';
+  | 'created'
+  | 'status'
+  | 'priority'
+  | 'edited'
+  | 'resolved'
+  | 'closed'
+  | 'reopened'
+  | 'visit'
+  | 'comment'
+  | 'attachment';
 interface Activity {
   id: string;
   kind: Kind;
@@ -26,6 +40,8 @@ interface Activity {
   field?: string;
   /** A note, reason or other detail written with the change. */
   note?: string;
+  /** Comment written with the action (or the comment itself, rich text). */
+  comment?: string;
   author: string;
   at?: string;
 }
@@ -43,7 +59,12 @@ function activities(events: TicketEventsRow[]): Activity[] {
   const out: Activity[] = [];
   let status = 'Open';
   for (const e of events) {
-    const base = { id: e.id, author: e.author, at: e.created_at };
+    const base = {
+      id: e.id,
+      author: e.author,
+      at: e.created_at,
+      comment: (e as TicketEventsRow & { comment?: string | null }).comment ?? undefined,
+    };
     let m: RegExpExecArray | null;
     if (e.kind === 'Created') {
       status = 'Open';
@@ -119,13 +140,141 @@ function activities(events: TicketEventsRow[]): Activity[] {
         });
       else out.push({ ...base, kind: 'edited', icon: 'edit', note: historyText(e.body) });
     }
-    // Comment / Attachment: conversation, not activity. Assigned / Escalated: hidden by useTicketData.
+    else if (e.kind === 'Comment') {
+      // A files-only comment keeps its stored placeholder text out of the card.
+      const files = /^(Files attached|تم إرفاق ملفات)$/.test(e.body);
+      out.push({ ...base, kind: 'comment', icon: 'msg', comment: files ? undefined : e.body });
+    } else if (e.kind === 'Attachment') {
+      out.push({ ...base, kind: 'attachment', icon: 'clip', note: e.body.replace(/^Attached\s+/, '') });
+    }
+    // Assigned / Escalated: hidden by useTicketData.
   }
   return out;
 }
 
-export function ActivityHistory({ data, ticket: t }: { data: TicketData; ticket: Ticket }) {
+/** Files of one entry: linked by event_id; an older single "Attached x" entry by its file name. */
+function filesOf(a: Activity, files: TicketAttachmentsRow[]) {
+  const linked = files.filter((f) => (f as TicketAttachmentsRow & { event_id?: string | null }).event_id === a.id);
+  if (linked.length || a.kind !== 'attachment') return linked;
+  return files.filter(
+    (f) => f.file_name === a.note && !(f as TicketAttachmentsRow & { event_id?: string | null }).event_id,
+  ).slice(0, 1);
+}
+
+/** Open a stored file in a new tab (the data URL as a blob, so the browser shows PDFs and pictures). */
+function openFile(f: TicketAttachmentsRow) {
+  fetch(f.data_url)
+    .then((r) => r.blob())
+    .then((b) => {
+      const url = URL.createObjectURL(b);
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    })
+    .catch(() => window.open(f.data_url, '_blank', 'noopener'));
+}
+
+/** Add Comment: rich text, files, Submit comment (one submit at a time). */
+function AddComment({
+  ticket: t,
+  apply,
+  toast,
+}: {
+  ticket: Ticket;
+  apply: (a: TicketAction) => Promise<unknown>;
+  toast: (text: string, isError?: boolean) => void;
+}) {
   const tx = useT(NS);
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [key, setKey] = useState(0);
+  const files = useFilePicks();
+  const sending = useRef(false);
+  const submit = () => {
+    if (sending.current) return;
+    const v = text.trim();
+    if (!plainText(v).trim() && !files.ready.length) return setError(tx('refuse.emptyComment'));
+    if (files.reading) return setError(tx('axn.wait'));
+    if (files.bad) return setError(tx('axn.removeBad'));
+    setError(null);
+    sending.current = true;
+    setBusy(true);
+    apply({ kind: 'comment', id: t.id, text: v, extra: { files: files.ready } }).then(
+      () => {
+        sending.current = false;
+        setBusy(false);
+        setText('');
+        files.clear();
+        setKey((k) => k + 1);
+        toast(tx('axn.added', { id: shortId(t.id) }));
+      },
+      (msg: unknown) => {
+        sending.current = false;
+        setBusy(false);
+        setError(String(msg));
+      },
+    );
+  };
+  return (
+    <div className="tr-act__add">
+      <label className="tr-act__addhead" htmlFor={`ax-add-${t.id}`}>
+        <RIcon name="msg" size={13} />
+        {tx('axn.addComment')}
+      </label>
+      <RichTextArea
+        key={key}
+        id={`ax-add-${t.id}`}
+        value={text}
+        onChange={(v) => {
+          setText(v);
+          if (error) setError(null);
+        }}
+        maxLength={4000}
+        label={tx('axn.addComment')}
+        placeholder={tx('axn.commentPh')}
+        className="tr-act__rt"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit();
+        }}
+      />
+      <div className="tr-act__addfoot">
+        <FilePicks state={files} disabled={busy} compact />
+        <button
+          type="button"
+          className="tr-btn tr-act__submit"
+          disabled={busy || files.reading}
+          aria-busy={busy}
+          onClick={submit}
+        >
+          <RIcon name="send" size={13} />
+          {busy ? tx('axn.sending') : tx('axn.submitComment')}
+        </button>
+      </div>
+      {error && (
+        <p className="tr-act__err" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function ActivityHistory({
+  data,
+  ticket: t,
+  apply,
+  toast,
+  headTools,
+}: {
+  data: TicketData;
+  ticket: Ticket;
+  /** Change status, in the heading (16 Dec 2026, Heeba). */
+  headTools?: ReactNode;
+  apply?: (a: TicketAction) => Promise<unknown>;
+  toast?: (text: string, isError?: boolean) => void;
+}) {
+  const tx = useT(NS);
+  const tfiles = data.attachments.filter((f) => f.ticket_id === t.id);
   // Newest first by default; Oldest first on request (16 Dec 2026, Heeba).
   const [oldest, setOldest] = useState(false);
   const all = activities(eventsOf(data, t.id));
@@ -145,27 +294,31 @@ export function ActivityHistory({ data, ticket: t }: { data: TicketData; ticket:
         </span>
         {tx('act.title')}
         {list.length > 0 && <span className="tr-act__count">{list.length}</span>}
+        {headTools && <span className="tr-act__tools">{headTools}</span>}
         {list.length > 1 && (
-          <span className="tr-act__sort" role="group" aria-label={tx('act.sort')}>
-            {([false, true] as const).map((o) => (
-              <button
-                key={String(o)}
-                type="button"
-                className={oldest === o ? 'is-on' : ''}
-                aria-pressed={oldest === o}
-                onClick={() => setOldest(o)}
-              >
-                {tx(o ? 'act.oldest' : 'act.newest')}
-              </button>
-            ))}
-          </span>
+          // 16 Dec 2026, Heeba: one icon button that switches the order (the current order in its tooltip).
+          <button
+            type="button"
+            className={`tr-act__sortbtn${oldest ? ' is-oldest' : ''}`}
+            title={`${tx(oldest ? 'act.oldest' : 'act.newest')} · ${tx('act.sort')}`}
+            aria-label={`${tx('act.sort')}: ${tx(oldest ? 'act.oldest' : 'act.newest')}`}
+            onClick={() => setOldest((o) => !o)}
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 4v16M3 16l4 4 4-4" className="is-down" />
+              <path d="M17 20V4M13 8l4-4 4 4" className="is-up" />
+            </svg>
+          </button>
         )}
       </h3>
+      {apply && toast && t.can.comment && <AddComment ticket={t} apply={apply} toast={toast} />}
       {list.length === 0 ? (
         <p className="tr-act__empty">{tx('act.empty')}</p>
       ) : (
         <ol className="tr-act__list">
-          {list.map((a) => (
+          {list.map((a) => {
+            const fl = filesOf(a, tfiles);
+            return (
             <li key={a.id} className={`tr-act__item is-${a.kind}`}>
               <span className="tr-act__dot" aria-hidden="true">
                 <RIcon name={a.icon} size={12} />
@@ -188,11 +341,44 @@ export function ActivityHistory({ data, ticket: t }: { data: TicketData; ticket:
                     </span>
                   </div>
                 )}
-                {a.note && (
-                  <p className="tr-act__note" dir="auto">
+                {a.note && a.kind !== 'attachment' && (
+                  <div className="tr-act__note ef-rt" dir="auto">
                     {a.kind === 'reopened' && <span>{tx('act.reason')}: </span>}
-                    {a.note}
-                  </p>
+                    <Formatted text={a.note} />
+                  </div>
+                )}
+                {a.comment && (
+                  <div className={`tr-act__comment ef-rt${a.kind === 'comment' ? ' is-own' : ''}`} dir="auto">
+                    {a.kind !== 'comment' && <span className="tr-act__clabel">{tx('act.commentLabel')}</span>}
+                    <Formatted text={a.comment} />
+                  </div>
+                )}
+                {fl.length > 0 && (
+                  <ul className="tr-act__files" aria-label={tx('act.files')}>
+                    {fl.map((f) => (
+                      <li key={f.id}>
+                        <button
+                          type="button"
+                          className="tr-act__file"
+                          title={tx('act.open', { name: f.file_name })}
+                          onClick={() => openFile(f)}
+                        >
+                          <RIcon name="file" size={13} />
+                          <span dir="auto">{f.file_name}</span>
+                          <small>{size(f.size_bytes)}</small>
+                        </button>
+                        <a
+                          className="tr-act__dl"
+                          href={f.data_url}
+                          download={f.file_name}
+                          title={tx('act.download', { name: f.file_name })}
+                          aria-label={tx('act.download', { name: f.file_name })}
+                        >
+                          <TkIcon name="download" size={13} />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 <div className="tr-act__meta">
                   <span>
@@ -203,7 +389,8 @@ export function ActivityHistory({ data, ticket: t }: { data: TicketData; ticket:
                 </div>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ol>
       )}
     </section>

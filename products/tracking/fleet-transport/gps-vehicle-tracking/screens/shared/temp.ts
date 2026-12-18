@@ -71,11 +71,19 @@ export const dewPoint = (t: number | null | undefined, rh: number | null | undef
   return r1((b * g) / (a - g));
 };
 
+/** Dew point gap (°C) under which condensation is a risk: the cargo is within this of its dew point
+ *  (15 Dec 2026). At 0 or below, water (or frost) forms. */
+export let DEW_GAP = 2;
+/** Dew point line colours on the Temperature Graph: normal, and where the gap is under DEW_GAP. */
+export const DEW_COLOR = '#38BDF8';
+export const DEW_RISK_COLOR = '#F59E0B';
+
 /* ------------------------------------------------------------------ cargo profiles and states */
 
 export type ProfileId = 'frozen' | 'chilled' | 'pharma' | 'dairy' | 'ambient';
 export interface Profile {
-  key: ProfileId;
+  /** A standard profile's id, or the gps.cargo_profiles id of a company profile (Manage › Cargo Profile). */
+  key: string;
   id: string;
   name: string;
   min: number;
@@ -100,8 +108,8 @@ export const PROFILE_LIST = Object.values(PROFILES);
 export type TempState = 'ok' | 'high' | 'low' | 'off' | 'none';
 export const STATES: Record<TempState, { label: string; color: string; tint: string; fg: string }> = {
   ok: { label: 'In range', color: '#009863', tint: '#E9F7F0', fg: '#05703A' },
-  high: { label: 'Above range', color: '#C3161A', tint: '#FDECEC', fg: '#B4232A' },
-  low: { label: 'Below range', color: '#025EFE', tint: '#E8F1FF', fg: '#2B4FA8' },
+  high: { label: 'High range', color: '#C3161A', tint: '#FDECEC', fg: '#B4232A' },
+  low: { label: 'Low range', color: '#025EFE', tint: '#E8F1FF', fg: '#2B4FA8' },
   off: { label: 'Sensor offline', color: '#5B6572', tint: '#EEF1F4', fg: '#5B6572' },
   none: { label: 'No sensor', color: '#9AA3B2', tint: '#F2F4F6', fg: '#6B7685' },
 };
@@ -119,7 +127,9 @@ export interface TempInput {
 }
 
 type EvKind = 'reefer' | 'high' | 'low';
-interface Ev { s: number; d: number | null; k: EvKind }
+/** `deep`: a cold dip's largest drop (°C) instead of 4.5 (15 Dec 2026: past days' dips reach below Frozen's
+ *  and Ambient's min too). */
+interface Ev { s: number; d: number | null; k: EvKind; deep?: number }
 interface HEv { s: number; d: number | null; k: 'hhigh' | 'hlow' }
 interface Case {
   p?: ProfileId;
@@ -130,6 +140,8 @@ interface Case {
   noSensor?: boolean;
   offlineFrom?: number;
   noData?: boolean;
+  /** Share of a past day the vehicle spends out of range (demo spread, Time in Range Summary). */
+  outShare?: number;
 }
 /** The design's hand-picked cases for vehicles that are reporting, in the design's order. */
 const CASES: Case[] = [
@@ -139,12 +151,27 @@ const CASES: Case[] = [
   { p: 'frozen', ev: [{ s: 148, d: null, k: 'reefer' }], reefer: 'Carrier Xarios 600' }, // cooling off now
   { p: 'dairy', ev: [{ s: 158, d: null, k: 'low' }], reefer: 'Thermo King V-300' }, // too cold now
   { p: 'chilled', hev: [{ s: 160, d: null, k: 'hhigh' }], reefer: 'Thermo King T-800', one: true }, // too humid now
-  { p: 'frozen', reefer: 'Carrier Vector 1550' },
+  // 15 Dec 2026 (the developer's request: demo data in every Temperature Details widget for this vehicle,
+  // KSA 4077 in the demo company): dry, too cold, too warm, reefer off (rising past +5 °C over the range =
+  // Caution required) and too humid (cargo near its dew point = Dew risk) today
+  {
+    p: 'dairy',
+    ev: [{ s: 62, d: 8, k: 'low' }, { s: 88, d: 9, k: 'high' }, { s: 112, d: 14, k: 'reefer' }],
+    hev: [{ s: 45, d: 7, k: 'hlow' }, { s: 140, d: 12, k: 'hhigh' }],
+    reefer: 'Carrier Vector 1550',
+  },
   { p: 'ambient', hev: [{ s: 150, d: null, k: 'hlow' }], reefer: 'Kingtec KT-380' }, // too dry now
   { p: 'pharma', ev: [{ s: 78, d: 5, k: 'low' }], reefer: 'Carrier Xarios 350' },
   { p: 'frozen', ev: [{ s: 40, d: 6, k: 'high' }], reefer: 'Thermo King SLXi' },
   { noSensor: true }, // no probe fitted
 ];
+/** 15 Dec 2026 (the developer's request: data in every Time in Range band): share of each past day that
+ * the reporting vehicle in this order spends out of range, so the fleet spreads over 95–100, 90–95, 80–90,
+ * 50–80 and < 50 % in range. Today keeps the design's cases. */
+const OUT_SHARE = [0, 0.07, 0.15, 0, 0.32, 0.06, 0.75, 0.13, 0, 0];
+/** 15 Dec 2026 (Azeem): the demo vehicles have one probe each. Real devices with 2, 3 or 4 probes show
+ *  every probe (the graphs draw a line per probe when `probes` > 1). */
+const DEMO_ONE_PROBE = true;
 const DEFAULT_REEFERS = ['Thermo King T-600', 'Carrier Xarios 350', 'Thermo King V-300', 'Hwasung HT-150'];
 
 /** Shift a design slot so it keeps its distance before "now". */
@@ -158,13 +185,18 @@ function caseFor(input: TempInput, order: number, now: number): Case {
   const c = CASES[order];
   if (!c) return { p: base, reefer: DEFAULT_REEFERS[h % 4] };
   if (c.noSensor) return c;
+  const outShare = OUT_SHARE[order] ?? 0;
   const mv = <T extends { s: number; d: number | null }>(list: T[] = []) =>
     list
       .map((e) => ({ ...e, s: shift(e.s, now) }))
       .filter((e) => e.s + (e.d ?? SLOTS_PER_DAY) > 0)
       .map((e) => (e.s < 0 ? { ...e, d: e.d == null ? null : e.d + e.s, s: 0 } : e));
-  return { ...c, ev: mv(c.ev), hev: mv(c.hev) };
+  return { ...c, ev: mv(c.ev), hev: mv(c.hev), outShare };
 }
+
+/** Caution required (14 Dec 2026, the developer's rule): the reading is more than this many °C outside its
+ * range (range 10–15 °C → above 20 °C or below 5 °C). A severity of High range / Low range, not a third side. */
+export let CAUTION_MARGIN = 5;
 
 /* ------------------------------------------------------------------ records out */
 
@@ -222,6 +254,10 @@ export interface TempRecord {
   text: string;
   exc: Run[];
   reeferOff: Run[];
+  /** Stretches more than CAUTION_MARGIN °C outside the range (type high / low). */
+  caution: Run[];
+  /** The latest reading is more than CAUTION_MARGIN °C outside the range. */
+  cautionNow: boolean;
   events: TempEvent[];
   stats: TempStats;
   reeferUnit: string;
@@ -234,6 +270,13 @@ export interface TempRecord {
   hExc: Run[];
   hState: 'ok' | 'high' | 'low' | 'off';
   dewNow: number | null;
+  /** Dew point per reading (°C, 15 Dec 2026), from probe 1 and the humidity of the same moment. */
+  dew: (number | null)[];
+  /** Latest reading's gap to its dew point (°C): under DEW_GAP = condensation risk, 0 or less = condensation. */
+  dewGapNow: number | null;
+  /** Condensation-risk stretches (cargo within DEW_GAP of its dew point): gaps under 1 h merged, at
+   *  least 30 min long. `peak` = smallest gap; `type` 'wet' when it reached 0, else 'risk'. */
+  dewRisk: Run[];
   humStats: HumStats;
 }
 export interface NoTempSensor {
@@ -270,10 +313,15 @@ function runs<T>(arr: T[], test: (x: T, i: number) => boolean): Run[] {
   out.forEach((x) => (x.min = (x.e - x.s + 1) * SLOT));
   return out;
 }
-const peakOf = (k: EvKind, n: number) =>
-  k === 'reefer' ? Math.min(14, 0.95 * n) : k === 'high' ? Math.min(6, 1.3 * n) : -Math.min(4.5, 0.75 * n);
+const peakOf = (k: EvKind, n: number, deep?: number) =>
+  k === 'reefer' ? Math.min(14, 0.95 * n) : k === 'high' ? Math.min(6, 1.3 * n) : deep ? -Math.min(deep, 1.1 * n) : -Math.min(4.5, 0.75 * n);
 
-function dayEvents(key: string, day: number): Ev[] {
+/** 15 Dec 2026 (Azeem: the worst vehicle's Time in Range was red on every day): a vehicle with a large
+ *  out-of-range share keeps it on Yesterday (the cards' default period, so the < 50 % band keeps data), and
+ *  the days before follow this pattern: good, amber and red days mixed. */
+const VARY_SHARE = [0.04, 0.3, 0.1, 0.6, 0.02, 0.18, 0.45, 0.07, 0.25, 0.12, 0.7, 0.05];
+function dayEvents(key: string, day: number, outShare = 0): Ev[] {
+  if (outShare >= 0.5 && day >= 2) outShare = VARY_SHARE[(day - 2) % VARY_SHARE.length]!;
   const r = rng(hsh(key + 'd' + day));
   const ev: Ev[] = [];
   const n = 1 + Math.floor(r() * 3);
@@ -282,7 +330,23 @@ function dayEvents(key: string, day: number): Ev[] {
     r();
   }
   if (r() < 0.28) ev.push({ s: 60 + Math.floor(r() * 200), d: 4 + Math.floor(r() * 6), k: r() < 0.5 ? 'reefer' : 'high' });
-  if (r() < 0.12) ev.push({ s: 60 + Math.floor(r() * 200), d: 4 + Math.floor(r() * 4), k: 'low' });
+  // 15 Dec 2026 (Azeem: Top 10 Temperature Excursion › Low needs data): a cold dip on 40 % of past days (was 12 %), up to 9 slots long.
+  if (r() < 0.4) ev.push({ s: 60 + Math.floor(r() * 200), d: 4 + Math.floor(r() * 6), k: 'low', deep: 9 });
+  if (outShare > 0) {
+    // two long warm excursions adding up to about outShare of the day (±15 %); warm because a cold swing
+    // (max −4.5 °C) never leaves a wide range such as Frozen's −25…−15 °C
+    const q = rng(hsh(key + 'o' + day));
+    const total = Math.round(outShare * SLOTS_PER_DAY * (0.85 + q() * 0.3));
+    const d1 = Math.round(total / 2);
+    const s1 = 4 + Math.floor(q() * 10);
+    const s2 = s1 + d1 + 6 + Math.floor(q() * 10);
+    ev.length = 0;
+    const d2 = Math.min(total - d1, SLOTS_PER_DAY - 2 - s2);
+    ev.push({ s: s1, d: d1, k: 'high' }, { s: s2, d: d2, k: 'high' });
+    // and on about half the days a short cold dip after them, so these vehicles go below min too
+    const s3 = s2 + d2 + 14;
+    if (q() < 0.5 && s3 + 10 < SLOTS_PER_DAY) ev.push({ s: s3, d: 6 + Math.floor(q() * 4), k: 'low', deep: 9 });
+  }
   return ev;
 }
 function hDayEvents(key: string, day: number): HEv[] {
@@ -296,6 +360,43 @@ function hDayEvents(key: string, day: number): HEv[] {
 /* ------------------------------------------------------------------ settings kept in the browser */
 
 export const TEMP_SETTINGS_EVENT = 'iotify-temp-settings';
+
+/* ------------------------------------------------------------------ setup from Manage (Neon) */
+
+/** A vehicle's temperature setup (Manage › Temperature Setup, gps.vehicle_temp_settings), 16 Dec 2026.
+ *  The profile already carries the vehicle's own range when it has one. A vehicle without a setup keeps
+ *  its demo profile. */
+export interface TempSetup {
+  profile?: Profile;
+  humMin?: number | null;
+  humMax?: number | null;
+  probes?: number;
+  sensorModel?: string | null;
+  sensorId?: string | null;
+  calibrationDue?: string | null;
+  reefer?: string | null;
+  fuelLph?: number | null;
+}
+/** The company's temperature rules (Manage › Temperature Setup › Temperature rules, gps.temp_rules). */
+export interface TempRules {
+  caution: number;
+  dewGap: number;
+  dewMin: number;
+  target: number;
+  offlineAfter: number;
+}
+export const TEMP_RULE_DEFAULTS: TempRules = { caution: 5, dewGap: 2, dewMin: 30, target: 80, offlineAfter: 30 };
+let SETUPS = new Map<string, TempSetup>();
+export let TEMP_RULES: TempRules = { ...TEMP_RULE_DEFAULTS };
+/** Called by useTempSetupSync when the company's setup is read from Neon: every temperature screen rebuilds. */
+export function setTempSetup(setups: Map<string, TempSetup>, rules: TempRules) {
+  SETUPS = setups;
+  TEMP_RULES = rules;
+  CAUTION_MARGIN = rules.caution;
+  DEW_GAP = rules.dewGap;
+  window.dispatchEvent(new Event(TEMP_SETTINGS_EVENT));
+}
+export const tempSetupOf = (id: string): TempSetup | undefined => SETUPS.get(id);
 const COOL_KEY = 'iotify-temp-cool-v1';
 const HUM_KEY = 'iotify-temp-hum-v1';
 type Store = Record<string, Record<string, number | null>>;
@@ -354,6 +455,7 @@ export type TempAlertType =
   | 'High Humidity'
   | 'Low Humidity'
   | 'Cooling Off'
+  | 'Condensation Risk'
   | 'Temp Sensor Offline';
 export interface TempAlert {
   id: string;
@@ -373,6 +475,8 @@ export const ALERT_META: Record<TempAlertType, { sev: 'High' | 'Medium'; color: 
   'High Humidity': { sev: 'Medium', color: '#0E7C86', tint: '#E3F5F6', icon: '<path d="M10 3.5S4.5 9.2 4.5 13.5a5.5 5.5 0 0 0 11 0C15.5 9.2 10 3.5 10 3.5Z"/><path d="M19.5 11V3.5M16.8 6.2l2.7-2.7 2.7 2.7"/>' },
   'Low Humidity': { sev: 'Medium', color: '#C27803', tint: '#FFF4E0', icon: '<path d="M10 3.5S4.5 9.2 4.5 13.5a5.5 5.5 0 0 0 11 0C15.5 9.2 10 3.5 10 3.5Z"/><path d="M19.5 3.5V11M16.8 8.3l2.7 2.7 2.7-2.7"/>' },
   'Cooling Off': { sev: 'High', color: '#7C4DFF', tint: '#F4ECFD', icon: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>' },
+  // 15 Dec 2026: cargo within DEW_GAP °C of its dew point for 30 min or more (water may form on it).
+  'Condensation Risk': { sev: 'Medium', color: '#D97706', tint: '#FEF3C7', icon: '<path d="M12 3S6 9.5 6 14a6 6 0 0 0 12 0c0-4.5-6-11-6-11Z"/><path d="M9.5 15.5a2.5 2.5 0 0 0 2.5 2"/><path d="M3 21h18"/>' },
   'Temp Sensor Offline': { sev: 'Medium', color: '#5B6572', tint: '#EEF1F4', icon: '<path d="m2 2 20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><path d="M12 20h.01"/>' },
 };
 
@@ -418,9 +522,10 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
 
   const humRange = (id: string): HumRange => {
     const c = cases.get(id);
-    const p = PROFILES[c?.p ?? 'chilled'];
-    const lo = humOwn(id, 'min');
-    const hi = humOwn(id, 'max');
+    const su = SETUPS.get(id);
+    const p = su?.profile ?? PROFILES[c?.p ?? 'chilled'];
+    const lo = su?.humMin ?? humOwn(id, 'min');
+    const hi = su?.humMax ?? humOwn(id, 'max');
     return { min: lo ?? p.hMin, max: hi ?? p.hMax, defMin: p.hMin, defMax: p.hMax };
   };
 
@@ -435,14 +540,16 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       cache.set(key, rec);
       return rec;
     }
-    const p = PROFILES[sp.p ?? 'chilled'];
+    const su = SETUPS.get(id);
+    const p = su?.profile ?? PROFILES[sp.p ?? 'chilled'];
+    const probes = su?.probes ?? (DEMO_ONE_PROBE || sp.one ? 1 : 2);
     const h = hsh(v.id + v.plate);
     const seed = v.plate + ':' + day;
     const r = rng(hsh(seed + p.id));
     const last = day === 0 ? now : SLOTS_PER_DAY - 1;
     const noData = !!sp.noData;
     const ndFrom = day === 0 && sp.offlineFrom != null ? sp.offlineFrom : null;
-    const evs: Ev[] = noData ? [] : day === 0 ? sp.ev ?? [] : dayEvents(v.plate, day);
+    const evs: Ev[] = noData ? [] : day === 0 ? sp.ev ?? [] : dayEvents(v.plate, day, sp.outShare);
     const hevs: HEv[] = noData ? [] : day === 0 ? sp.hev ?? [] : hDayEvents(v.plate, day);
     const T1: (number | null)[] = [];
     const T2: (number | null)[] = [];
@@ -450,6 +557,12 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
     const REEF: (number | null)[] = [];
     let drift = 0;
     let hdrift = 0;
+    // 15 Dec 2026 (Azeem: the fleet graphs were a straight line): each past day the whole fleet runs a
+    // little warmer or cooler (±1.4 °C) and more or less humid (±6 %), the same for every vehicle, so the
+    // daily fleet averages go up and down. Today keeps the design's cases.
+    const wx = rng(hsh('fleet-weather|' + day));
+    const wxT = day === 0 ? 0 : (wx() - 0.5) * 2.8;
+    const wxH = day === 0 ? 0 : (wx() - 0.5) * 12;
     const rh = rng(hsh(seed + 'hum'));
     for (let i = 0; i <= last; i++) {
       if (noData || (ndFrom != null && i >= ndFrom)) {
@@ -464,12 +577,14 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
         if (i >= e.s && i < end) {
           const k = i - e.s + 1;
           if (e.k === 'reefer') reef = 0;
-          off += peakOf(e.k, k);
-        } else if (i >= end && i < end + 10) off += peakOf(e.k, e.d ?? 0) * Math.exp(-(i - end + 1) / 2.2);
+          off += peakOf(e.k, k, e.deep);
+        } else if (i >= end && i < end + 10) off += peakOf(e.k, e.d ?? 0, e.deep) * Math.exp(-(i - end + 1) / 2.2);
       }
-      const t1 = p.set + drift + (r() - 0.5) * 0.45 + off;
+      const t1 = p.set + wxT + drift + (r() - 0.5) * 0.45 + off;
       T1.push(r1(t1));
-      T2.push(sp.one ? null : r1(t1 + 0.5 + (r() - 0.5) * 0.4 + off * 0.12));
+      // the second probe's value is still drawn (keeps the random stream), but the demo shows one probe only
+      const t2v = sp.one ? null : r1(t1 + 0.5 + (r() - 0.5) * 0.4 + off * 0.12);
+      T2.push(probes < 2 ? null : (t2v ?? r1(t1 + 0.5 + off * 0.12)));
       r(); // keeps the temperature random stream as in the design
       hdrift = hdrift * 0.95 + (rh() - 0.5) * 0.4;
       let hoff = 0;
@@ -479,7 +594,7 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
         if (i >= e.s && i < end) hoff += sg * Math.min(18, 2.4 * (i - e.s + 1));
         else if (i >= end && i < end + 10) hoff += sg * Math.min(18, 2.4 * (e.d ?? 0)) * Math.exp(-(i - end + 1) / 2.5);
       }
-      H.push(Math.round(Math.max(5, Math.min(99, p.hBase + 2.2 * Math.sin(i / 23 + (h % 7)) + hdrift + (rh() - 0.5) * 1.2 + hoff + (reef === 0 ? 3 : 0)))));
+      H.push(Math.round(Math.max(5, Math.min(99, p.hBase + wxH + 2.2 * Math.sin(i / 23 + (h % 7)) + hdrift + (rh() - 0.5) * 1.2 + hoff + (reef === 0 ? 3 : 0)))));
       REEF.push(reef);
     }
     const exc = runs(T1, (t) => t != null && (t > p.max || t < p.min));
@@ -497,6 +612,48 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       x.peak = Math.max(...(T1.slice(x.s, x.e + 1).filter((t) => t != null) as number[]));
       x.ongoing = !!x.ongoing && x.e === last;
     });
+    const caution = runs(T1, (t) => t != null && (t > p.max + CAUTION_MARGIN || t < p.min - CAUTION_MARGIN));
+    caution.forEach((x) => {
+      x.type = (T1[x.s] as number) > p.max ? 'high' : 'low';
+      x.ongoing = !!x.ongoing && x.e === last;
+    });
+    // Dew point and condensation risk (15 Dec 2026).
+    const DEW = T1.map((v, i) => dewPoint(v, H[i]));
+    const gapAt = (i: number) => {
+      const a = T1[i];
+      const b = DEW[i];
+      return a != null && b != null ? a - b : null;
+    };
+    const dewRisk: Run[] = [];
+    {
+      const raw = runs(DEW, (_x, i) => {
+        const gp = gapAt(i);
+        return gp != null && gp < DEW_GAP;
+      });
+      for (const x of raw) {
+        const prev = dewRisk[dewRisk.length - 1];
+        if (prev && x.s - prev.e <= 12) {
+          prev.e = x.e;
+          prev.ongoing = x.ongoing;
+        } else dewRisk.push({ ...x });
+      }
+      for (let k = dewRisk.length - 1; k >= 0; k--) {
+        const x = dewRisk[k]!;
+        x.min = (x.e - x.s + 1) * SLOT;
+        if ((x.e - x.s + 1) * SLOT < TEMP_RULES.dewMin && !x.ongoing) {
+          dewRisk.splice(k, 1);
+          continue;
+        }
+        let low = Infinity;
+        for (let i = x.s; i <= x.e; i++) {
+          const gp = gapAt(i);
+          if (gp != null && gp < low) low = gp;
+        }
+        x.peak = low === Infinity ? undefined : r1(low);
+        x.type = low <= 0 ? 'wet' : 'risk';
+        x.ongoing = !!x.ongoing && x.e === last;
+      }
+    }
     const HR = humRange(id);
     const hExc = runs(H, (x) => x != null && (x > HR.max || x < HR.min)).filter((x) => x.e > x.s || x.ongoing);
     const vals = T1.filter((t): t is number => t != null);
@@ -557,6 +714,8 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       t2,
       humNow,
       reeferNow: offline || noData ? null : REEF[last] ?? null,
+      caution,
+      cautionNow: t1 != null && (t1 > p.max + CAUTION_MARGIN || t1 < p.min - CAUTION_MARGIN),
       lastAt: lastIdx == null ? null : hhmm(lastIdx),
       lastT1: lastIdx == null ? null : T1[lastIdx] ?? null,
       state,
@@ -575,16 +734,24 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
         reeferOffMin: reeferOff.reduce((a, x) => a + x.min, 0),
         mkt,
       },
-      reeferUnit: sp.reefer ?? 'Thermo King T-600',
-      probes: sp.one ? 1 : 2,
-      sensorId: 'TS-' + (34400 + (h % 500)),
-      sensorModel: sp.one ? 'EIT-TS200 Wireless BLE' : 'EIT-TS200 + EIT-TP100 probe',
+      reeferUnit: su?.reefer || (sp.reefer ?? 'Thermo King T-600'),
+      probes,
+      sensorId: su?.sensorId || 'TS-' + (34400 + (h % 500)),
+      sensorModel: su?.sensorModel || (probes < 2 ? 'EIT-TS200 Wireless BLE' : 'EIT-TS200 + EIT-TP100 probe'),
       battery: 100 - (h % 37),
-      calibration: h % 5 === 0 ? 'Due' : 'Calibrated',
+      calibration: su?.calibrationDue
+        ? su.calibrationDue < new Date().toISOString().slice(0, 10) ? 'Due' : 'Calibrated'
+        : h % 5 === 0 ? 'Due' : 'Calibrated',
       humRange: HR,
       hExc,
       hState: humNow == null ? 'off' : humNow > HR.max ? 'high' : humNow < HR.min ? 'low' : 'ok',
       dewNow: dewPoint(t1, humNow),
+      dew: DEW,
+      dewGapNow: (() => {
+        const d = dewPoint(t1, humNow);
+        return t1 != null && d != null ? r1(t1 - d) : null;
+      })(),
+      dewRisk,
       humStats: {
         min: hv.length ? Math.min(...hv) : null,
         max: hv.length ? Math.max(...hv) : null,
@@ -610,6 +777,7 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       t.exc.forEach((x) => add(x.type === 'high' ? 'High Temperature' : 'Low Temperature', x.s, x));
       t.reeferOff.forEach((x) => add('Cooling Off', x.s, x));
       t.hExc.forEach((x) => add(x.type === 'hhigh' ? 'High Humidity' : 'Low Humidity', x.s + 2, x));
+      t.dewRisk.forEach((x) => add('Condensation Risk', x.s + 1, x));
       t.events.filter((x) => x.kind === 'offline').forEach((x) => add('Temp Sensor Offline', x.s + 3, x));
     }
     out.sort((a, b) => b.i - a.i);
@@ -623,7 +791,7 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
     const t = get(id);
     const p = t.hasSensor ? t.profile : null;
     const hb = hsh(v?.plate ?? id); // demo: each vehicle gets its own default budget
-    const use = coolOwn(id, 'use');
+    const use = SETUPS.get(id)?.fuelLph ?? coolOwn(id, 'use');
     const useRate = use != null && use > 0 ? use : REEFER_USE_DEFAULT;
     const pos = (k: CoolField) => {
       const x = coolOwn(id, k);
@@ -656,8 +824,13 @@ export interface ChartOpts {
   from?: number;
   to?: number;
   band?: { min: number; max: number } | null;
+  /** Colour the line by the band (15 Dec 2026): above max in the Max line's red, below min in the Min
+   *  line's blue, the colour changing exactly where the line crosses the limit. Needs `band`. */
+  zones?: boolean;
   shade?: { s: number; e: number; color?: string }[];
   marks?: { i: number; color: string }[];
+  /** Dew point per reading (°C, 15 Dec 2026): a dotted line, orange where `data` is within DEW_GAP of it. */
+  dew?: (number | null)[];
   cursor?: number | null;
   /** '%' for humidity (axis in whole %), default °C. */
   unit?: '%' | '°C';
@@ -668,7 +841,17 @@ export interface ChartOpts {
   /** The band's line labels (default "Max" / "Min"), for the language shown. */
   maxLabel?: string;
   minLabel?: string;
+  /** One label per point instead of the hours of a day (15 Dec 2026: the Dashboard's fleet graphs, one
+   *  point per day); at most about 8 are written, evenly spread, the last always. Also draws a dot per point. */
+  xLabels?: string[];
+  /** Smallest value span of the axis (15 Dec 2026), so a nearly flat average is not blown up to fill the chart. */
+  minSpan?: number;
+  /** Smooth wave line instead of straight segments, and no point dots (15 Dec 2026, Azeem: the Dashboard's fleet graphs). */
+  smooth?: boolean;
 }
+/** Line colours above max / below min when `zones` is on (the Max / Min line colours). */
+export const ZONE_HIGH = '#E5191C';
+export const ZONE_LOW = '#025EFE';
 /** The design's line chart (EIT_TEMP_CHART) as an SVG string, with the allowed band. */
 export function tempChart(o: ChartOpts): string {
   const W = o.w || 760;
@@ -682,11 +865,16 @@ export function tempChart(o: ChartOpts): string {
   const n = Math.max(1, s1 - s0);
   const pct = o.unit === '%';
   const vals = ([] as (number | null)[])
-    .concat(o.data.slice(s0, s1 + 1), (o.data2 || []).slice(s0, s1 + 1))
+    .concat(o.data.slice(s0, s1 + 1), (o.data2 || []).slice(s0, s1 + 1), (o.dew || []).slice(s0, s1 + 1))
     .filter((x): x is number => x != null);
   if (o.band) vals.push(o.band.min, o.band.max);
   let lo = vals.length ? Math.min(...vals) : 0;
   let hi = vals.length ? Math.max(...vals) : 1;
+  if (o.minSpan && hi - lo < o.minSpan) {
+    const mid = (hi + lo) / 2;
+    lo = mid - o.minSpan / 2;
+    hi = mid + o.minSpan / 2;
+  }
   const pv = (hi - lo) * 0.14 || 1;
   lo -= pv;
   hi += pv;
@@ -703,9 +891,18 @@ export function tempChart(o: ChartOpts): string {
     const y = Y(v);
     g += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="#EEF0F2"/><text x="${ml - 6}" y="${y + 3.5}" font-size="10" fill="#8A97A5" text-anchor="end">${pct ? Math.round(v) + '%' : r1(v) + '°'}</text>`;
   }
-  const stepH = n > 200 ? 3 : n > 100 ? 2 : n > 40 ? 1 : 0.5;
-  for (let hr = Math.ceil((s0 * SLOT) / 60 / stepH) * stepH; hr * 12 <= s1; hr += stepH)
-    g += `<text x="${X(hr * 12)}" y="${Hh - 6}" font-size="10" fill="#8A97A5" text-anchor="middle">${hhmm(hr * 12)}</text>`;
+  if (o.xLabels) {
+    const every = Math.max(1, Math.ceil((s1 - s0 + 1) / 8));
+    for (let i = s0; i <= s1; i++) {
+      if ((s1 - i) % every !== 0) continue;
+      const anchor = i === s0 ? 'start' : i === s1 ? 'end' : 'middle';
+      g += `<text x="${X(i)}" y="${Hh - 6}" font-size="10" fill="#8A97A5" text-anchor="${anchor}">${o.xLabels[i] ?? ''}</text>`;
+    }
+  } else {
+    const stepH = n > 200 ? 3 : n > 100 ? 2 : n > 40 ? 1 : 0.5;
+    for (let hr = Math.ceil((s0 * SLOT) / 60 / stepH) * stepH; hr * 12 <= s1; hr += stepH)
+      g += `<text x="${X(hr * 12)}" y="${Hh - 6}" font-size="10" fill="#8A97A5" text-anchor="middle">${hhmm(hr * 12)}</text>`;
+  }
   if (o.band) {
     const y1 = Y(o.band.max);
     const y2 = Y(o.band.min);
@@ -720,6 +917,7 @@ export function tempChart(o: ChartOpts): string {
     g += `<rect x="${a}" y="${mt}" width="${Math.max(2, b - a)}" height="${Hh - mt - mb}" fill="${d.color || '#E3940E'}" opacity=".14"/>`;
   });
   const path = (arr: (number | null)[]) => {
+    if (o.smooth) return wave(arr);
     let d = '';
     let pen = false;
     for (let i = s0; i <= s1; i++) {
@@ -733,14 +931,94 @@ export function tempChart(o: ChartOpts): string {
     }
     return d;
   };
+  // Smooth line through the points (Catmull-Rom as cubic curves), kept inside the plot; gaps break it.
+  function wave(arr: (number | null)[]): string {
+    const top = mt;
+    const bot = Hh - mb;
+    const cl = (y: number) => Math.max(top, Math.min(bot, y));
+    let d = '';
+    let run: [number, number][] = [];
+    const flush = () => {
+      if (!run.length) return;
+      d += 'M' + run[0]![0].toFixed(1) + ' ' + run[0]![1].toFixed(1);
+      for (let k = 0; k < run.length - 1; k++) {
+        const p0 = run[k - 1] ?? run[k]!;
+        const p1 = run[k]!;
+        const p2 = run[k + 1]!;
+        const p3 = run[k + 2] ?? p2;
+        const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+        const c1y = cl(p1[1] + (p2[1] - p0[1]) / 6);
+        const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const c2y = cl(p2[1] - (p3[1] - p1[1]) / 6);
+        d += 'C' + [c1x, c1y, c2x, c2y, p2[0], p2[1]].map((n) => n.toFixed(1)).join(' ');
+      }
+      run = [];
+    };
+    for (let i = s0; i <= s1; i++) {
+      const v = arr[i];
+      if (v == null) flush();
+      else run.push([X(i), Y(v)]);
+    }
+    flush();
+    return d;
+  }
   const c = o.color || '#005965';
   const d1 = path(o.data);
+  // Zone colours: the same line drawn three times, each clipped to its zone (above max, inside, below min).
+  const zb = o.zones && o.band ? o.band : null;
+  const zid = 'tz' + Math.random().toString(36).slice(2, 8);
+  if (zb) {
+    const yMax = Y(zb.max);
+    const yMin = Y(zb.min);
+    g += `<defs><clipPath id="${zid}h"><rect x="0" y="0" width="${W}" height="${Math.max(0, yMax)}"/></clipPath>` +
+      `<clipPath id="${zid}o"><rect x="0" y="${yMax}" width="${W}" height="${Math.max(0, yMin - yMax)}"/></clipPath>` +
+      `<clipPath id="${zid}l"><rect x="0" y="${yMin}" width="${W}" height="${Math.max(0, Hh - yMin)}"/></clipPath></defs>`;
+  }
+  const zoned = (d: string, ok: string, w: number, dash = '') =>
+    zb
+      ? `<path d="${d}" fill="none" stroke="${ok}" stroke-width="${w}" stroke-linejoin="round"${dash} clip-path="url(#${zid}o)"/>` +
+        `<path d="${d}" fill="none" stroke="${ZONE_HIGH}" stroke-width="${w}" stroke-linejoin="round"${dash} clip-path="url(#${zid}h)"/>` +
+        `<path d="${d}" fill="none" stroke="${ZONE_LOW}" stroke-width="${w}" stroke-linejoin="round"${dash} clip-path="url(#${zid}l)"/>`
+      : `<path d="${d}" fill="none" stroke="${ok}" stroke-width="${w}" stroke-linejoin="round"${dash}/>`;
   if (d1)
-    g += `<path d="${d1}L${X(s1)} ${Hh - mb}L${X(s0)} ${Hh - mb}Z" fill="${c}" opacity=".06"/><path d="${d1}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
+    g += `<path d="${d1}L${X(s1)} ${Hh - mb}L${X(s0)} ${Hh - mb}Z" fill="${c}" opacity=".06"/>` + zoned(d1, c, 2);
   if (o.data2) {
     const d2 = path(o.data2);
-    if (d2) g += `<path d="${d2}" fill="none" stroke="#03AD86" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    if (d2) g += zoned(d2, '#03AD86', 1.5, ' stroke-dasharray="4 3"');
   }
+  if (o.dew) {
+    // Dew point: dotted light-blue line; the stretches where the cargo is within DEW_GAP of it in orange.
+    const dw = o.dew;
+    const dewPath = (keep: (i: number) => boolean) => {
+      let d = '';
+      let pen = false;
+      for (let i = s0; i <= s1; i++) {
+        const v = dw[i];
+        if (v == null || !keep(i)) {
+          pen = false;
+          continue;
+        }
+        d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1);
+        pen = true;
+      }
+      return d;
+    };
+    const near = (i: number) => {
+      const t = o.data[i];
+      const v = dw[i];
+      return t != null && v != null && t - v < DEW_GAP;
+    };
+    const all = dewPath(() => true);
+    // a risk stretch also takes its neighbours so a single reading still shows as a short line
+    const risk = dewPath((i) => near(i) || near(i - 1) || near(i + 1));
+    if (all) g += `<path d="${all}" fill="none" stroke="${DEW_COLOR}" stroke-width="1.6" stroke-dasharray="2 3" stroke-linecap="round"/>`;
+    if (risk) g += `<path d="${risk}" fill="none" stroke="${DEW_RISK_COLOR}" stroke-width="2.4" stroke-dasharray="2 3" stroke-linecap="round"/>`;
+  }
+  if (o.xLabels && !o.smooth)
+    for (let i = s0; i <= s1; i++) {
+      const v = o.data[i];
+      if (v != null) g += `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="#fff" stroke="${c}" stroke-width="1.8"/>`;
+    }
   (o.marks || []).forEach((m) => {
     if (m.i < s0 || m.i > s1) return;
     g += `<line x1="${X(m.i)}" x2="${X(m.i)}" y1="${mt}" y2="${Hh - mb}" stroke="${m.color}" stroke-dasharray="3 3"/><circle cx="${X(m.i)}" cy="${mt + 4}" r="4" fill="${m.color}"/>`;

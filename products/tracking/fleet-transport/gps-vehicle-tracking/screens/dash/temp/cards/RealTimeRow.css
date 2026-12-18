@@ -25,3 +25,16 @@
 [data-dtt] .dtt-lvt tr.on td{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB)}
 [data-dtt] .dtt-lvt tr.on td:first-child{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 1px 0 0 var(--stx-ln-92dbcb, #92DBCB)}
 [data-dtt] .dtt-lvt tr.on td:last-child{box-shadow:inset 0 1px 0 var(--stx-ln-92dbcb, #92DBCB),inset 0 -1px 0 var(--stx-ln-92dbcb, #92DBCB),inset -1px 0 0 var(--stx-ln-92dbcb, #92DBCB)}
+/* Temperature Excursions (14 Dec 2026, the developer's request): donut and tiles at the top, the
+   Caution required box (more than 5 °C outside the range) in the space under them. */
+[data-dtt] .dtt-rt .pz{flex:0 0 auto;padding-top:4px}
+/* Same look as the tiles above (.lzt), with an amber outline. */
+[data-dtt] .dtt-rt .lzt.dtt-caution{margin-top:auto;box-shadow:inset 0 0 0 1px #9B1C1C}
+
+/* 16 Dec 2026 (the developer's request): Temperature Alerts' line is a short sentence
+   ("Vehicle KSA 4077 at −2.8°C (Allowed: 0.0°C). Check cooling/ambient drift."): up to two lines. */
+.dtt-rt [data-tal] .fali>.fm span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:15px}
+/* 18 Dec 2026 (the developer's request): the live map card's status count footer is centred (Temperature tab only). */
+.dtt [data-dft] .lvlg{justify-content:center}
+/* 18 Dec 2026 (the developer's request): the hours and % sit in the vertical middle of each row (the icon's 2-row span from the Fuel tab added an empty 2px row under them). */
+[data-dtt] .dtt-rt .lzt > .lzi{grid-row:auto}

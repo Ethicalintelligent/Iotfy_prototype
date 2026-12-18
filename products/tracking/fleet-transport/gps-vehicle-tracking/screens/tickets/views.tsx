@@ -3,27 +3,15 @@
 // 14 Dec 2026 (Heeba): no SLA figures, SLA hours or escalation; Settings keeps only auto-close.
 import { useState, type FormEvent } from 'react';
 import { TkIcon } from './icons';
-import { RIcon } from './ref-ui';
 import { PRIORITY, STATUS, fmtCsv, sentence, shortId } from './format';
 import type { TicketAction, TicketData } from './useTicketData';
+import { REGIONS, RegionEditor, blankContact, contactProblem } from './RegionContacts';
 import { useT } from '@iotify/ui';
 import { NS, tt } from './locales';
+import { exportExcel } from '../manage/grid/export';
 
-/** Back to the ticket list, inside the section's own header (IT-0086 refinement). */
-function BackBtn({ onBack }: { onBack: () => void }) {
-  const t = useT(NS);
-  return (
-    <button
-      type="button"
-      className="tr-ibtn tr-back"
-      aria-label={t('reports.back')}
-      title={t('reports.back')}
-      onClick={onBack}
-    >
-      <RIcon name="back" size={14} />
-    </button>
-  );
-}
+// 17 Dec 2026, Heeba: no Back button in Reports and Settings: the ticket bar's icon tabs (Tickets
+// table, Reports, Settings) switch the views; Esc still goes back to the table.
 
 function Bars({
   title,
@@ -49,7 +37,9 @@ function Bars({
         <ul className="tk-bars">
           {rows.map(([label, n]) => (
             <li key={label} className={`tone-${toneOf(label)}`}>
-              <span>{names ? (label === 'Unassigned' ? sentence(label) : label) : sentence(label)}</span>
+              <span>
+                {names ? (label === 'Unassigned' ? sentence(label) : label) : sentence(label)}
+              </span>
               <span className="tk-track">
                 <i style={{ width: `${Math.round((n / max) * 100)}%` }} />
               </span>
@@ -62,9 +52,9 @@ function Bars({
   );
 }
 
-function exportCsv(data: TicketData) {
+function ticketCols() {
   // Headers in the language shown; the values stay as stored.
-  const cols = [
+  return [
     'id',
     'subject',
     'plate',
@@ -80,48 +70,48 @@ function exportCsv(data: TicketData) {
     'resolved',
     'resolution',
   ].map((k) => tt(`csv.${k}`));
-  const q = (v: unknown) => {
-    const s = v == null ? '' : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const lines = [cols.join(',')].concat(
-    data.tickets.map((t) =>
-      [
-        shortId(t.id),
-        t.subject,
-        t.plate,
-        t.category,
-        t.priority,
-        t.status,
-        t.source,
-        t.alert_type,
-        t.assignee,
-        t.reporter,
-        fmtCsv(t.created_at),
-        t.reopen_count || 0,
-        t.resolved_at ? fmtCsv(t.resolved_at) : '',
-        t.resolution,
-      ]
-        .map(q)
-        .join(','),
-    ),
+}
+
+/** 16 Dec 2026: the ticket columns and rows as an Excel (.xlsx) file (17 Dec: the only export). */
+function exportXlsx(data: TicketData) {
+  const cols = ticketCols();
+  exportExcel(
+    tt('reports.title'),
+    cols.map((label, i) => ({ label, value: (r: string[]) => r[i] ?? '' })),
+    ticketRows(data),
+    `tickets-${new Date().toISOString().slice(0, 10)}`,
   );
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' }));
-  a.download = `tickets-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+}
+
+function ticketRows(data: TicketData): string[][] {
+  return data.tickets.map((t) =>
+    [
+      shortId(t.id),
+      t.subject,
+      t.plate,
+      t.category,
+      t.priority,
+      t.status,
+      t.source,
+      t.alert_type,
+      t.assignee,
+      t.reporter,
+      fmtCsv(t.created_at),
+      t.reopen_count || 0,
+      t.resolved_at ? fmtCsv(t.resolved_at) : '',
+      t.resolution,
+    ].map((v) => (v == null ? '' : String(v))),
+  );
 }
 
 export function ReportsView({
   data,
   toast,
-  onBack,
 }: {
   data: TicketData;
   toast: (text: string) => void;
-  onBack: () => void;
+  /** No longer used (no Back button); kept so the callers need no change. */
+  onBack?: () => void;
 }) {
   const t = useT(NS);
   const r = data.report;
@@ -142,7 +132,6 @@ export function ReportsView({
     <div id="view-reports">
       <section className="td-card" style={{ marginBottom: 10 }}>
         <header className="td-card__head">
-          <BackBtn onBack={onBack} />
           <span className="td-badge td-badge--solid tone-brand">
             <TkIcon name="chart" />
           </span>
@@ -151,17 +140,18 @@ export function ReportsView({
             <p className="td-card__sub">{t('reports.sub')}</p>
           </div>
           <div className="td-card__right">
+            {/* 17 Dec 2026, Heeba: the export is Excel only (the CSV button was removed). */}
             <button
               type="button"
               className="td-btn td-btn--ghost"
-              id="btn-export"
+              id="btn-export-xlsx"
               onClick={() => {
-                exportCsv(data);
+                exportXlsx(data);
                 toast(t('toast.exported', { n: data.tickets.length }));
               }}
             >
               <TkIcon name="download" size={15} />
-              {t('reports.export')}
+              {t('reports.exportXlsx')}
             </button>
           </div>
         </header>
@@ -181,8 +171,16 @@ export function ReportsView({
         </div>
       </section>
       <div className="tk-report">
-        <Bars title={t('reports.byStatus')} rows={r.byStatus} toneOf={(s) => STATUS[s]?.tone ?? 'gray'} />
-        <Bars title={t('reports.byPriority')} rows={r.byPriority} toneOf={(p) => PRIORITY[p] ?? 'gray'} />
+        <Bars
+          title={t('reports.byStatus')}
+          rows={r.byStatus}
+          toneOf={(s) => STATUS[s]?.tone ?? 'gray'}
+        />
+        <Bars
+          title={t('reports.byPriority')}
+          rows={r.byPriority}
+          toneOf={(p) => PRIORITY[p] ?? 'gray'}
+        />
         <Bars title={t('reports.byCategory')} rows={r.byCategory} toneOf={() => 'brand'} />
       </div>
     </div>
@@ -199,33 +197,55 @@ export function SettingsView({
   setEditing,
   apply,
   toast,
-  onBack,
 }: {
   data: TicketData;
   editing: boolean;
   setEditing: (on: boolean) => void;
   apply: (a: TicketAction) => Promise<{ id?: string }>;
   toast: (text: string) => void;
-  onBack: () => void;
+  /** No longer used (no Back button); kept so the callers need no change. */
+  onBack?: () => void;
 }) {
   const t = useT(NS);
   const s = data.settings;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ro = !editing;
+  // India / Saudi Arabia contacts (16 Dec 2026, the brief): a saved row, else a blank one
+  const savedContacts = () =>
+    REGIONS.map((r) => data.contacts.find((c) => c.region === r.region) ?? blankContact(r.region));
+  const [contacts, setContacts] = useState(savedContacts);
+  // Edit / Cancel / a save show the saved values again
+  const contactKey = editing ? 'edit' : JSON.stringify(data.contacts);
+  const [shownKey, setShownKey] = useState(contactKey);
+  if (shownKey !== contactKey) {
+    setShownKey(contactKey);
+    setContacts(savedContacts());
+  }
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const days = Number(f.get('auto_close_days'));
     if (!Number.isInteger(days) || days < 0 || days > 90) return setError(t('settings.daysRange'));
-    const phone = String(f.get('support_phone') ?? '').trim();
-    const hours = String(f.get('support_hours') ?? '').trim();
-    if (phone && !/^\+?[0-9 ()-]{4,30}$/.test(phone)) return setError(t('settings.phoneInvalid'));
-    if (hours.length > 100) return setError(t('settings.hoursLong'));
-    const next = { auto_close_days: days, support_phone: phone || null, support_hours: hours || null };
+    const cleaned = contacts.map((c) => ({
+      ...c,
+      phone: c.phone?.trim() || null,
+      email: c.email?.trim() || null,
+      exceptions: (c.exceptions ?? []).map((e) => ({ ...e, note: e.note?.trim() || undefined })),
+    }));
+    for (const c of cleaned) {
+      const p = contactProblem(c, t);
+      if (p) return setError(p);
+    }
+    const reply = String(f.get('support_email_response') ?? '').trim();
+    if (reply.length > 100) return setError(t('settings.replyLong'));
+    const next = {
+      auto_close_days: days,
+      support_email_response: reply || null,
+    };
     setBusy(true);
-    apply({ kind: 'settings', settings: next }).then(
+    apply({ kind: 'settings', settings: next, contacts: cleaned }).then(
       () => {
         setBusy(false);
         setError(null);
@@ -250,7 +270,6 @@ export function SettingsView({
         key={editing ? 'edit' : `view-${JSON.stringify(s)}`}
       >
         <header className="tr-set__head">
-          <BackBtn onBack={onBack} />
           <span className="tr-set__icon">
             <TkIcon name="sliders" size={16} />
           </span>
@@ -278,12 +297,7 @@ export function SettingsView({
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="tr-btn"
-                id="s-edit"
-                onClick={() => setEditing(true)}
-              >
+              <button type="button" className="tr-btn" id="s-edit" onClick={() => setEditing(true)}>
                 <TkIcon name="edit" size={14} />
                 {t('common.edit')}
               </button>
@@ -320,42 +334,40 @@ export function SettingsView({
               </label>
               <p className="tr-snote">{t('settings.autoNote')}</p>
             </section>
-            {/* 15 Dec 2026, Heeba: the Call Support number and hours (Support Centre › Call drawer). */}
+            {/* 16 Dec 2026, Heeba: the Email Support response time (Support Centre › Email Support).
+                17 Dec 2026, Heeba: placed next to the first card (Auto-close), before the regions. */}
             <section className="tr-scard">
               <div className="tr-scard__head">
-                <TkIcon name="phone" size={16} />
-                {t('settings.call')}
+                <TkIcon name="mail" size={16} />
+                {t('settings.email')}
               </div>
               <label className="tr-sfield">
-                <span className="tr-slbl">{t('settings.phone')}</span>
-                <span className="tr-sin-wrap">
-                  <input
-                    className="tr-sin tr-sin--text"
-                    type="tel"
-                    name="support_phone"
-                    maxLength={30}
-                    placeholder={t('settings.phonePh')}
-                    defaultValue={s.support_phone ?? ''}
-                    disabled={ro}
-                  />
-                </span>
-              </label>
-              <label className="tr-sfield">
-                <span className="tr-slbl">{t('settings.hours')}</span>
+                <span className="tr-slbl">{t('settings.reply')}</span>
                 <span className="tr-sin-wrap">
                   <input
                     className="tr-sin tr-sin--text"
                     type="text"
-                    name="support_hours"
+                    name="support_email_response"
                     maxLength={100}
-                    placeholder={t('settings.hoursPh')}
-                    defaultValue={s.support_hours ?? ''}
+                    placeholder={t('settings.replyPh')}
+                    defaultValue={s.support_email_response ?? ''}
                     disabled={ro}
                   />
                 </span>
               </label>
-              <p className="tr-snote">{t('settings.callNote')}</p>
+              <p className="tr-snote">{t('settings.emailNote')}</p>
             </section>
+            {/* 16 Dec 2026 (the brief): Call Support and Email Support per region (India, Saudi Arabia):
+                phone, email, time zone, weekly schedule and exceptions (gps.support_contacts). The older
+                single phone / hours of 15 Dec are no longer shown. */}
+            {contacts.map((c, i) => (
+              <RegionEditor
+                key={c.region}
+                value={c}
+                disabled={ro}
+                onChange={(n) => setContacts((list) => list.map((x, j) => (j === i ? n : x)))}
+              />
+            ))}
           </div>
         </div>
       </form>

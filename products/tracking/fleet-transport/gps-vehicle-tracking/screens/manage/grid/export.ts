@@ -108,15 +108,17 @@ export interface XlsxLogo {
 }
 const EMU = 9525; // English Metric Units per pixel
 
+/** `tab`: the sheet tab's name (default: the title). */
 export function buildXlsx(
   title: string,
   header: string[],
   rows: string[][],
   logo: XlsxLogo | null = null,
+  tab = title,
 ): Uint8Array {
   // 2 branding rows above the data: row 1 = EIT Smart Track, row 2 = title + date.
   const BRAND_ROW = 1; // 1-based row of "EIT Smart Track"
-  const META_ROW = 2;  // 1-based row of title + date
+  const META_ROW = 2; // 1-based row of title + date
   const DATA_START = 3; // 1-based row of data header
   const all = [header, ...rows];
   const n = header.length;
@@ -136,12 +138,10 @@ export function buildXlsx(
   const meta = `${t('grid.generated', { date: localStamp() })} · ${rows.length === 1 ? t('grid.record', { n: 1 }) : t('grid.records', { n: rows.length.toLocaleString() })}`;
   const metaRow = `<row r="${META_ROW}">${cell(title, `A${META_ROW}`, 3)}${cell(meta, `${colName(Math.max(n - 1, 1))}${META_ROW}`, 3)}</row>`;
   const data = all
-    .map(
-      (r, ri) => {
-        const rowNum = ri + DATA_START;
-        return `<row r="${rowNum}">${r.map((v, ci) => cell(v, `${colName(ci)}${rowNum}`, ri === 0 ? 1 : 0)).join('')}</row>`;
-      },
-    )
+    .map((r, ri) => {
+      const rowNum = ri + DATA_START;
+      return `<row r="${rowNum}">${r.map((v, ci) => cell(v, `${colName(ci)}${rowNum}`, ri === 0 ? 1 : 0)).join('')}</row>`;
+    })
     .join('');
   const headerRef = `A${DATA_START}:${colName(Math.max(n - 1, 0))}${all.length + DATA_START - 1}`;
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -152,7 +152,7 @@ export function buildXlsx(
 ${n ? `<autoFilter ref="${headerRef}"/>` : ''}
 ${logo ? '<drawing r:id="rId1"/>' : ''}
 </worksheet>`;
-  const name = xml(sheetName(title));
+  const name = xml(sheetName(tab));
   const files: [string, string | Uint8Array][] = [
     [
       '[Content_Types].xml',
@@ -301,16 +301,23 @@ async function logoPng(): Promise<XlsxLogo | null> {
   }
 }
 
-export function exportExcel<R>(title: string, cols: Col<R>[], rows: R[]) {
+/** `file`: the download's name without the extension (default: the title + today's date). */
+export function exportExcel<R>(
+  title: string,
+  cols: Col<R>[],
+  rows: R[],
+  file?: string,
+  sheet?: string,
+) {
   const header = cols.map((c) => c.label);
   const data = rows.map((r) => cols.map((c) => c.value(r)));
   void logoPng().then((logo) => {
-    const bytes = buildXlsx(title, header, data, logo);
+    const bytes = buildXlsx(title, header, data, logo, sheet);
     download(
     new Blob([bytes as BlobPart], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     }),
-    `${slug(title)}-${today()}.xlsx`,
+    `${file ?? `${slug(title)}-${today()}`}.xlsx`,
     );
   });
 }

@@ -351,6 +351,25 @@ export interface CameraViewDetailsRow {
   updated_at?: string;
 }
 
+export interface CargoProfilesRow {
+  id: string;
+  company_id: number;
+  code: string;
+  name: string;
+  cargo?: string | null;
+  min_temp_c: number;
+  max_temp_c: number;
+  setpoint_c?: number | null;
+  alarm_delay_min?: number;
+  humidity_min_pct?: number | null;
+  humidity_max_pct?: number | null;
+  color?: string | null;
+  active?: boolean;
+  notes?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface CertificatesRow {
   id: string;
   asset_id?: number | null;
@@ -1857,6 +1876,24 @@ export interface SupportChatMessagesRow {
   session_id?: string | null;
 }
 
+/** Support Centre regional contacts (core 051): phone, email, time zone and schedule per region. */
+export interface SupportContactsRow {
+  company_id: number;
+  region: 'IN' | 'SA';
+  label: string;
+  phone?: string | null;
+  email?: string | null;
+  time_zone?: string;
+  /** Day key (mon…sun) → {open, close} (HH:MM) or {closed: true}. */
+  week?: Record<string, { open?: string; close?: string; closed?: boolean }>;
+  /** Dated changes: closed days or other hours. */
+  exceptions?: { date: string; open?: string; close?: string; closed?: boolean; note?: string }[];
+  /** Invented values, shown with a Demo tag. */
+  demo?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface SupportEmailsRow {
   id: string;
   company_id: number;
@@ -1923,6 +1960,17 @@ export interface TelecomSiteDetailsRow {
   updated_at?: string;
 }
 
+export interface TempRulesRow {
+  company_id: number;
+  caution_margin_c?: number;
+  dew_gap_c?: number;
+  dew_min_minutes?: number;
+  in_range_target_pct?: number;
+  offline_after_min?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface TicketAttachmentsRow {
   id: string;
   ticket_id: string;
@@ -1931,6 +1979,8 @@ export interface TicketAttachmentsRow {
   size_bytes: number;
   data_url: string;
   uploaded_by: string;
+  /** The history entry the file was added with (core 052). */
+  event_id?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -1941,6 +1991,8 @@ export interface TicketEventsRow {
   kind: 'Created' | 'Comment' | 'Status' | 'Assigned' | 'Edited' | 'Resolved' | 'Reopened' | 'Escalated' | 'Closed' | 'Attachment' | 'Visit';
   author: string;
   body: string;
+  /** The comment written with an action (core 052). */
+  comment?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -1971,6 +2023,7 @@ export interface TicketSettingsRow {
   auto_close_days?: number;
   support_phone?: string | null;
   support_hours?: string | null;
+  support_email_response?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -1980,7 +2033,9 @@ export interface TicketsRow {
   company_id: number;
   asset_id?: number | null;
   subject: string;
-  category: 'Device Offline' | 'GPS Not Updating' | 'SIM / Connectivity' | 'Hardware Fault' | 'Installation' | 'Sensor Calibration' | 'Application Issue' | 'Billing' | 'Other';
+  category: 'Device Offline' | 'GPS Not Updating' | 'SIM / Connectivity' | 'Hardware Fault' | 'Installation' | 'Sensor Calibration' | 'Application Issue' | 'Billing' | 'Other' | 'Fuel Sensor Offline' | 'Fuel Level Inaccurate' | 'Fuel Theft / Drain Alert' | 'Refuel Not Detected' | 'Fuel Reports' | 'Temperature Sensor Offline' | 'Temperature Reading Inaccurate' | 'Temperature Alert' | 'Temperature Reports';
+  /** The company product the ticket is about (core.nodes id; empty = N004), core 050. */
+  feature?: string | null;
   priority?: 'Critical' | 'High' | 'Medium' | 'Low';
   status?: 'Open' | 'In Progress' | 'Awaiting Response' | 'On Hold' | 'Visit Scheduled' | 'Resolved' | 'Closed';
   assignee?: string | null;
@@ -2004,6 +2059,8 @@ export interface TicketsRow {
   visit_at?: string | null;
   visit_technician?: string | null;
   visit_note?: string | null;
+  /** Invented demo ticket, shown with a Demo tag (core 048). */
+  demo?: boolean;
 }
 
 export interface TrackedAssetRow {
@@ -2337,6 +2394,31 @@ export interface VehicleStatusSegmentsRow {
   is_demo?: boolean;
 }
 
+export interface VehicleTempSettingsRow {
+  asset_id: number;
+  company_id: number;
+  cargo_profile_id?: string | null;
+  probes?: number;
+  probe_names?: string[] | null;
+  main_probe?: number;
+  temp_min_c?: number | null;
+  temp_max_c?: number | null;
+  humidity_min_pct?: number | null;
+  humidity_max_pct?: number | null;
+  sensor_model?: string | null;
+  sensor_id?: string | null;
+  calibrated_on?: string | null;
+  calibration_due?: string | null;
+  reefer_model?: string | null;
+  reefer_source?: 'Digital input' | 'CAN bus' | 'Assume on';
+  reefer_input?: string | null;
+  reefer_fuel_lph?: number;
+  door_input?: string | null;
+  reading_interval_min?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface ZonesRow {
   id: string;
   site_id?: number | null;
@@ -2372,6 +2454,7 @@ export interface CoreTables {
   branch: BranchRow;
   bundle_rules: BundleRulesRow;
   camera_view_details: CameraViewDetailsRow;
+  cargo_profiles: CargoProfilesRow;
   certificates: CertificatesRow;
   company: CompanyRow;
   company_daily_kpis: CompanyDailyKpisRow;
@@ -2468,10 +2551,12 @@ export interface CoreTables {
   student_boardings: StudentBoardingsRow;
   subscriptions: SubscriptionsRow;
   support_chat_messages: SupportChatMessagesRow;
+  support_contacts: SupportContactsRow;
   support_emails: SupportEmailsRow;
   support_sessions: SupportSessionsRow;
   tank_details: TankDetailsRow;
   telecom_site_details: TelecomSiteDetailsRow;
+  temp_rules: TempRulesRow;
   ticket_attachments: TicketAttachmentsRow;
   ticket_events: TicketEventsRow;
   ticket_notification_reads: TicketNotificationReadsRow;
@@ -2492,6 +2577,7 @@ export interface CoreTables {
   vehicle_lookups: VehicleLookupsRow;
   vehicle_position: VehiclePositionRow;
   vehicle_status_segments: VehicleStatusSegmentsRow;
+  vehicle_temp_settings: VehicleTempSettingsRow;
   zones: ZonesRow;
 }
 
@@ -2522,6 +2608,7 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   branch: { columns: ['id', 'company_id', 'parent_id', 'code', 'name', 'location', 'created_at', 'status', 'updated_at', 'legacy_id'], pk: ['id'], auto: true },
   bundle_rules: { columns: ['id', 'from_product', 'type', 'to_product', 'created_at', 'updated_at'], pk: ['id'] },
   camera_view_details: { columns: ['asset_id', 'camera_unit_id', 'zone_id', 'view_name', 'direction', 'detection_types', 'created_at', 'updated_at'], pk: ['asset_id'], schema: 'gps' },
+  cargo_profiles: { columns: ['id', 'company_id', 'code', 'name', 'cargo', 'min_temp_c', 'max_temp_c', 'setpoint_c', 'alarm_delay_min', 'humidity_min_pct', 'humidity_max_pct', 'color', 'active', 'notes', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   certificates: { columns: ['id', 'asset_id', 'device_unit_id', 'certification', 'certificate_no', 'issued_by', 'issued_on', 'valid_until', 'status', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   company: { columns: ['id', 'public_id', 'created_at', 'name', 'legal_name', 'status', 'timezone', 'country_code', 'retention_days', 'legacy_id', 'updated_at', 'dealer_id', 'support_access_until', 'contact', 'legacy'], pk: ['id'], auto: true },
   company_daily_kpis: { columns: ['company_id', 'product_id', 'asset_group', 'day', 'asset_count', 'active_count', 'offline_count', 'distance_km', 'running_s', 'idle_s', 'fuel_used_l', 'alerts_info', 'alerts_warning', 'alerts_critical', 'present_count', 'late_count', 'absent_count', 'measures', 'is_final', 'computed_at', 'is_demo'], pk: ['company_id', 'product_id', 'asset_group', 'day'], schema: 'telemetry' },
@@ -2618,16 +2705,18 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   student_boardings: { columns: ['id', 'company_id', 'student_asset_id', 'vehicle_asset_id', 'action', 'ts', 'stop_name', 'lat', 'lng', 'rfid_tag', 'guardian_notified', 'created_at', 'updated_at'], pk: ['id'], schema: 'telemetry' },
   subscriptions: { columns: ['id', 'seller_id', 'buyer_id', 'product_id', 'plan_id', 'asset_id', 'qty', 'tier', 'start', 'min_term_months', 'status', 'edition_choice', 'item_count', 'package_id', 'created_at', 'updated_at'], pk: ['id'] },
   support_chat_messages: { columns: ['id', 'company_id', 'user_id', 'author_id', 'author_name', 'from_support', 'body', 'read_at', 'session_id', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
+  support_contacts: { columns: ['company_id', 'region', 'label', 'phone', 'email', 'time_zone', 'week', 'exceptions', 'demo', 'created_at', 'updated_at'], pk: ['company_id', 'region'], schema: 'gps' },
   support_emails: { columns: ['id', 'company_id', 'user_id', 'author_name', 'from_email', 'subject', 'body', 'attachments', 'status', 'direction', 'cc', 'demo', 'read_at', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   support_sessions: { columns: ['id', 'actor_user_id', 'target_level', 'target_account_id', 'product_id', 'reason', 'started_at', 'ended_at', 'created_at', 'updated_at', 'link_opened_at', 'mode'], pk: ['id'] },
   tank_details: { columns: ['asset_id', 'shape', 'product', 'capacity_l', 'height_mm', 'diameter_mm', 'length_mm', 'width_mm', 'sensor_offset_mm', 'strapping_table', 'low_level_pct', 'high_level_pct', 'created_at', 'updated_at'], pk: ['asset_id'], schema: 'gps' },
   telecom_site_details: { columns: ['asset_id', 'site_code', 'tower_type', 'operator_name', 'tenant_count', 'grid_connected', 'has_generator', 'battery_bank_ah', 'rectifier_model', 'lat', 'lng', 'created_at', 'updated_at'], pk: ['asset_id'], schema: 'gps' },
-  ticket_attachments: { columns: ['id', 'ticket_id', 'file_name', 'mime_type', 'size_bytes', 'data_url', 'uploaded_by', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
-  ticket_events: { columns: ['id', 'ticket_id', 'kind', 'author', 'body', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
+  temp_rules: { columns: ['company_id', 'caution_margin_c', 'dew_gap_c', 'dew_min_minutes', 'in_range_target_pct', 'offline_after_min', 'created_at', 'updated_at'], pk: ['company_id'], schema: 'gps' },
+  ticket_attachments: { columns: ['id', 'ticket_id', 'file_name', 'mime_type', 'size_bytes', 'data_url', 'uploaded_by', 'event_id', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
+  ticket_events: { columns: ['id', 'ticket_id', 'kind', 'author', 'body', 'comment', 'created_at', 'updated_at'], pk: ['id'], schema: 'gps' },
   ticket_notification_reads: { columns: ['user_id', 'seen_at', 'created_at', 'updated_at'], pk: ['user_id'], schema: 'gps' },
   ticket_reads: { columns: ['user_id', 'ticket_id', 'seen_at', 'created_at', 'updated_at'], pk: ['user_id', 'ticket_id'], schema: 'gps' },
-  ticket_settings: { columns: ['company_id', 'sla_critical_h', 'sla_high_h', 'sla_medium_h', 'sla_low_h', 'escalation_enabled', 'escalate_to', 'auto_close_days', 'support_phone', 'support_hours', 'created_at', 'updated_at'], pk: ['company_id'], schema: 'gps' },
-  tickets: { columns: ['id', 'company_id', 'asset_id', 'subject', 'category', 'priority', 'status', 'assignee', 'reporter', 'description', 'created_at', 'updated_at', 'reporter_id', 'source', 'alert_type', 'alert_at', 'alert_location', 'resolution', 'resolved_at', 'closed_at', 'reopen_count', 'escalation_level', 'escalated_at', 'sla_started_at', 'sla_paused_at', 'visit_at', 'visit_technician', 'visit_note'], pk: ['id'], schema: 'gps' },
+  ticket_settings: { columns: ['company_id', 'sla_critical_h', 'sla_high_h', 'sla_medium_h', 'sla_low_h', 'escalation_enabled', 'escalate_to', 'auto_close_days', 'support_phone', 'support_hours', 'support_email_response', 'created_at', 'updated_at'], pk: ['company_id'], schema: 'gps' },
+  tickets: { columns: ['id', 'company_id', 'asset_id', 'subject', 'category', 'priority', 'status', 'assignee', 'reporter', 'description', 'created_at', 'updated_at', 'reporter_id', 'source', 'alert_type', 'alert_at', 'alert_location', 'resolution', 'resolved_at', 'closed_at', 'reopen_count', 'escalation_level', 'escalated_at', 'sla_started_at', 'sla_paused_at', 'visit_at', 'visit_technician', 'visit_note', 'demo', 'feature'], pk: ['id'], schema: 'gps' },
   tracked_asset: { columns: ['id', 'public_id', 'created_at', 'company_id', 'asset_type', 'code', 'name', 'branch_id', 'group_id', 'icon_url', 'image_url', 'reference_key', 'tags', 'remark', 'asset_info', 'watch_mode', 'rest_days', 'status', 'created_by', 'updated_by', 'updated_at', 'asset_type_id', 'site_id', 'carried_by', 'legacy_id'], pk: ['id'], auto: true },
   user_activity: { columns: ['id', 'company_id', 'module', 'section', 'action', 'record_table', 'record_id', 'record_name', 'field', 'old_value', 'new_value', 'user_id', 'user_name', 'ip_address', 'device', 'created_at', 'updated_at'], pk: ['id'] },
   user_profiles: { columns: ['user_id', 'first_name', 'last_name', 'user_name', 'mobile', 'postal_code', 'address_line1', 'address_line2', 'city', 'state', 'country', 'active', 'suspended', 'created_at', 'updated_at', 'photo'], pk: ['user_id'], schema: 'gps' },
@@ -2642,16 +2731,24 @@ export const TABLES: { [T in TableName]: { columns: readonly (keyof CoreTables[T
   vehicle_lookups: { columns: ['id', 'kind', 'value', 'parent', 'created_at', 'updated_at'], pk: ['id'] },
   vehicle_position: { columns: ['company_id', 'device_id', 'asset_id', 'ts', 'received_at', 'lat', 'lng', 'altitude_m', 'speed_kmh', 'heading_deg', 'satellites', 'hdop', 'gps_valid', 'gsm_signal', 'priority', 'event_code', 'ignition', 'motion_state', 'odometer_m', 'engine_s', 'battery_mv', 'ext_power_mv', 'fuel_level', 'temp1', 'temp2', 'temp3', 'temp4', 'ai1', 'ai2', 'ai3', 'ai4', 'di_mask', 'do_mask', 'bytes_rx', 'location_name', 'io', 'processed_io', 'tags', 'flags'], pk: [], schema: 'telemetry' },
   vehicle_status_segments: { columns: ['company_id', 'asset_id', 'asset_type_id', 'product_id', 'status', 'started_at', 'ended_at', 'received_at', 'duration_s', 'distance_km', 'start_lat', 'start_lng', 'end_lat', 'end_lng', 'is_demo'], pk: ['company_id', 'asset_id', 'started_at'], schema: 'telemetry' },
+  vehicle_temp_settings: { columns: ['asset_id', 'company_id', 'cargo_profile_id', 'probes', 'probe_names', 'main_probe', 'temp_min_c', 'temp_max_c', 'humidity_min_pct', 'humidity_max_pct', 'sensor_model', 'sensor_id', 'calibrated_on', 'calibration_due', 'reefer_model', 'reefer_source', 'reefer_input', 'reefer_fuel_lph', 'door_input', 'reading_interval_min', 'created_at', 'updated_at'], pk: ['asset_id'], schema: 'gps' },
   zones: { columns: ['id', 'site_id', 'parent_zone_id', 'name', 'level', 'restricted', 'created_at', 'updated_at'], pk: ['id'] },
 };
 
 export const TABLE_NAMES = Object.keys(TABLES) as TableName[];
 
 /** Column names that are numbers wherever they appear (for connections without types). */
-export const NUMBER_COLUMNS: readonly string[] = ['absent_count', 'account_manager_id', 'accuracy_m', 'acknowledged_by', 'active_count', 'actor_user_id', 'actual_cost', 'ai1', 'ai2', 'ai3', 'ai4', 'alert_count', 'alert_rule_id', 'alerts_critical', 'alerts_info', 'alerts_warning', 'altitude_m', 'amount', 'antenna', 'app_user_id', 'area_m2', 'asset_count', 'asset_id', 'auto_close_days', 'availability_pct', 'avg_speed_kmh', 'avg_value', 'away_from_home_s', 'base_price', 'battery_bank_ah', 'battery_mv', 'battery_pct', 'branch_id', 'break_s', 'bytes_rx', 'camera_unit_id', 'capacity_l', 'carried_by', 'cash_capacity', 'cassette_count', 'center_lat', 'center_lng', 'channel_no', 'claim_amount', 'closed_by', 'company_id', 'confidence', 'cost', 'cost_per_l', 'count', 'created_by', 'custodian_id', 'days_before', 'device_id', 'device_limit', 'device_model_id', 'device_unit_id', 'di_mask', 'diameter_mm', 'dispenser_asset_id', 'distance_km', 'do_mask', 'downtime_days', 'driver_asset_id', 'driver_score', 'duration_months', 'duration_s', 'early_leave_min', 'end_lat', 'end_lng', 'energy_kwh', 'engine_on_s', 'engine_s', 'entered_by', 'escalate_after_min', 'escalation_level', 'estimated_cost', 'event_code', 'expected_life_km', 'ext_power_mv', 'external_power_v', 'fault_s', 'flags', 'fleet_manager_id', 'fuel_filled_l', 'fuel_level', 'fuel_tank_l', 'fuel_theft_l', 'fuel_used_l', 'function_code', 'geofence_violation_count', 'group_id', 'gsm_signal', 'harsh_event_count', 'hdop', 'heading_deg', 'height_cm', 'height_limit_m', 'height_mm', 'high_level_pct', 'home_site_id', 'humidity_max_pct', 'humidity_min_pct', 'idle_s', 'ignore_seconds', 'indoor_x', 'indoor_y', 'installer_id', 'insured_value', 'interval_days', 'interval_km', 'interval_value', 'item_count', 'labour_cost', 'last_service_km', 'last_value', 'lat', 'late_count', 'late_min', 'length_mm', 'listening_port', 'litres', 'lng', 'low_level_pct', 'manufacturer_id', 'max_fuel_level_l', 'max_speed_kmh', 'max_temp_c', 'max_value', 'mileage_km_l', 'min_battery_pct', 'min_temp_c', 'min_term_months', 'min_value', 'mirror_port', 'moving_s', 'next_due_km', 'nozzle_count', 'nozzle_no', 'odometer_end_km', 'odometer_km', 'odometer_m', 'odometer_start_km', 'offline_count', 'offline_s', 'oil_capacity_l', 'out_of_zone_s', 'overspeed_s', 'overtime_min', 'packet_count', 'packet_size', 'parts_cost', 'points_ble', 'points_camera', 'points_gps_device', 'points_phone', 'poll_seconds', 'port_no', 'premium_amount', 'present_count', 'price', 'primary_unit_id', 'purchase_price', 'purchase_value', 'qty', 'quantity', 'quantity_l', 'rack_count', 'radius_m', 'range_max', 'range_min', 'rate_per_l', 'rating', 'rating_kva', 'read_timeout_s', 'reader_unit_id', 'reminder_days', 'renewal_cost', 'reopen_count', 'repair_cost', 'reporter_id', 'reports_received', 'retention_days', 'rssi', 'run_hours_at_install', 'running_s', 'sample_count', 'satellites', 'scale', 'secondary_sim_card_id', 'sensor_offset_mm', 'sensor_type_id', 'service_interval_h', 'signal_dbm', 'sim_card_id', 'site_id', 'size_bytes', 'sla_critical_h', 'sla_high_h', 'sla_low_h', 'sla_medium_h', 'slave_address', 'sort', 'sos_count', 'speed_kmh', 'speed_limit_kmh', 'start_count', 'start_lat', 'start_lng', 'stop_count', 'stopped_s', 'student_asset_id', 'supervisor_id', 'tamper_count', 'tank_asset_id', 'tank_capacity_l', 'tax_amount', 'temp1', 'temp2', 'temp3', 'temp4', 'temp_max_c', 'temp_min_c', 'temperature_c', 'tenant_count', 'threshold', 'total_amount', 'totaliser_end_l', 'totaliser_start_l', 'trip_count', 'typical_interval_seconds', 'unit_cost', 'unit_price', 'updated_by', 'user_id', 'utilisation_pct', 'value_offset', 'vehicle_asset_id', 'version', 'width_mm', 'working_s', 'year', 'zone_compliance_pct', 'zone_entries', 'zone_exits'];
+export const NUMBER_COLUMNS: readonly string[] = ['absent_count', 'account_manager_id', 'accuracy_m', 'acknowledged_by', 'active_count', 'actor_user_id', 'actual_cost', 'ai1', 'ai2', 'ai3', 'ai4', 'alarm_delay_min', 'alert_count', 'alert_rule_id', 'alerts_critical', 'alerts_info', 'alerts_warning', 'altitude_m', 'amount', 'antenna', 'app_user_id', 'area_m2', 'asset_count', 'asset_id', 'auto_close_days', 'availability_pct', 'avg_speed_kmh', 'avg_value', 'away_from_home_s', 'base_price', 'battery_bank_ah', 'battery_mv', 'battery_pct', 'branch_id', 'break_s', 'bytes_rx', 'camera_unit_id', 'capacity_l', 'carried_by', 'cash_capacity', 'cassette_count', 'caution_margin_c', 'center_lat', 'center_lng', 'channel_no', 'claim_amount', 'closed_by', 'company_id', 'confidence', 'cost', 'cost_per_l', 'count', 'created_by', 'custodian_id', 'days_before', 'device_id', 'device_limit', 'device_model_id', 'device_unit_id', 'dew_gap_c', 'dew_min_minutes', 'di_mask', 'diameter_mm', 'dispenser_asset_id', 'distance_km', 'do_mask', 'downtime_days', 'driver_asset_id', 'driver_score', 'duration_months', 'duration_s', 'early_leave_min', 'end_lat', 'end_lng', 'energy_kwh', 'engine_on_s', 'engine_s', 'entered_by', 'escalate_after_min', 'escalation_level', 'estimated_cost', 'event_code', 'expected_life_km', 'ext_power_mv', 'external_power_v', 'fault_s', 'flags', 'fleet_manager_id', 'fuel_filled_l', 'fuel_level', 'fuel_tank_l', 'fuel_theft_l', 'fuel_used_l', 'function_code', 'geofence_violation_count', 'group_id', 'gsm_signal', 'harsh_event_count', 'hdop', 'heading_deg', 'height_cm', 'height_limit_m', 'height_mm', 'high_level_pct', 'home_site_id', 'humidity_max_pct', 'humidity_min_pct', 'idle_s', 'ignore_seconds', 'in_range_target_pct', 'indoor_x', 'indoor_y', 'installer_id', 'insured_value', 'interval_days', 'interval_km', 'interval_value', 'item_count', 'labour_cost', 'last_service_km', 'last_value', 'lat', 'late_count', 'late_min', 'length_mm', 'listening_port', 'litres', 'lng', 'low_level_pct', 'main_probe', 'manufacturer_id', 'max_fuel_level_l', 'max_speed_kmh', 'max_temp_c', 'max_value', 'mileage_km_l', 'min_battery_pct', 'min_temp_c', 'min_term_months', 'min_value', 'mirror_port', 'moving_s', 'next_due_km', 'nozzle_count', 'nozzle_no', 'odometer_end_km', 'odometer_km', 'odometer_m', 'odometer_start_km', 'offline_after_min', 'offline_count', 'offline_s', 'oil_capacity_l', 'out_of_zone_s', 'overspeed_s', 'overtime_min', 'packet_count', 'packet_size', 'parts_cost', 'points_ble', 'points_camera', 'points_gps_device', 'points_phone', 'poll_seconds', 'port_no', 'premium_amount', 'present_count', 'price', 'primary_unit_id', 'probes', 'purchase_price', 'purchase_value', 'qty', 'quantity', 'quantity_l', 'rack_count', 'radius_m', 'range_max', 'range_min', 'rate_per_l', 'rating', 'rating_kva', 'read_timeout_s', 'reader_unit_id', 'reading_interval_min', 'reefer_fuel_lph', 'reminder_days', 'renewal_cost', 'reopen_count', 'repair_cost', 'reporter_id', 'reports_received', 'retention_days', 'rssi', 'run_hours_at_install', 'running_s', 'sample_count', 'satellites', 'scale', 'secondary_sim_card_id', 'sensor_offset_mm', 'sensor_type_id', 'service_interval_h', 'setpoint_c', 'signal_dbm', 'sim_card_id', 'site_id', 'size_bytes', 'sla_critical_h', 'sla_high_h', 'sla_low_h', 'sla_medium_h', 'slave_address', 'sort', 'sos_count', 'speed_kmh', 'speed_limit_kmh', 'start_count', 'start_lat', 'start_lng', 'stop_count', 'stopped_s', 'student_asset_id', 'supervisor_id', 'tamper_count', 'tank_asset_id', 'tank_capacity_l', 'tax_amount', 'temp1', 'temp2', 'temp3', 'temp4', 'temp_max_c', 'temp_min_c', 'temperature_c', 'tenant_count', 'threshold', 'total_amount', 'totaliser_end_l', 'totaliser_start_l', 'trip_count', 'typical_interval_seconds', 'unit_cost', 'unit_price', 'updated_by', 'user_id', 'utilisation_pct', 'value_offset', 'vehicle_asset_id', 'version', 'width_mm', 'working_s', 'year', 'zone_compliance_pct', 'zone_entries', 'zone_exits'];
 
 /** Allowed values from CHECK constraints, e.g. VALUES.nodes.type. */
 export const VALUES = {
+  'vehicle_temp_settings': {
+    'reefer_source': [
+      'Digital input',
+      'CAN bus',
+      'Assume on'
+    ]
+  },
   'nodes': {
     'type': [
       'Group',
@@ -3233,7 +3330,16 @@ export const VALUES = {
       'Sensor Calibration',
       'Application Issue',
       'Billing',
-      'Other'
+      'Other',
+      'Fuel Sensor Offline',
+      'Fuel Level Inaccurate',
+      'Fuel Theft / Drain Alert',
+      'Refuel Not Detected',
+      'Fuel Reports',
+      'Temperature Sensor Offline',
+      'Temperature Reading Inaccurate',
+      'Temperature Alert',
+      'Temperature Reports'
     ]
   },
   'ticket_events': {

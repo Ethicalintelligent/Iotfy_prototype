@@ -20,6 +20,8 @@ import { UserModule } from './user/UserModule';
 import { GeoConfigModule } from './geo/GeoConfigModule';
 import { GeoAssocModule } from './geo/GeoAssocModule';
 import { AlertConfigModule } from './alerts/AlertConfigModule';
+import { CargoProfileModule } from './cargo/CargoProfileModule';
+import { TempSetupModule } from './cargo/TempSetupModule';
 import { Toast } from './ui';
 import { keyOf, t } from './locales';
 import './manage.css';
@@ -34,6 +36,9 @@ const EXTRA = (): ModuleChoice[] => [
   { id: 'geoconfig', label: t('screen.geoconfig'), icon: 'MapPinned' },
   { id: 'geoassoc', label: t('screen.geoassoc'), icon: 'Link' },
   { id: 'alertconfig', label: t('screen.alertconfig'), icon: 'Bell' },
+  // Temperature Monitoring (15 Dec 2026): the company's cargo profiles (gps.cargo_profiles)
+  { id: 'cargo', label: t('screen.cargo'), icon: 'Thermometer' },
+  { id: 'tempsetup', label: t('screen.tempsetup'), icon: 'SlidersHorizontal' },
 ];
 
 export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
@@ -129,6 +134,26 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
     body = (
       <AlertConfigModule
         key="alertconfig"
+        companyId={companyId}
+        readOnly={!!readOnly}
+        picker={picker}
+        {...gridProps}
+      />
+    );
+  else if (moduleId === 'cargo')
+    body = (
+      <CargoProfileModule
+        key="cargo"
+        companyId={companyId}
+        readOnly={!!readOnly}
+        picker={picker}
+        {...gridProps}
+      />
+    );
+  else if (moduleId === 'tempsetup')
+    body = (
+      <TempSetupModule
+        key="tempsetup"
         companyId={companyId}
         readOnly={!!readOnly}
         picker={picker}

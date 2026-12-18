@@ -685,3 +685,40 @@ Seatbelt tiles (and any sensor with no category) read **"Other · Engine"**, **"
 
 ### Data / backend
 None.
+
+## P-0018 · Manage › Vehicle · No automatic temperature alerts for a new vehicle
+- **Date / by:** 18 Dec 2026 · admin (merge of dev/azeem into main)
+- **Source:** merge decision: dev/azeem's Temperature Monitoring (16–18 Dec 2026) added a fixed list of
+  temperature alerts for every new vehicle; main already follows the rule (15 Dec 2026, the developer's
+  request) that a new vehicle's default alerts come only from the Partner Portal.
+- **Status in the prototype:** Done at the merge (checked with lint, type check and tests; not checked in the browser)
+
+### Prompt
+In GPS Vehicle Tracking › Manage › Vehicle, when a user adds a **new** vehicle, the alerts created for it
+together with the vehicle come **only** from the Partner Portal's Setup › Default alerts list (the same
+transaction as the vehicle; never alerts the company's plan lacks; fuel alerts in that list only when the
+vehicle has a fuel sensor and the company has Fuel Monitoring).
+
+Do **not** create a fixed set of temperature alerts in the customer application when the new vehicle has a
+temperature sensor (a 1-Wire "Temperature Sensor" or a Bluetooth "Temperature / Humidity" input). The
+Temperature Monitoring alerts (High temperature, Low temperature, Reefer off, Temperature sensor offline and
+the other Temperature Monitoring alerts) stay available in Manage › Alert Configuration, where the user adds
+them like any other alert, and the Partner Portal can put them in its Default alerts list.
+
+This is the same rule that removed the fixed Fuel Filling / Fuel Theft / Fuel Drain alerts for new vehicles.
+Editing an existing vehicle never creates or removes alerts.
+
+### Acceptance checks
+1. With an empty Partner Portal Default alerts list, add a new vehicle with a 1-Wire "Temperature Sensor":
+   Manage › Alert Configuration shows no alert for it.
+2. Put "High temperature" in the Partner Portal's Default alerts list, add another new vehicle: Alert
+   Configuration shows High temperature for it (and nothing else that the list does not hold).
+3. Alert Configuration › Add Alert still offers the Temperature Monitoring category and saves its alerts.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/source.ts`: `saveVehicle`
+  adds only `useNewVehicleAlerts(...).rowsFor(...)` rows (`screens/manage/alerts/vehicleDefaults.ts`).
+- `screens/manage/alerts/AlertConfigModule.tsx`: `defaultTempAlertRows` is kept but not called.
+
+### Data / backend
+Partner Portal default alerts (`gps.alert_rule_templates`); no new table or column.

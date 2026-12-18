@@ -439,3 +439,9 @@ html .pp-scrim.pp--fuel .fd-flow .h24lg .h24lf{background:#03AD86}
 .pp-scrim.pp--fuel .st-dash .vs-dist.xdist .xdc{flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;text-align:center}
 .pp-scrim.pp--fuel .st-dash .vs-dist.xdist .xdc small{overflow:visible;text-overflow:clip;flex-shrink:0;max-width:none}
 .pp-scrim.pp--fuel .st-dash .vs-dist.xdist .xdc .xtc{white-space:nowrap}
+/* Temperature Details popup › Alerts (17 Dec 2026): like the Dashboard's Temperature Alerts card; the
+   heading (with the reading) wraps, the sentence shows on up to two lines instead of one cut line. */
+.pp-scrim.pp--temp .dt-top .pp-alert small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:16px}
+.pp-scrim.pp--temp .dt-top .pp-alert b{white-space:normal;line-height:17px}
+/* 17 Dec 2026 (the developer's request): a narrower map so the Alerts sentences read better (Temperature only). */
+html .pp-scrim.pp--temp .dt-top{grid-template-columns:302px minmax(0,1fr) 380px}

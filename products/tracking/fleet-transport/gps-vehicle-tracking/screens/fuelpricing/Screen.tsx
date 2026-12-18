@@ -30,6 +30,8 @@ import {
 import '../manage/manage.css';
 import '../manage/manage.fix.css';
 import './fuelpricing.css';
+import '../shared/header-26.css';
+import '../shared/compact-spacing.css';
 import { NS } from './locales';
 import { monthShort } from '../shared/time';
 import { useFuelMonitoring } from '../shared/fuelAccess';

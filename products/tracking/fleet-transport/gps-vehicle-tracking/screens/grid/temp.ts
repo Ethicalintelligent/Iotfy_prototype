@@ -24,5 +24,6 @@ export function withTemp(records: GridVehicle[]): GridVehicle[] {
     temp: fleet.get(r.id, 0),
     tempAlerts: alerts.filter((a) => a.id === r.id),
     tempDay: (n: number) => fleet.get(r.id, n),
+    tempFleet: fleet,
   }));
 }

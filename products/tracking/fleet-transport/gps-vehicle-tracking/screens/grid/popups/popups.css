@@ -708,3 +708,7 @@
 .pp-lyr__thumb{position:relative;display:block;height:52px;border-radius:6px;overflow:hidden;background:var(--stx-bg-f1f3f5, #F1F3F5)}
 .pp-lyr__item:hover{background:var(--stx-bg-f5f7f9, #F5F7F9)}
 .pp-lyr__thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* Map outlines visible (16 Dec 2026, Heeba): every popup map gets its 1px #CDD3D9 line drawn OVER the tiles
+   (the inset shadow on .pp-map itself sat under the tile layer, so it was not seen). */
+.pp-map::after{content:"";position:absolute;inset:0;z-index:899;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--stx-ln-cdd3d9, #CDD3D9);pointer-events:none}
