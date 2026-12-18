@@ -132,6 +132,8 @@ function useEscClose(onClose: () => void, on = true) {
       if (document.querySelector('.td-pop__menu--float')) return;
       // 11 Dec 2026: an open Distance & duration / Alerts side panel (Tracking's) closes itself first
       if (document.querySelector('#st-tracking-portal .td-drawerx')) return;
+      // UMAR sheet 09-12-26 (#20 / #25): an open Map layers menu closes itself first (PopupMap)
+      if (document.querySelector('.pp-lyr__menu')) return;
       e.stopPropagation();
       onClose();
     };

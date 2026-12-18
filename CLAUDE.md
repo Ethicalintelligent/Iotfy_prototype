@@ -96,3 +96,9 @@ If a request conflicts with these rules, explain the conflict in one or two plai
 
 ## 11. Merging into the main application
 When the owner asks to merge the prototype into the main application ("merge to main app", "update all changes", "update the <page> page"), follow [`docs/MERGE_TO_MAIN_APP.md`](docs/MERGE_TO_MAIN_APP.md): compare first and report, take only the changed pages and parts, ask before a big widget change (second widget or update the existing one), no shim (each page writes its own API calls), keep the main app's existing functionality, and update the docs. The work happens in the main application; the prototype is only read.
+
+## 12. Every change is written as a prompt for the QA application
+Decided by the developer (Jameel), 15 Dec 2026. The QA application is no longer updated by merging prototype code: it applies the prompts in [`docs/PROTOTYPE_PROMPTS.md`](docs/PROTOTYPE_PROMPTS.md).
+- **Every piece of work done in this prototype** (bug fixes, new screens, layout, text and colour changes, behaviour, data, new tables or columns) gets a new entry there **in the same change**, using the template at the top of that file, with the next free ID (`P-0001`, `P-0002`, …).
+- Write each entry for someone who cannot see the prototype: the page, what the user sees before and after, every rule, number and text (English and any new Arabic text), edge cases, acceptance checks a tester can follow, the prototype files as reference only, and which real data or backend work the QA application needs where the prototype used demo data.
+- Never renumber or delete an entry; a later change that undoes one is a new entry naming the earlier ID.

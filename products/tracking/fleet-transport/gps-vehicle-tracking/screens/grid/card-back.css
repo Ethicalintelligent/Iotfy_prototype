@@ -146,3 +146,10 @@
   font-size: 12px;
   color: var(--stx-fg-6b7685, #6b7685);
 }
+/* UMAR sheet 09-12-26, #28: tiles without a category word (Engine, Seat belt): the name alone, bold like a category */
+.st-grid .fs-src--only {
+  font-weight: 700;
+}
+.st-grid .fs-src--only::before {
+  content: none;
+}

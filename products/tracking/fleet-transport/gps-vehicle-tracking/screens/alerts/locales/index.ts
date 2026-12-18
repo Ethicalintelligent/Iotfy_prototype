@@ -25,6 +25,14 @@ export function aboutText(id: string, about: string): string {
 const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^(\d+) km\/h in a (\d+) km\/h limit$/, (m) => tr(NS, 'desc.overspeed', { v: m[1], limit: m[2] })],
   [/^Engine on, not moving for (\d+) min$/, (m) => tr(NS, 'desc.idle', { n: m[1] })],
+  [
+    /^Entered (.+) \((Preferred|Restricted|General) zone\)$/,
+    (m) => tr(NS, 'desc.enteredZone', { name: m[1], zone: tr(NS, `zone.${m[2]}`) }),
+  ],
+  [
+    /^Left (.+) \((Preferred|Restricted|General) zone\)$/,
+    (m) => tr(NS, 'desc.leftZone', { name: m[1], zone: tr(NS, `zone.${m[2]}`) }),
+  ],
   [/^Entered (.+)$/, (m) => tr(NS, 'desc.entered', { name: m[1] })],
   [/^Left (.+)$/, (m) => tr(NS, 'desc.left', { name: m[1] })],
   [/^External power disconnected$/, () => tr(NS, 'desc.powerCut')],

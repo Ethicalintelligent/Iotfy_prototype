@@ -147,6 +147,35 @@ export function dashAlerts(v: PV, r: Rnd) {
 }
 
 /* Vehicle Activity Overview: same timeline, one row per day for this vehicle */
+/** UMAR sheet 09-12-26, #27: one day's 24-hour bar. Hovering a stretch shows its tooltip at once (the Dashboard
+ *  Activity Overview's own `td-tl__tip`, dash/widgets.tsx), instead of the browser's delayed title tooltip. */
+function TlTrack({ segs, tone }: { segs: [string, number, number][]; tone: Record<string, string> }) {
+  const [tip, setTip] = useState<number | null>(null);
+  const text = (x: [string, number, number]) =>
+    `${statusText(x[0])} · ${dashDur(x[2] - x[1]).replace(/^0[hس] /, '')} (⁦${dashClock(x[1])} – ${dashClock(x[2])}⁩)`;
+  const s = tip === null ? undefined : segs[tip];
+  const mid = s ? (s[1] + s[2]) / 2 / 14.4 : 0;
+  return (
+    <div className="td-tl__track " onMouseLeave={() => setTip(null)}>
+      {segs.map((x, j) => (
+        <i
+          key={j}
+          className={`tone-${tone[x[0]]}`}
+          aria-label={text(x)}
+          onMouseEnter={() => setTip(j)}
+          style={{ left: `${x[1] / 14.4}%`, width: `${(x[2] - x[1]) / 14.4}%` }}
+        />
+      ))}
+      {s && (
+        <span className={`td-tl__tip${mid > 80 ? ' is-end' : mid < 20 ? ' is-start' : ''}`} style={{ left: `${mid}%` }} role="tooltip">
+          <b className={`tone-${tone[s[0]]}`} />
+          {text(s)}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function dashActivity(
   v: PV,
   r: Rnd,
@@ -220,16 +249,7 @@ export function dashActivity(
                       <small>{rw.d.toLocaleDateString(isArabic() ? intlLocale() : 'en-GB', { weekday: 'long' })}</small>
                     </span>
                   </span>
-                  <div className="td-tl__track ">
-                    {rw.segs.map((x, j) => (
-                      <i
-                        key={j}
-                        className={`tone-${tone[x[0]]}`}
-                        title={`${statusText(x[0])} · ${dashDur(x[2] - x[1]).replace(/^0[hس] /, '')} (\u2066${dashClock(x[1])} – ${dashClock(x[2])}\u2069)`}
-                        style={{ left: `${x[1] / 14.4}%`, width: `${(x[2] - x[1]) / 14.4}%` }}
-                      />
-                    ))}
-                  </div>
+                  <TlTrack segs={rw.segs} tone={tone} />
                 </div>
               ))}
             </div>
@@ -288,12 +308,19 @@ export function DriversCard({ v }: { v: PV }) {
   return dashDrivers(
     v,
     rng(v.plate + 'drv' + back),
+    back,
     <div className="td-card__right pp-vt vt-right vt-drv">
       <DayPick back={back} onPick={setBack} label={pt('dash.drvDay')} />
     </div>,
   );
 }
-function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
+/** A stable demo ID for a pool operator (the same operator always has the same ID). */
+const poolId = (nm: string) => {
+  let h = 0;
+  for (const c of nm) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return 'TAG-10' + (10 + (h % 80));
+};
+function dashDrivers(v: PV, r: Rnd, back: number, right: ReactNode) {
   const pool = ['Shiju V', 'Yousef Saleh', 'Omar Haddad', 'Murugan S', 'Prakash P', 'Bilal Rahman', 'Mohammed Farook'];
   const names: string[] = [];
   if (hasDriver(v)) names.push(v.operator);
@@ -301,19 +328,30 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
     const p = pool[Math.floor(r() * pool.length)]!;
     if (names.indexOf(p) < 0) names.push(p);
   }
+  // UMAR sheet 09-12-26, #22: the Safety score is calculated for the day picked, with the Dashboard Top Drivers rule
+  // (sheet #10): 100 − (2 × harsh braking + overspeed) per day driven. Driving hours share that day's driving time of
+  // the vehicle (running + overspeed in the Activity Timeline, vtDay), so they never exceed the day; overspeed counts
+  // stay 0 on a day without overspeed. Before, the score was a random number unrelated to the counts or the day.
+  const day = vtDay(v, back);
+  const driven = day ? day.tot.running + day.tot.overspeed : 0;
+  const shares = names.map((_, i) => (i === 0 ? 2 + r() * 3 : 0.5 + r()));
+  const total = shares.reduce((a, b) => a + b, 0);
   const rows = names
     .map((nm, i) => {
-      const s = 78 + Math.floor(r() * 21);
+      const min = Math.round((driven * shares[i]!) / total);
+      const hb = min >= 10 ? Math.floor(r() * 3) : 0;
+      const os = min >= 10 && day && day.tot.overspeed > 0 ? Math.floor(r() * 3) : 0;
       return {
         nm,
-        id: i === 0 && hasDriver(v) ? opId(v) : 'TAG-10' + (10 + Math.floor(r() * 80)),
-        min: (i === 0 ? 900 : 120) + Math.floor(r() * 600),
-        hb: Math.floor(r() * 3),
-        os: Math.floor(r() * 3),
-        s,
+        id: i === 0 && hasDriver(v) ? opId(v) : poolId(nm),
+        min,
+        hb,
+        os,
+        s: Math.max(0, 100 - (2 * hb + os)),
       };
     })
-    .sort((a, b) => b.s - a.s);
+    .filter((x) => x.min > 0)
+    .sort((a, b) => b.s - a.s || b.min - a.min);
   const tag = (s: number) => pt('dash.tag.' + (s >= 95 ? 'ex' : s >= 90 ? 'vg' : s >= 80 ? 'good' : 'review'));
   return (
     <section className="td-card td-card--fixed  vs-rank" style={{ height: 380 }}>
@@ -338,6 +376,13 @@ function dashDrivers(v: PV, r: Rnd, right: ReactNode) {
               </tr>
             </thead>
             <tbody>
+              {!rows.length && (
+                <tr>
+                  <td colSpan={6} className="center">
+                    {pt('dash.drvNone')}
+                  </td>
+                </tr>
+              )}
               {rows.map((x, i) => {
                 const ini = x.nm
                   .split(' ')

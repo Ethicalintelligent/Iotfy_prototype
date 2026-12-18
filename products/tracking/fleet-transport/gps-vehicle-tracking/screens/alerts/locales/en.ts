@@ -53,6 +53,12 @@ export const en = {
     contact: 'Contact number',
     fieldLabel: '{{label}}:',
   },
+  /** UMAR sheet 09-12-26, #12: a geofence alert's zone type. */
+  zone: {
+    Preferred: 'Preferred zone',
+    Restricted: 'Restricted zone',
+    General: 'General zone',
+  },
   card: {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
@@ -214,6 +220,8 @@ export const en = {
     idle: 'Engine on, not moving for {{n}} min',
     entered: 'Entered {{name}}',
     left: 'Left {{name}}',
+    enteredZone: 'Entered {{name}} ({{zone}})',
+    leftZone: 'Left {{name}} ({{zone}})',
     powerCut: 'External power disconnected',
     noReport: 'No report for {{n}} h',
     filled: '+{{l}} L filled',

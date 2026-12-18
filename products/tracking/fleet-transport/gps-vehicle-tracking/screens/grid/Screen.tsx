@@ -112,9 +112,9 @@ export function GridScreen({ companyId, assetGroup, tableOnly, onNavigate }: Scr
   );
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
   const vehicles = useMemo(() => {
-    const recs = withDemoActivity(data.vehicles, data.fencesOf, now);
+    const recs = withDemoActivity(data.vehicles, data.fencesOf, now, data.inputsOf);
     return withTemp(fuelOn ? withFuel(recs, data.vehicles) : recs);
-  }, [data.vehicles, data.fencesOf, now, fuelOn]);
+  }, [data.vehicles, data.fencesOf, now, fuelOn, data.inputsOf]);
   const rates = useFuelRates();
   const [priceOpen, setPriceOpen] = useState(false);
   const save = useSaveBatch();

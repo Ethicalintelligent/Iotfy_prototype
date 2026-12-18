@@ -532,8 +532,11 @@ function SensorTiles({ vehicle }: { vehicle: GridVehicle }) {
                   {CATEGORY_ICON[t.category]}
                 </svg>
               </span>
-              <span className="fs-cat">{gt('back.' + t.category, { defaultValue: BACK_CATEGORIES.find(([k]) => k === t.category)?.[1] })}</span>
-              <span className="fs-src">{t.label}</span>
+              {/* UMAR sheet 09-12-26, #28: no "Other" word on the back; Engine / Seat belt tiles show only their name */}
+              {t.category !== 'other' && (
+                <span className="fs-cat">{gt('back.' + t.category, { defaultValue: BACK_CATEGORIES.find(([k]) => k === t.category)?.[1] })}</span>
+              )}
+              <span className={t.category === 'other' ? 'fs-src fs-src--only' : 'fs-src'}>{t.label}</span>
             </div>
             <div className="fs-v">
               <b><bdi>{t.value}</bdi></b>

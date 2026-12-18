@@ -20,6 +20,13 @@ import { activeLanguage, tr, useT } from '@iotify/ui';
 import { statusLabel, vehicleTypeLabel } from '../shared/status';
 import { NS, aboutText, descText, placeText, typeText } from './locales';
 
+/** UMAR sheet 09-12-26, #12: the geofence of a geofence entry / exit alert and its zone type. */
+export interface AlertZone {
+  name: string;
+  /** Preferred, Restricted or General (gps.geofences.zone_type). */
+  type: string;
+}
+
 export interface AlertRow {
   id: string;
   at: string;
@@ -39,6 +46,8 @@ export interface AlertRow {
   severity: string | null;
   /** IT-0085: the severity is Alert Configuration's default for the type (the vehicle has no rule). */
   severityDefault?: boolean;
+  /** Geofence entry / exit alerts: the zone and its type (#12). */
+  zone?: AlertZone | null;
   /** Fuel alerts only: the fuel facts for the fuel columns and the "Fuel at this alert" card. */
   fuel?: FuelAlert;
 }
@@ -273,6 +282,9 @@ function AlertMap({
   );
 }
 
+/** #12: Restricted red, Preferred green, General blue (the page's own tones). */
+const ZONE_TONE: Record<string, string> = { Restricted: 'red', Preferred: 'green', General: 'blue' };
+
 export function AlertCard({ alert }: { alert: AlertRow }) {
   const t = useT(NS);
   const style = alertStyle(alert.type);
@@ -287,6 +299,14 @@ export function AlertCard({ alert }: { alert: AlertRow }) {
         <div>
           <strong>{activeLanguage() === 'ar' ? name : headingCase(alert.label)}</strong>
           <p>{aboutText(alert.type, style.about) || descText(alert.description) || formatStamp(alert.at)}</p>
+          {alert.zone && (
+            <p className="td-avd__zone">
+              <span className={`td-pill tone-${ZONE_TONE[alert.zone.type] ?? 'blue'}`}>
+                {t(`zone.${alert.zone.type}`)}
+              </span>
+              {alert.zone.name}
+            </p>
+          )}
         </div>
         <SeverityPill value={alert.severity} />
       </header>

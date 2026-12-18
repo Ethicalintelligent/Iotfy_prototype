@@ -106,8 +106,8 @@ export function useGridRecords(companyId: string, assetGroup: string | null) {
   const data = useFleetData(companyId, assetGroup);
   const [now] = useState(() => Date.now());
   const records = useMemo(
-    () => withDemoActivity(data.vehicles, data.fencesOf, now),
-    [data.vehicles, data.fencesOf, now],
+    () => withDemoActivity(data.vehicles, data.fencesOf, now, data.inputsOf),
+    [data.vehicles, data.fencesOf, now, data.inputsOf],
   );
   const byId = useMemo(() => new Map(records.map((r) => [String(r.id), r])), [records]);
   const geofences = useMemo(

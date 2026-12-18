@@ -56,6 +56,11 @@ export const ar: Translation<typeof en> = {
     contact: 'رقم الاتصال',
     fieldLabel: '{{label}}:',
   },
+  zone: {
+    Preferred: 'منطقة مفضلة',
+    Restricted: 'منطقة محظورة',
+    General: 'منطقة عامة',
+  },
   card: {
     zoomIn: 'تكبير',
     zoomOut: 'تصغير',
@@ -213,6 +218,8 @@ export const ar: Translation<typeof en> = {
     idle: 'المحرك يعمل دون حركة لمدة {{n}} د',
     entered: 'دخل {{name}}',
     left: 'غادر {{name}}',
+    enteredZone: 'دخل {{name}} ({{zone}})',
+    leftZone: 'غادر {{name}} ({{zone}})',
     powerCut: 'انقطع اتصال الطاقة الخارجية',
     noReport: 'لا يوجد تقرير منذ {{n}} س',
     filled: 'تمت تعبئة {{l}} لتر',

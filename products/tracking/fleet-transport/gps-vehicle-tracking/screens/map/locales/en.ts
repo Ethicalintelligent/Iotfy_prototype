@@ -104,7 +104,9 @@ export const en = {
     close: 'Close',
     address: 'Address',
     ignition: 'Ignition',
-    odometer: 'Odometer',
+    // UMAR sheet 09-12-26, #17: the total odometer, named as on the Alerts page's Vehicle info
+    odometer: 'Total odometer',
+    noOdometer: 'No reading yet',
     fuel: 'Fuel',
     lastUpdate: 'Last update',
     noReport: 'No report yet',

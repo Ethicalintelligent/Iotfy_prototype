@@ -92,13 +92,34 @@ export function liveGridStatus(record: DemoRecord, updatedAt: number | null, now
   return record.status;
 }
 
+/**
+ * UMAR sheet 09-12-26, #18: a vehicle whose digital inputs are set up in Manage › Vehicle › Tracking shows AC, Seat
+ * belt, Front door and Back door as "Not configured" unless that input is set up (A/C, Seatbelt, Door Sensor). Before, the
+ * demo record decided it, so a Yet to transmit vehicle showed "No data" for sensors it does not have. Vehicles with no
+ * input set up keep the demo record.
+ */
+function withInputs(record: DemoRecord, inputs: string[] | undefined): DemoRecord {
+  if (!inputs?.length) return record;
+  const has = (re: RegExp) => inputs.some((s) => re.test(s));
+  const nc = (on: boolean, value: string) => (on ? value : 'Not configured');
+  const door = has(/door/i);
+  return {
+    ...record,
+    ac: nc(has(/^a\/?c$|air ?con/i), record.ac),
+    seatbelt: nc(has(/seat ?belt/i), record.seatbelt),
+    frontDoor: nc(door, record.frontDoor),
+    backDoor: nc(door, record.backDoor),
+  };
+}
+
 export function withDemoActivity(
   vehicles: Vehicle[],
   fencesOf: Map<string, string[]>,
   now: number,
+  inputsOf?: Map<string, string[]>,
 ): GridVehicle[] {
   return vehicles.map((v, i) => {
-    const record = demoRecordFor(v.plate, i, !!v.deviceId);
+    const record = withInputs(demoRecordFor(v.plate, i, !!v.deviceId), inputsOf?.get(v.id));
     const updatedAt = demoUpdatedAt(record, now);
     const picture = DESIGN_PICTURES[v.type.id];
     // the design record's own plate is replaced by the Neon vehicle's
