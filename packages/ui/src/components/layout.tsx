@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import eitLogo from '../assets/eit-logo.svg';
 import { cx } from '../cx';
 import type { IconName } from '../icons';
@@ -26,6 +26,21 @@ export interface PageHeaderProps {
 export function PageHeader({ title, description, back, meta, tools, lead }: PageHeaderProps) {
   const t = useT('shell');
   const [info, setInfo] = useState(false);
+  const infoRef = useRef<HTMLSpanElement>(null);
+  // The ⓘ note closes on Esc or a click outside it (16 Dec 2026)
+  useEffect(() => {
+    if (!info) return;
+    const down = (e: PointerEvent) => {
+      if (!infoRef.current?.contains(e.target as Node)) setInfo(false);
+    };
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setInfo(false);
+    document.addEventListener('pointerdown', down);
+    window.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', down);
+      window.removeEventListener('keydown', key);
+    };
+  }, [info]);
   return (
     <div className="ui-ph">
       <div className="ui-ph__lead">
@@ -40,7 +55,7 @@ export function PageHeader({ title, description, back, meta, tools, lead }: Page
         <h1 className="ui-ph__title">{title}</h1>
         {meta && <p className="ui-ph__meta">{meta}</p>}
         {description && (
-          <>
+          <span ref={infoRef} className="ui-ph__infowrap">
             <button
               type="button"
               className="ui-ph__info"
@@ -56,7 +71,7 @@ export function PageHeader({ title, description, back, meta, tools, lead }: Page
                 {description}
               </p>
             )}
-          </>
+          </span>
         )}
         {lead}
       </div>

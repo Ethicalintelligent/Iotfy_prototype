@@ -465,6 +465,8 @@ export const ar: Translation<typeof en> = {
     searchDays: 'ابحث في أي عمود…',
     freeze: 'تثبيت الأعمدة',
     columns: 'الأعمدة',
+    xlsx: 'تنزيل Excel (.xlsx)',
+    xlsxDone: '{{title}} · تم تنزيل Excel ({{n}} صفوف، تجريبية)',
     csv: 'تنزيل CSV',
     csvDone: '{{title}} · تم تنزيل CSV ({{n}} صفوف، تجريبية)',
     groupedBy: 'مجمّعة حسب',

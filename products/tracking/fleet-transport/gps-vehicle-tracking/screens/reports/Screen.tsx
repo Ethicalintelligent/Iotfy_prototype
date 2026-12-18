@@ -152,14 +152,7 @@ function useReportData(companyId: string, assetGroup: string | null) {
       });
     }
     return out;
-  }, [
-    scope,
-    details.data,
-    operators.data,
-    devices.data,
-    sims.data,
-    models.data,
-  ]);
+  }, [scope, details.data, operators.data, devices.data, sims.data, models.data]);
 
   const people = useMemo((): ReportUser[] | undefined => {
     if (!users.data) return undefined;
@@ -206,8 +199,15 @@ export default function ReportsScreen({ companyId, assetGroup }: ScreenContext) 
 /**
  * The original's `vr-fit` fills the window below its top bar (100dvh minus the bar). Here it
  * fills the window below the IoTIFY header, so its height is measured: the space from its top to
- * the window's bottom, less the page's 10px bottom padding, in the page frame's (zoomed) pixels.
+ * the window's bottom, less the page's 8px bottom padding (as Manage and Alerts; 10px before 16 Dec 2026), in the page frame's (zoomed) pixels.
  */
+/** File-name form of a report name: "Trip Report" → "trip-report". */
+const slugName = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '');
+
 export function FitHeight({ children }: { children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
@@ -216,7 +216,7 @@ export function FitHeight({ children }: { children: React.ReactNode }) {
       const el = box.current;
       if (!el || !el.offsetWidth) return;
       const zoom = el.getBoundingClientRect().width / el.offsetWidth || 1;
-      const space = (window.innerHeight - el.getBoundingClientRect().top) / zoom - 10;
+      const space = (window.innerHeight - el.getBoundingClientRect().top) / zoom - 8;
       setHeight(Math.max(480, Math.floor(space)));
     };
     measure();
@@ -435,15 +435,26 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
                 {filtersOn && <FilterCount n={onCount} />}
               </button>
             </span>
-            {/* 14 Dec 2026, Heeba: the report's period in the page header after the filter that sets
-                it, as plain text (it is information, not a button) */}
-            {!report.noDates && (
-              <span className="gp-rpt__range">
-                <Icon name="CalendarDays" size={13} />
-                {t('page.showing', { range: showing })}
-              </span>
-            )}
           </>
+        }
+        // 16 Dec 2026 (Heeba): the report's period sits on the right side of the header, before the
+        // header search (14 Dec: plain text after the filter button)
+        range={
+          report.noDates ? undefined : (
+            <span className="gp-rpt__range">
+              <Icon name="CalendarDays" size={13} />
+              {t('page.showing', { range: showing })}
+            </span>
+          )
+        }
+        exportTitle={report.noDates ? titleCase(label) : `${titleCase(label)} (${showing})`}
+        exportSheet={titleCase(label)}
+        exportFile={
+          report.noDates
+            ? `${slugName(label)}-${today}`
+            : from === to
+              ? `${slugName(label)}-${from}`
+              : `${slugName(label)}-${from}-to-${to}`
         }
         title={
           <>

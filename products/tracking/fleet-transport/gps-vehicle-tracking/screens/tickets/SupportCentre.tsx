@@ -13,8 +13,13 @@ import { Icon, stTheme } from '../smart-track/kit';
 import { NS, channel, helpTopics, tt } from './locales';
 import type { Ticket } from './useTicketData';
 import { LiveChat } from './LiveChat';
-import { EmailSupport } from './EmailSupport';
+import { RegionAction, RegionCards, RegionTabs, defaultRegion } from './RegionContacts';
+import { SupportTabs, type SupportTab } from './SupportTabs';
+import { mailtoUrl } from '../shared/eitSupport';
+import type { SupportContactsRow } from '@iotify/data';
 import type { TicketRole } from '../../tickets';
+import { Pager } from '../manage/grid/DataGrid';
+import { PAGE_SIZES } from '../manage/grid/filters';
 import './support.css';
 
 const P: Record<string, string> = {
@@ -109,8 +114,10 @@ interface Props {
   /** Reports or Settings, shown inside the card in place of the table (15 Dec 2026, Heeba); null = the table. */
   panel?: ReactNode;
   onCreate: () => void;
-  /** Call Support number and hours from Support Tickets › Settings (15 Dec 2026); empty = not set. */
-  call: { phone?: string | null; hours?: string | null };
+  /** Email Support response time from Support Tickets › Settings (16 Dec 2026); empty = not set. */
+  emailResponse?: string | null;
+  /** India / Saudi Arabia support contacts (gps.support_contacts, 16 Dec 2026). */
+  contacts: SupportContactsRow[];
 }
 
 export function SupportCentre({
@@ -129,7 +136,8 @@ export function SupportCentre({
   toolbarPop,
   panel,
   onCreate,
-  call,
+  emailResponse,
+  contacts,
 }: Props) {
   const tx = useT(NS);
   const TOPICS = helpTopics();
@@ -140,8 +148,18 @@ export function SupportCentre({
   const [dlg, setDlg] = useState<ChannelId | null>(null);
   // Live Chat window (14 Dec 2026, Heeba: a real chat, gps.support_chat_messages)
   const [chatOpen, setChatOpen] = useState(false);
-  // Email Support window (15 Dec 2026, Heeba: write the email here, gps.support_emails)
-  const [mailOpen, setMailOpen] = useState(false);
+  // a tab switch shows the other pop-up in place (no slide-in, no scrim fade)
+  const [swapped, setSwapped] = useState(false);
+  const pickTab = (id: SupportTab) => {
+    setSwapped(true);
+    if (id === 'chat') {
+      setDlg(null);
+      setChatOpen(true);
+    } else {
+      setChatOpen(false);
+      setDlg(id);
+    }
+  };
 
   const openTopic = (id: string, qi = 0) => {
     setTopic(id);
@@ -170,6 +188,15 @@ export function SupportCentre({
   // help search inside the topics drawer: every topic's questions and answers
   const s = q.trim().toLowerCase();
   const recent = allTickets;
+  // 17 Dec 2026, Heeba: the table is paged with the Alerts list's pager (Manage's `Pager`); a new
+  // filter, search or page size goes back to page 1.
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(PAGE_SIZES[1]!);
+  const listKey = recent.map((t) => t.id).join(',');
+  useEffect(() => setPage(0), [listKey, size]);
+  const pages = Math.max(1, Math.ceil(recent.length / size));
+  const at = Math.min(page, pages - 1);
+  const pageRows = recent.slice(at * size, at * size + size);
   // every ticket the user can see (11 Dec 2026, Heeba: list them all to fill the card; it scrolls inside;
   // was the user's latest 3)
 
@@ -183,6 +210,11 @@ export function SupportCentre({
       ? { title: tx('sc.allTopics'), desc: tx('sc.allTopicsDesc'), icon: 'book' }
       : baseTopics[0];
   const ch = dlg ? CHANNELS[dlg] : null;
+  // 17 Dec 2026, Heeba: the Call / Email pop-up shows one region (picked at its top, starting on the
+  // first one open now) and one main button for it in the footer.
+  const [regPick, setRegPick] = useState<string | null>(null);
+  const region = contacts.some((c) => c.region === regPick) ? regPick : defaultRegion(contacts);
+  const regContact = contacts.find((c) => c.region === region) ?? null;
 
   const ticketsCard = (
     <section aria-labelledby="sc-tk-h" className="sc-card sc-side">
@@ -225,7 +257,7 @@ export function SupportCentre({
                 </td>
               </tr>
             ) : recent.length ? (
-              recent.map((t) => {
+              pageRows.map((t) => {
                 const isNew = unread.has(t.id);
                 return (
                   <tr
@@ -300,6 +332,17 @@ export function SupportCentre({
         </table>
       </div>
       )}
+      {!panel && !loading && !error && recent.length > 0 && (
+        <Pager
+          page={at}
+          pages={pages}
+          total={recent.length}
+          entries={recent.length}
+          size={size}
+          onPage={setPage}
+          onSize={setSize}
+        />
+      )}
     </section>
   );
 
@@ -316,13 +359,14 @@ export function SupportCentre({
               type="button"
               className="sc-hdr__icon"
               onClick={() => {
+                setSwapped(false);
                 if (id === 'chat') {
-                  setMailOpen(false);
+                  setDlg(null);
                   setChatOpen(true);
-                } else if (id === 'email') {
+                } else {
                   setChatOpen(false);
-                  setMailOpen(true);
-                } else setDlg(id);
+                  setDlg(id);
+                }
               }}
               title={CHANNELS[id].title}
               aria-label={CHANNELS[id].title}
@@ -485,16 +529,17 @@ export function SupportCentre({
       {/* Call Support: the Create Support Ticket drawer's frame (15 Dec 2026, Heeba) */}
       {ch && (
         <Portal>
-          <div className="tr-drawer__scrim" onClick={() => setDlg(null)} />
-          <div className="tr-drawer sc-calldrawer" role="dialog" aria-modal="true" aria-label={ch.title}>
+          <div className={`tr-drawer__scrim${swapped ? ' is-swap' : ''}`} onClick={() => setDlg(null)} />
+          <div className={`tr-drawer sc-calldrawer${swapped ? ' is-swap' : ''}`} role="dialog" aria-modal="true" aria-label={ch.title}>
             <div className="tr-drawer__head">
               <span className="tr-drawer__icon">
                 <ScIcon name={ch.icon} />
               </span>
-              <div style={{ minWidth: 0 }}>
+              <div className="sc-swapin" key={dlg} style={{ minWidth: 0, flex: 1 }}>
                 <div className="tr-drawer__title">{ch.title}</div>
                 <div className="tr-drawer__sub">{ch.sub}</div>
               </div>
+              <SupportTabs active={dlg === 'email' ? 'email' : 'call'} onPick={pickTab} />
               <button
                 type="button"
                 className="tr-x"
@@ -505,62 +550,55 @@ export function SupportCentre({
                 <ScIcon name="x" size={14} stroke={2.2} />
               </button>
             </div>
-            <div className="tr-drawer__body">
-              <section className="tr-sec">
-                <div className="tr-sec__head">
-                  <ScIcon name={ch.icon} size={16} />
-                  {tx('sc.contactDetails')}
-                </div>
-                <div className="sc-dlg__rows">
-                  {ch.rows.map(([k, v], i) => {
-                    // Call: the number and hours set in Support Tickets › Settings
-                    const set = dlg === 'call' ? (i === 0 ? call.phone : i === 1 ? call.hours : null) : null;
-                    return (
-                      <div key={k} className={`sc-dlg__row${set ? ' is-set' : ''}`}>
-                        <span>{k}</span>
-                        {set && i === 0 ? (
-                          <a className="sc-dlg__val" href={`tel:${set.replace(/[^+0-9]/g, '')}`} dir="ltr">
-                            {set}
-                          </a>
-                        ) : (
-                          <span className={set ? 'sc-dlg__val' : undefined}>{set ?? v}</span>
-                        )}
-                        {!set && <span className="sc-cfg">{tx('sc.configurable')}</span>}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="sc-dlg__note">
-                  <span>
-                    <ScIcon name="info" size={15} />
-                  </span>
-                  <span>{dlg === 'call' && call.phone ? tx('sc.callNote') : ch.note}</span>
-                </div>
+            <div className="tr-drawer__body sc-swapin" key={dlg}>
+              {/* 16 Dec 2026 (the brief): India and Saudi Arabia, each with its number (tel:) or email (Gmail),
+                  operating schedule, weekly off days, exceptions and time zone (gps.support_contacts). */}
+              {/* 17 Dec 2026, Heeba: the region switch, the region's details and the note in ONE section */}
+              <section className="tr-sec sc-reggroup">
+              <RegionTabs contacts={contacts} value={region} onPick={setRegPick} />
+              <RegionCards kind={dlg === 'email' ? 'email' : 'call'} contacts={contacts} region={region} />
+              <div className="sc-dlg__note sc-reg__note">
+                <span>
+                  <ScIcon name="info" size={15} />
+                </span>
+                <span>
+                  {dlg === 'email' ? (
+                    <>
+                      {tx('contacts.emailNote')}{' '}
+                      {emailResponse && <>{tx('contacts.reply', { v: emailResponse })}{' '}</>}
+                      {regContact?.email && (
+                        <a className="sc-dlg__alt" href={mailtoUrl(regContact.email)}>
+                          {tx('sc.emailApp')}
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    tx('contacts.callNote')
+                  )}
+                </span>
+              </div>
               </section>
             </div>
-            <div className="tr-drawer__foot">
+            <div className="tr-drawer__foot sc-regfoot">
               {canCreate && (
                 <button type="button" className="tr-btn tr-btn--ghost tr-btn--lg" onClick={create}>
                   {tx('sc.createTicketInstead')}
                 </button>
               )}
-              {dlg === 'call' && call.phone ? (
-                <a className="tr-btn tr-btn--lg" href={`tel:${call.phone.replace(/[^+0-9]/g, '')}`}>
-                  <ScIcon name={ch.icon} size={15} stroke={2.2} />
-                  {ch.action}
-                </a>
-              ) : (
-                <button type="button" className="tr-btn tr-btn--lg" disabled title={tx('sc.available')}>
-                  <ScIcon name={ch.icon} size={15} stroke={2.2} />
-                  {ch.action}
-                </button>
-              )}
+              <RegionAction kind={dlg === 'email' ? 'email' : 'call'} contact={regContact} />
             </div>
           </div>
         </Portal>
       )}
-      {chatOpen && <LiveChat companyId={companyId} role={role} onClose={() => setChatOpen(false)} />}
-      {mailOpen && <EmailSupport companyId={companyId} role={role} onClose={() => setMailOpen(false)} />}
+      {chatOpen && (
+        <LiveChat
+          companyId={companyId}
+          role={role}
+          swapped={swapped}
+          tabs={<SupportTabs active="chat" onPick={pickTab} />}
+          onClose={() => setChatOpen(false)}
+        />
+      )}
     </div>
   );
 }

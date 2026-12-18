@@ -183,7 +183,12 @@ if (typeof window !== 'undefined') {
 /** Pop-up menus are placed on the page body (as in the original), inside the style scope. */
 export function usePortalRoot(): HTMLElement | null {
   const scope = useScope();
-  const [el, setEl] = useState<HTMLElement | null>(null);
+  // 17 Dec 2026: an existing portal root is used on the first render (was found only after it), so a
+  // pop-up that replaces another one is drawn in the same frame instead of leaving one empty frame
+  // (the Support Centre's Call / Chat / Email switch flickered).
+  const [el, setEl] = useState<HTMLElement | null>(() =>
+    typeof document === 'undefined' ? null : document.getElementById(`${scope}-portal`),
+  );
   useEffect(() => {
     let root = document.getElementById(`${scope}-portal`);
     if (!root) {

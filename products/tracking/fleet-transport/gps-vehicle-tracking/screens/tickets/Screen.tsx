@@ -10,13 +10,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useDetailTitle, type ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
 import { TkIcon } from './icons';
-import { DeleteConfirm, NoteDialog, Portal, VisitDialog } from './dialogs';
-import { CATEGORIES, PRIORITIES, PRIORITY, STATUSES, isActive, sentence, shortId } from './format';
+import { DeleteConfirm, Portal, VisitDialog } from './dialogs';
+import { ActionConfirm } from './ActionDialog';
+import { ALL_CATEGORIES, PRIORITIES, PRIORITY, STATUSES, isActive, sentence, shortId } from './format';
 import { useTicketData, type Ticket } from './useTicketData';
 import { ReportsView, SettingsView } from './views';
 import { TicketDrawer } from './TicketDrawer';
 import { EditDrawer } from './EditDrawer';
-import { Chat, Info, isUnreadEvent, lastChange } from './Conversation';
+import { Chat, Info, StatusMenu, isUnreadEvent, lastChange } from './Conversation';
 import { ActivityHistory } from './Activity';
 import { SupportCentre } from './SupportCentre';
 import { TicketVehiclePopup } from './VehiclePopup';
@@ -47,6 +48,8 @@ type Dialog =
   | { kind: 'form'; preset?: Parameters<typeof TicketDrawer>[0]['preset'] }
   | { kind: 'edit'; ticket: Ticket }
   | { kind: 'note'; ticket: Ticket; note: 'resolve' | 'reopen' }
+  /** A status change from the details panel or Confirm resolution (comment and files, 16 Dec 2026). */
+  | { kind: 'status'; ticket: Ticket; status: string }
   | { kind: 'visit'; ticket: Ticket; reschedule: boolean }
   | { kind: 'delete'; ticket: Ticket }
   | null;
@@ -98,7 +101,11 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   // table's scope, tabs, status, search and filters.
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [view, setView] = useState<View>('tickets');
-  const [scope, setScope] = useState<'mine' | 'all' | null>(null);
+  // 16 Dec 2026 (the brief): personal views All / My tickets (created by me) / Assigned to me, and
+  // single Status and Priority dropdowns in the bar ('' = all), working with the tabs, search and filters.
+  const [scope, setScope] = useState<'all' | 'created' | 'assigned'>('all');
+  const [statusSel, setStatusSel] = useState('');
+  const [prioSel, setPrioSel] = useState('');
   const [tab, setTab] = useState<'open' | 'resolved' | 'all'>('all');
   const [read, setRead] = useState<'all' | 'unread' | 'read'>('all');
   const [q, setQ] = useState('');
@@ -115,7 +122,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   const filterBox = useOutside(!!draft, () => setDraft(null));
 
   // Starts on everyone's tickets (one design for every user, the Company Admin's; 14 Dec 2026).
-  const sc = scope ?? (data.role === 'agent' ? 'all' : 'mine');
+  const sc = scope;
   const toast = (text: string, error = false) =>
     setToastMsg((p) => ({ text, error, n: (p?.n ?? 0) + 1 }));
   useEffect(() => {
@@ -138,6 +145,9 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   };
   const isMine = (t: Ticket) =>
     (t.reporter_id != null && t.reporter_id === data.userId) || t.assignee === data.user;
+  // My tickets = Created By (the reporter) is the user; Assigned to me = Assigned To is the user.
+  const createdByMe = (t: Ticket) => t.reporter_id != null && t.reporter_id === data.userId;
+  const assignedToMe = (t: Ticket) => !!t.assignee && t.assignee === data.user;
   const updatedAt = (t: Ticket) => lastChange(t, data).at;
 
   // Scope + search + filters (the tab counts), then the tab and read choice (the list).
@@ -146,7 +156,10 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     const f = filters;
     return data.tickets
       .filter((t) => {
-        if (sc === 'mine' && !isMine(t)) return false;
+        if (sc === 'created' && !createdByMe(t)) return false;
+        if (sc === 'assigned' && !assignedToMe(t)) return false;
+        if (statusSel && t.status !== statusSel) return false;
+        if (prioSel && t.priority !== prioSel) return false;
         if (
           s &&
           ![shortId(t.id), t.subject, t.plate, t.category]
@@ -168,7 +181,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
       })
       .sort((a, b) => Date.parse(updatedAt(b) ?? '') - Date.parse(updatedAt(a) ?? ''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, sc, q, filters]);
+  }, [data, sc, q, filters, statusSel, prioSel]);
   const counts = {
     open: base.filter((t) => isActive(t)).length,
     resolved: base.filter((t) => !isActive(t)).length,
@@ -188,7 +201,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     if (!list.some((t) => t.id === selected)) setSelected(list[0]?.id ?? null);
     if (view === 'settings' && !data.can.settings) setView('tickets');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, sc, tab, read, q, filters]);
+  }, [data, sc, tab, read, q, filters, statusSel, prioSel]);
 
   // Support Centre: the user's own tickets, newest change first; a ticket opens on the ticket screen.
   const mine = useMemo(
@@ -269,12 +282,28 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     <>
       <Chat
         key={tk.id}
-        activity={inDrawer ? <ActivityHistory data={data} ticket={tk} /> : undefined}
+        activity={inDrawer ? (
+            <ActivityHistory
+              data={data}
+              ticket={tk}
+              apply={apply}
+              toast={toast}
+              headTools={
+                <StatusMenu
+                  ticket={tk}
+                  onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
+                  onVisit={(t, reschedule) => setDialog({ kind: 'visit', ticket: t, reschedule })}
+                  onStatus={(t, status) => setDialog({ kind: 'status', ticket: t, status })}
+                />
+              }
+            />
+          ) : undefined}
         data={data}
         ticket={tk}
         apply={apply}
         toast={toast}
         onReopen={(t) => setDialog({ kind: 'note', ticket: t, note: 'reopen' })}
+        onStatus={(t, status) => setDialog({ kind: 'status', ticket: t, status })}
         onFollowUp={(t) =>
           setDialog({
             kind: 'form',
@@ -294,6 +323,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
         apply={apply}
         toast={toast}
         onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
+        onStatus={(t, status) => setDialog({ kind: 'status', ticket: t, status })}
         onVisit={(t, reschedule) => setDialog({ kind: 'visit', ticket: t, reschedule })}
         onEdit={(t) => setDialog({ kind: 'edit', ticket: t })}
         onDelete={(t) => setDialog({ kind: 'delete', ticket: t })}
@@ -311,7 +341,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
       req: uniq(data.tickets.map((t) => t.reporter || '—')),
       veh: data.vehicles.map((v) => ({ value: v.id, label: v.plate })),
       status: STATUSES.map((s) => ({ value: s, label: sentence(s) })),
-      cat: CATEGORIES.map((c) => ({ value: c, label: sentence(c) })),
+      cat: ALL_CATEGORIES.map((c) => ({ value: c, label: sentence(c) })),
       prio: PRIORITIES.map((p) => ({ value: p, label: sentence(p) })),
     };
   }, [data.tickets, data.vehicles]);
@@ -328,41 +358,66 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           className="tr-dd--scope"
           value={sc}
           label={t('bar.scope')}
-          placeholder={t('bar.mine')}
+          placeholder={t('bar.all')}
           options={[
-            { value: 'mine', label: t('bar.mine') },
             { value: 'all', label: t('bar.all') },
+            { value: 'created', label: t('bar.mine') },
+            { value: 'assigned', label: t('bar.assigned') },
           ]}
-          onChange={(v) => setScope(v as 'mine' | 'all')}
+          onChange={(v) => setScope(v as 'all' | 'created' | 'assigned')}
         />
-        <div className="tr-tabs" role="tablist" aria-label={t('bar.statusTabs')}>
-          {(
+        {/* 16 Dec 2026, Heeba: All / Open / Resolved as a dropdown (counts in the options) so the bar fits one line */}
+        <Dropdown
+          className="tr-dd--tabs"
+          value={tab}
+          label={t('bar.statusTabs')}
+          placeholder={t('bar.tabAll')}
+          options={(
             [
+              ['all', t('bar.tabAll')],
               ['open', t('bar.tabOpen')],
               ['resolved', t('bar.tabResolved')],
-              ['all', t('bar.tabAll')],
             ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              className={`tr-tab${tab === k ? ' is-on' : ''}`}
-              onClick={() => {
-                setTab(k);
-                setView('tickets');
-              }}
-            >
-              {label}
-              <em>{data.loading ? '–' : counts[k]}</em>
-            </button>
-          ))}
-        </div>
+          ).map(([k, label]) => ({ value: k, label: `${label} (${data.loading ? '–' : counts[k]})` }))}
+          onChange={(v) => {
+            setTab(v as typeof tab);
+            setView('tickets');
+          }}
+        />
         {extra}
       </div>
       <div className="tr-bar__right">
         <div className="tr-bar__tools">
+          <Dropdown
+            className="tr-dd--bar"
+            value={statusSel}
+            label={t('bar.statusDd')}
+            placeholder={t('bar.allStatuses')}
+            options={[{ value: '', label: t('bar.allStatuses') }, ...STATUSES.map((s) => ({ value: s, label: sentence(s) }))]}
+            onChange={setStatusSel}
+          />
+          <Dropdown
+            className="tr-dd--bar"
+            value={prioSel}
+            label={t('bar.prioDd')}
+            placeholder={t('bar.allPriorities')}
+            options={[{ value: '', label: t('bar.allPriorities') }, ...[...PRIORITIES].reverse().map((p) => ({ value: p, label: sentence(p) }))]}
+            onChange={setPrioSel}
+          />
+          {(statusSel || prioSel || sc !== 'all') && (
+            <button
+              type="button"
+              className="tr-bar__clear"
+              title={t('bar.clearTitle')}
+              onClick={() => {
+                setStatusSel('');
+                setPrioSel('');
+                setScope('all');
+              }}
+            >
+              {t('bar.clear')}
+            </button>
+          )}
           <label className="tr-search">
             <RIcon name="search" size={14} />
             <input
@@ -688,7 +743,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                       </div>
               )
             }
-            call={{ phone: data.settings.support_phone, hours: data.settings.support_hours }}
+            contacts={data.contacts}
+            emailResponse={data.settings.support_email_response}
             toolbar={(dd) => renderBar(dd, true)}
             toolbarPop={filterPop || null}
             onCreate={() => {
@@ -739,6 +795,12 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
                 </div>
               </div>
               <div className="tr-tkdrawer__meta">
+                {/* 16 Dec 2026, Heeba: invented demo tickets carry a Demo tag (gps.tickets.demo, core 048) instead of "Demo ticket:" in the description */}
+                {drawerTicket.demo && (
+                  <span className="tr-demo tr-tkdemo" title={t('common.demoTitle')}>
+                    {t('mail.demo')}
+                  </span>
+                )}
                 <StatusPill status={drawerTicket.status} />
               </div>
               <button
@@ -791,19 +853,59 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
         />
       )}
       {dialog?.kind === 'note' && (
-        <NoteDialog
-          ticket={dialog.ticket}
-          kind={dialog.note}
-          apply={apply}
-          onClose={closeDialog}
-          onDone={() => {
-            closeDialog();
-            toast(
-              t(dialog.note === 'resolve' ? 'toast.resolved' : 'toast.reopened', {
-                id: shortId(dialog.ticket.id),
-              }),
-            );
+        <ActionConfirm
+          title={t(dialog.note === 'resolve' ? 'note.resolveTitle' : 'note.reopenTitle', {
+            id: shortId(dialog.ticket.id),
+          })}
+          icon={dialog.note === 'resolve' ? 'done' : 'reopen'}
+          text={t(dialog.note === 'resolve' ? 'axn.resolveText' : 'axn.reopenText')}
+          field={t('axn.status')}
+          from={sentence(dialog.ticket.status ?? 'Open')}
+          to={sentence(dialog.note === 'resolve' ? 'Resolved' : 'Open')}
+          comment={{
+            required: true,
+            label: t(dialog.note === 'resolve' ? 'note.resolveQ' : 'note.reopenQ'),
+            placeholder: t(dialog.note === 'resolve' ? 'note.resolvePh' : 'note.reopenPh'),
+            need: t(dialog.note === 'resolve' ? 'note.resolveNeed' : 'note.reopenNeed'),
           }}
+          confirmLabel={t(dialog.note === 'resolve' ? 'note.resolve' : 'note.reopen')}
+          onClose={closeDialog}
+          onConfirm={(text, extra) =>
+            // The comment is the resolution / reason itself (one entry, no duplicate): only files go as extra.
+            apply(
+              dialog.note === 'resolve'
+                ? { kind: 'status', id: dialog.ticket.id, status: 'Resolved', resolution: text, extra: { files: extra.files } }
+                : { kind: 'reopen', id: dialog.ticket.id, reason: text, extra: { files: extra.files } },
+            ).then(() => {
+              closeDialog();
+              toast(
+                t(dialog.note === 'resolve' ? 'toast.resolved' : 'toast.reopened', {
+                  id: shortId(dialog.ticket.id),
+                }),
+              );
+            })
+          }
+        />
+      )}
+      {dialog?.kind === 'status' && (
+        <ActionConfirm
+          title={t('axn.statusTitle', { id: shortId(dialog.ticket.id) })}
+          icon="progress"
+          text={t('axn.statusText')}
+          field={t('axn.status')}
+          from={sentence(dialog.ticket.status ?? 'Open')}
+          to={sentence(dialog.status)}
+          onClose={closeDialog}
+          onConfirm={(_text, extra) =>
+            apply({ kind: 'status', id: dialog.ticket.id, status: dialog.status as never, extra }).then(() => {
+              closeDialog();
+              toast(
+                dialog.status === 'Closed'
+                  ? t('toast.nowClosed', { id: shortId(dialog.ticket.id) })
+                  : t('toast.nowStatus', { id: shortId(dialog.ticket.id), status: sentence(dialog.status, true) }),
+              );
+            })
+          }
         />
       )}
       {dialog?.kind === 'visit' && (

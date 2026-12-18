@@ -2,15 +2,16 @@
 // Live data and actions only: the ticket's history (useTicketData events) as messages, comments and
 // attachments through apply(), status / resolve / reopen / delete; Edit opens EditDrawer (14 Dec 2026:
 // one Edit per field, confirmed before saving).
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@iotify/ui';
-import { PRIORITY, isActive, ms, roleText, sentence, shortId, size } from './format';
+import { Formatted, RichTextArea, plainText } from './RichText';
+import { FilePicks, useFilePicks } from './ActionDialog';
+import { DEFAULT_FEATURE, PRIORITY, featureName, isActive, ms, roleText, sentence, shortId, size } from './format';
 import { NS, authorText, historyText } from './locales';
 import { Kv, RIcon, StatusPill, useOutside, whenLong, whenShort } from './ref-ui';
 import type { Ticket, TicketAction, TicketData } from './useTicketData';
 import type { TicketEventsRow, TicketAttachmentsRow } from '@iotify/data';
 
-const MAX_FILE = 1048576;
 type Apply = (a: TicketAction) => Promise<{ id?: string }>;
 
 /** Is this history entry new for the user (by someone else, after they last marked all as read)? */
@@ -50,6 +51,7 @@ export function Chat({
   apply,
   toast,
   onReopen,
+  onStatus,
   onFollowUp,
   activity,
 }: {
@@ -58,6 +60,8 @@ export function Chat({
   apply: Apply;
   toast: (text: string, isError?: boolean) => void;
   onReopen: (t: Ticket) => void;
+  /** Status change through the action dialog (comment and files, 16 Dec 2026). */
+  onStatus: (t: Ticket, status: string) => void;
   onFollowUp: (t: Ticket) => void;
   /** Ticket Details popup (Heeba, 15 Dec 2026): Ticket Activity History in place of the conversation,
    *  no message box; the resolved / closed actions (reopen, confirm, follow-up) stay. */
@@ -66,6 +70,8 @@ export function Chat({
   const tx = useT(NS);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const [boxKey, setBoxKey] = useState(0);
+  const picks = useFilePicks();
   const end = useRef<HTMLDivElement>(null);
   const events = eventsOf(data, t.id);
   const files = data.attachments.filter((f) => f.ticket_id === t.id);
@@ -80,19 +86,19 @@ export function Chat({
     end.current?.scrollIntoView({ block: 'end' });
   }, [t.id, events.length]);
 
-  const run = (action: TicketAction, done: string) =>
-    apply(action).then(
-      () => toast(done),
-      (msg: string) => toast(msg, true),
-    );
   const send = () => {
+    if (sending) return;
     const text = reply.trim();
-    if (!text) return;
+    if (!plainText(text).trim() && !picks.ready.length) return toast(tx('refuse.emptyComment'), true);
+    if (picks.reading) return toast(tx('axn.wait'), true);
+    if (picks.bad) return toast(tx('axn.removeBad'), true);
     setSending(true);
-    apply({ kind: 'comment', id: t.id, text }).then(
+    apply({ kind: 'comment', id: t.id, text, extra: { files: picks.ready } }).then(
       () => {
         setSending(false);
         setReply('');
+        picks.clear();
+        setBoxKey((k) => k + 1);
         toast(tx('toast.commentAdded'));
       },
       (msg: string) => {
@@ -100,24 +106,6 @@ export function Chat({
         toast(msg, true);
       },
     );
-  };
-  const attach = (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (!f) return;
-    if (f.size > MAX_FILE) return toast(tx('toast.tooLarge', { name: f.name }), true);
-    const rd = new FileReader();
-    rd.onload = () =>
-      void run(
-        {
-          kind: 'attach',
-          id: t.id,
-          file: { name: f.name, type: f.type, size: f.size, dataUrl: String(rd.result) },
-        },
-        tx('toast.attached', { name: f.name }),
-      );
-    rd.onerror = () => toast(tx('toast.unreadable', { name: f.name }), true);
-    rd.readAsDataURL(f);
   };
 
   const fileOf = (e: TicketEventsRow): TicketAttachmentsRow | undefined => {
@@ -154,7 +142,9 @@ export function Chat({
                   <span className="tr-msg__meta">
                     <b>{who(t.reporter || e.author)}</b> · {whenShort(t.created_at ?? e.created_at)}
                   </span>
-                  <div className="tr-msg__bubble">{t.description || t.subject}</div>
+                  <div className="tr-msg__bubble ef-rt">
+                    {t.description ? <Formatted text={t.description} /> : t.subject}
+                  </div>
                 </div>,
                 // No "Raised from … alert" line (15 Dec 2026, Heeba: unnecessary).
               ];
@@ -168,7 +158,34 @@ export function Chat({
                     <b>{who(e.author)}</b> · {whenShort(e.created_at)}
                   </span>
                   <div className="tr-msg__bubble">
-                    {e.kind === 'Comment' && <span>{e.body}</span>}
+                    {e.kind === 'Comment' && (
+                      <>
+                        {!/^(Files attached|تم إرفاق ملفات)$/.test(e.body) && (
+                          <span className="ef-rt">
+                            <Formatted text={e.body} />
+                          </span>
+                        )}
+                        {files
+                          .filter((f) => (f as TicketAttachmentsRow & { event_id?: string | null }).event_id === e.id)
+                          .map((f) => (
+                            <a
+                              key={f.id}
+                              className="tr-file"
+                              href={f.data_url}
+                              download={f.file_name}
+                              title={tx('chat.download', { name: f.file_name })}
+                            >
+                              <span className="tr-file__icon">
+                                <RIcon name="file" size={14} />
+                              </span>
+                              <span>
+                                <b>{f.file_name}</b>
+                                <small>{size(f.size_bytes)}</small>
+                              </span>
+                            </a>
+                          ))}
+                      </>
+                    )}
                     {e.kind === 'Attachment' &&
                       (f ? (
                         <a
@@ -238,12 +255,7 @@ export function Chat({
               <button
                 type="button"
                 className="tr-btn"
-                onClick={() =>
-                  void run(
-                    { kind: 'status', id: t.id, status: 'Closed' },
-                    tx('toast.nowClosed', { id: shortId(t.id) }),
-                  )
-                }
+                onClick={() => onStatus(t, 'Closed')}
               >
                 {tx('chat.confirm')}
               </button>
@@ -269,36 +281,32 @@ export function Chat({
           </div>
         </div>
       ) : activity ? null : t.can.comment ? (
-        <div className="tr-compose">
-          <textarea
-            placeholder={tx('chat.placeholder')}
-            aria-label={tx('chat.message')}
-            maxLength={2000}
+        <div className="tr-compose tr-compose--rt">
+          <RichTextArea
+            key={boxKey}
             value={reply}
-            onChange={(e) => setReply(e.target.value)}
+            onChange={setReply}
+            maxLength={4000}
+            label={tx('chat.message')}
+            placeholder={tx('chat.placeholder')}
+            className="tr-compose__rt"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send();
             }}
           />
-          {t.can.attach && (
-            <label
-              className="tr-attach"
-              title={tx('chat.attach')}
-              aria-label={tx('chat.attachAria')}
+          <div className="tr-compose__foot">
+            {t.can.attach ? <FilePicks state={picks} disabled={sending} compact /> : <span />}
+            <button
+              type="button"
+              className="tr-btn tr-act__submit"
+              disabled={sending || picks.reading}
+              aria-busy={sending}
+              onClick={send}
             >
-              <RIcon name="clip" size={15} />
-              <input type="file" hidden onChange={attach} />
-            </label>
-          )}
-          <button
-            type="button"
-            className="tr-send"
-            aria-label={tx('chat.send')}
-            disabled={!reply.trim() || sending}
-            onClick={send}
-          >
-            <RIcon name="send" size={16} />
-          </button>
+              <RIcon name="send" size={13} />
+              {sending ? tx('axn.sending') : tx('axn.submitComment')}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="tr-foot">
@@ -353,9 +361,8 @@ function visitedSteps(t: Ticket, data: TicketData): Set<number> {
 export function Info({
   data,
   ticket: t,
-  apply,
-  toast,
   onResolve,
+  onStatus,
   onVisit,
   onEdit,
   onDelete,
@@ -370,6 +377,7 @@ export function Info({
   showDescription?: boolean;
   toast: (text: string, isError?: boolean) => void;
   onResolve: (t: Ticket) => void;
+  onStatus: (t: Ticket, status: string) => void;
   /** Book (or, while Visit Scheduled, reschedule) a field visit (14 Dec 2026). */
   onVisit: (t: Ticket, reschedule: boolean) => void;
   onEdit: (t: Ticket) => void;
@@ -378,43 +386,12 @@ export function Info({
   onVehicle: (vehicleId: string) => void;
 }) {
   const tx = useT(NS);
-  const run = (action: TicketAction, done: string) =>
-    apply(action).then(
-      () => toast(done),
-      (msg: string) => toast(msg, true),
-    );
-  const ev = eventsOf(data, t.id);
-  const lastEdit = [...ev].reverse().find((e) => e.kind === 'Edited');
   const mine = t.reporter_id != null && t.reporter_id === data.userId;
   const at = stepOf(t.status);
   const visited = visitedSteps(t, data);
   const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
   const moves = t.next.filter((s) => s !== 'Closed' || t.status !== 'Resolved');
-  // 15 Dec 2026, Heeba: one "Change status" button with a menu instead of a button per status;
-  // Resolve stays its own big button.
   const others = moves.filter((s) => s !== 'Resolved');
-  const [menu, setMenu] = useState(false);
-  const menuBox = useOutside(menu, () => setMenu(false));
-  useEffect(() => setMenu(false), [t.id, t.status]);
-  const move = (s: string) => {
-    setMenu(false);
-    if (s === 'Resolved') onResolve(t);
-    else if (s === 'Visit Scheduled') onVisit(t, false);
-    else
-      void run(
-        { kind: 'status', id: t.id, status: s as never },
-        tx('toast.nowStatus', { id: shortId(t.id), status: sentence(s, true) }),
-      );
-  };
-  const LABEL: Record<string, string> = {
-    Open: tx('info.toOpen'),
-    'In Progress': tx('info.toProgress'),
-    'Awaiting Response': tx('info.toAwaiting'),
-    'On Hold': tx('info.toHold'),
-    'Visit Scheduled': tx('info.toVisit'),
-    Resolved: tx('info.toResolved'),
-    Closed: tx('info.toClosed'),
-  };
   return (
     // 14 Dec 2026, Heeba: most important first: ID + status and subject, the key facts as four tiles
     // (priority, vehicle, category, assigned to), progress, description, then who created / last edited
@@ -484,6 +461,12 @@ export function Info({
           </div>
           <div className="tr-fact">
             <span className="tr-fact__txt">
+              <small>{tx('info.feature')}</small>
+              <b>{featureName(t.feature, data.features.find((f) => f.id === (t.feature || DEFAULT_FEATURE))?.name)}</b>
+            </span>
+          </div>
+          <div className="tr-fact">
+            <span className="tr-fact__txt">
               <small>{tx('info.category')}</small>
               <b>{sentence(t.category)}</b>
             </span>
@@ -495,6 +478,15 @@ export function Info({
             </span>
           </div>
         </div>
+        {/* 16 Dec 2026 (the brief): Change status above the Description; in the Ticket Details popup it
+            sits in the Ticket Activity History heading instead (Heeba, the same day). */}
+        {others.length > 0 && !showDescription && (
+          <div className="tr-istatus">
+            <StatusMenu ticket={t} onResolve={onResolve} onVisit={onVisit} onStatus={onStatus} />
+          </div>
+        )}
+        {/* 17 Dec 2026, Heeba: the Description in its own white card after Assigned to, above
+            Created by / on */}
         {showDescription && <Description key={t.id} text={t.description} />}
         {/* No description (15 Dec 2026, Heeba: it is the first message of the conversation); created /
             last edited above the progress steps (Heeba, the same day). */}
@@ -506,40 +498,14 @@ export function Info({
             </Kv>
             <Kv label={tx('info.createdOn')}>{whenLong(t.created_at)}</Kv>
           </div>
-          <div className="tr-imeta__row">
-            <Kv label={tx('info.lastEditedBy')}>
-              {lastEdit ? authorText(lastEdit.author) : tx('info.notEdited')}
-            </Kv>
-            <Kv label={tx('info.lastEditedOn')}>
-              {lastEdit ? whenLong(lastEdit.created_at) : '—'}
-            </Kv>
-          </div>
+          {/* 16 Dec 2026: Last edited by / on removed from View Ticket (the brief); the edits stay in
+              the activity history */}
           {!!t.reopen_count && (
             <div className="tr-kv__tags">
               <span className="tr-tag is-orange">{tx('info.reopened', { n: t.reopen_count })}</span>
             </div>
           )}
         </div>
-        <ol className="tr-hsteps" aria-label={tx('info.progress')}>
-          {STEPS.map((s, i) => {
-            const state =
-              i === at ? 'is-cur' : i < at && visited.has(i) ? 'is-done' : i < at ? 'is-skip' : '';
-            return (
-              <li
-                key={s}
-                className={`tr-hstep ${state}`}
-                aria-current={i === at ? 'step' : undefined}
-              >
-                <span className="tr-hstep__dot">
-                  {state === 'is-done' ? <RIcon name="check" size={11} stroke={3} /> : i + 1}
-                </span>
-                <span className="tr-hstep__lbl">
-                  {i === 2 && at === 2 ? sentence(t.status) : sentence(s)}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
         {t.status === 'Visit Scheduled' && t.visit_at && (
           <div className="tr-kv tr-visit">
             <span>{tx('info.visit')}</span>
@@ -557,55 +523,48 @@ export function Info({
           </div>
         )}
       </div>
-      {moves.length > 0 && (
-        <div className="tr-acts tr-info__foot">
-          {others.length > 0 && (
-            <div className="tr-smenu" ref={menuBox}>
-              <button
-                type="button"
-                className={`tr-smenu__btn${menu ? ' is-open' : ''}`}
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu((v) => !v)}
-              >
-                <RIcon name="s_progress" size={13} />
-                <span>{tx('info.changeStatus')}</span>
-                <span className="tr-smenu__chev">
-                  <RIcon name="chev" size={14} />
-                </span>
-              </button>
-              {menu && (
-                <div className="tr-smenu__list" role="menu" aria-label={tx('info.changeStatus')}>
-                  {others.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      role="menuitem"
-                      className={`tr-smenu__item st-${STATUS_KEY[s] ?? 'open'}`}
-                      onClick={() => move(s)}
-                    >
-                      <span className="tr-smenu__ico">
-                        <RIcon name={`s_${STATUS_KEY[s] ?? 'open'}`} size={13} />
-                      </span>
-                      {LABEL[s] ?? s}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+      {/* 16 Dec 2026 (the brief): the progress stepper sits right above Resolve, outside the scrolling
+          details, so it never moves; without Resolve it closes the panel. */}
+      <div className="tr-acts tr-info__foot tr-info__foot--steps">
+          <ol className="tr-hsteps" aria-label={tx('info.progress')}>
+            {STEPS.map((s, i) => {
+              const state =
+                i === at ? 'is-cur' : i < at && visited.has(i) ? 'is-done' : i < at ? 'is-skip' : '';
+              return (
+                <li
+                  key={s}
+                  className={`tr-hstep ${state}`}
+                  aria-current={i === at ? 'step' : undefined}
+                  // 16 Dec 2026, Heeba: a step the ticket never went through reads as skipped, not as still to come
+                  title={state === 'is-skip' ? tx('info.skipped') : undefined}
+                >
+                  <span className="tr-hstep__dot">
+                    {state === 'is-done' ? (
+                      <RIcon name="check" size={11} stroke={3} />
+                    ) : state === 'is-skip' ? (
+                      <span aria-label={tx('info.skipped')}>–</span>
+                    ) : (
+                      i + 1
+                    )}
+                  </span>
+                  <span className="tr-hstep__lbl">
+                    {i === 2 && at === 2 ? sentence(t.status) : sentence(s)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
           {moves.includes('Resolved') && (
             <button
               type="button"
               className="tr-btn tr-sbtn is-resolve"
-              onClick={() => move('Resolved')}
+              onClick={() => onResolve(t)}
             >
               <RIcon name="s_resolved" size={13} />
-              {LABEL.Resolved}
+              {tx('info.toResolved')}
             </button>
           )}
-        </div>
-      )}
+      </div>
     </aside>
   );
 }
@@ -614,7 +573,7 @@ export function Info({
  *  scrolling in the details panel). */
 function Description({ text }: { text?: string | null }) {
   const tx = useT(NS);
-  const box = useRef<HTMLParagraphElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   useEffect(() => {
@@ -624,9 +583,13 @@ function Description({ text }: { text?: string | null }) {
   return (
     <div className="tr-idesc">
       <small>{tx('info.description')}</small>
-      <p ref={box} dir="auto" className={`${text ? '' : 'is-empty'}${open ? ' is-open' : ''}`}>
-        {text || tx('info.noDescription')}
-      </p>
+      <div
+        ref={box}
+        dir="auto"
+        className={`tr-idesc__p ef-rt${text ? '' : ' is-empty'}${open ? ' is-open' : ''}`}
+      >
+        {text ? <Formatted text={text} /> : tx('info.noDescription')}
+      </div>
       {long && (
         <button
           type="button"
@@ -636,6 +599,76 @@ function Description({ text }: { text?: string | null }) {
         >
           {tx(open ? 'info.showLess' : 'info.showMore')}
         </button>
+      )}
+    </div>
+  );
+}
+
+/** Change status: one button with a menu of the next statuses (Resolve stays its own button). */
+export function StatusMenu({
+  ticket: t,
+  onResolve,
+  onVisit,
+  onStatus,
+}: {
+  ticket: Ticket;
+  onResolve: (t: Ticket) => void;
+  onVisit: (t: Ticket, reschedule: boolean) => void;
+  onStatus: (t: Ticket, status: string) => void;
+}) {
+  const tx = useT(NS);
+  const others = t.next.filter((s) => s !== 'Resolved' && (s !== 'Closed' || t.status !== 'Resolved'));
+  const [menu, setMenu] = useState(false);
+  const menuBox = useOutside(menu, () => setMenu(false));
+  useEffect(() => setMenu(false), [t.id, t.status]);
+  if (!others.length) return null;
+  const move = (s: string) => {
+    setMenu(false);
+    if (s === 'Resolved') onResolve(t);
+    else if (s === 'Visit Scheduled') onVisit(t, false);
+    else onStatus(t, s);
+  };
+  const LABEL: Record<string, string> = {
+    Open: tx('info.toOpen'),
+    'In Progress': tx('info.toProgress'),
+    'Awaiting Response': tx('info.toAwaiting'),
+    'On Hold': tx('info.toHold'),
+    'Visit Scheduled': tx('info.toVisit'),
+    Resolved: tx('info.toResolved'),
+    Closed: tx('info.toClosed'),
+  };
+  return (
+    <div className="tr-smenu" ref={menuBox}>
+      <button
+        type="button"
+        className={`tr-smenu__btn${menu ? ' is-open' : ''}`}
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        onClick={() => setMenu((v) => !v)}
+      >
+        <RIcon name="s_progress" size={13} />
+        <span>{tx('info.changeStatus')}</span>
+        <span className="tr-smenu__chev">
+          <RIcon name="chev" size={14} />
+        </span>
+      </button>
+      {menu && (
+        <div className="tr-smenu__list" role="menu" aria-label={tx('info.changeStatus')}>
+          {others.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="menuitem"
+              className={`tr-smenu__item st-${STATUS_KEY[s] ?? 'open'}`}
+              onClick={() => move(s)}
+            >
+              <span className="tr-smenu__ico">
+                <RIcon name={`s_${STATUS_KEY[s] ?? 'open'}`} size={13} />
+              </span>
+              {LABEL[s] ?? s}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

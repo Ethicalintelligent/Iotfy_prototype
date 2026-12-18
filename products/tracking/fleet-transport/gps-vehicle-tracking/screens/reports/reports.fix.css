@@ -580,3 +580,25 @@
 .st-reports .td-mg__groupbar .td-mg__clear:hover {
   background: var(--stx-bg-fff5f5, #fff5f5);
 }
+
+/* 16 Dec 2026 (Heeba): the report's period ("Showing: …") on the right side of the header, before the
+   header search (in the shell's right slot); below 1280px, at the right end of the toolbar row. Same
+   grey text and calendar icon as before (14 Dec). */
+.gp-rpt-head--range {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 4px;
+}
+.gp-rpt-head--range .gp-rpt__range {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+.st-reports .td-manage__bar > .gp-rpt__rangeend {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+}
+/* 17 Dec 2026, Heeba: in the header the report's period ("Showing: …") comes first and the global
+   search after it, on the right (before the language switch). Only the order changes. */
+.ui-ph__tools .gp-rpt-head--range { order: -1; margin-inline-end: 4px; }

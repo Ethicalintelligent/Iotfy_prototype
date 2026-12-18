@@ -7,7 +7,7 @@
 }
 :is(.st-manage, .st-reports, .st-tickets)[data-fit] .td-content {
   padding: 0 8px 8px;
-  margin-top: calc(-3px * var(--st-unzoom, 1));
+  margin-top: calc(-6px * var(--st-unzoom, 1));
   gap: 8px;
 }
 

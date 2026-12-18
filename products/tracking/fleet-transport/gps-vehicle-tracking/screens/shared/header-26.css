@@ -18,3 +18,15 @@ body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manag
   font-size: 9.5px;
   line-height: 12px;
 }
+
+/* 8px above and below the header items (16 Dec 2026, Heeba; was 11px): on these pages the header row is
+   40px with 2px top padding (shared: 44px, 4px), so the 26px search sits 8px from the top; the page's
+   rows are 8px apart (shared: 10px), so the first card starts 8px under the search (42px from the top).
+   Only GPS Vehicle Tracking's pages; the shared header is unchanged for every other page and app. */
+body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash):not(.st-portal)) .ui-ph {
+  min-height: 40px;
+  padding-top: 2px;
+}
+body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash):not(.st-portal)) .ui-page {
+  gap: 8px;
+}
