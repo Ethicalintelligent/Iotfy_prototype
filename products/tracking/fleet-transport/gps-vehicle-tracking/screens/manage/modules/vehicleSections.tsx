@@ -427,6 +427,9 @@ export const ioHasFuelSensor = (
       (r.kind === 'Bluetooth' && r.signal === BLUETOOTH[0]) ||
       (r.kind === 'RS485' && r.signal === SERIAL.rs485[0]),
   );
+/** Temperature Monitoring (15 Dec 2026): a 1-Wire "Temperature Sensor" or a Bluetooth "Temperature / Humidity" input. */
+export const hasTempSensor = (t: TrackerConfig) =>
+  t.oneWire.some((r) => r.input === ONE_WIRE[0]) || t.bluetooth.some((r) => r.input === BLUETOOTH[1]);
 const listOf = <T,>(v: unknown, f: (x: Record<string, unknown>) => T): T[] =>
   Array.isArray(v) ? v.map((x) => f((x ?? {}) as Record<string, unknown>)) : [];
 /** A tracker configuration from stored values (original `SA`). */

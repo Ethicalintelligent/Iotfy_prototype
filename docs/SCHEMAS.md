@@ -6,8 +6,8 @@ The IoTIFY database has **three schemas**. Each one holds a different **kind** o
 
 | Schema | Kind of table | In one line | Tables |
 |---|---|---|---|
-| **`core`** | Top-level records | The main things everything else points to: companies, users, assets, devices, models, products. | 47 |
-| **`gps`** | Details and setup | Extra fields for one record, and the settings people configure: vehicle details, personal details, alert setup, geofences, tickets. | 33 |
+| **`core`** | Top-level records | The main things everything else points to: companies, users, assets, devices, models, products. | 49 |
+| **`gps`** | Details and setup | Extra fields for one record, and the settings people configure: vehicle details, personal details, alert setup, geofences, tickets. | 49 |
 | **`telemetry`** | Big tables | What devices send and what is computed from it: positions, events, alerts, readings, live states, summaries. | 33 |
 
 There are no other schemas: no `telematics` (removed in IT-0042) and no `proto_<name>` (removed in IT-0039).
@@ -56,6 +56,7 @@ There are no other schemas: no `telematics` (removed in IT-0042) and no `proto_<
 | Geofences | `geofences`, `geofence_assignments`, `vehicle_geofences` | Zones drawn on the map, and which assets they apply to, on which days, with which enter and leave alerts |
 | Tickets | `tickets`, `ticket_events`, `ticket_attachments`, `ticket_settings`, `ticket_notification_reads`, `ticket_reads`, `support_chat_messages`, `support_emails` | Support tickets, their history and files, service-level settings, each user's read marks (all tickets; per ticket since core change request 015); statuses Awaiting Response and Visit Scheduled with the SLA pause and visit columns (core change request 023, migration 038); Support Centre Live Chat messages (core change request 024, migration 039), their sessions (`session_id`, core change request 029, migration 044); Email Support messages and replies (`support_emails`, core change requests 026 and 028, migrations 041 and 043); the Call Support number and hours on `ticket_settings` (core change request 027, migration 042) |
 | Fleet Management (N003) | `fleet_fuel_expenses`, `fleet_maintenance_expenses`, `fleet_preventive_maintenance`, `fleet_tyre_expenses`, `fleet_insurance_policies`, `fleet_document_types`, `fleet_vehicle_documents`, `fleet_incidents`, `fleet_vendors`, `fleet_alert_settings`, `fleet_setup_lists` | Fleet Management's Manage records (running costs, documents, incidents, service plans), vendors and Administration setup (dev/azeem; migrations 034 and 035, core change requests 019 and 020) |
+| Temperature Monitoring (N006) | `cargo_profiles`, `vehicle_temp_settings`, `temp_rules` | Cargo profiles (allowed temperature and humidity range per kind of cargo), each vehicle's temperature setup (profile, probes, reefer, sensor, calibration) and the temperature rules (core change requests 031 and 032, migrations 046 and 047) |
 
 **Ids:** `alert_rules` has a number id that the database gives (IT-0045); `alert_recipients.alert_rule_id` and `alert_tickets.alert_id` are numbers too. The app reserves new ids with `useNextIds`.
 

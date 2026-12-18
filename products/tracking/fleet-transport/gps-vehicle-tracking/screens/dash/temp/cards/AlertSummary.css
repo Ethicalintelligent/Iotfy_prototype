@@ -1,4 +1,9 @@
-/* Temperature Alert Summary: the design's style-hover on the count cells. */
-[data-dtt] .tas-cell:hover {
-  transform: scale(1.04);
-}
+/* Temperature Alert Summary in Grid View's Temperature popup (17 Dec 2026): the card keeps the row's height
+   (Temperature Excursions beside it sets it) and its table scrolls inside, header row kept on top. */
+[data-tas-single] .c{min-height:0;overflow:hidden}
+[data-tas-single] .cb{min-height:0}
+[data-tas-single] .fas{min-height:0}
+[data-tas-single] .td-heat-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+[data-tas-single] .td-heat thead th{position:sticky;top:0;z-index:1}
+/* the popup's Vehicle Details rule gives every .pp-dash an 8px top margin; this card lines up with Excursions */
+html .pp-scrim .st-dash.pp-dash[data-tas-wrap]{margin-top:0!important}

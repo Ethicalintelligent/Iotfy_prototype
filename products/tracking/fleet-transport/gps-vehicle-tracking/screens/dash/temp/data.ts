@@ -34,6 +34,8 @@ export interface TempData {
   version: number;
   /** Today's alerts by type, for the Today Alerts strip. */
   today: Record<TempAlertType, number>;
+  /** 15 Dec 2026: only one vehicle (Grid View's Temperature Details shows the Dashboard cards for it). */
+  single?: boolean;
 }
 
 export function useTempData(fuel: FuelData, vehicles: Vehicle[] = []): TempData {
@@ -79,6 +81,7 @@ export function useTempData(fuel: FuelData, vehicles: Vehicle[] = []): TempData 
       'High Humidity': 0,
       'Low Humidity': 0,
       'Cooling Off': 0,
+      'Condensation Risk': 0,
       'Temp Sensor Offline': 0,
     };
     for (const a of temp.alerts()) c[a.type]++;

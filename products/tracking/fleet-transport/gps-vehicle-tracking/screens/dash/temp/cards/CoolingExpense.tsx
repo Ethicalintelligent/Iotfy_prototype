@@ -9,12 +9,15 @@
 //   vehicle's Cooling Fuel Use (L/h, Manage, default 2.0) × its fuel price per litre. No budget.
 // The vehicle-on window of each day and the km driven are the design's demo schedule (kept here);
 // readings are the shared demo temperature data. Demo data (labelled).
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { TempData } from '../data';
 import { CARD, Ic, useLang } from '../kit';
 import { register, tt } from '../locales';
 import { coolingExpense } from '../locales/coolingExpense';
-import { hhmm, hsh, SLOT, type TempRecord } from '../../../shared/temp';
+import { hsh, SLOT, type TempRecord } from '../../../shared/temp';
+import { fmtLocalDate, monthShort } from '../../../shared/time';
+import { CostHeatChart, type HeatPoint } from './CostHeatChart';
+import { AxisFrame } from './chartHover';
 import { PeriodDd, type Period } from './PeriodDd';
 import './CoolingExpense.css';
 
@@ -26,8 +29,6 @@ const en = (v: number) => v.toLocaleString('en-US');
 const hrs = (v: number) => T('hrs', { v: v >= 100 ? en(Math.round(v)) : Math.round(v * 10) / 10 });
 const kms = (v: number) => T('km', { v: en(Math.round(v)) });
 const sar = (v: number) => T('sar', { v: en(Math.round(v)) });
-const sar2 = (v: number) => T('sar', { v: (Math.round(v * 100) / 100).toFixed(2) });
-const lit = (v: number) => T('lit', { v: en(Math.round(v)) });
 const PURPLE = 'linear-gradient(90deg, #7C4DFF 0%, #B96CE0 100%)';
 
 /* demo: the hours the vehicle (and so the cooling device and sensor) is switched on each day:
@@ -86,18 +87,6 @@ interface Row {
   to: number | null;
 }
 
-interface Col extends Row {
-  sub: string;
-  none: boolean;
-}
-
-/** 1, 2, 2.5, 5 × 10^k: a round axis step. */
-function niceStep(raw: number): number {
-  const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 0.1))));
-  const f = raw / p;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
-}
-
 function computeRows(data: TempData, per: Period): Row[] {
   const out: Row[] = [];
   for (const v of data.temp.inputs) {
@@ -127,71 +116,162 @@ function computeRows(data: TempData, per: Period): Row[] {
   return out;
 }
 
+/** The fleet's cooling cost along the period (14 Dec 2026): one point per hour for one day, one per day
+ *  (oldest first) for 7 / 30 days. Same rule as the tiles: each 5-minute reading while the vehicle is on
+ *  costs SLOT_H × Cooling Fuel Use (L/h) × fuel price. Today stops at the current hour. */
+function costSeries(data: TempData, per: Period): { points: HeatPoint[]; slots: number; every: number } {
+  const days = PER[per];
+  const one = days.length === 1;
+  const nowH = Math.floor((data.temp.now * SLOT) / 60);
+  const count = one ? (days[0] === 0 ? nowH + 1 : 24) : days.length;
+  const acc = Array.from({ length: count }, () => ({ v: 0, h: 0, km: 0, vs: new Set<string>() }));
+  for (const v of data.temp.inputs) {
+    if (!data.temp.get(v.id, 0).hasSensor) continue;
+    const rate = data.rateOf(v.id);
+    const use = data.temp.cool(v.id, rate).use;
+    days.forEach((n, di) => {
+      const t = data.temp.get(v.id, n);
+      if (!t.hasSensor) return;
+      const w = onWindow(t.plate, n);
+      const end = Math.min(w.s + w.len - 1, t.last);
+      // the day's km (the tile's figure) spread evenly over its readings while on
+      const d = dayCalc(t, n);
+      const kmPer = d.onH > 0 ? d.km / (d.onH / SLOT_H) : 0;
+      for (let i = w.s; i <= end; i++) {
+        if (t.series[i] == null) continue;
+        const b = acc[one ? Math.floor((i * SLOT) / 60) : days.length - 1 - di];
+        if (!b) continue;
+        b.v += SLOT_H * use * rate;
+        b.h += SLOT_H;
+        b.km += kmPer;
+        b.vs.add(v.id);
+      }
+    });
+  }
+  const pad = (x: number) => String(x).padStart(2, '0');
+  const points: HeatPoint[] = acc.map((b, i) => {
+    let label: string;
+    let title: string;
+    if (one) {
+      label = pad(i) + ':00';
+      title = `${pad(i)}:00 – ${pad((i + 1) % 24)}:00`;
+    } else {
+      const d = new Date(Date.now() - (days.length - 1 - i) * 864e5);
+      label = `${d.getDate()} ${monthShort(d.getMonth() + 1)}`;
+      title = fmtLocalDate(d);
+    }
+    return { label, title, v: b.v, h: b.h, km: b.km, n: b.vs.size };
+  });
+  return { points, slots: one ? 24 : days.length, every: one ? 3 : days.length > 10 ? 5 : 1 };
+}
+
+const INFO_D = '<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path>';
+
+/** 16 Dec 2026 (the developer's request): the cost rule behind an "i" button in the header; a click
+ *  shows it (another click, a click outside or Esc hides it). */
+function RuleInfo() {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', down);
+    window.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('mousedown', down);
+      window.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  return (
+    <span ref={box} style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+      <button
+        type="button"
+        aria-label={T('info')}
+        aria-expanded={open}
+        title={open ? undefined : T('info')}
+        onClick={() => setOpen((o) => !o)}
+        style={{ width: 20, height: 20, padding: 0, border: 'none', borderRadius: '50%', background: open ? '#F0EAFF' : 'transparent', color: open ? '#6B3FE0' : '#94A0AF', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+      >
+        <Ic d={INFO_D} s={14} />
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          style={{
+            position: 'absolute',
+            top: 26,
+            insetInlineStart: -10,
+            zIndex: 30,
+            width: 300,
+            boxSizing: 'border-box',
+            padding: '8px 10px',
+            borderRadius: 8,
+            background: '#0B1B2B',
+            color: '#fff',
+            fontSize: 11,
+            lineHeight: '16px',
+            fontWeight: 500,
+            whiteSpace: 'normal',
+            boxShadow: '0 8px 24px rgba(1,29,50,.24)',
+          }}
+        >
+          {T('rule')}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: string) => void }) {
   useLang();
   const [period, setPeriod] = useState<Period>('yesterday');
   const rows = useMemo(() => computeRows(data, period), [data, period]);
-  const oneDay = PER[period].length === 1;
 
   const totH = rows.reduce((a, r) => a + r.onH, 0);
   const totKm = rows.reduce((a, r) => a + r.km, 0);
-  const totL = rows.reduce((a, r) => a + r.L, 0);
   const totCost = rows.reduce((a, r) => a + r.cost, 0);
   const running = rows.filter((r) => r.onH > 0);
   const n = running.length;
 
+  // 15 Dec 2026 (Azeem): the tiles show only their total (no "GPS distance" or "SAR … per vehicle" line);
+  // which vehicles the totals cover is said once, in the note row ("All 10 vehicles").
+  const days1 = rows[0]?.days ?? 0;
+  // 18 Dec 2026 (the developer's request): all four tiles in one colour (the first tile's grey look).
   const kpis = [
+    // 17 Dec 2026 (the developer's request: "12 vehicles, why All 10 vehicles?"): a tile like the others
+    // saying how many of the vehicles with a sensor ran their reefer in the period ("10 of 12").
+    data.single
+      ? { label: T('vehDays'), value: String(days1), fg: '#0B1B2B', bg: '#F7F8FA', ring: '#E9ECEF', title: T('vehDaysTip') }
+      : { label: T('vehRan'), value: String.fromCharCode(0x2066) + T('vehOf', { n, total: rows.length }) + String.fromCharCode(0x2069), fg: '#0B1B2B', bg: '#F7F8FA', ring: '#E9ECEF', title: T('vehRanTip', { n, total: rows.length }) },
     {
       label: T('kpiOn'),
       value: hrs(totH),
-      sub: T('kpiOnSub', { n }),
-      fg: '#7C4DFF',
-      bg: '#F7F3FF',
-      ring: '#E4DAFB',
+      fg: '#0B1B2B',
+      bg: '#F7F8FA',
+      ring: '#E9ECEF',
       title: T('kpiOnTip'),
     },
     {
       label: T('kpiKm'),
       value: kms(totKm),
-      sub: T('kpiKmSub'),
-      fg: '#05703A',
-      bg: '#EEF8F3',
-      ring: '#CFEBDD',
+      fg: '#0B1B2B',
+      bg: '#F7F8FA',
+      ring: '#E9ECEF',
       title: T('kpiKmTip'),
     },
-    {
-      label: T('kpiFuel'),
-      value: lit(totL),
-      sub: T('kpiFuelSub', { v: (totH ? totL / totH : 0).toFixed(1) }),
-      fg: '#0B1B2B',
-      bg: '#F9F9FB',
-      ring: '#E9ECEF',
-      title: T('kpiFuelTip'),
-    },
+    // 14 Dec 2026 (the developer's request): no Cooling fuel tile (the litres stay in the cost tooltip).
     {
       label: T('kpiCost'),
       value: sar(totCost),
-      sub: T('kpiCostSub', { v: sar(n ? totCost / n : 0) }),
-      fg: '#B4232A',
-      bg: '#FFF5F5',
-      ring: '#F8D7D8',
+      fg: '#0B1B2B',
+      bg: '#F7F8FA',
+      ring: '#E9ECEF',
       title: T('kpiCostTip'),
     },
   ];
 
-  const cols: Col[] = [...rows]
-    .sort((a, b) => b.onH - a.onH || b.cost - a.cost)
-    .map((r) => {
-      const none = r.onH === 0;
-      const span = oneDay && r.from != null && r.to != null ? `${hhmm(r.from)} – ${hhmm(r.to + 1)}` : '';
-      const sub = none ? T('notOn') : oneDay ? span : T('onDays', { n: r.days });
-      return { ...r, sub, none };
-    });
-  const maxH = Math.max(1, ...rows.map((r) => r.onH));
-  const step = niceStep(maxH / 4);
-  const top = step * Math.ceil(maxH / step);
-  const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, k) => k * step);
-  const [hover, setHover] = useState<number | null>(null);
+  const series = useMemo(() => costSeries(data, period), [data, period]);
 
   const legend = (swatch: CSSProperties, text: string) => (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4B5563', whiteSpace: 'nowrap' }}>
@@ -235,25 +315,23 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
           <Ic d='<path d="M3 3v18h18"></path><path d="M7 15h3v3H7zM12 11h3v7h-3zM17 7h3v11h-3z"></path>' s={15} />
         </span>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0 }}>
-          <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, whiteSpace: 'nowrap' }}>{T('title')}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, whiteSpace: 'nowrap' }}>{T('title')}</span>
+            <RuleInfo />
+          </span>
           <span
             style={{ fontSize: 11, lineHeight: '15px', fontWeight: 400, color: '#94A0AF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
           >
-            {T('sub') + ' · ' + tt('common.demoData')}
+            {T('sub')}
           </span>
         </div>
         <PeriodDd value={period} onChange={setPeriod} />
       </div>
 
       <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '10px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div
-          title={T('rule')}
-          style={{ height: 22, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 10.5, color: '#748093', whiteSpace: 'nowrap' }}
-        >
-          <Ic d='<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path>' s={13} />
-          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{T('rule')}</span>
-        </div>
-        <div style={{ height: 54, flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 8 }}>
+        {/* 17 Dec 2026 (the developer's requests): one row of four tiles (vehicles, hours, km, cost), so the chart is taller. */}
+        <div style={{ height: 54, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0, height: 54, display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 8 }}>
           {kpis.map((k, i) => (
             <div
               key={i}
@@ -274,17 +352,14 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
               >
                 {k.label}
               </span>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
-                <span style={{ fontSize: 16, lineHeight: '21px', fontWeight: 700, color: k.fg, whiteSpace: 'nowrap' }}>{k.value}</span>
-                <span style={{ fontSize: 10, color: '#748093', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.sub}</span>
-              </div>
+              <span style={{ fontSize: 16, lineHeight: '21px', fontWeight: 700, color: k.fg, whiteSpace: 'nowrap' }}>{k.value}</span>
             </div>
           ))}
         </div>
+        </div>
 
-        {/* 11 Dec 2026 (the developer's request: no km bar, a clearer chart): one column per vehicle,
-            height = device on hours (value on top), plate and cooling cost under it, and the vehicle's
-            full figures in a card on hover. */}
+        {/* 14 Dec 2026 (the developer's request with an example): the fleet's cooling cost over the period as a
+            heat line (green low → red high): one point per hour (Today / Yesterday) or per day (7 / 30 days). */}
         <div
           style={{
             flex: 1,
@@ -298,179 +373,30 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-            <span style={{ flex: 1, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{T('chartTitle')}</span>
-            {legend({ width: 10, height: 10, borderRadius: 3, background: PURPLE }, T('legOn'))}
-            {legend({ width: 8, height: 8, borderRadius: 99, background: '#B4232A' }, T('legCost'))}
+            <span style={{ flex: 1, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{T(data.single ? 'chartTitleOne' : 'chartTitle', { u: T(period === 'today' || period === 'yesterday' ? 'unitHour' : 'unitDay') })}</span>
+            {legend(
+              { width: 44, height: 8, borderRadius: 99, background: 'linear-gradient(90deg, rgb(16,185,129), rgb(250,204,21), rgb(249,115,22), rgb(239,68,68))' },
+              T('legHeat'),
+            )}
+            {legend({ width: 12, height: 0, borderTop: '2px dashed #EF4444' }, T('legPeak'))}
           </div>
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 6 }}>
-            {/* y axis */}
-            <div style={{ width: 30, flexShrink: 0, position: 'relative', marginBottom: 34, marginTop: 16 }}>
-              {ticks.map((v) => (
-                <span
-                  key={v}
-                  style={{
-                    position: 'absolute',
-                    insetInlineEnd: 0,
-                    bottom: `${(v / top) * 100}%`,
-                    transform: 'translateY(50%)',
-                    fontSize: 9.5,
-                    color: '#94A0AF',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {hrs(v)}
-                </span>
-              ))}
-            </div>
-            <div className="tce-list" style={{ flex: 1, minWidth: 0, overflowX: 'auto', overflowY: 'hidden' }}>
-              <div
-                style={{
-                  height: '100%',
-                  minWidth: cols.length * 46,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                {/* plot */}
-                <div style={{ flex: 1, minHeight: 0, position: 'relative', marginTop: 16 }}>
-                  {ticks.map((v) => (
-                    <div
-                      key={v}
-                      style={{
-                        position: 'absolute',
-                        insetInline: 0,
-                        bottom: `${(v / top) * 100}%`,
-                        borderTop: v === 0 ? '1px solid #D5DAE1' : '1px dashed #EEF0F2',
-                      }}
-                    />
-                  ))}
-                  <div style={{ position: 'absolute', inset: 0, display: 'flex', zIndex: 1 }}>
-                    {cols.map((c, i) => {
-                      const on = hover === i;
-                      return (
-                        <div
-                          key={c.id}
-                          onMouseEnter={() => setHover(i)}
-                          onMouseLeave={() => setHover((h) => (h === i ? null : h))}
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            position: 'relative',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            justifyContent: 'flex-end',
-                            alignItems: 'center',
-                            borderRadius: 6,
-                            background: on ? 'rgba(124,77,255,.06)' : 'transparent',
-                            cursor: 'default',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: 10.5,
-                              fontWeight: 700,
-                              color: c.none ? '#94A0AF' : '#7C4DFF',
-                              whiteSpace: 'nowrap',
-                              marginBottom: 3,
-                            }}
-                          >
-                            {c.none ? '—' : hrs(c.onH)}
-                          </span>
-                          <div
-                            style={{
-                              width: '58%',
-                              maxWidth: 30,
-                              height: `${(c.onH / top) * 100}%`,
-                              minHeight: c.none ? 0 : 3,
-                              borderRadius: '6px 6px 2px 2px',
-                              background: 'linear-gradient(180deg, #7C4DFF 0%, #B96CE0 100%)',
-                              boxShadow: on ? '0 0 0 2px rgba(124,77,255,.25)' : 'none',
-                              transition: 'height .4s ease',
-                            }}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {hover != null && cols[hover] && (
-                    <ColTip c={cols[hover]} i={hover} n={cols.length} />
-                  )}
-                </div>
-                {/* x labels: plate, cost */}
-                <div style={{ height: 34, flexShrink: 0, display: 'flex' }}>
-                  {cols.map((c, i) => (
-                    <div
-                      key={c.id}
-                      onMouseEnter={() => setHover(i)}
-                      onMouseLeave={() => setHover((h) => (h === i ? null : h))}
-                      style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 4 }}
-                    >
-                      <span style={{ fontSize: 10, fontWeight: 600, whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        <bdi>{c.plate}</bdi>
-                      </span>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: c.none ? '#94A0AF' : '#B4232A', whiteSpace: 'nowrap' }}>
-                        {c.none ? '—' : sar(c.cost)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          <AxisFrame x={T(period === 'today' || period === 'yesterday' ? 'axisHour' : 'axisDay')} y={T('axisCost')}>
+          <CostHeatChart
+            points={series.points}
+            slots={series.slots}
+            every={series.every}
+            money={(v) => sar(v)}
+            empty={T('noCost')}
+            lines={(p) => [
+              { label: T('tipCostL'), value: sar(p.v), color: '#FF9A9C' },
+              { label: T('tipDevice'), value: hrs(p.h), color: '#C9B5FF' },
+              { label: T('tipKmRun'), value: kms(p.km ?? 0), color: '#8FE0B5' },
+              { label: T('tipVehicles'), value: String(p.n) },
+            ]}
+          />
+          </AxisFrame>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Hover card of one column: the vehicle's figures for the period. */
-function ColTip({ c, i, n }: { c: Col; i: number; n: number }) {
-  // beside the column, towards the middle of the chart, so it never runs out of the card
-  const side: CSSProperties =
-    i < n / 2
-      ? { insetInlineStart: `calc(${((i + 1) / n) * 100}% + 4px)` }
-      : { insetInlineEnd: `calc(${((n - i) / n) * 100}% + 4px)` };
-  const line = (l: string, v: string, fg = '#fff') => (
-    <div style={{ display: 'flex', gap: 12, justifyContent: 'space-between', fontSize: 11, lineHeight: '17px' }}>
-      <span style={{ color: '#AEB7C4' }}>{l}</span>
-      <b style={{ color: fg, whiteSpace: 'nowrap' }}>
-        <bdi>{v}</bdi>
-      </b>
-    </div>
-  );
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        ...side,
-        top: '50%',
-        transform: 'translateY(-50%)',
-        zIndex: 6,
-        minWidth: 190,
-        padding: '8px 10px',
-        borderRadius: 10,
-        background: '#0B1B2B',
-        color: '#fff',
-        boxShadow: '0 8px 24px rgba(1,29,50,.28)',
-        pointerEvents: 'none',
-      }}
-    >
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 2 }}>
-        <bdi>{c.plate}</bdi>
-        {c.model ? <span style={{ fontWeight: 500, color: '#AEB7C4' }}> · {c.model}</span> : null}
-      </div>
-      {c.none ? (
-        <div style={{ fontSize: 11, color: '#AEB7C4' }}>{T('notOnTip')}</div>
-      ) : (
-        <>
-          {line(T('tipOnTime'), c.sub)}
-          {line(T('tipDevice'), hrs(c.onH), '#C9B5FF')}
-          {line(T('tipKmRun'), kms(c.km), '#7FE0B5')}
-          {line(T('tipFuel'), `${lit(c.L)} (${c.use} L/h)`)}
-          {line(T('tipPrice'), sar2(c.rate) + '/L')}
-          {line(T('tipCostL'), sar(c.cost), '#FF9A9C')}
-        </>
-      )}
     </div>
   );
 }

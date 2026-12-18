@@ -52,6 +52,7 @@ import { FilterCount } from '../shared/FilterCount';
 import '../shared/compact-spacing.css';
 import { useT } from '@iotify/ui';
 import { NS } from './locales';
+import { useTempSetupSync } from '../shared/tempSetup';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import { useFuelPriceLog } from '../shared/fuelPriceLog';
 import { useFuelRates } from '../shared/fuel';
@@ -65,6 +66,8 @@ const MAX_DAYS = 31;
 
 /** The vehicles, groups and users the reports run on (Neon). */
 function useReportData(companyId: string, assetGroup: string | null) {
+  // Temperature reports measure against the company's cargo profiles, vehicle setup and rules (Manage)
+  useTempSetupSync(companyId);
   const assets = useFleetAssets(companyId);
   const assetIds = useMemo(() => (assets.data ?? []).map((a) => a.id), [assets.data]);
   const some = { enabled: assetIds.length > 0 };
@@ -144,7 +147,8 @@ function useReportData(companyId: string, assetGroup: string | null) {
         deviceMake: m?.maker ?? null,
         deviceModel: m?.model ?? null,
         purchaseDate: unit?.purchase_date?.slice(0, 10) ?? null,
-        ownRate: d?.cost_per_l ?? null,
+        hasTracker: !!unit,
+        ownRate: d?.cost_per_l == null ? null : Number(d.cost_per_l),
       });
     }
     return out;
@@ -339,7 +343,8 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
     const picked = (assets ?? data.scope.assets.map((a) => a.id)).flatMap(
       (id) => data.vehicles.get(id) ?? [],
     );
-    return { rows: runVehicleReport(report.code, picked, start, end, filled), truncated: false };
+    const all = data.scope.assets.flatMap((a) => data.vehicles.get(a.id) ?? []);
+    return { rows: runVehicleReport(report.code, picked, start, end, filled, all), truncated: false };
     // `run` re-runs the report when the same filters are applied again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [

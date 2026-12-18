@@ -763,6 +763,8 @@ export const en = {
     geoconfig: 'Geo Configuration',
     geoassoc: 'Geo Association',
     alertconfig: 'Alert Configuration',
+    cargo: 'Cargo Profile',
+    tempsetup: 'Temperature Setup',
     imported: {
       vehicle: '{{n}} vehicle imported.',
       vehicles: '{{n}} vehicles imported.',

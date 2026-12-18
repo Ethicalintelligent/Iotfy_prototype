@@ -50,6 +50,8 @@ import './grid-font.css';
 import './grid.css';
 import '../shared/header-26.css';
 import './dropdown.css';
+import { useTempSetupSync } from '../shared/tempSetup';
+import { useTempSettingsVersion } from '../shared/temp';
 import './fuel.css';
 
 const SCOPE = 'st-grid';
@@ -110,11 +112,15 @@ export function GridScreen({ companyId, assetGroup, tableOnly, onNavigate }: Scr
         : null,
     [onNavigate],
   );
+  // Temperature Monitoring setup from Manage (cargo profiles, vehicle setup, rules): rebuilds the temperature records
+  useTempSetupSync(companyId);
+  const tempVersion = useTempSettingsVersion();
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
   const vehicles = useMemo(() => {
     const recs = withDemoActivity(data.vehicles, data.fencesOf, now, data.inputsOf);
     return withTemp(fuelOn ? withFuel(recs, data.vehicles) : recs);
-  }, [data.vehicles, data.fencesOf, now, fuelOn, data.inputsOf]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.vehicles, data.fencesOf, now, fuelOn, data.inputsOf, tempVersion]);
   const rates = useFuelRates();
   const [priceOpen, setPriceOpen] = useState(false);
   const save = useSaveBatch();

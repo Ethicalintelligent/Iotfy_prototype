@@ -177,7 +177,7 @@ export function Head({ tile, ring, icon, title, sub, right }: { tile: string; ri
         <Ic d={icon} s={15} />
       </span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0 }}>
-        <span style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, whiteSpace: 'nowrap' }}>{title}</span>
+        <span title={title} style={{ fontSize: 13, lineHeight: '17px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
         <span style={{ fontSize: 11, lineHeight: '15px', fontWeight: 400, color: '#94A0AF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
       </div>
       {right}
@@ -200,6 +200,17 @@ const TPD_PROFILES = [
   { name: 'Ambient', tile: 'linear-gradient(135deg,#F5A70A 0%,#FFD15C 100%)', text: '#C98A00', tint: '#FFF3E0', ring: '#FFE2A8', bar: 'linear-gradient(90deg,#F5A70A 0%,#FFD15C 100%)', glow: 'rgba(245,167,10,.16)', d: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>' },
 ];
 const r1 = (n: number) => Math.round(n * 10) / 10;
+/** The card look of a company profile, from its colour (#RRGGBB). */
+const lookOf = (name: string, c: string): (typeof TPD_PROFILES)[number] => ({
+  name,
+  tile: `linear-gradient(135deg,${c} 0%,${c}99 100%)`,
+  text: c,
+  tint: c + '14',
+  ring: c + '40',
+  bar: `linear-gradient(90deg,${c} 0%,${c}99 100%)`,
+  glow: c + '24',
+  d: TPD_PROFILES[1]!.d,
+});
 
 interface Row {
   p: (typeof TPD_PROFILES)[number];
@@ -212,7 +223,7 @@ interface Row {
 
 function compute(data: TempData, period: Period) {
   const T = data.temp;
-  const by = new Map<string, { vehicles: number; readings: number; inR: number; min: number; max: number }>();
+  const by = new Map<string, { vehicles: number; readings: number; inR: number; min: number; max: number; color: string }>();
   let vehicles = 0;
   for (const v of T.inputs) {
     const base = T.get(v.id, 0);
@@ -220,7 +231,7 @@ function compute(data: TempData, period: Period) {
     vehicles++;
     let g = by.get(base.profile.name);
     if (!g) {
-      g = { vehicles: 0, readings: 0, inR: 0, min: base.profile.min, max: base.profile.max };
+      g = { vehicles: 0, readings: 0, inR: 0, min: base.profile.min, max: base.profile.max, color: base.profile.color };
       by.set(base.profile.name, g);
     }
     g.vehicles++;
@@ -233,9 +244,11 @@ function compute(data: TempData, period: Period) {
   }
   let totalMin = 0;
   const rows: Row[] = [];
-  for (const p of TPD_PROFILES) {
-    const g = by.get(p.name);
-    if (!g) continue;
+  // the standard profiles' looks; a company profile (Manage › Cargo Profile, 16 Dec 2026) gets one from its colour
+  const names = [...TPD_PROFILES.map((p) => p.name).filter((n) => by.has(n)), ...[...by.keys()].filter((n) => !TPD_PROFILES.some((p) => p.name === n))];
+  for (const name of names) {
+    const g = by.get(name)!;
+    const p = TPD_PROFILES.find((x) => x.name === name) ?? lookOf(name, g.color);
     totalMin += g.readings * SLOT;
     rows.push({
       p,
@@ -246,7 +259,9 @@ function compute(data: TempData, period: Period) {
       max: g.max,
     });
   }
-  return { totalHours: totalMin / 60, totalVehicles: vehicles, rows: rows.slice(0, 5) };
+  // up to 5 cards: the profiles with the most vehicles
+  const top = rows.length > 5 ? rows.slice().sort((a, b) => b.vehicles - a.vehicles).slice(0, 5) : rows;
+  return { totalHours: totalMin / 60, totalVehicles: vehicles, rows: rows.filter((r) => top.includes(r)) };
 }
 
 const KPI_ICON: CSSProperties = {
@@ -314,7 +329,7 @@ export function ProfileDistribution({ data }: { data: TempData; onNavigate?: (ke
               <span style={{ fontSize: 15, lineHeight: '19px', fontWeight: 700 }}>{d.totalVehicles}</span>
             </div>
           </div>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 10.5, fontWeight: 400, color: '#748093', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span title={tt('profileDistribution.note')} style={{ flex: 1, minWidth: 0, fontSize: 10.5, lineHeight: '13px', fontWeight: 400, color: '#748093', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
             {tt('profileDistribution.note')}
           </span>
         </div>
@@ -324,13 +339,16 @@ export function ProfileDistribution({ data }: { data: TempData; onNavigate?: (ke
             flex: 1,
             minHeight: 0,
             display: 'grid',
-            gridTemplateColumns: `repeat(${n},minmax(0,1fr))`,
+            // Profile cards sized as the Overview tab's Distribution Summary status cards (88–100px wide,
+            // centred, 24px apart; 14 Dec 2026, the developer's request).
+            gridTemplateColumns: `repeat(${n},minmax(88px,100px))`,
             gridTemplateRows: 'minmax(0,1fr)',
-            gap: '10px',
+            justifyContent: 'center',
+            gap: '24px',
           }}
         >
           {d.rows.map((c) => {
-            const name = tt('common.profile.' + c.p.name);
+            const name = tt('common.profile.' + c.p.name, { defaultValue: c.p.name });
             const hrs = fmtInt(c.hrs);
             const title = tt('profileDistribution.tip', {
               name,
@@ -375,7 +393,13 @@ export function ProfileDistribution({ data }: { data: TempData; onNavigate?: (ke
                 >
                   <Ic d={c.p.d} s={22} />
                 </span>
-                <span style={{ fontSize: 11, lineHeight: '15px', fontWeight: 700, color: c.p.text, whiteSpace: 'nowrap' }}>{name}</span>
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <span style={{ fontSize: 11, lineHeight: '15px', fontWeight: 700, color: c.p.text, whiteSpace: 'nowrap' }}>{name}</span>
+                  {/* 15 Dec 2026: the allowed range, so the % below has a meaning */}
+                  <span dir="ltr" style={{ fontSize: 9.5, lineHeight: '12px', fontWeight: 600, color: '#5C6878', whiteSpace: 'nowrap' }}>
+                    {fmtT(c.min)} … {fmtT(c.max)}
+                  </span>
+                </span>
                 <span style={{ alignSelf: 'stretch', margin: 0, borderTop: `1.5px dashed ${c.p.ring}` }} />
                 <span
                   style={{
@@ -393,7 +417,10 @@ export function ProfileDistribution({ data }: { data: TempData; onNavigate?: (ke
                 >
                   {tt('profileDistribution.cardHrs', { n: hrs })}
                 </span>
-                <span style={{ fontSize: 17, lineHeight: '22px', fontWeight: 700, color: c.p.text }}>{c.pct}%</span>
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <span style={{ fontSize: 17, lineHeight: '22px', fontWeight: 700, color: c.p.text }}>{c.pct}%</span>
+                  <span style={{ fontSize: 9, lineHeight: '11px', fontWeight: 500, color: '#748093', whiteSpace: 'nowrap' }}>{tt('profileDistribution.inRange')}</span>
+                </span>
                 <div style={{ alignSelf: 'stretch', height: 4, borderRadius: 99, background: c.p.ring, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${Math.min(100, c.pct)}%`, borderRadius: 99, background: c.p.bar }} />
                 </div>

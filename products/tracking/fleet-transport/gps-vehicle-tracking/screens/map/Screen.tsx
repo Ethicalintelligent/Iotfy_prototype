@@ -62,6 +62,9 @@ import { PickedCard, type PickedInfo } from './PickedCard';
 import { fuelBadge, fuelTag, fuelTile, fuelWords, isLowFuel, lowFuelChip, useFuelRecords } from './fuel';
 import type { Fuel } from '../shared/fuel';
 import { useFuelMonitoring } from '../shared/fuelAccess';
+import { hasTempSensor, isTempAlert, tempBadge, tempChip, tempLine, tempTag, tempWords, useTempRecords } from './temp';
+import type { TempRec } from '../shared/temp';
+import { useTempSetupSync } from '../shared/tempSetup';
 import { tr, useT } from '@iotify/ui';
 import { SHARED_NS, statusLabel } from '../shared/status';
 import { NS, word } from './locales';
@@ -309,6 +312,15 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const fuelOf = (r: Row): Fuel | undefined => (fuelOn ? gridRecord(r.id, r.name)?.fuel : undefined);
   // The design's "Low fuel" chip in the Vehicle List: only vehicles with low fuel or a fuel drain.
   const [lowFuel, setLowFuel] = useState(false);
+  // Temperature Monitoring (16 Dec 2026): today's temperature of each vehicle (Grid View's withTemp, same readings)
+  // and the "Out of range" chip (high, low or reefer off now). Vehicles without a temperature sensor show nothing.
+  useTempSetupSync(companyId);
+  const tempRecs = useTempRecords(grid.byId);
+  const tempOf = (r: Row): TempRec | undefined => {
+    const rec = grid.byId.get(r.id) ?? gridByName.get(r.name);
+    return rec ? tempRecs.get(String(rec.id)) : undefined;
+  };
+  const [tempOnly, setTempOnly] = useState(false);
 
   const byId = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
   // Every vehicle is a row, also one that has not sent a position yet: Yet to Transmit, listed without a map pin
@@ -431,6 +443,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const shown = matching
     .filter((r) => !statusFilter || r.status.id === statusFilter)
     .filter((r) => !fuelOn || !lowFuel || isLowFuel(fuelOf(r)))
+    .filter((r) => !tempOnly || isTempAlert(tempOf(r)))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   // The picked vehicle (bug sheet 4 Dec 2026, #38): clicking it again, × on its chip, a click on the map or Escape
   // unselect it, and it is unselected when the search, a filter or a status pill takes it out of the list, so the chip
@@ -571,7 +584,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
       lng: p.lng,
       tone: r.status.tone,
       title: r.name,
-      sub: `${statusLabel(r.status.label)} · ${t('unit.kmh', { n: fmt(speed) })} · ${ago(p.ts, now)}${fuelWords(fuelOf(r))}`,
+      sub: `${statusLabel(r.status.label)} · ${t('unit.kmh', { n: fmt(speed) })} · ${ago(p.ts, now)}${fuelWords(fuelOf(r))}${tempWords(tempOf(r))}`,
       indicators: deviceIndicators(live.records.get(r.id)),
       vehicle: {
         plate: plate(r.id) ?? byId.get(r.id)?.name ?? '',
@@ -583,6 +596,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
         statusLabel: statusLabel(r.status.label),
         plain: true,
         fuel: fuelBadge(fuelOf(r)),
+        temp: tempBadge(tempOf(r)),
       },
     };
   });
@@ -629,6 +643,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
         km != null && km > 0 ? t('unit.km', { n: fmt(Math.round(km)) }) : t('picked.noOdometer'),
       driver: driverOf(picked.id),
       fuel: fuelOn ? fuelTile(fuelOf(picked)) : undefined,
+      temp: tempLine(tempOf(picked)),
     };
   }
 
@@ -721,12 +736,23 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                     />
                   )}
                 </div>
-                {fuelOn && (
-                  <LowFuelChip
-                    on={lowFuel}
-                    count={rows.filter((r) => isLowFuel(fuelOf(r))).length}
-                    onToggle={() => setLowFuel((x) => !x)}
-                  />
+                {(fuelOn || rows.some((r) => hasTempSensor(tempOf(r)))) && (
+                  <div className="vt-map-fuelrow">
+                    {fuelOn && (
+                      <LowFuelChip
+                        on={lowFuel}
+                        count={rows.filter((r) => isLowFuel(fuelOf(r))).length}
+                        onToggle={() => setLowFuel((x) => !x)}
+                      />
+                    )}
+                    {rows.some((r) => hasTempSensor(tempOf(r))) && (
+                      <TempChip
+                        on={tempOnly}
+                        count={rows.filter((r) => isTempAlert(tempOf(r))).length}
+                        onToggle={() => setTempOnly((x) => !x)}
+                      />
+                    )}
+                  </div>
                 )}
                 {filtered && (
                   <p
@@ -748,6 +774,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                         record={live.records.get(r.id)}
                         fuel={fuelOf(r)}
                         fuelOn={fuelOn}
+                        temp={tempOf(r)}
                         active={selected === r.id}
                         onSelect={() => toggleSelected(r.id)}
                         now={now}
@@ -760,7 +787,9 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                         ? t('page.noVehicles')
                         : lowFuel
                           ? t('page.noLowFuel')
-                          : t('page.noMatch')}
+                          : tempOnly
+                            ? t('page.noTempAlert')
+                            : t('page.noMatch')}
                     </li>
                   )}
                 </ul>
@@ -849,6 +878,7 @@ function VehicleItem({
   record,
   fuel,
   fuelOn,
+  temp,
   active,
   onSelect,
   now,
@@ -860,6 +890,8 @@ function VehicleItem({
   fuel: Fuel | undefined;
   /** the company has Fuel Monitoring (N005): show the fuel tag */
   fuelOn: boolean;
+  /** Temperature Monitoring (16 Dec 2026): today's temperature record (tag only with a sensor) */
+  temp: TempRec | undefined;
   active: boolean;
   onSelect: () => void;
   now: number;
@@ -875,6 +907,7 @@ function VehicleItem({
   const s = Math.round(30 * 0.8);
   const tags = cardTags(record);
   const ft = fuelTag(fuel);
+  const tg = tempTag(temp);
   return (
     <button
       type="button"
@@ -920,6 +953,12 @@ function VehicleItem({
             {ft.text}
           </span>
         )}
+        {tg && (
+          <span className="vt-mini vt-map-fueltag vt-map-temptag" title={tg.tip} style={{ background: tg.bg, color: tg.fg }}>
+            <Icon name="Thermometer" size={11} />
+            {tg.text}
+          </span>
+        )}
         {tags.map((t) => (
           <span
             key={t.key}
@@ -940,18 +979,35 @@ function VehicleItem({
 function LowFuelChip({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
   const look = lowFuelChip(on);
   return (
-    <div className="vt-map-fuelrow">
-      <button
-        type="button"
-        className="vt-map-lowfuel"
-        aria-pressed={on}
-        title={look.title}
-        onClick={onToggle}
-        style={{ background: look.background, color: look.color, boxShadow: look.boxShadow }}
-      >
-        <Icon name="FuelPump" size={12} />
-        {tr(NS, 'page.lowFuel', { n: fmt(count) })}
-      </button>
-    </div>
+    <button
+      type="button"
+      className="vt-map-lowfuel"
+      aria-pressed={on}
+      title={look.title}
+      onClick={onToggle}
+      style={{ background: look.background, color: look.color, boxShadow: look.boxShadow }}
+    >
+      <Icon name="FuelPump" size={12} />
+      {tr(NS, 'page.lowFuel', { n: fmt(count) })}
+    </button>
+  );
+}
+
+/** Temperature Monitoring (16 Dec 2026): the "Out of range" chip, beside "Low fuel": toggles the list to the vehicles
+ *  out of the allowed temperature or with the reefer off now. */
+function TempChip({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
+  const look = tempChip(on);
+  return (
+    <button
+      type="button"
+      className="vt-map-lowfuel"
+      aria-pressed={on}
+      title={look.title}
+      onClick={onToggle}
+      style={{ background: look.background, color: look.color, boxShadow: look.boxShadow }}
+    >
+      <Icon name="Thermometer" size={12} />
+      {tr(NS, 'page.tempAlert', { n: fmt(count) })}
+    </button>
   );
 }

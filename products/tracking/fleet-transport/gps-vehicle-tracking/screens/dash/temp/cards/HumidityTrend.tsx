@@ -1,7 +1,9 @@
 // Temperature tab › Humidity Trend (design: "Temp Humidity Trend Card"): one vehicle's humidity today
 // or yesterday against its allowed range, with KPIs and the chart. Demo data.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fmtT, tempChart, type TempRecord } from '../../../shared/temp';
+import { ZONE_HIGH, ZONE_LOW, fmtT, hhmm, tempChart, type TempRecord } from '../../../shared/temp';
+import { AxisFrame, ChartTip, useChartHover, xOf, type TipLine } from './chartHover';
+import { DayTabs } from './PeriodDd';
 import type { TempData } from '../data';
 import { CARD, Ic, durText, useLang } from '../kit';
 import { register, tt } from '../locales';
@@ -9,7 +11,6 @@ import { humidityTrend } from '../locales/humidityTrend';
 
 register('humidityTrend', humidityTrend);
 
-const GREEN = 'linear-gradient(90deg, #009863 0%, #005965 100%)';
 const ICON = '<path d="M3 3v18h18"></path><path d="m7 14 4-4 3 3 5-6"></path>';
 
 export function HumidityTrend({ data }: { data: TempData; onNavigate?: (key: string) => void }) {
@@ -47,9 +48,12 @@ export function HumidityTrend({ data }: { data: TempData; onNavigate?: (key: str
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  const hv = useChartHover(t?.last ?? 1);
+  const cur = t && hv.cur != null && hv.cur <= t.last ? hv.cur : null;
   const chart = useMemo(() => {
     if (!t) return '';
-    return tempChart({ maxLabel: tt('common.chartMax'), minLabel: tt('common.chartMin'),
+    return tempChart({
+      cursor: cur, maxLabel: tt('common.chartMax'), minLabel: tt('common.chartMin'),
       w: size[0],
       h: size[1],
       unit: '%',
@@ -58,9 +62,29 @@ export function HumidityTrend({ data }: { data: TempData; onNavigate?: (key: str
       from: 0,
       to: Math.max(1, t.last),
       band: t.humRange ? { min: t.humRange.min, max: t.humRange.max } : null,
-      shade: (t.hExc || []).map((x) => ({ s: x.s, e: x.e, color: x.type === 'hhigh' ? '#0E7C86' : '#E3940E' })),
+      // Line red above max, blue below min (15 Dec 2026, the developer's request).
+      zones: true,
+      // No shaded areas (14 Dec 2026, the developer's request: the line against Max / Min shows it).
     });
-  }, [t, size]);
+  }, [t, size, cur]);
+
+  // Hover card: the reading under the mouse (14 Dec 2026).
+  const iso = (x: string) => String.fromCharCode(0x2066) + x + String.fromCharCode(0x2069);
+  let tip: TipLine[] | null = null;
+  if (t && cur != null) {
+    const v = t.hum[cur] ?? null;
+    const state = v == null ? 'none' : v > r.max ? 'high' : v < r.min ? 'low' : 'ok';
+    tip = [
+      { label: tt('humidityTrend.hover.hum'), value: v == null ? '—' : iso(v + '%'), color: state === 'high' ? '#5FD3DC' : state === 'low' ? '#F5B544' : '#fff' },
+      {
+        label: tt('humidityTrend.hover.status'),
+        value: tt('humidityTrend.hover.' + (state === 'none' ? 'noReading' : state === 'high' ? 'above' : state === 'low' ? 'below' : 'inRange'), {
+          v: v == null ? '' : state === 'high' ? v - r.max : r.min - v,
+        }),
+        color: state === 'high' ? '#5FD3DC' : state === 'low' ? '#F5B544' : state === 'ok' ? '#4ADE9B' : '#AEB7C4',
+      },
+    ];
+  }
 
   const lastVal = t ? (t.hum.filter((x): x is number => x != null).slice(-1)[0] ?? null) : null;
   const nowNum = day === 0 ? (t?.humNow ?? null) : lastVal;
@@ -93,7 +117,7 @@ export function HumidityTrend({ data }: { data: TempData; onNavigate?: (key: str
   ];
 
   const subtitle = t
-    ? tt('humidityTrend.sub', { profile: tt('common.profile.' + t.profile.name), min: r.min, max: r.max })
+    ? tt('humidityTrend.sub', { profile: tt('common.profile.' + t.profile.name, { defaultValue: t.profile.name }), min: r.min, max: r.max })
     : tt('humidityTrend.demo');
 
   return (
@@ -133,54 +157,10 @@ export function HumidityTrend({ data }: { data: TempData; onNavigate?: (key: str
             {subtitle}
           </span>
         </div>
-        <div
-          role="group"
-          aria-label={tt('humidityTrend.day')}
-          style={{
-            height: 31,
-            boxSizing: 'border-box',
-            padding: 3,
-            borderRadius: 8,
-            background: '#fff',
-            boxShadow: 'inset 0 0 0 1px #E3E6EA',
-            display: 'flex',
-            gap: 2,
-            flexShrink: 0,
-          }}
-        >
-          {([
-            ['today', 0],
-            ['yesterday', 1],
-          ] as const).map(([k, d]) => {
-            const on = day === d;
-            return (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setDay(d)}
-                aria-pressed={on}
-                style={{
-                  height: 25,
-                  minWidth: 48,
-                  boxSizing: 'border-box',
-                  padding: '0 10px',
-                  border: 'none',
-                  borderRadius: 6,
-                  background: on ? GREEN : 'transparent',
-                  color: on ? '#fff' : '#0B1B2B',
-                  boxShadow: on ? 'inset 0 0 0 1.5px #03AD86' : 'none',
-                  fontFamily: 'inherit',
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {tt('common.period.' + k)}
-              </button>
-            );
-          })}
-        </div>
+        {/* 15 Dec 2026 (Azeem): the day as tabs with arrows, as the Activity Overview (Today, Yesterday, then dates of the last 7 days); in
+            Grid View's popup (one vehicle) no vehicle box. */}
+        <DayTabs value={day} onChange={setDay} />
+        {!data.single && (
         <div style={{ position: 'relative', flexShrink: 0 }}>
           <select
             value={id ?? ''}
@@ -227,6 +207,7 @@ export function HumidityTrend({ data }: { data: TempData; onNavigate?: (key: str
             <path d="m6 9 6 6 6-6" />
           </svg>
         </div>
+        )}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 16px 14px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 8, flexShrink: 0 }}>
@@ -275,11 +256,26 @@ export function HumidityTrend({ data }: { data: TempData; onNavigate?: (key: str
               {tt('humidityTrend.legendHum')}
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4B5563', whiteSpace: 'nowrap' }}>
-              <span style={{ width: 12, height: 8, borderRadius: 2, background: '#E3F5F6', boxShadow: 'inset 0 0 0 1px #8FD3D8' }} />
-              {tt('humidityTrend.legendOut')}
+              <span style={{ width: 14, height: 2, background: ZONE_HIGH }} />
+              {tt('humidityTrend.legendHigh')}
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4B5563', whiteSpace: 'nowrap' }}>
+              <span style={{ width: 14, height: 2, background: ZONE_LOW }} />
+              {tt('humidityTrend.legendLow')}
             </span>
           </div>
-          <div ref={box} dir="ltr" style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', overflow: 'hidden' }} dangerouslySetInnerHTML={{ __html: chart }} />
+          <AxisFrame x={tt('common.axis.timeOfDay')} y={tt('common.axis.hum')}>
+            <div
+              ref={box}
+              dir="ltr"
+              onMouseMove={hv.onMove}
+              onMouseLeave={hv.onLeave}
+              style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', cursor: t ? 'crosshair' : undefined }}
+            >
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }} dangerouslySetInnerHTML={{ __html: chart }} />
+              {tip && cur != null && t && <ChartTip x={xOf(cur, size[0], t.last)} w={size[0]} title={iso(hhmm(cur))} lines={tip} />}
+            </div>
+          </AxisFrame>
         </div>
       </div>
     </div>

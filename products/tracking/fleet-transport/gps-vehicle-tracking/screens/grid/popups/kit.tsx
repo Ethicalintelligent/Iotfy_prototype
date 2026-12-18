@@ -286,6 +286,7 @@ export interface PV {
   temp?: GridVehicle['temp'];
   tempAlerts?: GridVehicle['tempAlerts'];
   tempDay?: GridVehicle['tempDay'];
+  tempFleet?: GridVehicle['tempFleet'];
 }
 export function toPV(v: GridVehicle): PV {
   const ind: Record<string, string> = {};
@@ -323,6 +324,7 @@ export function toPV(v: GridVehicle): PV {
     temp: v.temp,
     tempAlerts: v.tempAlerts,
     tempDay: v.tempDay,
+    tempFleet: v.tempFleet,
   };
 }
 

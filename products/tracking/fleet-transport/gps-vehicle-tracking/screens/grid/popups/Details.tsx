@@ -844,7 +844,7 @@ export function TopRow({
                   <I d={a.icon} size={17} />
                 </span>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <b>{a.title}</b>
+                  <b title={a.title}>{a.title}</b>
                   <small title={a.desc}>{a.desc}</small>
                 </div>
                 <em>

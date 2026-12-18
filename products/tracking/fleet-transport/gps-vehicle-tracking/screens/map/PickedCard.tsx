@@ -8,6 +8,7 @@ import { Icon } from '../smart-track/kit';
 import { updatedText } from '../central/analysis';
 import { CallButton, type Driver, type Row } from './Nearby';
 import type { fuelTile } from './fuel';
+import type { tempLine } from './temp';
 import { useT } from '@iotify/ui';
 import { statusLabel } from '../shared/status';
 import { NS, word } from './locales';
@@ -25,6 +26,8 @@ export interface PickedInfo {
   driver: Driver;
   /** Fuel design (8 Dec 2026): the Vehicle Telemetry Card's Fuel tile (map/fuel.ts fuelTile; demo). */
   fuel?: FuelTile;
+  /** Temperature Monitoring (16 Dec 2026): reading, state, profile range, humidity and reefer (map/temp.ts; demo). */
+  temp?: ReturnType<typeof tempLine>;
 }
 
 function Line({
@@ -107,6 +110,17 @@ export function PickedCard({
             <i className="vh-mapview__fuelbar" aria-hidden="true">
               <i style={{ width: `${info.fuel.w}%`, background: info.fuel.color }} />
             </i>
+          </div>
+        )}
+        {info.temp && (
+          <div className="vh-mapview__pickedtemp" title={info.temp.title}>
+            <div className="vh-mapview__pickedline">
+              <Icon name="Thermometer" size={14} />
+              <span>{t('picked.temp')}</span>
+              <b style={{ color: info.temp.color }}>{info.temp.text}</b>
+              <small style={{ color: info.temp.color }}>{info.temp.state}</small>
+            </div>
+            <small className="vh-mapview__pickedsub">{info.temp.sub}</small>
           </div>
         )}
         <Line
