@@ -270,11 +270,11 @@ export function HumidityTrend({ data }: { data: TempData; onNavigate?: (key: str
             <span style={{ flex: 1, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>
               {tt(day === 0 ? 'humidityTrend.chartToday' : 'humidityTrend.chartYesterday')}
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#4B5563', whiteSpace: 'nowrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4B5563', whiteSpace: 'nowrap' }}>
               <span style={{ width: 14, height: 2, background: '#0E7C86' }} />
               {tt('humidityTrend.legendHum')}
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#4B5563', whiteSpace: 'nowrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4B5563', whiteSpace: 'nowrap' }}>
               <span style={{ width: 12, height: 8, borderRadius: 2, background: '#E3F5F6', boxShadow: 'inset 0 0 0 1px #8FD3D8' }} />
               {tt('humidityTrend.legendOut')}
             </span>

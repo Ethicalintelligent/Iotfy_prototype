@@ -125,6 +125,8 @@ export const MAXP = 95;
 export const HIGHP = 90;
 /** Fuel High Consumption's default Consumption limit (%), as on the vehicle form. */
 export const CONS_LIMIT = 18;
+/** Fuel Drain's default Minimum fuel level (L), as on the vehicle form. */
+export const DRAIN_MIN_L = 1;
 
 /* ------------------------------------------------------------------ event types */
 /** The fuel event types, matching Manage > Alert Configuration. */
@@ -181,6 +183,8 @@ export interface FleetVehicle {
   image?: string;
   /** Fuel High Consumption's Consumption limit (%) from Manage › Vehicle › Fuel monitoring. */
   consLimit?: number;
+  /** Fuel Drain's Minimum fuel level (L) from Manage › Vehicle › Fuel monitoring. */
+  drainMin?: number;
 }
 
 export interface FV {
@@ -206,6 +210,8 @@ export interface FV {
   target: number;
   /** Fuel High Consumption fires when the day's km/L is under target × (1 − limit / 100). */
   consLimit: number;
+  /** Fuel Drain's Minimum fuel level (L) (the vehicle's, else DRAIN_MIN_L). */
+  drainMin: number;
   disc: boolean;
   sensor: string;
   band: Band;
@@ -289,6 +295,7 @@ export function buildVehicles(
       cap: 0,
       target: 1,
       consLimit: v.consLimit ?? CONS_LIMIT,
+      drainMin: v.drainMin ?? DRAIN_MIN_L,
       disc: false,
       sensor: '',
       band: 'normal',
@@ -740,6 +747,12 @@ export const shareOfUse = (b: Bucket) =>
       : overlap(b.from, b.to, 6, 22) / 16;
 /** Idle fuel by time of day: more at the morning start, around midday and at the evening return. */
 const IDLE_W = [1, 1, 1, 1, 1, 2, 4, 5, 3, 2, 2, 3, 4, 3, 2, 2, 3, 4, 5, 4, 3, 2, 1, 1];
+/**
+ * Demo idle burn rate in litres per hour, by tank size (16 Dec 2026, the developer's request "show total idle
+ * hours"): the fuel data has idle litres but no idle durations, so idle hours = idle litres / this rate.
+ * Large tank (300 L and more, heavy vehicles) 2.5 L/h, 120 L and more 1.6 L/h, smaller 0.8 L/h.
+ */
+export const idleLph = (V: FV) => (V.cap >= 300 ? 2.5 : V.cap >= 120 ? 1.6 : 0.8);
 export function idleShare(V: FV, b: Bucket) {
   if (!b.hours) return 1;
   const w0 = b.days[0] === 0 ? 0 : 6;

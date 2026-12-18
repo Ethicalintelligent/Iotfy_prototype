@@ -1091,7 +1091,8 @@ export interface CarouselItem {
     caption?: string;
   };
   lines?: string[];
-  footer?: { label: string; value: number | string; icon: string };
+  /** `title`: hover text of the footer; `className`: extra class on it (e.g. a place + date footer) */
+  footer?: { label: string; value: ReactNode; icon: string; title?: string; className?: string };
 }
 
 type Part = 'highlight' | 'media' | 'title' | 'footer';
@@ -1246,7 +1247,10 @@ function CardPart({ part, it }: { part: Part; it: CarouselItem }) {
       );
     case 'footer':
       return it.footer ? (
-        <div className="td-pcard__foot">
+        <div
+          className={'td-pcard__foot' + (it.footer.className ? ' ' + it.footer.className : '')}
+          title={it.footer.title}
+        >
           <small>
             <Icon name={it.footer.icon} size={12} />
             {it.footer.label}

@@ -132,7 +132,7 @@ export const FUEL_ALERTS: FuelAlert[] = [
     severity: 'MEDIUM',
     icon: 'FuelLossDrop',
     colors: PAL.amber,
-    desc: "Triggered when the tank level stays flat after falling below the vehicle's low fuel threshold.",
+    desc: "Triggered when the fuel level falls to the vehicle's minimum fuel level.",
     // Detection settings are set on each vehicle (Manage › Vehicle › Fuel monitoring, 14 Dec 2026).
     fields: [],
   },

@@ -194,7 +194,7 @@ export function CoolingExpense({ data }: { data: TempData; onNavigate?: (key: st
   const [hover, setHover] = useState<number | null>(null);
 
   const legend = (swatch: CSSProperties, text: string) => (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#4B5563', whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4B5563', whiteSpace: 'nowrap' }}>
       <span style={swatch} />
       {text}
     </span>

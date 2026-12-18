@@ -221,7 +221,7 @@ export const en = {
     higher: 'Higher speed',
   },
   dist: {
-    title: 'Distribution Summary',
+    title: 'Vehicle Status Distribution',
     subtitle: 'Vehicle status distribution overview',
     totalHours: 'Total hours',
     totalVehicles: 'Total vehicles',
@@ -239,7 +239,7 @@ export const en = {
   },
   osTop: {
     title: 'Top 10 Overspeed Vehicles',
-    subtitle: 'Vehicles with the highest overspeed recorded',
+    subtitle: 'Vehicles ranked by maximum speed and overspeed occurrences',
     maxSpeed: 'Max speed',
     limit: 'Limit {{n}} km/h',
     occurrences: 'Occurrences',

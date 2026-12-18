@@ -126,6 +126,11 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
           const n = Number(fm.consumptionLimit);
           return fm.consumptionLimit != null && fm.consumptionLimit !== '' && n > 0 ? n : undefined;
         })(),
+        // Fuel Drain's Minimum fuel level (L), 0 allowed; empty = the default (16 Dec 2026).
+        drainMin: (() => {
+          const n = Number(fm.drainMinLevel);
+          return fm.drainMinLevel != null && fm.drainMinLevel !== '' && n >= 0 ? n : undefined;
+        })(),
       });
       inputs.push({
         id: v.id,

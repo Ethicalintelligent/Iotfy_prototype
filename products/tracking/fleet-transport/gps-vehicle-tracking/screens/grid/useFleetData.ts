@@ -44,6 +44,8 @@ export interface Vehicle {
   mileageKmL: number | null;
   costPerL: number | null;
   fuelSensor: { sensorType: string | null; sensorId: string | null; calibration: string | null } | null;
+  /** Fuel High Consumption's Consumption limit (%) from the vehicle form's Fuel monitoring (null = the default). */
+  consLimit: number | null;
 }
 
 const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
@@ -57,6 +59,14 @@ function fuelSensorOf(attributes: unknown): Vehicle['fuelSensor'] {
   if (!fm) return null;
   const s = { sensorType: text(fm.sensorType), sensorId: text(fm.sensorId), calibration: text(fm.calibration) };
   return s.sensorType || s.sensorId || s.calibration ? s : null;
+}
+/** The vehicle form's Consumption limit (%) (asset_info.fuelMonitoring.consumptionLimit), when set above 0. */
+function consLimitOf(attributes: unknown): number | null {
+  const at = attributes && typeof attributes === 'object' ? (attributes as Record<string, unknown>) : {};
+  const fm =
+    at.fuelMonitoring && typeof at.fuelMonitoring === 'object' ? (at.fuelMonitoring as Record<string, unknown>) : {};
+  const n = Number(fm.consumptionLimit);
+  return fm.consumptionLimit != null && fm.consumptionLimit !== '' && n > 0 ? n : null;
 }
 
 export interface Group {
@@ -160,6 +170,7 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
             mileageKmL: d?.mileage_km_l ?? null,
             costPerL: d?.cost_per_l ?? null,
             fuelSensor: fuelSensorOf(a.attributes),
+            consLimit: consLimitOf(a.attributes),
           };
         })
     );

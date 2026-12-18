@@ -595,6 +595,7 @@ export const en = {
       offline: 'Fuel sensor offline',
       theft: 'Fuel theft',
       min: 'Fuel min threshold',
+      high: 'Fuel high consumption',
     },
     tipMileage: 'Mileage',
     tipDistance: 'Distance',
@@ -653,6 +654,8 @@ export const en = {
       day: 'Fuel activity day',
       later: 'Later days',
       earlier: 'Earlier days',
+      price: '{{p}} / L',
+      priceTip: 'Fuel price: {{p}} / L',
       k: {
         drive: 'Fuel used driving',
         idle: 'Idle fuel',

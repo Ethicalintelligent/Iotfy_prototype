@@ -30,11 +30,13 @@ const S0: State = {
   tidp: 'y',
   pfp: 'y',
   tcp: 'y',
+  tfp: 'y',
+  ttfp: 'y',
   xd: 0,
   xs: 1,
   pp: 'y',
   cby: 'veh',
-  perf: 'best',
+  perf: 'worst',
   act: 'all',
   kft: '',
   lft: '',
@@ -204,9 +206,12 @@ export const FuelTab = memo(function FuelTab({
       // Vehicle Fuel Performance and Top Fuel Consumption: own periods (11 Dec 2026).
       perf: viewOf(s.pfp),
       top: viewOf(s.tcp),
+      // Overall Fuel Filled and Top 10 Fuel Filled Vehicles: own periods (16 Dec 2026).
+      fill: viewOf(s.tfp),
+      tFill: viewOf(s.ttfp),
     };
     return { base, card, pop, loss, odo, six };
-  }, [ctx, s.cp, s.pp, s.lp, s.op, s.thp, s.drp, s.idp, s.tthp, s.tdrp, s.tidp, s.ttcp, s.pfp, s.tcp]);
+  }, [ctx, s.cp, s.pp, s.lp, s.op, s.thp, s.drp, s.idp, s.tthp, s.tdrp, s.tidp, s.ttcp, s.pfp, s.tcp, s.tfp, s.ttfp]);
 
   // Esc closes the vehicle details first, then the View all pop-up (the price pop-up handles its own).
   const sRef = useRef(s);
@@ -298,6 +303,11 @@ export const FuelTab = memo(function FuelTab({
         <div className="g64 g55">
           {six.top.vBreak}
           {six.tCons.vTopCons}
+        </div>
+        {/* 16 Dec 2026, the developer's request: Overall Fuel Filled | Top 10 Fuel Filled Vehicles, under the consumption row */}
+        <div className="g64 g55">
+          {six.fill.vFill}
+          {six.tFill.vTopFill}
         </div>
         <div className="g64 g55">
           {six.theft.vTheft}

@@ -317,8 +317,10 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
     code: 'FUEL_DRAIN',
     icon: 'FuelLossDrop',
     fields: [
-      { key: 'flatDuration', unit: 'min', def: '60', atLeast: 0 },
-      { key: 'levelTolerance', unit: '%', def: '2', atLeast: 0.1 },
+      // 16 Dec 2026 (the developer's request): Fuel Drain = the tank's level reaches this minimum
+      // level (e.g. 1 L); replaces the former Flat duration (min) / Level tolerance (%) (old saved
+      // values are kept, no longer shown). No detection window (removed the same day, same request).
+      { key: 'drainMinLevel', unit: 'L', def: '1', atLeast: 0 },
       { key: 'drainApplyWhen', options: ['Any state', 'Engine OFF only'], def: 'Any state' },
     ],
   },

@@ -16,7 +16,7 @@ const OFF = ALERT_META['Cooling Off'].color;
 const iso = (x: string) => String.fromCharCode(0x2066) + x + String.fromCharCode(0x2069);
 
 const leg = (mark: ReactNode, text: string) => (
-  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#4B5563', whiteSpace: 'nowrap' }}>
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#4B5563', whiteSpace: 'nowrap' }}>
     {mark}
     {text}
   </span>

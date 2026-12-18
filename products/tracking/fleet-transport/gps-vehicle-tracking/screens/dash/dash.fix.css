@@ -499,3 +499,9 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
 .st-dash .vs-act .td-tl__tip.is-end {transform:translateX(-100%)}
 .st-dash .vs-act .td-tl__tip.is-start {transform:none}
 .st-dash .vs-act .td-tl__tip b {width:8px;height:8px;border-radius:50%;background:var(--tone);flex:none}
+/* Legend text 12px on every Dashboard widget (18 Dec 2026, the developer's request: legends at 10px become 12px):
+   the Vehicle Activity timeline's status legend was 10.5px (10px on narrower screens); dash.css stays generated. */
+.st-dash .vs-act .td-card__body .td-tl__legend,
+.st-dash .vs-act .td-card__body .td-tl__legend > span {
+  font-size: 12px;
+}

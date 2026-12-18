@@ -566,7 +566,7 @@ export interface BarGroup {
   bars: Bar[];
 }
 /** A bar, or a bar split into stacked parts (first part at the bottom) with a 2px gap. */
-function BarFill({ b, top, onTip }: { b: Bar; top: number; onTip: (t: TipAt) => void }) {
+function BarFill({ b, top, onTip, deg = 0 }: { b: Bar; top: number; onTip: (t: TipAt) => void; deg?: number }) {
   const segs = b.segs?.filter((x) => x.v > 0);
   const html = b.html ?? (b.tip ? tipHtml(b.tip) : null);
   const tt = html ? { className: 'bfl', 'aria-label': b.tip || '', ...tipOn(onTip, html) } : {};
@@ -574,7 +574,7 @@ function BarFill({ b, top, onTip }: { b: Bar; top: number; onTip: (t: TipAt) => 
     return (
       <div
         {...tt}
-        style={{ width: '100%', height: `${(b.v / top) * 100}%`, background: gr(b.c ?? '#0363FF', 0), borderRadius: '4px 4px 0 0' }}
+        style={{ width: '100%', height: `${(b.v / top) * 100}%`, background: gr(b.c ?? '#0363FF', deg), borderRadius: '4px 4px 0 0' }}
       />
     );
   return (
@@ -588,7 +588,7 @@ function BarFill({ b, top, onTip }: { b: Bar; top: number; onTip: (t: TipAt) => 
           style={{
             flex: `${x.v} 1 0`,
             minHeight: 2,
-            background: (x.pat ? STRIPE + ',' : '') + gr(x.c, 0),
+            background: (x.pat ? STRIPE + ',' : '') + gr(x.c, deg),
             borderRadius: i === segs.length - 1 ? '4px 4px 0 0' : '0',
           }}
         />
@@ -603,6 +603,9 @@ export function BarChart({
   tick,
   labels,
   fill,
+  xLabel,
+  yLabel,
+  deg = 0,
 }: {
   groups: BarGroup[];
   barW?: number;
@@ -610,6 +613,13 @@ export function BarChart({
   tick?: number;
   labels?: boolean;
   fill?: boolean;
+  /** Axis titles (16 Dec 2026, the developer's request on the Idle Fuel card). */
+  xLabel?: string;
+  yLabel?: string;
+  /** The bars' gradient direction (default 0: darker at the bottom). 180 = the card icon's look, its
+   *  strong colour at the top fading lighter down (17 Dec 2026, the developer's request, only on the
+   *  five Overall Fuel charts). */
+  deg?: number;
 }) {
   const max = Math.max(1, ...groups.map((g) => Math.max(...g.bars.map((b) => b.v))));
   const tk = tick || nice(max, 4);
@@ -630,11 +640,32 @@ export function BarChart({
         ...(fill ? { flex: 1, minHeight: h } : { height: h }),
         display: 'flex',
         flexDirection: 'column',
-        paddingLeft: 40,
+        paddingLeft: yLabel ? 56 : 40,
+        position: 'relative',
         // A chart keeps its left-to-right time axis in Arabic too.
         direction: 'ltr',
       }}
     >
+      {yLabel ? (
+        <span
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 14,
+            bottom: xLabel ? 40 : 22,
+            width: 14,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 10,
+            fontWeight: 600,
+            color: '#6B7685',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <span style={{ transform: 'rotate(-90deg)' }}>{yLabel}</span>
+        </span>
+      ) : null}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, marginTop: 14 }}>
         {ticks.map((y) => (
           <div
@@ -686,7 +717,7 @@ export function BarChart({
                   {labels && b.v ? (
                     <span style={{ fontSize: 10, fontWeight: 700, marginBottom: 3 }}>{fmt(Math.round(b.v))}</span>
                   ) : null}
-                  <BarFill b={b} top={top} onTip={setTip} />
+                  <BarFill b={b} top={top} onTip={setTip} deg={deg} />
                 </div>
               ))}
             </div>
@@ -716,6 +747,13 @@ export function BarChart({
           </div>
         ))}
       </div>
+      {xLabel ? (
+        <div
+          style={{ height: 18, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontSize: 10, fontWeight: 600, color: '#6B7685' }}
+        >
+          {xLabel}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -990,6 +1028,78 @@ export function HBars({ rows, empty }: { rows: HBar[]; empty?: string }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+/** Vehicle Performance Based on Fuel (16 Dec 2026, the developer's request): every vehicle, `page`
+ *  at a time. The list is exactly `page` rows tall; scrolling to its end loads the next `page`.
+ *  A new period or order starts again at the first rows, at the top. */
+export function HBarsPaged({
+  rows,
+  empty,
+  page = 5,
+  more,
+}: {
+  rows: HBar[];
+  empty?: string;
+  page?: number;
+  /** Text at the end of the list while more vehicles remain. */
+  more: string;
+}) {
+  const attr = useVehAttr();
+  const box = useRef<HTMLDivElement>(null);
+  const [n, setN] = useState(page);
+  const [rh, setRh] = useState(0);
+  const sig = rows.map((r) => r.plate).join('|');
+  useEffect(() => {
+    setN(page);
+    box.current?.scrollTo({ top: 0 });
+  }, [sig, page]);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setRh(el.clientHeight / page);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [page, rows.length > 0]);
+  if (!rows.length) return <div className="empty">{empty || ft('empty.nothing')}</div>;
+  const left = n < rows.length;
+  const onScroll = () => {
+    const el = box.current;
+    if (el && left && el.scrollTop + el.clientHeight >= el.scrollHeight - 8)
+      setN((v) => Math.min(rows.length, v + page));
+  };
+  return (
+    <div className="vbp">
+      <div ref={box} className="vbps" onScroll={onScroll} style={{ ['--rh' as string]: rh ? `${rh}px` : undefined }}>
+        {/* No hover text on the rows or the target line (18 Dec 2026, the developer's request; Vehicle
+            Performance Based on Fuel): a click still opens the vehicle's fuel details */}
+        {rows.slice(0, n).map((r, i) => (
+          <div key={`${r.plate ?? ""}-${i}`} className="hr" {...attr(r.plate)} title={undefined}>
+            <div className="hrt">
+              <span className="tr">
+                <b>{r.label}</b>
+                {r.sub ? (
+                  <>
+                    {' '}
+                    <span className="mu">{r.sub}</span>
+                  </>
+                ) : null}
+              </span>
+              <b style={{ whiteSpace: 'nowrap', color: r.vc || '#0B1B2B' }}>{r.val}</b>
+            </div>
+            <div className="trk">
+              <i style={{ width: `${Math.max(1.5, Math.min(100, r.pct))}%`, background: gr(r.c) }} />
+              {r.mark != null && (
+                <u style={{ insetInlineStart: `calc(${Math.min(100, r.mark)}% - 1px)` }} />
+              )}
+            </div>
+          </div>
+        ))}
+        {left && <div className="vbpm">{more}</div>}
+      </div>
     </div>
   );
 }

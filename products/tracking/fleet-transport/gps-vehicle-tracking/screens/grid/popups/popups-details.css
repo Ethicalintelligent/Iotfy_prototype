@@ -353,6 +353,11 @@ html .pp-scrim:is(.pp--fuel,.pp--temp) .fd-dash > .td-card{flex:1;height:auto!im
 .pp-vt .fat-dt em{font-style:normal;font-size:9.5px;font-weight:600;color:var(--stx-fg-4b5563, #4B5563);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pp-vt .fat-dt.on{background:linear-gradient(135deg,#005965 0%,#009863 100%);box-shadow:0 3px 10px rgba(0,89,101,.25),inset 0 0 0 1.5px rgba(255,255,255,.3);color:#fff}
 .pp-vt .fat-dt.on .fat-dr span,.pp-vt .fat-dt.on em{color:rgba(255,255,255,.85)}
+/* Fuel price per litre on the date's row (16 Dec 2026, dev/irfan, the developer's request): the Dashboard Fuel tab's
+   Fuel Cost by Day `.xtp` look; when the tab is narrow the day word is cut first, the date and price show whole. */
+.pp-vt .fat-dr span{flex:0 1 auto}
+.pp-vt .fat-dp{flex:none;margin-inline-start:2px;font-style:normal;font-size:10px;line-height:14px;font-weight:700;color:var(--stx-fg-0e7f5e, #0E7F5E);white-space:nowrap}
+.pp-vt .fat-dt.on .fat-dp{color:#fff}
 [dir='rtl'] .pp-vt .fat-dn svg{transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){.pp-vt .fat-dt,.pp-vt .fat-dn{transition:none}}
 /* Fuel Details (14 Dec 2026, dev/irfan): Fuel Activity Timeline full width, then Fuel Consumption Overview |

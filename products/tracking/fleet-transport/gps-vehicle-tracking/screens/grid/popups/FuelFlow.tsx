@@ -8,7 +8,7 @@
 // (shared/fuel.ts) are spread over the hours with the Dashboard's driving pattern; refuels are today's fuel
 // events at their hour, and on earlier days at the Fuel Activity Timeline's demo time, so both widgets agree.
 import { useMemo, useState } from 'react';
-import { SAR, SAR0, currencyText, hsh, type FuelRecord } from '../../shared/fuel';
+import { SAR0, currencyText, hsh, type FuelRecord } from '../../shared/fuel';
 import { FlowChart, type FlowPal, type FlowPt } from '../../dash/fuel/view';
 import { Seg } from '../../dash/fuel/parts';
 import { fmt, r1 } from '../../dash/fuel/model';
@@ -99,26 +99,11 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
         };
       });
     }
-    // Peak / off-peak hour (Last 7 days: each hour added up over the 7 days, as the Dashboard)
-    const days = period === 'last7' ? [1, 2, 3, 4, 5, 6, 7] : [period === 'yesterday' ? 1 : 0];
-    const hours = Array.from({ length: 24 }, (_, hd) => {
-      let t: number | null = null;
-      days.forEach((b) => {
-        const v = hourLit(b, hd);
-        if (v != null) t = (t ?? 0) + v;
-      });
-      return t as number | null;
-    });
-    const shown = hours.flatMap((v, k) => (v == null ? [] : [[v, k] as const]));
-    const pk = shown.length ? shown.reduce((m, q) => (q[0] > m[0] ? q : m))[1] : 0;
-    const lo = shown.length ? shown.reduce((m, q) => (q[0] < m[0] ? q : m))[1] : 0;
     const tot = pts.reduce((x, p) => x + (p.used ?? 0), 0);
     const fill = pts.reduce((x, p) => x + (p.used == null ? 0 : p.fill), 0);
-    return { pts, tot, fill, hours, shown: shown.length > 0, pk, lo };
+    return { pts, tot, fill };
   }, [f, plate, rate, period, now, nowF]);
 
-  const hourLabel = (l: string, k: number) => (data.shown ? l + ' (' + hh2(k) + '⁠–⁠' + hh2(k + 1) + ')' : l);
-  const hourLitres = (k: number) => (data.shown ? fmt(r1(data.hours[k] ?? 0)) : '—');
   const st = (l: string, v: string, u: string, extra: string) => (
     <div className="h24st" title={extra ? `${l}: ${v} ${u} ${extra}` : l}>
       <span>{l}</span>
@@ -179,14 +164,12 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
           }
         />
         <div>
-          <div className="h24sts h24s5 h24s4">
+          {/* Average fuel cost, Peak hour and Off-peak hour removed (16 Dec 2026, the developer's request), as on the Dashboard. */}
+          <div className="h24sts h24s5 h24s4 h24s1">
             <div className="h24pair">
               {st(ft('h24.totalFuel'), fmt(r1(data.tot)), uL(), rate ? '· ' + SAR0(data.tot * rate) : '')}
               {st(ft('dv.totalFilled'), fmt(r1(data.fill)), uL(), rate ? '· ' + SAR0(data.fill * rate) : '')}
             </div>
-            {st(ft('cf.avgCost'), rate ? SAR(rate) : '—', rate ? '/ ' + uL() : '', '')}
-            {st(hourLabel(ft('h24.peak'), data.pk), hourLitres(data.pk), data.shown ? uL() : '', '')}
-            {st(hourLabel(ft('h24.offPeak'), data.lo), hourLitres(data.lo), data.shown ? uL() : '', '')}
           </div>
           <FlowChart
             pts={data.pts}

@@ -11,7 +11,7 @@
 // - Overview: litres used today so far, then one fuel-drop card per day for the last six days.
 // Demo data, labelled under the popup ("Fuel readings, events and history: demo data").
 import { useId, useMemo, useState } from 'react';
-import { SAR0, type FuelRecord } from '../../shared/fuel';
+import { SAR, SAR0, type FuelRecord } from '../../shared/fuel';
 import { unitText as U } from '../locales';
 import { CLOCK, INFO, vtDay, vtDur, vtDur2, vtPct, type VtKey } from './dash';
 import { I, IC, clock12, fmtDay, pad, rng, type PV } from './kit';
@@ -399,18 +399,26 @@ function DayTabs({
           const l = usedOn(f, b);
           const fig = l == null ? '—' : (rate ? SAR0(l * rate) + ' / ' : '') + lit(l);
           const day = fmtDay(dateOf(b)).replace(/ \S+$/, '');
+          // The fuel price per litre on the date's row, as the Dashboard Fuel tab's Fuel Cost by Day tabs
+          // (16 Dec 2026, the developer's request): the vehicle's own price, "—" without one.
+          const price = rate ? SAR(rate) : '';
           return (
             <button
               key={b}
               type="button"
               className={'fat-dt' + (b === back ? ' on' : '')}
               aria-pressed={b === back}
-              title={name(b) + ', ' + fmtDay(dateOf(b)) + ': ' + fig}
+              title={
+                name(b) + ', ' + fmtDay(dateOf(b)) + ': ' + fig + (price ? ' · ' + pt('fuel.fat.priceTip', { p: price }) : '')
+              }
               onClick={() => onPick(b)}
             >
               <span className="fat-dr">
                 <span>{name(b)}</span>
                 <b>{day}</b>
+                <i className="fat-dp">
+                  <bdi>{price ? pt('fuel.fat.price', { p: price }) : '—'}</bdi>
+                </i>
               </span>
               <em>
                 <bdi>{fig}</bdi>

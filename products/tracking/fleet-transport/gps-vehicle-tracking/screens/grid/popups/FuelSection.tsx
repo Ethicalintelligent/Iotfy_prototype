@@ -155,7 +155,7 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
           15 Dec 2026 (the developer's request): the Fuel Level chart card is removed; Fuel Alert Summary takes its
           place, Fuel Cost by Day takes Fuel Alert Summary's, and Fuel Expenses vs Idling Losses is full width. */}
       <div className="fd-row fd-row--two">
-        <FuelAlertSummary f={fu} />
+        <FuelAlertSummary f={fu} limit={v.fuelConsLimit} />
         {/* Fuel Consumption Overview keeps its Vehicle Details look (`.st-dash` scope) */}
         <div className="st-dash pp-dash fd-vt fd-ovw" data-st="" data-theme={stTheme()}>
           <FuelUseOverview f={fu} />

@@ -596,6 +596,7 @@ export const ar: Translation<typeof en> = {
       offline: 'مستشعر الوقود غير متصل',
       theft: 'سرقة الوقود',
       min: 'الحد الأدنى للوقود',
+      high: 'استهلاك الوقود المرتفع',
     },
     tipMileage: 'الكفاءة',
     tipDistance: 'المسافة',
@@ -654,6 +655,8 @@ export const ar: Translation<typeof en> = {
       day: 'يوم نشاط الوقود',
       later: 'الأيام اللاحقة',
       earlier: 'الأيام السابقة',
+      price: '{{p}} / لتر',
+      priceTip: 'سعر الوقود: {{p}} / لتر',
       k: {
         drive: 'وقود القيادة',
         idle: 'وقود التوقف مع التشغيل',
