@@ -570,6 +570,8 @@ export interface FuelRate {
   rate: number;
   /** Effective From (yyyy-mm-dd); rows saved before it existed start on the 1st of this month. */
   from?: string;
+  /** Time of day the price starts on `from` (HH:mm, 18 Dec 2026); older rows have none. */
+  time?: string;
   note?: string;
 }
 /** The one fuel type (design of 10 Dec 2026). */
@@ -623,6 +625,53 @@ export function useFuelRates(): FuelRate[] {
   return rates;
 }
 
+/** When a price row starts (local time): its date and time; no date = 1st of this month, no time = 00:00. */
+export const rateStart = (r: Pick<FuelRate, 'from' | 'time'>) =>
+  new Date(`${r.from || firstOfMonth()}T${r.time || '00:00'}:00`).getTime() || 0;
+
+/**
+ * Default fuel price (18 Dec 2026, the developer's screenshot): used before a city's first fuel price
+ * starts, or when a city has no price. Kept in this browser beside the price table (same demo setting,
+ * no Neon table yet), per country.
+ */
+export interface DefaultFuelPrice {
+  rate: number;
+  note?: string;
+}
+const defaultKey = () => `${fuelMarket().rateKey}-default`;
+export function loadDefaultPrice(): DefaultFuelPrice | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(defaultKey()) || 'null') as DefaultFuelPrice | null;
+    if (v && Number(v.rate) > 0) return { rate: Number(v.rate), note: v.note || '' };
+  } catch {
+    /* none */
+  }
+  return null;
+}
+export function saveDefaultPrice(v: DefaultFuelPrice | null) {
+  try {
+    if (v) localStorage.setItem(defaultKey(), JSON.stringify(v));
+    else localStorage.removeItem(defaultKey());
+  } catch {
+    /* storage full or blocked */
+  }
+  window.dispatchEvent(new Event(FUEL_RATES_EVENT));
+}
+/** The default price, re-read whenever prices are saved. */
+export function useDefaultFuelPrice(): DefaultFuelPrice | null {
+  const [v, setV] = useState(loadDefaultPrice);
+  useEffect(() => {
+    const on = () => setV(loadDefaultPrice());
+    window.addEventListener(FUEL_RATES_EVENT, on);
+    window.addEventListener('storage', on);
+    return () => {
+      window.removeEventListener(FUEL_RATES_EVENT, on);
+      window.removeEventListener('storage', on);
+    };
+  }, []);
+  return v;
+}
+
 /** The vehicle's region (demo: most vehicles in the country's first region (Riyadh / Delhi), some in the
  *  second (Dammam / Mumbai), one in seven in the third (Jeddah / Chennai)). */
 export const regionOf = (v: Pick<FuelInput, 'id' | 'plate'>) => {
@@ -635,7 +684,7 @@ export interface FuelCost {
   rate: number;
   region: string;
   fuel: string;
-  source: 'vehicle' | 'region' | 'none';
+  source: 'vehicle' | 'region' | 'default' | 'none';
   basis: string;
   row?: number;
 }
@@ -656,7 +705,29 @@ export function fuelCost(
       source: 'vehicle',
       basis: tr(NS, 'fuel.basisOwn'),
     };
-  const row = rates.findIndex((r) => r.region === region);
+  // 18 Dec 2026 (the developer's Fuel Pricing screenshots): a city can have several prices; each
+  // is used from its date and time until the next one starts, so the latest started one applies.
+  const now = Date.now();
+  let row = -1;
+  let best = -Infinity;
+  rates.forEach((r, i) => {
+    if (r.region !== region) return;
+    const at = rateStart(r);
+    if (at <= now && at >= best) {
+      best = at;
+      row = i;
+    }
+  });
+  // Before the city's first price starts (or with no price for it): the default price, if set.
+  const def = tableOnly ? null : loadDefaultPrice();
+  if (row < 0 && def && def.rate > 0)
+    return {
+      rate: def.rate,
+      region,
+      fuel,
+      source: 'default',
+      basis: tr(NS, 'fuel.basisDefault'),
+    };
   if (row >= 0)
     return {
       rate: Number(rates[row]!.rate),

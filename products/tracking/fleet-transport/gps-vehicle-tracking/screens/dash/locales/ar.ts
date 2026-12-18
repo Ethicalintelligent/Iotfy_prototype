@@ -223,7 +223,7 @@ export const ar: Translation<typeof en> = {
     higher: 'سرعة أعلى',
   },
   dist: {
-    title: 'ملخص التوزيع',
+    title: 'توزيع حالات المركبات',
     subtitle: 'نظرة عامة على توزيع حالات المركبات',
     totalHours: 'إجمالي الساعات',
     totalVehicles: 'إجمالي المركبات',
@@ -242,7 +242,7 @@ export const ar: Translation<typeof en> = {
   },
   osTop: {
     title: 'أعلى 10 مركبات في تجاوز السرعة',
-    subtitle: 'المركبات ذات أعلى تجاوز للسرعة مسجل',
+    subtitle: 'المركبات مرتبة حسب السرعة القصوى وعدد مرات تجاوز السرعة',
     maxSpeed: 'السرعة القصوى',
     limit: 'الحد {{n}} كم/س',
     occurrences: 'عدد المرات',

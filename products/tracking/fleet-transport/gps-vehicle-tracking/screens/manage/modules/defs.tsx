@@ -5,6 +5,7 @@ import { t } from '../locales';
 import {
   AdditionalDevices,
   CategoryDetails,
+  FUEL_DETECTION,
   GeofencePicker,
   PRIMARY,
   SECONDARY,
@@ -15,7 +16,6 @@ import {
 } from './vehicleSections';
 
 const text = (v: unknown) => (v == null ? undefined : String(v));
-const notElectric = (v: Values) => text(v.fuelType) !== 'Electric';
 
 const VEHICLE_LISTS = {
   vehicleTypes: [
@@ -106,7 +106,6 @@ export interface ModuleServices {
 }
 
 export function buildModules(s: ModuleServices): ModuleDef[] {
-  const fuel = s.fuelMonitoring !== false;
   const vehicle: ModuleDef = {
     id: 'vehicle',
     label: t('defs.f.vehicle'),
@@ -121,6 +120,21 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
     multiEdit: true,
     // Multi-Edit adds files and geofences to each vehicle's own (bug sheet #10, #11).
     mergeOnMulti: ['photo', 'documents', 'geofences'],
+    // Multi-Edit does not show the Fuel data configuration (18 Dec 2026), so a changed Fuel
+    // monitoring block keeps each vehicle's own Fuel Filled / Theft / Drain / High Consumption values.
+    mergeMulti: (current, patch) => {
+      if (!('fuelMonitoring' in patch)) return patch;
+      const mine = (current.fuelMonitoring ?? {}) as Record<string, unknown>;
+      const keep = Object.fromEntries(
+        FUEL_DETECTION.flatMap((g) => g.fields)
+          .filter((f) => f.key in mine)
+          .map((f) => [f.key, mine[f.key]]),
+      );
+      return {
+        ...patch,
+        fuelMonitoring: { ...((patch.fuelMonitoring ?? {}) as Record<string, unknown>), ...keep },
+      };
+    },
     // A vehicle with a subscription can't be deleted; the popup says so first (bug sheet #30).
     blockDelete: (r) =>
       r.subscribed
@@ -320,13 +334,16 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         step: t('defs.section.fuel'),
         icon: 'Fuel',
         cols: 3,
+        // Only in Add / Edit Vehicle, not in Multi-Edit (18 Dec 2026, the developer's request):
+        // tank, mileage and oil capacity belong to each vehicle.
+        noMulti: true,
         fields: [
           {
             key: 'fuelType',
             label: t('defs.f.typeOfFuel'),
             type: 'select',
             list: 'fuelTypes',
-            required: true,
+            // Fuel fields are optional (18 Dec 2026, the developer's request).
             placeholder: t('defs.ph.selectFuelType'),
             // Always "Diesel" and greyed out (the developer's request of 11 Dec 2026; was "Fuel" from
             // the fuel design of 10 Dec 2026, 16:22).
@@ -336,9 +353,6 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             key: 'fuelCapacity',
             label: t('defs.f.fuelTankCapacityLitre'),
             type: 'number',
-            required: true,
-            // Not needed for electric vehicles (bug sheet #44).
-            requiredIf: notElectric,
             placeholder: '0',
             inputMode: 'decimal',
           },
@@ -346,9 +360,6 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             key: 'mileage',
             label: t('defs.f.mileageKmL'),
             type: 'number',
-            // mandatory only with Fuel Monitoring (N005)
-            required: fuel,
-            ...(fuel ? { requiredIf: notElectric } : {}),
             placeholder: '0',
             inputMode: 'decimal',
           },
@@ -356,7 +367,6 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             key: 'oilTankCapacity',
             label: t('defs.f.oilCapacityLitre'),
             type: 'number',
-            required: fuel,
             placeholder: '0',
             inputMode: 'decimal',
           },

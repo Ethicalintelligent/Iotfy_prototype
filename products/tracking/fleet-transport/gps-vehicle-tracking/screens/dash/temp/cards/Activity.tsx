@@ -333,7 +333,7 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
           <span style={{ width: 120, flexShrink: 0, fontSize: 10, fontWeight: 500, color: '#748093', whiteSpace: 'nowrap' }}>{tt('activity.timeHours')}</span>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 12px' }}>
             {LEGEND.map((k) => (
-              <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 500, color: '#0B1B2B', whiteSpace: 'nowrap' }}>
+              <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 500, color: '#0B1B2B', whiteSpace: 'nowrap' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: ST[k].bg }} />
                 {stName(k)}
               </span>

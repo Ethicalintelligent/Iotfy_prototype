@@ -272,6 +272,7 @@
   --stx-fg-b8bec8: var(--st-app-muted);
   --stx-fg-b97800: oklch(from rgb(185 120 0) 0.8 c h);
   --stx-fg-c21416: oklch(from rgb(194 20 22) 0.8 c h);
+  --stx-fg-c2410c: oklch(from rgb(194 65 12) 0.8 c h);
   --stx-fg-c3161a: oklch(from rgb(195 22 26) 0.8 c h);
   --stx-fg-c3c9d2: var(--st-app-muted);
   --stx-fg-c3cad3: var(--st-app-muted);
@@ -286,6 +287,7 @@
   --stx-fg-e0161a: oklch(from rgb(224 22 26) 0.8 c h);
   --stx-fg-e0161b: oklch(from rgb(224 22 27) 0.8 c h);
   --stx-fg-e03131: oklch(from rgb(224 49 49) 0.8 c h);
+  --stx-fg-e1181b: oklch(from rgb(225 24 27) 0.8 c h);
   --stx-fg-e8590c: oklch(from rgb(232 89 12) 0.8 c h);
   --stx-fg-f25a0f: oklch(from rgb(242 90 15) 0.8 c h);
   --stx-fg-f90507: oklch(from rgb(249 5 7) 0.8 c h);

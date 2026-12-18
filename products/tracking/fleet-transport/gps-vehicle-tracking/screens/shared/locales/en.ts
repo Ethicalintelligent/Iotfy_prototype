@@ -72,6 +72,7 @@ export const en = {
     basisOwn: "Vehicle's own price (Manage)",
     basisRegion: '{{region}} average fuel price',
     basisNone: 'No price set for {{region}}',
+    basisDefault: 'Default fuel price',
     type: { Fuel: 'Fuel', Diesel: 'Diesel', Petrol: 'Petrol' },
     status: {
       noData: 'No data',

@@ -20,6 +20,7 @@ import {
 import { str, type FormContext, type ListItem } from '../form/types';
 import { portsHint, portsOf, type PortCounts } from './deviceCatalogue';
 import { choice, keyOf, t } from '../locales';
+import { minKmplOf } from '../../dash/fuel/model';
 
 /* ------------------------------------------------------------------ category details */
 
@@ -290,7 +291,7 @@ const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: stri
  */
 interface DetectField {
   key: string;
-  unit?: 'L' | 'min' | '%';
+  unit?: 'L' | 'min' | '%' | 'km/L';
   def?: string;
   atLeast?: number;
   options?: string[];
@@ -317,25 +318,30 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
     code: 'FUEL_DRAIN',
     icon: 'FuelLossDrop',
     fields: [
-      { key: 'flatDuration', unit: 'min', def: '60', atLeast: 0 },
-      { key: 'levelTolerance', unit: '%', def: '2', atLeast: 0.1 },
+      // 16 Dec 2026 (the developer's request): Fuel Drain = the tank's level reaches this minimum
+      // level (e.g. 1 L); replaces the former Flat duration (min) / Level tolerance (%) (old saved
+      // values are kept, no longer shown). No detection window (removed the same day, same request).
+      { key: 'drainMinLevel', unit: 'L', def: '1', atLeast: 0 },
       { key: 'drainApplyWhen', options: ['Any state', 'Engine OFF only'], def: 'Any state' },
     ],
   },
-  // 14 Dec 2026 (the developer's request): the fuel design's Fuel Consumption High rule: mileage
-  // (km/L) more than this limit below the vehicle's Mileage target (Fuel section); the design's
-  // demo flags mileage under 82 % of the target, so 18 % by default. Since 16 Dec 2026 the Fuel High
-  // Consumption alert (Alert Configuration, Alerts page, Dashboard) uses it.
+  // Fuel High Consumption (18 Dec 2026, the developer's request; replaces the Consumption limit (%)
+  // of 14 Dec): the alert fires when a day's mileage is under this Minimum mileage (km/L). Empty =
+  // 82 % of the vehicle's Mileage target (the former 18 % default), suggested greyed in the field.
   {
     code: 'FUEL_HIGH',
     icon: 'FuelHigh',
-    fields: [{ key: 'consumptionLimit', unit: '%', def: '18', atLeast: 0.1 }],
+    fields: [{ key: 'minMileage', unit: 'km/L', atLeast: 0.1 }],
   },
 ];
-/** The starting threshold when none is set (the alerts' former suggestion: 10 % / 8 % of the tank). */
-function suggestedDetection(key: string, capacity: number | null) {
+/**
+ * The starting threshold when none is set (the alerts' former suggestion: 10 % / 8 % of the tank;
+ * Minimum mileage: 82 % of the Mileage target, `minKmplOf` in dash/fuel/model.ts).
+ */
+function suggestedDetection(key: string, capacity: number | null, target: number | null) {
   if (key === 'refuelThreshold') return capacity ? Math.round(capacity * 0.1) : 10;
   if (key === 'theftThreshold') return capacity ? Math.round(capacity * 0.08) : 10;
+  if (key === 'minMileage') return target ? Math.round(minKmplOf(target) * 10) / 10 : null;
   return null;
 }
 /** A detection value's problem, or null (the alert form's former checks: a number, at least its minimum). */
@@ -760,7 +766,9 @@ export function TrackingOptions(
             onChange={setCfg}
             tankShapes={shapes}
             tankCapacity={positive(values.fuelCapacity)}
+            mileageTarget={positive(values.mileage)}
             imei={multi ? undefined : imeiPick}
+            multi={multi}
             errors={{ make: ctx.errors?.trackerMake, model: ctx.errors?.trackerModel }}
           />
         )}
@@ -896,16 +904,22 @@ function TrackerPane({
   onChange,
   head,
   tankCapacity,
+  mileageTarget,
   tankShapes = TANK_SHAPES,
   imei,
   errors,
+  multi = false,
 }: {
   errors?: { make?: string | null; model?: string | null };
+  /** Multi-Edit: the Fuel data configuration is not shown (it belongs to each vehicle). */
+  multi?: boolean;
   cfg: TrackerConfig;
   catalogue: Catalogue;
   onChange: (p: Partial<TrackerConfig>) => void;
   head?: ReactNode;
   tankCapacity?: number | null;
+  /** The Fuel section's Mileage (km/L): the Minimum mileage's suggestion. */
+  mileageTarget?: number | null;
   tankShapes?: string[];
   imei?: {
     value: string;
@@ -1055,7 +1069,9 @@ function TrackerPane({
                   value={cfg.fuelMonitoring}
                   unit={a.unit}
                   capacity={tankCapacity ?? null}
+                  target={mileageTarget ?? null}
                   tankShapes={tankShapes}
+                  multi={multi}
                   onChange={(f) => onChange({ fuelMonitoring: f })}
                 />
               )}
@@ -1274,13 +1290,17 @@ function FuelMonitoring({
   value,
   unit,
   capacity,
+  target,
   tankShapes,
+  multi = false,
   onChange,
 }: {
   value: Record<string, unknown>;
   unit: string;
   capacity: number | null;
+  target: number | null;
   tankShapes: string[];
+  multi?: boolean;
   onChange: (v: Record<string, unknown>) => void;
 }) {
   const [editing, setEditing] = useState<'first' | 'edit' | null>(null);
@@ -1384,7 +1404,7 @@ function FuelMonitoring({
           </span>
         </Fx>
       </FormCols>
-      <FuelDetection value={value} capacity={capacity} onChange={up} />
+      {!multi && <FuelDetection value={value} capacity={capacity} target={target} onChange={up} />}
       {editing && (
         <MatrixEditor
           rows={rows}
@@ -1427,10 +1447,12 @@ function steps(empty: number, full: number, step: number, capacity: number | nul
 function FuelDetection({
   value,
   capacity,
+  target,
   onChange,
 }: {
   value: Record<string, unknown>;
   capacity: number | null;
+  target: number | null;
   onChange: (p: Record<string, unknown>) => void;
 }) {
   return (
@@ -1457,7 +1479,7 @@ function FuelDetection({
                     />
                   </Fx>
                 );
-              const sug = suggestedDetection(f.key, capacity);
+              const sug = suggestedDetection(f.key, capacity, target);
               return (
                 <Fx
                   key={f.key}

@@ -70,6 +70,8 @@ export interface SectionDef {
   cols?: number;
   fields?: FieldDef[];
   lockedUnless?: string;
+  /** Not shown in Multi-Edit: only when adding or editing one record. */
+  noMulti?: boolean;
   render?: (ctx: FormContext) => ReactNode;
 }
 
@@ -100,6 +102,8 @@ export interface ModuleDef {
   multiEdit?: boolean;
   /** Multi-Edit adds to these list fields instead of replacing them (files, geofences). */
   mergeOnMulti?: string[];
+  /** Multi-Edit: adjusts the changed values for one record (e.g. keeps parts Multi-Edit does not show). */
+  mergeMulti?: (current: Values, patch: Values) => Values;
   /** A reason the record cannot be deleted (the popup says it and offers no Delete). */
   blockDelete?: (r: Row) => string | null;
   /** The delete button's text when deleting also unlinks things (e.g. "Unlink and Delete"). */

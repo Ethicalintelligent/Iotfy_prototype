@@ -26,7 +26,6 @@ const ICON = '<path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="7"/><re
 const FUEL = { top: '#1FA97A', bottom: '#005965', fg: 'var(--stx-fg-0b6e58, #0B6E58)' };
 const IDLE = { top: '#9BE3C3', bottom: '#3FBF8C', fg: 'var(--stx-fg-0b9467, #0B9467)' };
 const DAYS = 30;
-const TRUNC = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
 /** "8 Dec" (month in the language shown) */
 const dShort = (d: Date) => d.getDate() + ' ' + monthShort(d.getMonth() + 1);
@@ -47,7 +46,7 @@ const barPath = (x: number, w: number, base: number, h: number, r: number) =>
 
 /** The period's days as "days ago" (1 = yesterday), oldest first: Last 7 / 30 days end yesterday, Last month is
  *  the whole previous calendar month (as the trend widgets' `historyDays`). */
-function periodDays(p: string): number[] {
+export function periodDays(p: string): number[] {
   if (p !== 'month') return Array.from({ length: +p }, (_, i) => +p - i);
   const now = new Date();
   const mid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -139,12 +138,14 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
       </>
     );
   };
-  const box = (label: string, value: string, bg: string, fg: string) => (
-    <div style={{ padding: '5px 10px', borderRadius: 10, background: bg, minWidth: 0 }}>
-      <div style={{ ...TRUNC, fontSize: 11, fontWeight: 600, color: 'var(--stx-fg-2b3644, #2B3644)' }}>{label}</div>
-      <div style={{ ...TRUNC, fontSize: 15, lineHeight: '20px', fontWeight: 700, color: fg }}>
+  // 18 Dec 2026 (the developer's request): the Fuel popup's one figure-box look, the Dashboard's `.odtt` box (one
+  // line, label left 10.5px grey, value right bold 14px dark, mint fill); was two lines with 15px coloured values.
+  const box = (label: string, value: string) => (
+    <div>
+      <span>{label}</span>
+      <b>
         <bdi>{value}</bdi>
-      </div>
+      </b>
     </div>
   );
   const swatch = (bg: string) => <span style={{ width: 10, height: 10, borderRadius: 3, background: bg }} />;
@@ -162,9 +163,9 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
           </span>
         }
       />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        {box(pt('fuel.expTotFuel'), SAR(totFuel), 'var(--stx-bg-e6f5ef, #E6F5EF)', FUEL.fg)}
-        {box(pt('fuel.expTotIdle'), SAR(totIdle), 'var(--stx-bg-e9f7f0, #E9F7F0)', IDLE.fg)}
+      <div className="odtt" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
+        {box(pt('fuel.expTotFuel'), SAR(totFuel))}
+        {box(pt('fuel.expTotIdle'), SAR(totIdle))}
       </div>
       <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', direction: 'ltr' }}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', height: 'auto' }} role="img" aria-label={pt('fuel.expTitle')}>

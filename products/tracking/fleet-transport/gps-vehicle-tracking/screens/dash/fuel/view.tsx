@@ -1,6 +1,6 @@
 // IT-0089. Dashboard Fuel tab: everything on the tab, worked out for one period (the design's
 // `view(range)`), as React with the design's markup. Calculations are the design's, unchanged.
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { SAR, SAR0, currencyText, dayStr, hhmm, hsh } from '../../shared/fuel';
 import type { FuelLimits, FuelThreshold } from './data';
 import {
@@ -22,6 +22,7 @@ import {
   gr,
   grPair,
   idleShare,
+  idleLph,
   inStep,
   ktile,
   leakShare,
@@ -54,7 +55,7 @@ import {
   Dd,
   Donut,
   FtLegend,
-  HBars,
+  HBarsPaged,
   Ic,
   LvBar,
   Mini,
@@ -85,7 +86,6 @@ import {
   uL,
   vehN,
   weekdayLong,
-  weekdayShort,
 } from './locales';
 import { Icon } from '../../smart-track/kit';
 import { CarouselWidget, type CarouselItem, type WidgetHead } from '../widgets';
@@ -135,6 +135,10 @@ export interface State {
    *  the developer's request): the same choices, default Yesterday. */
   pfp?: string;
   tcp?: string;
+  /** Own periods of Overall Fuel Filled (tfp) and Top 10 Fuel Filled Vehicles (ttfp) (16 Dec 2026),
+   *  default Yesterday */
+  tfp?: string;
+  ttfp?: string;
   /** Fuel Cost by Day: how many days back the first day tab is (0 = today) */
   xd: number;
   /** Fuel Cost by Day: the selected day (days back, 0 = today) */
@@ -198,6 +202,8 @@ export interface View {
   vTopDrain: ReactNode;
   vTopIdle: ReactNode;
   vTopCons: ReactNode;
+  vFill: ReactNode;
+  vTopFill: ReactNode;
   fullPanel: ReactNode;
   drill: ReactNode;
 }
@@ -226,7 +232,7 @@ interface OdoStep {
 }
 /** Fuel vs Odometer chart (design 9 Dec 16:01): fuel filled (green, litres, left axis) and odometer
  *  distance (teal, km, right axis) per step; one invisible column per step carries the hover box. */
-function OdoChart({ steps }: { steps: OdoStep[] }) {
+function OdoChart({ steps, xLabel }: { steps: OdoStep[]; xLabel?: string }) {
   const [tip, setTip] = useState<TipAt>(null);
   useEffect(() => {
     if (!tip) return;
@@ -241,12 +247,15 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
   };
   const oLs = oStep(Math.max(1, ...steps.map((b) => b.fl)));
   const oKs = oStep(Math.max(1, ...steps.map((b) => b.km)));
-  const OW = 480;
-  const OH = 220;
-  const oPL = 34;
-  const oPR = 40;
+  // 18 Dec 2026 (the developer's request): axis titles, as the other Overall charts: left "Fuel filled (L)",
+  // right "Odometer distance (km)" (both written vertically), X "Date" / "Time (hours)" under the labels; the
+  // chart got the room for them (wider sides, taller bottom), the plot keeps its size.
+  const OW = 508;
+  const OH = xLabel ? 236 : 222;
+  const oPL = 48;
+  const oPR = 54;
   const oPT = 10;
-  const oPB = 22;
+  const oPB = xLabel ? 38 : 24;
   const oN = steps.length;
   const oSW = (OW - oPL - oPR) / Math.max(1, oN);
   const oBW = Math.min(18, oSW * 0.32);
@@ -254,6 +263,8 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
   const oYL = (v: number) => r1(OH - oPB - (v / (oLs * 4)) * (OH - oPT - oPB));
   const oYK = (v: number) => r1(OH - oPB - (v / (oKs * 4)) * (OH - oPT - oPB));
   const oXc = (i: number) => r1(oPL + oSW * (i + 0.5));
+  // 18 Dec 2026 (the developer's requests): the left bars are fuel CONSUMED (were fuel filled); they keep the
+  // card's green (blue was tried and reverted the same day)
   const oFG = grPair('#0B9467');
   const oKG = grPair('#2B98A5');
   const OKC = '#0E7490';
@@ -263,7 +274,7 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
   const html = (b: OdoStep) => (
     <div className="ct2">
       <div className="ctt">
-        <span>{ft('odo.filled')}</span>
+        <span>{ft('odo.consumed')}</span>
         <span className="ctb">
           <i
             style={{
@@ -321,12 +332,12 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
               x={oPL - 5}
               y={oYL(oLs * i) + 3}
               textAnchor="end"
-              className="odt"
+              className="odt odty"
               style={{ fill: '#0B7A55' }}
             >
               {fmt(oLs * i)}
             </text>
-            <text x={OW - oPR + 5} y={oYL(oLs * i) + 3} className="odt" style={{ fill: OKC }}>
+            <text x={OW - oPR + 5} y={oYL(oLs * i) + 3} className="odt odty" style={{ fill: OKC }}>
               {fmt(oKs * i)}
             </text>
           </Fragment>
@@ -351,7 +362,7 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
             />
             <text
               x={oXc(i)}
-              y={OH - 6}
+              y={OH - oPB + 16}
               textAnchor="middle"
               className="odt"
               style={b.bold ? { fontWeight: 700, fill: '#0B1B2B' } : undefined}
@@ -360,6 +371,25 @@ function OdoChart({ steps }: { steps: OdoStep[] }) {
             </text>
           </Fragment>
         ))}
+        <text
+          className="odat"
+          textAnchor="middle"
+          transform={`translate(12 ${r1(oPT + (OH - oPT - oPB) / 2)}) rotate(-90)`}
+        >
+          {ft('odo.axisL', { u: uL() })}
+        </text>
+        <text
+          className="odat"
+          textAnchor="middle"
+          transform={`translate(${OW - 8} ${r1(oPT + (OH - oPT - oPB) / 2)}) rotate(-90)`}
+        >
+          {ft('odo.axisR', { u: uKm() })}
+        </text>
+        {xLabel ? (
+          <text className="odat" x={r1(oPL + (OW - oPL - oPR) / 2)} y={OH - 4} textAnchor="middle">
+            {xLabel}
+          </text>
+        ) : null}
         {steps.map((b, i) => (
           <rect
             key={'h' + i}
@@ -421,6 +451,9 @@ export function FlowChart({
   day,
   height = 300,
   pal = FLOW_PAL,
+  xLabel,
+  yLabel,
+  fillName,
 }: {
   pts: FlowPt[];
   cost: boolean;
@@ -433,6 +466,12 @@ export function FlowChart({
   /** line, area and dot colours (15 Dec 2026: Grid View's Fuel Details popup passes the theme green-teal
    *  gradient; the Dashboard keeps its blue / green) */
   pal?: FlowPal;
+  /** axis titles (16 Dec 2026, the developer's request; the Dashboard card only): X under the dates / hours,
+   *  Y written upwards on the left, in the look of the Idle / Drain / Theft cards' titles */
+  xLabel?: string;
+  yLabel?: string;
+  /** the filled line's end tag name (default "Filled"; the Dashboard card says "Refilled" since 18 Dec 2026) */
+  fillName?: string;
 }) {
   const [tip, setTip] = useState<TipAt>(null);
   const [wid, setWid] = useState(0);
@@ -457,13 +496,15 @@ export function FlowChart({
     return () => document.removeEventListener('scroll', hide, true);
   }, [tip]);
   const W = Math.max(360, wid || 900);
-  const H = height;
+  // An X title adds its own line under the axis labels, so the plot keeps its height.
+  const H = height + (xLabel ? 16 : 0);
   // 14 Dec 2026 (the developer's request): the same gap on the left and the right of the plot; the totals
   // at the line ends are tags inside the plot (they had a 92px column of their own on the right).
-  const L = 44;
-  const R = L;
+  const R = 44;
+  // A Y title takes its own column left of the numbers.
+  const L = yLabel ? 60 : R;
   const TP = 46;
-  const B = 30;
+  const B = 30 + (xLabel ? 16 : 0);
   const iw = W - L - R;
   const ih = H - TP - B;
   const span = Math.max(1, pts.length - 1);
@@ -506,12 +547,15 @@ export function FlowChart({
   const money = (l: number, c: number) =>
     cost ? SAR0(c) : `${fmt(l >= 100 ? Math.round(l) : r1(l))} ${uL()}`;
   // Refuel pins: one per point with fuel filled; a pin that would overlap the one before moves right
-  // (its dashed guide stays on its own hour).
+  // (a grey dashed guide joins each pin to its refuel step, 16 Dec 2026).
   let lastRight = -Infinity;
   const pins = pts.slice(0, n).flatMap((p, k) => {
     if (!p.fill) return [];
     const text = '+' + money(p.fill, p.fillC);
     const w = text.length * 6.4 + 30;
+    // Last 30 days / Last month: a pin with no room beside the one before is left out (its day's tooltip
+    // still shows the refuel), so the pins don't pile up at the right edge.
+    if (day && pts.length > 8 && xk(k) - w / 2 < lastRight + 4) return [];
     const cx = Math.min(W - w / 2 - 2, Math.max(xk(k), lastRight + 4 + w / 2));
     lastRight = cx + w / 2;
     return [{ k, text, w, cx }];
@@ -538,14 +582,18 @@ export function FlowChart({
   const ends = (
     n
       ? ([
-          [ft('h24.endFilled'), yF, money(cfL[n - 1]!, cfC[n - 1]!), 'var(--h24-end-f, #00704A)'],
-          [ft('h24.endUsed'), yU, money(cuL[n - 1]!, cuC[n - 1]!), 'var(--h24-end-u, #0350CC)'],
-        ] as [string, number, string, string][])
+          [fillName || ft('h24.endFilled'), yF, money(cfL[n - 1]!, cfC[n - 1]!), 'var(--h24-end-f, #00704A)', y(cf[n - 1]!)],
+          [ft('h24.endUsed'), yU, money(cuL[n - 1]!, cuC[n - 1]!), 'var(--h24-end-u, #0350CC)', xy[n - 1]![1]],
+        ] as [string, number, string, string, number][])
       : []
-  ).map(([l, yy, v, c]) => {
+  ).map(([l, yy, v, c, dy]) => {
     const w = l.length * 6 + v.length * 7.4 + 20;
-    const x0 = endPt + 10 + w <= W - 4 ? endPt + 10 : Math.max(L + 4, endPt - 10 - w);
-    return { l, yy, v, c, w, x0 };
+    // 16 Dec 2026 (the developer's request): a short line joins each tag to its end point, so the tag sits
+    // a little further from the point to leave room for it.
+    const gap = 22;
+    const x0 = endPt + gap + w <= W - 4 ? endPt + gap : Math.max(L + 4, endPt - gap - w);
+    const lx = x0 > endPt ? x0 : x0 + w;
+    return { l, yy, v, c, w, x0, dy, lx };
   });
   // Axis labels every `every` points plus the last one; when the last is too close to the one before
   // (half-width card), that one is left out so the last point keeps its label.
@@ -586,7 +634,7 @@ export function FlowChart({
           <text
             key={'x' + k}
             x={xk(k).toFixed(1)}
-            y={H - 8}
+            y={TP + ih + 22}
             textAnchor={k === span && pts.length > 8 ? 'end' : 'middle'}
             fontSize="12"
             style={{ fill: 'var(--stx-fg-6b7685, #6B7685)' }}
@@ -594,6 +642,32 @@ export function FlowChart({
             {pts[k]!.label}
           </text>
         ))}
+        {yLabel ? (
+          <text
+            x={10}
+            y={(TP + ih / 2).toFixed(1)}
+            transform={`rotate(-90 10 ${(TP + ih / 2).toFixed(1)})`}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize="11"
+            fontWeight="600"
+            style={{ fill: 'var(--stx-fg-6b7685, #6B7685)' }}
+          >
+            {yLabel}
+          </text>
+        ) : null}
+        {xLabel ? (
+          <text
+            x={(L + iw / 2).toFixed(1)}
+            y={H - 2}
+            textAnchor="middle"
+            fontSize="11"
+            fontWeight="600"
+            style={{ fill: 'var(--stx-fg-6b7685, #6B7685)' }}
+          >
+            {xLabel}
+          </text>
+        ) : null}
         {now != null && (
           <>
             <line
@@ -626,15 +700,15 @@ export function FlowChart({
         )}
         {pins.map((p) => (
           <g key={'p' + p.k}>
-            <line
-              x1={xk(p.k).toFixed(1)}
-              x2={xk(p.k).toFixed(1)}
-              y1={34}
-              y2={Math.max(34, y(cf[p.k]!) - 4).toFixed(1)}
-              stroke={pal.fill}
-              strokeOpacity=".45"
-              strokeWidth="1.5"
-              strokeDasharray="4 3"
+            {/* 16 Dec 2026 (the developer's request, with a screenshot): a thin grey dashed guide, the "Now" line's look,
+                from the pin's bottom down to the top of its refuel step; a pin moved right to avoid the one before
+                bends back to its hour at the plot's top */}
+            <path
+              d={`M${p.cx.toFixed(1)} 32 L${xk(p.k).toFixed(1)} ${TP} V${Math.max(TP, y(cf[p.k]!) - 4).toFixed(1)}`}
+              fill="none"
+              stroke="#C3C9D2"
+              strokeWidth="1"
+              strokeDasharray="3 3"
             />
             <rect x={(p.cx - p.w / 2).toFixed(1)} y={8} width={p.w.toFixed(1)} height={24} rx={12} style={{ fill: 'var(--stx-bg-e6f5ef, #E6F5EF)', stroke: 'var(--h24-pin-ln, #A7DCC4)' }} />
             <g transform={`translate(${(p.cx - p.w / 2 + 9).toFixed(1)} 14) scale(.5)`} fill="none" style={{ stroke: 'var(--h24-pin-fg, #00704A)' }} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -644,6 +718,9 @@ export function FlowChart({
               {p.text}
             </text>
           </g>
+        ))}
+        {ends.map(({ l, yy, c, dy, lx }) => (
+          <line key={'ln' + l} x1={lx.toFixed(1)} y1={yy.toFixed(1)} x2={endPt.toFixed(1)} y2={dy.toFixed(1)} style={{ stroke: c }} strokeWidth="1.5" strokeLinecap="round" />
         ))}
         {n > 0 && (
           <>
@@ -679,20 +756,7 @@ export function FlowChart({
               <div className="ct1">
                 <span dir="ltr">{p.when}</span>
               </div>
-              <div className="ct1r ctx">
-                <span>{ft('h24.usedSoFar')}</span>
-                <b>
-                  {fmt(r1(cuL[k]!))} {uL()}
-                </b>
-                <em className="h24tu">{SAR0(cuC[k]!)}</em>
-              </div>
-              <div className="ct1r ctx">
-                <span>{ft('h24.filledSoFar')}</span>
-                <b>
-                  {fmt(r1(cfL[k]!))} {uL()}
-                </b>
-                <em className="h24tf">{SAR0(cfC[k]!)}</em>
-              </div>
+              {/* 16 Dec 2026 (the developer's request): no "so far" rows; the period, consumed and refuelled only. */}
               <div className="ct2 ctxs">
                 <div className="ct1r ctx">
                   <span>{ft(day ? 'h24.usedDay' : 'h24.usedHour')}</span>
@@ -727,15 +791,7 @@ export function FlowChart({
               onMouseLeave={() => setTip(null)}
             >
               <rect x={x0.toFixed(1)} y={TP} width={(x1 - x0).toFixed(1)} height={ih} fill="transparent" />
-              <line
-                x1={xk(k).toFixed(1)}
-                x2={xk(k).toFixed(1)}
-                y1={TP}
-                y2={TP + ih}
-                stroke="#9AA4B2"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-              />
+              {/* no dashed guide line on hover (16 Dec 2026, the developer's request): the two dots only */}
               <circle cx={xk(k).toFixed(1)} cy={y(cf[k]!).toFixed(1)} r="5" fill={pal.fill} stroke="#fff" strokeWidth="2" />
               <circle className="h24d" cx={xk(k).toFixed(1)} cy={xy[k]![1].toFixed(1)} r="5" fill={pal.used} stroke="#fff" strokeWidth="2" />
             </g>
@@ -853,11 +909,10 @@ export function computeView(range: string, x: Ctx): View {
     label: string,
     icon: string,
     hue: string,
-    tip: string,
     cell: (d: KD) => Cell,
     cols?: [string, Cell][],
   ) => (
-    <div className="k" key={label} title={tip}>
+    <div className="k" key={label}>
       <div className="kh">
         <span className="kic" style={{ background: ktile(hue) }}>
           <Ic k={icon} s={18} />
@@ -913,7 +968,6 @@ export function computeView(range: string, x: Ctx): View {
           ft('kpi.withSensors'),
           'car',
           '#0B1B2B',
-          'All vehicles, and those fitted with a fuel level sensor',
           () => ['', '', ''],
           [
             [ft('kpi.totalVehicles'), [String(kVS.length), '', '']],
@@ -924,7 +978,6 @@ export function computeView(range: string, x: Ctx): View {
           ft('kpi.consumed'),
           'fuel',
           '#0363FF',
-          'Litres used today so far and yesterday by vehicles with a fuel sensor, and their cost (litres × each vehicle’s fuel price per litre)',
           (d) => [
             fmt(d.consL),
             uL(),
@@ -937,7 +990,6 @@ export function computeView(range: string, x: Ctx): View {
           ft('kpi.filled'),
           'refuel',
           '#0B9467',
-          'Litres added at fuel filling events, and their cost, today so far and yesterday',
           (d) => [
             fmt(d.fillL),
             uL(),
@@ -950,7 +1002,6 @@ export function computeView(range: string, x: Ctx): View {
           ft('kpi.lost'),
           'theft',
           '#E1181B',
-          'Litres lost to fuel theft (sudden drop while parked or stopped). Drain is not a loss: it is the level staying flat after reaching the low fuel threshold',
           // 10 Dec 2026: the value line already gives the litres; the line under it is the cost only,
           // as on the other cards (red while fuel was stolen)
           (d) => [
@@ -1282,14 +1333,20 @@ export function computeView(range: string, x: Ctx): View {
       cons: sum(kTypes, (t) => by[t]!.cons),
     };
   });
-  const ftBarC = (b: (typeof bkvT)[number], k: 'fill' | 'cons', m: string, label: string): Bar => ({
+  // `col`: the colour key of the card's icon gradient (GR in model.ts), used instead of the measure's
+  // own shade (17 Dec 2026: Overall Fuel Consumption / Filled bars in their card icon's gradient);
+  // a fuel type outside FT_ORDER stays grey.
+  const ftBarC = (b: (typeof bkvT)[number], k: 'fill' | 'cons', m: string, label: string, col?: string): Bar => ({
     v: b[k],
     tip:
       `${b.name || b.label} · ${label}: ${fmt(r1(b[k]))} ${uL()}` +
       (kTypes.length > 1
         ? ` (${kTypes.map((t) => fv(t) + ' ' + fmt(r1(b.by[t]![k])) + ' ' + uL()).join(' · ')})`
         : ''),
-    segs: kTypes.map((t) => ({ v: b.by[t]![k], c: ftCol(m, t) })),
+    segs: kTypes.map((t) => {
+      const c = ftCol(m, t);
+      return { v: b.by[t]![k], c: col && c !== '#8A94A6' ? col : c };
+    }),
   });
   const actChart = (
     <BarChart
@@ -1737,6 +1794,9 @@ export function computeView(range: string, x: Ctx): View {
   const idleC = sum(idleRows, (r) => r.il * r.V.rate);
   const idleSh = Math.round((idleT / (sum(idleRows, (r) => r.c) || 1)) * 100);
   const idleX = idleRows.filter((r) => r.sh > 12).length;
+  const idleN = idleRows.filter((r) => r.il > 0).length;
+  // Total idle hours (demo estimate: each vehicle's idle litres / its idle burn rate, `idleLph`)
+  const idleH = r1(sum(idleRows, (r) => r.il / idleLph(r.V)));
   const idleMax = idleRows.length ? idleRows[0]!.il : 1;
   const idle = (
     <Card
@@ -1825,14 +1885,18 @@ export function computeView(range: string, x: Ctx): View {
     );
   const repT = pvL.filter((q) => q.t >= 2);
   const repD = pvL.filter((q) => q.d >= 2);
-  type ByL = Record<string, { th: number; lk: number; id: number; dr: number }>;
+  type ByL = Record<string, { th: number; lk: number; id: number; dr: number; dn: number }>;
+  /** A drain event is going on in a step when its flat period (start + hours, to midnight at most) overlaps the step;
+   *  any drain on the day for day steps (16 Dec 2026, the drain chart counts vehicles). */
+  const drainIn = (e: FEv, b: Bucket) =>
+    e.type === 'drain' && (!b.hours || overlap(b.from, b.to, e.t, Math.min(24, e.t + Math.max(e.hours || 0, 0.1))) > 0);
   const lossOf = (steps: Bucket[]) =>
     steps.map((b) => {
       const inB: FEv[] = [];
       SV.forEach((V) => b.days.forEach((n) => eventsOf(V, n, saved).forEach((e) => inB.push(e))));
       const by: ByL = {};
       kTypes.forEach((t) => {
-        by[t] = { th: 0, lk: 0, id: 0, dr: 0 };
+        by[t] = { th: 0, lk: 0, id: 0, dr: 0, dn: 0 };
       });
       inB.forEach((e) => {
         const o = by[e.V.fuelType];
@@ -1850,16 +1914,24 @@ export function computeView(range: string, x: Ctx): View {
         by[t]!.dr = r1(by[t]!.dr);
       });
       const drs = inB.filter((e) => e.type === 'drain' && inStep(e, b));
+      // Vehicles in fuel drain during the step, per fuel type and in all
+      const drOn = inB.filter((e) => drainIn(e, b));
+      kTypes.forEach((t) => {
+        by[t]!.dn = new Set(drOn.filter((e) => e.V.fuelType === t).map((e) => e.V.plate)).size;
+      });
       return {
         ...b,
         by,
         id: r1(sum(kTypes, (t) => by[t]!.id)),
         dr: r1(sum(kTypes, (t) => by[t]!.dr)),
         drV: new Set(drs.map((e) => e.V.plate)).size,
+        drN: new Set(drOn.map((e) => e.V.plate)).size,
         th: sum(
           inB.filter((e) => e.type === 'theft' && inStep(e, b)),
           lit,
         ),
+        // Vehicles with a theft in the step (16 Dec 2026, the developer's request: shown in the bar's hover)
+        thV: new Set(inB.filter((e) => e.type === 'theft' && inStep(e, b)).map((e) => e.V.plate)).size,
         lk: r1(
           sum(
             inB.filter((e) => e.type === 'leak'),
@@ -1871,10 +1943,12 @@ export function computeView(range: string, x: Ctx): View {
   // Pop-ups and the Fuel Theft / Drain / Idle cards follow their period (one-day charts name no step in their subtitle).
   const lbk = lossOf(buckets(range, ns));
   type LB = (typeof lbk)[number];
-  const ftBar = (b: LB, k: 'th' | 'lk' | 'id', m: string, label: string): Bar => ({
+  // `extra`: more " · Name: value" rows after the litres (e.g. the theft card's vehicle count)
+  const ftBar = (b: LB, k: 'th' | 'lk' | 'id', m: string, label: string, extra = ''): Bar => ({
     v: b[k],
     tip:
       `${b.name || b.label} · ${label}: ${fmt(r1(b[k]))} ${uL()}` +
+      extra +
       (kTypes.length > 1
         ? ` (${kTypes.map((t) => fv(t) + ' ' + fmt(r1(b.by[t]![k])) + ' ' + uL()).join(' · ')})`
         : ''),
@@ -1939,7 +2013,7 @@ export function computeView(range: string, x: Ctx): View {
         groups={lbk.map((b) => ({
           label: b.label,
           bold: b.bold,
-          bars: [ftBar(b, 'th', 'theft', ft('theft.stolen'))],
+          bars: [ftBar(b, 'th', 'theft', ft('theft.stolen'), ` · ${ft('theft.vehicles')}: ${b.thV}`)],
         }))}
         barW={lbk.length > 12 ? 12 : 24}
         h={180}
@@ -2354,7 +2428,6 @@ export function computeView(range: string, x: Ctx): View {
   }
 
   /* ---------- visual overview: charts first, full tables open from View all ---------- */
-  const top5 = <Q,>(l: Q[]) => l.slice(0, 5);
   // Fuel Filled vs Consumed: own fuel type (cft) and unit (cm: l = litres, c = cost in the company's currency).
   const cft = kTypes.includes(s.cft) ? s.cft : '';
   const cTypes = cft ? [cft] : kTypes;
@@ -2541,8 +2614,10 @@ export function computeView(range: string, x: Ctx): View {
     </VCard>
   );
 
-  const pTop = top5(pList);
-  const pMax = Math.max(1, ...pTop.map((p) => p.ach));
+  // 16 Dec 2026 (the developer's request): every vehicle, 5 at a time (scroll for the next 5),
+  // "Assigned N km/L · Actual N km/L" beside the plate; the scale comes from the whole list so the
+  // bars keep their length when more vehicles load.
+  const pMax = Math.max(1, ...pList.map((p) => p.ach));
   const vPerf = (
     <VCard
       icon={<Ic k="leaf" />}
@@ -2571,12 +2646,22 @@ export function computeView(range: string, x: Ctx): View {
         </span>
       }
     >
-      <HBars
-        rows={pTop.map((p) => ({
+      <HBarsPaged
+        more={ft('perf.scrollMore')}
+        rows={pList.map((p) => ({
           plate: p.V.plate,
           label: p.V.plate,
-          sub: ft('perf.ofTarget', { a: fmt(p.kmpl), b: fmt(p.V.target) }),
-          val: p.ach + '%',
+          sub: ft('perf.assignedActual', { a: fmt(p.kmpl), b: fmt(p.V.target) }),
+          // 18 Dec 2026 (the developer's request): an arrow beside the %, as Fuel Cost by Day's changes:
+          // ▲ green above the target (over 100%), ▼ red below it, none at exactly 100%
+          val: (
+            <>
+              {p.ach + '%'}
+              {p.ach !== 100 && (
+                <span className={'xtc ' + (p.ach > 100 ? 'good' : 'bad')}> {p.ach > 100 ? '▲' : '▼'}</span>
+              )}
+            </>
+          ),
           vc: p.ach >= 100 ? '#0B7A55' : p.ach >= 90 ? '#B45309' : '#C21416',
           pct: (p.ach / Math.max(130, pMax)) * 100,
           mark: (100 / Math.max(130, pMax)) * 100,
@@ -2598,7 +2683,6 @@ export function computeView(range: string, x: Ctx): View {
   const lbd = lbk.map((b) =>
     b.bold && !b.hours ? { ...b, name: b.name || b.label, label: dayLabel(b.days[0]!), bold: false } : b,
   );
-  const perName = periods6().find((p) => p[0] === range)?.[1] ?? ft('period.yesterday');
   const perDd = (id: string, key: 'thp' | 'drp' | 'idp') => (
     <Dd id={id} cur={range} opts={periods6()} onPick={(v) => set({ [key]: v })} />
   );
@@ -2612,14 +2696,21 @@ export function computeView(range: string, x: Ctx): View {
       onFull={x.onFull}
       right={perDd('card-idle', 'idp')}
     >
+      {/* 16 Dec 2026 (the developer's request): plain names; no share or cost under the first box */}
+      <div className="figs-plain">
       <Mini
         box
         list={[
-          [ft('idle.pctUsed', { p: idleSh }) + ' · ' + SAR0(idleC), fmt(idleT) + ' ' + uL()],
-          // 14 Dec 2026: the Idle Fuel card's violet (was orange), one colour per fuel measure
-          [ft('idle.idlingTooMuch'), vehN(idleX), idleX ? '#5B2FC9' : ''],
+          [ft('idle.usedLabel'), fmt(idleT) + ' ' + uL()],
+          // 16 Dec 2026 (the developer's request): total vehicles that idled in the period, instead of the
+          // Excess idling (over 12%) count; the View all pop-up keeps that count
+          [ft('idle.vehTotal'), idleN],
+          // 16 Dec 2026 (the developer's request): total idle hours of the period
+          [ft('idle.hoursLabel'), fmt(idleH) + ' ' + ft('unit.h')],
         ]}
       />
+      </div>
+      {/* 16 Dec 2026 (the developer's request): no legend under the chart; X and Y axis titles instead */}
       <BarChart
         groups={lbd.map((b) => ({
           label: b.label,
@@ -2627,9 +2718,12 @@ export function computeView(range: string, x: Ctx): View {
           bars: [ftBar(b, 'id', 'idle', ft('loss.idle'))],
         }))}
         barW={lbk.length > 12 ? 10 : 18}
-        h={210}
+        h={226}
+        deg={180}
+        axisFont={12}
+        yLabel={ft('idle.axisY', { u: uL() })}
+        xLabel={ft(lbk[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
       />
-      {ftKey('idle', perName, lbk, 'id')}
     </VCard>
   );
 
@@ -2643,24 +2737,33 @@ export function computeView(range: string, x: Ctx): View {
       onFull={x.onFull}
       right={perDd('card-theft', 'thp')}
     >
+      {/* 16 Dec 2026 (the developer's request): title "Overall Fuel Theft Vehicles" (18 Dec: no "(in Litres)", "Vehicles" added, subtitle "Sudden fuel drops"), a vehicle count box,
+          no Theft events box, no legend under the chart and X / Y axis titles, as the Overall Fuel Drain
+          Vehicles card */}
+      <div className="figs-plain">
       <Mini
         box
         list={[
-          [ft('theft.cardEvents'), byT.theft.length, byT.theft.length ? '#C21416' : ''],
           [ft('theft.stolen'), fmt(lossL) + ' ' + uL(), lossL ? '#C21416' : ''],
           [ft('col.valueLost'), SAR0(lossC)],
+          [ft('theft.vehicles'), new Set(byT.theft.map((e) => e.V.plate)).size],
         ]}
       />
+      </div>
       <BarChart
         groups={lbd.map((b) => ({
           label: b.label,
           bold: b.bold,
-          bars: [ftBar(b, 'th', 'theft', ft('theft.stolen'))],
+          // 16 Dec 2026 (the developer's request): the hover also shows the number of vehicles with a theft
+          bars: [ftBar(b, 'th', 'theft', ft('theft.stolen'), ` · ${ft('theft.vehicles')}: ${b.thV}`)],
         }))}
         barW={lbk.length > 12 ? 10 : 18}
-        h={210}
+        h={226}
+        deg={180}
+        axisFont={12}
+        yLabel={ft('theft.axisY', { u: uL() })}
+        xLabel={ft(lbk[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
       />
-      {ftKey('theft', perName, lbk, 'th')}
     </VCard>
   );
   const vDrain = (
@@ -2673,45 +2776,43 @@ export function computeView(range: string, x: Ctx): View {
       onFull={x.onFull}
       right={perDd('card-drain', 'drp')}
     >
+      {/* 16 Dec 2026 (the developer's request, as the Idle card): plain box names */}
+      <div className="figs-plain">
       <Mini
         box
         list={[
-          [ft('drain.cardEvents'), byT.drain.length, byT.drain.length ? '#C2410C' : ''],
-          [ft('affected'), drainV],
-          [ft('drain.totalFlat'), fmt(drainH) + ' ' + ft('unit.h')],
+          // 16 Dec 2026 (the developer's request): drain hours instead of drain events; the separate
+          // "Time spent below low level" box (the same hours) is gone
+          [ft('drain.hours'), fmt(drainH) + ' ' + ft('unit.h'), drainH ? '#C2410C' : ''],
+          [ft('drain.vehicles'), drainV],
         ]}
       />
+      </div>
       <BarChart
         groups={lbd.map((b) => ({
           label: b.label,
           bold: b.bold,
           bars: [
+            // 16 Dec 2026 (the developer's request): the bars count the vehicles in fuel drain in that hour step / on
+            // that day (was the hours flat)
             {
-              v: b.dr,
+              v: b.drN,
               tip:
-                `${b.name || b.label} · ${ft('drain.tip', { h: fmt(b.dr), v: vehN(b.drV) })}` +
-                (kTypes.length > 1
-                  ? ` (${kTypes.map((t) => fv(t) + ' ' + fmt(b.by[t]!.dr) + ' ' + ft('unit.h')).join(' · ')})`
-                  : ''),
-              segs: kTypes.map((t) => ({ v: b.by[t]!.dr, c: msCol('drain', t) })),
+                `${b.name || b.label} · ${ft('drain.tipN', { v: vehN(b.drN) })}` +
+                (kTypes.length > 1 ? ` (${kTypes.map((t) => fv(t) + ' ' + b.by[t]!.dn).join(' · ')})` : ''),
+              segs: kTypes.map((t) => ({ v: b.by[t]!.dn, c: msCol('drain', t) })),
             },
           ],
         }))}
         barW={lbk.length > 12 ? 10 : 18}
-        h={210}
+        h={226}
+        deg={180}
+        axisFont={12}
+        // 16 Dec 2026 (the developer's request, as the Idle card): no legend under the chart; axis titles instead
+        tick={Math.max(1, Math.ceil(Math.max(0, ...lbd.map((b) => b.drN)) / 4))}
+        yLabel={ft('drain.axisY')}
+        xLabel={ft(lbk[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
       />
-      <div className="lsl">
-        <FtLegend
-          groups={[
-            [
-              'drain',
-              ft('drain.legendP', { p: perName }),
-              kTypes.map((t): [string, number] => [t, sum(lbk, (b) => b.by[t]!.dr)]),
-            ],
-          ]}
-          fv={(v) => fmt(r1(v)) + ' ' + ft('unit.h')}
-        />
-      </div>
     </VCard>
   );
 
@@ -2727,7 +2828,7 @@ export function computeView(range: string, x: Ctx): View {
     icon: string,
     title: string,
     subtitle: string,
-    key: 'tthp' | 'tdrp' | 'tidp' | 'ttcp',
+    key: 'tthp' | 'tdrp' | 'tidp' | 'ttcp' | 'ttfp',
   ): WidgetHead => ({
     id,
     className: 'vs-top vs-top--over vs-ftop ' + mod,
@@ -2737,7 +2838,9 @@ export function computeView(range: string, x: Ctx): View {
         ? 'purple'
         : mod.endsWith('cons')
           ? 'blue'
-          : 'red',
+          : mod.endsWith('fill')
+            ? 'green'
+            : 'red',
     icon,
     title,
     subtitle,
@@ -2756,39 +2859,105 @@ export function computeView(range: string, x: Ctx): View {
     });
     return [...m.values()];
   };
+  /* Top 10 Fuel Theft Vehicles, Today / Yesterday (16 Dec 2026, dev/irfan, the developer's request): the
+     footer shows where and when the fuel was stolen (the vehicle's latest theft in the period: place, then
+     date and time; every theft of the period in its hover) instead of "Theft events"; longer periods keep
+     "Theft events" and show no place. Demo fuel data. Today was offered in this card's period list and
+     removed again the same day (the developer's request): the card offers Yesterday to Last month like
+     the other Top 10 cards, so in practice the place and time show for Yesterday. */
+  const thOneDay = range === 't' || range === 'y';
+  // Only the time (16 Dec 2026, the developer's request): the period is one day, so no date.
+  // 18 Dec 2026 (the developer's request): hours, minutes and seconds ("01:00:00 AM"), from the event's hour `t`
+  const thWhen = (e: FEv) => {
+    const s = Math.round(e.t * 3600) % 86400;
+    const H = Math.floor(s / 3600);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return locTime(
+      `${two(((H + 11) % 12) + 1)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)} ${H >= 12 ? 'PM' : 'AM'}`,
+    );
+  };
+  /* The tank level drop of a theft ("62 → 41 L"): only in the footer's hover now. 18 Dec 2026 (the
+     developer's request): the label above the litres shows the value of the stolen fuel (litres × the
+     vehicle's price, "SAR 63") in every period, like Top 10 Fuel Consumption in Idle Status; it was the
+     drop (Today / Yesterday) or "Fuel stolen", with "SAR … lost" under the litres. */
+  const thDrop = (e: FEv) => {
+    const p = (l: number | null) => (l == null ? '—' : fmt(l));
+    return ft('top10.levelDrop', { b: p(e.before), a: p(e.after), u: uL() });
+  };
   const thTop: CarouselItem[] = byVeh(byT.theft)
     .map((o) => ({ ...o, l: r1(sum(o.ev, lit)) }))
     .filter((o) => o.l > 0)
     .sort((a, b) => b.l - a.l || b.ev.length - a.ev.length)
     .slice(0, 10)
-    .map((o) => ({
-      name: o.V.plate,
-      image: imgOf.get(o.V.id),
-      highlight: {
-        label: ft('top10.stolen'),
-        icon: 'FuelTheft',
-        value: fmt(o.l),
-        unit: uL(),
-        caption: ft('top10.lost', { v: SAR0(o.l * o.V.rate) }),
-      },
-      footer: { label: ft('top10.theftEv'), value: o.ev.length, icon: 'ChartColumn' },
-    }));
+    .map((o) => {
+      const evs = [...o.ev].sort((a, b) => a.n - b.n || b.t - a.t);
+      const last = evs[0]!;
+      return {
+        name: o.V.plate,
+        image: imgOf.get(o.V.id),
+        highlight: {
+          label: SAR0(o.l * o.V.rate),
+          icon: 'FuelTheft',
+          value: fmt(o.l),
+          unit: uL(),
+        },
+        footer: thOneDay
+          ? {
+              label: last.loc || ft('top10.noLoc'),
+              value: thWhen(last),
+              icon: 'MapPinned',
+              className: 'is-place',
+              title: evs
+                .map(
+                  (e) =>
+                    `${thWhen(e)} · ${fmt(lit(e))} ${uL()} (${thDrop(e)}) · ${e.loc || ft('top10.noLoc')}`,
+                )
+                .join('\n'),
+            }
+          : { label: ft('top10.theftEv'), value: o.ev.length, icon: 'ChartColumn' },
+      };
+    });
+  /* Engine-on burn while the vehicle stands (idle / drain status), used to turn hours into litres and
+     back: about 1 L/h per 100 L of tank, 0.8 to 2.5 L/h (demo estimate; the fuel data has neither). */
+  const standBurn = (V: FV) => Math.min(2.5, Math.max(0.8, (V.cap || 100) / 100));
+  /* Top 10 Fuel Drain Vehicles (16-17 Dec 2026, dev/irfan, the developer's request; mirrors the
+     idle card below): the label shows the drain hours
+     instead of "Time flat", the big figure the litres used in those hours (hours × `standBurn`, drain
+     events carry no litres) and the footer "Fuel cost" (those litres × the vehicle's price). Ranked by
+     hours as before. Demo fuel data.
+     Later the same day (the developer's requests): the label above the litres shows the vehicle's
+     Minimum fuel level (Manage › Vehicle › Fuel monitoring › Fuel Drain, default 1 L), with no caption
+     under the litres (was "Lowest level N%"), and the footer shows the drain hours instead of the
+     fuel cost.
+     17 Dec 2026 (the developer's request): the big figure is the number of drain events in the
+     period ("3 events") instead of the estimated litres. */
   const drTop: CarouselItem[] = byVeh(byT.drain)
     .map((o) => ({ ...o, h: r1(sum(o.ev, (e) => e.hours || 0)) }))
     .sort((a, b) => b.h - a.h || b.ev.length - a.ev.length)
     .slice(0, 10)
-    .map((o) => ({
-      name: o.V.plate,
-      image: imgOf.get(o.V.id),
-      highlight: {
-        label: ft('top10.timeFlat'),
-        icon: 'FuelDrain',
-        value: fmt(o.h),
-        unit: ft('top10.h'),
-        caption: ft('top10.lowest', { p: Math.min(...o.ev.map((e) => e.pct ?? 100)) }),
-      },
-      footer: { label: ft('top10.drainEv'), value: o.ev.length, icon: 'ChartColumn' },
-    }));
+    .map((o) => {
+      const n = o.ev.length;
+      return {
+        name: o.V.plate,
+        image: imgOf.get(o.V.id),
+        highlight: {
+          label: ft('top10.minLevel', { v: fmt(o.V.drainMin), u: uL() }),
+          icon: 'FuelDrain',
+          value: fmt(n),
+          unit: ft(n === 1 ? 'top10.evOne' : 'top10.evMany'),
+        },
+        footer: {
+          label: ft('top10.drainHours'),
+          value: fmt(o.h) + ' ' + ft('top10.h'),
+          icon: 'ChartColumn',
+        },
+      };
+    });
+  /* Top 10 Fuel Consumption in Idle Status (16 Dec 2026, dev/irfan, the developer's request;
+     was "Top 10 Idle Fuel Vehicles"): laid out like Top 10 Fuel Filled Vehicles (17 Dec 2026): the fuel cost
+     as the label above the litres, the idle hours in the footer. The fuel data has no idle time, so the hours are the idle litres ÷
+     `standBurn`. Demo fuel data. */
+  const idleHrs = (r: (typeof idleRows)[number]) => r1(r.il / standBurn(r.V));
   const idTop: CarouselItem[] = idleRows
     .filter((r) => r.il > 0)
     .slice(0, 10)
@@ -2796,13 +2965,19 @@ export function computeView(range: string, x: Ctx): View {
       name: r.V.plate,
       image: imgOf.get(r.V.id),
       highlight: {
-        label: ft('top10.idleFuel'),
+        // 17 Dec 2026 (the developer's request): the fuel cost on top and the idle hours in the
+        // footer, like Top 10 Fuel Filled Vehicles
+        label: SAR0(r.il * r.V.rate),
         icon: 'FuelIdle',
         value: fmt(r.il),
         unit: uL(),
         caption: ft('top10.ofUsed', { p: r.sh }),
       },
-      footer: { label: ft('top10.idleCost'), value: SAR0(r.il * r.V.rate), icon: 'ChartColumn' },
+      footer: {
+        label: ft('top10.idleHours'),
+        value: fmt(idleHrs(r)) + ' ' + ft('top10.h'),
+        icon: 'ChartColumn',
+      },
     }));
   /* Top 10 Fuel Consumption Vehicles (14 Dec 2026, the developer's request, beside Top Fuel
      Consumption): litres consumed per vehicle in its own period (ttcp), as Top Fuel Consumption's
@@ -2816,24 +2991,80 @@ export function computeView(range: string, x: Ctx): View {
     .filter((o) => o.l > 0)
     .sort((a, b) => b.l - a.l)
     .slice(0, 10)
+    .map((o) => {
+      const act = r1(o.d / o.l);
+      const asg = r1(o.V.target);
+      return {
+        name: o.V.plate,
+        image: imgOf.get(o.V.id),
+        highlight: {
+          // 18 Dec 2026 (the developer's request): the fuel cost as the label (was "Fuel used", with the
+          // cost as a caption under the litres), like Top 10 Fuel Consumption in Idle Status
+          label: SAR0(o.l * o.V.rate),
+          icon: 'FuelUsed',
+          value: fmt(o.l),
+          unit: uL(),
+        },
+        // 16 Dec 2026 (the developer's request): assigned (the vehicle's Mileage target) and actual mileage.
+        // 18 Dec 2026 (the developer's request): an arrow after Actual, as Fuel Cost by Day's changes:
+        // ▲ green when the actual mileage is above the assigned one, ▼ red when below, none when equal.
+        footer: {
+          label: ft('top10.mileageKmpl'),
+          value: (
+            <span className="mil">
+              <span>
+                {ft('top10.assigned')} <b>{fmt(asg)}</b>
+              </span>
+              <span>
+                {ft('top10.actual')} <b>{fmt(act)}</b>
+                {act !== asg && (
+                  <span className={'xtc ' + (act > asg ? 'good' : 'bad')}> {act > asg ? '▲' : '▼'}</span>
+                )}
+              </span>
+            </span>
+          ),
+          icon: 'ChartColumn',
+          className: 'is-mil',
+          title: ft('perf.assignedActual', { a: fmt(act), b: fmt(asg) }),
+        },
+      };
+    });
+  /* Top 10 Fuel Filled Vehicles (16 Dec 2026, the developer's request, beside Overall Fuel Filled):
+     litres refuelled per vehicle in its own period (ttfp), most first; the caption is what that fuel
+     cost (litres × the vehicle's price), the footer how many refuels (days with a refuel). Vehicles with
+     a fuel sensor that reported, after the tab's filters. Demo fuel data. */
+  const flTop: CarouselItem[] = LIVE.map((V) => ({
+    V,
+    l: r1(tot(V, 'refuelled')),
+    n: sum(ns, (n) => ((dayRec(V, n).refuelled || 0) > 0 ? 1 : 0)),
+  }))
+    .filter((o) => o.l > 0)
+    .sort((a, b) => b.l - a.l)
+    .slice(0, 10)
     .map((o) => ({
       name: o.V.plate,
       image: imgOf.get(o.V.id),
+      // 16 Dec 2026 (the developer's request): the fill cost in place of the "Fuel filled" label
       highlight: {
-        label: ft('top10.used'),
-        icon: 'FuelUsed',
+        label: SAR0(o.l * o.V.rate),
+        icon: 'FuelFill',
         value: fmt(o.l),
         unit: uL(),
-        caption: SAR0(o.l * o.V.rate),
       },
-      footer: {
-        label: ft('top10.mileage'),
-        value: fmt(r1(o.d / o.l)) + ' ' + ft('top10.kmpl'),
-        icon: 'ChartColumn',
-      },
+      footer: { label: ft('top10.refuels'), value: fmt(o.n), icon: 'ChartColumn' },
     }));
   // Each Top 10 card sits beside its own card at half the row (14 Dec 2026): 5 vehicles per page.
   const TOP_PER = 5;
+  const vTopFill = (
+    <CarouselWidget
+      w={topHead('ftop-fill', 'vs-ftop--fill', 'FuelFill', ft('top10.fillT'), ft('top10.fillS'), 'ttfp')}
+      accent="green"
+      highlightFirst
+      perPage={TOP_PER}
+      parts={['highlight', 'media', 'title', 'footer']}
+      items={flTop}
+    />
+  );
   const vTopCons = (
     <CarouselWidget
       w={topHead(
@@ -2855,6 +3086,8 @@ export function computeView(range: string, x: Ctx): View {
     <CarouselWidget
       w={topHead(
         'ftop-theft',
+        // the label (the stolen fuel's value) in the normal label size, like the idle card (18 Dec 2026, the
+        // developer's request; the larger `is-drop` font was removed)
         'vs-ftop--theft',
         'FuelTheft',
         ft('top10.theftT'),
@@ -2933,33 +3166,75 @@ export function computeView(range: string, x: Ctx): View {
         groups={csDays.map((b) => ({
           label: b.label,
           bold: b.bold,
-          bars: [ftBarC(b, 'cons', 'cons', ft('col.fuelConsumed'))],
+          bars: [ftBarC(b, 'cons', 'cons', ft('col.fuelConsumed'), '#0363FF')],
         }))}
         barW={bkvT.length > 12 ? 10 : 18}
-        h={210}
+        h={226}
+        deg={180}
+        axisFont={12}
+        // 16 Dec 2026 (the developer's request): no legend under the chart; X and Y axis titles instead
+        yLabel={ft('top.axisY', { u: uL() })}
+        xLabel={ft(bkvT[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
       />
-      <div className="lsl">
-        <FtLegend
-          groups={[['cons', perName, kTypes.map((t): [string, number] => [t, sum(bkvT, (b) => b.by[t]!.cons)])]]}
-        />
-      </div>
     </VCard>
   );
 
-  /* Vehicles by Fuel Level (10 Dec 2026, the developer's request; replaces "Vehicles by Fuel
-     Consumption"): how many vehicles have 0–20, 20–40, 40–60, 60–80, 80–100 and 100+ litres in the
-     tank on the card's own day (rp = 'd<n>', 0 = today). Today: each vehicle's latest reading;
-     Yesterday: its last reading of yesterday; an earlier day: its last reading of that day
-     (`endPct` of the day in the shared fuel data). Read levels only, no consumption is worked out.
-     Vehicles with a fuel sensor that have ever reported, after the tab's filters. A range includes its
-     lower limit: 20 L counts in 20–40. Demo readings until devices report. */
-  const BANDS: [string, number, number][] = [
-    ['0–20 ' + uL(), 0, 20],
-    ['20–40 ' + uL(), 20, 40],
-    ['40–60 ' + uL(), 40, 60],
-    ['60–80 ' + uL(), 60, 80],
-    ['80–100 ' + uL(), 80, 100],
-    ['100+ ' + uL(), 100, Infinity],
+  /* Overall Fuel Refilled in Vehicles (18 Dec 2026 title, was "Overall Fuel Filled (in Litres)"; 16 Dec 2026, the developer's request, under Overall Fuel
+     Consumption): the fleet's litres refuelled per step of the card's own period (tfp), the same steps
+     as Overall Fuel Consumption (a single day in 2-hour steps, longer periods one bar per day), the
+     filling green. Boxes: litres filled, what it cost (litres × each vehicle's price), vehicles that
+     refuelled. Vehicles with a fuel sensor that reported, after the tab's filters (demo fuel data). */
+  const flL = r1(sum(bkvT, (b) => b.fill));
+  const flC = sum(LIVE, (V) => tot(V, 'refuelled') * V.rate);
+  const flN = LIVE.filter((V) => tot(V, 'refuelled') > 0).length;
+  const vFill = (
+    <VCard
+      icon={<Ic k="refuel" />}
+      g="green"
+      title={ft('fill.title')}
+      sub={ft('fill.cardSubStep', { s: stepText(range) }).trim()}
+      right={<Dd id="fill-period" cur={range} opts={periods6()} onPick={(v) => set({ tfp: v })} />}
+    >
+      <div className="figs-plain">
+        <Mini
+          box
+          list={[
+            [ft('col.fuelFilled'), fmt(flL) + ' ' + uL()],
+            [ft('col.fuelCost'), SAR0(flC)],
+            [ft('fill.vehicles'), flN],
+          ]}
+        />
+      </div>
+      <BarChart
+        groups={csDays.map((b) => ({
+          label: b.label,
+          bold: b.bold,
+          bars: [ftBarC(b, 'fill', 'fill', ft('col.fuelFilled'), '#0B9467')],
+        }))}
+        barW={bkvT.length > 12 ? 10 : 18}
+        h={226}
+        deg={180}
+        axisFont={12}
+        yLabel={ft('fill.axisY', { u: uL() })}
+        xLabel={ft(bkvT[0]?.hours ? 'idle.axisHours' : 'idle.axisDays')}
+      />
+    </VCard>
+  );
+
+  /* End of day Fuel Level Distribution (was Vehicles by Fuel Level; 18 Dec 2026, the developer's
+     request: percentage, not litres): how many vehicles have 0–20, 21–40, 41–60, 61–80 and 81–100 %
+     of their tank on the card's own day (rp = 'd<n>', 0 = today). Today: each vehicle's latest reading;
+     Yesterday: its last reading of yesterday; an earlier day: its last reading of that day (`endPct`
+     of the day in the shared fuel data). The level is rounded to a whole percent (0–100) and a band
+     includes both ends (20 % counts in 0–20, 21 % in 21–40). Each band has its own colour, red (low)
+     to green (full), and a tank icon filled to the band's level. Vehicles with a fuel sensor that have
+     ever reported, after the tab's filters. Demo readings until devices report. */
+  const BANDS: [string, number, number, string][] = [
+    ['0–20', 0, 20, '#E1181B'],
+    ['21–40', 21, 40, '#F06A1D'],
+    ['41–60', 41, 60, '#F5A70A'],
+    ['61–80', 61, 80, '#5BAE3C'],
+    ['81–100', 81, 100, '#0B9467'],
   ];
   const lvDay = Math.max(0, Math.min(29, Number(/^d(\d+)$/.exec(s.rp || '')?.[1] ?? 0)));
   const lvDate = (n: number) => locDate(dayStr(n)).replace(/^0/, '');
@@ -2967,28 +3242,38 @@ export function computeView(range: string, x: Ctx): View {
     'd' + n,
     n === 0 ? ft('period.today') : n === 1 ? ft('period.yesterday') : lvDate(n),
   ]);
-  const levelOn = (V: FV, n: number): number | null => {
+  const pctOn = (V: FV, n: number): number | null => {
     if (V.ft.noData) return null;
-    if (n === 0) return V.ft.levelL;
-    if (n === 1) return V.fy.noData ? null : V.fy.levelL;
+    if (n === 0) return V.ft.levelPct;
+    if (n === 1) return V.fy.noData ? null : V.fy.levelPct;
     const p = V.ft.history90[n - 1]?.endPct;
-    return p == null ? null : Math.round((V.cap * p) / 100);
+    return p == null ? null : p;
   };
   const lvList = SV.flatMap((V) => {
-    const l = levelOn(V, lvDay);
-    return l == null ? [] : [{ V, l, p: V.cap ? Math.round((l / V.cap) * 100) : 0 }];
+    const p0 = pctOn(V, lvDay);
+    if (p0 == null) return [];
+    const p = Math.max(0, Math.min(100, Math.round(p0)));
+    return [{ V, p, l: Math.round((V.cap * p) / 100) }];
   });
-  const bands = BANDS.map(([label, lo, hi]) => {
-    const vs = lvList.filter((u) => u.l >= lo && u.l < hi).sort((a, b) => b.l - a.l);
-    return { label, n: vs.length, vs };
+  const bands = BANDS.map(([label, lo, hi, c], i) => {
+    const vs = lvList.filter((u) => u.p >= lo && u.p <= hi).sort((a, b) => b.p - a.p);
+    return { label, n: vs.length, vs, c, fill: (i + 1) / BANDS.length };
   });
   const bandMax = Math.max(1, ...bands.map((b) => b.n));
+  /* Fuel tank with its level: outline, cap, and a fill to the band's level (currentColor). */
+  const tankIc = (fill: number) => (
+    <svg viewBox="0 0 16 18" width="14" height="14" aria-hidden="true">
+      <rect x="5.5" y="0.75" width="5" height="2.5" rx="0.8" fill="currentColor" />
+      <rect x="1.75" y="3.25" width="12.5" height="14" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="3.5" y={5 + 10.5 * (1 - fill)} width="9" height={10.5 * fill} rx="1" fill="currentColor" />
+    </svg>
+  );
   const vBands = (
     <VCard
       icon={<Ic k="fuel" />}
       g="blue"
       title={ft('lv.title')}
-      sub={lvDay === 0 ? ft('lv.subLatest') : ft('lv.subOn', { d: lvDate(lvDay) })}
+      sub={ft('lv.sub')}
       right={
         <Dd
           id="card-bands"
@@ -3000,8 +3285,9 @@ export function computeView(range: string, x: Ctx): View {
       }
     >
       {/* Look of the Overview tab's speed card (HBarsWidget, `.vs-speed .td-hbars` in dash.css),
-          the developer's request (10 Dec 2026, screenshot of "Vehicles by highest recorded speed"). */}
-      <div className="vs-speed fcs">
+          the developer's request (10 Dec 2026); band colours red to green and the tank icons since
+          18 Dec 2026 (`.fcl` in dash/fuel.css). */}
+      <div className="vs-speed fcs fcl">
         <h3 className="td-subhead td-subhead--lg">{ft('lv.head')}</h3>
         {lvList.length ? (
           <div className="td-hbars">
@@ -3013,19 +3299,17 @@ export function computeView(range: string, x: Ctx): View {
             <ul aria-label={ft('lv.aria')}>
               {bands.map((b) => {
                 const who = b.vs
-                  .map((u) => `${u.V.plate} · ${fmt(u.l)} ${uL()} · ${u.p}%`)
+                  .map((u) => `${u.V.plate} · ${u.p}% · ${fmt(u.l)} ${uL()}`)
                   .join('\n');
+                const lab = b.label + ' %';
                 return (
                   <li
                     key={b.label}
-                    title={
-                      b.n ? `${b.label}: ${vehN(b.n)}\n${who}` : `${b.label}: ${ft('bands.noVehicles')}`
-                    }
+                    style={{ '--lc': b.c } as CSSProperties}
+                    title={b.n ? `${lab}: ${vehN(b.n)}\n${who}` : `${lab}: ${ft('bands.noVehicles')}`}
                   >
-                    <span className="td-hbars__label">{b.label.replace(' L', '')}</span>
-                    <span className="td-badge td-badge--round td-badge--sm tone-orange">
-                      <Ic k="fuel" s={14} />
-                    </span>
+                    <span className="td-hbars__label">{b.label}</span>
+                    <span className="td-badge td-badge--round td-badge--sm">{tankIc(b.fill)}</span>
                     <span className="td-hbars__track">
                       <i style={{ width: `${(b.n / bandMax) * 100}%` }} />
                     </span>
@@ -3067,13 +3351,13 @@ export function computeView(range: string, x: Ctx): View {
   /* Fuel vs Odometer (design 9 Dec 16:01): only the fuel filled and the odometer distance in the
      period, as one chart with two bars per step: fuel filled on the left axis (L) and odometer
      distance on the right axis (km), each axis coloured like its series. */
-  const oBk = buckets(range, ns).map((b) => {
+  const oBuckets = buckets(range, ns);
+  const oBk = oBuckets.map((b) => {
     const sh = shareOfUse(b);
-    const inB = byT.fill.filter((e) => inStep(e, b));
-    const fl = b.hours ? sum(inB, lit) : sum(LIVE, (V) => tot(V, 'refuelled', b.days));
-    const flC = b.hours
-      ? sum(inB, (e) => lit(e) * e.V.rate)
-      : sum(LIVE, (V) => tot(V, 'refuelled', b.days) * V.rate);
+    // fuel consumed in the step (18 Dec 2026, the developer's request; was fuel filled), split over the
+    // hours like the distance (`sh`), and its cost at each vehicle's price
+    const fl = sum(LIVE, (V) => tot(V, 'consumed', b.days) * sh);
+    const flC = sum(LIVE, (V) => tot(V, 'consumed', b.days) * sh * V.rate);
     return {
       label: b.label,
       bold: !!b.bold,
@@ -3084,17 +3368,24 @@ export function computeView(range: string, x: Ctx): View {
   });
   const oFill = sum(oBk, (b) => b.fl);
   const oKmT = sum(oBk, (b) => b.km);
+  // 16 Dec 2026 (the developer's request): vehicles behind the card's figures, those with fuel
+  // consumed (filled before 18 Dec 2026) or odometer distance in the card's period.
+  const oDays = [...new Set(oBuckets.flatMap((b) => b.days))];
+  const oVeh = LIVE.filter(
+    (V) => tot(V, 'distance', oDays) > 0 || tot(V, 'consumed', oDays) > 0,
+  ).length;
   const vOdo = (
     <VCard
       icon={<Ic k="odo" />}
       g="teal"
       title={ft('odo.title')}
-      sub={ft('odo.sub') + ' · ' + rangeLabel}
+      // the dates only, without the day count "(7 days)" (18 Dec 2026, the developer's request)
+      sub={ft('odo.sub') + ' · ' + rangeLabel.replace(/\s*\([^()]*\)\s*$/, '')}
       right={ddl('card-odo', 'op', range)}
     >
       <div className="odtt">
         <div>
-          <span>{ft('dv.totalFilled')}</span>
+          <span>{ft('col.fuelConsumed')}</span>
           <b>
             {fmt(r1(oFill))}
             <small>{uL()}</small>
@@ -3107,6 +3398,13 @@ export function computeView(range: string, x: Ctx): View {
             <small>{uKm()}</small>
           </b>
         </div>
+        <div title={ft('odo.vehiclesTip')}>
+          <span>{ft('odo.vehicles')}</span>
+          <b>
+            {fmt(oVeh)}
+            <small>/ {fmt(LIVE.length)}</small>
+          </b>
+        </div>
       </div>
       {!LIVE.length ? (
         <div className="mu" style={{ padding: '40px 0', textAlign: 'center' }}>
@@ -3114,8 +3412,9 @@ export function computeView(range: string, x: Ctx): View {
         </div>
       ) : (
         <>
-          <OdoChart steps={oBk} />
-          <div className="cflg">
+          {/* No "Date" X title (18 Dec 2026, the developer's request); "Time (hours)" stays for one day */}
+          <OdoChart steps={oBk} xLabel={oBuckets[0]?.hours ? ft('idle.axisHours') : undefined} />
+          <div className="cflg odlg">
             <span>
               <i style={{ background: gr('#0B9467', 0) }} />
               {ft('odo.legFill')}
@@ -3279,7 +3578,6 @@ export function computeView(range: string, x: Ctx): View {
     !r.V.sensed || r.t.noData
       ? '—'
       : locTime(r.t.offline ? hhmm(9) : hhmm(12 - (r.V.h % 25) / 60));
-  const lvN = lvRows.filter((r) => r.o <= 3).length;
   const lvMap = s.lvm !== 'list';
   const LVGR: Record<string, string> = {
     'Theft detected': '#E1181B',
@@ -3313,10 +3611,6 @@ export function computeView(range: string, x: Ctx): View {
       </button>
     </div>
   );
-  const lvCnt: Record<string, number> = {};
-  lvRows.forEach((r) => {
-    lvCnt[r.st] = (lvCnt[r.st] || 0) + 1;
-  });
   const pins: LivePin[] = lvRows
     .slice()
     .reverse()
@@ -3437,7 +3731,7 @@ export function computeView(range: string, x: Ctx): View {
       icon={<Ic k="fuel" />}
       g="green"
       title={ft('live.title')}
-      sub={`${lvMap ? ft('live.subMap') : ft('live.subList')} · ${ft(lvN === 1 ? 'live.needOne' : 'live.needMany', { n: lvN })}`}
+      sub={ft('live.sub')}
       right={
         <>
           {ftDd('live-fuel', 'vft', vft)}
@@ -3447,17 +3741,9 @@ export function computeView(range: string, x: Ctx): View {
     >
       {lvMap ? (
         <div className="lvmw">
+          {/* No status legend under the map (18 Dec 2026, the developer's request); each pin's
+              status shows on hover and in its card. */}
           <LiveMap pins={pins} card={lvCard} />
-          <div className="lvlg">
-            {Object.keys(LVST)
-              .filter((k) => lvCnt[k])
-              .map((k) => (
-                <span key={k}>
-                  <i style={{ background: gr(LVGR[k]!, 135) }} />
-                  {fv(k)} <b>{lvCnt[k]}</b>
-                </span>
-              ))}
-          </div>
         </div>
       ) : (
         <div className="lvw">
@@ -3550,6 +3836,11 @@ export function computeView(range: string, x: Ctx): View {
     hc: number;
     hcN: number;
     liveN: number;
+    /** vehicles with a theft that day */
+    thV: number;
+    /** the day's fuel price per litre: what the litres consumed cost at each vehicle's own price
+        (vehicles with a price only); with nothing consumed, the average price of the vehicles */
+    pr: number;
   }
   const xCache: Record<string, XZ> = {};
   const xDay = (n: number, types: string[]): XZ => {
@@ -3592,6 +3883,16 @@ export function computeView(range: string, x: Ctx): View {
     const dr = of('drain');
     // High fuel consumption: litres over the Mileage target that day (as the loss pie's "High consumption").
     const hcV = live.map((V) => ({ V, h: hcOf(V, n) })).filter((q) => q.h && q.h.l > 0);
+    // Fuel price per litre of the day (16 Dec 2026, the developer's request): litres consumed by
+    // vehicles that have a price, at their own price; else the plain average of those prices.
+    const priced = live.filter((V) => V.rate > 0);
+    const prL = n === 0
+      ? sum(priced, (V) => V.ft.consumed || 0)
+      : sum(priced, (V) => dayRec(V, n).consumed || 0);
+    const prC = n === 0
+      ? sum(priced, (V) => (V.ft.consumed || 0) * V.rate)
+      : sum(priced, (V) => (dayRec(V, n).consumed || 0) * V.rate);
+    const pr = prL ? prC / prL : priced.length ? sum(priced, (V) => V.rate) / priced.length : 0;
     const r: XZ = {
       ...z,
       hcL: r1(sum(hcV, (q) => q.h!.l)),
@@ -3599,6 +3900,8 @@ export function computeView(range: string, x: Ctx): View {
       hcN: hcV.length,
       liveN: live.length,
       thN: of('theft').length,
+      thV: new Set(of('theft').map((e) => e.V.plate)).size,
+      pr,
       fillN: new Set(of('fill').map((e) => e.V.plate)).size,
       drV: new Set(dr.map((e) => e.V.plate)).size,
       drH: r1(sum(dr, (e) => e.hours || 0)),
@@ -3617,13 +3920,12 @@ export function computeView(range: string, x: Ctx): View {
   const xSD = (n: number) => dayMonth(xDate(n));
   const xn = (k: number, w: 'vehicle' | 'event') =>
     ft(k === 1 ? 'x.' + w + 'One' : 'x.' + w + 'Many', { n: k });
-  // Day tabs (5 at a time, arrows for earlier days) and the selected day's cost with one tile per
-  // measure; changes are against the day before.
+  // Day tabs (5 at a time since 18 Dec 2026, the developer's request; 4 since 16 Dec; arrows for earlier
+  // days) and the selected day's cost with one tile per measure; changes are against the day before.
   const XVIEW = 5;
   const XMAXS = XDAYS - XVIEW;
   const xw = Math.min(xd, XMAXS);
   const xs = Math.max(xw, Math.min(xw + XVIEW - 1, s.xs ?? 0));
-  const xShort = (n: number) => (n <= 1 ? xLbl(n) : weekdayShort(xDate(n)));
   const xChg = (a: number, b: number, bad?: boolean) => {
     if (!b) return <span className="xtc">{a ? ft('x.new') : ft('x.noChange')}</span>;
     const p = Math.round(((a - b) / b) * 100);
@@ -3661,16 +3963,15 @@ export function computeView(range: string, x: Ctx): View {
         data-dfa="xsel"
         data-v={n}
         aria-pressed={n === xs}
-        title={`${xLbl(n)}, ${locDate(dayStr(n))}${n === 0 ? ' ' + ft('x.soFar') : ''}: ${SAR0(z.cons)} · ${fmt(r1(z.consL))} ${uL()}`}
+        aria-label={`${xLbl(n)}, ${locDate(dayStr(n))}${n === 0 ? ' ' + ft('x.soFar') : ''}: ${SAR0(z.cons)} · ${fmt(r1(z.consL))} ${uL()}${z.pr ? ' · ' + ft('x.price', { p: SAR(z.pr), u: uL() }) : ''}`}
         onClick={() => set({ xs: n })}
       >
+        {/* Two rows (18 Dec 2026, the developer's request): only the date ("18 Dec"; no day word, no price),
+            then only the day's fuel price per litre ("SAR 3.22 / L"; the day's total cost is no longer shown). */}
         <span className="xtr">
-          <span>{xShort(n)}</span>
           <b>{xSD(n)}</b>
         </span>
-        <em>
-          {SAR0(z.cons)} / {fmt(r1(z.consL))} {uL()}
-        </em>
+        <em className="xtp">{z.pr ? ft('x.price', { p: SAR(z.pr), u: uL() }) : '—'}</em>
       </button>
     );
   };
@@ -3685,7 +3986,6 @@ export function computeView(range: string, x: Ctx): View {
       data-dfa="xnav"
       data-v={dir}
       disabled={dis}
-      title={lbl}
       aria-label={lbl}
       onClick={() => xNav(dir)}
     >
@@ -3695,7 +3995,9 @@ export function computeView(range: string, x: Ctx): View {
   const xTabs = (
     <div className="xtabs">
       {xArrow('newer', xw === 0, ft('x.later'), 'm15 18-6-6 6-6')}
-      <div className="xtl">{Array.from({ length: XVIEW }, (_, i) => xw + i).map(xTab)}</div>
+      <div className="xtl" style={{ ['--xview' as string]: XVIEW }}>
+        {Array.from({ length: XVIEW }, (_, i) => xw + i).map(xTab)}
+      </div>
       {xArrow('older', xw >= XMAXS, ft('x.earlier'), 'm9 18 6-6-6-6')}
     </div>
   );
@@ -3715,7 +4017,12 @@ export function computeView(range: string, x: Ctx): View {
     ReactNode,
     keyof XZ,
     boolean?,
+    string?,
   ];
+  // How many vehicles filled / had a theft / were in drain that day (16 Dec 2026, the developer's
+  // request), shown under the value.
+  const xVeh = (k: 'Filled' | 'Drain', n: number) =>
+    ft(`x.veh${k}${n === 1 ? 'One' : 'Many'}`, { n });
   const XT: XTile[] = [
     [
       ft('col.fuelConsumed'),
@@ -3742,6 +4049,8 @@ export function computeView(range: string, x: Ctx): View {
       ft(Z.fillN === 1 ? 'kpi.fuelledOne' : 'kpi.fuelledMany', { n: Z.fillN }),
       xChg(Z.fill, PZ.fill),
       'fill',
+      false,
+      xVeh('Filled', Z.fillN),
     ],
     [
       ft('loss.theft'),
@@ -3755,9 +4064,13 @@ export function computeView(range: string, x: Ctx): View {
       xn(Z.thN, 'event'),
       xChg(Z.th, PZ.th, true),
       'th',
+      false,
+      // Only the count ("2 vehicles"; 16 Dec 2026, the developer's request: "2 vehicles with theft" was cut off)
+      xn(Z.thV, 'vehicle'),
     ],
     [
-      ft('loss.idle'),
+      // "Fuel consumption (idle)" (16 Dec 2026, the developer's request; was "Idle fuel")
+      ft('x.idleCons'),
       'pulse',
       'violet',
       '#F1ECFF',
@@ -3775,13 +4088,18 @@ export function computeView(range: string, x: Ctx): View {
       'orange',
       '#FFF0E8',
       '#FFD9C4',
-      String(Z.drV),
-      Z.drV === 1 ? ft('x.vehicleWord') : ft('x.vehiclesWord'),
-      ft('loss.hFlat', { h: fmt(Z.drH) }),
-      ft('x.noFuelLost'),
+      // 16 Dec 2026: the value is the hours flat and the vehicle count has its own line, as on
+      // Fuel filled and Fuel theft (was: vehicles as the value, hours in the pill).
+      fmt(Z.drH),
+      ft('loss.hFlatUnit'),
+      // No "No fuel lost" pill or note (18 Dec 2026, the developer's request): drain has no cost, so
+      // its pill place stays empty (kept for the height, so the values stay level with the other cards)
+      '',
+      '',
       xChg(Z.drH, PZ.drH, true),
       'drV',
       true,
+      xVeh('Drain', Z.drV),
     ],
     [
       ft('x.highCons'),
@@ -3795,9 +4113,15 @@ export function computeView(range: string, x: Ctx): View {
       ft('loss.overTarget', { v: vehN(Z.hcN) }),
       xChg(Z.hc, PZ.hc, true),
       'hc',
+      false,
+      // Vehicles over their mileage target that day (16 Dec 2026, the developer's request)
+      xn(Z.hcN, 'vehicle'),
     ],
     // Total lost removed (14 Dec 2026, the developer's request); the six tiles sit on one line.
   ];
+  // Card order (18 Dec 2026, the developer's requests): filled, consumed, idle, high consumption, drain, theft
+  const XT_ORDER: (keyof XZ)[] = ['fill', 'cons', 'id', 'hc', 'drV', 'th'];
+  XT.sort((a, b) => XT_ORDER.indexOf(a[10]) - XT_ORDER.indexOf(b[10]));
   // Fuel type split inside each tile (All fuel types only): a share bar and each type's cost
   // (drain: vehicles).
   const xTy = xTypes.length > 1 ? xTypes.map((t) => [t, xDay(xs, [t])] as const) : [];
@@ -3853,7 +4177,7 @@ export function computeView(range: string, x: Ctx): View {
   const xTilesG = (
     <div className="vs-dist xdist">
       <div className="td-dist">
-        {XT.map(([l, icn, g, , , v, u, sub, note, chg, sk, veh]) => {
+        {XT.map(([l, icn, g, , , v, u, sub, note, chg, sk, veh, vl]) => {
           const p = xPct(sk);
           const bar = ft(sk === 'drV' ? 'x.barVeh' : sk === 'cons' ? 'x.barAll' : 'x.barCons', {
             p: fmt(p),
@@ -3867,20 +4191,26 @@ export function computeView(range: string, x: Ctx): View {
                 ['--vs-grad' as string]: GRAD[g],
                 ['--pct' as string]: p,
               }}
-              title={`${l} · ${xLbl(xs)}: ${v} ${u} · ${sub} · ${note} · ${bar}`}
+              role="group"
+              aria-label={[`${l} · ${xLbl(xs)}: ${v} ${u}`, vl, sub, note, bar].filter(Boolean).join(' · ')}
             >
               <span className="td-dist__icon">
                 <Ic k={icn} s={22} />
               </span>
               <span className="td-dist__label">{l}</span>
-              <span className="td-dist__sub">{sub}</span>
+              {/* an empty pill (Fuel drain) keeps its place, unseen, so the values stay level */}
+              <span className="td-dist__sub" style={sub ? undefined : { visibility: 'hidden' }}>
+                {sub || '—'}
+              </span>
               <strong className="td-dist__pct">
                 {v}
                 <em>{u}</em>
               </strong>
+              {/* vehicle count line (empty on the other tiles, so the bars stay level) */}
+              <span className="xdv">{vl ?? ''}</span>
               {xSp(sk, veh)}
               <span className="xdc">
-                <small title={ft('x.vsBefore')}>{ft('x.vsBefore')}</small>
+                <small>{ft('x.vsBefore')}</small>
                 {chg}
               </span>
             </div>
@@ -3923,8 +4253,11 @@ export function computeView(range: string, x: Ctx): View {
   // Last 7 days (10 Dec 2026, the developer's request): the 7 full days before today (as the tab's
   // other "Last 7 days"), one point per hour of the day = that hour's litres added up over the 7 days.
   // Starts on Last 7 days (14 Dec 2026, the developer's request; was Yesterday since 11 Dec).
-  const h24Sel = s.h24d === '0' ? '0' : s.h24d === '7' ? '7' : s.h24d === 'y' ? 'y' : '24';
-  const H24_7 = [1, 2, 3, 4, 5, 6, 7];
+  // Last 30 days and Last month (16 Dec 2026, the developer's request): one point per day, as Last 7 days.
+  const h24Sel = ['0', '7', 'y', '30', 'm'].includes(s.h24d ?? '') ? s.h24d! : '24';
+  const h24Multi = h24Sel === '7' || h24Sel === '30' || h24Sel === 'm';
+  /** the days of a multi-day choice, oldest first (day numbers: 1 = yesterday) */
+  const H24_DAYS = h24Multi ? [...periodDays(h24Sel)].sort((a, b) => b - a) : [];
   const dLab = (n: number) =>
     n < 0
       ? ft('last7')
@@ -3934,16 +4267,16 @@ export function computeView(range: string, x: Ctx): View {
           ? ft('period.yesterday')
           : locDate(dayStr(n));
   const slots: H24Slot[] =
-    h24Sel === '7'
-      ? Array.from({ length: 24 }, (_, k): H24Slot => [hh2(k), hh2(k + 1), -7, k])
+    h24Multi
+      ? Array.from({ length: 24 }, (_, k): H24Slot => [hh2(k), hh2(k + 1), -1, k])
       : h24Sel === '24'
       ? Array.from({ length: 24 }, (_, k): H24Slot => {
           const abs = h24Now - 23 + k;
           return [hh2(abs), hh2(abs + 1), abs < 0 ? 1 : 0, (abs + 24) % 24];
         })
       : Array.from({ length: 24 }, (_, k): H24Slot => [hh2(k), hh2(k + 1), h24Sel === 'y' ? 1 : 0, k]);
-  /** the days a slot covers: its own day, or the 7 days for "Last 7 days" */
-  const slotDays = (sl: H24Slot) => (sl[2] < 0 ? H24_7 : [sl[2]]);
+  /** the days a slot covers: its own day, or every day of a multi-day choice */
+  const slotDays = (sl: H24Slot) => (sl[2] < 0 ? H24_DAYS : [sl[2]]);
   const h24L = slots.map((sl) => {
     let t: number | null = null;
     LIVE.forEach((V) =>
@@ -3960,31 +4293,18 @@ export function computeView(range: string, x: Ctx): View {
   const h24Shown = h24L.flatMap((v, k) => (v == null ? [] : [[v, k] as const]));
   const h24Tot = sum(h24Shown, (q) => q[0]);
   const h24Cost = sum(h24C, (c) => c);
-  const h24Pk = h24Shown.length ? h24Shown.reduce((m, q) => (q[0] > m[0] ? q : m))[1] : 0;
-  // Off-peak hour (10 Dec 2026): the hour with the least fuel used (the first one on a tie)
-  const h24Lo = h24Shown.length ? h24Shown.reduce((m, q) => (q[0] < m[0] ? q : m))[1] : 0;
   const h24Title =
     h24Sel === '7'
       ? ft('h24.last7Title')
+      : h24Sel === '30'
+        ? ft('period.last30')
+        : h24Sel === 'm'
+          ? ft('period.lastMonth')
       : h24Sel === '24'
         ? ft('h24.last24Title')
         : h24Sel === 'y'
           ? ft('period.yesterday')
           : ft('period.today');
-  const h24Span =
-    h24Sel === '7'
-      ? locDate(dayStr(7)) + ' – ' + locDate(dayStr(1))
-      : h24Sel === '24'
-        ? ft('h24.spanYesterday', { t: hh2(h24Now - 23) })
-        : h24Sel === 'y'
-          ? locDate(dayStr(1))
-          : ft('h24.spanToday');
-  // Two lines per figure (10 Dec 2026, the developer's request): label, then value; the peak /
-  // off-peak hour goes in the label ("Peak hour (19:00 – 20:00)") and its litres are the value.
-  const hourLabel = (l: string, k: number) =>
-    // The range never breaks inside (word joiners round the dash): a narrow box wraps it whole under the label.
-    h24Shown.length ? l + ' (' + slots[k]![0] + '\u2060–\u2060' + slots[k]![1] + ')' : l;
-  const hourLitres = (k: number) => (h24Shown.length ? fmt(r1(h24L[k] ?? 0)) : '—');
   // Fuel Consumption & Refuelling (11 Dec 2026, the developer's approved design): this card now also
   // shows the refuels, replacing Fuel Filled vs Consumed. Refuels are the tab's fuel filling events
   // (today and yesterday have their times) in the hour they happened; Last 7 days has one point per
@@ -4003,8 +4323,8 @@ export function computeView(range: string, x: Ctx): View {
     return out;
   };
   const flow: FlowPt[] =
-    h24Sel === '7'
-      ? [...H24_7].reverse().map((n) => {
+    h24Multi
+      ? H24_DAYS.map((n) => {
           const fl = fillOn ? LIVE.filter((V) => (dayRec(V, n).refuelled || 0) > 0) : [];
           return {
             label: locDate(dayStr(n)),
@@ -4030,6 +4350,14 @@ export function computeView(range: string, x: Ctx): View {
         });
   const flowFill = sum(flow, (p) => (p.used == null ? 0 : p.fill));
   const flowFillC = sum(flow, (p) => (p.used == null ? 0 : p.fillC));
+  // Vehicle counts for the third box (18 Dec 2026, the developer's request): all vehicles of the card
+  // (LIVE, as its subtitle), those that consumed fuel in the shown period, those that refuelled in it.
+  const h24VehCons = LIVE.filter((V) =>
+    h24Multi
+      ? H24_DAYS.some((n) => (dayRec(V, n).consumed || 0) > 0)
+      : slots.some((sl) => (hourLit(V, sl[2], sl[3]) || 0) > 0),
+  ).length;
+  const h24VehFill = new Set(flow.flatMap((p) => (p.used == null ? [] : p.who))).size;
   const h24Cm = s.cm === 'c';
   // Five figures, two lines each (label, then value with its cost), the first widget's boxes.
   const h24St = (l: string, v: ReactNode, u: string, extra: string) => (
@@ -4056,8 +4384,10 @@ export function computeView(range: string, x: Ctx): View {
     <VCard
       icon={<Ic k="trend" />}
       g="blue"
-      title={ft('h24.title') + ' · ' + h24Title}
-      sub={ft(h24Cm ? 'h24.subSar' : 'h24.subL', { n: LIVE.length, cur: currencyText() }) + ' · ' + h24Span}
+      // 18 Dec 2026 (the developer's request): the title without the period ("· Today"), and a plain
+      // description as the subtitle, without the vehicle count and the date / time span
+      title={ft('h24.title')}
+      sub={ft(h24Cm ? 'h24.subSar' : 'h24.subL', { cur: currencyText() })}
       right={
         <>
           <Seg
@@ -4076,6 +4406,8 @@ export function computeView(range: string, x: Ctx): View {
               ['0', ft('period.today')],
               ['y', ft('period.yesterday')],
               ['7', ft('last7')],
+              ['30', ft('last30')],
+              ['m', ft('lastMonth')],
             ]}
             label={ft('h24.day')}
             icon="ddlist"
@@ -4085,40 +4417,52 @@ export function computeView(range: string, x: Ctx): View {
       }
     >
       <div>
-        {/* Total consumed fuel and Total fuel filled share one card (11 Dec 2026, the developer's request). */}
-        <div className="h24sts h24s5 h24s4">
-          <div className="h24pair">
-            {h24St(ft('h24.totalFuel'), fmt(r1(h24Tot)), uL(), '· ' + SAR0(h24Cost))}
-            {h24St(ft('dv.totalFilled'), fmt(r1(flowFill)), uL(), '· ' + SAR0(flowFillC))}
+        {/* Three separate boxes (18 Dec 2026, the developer's request; were one shared card since 11 Dec):
+            total consumed fuel with its cost, total fuel filled with its cost, then the vehicle counts
+            (all vehicles · consuming · refilling). Average fuel cost, Peak hour and Off-peak hour were
+            removed on 16 Dec 2026. */}
+        <div className="h24sts h24s3">
+          {/* 18 Dec 2026 (the developer's request): no "Total" in the names, and "-" between litres and cost (was "·") */}
+          {h24St(ft('col.fuelConsumed'), fmt(r1(h24Tot)), uL(), '(' + SAR0(h24Cost) + ')')}
+          {h24St(ft('h24.legRefilled'), fmt(r1(flowFill)), uL(), '(' + SAR0(flowFillC) + ')')}
+          <div className="h24st h24veh">
+            <span>
+              {ft('h24.vehAll')} <b>{LIVE.length}</b>
+            </span>
+            <span>
+              {ft('h24.vehCons')} <b>{h24VehCons}</b>
+            </span>
+            <span>
+              {ft('h24.vehFill')} <b>{h24VehFill}</b>
+            </span>
           </div>
-          {h24St(ft('cf.avgCost'), SAR(h24Tot ? h24Cost / h24Tot : 0), '/ ' + uL(), '')}
-          {h24St(hourLabel(ft('h24.peak'), h24Pk), hourLitres(h24Pk), h24Shown.length ? uL() : '', '')}
-          {h24St(hourLabel(ft('h24.offPeak'), h24Lo), hourLitres(h24Lo), h24Shown.length ? uL() : '', '')}
         </div>
         <FlowChart
           pts={flow}
           cost={h24Cm}
           now={h24Sel === '24' ? 23 : h24Sel === '0' ? h24Now : null}
           title={h24Title}
-          every={h24Sel === '7' ? 1 : 3}
-          day={h24Sel === '7'}
+          every={h24Sel === '7' ? 1 : h24Multi ? 7 : 3}
+          day={h24Multi}
+          // no "Date" X title for several days (18 Dec 2026, the developer's request); "Time (hours)" stays for one day
+          xLabel={h24Multi ? undefined : ft('idle.axisHours')}
+          yLabel={h24Cm ? ft('h24.axisYCost', { cur: currencyText() }) : ft('h24.axisY', { u: uL() })}
+          fillName={ft('h24.endRefilled')}
         />
+        {/* 18 Dec 2026 (the developer's request): the legend reads only "Fuel consumed" and "Fuel filled" (no
+            "· running total"), without the Refuel (litres filled) item and without the demo note under it; the
+            Fuel tab row still says "Demo data" (root CLAUDE.md §8). Grid View's copy keeps its legend. */}
         <div className="h24lg">
           <div>
             <span>
               <i className="h24lu" />
-              {ft('h24.legUsed')}
+              {ft('col.fuelConsumed')}
             </span>
             <span>
               <i className="h24lf" />
-              {ft('h24.legFilled')}
-            </span>
-            <span>
-              <i className="h24lp" />
-              {ft('h24.legPin')}
+              {ft('h24.legRefilled')}
             </span>
           </div>
-          <em>{ft(h24Sel === '7' ? 'h24.note7b' : 'h24.note2')}</em>
         </div>
       </div>
     </VCard>
@@ -4137,21 +4481,28 @@ export function computeView(range: string, x: Ctx): View {
     high: 'amber',
     disc: 'grey',
   };
+  /* Each alert's line after the plate (18 Dec 2026, the developer's request): fill "Refilled from 10 L to
+     30 L", theft "Drop from 18 L to 12 L", drain "Fuel level 9% for 22 h", high consumption "Consumed 17 KMPL
+     Vs 21 KMPL" (no target word, no place), max / min "Increased to 152 L (max threshold 150 L)" /
+     "Decreased to 10 L (min threshold 20 L)": the tank level against the threshold that raised the alert
+     (MAXP / MINP % of the tank, the rule these demo events use). */
   const faTxt = (e: FEv) => {
-    const p = (q: number | null) => (q == null ? '' : Math.round((q / (e.V.cap || 1)) * 100) + '%');
+    const l = (q: number | null | undefined) => fmt(q ?? 0) + ' ' + uL();
+    const thL = (p: number) => Math.round(((e.V.cap || 0) * p) / 100);
     return e.type === 'fill'
-      ? '+' + fmt(e.litres) + ' ' + uL() + ' · ' + p(e.before) + ' → ' + p(e.after)
+      ? ft('fa.refilled', { b: l(e.before), a: l(e.after) })
       : e.type === 'theft'
-        ? '−' + fmt(e.litres) + ' ' + uL() + ' · ' + p(e.before) + ' → ' + p(e.after)
+        ? ft('fa.drop', { b: l(e.before), a: l(e.after) })
         : e.type === 'drain'
-          ? ft('fa.flatAt', { p: e.pct }) + (e.hours ? ' · ' + e.hours + ' ' + ft('unit.h') : '')
+          ? e.hours
+            ? ft('fa.drainFor', { p: e.pct ?? 0, h: fmt(e.hours) })
+            : ft('fa.drainAt', { p: e.pct ?? 0 })
           : e.type === 'min'
-            ? ft('fa.below', { p: e.pct, m: MINP })
+            ? ft('fa.minTxt', { v: l(e.after), m: l(thL(MINP)) })
             : e.type === 'max'
-              ? ft('fa.tankAt', { p: e.pct })
+              ? ft('fa.maxTxt', { v: l(e.after), m: l(thL(MAXP)) })
               : e.type === 'high'
-                ? ft('fa.highUse', { k: e.kmpl, target: e.V.target }) +
-                  ' · +' + fmt(e.litres) + ' ' + uL()
+                ? ft('fa.highUse', { k: fmt(e.kmpl ?? 0), target: fmt(e.V.target) })
                 : ft('fa.noReading');
   };
   const faNowD = new Date();
@@ -4168,7 +4519,7 @@ export function computeView(range: string, x: Ctx): View {
       icon={<Ic k="bell" />}
       g="red"
       title={ft('fa.title')}
-      sub={ft('period.today')}
+      sub={ft('fa.sub')}
       right={
         faList.length ? (
           <span className="falc" title={ft('fa.count', { n: faList.length })}>
@@ -4187,13 +4538,14 @@ export function computeView(range: string, x: Ctx): View {
                 </span>
                 <span className="fm">
                   <b title={evName(e.type, T[e.type].name)}>{evName(e.type, T[e.type].name)}</b>
-                  <span title={e.V.plate + ' · ' + faTxt(e) + (e.loc ? ' · ' + e.loc : '')}>
-                    {e.V.plate} · {faTxt(e)}
+                  {/* 18 Dec 2026 (the developer's request): the hover shows only the line itself (no place) */}
+                  <span title={e.V.plate + ' - ' + faTxt(e)}>
+                    {e.V.plate} - {faTxt(e)}
                   </span>
                 </span>
                 <span className="fw">
                   <Ic k="clock" s={12} />
-                  {locTime(e.time)}
+                  {thWhen(e)}
                 </span>
               </div>
             ))
@@ -4333,6 +4685,8 @@ export function computeView(range: string, x: Ctx): View {
     vTopDrain,
     vTopIdle,
     vTopCons,
+    vFill,
+    vTopFill,
     fullPanel,
     drill,
   };

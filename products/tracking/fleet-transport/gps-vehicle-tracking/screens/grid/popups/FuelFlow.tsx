@@ -8,7 +8,7 @@
 // (shared/fuel.ts) are spread over the hours with the Dashboard's driving pattern; refuels are today's fuel
 // events at their hour, and on earlier days at the Fuel Activity Timeline's demo time, so both widgets agree.
 import { useMemo, useState } from 'react';
-import { SAR, SAR0, currencyText, hsh, type FuelRecord } from '../../shared/fuel';
+import { SAR0, currencyText, hsh, type FuelRecord } from '../../shared/fuel';
 import { FlowChart, type FlowPal, type FlowPt } from '../../dash/fuel/view';
 import { Seg } from '../../dash/fuel/parts';
 import { fmt, r1 } from '../../dash/fuel/model';
@@ -99,26 +99,11 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
         };
       });
     }
-    // Peak / off-peak hour (Last 7 days: each hour added up over the 7 days, as the Dashboard)
-    const days = period === 'last7' ? [1, 2, 3, 4, 5, 6, 7] : [period === 'yesterday' ? 1 : 0];
-    const hours = Array.from({ length: 24 }, (_, hd) => {
-      let t: number | null = null;
-      days.forEach((b) => {
-        const v = hourLit(b, hd);
-        if (v != null) t = (t ?? 0) + v;
-      });
-      return t as number | null;
-    });
-    const shown = hours.flatMap((v, k) => (v == null ? [] : [[v, k] as const]));
-    const pk = shown.length ? shown.reduce((m, q) => (q[0] > m[0] ? q : m))[1] : 0;
-    const lo = shown.length ? shown.reduce((m, q) => (q[0] < m[0] ? q : m))[1] : 0;
     const tot = pts.reduce((x, p) => x + (p.used ?? 0), 0);
     const fill = pts.reduce((x, p) => x + (p.used == null ? 0 : p.fill), 0);
-    return { pts, tot, fill, hours, shown: shown.length > 0, pk, lo };
+    return { pts, tot, fill };
   }, [f, plate, rate, period, now, nowF]);
 
-  const hourLabel = (l: string, k: number) => (data.shown ? l + ' (' + hh2(k) + '⁠–⁠' + hh2(k + 1) + ')' : l);
-  const hourLitres = (k: number) => (data.shown ? fmt(r1(data.hours[k] ?? 0)) : '—');
   const st = (l: string, v: string, u: string, extra: string) => (
     <div className="h24st" title={extra ? `${l}: ${v} ${u} ${extra}` : l}>
       <span>{l}</span>
@@ -140,19 +125,14 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
     </div>
   );
   const title = period === 'last7' ? ft('h24.last7Title') : period === 'yesterday' ? ft('period.yesterday') : ft('period.today');
-  const span =
-    period === 'last7'
-      ? fmtDay(dateOf(7)) + ' – ' + fmtDay(dateOf(1))
-      : period === 'yesterday'
-        ? fmtDay(dateOf(1))
-        : ft('h24.spanToday');
   return (
       <section aria-label={ft('h24.title')} className="pp-card fd-card fd-flow" data-dft="">
         <SectionHead
           icon={<I d={TREND} size={16} />}
           tone="green"
           title={ft('h24.title')}
-          sub={pt(cost ? 'fuel.flowSubCost' : 'fuel.flowSub', { cur: currencyText() }) + ' · ' + span}
+          // 18 Dec 2026 (as the Dashboard): a plain description, without the date span
+          sub={pt(cost ? 'fuel.flowSubCost' : 'fuel.flowSub', { cur: currencyText() })}
           extra={
             <div style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
               <Seg
@@ -179,14 +159,12 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
           }
         />
         <div>
-          <div className="h24sts h24s5 h24s4">
-            <div className="h24pair">
-              {st(ft('h24.totalFuel'), fmt(r1(data.tot)), uL(), rate ? '· ' + SAR0(data.tot * rate) : '')}
-              {st(ft('dv.totalFilled'), fmt(r1(data.fill)), uL(), rate ? '· ' + SAR0(data.fill * rate) : '')}
-            </div>
-            {st(ft('cf.avgCost'), rate ? SAR(rate) : '—', rate ? '/ ' + uL() : '', '')}
-            {st(hourLabel(ft('h24.peak'), data.pk), hourLitres(data.pk), data.shown ? uL() : '', '')}
-            {st(hourLabel(ft('h24.offPeak'), data.lo), hourLitres(data.lo), data.shown ? uL() : '', '')}
+          {/* Average fuel cost, Peak hour and Off-peak hour removed (16 Dec 2026, the developer's request), as on the Dashboard.
+              18 Dec 2026 (as the Dashboard): separate one-line boxes, "Fuel consumed" / "Fuel refilled" (no "Total"),
+              "-" between litres and cost; no vehicle count box (one vehicle). */}
+          <div className="h24sts h24s3 h24s2">
+            {st(ft('col.fuelConsumed'), fmt(r1(data.tot)), uL(), rate ? '- ' + SAR0(data.tot * rate) : '')}
+            {st(ft('h24.legRefilled'), fmt(r1(data.fill)), uL(), rate ? '- ' + SAR0(data.fill * rate) : '')}
           </div>
           <FlowChart
             pts={data.pts}
@@ -197,20 +175,21 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
             day={period === 'last7'}
             height={240}
             pal={THEME_PAL}
+            // 18 Dec 2026 (as the Dashboard): "Refilled" end tag, axis titles (X only for one day, in hours)
+            fillName={ft('h24.endRefilled')}
+            xLabel={period === 'last7' ? undefined : ft('idle.axisHours')}
+            yLabel={cost ? ft('h24.axisYCost', { cur: currencyText() }) : ft('h24.axisY', { u: uL() })}
           />
+          {/* 18 Dec 2026 (as the Dashboard): only "Fuel consumed" and "Fuel refilled", no Refuel item */}
           <div className="h24lg">
             <div>
               <span>
                 <i className="h24lu" />
-                {ft('h24.legUsed')}
+                {ft('col.fuelConsumed')}
               </span>
               <span>
                 <i className="h24lf" />
-                {ft('h24.legFilled')}
-              </span>
-              <span>
-                <i className="h24lp" />
-                {ft('h24.legPin')}
+                {ft('h24.legRefilled')}
               </span>
             </div>
           </div>

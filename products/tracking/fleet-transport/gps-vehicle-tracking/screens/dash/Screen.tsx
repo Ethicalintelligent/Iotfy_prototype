@@ -3,9 +3,9 @@
 // operators, groups and geofences come from Neon (fleet.ts); positions, trips, report figures and
 // alerts are the original's demo generators applied to those vehicles (demo.ts), labelled demo.
 import { useMemo, useState } from 'react';
-import type { ScreenContext } from '@iotify/app-kit';
+import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
 import { useAuth } from '@iotify/auth';
-import { ErrorState, Loading, SmartTrackPage, registerIcons } from '../smart-track/kit';
+import { ErrorState, Loading, SmartTrackPage, registerIcons, stTheme } from '../smart-track/kit';
 import { PAGE_ICONS } from './page-icons';
 import { fmtLocalDate } from '../shared/time';
 import {
@@ -1041,6 +1041,13 @@ function Dashboard({
         ])}
         onPick={() => onNavigate?.('alerts')}
       />
+      {/* 18 Dec 2026 (dev/irfan, the developer's request): the Overview / Fuel / Temperature tabs, the
+          note and the Avg fuel price chip sit in the IoTIFY header row after "Dashboard" (the recorded
+          HeaderSlot exception), wrapped in the page's scope so dash.fix.css applies. The hidden stub keeps
+          the Today Alerts strip's full-width look (`.td-ticker:has(+ .dft-tabrow)`). */}
+      <div className="dft-tabrow" style={{ display: 'none' }} aria-hidden="true" />
+      <HeaderSlot side="left">
+      <section className="st-dash dft-head" data-st="" data-theme={stTheme()} aria-label={dt('tabs.aria')}>
       <div className="dft-tabrow">
         <div className="dft-tabs" role="tablist" aria-label={dt('tabs.aria')}>
           {(
@@ -1077,6 +1084,8 @@ function Dashboard({
           </span>
         )}
       </div>
+      </section>
+      </HeaderSlot>
       {tab === 'temp' ? (
         <TempTab data={temp} onNavigate={onNavigate} />
       ) : tab === 'fuel' ? (

@@ -15,14 +15,53 @@ import {
   useFuelRates,
 } from '../../shared/fuel';
 import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
-import { useFuelPrice, useViewAlerts } from '../fuel';
+import { FEV, fevDesc, fevName, useFuelPrice, useViewAlerts } from '../fuel';
 import { unitText } from '../locales';
-import { TopRow, VI, ViAddr, ViRow, fuelAlertRows, type InfoSection } from './Details';
+import { TopRow, VI, ViAddr, ViRow, type InfoSection, type TopAlert } from './Details';
+import { fmt } from '../../dash/fuel/model';
+import { ft, locTime, uL } from '../../dash/fuel/locales';
 import { Frame, type PopupKind } from './Frame';
 import { FUEL_ICON, FuelHistoryTable, FuelSection } from './FuelSection';
 import { HIST_OPTS, PeriodPicker, historyDays } from './FuelTrends';
 import { I, TintChip, useToast, type PV } from './kit';
 import { pt } from './locales';
+
+/** Today's fuel alerts in the Dashboard's Today Fuel Alerts wording (18 Dec 2026, CP-37; the plate is the
+ *  popup's own, so it is not repeated): "Refilled from 10 L to 30 L", "Drop from 18 L to 12 L", "Fuel level 9%
+ *  for 22 h", "Decreased to 10 L (min threshold 12 L)"; the time with seconds ("10:03:00 AM"). Leakage keeps
+ *  its own text (not an alert on the Dashboard). Newest first, as before. */
+function fuelTodayRows(v: PV): TopAlert[] {
+  const f = v.fuel;
+  if (!f?.hasSensor || f.noData) return [];
+  const L = (pct: number) => fmt(Math.round(((f.capacity || 0) * pct) / 100)) + ' ' + uL();
+  const two = (n: number) => String(n).padStart(2, '0');
+  const hms = (t: number) => {
+    const s = Math.round(t * 3600) % 86400;
+    const H = Math.floor(s / 3600);
+    return locTime(`${two(((H + 11) % 12) + 1)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)} ${H >= 12 ? 'PM' : 'AM'}`);
+  };
+  return f.events
+    .slice()
+    .reverse()
+    .map((e) => ({
+      title: fevName(e.kind),
+      desc:
+        e.kind === 'refuel'
+          ? ft('fa.refilled', { b: L(e.before), a: L(e.after) })
+          : e.kind === 'theft'
+            ? ft('fa.drop', { b: L(e.before), a: L(e.after) })
+            : e.kind === 'drain'
+              ? e.hours
+                ? ft('fa.drainFor', { p: e.after, h: fmt(e.hours) })
+                : ft('fa.drainAt', { p: e.after })
+              : e.kind === 'low'
+                ? ft('fa.minTxt', { v: L(e.after), m: L(f.threshold) })
+                : fevDesc(f, e),
+      bg: FEV[e.kind][1],
+      icon: FUEL_ICON,
+      time: hms(e.t),
+    }));
+}
 
 /** The design's small icons (Grid View `P`). */
 const P = {
@@ -245,8 +284,12 @@ export function FuelDetailsPopup({
       <TopRow
         v={v}
         sections={sections}
-        alerts={fuelAlertRows(v)}
-        alertsSub={pt('fuel.alertsSub')}
+        // 18 Dec 2026 (as the Dashboard's Today Fuel Alerts): title, subtitle, wording, seconds and row layout
+        alerts={fuelTodayRows(v)}
+        alertsTitle={ft('fa.title')}
+        timeOnTop
+        // no subtitle (18 Dec 2026, the developer's request)
+        alertsSub=''
         emptyText={pt('fuel.noAlerts')}
         label
         onViewAll={viewAlerts ? () => viewAlerts(v.plate) : undefined}
