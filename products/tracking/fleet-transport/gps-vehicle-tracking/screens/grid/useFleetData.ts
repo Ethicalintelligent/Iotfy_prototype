@@ -10,6 +10,7 @@ import {
 } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import { vehicleType, type VehicleType } from './vehicleTypes';
+import { consPctOf } from '../dash/fuel/model';
 
 export interface Operator {
   id: string;
@@ -45,8 +46,8 @@ export interface Vehicle {
   mileageKmL: number | null;
   costPerL: number | null;
   fuelSensor: { sensorType: string | null; sensorId: string | null; calibration: string | null } | null;
-  /** Fuel High Consumption's Minimum mileage (km/L) from the vehicle form's Fuel monitoring (null = the default). */
-  minKmpl: number | null;
+  /** Fuel High Consumption's Consumption threshold (%) (Manage › Vehicle › Fuel data configuration; empty = the default); null = the default. */
+  consPct: number | null;
 }
 
 const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
@@ -61,13 +62,10 @@ function fuelSensorOf(attributes: unknown): Vehicle['fuelSensor'] {
   const s = { sensorType: text(fm.sensorType), sensorId: text(fm.sensorId), calibration: text(fm.calibration) };
   return s.sensorType || s.sensorId || s.calibration ? s : null;
 }
-/** The vehicle form's Minimum mileage (km/L) (asset_info.fuelMonitoring.minMileage), when set above 0. */
-function minKmplOf(attributes: unknown): number | null {
+/** The vehicle form's Consumption threshold (%) (asset_info.fuelMonitoring.consumptionLimit), when valid. */
+function vehicleConsPct(attributes: unknown): number | null {
   const at = attributes && typeof attributes === 'object' ? (attributes as Record<string, unknown>) : {};
-  const fm =
-    at.fuelMonitoring && typeof at.fuelMonitoring === 'object' ? (at.fuelMonitoring as Record<string, unknown>) : {};
-  const n = Number(fm.minMileage);
-  return fm.minMileage != null && fm.minMileage !== '' && n > 0 ? n : null;
+  return consPctOf(at.fuelMonitoring) ?? null;
 }
 
 export interface Group {
@@ -173,7 +171,7 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
             mileageKmL: d?.mileage_km_l ?? null,
             costPerL: d?.cost_per_l ?? null,
             fuelSensor: fuelSensorOf(a.attributes),
-            minKmpl: minKmplOf(a.attributes),
+            consPct: vehicleConsPct(a.attributes),
           };
         })
     );

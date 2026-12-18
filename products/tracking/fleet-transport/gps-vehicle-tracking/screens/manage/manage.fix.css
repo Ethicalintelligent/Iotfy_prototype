@@ -733,9 +733,12 @@
    deviation from the reference (see the product CLAUDE.md): one step down everywhere: fields
    32 → 28px, labels 11px, gaps 16/18 → 12/14, card padding 18/20 → 14/16, drawers 710 → 640px
    (Alert Configuration 910 → 840px). The size variables are redefined on the drawer, so every
-   field that reads them (inputs, dropdowns, dates, number boxes, upload buttons) follows. */
+   field that reads them (inputs, dropdowns, dates, number boxes, upload buttons) follows.
+   18 Dec 2026 (dev/irfan, the developer's request "increase form width except Alert configuration";
+   prompt P-0030): drawers 640 → 760px. Alert Configuration keeps its own width (75% of the window, below)
+   and Associate Geofence its 1000px. */
 .st-manage .td-drawerx {
-  --drawer-w: 640px;
+  --drawer-w: 760px;
   --control-sm: 28px;
   --control-md: 28px;
   --control-lg: 34px;
@@ -1083,6 +1086,9 @@
 .st-manage .vt-fdet {margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .st-manage .vt-fdet > .vt-cap {margin:0 0 10px}
 .st-manage .vt-fdet__grp + .vt-fdet__grp {margin-top:10px}
+/* Fuel data configuration: two groups per row (18 Dec 2026, prompt P-0028). */
+.st-manage .vt-fdet__grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.st-manage .vt-fdet__grid > .vt-fdet__grp + .vt-fdet__grp {margin-top:0}
 .st-manage .vt-fdet__hd {display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:var(--fs-sm);font-weight:700;color:var(--fg)}
 .st-manage .vt-fdet__hd svg {color:var(--eit-success, var(--brand))}
 
@@ -1253,3 +1259,26 @@
   order: 2;
   flex: 0 1 260px;
 }
+
+/* Vehicle form › Tracking › Analog I/O row (18 Dec 2026, dev/irfan, the developer's screenshot; prompt
+   P-0019): Analog no, Min (Act) and Max (Act) narrower, Analog type and Analog input wider so their
+   choices are not cut ("Select anal…"). Was 1.2fr ×3 | 0.8fr ×2 (manage.css, generated). */
+@media (min-width: 560px) {
+  .st-manage .vt-row--analog {
+    grid-template-columns:
+      minmax(0, 0.8fr) minmax(0, 1.6fr) minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.7fr);
+  }
+}
+
+/* Multi-select as a tree (18 Dec 2026, Fuel Configuration › Vehicles, prompt P-0029): the Alerts / Tracking
+   vehicle tree's look: arrow, bold group with "ticked / total", vehicles indented under it. */
+.st-manage .td-msel--groups .td-msel__list {max-height:260px}
+.st-manage .td-msel__grp {display:flex;flex-direction:column;gap:2px}
+.st-manage .td-msel__grp-head {display:flex;align-items:center;gap:2px;min-height:26px}
+.st-manage .td-msel__grp-head > .td-cbx {flex:1;min-width:0;padding:0 8px 0 2px}
+.st-manage .td-msel__grp-head .td-msel__label {font-weight:var(--fw-bold, 700);color:var(--fg)}
+.st-manage .td-msel__twist {flex:none;width:20px;height:20px;border:0;padding:0;background:none;display:grid;place-items:center;color:var(--muted);cursor:pointer;border-radius:var(--radius-sm)}
+.st-manage .td-msel__twist:hover {background:var(--line-soft)}
+.st-manage .td-msel__count {margin-inline-start:auto;padding-inline-start:8px;color:var(--muted);font-size:var(--fs-2xs);font-weight:var(--fw-semibold);white-space:nowrap}
+.st-manage .td-msel__list .td-cbx.td-msel__leaf {padding-inline-start:46px}
+.st-manage .td-msel__list .td-cbx.td-msel__all {display:flex}

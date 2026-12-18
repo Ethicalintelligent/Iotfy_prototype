@@ -750,11 +750,17 @@ export function MultiSelect({
   id,
   disabled,
   title,
+  groups,
   'aria-label': ariaLabel,
 }: {
   value: string[];
   onChange: (v: string[]) => void;
   options: Option[];
+  /**
+   * Optional tree (18 Dec 2026, Fuel Configuration's Vehicles, prompt P-0029): the options under group
+   * headings (arrow to fold, group tick box with a minus when partly ticked, "ticked / total" counts).
+   */
+  groups?: { label: string; values: string[] }[];
   placeholder?: string;
   searchPlaceholder?: string;
   id?: string;
@@ -769,7 +775,20 @@ export function MultiSelect({
   const chosen = new Set(value);
   const labelOf = (v: string) => options.find((o) => o.value === v)?.label ?? v;
   const shown = options.filter((o) => matches(o.label, q));
+  // Tree: a group whose name matches the search shows all its options.
+  const [shut, setShut] = useState<Record<string, boolean>>({});
+  const tree = groups
+    ?.map((g) => ({
+      label: g.label,
+      values: matches(g.label, q) ? g.values : g.values.filter((v) => matches(labelOf(v), q)),
+    }))
+    .filter((g) => g.values.length);
+  const treeShown = tree ? new Set(tree.flatMap((g) => g.values)) : null;
+  if (treeShown) shown.splice(0, shown.length, ...options.filter((o) => treeShown.has(o.value)));
   const shownOn = shown.filter((o) => chosen.has(o.value)).length;
+  const onIn = (vs: string[]) => vs.filter((v) => chosen.has(v)).length;
+  const many = (vs: string[], on: boolean) =>
+    set(on ? [...new Set([...value, ...vs])] : value.filter((v) => !vs.includes(v)));
   const open = () => {
     const r = btn.current?.getBoundingClientRect();
     if (!r) return;
@@ -777,8 +796,9 @@ export function MultiSelect({
     const up = below < 320 && r.top - 12 > below;
     setPos({
       ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-      // (the list's end edge on the button's end edge: right in English, left in Arabic)
-      left: rtl() ? r.left : r.right - 272,
+      // (the list's end edge on the button's end edge: right in English, left in Arabic; a button
+      // narrower than the list keeps the list on its start edge instead, 18 Dec 2026)
+      left: (r.width < 272) !== rtl() ? r.left : r.right - 272,
     });
     setQ('');
   };
@@ -855,7 +875,7 @@ export function MultiSelect({
         <Portal>
           <div
             ref={pop}
-            className={`td-msel ${FLOAT}`}
+            className={`td-msel ${groups ? "td-msel--groups " : ""}${FLOAT}`}
             role="dialog"
             aria-label={ariaLabel}
             style={{ top: pos.top, bottom: pos.bottom, left: pos.left }}
@@ -887,9 +907,58 @@ export function MultiSelect({
                   onChange={all}
                 >
                   <b>{t('ui.selectAll')}</b>
+                  {tree && (
+                    <small className="td-msel__count">
+                      {shownOn} / {shown.length}
+                    </small>
+                  )}
                 </MixedCheck>
               )}
-              {shown.map((o) => (
+              {tree?.map((g) => {
+                const open = !!q || !shut[g.label];
+                const n = onIn(g.values);
+                return (
+                  <div key={g.label} className="td-msel__grp">
+                    <div className="td-msel__grp-head">
+                      <button
+                        type="button"
+                        className="td-msel__twist"
+                        aria-expanded={open}
+                        aria-label={g.label}
+                        onClick={() => setShut((x) => ({ ...x, [g.label]: !x[g.label] }))}
+                      >
+                        <Icon name={open ? 'ChevronDown' : 'ChevronRight'} size={13} />
+                      </button>
+                      <MixedCheck
+                        checked={n === g.values.length}
+                        mixed={n > 0}
+                        onChange={(on) => many(g.values, on)}
+                      >
+                        <span className="td-msel__label" title={g.label}>
+                          {g.label}
+                        </span>
+                        <small className="td-msel__count">
+                          {n} / {g.values.length}
+                        </small>
+                      </MixedCheck>
+                    </div>
+                    {open &&
+                      g.values.map((v) => (
+                        <MixedCheck
+                          key={v}
+                          className="td-msel__leaf"
+                          checked={chosen.has(v)}
+                          onChange={(on) => toggle(v, on)}
+                        >
+                          <span className="td-msel__label" title={labelOf(v)}>
+                            {labelOf(v)}
+                          </span>
+                        </MixedCheck>
+                      ))}
+                  </div>
+                );
+              })}
+              {!tree && shown.map((o) => (
                 <MixedCheck
                   key={o.value}
                   checked={chosen.has(o.value)}

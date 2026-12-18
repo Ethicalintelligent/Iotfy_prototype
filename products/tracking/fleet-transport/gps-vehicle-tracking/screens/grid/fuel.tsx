@@ -120,7 +120,7 @@ export function withFuel(records: GridVehicle[], vehicles: Vehicle[]): GridVehic
     fuel: fuel.get(r.id)?.today,
     fuelYesterday: fuel.get(r.id)?.yesterday,
     fuelOwnRate: byId.get(r.id)?.costPerL ?? null,
-    fuelMinKmpl: byId.get(r.id)?.minKmpl ?? null,
+    fuelConsPct: byId.get(r.id)?.consPct ?? null,
   }));
 }
 

@@ -20,7 +20,7 @@ import {
 import { str, type FormContext, type ListItem } from '../form/types';
 import { portsHint, portsOf, type PortCounts } from './deviceCatalogue';
 import { choice, keyOf, t } from '../locales';
-import { minKmplOf } from '../../dash/fuel/model';
+import { CONS_LIMIT } from '../../dash/fuel/model';
 
 /* ------------------------------------------------------------------ category details */
 
@@ -221,7 +221,7 @@ export function GeofencePicker({
 
 const DIGITAL_IN = ['Engine', 'Panic Button', 'Door Sensor', 'Seatbelt', 'A/C'];
 const DIGITAL_OUT = ['Immobilizer / Engine Cut-off', 'Buzzer', 'LED Indicator'];
-const FUEL_ANALOG = 'Fuel Level Sensor (analog)';
+export const FUEL_ANALOG = 'Fuel Level Sensor (analog)';
 const ANALOG_TYPES = [FUEL_ANALOG, 'Load / Weight Sensor (analog)'];
 const ANALOG_UNITS = ['V', 'mA', 'Ω', 'L', '°C', 'Kg', '%'];
 const ONE_WIRE = ['Temperature Sensor', 'iButton (Driver ID)', 'RFID Reader'];
@@ -264,7 +264,7 @@ const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: stri
     label: 'Fuel sensor type',
     options: ['Ultrasonic', 'Capacitive', 'Float', 'OEM Sensor'],
   },
-  { key: 'sensorId', label: 'Fuel sensor ID' },
+  { key: 'sensorId', label: 'Device model ID' },
   { key: 'tankShape', label: 'Fuel tank shape / type', options: TANK_SHAPES },
   {
     key: 'consumptionSource',
@@ -294,24 +294,45 @@ interface DetectField {
   unit?: 'L' | 'min' | '%' | 'km/L';
   def?: string;
   atLeast?: number;
+  /** Highest allowed value (Consumption threshold: 100 %). */
+  atMost?: number;
   options?: string[];
+  /** Locale key (under veh.fdet) of a help line under the field. */
+  hint?: string;
 }
+/**
+ * Detection keys no longer shown, saved values kept unchanged (18 Dec 2026): Fuel Filled's Minimum fill
+ * quantity (refuelThreshold) and Wait time after filling (fillWindow), prompt P-0022; Fuel Theft's Fuel
+ * decrease threshold (theftThreshold) and Detection window (drainWindow), prompt P-0023; Fuel High
+ * Consumption's Minimum mileage (minMileage), prompt P-0024; Fuel Drain's Apply when (drainApplyWhen),
+ * prompt P-0025.
+ */
+export const RETIRED_DETECTION_KEYS = [
+  'refuelThreshold',
+  'fillWindow',
+  'theftThreshold',
+  'drainWindow',
+  'minMileage',
+  'drainApplyWhen',
+];
 export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[] }[] = [
   {
     code: 'FUEL_FILL',
     icon: 'FuelFillDrop',
-    fields: [
-      { key: 'refuelThreshold', unit: 'L', atLeast: 0.1 },
-      { key: 'fillWindow', unit: 'min', def: '5', atLeast: 0 },
-    ],
+    // 18 Dec 2026 (the developer's request; prompt P-0022): one field, the wait before a fill is
+    // confirmed. Detection only while Idle or Stopped; the rule is `detectFuelFills` in
+    // shared/fuelFill.ts. Minimum fill quantity and Wait time after filling were removed.
+    fields: [{ key: 'fillConfirmWait', unit: 'min', def: '5', atLeast: 0 }],
   },
   {
     code: 'FUEL_THEFT',
     icon: 'FuelLock',
+    // 18 Dec 2026 (the developer's request; prompt P-0023): Fuel decrease threshold and Detection
+    // window removed; the theft rule (second reading after Running = baseline, total drop until the
+    // level is stable) is `detectFuelThefts` in shared/fuelTheft.ts.
     fields: [
-      { key: 'theftThreshold', unit: 'L', atLeast: 0.1 },
-      { key: 'drainWindow', unit: 'min', def: '5', atLeast: 0 },
-      { key: 'theftApplyWhen', options: ['Engine OFF only', 'Any state'], def: 'Engine OFF only' },
+      // Default Any state (18 Dec 2026, the developer's choice; was Engine OFF only).
+      { key: 'theftApplyWhen', options: ['Any state', 'Engine OFF only'], def: 'Any state' },
     ],
   },
   {
@@ -321,27 +342,25 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
       // 16 Dec 2026 (the developer's request): Fuel Drain = the tank's level reaches this minimum
       // level (e.g. 1 L); replaces the former Flat duration (min) / Level tolerance (%) (old saved
       // values are kept, no longer shown). No detection window (removed the same day, same request).
+      // Apply when (drainApplyWhen) removed 18 Dec 2026 (the developer's request; prompt P-0025).
       { key: 'drainMinLevel', unit: 'L', def: '1', atLeast: 0 },
-      { key: 'drainApplyWhen', options: ['Any state', 'Engine OFF only'], def: 'Any state' },
     ],
   },
-  // Fuel High Consumption (18 Dec 2026, the developer's request; replaces the Consumption limit (%)
-  // of 14 Dec): the alert fires when a day's mileage is under this Minimum mileage (km/L). Empty =
-  // 82 % of the vehicle's Mileage target (the former 18 % default), suggested greyed in the field.
+  // Fuel High Consumption (18 Dec 2026, the developer's request; prompt P-0024; replaces the same
+  // day's Minimum mileage (km/L)): a percentage below the vehicle's Mileage (km/L). Minimum acceptable
+  // mileage = Mileage × (1 − % / 100), worked out per vehicle (`minKmplOf` in dash/fuel/model.ts);
+  // a day under it is High Fuel Consumption. 0–100; empty = 18 % (CONS_LIMIT), shown greyed. Saved as
+  // `consumptionLimit`, the key the 14 Dec percentage used.
   {
     code: 'FUEL_HIGH',
     icon: 'FuelHigh',
-    fields: [{ key: 'minMileage', unit: 'km/L', atLeast: 0.1 }],
+    fields: [{ key: 'consumptionLimit', unit: '%', def: String(CONS_LIMIT), atLeast: 0, atMost: 100 }],
   },
 ];
-/**
- * The starting threshold when none is set (the alerts' former suggestion: 10 % / 8 % of the tank;
- * Minimum mileage: 82 % of the Mileage target, `minKmplOf` in dash/fuel/model.ts).
- */
+/** The starting threshold when none is set (the alerts' former suggestion: 10 % / 8 % of the tank). */
 function suggestedDetection(key: string, capacity: number | null, target: number | null) {
   if (key === 'refuelThreshold') return capacity ? Math.round(capacity * 0.1) : 10;
   if (key === 'theftThreshold') return capacity ? Math.round(capacity * 0.08) : 10;
-  if (key === 'minMileage') return target ? Math.round(minKmplOf(target) * 10) / 10 : null;
   return null;
 }
 /** A detection value's problem, or null (the alert form's former checks: a number, at least its minimum). */
@@ -351,6 +370,7 @@ function detectionProblem(f: DetectField, raw: unknown) {
   const n = Number(s);
   if (!Number.isFinite(n) || n < 0) return t('veh.fdet.number');
   if (f.atLeast != null && n < f.atLeast) return t('veh.fdet.atLeast', { n: f.atLeast });
+  if (f.atMost != null && n > f.atMost) return t('veh.fdet.atMost', { n: f.atMost });
   return null;
 }
 /** The first fuel alert detection problem of a vehicle's fuel monitoring values, or null. */
@@ -918,7 +938,7 @@ function TrackerPane({
   onChange: (p: Partial<TrackerConfig>) => void;
   head?: ReactNode;
   tankCapacity?: number | null;
-  /** The Fuel section's Mileage (km/L): the Minimum mileage's suggestion. */
+  /** The Fuel section's Mileage (km/L). */
   mileageTarget?: number | null;
   tankShapes?: string[];
   imei?: {
@@ -1286,7 +1306,7 @@ function MatrixPill({ rows, capacity }: { rows: string[][]; capacity: number | n
   );
 }
 
-function FuelMonitoring({
+export function FuelMonitoring({
   value,
   unit,
   capacity,
@@ -1352,6 +1372,7 @@ function FuelMonitoring({
       </Fx>
     );
   };
+  const byKey = (k: string) => field(FUEL_FIELDS.find((f) => f.key === k)!);
   return (
     <div className="vt-fuel">
       <h4>
@@ -1359,7 +1380,11 @@ function FuelMonitoring({
         {t('veh.fuel.title')}
       </h4>
       <FormCols cols={3}>
-        {field(FUEL_FIELDS[0]!)}
+        {/* Order (18 Dec 2026, the developer's request; prompt P-0021): row 1 tank shape, sensor
+            type, Model ID; row 2 manufacturer, model, consumption source; row 3 unchanged. */}
+        {byKey('tankShape')}
+        {byKey('sensorType')}
+        {byKey('sensorId')}
         <Fx label={t('veh.deviceManufacturer')} id="vt-fuel-make">
           <Select
             value={make}
@@ -1379,7 +1404,9 @@ function FuelMonitoring({
             onChange={(x) => up({ sensorModel: x })}
           />
         </Fx>
-        {FUEL_FIELDS.slice(1).map(field)}
+        {byKey('consumptionSource')}
+        {byKey('reportInterval')}
+        {byKey('calibration')}
         <Fx label={t('veh.fuel.calibrate')} group>
           <span className="vt-cal__sum">
             <Switch
@@ -1458,13 +1485,16 @@ function FuelDetection({
   return (
     <div className="vt-fdet">
       <p className="vt-cap">{t('veh.fdet.title')}</p>
+      {/* Two groups per row (18 Dec 2026, the developer's screenshot; prompt P-0028): Fuel Filled |
+          Fuel Theft, then Fuel Drain | Fuel High Consumption. */}
+      <div className="vt-fdet__grid">
       {FUEL_DETECTION.map((g) => (
         <section key={g.code} className="vt-fdet__grp" aria-label={t(`veh.fdet.${g.code}`)}>
           <h5 className="vt-fdet__hd">
             <Icon name={g.icon} size={14} />
             {t(`veh.fdet.${g.code}`)}
           </h5>
-          <FormCols cols={3}>
+          <FormCols cols={1}>
             {g.fields.map((f) => {
               const v = str(value[f.key]);
               const id = `vt-fdet-${f.key}`;
@@ -1486,6 +1516,7 @@ function FuelDetection({
                   label={label}
                   id={id}
                   error={detectionProblem(f, value[f.key])}
+                  hint={f.hint ? t(`veh.fdet.${f.hint}`) : undefined}
                 >
                   <input
                     type="number"
@@ -1503,6 +1534,7 @@ function FuelDetection({
           </FormCols>
         </section>
       ))}
+      </div>
     </div>
   );
 }

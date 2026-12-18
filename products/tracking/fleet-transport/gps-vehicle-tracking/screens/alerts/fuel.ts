@@ -9,7 +9,7 @@ import { useSaveBatch, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets } from '../fleet-rows';
 import { vehicleType } from '../dash/vehicle-types';
 import { fleetFuel, type FuelInput, type FuelRecord } from '../shared/fuel';
-import { minKmplOf } from '../dash/fuel/model';
+import { consPctOf, minKmplOf } from '../dash/fuel/model';
 import { CENTER, seeded, type DemoAlert } from './demo';
 
 /** What a fuel alert row carries for the table's fuel columns and the "Fuel at this alert" card. */
@@ -86,7 +86,7 @@ function fuelRows(
   records: Map<string, FuelRecord>,
   midnight: Date,
   now: number,
-  /** Each vehicle's Minimum mileage (km/L) from Manage › Vehicle › Fuel monitoring. */
+  /** Each vehicle's Consumption threshold (%) from Manage › Vehicle › Fuel data configuration. */
   minimums: Map<string, number>,
 ): FuelDemoAlert[] {
   const out: FuelDemoAlert[] = [];
@@ -157,7 +157,7 @@ function fuelRows(
       }
     }
     // Fuel High Consumption (16 Dec 2026; the fuel design's `hcAdd`): the day's mileage (km/L) is
-    // under the vehicle's Minimum mileage (18 Dec 2026; empty = `minKmplOf`'s default); litres =
+    // under the vehicle's Mileage less its Consumption threshold % (18 Dec 2026, `minKmplOf`); litres =
     // fuel used over what the target allows for the distance driven.
     const minKmpl = minKmplOf(f.mileageTarget, minimums.get(v.id));
     const hcAdd = (
@@ -237,11 +237,11 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
         calibration: str(fm.calibration),
       };
     });
-    // Each vehicle's Minimum mileage (km/L) for Fuel High Consumption (empty = the default).
+    // Each vehicle's Consumption threshold (%) for Fuel High Consumption (empty = the default).
     const minimums = new Map<string, number>();
     for (const v of vehiclesRef.current) {
-      const min = num(obj(attrs.get(v.id)?.fuelMonitoring).minMileage);
-      if (min != null && min > 0) minimums.set(v.id, min);
+      const pct = consPctOf(attrs.get(v.id)?.fuelMonitoring);
+      if (pct != null) minimums.set(v.id, pct);
     }
     const records = new Map<string, FuelRecord>();
     for (const [id, f] of fleetFuel(inputs)) {

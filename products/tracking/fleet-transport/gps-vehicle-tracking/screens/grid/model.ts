@@ -78,8 +78,8 @@ export interface GridVehicle extends Omit<DemoRecord, 'plate'> {
   /** Yesterday's full fuel day (the Fuel Level chart's "Yesterday", 11 Dec 2026). */
   fuelYesterday?: Fuel;
   fuelOwnRate?: number | null;
-  /** Fuel High Consumption's Minimum mileage (km/L) set on the vehicle (null = the default). */
-  fuelMinKmpl?: number | null;
+  /** Fuel High Consumption's Consumption threshold (%) (Manage › Vehicle › Fuel data configuration; empty = the default); null = the default. */
+  fuelConsPct?: number | null;
   /** The vehicle's type for the fuel reports' demo figures (vehicle_details.vehicle_type, else category), as Reports. */
   reportType?: string | null;
   /** Temperature add-on (11 Dec 2026): today's temperature record and alerts (shared/temp.ts, demo). */

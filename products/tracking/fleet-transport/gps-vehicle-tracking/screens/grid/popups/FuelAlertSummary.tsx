@@ -8,7 +8,7 @@
 // 17 Dec 2026 (the developer's request): a Fuel high consumption row, and the rows in the Dashboard Fuel tab's
 // Fuel Alert Summary order (fill, theft, drain, max, min, high consumption, sensor offline). High consumption
 // uses the Dashboard's / Alerts page's rule on each day (today and the history days): the day's km/L under the
-// vehicle's Minimum mileage (`minKmplOf`) with fuel used over what the target allows.
+// vehicle's Mileage less its Consumption threshold % (`minKmplOf`) with fuel used over what the target allows.
 import type { FuelRecord } from '../../shared/fuel';
 import { stTheme } from '../../smart-track/kit';
 import { DASH } from './dashIcons';
@@ -93,9 +93,9 @@ function counts(f: FuelRecord, min: number | null): Record<Key, [number, number,
   return out;
 }
 
-/** `minKmpl`: the vehicle's Minimum mileage (km/L) from Manage › Vehicle › Fuel monitoring (empty = the default). */
-export function FuelAlertSummary({ f, minKmpl }: { f: FuelRecord; minKmpl?: number | null }) {
-  const vals = counts(f, minKmpl ?? null);
+/** `consPct`: the vehicle's Consumption threshold (%) (Manage › Vehicle › Fuel data configuration; empty = the default). */
+export function FuelAlertSummary({ f, consPct }: { f: FuelRecord; consPct?: number | null }) {
+  const vals = counts(f, consPct ?? null);
   const max = [0, 1, 2].map((i) => Math.max(...CATS.map((c) => vals[c.k][i]!)));
   const tot = [0, 1, 2].map((i) => CATS.reduce((s, c) => s + vals[c.k][i]!, 0));
   const tt = ['green', 'blue', 'purple'];
