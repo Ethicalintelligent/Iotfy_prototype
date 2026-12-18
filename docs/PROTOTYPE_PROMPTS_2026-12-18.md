@@ -790,3 +790,103 @@ everything inside keep their sizes; the columns simply get wider.
 
 ### Data / backend
 - None (layout only).
+
+---
+
+## P-0031 · Dashboard · Fuel tab: "Avg fuel price" chip removed
+- **Date / by:** 18 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (18 Dec 2026, screenshot of the chip)
+- **Status in the prototype:** Done (18 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Dashboard, Fuel tab. The Overview / Fuel / Temperature tabs and the "Demo data"
+note sit in the page header row after "Dashboard".
+
+**Now:** when a Company Admin opens the Fuel tab, a chip at the right of that row reads
+"Avg fuel price SAR 1.68 – 1.69 / L" (lowest – highest fuel price) with a green **Edit** button that opens the
+"Fuel Price per Litre" pop-up. Fleet users and support sessions never saw it.
+
+**After the change:** the chip is gone for **everyone**, on every tab. Nothing takes its place; the tabs and the
+"Demo data" note stay where they are.
+
+**Not changed:** fuel prices can still be set in Grid View's footer ("Avg fuel price … Edit"), in Manage › Fuel
+Pricing, and from the vehicle price pop-ups (Grid View Fuel Details, Alerts fuel card, Dashboard vehicle
+drill-down). Every Dashboard Fuel figure that uses the price (costs in SAR) is unchanged.
+
+### Acceptance checks
+1. Sign in as a Company Admin, open Dashboard › Fuel: no "Avg fuel price" chip and no Edit button in the header row.
+2. Same as a fleet user and in a support session: no chip (as before).
+3. Overview and Temperature tabs: no chip (as before).
+4. Grid View still shows the "Avg fuel price … Edit" footer and its Edit still opens the price pop-up.
+5. Arabic and dark theme: the header row shows only the tabs and the note.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/Screen.tsx`: the `FuelTabRight` chip and its
+  Company Admin check were removed from the tab row.
+
+### Data / backend
+- None (display only).
+
+## P-0032 · Dashboard · Fuel tab: "Today … vs Yesterday …" line removed
+- **Date / by:** 18 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (18 Dec 2026, screenshot of the line)
+- **Status in the prototype:** Done (18 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Dashboard › Fuel tab, the line directly above the four KPI tiles (Vehicles with
+fuel sensors, Total fuel consumed, Total fuel filled, Total fuel lost).
+
+**Now:** the line shows a green calendar icon, then "**Today** 18 Dec 2026 · so far", "VS",
+"**Yesterday** 17 Dec 2026 · full day" (today's and yesterday's dates in the company's date format; Arabic:
+"حتى الآن" / "يوم كامل").
+
+**After the change:** the line is gone; the KPI tiles start where the line was. The tiles keep their today and
+yesterday figures and comparisons exactly as before.
+
+**Edge case:** if the company ever has two or more fuel types, the fuel type dropdown that sat at the end of
+that line still shows in its own row above the tiles (without the date text). With one fuel type (the normal
+case) no row is drawn at all.
+
+### Acceptance checks
+1. Open Dashboard › Fuel: no "Today … so far VS Yesterday … full day" text and no calendar icon above the KPI tiles.
+2. The four KPI tiles show the same values as before the change.
+3. Arabic and dark theme: the same, no leftover empty row or gap.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/fuel/view.tsx`: `kpis` (the `.kph` row now
+  holds only the fuel type dropdown, drawn only when it shows).
+
+### Data / backend
+- None (display only).
+
+---
+
+## P-0033 · Dashboard › Fuel tab · loss card heading names High Consumption
+- **Date / by:** 18 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (18 Dec 2026)
+- **Status in the prototype:** Done (18 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Dashboard › **Fuel** tab › the loss card (pie of litres lost with the
+rows Fuel theft, Idle fuel, High consumption, Fuel drain); the same card in Grid View › Fuel Details popup
+(it uses the same heading text).
+
+**Now:** the heading reads **"Fuel Theft, Idle & Drain"** although the card also shows a High consumption
+row.
+
+**After the change:** the heading reads **"Fuel Theft, Idle, High Consumption & Drain"** (Title Case, the
+order of the rows). Arabic: **"سرقة الوقود والخمول والاستهلاك المرتفع والاستنزاف"**. Subtitle, rows,
+figures and the period dropdown are unchanged. If the heading does not fit on one line beside the period
+dropdown, it wraps; it is never cut off.
+
+### Acceptance checks
+1. Dashboard › Fuel tab: the card heading is "Fuel Theft, Idle, High Consumption & Drain".
+2. Grid View › a vehicle › Fuel Details: the same card shows the same heading.
+3. Arabic: the Arabic heading above.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/fuel/locales/en.ts`, `ar.ts`:
+  `loss.title` (also read by `grid/popups/FuelLoss.tsx`).
+
+### Data / backend
+- None (text only).

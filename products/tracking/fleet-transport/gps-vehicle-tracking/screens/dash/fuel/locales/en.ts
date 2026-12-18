@@ -188,7 +188,7 @@ export const en = {
       drain: 'Fuel drain',
       hFlat: '{{h}} h flat',
       hFlatUnit: 'h flat',
-      title: 'Fuel Theft, Idle & Drain',
+      title: 'Fuel Theft, Idle, High Consumption & Drain',
       sub: 'Share of fuel lost or wasted, litres',
       prev: {
         t: 'Yesterday',
