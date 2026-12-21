@@ -950,7 +950,7 @@ export function computeView(range: string, x: Ctx): View {
   const ddl = (id: string, key: 'cp' | 'pp' | 'lp' | 'op', cur: string) => (
     <Dd id={id} cur={cur} onPick={(v) => set({ [key]: v })} />
   );
-  // 18 Dec 2026 (dev/irfan, the developer's request; prompt P-0032): no "Today … so far vs Yesterday … full
+  // 18 Dec 2026 (dev/irfan, the developer's request; prompt P-0033): no "Today … so far vs Yesterday … full
   // day" line above the KPI tiles. The row stays only for the fuel type choice (shown with two or more types).
   const kftDd = ftDd('kpi-fuel', 'kft', kft);
   const kpis = (
@@ -3395,7 +3395,7 @@ export function computeView(range: string, x: Ctx): View {
             <small>{uKm()}</small>
           </b>
         </div>
-        {/* No hover text on the Vehicles box (18 Dec 2026, the developer's request; prompt P-0034). */}
+        {/* No hover text on the Vehicles box (18 Dec 2026, the developer's request; prompt P-0035). */}
         <div>
           <span>{ft('odo.vehicles')}</span>
           <b>

@@ -127,7 +127,7 @@ export const HIGHP = 90;
 export const CONS_LIMIT = 18;
 /**
  * Fuel High Consumption's minimum acceptable mileage (km/L), worked out per vehicle (18 Dec 2026,
- * the developer's request; prompt P-0024): the vehicle's Mileage (km/L) less its Consumption threshold
+ * the developer's request; prompt P-0025): the vehicle's Mileage (km/L) less its Consumption threshold
  * (%) (Manage › Vehicle › Fuel data configuration, `fuelMonitoring.consumptionLimit`; empty = CONS_LIMIT).
  * 10 km/L and 10 % → 9 km/L: a day under 9 km/L is High Fuel Consumption, 9 or more is normal.
  */

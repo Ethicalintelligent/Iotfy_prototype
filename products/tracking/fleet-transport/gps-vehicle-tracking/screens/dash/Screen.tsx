@@ -1044,7 +1044,7 @@ function Dashboard({
       />
       {/* 18 Dec 2026 (dev/irfan, the developer's request): the Overview / Fuel / Temperature tabs, the
           note sit in the IoTIFY header row after "Dashboard" (the Avg fuel price chip was removed on
-          18 Dec 2026, prompt P-0031; the recorded
+          18 Dec 2026, prompt P-0032; the recorded
           HeaderSlot exception), wrapped in the page's scope so dash.fix.css applies. The hidden stub keeps
           the Today Alerts strip's full-width look (`.td-ticker:has(+ .dft-tabrow)`). */}
       <div className="dft-tabrow" style={{ display: 'none' }} aria-hidden="true" />

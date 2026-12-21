@@ -372,7 +372,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             placeholder: '0',
             inputMode: 'decimal',
           },
-          // Fuel Price (18 Dec 2026, the developer's request; prompt P-0018): the vehicle's own price
+          // Fuel Price (18 Dec 2026, the developer's request; prompt P-0019): the vehicle's own price
           // per litre in gps.vehicle_details.cost_per_l (was "Cost/Liter", removed on 14 Dec 2026).
           // When set it is used for this vehicle everywhere (Dashboard, Grid View, Tracking, Alerts,
           // Reports); empty = the Fuel Pricing menu's price (shared/fuel.ts `fuelCost`).

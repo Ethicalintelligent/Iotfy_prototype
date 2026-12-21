@@ -105,7 +105,7 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
         icon={<I d={ICON} size={16} />}
         tone="green"
         title={pt('fuel.mvtTitle')}
-        // A plain description, no '2 of 7 days on target' count (18 Dec 2026, the developer's request; P-0035).
+        // A plain description, no '2 of 7 days on target' count (18 Dec 2026, the developer's request; P-0036).
         sub={pt('fuel.mvtSub')}
         extra={
           <span style={{ marginInlineStart: 'auto' }}>

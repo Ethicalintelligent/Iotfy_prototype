@@ -763,7 +763,7 @@ export const en = {
       postalCode: 'Postal/PIN code',
     },
   },
-  /** Manage › Fuel Configuration (P-0026): fuel settings for one or more vehicles. */
+  /** Manage › Fuel Configuration (P-0027): fuel settings for one or more vehicles. */
   fcfg: {
     label: 'Fuel Configuration',
     noun: 'Fuel configuration',

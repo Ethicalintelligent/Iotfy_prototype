@@ -302,10 +302,10 @@ interface DetectField {
 }
 /**
  * Detection keys no longer shown, saved values kept unchanged (18 Dec 2026): Fuel Filled's Minimum fill
- * quantity (refuelThreshold) and Wait time after filling (fillWindow), prompt P-0022; Fuel Theft's Fuel
- * decrease threshold (theftThreshold) and Detection window (drainWindow), prompt P-0023; Fuel High
- * Consumption's Minimum mileage (minMileage), prompt P-0024; Fuel Drain's Apply when (drainApplyWhen),
- * prompt P-0025.
+ * quantity (refuelThreshold) and Wait time after filling (fillWindow), prompt P-0023; Fuel Theft's Fuel
+ * decrease threshold (theftThreshold) and Detection window (drainWindow), prompt P-0024; Fuel High
+ * Consumption's Minimum mileage (minMileage), prompt P-0025; Fuel Drain's Apply when (drainApplyWhen),
+ * prompt P-0026.
  */
 export const RETIRED_DETECTION_KEYS = [
   'refuelThreshold',
@@ -319,7 +319,7 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
   {
     code: 'FUEL_FILL',
     icon: 'FuelFillDrop',
-    // 18 Dec 2026 (the developer's request; prompt P-0022): one field, the wait before a fill is
+    // 18 Dec 2026 (the developer's request; prompt P-0023): one field, the wait before a fill is
     // confirmed. Detection only while Idle or Stopped; the rule is `detectFuelFills` in
     // shared/fuelFill.ts. Minimum fill quantity and Wait time after filling were removed.
     fields: [{ key: 'fillConfirmWait', unit: 'min', def: '5', atLeast: 0 }],
@@ -327,7 +327,7 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
   {
     code: 'FUEL_THEFT',
     icon: 'FuelLock',
-    // 18 Dec 2026 (the developer's request; prompt P-0023): Fuel decrease threshold and Detection
+    // 18 Dec 2026 (the developer's request; prompt P-0024): Fuel decrease threshold and Detection
     // window removed; the theft rule (second reading after Running = baseline, total drop until the
     // level is stable) is `detectFuelThefts` in shared/fuelTheft.ts.
     fields: [
@@ -342,11 +342,11 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
       // 16 Dec 2026 (the developer's request): Fuel Drain = the tank's level reaches this minimum
       // level (e.g. 1 L); replaces the former Flat duration (min) / Level tolerance (%) (old saved
       // values are kept, no longer shown). No detection window (removed the same day, same request).
-      // Apply when (drainApplyWhen) removed 18 Dec 2026 (the developer's request; prompt P-0025).
+      // Apply when (drainApplyWhen) removed 18 Dec 2026 (the developer's request; prompt P-0026).
       { key: 'drainMinLevel', unit: 'L', def: '1', atLeast: 0 },
     ],
   },
-  // Fuel High Consumption (18 Dec 2026, the developer's request; prompt P-0024; replaces the same
+  // Fuel High Consumption (18 Dec 2026, the developer's request; prompt P-0025; replaces the same
   // day's Minimum mileage (km/L)): a percentage below the vehicle's Mileage (km/L). Minimum acceptable
   // mileage = Mileage × (1 − % / 100), worked out per vehicle (`minKmplOf` in dash/fuel/model.ts);
   // a day under it is High Fuel Consumption. 0–100; empty = 18 % (CONS_LIMIT), shown greyed. Saved as
@@ -358,7 +358,7 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
   },
 ];
 /** The starting threshold when none is set (the alerts' former suggestion: 10 % / 8 % of the tank). */
-function suggestedDetection(key: string, capacity: number | null, target: number | null) {
+function suggestedDetection(key: string, capacity: number | null) {
   if (key === 'refuelThreshold') return capacity ? Math.round(capacity * 0.1) : 10;
   if (key === 'theftThreshold') return capacity ? Math.round(capacity * 0.08) : 10;
   return null;
@@ -1383,7 +1383,7 @@ export function FuelMonitoring({
         {t('veh.fuel.title')}
       </h4>
       <FormCols cols={3}>
-        {/* Order (18 Dec 2026, the developer's request; prompt P-0021): row 1 tank shape, sensor
+        {/* Order (18 Dec 2026, the developer's request; prompt P-0022): row 1 tank shape, sensor
             type, Model ID; row 2 manufacturer, model, consumption source; row 3 unchanged. */}
         {byKey('tankShape')}
         {byKey('sensorType')}
@@ -1477,7 +1477,6 @@ function steps(empty: number, full: number, step: number, capacity: number | nul
 function FuelDetection({
   value,
   capacity,
-  target,
   onChange,
 }: {
   value: Record<string, unknown>;
@@ -1488,7 +1487,7 @@ function FuelDetection({
   return (
     <div className="vt-fdet">
       <p className="vt-cap">{t('veh.fdet.title')}</p>
-      {/* Two groups per row (18 Dec 2026, the developer's screenshot; prompt P-0028): Fuel Filled |
+      {/* Two groups per row (18 Dec 2026, the developer's screenshot; prompt P-0029): Fuel Filled |
           Fuel Theft, then Fuel Drain | Fuel High Consumption. */}
       <div className="vt-fdet__grid">
       {FUEL_DETECTION.map((g) => (
@@ -1512,7 +1511,7 @@ function FuelDetection({
                     />
                   </Fx>
                 );
-              const sug = suggestedDetection(f.key, capacity, target);
+              const sug = suggestedDetection(f.key, capacity);
               return (
                 <Fx
                   key={f.key}

@@ -1,5 +1,5 @@
-// Manage › Fuel Configuration (18 Dec 2026, dev/irfan, the developer's request; prompt P-0026 in
-// docs/PROTOTYPE_PROMPTS_2026-12-18.md). One place to set the fuel settings of one or more vehicles.
+// Manage › Fuel Configuration (18 Dec 2026, dev/irfan, the developer's request; prompt P-0027 in
+// docs/PROTOTYPE_PROMPTS.md). One place to set the fuel settings of one or more vehicles.
 //
 // No data of its own: each row IS a vehicle, and the form shows exactly the Vehicle form's fuel parts
 // (the Fuel section's fields and the Fuel monitoring block with its Fuel data configuration), read
@@ -65,7 +65,7 @@ export function fuelConfigModule(vehicle: ModuleDef): ModuleDef {
           label: t('fcfg.vehicles'),
           type: 'multiselect',
           list: 'vehicles',
-          // Grouped by fleet group as the Alerts / Tracking vehicle tree (prompt P-0029).
+          // Grouped by fleet group as the Alerts / Tracking vehicle tree (prompt P-0030).
           grouped: true,
           required: true,
           placeholder: t('fcfg.pickVehicles'),
@@ -199,7 +199,7 @@ export function withFuelConfig(base: ModuleSource): ModuleSource {
     };
   };
   // Each vehicle as its plate under its fleet group (sub-groups as "Parent › Child"), the tree of the
-  // Alerts / Tracking vehicle filters (18 Dec 2026, the developer's screenshot; prompt P-0029).
+  // Alerts / Tracking vehicle filters (18 Dec 2026, the developer's screenshot; prompt P-0030).
   const vehicleList = (): ListItem[] => {
     const groups = base.options('vehicle').groups ?? [];
     const byId = new Map(groups.map((g) => [g.id, g]));

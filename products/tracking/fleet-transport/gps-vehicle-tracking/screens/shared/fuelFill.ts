@@ -1,5 +1,5 @@
-// Fuel Filled detection (18 Dec 2026, dev/irfan, the developer's request; prompt P-0022 in
-// docs/PROTOTYPE_PROMPTS_2026-12-18.md). The one rule for turning a vehicle's fuel level readings
+// Fuel Filled detection (18 Dec 2026, dev/irfan, the developer's request; prompt P-0023 in
+// docs/PROTOTYPE_PROMPTS.md). The one rule for turning a vehicle's fuel level readings
 // into Fuel Filled events, set per vehicle by Manage › Vehicle › Fuel data configuration › Fuel Filled
 // › "Wait time before confirming fill (min)" (asset_info.fuelMonitoring.fillConfirmWait, default 5).
 //

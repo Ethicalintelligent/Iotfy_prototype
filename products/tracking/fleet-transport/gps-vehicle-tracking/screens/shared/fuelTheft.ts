@@ -1,5 +1,5 @@
-// Fuel Theft detection (18 Dec 2026, dev/irfan, the developer's request; prompt P-0023 in
-// docs/PROTOTYPE_PROMPTS_2026-12-18.md). The one rule for turning a vehicle's fuel level readings into
+// Fuel Theft detection (18 Dec 2026, dev/irfan, the developer's request; prompt P-0024 in
+// docs/PROTOTYPE_PROMPTS.md). The one rule for turning a vehicle's fuel level readings into
 // Fuel Theft events. Set per vehicle only by Manage › Vehicle › Fuel data configuration › Fuel Theft ›
 // "Apply when" (asset_info.fuelMonitoring.theftApplyWhen): "Any state" (default) = watch Idle and
 // Stopped readings, "Engine OFF only" = watch only Stopped readings. Never in any other status

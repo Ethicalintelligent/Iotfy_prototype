@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONS_LIMIT, consPctOf, minKmplOf } from './model';
 
-// Fuel High Consumption threshold (18 Dec 2026, prompt P-0024): Mileage less the vehicle's %.
+// Fuel High Consumption threshold (18 Dec 2026, prompt P-0025): Mileage less the vehicle's %.
 describe('minKmplOf', () => {
   it("the developer's example: 10 km/L and 10 % → 9 km/L", () => {
     const min = minKmplOf(10, 10);
