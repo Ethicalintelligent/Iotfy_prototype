@@ -1487,8 +1487,8 @@ function FuelDetection({
   return (
     <div className="vt-fdet">
       <p className="vt-cap">{t('veh.fdet.title')}</p>
-      {/* Two groups per row (18 Dec 2026, the developer's screenshot; prompt P-0029): Fuel Filled |
-          Fuel Theft, then Fuel Drain | Fuel High Consumption. */}
+      {/* Three groups per row (21 Dec 2026, the developer's screenshot; prompt P-0039; was two, P-0029):
+          Fuel Filled | Fuel Theft | Fuel Drain, then Fuel High Consumption. */}
       <div className="vt-fdet__grid">
       {FUEL_DETECTION.map((g) => (
         <section key={g.code} className="vt-fdet__grp" aria-label={t(`veh.fdet.${g.code}`)}>

@@ -1677,3 +1677,68 @@ Last 7 days, per week for the longer periods), the boxes and the dropdown are un
 
 ### Data / backend
 - None (text only).
+
+## P-0038 · Grid View · Fuel Details popup · Alerts card titled "Today Alerts"
+- **Date / by:** 21 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (21 Dec 2026)
+- **Status in the prototype:** Done (type-check 21 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Grid View › a vehicle's **Fuel Details** popup › the alerts card in the top
+row (red bell tile, count badge, "View all" button, today's fuel alerts of this vehicle).
+
+**Now:** the card is titled **"Today Fuel Alerts"**.
+
+**After the change:** the card is titled **"Today Alerts"** (Arabic: **"تنبيهات اليوم"**). Only the title
+changes: the count badge, "View all", the rows (Fuel Filling, Fuel Theft … with their times and texts) and the
+empty text "No fuel alerts today" stay as they are.
+
+**Not changed:** the Dashboard › Fuel tab card keeps its title "Today Fuel Alerts".
+
+### Acceptance checks
+1. Grid View › a vehicle › Fuel Details: the alerts card reads "Today Alerts".
+2. Dashboard › Fuel tab: its card still reads "Today Fuel Alerts".
+3. Arabic: "تنبيهات اليوم" in the popup.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/FuelDetails.tsx`: `alertsTitle`
+  now `fuel.todayAlerts` (was the Dashboard's `fa.title`).
+- `.../screens/grid/popups/locales/en.ts`, `ar.ts`: `fuel.todayAlerts`.
+
+### Data / backend
+- None (text only).
+
+## P-0039 · Manage › Vehicle · Fuel data configuration: three groups in the first row
+- **Date / by:** 21 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (21 Dec 2026)
+- **Status in the prototype:** Done (21 Dec 2026; check in the browser)
+- **Changes:** P-0029 (two groups per row)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Manage › Vehicle › Add / Edit Vehicle (and View) › Tracking › Analog I/O ›
+Fuel monitoring › **Fuel data configuration** (also in Manage › Fuel Configuration, which shows the same
+block).
+
+**Now (P-0029):** two groups per row: Fuel Filled | Fuel Theft, then Fuel Drain | Fuel High Consumption.
+
+**After the change:** **three equal columns** (16px between columns, 12px between rows):
+- Row 1: **Fuel Filled** (Fill settle time (min)) | **Fuel Theft** (Apply when) | **Fuel Drain** (Minimum fuel
+  level (L))
+- Row 2: **Fuel High Consumption** (Consumption threshold (%)) in the first column; the rest of the row empty.
+
+Each group keeps its icon and heading above its field; each field fills its column. Fields, defaults, checks,
+messages and saving are unchanged. In Arabic the columns run right to left.
+
+### Acceptance checks
+1. The Fuel data configuration shows Fuel Filled, Fuel Theft and Fuel Drain side by side, and Fuel High
+   Consumption under Fuel Filled.
+2. An error message (e.g. "Maximum 100.") shows under its field without moving the other columns.
+3. Saving and the values are unchanged.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/manage.fix.css`: `.vt-fdet__grid`
+  (three columns).
+- `.../screens/manage/modules/vehicleSections.tsx`: `FuelDetection` (groups in `.vt-fdet__grid`).
+
+### Data / backend
+- None (layout only).

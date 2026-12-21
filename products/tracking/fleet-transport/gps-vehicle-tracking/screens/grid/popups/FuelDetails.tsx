@@ -286,7 +286,7 @@ export function FuelDetailsPopup({
         sections={sections}
         // 18 Dec 2026 (as the Dashboard's Today Fuel Alerts): title, subtitle, wording, seconds and row layout
         alerts={fuelTodayRows(v)}
-        alertsTitle={ft('fa.title')}
+        alertsTitle={pt('fuel.todayAlerts')}
         timeOnTop
         // no subtitle (18 Dec 2026, the developer's request)
         alertsSub=''
