@@ -1742,3 +1742,66 @@ messages and saving are unchanged. In Arabic the columns run right to left.
 
 ### Data / backend
 - None (layout only).
+
+## P-0040 · Manage › Fuel Configuration: no Call sign column in the grid
+- **Date / by:** 21 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (21 Dec 2026)
+- **Status in the prototype:** Done (21 Dec 2026; check in the browser)
+- **Changes:** P-0027 (grid columns)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Manage › module picker › **Fuel Configuration** › grid.
+
+**Now (P-0027):** the columns are Plate number, Call sign, Type of fuel, Fuel tank capacity (Litre), Mileage
+(km/L), Oil capacity (Litre), Fuel Price (SAR/L), Fuel tank shape / type, … .
+
+**After the change:** the **Call sign** column is removed. The grid starts Plate number (bold), Type of fuel,
+Fuel tank capacity (Litre), Mileage (km/L), Oil capacity (Litre), Fuel Price (SAR/L), and the rest as before.
+It is not offered in the Columns menu, the filter row, Export or Print, and the grid search no longer matches
+a call sign. The call sign itself is unchanged (still shown and edited in Manage › Vehicle). Nothing else
+changes (form, Multi-Edit, saving).
+
+### Acceptance checks
+1. Manage › Fuel Configuration: no Call sign column; Type of fuel follows Plate number.
+2. The Columns menu and Export have no Call sign.
+3. Manage › Vehicle still shows each vehicle's call sign.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/fuelConfig.tsx`:
+  `fuelConfigModule` `columns` and `withFuelConfig` `rowOf` (no `callSign`).
+
+### Data / backend
+- None (the Fuel Configuration list endpoint no longer needs to return the call sign).
+
+## P-0041 · Reports › Fuel Reports: Fuel Efficiency Report removed
+- **Date / by:** 21 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (21 Dec 2026)
+- **Status in the prototype:** Done (21 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › **Reports** › Select report › Fuel Reports, and Grid View › vehicle card ›
+**Vehicle Report** popup › Report type (fuel reports, shown only with Fuel Monitoring).
+
+**Now:** both lists offer the **Fuel Efficiency Report** ("Each vehicle's mileage over the period against its
+Mileage target, best first"; Arabic "تقرير كفاءة الوقود"), with the columns Rank, Plate no, Group, Vehicle type,
+Distance, Fuel used, Mileage (km/L), Mileage target (km/L), Difference (km/L), Extra fuel used, Extra cost,
+Status (On target / Below target / Excessive / No data).
+
+**After the change:** the Fuel Efficiency Report is **removed** from both lists (English and Arabic). The other
+fuel reports keep their order (… Fuel Cost Report, then High Fuel Consumption Report, …), names, columns,
+filters and figures. The report's texts and its calculation are removed too.
+
+### Acceptance checks
+1. Reports › Select report: no Fuel Efficiency Report under Fuel Reports; High Fuel Consumption Report follows
+   Fuel Cost Report.
+2. Grid View › Vehicle Report popup › Report type: no Fuel efficiency.
+3. Switch the app to Arabic: no "تقرير كفاءة الوقود".
+4. Every other fuel report still generates as before.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/reports/definitions.tsx` (definition removed),
+  `reports/fuelDemo.ts` (`efficiencyRows` removed), `reports/locales/en.ts` / `ar.ts`,
+  `grid/popups/Report.tsx` (`FUEL_ICON`).
+
+### Data / backend
+- Remove the Fuel Efficiency report from the reports list / endpoint; no table change.

@@ -12,6 +12,7 @@
 // picked vehicle; an empty field keeps each vehicle's own value (no vehicle loses a setting it has).
 import { Icon } from '../../smart-track/kit';
 import { DEFAULT_FILL_CONFIRM_WAIT_MIN } from '../../shared/fuelFill';
+import { DEFAULT_THEFT_THRESHOLD_L } from '../../shared/fuelTheft';
 import { CONS_LIMIT, DRAIN_MIN_L } from '../../dash/fuel/model';
 import { fuelMarket } from '../../shared/fuelMarket';
 import type { ListItem, ModuleDef, ModuleSource, Row, SectionDef, Values } from '../form/types';
@@ -132,7 +133,6 @@ export function fuelConfigModule(vehicle: ModuleDef): ModuleDef {
     name: (v) => str(v.plateNo) || undefined,
     columns: [
       { key: 'plateNo', label: t('defs.f.plateNumber'), width: 160, strong: true },
-      { key: 'callSign', label: t('defs.f.callSign'), width: 150 },
       { key: 'fuelType', label: t('defs.f.typeOfFuel'), width: 130 },
       { key: 'fuelCapacity', label: t('defs.f.fuelTankCapacityLitre'), width: 190 },
       { key: 'mileage', label: t('defs.f.mileageKmL'), width: 150 },
@@ -147,7 +147,7 @@ export function fuelConfigModule(vehicle: ModuleDef): ModuleDef {
       { key: 'sensorId', label: t('veh.fuel.sensorId'), width: 140 },
       { key: 'calibration', label: t('veh.fuel.calibration'), width: 200 },
       { key: 'fillConfirmWait', label: t('veh.fdet.fillConfirmWait'), width: 170 },
-      { key: 'theftApplyWhen', label: t('fcfg.col.theftApplyWhen'), width: 190 },
+      { key: 'theftThreshold', label: t('veh.fdet.theftThreshold'), width: 210 },
       { key: 'drainMinLevel', label: t('veh.fdet.drainMinLevel'), width: 190 },
       { key: 'consumptionLimit', label: t('veh.fdet.consumptionLimit'), width: 200 },
     ],
@@ -181,7 +181,6 @@ export function withFuelConfig(base: ModuleSource): ModuleSource {
     return {
       id: r.id,
       plateNo: v.plateNo,
-      callSign: v.callSign,
       fuelType: choice(str(v.fuelType) || 'Diesel'),
       fuelCapacity: v.fuelCapacity,
       mileage: v.mileage,
@@ -193,7 +192,7 @@ export function withFuelConfig(base: ModuleSource): ModuleSource {
       calibration: choice(str(fm.calibration)),
       // Detection values as used: the vehicle's own, else the default the form shows greyed.
       fillConfirmWait: or(fm.fillConfirmWait, DEFAULT_FILL_CONFIRM_WAIT_MIN),
-      theftApplyWhen: choice(or(fm.theftApplyWhen, 'Any state')),
+      theftThreshold: or(fm.theftThreshold, DEFAULT_THEFT_THRESHOLD_L),
       drainMinLevel: or(fm.drainMinLevel, DRAIN_MIN_L),
       consumptionLimit: or(fm.consumptionLimit, CONS_LIMIT),
     };

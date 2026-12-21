@@ -21,6 +21,7 @@ import { str, type FormContext, type ListItem } from '../form/types';
 import { portsHint, portsOf, type PortCounts } from './deviceCatalogue';
 import { choice, keyOf, t } from '../locales';
 import { CONS_LIMIT } from '../../dash/fuel/model';
+import { DEFAULT_THEFT_THRESHOLD_L } from '../../shared/fuelTheft';
 
 /* ------------------------------------------------------------------ category details */
 
@@ -302,18 +303,18 @@ interface DetectField {
 }
 /**
  * Detection keys no longer shown, saved values kept unchanged (18 Dec 2026): Fuel Filled's Minimum fill
- * quantity (refuelThreshold) and Wait time after filling (fillWindow), prompt P-0023; Fuel Theft's Fuel
- * decrease threshold (theftThreshold) and Detection window (drainWindow), prompt P-0024; Fuel High
- * Consumption's Minimum mileage (minMileage), prompt P-0025; Fuel Drain's Apply when (drainApplyWhen),
- * prompt P-0026.
+ * quantity (refuelThreshold) and Wait time after filling (fillWindow), prompt P-0023; Fuel Theft's
+ * Detection window (drainWindow), prompt P-0024; Fuel High Consumption's Minimum mileage (minMileage),
+ * prompt P-0025; Fuel Drain's Apply when (drainApplyWhen), prompt P-0026; Fuel Theft's Apply when
+ * (theftApplyWhen), 21 Dec 2026, prompt P-0042 (Fuel decrease threshold back in its place).
  */
 export const RETIRED_DETECTION_KEYS = [
   'refuelThreshold',
   'fillWindow',
-  'theftThreshold',
   'drainWindow',
   'minMileage',
   'drainApplyWhen',
+  'theftApplyWhen',
 ];
 export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[] }[] = [
   {
@@ -327,12 +328,12 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
   {
     code: 'FUEL_THEFT',
     icon: 'FuelLock',
-    // 18 Dec 2026 (the developer's request; prompt P-0024): Fuel decrease threshold and Detection
-    // window removed; the theft rule (second reading after Running = baseline, total drop until the
-    // level is stable) is `detectFuelThefts` in shared/fuelTheft.ts.
+    // 21 Dec 2026 (the developer's screenshot; prompt P-0042): only Fuel decrease threshold (L), empty =
+    // 5 L shown greyed; "Apply when" (P-0024) removed, Idle and Stopped are always watched. The theft
+    // rule (second reading after Running = baseline, total drop until the level is stable, raised only
+    // when the total drop is at least this threshold) is `detectFuelThefts` in shared/fuelTheft.ts.
     fields: [
-      // Default Any state (18 Dec 2026, the developer's choice; was Engine OFF only).
-      { key: 'theftApplyWhen', options: ['Any state', 'Engine OFF only'], def: 'Any state' },
+      { key: 'theftThreshold', unit: 'L', def: String(DEFAULT_THEFT_THRESHOLD_L), atLeast: 0 },
     ],
   },
   {
@@ -360,7 +361,6 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
 /** The starting threshold when none is set (the alerts' former suggestion: 10 % / 8 % of the tank). */
 function suggestedDetection(key: string, capacity: number | null) {
   if (key === 'refuelThreshold') return capacity ? Math.round(capacity * 0.1) : 10;
-  if (key === 'theftThreshold') return capacity ? Math.round(capacity * 0.08) : 10;
   return null;
 }
 /** A detection value's problem, or null (the alert form's former checks: a number, at least its minimum). */

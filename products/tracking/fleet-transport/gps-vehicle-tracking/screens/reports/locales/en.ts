@@ -170,10 +170,6 @@ export const en = {
       label: 'Fuel Cost Report',
       subtitle: 'Cost of the fuel each vehicle used per day, and of the fuel lost to idling and theft',
     },
-    fuel_efficiency_report: {
-      label: 'Fuel Efficiency Report',
-      subtitle: 'Each vehicle\'s mileage over the period against its Mileage target, best first',
-    },
     fuel_high_consumption_report: {
       label: 'High Fuel Consumption Report',
       subtitle: 'Days a vehicle used more fuel than its Mileage target allows for the distance driven',

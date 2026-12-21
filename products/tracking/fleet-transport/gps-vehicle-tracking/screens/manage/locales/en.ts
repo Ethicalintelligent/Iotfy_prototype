@@ -781,7 +781,6 @@ export const en = {
     partly: 'Saved for {{saved}} vehicles, failed for {{failed}}:',
     above0: '{{label}} must be more than 0.',
     noDelete: 'A fuel configuration belongs to its vehicle and cannot be deleted here.',
-    col: { theftApplyWhen: 'Theft apply when' },
   },
   /** Manage page (Screen.tsx): the extra modules and the bulk upload toast. */
   screen: {

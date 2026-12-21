@@ -773,7 +773,6 @@ export const ar: Translation<typeof en> = {
     partly: 'تم الحفظ لـ {{saved}} مركبات، وفشل لـ {{failed}}:',
     above0: 'يجب أن تكون قيمة {{label}} أكبر من 0.',
     noDelete: 'إعداد الوقود تابع لمركبته ولا يمكن حذفه من هنا.',
-    col: { theftApplyWhen: 'تطبيق السرقة عند' },
   },
   screen: {
     user: 'مستخدم',
