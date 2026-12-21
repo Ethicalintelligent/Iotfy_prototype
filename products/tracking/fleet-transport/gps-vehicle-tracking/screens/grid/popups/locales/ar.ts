@@ -582,6 +582,7 @@ export const ar: Translation<typeof en> = {
     sensorStatus: 'حالة المستشعر',
     alertsSub: 'تنبيهات الوقود التي تم إنشاؤها لهذه المركبة اليوم',
     noAlerts: 'لا توجد تنبيهات وقود اليوم',
+    todayAlerts: 'تنبيهات اليوم',
     histTitle: 'سجل الوقود',
     last6: 'آخر 6 أيام',
     statusTitle: 'حالة الوقود',

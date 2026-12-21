@@ -582,6 +582,8 @@ export const en = {
     sensorStatus: 'Sensor status',
     alertsSub: 'Fuel-related alerts generated for this vehicle today',
     noAlerts: 'No fuel alerts today',
+    // The Alerts card's title in the Fuel Details popup (21 Dec 2026, P-0038; the Dashboard keeps "Today Fuel Alerts")
+    todayAlerts: 'Today Alerts',
     histTitle: 'Fuel History',
     last6: 'Last 6 days',
     statusTitle: 'Fuel Status',
