@@ -197,7 +197,7 @@ export function ListModule({
         viewed(m.id, r.id, m.name(r) || r.id);
       }}
       onEdit={canEdit ? (r) => setForm({ id: r.id }) : undefined}
-      onDelete={canEdit ? (r) => setDeleting({ row: r }) : undefined}
+      onDelete={canEdit && !m.noDelete ? (r) => setDeleting({ row: r }) : undefined}
       loading={data.loading}
       error={data.error}
       onRetry={source.refresh}

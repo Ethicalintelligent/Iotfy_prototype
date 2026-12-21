@@ -143,7 +143,7 @@ const TYPES: AlertStyle[] = [
     icon: 'AlertFuelHigh',
     tone: 'amber',
     about:
-      'Triggers an alert when the vehicle’s mileage (km/L) falls below the Minimum mileage set on the vehicle.',
+      'Triggers an alert when the vehicle’s mileage (km/L) falls below its Mileage less the Consumption threshold (%) set on the vehicle.',
   },
   {
     id: 'FUEL_SENSOR_OFFLINE',

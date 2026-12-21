@@ -11,6 +11,7 @@ import { EMPTY_LAYOUT, type GridLayout } from './grid/DataGrid';
 import { ModulePicker, type ModuleChoice } from './grid/Toolbar';
 import { buildModules } from './modules/defs';
 import { ListModule } from './modules/ListModule';
+import { FUEL_CONFIG, fuelConfigModule, withFuelConfig } from './modules/fuelConfig';
 import { useManageSource } from './modules/source';
 import { trackerCatalogue } from './modules/deviceCatalogue';
 import { useFuelMonitoring } from '../shared/fuelAccess';
@@ -43,14 +44,19 @@ const EXTRA = (): ModuleChoice[] => [
 export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
   const reload = useReloadData();
   const refresh = () => void reload();
-  const { source, catalogue } = useManageSource(companyId, !!readOnly, refresh);
+  const { source: baseSource, catalogue } = useManageSource(companyId, !!readOnly, refresh);
+  // Fuel Configuration (P-0027) reads and saves the vehicles through the vehicle module.
+  const source = useMemo(() => withFuelConfig(baseSource), [baseSource]);
   // The tracker pane lists Neon's device models plus the original catalogue (with its ports).
   // Fuel Monitoring (N005) decides which Fuel fields of the vehicle form are mandatory
   const fuelOn = useFuelMonitoring(companyId);
-  const modules = useMemo(
-    () => buildModules({ catalogue: trackerCatalogue(catalogue), fuelMonitoring: fuelOn }),
-    [catalogue, fuelOn],
-  );
+  const modules = useMemo(() => {
+    const list = buildModules({ catalogue: trackerCatalogue(catalogue), fuelMonitoring: fuelOn });
+    // Fuel Configuration (18 Dec 2026, P-0027): only with Fuel Monitoring (N005); shown last in the
+    // module picker (the developer's request, same day; `choices` below).
+    const vehicle = list.find((m) => m.id === 'vehicle');
+    return fuelOn && vehicle ? [...list, fuelConfigModule(vehicle)] : list;
+  }, [catalogue, fuelOn]);
   // The chosen menu survives a page refresh (bug sheet, Manage #53): kept for this browser tab.
   const memo = `iotify.manage.module.${companyId}`;
   const [moduleId, setModuleIdRaw] = useState(() => {
@@ -71,7 +77,11 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
   const [layouts, setLayouts] = useState<Record<string, GridLayout>>({});
   const [imported, setImported] = useState<string | null>(null);
   const choices = useMemo(
-    () => [...modules.map((m) => ({ id: m.id, label: m.label, icon: m.icon })), ...EXTRA()],
+    () => {
+      const own = modules.map((m) => ({ id: m.id, label: m.label, icon: m.icon }));
+      // Fuel Configuration last, after Alert Configuration.
+      return [...own.filter((c) => c.id !== FUEL_CONFIG), ...EXTRA(), ...own.filter((c) => c.id === FUEL_CONFIG)];
+    },
     [modules],
   );
   const picker = <ModulePicker modules={choices} value={moduleId} onChange={setModuleId} />;
@@ -159,7 +169,7 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
         source={source}
         picker={picker}
         upload={
-          readOnly ? undefined : (
+          readOnly || moduleId === FUEL_CONFIG ? undefined : (
             <BulkUploadButton
               module={moduleId}
               companyId={companyId}

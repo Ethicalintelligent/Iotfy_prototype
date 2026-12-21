@@ -6,6 +6,7 @@ import {
   AdditionalDevices,
   CategoryDetails,
   FUEL_DETECTION,
+  RETIRED_DETECTION_KEYS,
   GeofencePicker,
   PRIMARY,
   SECONDARY,
@@ -14,6 +15,7 @@ import {
   type Catalogue,
   type ZoneItem,
 } from './vehicleSections';
+import { fuelMarket } from '../../shared/fuelMarket';
 
 const text = (v: unknown) => (v == null ? undefined : String(v));
 
@@ -126,7 +128,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
       if (!('fuelMonitoring' in patch)) return patch;
       const mine = (current.fuelMonitoring ?? {}) as Record<string, unknown>;
       const keep = Object.fromEntries(
-        FUEL_DETECTION.flatMap((g) => g.fields)
+        [...FUEL_DETECTION.flatMap((g) => g.fields), ...RETIRED_DETECTION_KEYS.map((key) => ({ key }))]
           .filter((f) => f.key in mine)
           .map((f) => [f.key, mine[f.key]]),
       );
@@ -370,9 +372,18 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             placeholder: '0',
             inputMode: 'decimal',
           },
-          // "Cost/Liter" removed from Add / Edit Vehicle (14 Dec 2026, the developer's request).
-          // The vehicle's own price stays in gps.vehicle_details.cost_per_l (set from the fuel
-          // price dialogs); source.ts reads and writes it back unchanged.
+          // Fuel Price (18 Dec 2026, the developer's request; prompt P-0019): the vehicle's own price
+          // per litre in gps.vehicle_details.cost_per_l (was "Cost/Liter", removed on 14 Dec 2026).
+          // When set it is used for this vehicle everywhere (Dashboard, Grid View, Tracking, Alerts,
+          // Reports); empty = the Fuel Pricing menu's price (shared/fuel.ts `fuelCost`).
+          {
+            key: 'costPerLiter',
+            label: t('defs.f.fuelPrice', { cur: fuelMarket().currency }),
+            type: 'number',
+            placeholder: '0.00',
+            inputMode: 'decimal',
+            hint: t('defs.hint.fuelPrice'),
+          },
           // "Max Fuel Level (Ltr)" and "Fuel Calibration Value" removed from Add / Edit Vehicle
           // (8 Dec 2026, the developer's request). Stored values stay: source.ts still reads and
           // writes them back unchanged.
@@ -867,6 +878,7 @@ export function recordChecks(
       above0('fuelCapacity', 'Fuel Tank Capacity');
       above0('mileage', 'Mileage');
     }
+    above0('costPerLiter', 'Fuel Price');
     const cap = n('fuelCapacity');
     const max = n('maxFuelLevel');
     if (max != null && max < 0) out.maxFuelLevel = 'Max Fuel Level cannot be below 0.';

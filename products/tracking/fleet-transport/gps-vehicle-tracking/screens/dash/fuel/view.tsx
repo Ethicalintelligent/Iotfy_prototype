@@ -950,19 +950,16 @@ export function computeView(range: string, x: Ctx): View {
   const ddl = (id: string, key: 'cp' | 'pp' | 'lp' | 'op', cur: string) => (
     <Dd id={id} cur={cur} onPick={(v) => set({ [key]: v })} />
   );
+  // 18 Dec 2026 (dev/irfan, the developer's request; prompt P-0033): no "Today … so far vs Yesterday … full
+  // day" line above the KPI tiles. The row stays only for the fuel type choice (shown with two or more types).
+  const kftDd = ftDd('kpi-fuel', 'kft', kft);
   const kpis = (
     <section className="kps" aria-label={ft('kpi.aria')}>
-      <div className="kph">
-        <span className="kpd">
-          <Ic k="cal" s={13} />
-        </span>
-        <b>{ft('period.today')}</b>
-        <span>{ft('kpi.soFar', { d: locDate(dayStr(0)) })}</span>
-        <span className="kvs">{ft('kpi.vs')}</span>
-        <b>{ft('period.yesterday')}</b>
-        <span>{ft('kpi.fullDay', { d: locDate(dayStr(1)) })}</span>
-        <span className="kftl">{ftDd('kpi-fuel', 'kft', kft)}</span>
-      </div>
+      {kftDd && (
+        <div className="kph">
+          <span className="kftl">{kftDd}</span>
+        </div>
+      )}
       <div className="kpis">
         {K2(
           ft('kpi.withSensors'),
@@ -3398,7 +3395,8 @@ export function computeView(range: string, x: Ctx): View {
             <small>{uKm()}</small>
           </b>
         </div>
-        <div title={ft('odo.vehiclesTip')}>
+        {/* No hover text on the Vehicles box (18 Dec 2026, the developer's request; prompt P-0035). */}
+        <div>
           <span>{ft('odo.vehicles')}</span>
           <b>
             {fmt(oVeh)}

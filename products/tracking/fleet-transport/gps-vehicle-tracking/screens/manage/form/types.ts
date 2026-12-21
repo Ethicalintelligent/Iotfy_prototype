@@ -34,6 +34,8 @@ export interface FieldDef {
   add?: true | string;
   parent?: string;
   span?: number;
+  /** multiselect: show the options under their `parent` (a group name) as a tree; no parent = Ungrouped, last. */
+  grouped?: boolean;
   rowSpan?: number;
   half?: boolean;
   /** Not offered in Multi-Edit (each record has its own value). */
@@ -100,6 +102,8 @@ export interface ModuleDef {
   /** What the record is linked to, named in the delete popup (bug sheet #49); empty = no links. */
   links?: (r: Row) => string[];
   multiEdit?: boolean;
+  /** No Delete action on the rows (e.g. Fuel Configuration: a row is a vehicle's settings). */
+  noDelete?: boolean;
   /** Multi-Edit adds to these list fields instead of replacing them (files, geofences). */
   mergeOnMulti?: string[];
   /** Multi-Edit: adjusts the changed values for one record (e.g. keeps parts Multi-Edit does not show). */

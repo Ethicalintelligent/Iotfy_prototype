@@ -123,14 +123,23 @@ export const PILL: Record<string, [string, string]> = {
 export const MINP = 15;
 export const MAXP = 95;
 export const HIGHP = 90;
-/** Fuel High Consumption without a Minimum mileage: the day's km/L under the target less this %. */
+/** Fuel High Consumption's default threshold (%) when the vehicle has none set. */
 export const CONS_LIMIT = 18;
 /**
- * Fuel High Consumption's minimum mileage (km/L): the vehicle's own Minimum mileage (Manage ›
- * Vehicle › Fuel monitoring, 18 Dec 2026), else the Mileage target less CONS_LIMIT %.
+ * Fuel High Consumption's minimum acceptable mileage (km/L), worked out per vehicle (18 Dec 2026,
+ * the developer's request; prompt P-0025): the vehicle's Mileage (km/L) less its Consumption threshold
+ * (%) (Manage › Vehicle › Fuel data configuration, `fuelMonitoring.consumptionLimit`; empty = CONS_LIMIT).
+ * 10 km/L and 10 % → 9 km/L: a day under 9 km/L is High Fuel Consumption, 9 or more is normal.
  */
-export const minKmplOf = (target: number, own?: number | null) =>
-  own != null && own > 0 ? own : target * (1 - CONS_LIMIT / 100);
+export const minKmplOf = (target: number, pct?: number | null) =>
+  target * (1 - (pct != null && pct >= 0 && pct <= 100 ? pct : CONS_LIMIT) / 100);
+/** A vehicle's saved Consumption threshold (%) from its fuel monitoring settings, when valid (0–100). */
+export function consPctOf(fuelMonitoring: unknown): number | undefined {
+  const fm = (fuelMonitoring && typeof fuelMonitoring === 'object' ? fuelMonitoring : {}) as Record<string, unknown>;
+  const raw = fm.consumptionLimit;
+  const n = Number(raw);
+  return raw != null && raw !== '' && Number.isFinite(n) && n >= 0 && n <= 100 ? n : undefined;
+}
 /** Fuel Drain's default Minimum fuel level (L), as on the vehicle form. */
 export const DRAIN_MIN_L = 1;
 
@@ -187,8 +196,8 @@ export interface FleetVehicle {
   loc: string;
   /** The vehicle's picture (Top vehicle cards). */
   image?: string;
-  /** Fuel High Consumption's Minimum mileage (km/L) from Manage › Vehicle › Fuel monitoring. */
-  minKmpl?: number;
+  /** Fuel High Consumption's Consumption threshold (%) (Manage › Vehicle › Fuel data configuration; empty = the default). */
+  consPct?: number;
   /** Fuel Drain's Minimum fuel level (L) from Manage › Vehicle › Fuel monitoring. */
   drainMin?: number;
 }
@@ -215,7 +224,7 @@ export interface FV {
   cap: number;
   target: number;
   /** Fuel High Consumption fires when the day's km/L is under this (empty = `minKmplOf`'s default). */
-  minKmpl?: number;
+  consPct?: number;
   /** Fuel Drain's Minimum fuel level (L) (the vehicle's, else DRAIN_MIN_L). */
   drainMin: number;
   disc: boolean;
@@ -300,7 +309,7 @@ export function buildVehicles(
       rateOwn: C.source === 'vehicle',
       cap: 0,
       target: 1,
-      minKmpl: v.minKmpl,
+      consPct: v.consPct,
       drainMin: v.drainMin ?? DRAIN_MIN_L,
       disc: false,
       sensor: '',
@@ -599,9 +608,9 @@ export function makeModel(): Model {
               : hh % 37 === 0;
       if (discNow) add('disc', f.noData ? 0 : 9, { loc: V.loc });
       // Fuel High Consumption (16 Dec 2026; the fuel design's `hcAdd`): the day's mileage is more
-      // the vehicle's Minimum mileage (`minKmplOf`); litres = fuel used over what
+      // the vehicle's Mileage less its Consumption threshold % (`minKmplOf`); litres = fuel used over what
       // the target allows for the distance (the loss pie's "High consumption" uses the same day).
-      if (!f.noData && d.kmpl && d.kmpl < minKmplOf(V.target, V.minKmpl)) {
+      if (!f.noData && d.kmpl && d.kmpl < minKmplOf(V.target, V.consPct)) {
         const over = r1(d.consumed - d.distance / V.target);
         if (over > 0) add('high', n === 0 ? 11 : 18, { litres: over, kmpl: d.kmpl, loc: V.loc });
       }

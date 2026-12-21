@@ -13,7 +13,7 @@ import {
 } from '../../shared/fuel';
 import type { Position, StatusId } from '../demo';
 import type { Vehicle } from '../fleet';
-import type { FleetVehicle } from './model';
+import { consPctOf, type FleetVehicle } from './model';
 import { ft } from './locales';
 
 interface LiveRow {
@@ -122,11 +122,8 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
           st === 'moving' || st === 'overspeed' ? 'Moving' : st === 'idle' ? 'Idle' : 'Stopped',
         loc,
         image: v.image,
-        // Fuel High Consumption's Minimum mileage (km/L); empty = the default (18 Dec 2026).
-        minKmpl: (() => {
-          const n = Number(fm.minMileage);
-          return fm.minMileage != null && fm.minMileage !== '' && n > 0 ? n : undefined;
-        })(),
+        // Fuel High Consumption's Consumption threshold (%); empty = the default (18 Dec 2026).
+        consPct: consPctOf(fm),
         // Fuel Drain's Minimum fuel level (L), 0 allowed; empty = the default (16 Dec 2026).
         drainMin: (() => {
           const n = Number(fm.drainMinLevel);

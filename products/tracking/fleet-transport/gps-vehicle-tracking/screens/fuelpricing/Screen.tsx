@@ -420,8 +420,9 @@ function PriceDrawer({
     >
       <form id="fp-form" className="td-form" onSubmit={submit} noValidate>
         <FormSection title={t('section')} icon="Fuel" cols={3}>
-          {/* 18 Dec 2026 (the developer's screenshot): Date | Time | Country, City | Fuel Type |
-              Price per Litre, Notes across the form. */}
+          {/* 18 Dec 2026 (the developer's screenshot): Date | Time | Country, City | Price per Litre,
+              Notes across the form. Fuel Type removed the same day (prompt P-0028); the price is
+              still saved as the one fuel type and the grid keeps its Fuel Type column. */}
           <Fx label={t('field.from')} required error={err.from}>
             <input
               type="date"
@@ -449,9 +450,6 @@ function PriceDrawer({
               placeholder={t('regionPh')}
               disabled={view}
             />
-          </Fx>
-          <Fx label={t('field.fuelType')}>
-            <input value={fuelTypeLabel(FUEL_TYPE)} disabled />
           </Fx>
           <Fx label={t('field.price', { cur: currencyText() })} required error={err.rate}>
             <input

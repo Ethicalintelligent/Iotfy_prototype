@@ -32,7 +32,7 @@ const LABELS: Record<string, string> = {
   role_id: 'Role',
   email: 'Email ID',
   geofence_id: 'Geofence',
-  cost_per_l: 'Cost per litre',
+  cost_per_l: 'Fuel price',
   fuel_tank_capacity_l: 'Fuel tank capacity (L)',
 };
 

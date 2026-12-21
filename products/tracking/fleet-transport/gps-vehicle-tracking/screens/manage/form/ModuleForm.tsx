@@ -59,6 +59,14 @@ const FIXED_LISTS = new Set([
 ]);
 const shownLabel = (f: FieldDef, label: string) =>
   f.list && FIXED_LISTS.has(f.list) ? choice(label) : label;
+/** A grouped multiselect's tree: options under their `parent` (group name), A–Z, Ungrouped last. */
+const groupsOf = (items: ListItem[]) => {
+  const by = new Map<string, string[]>();
+  for (const o of items) by.set(o.parent ?? '', [...(by.get(o.parent ?? '') ?? []), o.id]);
+  return [...by.entries()]
+    .sort(([a], [b]) => (!a ? 1 : !b ? -1 : a.localeCompare(b)))
+    .map(([g, values]) => ({ label: g || t('ui.ungrouped'), values }));
+};
 const DEFAULT_LISTS: Record<string, (string | ListItem)[]> = {
   years: Array.from({ length: 30 }, (_, i) => String(new Date().getFullYear() - i)),
   assetStatus: ['Active', 'Maintenance', 'Inactive'],
@@ -566,6 +574,7 @@ function FieldInput({
           value={strList(value)}
           onChange={onChange}
           options={(options ?? []).map((o) => ({ value: o.id, label: shownLabel(f, o.label) }))}
+          groups={f.grouped ? groupsOf(options ?? []) : undefined}
           placeholder={f.placeholder}
           disabled={disabled}
           aria-label={f.label}

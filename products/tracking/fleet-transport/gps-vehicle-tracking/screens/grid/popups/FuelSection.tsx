@@ -160,7 +160,7 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
           ("add the recommended widgets") the Dashboard's Fuel Theft, Idle & Drain pie for this vehicle takes the right
           half (FuelLoss.tsx). */}
       <div className="fd-row fd-row--two">
-        <FuelAlertSummary f={fu} minKmpl={v.fuelMinKmpl} />
+        <FuelAlertSummary f={fu} consPct={v.fuelConsPct} />
         <FuelLoss v={v} cost={c} />
       </div>
       <div className="fd-row fd-row--two">

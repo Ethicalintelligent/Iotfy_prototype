@@ -4,7 +4,6 @@
 // alerts are the original's demo generators applied to those vehicles (demo.ts), labelled demo.
 import { useMemo, useState } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
-import { useAuth } from '@iotify/auth';
 import { ErrorState, Loading, SmartTrackPage, registerIcons, stTheme } from '../smart-track/kit';
 import { PAGE_ICONS } from './page-icons';
 import { fmtLocalDate } from '../shared/time';
@@ -48,7 +47,7 @@ import {
 } from './widgets';
 import { fmt } from './controls';
 import { useFuelData } from './fuel/data';
-import { FuelTab, FuelTabRight, type PriceFor } from './fuel/FuelTab';
+import { FuelTab, type PriceFor } from './fuel/FuelTab';
 import { FUEL_TICKER_ICONS, TabIcon } from './fuel/tabIcons';
 import { useTempData } from './temp/data';
 import { TempTab } from './temp/TempTab';
@@ -375,9 +374,6 @@ function Dashboard({
   const temp = useTempData(fuel, vehicles);
   // Fuel Monitoring (N005) only: a Vehicle Solution company has no Fuel tab or fuel alerts.
   const fuelOn = useFuelMonitoring(companyId);
-  // The Avg fuel price chip (with Edit) is for the Company Admin only: not fleet users, not support sessions.
-  const auth = useAuth();
-  const priceChip = auth.role === 'company' && !auth.support;
   const [tabState, setTabState] = useState<DashTab>(readTab);
   // Without Fuel Monitoring the Fuel tab is hidden; Overview and Temperature stay.
   const tab: DashTab = !fuelOn && tabState === 'fuel' ? 'overview' : tabState;
@@ -1047,7 +1043,8 @@ function Dashboard({
         onPick={() => onNavigate?.('alerts')}
       />
       {/* 18 Dec 2026 (dev/irfan, the developer's request): the Overview / Fuel / Temperature tabs, the
-          note and the Avg fuel price chip sit in the IoTIFY header row after "Dashboard" (the recorded
+          note sit in the IoTIFY header row after "Dashboard" (the Avg fuel price chip was removed on
+          18 Dec 2026, prompt P-0032; the recorded
           HeaderSlot exception), wrapped in the page's scope so dash.fix.css applies. The hidden stub keeps
           the Today Alerts strip's full-width look (`.td-ticker:has(+ .dft-tabrow)`). */}
       <div className="dft-tabrow" style={{ display: 'none' }} aria-hidden="true" />
@@ -1083,11 +1080,6 @@ function Dashboard({
             ? dt('demoData')
             : dt('tabs.overviewNote', { d: locDate(dayStr(0)) })}
         </span>
-        {tab === 'fuel' && priceChip && (
-          <span className="dft-tabright">
-            <FuelTabRight data={fuel} onEdit={() => setPrice({ plate: null })} />
-          </span>
-        )}
       </div>
       </section>
       </HeaderSlot>

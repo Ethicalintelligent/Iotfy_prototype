@@ -211,7 +211,7 @@ export const en = {
     FUEL_MIN_THRESHOLD: 'Triggers an alert when the tank level falls below the threshold set in Manage > Alert Configuration.',
     FUEL_MAX_THRESHOLD: 'Triggers an alert when the tank level goes above the maximum level set on the vehicle.',
     FUEL_HIGH_CONSUMPTION:
-      'Triggers an alert when the vehicle’s mileage (km/L) falls below the Minimum mileage set on the vehicle.',
+      'Triggers an alert when the vehicle’s mileage (km/L) falls below its Mileage less the Consumption threshold (%) set on the vehicle.',
     FUEL_SENSOR_OFFLINE: 'Triggers an alert when the fuel sensor stops sending readings.',
   },
   /** The demo alerts' descriptions (generated text, translated where shown). */

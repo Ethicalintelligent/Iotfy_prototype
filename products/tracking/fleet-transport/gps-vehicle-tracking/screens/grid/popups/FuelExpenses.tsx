@@ -156,7 +156,8 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
         icon={<I d={ICON} size={16} />}
         tone="green"
         title={pt('fuel.expTitle')}
-        sub={pt(byDay ? 'fuel.expSub7' : per === 'month' ? 'fuel.expSubMonth' : 'fuel.expSub')}
+        // A plain description without the period (the dropdown shows it; 18 Dec 2026, the developer's request; P-0037).
+        sub={pt('fuel.expSub')}
         extra={
           <span style={{ marginInlineStart: 'auto' }}>
             <PeriodPicker value={per} onChange={setPer} opts={HIST_OPTS} />
