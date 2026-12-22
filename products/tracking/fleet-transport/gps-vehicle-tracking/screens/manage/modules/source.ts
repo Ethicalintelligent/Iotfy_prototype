@@ -65,6 +65,7 @@ import {
   extrasOf,
   trackerFrom,
   hasFuelSensor,
+  FUEL_ANALOG,
   CATEGORY_DETAIL_KEYS,
   calibrationError,
   detectionError,
@@ -809,8 +810,14 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           ? calibrationError(tracker.fuelMonitoring, Number(v.fuelCapacity) || null)
           : null;
       if (cal) errs.push(t('src.tracking', { msg: cal }));
-      // Fuel alert detection values (Fuel Filled / Theft / Drain, 14 Dec 2026)
-      const det = need('fuelMonitoring') ? detectionError(tracker.fuelMonitoring) : null;
+      // Fuel alert detection values (Fuel Filled / Theft / Drain, 14 Dec 2026). Mandatory since 22 Dec 2026
+      // (prompt P-0046) on a vehicle that shows them: Fuel monitoring bought, not a Dashcam, an Analog
+      // row "Fuel Level Sensor (analog)" (the block's condition in the form).
+      const detRequired =
+        fuelOn && type !== 'Dashcam' && tracker.analog.some((a) => a.type === FUEL_ANALOG);
+      const det = need('fuelMonitoring')
+        ? detectionError(tracker.fuelMonitoring, detRequired)
+        : null;
       if (det) errs.push(t('src.tracking', { msg: det }));
       if (errs.length) throw new FieldProblem(errs.join(' '), onField);
       // New vehicles get their id from core.tracked_asset's sequence.

@@ -12,8 +12,8 @@
 // picked vehicle; an empty field keeps each vehicle's own value (no vehicle loses a setting it has).
 import { Icon } from '../../smart-track/kit';
 import { DEFAULT_FILL_CONFIRM_WAIT_MIN } from '../../shared/fuelFill';
-import { DEFAULT_THEFT_THRESHOLD_L } from '../../shared/fuelTheft';
-import { CONS_LIMIT, DRAIN_MIN_L } from '../../dash/fuel/model';
+import { DEFAULT_THEFT_THRESHOLD_L, THEFT_STABLE_MIN } from '../../shared/fuelTheft';
+import { CONS_LIMIT, DRAIN_MIN_L, DRAIN_WINDOW_MIN } from '../../dash/fuel/model';
 import { fuelMarket } from '../../shared/fuelMarket';
 import type { ListItem, ModuleDef, ModuleSource, Row, SectionDef, Values } from '../form/types';
 import { str, strList } from '../form/types';
@@ -148,7 +148,9 @@ export function fuelConfigModule(vehicle: ModuleDef): ModuleDef {
       { key: 'calibration', label: t('veh.fuel.calibration'), width: 200 },
       { key: 'fillConfirmWait', label: t('veh.fdet.fillConfirmWait'), width: 170 },
       { key: 'theftThreshold', label: t('veh.fdet.theftThreshold'), width: 210 },
+      { key: 'theftSettleTime', label: t('veh.fdet.theftSettleTime'), width: 180 },
       { key: 'drainMinLevel', label: t('veh.fdet.drainMinLevel'), width: 190 },
+      { key: 'drainDetectWindow', label: t('veh.fdet.drainDetectWindow'), width: 180 },
       { key: 'consumptionLimit', label: t('veh.fdet.consumptionLimit'), width: 200 },
     ],
     sections,
@@ -193,7 +195,9 @@ export function withFuelConfig(base: ModuleSource): ModuleSource {
       // Detection values as used: the vehicle's own, else the default the form shows greyed.
       fillConfirmWait: or(fm.fillConfirmWait, DEFAULT_FILL_CONFIRM_WAIT_MIN),
       theftThreshold: or(fm.theftThreshold, DEFAULT_THEFT_THRESHOLD_L),
+      theftSettleTime: or(fm.theftSettleTime, THEFT_STABLE_MIN),
       drainMinLevel: or(fm.drainMinLevel, DRAIN_MIN_L),
+      drainDetectWindow: or(fm.drainDetectWindow, DRAIN_WINDOW_MIN),
       consumptionLimit: or(fm.consumptionLimit, CONS_LIMIT),
     };
   };

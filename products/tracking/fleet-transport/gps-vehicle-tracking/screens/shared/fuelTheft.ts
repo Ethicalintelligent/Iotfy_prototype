@@ -55,6 +55,15 @@ export function theftThresholdOf(raw: unknown): number {
   return s !== '' && Number.isFinite(n) && n >= 0 ? n : DEFAULT_THEFT_THRESHOLD_L;
 }
 
+/** A vehicle's Theft settle time (min), Manage › Vehicle › Fuel data configuration (22 Dec 2026, prompt
+ *  P-0046): how long the level must stop falling before the theft is counted; empty = THEFT_STABLE_MIN.
+ *  Pass it as detectFuelThefts' `stableMin`. */
+export function theftSettleOf(raw: unknown): number {
+  const s = raw == null ? '' : String(raw).trim();
+  const n = Number(s);
+  return s !== '' && Number.isFinite(n) && n >= 0 ? n : THEFT_STABLE_MIN;
+}
+
 /** Fuel Theft events in a vehicle's readings (any order). */
 export function detectFuelThefts(
   readings: FuelReading[],

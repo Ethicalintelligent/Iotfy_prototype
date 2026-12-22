@@ -1091,6 +1091,19 @@
 .st-manage .vt-fdet__grid > .vt-fdet__grp + .vt-fdet__grp {margin-top:0}
 .st-manage .vt-fdet__hd {display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:var(--fs-sm);font-weight:700;color:var(--fg)}
 .st-manage .vt-fdet__hd svg {color:var(--eit-success, var(--brand))}
+/* Alignment (22 Dec 2026, the developer's request "give proper alignment"; prompt P-0047): the red *
+   follows the label's last word (a two-line label had it at the far right), and the first row's labels
+   (Fuel Filled | Fuel Theft | Fuel Drain) all take two lines, so every box of the row starts on the same
+   line whether its label wraps or not. Fuel High Consumption, alone on its row, keeps one line.
+   Since P-0048 (three fields per row) the labels fit on one line, so no two-line height is kept. */
+.st-manage .vt-fdet .td-fx__label {display:block;line-height:14px}
+.st-manage .vt-fdet .td-fx__label > label {display:inline}
+.st-manage .vt-fdet .td-fx__req {margin-inline-start:3px}
+/* Three fields per row (22 Dec 2026, the developer's request "1st 3 field 2nd row 3 field"; prompt
+   P-0048): Fuel Theft and Fuel Drain span two columns, their two fields split them with the grid's own
+   16px column gap, so all six boxes are the same width and line up in two rows of three. */
+.st-manage .vt-fdet__grp--2 {grid-column:span 2}
+.st-manage .vt-fdet__grp--2 > .td-form__grid {column-gap:16px}
 
 /* 14 Dec 2026, Heeba: "like Reports". From 1280px the Manage module picker sits in the IoTIFY header
    row after "Manage" (`grid/HeaderPicker.tsx`, the recorded HeaderSlot exception), 26px like Reports'
