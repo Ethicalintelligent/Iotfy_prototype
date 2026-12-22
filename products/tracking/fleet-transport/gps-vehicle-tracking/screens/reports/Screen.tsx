@@ -56,7 +56,7 @@ import { useTempSetupSync } from '../shared/tempSetup';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import { useFuelPriceLog } from '../shared/fuelPriceLog';
 import { useFuelRates } from '../shared/fuel';
-import { priceLogRows } from './priceLog';
+import { priceLogRows, vehiclePriceRows } from './priceLog';
 import { activityReportRows, reportViewText } from './activity';
 
 // Shown texts (render time): the noun and the vehicle column's label.
@@ -160,6 +160,7 @@ function useReportData(companyId: string, assetGroup: string | null) {
     return users.data.map((u) => ({
       id: u.id,
       name: u.name || u.email || u.id,
+      email: u.email ?? null,
       role: u.role_id ? roleName.get(u.role_id) : null,
     }));
   }, [users.data, roles.data]);
@@ -328,7 +329,14 @@ function ReportsPage({ companyId, assetGroup }: { companyId: string; assetGroup:
   const result = useMemo(() => {
     const start = startOfDay(from).getTime();
     const end = startOfDay(addDays(to, 1)).getTime();
-    if (priceLogReport) return { rows: priceLogRows(priceLog, start, end, filled), truncated: false };
+    if (priceLogReport) {
+      // Region prices (this browser's log) and vehicles' own prices (recorded activity), newest first.
+      const rows = [
+        ...priceLogRows(priceLog, start, end, filled),
+        ...vehiclePriceRows(data.activity ?? [], data.users ?? [], start, end, filled),
+      ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+      return { rows, truncated: false };
+    }
     if (activityReport) {
       if (!data.activity) return undefined;
       const all = activityReportRows(data.activity, companyId, start, end, filled);

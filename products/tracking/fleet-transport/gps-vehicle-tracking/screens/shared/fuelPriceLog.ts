@@ -11,8 +11,9 @@ import { fuelMarket } from './fuelMarket';
 import { firstOfMonth, type FuelRate } from './fuel';
 
 export type PriceAction = 'Added' | 'Edited' | 'Deleted';
-/** Where the change was saved. */
-export type PriceSource = 'Fuel Pricing' | 'Fuel price pop-up';
+/** Where the change was saved. 'Vehicle form' rows are a vehicle's own price (Manage › Vehicle and
+ *  Fuel Configuration): they come from core.user_activity, not from this log (reports/priceLog.ts). */
+export type PriceSource = 'Fuel Pricing' | 'Fuel price pop-up' | 'Vehicle form';
 
 /** One price row as it was before or after the change. */
 export interface PriceSnapshot {

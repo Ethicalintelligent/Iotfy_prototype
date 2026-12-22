@@ -276,7 +276,6 @@ export const FUEL_CODES = new Set([
   // 15 Dec 2026 (dev/irfan, the developer's request): six more fuel reports.
   'FUEL_COST',
   'FUEL_HIGH_CONSUMPTION',
-  'FUEL_LEVEL_THRESHOLD',
   'FUEL_EVENTS',
 ]);
 
@@ -290,24 +289,6 @@ const priceOf = (v: ReportVehicle, rates = loadRates()): number | null => {
 const money = (litres: number, price: number | null) => (price == null ? null : r2(litres * price));
 const operatorOf = (v: ReportVehicle) => v.operator?.name || 'Not assigned';
 const EVENT_WORDS: Record<string, string> = { refuel: 'Refuel', theft: 'Theft', drain: 'Drain', low: 'Low fuel' };
-
-/** Stretches of the day (hourly levels) below the Min or at / above the Max threshold. */
-function thresholdStretches(f: FuelDay) {
-  const out: { event: 'Below Min' | 'Above Max'; start: number; end: number; pct: number }[] = [];
-  const test = (p: number) => (p < f.threshold ? 'Below Min' : p >= f.maxPct ? 'Above Max' : null);
-  let open: (typeof out)[number] | null = null;
-  for (let t = 0; t < f.series.length; t++) {
-    const e = test(f.series[t]!);
-    if (open && e !== open.event) {
-      open.end = t;
-      out.push(open);
-      open = null;
-    }
-    if (e && !open) open = { event: e, start: t, end: 24, pct: f.series[t]! };
-  }
-  if (open) out.push(open);
-  return out;
-}
 
 /** Rows of a fuel report for [from, to): completed days only, vehicles with a fuel sensor. */
 export function runFuelReport(
@@ -438,7 +419,8 @@ export function runFuelReport(
         case 'FUEL_COST': {
           if (f.noData) break;
           // Idle fuel is part of the fuel used; theft is lost on top of it. (Drain has no litres:
-          // the tank level only stays flat, so it has no cost.)
+          // the tank level only stays flat, so it has no cost.) Total loss cost = theft cost only
+          // (22 Dec 2026, prompt P-0044); no Total cost column.
           const idleCost = money(f.idleL, price);
           const theftCost = money(f.theft, price);
           rows.push({
@@ -451,8 +433,7 @@ export function runFuelReport(
             idleCost,
             theft: f.theft,
             theftCost,
-            lossCost: price == null ? null : r2((idleCost ?? 0) + (theftCost ?? 0)),
-            totalCost: money(f.consumed + f.theft, price),
+            lossCost: theftCost,
           });
           break;
         }
@@ -476,28 +457,6 @@ export function runFuelReport(
           });
           break;
         }
-        case 'FUEL_LEVEL_THRESHOLD':
-          if (f.noData) break;
-          for (const x of thresholdStretches(f)) {
-            if (params.levelEvent && x.event !== params.levelEvent) continue;
-            const near =
-              x.event === 'Above Max'
-                ? f.events.find((e) => e.kind === 'refuel')
-                : f.events.find((e) => e.kind === 'drain' || e.kind === 'low');
-            rows.push({
-              ...base,
-              at: hour(x.start),
-              event: x.event,
-              pct: x.pct,
-              litres: Math.round((f.capacity * x.pct) / 100),
-              minPct: f.threshold,
-              maxPct: f.maxPct,
-              seconds: (x.end - x.start) * 3600,
-              location: near?.at ?? f.place,
-              operator: operatorOf(v),
-            });
-          }
-          break;
         case 'FUEL_EVENTS':
           // Leakage is not an alert or event in the app any more (10 Dec 2026), so it is left out.
           for (const e of f.events) {
@@ -513,7 +472,6 @@ export function runFuelReport(
               afterL: Math.round((f.capacity * e.after) / 100),
               before: e.before,
               after: e.after,
-              seconds: e.hours != null ? e.hours * 3600 : null,
               location: e.at,
               operator: operatorOf(v),
             });
