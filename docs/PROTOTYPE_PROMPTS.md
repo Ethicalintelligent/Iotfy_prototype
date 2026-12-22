@@ -1972,3 +1972,107 @@ offers Fuel Pricing and Fuel price pop-up.
 - Vehicle price changes come from `core.user_activity` (module Manage, field "Fuel price", old and new value,
   user). The real backend returns them in the same report, joined with the company's users for e-mail and role.
   No new table or column.
+
+## P-0046 · Manage › Vehicle and Fuel Configuration · Fuel data configuration: two new fields, six mandatory fields
+- **Date / by:** 22 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 22 Dec 2026
+- **Source:** the developer's screenshot (22 Dec 2026)
+- **Status in the prototype:** Done (22 Dec 2026; check in the browser)
+- **Changes:** P-0042 (Fuel Theft fields)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Manage › Vehicle › Add / Edit › Tracking › Fuel monitoring › **Fuel data
+configuration**, and Manage › **Fuel Configuration** (form and grid).
+
+**Now:** four fields: Fuel Filled › Fill settle time (min); Fuel Theft › Fuel decrease threshold (L); Fuel Drain ›
+Minimum fuel level (L); Fuel High Consumption › Consumption threshold (%). All optional, an empty box shows its
+default greyed out.
+
+**After the change:**
+- **Fuel Theft** gets a second field, **Theft settle time (min)** (Arabic "مدة استقرار السرقة (دقيقة)"), default
+  5: how long the level must stay stable before a theft is confirmed (it replaces the fixed 5 minutes).
+- **Fuel Drain** gets a second field, **Detection window (min)** (Arabic "نافذة الاكتشاف (دقيقة)"), default 60: the
+  level must stay at or below the Minimum fuel level this long before a Fuel Drain is raised.
+- Theft and Drain show their two fields side by side.
+- **All six fields are mandatory** (red * after the label, no greyed default inside the box): Fill settle time,
+  Fuel decrease threshold, Theft settle time, Minimum fuel level, Detection window, Consumption threshold. Numbers,
+  0 or more, as before.
+- Mandatory only when the block is shown: Fuel monitoring is bought, the tracking type is not Dashcam, and an Analog
+  I/O row is "Fuel Level Sensor (analog)". Save with an empty one is refused with "Tracking: <group> › <field>:
+  Required." (Arabic for "Required.": "مطلوب.").
+- Vehicles saved before keep working with the defaults (5 / 60) until they are next saved.
+- The Fuel Configuration grid gets two new columns, **Theft settle time (min)** and **Detection window (min)**
+  (the vehicle's value, else the default).
+
+### Acceptance checks
+1. Edit a vehicle with Fuel monitoring and a Fuel Level Sensor (analog) row: six fields with a red *, Theft and
+   Drain each with two fields.
+2. Clear Theft settle time and Save: refused with "Tracking: Fuel Theft › Theft settle time (min): Required.".
+3. Fill all six and Save: saved; values kept after reopening.
+4. A Dashcam vehicle, or one without a Fuel Level Sensor (analog) row: the block is not shown and Save is not
+   blocked.
+5. Manage › Fuel Configuration: the two new columns show 5 and 60 for a vehicle that never set them.
+6. Arabic: the two new labels above are shown.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/vehicleSections.tsx`: the fields,
+  `detectionError(fuel, required)`.
+- `.../screens/manage/modules/source.ts`: `saveVehicle` required check (`detRequired`).
+- `.../screens/manage/modules/fuelConfig.tsx`: grid columns.
+- `.../screens/shared/fuelTheft.ts`: `theftSettleOf` (default `THEFT_STABLE_MIN` = 5); `dash/fuel/model.ts`:
+  `DRAIN_WINDOW_MIN` = 60.
+
+### Data / backend
+- Two new keys in the vehicle's fuel detection settings: `theftSettleTime` (minutes, default 5) and
+  `drainDetectWindow` (minutes, default 60). The backend validates the six values as required under the same
+  condition, and its theft and drain detection use them. The prototype's demo fuel events are hourly and do not run
+  through these rules. No new table or column.
+
+## P-0047 · Manage › Vehicle · Fuel data configuration: red * and label alignment
+- **Date / by:** 22 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 22 Dec 2026
+- **Source:** the developer's request (22 Dec 2026)
+- **Status in the prototype:** Done (22 Dec 2026; check in the browser)
+- **Changes:** P-0046
+
+### Prompt
+**Where:** the Fuel data configuration block (Manage › Vehicle form and Manage › Fuel Configuration form).
+
+**After the change:** each mandatory field's red * sits right after the last word of its label (not on its own
+line), and all the input boxes in a row start on the same line even when one label is longer. (A two-line label
+height used for this was dropped again by P-0048, where every label fits on one line.)
+
+### Acceptance checks
+1. The red * follows the label text on the same line.
+2. The input boxes in each row line up.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/manage.fix.css`: `.vt-fdet` rules.
+
+### Data / backend
+- None.
+
+## P-0048 · Manage › Vehicle · Fuel data configuration: three fields per row
+- **Date / by:** 22 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 22 Dec 2026
+- **Source:** the developer's request (22 Dec 2026)
+- **Status in the prototype:** Done (22 Dec 2026; check in the browser)
+- **Changes:** P-0039 (three groups in the first row)
+
+### Prompt
+**Where:** the Fuel data configuration block (Manage › Vehicle form and Manage › Fuel Configuration form).
+
+**Now (P-0039):** three groups in the first row.
+
+**After the change:** **three fields per row**, all six boxes the same width:
+- Row 1: Fuel Filled (Fill settle time) + Fuel Theft (Fuel decrease threshold, Theft settle time).
+- Row 2: Fuel Drain (Minimum fuel level, Detection window) + Fuel High Consumption (Consumption threshold).
+A two-field group spans two columns. Each label fits on one line.
+
+### Acceptance checks
+1. Two rows of three boxes, in the order above, equal widths.
+2. Group headings sit above their own fields; no label wraps.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/manage.fix.css` (`.vt-fdet__grp--2`),
+  `screens/manage/modules/vehicleSections.tsx`.
+
+### Data / backend
+- None.

@@ -20,8 +20,8 @@ import {
 import { str, type FormContext, type ListItem } from '../form/types';
 import { portsHint, portsOf, type PortCounts } from './deviceCatalogue';
 import { choice, keyOf, t } from '../locales';
-import { CONS_LIMIT } from '../../dash/fuel/model';
-import { DEFAULT_THEFT_THRESHOLD_L } from '../../shared/fuelTheft';
+import { CONS_LIMIT, DRAIN_WINDOW_MIN } from '../../dash/fuel/model';
+import { DEFAULT_THEFT_THRESHOLD_L, THEFT_STABLE_MIN } from '../../shared/fuelTheft';
 
 /* ------------------------------------------------------------------ category details */
 
@@ -332,8 +332,11 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
     // 5 L shown greyed; "Apply when" (P-0024) removed, Idle and Stopped are always watched. The theft
     // rule (second reading after Running = baseline, total drop until the level is stable, raised only
     // when the total drop is at least this threshold) is `detectFuelThefts` in shared/fuelTheft.ts.
+    // 22 Dec 2026 (the developer's screenshot; prompt P-0046): + Theft settle time (min), the minutes the
+    // level must stop falling before the theft is counted (THEFT_STABLE_MIN, `theftSettleOf`).
     fields: [
       { key: 'theftThreshold', unit: 'L', def: String(DEFAULT_THEFT_THRESHOLD_L), atLeast: 0 },
+      { key: 'theftSettleTime', unit: 'min', def: String(THEFT_STABLE_MIN), atLeast: 0 },
     ],
   },
   {
@@ -345,6 +348,10 @@ export const FUEL_DETECTION: { code: string; icon: string; fields: DetectField[]
       // values are kept, no longer shown). No detection window (removed the same day, same request).
       // Apply when (drainApplyWhen) removed 18 Dec 2026 (the developer's request; prompt P-0026).
       { key: 'drainMinLevel', unit: 'L', def: '1', atLeast: 0 },
+      // 22 Dec 2026 (the developer's screenshot; prompt P-0046): Detection window (min), the minutes the
+      // level must stay at or below the Minimum fuel level before a Fuel Drain is raised (default 60).
+      // A new key: the retired `drainWindow` was Fuel Theft's window (P-0024), its old values stay unused.
+      { key: 'drainDetectWindow', unit: 'min', def: String(DRAIN_WINDOW_MIN), atLeast: 0 },
     ],
   },
   // Fuel High Consumption (18 Dec 2026, the developer's request; prompt P-0025; replaces the same
@@ -363,21 +370,27 @@ function suggestedDetection(key: string, capacity: number | null) {
   if (key === 'refuelThreshold') return capacity ? Math.round(capacity * 0.1) : 10;
   return null;
 }
-/** A detection value's problem, or null (the alert form's former checks: a number, at least its minimum). */
-function detectionProblem(f: DetectField, raw: unknown) {
+/**
+ * A detection value's problem, or null (the alert form's former checks: a number, at least its minimum).
+ * Every field is mandatory since 22 Dec 2026 (the developer's screenshot; prompt P-0046): `required`
+ * reports an empty one (on save only, so an untouched form is not red).
+ */
+function detectionProblem(f: DetectField, raw: unknown, required = false) {
   const s = str(raw).trim();
-  if (f.options || s === '') return null;
+  if (f.options) return null;
+  if (s === '') return required ? t('veh.fdet.required') : null;
   const n = Number(s);
   if (!Number.isFinite(n) || n < 0) return t('veh.fdet.number');
   if (f.atLeast != null && n < f.atLeast) return t('veh.fdet.atLeast', { n: f.atLeast });
   if (f.atMost != null && n > f.atMost) return t('veh.fdet.atMost', { n: f.atMost });
   return null;
 }
-/** The first fuel alert detection problem of a vehicle's fuel monitoring values, or null. */
-export function detectionError(fuel: Record<string, unknown>) {
+/** The first fuel alert detection problem of a vehicle's fuel monitoring values, or null; `required`:
+ *  an empty field is a problem too (a vehicle with a fuel sensor, P-0046). */
+export function detectionError(fuel: Record<string, unknown>, required = false) {
   for (const g of FUEL_DETECTION)
     for (const f of g.fields) {
-      const e = detectionProblem(f, fuel[f.key]);
+      const e = detectionProblem(f, fuel[f.key], required);
       if (e) return `${t(`veh.fdet.${g.code}`)} › ${t(`veh.fdet.${f.key}`)}: ${e}`;
     }
   return null;
@@ -1487,16 +1500,22 @@ function FuelDetection({
   return (
     <div className="vt-fdet">
       <p className="vt-cap">{t('veh.fdet.title')}</p>
-      {/* Three groups per row (21 Dec 2026, the developer's screenshot; prompt P-0039; was two, P-0029):
-          Fuel Filled | Fuel Theft | Fuel Drain, then Fuel High Consumption. */}
+      {/* Three FIELDS per row (22 Dec 2026, the developer's request; prompt P-0048; was three groups per
+          row, P-0039): Fuel Filled (1) + Fuel Theft (2), then Fuel Drain (2) + Fuel High Consumption (1);
+          a two-field group spans two of the three columns. */}
       <div className="vt-fdet__grid">
       {FUEL_DETECTION.map((g) => (
-        <section key={g.code} className="vt-fdet__grp" aria-label={t(`veh.fdet.${g.code}`)}>
+        <section
+          key={g.code}
+          className={g.fields.length > 1 ? 'vt-fdet__grp vt-fdet__grp--2' : 'vt-fdet__grp'}
+          aria-label={t(`veh.fdet.${g.code}`)}
+        >
           <h5 className="vt-fdet__hd">
             <Icon name={g.icon} size={14} />
             {t(`veh.fdet.${g.code}`)}
           </h5>
-          <FormCols cols={1}>
+          {/* A group's fields side by side (Fuel Theft, Fuel Drain: two; P-0046). */}
+          <FormCols cols={g.fields.length}>
             {g.fields.map((f) => {
               const v = str(value[f.key]);
               const id = `vt-fdet-${f.key}`;
@@ -1517,6 +1536,7 @@ function FuelDetection({
                   key={f.key}
                   label={label}
                   id={id}
+                  required
                   error={detectionProblem(f, value[f.key])}
                   hint={f.hint ? t(`veh.fdet.${f.hint}`) : undefined}
                 >
@@ -1525,9 +1545,9 @@ function FuelDetection({
                     step="any"
                     min={0}
                     value={v}
-                    placeholder={
-                      sug != null ? t('veh.fdet.suggested', { n: sug }) : (f.def ?? '')
-                    }
+                    // Mandatory since 22 Dec 2026 (P-0046): no greyed default, the box stays empty
+                    // until a value is typed (the developer's screenshot).
+                    placeholder={sug != null ? t('veh.fdet.suggested', { n: sug }) : undefined}
                     onChange={(e) => onChange({ [f.key]: e.target.value })}
                   />
                 </Fx>

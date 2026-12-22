@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { FillStatus, FuelReading } from './fuelFill';
-import { DEFAULT_THEFT_THRESHOLD_L, detectFuelThefts, theftThresholdOf } from './fuelTheft';
+import {
+  DEFAULT_THEFT_THRESHOLD_L,
+  detectFuelThefts,
+  theftSettleOf,
+  theftThresholdOf,
+} from './fuelTheft';
 
 const MIN = 60_000;
 /** Readings one minute apart: [litres, status] from minute 0. */
@@ -207,5 +212,15 @@ describe('theftThresholdOf', () => {
     expect(theftThresholdOf(undefined)).toBe(5);
     expect(theftThresholdOf('abc')).toBe(5);
     expect(theftThresholdOf('-3')).toBe(5);
+  });
+});
+
+describe('theftSettleOf (P-0046)', () => {
+  it('reads the vehicle Theft settle time, empty or invalid = 5 min', () => {
+    expect(theftSettleOf('10')).toBe(10);
+    expect(theftSettleOf('0')).toBe(0);
+    expect(theftSettleOf('')).toBe(5);
+    expect(theftSettleOf(null)).toBe(5);
+    expect(theftSettleOf('-1')).toBe(5);
   });
 });

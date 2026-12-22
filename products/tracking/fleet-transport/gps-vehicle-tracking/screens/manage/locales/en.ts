@@ -517,6 +517,10 @@ export const en = {
       theftApplyWhen: 'Apply when',
       drainMinLevel: 'Minimum fuel level (L)',
       drainApplyWhen: 'Apply when',
+      // 22 Dec 2026 (prompt P-0046)
+      theftSettleTime: 'Theft settle time (min)',
+      drainDetectWindow: 'Detection window (min)',
+      required: 'Required.',
       suggested: '{{n}} (suggested)',
       number: 'Enter a number of 0 or more.',
       atLeast: 'Minimum {{n}}.',

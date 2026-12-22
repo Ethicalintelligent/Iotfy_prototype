@@ -142,6 +142,9 @@ export function consPctOf(fuelMonitoring: unknown): number | undefined {
 }
 /** Fuel Drain's default Minimum fuel level (L), as on the vehicle form. */
 export const DRAIN_MIN_L = 1;
+/** Fuel Drain's Detection window (min) when the vehicle has none (22 Dec 2026, prompt P-0046): the level
+ *  must stay at or below the Minimum fuel level this long before a Fuel Drain is raised. */
+export const DRAIN_WINDOW_MIN = 60;
 
 /* ------------------------------------------------------------------ event types */
 /** The fuel event types, matching Manage > Alert Configuration. */

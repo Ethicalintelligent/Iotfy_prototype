@@ -511,6 +511,10 @@ export const ar: Translation<typeof en> = {
       theftApplyWhen: 'التطبيق عند',
       drainMinLevel: 'الحد الأدنى لمستوى الوقود (لتر)',
       drainApplyWhen: 'التطبيق عند',
+      // 22 Dec 2026 (prompt P-0046)
+      theftSettleTime: 'مدة استقرار السرقة (دقيقة)',
+      drainDetectWindow: 'نافذة الاكتشاف (دقيقة)',
+      required: 'مطلوب.',
       suggested: '{{n}} (مقترح)',
       number: 'أدخل رقمًا يساوي 0 أو أكثر.',
       atLeast: 'الحد الأدنى {{n}}.',
