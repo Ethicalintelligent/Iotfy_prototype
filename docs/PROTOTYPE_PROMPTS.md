@@ -1742,3 +1742,233 @@ messages and saving are unchanged. In Arabic the columns run right to left.
 
 ### Data / backend
 - None (layout only).
+
+## P-0040 · Manage › Fuel Configuration: no Call sign column in the grid
+- **Date / by:** 21 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (21 Dec 2026)
+- **Status in the prototype:** Done (21 Dec 2026; check in the browser)
+- **Changes:** P-0027 (grid columns)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Manage › module picker › **Fuel Configuration** › grid.
+
+**Now (P-0027):** the columns are Plate number, Call sign, Type of fuel, Fuel tank capacity (Litre), Mileage
+(km/L), Oil capacity (Litre), Fuel Price (SAR/L), Fuel tank shape / type, … .
+
+**After the change:** the **Call sign** column is removed. The grid starts Plate number (bold), Type of fuel,
+Fuel tank capacity (Litre), Mileage (km/L), Oil capacity (Litre), Fuel Price (SAR/L), and the rest as before.
+It is not offered in the Columns menu, the filter row, Export or Print, and the grid search no longer matches
+a call sign. The call sign itself is unchanged (still shown and edited in Manage › Vehicle). Nothing else
+changes (form, Multi-Edit, saving).
+
+### Acceptance checks
+1. Manage › Fuel Configuration: no Call sign column; Type of fuel follows Plate number.
+2. The Columns menu and Export have no Call sign.
+3. Manage › Vehicle still shows each vehicle's call sign.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/fuelConfig.tsx`:
+  `fuelConfigModule` `columns` and `withFuelConfig` `rowOf` (no `callSign`).
+
+### Data / backend
+- None (the Fuel Configuration list endpoint no longer needs to return the call sign).
+
+## P-0041 · Reports › Fuel Reports: Fuel Efficiency Report removed
+- **Date / by:** 21 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (21 Dec 2026)
+- **Status in the prototype:** Done (21 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › **Reports** › Select report › Fuel Reports, and Grid View › vehicle card ›
+**Vehicle Report** popup › Report type (fuel reports, shown only with Fuel Monitoring).
+
+**Now:** both lists offer the **Fuel Efficiency Report** ("Each vehicle's mileage over the period against its
+Mileage target, best first"; Arabic "تقرير كفاءة الوقود"), with the columns Rank, Plate no, Group, Vehicle type,
+Distance, Fuel used, Mileage (km/L), Mileage target (km/L), Difference (km/L), Extra fuel used, Extra cost,
+Status (On target / Below target / Excessive / No data).
+
+**After the change:** the Fuel Efficiency Report is **removed** from both lists (English and Arabic). The other
+fuel reports keep their order (… Fuel Cost Report, then High Fuel Consumption Report, …), names, columns,
+filters and figures. The report's texts and its calculation are removed too.
+
+### Acceptance checks
+1. Reports › Select report: no Fuel Efficiency Report under Fuel Reports; High Fuel Consumption Report follows
+   Fuel Cost Report.
+2. Grid View › Vehicle Report popup › Report type: no Fuel efficiency.
+3. Switch the app to Arabic: no "تقرير كفاءة الوقود".
+4. Every other fuel report still generates as before.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/reports/definitions.tsx` (definition removed),
+  `reports/fuelDemo.ts` (`efficiencyRows` removed), `reports/locales/en.ts` / `ar.ts`,
+  `grid/popups/Report.tsx` (`FUEL_ICON`).
+
+### Data / backend
+- Remove the Fuel Efficiency report from the reports list / endpoint; no table change.
+
+## P-0042 · Manage › Vehicle and Fuel Configuration · Fuel Theft: Fuel decrease threshold back, Apply when removed
+- **Date / by:** 21 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 22 Dec 2026
+- **Source:** the developer's request with a screenshot (21 Dec 2026)
+- **Status in the prototype:** Done (21 Dec 2026; check in the browser)
+- **Changes:** P-0024 (Fuel Theft fields)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Manage › Vehicle › Add / Edit / View › Tracking › Fuel monitoring › **Fuel data
+configuration** › **Fuel Theft**, and Manage › **Fuel Configuration** (its form and its grid).
+
+**Now (P-0024):** Fuel Theft shows only **Apply when** (Any state / Engine OFF only). The grid column is "Theft apply
+when" (Arabic "تطبيق السرقة عند"). A theft is raised for any drop of more than 0.5 L.
+
+**After the change:**
+- Fuel Theft shows only **Fuel decrease threshold (L)** (Arabic "حد انخفاض الوقود (لتر)"): a number, 0 or more.
+  Left empty, it shows **5** greyed out and 5 L is used.
+- **Apply when is removed** from the form and the grid. Every vehicle is watched in Idle and Stopped (the former
+  "Any state"); a value saved earlier for Apply when is kept in the data but no longer shown or used.
+- In the Fuel Configuration grid, the **Fuel decrease threshold (L)** column replaces "Theft apply when" (a vehicle
+  with no value shows 5).
+- Rule: the theft detection itself is unchanged (watched only while Idle or Stopped; first reading after entering
+  that state ignored, second is the baseline; a fall of more than 0.5 L starts a theft; level stable 5 minutes or
+  leaving Idle / Stopped ends it), but a theft is **raised only when its total drop is at least the vehicle's
+  threshold**. A smaller drop raises nothing; the stable level still becomes the new baseline.
+- Vehicles that saved a threshold before 18 Dec 2026 show that value again.
+- Not shown in Multi-Edit (as before).
+
+### Acceptance checks
+1. Edit a vehicle with Fuel monitoring: Fuel Theft has one field, Fuel decrease threshold (L), showing 5 greyed
+   when empty; no Apply when.
+2. Type -1: it is refused (0 or more). Type 8 and Save: the value is kept after reopening.
+3. Manage › Fuel Configuration: the grid has a Fuel decrease threshold (L) column, no Theft apply when column;
+   the same field is in its form.
+4. With threshold 8 L: a 6 L drop while Stopped raises no theft; a 10 L drop raises one theft of 10 L.
+5. Switch to Arabic: the field reads "حد انخفاض الوقود (لتر)".
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/vehicleSections.tsx`: Fuel Theft
+  fields, `theftApplyWhen` in `RETIRED_DETECTION_KEYS`.
+- `.../screens/manage/modules/fuelConfig.tsx`: grid column and form.
+- `.../screens/shared/fuelTheft.ts`: `DEFAULT_THEFT_THRESHOLD_L` (5), `theftThresholdOf`, `detectFuelThefts(readings,
+  thresholdL)`; tests in `fuelTheft.test.ts`.
+
+### Data / backend
+- The vehicle's fuel detection settings keep `theftThreshold` (litres, empty = 5). The theft detection on the
+  backend must apply the threshold to the total drop and ignore `theftApplyWhen`. No new table or column.
+
+## P-0043 · Reports › Fuel Reports · Fuel Level Threshold Report removed
+- **Date / by:** 22 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 22 Dec 2026
+- **Source:** the developer's request (22 Dec 2026)
+- **Status in the prototype:** Done (22 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › **Reports** › Select report › Fuel Reports, and Grid View › vehicle card ›
+**Vehicle Report** popup › Report type (fuel reports, shown only with Fuel Monitoring).
+
+**Now:** both lists offer the **Fuel Level Threshold Report** ("Each time the tank level went below the Min or
+reached the Max threshold, and for how long"; Arabic "تقرير حدود مستوى الوقود"), with an Event filter (Below Min /
+Above Max) and the columns Plate no, Date & time, Event, Fuel level (%), Fuel level (L), Min threshold (%), Max
+threshold (%), Duration, Location, Operator.
+
+**After the change:** the Fuel Level Threshold Report is **removed** from both lists (English and Arabic), with its
+texts and its calculation. The other fuel reports keep their order, names, filters and figures (columns as in
+P-0044).
+
+### Acceptance checks
+1. Reports › Select report › Fuel Reports: no Fuel Level Threshold Report.
+2. Grid View › Vehicle Report popup › Report type: no Fuel level threshold.
+3. Switch to Arabic: no "تقرير حدود مستوى الوقود".
+4. Every other fuel report still generates.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/reports/definitions.tsx` (definition removed),
+  `reports/fuelDemo.ts` (its rows removed), `reports/locales/en.ts` / `ar.ts`, `grid/popups/Report.tsx`.
+
+### Data / backend
+- Remove the Fuel Level Threshold report from the reports list / endpoint; no table change.
+
+## P-0044 · Reports › Fuel Reports · Fuel Cost, High Fuel Consumption and Fuel Event Log columns
+- **Date / by:** 22 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 22 Dec 2026
+- **Source:** the developer's list of columns (22 Dec 2026)
+- **Status in the prototype:** Done (22 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › **Reports** › Fuel Reports, and the same reports in Grid View › **Vehicle
+Report** popup.
+
+**Fuel Cost Report**
+- **Now:** Plate no, Date, Group, Distance, Fuel used, Price per litre, Fuel cost, Idle fuel, Idle cost, Theft,
+  Theft cost, Total loss cost, Total cost.
+- **After:** Plate no, Date, **Distance (km)**, **Fuel consumed (L)**, Price per litre, **Fuel consumed cost**,
+  **Idle fuel consumed**, **Idle fuel consumed cost**, Theft, Theft cost, Total loss cost. **No Group** and **no
+  Total cost** column.
+- **Total loss cost = Theft cost only** (it was idle cost + theft cost).
+- Arabic: Fuel consumed (L) "الوقود المستهلك (لتر)", Fuel consumed cost "تكلفة الوقود المستهلك", Idle fuel
+  consumed "وقود التباطؤ المستهلك", Idle fuel consumed cost "تكلفة وقود التباطؤ المستهلك".
+
+**High Fuel Consumption Report**
+- **Now:** Plate no, Date, Distance, Fuel used, Expected fuel, Excess fuel, Excess %, Excess cost, Idle fuel,
+  Operator.
+- **After:** Plate no, **Operator**, Date, Distance, **Fuel consumed** (Arabic "الوقود المستهلك"), Expected fuel,
+  Excess fuel, Excess %, Excess cost, Idle fuel.
+
+**Fuel Event Log Report**
+- **Now:** Plate no, Date & time, Event, Litres, Level before (L), Level after (L), Level before (%), Level after
+  (%), Duration, Location, Operator.
+- **After:** Plate no, **Operator**, Date & time, Event, Litres, Level before (L), Level after (L), Level before
+  (%), Level after (%), Location. **No Duration** column.
+
+Filters, figures and the other reports are unchanged. Export and Print follow the new columns.
+
+### Acceptance checks
+1. Fuel Cost Report: the columns are exactly the list above; no Group, no Total cost.
+2. A day with idle cost 20 and theft cost 30: Total loss cost shows 30.
+3. High Fuel Consumption Report: Operator is the second column; the column reads "Fuel consumed".
+4. Fuel Event Log Report: Operator is second; no Duration column.
+5. Arabic: the new headings above are shown; Export to Excel has the same columns.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/reports/definitions.tsx`: `fuel_cost_report`,
+  `fuel_high_consumption_report`, `fuel_events_report`.
+- `.../screens/reports/fuelDemo.ts`: `lossCost: theftCost`; `reports/locales/en.ts` / `ar.ts` (`frC35`–`frC39`).
+
+### Data / backend
+- The prototype's rows are demo data. The real report endpoints return the same columns; total loss cost = theft
+  cost. No table change.
+
+## P-0045 · Reports › Fuel Pricing Change Report · vehicle price changes listed
+- **Date / by:** 22 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 22 Dec 2026
+- **Source:** the developer's request (22 Dec 2026)
+- **Status in the prototype:** Done (22 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › **Reports** › Fuel Reports › **Fuel Pricing Change Report**.
+
+**Now:** the report lists only region price changes (from Fuel Pricing and the Fuel price pop-up); "Changed in"
+offers Fuel Pricing and Fuel price pop-up.
+
+**After the change:**
+- The report also lists every change to a **vehicle's own Fuel price** saved in Manage › Vehicle (Edit,
+  Multi-Edit) and in Manage › Fuel Configuration.
+- New column **Vehicle** (Arabic "المركبة") after Region: the plate for a vehicle price, "—" for a region price.
+  For a vehicle price, Region shows "—".
+- Action from the old and new value: empty → value = **Added**, value → other value = **Edited**, value → empty =
+  **Deleted**. Old price / New price show the two values.
+- Changed by, E-mail and Role come from the company's user who saved it.
+- **Changed in** shows **Vehicle form** (Arabic "نموذج المركبة"), also a new choice in the Changed in filter.
+- Not listed: a price typed when **adding** a vehicle, and a vehicle price set from the Fuel price pop-up.
+
+### Acceptance checks
+1. Edit a vehicle, set Fuel Price 2.10 (was empty), Save. The report for today shows Added, Vehicle = that plate,
+   Region "—", New price 2.10, Changed in "Vehicle form", your e-mail and role.
+2. Change it to 2.30: an Edited row (old 2.10, new 2.30). Clear it: a Deleted row.
+3. Filter Changed in = Vehicle form: only vehicle rows. Region rows still show Vehicle "—".
+4. Add a new vehicle with a price: no row for it.
+5. Arabic: the column "المركبة" and "نموذج المركبة" are shown.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/reports/priceLog.ts`: `vehiclePriceRows`
+  (reads the activity log); tests `priceLog.test.ts`.
+- `.../screens/reports/definitions.tsx`: `fuel_price_change_report` (Vehicle column, filter choice).
+
+### Data / backend
+- Vehicle price changes come from `core.user_activity` (module Manage, field "Fuel price", old and new value,
+  user). The real backend returns them in the same report, joined with the company's users for e-mail and role.
+  No new table or column.

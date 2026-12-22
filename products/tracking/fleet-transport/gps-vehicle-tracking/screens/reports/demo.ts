@@ -36,6 +36,8 @@ export interface ReportVehicle {
 export interface ReportUser {
   id: string;
   name: string;
+  /** For the Fuel Pricing Change Report's vehicle price rows (priceLog.ts). */
+  email?: string | null;
   role?: string | null;
 }
 

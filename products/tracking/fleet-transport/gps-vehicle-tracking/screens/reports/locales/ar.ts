@@ -171,17 +171,9 @@ export const ar: Translation<typeof en> = {
       label: 'تقرير تكلفة الوقود',
       subtitle: 'تكلفة الوقود الذي استخدمته كل مركبة يوميًا، والوقود المفقود بسبب التباطؤ والسرقة',
     },
-    fuel_efficiency_report: {
-      label: 'تقرير كفاءة الوقود',
-      subtitle: 'استهلاك كل مركبة خلال الفترة مقارنة بهدف الاستهلاك، الأفضل أولًا',
-    },
     fuel_high_consumption_report: {
       label: 'تقرير الاستهلاك المرتفع للوقود',
       subtitle: 'الأيام التي استخدمت فيها المركبة وقودًا أكثر مما يسمح به هدف الاستهلاك للمسافة المقطوعة',
-    },
-    fuel_level_threshold_report: {
-      label: 'تقرير حدود مستوى الوقود',
-      subtitle: 'كل مرة انخفض فيها مستوى الخزان عن الحد الأدنى أو بلغ الحد الأقصى، ولأي مدة',
     },
     fuel_events_report: {
       label: 'تقرير سجل أحداث الوقود',
@@ -331,12 +323,9 @@ export const ar: Translation<typeof en> = {
     // New fuel reports (15 Dec 2026)
     frC0: 'الوقود المستخدم',
     frC1: 'السعر لكل لتر',
-    frC2: 'تكلفة الوقود',
     frC3: 'وقود التباطؤ',
-    frC4: 'تكلفة التباطؤ',
     frC5: 'تكلفة السرقة',
     frC6: 'إجمالي تكلفة الفاقد',
-    frC7: 'التكلفة الإجمالية',
     frC8: 'الترتيب',
     frC9: 'هدف الاستهلاك (كم/لتر)',
     frC10: 'الفرق (كم/لتر)',
@@ -364,6 +353,12 @@ export const ar: Translation<typeof en> = {
     frC32: 'المستوى بعد (لتر)',
     frC33: 'المستوى قبل (%)',
     frC34: 'المستوى بعد (%)',
+    // Fuel Cost and High Fuel Consumption reports (22 Dec 2026, prompt P-0044)
+    frC35: 'الوقود المستهلك (لتر)',
+    frC36: 'تكلفة الوقود المستهلك',
+    frC37: 'وقود التباطؤ المستهلك',
+    frC38: 'تكلفة وقود التباطؤ المستهلك',
+    frC39: 'الوقود المستهلك',
     // Fuel Pricing Change Report (15 Dec 2026)
     fpRegion: 'المنطقة',
     fpOldPrice: 'السعر القديم',
@@ -374,6 +369,7 @@ export const ar: Translation<typeof en> = {
     fpChangedBy: 'تم التغيير بواسطة',
     fpEmail: 'البريد الإلكتروني',
     fpChangedIn: 'مكان التغيير',
+    fpVehicle: 'المركبة',
     group: 'المجموعة',
     vehicleType: 'نوع المركبة',
     operator: 'المشغل',
@@ -629,6 +625,7 @@ export const ar: Translation<typeof en> = {
     fpDeleted: 'حُذف',
     fpFuelPricing: 'تسعير الوقود',
     fpPricePopup: 'نافذة سعر الوقود',
+    fpVehicleForm: 'نموذج المركبة',
     higher: 'أعلى من (>)',
     lesser: 'أقل من (<)',
     higherEq: 'أعلى من أو يساوي (>=)',
@@ -771,6 +768,7 @@ export const ar: Translation<typeof en> = {
     fpDeleted: 'حُذف',
     fpFuelPricing: 'تسعير الوقود',
     fpPricePopup: 'نافذة سعر الوقود',
+    fpVehicleForm: 'نموذج المركبة',
     fpCompanyAdmin: 'مدير الشركة',
     fpFleetUser: 'مستخدم الأسطول',
     fpPartner: 'شريك',

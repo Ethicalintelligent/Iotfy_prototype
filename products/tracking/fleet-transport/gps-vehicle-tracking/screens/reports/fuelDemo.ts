@@ -275,9 +275,7 @@ export const FUEL_CODES = new Set([
   'FUEL_DRAIN',
   // 15 Dec 2026 (dev/irfan, the developer's request): six more fuel reports.
   'FUEL_COST',
-  'FUEL_EFFICIENCY',
   'FUEL_HIGH_CONSUMPTION',
-  'FUEL_LEVEL_THRESHOLD',
   'FUEL_EVENTS',
 ]);
 
@@ -290,66 +288,7 @@ const priceOf = (v: ReportVehicle, rates = loadRates()): number | null => {
 };
 const money = (litres: number, price: number | null) => (price == null ? null : r2(litres * price));
 const operatorOf = (v: ReportVehicle) => v.operator?.name || 'Not assigned';
-/** Mileage below this share of the target is "Excessive" (else "Below target"). */
-const EXCESSIVE_BELOW = 0.9;
-const effStatus = (kmpl: number | null, target: number) =>
-  kmpl == null ? 'No data' : kmpl >= target ? 'On target' : kmpl >= target * EXCESSIVE_BELOW ? 'Below target' : 'Excessive';
 const EVENT_WORDS: Record<string, string> = { refuel: 'Refuel', theft: 'Theft', drain: 'Drain', low: 'Low fuel' };
-
-/** Stretches of the day (hourly levels) below the Min or at / above the Max threshold. */
-function thresholdStretches(f: FuelDay) {
-  const out: { event: 'Below Min' | 'Above Max'; start: number; end: number; pct: number }[] = [];
-  const test = (p: number) => (p < f.threshold ? 'Below Min' : p >= f.maxPct ? 'Above Max' : null);
-  let open: (typeof out)[number] | null = null;
-  for (let t = 0; t < f.series.length; t++) {
-    const e = test(f.series[t]!);
-    if (open && e !== open.event) {
-      open.end = t;
-      out.push(open);
-      open = null;
-    }
-    if (e && !open) open = { event: e, start: t, end: 24, pct: f.series[t]! };
-  }
-  if (open) out.push(open);
-  return out;
-}
-
-/** Fuel Efficiency: each vehicle's mileage over the whole period, ranked best first. */
-function efficiencyRows(vehicles: ReportVehicle[], from: number, end: number): Row[] {
-  const rates = loadRates();
-  const rows: Row[] = [];
-  for (const v of vehicles) {
-    const s = setup(v);
-    if (!s.hasSensor || s.noData) continue;
-    let distance = 0;
-    let consumed = 0;
-    for (let day = from; day + DAY <= end + 1; day += DAY) {
-      const f = fuelDay(v, day);
-      distance += f.distance;
-      consumed += f.consumed;
-    }
-    const kmpl = consumed > 0 ? r1(distance / consumed) : null;
-    const extra = r1(Math.max(0, consumed - distance / s.mileageTarget));
-    rows.push({
-      assetId: v.id,
-      asset: v.name,
-      group: v.group ?? undefined,
-      vehicleType: v.vehicleType ?? undefined,
-      distance: Math.round(distance),
-      consumed: r1(consumed),
-      kmpl,
-      mileageTarget: s.mileageTarget,
-      diff: kmpl == null ? null : r1(kmpl - s.mileageTarget),
-      extra,
-      extraCost: money(extra, priceOf(v, rates)),
-      status: effStatus(kmpl, s.mileageTarget),
-      ratio: kmpl == null ? -1 : kmpl / s.mileageTarget,
-    });
-  }
-  rows.sort((a, b) => b.ratio - a.ratio || String(a.asset).localeCompare(String(b.asset)));
-  rows.forEach((r, i) => (r.rank = i + 1));
-  return rows;
-}
 
 /** Rows of a fuel report for [from, to): completed days only, vehicles with a fuel sensor. */
 export function runFuelReport(
@@ -361,7 +300,6 @@ export function runFuelReport(
 ): Row[] {
   const rows: Row[] = [];
   const end = Math.min(to, Date.now());
-  if (code === 'FUEL_EFFICIENCY') return efficiencyRows(vehicles, from, end);
   const rates = loadRates();
   for (const v of vehicles) {
     if (!setup(v).hasSensor) continue;
@@ -481,7 +419,8 @@ export function runFuelReport(
         case 'FUEL_COST': {
           if (f.noData) break;
           // Idle fuel is part of the fuel used; theft is lost on top of it. (Drain has no litres:
-          // the tank level only stays flat, so it has no cost.)
+          // the tank level only stays flat, so it has no cost.) Total loss cost = theft cost only
+          // (22 Dec 2026, prompt P-0044); no Total cost column.
           const idleCost = money(f.idleL, price);
           const theftCost = money(f.theft, price);
           rows.push({
@@ -494,8 +433,7 @@ export function runFuelReport(
             idleCost,
             theft: f.theft,
             theftCost,
-            lossCost: price == null ? null : r2((idleCost ?? 0) + (theftCost ?? 0)),
-            totalCost: money(f.consumed + f.theft, price),
+            lossCost: theftCost,
           });
           break;
         }
@@ -519,28 +457,6 @@ export function runFuelReport(
           });
           break;
         }
-        case 'FUEL_LEVEL_THRESHOLD':
-          if (f.noData) break;
-          for (const x of thresholdStretches(f)) {
-            if (params.levelEvent && x.event !== params.levelEvent) continue;
-            const near =
-              x.event === 'Above Max'
-                ? f.events.find((e) => e.kind === 'refuel')
-                : f.events.find((e) => e.kind === 'drain' || e.kind === 'low');
-            rows.push({
-              ...base,
-              at: hour(x.start),
-              event: x.event,
-              pct: x.pct,
-              litres: Math.round((f.capacity * x.pct) / 100),
-              minPct: f.threshold,
-              maxPct: f.maxPct,
-              seconds: (x.end - x.start) * 3600,
-              location: near?.at ?? f.place,
-              operator: operatorOf(v),
-            });
-          }
-          break;
         case 'FUEL_EVENTS':
           // Leakage is not an alert or event in the app any more (10 Dec 2026), so it is left out.
           for (const e of f.events) {
@@ -556,7 +472,6 @@ export function runFuelReport(
               afterL: Math.round((f.capacity * e.after) / 100),
               before: e.before,
               after: e.after,
-              seconds: e.hours != null ? e.hours * 3600 : null,
               location: e.at,
               operator: operatorOf(v),
             });
