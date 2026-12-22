@@ -48,8 +48,11 @@ export function TicketDrawer({
   toast,
   onClose,
   onCreated,
+  alert,
 }: {
   data: TicketData;
+  /** Raised from an alert (21 Dec 2026, Heeba): shown at the top and saved with the ticket. */
+  alert?: { type: string; at: string; location?: string | null; text: string };
   /** Starting values for a follow-up ticket. */
   preset?: Partial<Draft>;
   apply: Apply;
@@ -134,7 +137,12 @@ export function TicketDrawer({
       priority: d.priority as Fields['priority'],
       description: d.description.trim(),
     };
-    const action: TicketAction = { kind: 'create', fields, assetIds: d.asset_ids };
+    const action: TicketAction = {
+      kind: 'create',
+      fields,
+      assetIds: d.asset_ids,
+      ...(alert ? { alert: { type: alert.type, at: alert.at, location: alert.location ?? null } } : {}),
+    };
     setBusy(true);
     apply(action).then(
       async (r) => {
@@ -186,6 +194,14 @@ export function TicketDrawer({
           </button>
         </div>
         <div className="tr-drawer__body">
+          {alert && (
+            <div className="tr-fromalert">
+              <RIcon name="siren" size={14} />
+              <span>
+                <b>{tx('drawer.fromAlert')}</b> {alert.text}
+              </span>
+            </div>
+          )}
           {shownError && (
             <div className="tr-banner" role="alert">
               {shownError}

@@ -39,6 +39,8 @@ const P: Record<string, string> = {
   msg: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
   inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  text: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   refresh: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/>',
   rotate: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
   checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
@@ -71,7 +73,7 @@ export function RIcon({ name, size = 14, stroke = 2 }: { name: string; size?: nu
 }
 
 /** Live status → the reference's pill look (Open ↔ Submitted, On Hold ↔ Awaiting, …). */
-const LOOK: Record<string, string> = {
+export const LOOK: Record<string, string> = {
   Open: 'open',
   'In Progress': 'progress',
   'Awaiting Response': 'await',

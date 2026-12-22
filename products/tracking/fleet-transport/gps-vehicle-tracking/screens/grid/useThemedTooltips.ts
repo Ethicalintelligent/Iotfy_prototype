@@ -1,6 +1,9 @@
 // Grid View: the approved design's themed tooltips (its tooltip script) for every [title] element
 // of this page, including the controls it places in the shell header. The browser's own title
 // bubble is replaced by the design's dark tooltip; everything is removed when the page closes.
+// 22 Dec 2026, Heeba: used on every GPS Vehicle Tracking screen (ThemedTooltips in screens/lazy.tsx).
+// One tooltip and one set of listeners serve every caller: callers only add their scope, so pages
+// that also ask for it (Grid, Map View, Tracking, Grid's popups) never get a second tooltip.
 import { useEffect } from 'react';
 
 const TIP_STYLE =
@@ -11,9 +14,29 @@ const TIP_STYLE =
 const ARROW_STYLE =
   'position:absolute;left:50%;width:8px;height:8px;margin-left:-4px;background:#01152C;transform:rotate(45deg);box-shadow:1px 1px 0 rgba(3,173,134,.45)';
 
+const scopes = new Map<string, number>();
+let uninstall: (() => void) | null = null;
+const inScope = (el: Element) => [...scopes.keys()].some((sel) => el.closest(sel));
+
 /** `scopeSelector` marks this page's elements (page wrapper and header-slot wrappers). */
 export function useThemedTooltips(scopeSelector: string) {
   useEffect(() => {
+    scopes.set(scopeSelector, (scopes.get(scopeSelector) ?? 0) + 1);
+    if (!uninstall) uninstall = install();
+    return () => {
+      const n = (scopes.get(scopeSelector) ?? 1) - 1;
+      if (n > 0) scopes.set(scopeSelector, n);
+      else scopes.delete(scopeSelector);
+      if (!scopes.size && uninstall) {
+        uninstall();
+        uninstall = null;
+      }
+    };
+  }, [scopeSelector]);
+}
+
+function install(): () => void {
+  {
     const tip = document.createElement('div');
     tip.setAttribute('role', 'tooltip');
     tip.style.cssText = TIP_STYLE;
@@ -64,7 +87,7 @@ export function useThemedTooltips(scopeSelector: string) {
     const enter = (e: Event) => {
       const target = e.target instanceof Element ? e.target : null;
       const el = target?.closest<HTMLElement>('[title]') ?? null;
-      if (!el || el === current || !el.closest(scopeSelector)) return;
+      if (!el || el === current || !inScope(el)) return;
       if (el.tagName === 'IFRAME' || el.closest('svg title')) return;
       const t = el.getAttribute('title');
       if (!t || !t.trim()) return;
@@ -122,5 +145,5 @@ export function useThemedTooltips(scopeSelector: string) {
       window.removeEventListener('blur', hide);
       tip.remove();
     };
-  }, [scopeSelector]);
+  }
 }

@@ -1142,3 +1142,60 @@
   padding-left: 8px;
   padding-right: 8px;
 }
+
+/* Lower right column (17 Dec 2026, Heeba: "reduce the height of the vehicle info and map"): the operator is one
+   line inside Vehicle Info (no separate Operator Info section), the map is 184px (was 240; the zoom stack still
+   fits) and the place is a chip on the map's top-right instead of a line under it. */
+.st-alerts .td-avd__opline {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 8px 0 0; padding-top: 8px;
+  box-shadow: inset 0 1px 0 var(--line-soft); font-size: var(--fs-sm); color: var(--muted); min-width: 0;
+}
+.st-alerts .td-avd__opline .td-mask-icon {
+  width: 14px; height: 14px; flex: none; background: var(--brand);
+  -webkit-mask: var(--mask) center / contain no-repeat; mask: var(--mask) center / contain no-repeat;
+}
+.st-alerts .td-avd__opline b { color: var(--fg); font-weight: 600; }
+.st-alerts .td-avd__opline > span:not(.td-avd__oplabel):not(.td-mask-icon)::before { content: '·'; margin-inline-end: 8px; }
+.st-alerts .td-avd--alert .td-avd__map { height: 184px; flex: none; position: relative; }
+.st-alerts .td-avd__addr--chip {
+  position: absolute; top: 8px; inset-inline-end: 8px; z-index: 1000; max-width: calc(100% - 60px);
+  padding: 4px 8px; border-radius: 8px; background: var(--surface); box-shadow: var(--shadow);
+  font-size: var(--fs-xs, 11px); line-height: 16px;
+}
+.st-alerts .td-avd__addr--chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+
+/* The alert map inside Vehicle Info (17 Dec 2026, Heeba: "remove the header totally and place the map in the
+   first section"): no alert header or separate map card; the map (184px, place chip) after the operator line. */
+.st-alerts .td-avd__inmap { margin-top: 8px; }
+.st-alerts .td-avd__inmap .td-avd__map { height: 184px; position: relative; }
+/* The map's name in its place chip (17 Dec 2026, Heeba): "Alert location" in bold over the place */
+.st-alerts .td-avd__addr--chip { align-items: flex-start; padding: 5px 9px; }
+.st-alerts .td-avd__addr--chip svg { margin-top: 2px; }
+.st-alerts .td-avd__chiptext { display: flex; flex-direction: column; min-width: 0; line-height: 15px; }
+.st-alerts .td-avd__chiptext b { font-size: 11px; font-weight: 700; color: var(--fg); }
+.st-alerts .td-avd__chiptext > span { font-size: 11px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Operator line as a soft detail box, not a heading over the map (18 Dec 2026, Heeba: "looks like the map's
+   header"): no divider above, light grey rounded box, regular-weight label */
+.st-alerts .td-avd__opline {
+  margin-top: 8px; padding: 6px 10px; border-radius: 8px; box-shadow: none;
+  background: var(--surface-2); outline: 1px solid var(--line-soft); outline-offset: -1px;
+}
+.st-alerts .td-avd__opline .td-avd__oplabel { font-weight: 400; }
+/* Operator in two lines (18 Dec 2026, Heeba): name on the first, ID and contact number with their keys on the
+   second; a missing value is left empty (no dash) */
+.st-alerts .td-avd__opline--two { align-items: flex-start; flex-wrap: nowrap; }
+.st-alerts .td-avd__opline--two .td-mask-icon { margin-top: 1px; }
+.st-alerts .td-avd__opgrid {
+  display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 2px 16px; margin: 0; min-width: 0; flex: 1;
+}
+.st-alerts .td-avd__opgrid > div { display: flex; gap: 4px; min-width: 0; white-space: nowrap; }
+.st-alerts .td-avd__opgrid .td-avd__opwide { grid-column: 1 / -1; }
+.st-alerts .td-avd__opgrid dt { font-weight: 400; color: var(--muted); }
+.st-alerts .td-avd__opgrid dd { margin: 0; color: var(--fg); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.st-alerts .td-avd__opgrid dd.is-strong { font-weight: 600; }
+.st-alerts .td-avd__opgrid { grid-template-columns: 132px minmax(0, 1fr); }
+/* 8px between the vehicle row, the operator box and the map (18 Dec 2026, Heeba: too much space; was 18px:
+   the section's 10px gap plus 8px margins) */
+.st-alerts .ah-panel__body .td-avd__sec { gap: 8px; }
+.st-alerts .ah-panel__body .td-avd__opline, .st-alerts .ah-panel__body .td-avd__inmap { margin-top: 0; }

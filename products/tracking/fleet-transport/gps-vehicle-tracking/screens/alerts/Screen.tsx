@@ -4,7 +4,7 @@
 // severities from the company's alert_configs where one matches. The alerts themselves and the
 // vehicles' live status are the original's demo generator applied to those vehicles (no table
 // yet), labelled "Demo data" (root CLAUDE.md §8).
-import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
 import { useAlertConfigs, useGeofences, useOperators, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups } from '../fleet-rows';
@@ -33,6 +33,7 @@ import {
 } from './filters';
 import {
   AlertCard,
+  AlertHead,
   SeverityPill,
   VehicleInfo,
   alertKey,
@@ -57,6 +58,8 @@ import './fuel.css';
 import { useT } from '@iotify/ui';
 import { NS, descText, typeText } from './locales';
 import { descShown } from './side';
+import { AlertHandling, StatusCell, autoTicketLevel, escalationSteps, useAlertHandling } from './handling';
+import { OPEN_TICKET_KEY, useTicketData, type TicketAction } from '../tickets/useTicketData';
 
 registerIcons(PAGE_ICONS);
 
@@ -65,6 +68,17 @@ const PAGE_SIZE = 200;
 /** The original's live position feed and status clock. */
 const FEED_MS = 10_000;
 const CLOCK_MS = 5_000;
+/** The ticket category of an automatic ticket (the Service Desk's categories per feature). */
+function autoCategory(type: string, fuel: boolean): string {
+  if (fuel) {
+    if (/SENSOR|DISCONNECT|OFFLINE/.test(type)) return 'Fuel Sensor Offline';
+    if (/THEFT|DRAIN|LEAK/.test(type)) return 'Fuel Theft / Drain Alert';
+    return 'Other';
+  }
+  if (type === 'DEVICE_OFFLINE') return 'Device Offline';
+  if (type === 'POWER_CUT' || type === 'LOW_BATTERY') return 'Hardware Fault';
+  return 'Other';
+}
 
 // Stored-style text ("12,345 km"); its unit is translated where it is shown (side.tsx).
 const km = (n: number | null | undefined) =>
@@ -169,7 +183,7 @@ function useVehicles(companyId: string, assetGroup: string | null) {
   };
 }
 
-export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
+export default function AlertsScreen({ companyId, assetGroup, readOnly, onNavigate }: ScreenContext) {
   const t = useT(NS);
   const fleet = useVehicles(companyId, assetGroup);
   const configs = useAlertConfigs({ company_id: Number(companyId) });
@@ -269,9 +283,95 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   };
 
   const vehicles = useMemo(() => new Map(fleet.rows.map((v) => [v.id, v])), [fleet.rows]);
+  // 17 Dec 2026, Heeba: acknowledge / comment / resolve and the escalation plan of each alert
+  const handlingApi = useAlertHandling(companyId, configs.data ?? []);
+  // Create ticket on every alert (21 Dec 2026, Heeba): the Service Desk's tickets and actions
+  const ticketApi = useTicketData(companyId, readOnly);
+  const openTicket = (id: string) => {
+    try {
+      sessionStorage.setItem(OPEN_TICKET_KEY, id);
+    } catch {
+      /* storage blocked: the Service Desk opens without the ticket */
+    }
+    onNavigate?.('tickets');
+  };
+  const stateOf = (a: AlertRow) => {
+    const h = handlingApi.handlingOf(a);
+    return { state: h.state, level: escalationSteps(a, handlingApi.planOf(a), h, Date.now()).level };
+  };
   const names = useMemo(() => new Map(ALERT_NAMES.map((t) => [t.id, t.label])), []);
   const loaded = !fleet.isPending && !configs.isPending && !fences.isPending;
   const error = fleet.error ?? configs.error ?? fences.error;
+
+  // Automatic tickets (21 Dec 2026, Heeba): when an alert reaches an escalation level set to
+  // "Create a ticket automatically" (any one of the level's conditions hit), one ticket is raised for
+  // that alert (Source Alert, created by System) and listed in the Service Desk's From alerts. Like
+  // the Service Desk's SLA escalation, it runs while a writer has this page open (no server job yet).
+  // Only levels reached in the last 24 hours, so turning the option on does not raise tickets for old
+  // alerts; one ticket per alert (same vehicle, type and alert time as a manual one).
+  const autoBusy = useRef(false);
+  const autoDone = useRef(new Set<string>());
+  const [autoError, setAutoError] = useState<string | null>(null);
+  useEffect(() => {
+    const td = ticketApi.data;
+    if (!loaded || readOnly || autoBusy.current || td.loading || !td.can.create) return;
+    const since = fleet.now - 24 * 3_600_000;
+    const raised = new Set(
+      td.tickets
+        .filter((x) => x.source === 'Alert')
+        .map((x) => `${x.asset_id}|${x.alert_type}|${Date.parse(x.alert_at ?? '')}`),
+    );
+    const PRIO: Record<string, string> = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
+    const keys: string[] = [];
+    const items: Extract<TicketAction, { kind: 'auto' }>['items'] = [];
+    for (const a of history) {
+      const key = `${a.assetId}|${a.type}|${Date.parse(a.ts)}`;
+      if (autoDone.current.has(key) || raised.has(key)) continue;
+      const f = 'fuel' in a ? (a as FuelDemoAlert).fuel : undefined;
+      const row: AlertRow = {
+        id: a.id,
+        at: localStamp(new Date(a.ts)),
+        ts: a.ts,
+        type: a.type,
+        label: names.get(a.type) ?? alertStyle(a.type).label,
+        description: a.message || alertStyle(a.type).about,
+        plateNo: vehicles.get(a.assetId)?.plate ?? a.assetId,
+        assetId: a.assetId,
+        location: f?.at ?? null,
+        lat: a.lat,
+        lng: a.lng,
+        speed: a.speed,
+        ...severityFor(a.assetId, a.type),
+      };
+      const hit = autoTicketLevel(row, handlingApi.planOf(row), handlingApi.handlingOf(row), fleet.now);
+      if (!hit || hit.at < since) continue;
+      const place = row.location ?? (row.lat != null ? `${row.lat}, ${row.lng}` : null);
+      const text = [row.label, row.plateNo, formatStamp(row.at), place].filter(Boolean).join(' · ');
+      keys.push(key);
+      items.push({
+        level: hit.level,
+        alert: { type: a.type, at: a.ts, location: place },
+        fields: {
+          subject: `${row.label} – ${row.plateNo}`.slice(0, 120),
+          asset_id: a.assetId,
+          feature: f ? 'N005' : 'N004',
+          category: autoCategory(a.type, !!f),
+          priority: PRIO[(row.severity ?? '').toUpperCase()] ?? 'Medium',
+          description: `${text}\nEscalation level ${hit.level} reached.`,
+        } as Extract<TicketAction, { kind: 'auto' }>['items'][number]['fields'],
+      });
+    }
+    if (!items.length) return;
+    autoBusy.current = true;
+    keys.forEach((k) => autoDone.current.add(k));
+    ticketApi
+      .apply({ kind: 'auto', items })
+      .then(() => setAutoError(null), (msg: string) => setAutoError(String(msg)))
+      .finally(() => {
+        autoBusy.current = false;
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-checked on the clock tick and when tickets, rules or actions change
+  }, [loaded, readOnly, fleet.now, history, ticketApi.data.tickets, ticketApi.data.loading, configs.data, handlingApi.planOf, handlingApi.handlingOf]);
 
   const { rows: all, more } = useMemo(() => {
     if (!loaded) return { rows: [] as AlertRow[], more: false };
@@ -293,6 +393,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
       return {
         id: a.id,
         at: localStamp(new Date(a.ts)),
+        ts: a.ts,
         type: a.type,
         label: names.get(a.type) ?? style.label,
         description: a.message || style.about,
@@ -430,6 +531,13 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
             </div>
           </header>
           <div className="td-card__body ">
+            {/* 21 Dec 2026: an automatic ticket that could not be saved shows Neon's own text */}
+            {autoError && (
+              <p className="td-alerts__error" role="status">
+                <Icon name="CircleAlert" size={15} />
+                {t('handle.autoTicketError', { msg: autoError })}
+              </p>
+            )}
             {error && (
               <p className="td-alerts__error" role="status">
                 <Icon name="CircleAlert" size={15} />
@@ -453,6 +561,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
               onSelect={(a) => setPicked(alertKey(a))}
               empty={empty}
               rates={rates}
+              stateOf={stateOf}
             />
             <Pager
               page={at}
@@ -467,8 +576,19 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
         </section>
         <aside className="td-alerts__side">
           {selected ? (
-            <>
-              <VehicleInfo alert={selected} vehicle={vehicles.get(selected.assetId)} />
+            <section className="td-card ah-panel" aria-label={t('page.selectedAlert')}>
+              <AlertHead alert={selected} />
+              <div className="ah-panel__body">
+              {/* 20 Dec 2026 (Alert Management brief #1): Vehicle Details stay fixed at the top of the
+                  panel (sticky); the map and everything below scroll under them */}
+              <div className="ah-fixed">
+                <VehicleInfo alert={selected} vehicle={vehicles.get(selected.assetId)} />
+              </div>
+              <section className="td-card td-avd ah-mapsec">
+                <div className="td-avd__sec">
+                  <AlertCard key={alertKey(selected)} alert={selected} inInfo />
+                </div>
+              </section>
               {selected.fuel && (
                 <FuelCard
                   key={`fuel:${alertKey(selected)}`}
@@ -477,8 +597,17 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
                   onSaveOwn={fuel.saveOwnRate}
                 />
               )}
-              <AlertCard key={alertKey(selected)} alert={selected} />
-            </>
+              <AlertHandling
+                key={`handle:${alertKey(selected)}`}
+                alert={selected}
+                companyId={companyId}
+                plan={handlingApi.planOf(selected)}
+                handling={handlingApi.handlingOf(selected)}
+                onSaved={() => void handlingApi.refetch()}
+                tickets={{ data: ticketApi.data, apply: ticketApi.apply, onOpen: openTicket }}
+              />
+              </div>
+            </section>
           ) : (
             <section className="td-card td-avd td-avd--empty">
               <span className="td-badge td-badge--xl tone-gray">
@@ -499,7 +628,9 @@ function AlertTable({
   onSelect,
   empty,
   rates,
+  stateOf,
 }: {
+  stateOf: (a: AlertRow) => { state: 'new' | 'acknowledged' | 'resolved'; level: number };
   rows: AlertRow[];
   selected: AlertRow | null;
   onSelect: (a: AlertRow) => void;
@@ -531,6 +662,7 @@ function AlertTable({
                 <th>{t('table.levels')}</th>
               </>
             )}
+            <th>{t('table.status')}</th>
             <th>{t('table.time')}</th>
           </tr>
         </thead>
@@ -570,13 +702,16 @@ function AlertTable({
                   {descShown(a) || '—'}
                 </td>
                 {fuelCols && a.fuel && <FuelCells a={a as AlertRow & { fuel: NonNullable<AlertRow['fuel']> }} rates={rates} />}
+                <td className="td-alerts__status">
+                  <StatusCell {...stateOf(a)} />
+                </td>
                 <td className="td-alerts__time">{formatStamp(a.at)}</td>
               </tr>
             );
           })}
           {!rows.length && empty && (
             <tr>
-              <td colSpan={5} className="td-empty">
+              <td colSpan={6} className="td-empty">
                 {empty}
               </td>
             </tr>

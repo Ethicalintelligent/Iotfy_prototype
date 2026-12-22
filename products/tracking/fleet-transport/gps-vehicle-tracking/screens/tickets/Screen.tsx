@@ -12,12 +12,12 @@ import { SmartTrackPage } from '../smart-track/kit';
 import { TkIcon } from './icons';
 import { DeleteConfirm, Portal, VisitDialog } from './dialogs';
 import { ActionConfirm } from './ActionDialog';
-import { ALL_CATEGORIES, PRIORITIES, PRIORITY, STATUSES, isActive, sentence, shortId } from './format';
-import { useTicketData, type Ticket } from './useTicketData';
+import { ALL_CATEGORIES, DEFAULT_FEATURE, PRIORITIES, PRIORITY, STATUSES, featureName, isActive, sentence, shortId } from './format';
+import { OPEN_TICKET_KEY, useTicketData, type Ticket } from './useTicketData';
 import { ReportsView, SettingsView } from './views';
 import { TicketDrawer } from './TicketDrawer';
 import { EditDrawer } from './EditDrawer';
-import { Chat, Info, StatusMenu, isUnreadEvent, lastChange } from './Conversation';
+import { Chat, Info, LastEdited, StatusMenu, ViewTicketMeta, isUnreadEvent, lastChange } from './Conversation';
 import { ActivityHistory } from './Activity';
 import { SupportCentre } from './SupportCentre';
 import { TicketVehiclePopup } from './VehiclePopup';
@@ -103,7 +103,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
   const [view, setView] = useState<View>('tickets');
   // 16 Dec 2026 (the brief): personal views All / My tickets (created by me) / Assigned to me, and
   // single Status and Priority dropdowns in the bar ('' = all), working with the tabs, search and filters.
-  const [scope, setScope] = useState<'all' | 'created' | 'assigned'>('all');
+  const [scope, setScope] = useState<'all' | 'created' | 'assigned' | 'alerts'>('all');
   const [statusSel, setStatusSel] = useState('');
   const [prioSel, setPrioSel] = useState('');
   const [tab, setTab] = useState<'open' | 'resolved' | 'all'>('all');
@@ -158,6 +158,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
       .filter((t) => {
         if (sc === 'created' && !createdByMe(t)) return false;
         if (sc === 'assigned' && !assignedToMe(t)) return false;
+        // 21 Dec 2026, Heeba: tickets raised from the Alerts page's Create ticket
+        if (sc === 'alerts' && t.source !== 'Alert') return false;
         if (statusSel && t.status !== statusSel) return false;
         if (prioSel && t.priority !== prioSel) return false;
         if (
@@ -290,6 +292,25 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
     if (unread.has(id) && !data.readOnly)
       apply({ kind: 'read', id }).catch((msg: string) => toast(String(msg), true));
   };
+  // 21 Dec 2026, Heeba: the Alerts page's ticket button opens that ticket here (From alerts list + its drawer).
+  useEffect(() => {
+    let id: string | null = null;
+    try {
+      id = sessionStorage.getItem(OPEN_TICKET_KEY);
+    } catch {
+      /* storage blocked */
+    }
+    if (!id || !data.tickets.some((x) => x.id === id)) return;
+    try {
+      sessionStorage.removeItem(OPEN_TICKET_KEY);
+    } catch {
+      /* storage blocked */
+    }
+    setScope('alerts');
+    setTab('all');
+    openDrawer(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.tickets]);
   const drawerTicket = drawerId ? (data.tickets.find((x) => x.id === drawerId) ?? null) : null;
 
   // The existing Ticket Details (conversation + details panel) for a ticket: the ticket screen and the
@@ -305,12 +326,16 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               apply={apply}
               toast={toast}
               headTools={
-                <StatusMenu
-                  ticket={tk}
-                  onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
-                  onVisit={(t, reschedule) => setDialog({ kind: 'visit', ticket: t, reschedule })}
-                  onStatus={(t, status) => setDialog({ kind: 'status', ticket: t, status })}
-                />
+                // 20 Dec 2026 (Service Desk brief #7): the current status beside Change status (shown only here)
+                <>
+                  <StatusPill status={tk.status} small />
+                  <StatusMenu
+                    ticket={tk}
+                    onResolve={(t) => setDialog({ kind: 'note', ticket: t, note: 'resolve' })}
+                    onVisit={(t, reschedule) => setDialog({ kind: 'visit', ticket: t, reschedule })}
+                    onStatus={(t, status) => setDialog({ kind: 'status', ticket: t, status })}
+                  />
+                </>
               }
             />
           ) : undefined}
@@ -379,8 +404,9 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             { value: 'all', label: t('bar.all') },
             { value: 'created', label: t('bar.mine') },
             { value: 'assigned', label: t('bar.assigned') },
+            { value: 'alerts', label: t('bar.fromAlerts') },
           ]}
-          onChange={(v) => setScope(v as 'all' | 'created' | 'assigned')}
+          onChange={(v) => setScope(v as 'all' | 'created' | 'assigned' | 'alerts')}
         />
         {/* 16 Dec 2026, Heeba: All / Open / Resolved as a dropdown (counts in the options) so the bar fits one line */}
         <Dropdown
@@ -727,6 +753,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           <SupportCentre
             tickets={mine}
             allTickets={landingList}
+            hideAlertTag={sc === 'alerts'}
             loading={data.loading}
             error={data.error}
             unread={unread}
@@ -760,7 +787,13 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               )
             }
             contacts={data.contacts}
-            emailResponse={data.settings.support_email_response}
+            features={data.features}
+            featureOf={(tk) =>
+              featureName(tk.feature, data.features.find((f) => f.id === (tk.feature || DEFAULT_FEATURE))?.name)
+            }
+            createdByOf={(tk) =>
+              `${tk.reporter || '—'}${tk.reporter_id != null && tk.reporter_id === data.userId ? t('common.youSuffix') : ''}`
+            }
             toolbar={(dd) => renderBar(dd, true)}
             toolbarPop={filterPop || null}
             onCreate={() => {
@@ -806,18 +839,21 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
               </span>
               <div className="tr-tkdrawer__titles">
                 <div className="tr-drawer__title">{t('drawerView.heading')}</div>
-                <div className="tr-drawer__sub" title={drawerTicket.subject}>
-                  <bdi>{shortId(drawerTicket.id)}</bdi> · {drawerTicket.subject}
-                </div>
+                {/* 21 Dec 2026, Heeba's View Ticket redesign: ID, priority badge and Created on (the subject
+                    is the details panel's green band) */}
+                <ViewTicketMeta ticket={drawerTicket} />
               </div>
               <div className="tr-tkdrawer__meta">
+                {/* 20 Dec 2026, Heeba: last edited by / on moved here from the details list */}
+                <LastEdited t={drawerTicket} data={data} />
                 {/* 16 Dec 2026, Heeba: invented demo tickets carry a Demo tag (gps.tickets.demo, core 044) instead of "Demo ticket:" in the description */}
                 {drawerTicket.demo && (
                   <span className="tr-demo tr-tkdemo" title={t('common.demoTitle')}>
                     {t('mail.demo')}
                   </span>
                 )}
-                <StatusPill status={drawerTicket.status} />
+                {/* 20 Dec 2026 (Service Desk brief #7): the status shows once, beside Change status in
+                    the Ticket Activity History heading, not here */}
               </div>
               <button
                 type="button"
@@ -875,9 +911,8 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           })}
           icon={dialog.note === 'resolve' ? 'done' : 'reopen'}
           text={t(dialog.note === 'resolve' ? 'axn.resolveText' : 'axn.reopenText')}
-          field={t('axn.status')}
-          from={sentence(dialog.ticket.status ?? 'Open')}
-          to={sentence(dialog.note === 'resolve' ? 'Resolved' : 'Open')}
+          // 22 Dec 2026, Heeba: "Status [old] → [new]" on one line (was Action / Previous value / New value)
+          changes={[{ field: t('axn.status'), from: sentence(dialog.ticket.status ?? 'Open'), to: sentence(dialog.note === 'resolve' ? 'Resolved' : 'Open') }]}
           comment={{
             required: true,
             label: t(dialog.note === 'resolve' ? 'note.resolveQ' : 'note.reopenQ'),
@@ -908,9 +943,7 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
           title={t('axn.statusTitle', { id: shortId(dialog.ticket.id) })}
           icon="progress"
           text={t('axn.statusText')}
-          field={t('axn.status')}
-          from={sentence(dialog.ticket.status ?? 'Open')}
-          to={sentence(dialog.status)}
+          changes={[{ field: t('axn.status'), from: sentence(dialog.ticket.status ?? 'Open'), to: sentence(dialog.status) }]}
           onClose={closeDialog}
           onConfirm={(_text, extra) =>
             apply({ kind: 'status', id: dialog.ticket.id, status: dialog.status as never, extra }).then(() => {

@@ -3,7 +3,10 @@
 // 14 Dec 2026 (Heeba): no SLA figures, SLA hours or escalation; Settings keeps only auto-close.
 import { useState, type FormEvent } from 'react';
 import { TkIcon } from './icons';
-import { PRIORITY, STATUS, fmtCsv, sentence, shortId } from './format';
+import { PRIORITIES, PRIORITY, STATUS, STATUSES, fmtCsv, sentence, shortId } from './format';
+import { ANY_DATE, DateFilter, LOOK, MultiSelect, RIcon, dayOf, rangeOf, useOutside, type DateRange } from './ref-ui';
+import { report } from '../../tickets';
+import { FilterCount } from '../shared/FilterCount';
 import type { TicketAction, TicketData } from './useTicketData';
 import { REGIONS, RegionEditor, blankContact, contactProblem } from './RegionContacts';
 import { useT } from '@iotify/ui';
@@ -61,8 +64,6 @@ function ticketCols() {
     'category',
     'priority',
     'status',
-    'source',
-    'alert',
     'assignee',
     'reporter',
     'created',
@@ -73,18 +74,18 @@ function ticketCols() {
 }
 
 /** 16 Dec 2026: the ticket columns and rows as an Excel (.xlsx) file (17 Dec: the only export). */
-function exportXlsx(data: TicketData) {
+function exportXlsx(data: TicketData, rows = data.tickets) {
   const cols = ticketCols();
   exportExcel(
     tt('reports.title'),
     cols.map((label, i) => ({ label, value: (r: string[]) => r[i] ?? '' })),
-    ticketRows(data),
+    ticketRows(rows),
     `tickets-${new Date().toISOString().slice(0, 10)}`,
   );
 }
 
-function ticketRows(data: TicketData): string[][] {
-  return data.tickets.map((t) =>
+function ticketRows(tickets: TicketData['tickets']): string[][] {
+  return tickets.map((t) =>
     [
       shortId(t.id),
       t.subject,
@@ -92,8 +93,6 @@ function ticketRows(data: TicketData): string[][] {
       t.category,
       t.priority,
       t.status,
-      t.source,
-      t.alert_type,
       t.assignee,
       t.reporter,
       fmtCsv(t.created_at),
@@ -103,6 +102,15 @@ function ticketRows(data: TicketData): string[][] {
     ].map((v) => (v == null ? '' : String(v))),
   );
 }
+
+interface RFilters {
+  created: DateRange;
+  status: string[];
+  prio: string[];
+  cat: string[];
+  veh: string[];
+}
+const NO_RFILTERS: RFilters = { created: ANY_DATE, status: [], prio: [], cat: [], veh: [] };
 
 export function ReportsView({
   data,
@@ -114,19 +122,41 @@ export function ReportsView({
   onBack?: () => void;
 }) {
   const t = useT(NS);
-  const r = data.report;
+  // 20 Dec 2026, Heeba: a filter for the report (created date, status, priority, category, source,
+  // vehicle; Apply / Reset as the ticket filter); the figures, charts and Excel export follow it.
+  const [filters, setFilters] = useState<RFilters>(NO_RFILTERS);
+  const [draft, setDraft] = useState<RFilters | null>(null);
+  const box = useOutside(!!draft, () => setDraft(null));
+  const rows = data.tickets.filter((tk) => {
+    const [from, to] = rangeOf(filters.created);
+    const day = dayOf(tk.created_at);
+    if (from && day < from) return false;
+    if (to && day > to) return false;
+    if (filters.status.length && !filters.status.includes(tk.status ?? 'Open')) return false;
+    if (filters.prio.length && !filters.prio.includes(tk.priority ?? 'Medium')) return false;
+    if (filters.cat.length && !filters.cat.includes(tk.category ?? 'Other')) return false;
+    if (filters.veh.length && !filters.veh.includes(tk.plate ?? '')) return false;
+    return true;
+  });
+  const active =
+    (filters.created.mode !== 'any' ? 1 : 0) +
+    (['status', 'prio', 'cat', 'veh'] as const).filter((k) => filters[k].length).length;
+  const r = active ? report(rows) : data.report;
+  const uniq = (list: (string | null | undefined)[]) => [...new Set(list.filter(Boolean) as string[])].sort();
+  const opts = {
+    status: STATUSES.map((s) => ({ value: s, label: sentence(s) })),
+    prio: PRIORITIES.map((p) => ({ value: p, label: sentence(p) })),
+    cat: uniq(data.tickets.map((tk) => tk.category)).map((c) => ({ value: c, label: sentence(c) })),
+    veh: uniq(data.tickets.map((tk) => tk.plate)).map((p) => ({ value: p, label: p })),
+  };
+  // 20 Dec 2026, Heeba: the KPIs show the tickets per status (each status's own colour and icon)
+  const count = new Map(r.byStatus);
+  const statusTiles = STATUSES.map((s) => [s, count.get(s) ?? 0] as const);
   const tiles: [string, string | number, string, string, string][] = [
     [t('reports.total'), r.total, 'brand', 'ticket', t('reports.totalCap')],
-    [t('reports.open'), r.open, 'blue', 'open', t('reports.openCap')],
-    [
-      t('reports.avg'),
-      r.avgResolutionH == null ? '—' : t('reports.hours', { n: r.avgResolutionH }),
-      'purple',
-      'clock',
-      t('reports.avgCap'),
-    ],
+    // 20 Dec 2026, Heeba: Avg resolution removed from the report
     [t('reports.reopened'), r.reopened, 'orange', 'reopen', t('reports.reopenedCap')],
-    [t('reports.fromAlerts'), r.fromAlerts, 'teal', 'siren', t('reports.fromAlertsCap')],
+    // 21 Dec 2026, Heeba: no From alerts tile and no Source filter (tickets and alerts are kept separate)
   ];
   return (
     <div id="view-reports">
@@ -140,14 +170,26 @@ export function ReportsView({
             <p className="td-card__sub">{t('reports.sub')}</p>
           </div>
           <div className="td-card__right">
+            <button
+              type="button"
+              className={`tr-btn tr-btn--ghost tk-rfbtn${draft || active ? ' is-on' : ''}`}
+              aria-expanded={!!draft}
+              aria-haspopup="dialog"
+              title={t('filter.reportTitle')}
+              onClick={() => setDraft(draft ? null : filters)}
+            >
+              <RIcon name="funnel" size={14} />
+              {t('filter.label')}
+              <FilterCount n={active} />
+            </button>
             {/* 17 Dec 2026, Heeba: the export is Excel only (the CSV button was removed). */}
             <button
               type="button"
               className="td-btn td-btn--ghost"
               id="btn-export-xlsx"
               onClick={() => {
-                exportXlsx(data);
-                toast(t('toast.exported', { n: data.tickets.length }));
+                exportXlsx(data, rows);
+                toast(t('toast.exported', { n: rows.length }));
               }}
             >
               <TkIcon name="download" size={15} />
@@ -155,7 +197,77 @@ export function ReportsView({
             </button>
           </div>
         </header>
+        {draft && (
+          <div className="tr-filter tk-rfilter">
+            <div className="tr-filter__box" role="dialog" aria-label={t('filter.reportTitle')} ref={box}>
+              <div className="tr-filter__head">
+                <span>{t('filter.reportTitle')}</span>
+                <button type="button" className="tr-x" title={t('common.close')} aria-label={t('common.close')} onClick={() => setDraft(null)}>
+                  <RIcon name="x" size={14} />
+                </button>
+              </div>
+              <div className="tr-filter__grid">
+                <div className="tr-filter__col">
+                  <DateFilter icon="calendar" title={t('filter.created')} value={draft.created} onChange={(c) => setDraft({ ...draft, created: c })} />
+                </div>
+                <div className="tr-filter__col">
+                  {(
+                    [
+                      ['status', 'status'],
+                      ['prio', 'flag'],
+                      ['cat', 'tag'],
+                      ['veh', 'truck'],
+                    ] as const
+                  ).map(([k, icon]) => (
+                    <div key={k} className="tr-frow">
+                      <span className="tr-ficon">
+                        <RIcon name={icon} size={14} />
+                      </span>
+                      <span className="tr-flabel">{t(`filter.${k}`)}</span>
+                      <MultiSelect
+                        label={t(`filter.${k}`)}
+                        allText={t(`filter.${k}All`)}
+                        search={t(`filter.${k}Search`)}
+                        options={opts[k]}
+                        value={draft[k]}
+                        onChange={(val) => setDraft({ ...draft, [k]: val })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="tr-filter__foot">
+                <button type="button" className="tr-btn tr-btn--ghost" onClick={() => setDraft(NO_RFILTERS)}>
+                  {t('common.reset')}
+                </button>
+                <button
+                  type="button"
+                  className="tr-btn"
+                  onClick={() => {
+                    setFilters(draft);
+                    setDraft(null);
+                  }}
+                >
+                  {t('common.apply')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="td-card__body">
+          <div className="tk-stiles" role="list" aria-label={t('reports.byStatus')}>
+            {statusTiles.map(([s, n]) => (
+              <div key={s} role="listitem" className={`tk-stile is-${LOOK[s] ?? 'open'}`}>
+                <span className={`tk-stile__ico tr-pill is-${LOOK[s] ?? 'open'}`}>
+                  <RIcon name={`s_${LOOK[s] ?? 'open'}`} size={15} stroke={2.4} />
+                </span>
+                <span className="tk-stile__txt">
+                  <span className="tk-stile__lbl">{sentence(s)}</span>
+                  <b className="tk-stile__val">{n}</b>
+                </span>
+              </div>
+            ))}
+          </div>
           <div className="td-tiles tk-tiles">
             {tiles.map(([label, value, tone, icon, cap]) => (
               <div key={label} className={`td-tile tone-${tone}`}>
@@ -238,11 +350,9 @@ export function SettingsView({
       const p = contactProblem(c, t);
       if (p) return setError(p);
     }
-    const reply = String(f.get('support_email_response') ?? '').trim();
-    if (reply.length > 100) return setError(t('settings.replyLong'));
     const next = {
       auto_close_days: days,
-      support_email_response: reply || null,
+      support_email_response: s.support_email_response ?? null,
     };
     setBusy(true);
     apply({ kind: 'settings', settings: next, contacts: cleaned }).then(
@@ -334,35 +444,56 @@ export function SettingsView({
               </label>
               <p className="tr-snote">{t('settings.autoNote')}</p>
             </section>
-            {/* 16 Dec 2026, Heeba: the Email Support response time (Support Centre › Email Support).
-                17 Dec 2026, Heeba: placed next to the first card (Auto-close), before the regions. */}
-            <section className="tr-scard">
+            {/* 20 Dec 2026, Heeba: Email Support in one card to the right of Auto-close (both regions'
+                addresses, the fixed reply line noted under them) */}
+            <section className="tr-scard tr-scard--mail">
               <div className="tr-scard__head">
                 <TkIcon name="mail" size={16} />
-                {t('settings.email')}
+                {t('settings.emailGroup')}
               </div>
-              <label className="tr-sfield">
-                <span className="tr-slbl">{t('settings.reply')}</span>
-                <span className="tr-sin-wrap">
-                  <input
-                    className="tr-sin tr-sin--text"
-                    type="text"
-                    name="support_email_response"
-                    maxLength={100}
-                    placeholder={t('settings.replyPh')}
-                    defaultValue={s.support_email_response ?? ''}
-                    disabled={ro}
-                  />
-                </span>
-              </label>
-              <p className="tr-snote">{t('settings.emailNote')}</p>
+              <div className="tr-mailgrid">
+              {contacts.map((c, i) => (
+                <label key={c.region} className="tr-sfield tr-mailrow">
+                  <span className="tr-slbl">
+                    <span className="sc-reg__flag" aria-hidden="true">
+                      {c.region}
+                    </span>
+                    {t(`contacts.region.${c.region}`)}
+                    {c.demo && <span className="tr-demo">{t('mail.demo')}</span>}
+                  </span>
+                  <span className="tr-sin-wrap">
+                    <input
+                      className="tr-sin tr-sin--text"
+                      type="email"
+                      dir="ltr"
+                      maxLength={120}
+                      placeholder="support@company.com"
+                      value={c.email ?? ''}
+                      disabled={ro}
+                      onChange={(e) => {
+                        const email = e.target.value;
+                        setContacts((list) => list.map((x, j) => (j === i ? { ...x, email, demo: false } : x)));
+                      }}
+                    />
+                  </span>
+                </label>
+              ))}
+              </div>
+              <p className="tr-snote">{t('settings.emailGroupNote', { text: t('contacts.emailResponse') })}</p>
             </section>
-            {/* 16 Dec 2026 (the brief): Call Support and Email Support per region (India, Saudi Arabia):
-                phone, email, time zone, weekly schedule and exceptions (gps.support_contacts). The older
-                single phone / hours of 15 Dec are no longer shown. */}
+            {/* 20 Dec 2026, Heeba ("edit the settings according to the current Email and Call options"): the
+                regions' contacts in the order and parts the pop-ups show them: Call Support (phone, time zone,
+                weekly schedule, exceptions that decide "Open now"), then Email Support (the address; the reply
+                time under it is a fixed text, so the former response-time field is gone; its saved value is
+                kept unchanged). Same table and checks (gps.support_contacts). */}
+            <h3 className="tr-sgroup">
+              <TkIcon name="phone" size={15} />
+              {t('settings.callGroup')}
+            </h3>
             {contacts.map((c, i) => (
               <RegionEditor
-                key={c.region}
+                key={`call-${c.region}`}
+                part="call"
                 value={c}
                 disabled={ro}
                 onChange={(n) => setContacts((list) => list.map((x, j) => (j === i ? n : x)))}

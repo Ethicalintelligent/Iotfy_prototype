@@ -60,7 +60,7 @@ export function VehicleList({ vehicles, selectedId }: { vehicles: GridVehicle[];
             <Th>{t('list.odometer')}</Th>
             {hasFuel && <Th>{t('list.fuel')}</Th>}
             <Th>{t('list.sensors')}</Th>
-            <Th>{t('list.vehicleStatus')}</Th>
+            {/* 22 Dec 2026, Heeba: no Vehicle status column (it was the design's demo value, not the vehicle's) */}
             <Th>{t('list.lastUpdate')}</Th>
           </tr>
         </thead>
@@ -219,7 +219,6 @@ export function VehicleList({ vehicles, selectedId }: { vehicles: GridVehicle[];
                     {!c.sensors.length && <span style={{ color: 'var(--stx-fg-94a0af, #94A0AF)' }}>—</span>}
                   </div>
                 </td>
-                <td style={{ padding: '6px 12px', fontWeight: 700, color: c.vsFg }}>{valueText(v.vstatus)}</td>
                 <td style={{ padding: '6px 12px', whiteSpace: 'nowrap', color: 'var(--stx-fg-3d4a5c, #3D4A5C)' }}>
                   {updatedText(v.updated)}
                 </td>

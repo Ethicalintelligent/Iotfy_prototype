@@ -4,6 +4,16 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Loading } from '@iotify/ui';
 import type { ScreenContext } from '@iotify/app-kit';
+import { useThemedTooltips } from './grid/useThemedTooltips';
+
+// 22 Dec 2026, Heeba: Grid View's dark tooltip for every [title] on every screen of this product: the
+// page scopes (st-<key> classes), their portals, drawers and header controls (data-st). The shell's
+// sidebar and header are shared code and keep their own tooltips.
+const TIP_SCOPE = '[data-st], [class^="st-"], [class*=" st-"]';
+function ThemedTooltips() {
+  useThemedTooltips(TIP_SCOPE);
+  return null;
+}
 
 const LOADERS: Record<string, () => Promise<{ default: ComponentType<ScreenContext> }>> = {
   dash: () => import('./dash/Screen'),
@@ -28,6 +38,7 @@ export function screenOf(key: string): ComponentType<ScreenContext> {
   const Lazy = lazy(LOADERS[key]!);
   const Screen = (ctx: ScreenContext) => (
     <Suspense fallback={<Loading>Loading…</Loading>}>
+      <ThemedTooltips />
       <Lazy {...ctx} />
     </Suspense>
   );

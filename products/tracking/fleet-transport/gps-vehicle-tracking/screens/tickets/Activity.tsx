@@ -46,6 +46,9 @@ interface Activity {
   at?: string;
 }
 
+/** Status changes (incl. resolve, close, reopen): one compact line "Status changed to X". */
+const STATUS_KINDS: Kind[] = ['status', 'resolved', 'closed', 'reopened'];
+
 const FIELD_KEY: Record<string, string> = {
   Subject: 'subject',
   Vehicle: 'vehicle',
@@ -311,6 +314,8 @@ export function ActivityHistory({
           </button>
         )}
       </h3>
+      {/* 20 Dec 2026 (Service Desk brief #7): the heading above stays fixed; only this part scrolls */}
+      <div className="tr-act__scroll">
       {apply && toast && t.can.comment && <AddComment ticket={t} apply={apply} toast={toast} />}
       {list.length === 0 ? (
         <p className="tr-act__empty">{tx('act.empty')}</p>
@@ -318,29 +323,51 @@ export function ActivityHistory({
         <ol className="tr-act__list">
           {list.map((a) => {
             const fl = filesOf(a, tfiles);
+            // 20 Dec 2026 (brief #8): the user's own entries vs other people's (side, tint, name);
+            // a status change reads "Status changed to X" on the header line (no previous status).
+            const self = a.author === data.user;
+            const isStatus = STATUS_KINDS.includes(a.kind) && !!a.to;
             return (
-            <li key={a.id} className={`tr-act__item is-${a.kind}`}>
+            <li key={a.id} className={`tr-act__item is-${a.kind}${self ? ' is-self' : ' is-other'}`}>
               <span className="tr-act__dot" aria-hidden="true">
                 <RIcon name={a.icon} size={12} />
               </span>
               <div className="tr-act__card">
                 <div className="tr-act__top">
-                  <b className="tr-act__title">{tx(`act.${a.kind}`)}</b>
+                  {/* 21 Dec 2026, Heeba: who first (sent / received arrow + name), then what happened; the
+                      time on the right of the header (the footer line is gone) */}
+                  <span className="tr-act__line">
+                    <span className="tr-act__by" title={self ? tx('act.sent') : tx('act.received')}>
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        {self ? <path d="M7 17 17 7M9 7h8v8" /> : <path d="M17 7 7 17M15 17H7V9" />}
+                      </svg>
+                      <b className="tr-act__who">{self ? tx('common.you') : authorText(a.author)}</b>
+                      <span className="tr-act__sep" aria-hidden="true">·</span>
+                    </span>
+                    {isStatus ? (
+                      <>
+                        <span className="tr-act__title">{tx('act.statusTo')}</span>
+                        <span className="tr-act__val is-to" dir="auto">{value(a, a.to)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <b className="tr-act__title">{tx(`act.${a.kind}`)}</b>
+                        {a.field && <span className="tr-act__field">{tx(`info.${a.field}`)}</span>}
+                        {(a.from || a.to) && (
+                          <span className="tr-act__change">
+                            <span className="tr-act__val is-from" dir="auto">{value(a, a.from)}</span>
+                            <span className="tr-act__arrow" aria-label={tx('act.to')}>→</span>
+                            <span className="tr-act__val is-to" dir="auto">{value(a, a.to)}</span>
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </span>
+                  <time className="tr-act__when" title={whenLong(a.at)}>
+                    <RIcon name="clock" size={11} />
+                    {whenLong(a.at)}
+                  </time>
                 </div>
-                {a.field && <div className="tr-act__field">{tx(`info.${a.field}`)}</div>}
-                {(a.from || a.to) && (
-                  <div className="tr-act__change">
-                    <span className="tr-act__val is-from" dir="auto">
-                      {value(a, a.from)}
-                    </span>
-                    <span className="tr-act__arrow" aria-label={tx('act.to')}>
-                      →
-                    </span>
-                    <span className="tr-act__val is-to" dir="auto">
-                      {value(a, a.to)}
-                    </span>
-                  </div>
-                )}
                 {a.note && a.kind !== 'attachment' && (
                   <div className="tr-act__note ef-rt" dir="auto">
                     {a.kind === 'reopened' && <span>{tx('act.reason')}: </span>}
@@ -380,19 +407,13 @@ export function ActivityHistory({
                     ))}
                   </ul>
                 )}
-                <div className="tr-act__meta">
-                  <span>
-                    {tx('act.by')} <b>{authorText(a.author)}</b>
-                    {a.author === data.user ? tx('common.youSuffix') : ''}
-                  </span>
-                  <time>{whenLong(a.at)}</time>
-                </div>
               </div>
             </li>
             );
           })}
         </ol>
       )}
+      </div>
     </section>
   );
 }

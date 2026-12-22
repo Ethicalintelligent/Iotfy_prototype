@@ -3643,3 +3643,12 @@
 @container (max-width: 819px) {
   .st-tickets .tr-cols.tr-cols--drawer { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(380px, 1fr); }
 }
+
+/* "From alert" line at the top of Create ticket when raised from an alert (21 Dec 2026, Heeba) */
+.st-tickets.st-portal .tr-fromalert {
+  display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px;
+  font-size: 12px; line-height: 1.4; color: var(--stx-fg-3d4a5c, #3d4a5c);
+  background: var(--stx-bg-fff4e5, #fff4e5); box-shadow: inset 0 0 0 1px var(--stx-ln-ffd8a8, #ffd8a8);
+}
+.st-tickets.st-portal .tr-fromalert svg { flex: none; margin-top: 1px; color: #c2410c; }
+.st-tickets.st-portal .tr-fromalert b { font-weight: 700; color: var(--stx-fg-011d32, #011d32); }

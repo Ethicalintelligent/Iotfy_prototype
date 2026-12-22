@@ -28,6 +28,8 @@ export interface AlertSettings {
       enabled: boolean;
       conditions: { type: string; value: number | null }[];
       channels: string[];
+      /** Raise a ticket automatically when this level is reached (21 Dec 2026). */
+      ticket?: boolean;
     }[];
   };
   contacts?: Contact[];
@@ -68,6 +70,7 @@ export function settingsFrom(v: Saveable): AlertSettings {
         enabled: l.enabled,
         conditions: l.conditions,
         channels: l.channels,
+        ticket: !!l.ticket,
       })),
     },
     contacts: [...contacts.values()],
@@ -170,6 +173,8 @@ export function rebuild<V extends Saveable>(
           enabled: l.enabled,
           conditions: l.conditions,
           channels: l.channels,
+          // 22 Dec 2026: a level saved before the option existed (no value) has the automatic ticket on
+          ticket: l.ticket ?? true,
           recipients: recipientsAt(rows, i + 1, contacts, users).map((r) => ({
             userId: r.userId,
             contact: r.contact,

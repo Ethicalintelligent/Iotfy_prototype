@@ -7,6 +7,27 @@ const PUMP_A = 'M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18';
 const PUMP_B = 'M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5';
 
 export const PAGE_ICONS: Record<string, IconNode> = {
+  // Create ticket on an alert (21 Dec 2026): lucide 'ticket'
+  Ticket: [
+    ['path', { d: 'M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z' }],
+    ['path', { d: 'M13 5v2' }],
+    ['path', { d: 'M13 17v2' }],
+    ['path', { d: 'M13 11v2' }],
+  ],
+  // alert handling (17 Dec 2026): lucide shapes
+  TrendingUp: [
+    ['path', { d: 'M16 7h6v6' }],
+    ['path', { d: 'm22 7-8.5 8.5-5-5L2 17' }],
+  ],
+  History: [
+    ['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
+    ['path', { d: 'M3 3v5h5' }],
+    ['path', { d: 'M12 7v5l4 2' }],
+  ],
+  CheckCheck: [
+    ['path', { d: 'M18 6 7 17l-5-5' }],
+    ['path', { d: 'm22 10-7.5 7.5L13 16' }],
+  ],
   Gauge: [
     ['path', { d: 'm12 14 4-4' }],
     ['path', { d: 'M3.34 19a10 10 0 1 1 17.32 0' }],

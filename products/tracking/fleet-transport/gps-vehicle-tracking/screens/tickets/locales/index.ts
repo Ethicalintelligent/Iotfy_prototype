@@ -48,6 +48,8 @@ export function historyText(body: string): string {
   if ((m = /^(.*) \(one of (\d+) raised together\)$/.exec(body)))
     return tt('history.together', { text: historyText(m[1]!), n: m[2] });
   if (body === 'Ticket created') return tt('history.created');
+  if ((m = /^Ticket created automatically: escalation level (\d+) reached$/.exec(body)))
+    return tt('history.createdAuto', { n: m[1] });
   if ((m = /^Ticket created from an? (.+) alert$/.exec(body)))
     return tt('history.createdFrom', { type: word(m[1]!) });
   if ((m = /^Assigned to (.+) automatically$/.exec(body)))

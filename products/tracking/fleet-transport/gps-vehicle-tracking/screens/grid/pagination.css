@@ -144,3 +144,11 @@
     padding: 0 6px;
   }
 }
+
+/* 22 Dec 2026, Heeba: the same sizes as the Alerts, Reports and Manage pagers (measured there):
+   24px page buttons and "Cards per page" box (were 26px), the bar 38px (7px + 24px + 7px). */
+:is(.st-grid, .st-central) .vgp-pager { min-height: 38px; }
+:is(.st-grid, .st-central) .vgp-pager__size { height: 24px; }
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__step,
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__num { height: 24px; min-width: 24px; }
+:is(.st-grid, .st-central) .vgp-pager .vgp-pager__gap { width: 24px; height: 24px; }

@@ -17,7 +17,7 @@ const en = {
     fuelpricing: 'Fuel Pricing',
     reports: 'Reports',
     groups: 'Groups',
-    tickets: 'Support Centre',
+    tickets: 'Service Desk',
   },
   screens: {
     // 16 Dec 2026 (Heeba): each page's ⓘ explains what the page is for and what it can do
@@ -49,7 +49,7 @@ const ar: Translation<typeof en> = {
     fuelpricing: 'أسعار الوقود',
     reports: 'التقارير',
     groups: 'المجموعات',
-    tickets: 'مركز الدعم',
+    tickets: 'مكتب الخدمة',
   },
   screens: {
     dash: 'أسطولك في لمحة: ملخص حالة المركبات وتنبيهات اليوم ونشاط المركبات وملخصات المسافة والسرعة وعداد المسافات والمركبات غير المستخدمة وأفضل السائقين والمركبات. تظهر أرقام الوقود في تبويب الوقود عند تفعيل مراقبة الوقود.',

@@ -178,30 +178,42 @@ export function RegionTabs({
 /** 17 Dec 2026, Heeba: the pop-up's one main button, for the picked region: "Call India" dials its
  *  number (tel:), "Email India" opens Gmail with its address (mailto: fallback). Disabled when the
  *  region has no number / address yet. */
-export function RegionAction({ kind, contact }: { kind: 'call' | 'email'; contact?: Contact | null }) {
+export function RegionAction({
+  kind,
+  contact,
+  compact = false,
+}: {
+  kind: 'call' | 'email';
+  contact?: Contact | null;
+  /** Service Desk brief (20 Dec 2026): a small "Call" / "Write email" button inside each region section. */
+  compact?: boolean;
+}) {
   const tx = useT(NS);
   const value = contact ? (kind === 'call' ? contact.phone : contact.email) : '';
   const name = contact ? tx(`contacts.region.${contact.region}`) : '';
-  const label = tx(kind === 'call' ? 'contacts.callRegion' : 'contacts.emailRegion', { r: name });
+  const label = compact
+    ? tx(kind === 'call' ? 'contacts.call' : 'contacts.write')
+    : tx(kind === 'call' ? 'contacts.callRegion' : 'contacts.emailRegion', { r: name });
+  const cls = compact ? 'tr-btn sc-rs__cta' : 'tr-btn tr-btn--lg sc-regcta';
   if (!value)
     return (
-      <button type="button" className="tr-btn tr-btn--lg sc-regcta" disabled title={tx('contacts.notSet')}>
-        <ScIcon name={kind === 'call' ? 'phone' : 'mail'} size={15} />
+      <button type="button" className={cls} disabled title={tx('contacts.notSet')}>
+        <ScIcon name={kind === 'call' ? 'phone' : 'mail'} size={compact ? 13 : 15} />
         {label}
       </button>
     );
   return kind === 'call' ? (
     <a
-      className="tr-btn tr-btn--lg sc-regcta"
+      className={cls}
       href={`tel:${value.replace(/[^+0-9]/g, '')}`}
       title={`${tx('contacts.callTitle')}: ${value}`}
     >
-      <ScIcon name="phone" size={15} />
+      <ScIcon name="phone" size={compact ? 13 : 15} />
       {label}
     </a>
   ) : (
     <a
-      className="tr-btn tr-btn--lg sc-regcta"
+      className={cls}
       href={gmailComposeUrl(value)}
       target="_blank"
       rel="noopener noreferrer"
@@ -211,9 +223,100 @@ export function RegionAction({ kind, contact }: { kind: 'call' | 'email'; contac
         composeEmail(value);
       }}
     >
-      <ScIcon name="mail" size={15} />
+      <ScIcon name="mail" size={compact ? 13 : 15} />
       {label}
     </a>
+  );
+}
+
+/** The region's week as simple rows (Service Desk brief, 20 Dec 2026): consecutive days with the
+ *  same state and hours together, in the region's own week order ("Monday – Friday · Working ·
+ *  09:00 – 18:00", "Saturday – Sunday · Off"). Read from the configured schedule, nothing fixed. */
+export function weekGroups(c: Contact): { days: string; on: boolean; hours: string }[] {
+  const order = weekOrder(c.region);
+  const out: { days: string; on: boolean; hours: string }[] = [];
+  const keyOf = (d: Day) => (isOpenDay(d) ? `${d.open}-${d.close}` : 'off');
+  let i = 0;
+  while (i < order.length) {
+    const d = dayOf(c, order[i]!);
+    const k = keyOf(d);
+    let j = i;
+    while (j + 1 < order.length && keyOf(dayOf(c, order[j + 1]!)) === k) j++;
+    out.push({
+      days: i === j ? dayName(order[i]!, true) : `${dayName(order[i]!, true)} – ${dayName(order[j]!, true)}`,
+      on: k !== 'off',
+      hours: k !== 'off' ? `${d.open} – ${d.close}` : '',
+    });
+    i = j + 1;
+  }
+  return out;
+}
+
+/** Call / Email Support (Service Desk brief, 20 Dec 2026): India and Saudi Arabia both shown, one
+ *  compact section each (no region switch). Call: phone with Call (tel:), weekly working / off days
+ *  and operating hours. Email: address with Write email (Gmail, mailto: fallback); no schedule. */
+export function RegionSummary({ kind, contacts }: { kind: 'call' | 'email'; contacts: Contact[] }) {
+  const tx = useT(NS);
+  if (!contacts.length)
+    return (
+      <section className="tr-sec sc-reg">
+        <p className="sc-reg__empty">{tx('contacts.none')}</p>
+      </section>
+    );
+  // 21 Dec 2026, Heeba: the regions side by side (one column each), not one under the other
+  return (
+    <div className="sc-rs-cols">
+      {contacts.map((c) => {
+        const value = kind === 'call' ? c.phone : c.email;
+        const open = openNow(c);
+        return (
+          <section key={c.region} className={`tr-sec sc-rs sc-rs--${kind}`} aria-label={tx(`contacts.region.${c.region}`)}>
+            <div className="sc-rs__head">
+              <span className="sc-reg__flag" aria-hidden="true">
+                {c.region}
+              </span>
+              <span className="sc-rs__name">{tx(`contacts.region.${c.region}`)}</span>
+              {c.demo && (
+                <span className="tr-demo" title={tx('contacts.demoTitle')}>
+                  {tx('mail.demo')}
+                </span>
+              )}
+              {kind === 'call' && open != null && (
+                <span className={`sc-reg__now${open ? ' is-open' : ''}`}>
+                  {tx(open ? 'contacts.openNow' : 'contacts.closedNow')}
+                </span>
+              )}
+            </div>
+            <div className="sc-rs__contact">
+              <span className="sc-rs__ico" aria-hidden="true">
+                <ScIcon name={kind === 'call' ? 'phone' : 'mail'} size={14} />
+              </span>
+              {value ? (
+                <b className="sc-rs__val" dir="ltr" title={value}>{value}</b>
+              ) : (
+                <span className="sc-reg__unset">{tx('contacts.notSet')}</span>
+              )}
+              <RegionAction kind={kind} contact={c} compact />
+            </div>
+            {kind === 'call' && (
+              <div className="sc-rs__week" role="list" aria-label={tx('contacts.weeklySchedule')}>
+                <div className="sc-rs__whead">
+                  <span>{tx('contacts.weeklySchedule')}</span>
+                  <span dir="ltr">{tx('contacts.hoursTz', { tz: tzOffset(c.time_zone || 'UTC') })}</span>
+                </div>
+                {weekGroups(c).map((g) => (
+                  <div key={g.days} role="listitem" className={`sc-rs__row${g.on ? ' is-on' : ' is-off'}`}>
+                    <span className="sc-rs__days">{g.days}</span>
+                    <span className="sc-rs__state">{tx(g.on ? 'contacts.working' : 'contacts.off')}</span>
+                    <span className="sc-rs__hours" dir="ltr">{g.on ? g.hours : '—'}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -364,11 +467,17 @@ export function RegionEditor({
   value,
   onChange,
   disabled,
+  part = 'all',
 }: {
   value: Contact;
   onChange: (c: Contact) => void;
   disabled: boolean;
+  /** 20 Dec 2026, Heeba (Settings as the pop-ups show them): 'call' = phone, time zone, weekly schedule
+   *  and exceptions (Call Support); 'email' = the address only (Email Support). */
+  part?: 'all' | 'call' | 'email';
 }) {
+  const call = part !== 'email';
+  const mail = part !== 'call';
   const tx = useT(NS);
   const c = value;
   const set = (patch: Partial<Contact>) => onChange({ ...c, ...patch, demo: false });
@@ -377,7 +486,7 @@ export function RegionEditor({
   const setEx = (i: number, e: Exception) => set({ exceptions: ex.map((x, j) => (j === i ? e : x)) });
   const [newDate, setNewDate] = useState('');
   return (
-    <section className="tr-scard sc-rege">
+    <section className={`tr-scard sc-rege is-${part}`}>
       <div className="tr-scard__head">
         <span className="sc-reg__flag" aria-hidden="true">
           {c.region}
@@ -390,6 +499,7 @@ export function RegionEditor({
         )}
       </div>
       <div className="sc-rege__grid">
+        {call && (
         <label className="tr-sfield">
           <span className="tr-slbl">{tx('contacts.phone')}</span>
           <span className="tr-sin-wrap">
@@ -405,6 +515,8 @@ export function RegionEditor({
             />
           </span>
         </label>
+        )}
+        {mail && (
         <label className="tr-sfield">
           <span className="tr-slbl">{tx('contacts.email')}</span>
           <span className="tr-sin-wrap">
@@ -420,6 +532,8 @@ export function RegionEditor({
             />
           </span>
         </label>
+        )}
+        {call && (
         <label className="tr-sfield">
           <span className="tr-slbl">{tx('contacts.timeZone')}</span>
           <span className="tr-sin-wrap">
@@ -436,7 +550,10 @@ export function RegionEditor({
             />
           </span>
         </label>
+        )}
       </div>
+      {call && (
+      <>
       <div className="sc-rege__week" role="group" aria-label={tx('contacts.hours')}>
         {weekOrder(c.region).map((k) => {
           const d = dayOf(c, k);
@@ -548,6 +665,8 @@ export function RegionEditor({
           </div>
         )}
       </div>
+      </>
+      )}
     </section>
   );
 }

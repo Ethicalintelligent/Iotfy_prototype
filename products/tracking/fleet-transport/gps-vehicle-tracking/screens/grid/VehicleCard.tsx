@@ -385,26 +385,7 @@ function CardFront({
             background: 'var(--stx-bg-eef0f2, #EEF0F2)',
           }}
         />
-        {look.maintenance && (
-          <span
-            title={t('card.vehicleStatus')}
-            style={{
-              position: 'absolute',
-              top: 32,
-              insetInlineEnd: 10,
-              height: 18,
-              lineHeight: '18px',
-              padding: '0 7px',
-              borderRadius: 999,
-              background: 'var(--stx-bg-fff1e6, #FFF1E6)',
-              color: 'var(--stx-fg-b4530a, #B4530A)',
-              fontSize: 10.5,
-              fontWeight: 700,
-            }}
-          >
-            {t('card.maintenance')}
-          </span>
-        )}
+        {/* 22 Dec 2026, Heeba: no Maintenance pill (it was the design's demo vehicle status, not the vehicle's) */}
       </div>
       <div
         className="vgv-actrow"

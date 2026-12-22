@@ -1,26 +1,27 @@
-// Support Centre: the landing page of Ticket Management, from the approved design
-// (SUPPORT_CENTRE_STANDALONE.html › "Support Centre screen"): banner with help search, the four
-// contact options, Popular Help Topics (side drawer with questions and answers) and the user's
-// latest support tickets (live data). Styles in support.css.
+// Service Desk (formerly Support Centre; renamed 20 Dec 2026, Heeba's brief): the landing page of
+// Ticket Management, from the approved design (SUPPORT_CENTRE_STANDALONE.html › "Support Centre
+// screen"), refined since. The ticket table fills the page (Help Questions moved to the header's FAQ
+// button, 20 Dec 2026); Call / Live Chat / Email and Create ticket sit in the header. Styles in support.css.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Portal } from './dialogs';
-import { StatusPill } from './ref-ui';
+import { StatusPill, whenLong } from './ref-ui';
 import { PRIORITY, sentence, shortId } from './format';
 import { type ChannelId } from './helpTopics';
 import { useT } from '@iotify/ui';
 import { HeaderSlot } from '@iotify/app-kit';
 import { Icon, stTheme } from '../smart-track/kit';
-import { NS, channel, helpTopics, tt } from './locales';
+import { NS, channel, helpTopics } from './locales';
 import type { Ticket } from './useTicketData';
 import { LiveChat } from './LiveChat';
-import { RegionAction, RegionCards, RegionTabs, defaultRegion } from './RegionContacts';
+import { RegionSummary } from './RegionContacts';
 import { SupportTabs, type SupportTab } from './SupportTabs';
-import { mailtoUrl } from '../shared/eitSupport';
+import { plainText } from './RichText';
 import type { SupportContactsRow } from '@iotify/data';
 import type { TicketRole } from '../../tickets';
 import { Pager } from '../manage/grid/DataGrid';
 import { PAGE_SIZES } from '../manage/grid/filters';
 import './support.css';
+import { FaqChat } from './FaqChat';
 
 const P: Record<string, string> = {
   headset:
@@ -38,6 +39,9 @@ const P: Record<string, string> = {
   back: '<path d="m15 18-6-6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  // 20 Dec 2026, Heeba: a plain question mark, no circle
+  faq: '<path d="M8 8.5a4 4 0 1 1 5.6 3.7c-1 .45-1.6 1.2-1.6 2.3v.8"/><path d="M12 19.5h.01"/>',
   gps: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
   signal: '<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
@@ -75,31 +79,19 @@ export function ScIcon({
   );
 }
 
-/** "10 min ago", "2 hrs ago", "3 days ago": the design's wording. */
-function agoText(iso?: string | null) {
-  const t = iso ? Date.parse(iso) : NaN;
-  if (isNaN(t)) return '';
-  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (m < 1) return tt('ago.justNow');
-  if (m < 60) return tt('ago.min', { n: m });
-  const h = Math.floor(m / 60);
-  if (h < 24) return h === 1 ? tt('ago.hr') : tt('ago.hrs', { n: h });
-  const d = Math.floor(h / 24);
-  if (d < 14) return d === 1 ? tt('ago.day') : tt('ago.days', { n: d });
-  const w = Math.floor(d / 7);
-  return tt('ago.weeks', { n: w });
-}
-
-
 interface Props {
   /** The user's own tickets (reported by or assigned to them), newest change first. */
   tickets: Ticket[];
-  /** Every ticket the user can see, newest change first: the bottom card lists them all (11 Dec 2026, Heeba). */
+  /** Every ticket the user can see, newest change first: the table lists them all (11 Dec 2026, Heeba). */
   allTickets: Ticket[];
   loading: boolean;
   error?: string | null;
   unread: Map<string, number>;
   updatedAt: (t: Ticket) => string | null | undefined;
+  /** The ticket's feature name, as Ticket Details shows it (20 Dec 2026: Feature column). */
+  featureOf: (t: Ticket) => string;
+  /** Who raised the ticket, "(You)" for the user (20 Dec 2026: Created by column). */
+  createdByOf: (t: Ticket) => string;
   canCreate: boolean;
   companyId: string;
   role: TicketRole;
@@ -114,19 +106,25 @@ interface Props {
   /** Reports or Settings, shown inside the card in place of the table (15 Dec 2026, Heeba); null = the table. */
   panel?: ReactNode;
   onCreate: () => void;
-  /** Email Support response time from Support Tickets › Settings (16 Dec 2026); empty = not set. */
-  emailResponse?: string | null;
   /** India / Saudi Arabia support contacts (gps.support_contacts, 16 Dec 2026). */
   contacts: SupportContactsRow[];
+  /** The company's products (the ticket form's Feature list): the FAQ asks for one first (21 Dec 2026). */
+  features?: { id: string; name: string }[];
+  /** Hide the Alert tag beside the ticket id (the From alerts view lists only alert tickets). */
+  hideAlertTag?: boolean;
 }
 
+/** FAQ panel position: the topic list, one topic's questions, or one question's answer. */
+type Faq = { topic: string | null; q: number | null };
+
 export function SupportCentre({
-  tickets,
   allTickets,
   loading,
   error,
   unread,
   updatedAt,
+  featureOf,
+  createdByOf,
   canCreate,
   companyId,
   role,
@@ -137,15 +135,16 @@ export function SupportCentre({
   toolbarPop,
   panel,
   onCreate,
-  emailResponse,
   contacts,
+  features = [],
+  hideAlertTag = false,
 }: Props) {
   const tx = useT(NS);
   const TOPICS = helpTopics();
   const CHANNELS = { call: channel('call'), chat: channel('chat'), email: channel('email') };
-  const [q, setQ] = useState('');
-  const [topic, setTopic] = useState<string | null>(null);
-  const [faqOpen, setFaqOpen] = useState<Record<string, boolean>>({});
+  // 20 Dec 2026 (Service Desk brief #5): Help Questions left the landing page for the header's FAQ
+  // button; the panel walks topics → questions → answer with its related questions, Back returns.
+  const [faq, setFaq] = useState<Faq | null>(null);
   const [dlg, setDlg] = useState<ChannelId | null>(null);
   // Live Chat window (14 Dec 2026, Heeba: a real chat, gps.support_chat_messages)
   const [chatOpen, setChatOpen] = useState(false);
@@ -162,32 +161,25 @@ export function SupportCentre({
     }
   };
 
-  const openTopic = (id: string, qi = 0) => {
-    setTopic(id);
-    setFaqOpen(id === 'all' ? {} : { [`${id}:${qi}`]: true });
-    setQ('');
-  };
   const create = () => {
-    setTopic(null);
+    setFaq(null);
     setDlg(null);
     onCreate();
   };
 
-  // Escape closes the top layer: dialog, then drawer.
+  // Escape closes the top layer: dialog, then the FAQ panel (one step back first, then closed).
   useEffect(() => {
-    if (!dlg && !topic) return;
+    if (!dlg && !faq) return;
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       if (dlg) setDlg(null);
-      else if (topic) setTopic(null);
+      else if (faq) setFaq(null);
     };
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
-  }, [dlg, topic]);
+  }, [dlg, faq]);
 
-  // help search inside the topics drawer: every topic's questions and answers
-  const s = q.trim().toLowerCase();
   const recent = allTickets;
   // 17 Dec 2026, Heeba: the table is paged with the Alerts list's pager (Manage's `Pager`); a new
   // filter, search or page size goes back to page 1.
@@ -198,43 +190,33 @@ export function SupportCentre({
   const pages = Math.max(1, Math.ceil(recent.length / size));
   const at = Math.min(page, pages - 1);
   const pageRows = recent.slice(at * size, at * size + size);
-  // every ticket the user can see (11 Dec 2026, Heeba: list them all to fill the card; it scrolls inside;
-  // was the user's latest 3)
 
-  const baseTopics = topic === 'all' ? TOPICS : TOPICS.filter((t) => t.id === topic);
-  // while searching: every topic, only the questions whose question or answer matches
-  const drawerTopics = s
-    ? TOPICS.map((t) => ({ ...t, faqs: t.faqs.filter((f) => `${f[0]} ${f[1]} ${t.title}`.toLowerCase().includes(s)) })).filter((t) => t.faqs.length)
-    : baseTopics;
-  const head =
-    topic === 'all'
-      ? { title: tx('sc.allTopics'), desc: tx('sc.allTopicsDesc'), icon: 'book' }
-      : baseTopics[0];
+
   const ch = dlg ? CHANNELS[dlg] : null;
-  // 17 Dec 2026, Heeba: the Call / Email pop-up shows one region (picked at its top, starting on the
-  // first one open now) and one main button for it in the footer.
-  const [regPick, setRegPick] = useState<string | null>(null);
-  const region = contacts.some((c) => c.region === regPick) ? regPick : defaultRegion(contacts);
-  const regContact = contacts.find((c) => c.region === region) ?? null;
+  const COLS = 10;
 
   const ticketsCard = (
     <section aria-labelledby="sc-tk-h" className="sc-card sc-side">
       <div className="sc-card__head">
         <h2 id="sc-tk-h" className="sc-vh">{tx('sc.allTicketsTitle')}</h2>
         {/* 15 Dec 2026, Heeba: the ticket bar (scope, Open / Resolved / All, search, filter, Reports,
-            Settings) sits here with the statuses dropdown; no View all tickets (a row opens the ticket screen). */}
-        {/* 15 Dec 2026, Heeba: no statuses dropdown here; Status is in the filter pop-up. */}
+            Settings) sits here; Status is in the filter pop-up. */}
         {toolbar(null)}
       </div>
-      {/* 14 Dec 2026, Heeba: the Reports / Manage table look (a real table: the shared mint heading row,
-          30.5px rows with a light ring and rounded ends). */}
       {toolbarPop}
       {panel ? <div className="sc-panel">{panel}</div> : (
-      <div className="sc-tk sc-tbl">
+      <div className="sc-tk sc-tbl sc-tbl--wide">
+        {/* 20 Dec 2026 (Service Desk brief #6): the table takes the page's width and shows Ticket ID,
+            Feature, Subject, Description, Created by, Created on, Priority, Status, Last updated and
+            Actions (View · Edit · Delete); dates in the app's own date and time format. */}
         <table aria-label={tx('sc.latest')}>
           <colgroup>
             <col className="sc-tc-id" />
-            <col />
+            <col className="sc-tc-feat" />
+            <col className="sc-tc-sub" />
+            <col className="sc-tc-desc" />
+            <col className="sc-tc-by" />
+            <col className="sc-tc-on" />
             <col className="sc-tc-pr" />
             <col className="sc-tc-st" />
             <col className="sc-tc-upd" />
@@ -243,7 +225,11 @@ export function SupportCentre({
           <thead>
             <tr>
               <th scope="col">{tx('sc.colId')}</th>
+              <th scope="col">{tx('sc.colFeature')}</th>
               <th scope="col">{tx('sc.colSubject')}</th>
+              <th scope="col">{tx('sc.colDescription')}</th>
+              <th scope="col">{tx('sc.colCreatedBy')}</th>
+              <th scope="col">{tx('sc.colCreatedOn')}</th>
               <th scope="col" className="sc-tk-pr">{tx('sc.colPriority')}</th>
               <th scope="col">{tx('sc.colStatus')}</th>
               <th scope="col" className="sc-tk-upd">{tx('sc.colUpdated')}</th>
@@ -253,13 +239,18 @@ export function SupportCentre({
           <tbody>
             {loading || error ? (
               <tr className="sc-tbl__msg">
-                <td colSpan={6} className={error ? 'is-error' : undefined} role={error ? 'alert' : undefined}>
+                <td colSpan={COLS} className={error ? 'is-error' : undefined} role={error ? 'alert' : undefined}>
                   {error ? tx('common.couldNotLoad', { error }) : tx('common.loading')}
                 </td>
               </tr>
             ) : recent.length ? (
               pageRows.map((t) => {
                 const isNew = unread.has(t.id);
+                const desc = plainText(t.description).replace(/\s+/g, ' ').trim();
+                const feat = featureOf(t);
+                const by = createdByOf(t);
+                const on = whenLong(t.created_at);
+                const upd = whenLong(updatedAt(t));
                 return (
                   <tr
                     key={t.id}
@@ -277,8 +268,19 @@ export function SupportCentre({
                     <td className="sc-tk-id">
                       {isNew && <span className="tr-dot" title={tx('sc.unreadReply')} />}
                       {shortId(t.id)}
+                      {/* 22 Dec 2026, Heeba: alert tickets marked in the mixed lists (not in From alerts) */}
+                      {t.source === 'Alert' && !hideAlertTag && (
+                        <span className="sc-alert-tag" title={tx('sc.alertTagTitle')}>
+                          <Icon name="Bell" size={10} />
+                          {tx('sc.alertTag')}
+                        </span>
+                      )}
                     </td>
-                    <td className="sc-tk-sub">{t.subject}</td>
+                    <td className="sc-tk-feat" title={feat}>{feat}</td>
+                    <td className="sc-tk-sub" dir="auto" title={t.subject}>{t.subject}</td>
+                    <td className="sc-tk-desc" dir="auto" title={desc || undefined}>{desc || '—'}</td>
+                    <td className="sc-tk-by" dir="auto" title={by}>{by}</td>
+                    <td className="sc-tk-on" title={on}>{on}</td>
                     <td className="sc-tk-pr">
                       {t.priority ? (
                         <span className={`tr-prio tone-${PRIORITY[t.priority] ?? 'amber'}`}>
@@ -291,12 +293,22 @@ export function SupportCentre({
                     <td className="sc-tk-st">
                       <StatusPill status={t.status} />
                     </td>
-                    <td className="sc-tk-upd">{agoText(updatedAt(t))}</td>
+                    <td className="sc-tk-upd" title={upd}>{upd}</td>
                     <td className="sc-tk-act" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => {
                         // only the keys that would open the ticket; Esc must still reach the drawers
                         if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
                       }}>
                       <span className="sc-acts">
+                        {/* 20 Dec 2026: View opens the existing View Ticket pop-up (as the row click) */}
+                        <button
+                          type="button"
+                          className="sc-act"
+                          title={tx('sc.view')}
+                          aria-label={`${tx('sc.view')}: ${shortId(t.id)}`}
+                          onClick={() => onOpenTicket(t.id)}
+                        >
+                          <Icon name="RowView" size={15} />
+                        </button>
                         {t.can.edit && onEditTicket && (
                           <button
                             type="button"
@@ -326,7 +338,7 @@ export function SupportCentre({
               })
             ) : (
               <tr className="sc-tbl__msg">
-                <td colSpan={6}>{allTickets.length ? tx('sc.noneInFilter') : tx('sc.none')}</td>
+                <td colSpan={COLS}>{tx('sc.none')}</td>
               </tr>
             )}
           </tbody>
@@ -350,10 +362,23 @@ export function SupportCentre({
   return (
     <div className="sc">
       {/* 14 Dec 2026, Heeba: Call, Live chat and Email as icon buttons and Create ticket as the main
-          button in the IoTIFY header (the recorded header exception); the row of four tiles is gone and the
-          tickets table starts level with Popular Help Topics. */}
+          button in the IoTIFY header (the recorded header exception); 20 Dec 2026: FAQ first. */}
       <HeaderSlot side="right">
         <section className="st-tickets sc-hdr" data-st="" data-theme={stTheme()} aria-label={tx('sc.contact')}>
+          <button
+            type="button"
+            className={`sc-hdr__icon${faq ? ' is-on' : ''}`}
+            onClick={() => {
+              setDlg(null);
+              setChatOpen(false);
+              setFaq((f) => (f ? null : { topic: null, q: null }));
+            }}
+            title={tx('sc.faq')}
+            aria-label={tx('sc.faq')}
+            aria-expanded={!!faq}
+          >
+            <ScIcon name="faq" size={15} />
+          </button>
           {(['call', 'chat', 'email'] as const).map((id) => (
             <button
               key={id}
@@ -361,6 +386,7 @@ export function SupportCentre({
               className="sc-hdr__icon"
               onClick={() => {
                 setSwapped(false);
+                setFaq(null);
                 if (id === 'chat') {
                   setDlg(null);
                   setChatOpen(true);
@@ -387,133 +413,38 @@ export function SupportCentre({
           </button>
         </section>
       </HeaderSlot>
-      {/* 14 Dec 2026, Heeba: Contact Support full width on top (four options in one row, help search in
-          its heading), then Support Tickets (75%) beside Popular Help Topics (25%, a slim list). */}
       <div className="sc-root sc-stack">
-        {/* Contact options */}
-        <div className="sc-body">
-        {/* 14 Dec 2026, Heeba: the four options sit over the tickets table, as wide as it; Help Topics
-            takes the whole right column from the top. */}
-        <div className="sc-left">
-        {ticketsCard}
-        </div>
-          <section aria-labelledby="sc-topics-h" className="sc-card sc-topics-card">
-            <div className="sc-card__head">
-              <h2 id="sc-topics-h">{tx('sc.topics')}</h2>
-              <button type="button" className="sc-more" onClick={() => openTopic('all')}>
-                {tx('sc.viewAllTopics')} <ScIcon name="chev" size={13} stroke={2.4} />
-              </button>
-            </div>
-            {/* 15 Dec 2026, Heeba: the help search moved into the All Help Topics drawer (the table search finds tickets) */}
-            <div className="sc-topics">
-              {TOPICS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className="sc-topic"
-                  onClick={() => openTopic(t.id)}
-                >
-                  <span className="sc-topic__icon">
-                    <ScIcon name={t.icon} size={16} />
-                  </span>
-                  <span className="sc-topic__title" title={t.title}>
-                    {t.title}
-                  </span>
-                  <span className="sc-topic__chev">
-                    <ScIcon name="chev" size={13} stroke={2.4} />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-
+        <div className="sc-body sc-body--full">
+          <div className="sc-left">{ticketsCard}</div>
         </div>
       </div>
 
-      {/* Topic drawer: the Create Support Ticket drawer's frame (15 Dec 2026, Heeba), one white card per topic */}
-      {head && topic && (
+      {/* FAQ: the app's side drawer frame (as Call / Email Support), topics → questions → answer */}
+      {faq && (
         <Portal>
-          <div className="tr-drawer__scrim" onClick={() => setTopic(null)} />
-          <aside className="tr-drawer sc-helpdrawer" role="dialog" aria-modal="true" aria-label={head.title}>
+          <div className="tr-drawer__scrim" onClick={() => setFaq(null)} />
+          <aside className="tr-drawer lc-drawer sc-helpdrawer sc-faqdrawer" role="dialog" aria-modal="true" aria-label={tx('sc.faqTitle')}>
             <div className="tr-drawer__head">
               <span className="tr-drawer__icon">
-                <ScIcon name={head.icon} />
+                <ScIcon name="faq" />
               </span>
               <div style={{ minWidth: 0 }}>
-                <div className="tr-drawer__title">{head.title}</div>
-                <div className="tr-drawer__sub">{head.desc}</div>
+                <div className="tr-drawer__title">{tx('sc.faqTitle')}</div>
+                <div className="tr-drawer__sub">{tx('sc.faqDesc')}</div>
               </div>
               <button
                 type="button"
                 className="tr-x"
                 title={tx('common.close')}
                 aria-label={tx('common.close')}
-                onClick={() => setTopic(null)}
+                onClick={() => setFaq(null)}
               >
                 <ScIcon name="x" size={14} stroke={2.2} />
               </button>
             </div>
+            {/* 20 Dec 2026, Heeba: the FAQ as a chat in the Live Chat look (FaqChat) */}
             <div className="tr-drawer__body">
-              <label className="tr-search sc-helpsearch" role="search">
-                <ScIcon name="search" size={14} />
-                <input
-                  type="search"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder={tx('sc.searchHelp')}
-                  aria-label={tx('sc.searchHelp')}
-                />
-                {q && (
-                  <button type="button" className="tr-search__x" aria-label={tx('sc.clearSearch')} onClick={() => setQ('')}>
-                    <ScIcon name="x" size={12} stroke={2.2} />
-                  </button>
-                )}
-              </label>
-              {s && !drawerTopics.length && (
-                <section className="tr-sec sc-helpnone">
-                  <span>{tx('sc.noResults', { q })}</span>
-                  {canCreate && (
-                    <button type="button" className="tr-btn tr-btn--ghost" onClick={create}>
-                      {tx('sc.createInstead')}
-                    </button>
-                  )}
-                </section>
-              )}
-              {drawerTopics.map((t) => (
-                <section key={t.id} className="tr-sec sc-drawer__group">
-                  {topic === 'all' || s ? (
-                    <button type="button" className="tr-sec__head sc-sec-link" onClick={() => openTopic(t.id)}>
-                      <ScIcon name={t.icon} size={16} />
-                      <span>{t.title}</span>
-                      <ScIcon name="chev" size={13} stroke={2.4} />
-                    </button>
-                  ) : (
-                    <div className="tr-sec__head">
-                      <ScIcon name="info" size={16} />
-                      {tx('sc.qa')}
-                    </div>
-                  )}
-                  {t.faqs.map((f, i) => {
-                    const key = `${t.id}:${i}`;
-                    const o = !!faqOpen[key];
-                    return (
-                      <div key={key} className={`sc-faq${o ? ' is-open' : ''}`}>
-                        <button
-                          type="button"
-                          aria-expanded={o}
-                          onClick={() => setFaqOpen((p) => ({ ...p, [key]: !p[key] }))}
-                        >
-                          <span>{f[0]}</span>
-                          <span className="sc-faq__chev">
-                            <ScIcon name="chevDown" size={16} />
-                          </span>
-                        </button>
-                        {o && <p>{f[1]}</p>}
-                      </div>
-                    );
-                  })}
-                </section>
-              ))}
+              <FaqChat topics={TOPICS} features={features} canCreate={canCreate} onCreate={create} />
             </div>
             <div className="tr-drawer__foot sc-helpfoot">
               <span>{tx('sc.noAnswer')}</span>
@@ -527,7 +458,7 @@ export function SupportCentre({
         </Portal>
       )}
 
-      {/* Call Support: the Create Support Ticket drawer's frame (15 Dec 2026, Heeba) */}
+      {/* Call / Email Support: the Create Support Ticket drawer's frame (15 Dec 2026, Heeba) */}
       {ch && (
         <Portal>
           <div className={`tr-drawer__scrim${swapped ? ' is-swap' : ''}`} onClick={() => setDlg(null)} />
@@ -552,42 +483,24 @@ export function SupportCentre({
               </button>
             </div>
             <div className="tr-drawer__body sc-swapin" key={dlg}>
-              {/* 16 Dec 2026 (the brief): India and Saudi Arabia, each with its number (tel:) or email (Gmail),
-                  operating schedule, weekly off days, exceptions and time zone (gps.support_contacts). */}
-              {/* 17 Dec 2026, Heeba: the region switch, the region's details and the note in ONE section */}
-              <section className="tr-sec sc-reggroup">
-              <RegionTabs contacts={contacts} value={region} onPick={setRegPick} />
-              <RegionCards kind={dlg === 'email' ? 'email' : 'call'} contacts={contacts} region={region} />
-              <div className="sc-dlg__note sc-reg__note">
+              {/* 20 Dec 2026 (Service Desk brief #1, #2): no India / Saudi Arabia switch; both regions
+                  as separate sections. Call: phone (Call), weekly working / off days and hours from
+                  the configured schedule. Email: address (Write email, Gmail) and one response note. */}
+              <RegionSummary kind={dlg === 'email' ? 'email' : 'call'} contacts={contacts} />
+              <div className="sc-dlg__note sc-rs__note">
                 <span>
                   <ScIcon name="info" size={15} />
                 </span>
-                <span>
-                  {dlg === 'email' ? (
-                    <>
-                      {tx('contacts.emailNote')}{' '}
-                      {emailResponse && <>{tx('contacts.reply', { v: emailResponse })}{' '}</>}
-                      {regContact?.email && (
-                        <a className="sc-dlg__alt" href={mailtoUrl(regContact.email)}>
-                          {tx('sc.emailApp')}
-                        </a>
-                      )}
-                    </>
-                  ) : (
-                    tx('contacts.callNote')
-                  )}
-                </span>
+                <span>{dlg === 'email' ? tx('contacts.emailResponse') : tx('contacts.callNote')}</span>
               </div>
-              </section>
             </div>
-            <div className="tr-drawer__foot sc-regfoot">
-              {canCreate && (
+            {canCreate && (
+              <div className="tr-drawer__foot sc-regfoot">
                 <button type="button" className="tr-btn tr-btn--ghost tr-btn--lg" onClick={create}>
                   {tx('sc.createTicketInstead')}
                 </button>
-              )}
-              <RegionAction kind={dlg === 'email' ? 'email' : 'call'} contact={regContact} />
-            </div>
+              </div>
+            )}
           </div>
         </Portal>
       )}

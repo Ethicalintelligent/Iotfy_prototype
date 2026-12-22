@@ -2,6 +2,7 @@
 // Each takes an optional filter of equal-to conditions, e.g. useTrackedAsset({ company_id: 31 }).
 import { useTable, type Filter, type TableQueryOptions } from './hooks';
 
+export const useAlertActivity = (filter?: Filter<'alert_activity'>, options?: TableQueryOptions) => useTable('alert_activity', filter, options);
 export const useAlertConfigs = (filter?: Filter<'alert_configs'>, options?: TableQueryOptions) => useTable('alert_configs', filter, options);
 export const useAlertNotifications = (filter?: Filter<'alert_notifications'>, options?: TableQueryOptions) => useTable('alert_notifications', filter, options);
 export const useAlertRecipients = (filter?: Filter<'alert_recipients'>, options?: TableQueryOptions) => useTable('alert_recipients', filter, options);

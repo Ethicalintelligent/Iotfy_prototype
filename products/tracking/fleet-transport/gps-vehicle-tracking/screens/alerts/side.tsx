@@ -17,12 +17,14 @@ import type { FuelAlert } from './fuel';
 import { formatStamp } from './time';
 import operatorIcon from './operator-icon.png';
 import { activeLanguage, tr, useT } from '@iotify/ui';
-import { statusLabel, vehicleTypeLabel } from '../shared/status';
+import { statusKey, statusLabel, vehicleTypeLabel } from '../shared/status';
 import { NS, aboutText, descText, placeText, typeText } from './locales';
 
 export interface AlertRow {
   id: string;
   at: string;
+  /** The alert time (ISO), for alert handling (17 Dec 2026). */
+  ts: string;
   type: string;
   label: string;
   description: string;
@@ -121,27 +123,25 @@ function VehiclePicture({ src }: { src?: string }) {
   );
 }
 
-export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: VehicleRow }) {
+export function VehicleInfo({ alert, vehicle, children }: { alert: AlertRow; vehicle?: VehicleRow; children?: ReactNode }) {
   const t = useT(NS);
   return (
-    <section className="td-card td-avd">
+    <section className="td-card td-avd" aria-label={t('info.vehicleInfo')}>
       <div className="td-avd__sec">
-        <header className="td-avd__head">
-          <span className="td-badge td-badge--sm tone-brand">
-            <Icon name="Truck" size={13} />
-          </span>
-          <h2>{t('info.vehicleInfo')}</h2>
-          {vehicle && (
-            <span className="td-avd__now" title={t('info.currentStatus')}>
-              <span className={`td-pill tone-${vehicle.status.tone} td-pill--solid`}>
-                <i className="td-dot" />
-                {statusLabel(vehicle.status.label)}
-              </span>
-            </span>
-          )}
-        </header>
+        {/* no "Vehicle Info" heading; the status sits under the picture (18 Dec 2026, Heeba) */}
         <div className="td-avd__vehicle">
-          <span className="td-avd__media">{vehicle && <VehiclePicture src={vehicle.image} />}</span>
+          <span className="td-avd__media td-avd__media--status">
+            {vehicle && <VehiclePicture src={vehicle.image} />}
+            {vehicle && (
+              <span className="td-avd__now" title={`${statusLabel(vehicle.status.label)} · ${t('info.currentStatus')}`}>
+                <span className={`td-pill tone-${vehicle.status.tone} td-pill--solid`}>
+                  <i className="td-dot" />
+                  {/* short form so it fits under the picture (18 Dec 2026, Heeba); full name in the tooltip */}
+                  {statusKey(vehicle.status.label) === 'yetToTransmit' ? t('info.yttShort') : statusLabel(vehicle.status.label)}
+                </span>
+              </span>
+            )}
+          </span>
           <dl className="td-avd__fields">
             <Field label={t('info.plate')} strong>
               {alert.plateNo}
@@ -164,23 +164,30 @@ export function VehicleInfo({ alert, vehicle }: { alert: AlertRow; vehicle?: Veh
             </div>
           </dl>
         </div>
-      </div>
-      <div className="td-avd__sec">
-        <header className="td-avd__head">
-          <span className="td-badge td-badge--sm tone-brand">
-            <span
-              className="td-mask-icon"
-              aria-hidden="true"
-              style={{ ['--mask' as string]: `url(${operatorIcon})` }}
-            />
-          </span>
-          <h2>{t('info.operatorInfo')}</h2>
-        </header>
-        <dl className="td-avd__fields td-avd__fields--operator">
-          <Field label={t('info.operatorName')}>{vehicle?.operator?.name}</Field>
-          <Field label={t('info.id')}>{vehicle?.operator?.tagId}</Field>
-          <Field label={t('info.contact')}>{vehicle?.operator?.contact}</Field>
-        </dl>
+        {/* Operator on one line inside Vehicle Info (17 Dec 2026, Heeba: lower card); only the values it has */}
+        {/* operator in two lines with their keys; a missing value stays empty (18 Dec 2026, Heeba) */}
+        <div className="td-avd__opline td-avd__opline--two" title={t('info.operatorInfo')}>
+          <span
+            className="td-mask-icon"
+            aria-hidden="true"
+            style={{ ['--mask' as string]: `url(${operatorIcon})` }}
+          />
+          <dl className="td-avd__opgrid">
+            <div className="td-avd__opwide">
+              <dt>{t('info.operatorName')}:</dt>
+              <dd className="is-strong">{vehicle?.operator?.name ?? ''}</dd>
+            </div>
+            <div>
+              <dt>{t('info.id')}:</dt>
+              <dd>{vehicle?.operator?.tagId ?? ''}</dd>
+            </div>
+            <div>
+              <dt>{t('info.contact')}:</dt>
+              <dd dir="ltr">{vehicle?.operator?.contact ?? ''}</dd>
+            </div>
+          </dl>
+        </div>
+        {children}
       </div>
     </section>
   );
@@ -192,10 +199,12 @@ function AlertMap({
   point,
   style,
   children,
+  chip,
 }: {
   point: AlertRow;
   style: AlertStyle;
   children: ReactNode;
+  chip?: ReactNode;
 }) {
   const t = useT(NS);
   const el = useRef<HTMLDivElement>(null);
@@ -263,16 +272,63 @@ function AlertMap({
           </button>
         )}
       </div>
+      {chip}
       {!has && <p className="td-avd__nomap">{t('card.noPosition')}</p>}
     </div>
   );
 }
 
-export function AlertCard({ alert }: { alert: AlertRow }) {
+/** The selected alert's icon, name, description and severity: the header of the right-hand panel that holds
+ *  Vehicle Info and the alert handling (17 Dec 2026, Heeba). */
+export function AlertHead({ alert }: { alert: AlertRow }) {
+  const style = alertStyle(alert.type);
+  const name = typeText(alert.type, alert.label);
+  return (
+    <header className={`td-avd__alert-head ah-panel__head tone-${style.tone}`}>
+      <span className="td-badge td-badge--solid">
+        <Icon name={style.icon} size={16} />
+      </span>
+      <div>
+        <strong>{activeLanguage() === 'ar' ? name : headingCase(alert.label)}</strong>
+        <p>{aboutText(alert.type, style.about) || descText(alert.description) || formatStamp(alert.at)}</p>
+      </div>
+      {/* 22 Dec 2026, Heeba ("use the space near the alert name"): only the ticket link, filled by AlertHandling
+          through the slot; severity, status and level are not repeated here (the table row shows them) */}
+      <span id="ah-head-ticket" className="ah-head__slot ah-head__side" />
+    </header>
+  );
+}
+
+/** The selected alert's map. `inInfo`: only the map, placed inside Vehicle Info (17 Dec 2026, Heeba: no alert
+ *  header, the map in the first section); otherwise the original card with its header. */
+export function AlertCard({ alert, inInfo = false }: { alert: AlertRow; inInfo?: boolean }) {
   const t = useT(NS);
   const style = alertStyle(alert.type);
   const where = (alert.location && placeText(alert.location)) || coords(alert);
   const name = typeText(alert.type, alert.label);
+  const map = (
+    <AlertMap
+      point={alert}
+      style={style}
+      chip={
+        /* the place as a chip on the map (17 Dec 2026, Heeba: lower card); was a line under the map */
+        <p className="td-avd__addr td-avd__addr--chip" title={where || undefined}>
+          <Icon name="MapPin" size={14} />
+          <span className="td-avd__chiptext">
+            <b>{t('card.alertLocation')}</b>
+            <span>{where || t('card.noLocation')}</span>
+          </span>
+        </p>
+      }
+    >
+      <strong>{alert.plateNo}</strong>
+      {name}
+      {' · '}
+      {formatStamp(alert.at)}
+      {alert.speed != null ? ` · ${t('unit.kmh', { n: Math.round(alert.speed) })}` : ''}
+    </AlertMap>
+  );
+  if (inInfo) return <div className={`td-avd__inmap tone-${style.tone}`}>{map}</div>;
   return (
     <section className={`td-card td-avd td-avd--alert tone-${style.tone}`}>
       <header className="td-avd__alert-head">
@@ -285,17 +341,7 @@ export function AlertCard({ alert }: { alert: AlertRow }) {
         </div>
         <SeverityPill value={alert.severity} />
       </header>
-      <AlertMap point={alert} style={style}>
-        <strong>{alert.plateNo}</strong>
-        {name}
-        {' · '}
-        {formatStamp(alert.at)}
-        {alert.speed != null ? ` · ${t('unit.kmh', { n: Math.round(alert.speed) })}` : ''}
-      </AlertMap>
-      <p className="td-avd__addr">
-        <Icon name="MapPin" size={15} />
-        {where || t('card.noLocation')}
-      </p>
+      {map}
     </section>
   );
 }

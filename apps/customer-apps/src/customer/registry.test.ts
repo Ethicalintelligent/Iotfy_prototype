@@ -65,7 +65,7 @@ describe('product registry', () => {
       'Manage',
       'Fuel Pricing',
       'Reports',
-      'Support Centre',
+      'Service Desk',
     ]);
     expect(s.plainMenu).toBe(true);
     expect(s.ownScreensFirst).toBe(true);

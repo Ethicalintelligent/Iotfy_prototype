@@ -129,7 +129,10 @@ export function ProductApp({ product }: { product: NodesRow }) {
         // when it has one, else the contact pop-up.
         title: t('support.title'),
         subtitle: t('support.subtitle'),
-        action: t('support.action'),
+        // 21 Dec 2026, Heeba: in products with the Service Desk the button carries that page's own
+        // menu name ("Service Desk", translated with the menu); others keep "Contact Support".
+        action:
+          menu.flatMap((sec) => sec.items).find((it) => it.key === 'tickets')?.label ?? t('support.action'),
         onAction: () =>
           spec.menu.some(([, items]) => items.some(([key]) => key === 'tickets'))
             ? go('tickets')

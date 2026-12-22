@@ -45,6 +45,9 @@ export interface Level {
   conditions: Condition[];
   recipients: Recipient[];
   channels: string[];
+  /** 21 Dec 2026, Heeba: when any one condition of this level is hit, a support ticket is raised
+   *  automatically for the alert (one ticket per alert; the Alerts page creates it). */
+  ticket?: boolean;
 }
 export interface Escalation {
   enabled: boolean;
@@ -145,6 +148,8 @@ function nextLevel(levels: Level[], c: AlertCtx): Level {
     conditions: [{ type, value }],
     recipients: [],
     channels: ['PUSH', 'EMAIL'],
+    // 22 Dec 2026, Heeba: automatic ticket on by default for every level (untick to use only manual tickets)
+    ticket: true,
   };
 }
 /** The levels "Turn on escalation" starts with (original `QK`). */
@@ -167,6 +172,8 @@ export function defaultLevels(severity: string, c: AlertCtx): Level[] {
     conditions: conds.filter((x): x is Condition => x != null),
     recipients: [],
     channels,
+    // 22 Dec 2026, Heeba: "automatic ticket creation must be there by default if configured"
+    ticket: true,
   });
   const active = (m: number): Condition | null =>
     has('ACTIVE_FOR') ? { type: 'ACTIVE_FOR', value: m } : null;
@@ -876,6 +883,16 @@ function LevelEditor({
           </Check>
         ))}
       </div>
+      {/* 21 Dec 2026, Heeba: automatic ticket when this level is reached (any one condition hit) */}
+      <div className="vm-acx__k">
+        {ta('esc.ticket')}
+        <small>{ta('esc.ticketHelp')}</small>
+      </div>
+      <div className="vm-acx__modes">
+        <Check checked={!!level.ticket} onChange={(on) => onChange({ ...level, ticket: on })}>
+          {ta('esc.ticketAuto')}
+        </Check>
+      </div>
       {check.messages.map((m) => (
         <em key={m} className="vm-acx__err">
           {m}
@@ -922,6 +939,10 @@ export function EscalationView({
   onTurnOn: () => void;
 }) {
   const hours = escalation.occurrenceHours ?? OCCURRENCE_HOURS;
+  // levels that raise a ticket automatically (banner "Ticket: L1, L2" / "Ticket: off")
+  const ticketLevels = escalation.enabled
+    ? escalation.levels.flatMap((l, i) => (l.enabled && l.ticket ? [i + 1] : []))
+    : [];
   const setLevel = (i: number, l: Level) =>
     onChange({ ...escalation, levels: escalation.levels.map((x, j) => (j === i ? l : x)) });
   void severity;
@@ -934,7 +955,11 @@ export function EscalationView({
         </span>
         <span>{ta(vehicles === 1 ? 'esc.vehicles_one' : 'esc.vehicles_other', { n: vehicles })}</span>
         <span>{trigger}</span>
-        <span>{ta('esc.ticketOff')}</span>
+        <span>
+          {ticketLevels.length
+            ? ta('esc.ticketOn', { levels: ticketLevels.map((n) => `L${n}`).join(', ') })
+            : ta('esc.ticketOff')}
+        </span>
         <button type="button" className="td-link" onClick={onEditTrigger}>
           {ta('esc.editTrigger')}
         </button>

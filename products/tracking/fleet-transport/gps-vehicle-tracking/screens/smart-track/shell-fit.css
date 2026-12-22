@@ -79,7 +79,7 @@
    Support button (closed) and the 24/7 Support card (open) at the bottom already lead there (repeated).
    Matched by the item's title, English or Arabic; only on GPS Vehicle Tracking pages (the shared shell
    is unchanged for other products). The page stays reachable from those buttons and its address. */
-body:has([data-st]) .ui-rail .ui-rail__item:is([title='Support Centre'], [title='مركز الدعم']) {
+body:has([data-st]) .ui-rail .ui-rail__item:is([title='Service Desk'], [title='مكتب الخدمة']) {
   display: none;
 }
 /* 14 Dec 2026, Heeba: every search box's placeholder text in regular weight (some were semibold),

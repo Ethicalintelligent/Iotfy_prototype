@@ -37,7 +37,7 @@ export const vehicleSpec: ProductSpec = {
       '',
       [
         // Groups is off the menu (Heeba, 8 Dec 2026); its screen stays reachable by address.
-        ['tickets', 'Support Centre'],
+        ['tickets', 'Service Desk'],
       ],
     ],
   ],
@@ -171,7 +171,7 @@ export const vehicleSpec: ProductSpec = {
         ],
         ['reports', 'Reports', 'Fleet reports.'],
         ['groups', 'Groups', 'Vehicle and user groups.'],
-        ['tickets', 'Support Centre', 'Raise, assign and track support tickets.'],
+        ['tickets', 'Service Desk', 'Raise, assign and track support tickets.'],
       ] as const
     ).map(([key, title, description]) => [key, { title, description, component: screenOf(key) }]),
   ),

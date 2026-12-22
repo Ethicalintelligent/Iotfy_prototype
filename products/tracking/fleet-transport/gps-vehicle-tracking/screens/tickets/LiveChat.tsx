@@ -19,7 +19,7 @@ import { useSaveBatch, useSupportChatMessages, type SupportChatMessagesRow } fro
 import { useT } from '@iotify/ui';
 import { Portal } from './dialogs';
 import { whenShort } from './ref-ui';
-import { NS, helpTopics } from './locales';
+import { NS } from './locales';
 import { ScIcon } from './SupportCentre';
 import type { TicketRole } from '../../tickets';
 
@@ -94,7 +94,10 @@ export function ChatView({
   loadError,
   error,
   onSend,
+  faqHint = false,
 }: {
+  /** The greeting points to the header FAQ (Service Desk only; the sign-in page has no FAQ). */
+  faqHint?: boolean;
   /** The person chatting (the greeting uses the first name). */
   name: string;
   messages: Msg[];
@@ -117,20 +120,7 @@ export function ChatView({
   useEffect(() => {
     if (typingDraft) setSuggOpen(false);
   }, [typingDraft]);
-  const topics = helpTopics();
-  // 16 Dec 2026, Heeba ("why does it open a new page?"): a topic no longer replaces the chat; the pick
-  // shows as the user's message and the support team answers with that topic's questions as reply
-  // buttons, in the same conversation. A question goes to the chat with its answer, as before.
-  const [picked, setPicked] = useState<{ id: string; at: string } | null>(null);
-  const pickedTopic = topics.find((t) => t.id === picked?.id) ?? null;
   const listRef = useRef<HTMLDivElement>(null);
-  const pickTopic = (id: string) => {
-    setPicked({ id, at: new Date().toISOString() });
-    requestAnimationFrame(() => {
-      const el = listRef.current;
-      if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-    });
-  };
   // keep the newest message in view
   useEffect(() => {
     const el = listRef.current;
@@ -228,70 +218,13 @@ export function ChatView({
             <div className="lc-msg__who">{tx('info.supportTeam')}</div>
             <div className="lc-bubble">
               <span className="lc-bubble__text" dir="auto">
-                {tx('live.pickTopic', { name: name.split(' ')[0] })}
+                {tx(faqHint ? 'live.greet' : 'live.greetPlain', { name: name.split(' ')[0] })}
               </span>
             </div>
             <span className="lc-bubble__meta">{dayAndTime(greetAt)[1]}</span>
           </div>
         </div>
-        <div className="lc-quick__label">{tx('live.faqLabel')}</div>
-        <div className="lc-topics__grid lc-quick">
-          {topics.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="listitem"
-              className={`lc-topic${picked?.id === t.id ? ' is-on' : ''}`}
-              title={t.title}
-              onClick={() => pickTopic(t.id)}
-            >
-              <span className="lc-topic__ico">
-                <ScIcon name={t.icon} size={16} />
-              </span>
-              <span className="lc-topic__txt">
-                <b>{t.title}</b>
-              </span>
-              <span className="lc-topic__go" aria-hidden="true">
-                <ScIcon name="chev" size={14} />
-              </span>
-            </button>
-          ))}
-        </div>
-        {pickedTopic && (
-          <>
-            <div className="lc-msg is-mine">
-              <div className="lc-bubble">
-                <span className="lc-bubble__text" dir="auto">
-                  {pickedTopic.title}
-                </span>
-              </div>
-              <span className="lc-bubble__meta">{dayAndTime(picked!.at)[1]}</span>
-            </div>
-            <div className="lc-msg lc-greet__msg">
-              <div className="lc-msg__who">{tx('info.supportTeam')}</div>
-              <div className="lc-bubble">
-                <span className="lc-bubble__text" dir="auto">
-                  {tx('live.topicReply', { topic: pickedTopic.title })}
-                </span>
-              </div>
-              <span className="lc-bubble__meta">{dayAndTime(picked!.at)[1]}</span>
-            </div>
-            <div className="lc-qlist" role="group" aria-label={pickedTopic.title}>
-              {pickedTopic.faqs.map(([qq, aa]) => (
-                <button
-                  key={qq}
-                  type="button"
-                  className="lc-qbtn"
-                  disabled={!canSend || busy || typing}
-                  onClick={() => void send(qq, aa)}
-                >
-                  <span dir="auto">{qq}</span>
-                  <ScIcon name="chev" size={12} />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        {/* 20 Dec 2026, Heeba: the FAQ topics and questions left the chat (they are the header FAQ chat's, the same questions) */}
         {messages(thread)}
         {typing && (
           <div className="lc-msg lc-typing" aria-live="polite">
@@ -326,13 +259,6 @@ export function ChatView({
           </button>
           {suggOpen && (
             <div className="lc-sugg__list" id="lc-sugg-list">
-              <button
-                type="button"
-                className="lc-chip lc-chip--topics"
-                onClick={() => listRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-              >
-                {tx('live.allTopics')}
-              </button>
               {SUGGESTIONS.map((k) => (
                 <button
                   key={k}
@@ -531,6 +457,7 @@ export function LiveChat({
             loadError={q.error?.message ?? null}
             error={error}
             onSend={send}
+            faqHint
           />
         </div>
       </section>

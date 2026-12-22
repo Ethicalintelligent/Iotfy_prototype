@@ -3,6 +3,7 @@
 // attachments through apply(), status / resolve / reopen / delete; Edit opens EditDrawer (14 Dec 2026:
 // one Edit per field, confirmed before saving).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { alertStyle } from '../alerts/demo';
 import { useT } from '@iotify/ui';
 import { Formatted, RichTextArea, plainText } from './RichText';
 import { FilePicks, useFilePicks } from './ActionDialog';
@@ -36,6 +37,22 @@ export function isUnreadEvent(e: TicketEventsRow, data: TicketData) {
 export const eventsOf = (data: TicketData, id: string) =>
   data.events.filter((e) => e.ticket_id === id).sort((a, b) => ms(a.created_at) - ms(b.created_at));
 /** Last change: the newest history entry, else the row's own times. */
+/** Who last edited the ticket and when, for the View Ticket header (20 Dec 2026, Heeba: moved there
+ *  from the details list). The newest 'Edited' history entry; "Not edited yet" without one. */
+export function LastEdited({ t, data }: { t: Ticket; data: TicketData }) {
+  const tx = useT(NS);
+  const edit = [...eventsOf(data, t.id)].reverse().find((e) => e.kind === 'Edited');
+  const who = edit ? `${authorText(edit.author)}${edit.author === data.user ? tx('common.youSuffix') : ''}` : tx('info.notEdited');
+  return (
+    // 22 Dec 2026, Heeba: three lines, all left-aligned: "Last edited by", the name, the date and time
+    <div className="tr-tkedit tr-tkedit--3">
+      <span className="tr-tkedit__lbl">{tx('info.lastEditedBy')}</span>
+      <b className="tr-tkedit__who" dir="auto" title={who}>{who}</b>
+      {edit && <time className="tr-tkedit__when">{whenLong(edit.created_at)}</time>}
+    </div>
+  );
+}
+
 export function lastChange(t: Ticket, data: TicketData) {
   const ev = eventsOf(data, t.id);
   const e = ev[ev.length - 1];
@@ -405,6 +422,97 @@ export function Info({
   const pt = PRIORITY[t.priority ?? ''] ?? 'amber';
   const moves = t.next.filter((s) => s !== 'Closed' || t.status !== 'Resolved');
   const others = moves.filter((s) => s !== 'Resolved');
+  const fact = (label: string, value: ReactNode, cls = '') => (
+    <div className={`tr-fact${cls}`}>
+      <span className="tr-fact__txt">
+        <small>{label}</small>
+        {value}
+      </span>
+    </div>
+  );
+  const vehicle = (
+    <b>
+      {t.asset_id ? (
+        <button type="button" className="tr-vlink" title={tx('info.openVehicle')} onClick={() => onVehicle(String(t.asset_id))}>
+          <bdi>{t.plate}</bdi>
+        </button>
+      ) : (
+        <bdi>{t.plate}</bdi>
+      )}
+    </b>
+  );
+  // 20 Dec 2026 (Service Desk brief #7, #8): View Ticket lists Ticket ID, Subject, Vehicle, Priority,
+  // Feature, Category, Created by, Created on, then Last edited by / on (where the status was; the
+  // status now sits beside Change status), and the Description last. Same two-column rows.
+  if (showDescription) {
+    // 21 Dec 2026, Heeba's View Ticket redesign: the subject in a light-green band, then Vehicle,
+    // Priority, Feature, Category and Created by as icon rows (labels in one column, values lined up),
+    // the description in its own soft card; the stepper and Resolve ticket stay fixed at the bottom
+    // while the content scrolls. Ticket ID, priority and Created on are in the popup header.
+    const row = (icon: string, label: string, value: ReactNode) => (
+      <div className="tv-row">
+        <span className="tv-row__ico" aria-hidden="true">
+          <RIcon name={icon} size={13} />
+        </span>
+        <span className="tv-row__lbl">{label}</span>
+        <span className="tv-row__val">{value}</span>
+      </div>
+    );
+    return (
+      <aside className="tr-card tr-info tr-info--view tv" aria-label={tx('info.label')}>
+        <div className="tv-body">
+          <div className="tv-subj">
+            <small>{tx('info.subject')}</small>
+            <b dir="auto">{t.subject}</b>
+          </div>
+          <div className="tv-rows">
+            {/* Edit / Delete stay on the table row, not in this pop-up */}
+            {row('truck', tx('info.vehicle'), vehicle)}
+            {row('flag', tx('info.priority'), <span className={`tr-prio tone-${pt}`}>{sentence(t.priority)}</span>)}
+            {row(
+              'layers',
+              tx('info.feature'),
+              <b>{featureName(t.feature, data.features.find((f) => f.id === (t.feature || DEFAULT_FEATURE))?.name)}</b>,
+            )}
+            {row('tag', tx('info.category'), <b>{sentence(t.category)}</b>)}
+            {row('user', tx('info.createdBy'), <b>{t.reporter || '—'}{mine ? tx('common.youSuffix') : ''}</b>)}
+            {row('calendar', tx('info.createdOn'), <b>{whenLong(t.created_at)}</b>)}
+          </div>
+          {!!t.reopen_count && (
+            <div className="tr-kv__tags">
+              <span className="tr-tag is-orange">{tx('info.reopened', { n: t.reopen_count })}</span>
+            </div>
+          )}
+          {t.status === 'Visit Scheduled' && t.visit_at && (
+            <div className="tr-kv tr-visit">
+              <span>{tx('info.visit')}</span>
+              <b>{whenLong(t.visit_at)}</b>
+              {(t.visit_technician || t.visit_note) && (
+                <small className="tr-kv__when">
+                  {[t.visit_technician, t.visit_note].filter(Boolean).join(' · ')}
+                </small>
+              )}
+              {t.can.edit && (
+                <button type="button" className="tr-link" onClick={() => onVisit(t, true)}>
+                  {tx('info.reschedule')}
+                </button>
+              )}
+            </div>
+          )}
+          <Description key={t.id} text={t.description} />
+        </div>
+        <div className="tv-foot">
+          <Steps t={t} at={at} visited={visited} />
+          {moves.includes('Resolved') && (
+            <button type="button" className="tr-btn tr-sbtn is-resolve tv-resolve" onClick={() => onResolve(t)}>
+              <RIcon name="s_resolved" size={14} stroke={2.6} />
+              {tx('info.resolveTicket')}
+            </button>
+          )}
+        </div>
+      </aside>
+    );
+  }
   return (
     // 14 Dec 2026, Heeba: most important first: ID + status and subject, the key facts as four tiles
     // (priority, vehicle, category, assigned to), progress, description, then who created / last edited
@@ -539,34 +647,7 @@ export function Info({
       {/* 16 Dec 2026 (the brief): the progress stepper sits right above Resolve, outside the scrolling
           details, so it never moves; without Resolve it closes the panel. */}
       <div className="tr-acts tr-info__foot tr-info__foot--steps">
-          <ol className="tr-hsteps" aria-label={tx('info.progress')}>
-            {STEPS.map((s, i) => {
-              const state =
-                i === at ? 'is-cur' : i < at && visited.has(i) ? 'is-done' : i < at ? 'is-skip' : '';
-              return (
-                <li
-                  key={s}
-                  className={`tr-hstep ${state}`}
-                  aria-current={i === at ? 'step' : undefined}
-                  // 16 Dec 2026, Heeba: a step the ticket never went through reads as skipped, not as still to come
-                  title={state === 'is-skip' ? tx('info.skipped') : undefined}
-                >
-                  <span className="tr-hstep__dot">
-                    {state === 'is-done' ? (
-                      <RIcon name="check" size={11} stroke={3} />
-                    ) : state === 'is-skip' ? (
-                      <span aria-label={tx('info.skipped')}>–</span>
-                    ) : (
-                      i + 1
-                    )}
-                  </span>
-                  <span className="tr-hstep__lbl">
-                    {i === 2 && at === 2 ? sentence(t.status) : sentence(s)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <Steps t={t} at={at} visited={visited} />
           {moves.includes('Resolved') && (
             <button
               type="button"
@@ -579,6 +660,76 @@ export function Info({
           )}
       </div>
     </aside>
+  );
+}
+
+/** View Ticket header line (21 Dec 2026, Heeba): the Ticket ID (priority and Created on are in the details rows). */
+export function ViewTicketMeta({ ticket: t }: { ticket: Ticket }) {
+  const tx = useT(NS);
+  return (
+    <div className="tv-meta">
+      <span className="tv-meta__id" title={tx('info.ticketId')}>
+        <RIcon name="hash" size={12} stroke={2.4} />
+        <bdi>{shortId(t.id)}</bdi>
+      </span>
+      {/* 22 Dec 2026, Heeba: an alert ticket's source as a chip beside the id (the table's Alert tag
+          with the alert type); the alert's time and place in its tooltip. Manual tickets show none. */}
+      {t.source === 'Alert' && (
+        <span
+          className="tv-meta__src"
+          title={[
+            tx('info.sourceAlertTitle'),
+            t.alert_at ? tx('info.alertWhen', { when: whenLong(t.alert_at) }) : null,
+            // the place in a left-to-right isolate so coordinates keep their order in Arabic
+            t.alert_location ? tx('info.alertWhere', { where: `\u2066${t.alert_location}\u2069` }) : null,
+          ]
+            .filter(Boolean)
+            .join('\n')}
+        >
+          <RIcon name="bell" size={11} stroke={2.2} />
+          <bdi>
+            {sentence('Alert')}
+            {/* 22 Dec 2026: an alert code (GEOFENCE_ENTER) shows as the Alerts page names it (Geofence entry) */}
+            {t.alert_type ? ` · ${sentence(/^[A-Z0-9_]+$/.test(t.alert_type) ? alertStyle(t.alert_type).label : t.alert_type)}` : ''}
+          </bdi>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Progress steps (shared by the ticket screen and View Ticket). */
+function Steps({ t, at, visited }: { t: Ticket; at: number; visited: Set<number> }) {
+  const tx = useT(NS);
+  return (
+    <ol className="tr-hsteps" aria-label={tx('info.progress')}>
+      {STEPS.map((s, i) => {
+        const state =
+          i === at ? 'is-cur' : i < at && visited.has(i) ? 'is-done' : i < at ? 'is-skip' : '';
+        return (
+          <li
+            key={s}
+            className={`tr-hstep ${state}`}
+            aria-current={i === at ? 'step' : undefined}
+            // 16 Dec 2026, Heeba: a step the ticket never went through reads as skipped, not as still to come
+            title={state === 'is-skip' ? tx('info.skipped') : undefined}
+          >
+            <span className="tr-hstep__dot">
+              {state === 'is-done' ? (
+                <RIcon name="check" size={11} stroke={3} />
+              ) : state === 'is-skip' ? (
+                <span aria-label={tx('info.skipped')}>–</span>
+              ) : (
+                i + 1
+              )}
+            </span>
+            <span className="tr-hstep__lbl">
+              {i === 2 && at === 2 ? sentence(t.status) : sentence(s)}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

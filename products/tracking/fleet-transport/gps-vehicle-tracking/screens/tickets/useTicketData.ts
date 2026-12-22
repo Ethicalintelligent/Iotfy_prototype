@@ -61,6 +61,14 @@ export type TicketAction =
       kind: 'create';
       fields: Fields;
       /** Several vehicles: one ticket each. */ assetIds?: string[];
+      /** Raised from an alert (21 Dec 2026, Heeba): saved as Source Alert with the alert's type, time and place. */
+      alert?: { type: string; at: string; location?: string | null };
+    }
+  /** Automatic tickets (21 Dec 2026, Heeba): an alert reached an escalation level set to raise a
+   *  ticket. All due ones in one batch with consecutive ids, created by System, Source Alert. */
+  | {
+      kind: 'auto';
+      items: { fields: Fields; alert: { type: string; at: string; location?: string | null }; level: number }[];
     }
   /** One field of Ticket Details, after the user confirmed the change (history: "<Field> changed from
    *  <old> to <new>"). */
@@ -183,6 +191,8 @@ const visitText = (v: Visit) =>
 /** The fields as tickets columns (asset_id is the gps vehicle number). */
 /** Most vehicles one create can raise tickets for (one ticket each). */
 export const MAX_VEHICLES = 10;
+/** The ticket the Service Desk opens when the Alerts page sends the user there (21 Dec 2026). */
+export const OPEN_TICKET_KEY = 'iotify-open-ticket';
 
 const clean = (f: Fields): Partial<TicketsRow> => ({
   subject: String(f.subject ?? '').trim(),
@@ -492,9 +502,13 @@ export function useTicketData(
                   reporter_id: userNo,
                   ...f,
                   asset_id: asset ? Number(asset) : null,
-                  // EIT Support Team handles every new ticket (14 Dec 2026); no Source / Alert choice.
+                  // EIT Support Team handles every new ticket (14 Dec 2026). Source is Alert only when
+                  // raised from the Alerts page's Create ticket (21 Dec 2026), else Manual.
                   assignee: SUPPORT_TEAM,
-                  source: 'Manual' as const,
+                  source: a.alert ? ('Alert' as const) : ('Manual' as const),
+                  ...(a.alert
+                    ? { alert_type: a.alert.type, alert_at: a.alert.at, alert_location: a.alert.location ?? null }
+                    : {}),
                 })),
               },
               {
@@ -516,6 +530,49 @@ export function useTicketData(
                   });
                   return rows;
                 }),
+              },
+            ],
+          },
+          ids[0],
+        ).then((r) => ({ ...r, ids }));
+      }
+
+      if (a.kind === 'auto') {
+        if (!can(role, 'create')) return refuse(tt('refuse.create'));
+        if (!a.items.length) return {};
+        const n = (tickets.data ?? []).reduce(
+          (max, t) => Math.max(max, Number(/(\d+)$/.exec(t.id)?.[1] ?? 0)),
+          1040,
+        );
+        const ids = a.items.map((_, i) => `${companyId}-TKT-${n + 1 + i}`);
+        return run(
+          {
+            upserts: [
+              {
+                table: 'tickets',
+                rows: a.items.map((it, i) => ({
+                  id: ids[i]!,
+                  company_id: Number(companyId),
+                  status: 'Open' as const,
+                  reporter: 'System',
+                  reporter_id: null,
+                  ...clean(it.fields),
+                  assignee: SUPPORT_TEAM,
+                  source: 'Alert' as const,
+                  alert_type: it.alert.type,
+                  alert_at: it.alert.at,
+                  alert_location: it.alert.location ?? null,
+                })),
+              },
+              {
+                table: 'ticket_events',
+                rows: a.items.flatMap((it, i) => [
+                  event(ids[i]!, 'Created', `Ticket created automatically: escalation level ${it.level} reached`, 'System'),
+                  {
+                    ...event(ids[i]!, 'Assigned', `Assigned to ${SUPPORT_TEAM} automatically`, 'System'),
+                    created_at: new Date(Date.now() + 1).toISOString(),
+                  },
+                ]),
               },
             ],
           },
