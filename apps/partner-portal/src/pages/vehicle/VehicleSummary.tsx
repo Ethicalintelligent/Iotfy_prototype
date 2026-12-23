@@ -4,6 +4,7 @@ import { Button, Card, Chip, FieldGrid, Loading, Note, Stack, TextField } from '
 import {
   useAppUser,
   useGeofences,
+  useOperators,
   useVehicleDetails,
   useVehicleGeofences,
   useVehicleIo,
@@ -29,6 +30,7 @@ export function VehicleSummary({
   const links = useVehicleGeofences({ asset_id: asset.id });
   const fences = useGeofences({ company_id: asset.company_id });
   const people = useAppUser({ company_id: asset.company_id });
+  const operators = useOperators({ company_id: asset.company_id });
   const d = details.data?.[0];
   const person = (id: number | null | undefined) =>
     people.data?.find((u) => u.id === id)?.name ?? (id == null ? null : String(id));
@@ -42,7 +44,7 @@ export function VehicleSummary({
     return (
       <Card title="Vehicle details" actions={actions}>
         <Note tone="grey">
-          No vehicle details yet (call sign, make, fuel, tracking). Press Edit vehicle to add them.
+          No vehicle details yet (make, fuel, tracking). Press Edit vehicle to add them.
         </Note>
       </Card>
     );
@@ -55,7 +57,8 @@ export function VehicleSummary({
   return (
     <Card title="Vehicle details" actions={actions}>
       <FieldGrid>
-        {field('Call sign', show(asset.name))}
+        {/* P-0045: the call sign is no longer shown; the assigned operator's Tag ID takes its place */}
+        {field('Operator tag ID', show(operators.data?.find((o) => o.id === d.operator_id)?.tag_id?.trim()))}
         {field('Plate number', show(asset.code))}
         {field('Category', show(d.category))}
         {field('Make / model', [d.make, d.model].filter(Boolean).join(' ') || '—')}

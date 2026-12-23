@@ -129,6 +129,7 @@ export const en = {
     alertOnOff: '{{name}} alert on or off',
     severity: 'Severity:',
     severityAria: 'Severity',
+    severityFixed: 'Set in the Partner Portal. It cannot be changed here.',
     fuelSuggestedA: 'Suggested from the tank size and fuel history of ',
     fuelFirst: ' (first selected vehicle)',
     fuelSuggestedB: '. Change the value to set your own.',
@@ -137,6 +138,8 @@ export const en = {
     fuelOnVehicle:
       'Detection settings for this alert are set on each vehicle: Manage › Vehicle › Tracking › Fuel monitoring.',
     minutesToIgnore: 'Minutes to ignore',
+    ntHours: '{{h}} hours ({{m}} minutes)',
+    ntMinutes: '{{m}} minutes',
     secondsToIgnore: 'Seconds to ignore',
     overspeedIgnoreHelp: 'Wait for the configured duration before generating the overspeed alert.',
     ignoreHelp: 'Ignore repeat triggers within this window.',

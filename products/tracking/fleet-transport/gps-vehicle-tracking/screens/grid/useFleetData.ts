@@ -21,6 +21,7 @@ export interface Operator {
 export interface Vehicle {
   id: string;
   index: number;
+  /** P-0045: the assigned operator's Tag ID ('' when none), never the call sign. */
   name: string;
   plate: string | null;
   groupName: string | null;
@@ -128,13 +129,16 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
         // Vehicles: assets with vehicle details (all assets when none have details yet).
         .filter((a) => !det.size || det.has(a.id))
         .filter((a) => !allowed || (a.asset_group != null && allowed.has(a.asset_group)))
+        // P-0045: sorted by plate, in natural order (2 before 10).
         .sort((a, b) =>
-          (a.name ?? a.id).localeCompare(b.name ?? b.id, undefined, { numeric: true }),
+          (a.plate_serial ?? '').localeCompare(b.plate_serial ?? '', undefined, { numeric: true }),
         )
         .map((a, index) => {
           const d = det.get(a.id);
           const o = d?.operator_id ? ops.get(d.operator_id) : undefined;
-          const name = a.name ?? a.id;
+          // P-0045: the call sign (tracked_asset.name) is no longer shown outside Manage; `name` is the
+          // Tag ID of the operator assigned to the vehicle ('' when none), the vehicle's second text.
+          const name = o?.tag_id?.trim() || '';
           return {
             id: a.id,
             index,
@@ -157,7 +161,8 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
             supervisor: (d?.supervisor_id && userName.get(String(d.supervisor_id))) || '',
             deviceId: dev.get(a.id)?.id ?? null,
             deviceImei: dev.get(a.id)?.imei ?? null,
-            type: vehicleType({ category: d?.category, make: d?.make, model: d?.model, name }),
+            // P-0045: the picture is never guessed from the name (category, make and model only).
+            type: vehicleType({ category: d?.category, make: d?.make, model: d?.model }),
             category: d?.category ?? null,
             tankCapacityL: d?.tank_capacity_l ?? null,
             mileageKmL: d?.mileage_km_l ?? null,

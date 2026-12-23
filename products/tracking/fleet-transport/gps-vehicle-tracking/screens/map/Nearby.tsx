@@ -27,6 +27,7 @@ export interface Driver {
 
 /** What the dialog needs to know about vehicles. */
 export interface NearbyKind {
+  /** P-0045: the assigned operator's Tag ID (the row name is the plate); undefined when none */
   code: (r: Row) => string | undefined;
   driverOf: (id: string) => Driver;
   marker: (id: string) => { plate: string; img?: string };
@@ -99,7 +100,7 @@ export function NearbyChip({
   const t = useT(NS);
   const [open, setOpen] = useState(false);
   const portal = usePortalRoot();
-  const name = kind.code(row) || row.name;
+  const name = row.name; // P-0045: the plate
   const status = statusLabel(row.status.label);
   return (
     <>
@@ -177,8 +178,8 @@ export function NearbyDialog({
   const range = NEARBY_STEPS[step]!;
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
-  const plate = kind.code(row);
-  const title = t('nearby.title', { name: `${row.name}${plate ? ` (${plate})` : ''}` });
+  const tag = kind.code(row); // P-0045: plate (row name) first, the operator's Tag ID after it
+  const title = t('nearby.title', { name: `${row.name}${tag ? ` (${tag})` : ''}` });
   const p = row.position;
   const at = useMemo<[number, number] | null>(() => (p ? [p.lat, p.lng] : null), [p]);
 
@@ -312,8 +313,8 @@ export function NearbyDialog({
             <div className="td-nb__self-main">
               {kind.media(row.id, 34)}
               <span className="td-nb__who">
-                <strong title={plate ?? row.name}>{plate ?? row.name}</strong>
-                <SubLine parts={[plate ? row.name : null, kmh(speed), p && ago(p.ts, now)]} />
+                <strong title={row.name}>{row.name}</strong>
+                <SubLine parts={[tag || '—', kmh(speed), p && ago(p.ts, now)]} />
                 <small title={driverText(self)}>
                   <Icon name="UserRound" size={11} /> {driverText(self)}
                 </small>
@@ -354,7 +355,7 @@ export function NearbyDialog({
                       <strong title={r.name}>{r.name}</strong>
                       <SubLine
                         parts={[
-                          kind.code(r),
+                          kind.code(r) || '—',
                           kmh(r.position ? Math.round(r.position.speed ?? 0) : 0),
                           r.position && ago(r.position.ts, now),
                         ]}

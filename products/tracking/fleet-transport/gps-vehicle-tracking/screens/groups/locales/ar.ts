@@ -20,6 +20,8 @@ export const ar: Translation<typeof en> = {
   parent: 'المجموعة الأم',
   parentNone: 'لا شيء (المستوى الأعلى)',
   subgroupsFirst: 'انقل المجموعات الفرعية أو احذفها أولًا',
+  hasVehicles: 'هذه المجموعة مرتبطة بمركبات. انقل المركبات إلى مجموعة أخرى أولاً.',
+  hasVehiclesNow: 'لا يمكن حذف {{name}}: مرتبطة بـ {{n}} مركبات.',
   deleteTitle: 'حذف المجموعة',
   deleting: 'جارٍ الحذف…',
   delete: 'حذف',

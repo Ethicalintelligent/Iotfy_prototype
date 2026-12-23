@@ -5,6 +5,7 @@ import { duration, type Formats } from './dates';
 import type { Column, Row } from './grid/model';
 import { Pill } from './ui';
 import { codeText, rt, tx } from './locales';
+import { alertNameEn } from '../manage/alerts/names';
 
 /** A unit after a number in the language shown (" km" → " كم"). */
 const unitText = (unit: string) =>
@@ -235,8 +236,9 @@ const exceeds = (): Column => {
 /* ------------------------------------------------------------------ common reports */
 
 const COMMON = 'Common reports';
+// No "Auth" module and no Login success / Login failure / Logout actions (bug sheet "Abdul Razack"
+// S.No 24, 16 Dec 2026): sign-ins and sign-outs are in the separate User Logs report.
 const MODULES = [
-  'Auth',
   'Users',
   'Roles',
   'Company',
@@ -248,9 +250,6 @@ const MODULES = [
   'Other',
 ];
 const ACTIONS = [
-  'LOGIN_SUCCESS',
-  'LOGIN_FAILURE',
-  'LOGOUT',
   'PASSWORD_CHANGED',
   'USER_CHANGED',
   'USER_ROLES_CHANGED',
@@ -266,6 +265,13 @@ const ACTIONS = [
   'EXPORT',
   'LOCATION_HISTORY_VIEWED',
 ];
+
+/** "Report run · Speed report": a Report run names the report that was run (S.No 25). */
+function actionText(r: Row): string {
+  const text = codeText(r.action as string);
+  const run = r.reportCode ? REPORTS.find((x) => x.code === r.reportCode) : undefined;
+  return run ? `${text} · ${reportLabel(run)}` : text;
+}
 
 const COMMON_REPORTS: Report[] = [
   {
@@ -296,9 +302,12 @@ const COMMON_REPORTS: Report[] = [
         strong: true,
         render: (r: Row) => textCell(tx('options', String(r.module ?? ''))),
       }),
-      col.text('action', 'Action', 180, (r) => humanize(r.action), {
-        render: (r: Row) => textCell(codeText(r.action as string)),
+      col.text('action', 'Action', 220, (r) => actionText(r), {
+        render: (r: Row) => textCell(actionText(r)),
       }),
+      // Bug sheet "Abdul Razack" S.No 34 (17 Dec 2026): whose user record the action changed (roles,
+      // details, scope, password); empty for actions that are not about a user.
+      col.text('affectedUser', 'Affected user', 170, (r) => r.affectedUser),
       col.text('oldValue', 'Old value', 180, (r) => r.oldValue),
       col.text('newValue', 'New value', 180, (r) => r.newValue),
       col.at('at', 'Activity date & time', 190, (r) => r.at, f.stamp),
@@ -1003,7 +1012,7 @@ const ALERT_TYPES: [string, string][] = [
   ['UNAUTHORIZED_USE', 'Operation time'],
   ['PANIC', 'Panic'],
   ['DEVICE_TAMPER', 'Panel alarm'],
-  ['SOS', 'SOS'],
+  // ['SOS', 'SOS'] removed: bug #79 (Jameel, 16 Dec 2026), SOS is the Panic alert.
   ['HARSH_ACCELERATION', 'Harsh acceleration'],
   ['HARSH_BRAKING', 'Harsh braking'],
   ['FATIGUE', 'Fatigue'],
@@ -1023,7 +1032,7 @@ const ALERT_TYPES: [string, string][] = [
   ['BT_TEMP_3', 'BT temperature 3'],
   ['BT_TEMP_4', 'BT temperature 4'],
   ['DOOR_OPEN', 'Door open'],
-  ['DOOR_OPEN_BACK', 'Door open (back)'],
+  ['DOOR_OPEN_BACK', alertNameEn('DOOR_OPEN_BACK')!], // P-0064: "Door back", shared list
   // IT-0088: the fuel design's fuel alerts (Fuel Consumption High and Fuel Leakage removed).
   ['FUEL_FILL', 'Fuel filling'],
   ['FUEL_THEFT', 'Fuel theft'],

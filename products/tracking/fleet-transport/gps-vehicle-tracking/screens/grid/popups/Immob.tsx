@@ -322,7 +322,7 @@ export function ImmobPopup({ v, onNav, onClose }: { v: PV; onNav: (k: PopupKind,
                 )}
                 {pt(ask === 'on' ? 'immob.engineOfOn' : 'immob.engineOfOff')}{' '}
                 <b>
-                  <bdi>{v.name} ({v.plate})</bdi>
+                  <bdi>{v.name ? `${v.plate} (${v.name})` : v.plate}</bdi>
                 </b>{' '}
                 {pt(ask === 'on' ? 'immob.willDisable' : 'immob.willEnable')}
               </div>

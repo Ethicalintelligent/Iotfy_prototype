@@ -114,7 +114,7 @@ export function Overview({
           />
           <span className="td-gv-card__who">
             <strong>{row.name}</strong>
-            <small>{row.vehicle.code}</small>
+            <small>{row.vehicle.tag || '—'}</small>{/* P-0045: plate bold (row name), the operator's Tag ID under it */}
           </span>
           <Pill tone={row.status.tone}>{statusText(row.status.id, row.status.label)}</Pill>
           <NearbyButton row={row} rows={rows} />

@@ -63,7 +63,14 @@ import {
 } from './side';
 import { localStamp, today, formatStamp } from './time';
 import { executiveSummary } from '../dash/demo';
-import { defaultSeverity } from '../manage/alerts/severity';
+import {
+  alertSeverity,
+  defaultSeverity,
+  partnerSetSeverity,
+  usePartnerSeverities,
+} from '../manage/alerts/severity';
+import { configCode } from '../manage/alerts/colors';
+import { zoneAtRaise } from '../shared/alertZones';
 import { ALERT_DATA } from '../manage/alerts/alertData';
 import { FUEL_ALERTS } from '../manage/alerts/fuelAlerts';
 import { vehicleImage } from './vehicle-image';
@@ -81,7 +88,7 @@ import { PAGE_SIZES } from '../manage/grid/filters';
 import './fuel.css';
 import { useT } from '@iotify/ui';
 import { NS, descText, typeText } from './locales';
-import { descShown } from './side';
+import { alertLook, descShown } from './side';
 
 /** Alerts page types that Manage › Alert Configuration sets up (its generated types and the fuel alerts). */
 const CONFIGURABLE = new Set(
@@ -145,13 +152,13 @@ function useVehicles(companyId: string, assetGroup: string | null) {
         const op = (d.operator_id && ops.get(d.operator_id)) || null;
         return {
           id: a.id,
-          name: a.name ?? a.id,
+          name: a.plate_serial?.trim() || '—', // P-0045: the plate (sorting), never the call sign
           groupId: a.group_id,
-          plate: a.plate_serial || a.name || a.id,
+          plate: a.plate_serial?.trim() || '—', // P-0045: no call-sign fallback
           model: [d.make, d.model].filter(Boolean).join(' ') || null,
           type: d.vehicle_type ?? null,
           odometer: km(d.odometer_km),
-          image: vehicleImage({ category: d.category, make: d.make, model: d.model, name: a.name }),
+          image: vehicleImage({ category: d.category, make: d.make, model: d.model }),
           limit: d.speed_limit_kmh ?? null,
           tracked: tracked.has(a.id),
           operator: op
@@ -266,12 +273,20 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
    * active zones the vehicle is associated with, the same alert always getting the same zone. A vehicle
    * with no associated zone keeps the zone named in the alert text (its type when that zone exists).
    */
-  const zoneOfAlert = (a: { assetId: string; ts: string; message: string | null }) => {
+  const zoneNow = (a: { assetId: string; ts: string; message: string | null }) => {
     const mine = fenceZones.ofVehicle.get(a.assetId);
     if (mine?.length) return mine[Math.floor(Date.parse(a.ts) / 60_000) % mine.length]!;
     const name = a.message?.replace(/^(Entered|Left) /, '');
     return (name && fenceZones.byName.get(name)) || null;
   };
+  /**
+   * P-0065: the zone (name and type) the alert was raised with, not the zone as it is now. The demo
+   * alerts are made here, so the zone is kept the first time an alert is made (`shared/alertZones.ts`)
+   * and read back afterwards. Nothing is kept until the zones and links are loaded.
+   */
+  const zonesReady = !fences.isPending && !zoneLinks.isPending;
+  const zoneOfAlert = (a: { assetId: string; ts: string; message: string | null }) =>
+    zonesReady ? zoneAtRaise('alerts', a.assetId, a.ts, () => zoneNow(a)) : null;
   const fenceNames = (fences.data ?? [])
     .map((f) => f.name)
     .filter(Boolean)
@@ -334,16 +349,6 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   }, [fuel.alerts]);
   const rates = useFuelRates();
 
-  /** Severity set for this vehicle and alert type in Manage › Alert Configuration (Neon). */
-  const severity = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const c of configs.data ?? []) {
-      const type = configType(c.alert_type);
-      if (type && c.enabled !== false && c.severity) m.set(`${c.asset_id}|${type}`, c.severity);
-    }
-    return m;
-  }, [configs.data]);
-
   /**
    * Bug #59 (Jameel, 12 Dec 2026, his rule): an alert type that Manage › Alert Configuration sets up fires for a
    * vehicle only while the vehicle has that rule and it is On (the form's On / Off switch). Off counts as not
@@ -362,11 +367,16 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
   const fires = (assetId: string, type: string) =>
     !CONFIGURABLE.has(type) || onRule.has(`${assetId}|${type}`);
 
-  /** IT-0085: the vehicle's own rule, else Alert Configuration's default for the alert type. */
-  const severityFor = (assetId: string, type: string) => {
-    const own = severity.get(`${assetId}|${type}`);
-    if (own) return { severity: own, severityDefault: false };
-    const d = defaultSeverity(type);
+  /**
+   * Jameel's bug sheet #77 (17 Dec 2026): the severity set in the Partner Portal for the alert type, else
+   * Alert Configuration's default for it. A rule's own stored severity is no longer used (Alert
+   * Configuration shows and saves the same value, view-only). Replaces IT-0085's own-rule-first order.
+   */
+  const partnerSev = usePartnerSeverities();
+  const severityFor = (type: string) => {
+    const code = configCode(type);
+    if (partnerSetSeverity(code)) return { severity: alertSeverity(code), severityDefault: false };
+    const d = defaultSeverity(code) ?? defaultSeverity(type);
     return { severity: d, severityDefault: d != null };
   };
 
@@ -396,7 +406,7 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
       const style = alertStyle(a.type);
       const v = vehicles.get(a.assetId);
       const f = 'fuel' in a ? (a as FuelDemoAlert).fuel : undefined;
-      const fuelSev = f && !severity.has(`${a.assetId}|${a.type}`) ? fuelSeverity(a.type, f) : null;
+      const fuelSev = f && !partnerSetSeverity(configCode(a.type)) ? fuelSeverity(a.type, f) : null;
       const zone =
         a.type === 'GEOFENCE_ENTER' || a.type === 'GEOFENCE_EXIT' ? zoneOfAlert(a) : null;
       const message = zone
@@ -417,15 +427,15 @@ export default function AlertsScreen({ companyId, assetGroup }: ScreenContext) {
         speed: a.speed,
         dayKm: kmUntil(a.assetId, a.ts),
         isToday: new Date(a.ts).toDateString() === new Date().toDateString(),
-        // The vehicle's own rule in Alert Configuration; else, for fuel alerts, the fuel design's
-        // severity; else Alert Configuration's default for the type (merged 10 Dec 2026)
-        ...(fuelSev ? { severity: fuelSev, severityDefault: false } : severityFor(a.assetId, a.type)),
+        // The Partner Portal's severity (bug #77); else, for fuel alerts, the fuel design's severity;
+        // else Alert Configuration's default for the type
+        ...(fuelSev ? { severity: fuelSev, severityDefault: false } : severityFor(a.type)),
         fuel: f,
       };
     });
     return { rows, more: false };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, filter, history, vehicles, names, severity, onRule, fenceZones]);
+  }, [loaded, filter, history, vehicles, names, partnerSev.key, onRule, fenceZones]);
 
   const q = query.trim().toLowerCase();
   const searched = q
@@ -856,10 +866,12 @@ function AlertTable({
           {rows.map((a) => {
             const style = alertStyle(a.type);
             const on = alertKey(selected) === alertKey(a);
+            const look = alertLook(a.type);
             return (
               <tr
                 key={alertKey(a)}
-                className={`tone-${style.tone} ${on ? 'is-active' : ''}`}
+                className={`tone-${style.tone} ${look.className} ${on ? 'is-active' : ''}`}
+                style={look.style}
                 tabIndex={0}
                 aria-selected={on}
                 onClick={(e) => choose(e, a)}

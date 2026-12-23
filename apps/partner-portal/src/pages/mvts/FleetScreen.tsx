@@ -9,6 +9,7 @@ import {
   coById,
   demoDevices,
   nt,
+  operatorTag,
   partnerDevices,
   realOnlyCos,
   scope,
@@ -142,7 +143,14 @@ export default function FleetScreen() {
   const keep = (x: { c: { id: string; n: string }; r: string[]; st: string }) =>
     (!ff.co || x.c.id === ff.co) &&
     (!ff.st || x.st === ff.st) &&
-    (!q || (x.c.n + ' ' + x.r.join(' ')).toLowerCase().includes(q));
+    // P-0045: vehicles are found by plate and the operator's Tag ID, not by the call sign (column 2)
+    (!q ||
+      (tab === 'veh'
+        ? x.c.n + ' ' + x.r.filter((_, j) => j !== 2).join(' ') + ' ' + operatorTag(s, x.c.id, x.r)
+        : x.c.n + ' ' + x.r.join(' ')
+      )
+        .toLowerCase()
+        .includes(q));
   const flt = (
     <div className="cdfilt">
       <input
@@ -183,7 +191,7 @@ export default function FleetScreen() {
                 <tr>
                   <th>Company</th>
                   <th>Plate number</th>
-                  <th>Call sign</th>
+                  <th>Operator tag ID</th>
                   <th>Group</th>
                   <th>Make and model</th>
                   <th>Device IMEI</th>
@@ -197,7 +205,7 @@ export default function FleetScreen() {
                     <tr key={x.c.id + i}>
                       <td>{x.c.n}</td>
                       <td className="key">{x.r[1]}</td>
-                      <td>{x.r[2]}</td>
+                      <td>{operatorTag(s, x.c.id, x.r) || '—'}</td>
                       <td>{x.r[0]}</td>
                       <td>{x.r[5] + ' ' + x.r[6]}</td>
                       <td>{x.r[8]}</td>

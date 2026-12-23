@@ -155,7 +155,7 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
         .map((v) => {
           const f = data.byId.get(v.id);
           const type = f?.vtype || '—';
-          const img = f?.image || vehicleType({ category: f?.vtype, name: f?.name }).image;
+          const img = f?.image || vehicleType({ category: f?.vtype }).image;
           return { id: v.id, plate: v.plate, type, img };
         }),
     [data.temp, data.byId],

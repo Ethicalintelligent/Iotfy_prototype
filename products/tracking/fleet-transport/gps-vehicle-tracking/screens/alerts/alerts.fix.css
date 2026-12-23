@@ -1222,3 +1222,29 @@
   font-size: 10.5px;
   padding: 1px 8px;
 }
+
+/* Jameel's bug sheet #76 / #78 (16 Dec 2026): an alert type set up in Manage › Alert Configuration
+   uses that page's two colours (`alertLook` in side.tsx): the icon's gradient as the alert tile there,
+   the name in its dark colour (the lighter one in dark, for contrast). Column search text 11px like
+   Manage's grids (#75). */
+.st-alerts .has-cfg-tone .td-alerts__icon,
+.st-alerts .td-avd--alert.has-cfg-tone > .td-avd__alert-head > .td-badge--solid,
+.st-alerts .td-marker.has-cfg-tone {
+  background: linear-gradient(135deg, var(--cfg-c1) 0%, var(--cfg-c2) 100%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cfg-c2) 60%, #fff);
+}
+.st-alerts .td-marker.has-cfg-tone {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 4px 10px rgba(1, 29, 50, 0.25);
+}
+.st-alerts .has-cfg-tone .td-alerts__type {
+  color: var(--cfg-c1);
+}
+[data-theme='dark'] .st-alerts .has-cfg-tone .td-alerts__type,
+.st-alerts[data-theme='dark'] .has-cfg-tone .td-alerts__type {
+  color: color-mix(in srgb, var(--cfg-c2) 75%, #fff);
+}
+.st-alerts .td-alerts__filters input {
+  font-size: 11px;
+}

@@ -209,7 +209,8 @@ export function useTicketData(
     null;
 
   const data: TicketData = useMemo(() => {
-    const plate = new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial || a.name || a.id]));
+    // P-0045: the plate, no call-sign fallback
+    const plate = new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial?.trim() || '—']));
     const shown = new Set(visible.map((t) => t.id));
     const vehicleList = scope
       .map((a) => ({ id: a.id, plate: String(plate.get(a.id)) }))

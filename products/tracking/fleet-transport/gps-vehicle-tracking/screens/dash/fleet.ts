@@ -13,6 +13,10 @@ import { vehicleType } from './vehicle-types';
 
 export interface Vehicle {
   id: string;
+  /**
+   * P-0045: the call sign (tracked_asset.name) is no longer shown outside Manage. `name` is the Tag ID
+   * of the operator assigned to the vehicle ('' when none): the vehicle's second text.
+   */
   name: string;
   plate: string;
   make: string | null;
@@ -42,8 +46,9 @@ export interface Zone {
 }
 
 const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
+/** P-0045: sorted by plate, in natural order (2 before 10). */
 const byName = (a: Vehicle, b: Vehicle) =>
-  a.name.localeCompare(b.name, undefined, { numeric: true });
+  a.plate.localeCompare(b.plate, undefined, { numeric: true });
 
 function polygon(points: unknown): [number, number][] {
   try {
@@ -97,14 +102,15 @@ export function useFleet(companyId: string, assetGroup: string | null) {
       .filter((a) => !allowed || (a.asset_group && allowed.has(a.asset_group)))
       .map((a): Vehicle => {
         const d = detail.get(a.id);
-        const name = a.name || a.plate_serial || a.id;
-        const type = vehicleType({ category: d?.category, make: d?.make, model: d?.model, name });
+        // P-0045: the picture is never guessed from the name (category, make and model only).
+        const type = vehicleType({ category: d?.category, make: d?.make, model: d?.model });
         const op = d?.operator_id ? ops.get(d.operator_id) : undefined;
+        const name = op?.tag_id?.trim() || '';
         const opName = op?.name?.trim() || d?.operator_name?.trim() || '';
         return {
           id: a.id,
           name,
-          plate: a.plate_serial || name,
+          plate: a.plate_serial?.trim() || '—',
           make: d?.make ?? null,
           model: d?.model ?? null,
           kind: d?.vehicle_type || d?.category || null,
@@ -163,6 +169,8 @@ export function useFleet(companyId: string, assetGroup: string | null) {
     zones,
     zoneLinks,
     isPending: assets.isPending || (ids.length > 0 && details.isPending),
+    /** P-0065: zones or vehicle–zone links still loading (geofence alerts keep no zone until loaded). */
+    zonesPending: fences.isPending || (ids.length > 0 && links.isPending),
     error: main.find((q) => q.isError)?.error ?? null,
     refetch: () => main.forEach((q) => void q.refetch()),
   };

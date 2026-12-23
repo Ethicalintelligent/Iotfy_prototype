@@ -1,7 +1,8 @@
-// IT-0055. Vehicle Report data grid (prototype rgMount): search, Freeze Columns (sticky first
-// column), Columns (show / hide, first column fixed), CSV download, drag a header to group rows
-// (removable chip), ⋮ column menu (sort, clear, group, hide), header click sorts, filter row, rows per
-// page 5 / 10 / 20 / 50 and First / Back / pages / Next / Last.
+// IT-0055. Vehicle Report data grid (prototype rgMount): search, CSV download, drag a header to group
+// rows (removable chip), ⋮ column menu (sort, clear, group), header click sorts, filter row, rows per
+// page 5 / 10 / 20 / 50 and First / Back / pages / Next / Last. P-0057: no Freeze columns, no Columns
+// button and no "Hide column": every column is always shown (this grid is used only by Report.tsx).
+// P-0056: the CSV is UTF-8 with the byte order mark and holds the cell texts exactly as shown.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Dropdown } from '../../smart-track/kit';
 import { I, IC, useToast } from './kit';
@@ -20,13 +21,11 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
   const toast = useToast();
   const [q, setQ] = useState('');
   const [f, setF] = useState<string[]>(() => cols.map(() => ''));
-  const [hide, setHide] = useState<Record<number, boolean>>({});
-  const [freeze, setFreeze] = useState(false);
   const [sort, setSort] = useState<{ i: number; d: 1 | -1 } | null>(null);
   const [group, setGroup] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const [per, setPer] = useState(10);
-  const [pop, setPop] = useState<'cols' | number | null>(null);
+  const [pop, setPop] = useState<number | null>(null);
   const [over, setOver] = useState(false);
 
   // a click anywhere else closes the open menu
@@ -37,7 +36,7 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
     return () => document.removeEventListener('click', off);
   }, [pop]);
 
-  const vis = cols.map((_, i) => i).filter((i) => !hide[i]);
+  const vis = cols.map((_, i) => i);
   const ql = q.trim().toLowerCase();
   let list = rows.filter((r) => {
     if (ql && !r.t.some((x) => x.toLowerCase().includes(ql))) return false;
@@ -54,11 +53,10 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
   const pages = Math.max(1, Math.ceil(list.length / per));
   const cur = Math.min(page, pages - 1);
   const slice = list.slice(cur * per, cur * per + per);
-  const frz = (n: number) => (freeze && n === 0 ? 'rg-frz' : undefined);
   const rowEl = (r: GridRow, key: number) => (
     <tr key={key}>
-      {vis.map((i, n) => (
-        <td key={i} className={frz(n)}>
+      {vis.map((i) => (
+        <td key={i}>
           {r.c[i]}
         </td>
       ))}
@@ -90,7 +88,8 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
       .map((l) => l.map(cell).join(','))
       .join('\n');
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+    // P-0056: the byte order mark first, so Excel reads "—" and Arabic text as UTF-8
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' }));
     a.download = title.replace(/\s+/g, '-').toLowerCase() + '.csv';
     a.click();
     URL.revokeObjectURL(a.href);
@@ -114,38 +113,6 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
             }}
           />
         </label>
-        <button type="button" className={'rg-tbtn rg-freeze' + (freeze ? ' on' : '')} onClick={() => setFreeze(!freeze)}>
-          <I d={IC.freeze} size={15} />
-          {pt('grid.freeze')}
-        </button>
-        <div className="rg-colwrap">
-          <button
-            type="button"
-            className="rg-tbtn rg-cols"
-            onClick={(e) => {
-              e.stopPropagation();
-              setPop(pop === 'cols' ? null : 'cols');
-            }}
-          >
-            <I d={IC.sliders} size={15} />
-            {pt('grid.columns')}
-          </button>
-          {pop === 'cols' && (
-            <div className="rg-pop" onClick={(e) => e.stopPropagation()}>
-              {cols.map((c, i) => (
-                <label key={c}>
-                  <input
-                    type="checkbox"
-                    checked={!hide[i]}
-                    disabled={i === 0}
-                    onChange={(e) => setHide({ ...hide, [i]: !e.target.checked })}
-                  />
-                  {c}
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
         <button type="button" className="rg-tbtn rg-ico rg-dl" title={pt('grid.csv')} onClick={csv}>
           <I d={IC.download} />
         </button>
@@ -181,14 +148,13 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
           <table className="rg-tbl">
             <thead>
               <tr>
-                {vis.map((i, n) => {
+                {vis.map((i) => {
                   const s = sort && sort.i === i ? (sort.d > 0 ? ' ↑' : ' ↓') : '';
                   return (
                     <th
                       key={i}
                       draggable
                       data-i={i}
-                      className={frz(n)}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/plain', String(i));
                         e.dataTransfer.effectAllowed = 'move';
@@ -224,7 +190,6 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
                             else if (a === 'desc') setSort({ i, d: -1 });
                             else if (a === 'clear') setSort(null);
                             else if (a === 'group') setGroup(i);
-                            else if (a === 'hide') setHide({ ...hide, [i]: true });
                             setPop(null);
                           }}
                         >
@@ -242,11 +207,6 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
                           <button type="button" data-a="group">
                             {pt('grid.group')}
                           </button>
-                          {i > 0 && (
-                            <button type="button" data-a="hide">
-                              {pt('grid.hide')}
-                            </button>
-                          )}
                         </div>
                       )}
                     </th>
@@ -254,8 +214,8 @@ export function DataGrid({ title, cols, rows }: { title: string; cols: string[];
                 })}
               </tr>
               <tr className="rg-frow">
-                {vis.map((i, n) => (
-                  <th key={i} className={frz(n)}>
+                {vis.map((i) => (
+                  <th key={i}>
                     <input
                       value={f[i]}
                       aria-label={pt('grid.filterCol', { c: cols[i] })}

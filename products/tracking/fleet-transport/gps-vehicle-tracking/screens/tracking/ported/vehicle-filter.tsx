@@ -223,7 +223,7 @@ export function VehicleFilterPanel({
           label: R,
           items: ue.map((Ce?: any) => ({
             id: Ce.id,
-            label: Ce.code || Ce.name,
+            label: Ce.code ? `${Ce.name} · ${Ce.code}` : Ce.name, // P-0045: "plate · tag ID"
           })),
         }));
     }, [markers, k]),

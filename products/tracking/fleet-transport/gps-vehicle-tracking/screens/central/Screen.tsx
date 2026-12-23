@@ -37,7 +37,7 @@ import { BarDates } from './barDates';
 import { choiceWindow, modeOf, type MapFilter } from './historyPanels';
 import type { OpenPopup } from '../grid/popups';
 import { Overview } from './overview';
-import { Confirm, Share, useToast } from './parts';
+import { Confirm, Share, shareUrl, useToast } from './parts';
 import { Pagination } from '../grid/Pagination';
 import { formatClock } from '../tracking/ported/format';
 import { HistoryTimeline } from '../tracking/ported/timeline';
@@ -74,6 +74,48 @@ const SPLIT_COLOURS = ['#7C3AED', '#0284C7', '#DB2777', '#CA8A04', '#4F46E5', '#
 /** A Split map's key is `${vehicle id}|${day}`; every other map's key is the vehicle id. */
 const idOf = (key: string) => key.split('|')[0]!;
 const splitDayOf = (key: string) => key.split('|')[1];
+/**
+ * P-0053: the page state a shared link describes (`shareLink` writes it): one vehicle in 1 Map, Live or History with
+ * fixed dates (at most 7 days, not in the future, day inside the range), "HH:MM" times, a known stop limit and known
+ * statuses. Null when there is no link or any value is wrong (the page then opens as normal).
+ */
+function readShareLink(search: string, today: string): Partial<View> & { ids: string[] } | null {
+  const q = new URLSearchParams(search);
+  const tab = q.get('tab');
+  const vehicle = q.get('vehicle')?.trim();
+  if (!vehicle || (tab !== 'live' && tab !== 'history')) return null;
+  if (tab === 'live') return { tab: 'live', ids: [vehicle], focus: vehicle, layout: '1', split: false };
+  const isDay = (s: string | null): s is string =>
+    !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00')) && isoDay(new Date(s + 'T00:00')) === s;
+  const isTime = (s: string | null) => s == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+  const from = q.get('from');
+  const to = q.get('to') ?? from;
+  const day = q.get('day') ?? to;
+  const ft = q.get('ft');
+  const tt = q.get('tt');
+  if (!isDay(from) || !isDay(to) || !isDay(day) || from > to || to > today) return null;
+  const span = daysBetween(from, to);
+  if (span[span.length - 1] !== to || !span.includes(day) || !isTime(ft) || !isTime(tt)) return null;
+  const stop = q.has('stop') ? Number(q.get('stop')) : 0;
+  if (!STOP_LIMITS.includes(stop)) return null;
+  const known = ['stopped', 'idle', 'running', 'overspeed', 'towed'];
+  const st = q.has('st') ? (q.get('st') ?? '').split(',').filter(Boolean) : DEFAULT_STATUSES;
+  if (st.some((s) => !known.includes(s))) return null;
+  return {
+    tab: 'history',
+    ids: [vehicle],
+    focus: vehicle,
+    layout: '1',
+    from,
+    to,
+    date: day,
+    ft,
+    tt,
+    stop,
+    st,
+    split: false,
+  };
+}
 /** Split + 1 Map: one shared header clock for every day (by time of day). */
 const SPLIT_CLOCK = '__split';
 const hhmm = (d: Date) =>
@@ -315,11 +357,21 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   useEffect(() => {
     if (landed.current || fleet.isPending || !fleet.rows.length) return;
     landed.current = true;
+    // P-0053: a shared link shows that one vehicle (tab, dates, filters) instead of the first six; a vehicle the
+    // user may not see gives the no-access message and the normal page; wrong values give the normal page
+    const shared = readShareLink(window.location.search, today);
+    if (shared && fleet.rows.some((r) => r.id === shared.ids[0])) {
+      setV((x) => ({ ...x, ...shared }));
+      return;
+    }
+    if (shared) toast.show(ct('share.noAccess'));
     setV((x) =>
       x.ids.length
         ? x
         : { ...x, ids: fleet.rows.slice(0, MAX_PICKED).map((r) => r.id), layout: '6' },
     );
+    // once, on entry (today and the toast are read then)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fleet.isPending, fleet.rows]);
 
   if (fleet.isPending)
@@ -408,6 +460,27 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     drawer: { id: drawer ? focusHist : null, kind: drawer },
     // IT-0077: a vehicle pin opens Grid View's vehicle popup (Live Tracking / Track History)
     onPin: (id: string, figs?: { distance: string; running: string }) => openPopup(id, figs),
+    shareLink: (key: string) => shareLink(key),
+  };
+  // P-0053: the link of a shared map: the tab, the vehicle and (History) that map's fixed dates, times, stop limit and
+  // statuses (its own History Filter when it has one, else the page's); opening it shows the same (readShareLink)
+  const shareLink = (key: string) => {
+    const id = idOf(key);
+    if (mode === 'live') return shareUrl({ tab: 'live', vehicle: id });
+    const f = maps[key];
+    const d = dayOfMap(key);
+    const sd = splitDayOf(key);
+    return shareUrl({
+      tab: 'history',
+      vehicle: id,
+      from: sd ?? f?.from ?? from,
+      to: sd ?? f?.to ?? to,
+      day: d,
+      ft: f ? f.ft : sd ? null : v.ft,
+      tt: f ? f.tt : sd ? null : v.tt,
+      stop: f?.stop ?? stopLimit,
+      st: (f?.st ?? v.st).join(','),
+    });
   };
   const openPopup = (id: string, figures?: { distance: string; running: string }) =>
     setPopup(
@@ -803,6 +876,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                 fitKey={`fleet:${v.chip}:${picked.join(',')}`}
                 telemetryOf={fleet.telemetry}
                 onPin={openPopup}
+                shareLink={shareLink}
               />
             ) : (
               <HistoryFleet
@@ -874,6 +948,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
                       subject={focusedItem.code || focusedItem.row.name}
                       mode="history"
                       float
+                      link={shareLink(keyOf(focusedItem))}
                     />
                   )
                 }

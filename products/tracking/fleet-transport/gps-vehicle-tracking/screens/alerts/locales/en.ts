@@ -26,7 +26,7 @@ export const en = {
     value: 'Fuel value',
     levels: 'Level before → after',
     time: 'Date & time',
-    defaultSeverity: 'Default severity for this alert type in Alert Configuration (no rule for this vehicle)',
+    defaultSeverity: 'Default severity for this alert type in Alert Configuration (not set in the Partner Portal)',
     priceTitle: '{{price}} / L · {{basis}}',
     noPrice: 'No fuel price set',
   },
@@ -184,7 +184,7 @@ export const en = {
     BT_TEMPERATURE_3: 'BT temperature 3',
     BT_TEMPERATURE_4: 'BT temperature 4',
     DOOR_OPEN: 'Door open',
-    DOOR_OPEN_BACK: 'Door open (back)',
+    DOOR_OPEN_BACK: 'Door back',
   },
   /** What each alert type means (the alert card's line). */
   about: {
@@ -198,6 +198,7 @@ export const en = {
     POWER_CUT: 'Tracker lost external power',
     TOWED: 'Moved with the ignition off',
     SOS: 'Panic button pressed',
+    PANIC: 'Panic button pressed',
     LOW_BATTERY: 'Device battery is low',
     DEVICE_OFFLINE: 'No report for a long time',
     FUEL_FILLING:

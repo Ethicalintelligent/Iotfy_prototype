@@ -121,7 +121,7 @@ function computeRows(data: TempData, per: Period): Row[] {
     row.L = row.onH * use;
     row.cost = row.L * rate;
     const fv = data.byId.get(v.id);
-    row.model = fv?.name || fv?.vtype || '';
+    row.model = fv?.name || ''; // P-0045: the operator's tag ID, never the call sign
     out.push(row);
   }
   return out;

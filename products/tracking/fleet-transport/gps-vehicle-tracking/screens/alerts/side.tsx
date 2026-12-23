@@ -1,6 +1,6 @@
 // Right column of the Alerts page: Vehicle Info + Operator Info card, and the selected alert with
 // its map. Same markup as the original.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import { Icon } from '../smart-track/kit';
@@ -19,6 +19,21 @@ import operatorIcon from './operator-icon.png';
 import { activeLanguage, tr, useT } from '@iotify/ui';
 import { statusLabel, vehicleTypeLabel } from '../shared/status';
 import { NS, aboutText, descText, placeText, typeText } from './locales';
+import { alertColors } from '../manage/alerts/colors';
+
+/**
+ * Jameel's bug sheet #76 / #78 (16 Dec 2026): an alert type that Manage › Alert Configuration sets up
+ * takes that page's colour here too (name, icon, map pin), so Low Battery is the same orange on both
+ * and Seatbelt has its own colour. Types Alert Configuration does not set up keep the page's tone.
+ */
+export function alertLook(type: string): { className: string; style?: CSSProperties } {
+  const c = alertColors(type);
+  if (!c) return { className: '' };
+  return {
+    className: 'has-cfg-tone',
+    style: { '--tone': c[0], '--cfg-c1': c[0], '--cfg-c2': c[1] } as CSSProperties,
+  };
+}
 
 /** UMAR sheet 09-12-26, #12: the geofence of a geofence entry / exit alert and its zone type. */
 export interface AlertZone {
@@ -242,7 +257,7 @@ function AlertMap({
       <div ref={el} className="td-avd__leaflet" />
       {pinBox &&
         createPortal(
-          <span className={`td-marker td-avd__pin tone-${style.tone}`} tabIndex={0}>
+          <span className={`td-marker td-avd__pin tone-${style.tone} ${alertLook(point.type).className}`} style={alertLook(point.type).style} tabIndex={0}>
             <Icon name={style.icon} size={15} />
             <span className="td-marker__tip">{children}</span>
           </span>,
@@ -291,7 +306,7 @@ export function AlertCard({ alert }: { alert: AlertRow }) {
   const where = (alert.location && placeText(alert.location)) || coords(alert);
   const name = typeText(alert.type, alert.label);
   return (
-    <section className={`td-card td-avd td-avd--alert tone-${style.tone}`}>
+    <section className={`td-card td-avd td-avd--alert tone-${style.tone} ${alertLook(alert.type).className}`} style={alertLook(alert.type).style}>
       <header className="td-avd__alert-head">
         <span className="td-badge td-badge--solid">
           <Icon name={style.icon} size={16} />

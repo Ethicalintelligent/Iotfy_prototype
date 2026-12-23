@@ -8,6 +8,7 @@ import { useAuth } from '@iotify/auth';
 import { ErrorState, Loading, SmartTrackPage, registerIcons } from '../smart-track/kit';
 import { PAGE_ICONS } from './page-icons';
 import { fmtLocalDate } from '../shared/time';
+import { zoneAtRaise } from '../shared/alertZones';
 import {
   ALERT_TYPES,
   DEFAULT_LIMIT,
@@ -559,27 +560,32 @@ function Dashboard({
     const mine = zonesOfVehicle.get(a.assetId);
     return mine?.length ? mine[Math.floor(a.ts / 60_000) % mine.length] : undefined;
   };
-  const zoneEvents = (type: string, ids: Set<string>) =>
+  // P-0065: each alert counts under the zone type it was raised with (kept the first time the alert is
+  // made, `shared/alertZones.ts`), not the zone's type now; nothing is kept before the zones are loaded.
+  const zoneById = new Map(zones.map((z) => [z.id, z]));
+  const zonesLoaded = !fleet.zonesPending;
+  const zoneEvents = (type: string, zoneType: 'Preferred' | 'Restricted') =>
     alerts.filter((a) => {
-      if (a.ts < today || a.type !== type) return false;
-      const z = zoneOf(a);
-      return !!z && ids.has(z);
+      if (a.ts < today || a.type !== type || !zonesLoaded) return false;
+      const kept = zoneAtRaise('dash', a.assetId, a.ts, () => {
+        const z = zoneById.get(zoneOf(a) ?? '');
+        return z ? { name: z.name, type: z.type } : null;
+      });
+      return kept?.type === zoneType;
     }).length;
-  const prefIds = new Set(preferred.map((z) => z.id));
-  const restrIds = new Set(zones.filter((z) => z.type === 'Restricted').map((z) => z.id));
   const zoneBars = [
     {
       label: dt('geofence.prefEntries'),
-      value: zoneEvents('GEOFENCE_ENTER', prefIds),
+      value: zoneEvents('GEOFENCE_ENTER', 'Preferred'),
       icon: 'LogIn',
     },
-    { label: dt('geofence.prefExits'), value: zoneEvents('GEOFENCE_EXIT', prefIds), icon: 'LogOut' },
+    { label: dt('geofence.prefExits'), value: zoneEvents('GEOFENCE_EXIT', 'Preferred'), icon: 'LogOut' },
     {
       label: dt('geofence.restrEntries'),
-      value: zoneEvents('GEOFENCE_ENTER', restrIds),
+      value: zoneEvents('GEOFENCE_ENTER', 'Restricted'),
       icon: 'Ban',
     },
-    { label: dt('geofence.restrExits'), value: zoneEvents('GEOFENCE_EXIT', restrIds), icon: 'Ban' },
+    { label: dt('geofence.restrExits'), value: zoneEvents('GEOFENCE_EXIT', 'Restricted'), icon: 'Ban' },
   ];
 
   /* ---------- 4. alert summary */
@@ -612,8 +618,9 @@ function Dashboard({
         : [...rows.filter((r) => r.position), ...rows.filter((r) => !r.position)];
     return picked.map((r) => ({
       id: r.v.id,
-      name: r.v.name,
-      code: r.v.plate,
+      // P-0045: plate bold, the operator's tag ID under it ("—" when none); never the call sign.
+      name: r.v.plate,
+      code: r.v.name || '—',
       image: r.v.image,
       segments: daySegments(r.v.id, dayFrom, dayTo).map((s) => ({
         status: s.status,
@@ -1200,7 +1207,8 @@ function Dashboard({
                 { value: 'all', label: dt('activity.allVehicles') },
                 ...vehicles.map((v) => ({
                   value: v.id,
-                  label: v.plate && v.plate !== v.name ? `${v.name} · ${v.plate}` : v.name,
+                  // P-0045: "plate · tag ID", only the plate when there is no tag ID.
+                  label: v.name ? `${v.plate} · ${v.name}` : v.plate,
                 })),
               ],
             }}

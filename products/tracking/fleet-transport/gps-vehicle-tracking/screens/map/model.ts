@@ -16,7 +16,10 @@ import { noTransmitMs } from '../shared/noTransmit';
 /** One vehicle as the page needs it (from core.tracked_asset + the core vehicle tables). */
 export interface Vehicle {
   id: string;
+  /** P-0045: the plate ("—" without one), never the call sign */
   name: string;
+  /** P-0045: the Tag ID of the operator assigned to the vehicle ('' when none) */
+  tag: string;
   plateNo: string | null;
   make: string | null;
   model: string | null;
@@ -142,13 +145,13 @@ export function categoryOf(v: Pick<Vehicle, 'category'> | undefined): Category |
   );
 }
 
-/** The category shown for a vehicle: its own, else guessed from make, model and name. */
+/** The category shown for a vehicle: its own, else guessed from make and model (P-0045: never from the name). */
 export function guessCategory(
   v: Pick<Vehicle, 'category' | 'make' | 'model' | 'name'> | undefined,
 ): Category {
   const own = categoryOf(v);
   if (own) return own;
-  const text = [v?.make, v?.model, v?.name].filter(Boolean).join(' ').toLowerCase();
+  const text = [v?.make, v?.model].filter(Boolean).join(' ').toLowerCase();
   if (!text) return HEAVY_TRUCK;
   const byLabel = CATEGORIES.find((c) => text.includes(c.label.toLowerCase()));
   if (byLabel) return byLabel;

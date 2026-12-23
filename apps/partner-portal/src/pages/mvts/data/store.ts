@@ -400,6 +400,16 @@ export function vehicles(s: State, cos: Company[], devs: Device[]): Veh[] {
     }),
   );
 }
+/**
+ * P-0045: the Tag ID of the operator assigned to a vehicle row (vehicle column 3 = operator name, operator
+ * column 1 = Tag Id), '' when none. Shown instead of the call sign, which is no longer shown in lists.
+ */
+export function operatorTag(s: State, coId: string, vehicleRow: string[]): string {
+  const op = (vehicleRow[3] || '').trim().toLowerCase();
+  if (!op) return '';
+  const hit = ((s.rows[coId] || {}).operator || []).find((o) => (o[0] || '').trim().toLowerCase() === op);
+  return (hit?.[1] || '').trim();
+}
 export const sims = (s: State, cos: Company[]) =>
   cos.flatMap((c) => ((s.rows[c.id] || {}).sim || []).map((r) => ({ c, r })));
 

@@ -1,7 +1,7 @@
 // IT-0036. The add / edit / Multi-Edit drawer of the Manage modules (original `mD` with its field
 // renderer `MH`): sections, stepper, required / pattern checks, "+ Add" choices, nested forms
 // (e.g. Add Operator from the vehicle form), Reset, and Neon's exact error text on a failed save.
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '../../smart-track/kit';
 import {
   AddLink,
@@ -109,14 +109,27 @@ export function ModuleForm({
   const formId = `td-form-${m.id}-${level}`;
   // The record as it was when the form opened (Reset goes back to it).
   // Fields with a fixed value (e.g. Type of Fuel = Diesel) always start on it, new or edited.
-  const [initial] = useState<Values>(() => ({
+  const readInitial = (): Values => ({
     ...m.empty?.(),
     ...(id ? source.get(m.id, id) : {}),
     ...(multi
       ? {}
       : Object.fromEntries(fieldsOf(m).filter((f) => f.fixed).map((f) => [f.key, f.fixed]))),
-  }));
+  });
+  const [initial, setInitial] = useState<Values>(readInitial);
   const [values, setValues] = useState<Values>(initial);
+  // P-0062: a record opened while its data was still loading (e.g. the vehicle's geofence links)
+  // is read again once everything has loaded, as long as nothing was changed yet.
+  const loadingNow = !!id && !multi && source.rows(m.id).loading;
+  const openedLoading = useRef(loadingNow);
+  useEffect(() => {
+    if (!openedLoading.current || loadingNow) return;
+    openedLoading.current = false;
+    if (touched.current.size) return;
+    const fresh = readInitial();
+    setInitial(fresh);
+    setValues(fresh);
+  }, [loadingNow]); // eslint-disable-line react-hooks/exhaustive-deps
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -155,9 +168,13 @@ export function ModuleForm({
   const editable = readOnly ? [] : (source.editable?.(m.id) ?? null);
   const can = (k: string) => editable === null || editable.includes(k);
   const shown = (f: FieldDef) => !f.showIf || f.showIf(values);
+  // P-0060 / P-0072: locked in Edit mode (no star, no checks, the saved value is kept).
+  const lockedOnEdit = (f: FieldDef) => !!(id && f.lockOnEdit);
+  const lockedKeys = new Set(fieldsOf(m).filter(lockedOnEdit).map((f) => f.key));
   const isRequired = (f: FieldDef) =>
     can(f.key) &&
     shown(f) &&
+    !lockedOnEdit(f) &&
     !(id && f.keepOnEdit) &&
     (!multi || touched.current.has(f.key)) &&
     (f.requiredIf ? f.requiredIf(values) : !!f.required);
@@ -210,7 +227,10 @@ export function ModuleForm({
   const validate = () => {
     const out: Record<string, string> = {};
     fieldsOf(m)
-      .filter((f) => can(f.key) && shown(f) && (!multi || touched.current.has(f.key)))
+      .filter(
+        (f) =>
+          can(f.key) && shown(f) && !lockedOnEdit(f) && (!multi || touched.current.has(f.key)),
+      )
       .forEach((f) => {
         const v = values[f.key];
         // Only spaces count as empty too (bug sheet #42).
@@ -234,7 +254,7 @@ export function ModuleForm({
     // #35–#47); in Multi-Edit only for the changed fields.
     if (!readOnly)
       for (const [k, msg] of Object.entries(source.check?.(m.id, multi ? null : id, values) ?? {}))
-        if (!out[k] && (!multi || touched.current.has(k))) out[k] = msg;
+        if (!out[k] && !lockedKeys.has(k) && (!multi || touched.current.has(k))) out[k] = msg;
     return out;
   };
 
@@ -332,6 +352,7 @@ export function ModuleForm({
     can,
     canNest,
     multi: !!multi,
+    readOnly: !!readOnly,
     errors,
     openNested: (module, field, many) => setNested({ module, field, multi: many }),
   };
@@ -398,7 +419,10 @@ export function ModuleForm({
                       // In View the drawer itself disables the inputs but keeps tabs and group
                       // headers usable (bug sheet #34, #54), so no fieldset lock there.
                       disabled={
-                        !readOnly && s.lockedUnless !== undefined && !can(s.lockedUnless)
+                        !readOnly &&
+                        !s.ownLock &&
+                        s.lockedUnless !== undefined &&
+                        !can(s.lockedUnless)
                       }
                     >
                       {s.render(ctx)}
@@ -415,7 +439,8 @@ export function ModuleForm({
                         value={values[x.key]}
                         error={errors[x.key]}
                         recordId={id}
-                        disabled={!can(x.key) || !!readOnly || !!x.fixed}
+                        disabled={!can(x.key) || !!readOnly || !!x.fixed || lockedOnEdit(x)}
+                        lockedHint={lockedOnEdit(x) ? x.lockOnEdit : undefined}
                         required={isRequired(x)}
                         options={x.list ? optionsFor(x) : null}
                         onChange={(v) => set(x.key, v)}
@@ -473,7 +498,9 @@ function FieldInput({
   recordId,
   disabled,
   required,
+  lockedHint,
 }: {
+  lockedHint?: string;
   field: FieldDef;
   value: unknown;
   error?: string | null;
@@ -631,6 +658,7 @@ function FieldInput({
       className={`td-fx--${f.type || 'text'}`}
       style={style}
       field={f.key}
+      title={lockedHint}
     >
       {input}
     </Fx>

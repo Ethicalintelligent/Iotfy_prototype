@@ -140,6 +140,13 @@ const SIM_REMINDERS = [
   '2 months before',
 ] as const;
 const OWNERSHIP = ['Owned', 'Leased', 'Rented', 'Contractor', 'Hired'];
+/** The list's spelling of an ownership value, ignoring capitals and spaces (P-0061). */
+const ownershipOf = (v: unknown) => {
+  const s = v == null ? '' : String(v).trim().toLowerCase();
+  return s ? OWNERSHIP.find((o) => o.toLowerCase() === s) : undefined;
+};
+/** Zones with an unknown shape already named in the console (P-0071), so it is said once. */
+const WARNED_SHAPES = new Set<string>();
 const TRACKING_TYPES = ['Tracking', 'Tracking + Dashcam', 'Tracking + Waste', 'Dashcam', 'Trailer'];
 /** documents.owner_table of vehicles (the name it had before IT-0040; owner_id is the gps id as text). */
 const ASSETS = 'core.assets';
@@ -258,6 +265,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     };
     const userName = (id?: string | null) => US.find((u) => u.id === id)?.name ?? '';
     const opName = new Map(O.map((o) => [o.id, o.name]));
+    const opTag = new Map(O.map((o) => [o.id, o.tag_id ?? '']));
     const lookup = (kind: string) =>
       LK.filter((l) => l.kind === kind && mine(l.id)).map((l) => ({
         id: l.value,
@@ -285,7 +293,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         id: a.id,
         group: a.asset_group ?? '',
         plateNo: a.plate_serial ?? a.name,
-        callSign: a.name,
+        // P-0045: the assigned operator's Tag ID instead of the call sign ("—" when none).
+        operatorTag: (d?.operator_id && opTag.get(d.operator_id)) || '',
         category: cat?.label ?? d?.category ?? '—',
         categoryImage: cat?.image,
         operator: (d?.operator_id && opName.get(d.operator_id)) || d?.operator_name || '',
@@ -435,7 +444,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         vehicleId: id,
         category: categoryOf(d?.category)?.id ?? d?.category ?? '',
         plateNo: a?.plate_serial ?? '',
-        callSign: a?.name ?? '',
+        // P-0059: empty when the stored name is just the plate (saved automatically).
+        callSign: a?.name && a.name !== (a.plate_serial ?? '') ? a.name : '',
         vehicleType: d?.vehicle_type ?? '',
         operationCode: d?.operation_code ?? '',
         chassisNo: d?.vin ?? '',
@@ -448,7 +458,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         odometer: d?.odometer_km == null ? '' : String(d.odometer_km),
         speedLimit: d?.speed_limit_kmh == null ? '' : String(d.speed_limit_kmh),
         height: d?.height_cm == null ? '' : String(d.height_cm),
-        ownership: d?.ownership ?? '',
+        // Matched by its stored value ignoring capitals (P-0061); an old value outside the list stays.
+        ownership: ownershipOf(d?.ownership) ?? d?.ownership ?? '',
         branch: d?.branch ?? '',
         registrationDate: day(d?.registration_date),
         insuranceExpiry: day(d?.insurance_expiry),
@@ -684,26 +695,37 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           label: o.status === 'Inactive' ? `${o.name} (Inactive)` : o.name,
           disabled: o.status === 'Inactive',
         })),
-        geofences: F.map((f): ZoneItem =>
-          f.shape === 'Circle'
-            ? {
-                id: f.id,
-                label: f.name,
-                shape: 'circle',
-                geometry: {
-                  center: [Number(f.center_lat), Number(f.center_lng)],
-                  radius: Number(f.radius_m),
-                },
-              }
-            : {
-                id: f.id,
-                label: f.name,
-                shape: 'freeform',
-                geometry: {
-                  points: Array.isArray(f.points) ? (f.points as [number, number][]) : [],
-                },
-              },
-        ),
+        // Each zone under the shape it was saved with (P-0071), read as Geo Configuration does
+        // (geo/zones.ts): Circle, Polygon / Freeform, Roadmap (a line), Landmark (a pin).
+        geofences: F.map((f): ZoneItem => {
+          const shape = String(f.shape ?? '');
+          const pts = Array.isArray(f.points)
+            ? (f.points as [number, number][]).map(
+                (p) => [Number(p[0]), Number(p[1])] as [number, number],
+              )
+            : [];
+          const centre =
+            f.center_lat != null && f.center_lng != null
+              ? ([Number(f.center_lat), Number(f.center_lng)] as [number, number])
+              : undefined;
+          const base = { id: f.id, label: f.name };
+          if (shape === 'Circle')
+            return {
+              ...base,
+              shape: 'circle',
+              geometry: { center: centre, radius: Number(f.radius_m) },
+            };
+          if (shape === 'Roadmap') return { ...base, shape: 'roadmap', geometry: { points: pts } };
+          if (shape === 'Landmark') return { ...base, shape: 'landmark', geometry: { point: centre } };
+          if (shape === 'Polygon' || shape === 'Freeform')
+            return { ...base, shape: 'freeform', geometry: { points: pts } };
+          // Unknown or missing shape: listed under Freeform, not drawn.
+          if (!WARNED_SHAPES.has(f.id)) {
+            WARNED_SHAPES.add(f.id);
+            console.warn(`Geofence "${f.name}" (${f.id}) has an unknown shape "${shape}".`);
+          }
+          return { ...base, shape: 'freeform' };
+        }),
       };
     };
     const options = (m: string): Lists => {
@@ -771,7 +793,6 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           [
             'category',
             'plateNo',
-            'callSign',
             'model',
             'fuelType',
             'fuelCapacity',
@@ -822,7 +843,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const now = new Date().toISOString();
       const asset: Rec = {
         id: assetNo,
-        name: str(v.callSign),
+        // The call sign is optional (P-0059): empty saves the plate number (name is NOT NULL).
+        name: str(v.callSign) || str(v.plateNo),
         code: str(v.plateNo),
         group_id: group ? Number(group.id) : null,
         updated_at: now,
@@ -845,7 +867,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         odometer_km: numOrNull(v.odometer),
         speed_limit_kmh: numOrNull(v.speedLimit),
         height_cm: numOrNull(v.height),
-        ownership: OWNERSHIP.includes(str(v.ownership)) ? str(v.ownership) : null,
+        ownership: ownershipOf(v.ownership) ?? (str(v.ownership) || null),
         branch: orNull(v.branch),
         registration_date: orNull(v.registrationDate),
         insurance_expiry: orNull(v.insuranceExpiry),
@@ -1055,7 +1077,10 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         b.updates!.push({ table: 'device', rows: [{ id, sim_card_id: null }] });
       return b;
     };
-    const saveDevice = async (id: string | null, v: Values) => {
+    const saveDevice = async (id: string | null, input: Values) => {
+      // P-0060: an existing device keeps its stored IMEI (the field is read-only in Edit mode).
+      const storedImei = id ? U.find((u) => u.id === id)?.imei : null;
+      const v: Values = storedImei ? { ...input, imei: storedImei } : input;
       if (!modelIdOf(v.manufacturer, v.model))
         throw new Error(t('src.pickModel'));
       const extras = str(v.deviceType) === SECONDARY ? [] : extrasOf(v.additionalDevices);
@@ -1131,7 +1156,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const reminders = strList(v.expiryReminder)
         .map((r) => SIM_REMINDERS[REMINDER_IDS.indexOf(r)])
         .filter((r): r is (typeof SIM_REMINDERS)[number] => !!r);
-      const number = str(v.simNo) || old?.number || null;
+      // P-0072: an existing SIM keeps its stored number (read-only in Edit mode).
+      const number = (id ? old?.number : null) || str(v.simNo) || null;
       const row: Rec = {
         id: cid,
         reminders,
@@ -1175,12 +1201,21 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     const saveOperator = async (id: string | null, v: Values) => {
       const dates = operatorDateFieldErrors(v);
       const errs = [
-        ...(['name', 'contactNo', 'address1', 'city', 'state', 'country', 'postalCode'] as const)
+        // Tag ID is mandatory (P-0045), also when an old operator without one is edited.
+        ...(['name', 'tagId', 'contactNo', 'address1', 'city', 'state', 'country', 'postalCode'] as const)
           .filter((k) => !str(v[k]))
           .map((k) => t('src.required', { label: t(`src.opLabel.${k}`) })),
         ...Object.values(dates),
       ];
-      if (errs.length) throw new FieldProblem(errs.join(' '), dates);
+      const onField: Record<string, string> = { ...dates };
+      if (!str(v.tagId)) onField.tagId = t('src.required', { label: t('src.opLabel.tagId') });
+      // The same company's Tag IDs are unique, ignoring capitals and end spaces (P-0045).
+      const tag = str(v.tagId).toLowerCase();
+      if (tag && O.some((o) => o.id !== id && str(o.tag_id).toLowerCase() === tag)) {
+        onField.tagId = t('src.tagTaken');
+        errs.push(t('src.tagTaken'));
+      }
+      if (errs.length) throw new FieldProblem(errs.join(' '), onField);
       const oid = id ?? newId('OP', companyId);
       const row: Rec = {
         id: oid,

@@ -137,7 +137,7 @@ export function RealTimeTemp({ data }: { data: TempData }) {
           <span className="lvpt">
             <b>{r.plate}</b>
             <em>
-              {r.name} · {T('live.updated', { t: upd })}
+              {r.name ? `${r.name} · ` : ''}{T('live.updated', { t: upd })}
             </em>
           </span>
           <span className="lvs" style={{ background: bg, color: fg }}>

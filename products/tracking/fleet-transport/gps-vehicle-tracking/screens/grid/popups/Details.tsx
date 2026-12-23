@@ -41,6 +41,10 @@ import { PUMP_PATHS, fuelBadge } from '../../central/fuel';
 import './popups-details.css';
 import { stTheme } from '../../smart-track/kit';
 import { noTransmitText } from '../../shared/noTransmit';
+import { alertName } from '../../manage/alerts/names';
+import { alertColors } from '../../manage/alerts/colors';
+import { useVehicleIo, type VehicleIoRow } from '@iotify/data';
+import { ALERT_NAMES, alertStyle } from '../../alerts/demo';
 
 const ATYPES = [
   // k: the texts' key (`details.at.<k>` and `<k>D`, shown in the language on screen)
@@ -49,6 +53,54 @@ const ATYPES = [
   { k: 'brake', n: 'Harsh braking', ic: IC.warn, bg: '#FF5A1F', d: 'Speed dropped 42 km/h in 2 s' },
   { k: 'fence', n: 'Geofence exit', ic: IC.pin, bg: '#0363FF', d: 'Left Riyadh Depot' },
 ];
+/** P-0064: each demo type's alert code, so its name comes from the shared list (`manage/alerts/names.ts`).
+ *  "Device offline" is the No Transmit vehicle's own status line, so it keeps its own text. */
+const ATYPE_CODE: Record<string, string | undefined> = {
+  over: 'OVERSPEED',
+  brake: 'HARSH_BRAKING',
+  fence: 'GEOFENCE_EXIT',
+};
+/** P-0048: each demo type's code for its colour ("Device offline" is Alert Configuration's DEVICE_OFFLINE). */
+const ATYPE_COLOR_CODE: Record<string, string> = { offline: 'DEVICE_OFFLINE', ...(ATYPE_CODE as Record<string, string>) };
+/** P-0048: a fuel event's alert code (as on the Alerts page; configCode() maps it to Alert Configuration's). */
+const FUEL_KIND_CODE: Record<string, string> = {
+  refuel: 'FUEL_FILLING',
+  theft: 'FUEL_THEFT',
+  leak: 'FUEL_LEAKAGE',
+  drain: 'FUEL_DRAIN',
+  low: 'FUEL_MIN_THRESHOLD',
+};
+/** The Alerts page's tone colours (alerts.css `--tone` of each `tone-*`, light theme). */
+const PAGE_TONE: Record<string, string> = {
+  green: '#009863',
+  blue: '#0363FF',
+  red: '#F90507',
+  orange: '#F76C09',
+  amber: '#E3940E',
+  purple: '#8E2DE2',
+  teal: '#07B1B4',
+  gray: '#748093',
+  dark: '#1F2328',
+  pink: '#E0457B',
+};
+const KNOWN_PAGE_TYPES = new Set(ALERT_NAMES.map((a) => a.id));
+/**
+ * P-0048: an alert type's colour on the Alerts card, from its CODE only (never the user, role, company or
+ * its rules): the shared Alert Configuration list (`alertColors`, P-0034 / P-0035) as its gradient; a type
+ * Alert Configuration does not set up keeps its Alerts page tone; a type unknown to both gets the Alerts
+ * page's fallback tone and a console warning with its code.
+ */
+function alertTypeBg(code: string): string {
+  const c = alertColors(code);
+  if (c) return `linear-gradient(135deg, ${c[0]}, ${c[1]})`;
+  if (!KNOWN_PAGE_TYPES.has(code)) console.warn(`[Vehicle Details] alert type without a colour: ${code}`);
+  return PAGE_TONE[alertStyle(code).tone] ?? PAGE_TONE.blue!;
+}
+/** Today's Alerts title: the shared alert name (never the raw code). */
+const todayTitle = (k: string) => {
+  const code = ATYPE_CODE[k];
+  return code ? alertName(code) : pt('details.at.' + k);
+};
 function todayAlerts(v: PV) {
   const r = rng(v.plate + 'ta');
   const out: { ty: (typeof ATYPES)[number]; t: number }[] = [];
@@ -304,27 +356,121 @@ const sensorKind = (n: string) =>
             : /press/i.test(n)
               ? 'Tyre pressure'
               : 'Temperature';
-/** Only the sensors installed on this vehicle (its Grid View record, the same values as the back of its
- *  card). The card is as tall as Device & Health beside it; the list scrolls inside when longer. */
+/** P-0049: the vehicle_io rows already hold a fuel sensor (the rule of `ioHasFuelSensor` in
+ *  manage/modules/vehicleSections.tsx, written out here so the popup does not load the Manage forms). */
+const ioHasFuelSensor = (rows: readonly VehicleIoRow[]) =>
+  rows.some(
+    (r) =>
+      (r.kind === 'Analog' && r.analog_type === 'Fuel Level Sensor (analog)') ||
+      (r.kind === 'Bluetooth' && r.signal === 'Fuel Level Sensor') ||
+      (r.kind === 'RS485' && r.signal === 'Fuel Level Sensor (LLS)'),
+  );
+/** P-0049: the order of the configured input kinds in the list (digital outputs are not sensors). */
+const IO_ORDER = ['Digital input', 'Analog', '1-Wire', 'Bluetooth', 'RS232', 'RS485'];
+/** P-0049: a configured digital input's live value: the vehicle's Grid card indicator (its demo live state). */
+const DIGITAL_IND: Record<string, [string, IndicatorIcon]> = {
+  Engine: ['ignition', { line: 'key' }],
+  'A/C': ['ac', { line: 'ac' }],
+  Seatbelt: ['seat belt', { line: 'belt' }],
+  'Door Sensor': ['front door', { filled: 'front' }],
+  'Panic Button': ['', { line: 'key' }],
+};
+interface SensorEntry {
+  key: string;
+  source: string;
+  name: string;
+  /** the configured name in English (its type, icon and reading) */
+  raw: string;
+  value: string | null;
+  range: string;
+  digital?: IndicatorIcon;
+}
+const ioText = (group: 'ioKind' | 'ioName', s: string) =>
+  pt(`details.${group}.${s.replace(/[^A-Za-z0-9]/g, '')}`, { defaultValue: s });
+/**
+ * P-0049: the sensors set up for the vehicle (Manage › Vehicle › Tracking: gps.vehicle_io, through
+ * @iotify/data) plus the Fuel Monitoring sensor when set up and not already an input, each with its
+ * live reading or "No data". Readings are the vehicle's Grid View record (demo, labelled under the
+ * charts): the card indicators for digital inputs, the record's sensors matched by type (in port order)
+ * for the others, the shared fuel data for the fuel sensor.
+ */
+function sensorEntries(v: PV, rows: readonly VehicleIoRow[], fuelOn: boolean): SensorEntry[] {
+  const used: Record<string, number> = {};
+  const reading = (name: string) => {
+    const kind = sensorKind(name);
+    const all = (v.sensors ?? []).filter((s) => sensorKind(s.name) === kind);
+    const n = (used[kind] = (used[kind] ?? 0) + 1) - 1;
+    const val = all[n]?.value;
+    return val && val !== '—' ? val : null;
+  };
+  const fuelNow = () => {
+    const f = v.fuel as { hasSensor?: boolean; noData?: boolean; levelL?: number; levelPct?: number } | undefined;
+    return f?.hasSensor && !f.noData && f.levelL != null ? unitText(`${f.levelL} L`) + ` · ${f.levelPct}%` : null;
+  };
+  const out: SensorEntry[] = rows
+    .filter((r) => r.kind !== 'Digital output' && (r.kind === 'Analog' ? r.analog_type : r.signal))
+    .slice()
+    .sort((a, b) => IO_ORDER.indexOf(a.kind) - IO_ORDER.indexOf(b.kind) || (a.port_no ?? 0) - (b.port_no ?? 0))
+    .map((r) => {
+      const name = (r.kind === 'Analog' ? r.analog_type! : r.signal!).replace(/\s*\((analog|LLS|serial)\)$/i, '');
+      const source = `${ioText('ioKind', r.kind)} ${r.port_no ?? ''}`.trim();
+      const unit = r.kind === 'Analog' && r.signal ? ' ' + r.signal : '';
+      const range = r.min_value != null && r.max_value != null ? `${r.min_value} – ${r.max_value}${unit}` : '';
+      if (r.kind === 'Digital input') {
+        const ind = DIGITAL_IND[name];
+        const raw = ind?.[0] ? v.ind[ind[0]] : undefined;
+        const value = raw && !/no data|not configured|^—$/i.test(raw) ? valueText(raw) : null;
+        return { key: r.id, source, name: ioText('ioName', name), raw: name, value, range, digital: ind?.[1] ?? { line: 'key' } };
+      }
+      const value = /fuel/i.test(name) ? (reading(name) ?? fuelNow()) : reading(name);
+      return { key: r.id, source, name: ioText('ioName', name), raw: name, value, range };
+    });
+  // the Fuel Monitoring sensor (companies with Fuel Monitoring), once: not when it is already an input
+  if (fuelOn && (v.fuel as { hasSensor?: boolean } | undefined)?.hasSensor && !ioHasFuelSensor(rows))
+    out.push({ key: 'fuel-monitoring', source: pt('details.ioFuelSource'), name: ioText('ioName', 'Fuel Level Sensor'), raw: 'Fuel Level Sensor', value: fuelNow(), range: '' });
+  return out;
+}
+/** P-0049: the sensors configured for this vehicle with their live readings. The card is as tall as
+ *  Device & Health beside it; the list scrolls inside when longer. */
 function Sensors({ v }: { v: PV }) {
-  const list = v.sensors ?? [];
+  const assetNo = Number(v.id);
+  const io = useVehicleIo({ asset_id: [assetNo] }, { enabled: Number.isFinite(assetNo) });
+  const fuelOn = useFuelMonitoring();
+  const list = io.data ? sensorEntries(v, io.data as VehicleIoRow[], fuelOn) : [];
+  const sub = io.error
+    ? ''
+    : !io.data
+      ? pt('details.sensLoading')
+      : list.length
+        ? pt('details.installed', { n: list.length })
+        : pt('details.noneInstalled');
   return (
     <div className="pp-card dt-sens">
       <SectionHead
         icon={<I d='<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>' size={16} />}
         tone="orange"
         title={pt('details.sensors')}
-        sub={list.length ? pt('details.installed', { n: list.length }) : pt('details.noneInstalled')}
+        sub={sub}
       />
-      {list.length ? (
+      {io.error ? (
+        // the configuration could not be loaded: an error, never "No sensors are installed"
+        <div className="dt-snone" role="alert" style={{ color: 'var(--stx-fg-e0161b, #E0161B)' }}>
+          {pt('details.sensError')} {(io.error as Error).message}
+        </div>
+      ) : !io.data ? (
+        <div className="dt-snone">{pt('details.sensLoading')}</div>
+      ) : list.length ? (
         <div className="dt-slist">
-          {list.map((s, i) => {
-            const sk = SENS_T[sensorKind(s.name)] ?? SENS_T.Temperature!;
-            const filled = SENS_IC[sk[0]];
-            const range = s.range == null ? '' : String(s.range).replace(/^Range\s*/, '');
+          {list.map((s) => {
+            const sk = s.digital ? SENS_T['Cargo door']! : (SENS_T[sensorKind(s.raw)] ?? SENS_T.Temperature!);
+            const filled = s.digital ? null : SENS_IC[sk[0]];
             return (
-              <div key={i} className={'dt-s dt-s--' + sk[0]}>
-                {filled ? (
+              <div key={s.key} className={'dt-s dt-s--' + sk[0]}>
+                {s.digital ? (
+                  <span className="ic">
+                    <Indicator icon={s.digital} />
+                  </span>
+                ) : filled ? (
                   <span className="ic" dangerouslySetInnerHTML={{ __html: filled }} />
                 ) : (
                   <span className="ic">
@@ -333,10 +479,12 @@ function Sensors({ v }: { v: PV }) {
                 )}
                 <div>
                   <small>
-                    {sensorText(s.source)} · {sensorText(s.name)}
+                    {s.source} · {s.name}
                   </small>
-                  <b><bdi>{s.value || '—'}</bdi></b>
-                  {range && <em>{pt('details.range', { r: range })}</em>}
+                  <b>
+                    <bdi>{s.value ?? pt('details.sensNoData')}</bdi>
+                  </b>
+                  {s.range && <em>{pt('details.range', { r: s.range })}</em>}
                 </div>
               </div>
             );
@@ -505,7 +653,7 @@ function VehInfoCard({
           <b><bdi>{v.plate}</bdi></b>
           <span>
             {mk}
-            <small> · {typeOf(v.name)}</small>
+            <small> · {typeOf(v.kind ?? '')}</small>
           </span>
         </div>
       </div>
@@ -682,9 +830,9 @@ export function DetailsPopup({
   const alerts: TopAlert[] = [
     ...(fuelOn ? fuelAlertRows(v) : []),
     ...todayAlerts(v).map((a) => ({
-      title: pt('details.at.' + a.ty.k),
+      title: todayTitle(a.ty.k),
       desc: pt('details.at.' + a.ty.k + 'D', { limit: noTransmitText() }), // bug #58: the company's threshold
-      bg: a.ty.bg,
+      bg: alertTypeBg(ATYPE_COLOR_CODE[a.ty.k]!), // P-0048: the colour of its alert code
       icon: a.ty.ic,
       time: clock12(a.t),
     })),
@@ -719,7 +867,9 @@ export interface TopAlert {
 }
 /** Today's fuel events as Alerts rows (newest first). */
 export const fuelAlertRows = (v: PV): TopAlert[] =>
-  fuelAlerts(v.fuel).map((a) => ({ title: a.title, desc: a.desc, bg: a.hue, icon: FUEL_ICON, time: a.time }));
+  // P-0048: the colour of its alert code
+  fuelAlerts(v.fuel).map((a) => ({ title: a.title, desc: a.desc, bg: alertTypeBg(FUEL_KIND_CODE[a.kind] ?? a.kind),
+    icon: FUEL_ICON, time: a.time }));
 
 /** The map card's map / table switch icons (Fuel Details). */
 const MAP_ICON = '<path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/>';

@@ -131,7 +131,8 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
     columns: [
       { key: 'group', label: t('defs.f.group'), width: 170 },
       { key: 'plateNo', label: t('defs.f.plateNumber'), width: 170, strong: true },
-      { key: 'callSign', label: t('defs.f.callSign'), width: 150 },
+      // P-0045: the assigned operator's Tag ID replaces the Call sign column.
+      { key: 'operatorTag', label: t('defs.f.operatorTagID'), width: 160 },
       {
         key: 'category',
         label: t('defs.f.category'),
@@ -177,9 +178,9 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             placeholder: t('defs.ph.egTN09BX4412'),
           },
           {
+            // Optional (P-0059): empty saves the plate number as the vehicle's name.
             key: 'callSign',
             label: t('defs.f.callSign'),
-            required: true,
             perRecord: true,
             placeholder: t('defs.ph.egSOUTH04'),
           },
@@ -301,11 +302,14 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         step: t('defs.section.mapGeofence'),
         icon: 'Circle',
         lockedUnless: 'geofences',
-        render: ({ values, set, lists, can, canNest, openNested }) => (
+        // P-0062: groups always expand; only the tick boxes and "+ Add" are locked.
+        ownLock: true,
+        render: ({ values, set, lists, can, canNest, openNested, readOnly }) => (
           <GeofencePicker
             zones={(lists.geofences ?? []) as ZoneItem[]}
             value={(values.geofences as string[]) || []}
             onChange={(v) => set('geofences', v)}
+            locked={!readOnly && !can('geofences')}
             onAdd={
               can('geofences') && canNest('geofence')
                 ? () => openNested('geofence', 'geofences', true)
@@ -487,6 +491,9 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             key: 'imei',
             label: t('defs.f.imeiNo'),
             required: true,
+            perRecord: true,
+            // P-0060: read-only in Edit mode, with this hover text.
+            lockOnEdit: t('defs.hint.imeiLocked'),
             pattern: '[0-9A-Za-z]{8,20}',
             hint: t('defs.hint.820LettersOrDigits'),
           },
@@ -580,7 +587,9 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             inputMode: 'tel',
             pattern: '\\+?\\d{6,15}',
             hint: t('defs.hint.615DigitsOptional'),
-            keepOnEdit: t('defs.keep.leaveEmptyToKeepTheNumber'),
+            perRecord: true,
+            // P-0072: read-only in Edit mode (shows the saved number), with this hover text.
+            lockOnEdit: t('defs.hint.simNoLocked'),
           },
           {
             key: 'serialNo',
@@ -689,7 +698,8 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         cols: 3,
         fields: [
           { key: 'name', label: t('defs.f.operatorName'), required: true },
-          { key: 'tagId', label: t('defs.f.tagID'), placeholder: t('defs.ph.egOPR1042') },
+          // Mandatory (P-0045).
+          { key: 'tagId', label: t('defs.f.tagID'), required: true, placeholder: t('defs.ph.egOPR1042') },
           { key: 'designation', label: t('defs.f.designation'), type: 'select', list: 'designations' },
           { key: 'email', label: t('defs.f.emailAddress'), inputType: 'email' },
           {

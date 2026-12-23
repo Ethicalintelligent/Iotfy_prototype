@@ -1692,7 +1692,7 @@ export function computeView(range: string, x: Ctx): View {
               perfV === 'best' ? '#0B7A55' : '#C2410C',
             ),
             <Vb p={p.V.plate} />,
-            p.V.name,
+            p.V.name || '—',
             p.V.driver,
             fmt(p.d) + ' ' + uKm(),
             perfV === 'cons' ? <b>{fmt(p.c)} {uL()}</b> : fmt(p.c) + ' ' + uL(),
@@ -2093,7 +2093,7 @@ export function computeView(range: string, x: Ctx): View {
     );
     const info: [string, ReactNode][] = [
       [ft('col.vehicleNumber'), D.plate],
-      [ft('col.vehicleName'), D.name],
+      [ft('col.vehicleName'), D.name || '—'],
       [ft('col.vehicleType'), D.vtype],
       [ft('col.vehicleGroup'), D.group],
       [ft('col.driverName'), D.driver],
@@ -2317,7 +2317,7 @@ export function computeView(range: string, x: Ctx): View {
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="ct">
-                {D.plate} · {D.name}
+                {D.name ? `${D.plate} · ${D.name}` : D.plate}
               </div>
               <div className="cs">
                 {ft('dv.sub')} · {rangeLabel}
@@ -3173,7 +3173,7 @@ export function computeView(range: string, x: Ctx): View {
           plate: p.V.plate,
           cells: [
             <Vb p={p.V.plate} />,
-            p.V.name,
+            p.V.name || '—',
             p.V.driver,
             fmt(p.o0) + ' ' + uKm(),
             fmt(p.o1) + ' ' + uKm(),
@@ -3376,7 +3376,7 @@ export function computeView(range: string, x: Ctx): View {
     return (
       <div className="lvpc" data-lvpc={V.plate}>
         <div className="lvph">
-          <span className="lvpt" title={V.name}>
+          <span className="lvpt" title={V.plate}>
             <b>{V.plate}</b>
             <em>{ft('live.updated', { t: lvUpd(r) })}</em>
           </span>
@@ -3500,7 +3500,7 @@ export function computeView(range: string, x: Ctx): View {
                           <div className="lvv">
                             <b>{r.V.plate}</b>
                             <span>
-                              {r.V.name} · {fv(r.V.fuelType)}
+                              {r.V.name ? `${r.V.name} · ${fv(r.V.fuelType)}` : fv(r.V.fuelType)}
                             </span>
                           </div>
                         </td>

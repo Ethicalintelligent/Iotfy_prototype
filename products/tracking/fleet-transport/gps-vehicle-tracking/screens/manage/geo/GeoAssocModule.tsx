@@ -235,7 +235,7 @@ export function GeoAssocModule({
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [focus, setFocus] = useState<string | null>(null);
   const plate = useMemo(
-    () => new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial ?? a.name ?? a.id])),
+    () => new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial || '—'])),
     [assets.data],
   );
   const rows: Assoc[] = useMemo(
@@ -366,7 +366,7 @@ export function GeoAssocModule({
           zoneOf={zoneOf}
           vehicles={(assets.data ?? []).map((a) => ({
             id: a.id,
-            plate: a.plate_serial ?? a.name ?? a.id,
+            plate: a.plate_serial || '—',
             group: a.asset_group ?? null,
           }))}
           groups={(groups.data ?? []).map((g) => ({

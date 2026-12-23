@@ -3,6 +3,7 @@
 // There is no table for positions or alerts yet, so this is demo data and labelled on screen
 // (root CLAUDE.md §8). Same rules, texts and numbers as the original generators.
 import { noTransmitMs, noTransmitText } from '../shared/noTransmit';
+import { alertNameEn } from '../manage/alerts/names';
 
 /* ------------------------------------------------------------------ alert types */
 
@@ -80,7 +81,8 @@ const TYPES: AlertStyle[] = [
     tone: 'teal',
     about: 'Moved with the ignition off',
   },
-  { id: 'SOS', label: 'SOS', icon: 'Siren', tone: 'red', about: 'Panic button pressed' },
+  // Jameel's bug sheet #79 (16 Dec 2026): SOS and Panic are one alert, shown as Panic.
+  { id: 'PANIC', label: 'Panic', icon: 'Siren', tone: 'red', about: 'Panic button pressed' },
   {
     id: 'LOW_BATTERY',
     label: 'Low battery',
@@ -155,7 +157,6 @@ const EVENT_TYPES: [string, string][] = [
   ['WOKEUP', 'Woke up'],
   ['DRIFT', 'Drift'],
   ['OPERATION_TIME', 'Operation time'],
-  ['PANIC', 'Panic'],
   ['PANEL_ALARM', 'Panel alarm'],
   ['FATIGUE', 'Fatigue'],
   ['PREVENTIVE_MAINTENANCE', 'Preventive maintenance'],
@@ -171,7 +172,7 @@ const EVENT_TYPES: [string, string][] = [
   ['BT_TEMPERATURE_3', 'BT temperature 3'],
   ['BT_TEMPERATURE_4', 'BT temperature 4'],
   ['DOOR_OPEN', 'Door open'],
-  ['DOOR_OPEN_BACK', 'Door open (back)'],
+  ['DOOR_OPEN_BACK', alertNameEn('DOOR_OPEN_BACK')!], // P-0064: "Door back", shared list
   // The fuel types are in TYPES (with their own look), so they are not repeated here.
 ];
 
@@ -225,6 +226,8 @@ export function severityOf(v: string | null | undefined): Severity | null {
  */
 const TYPE_ALIASES: Record<string, string> = {
   UNAUTHORIZED_USE: 'OPERATION_TIME',
+  // Bug #79 (Jameel, 16 Dec 2026): SOS is the Panic alert.
+  SOS: 'PANIC',
 };
 /** The page's own alert type for an alert's code. */
 export const pageType = (type: string) => TYPE_ALIASES[type] ?? type;
@@ -257,6 +260,7 @@ const CONFIG_ALIASES: Record<string, string> = {
   harshacceleration: 'HARSH_ACCELERATION',
   optime: 'OPERATION_TIME',
   unauthorizeduse: 'OPERATION_TIME',
+  sos: 'PANIC',
   // Alert Configuration's fuel alert names (IT-0088) that differ from this page's.
   fuelsensordisconnected: 'FUEL_SENSOR_OFFLINE',
 };
@@ -406,7 +410,7 @@ const ALERT_TYPES = [
   'GEOFENCE_EXIT',
   'POWER_CUT',
   'TOWED',
-  'SOS',
+  'PANIC',
   'DEVICE_OFFLINE',
 ];
 

@@ -28,6 +28,8 @@ function positionOf(times: readonly number[], t: number): number {
 /** The time at a fractional event position. */
 function timeOf(times: readonly number[], pos: number): number {
   const n = times.length;
+  // P-0047: a position before the first event (a negative step) is the first event, never times[-1] (NaN)
+  if (!(pos > 0)) return times[0]!;
   const i = Math.floor(pos);
   if (i >= n - 1) return times[n - 1]!;
   return times[i]! + (times[i + 1]! - times[i]!) * (pos - i);

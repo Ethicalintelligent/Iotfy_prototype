@@ -59,6 +59,8 @@ export interface TileActions {
   /** IT-0077: a click on a tile's vehicle pin (opens Grid View's vehicle popup). */
   /** 10 Dec 2026: figs = the mini map header figures, shown in the popup header */
   onPin?: (id: string, figs?: { distance: string; running: string }) => void;
+  /** P-0053: the link Share gives for this map (opens the same vehicle, tab, dates and filters) */
+  shareLink?: (key: string) => string;
 }
 /** IT-0077: a History tile's own History Filter (round 6/8). */
 export interface TileFilter {
@@ -265,8 +267,8 @@ function Tile({
             </span>
           }
         />
-        {/* Plate (else name) as the vehicle's chip (bug sheet 4 Dec 2026, #23), the date under it (IT-0077); both names on hover. */}
-        <span className="td-gv-card__who" title={code ? `${code} · ${row.name}` : row.name}>
+        {/* Plate as the vehicle's chip (bug sheet 4 Dec 2026, #23), the date under it (IT-0077); P-0045: "plate · Tag ID" on hover. */}
+        <span className="td-gv-card__who" title={row.vehicle.tag ? `${code || row.name} · ${row.vehicle.tag}` : code || row.name}>
           <strong>{code || row.name}</strong>
           {date && !split && <small>{date}</small>}
         </span>
@@ -425,7 +427,7 @@ export function LiveTile({
                 last-update chip; the vehicle details strip at the bottom */}
             <span className="mt-mtools is-live">
               <span className="mt-tile__tshare">
-                <Share subject={item.code ?? row.name} mode="live" float />
+                <Share subject={item.code ?? row.name} mode="live" float link={actions.shareLink?.(row.id)} />
               </span>
             </span>
             <TileDetails
@@ -839,7 +841,7 @@ export function HistoryTile({
               )}
               {/* IT-0082 (the reference): Share in the tool stack, after Alerts (always shown) */}
               <span className="mt-tile__tshare">
-                <Share subject={name} mode="history" float />
+                <Share subject={name} mode="history" float link={actions.shareLink?.(key)} />
               </span>
             </span>
             <TileDetails

@@ -62,13 +62,18 @@ export function useFleetLive(companyId: string, assetGroup: string | null) {
     let gridIndex = 0;
     return (assets.data ?? [])
       .filter((a) => detail.has(a.id) && (!scope || (a.asset_group && scope.has(a.asset_group))))
-      .sort((x, y) => (x.name ?? x.id).localeCompare(y.name ?? y.id, undefined, { numeric: true }))
+      // P-0045: by plate in natural order, as Grid View (its order picks the demo record)
+      .sort((x, y) =>
+        (x.plate_serial ?? '').localeCompare(y.plate_serial ?? '', undefined, { numeric: true }),
+      )
       .map((a) => {
         const d = detail.get(a.id)!;
         const op = d.operator_id ? ops.get(d.operator_id) : undefined;
         return {
           id: a.id,
-          name: a.name ?? a.id,
+          // P-0045: the call sign is not shown here: the vehicle's name is its plate, the operator's Tag ID its second text
+          name: a.plate_serial?.trim() || '—',
+          tag: op?.tag_id?.trim() || '',
           plateNo: a.plate_serial ?? null,
           make: d.make ?? null,
           model: d.model ?? null,

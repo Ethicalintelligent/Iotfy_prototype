@@ -318,7 +318,7 @@ function RangeDates({ date, dates, onPickDate }: any) {
   );
 }
 
-export function HistoryCard({ row, profile, image, date, today, onDate, plate, step, children, dates, onPickDate }: any) {
+export function HistoryCard({ row, profile, image, date, today, onDate, plate, tag, step, children, dates, onPickDate }: any) {
   return (
     <section className="td-hp__card td-hp__head">
       <header className="td-hp__period">
@@ -341,9 +341,9 @@ export function HistoryCard({ row, profile, image, date, today, onDate, plate, s
             tone={row.status.tone}
             size={36}
           />
-          <strong>{row.name}</strong>
-          {/* IT-0055: the plate number instead of the vehicle name */}
-          <b className="hp-plate">{plate ?? row.name}</b>
+          {/* P-0045: the plate bold, the assigned operator's Tag ID (`tag`, "—" when none) as second text; never the call sign */}
+          <strong>{plate ?? row.name}</strong>
+          {tag !== undefined && <b className="hp-plate">{tag || '—'}</b>}
         </span>
         {step !== false && <VehicleStepButton step={step} dir={1} />}
       </div>
@@ -757,7 +757,11 @@ export function usePlayback(e?: any, t?: any, times: readonly number[] = []) {
       h = 0;
     const A = (v?: any) => {
       // Event by event: `rate` × EVENTS_PER_SECOND events per second (shared/playback.ts).
-      const y = Math.min(t, stepEvents(ev.current, c.current, (v - p) / 1e3, a));
+      // P-0047 (the Track History crash): the first frame's time can be earlier than the moment Play was pressed, so
+      // the step could be negative and the playback time NaN ("Invalid time value" when the clock was drawn). The
+      // step is never negative and the time always stays inside the window.
+      const nx = stepEvents(ev.current, c.current, Math.max(0, (v - p) / 1e3), a);
+      const y = Number.isNaN(nx) ? c.current : Math.max(e, Math.min(t, nx));
       p = v;
       c.current = y;
       r(y);
@@ -957,6 +961,10 @@ export function TrackHistory({
       }
     },
     q = (ve?: any) => {
+      // P-0074: every Submit loads the history again (even with nothing changed), newest request wins, and the
+      // playback goes back to the start of the new window
+      $.reload();
+      F.restart();
       const nt = parseFilter(ve);
       if (nt.span.first <= h) {
         v({
@@ -987,13 +995,24 @@ export function TrackHistory({
     // IT-0061 (the developer's request, 26 Nov 2026): playback starts at the day's first history
     // event, not at the start of trip 1, so parked time before the first trip plays too. With an
     // operator filter it still starts at that operator's first trip.
+    // P-0073: a day with records but no trip (no operator filter) still plays, from its first to its last record.
+    recOnly = !te && !lt.length && (se?.points?.length ?? 0) > 0,
     _t = (() => {
-      const tripStart = lt[0]?.start;
-      if (tripStart == null) return 0;
       const first = !te ? se?.points?.[0]?.t : null;
+      const tripStart = lt[0]?.start;
+      if (tripStart == null) return recOnly && first != null ? first : 0;
       return first != null && first < tripStart ? first : tripStart;
     })(),
-    Qe = lt[lt.length - 1]?.end ?? 0,
+    // P-0073: the window ends at the day's last record (in the period, so the History Filter's Custom From / To still
+    // trims it), not at the last trip's end: parked / idling time after the last trip plays as Stopped / Idle. With an
+    // operator filter it still ends at that operator's last trip.
+    Qe = (() => {
+      const tripEnd = lt[lt.length - 1]?.end ?? 0;
+      if (te) return tripEnd;
+      const pts = se?.points ?? [];
+      const lastRec = pts.length ? pts[pts.length - 1].t : 0;
+      return Math.max(tripEnd, lastRec);
+    })(),
     // The day's recorded events: playback steps through them (shared/playback.ts).
     evTimes = useMemo<number[]>(() => (se?.points ?? []).map((p?: any) => p.t), [se]),
     F = usePlayback(_t, Qe, evTimes);
@@ -1102,7 +1121,7 @@ export function TrackHistory({
       next: vehicleStep.next,
       go: (dir?: any) => vehicleStep.go(dir, { panel: w, date: R }),
     },
-    tlReady = !$.isPending && !$.isError && !!se && lt.length > 0 && Qe > _t,
+    tlReady = !$.isPending && !$.isError && !!se && (lt.length > 0 || recOnly) && Qe > _t,
     tlEl = head?.bare && (
       <HistoryTimeline
         playing={F.playing}
@@ -1142,7 +1161,7 @@ export function TrackHistory({
         {re}
       </>,
     );
-  if (!se || !lt.length) {
+  if (!se || (!lt.length && !recOnly)) {
     const ve = !!te && Z.some((nt?: any) => nt?.trips.length);
     return ge(
       <>
@@ -1155,7 +1174,8 @@ export function TrackHistory({
                 <VehicleStepButton step={step} dir={-1} />
                 <span className="td-hp__who" title={row.name}>
                   <strong>{row.name}</strong>
-                  {marker?.plate && <b className="hp-plate">{marker.plate}</b>}
+                  {/* P-0045: the plate (row name) bold, the operator's Tag ID as second text */}
+                  {marker?.tag && <b className="hp-plate">{marker.tag}</b>}
                 </span>
                 <VehicleStepButton step={step} dir={1} />
               </div>
@@ -1203,14 +1223,14 @@ export function TrackHistory({
     Al = [
       {
         id: 'start',
-        at: lo.points[0].at,
+        at: lo ? lo.points[0].at : se.points[0].at,
         className: 'td-marker--sm tone-green',
         children: (
           <>
             <Icon name="Flag" size={11} />
             <span className="td-marker__tip">
-              <strong>{T('history.start', { t: formatClock(lo.start) })}</strong>
-              {pinText(lo.points[0].at)}
+              <strong>{T('history.start', { t: formatClock(lo ? lo.start : se.points[0].t) })}</strong>
+              {pinText(lo ? lo.points[0].at : se.points[0].at)}
             </span>
           </>
         ),
@@ -1268,7 +1288,7 @@ export function TrackHistory({
           </>
         ),
       })),
-      ...(Er.ongoing
+      ...(!Er || Er.ongoing
         ? []
         : [
             {
@@ -1395,7 +1415,8 @@ export function TrackHistory({
       )}
       <div className="td-trk__main">
         <TrackMap
-          className="td-tmap"
+          className="td-tmap td-hmap"
+          edge
           fitKey={`${row.id}:${R}`}
           fit={Ae}
           maxFitZoom={16}
@@ -1457,6 +1478,7 @@ export function TrackHistory({
                   plate={marker.plate}
                   progress={fuelPct}
                   startHour={fuelStart}
+                  spanHours={Qe > _t ? (Qe - _t) / 36e5 : 12}
                   open={fuelOpen}
                   setOpen={setFuelOpen}
                 />
@@ -1548,6 +1570,7 @@ export function TrackHistory({
           day={se}
           row={row}
           plate={marker?.plate}
+          tag={marker?.tag}
           profile={profile}
           image={image}
           date={R}
@@ -1566,6 +1589,7 @@ export function TrackHistory({
           to={ue.to}
           row={row}
           plate={marker?.plate}
+          tag={marker?.tag}
           // IT-0055: the operator at the playback time, as on the info card
           operator={{
             name: (H.data ? opAt : info?.operator) || T('common.notAssigned'),
@@ -1586,4 +1610,35 @@ export function TrackHistory({
       )}
     </>,
   );
+}
+
+/**
+ * P-0047: if something unexpected still fails in Track History, only the history area shows the error with Retry
+ * (a fresh history view); the rest of the application keeps working.
+ */
+export class HistoryBoundary extends React.Component<
+  { children?: React.ReactNode },
+  { error: Error | null; n: number }
+> {
+  state = { error: null as Error | null, n: 0 };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error) {
+    console.error('Track History failed', error);
+  }
+  render() {
+    if (this.state.error)
+      return (
+        <div className="td-trk td-trk--history">
+          <div className="td-trk__card">
+            <QueryError
+              error={this.state.error}
+              onRetry={() => this.setState((s) => ({ error: null, n: s.n + 1 }))}
+            />
+          </div>
+        </div>
+      );
+    return <React.Fragment key={this.state.n}>{this.props.children}</React.Fragment>;
+  }
 }

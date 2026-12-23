@@ -97,12 +97,17 @@ function useNeonFleet(
     );
     const list = (assets.data ?? [])
       .filter((a) => det.has(a.id) && (!scope || (a.asset_group && scope.has(a.asset_group))))
-      .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', undefined, { numeric: true }));
+      // P-0045: sorted by plate, in natural order (2 before 10)
+      .sort((a, b) => (a.plate_serial ?? '').localeCompare(b.plate_serial ?? '', undefined, { numeric: true }));
+    const opTag = new Map((operators.data ?? []).map((o) => [o.id, o.tag_id?.trim() || ''] as const));
     const vehicles: FleetVehicle[] = list.map((a) => {
       const d = det.get(a.id)!;
       return {
         id: a.id,
-        name: a.name ?? a.plate_serial ?? a.id,
+        // P-0045: the call sign (tracked_asset.name) is no longer shown here: the page's vehicle
+        // "name" is the plate ("—" without one) and the assigned operator's Tag ID is the second text.
+        name: a.plate_serial?.trim() || '—',
+        tagId: (d.operator_id && opTag.get(d.operator_id)) || '',
         plateNo: a.plate_serial ?? null,
         make: d.make ?? null,
         model: d.model ?? null,
@@ -140,7 +145,7 @@ function useNeonFleet(
       return {
         id: v.id,
         plate: v.plateNo ?? v.name,
-        heavy: HEAVY.test(`${d.category ?? ''} ${v.name}`),
+        heavy: HEAVY.test(`${d.category ?? ''} ${v.make ?? ''} ${v.model ?? ''}`),
         status: !p ? 'ytt' : Date.now() - Date.parse(p.ts) > DAY_MS ? 'notrans' : null,
         loc: p?.locationName ?? null,
         fuelType: str(d.fuel_type),

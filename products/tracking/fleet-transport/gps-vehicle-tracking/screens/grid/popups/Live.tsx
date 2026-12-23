@@ -18,7 +18,7 @@ import { isUnassigned, statusText } from '../model';
 import { intlLocale } from '@iotify/ui';
 import { isArabic, pt } from './locales';
 import { VehPanel, type DateItem } from './VehPanel';
-import { HistoryDrawer, type HistoryDrawerKind } from './HistoryDrawers';
+import { HistoryDrawer, dayEvents, type HistoryDrawerKind, type PopupEvent } from './HistoryDrawers';
 import {
   I,
   IC,
@@ -35,6 +35,7 @@ import {
   iso,
   pad,
   pinMarker,
+  pinIcon,
   rng,
   stopMap,
   updateStamp,
@@ -54,6 +55,33 @@ const stopIcon = () =>
     iconAnchor: [12, 12],
     html: `<div class="pp-stop"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:none">${IC.stops}</svg></div>`,
   });
+
+/* UMAR sheet 09-12-26, S.No 29: Track History pins for every event (Stopped, Idle, Overspeed, plus start and end),
+   each opening a small card on click with its times, duration and place. */
+const EV_ICON: Record<PopupEvent['kind'], string> = { stopped: IC.stops, idle: IC.clock, overspeed: IC.gauge };
+const evIcon = (kind: PopupEvent['kind']) =>
+  L.divIcon({
+    className: '',
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    html: `<div class="pp-ev pp-ev--${kind}"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:none">${EV_ICON[kind]}</svg></div>`,
+  });
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** minutes → "2 min 24 s" / "45 s" */
+const durText = (min: number) => {
+  const s = Math.max(0, Math.round(min * 60));
+  return s < 60 ? pt('live.evSec', { s }) : pt('live.evMinSec', { m: Math.floor(s / 60), s: s % 60 });
+};
+/** The click card of a pin: title in the event's colour, then label / value rows; the place links to Google Maps. */
+function evCard(kind: string, title: string, rows: [string, string][], at: [number, number]): string {
+  const place = `<a href="${mapsLink(at)}" target="_blank" rel="noopener noreferrer">${at[0].toFixed(5)}, ${at[1].toFixed(5)}</a>`;
+  return (
+    `<div class="pp-evc pp-evc--${kind}"><b class="pp-evc__t"><i></i>${esc(title)}</b>` +
+    rows.map(([k, val]) => `<span><em>${esc(k)}</em><strong>${esc(val)}</strong></span>`).join('') +
+    `<span><em>${esc(pt('live.evLocation'))}</em><strong>${place}</strong></span></div>`
+  );
+}
+const EV_POPUP: L.PopupOptions = { className: 'pp-evpop', offset: [0, -8], autoPanPadding: [40, 40], maxWidth: 260 };
 
 /**
  * The map's figure chips. 10 Dec 2026 (Heeba): opened from a Centralized Tracking mini map (`only` given) there is
@@ -573,8 +601,12 @@ export function LivePopup({
   const toast = useToast();
   // null: the vehicle has not reported a position (Yet to Transmit): the live map shows the world with its note
   // (bug sheet 4 Dec 2026, #42, #43). Track History keeps its demo route from the seeded point (`base`).
-  const c = useMemo(() => home(v), [v]);
-  const base = useMemo(() => demoBase(v), [v]);
+  // P-0050: Centralized Tracking (v.home given) sends every live update of the open vehicle as a new `v`: the live map
+  // is set up once from the vehicle as opened (`v0`, the popup's key changes with the vehicle); updates only move the pin
+  const [v0] = useState(v);
+  const fed = v0.home != null;
+  const c = useMemo(() => home(v0), [v0]);
+  const base = useMemo(() => demoBase(v0), [v0]);
   const [map, setMap] = useState<L.Map | null>(null);
   const [mini, setMini] = useState(MINI_CARD);
   const running = v.status === 'Running' || v.status === 'Overspeed';
@@ -609,9 +641,18 @@ export function LivePopup({
     const ro = rng(v.plate + 'over');
     const tOver = tMax > OVERSPEED_KMH ? 1 + Math.floor(ro() * 4) : v.status === 'Overspeed' ? 1 : 0;
     return { moved, tKm, tStops, tIdle, tMax, tOver, back };
-  }, [v, c, running]);
+    // P-0050: worked out once per opened vehicle (v is v0 then), not on every live update
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v0, c]);
   const [liveSpd, setLiveSpd] = useState(() => parseInt(v.speed, 10) || 0);
   const [livePos, setLivePos] = useState<[number, number] | null>(c);
+  /** the latest live position, for the map's follow / recenter (P-0046) */
+  const livePosRef = useRef<[number, number] | null>(c);
+  /** P-0046 / #26: the map follows the vehicle (live) or the playback position (history) until the user drags it */
+  const follow = useRef(true);
+  /** P-0050: the live pin and the fed trail, moved by the live updates (effect below) */
+  const liveMk = useRef<L.Marker | null>(null);
+  const fedTrail = useRef<L.Polyline | null>(null);
 
   useEffect(() => {
     if (!map || mode !== 'live') return;
@@ -633,22 +674,26 @@ export function LivePopup({
             .addTo(map)
             .bindTooltip(pt('live.stop', { n: k + 1 })),
         );
-      const bb0 = L.latLngBounds(live.back);
-      const fitOpt = { paddingTopLeft: [60, 60] as L.PointTuple, paddingBottomRight: [60, 150] as L.PointTuple, maxZoom: 16 };
-      map.fitBounds(bb0, fitOpt);
-      timers.push(
-        window.setTimeout(() => {
-          map.invalidateSize();
-          map.fitBounds(bb0, fitOpt);
-        }, 120),
-      );
-    } else map.setView(c, 17);
+    }
+    // P-0046: one vehicle tracked live: the map centres on it at street level (zoom 15) and follows every new
+    // position (pans, keeps the user's zoom) until the user drags the map; "Centre on vehicle" follows again.
+    follow.current = true;
+    map.setView(c, FOLLOW_ZOOM, { animate: false });
+    timers.push(
+      window.setTimeout(() => {
+        map.invalidateSize();
+        if (follow.current) map.setView(livePosRef.current ?? c, map.getZoom(), { animate: false });
+      }, 120),
+    );
     // no ripple on this map's pin (only Nearby's selected pin ripples)
     const mk = pinMarker(c, v, false, { zIndexOffset: 1000 }).addTo(map);
+    liveMk.current = mk;
     layers.push(mk);
     setLivePos(c);
+    livePosRef.current = c;
     setLiveSpd(parseInt(v.speed, 10) || 0);
-    if (running) {
+    // P-0050: a vehicle fed by the page's live data moves with that data, not with the demo walk
+    if (running && !fed) {
       // the prototype's random source continues after the duration tiles
       const r = rng(v.plate + 'lt');
       r(); // run
@@ -669,6 +714,8 @@ export function LivePopup({
           spd = Math.max(10, Math.min(130, spd + Math.round((r() - 0.5) * 12)));
           setLiveSpd(spd);
           setLivePos(nx);
+          livePosRef.current = nx;
+          if (follow.current) map.panTo(nx, { animate: true });
         }, 2500),
       );
     }
@@ -679,7 +726,41 @@ export function LivePopup({
         window.clearTimeout(t);
       });
     };
-  }, [map, mode, live, v, c, running]);
+    // P-0050: set up once per opened vehicle (and map / tab), not on every live update of `v`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, mode, live, v0, c, fed]);
+  // P-0050: each live update of the opened vehicle (Centralized Tracking) moves its pin and trail and the map follows it
+  // (P-0046); the zoom, map layer and open cards stay as they are
+  const fLat = v.home?.[0];
+  const fLng = v.home?.[1];
+  useEffect(() => {
+    if (!fed || !map || mode !== 'live' || fLat == null || fLng == null) return;
+    const nx: [number, number] = [fLat, fLng];
+    const prev = livePosRef.current;
+    if (prev && prev[0] === nx[0] && prev[1] === nx[1]) return;
+    liveMk.current?.setLatLng(nx);
+    if (!fedTrail.current)
+      fedTrail.current = L.polyline(prev ? [prev] : [], { color: '#0363FF', weight: 4 }).addTo(map);
+    fedTrail.current.addLatLng(nx);
+    setLivePos(nx);
+    livePosRef.current = nx;
+    if (follow.current) map.panTo(nx, { animate: true });
+  }, [fed, map, mode, fLat, fLng]);
+  useEffect(
+    () => () => {
+      fedTrail.current?.remove();
+      fedTrail.current = null;
+    },
+    [map, mode],
+  );
+  // the speed and the pin's status colour follow the updates too
+  useEffect(() => {
+    if (fed) setLiveSpd(parseInt(v.speed, 10) || 0);
+  }, [fed, v.speed]);
+  useEffect(() => {
+    if (fed && v.status !== v0.status) liveMk.current?.setIcon(pinIcon(v, false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fed, v.status]);
 
   /* ---------------- history */
   const [hFrom, setHFrom] = useState(() => (openDay ?? iso(new Date())) + 'T00:00');
@@ -688,6 +769,11 @@ export function LivePopup({
   const [hf, setHf] = useState<HFState>(() => hfFor(openDay, statuses));
   /** How many History Filter choices differ from the start, as of the last Submit (the button's count). */
   const [hfCount, setHfCount] = useState(0);
+  /** S.No 29: the Vehicle Status choices and Stop limit as of the last Submit: they decide the event pins */
+  const [applied, setApplied] = useState(() => {
+    const f = hfFor(openDay, statuses);
+    return { st: f.st, stop: f.stop };
+  });
   /** 11 Dec 2026: the open Distance & duration / Alerts side panel (Tracking's), or none */
   // read in the initializer (React may run it twice in development), cleared once mounted
   const [drawer, setDrawer] = useState<HistoryDrawerKind | null>(() => CARRY_DRAWER);
@@ -734,11 +820,17 @@ export function LivePopup({
     return { ...p, hStops, hIdle, hMax, stopIdx, hsp, hOver };
   }, [v, base, day]);
   const timeAt = (i: number) => clock12(plan.t0 + ((plan.t1 - plan.t0) * i) / (plan.pts.length - 1));
+  const events = useMemo(
+    () => dayEvents(v, day, plan, OVERSPEED_KMH, { statuses: applied.st, stopLimit: applied.stop }),
+    [v, day, plan, applied],
+  );
   const [idx, setIdx] = useState(0);
   const [on, setOn] = useState(false);
   const [sp, setSp] = useState(1);
   const playAfter = useRef(false);
   const hMarker = useRef<L.Marker | null>(null);
+  /** P-0070: the played part of the route (edge, line) */
+  const hDone = useRef<[L.Polyline, L.Polyline] | null>(null);
   useEffect(() => {
     setIdx(0);
     setOn(playAfter.current);
@@ -748,24 +840,28 @@ export function LivePopup({
     if (!map || mode !== 'history') return;
     const { pts } = plan;
     const layers: L.Layer[] = [];
-    const line = L.polyline(pts, { color: '#0363FF', weight: 4, opacity: 0.85 }).addTo(map);
-    layers.push(line);
+    // P-0070: the route at full strength with a white edge; the played part (navy) is drawn on top as playback runs
+    // (colours in popups.css, .pp-route: satellite layers and the dark theme have their own)
+    const ro = { lineCap: 'round', lineJoin: 'round', interactive: false } as const;
+    const line = L.polyline(pts, { ...ro, color: '#0363FF', weight: 5, opacity: 0.9, className: 'pp-route' });
+    layers.push(L.polyline(pts, { ...ro, color: '#FFFFFF', weight: 8, opacity: 0.9, className: 'pp-route-edge' }).addTo(map));
+    layers.push(line.addTo(map));
+    const doneEdge = L.polyline([], { ...ro, color: '#FFFFFF', weight: 8, opacity: 1, className: 'pp-route-edge is-done' }).addTo(map);
+    const done = L.polyline([], { ...ro, color: '#021B3A', weight: 5, opacity: 1, className: 'pp-route is-done' }).addTo(map);
+    hDone.current = [doneEdge, done];
+    layers.push(doneEdge, done);
+    const lastI = pts.length - 1;
     layers.push(
       L.circleMarker(pts[0]!, { radius: 7, color: '#fff', weight: 3, fillColor: '#009863', fillOpacity: 1 })
         .addTo(map)
-        .bindTooltip(pt('live.start', { t: timeAt(0) })),
+        .bindTooltip(pt('live.start', { t: timeAt(0) }))
+        .bindPopup(evCard('start', pt('live.start', { t: timeAt(0) }), [], pts[0]!), EV_POPUP),
     );
     layers.push(
-      L.circleMarker(pts[pts.length - 1]!, { radius: 7, color: '#fff', weight: 3, fillColor: '#F90507', fillOpacity: 1 })
+      L.circleMarker(pts[lastI]!, { radius: 7, color: '#fff', weight: 3, fillColor: '#F90507', fillOpacity: 1 })
         .addTo(map)
-        .bindTooltip(pt('live.end', { t: timeAt(pts.length - 1) })),
-    );
-    plan.stopIdx.forEach((si, sk) =>
-      layers.push(
-        L.marker(pts[si]!, { icon: stopIcon() })
-          .addTo(map)
-          .bindTooltip(pt('live.stopAt', { n: sk + 1, t: timeAt(si) })),
-      ),
+        .bindTooltip(pt('live.end', { t: timeAt(lastI) }))
+        .bindPopup(evCard('end', pt('live.end', { t: timeAt(lastI) }), [], pts[lastI]!), EV_POPUP),
     );
     const mk = pinMarker(pts[0]!, v, false, { zIndexOffset: 1000 }).addTo(map);
     hMarker.current = mk;
@@ -780,14 +876,41 @@ export function LivePopup({
     return () => {
       window.clearTimeout(t);
       hMarker.current = null;
+      hDone.current = null;
       layers.forEach((l) => map.removeLayer(l));
     };
     // timeAt follows plan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, mode, plan, v]);
+  // S.No 29: the event pins in their own layer, so a new filter choice redraws them without moving the map
+  useEffect(() => {
+    if (!map || mode !== 'history') return;
+    const layers: L.Layer[] = [];
+    // a pin for every event the History Filter's Vehicle Status and Stop limit allow, each with its card
+    events.forEach((e) => {
+      const title = pt(e.kind === 'stopped' ? 'live.evStopped' : e.kind === 'idle' ? 'live.evIdle' : 'live.evOverspeed');
+      const rows: [string, string][] = [
+        [pt('live.evStart'), clock12(e.start)],
+        [pt('live.evEnd'), clock12(e.end)],
+        [pt('live.evDuration'), durText(e.end - e.start)],
+      ];
+      if (e.kind === 'overspeed')
+        rows.push([pt('live.evTopSpeed'), pt('live.evKmh', { n: e.top })], [pt('live.evLimit'), pt('live.evKmh', { n: OVERSPEED_KMH })]);
+      else {
+        if (e.stopMin) rows.push([pt('live.evStoppedFor'), durText(e.stopMin)]);
+        if (e.idleMin) rows.push([pt('live.evIdleFor'), durText(e.idleMin)]);
+      }
+      layers.push(
+        L.marker(e.at, { icon: evIcon(e.kind), zIndexOffset: 500 })
+          .addTo(map)
+          .bindTooltip(`${title} · ${clock12(e.start)}`)
+          .bindPopup(evCard(e.kind, title, rows, e.at), EV_POPUP),
+      );
+    });
+    return () => layers.forEach((l) => map.removeLayer(l));
+  }, [map, mode, events]);
   // UMAR sheet 09-12-26, #26: during playback the map follows the vehicle. Play zooms to street level on it (or keeps a
   // closer zoom) and every step pans to it; dragging the map stops following until Play or "Centre on vehicle".
-  const follow = useRef(true);
   const idxNow = useRef(idx);
   idxNow.current = idx;
   useEffect(() => {
@@ -809,6 +932,8 @@ export function LivePopup({
   useEffect(() => {
     const p = plan.pts[idx]!;
     hMarker.current?.setLatLng(p);
+    const played = idx > 0 ? plan.pts.slice(0, idx + 1) : [];
+    hDone.current?.forEach((l) => l.setLatLngs(played));
     if (on && map && mode === 'history' && follow.current)
       map.panTo(p, { animate: true, duration: Math.min(0.4, MS_PER_EVENT / sp / 1000) });
     // the marker and the pan follow the playback position only
@@ -933,8 +1058,8 @@ export function LivePopup({
           },
           // Track History: "Centre on vehicle" goes to the playback position and follows it again (#26)
           center: () => {
-            if (!hist) return c;
             follow.current = true;
+            if (!hist) return livePosRef.current ?? c;
             return plan.pts[idx] ?? null;
           },
         }}
@@ -1038,6 +1163,7 @@ export function LivePopup({
               count={hfCount}
               onSubmit={(r) => {
                 setHfCount(hfChanged(hf, hfFor(openDay, statuses)));
+                setApplied({ st: hf.st, stop: hf.stop });
                 setFiltered(true);
                 setHFrom(iso(r.from) + 'T' + r.ft);
                 setHTo(iso(r.to) + 'T' + r.tt);

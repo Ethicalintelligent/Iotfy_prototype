@@ -206,7 +206,7 @@ export const ar: Translation<typeof en> = {
       filledVsConsumed: 'المعبأ مقابل المستهلك',
       rank: 'الترتيب',
       vehicleNumber: 'رقم المركبة',
-      vehicleName: 'اسم المركبة',
+      vehicleName: 'معرّف بطاقة المشغل',
       distance: 'المسافة',
       per100: 'لتر/100 كم',
       actualMileage: 'الاستهلاك الفعلي (كم/لتر)',

@@ -47,16 +47,20 @@ export const actionText = (a: Pick<CardAction, 'kind' | 'label'>) => gt('actions
 
 const LIGHT: CSSProperties = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
 
-/** The plate first, dark and bold; the name (call sign) after it, light. A vehicle without a plate leads with its name. */
+/**
+ * P-0045: the plate first, dark and bold; the operator's Tag ID (`name`) after it, light. No Tag ID: only
+ * the plate, no "·" left over. No plate: "—". The call sign is never shown.
+ */
 export function NamePlate({ v }: { v: Pick<GridVehicle, 'name' | 'plate'> }) {
-  const hasPlate = !!v.plate && v.plate !== '—';
-  return hasPlate ? (
+  return (
     <>
-      <bdi>{v.plate}</bdi> <span style={LIGHT}>· <bdi>{v.name}</bdi></span>
-    </>
-  ) : (
-    <>
-      <bdi>{v.name}</bdi> <span style={LIGHT}>· —</span>
+      <bdi>{v.plate || '—'}</bdi>
+      {v.name ? (
+        <>
+          {' '}
+          <span style={LIGHT}>· <bdi>{v.name}</bdi></span>
+        </>
+      ) : null}
     </>
   );
 }
@@ -427,7 +431,7 @@ function CardFront({
             key={a.label}
             type="button"
             className="h-act"
-            aria-label={`${actionText(a)}: ${v.name}`}
+            aria-label={`${actionText(a)}: ${v.plate}`}
             title={actionText(a)}
             onClick={() => onAction(a)}
             style={{
@@ -664,7 +668,7 @@ export function VehicleCard({
     <article
       className={'vgv-card h-card' + (selected ? ' is-selected' : '')}
       data-vid={vehicle.id}
-      aria-label={`${vehicle.name} ${vehicle.plate}`}
+      aria-label={vehicle.name ? `${vehicle.plate} ${vehicle.name}` : vehicle.plate}
       style={{
         position: 'relative',
         borderRadius: 12,

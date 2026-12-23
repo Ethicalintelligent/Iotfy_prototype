@@ -17,6 +17,7 @@ import {
   coById,
   devices,
   notify,
+  operatorTag,
   realLoaded,
   plan,
   scope,
@@ -237,7 +238,17 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
   const keyCol = mod === 'vehicle' ? 1 : 0;
   const shownRows = rows
     .map((r, i) => [r, i] as const)
-    .filter(([r]) => !q || r.join(' ').toLowerCase().includes(q.toLowerCase()));
+    .filter(
+      ([r]) =>
+        !q ||
+        // P-0045: vehicles are found by plate and the operator's Tag ID, not by the call sign (column 2)
+        (mod === 'vehicle'
+          ? r.filter((_, j) => j !== 2).join(' ') + ' ' + operatorTag(s, co.id, r)
+          : r.join(' ')
+        )
+          .toLowerCase()
+          .includes(q.toLowerCase()),
+    );
   const prov = (row: string[]) => {
     const x = co.prov && co.prov[mod + '|' + keyOf(mod, row)];
     return x ? (
@@ -264,6 +275,8 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
     return v;
   };
   const cell = (c: string, v: string, i: number) => {
+    // P-0045: the call sign is no longer shown in the list: the assigned operator's Tag ID takes its column
+    if (mod === 'vehicle' && c === 'Call Sign') return operatorTag(s, co.id, rows[i]!) || '—';
     if (c === 'Status' || c === 'Zone Type' || c === 'Subscription')
       return <span className={'pill ' + (PILL[v] || 'neu')}>{v}</span>;
     if (c === 'Suspend')
@@ -452,7 +465,7 @@ function ModGrid(p: { s: State; co: Company; m: ModDef; ro: boolean; toast: (m: 
             <thead>
               <tr>
                 {m.grid.map((c) => (
-                  <th key={c}>{c}</th>
+                  <th key={c}>{mod === 'vehicle' && c === 'Call Sign' ? 'Operator tag ID' : c}</th>
                 ))}
                 {fcs.map(([c]) => (
                   <th className="fuelth" key={c}>

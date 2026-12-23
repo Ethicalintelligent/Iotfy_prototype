@@ -40,6 +40,11 @@ export interface FieldDef {
   perRecord?: boolean;
   /** Always this value: the field shows it, can't be changed, and saves it. */
   fixed?: string;
+  /**
+   * Read-only in Edit mode (P-0060 IMEI, P-0072 SIM card no): shows the saved value locked like a
+   * `fixed` field, with no star or checks, and this text on hover. Add mode is unchanged.
+   */
+  lockOnEdit?: string;
   options?: string[];
   maxMb?: number;
   images?: boolean;
@@ -57,6 +62,8 @@ export interface FormContext {
   can: (key: string) => boolean;
   canNest: (module: string) => boolean;
   multi: boolean;
+  /** The form is in View mode (the drawer disables the inputs itself). */
+  readOnly?: boolean;
   openNested: (module: string, field: string, multi?: boolean) => void;
   /** Errors by field key (also for fields drawn by a section's own render). */
   errors?: Record<string, string | null>;
@@ -70,6 +77,11 @@ export interface SectionDef {
   cols?: number;
   fields?: FieldDef[];
   lockedUnless?: string;
+  /**
+   * The section's render disables only its own inputs when `lockedUnless` is not allowed, so its
+   * expand buttons, search and scrolling keep working (P-0062); no fieldset lock around it.
+   */
+  ownLock?: boolean;
   render?: (ctx: FormContext) => ReactNode;
 }
 

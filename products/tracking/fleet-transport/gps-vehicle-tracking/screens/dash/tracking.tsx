@@ -178,9 +178,11 @@ export function TrackingWidget({
                     <tr key={m.id}>
                       <td>
                         <span className="td-person">
-                          <Avatar name={m.name} tone={s.tone} size={26} />
+                          <Avatar name={m.code} tone={s.tone} size={26} />
                           <span>
-                            <strong>{m.name}</strong>
+                            {/* P-0045: plate bold, operator tag ID under it */}
+                            <strong>{m.code}</strong>
+                            <small>{m.name || '—'}</small>
                           </span>
                         </span>
                       </td>
@@ -645,8 +647,8 @@ function MarkerMap({
               <span className={`td-marker td-marker--vehicle tone-${s.tone}`} tabIndex={0}>
                 <VehicleMarker status={mk.status} />
                 <span className="td-marker__tip">
-                  {/* UMAR sheet 09-12-26, #4: the plate, not the vehicle's name / call sign */}
-                  <strong>{mk.code || mk.name}</strong>
+                  {/* UMAR sheet 09-12-26, #4 and P-0045: the plate, never the call sign */}
+                  <strong>{mk.code}</strong>
                   {s.label} · {mk.metric}
                 </span>
               </span>,
@@ -1070,7 +1072,7 @@ function FilterPanel({
       .map(([g, list]) => ({
         id: g,
         label: g,
-        items: list.map((m) => ({ id: m.id, label: m.code || m.name })),
+        items: list.map((m) => ({ id: m.id, label: m.name ? `${m.code} · ${m.name}` : m.code })),
       }));
   }, [markers]);
   const allIds = useMemo(() => markers.map((m) => m.id), [markers]);

@@ -41,6 +41,7 @@ import {
 import { activeLanguage, intlLocale } from '@iotify/ui';
 import { Icon } from '../../smart-track/kit';
 import { fmtIsoDate, fmtLocalDate } from '../../shared/time';
+import { noTransmitMinutes } from '../../shared/noTransmit';
 import { catText, ta } from './locales';
 import './alerts-rtl.css';
 import { useVehicleAssets } from '../modules/vehicles';
@@ -48,7 +49,9 @@ import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { VehiclePicker, vehicleTree } from '../geo/GeoAssocModule';
 import { Check, Confirm, Drawer, Select, ViewOnly, useToast } from '../ui';
 import { ALERT_DATA } from './alertData';
-import { REF_SEVERITY } from './severity';
+import { REF_SEVERITY, alertSeverity, partnerSetSeverity, usePartnerSeverities } from './severity';
+import { ALERT_COLORS, darkFirst } from './colors';
+import { ALERT_NAMES } from './names';
 import {
   FUEL_ALERTS,
   FUEL_CODES,
@@ -106,6 +109,8 @@ type Field = {
   };
   unitFrom?: { field: string; keyFor: Record<string, string>; unitFor: Record<string, string> };
   metricUnit?: boolean;
+  /** A view-only value worked out when shown (kind 'info'), instead of the fixed def text. */
+  text?: () => string;
   /** IT-0088: lowest / highest allowed value (fuel alerts, the design's "Minimum" / "Maximum"). */
   atLeast?: number;
   atMost?: number;
@@ -178,6 +183,10 @@ const _EXCL48 = new Set([
   'BT_TEMP_1', 'BT_TEMP_2', 'BT_TEMP_3', 'BT_TEMP_4',
   // Bug #57 (Jameel, 12 Dec 2026): Panel Alarm is not a vehicle alert; removed from Device & Security.
   'DEVICE_TAMPER',
+  // Bug #79 (Jameel, 16 Dec 2026): SOS and Panic are the same alert; only Panic is offered.
+  // Old SOS rules were moved to Panic (db/migrations/core/040_sos_to_panic.sql); one still saved as
+  // SOS opens as Panic (typeOf).
+  'SOS',
 ]);
 /** IT-0088: the fuel note above a fuel alert's fields (first selected vehicle's suggestion). */
 interface FuelHint {
@@ -239,15 +248,66 @@ const LOOK = {
       .UNAUTHORIZED_USE,
     name: 'Operation Time',
   },
+  // P-0064: the back door alert is "Door back" on every page (shared list `names.ts`).
+  DOOR_OPEN_BACK: {
+    ...(ALERT_DATA.TK as unknown as Record<string, { name?: string; kind?: string; desc?: string }>)
+      .DOOR_OPEN_BACK,
+    name: ALERT_NAMES.DOOR_OPEN_BACK!.en,
+  },
 } as Record<string, { name?: string; kind?: string; desc?: string }>;
+// Bug #76 / #78 (Jameel, 16 Dec 2026): the colours are shared with the Alerts page (`colors.ts`).
 const COLORS = {
-  ...(ALERT_DATA.SK as unknown as Record<string, string[]>),
-  ...Object.fromEntries(FUEL_ALERTS.map((a) => [a.code, [...a.colors]])),
+  ...ALERT_COLORS,
   [UNAVAILABLE.key]: UNAVAILABLE.colors,
-} as Record<string, string[]>;
+} as Record<string, readonly string[]>;
 const RULES = {
   ...GENERATED_RULES,
   ...FUEL_RULES,
+  // Jameel's bug sheet #83 (17 Dec 2026): Fatigue's fields named for what they do. Same keys, units and
+  // values as before (saved rules load unchanged): alertFrequency = the driving limit (hours, the rule's
+  // threshold), activeDuration = the rest that resets it (minutes). How the alert engine uses them: #82.
+  FATIGUE: {
+    ...GENERATED_RULES.FATIGUE,
+    fields: (GENERATED_RULES.FATIGUE?.fields ?? []).map((f) =>
+      f.key === 'alertFrequency'
+        ? {
+            ...f,
+            label: 'Continuous Driving Time Limit',
+            help: 'The alert fires when the vehicle is driven this long without a rest, plus Seconds to ignore.',
+          }
+        : f.key === 'activeDuration'
+          ? {
+              ...f,
+              label: 'Required Rest Time',
+              help: 'Engine off for this long resets the driving time. It does not change when the alert fires.',
+            }
+          : f,
+    ),
+  },
+  // Jameel's bug sheet #74 (16 Dec 2026): Seatbelt fires only above a speed, not on the belt alone.
+  // The speed is the rule's threshold (alert_configs.threshold, km/h).
+  SEATBELT: {
+    ...GENERATED_RULES.SEATBELT,
+    fields: [
+      {
+        key: 'info:Alert Condition',
+        label: 'Alert Condition',
+        kind: 'info',
+        def: 'Seatbelt not fastened while the speed is above the Speed Threshold',
+      },
+      {
+        key: 'beltSpeed',
+        label: 'Speed Threshold',
+        kind: 'num',
+        unit: 'km/h',
+        required: true,
+        def: '10',
+        atLeast: 1,
+        atMost: 200,
+        help: "The alert fires only when the seatbelt is not fastened and the vehicle's speed is above this value.",
+      },
+    ],
+  },
   [UNAVAILABLE.key]: {
     fields: [
       {
@@ -298,12 +358,6 @@ const SEV_COLOR: Record<string, string> = {
   LOW: 'low',
 };
 
-const luminance = (hex: string) => {
-  const n = parseInt(hex.replace('#', ''), 16);
-  return 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
-};
-const darkFirst = ([a, b]: readonly string[]) =>
-  luminance(a!) <= luminance(b!) ? [a!, b!] : [b!, a!];
 // IT-0041 (bug sheet 23-11-2026, Alert configuration #5, rounds 1-2): no alert shows its kind
 // label (Measured threshold, Persisting state, Instant event, Communication loss, Rate / change).
 const look = (t: AlertType) => ({
@@ -341,6 +395,20 @@ function ruleOf(t: AlertType): Rule {
       label: 'Alert Condition',
       kind: 'info',
       def: NO_TRANSMISSION_CONDITION,
+    } as Field,
+    // Jameel's bug sheet #81 (17 Dec 2026): the company's No Transmission threshold from the Partner
+    // Portal (Customers › company › Operations), view only; the alert fires when it is reached.
+    {
+      key: 'info:No Transmission threshold',
+      label: 'No Transmission threshold',
+      kind: 'info',
+      help: 'Set in the Partner Portal. It cannot be changed here.',
+      text: () => {
+        const m = noTransmitMinutes();
+        return m >= 60 && m % 60 === 0
+          ? ta('form.ntHours', { h: m / 60, m })
+          : ta('form.ntMinutes', { m });
+      },
     } as Field);
   // 14 Dec 2026 (the developer's request): Fuel Filling, Fuel Theft and Fuel Drain are detected
   // with the vehicle's own settings (Manage › Vehicle › Fuel monitoring); their alert keeps only
@@ -373,12 +441,14 @@ function ruleOf(t: AlertType): Rule {
 }
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const typeByLabel = new Map(TYPES.map((t) => [squash(t.label), t]));
-const typeOf = (stored: string) =>
+const typeOf = (stored: string): AlertType | undefined =>
+  (squash(stored) === 'sos' ? TYPES.find((t) => t.code === 'PANIC') : undefined) ??
   TYPES.find((t) => t.code === stored) ??
   typeByLabel.get(squash(stored)) ??
   TYPES.find((t) => squash(look(t).name) === squash(stored));
 const alertLabel = (stored: string) =>
-  typeOf(stored)?.label ??
+  // P-0064: a name from the shared list wins over the saved catalogue label ("Door Open (Back)").
+  (ALERT_NAMES[typeOf(stored)?.code ?? '']?.en ?? typeOf(stored)?.label) ??
   stored
     .replace(/_/g, ' ')
     .toLowerCase()
@@ -405,6 +475,15 @@ const sep = () => (activeLanguage() === 'ar' ? '، ' : ', ');
 const arrow = () => (activeLanguage() === 'ar' ? '←' : '→');
 /** Severity, day and unit names as shown (the stored values stay English). */
 const sevText = (s: string) => ta(`severity.${s}`, { defaultValue: SEV_LABEL[s] ?? s });
+/**
+ * Jameel's bug sheet #77 (17 Dec 2026): an alert type's severity is the one set in the Partner Portal
+ * (Setup › Default alerts), else Alert Configuration's default. It is shown view-only and saved with
+ * every rule, so the alerts carry it; a rule's own stored severity is no longer used.
+ */
+const severityOfType = (t: Pick<AlertType, 'code' | 'defaultSeverity'>): string =>
+  partnerSetSeverity(t.code)
+    ? alertSeverity(t.code)!
+    : (REF_SEVERITY[t.code] ?? t.defaultSeverity ?? 'MEDIUM');
 const dayLong = (d: string) => ta(`days.long.${d}`, { defaultValue: DAY_LONG[d] ?? d });
 const dayShort = (d: string) => ta(`days.short.${d}`, { defaultValue: DAY_SHORT[d] ?? d });
 const unitText = (u: string) => ta(`units.${u}`, { defaultValue: u });
@@ -600,7 +679,7 @@ function defaults(t: AlertType): Values {
     modes: ['PUSH'],
     buzzer: false,
     ignore: r.ignoreDefault ?? '30',
-    severity: REF_SEVERITY[t.code] ?? t.defaultSeverity ?? 'MEDIUM',
+    severity: severityOfType(t),
     recipients: [],
     escalation: NO_ESCALATION,
   };
@@ -673,7 +752,7 @@ function valuesOf(row: ConfigRow, t: AlertType | undefined): Values {
               ? Number((row.ignoreSeconds / 60).toFixed(2))
               : row.ignoreSeconds,
           ),
-    severity: row.severity,
+    severity: t ? severityOfType(t) : row.severity,
     recipients: [],
     escalation: storedEscalation(row),
   };
@@ -912,6 +991,7 @@ export function AlertConfigModule({
   onLayout?: (l: GridLayout) => void;
 }) {
   const canEdit = !readOnly;
+  usePartnerSeverities();
   // Fuel Monitoring (N005) only: a Vehicle Solution company sees no fuel alerts or Fuel Monitoring category
   const fuelOn = useFuelMonitoring(companyId);
   const configs = useAlertConfigs({ company_id: Number(companyId) });
@@ -977,7 +1057,7 @@ export function AlertConfigModule({
   // #47 — category filter
   const [catFilter, setCatFilter] = useState('');
   const plate = useMemo(
-    () => new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial ?? a.name ?? a.id])),
+    () => new Map((assets.data ?? []).map((a) => [a.id, a.plate_serial || '—'])),
     [assets.data],
   );
   const rows: ConfigRow[] = useMemo(
@@ -993,7 +1073,10 @@ export function AlertConfigModule({
           plateNo: plate.get(c.asset_id)!,
           type: c.alert_type,
           enabled: c.enabled !== false,
-          severity: (c.severity ?? 'Medium').toUpperCase(),
+          severity: (() => {
+            const ty = typeOf(c.alert_type);
+            return ty ? severityOfType(ty) : (c.severity ?? 'Medium').toUpperCase();
+          })(),
           threshold: c.threshold == null ? null : Number(c.threshold),
           thresholdUnit: c.threshold_unit ?? null,
           ignoreSeconds: c.ignore_seconds == null ? null : Number(c.ignore_seconds),
@@ -1201,7 +1284,7 @@ export function AlertConfigModule({
           existing={rows}
           vehicles={(assets.data ?? []).map((a) => ({
             id: a.id,
-            plate: a.plate_serial ?? a.name ?? a.id,
+            plate: a.plate_serial || '—',
             group: a.asset_group ?? null,
           }))}
           fuelOf={fuelOf}
@@ -1320,7 +1403,7 @@ function FieldInput({
   const v = values[k] ?? '';
   const unit = fieldUnit(f, values);
   let ctl: ReactNode;
-  if (f.kind === 'info') ctl = <span className="vm-acx__ro">{catText(f.def)}</span>;
+  if (f.kind === 'info') ctl = <span className="vm-acx__ro">{f.text ? f.text() : catText(f.def)}</span>;
   else if (f.kind === 'num' || f.kind === 'dur')
     ctl = (
       <>
@@ -1718,13 +1801,14 @@ function Settings({
           label={ta('form.alertOnOff', { name: l.name })}
           onChange={(b) => onChange({ enabled: b })}
         />
-        <span className={`vm-acx__sev tone-${SEV_TONE[v.severity]}`}>
+        <span className={`vm-acx__sev tone-${SEV_TONE[v.severity]}`} title={ta('form.severityFixed')}>
           <span>{ta('form.severity')}</span>
           <Select
             small
             value={v.severity}
             onChange={(s) => onChange({ severity: s })}
             aria-label={ta('form.severityAria')}
+            disabled
             options={SEVERITIES.map((s) => ({ value: s, label: sevText(s) }))}
           />
         </span>
@@ -2369,7 +2453,9 @@ function AlertForm({
       ...r.fields.map((f): [string, ReactNode] => [
         show(f.label),
         f.kind === 'info'
-          ? catText(f.def ?? '')
+          ? f.text
+            ? f.text()
+            : catText(f.def ?? '')
           : `${(f.kind === 'sel' ? catText(x.fields[fieldKey(f, x.fields)]) : x.fields[fieldKey(f, x.fields)]) || '—'}${fieldUnit(f, x.fields) ? ` ${catText(fieldUnit(f, x.fields))}` : ''}`,
       ]),
       ...(r.noIgnore

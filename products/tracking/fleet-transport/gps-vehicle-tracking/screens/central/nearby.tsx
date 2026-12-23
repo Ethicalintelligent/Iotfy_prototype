@@ -16,7 +16,7 @@ function useNearbyKind(rows: Row[]): NearbyKind {
   return useMemo(() => {
     const byId = new Map(rows.map((r) => [r.id, r]));
     return {
-      code: (r) => byId.get(r.id)?.vehicle.code ?? undefined,
+      code: (r) => byId.get(r.id)?.vehicle.tag || undefined, // P-0045: the Tag ID (the row name is the plate)
       driverOf: (id) => {
         const o = byId.get(id)?.vehicle.operator;
         return o

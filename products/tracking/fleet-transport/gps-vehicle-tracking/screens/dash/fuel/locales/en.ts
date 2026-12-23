@@ -204,7 +204,7 @@ export const en = {
       filledVsConsumed: 'Filled vs consumed',
       rank: 'Rank',
       vehicleNumber: 'Vehicle number',
-      vehicleName: 'Vehicle name',
+      vehicleName: 'Operator tag ID',
       distance: 'Distance',
       per100: 'L/100 km',
       actualMileage: 'Actual mileage',

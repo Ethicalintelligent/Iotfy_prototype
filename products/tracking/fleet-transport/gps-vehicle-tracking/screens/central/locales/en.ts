@@ -167,6 +167,9 @@ export const en = {
     note: 'Opening the link needs sign-in with access to this vehicle.',
     liveTracking: 'Live tracking',
     historyPlayback: 'History playback',
+    // P-0053: copy failed (P-0012's text); a shared link to a vehicle the user may not see
+    copyFailed: 'Could not copy the link. Allow clipboard access and try again.',
+    noAccess: 'You do not have access to this vehicle.',
   },
   filters: {
     vehicleFilters: 'Vehicle Filters',

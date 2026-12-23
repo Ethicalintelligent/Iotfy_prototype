@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Icon, usePortalRoot } from '../smart-track/kit';
 import { ct, statusText } from './locales';
+import { copyText } from '../grid/popups/kit';
 
 const FLOAT = 'td-pop__menu--float';
 /** True for clicks inside a floating pop-up (they must not close the filter panels). */
@@ -905,22 +906,41 @@ const enc = encodeURIComponent;
  * `float` (IT-0082, mini maps): the pop-up is drawn above the page (portal, fixed position) beside
  * the button and kept inside the window, so a small map tile never cuts it off.
  */
+/** P-0053: the query keys a shared Centralized Tracking link carries (read back by `readShareLink` in Screen.tsx). */
+export const SHARE_KEYS = ['tab', 'vehicle', 'from', 'to', 'day', 'ft', 'tt', 'stop', 'st'] as const;
+export type ShareQuery = Partial<Record<(typeof SHARE_KEYS)[number], string | number | null | undefined>>;
+/** This page's address with the shared map's values (other query values, e.g. ?lang, are kept). */
+export function shareUrl(q: ShareQuery) {
+  const u = new URL(window.location.href);
+  SHARE_KEYS.forEach((k) => u.searchParams.delete(k));
+  SHARE_KEYS.forEach((k) => {
+    const val = q[k];
+    if (val != null && val !== '') u.searchParams.set(k, String(val));
+  });
+  u.hash = '';
+  return u.toString();
+}
+
 export function Share({
   subject,
   mode,
   float = false,
+  link,
 }: {
   subject: string;
   mode: 'live' | 'history';
   float?: boolean;
+  /** P-0053: the link that opens this map (tab, vehicle, dates, filters); default the page's address */
+  link?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  /** P-0053: shown only after the copy really succeeded (P-0012's copy method), or its failure */
+  const [copied, setCopied] = useState<false | 'done' | 'fail'>(false);
   const box = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const portal = usePortalRoot();
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const url = window.location.href;
+  const url = link ?? window.location.href;
   const text = `EIT Track · ${subject} · ${mode === 'live' ? ct('share.liveTracking') : ct('share.historyPlayback')}`;
   useLayoutEffect(() => {
     if (!open || !float) return;
@@ -961,13 +981,11 @@ export function Share({
   }, [open]);
   useEffect(() => {
     if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1800);
+    const t = setTimeout(() => setCopied(false), copied === 'fail' ? 4000 : 1800);
     return () => clearTimeout(t);
   }, [copied]);
   const copy = () => {
-    const done = () => setCopied(true);
-    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, done);
-    else done();
+    void copyText(url).then((ok) => setCopied(ok ? 'done' : 'fail'));
   };
   const apps = [
     {
@@ -1053,11 +1071,16 @@ export function Share({
             </div>
             <div className="mt-share__link">
               <span title={url}>{url}</span>
-              <button type="button" className={copied ? 'is-done' : ''} onClick={copy}>
-                <Icon name={copied ? 'Check' : 'Copy'} size={12} />
-                {copied ? ct('share.copied') : ct('share.copyLink')}
+              <button type="button" className={copied === 'done' ? 'is-done' : ''} onClick={copy}>
+                <Icon name={copied === 'done' ? 'Check' : 'Copy'} size={12} />
+                {copied === 'done' ? ct('share.copied') : ct('share.copyLink')}
               </button>
             </div>
+            {copied === 'fail' && (
+              <p className="mt-share__note" role="alert">
+                {ct('share.copyFailed')}
+              </p>
+            )}
             <div className="mt-share__apps">
               {apps.map((a) => (
                 <a

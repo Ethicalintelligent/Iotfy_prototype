@@ -169,6 +169,8 @@ export const ar: Translation<typeof en> = {
     note: 'يتطلب فتح الرابط تسجيل الدخول بصلاحية الوصول إلى هذه المركبة.',
     liveTracking: 'التتبع المباشر',
     historyPlayback: 'تشغيل السجل',
+    copyFailed: 'تعذّر نسخ الرابط. اسمح بالوصول إلى الحافظة وحاول مرة أخرى.',
+    noAccess: 'ليس لديك صلاحية الوصول إلى هذه المركبة.',
   },
   filters: {
     vehicleFilters: 'عوامل تصفية المركبات',

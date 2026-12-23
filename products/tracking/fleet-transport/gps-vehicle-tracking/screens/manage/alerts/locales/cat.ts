@@ -245,6 +245,15 @@ export const catEn = {
   speed: "Speed",
   triggers_when_the_vehicle_s_status_changes_to_no_transmit: "Triggers when the vehicle's status changes to No transmit.",
   vehicle_status_changes_to_no_transmit_the_company_s_no_trans: "Vehicle status changes to No transmit (the company's No Transmission threshold)",
+  speed_threshold: "Speed Threshold",
+  the_alert_fires_only_when_the_seatbelt_is_not_fastened_and_t: "The alert fires only when the seatbelt is not fastened and the vehicle's speed is above this value.",
+  seatbelt_not_fastened_while_the_speed_is_above_the_speed_thr: "Seatbelt not fastened while the speed is above the Speed Threshold",
+  no_transmission_threshold: "No Transmission threshold",
+  set_in_the_partner_portal_it_cannot_be_changed_here: "Set in the Partner Portal. It cannot be changed here.",
+  continuous_driving_time_limit: "Continuous Driving Time Limit",
+  required_rest_time: "Required Rest Time",
+  the_alert_fires_when_the_vehicle_is_driven_this_long_without: "The alert fires when the vehicle is driven this long without a rest, plus Seconds to ignore.",
+  engine_off_for_this_long_resets_the_driving_time_it_does_not: "Engine off for this long resets the driving time. It does not change when the alert fires.",
 };
 
 export const catAr: { [K in keyof typeof catEn]: string } = {
@@ -491,4 +500,13 @@ export const catAr: { [K in keyof typeof catEn]: string } = {
   speed: "السرعة",
   triggers_when_the_vehicle_s_status_changes_to_no_transmit: "يُطلق عندما تتغير حالة المركبة إلى «لا إرسال».",
   vehicle_status_changes_to_no_transmit_the_company_s_no_trans: "تتغير حالة المركبة إلى «لا إرسال» (حد انقطاع الإرسال للشركة)",
+  speed_threshold: "حد السرعة للتنبيه",
+  the_alert_fires_only_when_the_seatbelt_is_not_fastened_and_t: "يُطلق التنبيه فقط عندما يكون حزام الأمان غير مربوط وسرعة المركبة أعلى من هذه القيمة.",
+  seatbelt_not_fastened_while_the_speed_is_above_the_speed_thr: "حزام الأمان غير مربوط والسرعة أعلى من حد السرعة للتنبيه",
+  no_transmission_threshold: "حد انقطاع الإرسال",
+  set_in_the_partner_portal_it_cannot_be_changed_here: "يُضبط في بوابة الشركاء، ولا يمكن تغييره هنا.",
+  continuous_driving_time_limit: "حد وقت القيادة المتواصلة",
+  required_rest_time: "وقت الراحة المطلوب",
+  the_alert_fires_when_the_vehicle_is_driven_this_long_without: "يُطلق التنبيه عند قيادة المركبة هذه المدة دون راحة، مضافًا إليها ثواني التجاهل.",
+  engine_off_for_this_long_resets_the_driving_time_it_does_not: "إطفاء المحرك هذه المدة يعيد ضبط وقت القيادة، ولا يغيّر موعد إطلاق التنبيه.",
 };

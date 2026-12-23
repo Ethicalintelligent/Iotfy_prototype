@@ -28,6 +28,11 @@ const FIELDS: { id: FieldId; k: string; icon: string }[] = [
   { id: 'type', k: 'type', icon: 'Box' },
 ];
 export type FieldValues = Partial<Record<FieldId, string[]>>;
+/** P-0045: "plate · Tag ID" (only the plate without a Tag ID), so the search finds either; never the call sign. */
+const vehLabel = (r: Row) => {
+  const plate = r.vehicle.code || r.name;
+  return r.vehicle.tag ? `${plate} · ${r.vehicle.tag}` : plate;
+};
 
 const attrsOf = (r: Row): Record<FieldId, string> => ({
   manager: r.vehicle.manager,
@@ -96,7 +101,7 @@ export function VehicleFilter({
     const m = new Map<string, { id: string; label: string }[]>();
     for (const r of passing) {
       const g = (hasGroups ? r.vehicle.group || ct('filters.ungrouped') : '') || ct('filters.allVehicles');
-      m.set(g, [...(m.get(g) ?? []), { id: r.id, label: r.vehicle.code || r.name }]);
+      m.set(g, [...(m.get(g) ?? []), { id: r.id, label: vehLabel(r) }]);
     }
     return [...m.entries()]
       .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
@@ -328,7 +333,7 @@ export function HistoryFilter({
     const m = new Map<string, { id: string; label: string }[]>();
     for (const r of passing) {
       const g = (hasGroups ? r.vehicle.group || ct('filters.ungrouped') : '') || ct('filters.allVehicles');
-      m.set(g, [...(m.get(g) ?? []), { id: r.id, label: r.vehicle.code || r.name }]);
+      m.set(g, [...(m.get(g) ?? []), { id: r.id, label: vehLabel(r) }]);
     }
     return [...m.entries()]
       .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
@@ -419,7 +424,7 @@ export function HistoryFilter({
               tree={vehicleTree}
               options={passing.map((r) => ({
                 value: r.id,
-                label: r.vehicle.code || r.name,
+                label: vehLabel(r),
                 note: r.vehicle.group ?? undefined,
               }))}
             />

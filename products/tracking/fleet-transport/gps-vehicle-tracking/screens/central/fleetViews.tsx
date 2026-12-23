@@ -47,6 +47,7 @@ export function LiveFleet({
   telemetryOf,
   onPin,
   toneOf,
+  shareLink,
 }: {
   rows: Row[];
   /** The status chip the rows were picked by ("all": none). */
@@ -59,6 +60,8 @@ export function LiveFleet({
   onPin?: (id: string) => void;
   /** IT-0082: each picked vehicle's own colour (its route on the single map) */
   toneOf?: (id: string) => string | undefined;
+  /** P-0053: the link Share gives for the selected vehicle (opens Live with that vehicle) */
+  shareLink?: (id: string) => string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [minimized, setMinimized] = useState(false);
@@ -164,7 +167,7 @@ export function LiveFleet({
           focused && (
             // IT-0082: Share for the selected vehicle on the map's bottom-right, as on History
             <span className="mt-tile__share">
-              <Share subject={focused.vehicle.code || focused.name} mode="live" float />
+              <Share subject={focused.vehicle.code || focused.name} mode="live" float link={shareLink?.(focused.id)} />
             </span>
           )
         }

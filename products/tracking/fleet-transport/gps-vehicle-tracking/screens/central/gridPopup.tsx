@@ -5,16 +5,17 @@
 // the adapter below. Fields Centralized Tracking does not have (indicators, sensors, alerts,
 // immobilizer, vehicle status) come from the vehicle's Grid View demo record, as on Grid View
 // (demo activity, labelled on the page).
-import { useMemo } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { demoRecordFor } from '../grid/demo';
 import type { GridVehicle, Status as GridStatus } from '../grid/model';
 import { VehiclePopups, type OpenPopup } from '../grid/popups';
 import type { PopupStep } from '../grid/popups/Frame';
-import { clock12s, latLngText } from './analysis';
+import { clock12s, hm, latLngText } from './analysis';
 import { fmtLocalDate } from '../shared/time';
 import type { StatusId, Telemetry } from './demo';
 import type { Row } from './fleet';
 import { ct, kmhText, kmText } from './locales';
+import { useTodayTrack } from './tiles';
 
 const GRID_STATUS: Record<StatusId, GridStatus> = {
   moving: 'Running',
@@ -48,7 +49,7 @@ export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
     ...activity,
     id: r.id,
     order: r.vehicle.index,
-    name: r.name,
+    name: r.vehicle.tag, // P-0045: Grid View's `name` is the operator's Tag ID, never the call sign
     plate: r.vehicle.code ?? '—',
     status: GRID_STATUS[r.status.id],
     speed: p ? kmhText(Math.round(p.speed ?? 0)) : '—',
@@ -57,7 +58,8 @@ export function toGridVehicle(r: Row, telemetry?: Telemetry): GridVehicle {
     lastReport: ts == null ? ct('popup.noReport') : ago(ts),
     engine: p?.ignition == null ? rec.engine : p.ignition ? 'On' : 'Off',
     operator: r.vehicle.operator?.name.trim() || 'Not assigned',
-    odometer: odo != null && odo > 0 ? kmText(Math.round(odo).toLocaleString('en-IN')) : '—',
+    // P-0054: a reading of 0 shows "0 km"; "—" only when there is no reading (with or without an operator)
+    odometer: odo != null && odo >= 0 ? kmText(Math.round(odo).toLocaleString('en-IN')) : '—',
     group: r.vehicle.group ?? '',
     typeLabel: r.vehicle.typeLabel,
     image: r.vehicle.image ?? '',
@@ -90,14 +92,29 @@ export function CentralPopups({
   step?: PopupStep;
 }) {
   // only built while a popup is open (the popups switch between these vehicles)
-  const vehicles = useMemo(
+  const list = useMemo(
     () => (open ? rows.map((r) => toGridVehicle(r, telemetryOf(r.id))) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open?.id, open?.kind, rows.length],
   );
-  return (
+  // P-0050: Live Tracking keeps only the opened vehicle's ID and reads that vehicle from the live rows on every update
+  // (position, status, speed, last update, address, ignition, odometer); the popup is not rebuilt (its key stays)
+  const liveRow = open?.kind === 'live' ? rows.find((r) => r.id === open.id) : undefined;
+  const liveTel = liveRow ? telemetryOf(liveRow.id) : undefined;
+  const p = liveRow?.position;
+  const liveV = useMemo(
+    () => (liveRow ? toGridVehicle(liveRow, liveTel) : null),
+    // a new record (time, place, speed, ignition) or a new status / odometer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [liveRow?.id, p?.ts, p?.lat, p?.lng, p?.speed, p?.ignition, p?.locationName, liveRow?.status.id, liveTel?.odometerKm],
+  );
+  const vehicles = useMemo(
+    () => (liveV ? list.map((x) => (x.id === liveV.id ? liveV : x)) : list),
+    [list, liveV],
+  );
+  const popups = (o: OpenPopup | null) => (
     <VehiclePopups
-      open={open}
+      open={o}
       vehicles={vehicles}
       // Nearby's candidates: the whole fleet (bug sheet 4 Dec 2026, #8); here the popups already get every vehicle
       fleet={vehicles}
@@ -109,4 +126,22 @@ export function CentralPopups({
       bare
     />
   );
+  // P-0050: the header's today distance and running time (given when opened from a mini map) follow the live track too
+  return liveRow?.position && open?.figures ? (
+    <LiveFigures row={liveRow}>{(figures) => popups({ ...open, figures })}</LiveFigures>
+  ) : (
+    popups(open)
+  );
+}
+
+/** Today's distance and running time of one vehicle from its live track, as on its mini map's header (P-0050). */
+function LiveFigures({
+  row,
+  children,
+}: {
+  row: Row;
+  children: (f: { distance: string; running: string }) => ReactElement;
+}) {
+  const day = useTodayTrack(row, row.vehicle.profile);
+  return children({ distance: kmText(day.summary.distanceKm), running: hm(day.summary.runningMin) });
 }

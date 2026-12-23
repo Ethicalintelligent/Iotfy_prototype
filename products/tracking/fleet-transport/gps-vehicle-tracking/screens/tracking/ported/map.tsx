@@ -1659,6 +1659,7 @@ export function TrackMap({
   cluster = false,
   clusterTitle = (y?: any) => T('map.clusterItems', { n: y }),
   share,
+  edge = false,
 }: any) {
   const y = useRef<any>(null),
     {
@@ -1675,6 +1676,7 @@ export function TrackMap({
     W = useRef<any>(null),
     O = useRef<any>(null),
     C = useRef<any>(null),
+    Oe = useRef<any>(null),
     [k, z] = useState<any>({});
   pins.forEach((P?: any) => x.current.set(P.id, P.onClick));
   const B = () => {
@@ -1777,6 +1779,17 @@ export function TrackMap({
       Y.remove();
     }
     const H = L.featureGroup();
+    // P-0070: the history route gets a thin edge (a wider line drawn under it: white, dark on satellite / dark theme)
+    if (edge)
+      for (const j of lines)
+        j.points.length > 1 &&
+          !/is-faded/.test(j.className) &&
+          L.polyline(j.points, {
+            className: `gp-route gp-route-edge ${j.className}`,
+            lineCap: 'round',
+            lineJoin: 'round',
+            interactive: false,
+          }).addTo(H);
     for (const j of lines)
       j.points.length > 1 &&
         L.polyline(j.points, {
@@ -1786,10 +1799,11 @@ export function TrackMap({
           interactive: false,
         }).addTo(H);
     W.current = H.addTo(P);
+    Oe.current?.bringToFront();
     if (!((te = O.current) == null)) {
       te.bringToFront();
     }
-  }, [lines, E, g]);
+  }, [lines, E, g, edge]);
   useEffect(() => {
     var H: any;
     const P = g.current;
@@ -1799,10 +1813,26 @@ export function TrackMap({
           H.remove();
         }
         O.current = null;
+        Oe.current?.remove();
+        Oe.current = null;
         return;
+      }
+      if (edge) {
+        if (Oe.current) Oe.current.setLatLngs(progress);
+        else
+          Oe.current = L.polyline(progress, {
+            className: 'gp-route gp-route-edge is-done',
+            lineCap: 'round',
+            lineJoin: 'round',
+            interactive: false,
+          }).addTo(P);
       }
       if (O.current) {
         O.current.setLatLngs(progress);
+        if (Oe.current) {
+          Oe.current.bringToFront();
+          O.current.bringToFront();
+        }
       } else {
         O.current = L.polyline(progress, {
           className: 'gp-route is-done',
@@ -1816,13 +1846,40 @@ export function TrackMap({
   useEffect(
     () => () => {
       O.current = null;
+      Oe.current = null;
     },
     [],
   );
+  // P-0046: a single-vehicle live map (`follow` given) centres on the vehicle at zoom 15 when it is selected
+  // (fitKey changes) or when its first position arrives, then pans to every new position at the user's zoom.
+  // Dragging stops the following (zooming does not); Recenter centres and follows again. Same rule as the
+  // Dashboard's MarkerMap (P-0002).
+  const Z = follow?.[0],
+    Q = follow?.[1],
+    hasFollow = follow !== undefined,
+    followOk = Number.isFinite(Z) && Number.isFinite(Q) && !(Z === 0 && Q === 0),
+    dragged = useRef<boolean>(false),
+    centredKey = useRef<any>(undefined);
+  useEffect(() => {
+    const P = g.current;
+    if (!E || !P || !hasFollow) return;
+    const onDrag = () => {
+      dragged.current = true;
+    };
+    P.on('dragstart', onDrag);
+    return () => {
+      P.off('dragstart', onDrag);
+    };
+  }, [E, g, hasFollow]);
   const G = () => fit ?? [...lines.flatMap((P?: any) => P.points), ...pins.map((P?: any) => P.at)],
     $ = () => {
       const P = g.current;
       if (!P) return;
+      if (hasFollow && followOk) {
+        dragged.current = false;
+        P.setView([Z, Q], 15);
+        return;
+      }
       const H = G();
       if (H.length === 1) {
         P.setView(H[0], maxFitZoom);
@@ -1833,6 +1890,7 @@ export function TrackMap({
       }
     };
   useEffect(() => {
+    if (hasFollow) return;
     if (!(!E || C.current === fitKey || !G().length)) {
       {
         C.current = fitKey;
@@ -1840,16 +1898,21 @@ export function TrackMap({
       }
     }
   }, [fitKey, pins, lines, E]);
-  const Z = follow?.[0],
-    Q = follow?.[1];
   useEffect(() => {
     const P = g.current;
-    if (!(!E || !P || Z == null || Q == null || P.getBounds().pad(-0.15).contains([Z, Q]))) {
-      P.panTo([Z, Q], {
-        animate: true,
-      });
+    if (!E || !P || !hasFollow || !followOk) return;
+    if (centredKey.current !== fitKey) {
+      // a vehicle was selected (or its first position arrived): centre at street level and follow
+      centredKey.current = fitKey;
+      dragged.current = false;
+      P.invalidateSize();
+      P.setView([Z, Q], 15, { animate: false });
+      return;
     }
-  }, [Z, Q, E, g]);
+    if (dragged.current) return;
+    const c = P.getCenter();
+    if (Math.abs(c.lat - Z) > 1e-6 || Math.abs(c.lng - Q) > 1e-6) P.panTo([Z, Q], { animate: true });
+  }, [Z, Q, fitKey, E, g, hasFollow, followOk]);
   return (
     <div className={`td-map gp-lmap ${b.dark ? 'is-satellite' : ''} ${className}`}>
       <div ref={y} className="td-avd__leaflet" />

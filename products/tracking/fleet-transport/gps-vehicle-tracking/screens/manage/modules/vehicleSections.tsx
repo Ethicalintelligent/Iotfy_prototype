@@ -124,15 +124,30 @@ export function GeofencePicker({
   value,
   onChange,
   onAdd,
+  locked,
 }: {
   zones: ZoneItem[];
   value: string[];
   onChange: (v: string[]) => void;
   onAdd?: () => void;
+  /** The user may view but not change the geofences (P-0062): groups still expand. */
+  locked?: boolean;
 }) {
-  const [closed, setClosed] = useState<Set<string>>(
-    () => new Set(SHAPES.slice(1).map((s) => s.id)),
-  );
+  // Groups holding a ticked zone start open (P-0062), as does the first group.
+  const withTicked = () =>
+    new Set<string>(zones.filter((z) => value.includes(z.id)).map((z) => z.shape ?? 'freeform'));
+  const [closed, setClosed] = useState<Set<string>>(() => {
+    const open = withTicked();
+    return new Set(SHAPES.slice(1).map((s) => s.id).filter((s) => !open.has(s)));
+  });
+  // The zone list can arrive after the form opened: open the ticked zones' groups then too.
+  const zoneSig = zones.map((z) => z.id).join(',');
+  useEffect(() => {
+    const open = withTicked();
+    if (open.size)
+      setClosed((c) => ([...c].some((s) => open.has(s)) ? new Set([...c].filter((s) => !open.has(s))) : c));
+  }, [zoneSig, value.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lockHint = locked ? t('veh.geofenceViewOnly') : undefined;
   const el = useRef<HTMLDivElement>(null);
   const { map, ready } = useLeaflet(el);
   const drawn = useRef<L.FeatureGroup | null>(null);
@@ -159,7 +174,14 @@ export function GeofencePicker({
       <Fx
         label={t('veh.geofence')}
         group
-        extra={onAdd && <AddLink name={t('veh.geofence')} onOpen={onAdd} />}
+        hint={lockHint}
+        extra={
+          onAdd ? (
+            <AddLink name={t('veh.geofence')} onOpen={onAdd} />
+          ) : locked ? (
+            <AddLink name={t('veh.geofence')} disabled title={lockHint} />
+          ) : null
+        }
       >
         <div className="td-gpick__list">
           {SHAPES.map((s) => {
@@ -191,6 +213,7 @@ export function GeofencePicker({
                       className="td-gpick__item"
                       checked={value.includes(z.id)}
                       onChange={() => toggle(z.id)}
+                      disabled={locked}
                     >
                       {z.label}
                     </Check>

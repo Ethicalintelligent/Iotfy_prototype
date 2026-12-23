@@ -928,9 +928,10 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
             return s.get(O)?.speedLimitKmh;
           },
         },
-        codeLabel: 'Vehicle no',
+        // P-0045: the vehicle's second text is the assigned operator's Tag ID (the row name is the plate)
+        codeLabel: 'Tag ID',
         code: (O?: any) => {
-          return s.get(O.id)?.plateNo ?? undefined;
+          return s.get(O.id)?.tagId || undefined;
         },
         image: (O?: any) => vehicleImageOf(s.get(O.id) ?? O),
         details: (O?: any) => {
@@ -1029,6 +1030,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           const C = s.get(O);
           return {
             plate: C?.plateNo ?? C?.name ?? '',
+            tag: C?.tagId || '',
             img: categoryById(C?.category)?.image,
           };
         },
