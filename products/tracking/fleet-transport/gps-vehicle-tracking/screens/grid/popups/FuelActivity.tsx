@@ -371,12 +371,6 @@ function DayTabs({
     setFirst(d);
     onPick(Math.max(d, Math.min(d + VIEW - 1, back)));
   };
-  const name = (b: number) =>
-    b === 0
-      ? pt('dash.today')
-      : b === 1
-        ? pt('dash.yesterday')
-        : dateOf(b).toLocaleDateString(isArabic() ? 'ar-SA-u-ca-gregory' : 'en-GB', { weekday: 'short' });
   const arrow = (dir: 'newer' | 'older', off: boolean) => (
     <button
       type="button"
@@ -409,12 +403,12 @@ function DayTabs({
               className={'fat-dt' + (b === back ? ' on' : '')}
               aria-pressed={b === back}
               title={
-                name(b) + ', ' + fmtDay(dateOf(b)) + ': ' + fig + (price ? ' · ' + pt('fuel.fat.priceTip', { p: price }) : '')
+                fmtDay(dateOf(b)) + ': ' + fig + (price ? ' · ' + pt('fuel.fat.priceTip', { p: price }) : '')
               }
               onClick={() => onPick(b)}
             >
               <span className="fat-dr">
-                <span>{name(b)}</span>
+                {/* Only the date, no weekday / Today / Yesterday (23 Dec 2026, the developer's request; P-0050). */}
                 <b>{day}</b>
                 <i className="fat-dp">
                   <bdi>{price ? pt('fuel.fat.price', { p: price }) : '—'}</bdi>

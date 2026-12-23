@@ -563,6 +563,7 @@ export const ar: Translation<typeof en> = {
     oneMin: '1 د',
     p7: 'آخر 7 أيام',
     pToday: 'اليوم',
+    pYesterday: 'أمس',
     p30: 'آخر 30 يومًا',
     pMonth: 'الشهر الماضي',
     odoChartAria: 'الوقود المستهلك والمسافة حسب عداد المسافات لكل يوم',

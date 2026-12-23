@@ -37,6 +37,7 @@ const ROWS: ['th' | 'id' | 'hc', string, string][] = [
  *  Last month → the calendar month before it. */
 function prevDays(p: string): number[] {
   if (p === 'today') return [1];
+  if (p === 'yesterday') return [2];
   if (p !== 'month') return Array.from({ length: +p }, (_, i) => 2 * +p - i);
   const now = new Date();
   const mid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -76,7 +77,7 @@ const totals = (days: XZ[], span: number[]): Tot => {
 };
 
 export function FuelLoss({ v, cost }: { v: PV; cost: FuelCost }) {
-  const [per, setPer] = useState('7');
+  const [per, setPer] = useState('yesterday');
   const span = per === 'today' ? [0] : periodDays(per);
   const before = prevDays(per);
   const days = useVehicleFuelDays(v, cost, Math.max(60, ...before));
@@ -86,7 +87,7 @@ export function FuelLoss({ v, cost }: { v: PV; cost: FuelCost }) {
   const P = totals(days, before);
   const tot = T.th + T.id + T.hc;
   const pct = (x: number) => (tot ? Math.round((x / tot) * 100) : 0);
-  const prevName = ft('loss.prev.' + (per === 'today' ? 't' : per === 'month' ? 'm' : per));
+  const prevName = ft('loss.prev.' + (per === 'today' ? 't' : per === 'yesterday' ? 'y' : per === 'month' ? 'm' : per));
   // The Dashboard's change chip: more fuel lost is bad (▲ red), less is good (▼ green).
   const chg = (cur: number, b: number, unit: string) => {
     const tip = `${prevName}: ${fmt(r1(b))} ${unit}`;

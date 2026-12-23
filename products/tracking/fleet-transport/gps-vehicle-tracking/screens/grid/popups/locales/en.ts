@@ -563,6 +563,7 @@ export const en = {
     oneMin: '1 min',
     p7: 'Last 7 days',
     pToday: 'Today',
+    pYesterday: 'Yesterday',
     p30: 'Last 30 days',
     pMonth: 'Last month',
     odoChartAria: 'Fuel consumed and odometer distance per day',
