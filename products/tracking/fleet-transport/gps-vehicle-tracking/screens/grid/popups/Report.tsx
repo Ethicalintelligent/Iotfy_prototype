@@ -5,14 +5,27 @@
 // popover, 7-day limit; the audit note; Reset | Generate report). Esc closes the calendar, then the
 // type menu, then the drawer, and only then the popup. The result: report
 // head, seven KPI cards, Distance per day + Time split per day, the Dashboard's Activity Timeline card
-// (full width, the report's days), then the data grid. Figures are the prototype's seeded demo data
-// (labelled). Each report type uses the nearest demo table kind (prototype RLIST).
+// (full width, the report's days), then the data grid. P-0103: Generate runs the Reports page's own
+// report (reports/definitions.tsx + the same data path, reports/demo.ts `runVehicleReport`, on the
+// vehicle as the Reports page reads it from Neon: reports/reportData.ts) for the popup's vehicle and
+// period, with the report's default conditions; the grid has the Reports page's columns and values,
+// the KPI cards and charts are worked out from the returned rows ("—" when the report has no such
+// figures). The figures are the Reports page's demo generator (labelled, as there). P-0092: no Trips
+// KPI card (six cards). One-day reports (Speed, Driver behaviour, Fuel) allow Today, Yesterday or one
+// Custom date only.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useAuth } from '@iotify/auth';
+import { useReportData } from '../../reports/reportData';
+import { REPORTS, filledParams, initialParams, reportLabel, reportsFor, type Report } from '../../reports/definitions';
+import { runVehicleReport, type ReportVehicle } from '../../reports/demo';
+import { addDays as addIsoDays, formats, startOfDay, todayIn } from '../../reports/dates';
+import type { Row } from '../../reports/grid/model';
+import { rt, tx } from '../../reports/locales';
 import { dashActivity } from './dash';
 import { Dropdown } from '../../smart-track/kit';
 import { DataGrid, type GridRow } from './DataGrid';
 import { Frame, type PopupKind } from './Frame';
-import { I, IC, addDays, clock12, fmtDay, fmtLong, hasDriver, hm, iso, rng, type PV } from './kit';
+import { I, IC, addDays, fmtDay, fmtLong, hasDriver, hm, iso, rng, type PV } from './kit';
 import './popups-report.css';
 import { hmText, isArabic, pt } from './locales';
 import { unitText } from '../locales';
@@ -21,22 +34,9 @@ import { FilterCount } from '../../shared/FilterCount';
 import { stTheme } from '../../smart-track/kit';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
 // 15 Dec 2026: the Reports page's Fuel Reports, run for this one vehicle (same definitions and demo generator)
-import { REPORTS, reportLabel, type Report as ReportDef } from '../../reports/definitions';
 import { fuelDay, runFuelReport } from '../../reports/fuelDemo';
-import { formats } from '../../reports/dates';
-import { rt, tx } from '../../reports/locales';
-import type { ReportVehicle } from '../../reports/demo';
 import { FUEL_TYPE, fuelCost, loadRates, SAR } from '../../shared/fuel';
 
-type RKind = 'activity' | 'trips' | 'stops' | 'overspeed' | 'idle' | 'fuel';
-/** The five demo tables (columns of each kind). */
-const KINDS: Record<Exclude<RKind, 'fuel'>, string[]> = {
-  activity: ['Date', 'Trips', 'Distance', 'Running', 'Idle', 'Stopped', 'Max speed'],
-  trips: ['Date', 'Start', 'End', 'From', 'To', 'Distance', 'Duration'],
-  stops: ['Date', 'Stopped at', 'Resumed at', 'Duration', 'Location'],
-  overspeed: ['Date', 'Time', 'Speed', 'Limit', 'Location'],
-  idle: ['Date', 'Idle from', 'Idle to', 'Duration', 'Location'],
-};
 /** The report type icons (prototype RI). */
 const RI = {
   clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
@@ -65,35 +65,38 @@ const RI = {
 const titleCase = (t: string) =>
   t.replace(/\b([a-z])([a-z]*)/g, (w, c: string, r: string, i: number) =>
     i && /^(a|an|the|and|or|of|for|to|in|on|by|with|at|per)$/.test(w) ? w : c.toUpperCase() + r);
-/** The 23 report types in the prototype's order (RLIST): id, name, demo table kind, icon. */
-const RLIST: [string, string, RKind, string][] = [
-  ['activity', 'Activity summary', 'activity', IC.activity],
-  ['executive', 'Executive summary report', 'activity', RI.clip],
-  ['status', 'Status summary report', 'activity', RI.clip],
-  ['ovsdur', 'Overspeed duration report', 'overspeed', RI.warn],
-  ['speed', 'Speed report', 'overspeed', RI.gauge],
-  ['stop', 'Stop report', 'stops', RI.xcirc],
-  ['alert', 'Alert report', 'stops', RI.siren],
-  ['movement', 'Vehicle movement report', 'trips', RI.route],
-  ['actcons', 'Vehicle activity consolidate report', 'activity', RI.bars],
-  ['notrans', 'No transmission report', 'stops', RI.wifioff],
-  ['idlev', 'Idle violation report', 'idle', RI.pause],
-  ['fleet', 'Fleet summary report', 'activity', RI.grid],
-  ['cons', 'Consolidate summary report', 'activity', RI.clipok],
-  ['engine', 'Engine hours summary report', 'activity', RI.timer],
-  ['driver', 'Driver behaviour report', 'overspeed', RI.shield],
-  ['fence', 'Fence report', 'stops', RI.hex],
-  ['daily', 'Daily movement report', 'activity', RI.cal],
-  ['trips', 'Trip report', 'trips', RI.way],
-  ['operator', 'Operator report', 'trips', RI.idcard],
-  ['alertmail', 'Alert mail report', 'stops', RI.mail],
-  ['util', 'Utilization report', 'activity', RI.pie],
+/** The 23 report types in the prototype's order (RLIST): id, name, the Reports page's report id
+ *  (P-0103 mapping; reports/definitions.tsx), icon. "Activity summary" has no report of that name on
+ *  the Reports page: it runs the Vehicle activity consolidate report (VEHICLE_ACTIVITY_CONSOLIDATE),
+ *  to be confirmed by the team. */
+const RLIST: [string, string, string, string][] = [
+  ['activity', 'Activity summary', 'vehicle_activity_consolidate_report', IC.activity],
+  ['executive', 'Executive summary report', 'executive_summary_report', RI.clip],
+  ['status', 'Status summary report', 'status_summary_report', RI.clip],
+  ['ovsdur', 'Overspeed duration report', 'overspeed_duration_report', RI.warn],
+  ['speed', 'Speed report', 'speed_report', RI.gauge],
+  ['stop', 'Stop report', 'stop_report', RI.xcirc],
+  ['alert', 'Alert report', 'alert_report', RI.siren],
+  ['movement', 'Vehicle movement report', 'vehicle_movement_report', RI.route],
+  ['actcons', 'Vehicle activity consolidate report', 'vehicle_activity_consolidate_report', RI.bars],
+  ['notrans', 'No transmission report', 'no_transmission_report', RI.wifioff],
+  ['idlev', 'Idle violation report', 'idle_violation_report', RI.pause],
+  ['fleet', 'Fleet summary report', 'fleet_summary_report', RI.grid],
+  ['cons', 'Consolidate summary report', 'consolidate_summary_report', RI.clipok],
+  ['engine', 'Engine hours summary report', 'engine_hours_summary_report', RI.timer],
+  ['driver', 'Driver behaviour report', 'driver_behaviour_report', RI.shield],
+  ['fence', 'Fence report', 'fence_report', RI.hex],
+  ['daily', 'Daily movement report', 'daily_movement_report', RI.cal],
+  ['trips', 'Trip report', 'trip_report', RI.way],
+  ['operator', 'Operator report', 'operator_report', RI.idcard],
+  ['alertmail', 'Alert mail report', 'alert_mail_report', RI.mail],
+  ['util', 'Utilization report', 'utilization_report', RI.pie],
   // 15 Dec 2026 (the developer's request): the single "Fuel report" (which showed the activity table) is
   // replaced by the Reports page's Fuel Reports for this vehicle, in their order (FUEL_LIST below)
-  ['tempr', 'Temperature report', 'activity', RI.temp],
+  ['tempr', 'Temperature report', 'temperature_report', RI.temp],
 ];
 /** The Reports page's per-vehicle Fuel Reports (the company-wide Fuel Pricing Change Report is left out). */
-const FUEL_DEFS: ReportDef[] = REPORTS.filter((r) => r.group === 'Fuel Reports' && r.scope !== 'company');
+const FUEL_DEFS: Report[] = REPORTS.filter((r) => r.group === 'Fuel Reports' && r.scope !== 'company');
 const FUEL_ICON: Record<string, string> = {
   fuel_consumption_report: RI.clip,
   idle_fuel_report: RI.pause,
@@ -103,18 +106,20 @@ const FUEL_ICON: Record<string, string> = {
   fuel_high_consumption_report: RI.bars,
   fuel_events_report: RI.clipok,
 };
-const FUEL_LIST: [string, string, RKind, string][] = FUEL_DEFS.map((r) => [r.id, r.label, 'fuel', FUEL_ICON[r.id] ?? RI.fuel]);
+const FUEL_LIST: [string, string, string, string][] = FUEL_DEFS.map((r) => [r.id, r.label, r.id, FUEL_ICON[r.id] ?? RI.fuel]);
 const FUEL_BY_ID = new Map(FUEL_DEFS.map((r) => [r.id, r]));
 /** The full list: the vehicle reports, then the fuel reports (after Utilization, as the old Fuel report), then Temperature. */
-const ALL_LIST: [string, string, RKind, string][] = [...RLIST.slice(0, -1), ...FUEL_LIST, ...RLIST.slice(-1)];
-const RTYPES: Record<string, { n: string; k: RKind; ic: string }> = Object.fromEntries(
-  ALL_LIST.map(([id, n, k, ic]) => [id, { n, k, ic }]),
+const ALL_LIST: [string, string, string, string][] = [...RLIST.slice(0, -1), ...FUEL_LIST, ...RLIST.slice(-1)];
+const RTYPES: Record<string, { n: string; rid: string; ic: string }> = Object.fromEntries(
+  ALL_LIST.map(([id, n, rid, ic]) => [id, { n, rid, ic }]),
 );
 /** A fuel report's name: the Reports page's (translated there), in sentence case in English as this list. */
 const fuelName = (id: string) => {
   const l = reportLabel(FUEL_BY_ID.get(id)!);
   return isArabic() ? l : l.charAt(0) + l.slice(1).toLowerCase();
 };
+/** The Reports page's report behind a popup report type (fuel reports only for Fuel Monitoring). */
+const reportOf = (reports: Report[], typeId: string) => reports.find((r) => r.id === RTYPES[typeId]?.rid);
 /** A report type's name in the language shown (the ids and English names stay as they are). */
 const rName = (id: string) =>
   FUEL_BY_ID.has(id) ? fuelName(id) : pt('report.type.' + id, { defaultValue: RTYPES[id]?.n ?? id });
@@ -126,22 +131,8 @@ const fuelSub = (id: string) => {
   const r = FUEL_BY_ID.get(id);
   return r ? rt(`reports.${r.id}.subtitle`, { defaultValue: r.subtitle }) : '';
 };
-/** A column heading (stored English) shown in the language in use. */
-const colText = (c: string) => pt('report.col.' + c, { defaultValue: c });
 /** Durations and figures with units in the language shown. */
 const hmR = (m: number) => hmText(hm(m));
-const PLACES = [
-  'Olaya St, Al Olaya',
-  'King Fahd Rd, Al Muruj',
-  'Industrial Area 2',
-  'Al Malaz',
-  'Exit 18, Eastern Ring Rd',
-  'Al Sulay Depot',
-  'Takhassusi St',
-  'King Abdullah Rd',
-  'Al Naseem',
-  'Riyadh Dry Port',
-];
 const PRESETS: [string, string][] = [
   ['today', 'Today'],
   ['yest', 'Yesterday'],
@@ -154,12 +145,6 @@ const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'A
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
 const FUNNEL = '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>';
 const fd = fmtDay;
-const hmShort = (m: number) => {
-  m = Math.round(m);
-  const h = Math.floor(m / 60);
-  const u: [string, string] = isArabic() ? ['س', 'د'] : ['h', 'm'];
-  return (h ? h + u[0] + ' ' : '') + (m % 60) + u[1];
-};
 const dayOnly = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 interface Day {
@@ -168,7 +153,6 @@ interface Day {
   run: number;
   idle: number;
   stop: number;
-  trips: number;
   max: number;
 }
 interface Result {
@@ -178,6 +162,10 @@ interface Result {
   to: Date;
   body: ReactNode;
   grid: { cols: string[]; rows: GridRow[] };
+  /** P-0103: the report returned no rows for the vehicle and period */
+  empty?: boolean;
+  /** P-0103: the error text exactly as received */
+  error?: string;
 }
 
 /* Distance per day + Time split per day (prototype rcCharts): Dashboard card look, the report's own day figures */
@@ -403,81 +391,60 @@ function buildFuel(v: PV, typeId: string, from: Date, to: Date): Result {
   return { v, type: typeId, from, to, body, grid: { cols: cols.map((c) => c.label), rows } };
 }
 
-function build(v: PV, typeId: string, from: Date, to: Date): Result {
+/** P-0103: where the Reports page's report and the vehicle come from (reports/reportData.ts). */
+interface Source {
+  reports: Report[];
+  vehicle: (v: PV) => ReportVehicle;
+}
+const num = (x: unknown) => (typeof x === 'number' && isFinite(x) ? x : null);
+/** The company-time day of a report row: its `day`, else the day of its first time stamp. */
+function rowDay(r: Row): string | null {
+  if (typeof r.day === 'string') return r.day.slice(0, 10);
+  for (const k of ['start', 'begin', 'at', 'stoppedAt', 'from', 'time', 'firstOn'])
+    if (typeof r[k] === 'string' && !isNaN(Date.parse(r[k] as string))) return todayIn(new Date(r[k] as string));
+  return null;
+}
+
+/** Runs the Reports page's report for one vehicle and period (P-0103) and lays the popup out from its rows. */
+function build(v: PV, typeId: string, from: Date, to: Date, src: Source): Result {
   if (FUEL_BY_ID.has(typeId)) return buildFuel(v, typeId, from, to);
-  const type = RTYPES[typeId]!.k as Exclude<RKind, 'fuel'>;
-  const r = rng(v.plate + type + iso(from) + iso(to));
-  const quiet = v.status === 'Yet to Transmit';
+  const base = { v, type: typeId, from, to, body: null, grid: { cols: [], rows: [] } };
+  const rep = reportOf(src.reports, typeId);
+  if (!rep) return { ...base, error: pt('report.notAvail') };
+  // The period in company time: 00:00 of the first day to 00:00 after the last day (the generator stops
+  // at now for today), exactly as the Reports page asks for it.
+  const start = startOfDay(iso(from)).getTime();
+  const end = startOfDay(addIsoDays(iso(to), 1)).getTime();
+  const raw = runVehicleReport(rep.code, [src.vehicle(v)], start, end, filledParams(initialParams(rep.params)));
+  const rows = raw.map((r, i) => ({ ...r, __k: String(i) }) as Row);
+  if (!rows.length) return { ...base, empty: true };
+  // The Reports page's columns, in its order; times as the popup has always shown them (12-hour, P-0090).
+  const cols = rep.columns(formats(rt('page.vehicleNo'), false));
+  const grid: Result['grid'] = {
+    cols: cols.map((c) => c.label),
+    rows: rows.map((r) => {
+      // one formatted text per cell for the screen, search, grouping and the CSV ("—" when empty)
+      const t = cols.map((c) => c.value(r) || '—');
+      return { c: t, t, k: cols.map((c, i) => (c.sortValue ? c.sortValue(r) : t[i]!)) };
+    }),
+  };
+  // KPI cards and charts from the returned rows, where the report has those figures
+  const has = (k: string) => rows.some((r) => num(r[k]) != null);
+  const fig = { km: has('distanceKm'), run: has('runningSeconds'), idle: has('idleSeconds'), stop: has('stopSeconds'), max: has('maxSpeed') };
+  const anyFig = fig.km || fig.run || fig.idle || fig.stop;
   const days: Day[] = [];
-  for (let dd = from; dd <= to; dd = addDays(dd, 1)) {
-    const run = quiet ? 0 : 60 + r() * 300;
-    const idle = quiet ? 0 : 10 + r() * 50;
-    days.push({
-      d: dd,
-      km: (run / 60) * (30 + r() * 15),
-      run,
-      idle,
-      stop: 1440 - run - idle,
-      trips: quiet ? 0 : 1 + Math.floor(r() * 6),
-      max: quiet ? 0 : 70 + Math.floor(r() * 60),
-    });
+  for (let dd = from; dd <= to; dd = addDays(dd, 1)) days.push({ d: dd, km: 0, run: 0, idle: 0, stop: 0, max: 0 });
+  const byDay = new Map(days.map((x) => [iso(x.d), x]));
+  for (const r of rows) {
+    const x = byDay.get(rowDay(r) ?? '');
+    if (!x) continue;
+    x.km += num(r.distanceKm) ?? 0;
+    x.run += (num(r.runningSeconds) ?? 0) / 60;
+    x.idle += (num(r.idleSeconds) ?? 0) / 60;
+    x.stop += (num(r.stopSeconds) ?? 0) / 60;
+    x.max = Math.max(x.max, num(r.maxSpeed) ?? 0);
   }
-  const tot = days.reduce(
-    (a, x) => ({ km: a.km + x.km, run: a.run + x.run, idle: a.idle + x.idle, trips: a.trips + x.trips, max: Math.max(a.max, x.max) }),
-    { km: 0, run: 0, idle: 0, trips: 0, max: 0 },
-  );
-  let grid: Result['grid'];
-  if (type === 'activity') {
-    grid = {
-      cols: ['Day', 'Distance (km)', 'Trips', 'First start', 'Running', 'Idle', 'Stopped', 'Max speed (km/h)', 'Avg speed (km/h)'].map(colText),
-      rows: days.map((x) => {
-        const fs0 = x.trips ? 300 + Math.floor(r() * 240) : null;
-        const avg = x.run ? x.km / (x.run / 60) : 0;
-        const c = [
-          fmtLong(x.d),
-          x.km.toFixed(1),
-          String(x.trips),
-          fs0 == null ? '—' : clock12(fs0),
-          hmShort(x.run),
-          hmShort(x.idle),
-          hmShort(x.stop),
-          String(x.max),
-          String(Math.round(avg)),
-        ];
-        return { c, t: c, k: [+x.d, x.km, x.trips, fs0 == null ? -1 : fs0, x.run, x.idle, x.stop, x.max, avg] };
-      }),
-    };
-  } else {
-    const rows: { c: ReactNode[]; t: string[] }[] = [];
-    const n = quiet ? 0 : days.length * (type === 'overspeed' ? 1 : 2);
-    for (let i = 0; i < n; i++) {
-      const day = days[Math.floor(i / (n / days.length))]!.d;
-      const t0 = 6 * 60 + Math.floor(r() * 660);
-      const du = 8 + Math.floor(r() * 80);
-      const pl = PLACES[Math.floor(r() * 10)]!;
-      if (type === 'trips') {
-        const t = [fmtDay(day), clock12(t0), clock12(t0 + du), pl, PLACES[Math.floor(r() * 10)]!, unitText((4 + r() * 40).toFixed(1) + ' km'), hmR(du)];
-        rows.push({ c: t, t });
-      } else if (type === 'overspeed') {
-        const sp = 122 + Math.floor(r() * 30);
-        const t = [fmtDay(day), clock12(t0), unitText(sp + ' km/h'), unitText('120 km/h'), pl];
-        rows.push({ c: [t[0], t[1], <b key="s" style={{ color: 'var(--stx-fg-e0161b, #E0161B)' }}>{t[2]}</b>, t[3], t[4]], t });
-      } else {
-        const t = [fmtDay(day), clock12(t0), clock12(t0 + du), hmR(du), pl];
-        rows.push({ c: t, t });
-      }
-    }
-    grid = {
-      cols: KINDS[type].map(colText),
-      rows: rows.map((rw) => ({
-        ...rw,
-        k: rw.t.map((x) => {
-          const num = parseFloat(x);
-          return isNaN(num) || /[a-z]{3,}/i.test(x.replace(/km\/h|km/g, '')) || /[\u0600-\u06FF]{3,}/.test(x) ? x : num;
-        }),
-      })),
-    };
-  }
+  const sum = (f: (x: Day) => number) => days.reduce((a, x) => a + f(x), 0);
   const kpi = (l: string, val: string | number) => (
     <div key={l} className="pp-kpi">
       <span>{l}</span>
@@ -486,19 +453,20 @@ function build(v: PV, typeId: string, from: Date, to: Date): Result {
       </b>
     </div>
   );
+  const NONE = '—';
   const period = fmtLong(from) + (iso(from) === iso(to) ? '' : ' – ' + fmtLong(to));
   const body = (
     <>
+      {/* P-0092: six cards, no Trips card (Active days still counts the days with driving) */}
       <div className="pp-kpis">
-        {kpi(pt('report.kpi.distance'), unitText(tot.km.toFixed(1) + ' km'))}
-        {kpi(pt('report.kpi.trips'), tot.trips)}
-        {kpi(pt('report.kpi.running'), hmR(tot.run))}
-        {kpi(pt('report.kpi.idle'), hmR(tot.idle))}
-        {kpi(pt('report.kpi.stopped'), hmR(days.reduce((a, x) => a + x.stop, 0)))}
-        {kpi(pt('report.kpi.max'), unitText(tot.max + ' km/h'))}
-        {kpi(pt('report.kpi.active'), days.filter((x) => x.trips > 0).length + ' / ' + days.length)}
+        {kpi(pt('report.kpi.distance'), fig.km ? unitText(sum((x) => x.km).toFixed(1) + ' km') : NONE)}
+        {kpi(pt('report.kpi.running'), fig.run ? hmR(sum((x) => x.run)) : NONE)}
+        {kpi(pt('report.kpi.idle'), fig.idle ? hmR(sum((x) => x.idle)) : NONE)}
+        {kpi(pt('report.kpi.stopped'), fig.stop ? hmR(sum((x) => x.stop)) : NONE)}
+        {kpi(pt('report.kpi.max'), fig.max ? unitText(Math.max(...days.map((x) => x.max)) + ' km/h') : NONE)}
+        {kpi(pt('report.kpi.active'), fig.km || fig.run ? days.filter((x) => x.km > 0 || x.run > 0).length + ' / ' + days.length : NONE)}
       </div>
-      {rcCharts(days)}
+      {anyFig && rcCharts(days)}
       <div className="st-dash pp-dash rg-tl" data-st="" data-theme={stTheme()}>
         {dashActivity(v, rng(v.plate + 'rtl' + iso(from) + iso(to)), {
           days: days.map((x) => x.d).reverse(),
@@ -509,7 +477,7 @@ function build(v: PV, typeId: string, from: Date, to: Date): Result {
       </div>
     </>
   );
-  return { v, type: typeId, from, to, body, grid };
+  return { ...base, body, grid };
 }
 
 /** Report type: searchable dropdown with icons (opens under the field, same width; ↑↓ Enter Esc; click outside closes). */
@@ -651,14 +619,21 @@ function RangeCal({
   from,
   to,
   today,
+  single,
   onDone,
 }: {
   from: Date;
   to: Date;
   today: Date;
+  /** P-0103: a one-day report: a click picks one date (From = To) */
+  single?: boolean;
   onDone: (f: Date, t: Date) => void;
 }) {
-  const [s, setS] = useState(() => ({ from, to, view: new Date(to.getFullYear(), to.getMonth(), 1), picks: 0 }));
+  const [s, setS] = useState(() =>
+    single
+      ? { from: to, to, view: new Date(to.getFullYear(), to.getMonth(), 1), picks: 0 }
+      : { from, to, view: new Date(to.getFullYear(), to.getMonth(), 1), picks: 0 },
+  );
   const y = s.view.getFullYear();
   const mo = s.view.getMonth();
   const lead = (new Date(y, mo, 1).getDay() + 6) % 7;
@@ -681,7 +656,9 @@ function RangeCal({
         }
         onClick={() =>
           setS((p) =>
-            p.picks === 0
+            single
+              ? { ...p, from: dt, to: dt, picks: 0 }
+              : p.picks === 0
               ? { ...p, from: dt, to: dt, picks: 1 }
               : dt < p.from
                 ? { ...p, from: dt, to: p.from, picks: 0 }
@@ -816,13 +793,44 @@ export function ReportPopup({
   // the filters the shown report was generated with: the Filters button counts those that differ from the
   // popup's start (its vehicle, Activity summary, Last 7 days); it changes only on Generate (9 Dec 2026)
   const [applied, setApplied] = useState({ plate: start.plate, type: 'activity', from: iso(addDays(today, -6)), to: iso(today) });
+  // P-0103: the Reports page's reports and its vehicles (Neon, reports/reportData.ts)
+  const auth = useAuth();
+  const data = useReportData(String(auth.companyId ?? ''), null);
+  const reports = reportsFor(useFuelMonitoring());
+  // main's fuel reports cover the popup's whole period (Fuel Summary gets a Date column), so not one-day here
+  const oneDay = !FUEL_BY_ID.has(type) && !!reportOf(reports, type)?.singleDay;
+  const [req, setReq] = useState<null | { v: PV; t: string; f: Date; to: Date; n: number }>(null);
   const generate = (gv = v, gt = type, gf = from, gto = to) => {
     window.clearTimeout(timer.current);
     setApplied({ plate: gv.plate, type: gt, from: iso(gf), to: iso(gto) });
-    setShown(build(gv, gt, gf, gto));
     setOut('loading');
-    timer.current = window.setTimeout(() => setOut(build(gv, gt, gf, gto)), 1100);
+    setReq((p) => ({ v: gv, t: gt, f: gf, to: gto, n: (p?.n ?? 0) + 1 }));
   };
+  // run the request once the vehicles are read (loading line until then; the exact error if the read fails)
+  useEffect(() => {
+    if (!req) return;
+    if (data.vehicleError) {
+      setOut({ v: req.v, type: req.t, from: req.f, to: req.to, body: null, grid: { cols: [], rows: [] }, error: data.vehicleError.message });
+      return;
+    }
+    if (data.vehiclesPending) return;
+    // a short pause so the loading line shows, as a request would
+    timer.current = window.setTimeout(() => {
+      let r: Result;
+      try {
+        r = build(req.v, req.t, req.f, req.to, {
+          reports,
+          vehicle: (pv) => data.vehicles.get(pv.id) ?? { id: pv.id, name: pv.plate, groupId: null, group: null },
+        });
+      } catch (e) {
+        r = { v: req.v, type: req.t, from: req.f, to: req.to, body: null, grid: { cols: [], rows: [] }, error: e instanceof Error ? e.message : String(e) };
+      }
+      setShown(r);
+      setOut(r);
+    }, 300);
+    return () => window.clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [req, data.vehiclesPending, data.vehicleError, data.vehicles]);
   useEffect(() => {
     generate();
     return () => window.clearTimeout(timer.current);
@@ -942,24 +950,37 @@ export function ReportPopup({
               <span style={{ animation: 'ppS 1s linear infinite', color: 'var(--stx-fg-6b7685, #6B7685)' }}>
                 <I d={IC.spin} size={20} />
               </span>
-              {pt('report.reading')}
+              {pt('report.loading')}
             </div>
           </>
         )}
         {out && out !== 'loading' && (
           <>
             {head}
-            {out.body}
-            <DataGrid
-              key={out.type + iso(out.from) + iso(out.to) + out.v.plate}
-              title={rName(out.type)}
-              cols={out.grid.cols}
-              rows={out.grid.rows}
-              exportTitle={`${rName(out.type)} · ${out.v.plate} (${fmtLong(out.from)}${iso(out.from) === iso(out.to) ? '' : ` – ${fmtLong(out.to)}`})`}
-              exportFile={`${out.type}-${out.v.plate}-${iso(out.from)}-to-${iso(out.to)}`
-                .toLowerCase()
-                .replace(/[^\p{L}\p{N}]+/gu, '-')}
-            />
+            {out.error ? (
+              // P-0103: the error text exactly as received, in red; Generate stays usable
+              <div className="pp-card" role="alert" style={{ color: 'var(--stx-fg-e0161b, #E0161B)', fontSize: 13.5, fontWeight: 600, padding: '24px 16px', marginTop: 8, textAlign: 'center' }}>
+                {out.error}
+              </div>
+            ) : out.empty ? (
+              <div className="pp-card" style={{ color: 'var(--stx-fg-4e5a6b, #4E5A6B)', fontSize: 13.5, padding: '24px 16px', marginTop: 8, textAlign: 'center' }}>
+                {pt('report.noDataFor', { plate: out.v.plate })}
+              </div>
+            ) : (
+              <>
+                {out.body}
+                <DataGrid
+                  key={out.type + iso(out.from) + iso(out.to) + out.v.plate}
+                  title={rName(out.type)}
+                  cols={out.grid.cols}
+                  rows={out.grid.rows}
+                  exportTitle={`${rName(out.type)} · ${out.v.plate} (${fmtLong(out.from)}${iso(out.from) === iso(out.to) ? '' : ` – ${fmtLong(out.to)}`})`}
+                  exportFile={`${out.type}-${out.v.plate}-${iso(out.from)}-to-${iso(out.to)}`
+                    .toLowerCase()
+                    .replace(/[^\p{L}\p{N}]+/gu, '-')}
+                />
+              </>
+            )}
           </>
         )}
       </div>
@@ -1002,23 +1023,43 @@ export function ReportPopup({
                     aria-label={pt('report.vehicle')}
                     value={v.plate}
                     onChange={(p) => setV(all.find((x) => x.plate === p) ?? v)}
-                    options={all.map((x) => ({ value: x.plate, label: `${x.name} · ${x.plate}` }))}
+                    options={all.map((x) => ({ value: x.plate, label: x.name ? `${x.plate} · ${x.name}` : x.plate }))}
                   />
                 </div>
               </section>
               <section className="rp-sec">
                 <h3>{pt('report.reportType')}</h3>
-                <TypeSelect type={type} onPick={setType} />
+                <TypeSelect
+                  type={type}
+                  onPick={(k) => {
+                    setType(k);
+                    // P-0103: a one-day report moves a longer range to Today
+                    if (!FUEL_BY_ID.has(k) && reportOf(reports, k)?.singleDay && iso(from) !== iso(to)) pick('today');
+                  }}
+                />
               </section>
               <section className="rp-sec">
                 <h3>{pt('report.dateRange')}</h3>
                 <span className="pp-lbl">{pt('report.quick')}</span>
                 <div className="pp-presets rf-presets">
-                  {PRESETS.map(([k, l]) => (
-                    <button key={k} type="button" data-p={k} className={k === preset ? 'on' : ''} onClick={() => pick(k)}>
-                      {pt('report.preset.' + k, { defaultValue: l })}
-                    </button>
-                  ))}
+                  {PRESETS.map(([k, l]) => {
+                    // P-0103: one-day reports offer only Today, Yesterday and one Custom date
+                    const off = oneDay && (k === 'l7' || k === 'tw' || k === 'lw');
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        data-p={k}
+                        className={k === preset ? 'on' : ''}
+                        disabled={off}
+                        title={off ? pt('report.oneDay') : undefined}
+                        style={off ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                        onClick={() => pick(k)}
+                      >
+                        {pt('report.preset.' + k, { defaultValue: l })}
+                      </button>
+                    );
+                  })}
                 </div>
                 <div className="rf-datewrap">
                   <button
@@ -1039,6 +1080,7 @@ export function ReportPopup({
                       from={from}
                       to={to}
                       today={today}
+                      single={oneDay}
                       onDone={(f, t) => {
                         setFrom(f);
                         setTo(t);
@@ -1061,6 +1103,7 @@ export function ReportPopup({
                   pick('l7');
                   setCal(false);
                   window.clearTimeout(timer.current);
+                  setReq(null);
                   setOut(null);
                   setShown(null);
                 }}
@@ -1071,6 +1114,8 @@ export function ReportPopup({
               <button
                 type="button"
                 className="pp-btn dark pp-gen"
+                disabled={out === 'loading'}
+                aria-busy={out === 'loading'}
                 onClick={() => {
                   openDrawer(false);
                   generate();

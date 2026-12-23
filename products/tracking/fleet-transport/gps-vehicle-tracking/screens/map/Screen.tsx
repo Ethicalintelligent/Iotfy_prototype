@@ -431,7 +431,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const q = search.trim().toLowerCase();
   const keep = (r: Row) =>
     (!q ||
-      `${r.name} ${plate(r.id) ?? ''} ${driverText(driverOf(r.id))}`.toLowerCase().includes(q)) &&
+      `${r.name} ${byId.get(r.id)?.tag ?? ''} ${driverText(driverOf(r.id))}`.toLowerCase().includes(q)) &&
     passes({ id: r.id, name: r.name, attrs: attrs(r), status: r.status.id }, applied) &&
     passesExtras(gridRecord(r.id, r.name), extras, {
       at: r.position ? [r.position.lat, r.position.lng] : null,
@@ -549,7 +549,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   };
 
   const kind: NearbyKind = {
-    code: (r) => plate(r.id),
+    code: (r) => byId.get(r.id)?.tag || undefined, // P-0079: the Tag ID (the row name is the plate)
     driverOf,
     marker: (id) => ({
       plate: plate(id) ?? byId.get(id)?.name ?? '',
@@ -634,6 +634,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     const km = byId.get(picked.id)?.odometerKm;
     pickedInfo = {
       plate: plate(picked.id),
+      tag: byId.get(picked.id)?.tag || undefined,
       address: loc && loc !== '—' ? loc : (coords ?? t('page.noLocation')),
       addressTitle: coords,
       ignition: attrs(picked).ignition ?? 'Not reported',
@@ -710,7 +711,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                       markers={rows.map((r) => ({
                         id: r.id,
                         name: r.name,
-                        code: plate(r.id),
+                        code: byId.get(r.id)?.tag || undefined, // P-0079: name = plate, code = Tag ID
                         group: groupOf(r.id),
                       }))}
                       applied={applied}
@@ -898,7 +899,7 @@ function VehicleItem({
 }) {
   const t = useT(NS);
   const p = row.position;
-  const plateNo = vehicle?.plateNo;
+  const tag = vehicle?.tag;
   const last =
     p &&
     `${t('page.lastUpdate', { ago: ago(p.ts, now) })}${row.status.id === 'offline' ? '' : ` · ${t('unit.kmh', { n: fmt(Math.round(p.speed ?? 0)) })}`}`;
@@ -928,11 +929,11 @@ function VehicleItem({
         fallback
       )}
       <span className="td-gv-card__who">
-        {/* The plate first, then the name, as Grid View's cards (bug sheet 4 Dec 2026, #36). */}
-        <strong title={plateNo ? `${plateNo} · ${row.name}` : row.name}>
-          {plateNo ? (
+        {/* P-0079: the plate (row name) first, then the operator's Tag ID, as Grid View's cards; never the call sign. */}
+        <strong title={tag ? `${row.name} · ${tag}` : row.name}>
+          {tag ? (
             <>
-              {plateNo} <span style={NAME_LOOK}>· {row.name}</span>
+              {row.name} <span style={NAME_LOOK}>· {tag}</span>
             </>
           ) : (
             row.name

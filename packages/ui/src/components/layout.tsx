@@ -61,7 +61,12 @@ export function PageHeader({ title, description, back, meta, tools, lead }: Page
               className="ui-ph__info"
               aria-label={t('menu.about')}
               aria-expanded={info}
-              title={typeof description === 'string' ? description : undefined}
+              // Bug sheet "Abdul Razack" S.No 35 (17 Dec 2026): the note shows on hover (and keyboard
+              // focus); a click still toggles it for touch screens. No browser tooltip on top of it.
+              onMouseEnter={() => setInfo(true)}
+              onMouseLeave={() => setInfo(false)}
+              onFocus={() => setInfo(true)}
+              onBlur={() => setInfo(false)}
               onClick={() => setInfo((v) => !v)}
             >
               i

@@ -18,6 +18,8 @@ type FuelTile = ReturnType<typeof fuelTile>;
 /** What the card shows for the selected vehicle. */
 export interface PickedInfo {
   plate?: string;
+  /** P-0079: the Tag ID of the operator assigned to the vehicle (shown after the plate) */
+  tag?: string;
   address: string;
   /** shown on hover over the address (the coordinates) */
   addressTitle?: string;
@@ -66,17 +68,19 @@ export function PickedCard({
   const t = useT(NS);
   const p = row.position;
   const at = p ? Date.parse(p.ts) : NaN;
-  const name = info.plate ? `${info.plate} · ${row.name}` : row.name;
+  // P-0079: "plate · Tag ID", only the plate without a Tag ID; never the call sign
+  const plate = info.plate || row.name;
+  const name = info.tag ? `${plate} · ${info.tag}` : plate;
   return (
     <section className="vh-mapview__picked" aria-label={t('picked.region', { name })}>
       <div className="vh-mapview__pickedhead">
         <b title={name}>
-          {info.plate ? (
+          {info.tag ? (
             <>
-              {info.plate} <span>· {row.name}</span>
+              {plate} <span>· {info.tag}</span>
             </>
           ) : (
-            row.name
+            plate
           )}
         </b>
         <span className={`td-pill tone-${row.status.tone}`}>

@@ -31,7 +31,10 @@ import {
 /** A vehicle in the shape the original page reads (from core.tracked_asset + vehicle_details). */
 export interface FleetVehicle {
   id: string;
+  /** P-0079: the plate ("—" without one), never the call sign */
   name: string;
+  /** P-0079: the Tag ID of the operator assigned to the vehicle ('' when none) */
+  tagId?: string;
   plateNo: string | null;
   make: string | null;
   model: string | null;
@@ -225,6 +228,8 @@ export function useQueries({
   fns.current = queries;
   useEffect(() => {
     let live = true;
+    // P-0108: a reload of the same queries shows the loading state again; the previous answer is not kept as if new
+    setResults((r) => (r.key === key ? { key: '', data: [], error: null } : r));
     Promise.all(fns.current.map((q) => Promise.resolve().then(() => q.queryFn()))).then(
       (data) => live && setResults({ key, data, error: null }),
       (error: Error) => live && setResults({ key, data: [], error }),

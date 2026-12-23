@@ -13,7 +13,7 @@ import { Loading } from '../../smart-track/kit';
 import { Icon } from '../icon';
 import { QueryError, useSearchParams } from '../runtime';
 import { TICK_MS, ago, profileFor, statusOf, useNow } from './format';
-import { TrackHistory } from './history';
+import { HistoryBoundary, TrackHistory } from './history';
 import {
   EntityMedia,
   FilterButton,
@@ -85,7 +85,8 @@ const NAME_LOOK: any = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)'
 
 export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: any) {
   // The plate first, then the name (bug sheet 4 Dec 2026, #3: the list showed only the name, the details card the plate).
-  const plate = kind.code?.(row);
+  // P-0079: the row name is the plate, kind.code the assigned operator's Tag ID (no "·" without one).
+  const tag = kind.code?.(row);
   const a = subtitleOf(kind, row),
     l = row.position,
     c =
@@ -100,10 +101,10 @@ export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: a
     >
       {rowMedia(kind, row, 30, renderMedia)}
       <span className="td-gv-card__who">
-        <strong title={plate ? `${plate} · ${row.name}` : row.name}>
-          {plate ? (
+        <strong title={tag ? `${row.name} · ${tag}` : row.name}>
+          {tag ? (
             <>
-              {plate} <span style={NAME_LOOK}>· {row.name}</span>
+              {row.name} <span style={NAME_LOOK}>· {tag}</span>
             </>
           ) : (
             row.name
@@ -126,7 +127,7 @@ export function TrackerHead({ kind, row, tab, onTab, renderMedia, children }: an
       {rowMedia(kind, row, 40, renderMedia)}
       <span className="td-gv-card__who">
         <strong>{row.name}</strong>
-        <small>{kind.code?.(row)}</small>
+        <small>{kind.code?.(row) || '—'}</small>
       </span>
       <Pill tone={row.status.tone}>{row.status.label}</Pill>
       <span className="td-tracker__tabs">
@@ -187,6 +188,8 @@ export function TrackBody({ kind, row, tab, date, head, panel, step }: any) {
     l = kind.vehicleInfo?.(row.id),
     c = kind.filters?.fields.find((g?: any) => g.id === 'operator')?.options;
   return tab === 'history' ? (
+    // P-0081: an unexpected failure shows an error with Retry in the history area only
+    <HistoryBoundary key={row.id}>
     <TrackHistory
       key={row.id}
       row={row}
@@ -203,6 +206,7 @@ export function TrackBody({ kind, row, tab, date, head, panel, step }: any) {
       vehicleStep={step}
       onRange={onRange}
     />
+    </HistoryBoundary>
   ) : (
     <LiveTrack
       key={row.id}
@@ -634,7 +638,7 @@ export function TrackingPage({
               step={vehicleStep}
               head={{
                 media: rowMedia(kind, z, 30, renderMedia),
-                title: kind.code?.(z) ?? z.name,
+                title: z.name /* P-0079: the plate */,
                 tone: z.status.tone,
                 status: z.status.label,
                 type: kind.typeOf?.(z.id),

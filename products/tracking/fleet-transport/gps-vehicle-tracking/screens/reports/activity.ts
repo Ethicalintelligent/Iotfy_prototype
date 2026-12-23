@@ -4,6 +4,12 @@
 import type { UserActivityRow } from '@iotify/data';
 type DemoRow = Record<string, unknown>;
 
+/** Sign-ins and sign-outs are in the User Logs report, not here (Jameel's P-0055, merged 23 Dec 2026). */
+const SIGN_IN_OUT = new Set(['LOGIN_SUCCESS', 'LOGIN_FAILURE', 'LOGOUT']);
+/** Whose user record the action changed (Jameel's P-0076): a Manage › User record, or the user's own profile. */
+const affectedUser = (r: UserActivityRow) =>
+  r.module === 'Profile' ? (r.user_name ?? null) : r.section === 'User' ? (r.record_name ?? null) : null;
+
 const value = (r: UserActivityRow, v: string | null | undefined) => {
   if (r.action === 'PASSWORD_CHANGED') return null;
   if (!r.field) return v ?? null;
@@ -24,6 +30,7 @@ export function activityReportRows(
       const t = Date.parse(r.created_at ?? '');
       return t >= from && t < to;
     })
+    .filter((r) => r.module !== 'Auth' && !SIGN_IN_OUT.has(r.action))
     .filter((r) => (!p.module || p.module === r.module) && (!p.action || p.action === r.action))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
     .map((r) => ({
@@ -32,6 +39,9 @@ export function activityReportRows(
       module: r.module,
       section: r.section ?? null,
       action: r.action,
+      // "Report run · Speed report" (Jameel's P-0056): a report run records the report's code as its record id
+      reportCode: r.action === 'REPORT_RUN' ? (r.record_id ?? null) : null,
+      affectedUser: affectedUser(r),
       oldValue: value(r, r.old_value),
       newValue: value(r, r.new_value),
       at: r.created_at ?? null,

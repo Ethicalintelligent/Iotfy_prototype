@@ -57,6 +57,7 @@ function trackingProps({ row, step, profile, image, date, today, onDate, dates, 
   return {
     row,
     plate: row.vehicle.code || row.name,
+    tag: row.vehicle.tag, // P-0079: second text after the plate
     step: step
       ? {
           prev: step.prev ? { name: step.prev } : null,

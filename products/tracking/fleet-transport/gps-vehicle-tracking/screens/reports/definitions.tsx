@@ -7,6 +7,7 @@ import { Pill } from './ui';
 import { codeText, rt, tx } from './locales';
 import { regionLabel, SAR } from '../shared/fuel';
 import { tr } from '@iotify/ui';
+import { alertNameEn } from '../manage/alerts/names';
 
 /** A unit after a number in the language shown (" km" → " كم"). */
 const unitText = (unit: string) =>
@@ -247,7 +248,9 @@ const COMMON = 'Common reports';
 // adds, edits, deletes, imports and views, My Profile edits and password changes, reports shown,
 // Tracking live track and track history views, sign-outs. Add a module or action here when
 // something new starts writing it.
-const MODULES = ['Manage', 'Profile', 'Reports', 'Tracking', 'Auth'];
+// No "Auth" module and no Logout (bug sheet "Abdul Razack" S.No 24, 16 Dec 2026, Jameel's P-0055): sign-ins
+// and sign-outs are in the separate User Logs report (activityReportRows leaves them out too).
+const MODULES = ['Manage', 'Profile', 'Reports', 'Tracking'];
 const ACTIONS = [
   'RECORD_ADDED',
   'RECORD_EDITED',
@@ -259,8 +262,14 @@ const ACTIONS = [
   'REPORT_RUN',
   'LIVE_TRACK_VIEWED',
   'LOCATION_HISTORY_VIEWED',
-  'LOGOUT',
 ];
+
+/** "Report run · Speed report": a Report run names the report that was run (S.No 25). */
+function actionText(r: Row): string {
+  const text = codeText(r.action as string);
+  const run = r.reportCode ? REPORTS.find((x) => x.code === r.reportCode) : undefined;
+  return run ? `${text} · ${reportLabel(run)}` : text;
+}
 
 const COMMON_REPORTS: Report[] = [
   {
@@ -306,9 +315,12 @@ const COMMON_REPORTS: Report[] = [
             ),
         },
       ),
-      col.text('action', 'Action', 180, (r) => humanize(r.action), {
-        render: (r: Row) => textCell(codeText(r.action as string)),
+      col.text('action', 'Action', 220, (r) => actionText(r), {
+        render: (r: Row) => textCell(actionText(r)),
       }),
+      // Bug sheet "Abdul Razack" S.No 34 (17 Dec 2026): whose user record the action changed (roles,
+      // details, scope, password); empty for actions that are not about a user.
+      col.text('affectedUser', 'Affected user', 170, (r) => r.affectedUser),
       col.text('oldValue', 'Old value', 300, (r) => r.oldValue),
       col.text('newValue', 'New value', 300, (r) => r.newValue),
       col.at('at', 'Activity date & time', 190, (r) => r.at, f.stamp),
@@ -1409,7 +1421,7 @@ const ALERT_TYPES: [string, string][] = [
   ['UNAUTHORIZED_USE', 'Operation time'],
   ['PANIC', 'Panic'],
   ['DEVICE_TAMPER', 'Panel alarm'],
-  ['SOS', 'SOS'],
+  // ['SOS', 'SOS'] removed: bug #79 (Jameel, 16 Dec 2026), SOS is the Panic alert.
   ['HARSH_ACCELERATION', 'Harsh acceleration'],
   ['HARSH_BRAKING', 'Harsh braking'],
   ['FATIGUE', 'Fatigue'],
@@ -1421,7 +1433,7 @@ const ALERT_TYPES: [string, string][] = [
   ['BATTERY_DRAIN', 'Battery drain'],
   ['TOWED', 'Towed'],
   ['DOOR_OPEN', 'Door open'],
-  ['DOOR_OPEN_BACK', 'Door open (back)'],
+  ['DOOR_OPEN_BACK', alertNameEn('DOOR_OPEN_BACK')!], // P-0098: "Door back", shared list
   // Temperature Monitoring alerts (Alert Configuration, 15 Dec 2026)
   ['TEMP_HIGH', 'High temperature'],
   ['TEMP_LOW', 'Low temperature'],

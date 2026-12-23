@@ -723,3 +723,21 @@
 .st-tracking .td-hp .td-hp__alert time {right:-1px!important;bottom:-1px!important;height:19px;border-bottom-right-radius:12px!important}
 [dir='rtl'] .st-tracking .td-hp .td-hp__alert time,
 .st-tracking[dir='rtl'] .td-hp .td-hp__alert time {right:auto!important;left:-1px!important;border-radius:0 10px 0 12px!important}
+/* P-0104 (bug sheet UMAR 09-12-26, S.No 50): Track History's route in a dark, high-contrast colour (overrides the generated
+   .gp-route rules in tracking.css: blue at 35 %). Not yet played: #0363FF 5px .9; played: navy #021B3A 5px on top; each with
+   a white edge (an 8px line drawn under it, .gp-route-edge). Satellite / hybrid layers and the dark theme: #6FA2FF and white
+   with a dark edge. Faded parts stay dashed at .6. Markers sit in Leaflet's marker pane, above the route. */
+.st-tracking .td-hmap .gp-route.is-route {stroke:var(--stx-fg-0363ff, #0363FF);stroke-width:5;opacity:.9;stroke-linecap:round;stroke-linejoin:round}
+.st-tracking .td-hmap .gp-route.is-done {stroke:var(--stx-fg-021b3a, #021B3A);stroke-width:5;opacity:1;stroke-linecap:round;stroke-linejoin:round}
+.st-tracking .td-hmap .gp-route.gp-route-edge {stroke:#FFFFFF;stroke-width:8;opacity:1;stroke-dasharray:none}
+.st-tracking .td-hmap .gp-route.gp-route-edge.is-route {opacity:.9}
+.st-tracking .td-hmap .gp-route.is-faded {opacity:.6}
+.st-tracking .td-hmap.is-satellite .gp-route.is-route,
+.st-tracking[data-theme='dark'] .td-hmap .gp-route.is-route,
+[data-theme='dark'] .st-tracking .td-hmap .gp-route.is-route {stroke:#6FA2FF}
+.st-tracking .td-hmap.is-satellite .gp-route.is-done,
+.st-tracking[data-theme='dark'] .td-hmap .gp-route.is-done,
+[data-theme='dark'] .st-tracking .td-hmap .gp-route.is-done {stroke:#FFFFFF}
+.st-tracking .td-hmap.is-satellite .gp-route.gp-route-edge,
+.st-tracking[data-theme='dark'] .td-hmap .gp-route.gp-route-edge,
+[data-theme='dark'] .st-tracking .td-hmap .gp-route.gp-route-edge {stroke:var(--stx-fg-021b3a, #021B3A)}

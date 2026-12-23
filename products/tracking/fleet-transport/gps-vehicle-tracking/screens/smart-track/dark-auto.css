@@ -104,6 +104,7 @@
   --stx-bg-f1f3f5: var(--st-app-sub);
   --stx-bg-f1fbf7: var(--st-app-sub);
   --stx-bg-f2ecff: var(--st-app-line);
+  --stx-bg-f2efe9: var(--st-app-line);
   --stx-bg-f2f4f6: var(--st-app-sub);
   --stx-bg-f2faf6: var(--st-app-sub);
   --stx-bg-f3f5f7: var(--st-app-sub);
@@ -398,5 +399,6 @@
   --stx-ln-ffffff99: var(--st-app-line);
   --stx-ln-ffffffcc: var(--st-app-line);
   --stx-ln-ffffffe6: var(--st-app-line);
+  --stx-ln-ffffffeb: var(--st-app-line);
   --stx-ln-fffffff2: var(--st-app-line);
 }

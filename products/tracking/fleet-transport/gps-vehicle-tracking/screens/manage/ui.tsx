@@ -524,6 +524,7 @@ export function Fx({
   className,
   style,
   field,
+  title,
   children,
 }: {
   label: ReactNode;
@@ -536,6 +537,8 @@ export function Fx({
   className?: string;
   style?: CSSProperties;
   field?: string;
+  /** Hover text for the whole field (e.g. why a locked field cannot be changed). */
+  title?: string;
   children: ReactNode;
 }) {
   const auto = useId();
@@ -550,7 +553,12 @@ export function Fx({
         })
       : children;
   return (
-    <div className={className ? `td-fx ${className}` : 'td-fx'} style={style} data-field={field}>
+    <div
+      className={className ? `td-fx ${className}` : 'td-fx'}
+      style={style}
+      data-field={field}
+      title={title}
+    >
       <span className="td-fx__label">
         {group ? label : <label htmlFor={inputId}>{label}</label>}
         {required && (
@@ -995,11 +1003,16 @@ export function AddLink({
   onAdd,
   onOpen,
   parents,
+  disabled,
+  title,
 }: {
   name: string;
   onAdd?: (value: string, parent?: string) => Promise<void>;
   onOpen?: () => void;
   parents?: { value: string; label: string; depth?: number }[];
+  /** Shown but cannot be used (e.g. the user may view but not change geofences, P-0096). */
+  disabled?: boolean;
+  title?: string;
 }) {
   const [open, setOpenRaw] = useState(false);
   const [text, setText] = useState('');
@@ -1059,6 +1072,8 @@ export function AddLink({
         type="button"
         onClick={() => (onAdd ? setOpen((o) => !o) : onOpen?.())}
         aria-expanded={onAdd ? open : undefined}
+        disabled={disabled}
+        title={title}
       >
         {t('ui.addLink')}
       </button>

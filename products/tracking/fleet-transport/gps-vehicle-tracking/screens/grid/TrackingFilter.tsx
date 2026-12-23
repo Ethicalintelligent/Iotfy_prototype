@@ -75,7 +75,7 @@ function attrsOf(v: GridVehicle): Record<string, string> {
 /** Does a vehicle pass the panel's filters? */
 export function passesTrackingFilter(v: GridVehicle, s: TrackingFilterState): boolean {
   return (
-    passes({ id: v.id, name: v.name, code: v.plate, attrs: attrsOf(v), status: v.status }, s.applied) &&
+    passes({ id: v.id, name: v.plate, code: v.name, attrs: attrsOf(v), status: v.status }, s.applied) &&
     passesExtras(v, s.extras) &&
     // fuel design (8 Dec 2026): any of the ticked "Fuel level" chips
     (!s.extras.fuel?.length || s.extras.fuel.some((b) => fuelBand(v.fuel, b)))
@@ -153,7 +153,7 @@ export function TrackingFilter({
         entity="Vehicle"
         fields={fields}
         statuses={statuses}
-        markers={vehicles.map((v) => ({ id: v.id, name: v.name, code: v.plate, group: v.group || undefined }))}
+        markers={vehicles.map((v) => ({ id: v.id, name: v.plate, code: v.name || undefined, group: v.group || undefined }))}
         applied={state.applied}
         status={status}
         sections={sections()}

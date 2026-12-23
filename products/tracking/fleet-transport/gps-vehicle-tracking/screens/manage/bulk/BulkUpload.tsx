@@ -143,7 +143,8 @@ const vehiclesConfig = (source: ModuleSource): BulkConfig => ({
   partial: false,
   columns: [
     { key: 'plateNo', label: 'Plate number', required: true },
-    { key: 'name', label: 'Call sign', required: true },
+    // Optional (P-0093): an empty cell, or a file without the column, saves the plate as the name.
+    { key: 'name', label: 'Call sign' },
     { key: 'make', label: 'Make' },
     { key: 'model', label: 'Model' },
     { key: 'year', label: 'Year' },
@@ -155,7 +156,6 @@ const vehiclesConfig = (source: ModuleSource): BulkConfig => ({
     if (fuel && !FUELS.includes(fuel))
       fail('fuelType', t('bulk.err.oneOf', { list: iso(FUELS.join(', ')) }));
     if (!c.plateNo) fail('plateNo', t('bulk.err.required'));
-    if (!c.name) fail('name', t('bulk.err.required'));
     return {
       plateNo: c.plateNo,
       callSign: c.name,
@@ -188,7 +188,8 @@ const operatorsConfig = (source: ModuleSource): BulkConfig => ({
   partial: true,
   columns: [
     { key: 'name', label: 'Operator name', required: true },
-    { key: 'tagId', label: 'Tag ID', hint: t('bulk.hint.tagId') },
+    // Required (P-0079).
+    { key: 'tagId', label: 'Tag ID', required: true, hint: t('bulk.hint.tagId') },
     { key: 'designation', label: 'Designation', hint: OPERATOR_LISTS.designations.join(', ') },
     { key: 'email', label: 'Email address' },
     { key: 'contactNo', label: 'Contact no', required: true, hint: t('bulk.hint.contactNo') },
@@ -219,7 +220,7 @@ const operatorsConfig = (source: ModuleSource): BulkConfig => ({
         fail(k, t('bulk.err.phone'));
       return c[k];
     };
-    for (const k of ['name', 'contactNo', 'address1', 'city', 'state', 'country', 'postalCode'])
+    for (const k of ['name', 'tagId', 'contactNo', 'address1', 'city', 'state', 'country', 'postalCode'])
       if (!c[k]) fail(k, t('bulk.err.required'));
     if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email))
       fail('email', t('bulk.err.email'));
@@ -717,7 +718,7 @@ function VehicleImport({
             company_id: Number(companyId),
             asset_type: 'VEHICLE',
             asset_type_id: 'AT1',
-            name: String(v.callSign),
+            name: String(v.callSign || v.plateNo),
             code: String(v.plateNo),
             status: 'ACTIVE' as const,
             updated_at: now,

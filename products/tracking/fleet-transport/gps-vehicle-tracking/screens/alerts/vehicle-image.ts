@@ -110,7 +110,7 @@ export function vehicleImage(v: {
   const byCategory =
     cat && CATEGORIES.find((c) => c.id.toLowerCase() === cat || c.label.toLowerCase() === cat);
   if (byCategory) return img(byCategory.file);
-  const text = [v.make, v.model, v.name].filter(Boolean).join(' ').toLowerCase();
+  const text = [v.make, v.model] /* P-0079: never from the name */.filter(Boolean).join(' ').toLowerCase();
   const fallback = BY_ID.get('HEAVY_TRUCK')!;
   if (!text) return img(fallback.file);
   const byLabel = CATEGORIES.find((c) => text.includes(c.label.toLowerCase()));

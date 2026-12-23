@@ -81,6 +81,66 @@ function dayOf(v: PV, day: string, plan: PopupDayPlan, overspeedKmh: number) {
   };
 }
 
+/** One event of the day for the Track History map (UMAR sheet 09-12-26, S.No 29). */
+export interface PopupEvent {
+  id: string;
+  kind: 'stopped' | 'idle' | 'overspeed';
+  at: [number, number];
+  /** minutes of the day (the popup's clock12) */
+  start: number;
+  end: number;
+  /** a stop: minutes stopped (engine off) and idle (engine on) */
+  stopMin?: number;
+  idleMin?: number;
+  /** an overspeed: its highest speed (km/h) */
+  top?: number;
+}
+
+/**
+ * UMAR sheet 09-12-26, S.No 29: every event of the day as a map pin: each stop (Stopped or Idle, Tracking's
+ * rule: the longer part decides, or the only status ticked in the History Filter) and each overspeed stretch.
+ * Built from the same day as the side panels, so a pin's times match its card in Distance & duration / Alerts.
+ */
+export function dayEvents(
+  v: PV,
+  day: string,
+  plan: PopupDayPlan,
+  overspeedKmh: number,
+  o: { statuses: string[]; stopLimit: number },
+): PopupEvent[] {
+  const d = dayOf(v, day, plan, overspeedKmh);
+  const min = (ms: number) => (ms - d.base) / 60000;
+  const out: PopupEvent[] = [];
+  const stopOn = o.statuses.includes('Stopped');
+  const idleOn = o.statuses.includes('Idle');
+  d.stops.forEach((s, k) => {
+    if (!s.at) return;
+    const idleSeg = d.segments.find((x) => x.status === 'idle' && x.start === s.start);
+    const idleMin = idleSeg ? (idleSeg.end - idleSeg.start) / 60000 : 0;
+    const totalMin = (s.end - s.start) / 60000;
+    const stopMin = totalMin - idleMin;
+    // the History Filter's Stop limit (minutes) applies to the whole stop
+    if (totalMin < o.stopLimit) return;
+    const showStop = stopOn && stopMin > 0;
+    const showIdle = idleOn && idleMin > 0;
+    if (!showStop && !showIdle) return;
+    const idle = showIdle && (!showStop || idleMin >= totalMin / 2);
+    out.push({ id: `ev-stop-${k}`, kind: idle ? 'idle' : 'stopped', at: s.at, start: min(s.start), end: min(s.end), stopMin, idleMin });
+  });
+  if (o.statuses.includes('Overspeed'))
+    for (let i = 0; i < d.points.length; i++) {
+      const p = d.points[i]!;
+      if (!(p.speed > overspeedKmh) || (d.points[i - 1]?.speed ?? 0) > overspeedKmh) continue;
+      let top = p.speed;
+      let j = i + 1;
+      for (; j < d.points.length && d.points[j]!.speed > overspeedKmh; j++) top = Math.max(top, d.points[j]!.speed);
+      // ends at the first report at or under the limit (Centralized Tracking's rule)
+      const endT = d.points[Math.min(j, d.points.length - 1)]!.t;
+      out.push({ id: `ev-os-${i}`, kind: 'overspeed', at: p.at, start: min(p.t), end: min(endT), top });
+    }
+  return out.sort((a, b) => a.start - b.start);
+}
+
 interface Props {
   kind: HistoryDrawerKind;
   v: PV;
@@ -102,8 +162,10 @@ export function HistoryDrawer({ kind, v, day, days, plan, overspeedKmh, filtered
   const clock = (ms: number) => clock12((ms - d.base) / 60000);
   const profile = { ignition: true, overspeed: true, overspeedKmh, thumb: 'Truck' };
   const common = {
-    row: { id: v.id, name: v.name, status: { tone: 'brand' } },
+    // P-0079: the plate, with the operator's Tag ID (v.name, '' when none) as second text
+    row: { id: v.id, name: v.plate, status: { tone: 'brand' } },
     plate: v.plate,
+    tag: v.name,
     step: step
       ? { prev: step.prev ? { name: step.prev } : null, next: step.next ? { name: step.next } : null, go: step.go }
       : false,

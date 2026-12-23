@@ -353,3 +353,10 @@ html[dir='rtl'] :is(.st-tracking, .st-central, .st-map, .st-dash, .st-grid, .st-
 
 /* List search 30px like Manage / Reports' table search (14 Dec 2026, Heeba's request). */
 .st-tracking[data-st] .td-tpage__searchrow > .td-gv__search.td-gv__search { height: 30px; min-height: 0; }
+
+/* P-0102: Tracking's maps (Live Track and Track History): the map background the street tiles' light grey instead of
+   white, so a seam or a loading tile never shows as a white line (dark theme keeps its own; tiles meet through
+   Leaflet's plus-lighter rule in tracking.css, do not enlarge them). */
+.st-tracking .leaflet-container {
+  background: var(--stx-bg-f2efe9, #F2EFE9);
+}

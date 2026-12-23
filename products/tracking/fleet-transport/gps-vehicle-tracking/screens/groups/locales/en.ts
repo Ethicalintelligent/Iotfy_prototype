@@ -18,6 +18,8 @@ export const en = {
   parent: 'Parent group',
   parentNone: 'None (top level)',
   subgroupsFirst: 'Move or delete the subgroups first',
+  hasVehicles: 'This group has vehicles assigned. Move them to another group first.',
+  hasVehiclesNow: "{{name}} can't be deleted: it has {{n}} vehicles assigned.",
   deleteTitle: 'Delete Group',
   deleting: 'Deleting…',
   delete: 'Delete',

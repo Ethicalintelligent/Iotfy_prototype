@@ -2365,3 +2365,16 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
 .st-central .td-tmap::after {
   box-shadow: inset 0 0 0 1px var(--stx-ln-cdd3d9, #cdd3d9);
 }
+
+/* P-0102 (bug sheet UMAR 09-12-26, S.No 49): no white lines between map tiles during playback. The tiles already meet
+   without gaps through Leaflet 1.9's rule (img.leaflet-tile mix-blend-mode: plus-lighter, central.css): neighbouring
+   tile edges add up to a full pixel. Do NOT draw tiles 1px larger (257px): with plus-lighter the overlap adds up to a
+   white line. Leaflet pans by whole pixels (panBy rounds) and the maps keep whole zooms (zoomSnap 1). What remains is
+   the map background while tiles load or under an open seam: the street tiles' own light grey instead of white (dark
+   theme keeps its own dark background, dark-theme.css). Mini maps, "1 Map", the large view and the Grid View popup
+   opened from a pin. */
+.st-central .leaflet-container,
+.pp-map .leaflet-container,
+.pp-map.leaflet-container {
+  background: var(--stx-bg-f2efe9, #F2EFE9);
+}

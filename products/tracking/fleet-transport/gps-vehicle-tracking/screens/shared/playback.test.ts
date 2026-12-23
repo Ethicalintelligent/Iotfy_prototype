@@ -24,4 +24,8 @@ describe('event-by-event playback', () => {
     expect(stepEvents(times, 400e3, 10, 1)).toBe(420e3);
     expect(stepEvents([], 0, 1, 1)).toBe(Number.POSITIVE_INFINITY);
   });
+  it('P-0081: a negative step at the start stays at the first event (never NaN)', () => {
+    expect(stepEvents(times, 0, -0.01, 8)).toBe(0);
+    expect(Number.isNaN(stepEvents(times, 0, -1, 1))).toBe(false);
+  });
 });

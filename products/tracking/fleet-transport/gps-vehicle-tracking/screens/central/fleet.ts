@@ -139,6 +139,8 @@ function categoryOf(
 export interface Vehicle {
   id: string;
   name: string;
+  /** P-0079: the Tag ID of the operator assigned to the vehicle ('' when none) */
+  tag: string;
   /** Plate (core.tracked_asset.code): the original's "code". */
   code?: string;
   image?: string;
@@ -217,14 +219,19 @@ export function useFleetRows(companyId: string, assetGroup: string | null) {
     ]);
     const list = (assets.data ?? [])
       .filter((a) => det.has(a.id) && (!scope || (a.asset_group && scope.has(a.asset_group))))
-      .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', undefined, { numeric: true }));
+      // P-0079: by plate, in natural order (2 before 10)
+      .sort((a, b) => (a.plate_serial ?? '').localeCompare(b.plate_serial ?? '', undefined, { numeric: true }));
     return list.map((a, index): Vehicle => {
       const d = det.get(a.id)!;
       const op = d.operator_id ? ops.get(d.operator_id) : undefined;
-      const cat = categoryOf(d.category, d.make, d.model, a.name);
+      // P-0079: the picture is never guessed from the name / call sign
+      const cat = categoryOf(d.category, d.make, d.model);
       return {
         id: a.id,
-        name: a.name ?? a.plate_serial ?? a.id,
+        // P-0079: the call sign (tracked_asset.name) is not shown: the name is the plate ("—" without one)
+        // and the assigned operator's Tag ID is the second text (`tag`).
+        name: a.plate_serial?.trim() || '—',
+        tag: op?.tag_id?.trim() || '',
         code: a.plate_serial ?? undefined,
         image: img(cat.file),
         typeLabel: cat.label,

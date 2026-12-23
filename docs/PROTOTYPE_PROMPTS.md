@@ -2178,3 +2178,2668 @@ the card changes.
 - The card's data needs the vehicle's latest latitude / longitude (from the live state) next to the theft's place
   name. The prototype's demo thefts always carry a demo place, so the coordinates show only with real data.
   No table change.
+
+## P-0052 · Shell header · The page's "i" note must stay under the open side menu
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 21 ("Fleet Report info popup overlaps the Manage sidebar")
+- **Status in the prototype:** No change needed: the prototype already behaves as below (checked in the browser on 16 Dec 2026). Main application frontend fix only.
+
+### Prompt
+Every page title in the top header has a small round **"i"** button. Clicking it opens a short note under
+the title (on Reports: **"Fleet reports."**). In the QA application, when this note is open and the user
+opens the side menu (hovering it opens it over the page), the note is drawn **on top of** the side menu,
+over the "EIT Smart Track / IoTIFY" brand and the first menu items.
+
+1. The open side menu must always be drawn **above** the note (and above everything else in the header
+   row). The note stays where it is (under the page title); it is simply covered while the menu is open
+   and visible again when the menu closes.
+2. Do this with the layer order only: the header row (title, note, search, bell, profile) sits one layer
+   **below** the side menu. In the prototype the side menu is layer 40 and the header row 39; the note is
+   inside the header row, so it can never rise above the menu, whatever its own layer.
+3. Nothing else changes: the note's text, place, look and the "i" button stay as they are; on phones the
+   menu (opened with the menu button) also covers the note.
+
+### Acceptance checks
+1. Reports: click "i" so "Fleet reports." shows; move the mouse onto the side menu: the menu opens and
+   covers the note completely; the brand and "Dashboard" are readable.
+2. Move the mouse off the menu: the menu closes and the note is visible again.
+3. Same on any other page with an "i" button, in English and Arabic (menu on the right in Arabic).
+
+### Prototype reference
+- `packages/ui/src/components/layout.tsx`: `PageHeader` (the "i" button and `.ui-ph__desc` note), `Rail`.
+- `packages/ui/src/styles/components.css`: `.ui-ph` (sticky header row, layer 39), `.ui-rail` (layer 40),
+  `.ui-ph__desc`.
+
+### Data / backend
+None.
+
+---
+
+## P-0053 · Reports · Every report shows fresh data when it is opened again
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 22 ("Report data not refreshed when switching between reports and tabs")
+- **Status in the prototype:** No change needed: the prototype re-runs the report every time (checked on 16 Dec 2026). Main application frontend fix only.
+
+### Prompt
+In the QA application, when the user switches to another report, or leaves Reports for another menu item
+and comes back, the report shows the rows it loaded earlier: the report API is not called again.
+
+1. Each time a report is **shown** (picked in "Select report", or the Reports page opened again from the
+   side menu, or the browser tab coming back to it), call its API again with the report's current filters
+   and show the new answer. Never show rows kept from an earlier visit as if they were current.
+2. While the new rows load, show the report's normal loading state in the table (header stays in place,
+   see P-0058); do not show the old rows meanwhile.
+3. If a data cache is used (for example React Query), the report's cache key must contain the report and
+   every filter (period, vehicles, conditions, time format), and a report must be re-fetched when it is
+   shown again (e.g. `staleTime: 0` with `refetchOnMount: 'always'`), not served from the cache.
+4. Generate report with the same filters also calls the API again.
+5. Each report keeps its own filters (bug sheet S.No 17); this entry changes only when data is fetched.
+
+### Acceptance checks
+1. Open Speed report (Yesterday), note the rows; open Stop report, then Speed report again: the network
+   log shows a new Speed report call and the table is refreshed.
+2. Go to Grid View, then back to Reports: the report is fetched again.
+3. Change data (e.g. a new alert today) and come back to the Alert report for Today: the new row is there.
+
+### Prototype reference
+- `.../screens/reports/Screen.tsx`: `ReportsPage` (`result` is recomputed whenever the report, period,
+  filters or data change; `run` forces a re-run on Generate). The page re-reads its data on every visit
+  through the `@iotify/data` hooks.
+
+### Data / backend
+None (frontend only). The prototype's report rows are demo data.
+
+---
+
+## P-0054 · Reports · User Activity: "viewed" activities only when the user really viewed something
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 23 ("Device SIM Numbers Viewed recorded without user interaction")
+- **Status in the prototype:** Not in the prototype (its User Activity rows are demo data and it has no "Device SIM numbers viewed" activity). **Backend fix needed** in the main application.
+
+### Prompt
+The User Activity report lists **"Device SIM numbers viewed"** for a user (example on the sheet: user
+aljazirah, 16 Dec 2026 08:07:56 AM) although the user did not open the SIM numbers. The activity is
+written whenever the SIM-numbers API is called, and some screens call that API by themselves while
+loading (for example to fill a list or a dropdown).
+
+1. A **"… viewed"** activity (Device SIM numbers viewed, Location history viewed and any other "viewed"
+   action) is recorded **only when the user opens that information on purpose**: the screen or popup that
+   shows it is opened by the user's click.
+2. Background calls (page load, prefetch, refresh, filling dropdowns, other pages reusing the API) must
+   **not** write an activity. Backend: either a separate endpoint (or a flag such as `audit=true`) that the
+   one "view" screen sends, or the audit row is written by an explicit "viewed" call from that screen.
+3. One user action writes **one** activity row (no duplicates from re-renders or retries).
+4. Existing wrong rows stay in the log unless the product owner decides to clean them.
+
+### Acceptance checks
+1. Sign in and open only Dashboard, Grid View and Reports: no "Device SIM numbers viewed" row appears for
+   that time.
+2. Open the screen that shows the device SIM numbers: exactly one "Device SIM numbers viewed" row appears,
+   with the right user, time and IP.
+
+### Prototype reference
+- None (demo activity in `.../screens/reports/demo.ts`, `runUserReport`).
+
+### Data / backend
+Backend: write the audit row only for the explicit view request; frontend: send that request only from
+the screen the user opens. No database change.
+
+---
+
+## P-0055 · Reports · User Activity: no "Auth" module and no Login success / Login failure / Logout in the filters
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 24
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026)
+
+### Prompt
+Reports › **User activity report** › Report Filters › Report conditions has two dropdowns, **Module** and
+**Action**. Module offers "Auth" and Action offers "Login success", "Login failure" and "Logout". Sign-ins and
+sign-outs belong to the separate **User logs report**, so remove them here:
+
+1. **Module** options become: Any, Users, Roles, Company, Profile, Devices, Reports, Tracking, Import,
+   Other (no "Auth").
+2. **Action** options become: Any, Password changed, User changed, User roles changed, User scope
+   changed, Role changed, Company changed, Solutions changed, Profile changed, Device command, Device
+   model changed, Sensor type changed, Report run, Export, Location history viewed (no "Login success",
+   no "Login failure", no "Logout"; the developer confirmed Logout goes too, 16 Dec 2026).
+3. The report itself no longer lists sign-in or sign-out rows (module Auth, Login success / Login failure /
+   Logout); they are in the User logs report.
+4. Arabic: the same options, translated as today.
+
+### Acceptance checks
+1. Open User activity report › Filters: Module has no "Auth"; Action has no "Login success" / "Login
+   failure" / "Logout"; all other options are there.
+2. Generate for Last 30 days: no row with module Auth, a login action or Logout.
+3. User logs report still lists the sign-ins and sign-outs.
+
+### Prototype reference
+- `.../screens/reports/definitions.tsx`: `MODULES` and `ACTIONS` lists (User activity report params).
+- `.../screens/reports/demo.ts`: `ACTIVITY` (demo rows, no Auth row any more).
+
+### Data / backend
+Frontend: remove the options. To hide the sign-in rows, ask the API without module Auth (or filter them out
+in the frontend if the API cannot). No database change.
+
+---
+
+## P-0056 · Reports · User Activity: "Report run" names the report that was run
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 25
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026). **Main application needs the backend** to store which report was run.
+
+### Prompt
+In Reports › **User activity report**, a report run shows only **"Report run"** in the Action column, so an
+admin cannot see which report the user ran.
+
+1. The Action column shows **"Report run · <report name>"**, for example **"Report run · Speed report"**,
+   "Report run · Alert report", "Report run · Trip report" (the report's name as in "Select report";
+   Arabic: "تشغيل تقرير · <Arabic report name>").
+2. The column is wider (220px) so the text fits; long names end with "…" and show in full on hover.
+3. The table search, column filter, CSV export and print use the same text (searching "Speed report"
+   finds those rows).
+4. If an old record has no report stored, it still shows just "Report run".
+
+### Acceptance checks
+1. User activity report, Last 30 days, search "Report run": every row reads "Report run · <name>".
+2. Run the Stop report, then open User activity report for Today: the newest row reads "Report run · Stop
+   report" with your user.
+3. Export CSV: the Action column has the same text.
+
+### Prototype reference
+- `.../screens/reports/definitions.tsx`: `actionText()` and the User activity report's Action column.
+- `.../screens/reports/demo.ts`: `RUN_REPORTS`, `reportCode` on demo "Report run" rows.
+
+### Data / backend
+**Backend:** when a report is run, store the report's code (e.g. `VEHICLE_SPEED`) in the activity record
+(for example in its new-value or details field) and return it to the User Activity report API. The frontend
+turns the code into the report's displayed name. The prototype's rows are demo data.
+
+---
+
+## P-0057 · Reports · User Activity: "User roles changed" shows role names, not ids
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 26
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026)
+
+### Prompt
+In Reports › **User activity report**, rows with action **"User roles changed"** (module Users) show the
+old and new values as role ids, e.g. `660d1a29-4eec-49f0-a0a8-a1a3c74bac99 → b3795081-5e7d-4777-b8d9-78aab8b31eb6`.
+
+1. **Old value** and **New value** show the **role names** the company uses, e.g. Old value "Fleet
+   Supervisor", New value "Company Admin".
+2. Several roles in one value: names separated by ", ".
+3. An id that cannot be named (the role was deleted since): show **"Deleted role"**, never the raw id.
+4. Search, column filters, CSV export and print use the names.
+
+### Acceptance checks
+1. Change a user's role from Viewer to Fleet Manager in Manage › User; open User activity report (Today):
+   the row reads User roles changed · Old value "Viewer" · New value "Fleet Manager".
+2. No value in the report looks like an id (no long letter-number strings with dashes).
+
+### Prototype reference
+- `.../screens/reports/demo.ts`: `ACTIVITY` (`USER_ROLES_CHANGED`) and `runUserReport` (names from the
+  company's roles in use).
+- `.../screens/reports/Screen.tsx`: `useReportData` (`people`: role id → role name with `useRoles()`).
+
+### Data / backend
+Frontend: map the ids to names with the roles list the app already loads. For deleted roles only the
+backend can give the name: store role names (not only ids) in the audit record when roles change
+(recommended). No database change in the prototype.
+
+---
+
+## P-0058 · Reports · Table header stays still while rows load in parts (Speed report)
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 27
+- **Status in the prototype:** Not in the prototype (it loads a report in one go). Main application frontend fix only.
+
+### Prompt
+In the QA application the Speed report loads its rows in parts (page after page). Each time a part arrives,
+the table header and columns flicker (they re-draw, jump in width or replay an animation).
+
+1. The table header (titles, filter row, frozen columns) is drawn **once** and never re-drawn while parts
+   arrive; each new part is only **added below** the rows already shown.
+2. Column widths are fixed from the start (from the report's column definitions, not measured from the
+   rows), so new rows never change a width.
+3. No enter / fade animation on the header or on rows added by later parts; keep row keys stable
+   (record id, not the position) so earlier rows are not re-created.
+4. While more parts are loading, show a small "Loading more…" line under the last row (not over the
+   header); the footer count updates when loading ends.
+5. Apply the same to every report that loads in parts.
+
+### Acceptance checks
+1. Speed report, Last 7 days, a fleet with many vehicles: while it loads, the header and column edges do
+   not move or flash; rows appear below.
+2. Scroll while loading: the position does not jump.
+
+### Prototype reference
+- `.../screens/reports/grid/DataGrid.tsx` (the table; widths come from the column definitions).
+
+### Data / backend
+None (frontend only).
+
+---
+
+## P-0059 · Grid View · Track History popup: a pin and a details pop-up for every event on the map
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 29 ("track history every event pin & popup not shown in the map")
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026)
+
+### Prompt
+Page: Grid View › a vehicle card › **Track history** (the vehicle popup's Track History tab; the same popup opens
+from Centralized Tracking's expand button on a History mini map).
+
+**Before:** the map showed the route, a green start dot, a red end dot and only plain "Stop" pins (all amber).
+Idle and Overspeed events had no pin, and hovering a pin only showed "Stop 2 · 07:34 AM". Clicking a pin did
+nothing. The History Filter's Vehicle Status choices (Stopped, Idle, Running, Overspeed, Towed) did not change
+the pins.
+
+**After:** every event of the shown day has its own pin on the route, and **clicking any pin opens a small
+details pop-up** (hovering still shows a one-line tooltip "<Event> · <start time>").
+
+1. **Pins (24px circles with a white ring and a white icon):**
+   - **Stopped**: red (gradient #FF8887 → #F90507), parking "P" icon.
+   - **Idle**: blue (gradient #74AAFF → #0363FF), clock icon.
+   - **Overspeed**: orange (gradient #F98007 → #F76C09), speedometer icon.
+   - Start (green dot) and End (red dot) stay as they were, and now open a pop-up too.
+2. **One pin per stop.** A stop has an idle part (engine on) and a stopped part (engine off). The pin is
+   **Idle** when the idle part is at least half of the stop, otherwise **Stopped** (Tracking › Track History's
+   rule). If only one of Stopped / Idle is ticked in the History Filter, the stop shows as that one (if it has
+   that part).
+3. **One pin per overspeed stretch**: placed at the first report over the limit (the popup's limit is
+   **90 km/h**). The stretch ends at the first report at or under the limit.
+4. **History Filter decides the pins** (after **Submit**, like every other filter choice):
+   - Vehicle Status: Stopped / Idle / Overspeed unticked → those pins are hidden.
+   - Stop limit (0 · 3 · 5 · 10 · 15 · 20 · 30 · 60 min): a stop shorter than the limit gets no pin.
+   - Changing the filter redraws only the pins; the map view and the playback position do not move.
+   - The map chips (Idle count, Stop count, Overspeed count) are unchanged and always show.
+5. **Pop-up content** (white card, 10px corners, close ×; title with a coloured dot in the event's colour):
+   - Stopped / Idle: **Start time**, **End time**, **Duration**, **Stopped (engine off)**, **Idle (engine on)**,
+     **Location**.
+   - Overspeed: **Start time**, **End time**, **Duration**, **Top speed** ("91 km/h"), **Speed limit**
+     ("90 km/h"), **Location**.
+   - Start / End: "Start · 05:56 AM" / "End · 12:39 PM" and **Location**.
+   - Times use the playback clock ("09:18 AM"). Durations read "2 min 31 s" (under a minute: "45 s").
+   - Location is "24.63329, 46.71001" (5 decimals) and is a link that opens Google Maps in a new tab.
+   - Only one pop-up is open at a time; the map pans so the pop-up fits.
+6. The pins' times match the cards in the popup's **Distance & duration** and **Alerts** side panels for the
+   same day.
+7. **Texts (English / Arabic):** Stopped / متوقفة · Idle / خاملة · Overspeed / تجاوز السرعة · Start time / وقت
+   البداية · End time / وقت النهاية · Duration / المدة · Stopped (engine off) / متوقفة (المحرك مطفأ) · Idle (engine on)
+   / خاملة (المحرك يعمل) · Top speed / أعلى سرعة · Speed limit / حد السرعة · Location / الموقع · "{n} km/h" / "{n} كم/س" ·
+   "{m} min {s} s" / "{m} د {s} ث" · "{s} s" / "{s} ث".
+
+**Edge cases:** a day with no stops or overspeeds shows only Start / End; a vehicle that never reported shows
+no route and no pins; the Live Tracking tab is unchanged.
+
+### Acceptance checks
+1. Grid View › any card › Track history: red, blue and orange pins are on the route.
+2. Click a red pin: a pop-up shows Start time, End time, Duration, Stopped (engine off), Idle (engine on), Location.
+3. Click an orange pin: the pop-up shows Top speed above 90 km/h and Speed limit 90 km/h.
+4. Click the Location link: Google Maps opens at that point in a new tab.
+5. History Filter › untick Overspeed › Submit: the orange pins disappear, the map does not move.
+6. History Filter › Stop limit 5 min › Submit: stops shorter than 5 min have no pin.
+7. Open Distance & duration: the stop times listed equal the times in the pins' pop-ups.
+8. Switch to Arabic: the pop-up labels are in Arabic.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/Live.tsx`: `evIcon`, `evCard`,
+  the event-pin effect and the `applied` filter state.
+- `.../screens/grid/popups/HistoryDrawers.tsx`: `dayEvents()` (the day's events, Stopped / Idle rule, stop limit,
+  overspeed stretches).
+- `.../screens/grid/popups/popups.css` (end): `.pp-ev*` pins and `.pp-evpop` / `.pp-evc` pop-up card.
+- `.../screens/grid/popups/locales/en.ts`, `ar.ts`: the `live.ev*` texts.
+
+### Data / backend
+The prototype builds the day from demo positions. The QA application must take the events from the vehicle's
+real history for the chosen day: stops (start, end, idle and engine-off parts from ignition), overspeed
+stretches (from the vehicle's configured overspeed limit, not a fixed 90 km/h) and their positions, from the
+existing track-history API. If that API does not return stop / idle / overspeed events, the backend must add
+them (or the frontend derives them from the position list with the rules above).
+
+---
+
+## P-0060 · Reports · Distance is 0 km in every vehicle report although the vehicle moved
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 28
+- **Status in the prototype:** Not in the prototype (its demo reports show distances). **Main application backend fix.**
+
+### Prompt
+In the QA application, vehicle TN06 AR2027 on 15 Dec 2026 shows **Distance = 0 km** in the Executive summary,
+Status summary, Vehicle activity consolidate, Consolidate summary, Engine hours summary, Trip, Daily movement,
+Driver behaviour and Vehicle movement reports, while the same reports show running time (12m), max speed
+110 km/h, 7 trips and GPS positions that change during the trips (e.g. 12.961660, 80.245868 → 12.832660,
+80.229140 in one Running period).
+
+Make every report compute distance from the vehicle's received data:
+1. **Per period** (Running / Towed period, trip, ignition-on session): the sum of the straight-line
+   (haversine) distances between consecutive valid GPS positions inside the period, in km, 1 decimal.
+   Skip positions without a GPS fix and jumps that are impossible (speed between two points over 250 km/h).
+2. If the device sends an **odometer**, the period's distance may instead be last odometer − first odometer of
+   the period (use it when present and not lower than the start value; otherwise fall back to rule 1).
+3. **Per day / summary rows**: the sum of that day's period distances (Idle and Stop periods are 0 km).
+4. Every report reads the same computed distance, so the same vehicle and day show the same km everywhere.
+5. Never show 0 km for a period whose positions changed.
+
+### Acceptance checks
+1. TN06 AR2027, 15 Dec 2026: every listed report shows a distance above 0 km, and the Trip report's trip
+   distances add up to the day distance of the Executive summary (± 0.1 km).
+2. A Running period from 12.961660, 80.245868 to 12.832660, 80.229140 shows at least the straight-line
+   distance between them (about 14.4 km).
+3. A day with no movement shows 0 km.
+
+### Prototype reference
+- `.../screens/reports/definitions.tsx`: the Distance (km) columns of these reports (`km('distanceKm', …)`).
+- `.../screens/reports/demo.ts`: demo distances (not computed from positions).
+
+### Data / backend
+Backend: compute distance from `telemetry` positions (and odometer when the device sends it) per period,
+trip and day, and return it in every report API. No new table.
+
+---
+
+## P-0061 · Reports · Daily movement: Total odometer, and Consolidate summary: Towed distance, show "—"
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 29
+- **Status in the prototype:** Not in the prototype (it shows both values). **Main application backend fix.**
+
+### Prompt
+In the QA application the **Daily movement report** shows **Total odometer (km)** as "—" and the
+**Consolidate summary report** shows **Towed distance (km)** as "—", although the device data has odometer
+values (12500.0 → 12631.7 km) and two towed periods (Towed time 56s is shown).
+
+1. **Total odometer (km)** = the **last odometer value received that day** (12631.7 in the example), 1 decimal.
+   If the device sent no odometer that day, use the last value received before that day; "—" only if the
+   vehicle never sent one.
+2. **Towed distance (km)** = the distance covered during the day's **Towed** periods (ignition off and
+   moving), computed as in P-0060 (positions, or odometer difference inside the towed period). 0 km when
+   there was no towing; "—" never when a Towed time is shown.
+
+### Acceptance checks
+1. Daily movement, the example day: Total odometer 12,631.7 km.
+2. Consolidate summary, the same day: Towed distance above 0 km next to Towed time 56s.
+3. A day without towing: Towed time 0s and Towed distance 0 km.
+
+### Prototype reference
+- `.../screens/reports/definitions.tsx`: `VEHICLE_DAILY_MOVEMENT` (`odometerKm`), `VEHICLE_CONSOLIDATE_SUMMARY`
+  (`towedKm`).
+
+### Data / backend
+Backend: return `odometerKm` (last value of the day) and `towedKm` (distance in Towed periods) in these
+report APIs. No new table.
+
+---
+
+## P-0062 · Reports · Trip and Engine hours summary: Start location is empty
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 30
+- **Status in the prototype:** Not in the prototype (both reports show start coordinates). **Main application
+  backend fix** (or a frontend field-name fix: check the API response first).
+
+### Prompt
+In the QA application the **Trip report** and the **Engine hours summary report** show **Start location
+(lat, long)** as "—" on every row, while End location shows coordinates.
+
+1. Start location = the coordinates of the first valid GPS position of the trip / ignition-on session
+   ("12.961660, 80.245868", 6 decimals), or its address where the report shows addresses.
+2. If the first report of the session has no GPS fix, use the nearest earlier valid position (within 10 min),
+   else the first valid one after.
+3. First check the API response: if it already returns the start coordinates under another name, only the
+   frontend column mapping is wrong; otherwise the backend must add them.
+
+### Acceptance checks
+1. Trip report, TN06 AR2027, 15 Dec 2026: all 7 rows have a Start location.
+2. Engine hours summary, same day: every row has a Start location.
+3. A trip's Start location equals the previous Stop period's location in the Vehicle movement report.
+
+### Prototype reference
+- `.../screens/reports/definitions.tsx`: `VEHICLE_TRIP` and `VEHICLE_ENGINE_HOURS` columns
+  `startCoords` / `startLocation`.
+
+### Data / backend
+Backend: return the start coordinates for each trip / session. No new table.
+
+---
+
+## P-0063 · Reports · Vehicle movement lists the whole day (incl. the last Stop) · Idle violation shows vehicle type and locations
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 31 (title "Idle Violation Report shows empty locations and vehicle
+  type"; the description is about the Vehicle movement report: both are covered)
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026). **Main application needs the
+  backend** (the periods come from the server).
+
+### Prompt
+**Vehicle movement report.** Before: the list stopped at the last Running period (in the QA application:
+15:55:11 – 15:56:25); the final **Stop** period (15:56:25 – 15:58:15 at the depot, 13.082700, 80.270700) was
+missing, although the Vehicle activity consolidate report counts it in its Stop total and the Executive
+summary ends at 15:58:15. In the prototype only 6 fixed periods were listed.
+
+After:
+1. The report lists **every** status period of the chosen range, one after another, **without gaps**: each
+   period's start = the previous period's end.
+2. The day **ends with its last period**, including the last **Stop** after the last ignition off, up to the
+   end of the range (or now, for today). Two Stop periods are never listed one after another (they are one).
+3. A **Stop / Idle** period stays in one place: Begin location = End location, Distance 0 km. The next period
+   begins where the previous one ended.
+4. The periods' durations add up to the Running / Idle / Stop / Towed totals of the Vehicle activity
+   consolidate report for the same vehicle, day and time window, and the last period ends at the Executive
+   summary's end time.
+
+**Idle violation report.** Every row shows **Vehicle type** and **Begin location (lat, long)** and
+**End location (lat, long)** as coordinates (before: "—" for vehicle type and end location, and a place name
+as begin location). An idling vehicle does not move, so End location = Begin location.
+
+### Acceptance checks
+1. Vehicle movement, TN06 AR2027, 15 Dec 2026: the last row is Stop 15:56:25 – 15:58:15 at 13.082700, 80.270700.
+2. No gap between consecutive rows; no two Stop rows in a row; Stop rows have the same begin and end location.
+3. Sum of the Stop durations = the Vehicle activity consolidate report's Stop total (10m 41s).
+4. Idle violation report: no "—" in Vehicle type, Begin location or End location.
+
+### Prototype reference
+- `.../screens/reports/demo.ts`: `VEHICLE_MOVEMENT` (whole day, last Stop, no gaps, one Towed at most) and
+  `VEHICLE_IDLE_VIOLATION` (`vehicleType`, `startCoords`, `endCoords`).
+- `.../screens/reports/definitions.tsx`: the two reports' columns (unchanged).
+- Note: the prototype's demo reports each have their own demo figures, so rule 4 (same totals across reports)
+  can only be checked in the QA application.
+
+### Data / backend
+Backend: build the movement periods for the whole requested range and close the last one at the range end
+(or now); return vehicle type and begin / end coordinates in the Idle violation API. No new table.
+
+---
+
+## P-0064 · Reports · Operator report: list operator sign-ins and sign-outs
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 32
+- **Status in the prototype:** The prototype shows the report with demo rows. **Main application needs backend
+  work** (the server does not record operator sign-ins yet).
+
+### Prompt
+In the QA application the Operator report shows "Could not load operator report records: The server does not
+record operator sign-ins yet."
+
+The report must list each operator **sign-in and sign-out** on a vehicle, one row per session, with the
+prototype's columns: Vehicle no., Tag ID, Operator, Contact, Branch, Vehicle type, Sign-in date & time,
+Sign-in location (lat, long), Sign-out date & time, Sign-out location (lat, long), Duration.
+1. A session starts when an operator's tag (RFID / iButton) is read on the vehicle and ends at the next tag
+   read of another operator, a sign-out read, or ignition off (the company's rule: confirm with the backend).
+2. An unknown tag shows the Tag ID with Operator "Not assigned".
+3. A session still open shows Sign-out "Still signed in" and the duration up to now.
+4. Until the backend is ready, show the server's message as today (no invented rows).
+
+### Acceptance checks
+1. A vehicle with two tag reads on a day shows two sessions with times, places and durations.
+2. Duration = sign-out − sign-in.
+
+### Prototype reference
+- `.../screens/reports/definitions.tsx`: `VEHICLE_OPERATOR` (columns).
+- `.../screens/reports/demo.ts`: `VEHICLE_OPERATOR` demo rows.
+
+### Data / backend
+The database already has `telemetry.rfid_reads` (tag reads). Backend: store each tag read from the device
+there, build sessions from them (operator from the tag's assignment in Manage › Operator) and add the Operator
+report API. If the devices do not send tag reads yet, that device integration comes first.
+
+---
+
+## P-0065 · Reports · Alert mail report: list every alert e-mail sent
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 33
+- **Status in the prototype:** The prototype shows the report with demo rows. **Main application needs backend
+  work** (the server keeps no log of alert e-mails yet).
+
+### Prompt
+In the QA application the Alert mail report shows "Could not load alert mail report records: The server does not
+keep a log of alert e-mails yet."
+
+The report must list each **alert e-mail sent**, one row per e-mail and recipient, with the prototype's columns:
+Vehicle no., Alert type, Details, Alert date & time, Recipient, E-mail status (Sent / Delivered / Failed),
+Sent date & time.
+1. One row per recipient (an alert sent to 3 addresses = 3 rows).
+2. Status comes from the mail service's result; a failed e-mail keeps its row with status Failed.
+3. The report's Alert type filter works on these rows.
+4. Until the backend is ready, show the server's message as today (no invented rows).
+
+### Acceptance checks
+1. Configure an alert with e-mail to two recipients, trigger it: two rows with the same alert and time.
+2. A wrong address shows Failed.
+
+### Prototype reference
+- `.../screens/reports/definitions.tsx`: `VEHICLE_ALERT_MAIL` (columns).
+- `.../screens/reports/demo.ts`: `VEHICLE_ALERT_MAIL` demo rows.
+
+### Data / backend
+The database already has `telemetry.alert_notifications`. Backend: write a row there for every alert e-mail
+sent (alert, channel e-mail, recipient, status, sent time) and add the Alert mail report API on it.
+
+---
+
+## P-0066 · Manage › Alert Configuration · Seatbelt alert: Speed Threshold
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 74 ("Seatbelt Alert – No speed threshold; alert fires on seatbelt status alone")
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026). **Main application: frontend + backend
+  (alert engine) fix.**
+
+### Prompt
+Manage › Alert Configuration › Add Alert / Edit Alert › **Seatbelt** (Driver behaviour & safety).
+
+**Before:** the Seatbelt settings had only the line "Alert condition: Seatbelt Sensor Status". The alert fired
+whenever the seatbelt was not fastened, also when the vehicle was parked or moving very slowly.
+
+**After:**
+1. Alert condition line reads **"Seatbelt not fastened while the speed is above the Speed Threshold"**.
+2. New required field under it: **Speed Threshold** with the unit **km/h**, starting value **10**, allowed
+   **1 to 200** (the form's usual "Minimum 1" / "Maximum 200" messages; empty shows the usual required message).
+   Help text: "The alert fires only when the seatbelt is not fastened and the vehicle's speed is above this value."
+3. Seconds to ignore, Interval, Effective till, Notification period, severity, escalation and Review stay as they are.
+4. Saved as the rule's threshold: `gps.alert_configs.threshold` = the speed, `threshold_unit` = "km/h". Edit Alert
+   opens a saved rule with its stored speed; a rule saved before this change (no threshold) opens with 10.
+5. **Alert engine (backend):** raise Seatbelt only when the seatbelt input says "not fastened" **and** the
+   vehicle's speed is **greater than** the rule's Speed Threshold (strictly above; equal does not fire). A rule with
+   no threshold uses 10 km/h. Seconds to ignore / Interval apply as for every alert. When the speed drops to or
+   under the threshold, or the belt is fastened, the condition ends.
+6. Arabic: Speed Threshold / حد السرعة للتنبيه · help: يُطلق التنبيه فقط عندما يكون حزام الأمان غير مربوط وسرعة المركبة
+   أعلى من هذه القيمة. · condition: حزام الأمان غير مربوط والسرعة أعلى من حد السرعة للتنبيه · unit كم/س.
+
+### Acceptance checks
+1. Add Alert › tick Seatbelt: Speed Threshold (km/h) shows with 10; clearing it blocks Submit with the required message;
+   0 or 250 shows the Minimum / Maximum message.
+2. Save with 20 for a vehicle; Edit Alert shows 20.
+3. Vehicle parked (0 km/h) with the belt unfastened: no Seatbelt alert. Driving at 30 km/h unfastened: one alert.
+   Driving at 20 km/h exactly: no alert.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/alerts/AlertConfigModule.tsx`: `RULES.SEATBELT`.
+- `.../screens/manage/alerts/locales/cat.ts`: the new texts (English and Arabic).
+
+### Data / backend
+No new column (uses `gps.alert_configs.threshold` / `threshold_unit`). Backend: the alert engine must read that
+threshold for Seatbelt and compare it with the vehicle's speed. The prototype's alerts are demo data.
+
+---
+
+## P-0067 · Alerts · Live Alerts grid: column search boxes look like Manage's
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 75 ("Alerts Grid – Column search boxes are hard to see and the search text is too small")
+- **Status in the prototype:** Done (the boxes already had Manage's look; only the typed text was smaller, fixed;
+  checked on 16 Dec 2026). **Main application: frontend fix only.**
+
+### Prompt
+Alerts › Live Alerts: the row of search boxes under the column headers (Plate number, Alert name, Severity,
+Description, Date & time) must look and behave **exactly like the Manage grids' column search boxes** (Manage ›
+Vehicle, Device…):
+1. Each box fills its column (4px from the cell edges), **26px** high (Manage's small control height), corners
+   6px, grey field fill with a **1.5px light-grey inner outline**, so the box is clearly visible on the white
+   (and dark) table.
+2. Typed text **11px semibold**, dark text colour (same as Manage). On focus: white fill and the green focus ring.
+3. A × inside the box clears it (browser search box); the round-arrow button after the last box clears all column
+   searches (as today).
+4. Typing filters the rows of that column at once, like Manage.
+
+### Acceptance checks
+1. Alerts and Manage › Vehicle side by side: the search boxes have the same height, fill, outline and text size.
+2. Type "KSA" in Plate number: text readable (11px), rows filtered; the × clears it.
+3. Same in dark theme and Arabic.
+
+### Prototype reference
+- `.../screens/alerts/Screen.tsx`: `FilterCell`; `.../screens/alerts/alerts.fix.css` (`.td-alerts__filters input`,
+  end of file: 11px). Manage's: `.../screens/manage/manage.css` `.td-mg__filters input`.
+
+### Data / backend
+None.
+
+---
+
+## P-0068 · Alerts · Every alert type in its Alert Configuration colour (Low Battery)
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 76 ("Alerts Grid – Low Battery shows in green, not its configured colour")
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026). **Main application: frontend fix only.**
+
+### Prompt
+**Before:** the Alerts page had its own colour per alert type, which did not match the tile colour of the same alert in
+Manage › Alert Configuration (QA application: Low Battery green; prototype: Low Battery amber, Overspeed red).
+
+**After:** one colour list for alert types, used by **both** pages:
+1. Each alert type set up in Alert Configuration uses that page's tile colours (two colours, a 135° gradient from the
+   darker to the lighter) on the Alerts page for: the **icon** in the Alert name column, the **alert name text**
+   (the darker colour; in dark theme the lighter colour mixed with white, for contrast), the selected alert's
+   **card icon** and its **map pin**.
+2. Examples: Low Battery #F8500E → #FE8E62 (orange), Overspeed #F8500E → #FE8E62, Stop #F90507 → #FF8887,
+   Idle #0363FF → #74AAFF, Powercut #D50101 → #F90507, SOS #F90507 → #FF8281, Towed #309AAA → #73C7D3,
+   Seatbelt #4338CA → #818CF8 (P-0069), fuel alerts as in Alert Configuration.
+3. Alert types that Alert Configuration does not set up (Geofence entry / exit, Harsh cornering) keep the Alerts page's
+   own colour.
+4. The Alerts page's type ids that differ from Alert Configuration's codes are matched: Operation time =
+   UNAUTHORIZED_USE, Fuel Filling = FUEL_FILL, Fuel Max / Min Threshold = FUEL_MAX / FUEL_MIN, Fuel Sensor Offline =
+   FUEL_SENSOR_DISCONNECTED, Temperature 1–4 = TEMP_1–4, BT temperature 1–4 = BT_TEMP_1–4.
+5. Changing a colour in the shared list changes both pages.
+
+### Acceptance checks
+1. Alerts: a Low Battery row's icon and name are orange, the same as the Low Battery tile in Alert Configuration › Add Alert.
+2. Check Overspeed, Stop, Idle, Powercut, SOS, Seatbelt and a fuel alert the same way.
+3. Select a row: the card icon and the map pin have the same colour.
+
+### Prototype reference
+- `.../screens/manage/alerts/colors.ts` (new: `ALERT_COLORS`, `alertColors()`), used by `AlertConfigModule.tsx`
+  (`COLORS`) and `.../screens/alerts/side.tsx` (`alertLook()`), applied in `alerts/Screen.tsx` (rows), `side.tsx`
+  (card, pin); styles at the end of `alerts/alerts.fix.css` (`.has-cfg-tone`).
+
+### Data / backend
+None (colours are frontend constants).
+
+---
+
+## P-0069 · Alerts + Alert Configuration · Seatbelt gets its own clear colour
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 78 ("Live Alerts – Seatbelt name and icon are grey and faded, so they look disabled")
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026). **Main application: frontend fix only.**
+
+### Prompt
+**Before:** Seatbelt used the grey #5D6B80 → #8B97A8 in Alert Configuration (the same grey as "not available"), and
+grey / faded in Live Alerts, so it looked disabled.
+
+**After:** Seatbelt is **indigo #4338CA → #818CF8** (no other alert type uses it), not faded (full opacity):
+the Seatbelt tile in Manage › Alert Configuration › Add / Edit Alert and the settings header icon, and in Alerts the
+Alert name icon and text, the alert card icon and the map pin (through the shared list of P-0068). Name text: #4338CA
+in light theme, a light indigo in dark theme.
+
+### Acceptance checks
+1. Alert Configuration › Add Alert: the Seatbelt tile is indigo, clearly different from the grey of unavailable alerts.
+2. Alerts: a Seatbelt row's icon and name are indigo and not faded; same colour as the tile.
+
+### Prototype reference
+- `.../screens/manage/alerts/colors.ts`: `OWN.SEATBELT`.
+
+### Data / backend
+None.
+
+---
+
+## P-0070 · Alert Configuration + Alerts · Severity comes from the Partner Portal (view-only), High stays High
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel); **changed 17 Dec 2026** (the bug sheet's new wording of S.No 77)
+- **Source:** Bug sheet "Jameel", S.No 77 ("Alert Config – Severity can be edited here, and alerts don't show the
+  severity set in the Partner App")
+- **Status in the prototype:** Done for the screens (checked in the browser on 17 Dec 2026): severity view-only in
+  Add / Edit Alert, taken from the Partner Portal; Alerts and the Alert Configuration list show the same value.
+  **Main application: frontend + backend (alert engine) + database change (core change request).**
+
+### Prompt
+Each alert type's severity is **fixed in the Partner Portal** (Setup › Default alerts; stored per product and alert
+type in `gps.alert_rule_templates.params.severity`: LOW / MEDIUM / HIGH / CRITICAL). Before, Manage › Alert
+Configuration still let users change it, and the alerts did not show it (Powercut set to High, its alerts Critical).
+
+**After:**
+1. **Add / Edit Alert:** the **Severity** box in the alert's header is **view-only** (greyed, cannot be opened), showing
+   the Partner Portal's severity for that alert type. Tooltip: "Set in the Partner Portal. It cannot be changed here."
+   (Arabic: تُضبط في بوابة الشركاء، ولا يمكن تغييرها هنا.). If the Partner Portal has not set the type, it shows
+   Alert Configuration's default severity for it (e.g. Overspeed High, Powercut High, SOS / Panic Critical,
+   others Medium unless the design says otherwise). The Review step shows the same value.
+2. **Saving:** every rule is saved with that severity (`gps.alert_configs.severity` Low / Medium / High / Critical).
+   Editing an older rule that had another severity shows and saves the Partner Portal's value.
+3. **Alert Configuration list:** the Severity column shows the Partner Portal's value for each rule's alert type
+   (not an older value stored on the rule).
+4. **Alerts page (Live Alerts):** each alert's severity is the Partner Portal's severity for its type; if not set,
+   Alert Configuration's default (tooltip "Default severity for this alert type in Alert Configuration (not set in
+   the Partner Portal)"). Fuel alerts without a Partner Portal value keep the fuel design's severity.
+   A rule's own stored severity is no longer used.
+5. **Changing it in the Partner Portal** changes Alert Configuration, the list and new alerts at once (after the page
+   re-reads its data).
+6. **The same four levels everywhere (fixes "High shown as Critical"):** today `gps.alert_configs` allows Low /
+   Medium / High / Critical, but `telemetry.alerts`, `gps.alert_rules`, `gps.alert_rule_templates.severity` and
+   `gps.alert_recipients.min_severity` allow only Info / Warning / Critical (constraint `alerts_severity_check`,
+   checked 16 Dec 2026), and the alert engine maps High to Critical (`AlertWriter.java`:
+   `case "CRITICAL", "HIGH" -> "Critical"`; the platform's `templateSeverity()` does the same for the template
+   column).
+   - **Database (core change request + migration in `db/migrations/core/`):** change those checks to
+     `('Low','Medium','High','Critical')`; convert existing rows Info → Low, Warning → Medium, Critical → Critical.
+   - **Alert engine:** write the severity unchanged (LOW → Low, MEDIUM → Medium, HIGH → High, CRITICAL → Critical),
+     taken from the Partner Portal's value for the alert type.
+   - **Pills everywhere** (Live Alerts, Dashboard, Alert report, notifications): Critical red, High orange,
+     Medium purple, Low blue.
+
+### Acceptance checks
+1. Partner Portal: set Powercut to High. Alert Configuration › Add Alert › Powercut: Severity shows **High**, greyed,
+   cannot be changed; Review shows High.
+2. Save it; the list shows High. Trigger a power cut: the alert shows **High** (not Critical) and is stored as High.
+3. Change Powercut to Medium in the Partner Portal: Add / Edit Alert and the list show Medium; new alerts are Medium.
+4. An alert type not set in the Partner Portal shows its Alert Configuration default everywhere.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/alerts/severity.ts`: `usePartnerSeverities`,
+  `alertSeverity`, `partnerSetSeverity` (reads `gps.alert_rule_templates` of product N004).
+- `.../screens/manage/alerts/AlertConfigModule.tsx`: `severityOfType`, the Severity `Select` (`disabled`), `defaults`,
+  `valuesOf`, the list's rows.
+- `.../screens/alerts/Screen.tsx`: `severityFor` (Partner Portal, else default); `.../manage/alerts/colors.ts`
+  `configCode` (page type → Alert Configuration code).
+
+### Data / backend
+Database: core change request for the four severity checks and the data conversion (needs the core owner's approval).
+Backend: `AlertWriter.java` (and the platform's template severity column) keep High as High; the Alert Configuration
+API returns the Partner Portal's severity and refuses a different one. The prototype's alerts are demo data.
+
+---
+
+## P-0071 · Manage › Alert Configuration · SOS and Panic are one alert: only Panic
+- **Date / by:** 16 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 79 ("Alert Config – SOS and Panic are the same alert listed twice")
+- **Status in the prototype:** Done (checked in the browser on 16 Dec 2026; the developer's database migrated).
+  **Main application: frontend + database data migration + backend (alert engine).**
+
+### Prompt
+**Before:** Manage › Alert Configuration › Add Alert listed both **SOS** and **Panic** under Driver behaviour & safety,
+so the same panic-button event could be set up twice and raise two alerts.
+
+**After:**
+1. **Alert Configuration (Add / Edit Alert):** SOS is no longer in the Alerts list; Driver behaviour & safety shows
+   Fatigue, Seatbelt, Panic, Harsh braking, Harsh acceleration. Panic keeps its fields, default severity (Critical),
+   colour and texts. The search "SOS" finds nothing.
+2. **Existing SOS setups** (data migration, run once, safe to run again):
+   - a vehicle that already has a Panic rule: its SOS rule is **deleted**, with its settings and recipients
+     (`gps.rule_settings`, `gps.notification_recipients` with source `gps.alert_configs` and the rule id);
+   - otherwise the SOS rule is **renamed to Panic** (`alert_type` = "Panic") and keeps its severity, schedule,
+     channels, recipients and escalation;
+   - the platform's default alerts (`gps.alert_rule_templates`, Partner Portal › Setup › Default alerts): SOS is
+     removed if Panic is there, else renamed to PANIC.
+   A rule still stored as SOS (database not migrated yet) is shown and edited as Panic and saved as Panic.
+3. **Partner Portal › Setup › Default alerts:** SOS is not offered (the list is Alert Configuration's).
+4. **Alerts page:** alerts that arrive with the code SOS are shown, filtered, coloured and given severity as **Panic**
+   (icon siren; description "Panic button pressed" / تم الضغط على زر الاستغاثة); the Alert name filter lists Panic
+   once and no SOS.
+5. **Reports › Alert report:** the Alert type list has Panic and no SOS.
+6. **Alert engine (backend):** a panic / SOS button input raises **one** Panic alert, from the vehicle's Panic rule.
+   Map any device event or code "SOS" to Panic; never raise both.
+7. Arabic: Panic = استغاثة (unchanged).
+
+### Acceptance checks
+1. Add Alert: no SOS pill; Panic is under Driver behaviour & safety.
+2. A vehicle that had an SOS rule now shows one Panic rule with the same severity, schedule and recipients; a vehicle
+   that had both has only its Panic rule.
+3. Press the panic button: one Panic alert, no SOS alert.
+4. Alerts › filter Alert name: Panic once, no SOS. Alert report types: no SOS.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/alerts/AlertConfigModule.tsx`: `_EXCL48`
+  (SOS), `typeOf` (SOS → Panic).
+- `.../screens/alerts/demo.ts`: `TYPES` (PANIC instead of SOS), `TYPE_ALIASES` / `CONFIG_ALIASES` (SOS → PANIC);
+  `.../screens/alerts/locales/*.ts` (`PANIC` about text).
+- `.../screens/reports/definitions.tsx`: Alert report types (SOS removed).
+- `db/migrations/core/053_sos_to_panic.sql`: the data migration (run on dev/jameel's database on 16 Dec 2026:
+  2 SOS rules renamed to Panic, none deleted).
+
+### Data / backend
+Database: run the equivalent of `053_sos_to_panic.sql` on the QA database (data only, no structure change).
+Backend: the alert engine and any device-event mapping treat SOS as Panic; the alert-type APIs no longer return SOS.
+
+---
+
+## P-0072 · Alerts · Every Live Alerts row has an outline in its alert colour
+- **Date / by:** 17 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 80 ("Live Alerts – Row outline missing for some alert types")
+- **Status in the prototype:** No change needed: every row already gets the outline and tint from its alert colour,
+  Low battery and Seatbelt included, since P-0068 / P-0069 (checked in the browser on 17 Dec 2026). **Main
+  application: frontend fix only.**
+
+### Prompt
+In the QA application's Alerts grid most rows (Stop, Panic, Engine status, Operation time…) have a coloured outline,
+but **Low battery** and **Seatbelt** rows have none, because those alert types have no colour in the grid's colour
+list (their row colour variable is empty, so the border is drawn transparent).
+
+Every row is drawn from **one colour per alert type**, the alert's Alert Configuration colour (P-0068; Seatbelt indigo
+#4338CA, P-0069), set on the row as its tone colour, and the same rules for every type:
+1. **Normal row:** 1px outline around the whole row (top, bottom, the left edge of the first cell, the right edge of
+   the last cell) in the alert colour at **18%** over the table surface; row fill the alert colour at **7%**; corners 8px.
+2. **Hover:** fill 12%. **Selected / keyboard focus:** fill 12% and the outline in the **full** alert colour, 1.5px.
+3. **No type is left without a colour:** an alert type that has no entry in the colour list (a new or unknown code)
+   uses the page's default blue (the Idle blue), so its row still has the outline and tint. Alert Configuration types use their
+   configured colour; Geofence entry / exit and Harsh cornering keep the page's own colours.
+4. Same in light and dark theme and in Arabic.
+
+### Acceptance checks
+1. Alerts with a Low battery, a Seatbelt, a Stop and a Panic row: all four have the thin coloured outline and tint,
+   each in its own colour (Low battery orange, Seatbelt indigo).
+2. Click the Low battery row: full orange outline; click Seatbelt: full indigo outline.
+3. An alert with an unknown type code: blue outline and tint.
+
+### Prototype reference
+- `.../screens/alerts/alerts.css` (`.td-alerts__grid td`, `td:first-child`, `td:last-child`, `tr.is-active td`: all
+  from `--tone`), `.../screens/alerts/alerts.fix.css` (selected row ring); the row's `--tone` from `alertLook()` in
+  `.../screens/alerts/side.tsx` (Alert Configuration colour) or the page tone (`alertStyle()` in `alerts/demo.ts`,
+  default blue).
+
+### Data / backend
+None.
+
+---
+
+## P-0073 · Manage › Alert Configuration · No Transmission shows the Partner Portal's time limit (view-only)
+- **Date / by:** 17 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 81 ("No Transmission – Time limit set in the Partner App isn't shown in Add/Edit")
+- **Status in the prototype:** Done (checked in the browser on 17 Dec 2026). **Main application: frontend fix; the
+  backend must return the company's threshold (and already fires on it).**
+
+### Prompt
+The No Transmission time limit is set per company in the Partner Portal (Customers › company › Operations › **No
+Transmission threshold**, 15–2880 minutes, platform default 1440 = 24 hours; stored in `gps.rule_settings`,
+source_table `core.company`, source_id = company id, settings `{ no_transmission_min }`). Before, Manage › Alert
+Configuration › Add / Edit Alert › **No Transmission** did not show it.
+
+**After:** under "Alert condition" a new view-only row:
+1. Label **No Transmission threshold** (Arabic حد انقطاع الإرسال), help text "Set in the Partner Portal. It cannot be
+   changed here." (يُضبط في بوابة الشركاء، ولا يمكن تغييره هنا.).
+2. Value in the same read-only box as "Alert condition": whole hours → **"24 hours (1440 minutes)"**
+   (Arabic "24 ساعة (1440 دقيقة)"); otherwise **"90 minutes"** ("90 دقيقة"). The company's value, else 1440.
+3. Not an input: nothing to type, not saved with the rule, not checked by Submit. The Review step lists the same row
+   and value.
+4. The alert fires when a vehicle has sent nothing for that long (its status becomes No transmit), as today; the
+   rule's Interval, Effective till, Notification period and modes are unchanged.
+
+### Acceptance checks
+1. Partner Portal: set the company's No Transmission threshold to 120 minutes. Alert Configuration › Add Alert › No
+   Transmission: the row shows "2 hours (120 minutes)", view-only; Review shows it too.
+2. Set it to 45 minutes: the row shows "45 minutes".
+3. A company with no value: "24 hours (1440 minutes)".
+4. A vehicle silent longer than the threshold raises one No Transmission alert.
+
+### Prototype reference
+- `.../screens/manage/alerts/AlertConfigModule.tsx`: `ruleOf` (DEVICE_OFFLINE fields, `text`), `FieldInput` and the
+  Review rows (`f.text`); texts `form.ntHours` / `form.ntMinutes` in `manage/alerts/locales`, labels in `locales/cat.ts`.
+- `.../screens/shared/noTransmit.ts`: the company's threshold (`noTransmitMinutes`, loaded in `screens/lazy.tsx`).
+
+### Data / backend
+No new table or column. The Alert Configuration screen needs the company's No Transmission threshold from the
+existing company settings API.
+
+---
+
+## P-0074 · Alert engine · Fatigue fires at the driving limit + Seconds to ignore (rest time only resets)
+- **Date / by:** 17 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 82 ("Fatigue Alert – Fires at the wrong time because rest time is used in place
+  of Seconds to Ignore")
+- **Status in the prototype:** Not in the prototype (it has no alert engine; Fatigue alerts are not generated).
+  **Main application: backend fix only** (`FatigueEvaluator.java` and its tests).
+
+### Prompt
+A Fatigue rule has three values (Manage › Alert Configuration, see P-0075 for the labels):
+**Continuous Driving Time Limit** (hours; `alert_configs.threshold`, field `alertFrequency`), **Required Rest Time**
+(minutes; field `activeDuration`, in the rule's settings) and **Seconds to ignore** (`alert_configs.ignore_seconds`).
+
+**Before:** with limit 1 h, Seconds to ignore 30 s, rest 10 min, the alert fired at **1 h 10 min**: the engine used the
+rest time as the grace period, never used Seconds to ignore, and used Seconds to ignore as the rest time when no rest
+time was set.
+
+**After (alert engine rules):**
+1. **Driving time** counts while the vehicle is driving (ignition on and moving, the engine's existing rule), from
+   the last reset.
+2. **Fire time = driving limit + Seconds to ignore.** Example: 1 h + 30 s → fires at **1 h 0 min 30 s** of continuous
+   driving. Seconds to ignore = 0 → fires exactly at **1 h**. Empty Seconds to ignore counts as 0.
+3. **Reset:** engine off (ignition off) for at least the **Required Rest Time** (e.g. 10 min) sets the driving time
+   back to 0. A shorter stop does not reset it (the count continues after the stop). The rest time never changes the
+   fire time.
+4. **No fallbacks between the two:** Seconds to ignore is never used as the rest time, and the rest time is never used
+   as a grace period. A rule without a rest time uses the form's default (10 min).
+5. One alert per driving stretch: after it fires, it fires again only after a reset and a new stretch over the limit
+   (Interval / notification rules as for every alert).
+6. **Tests (`FatigueEvaluator` tests):** update to: (a) 1 h, ignore 30 s, rest 10 min → fires at 1:00:30, not before;
+   (b) ignore 0 → fires at 1:00:00; (c) 9 min engine off at 0:50 → no reset, fires at 1:00:30 of driving time;
+   (d) 10 min engine off at 0:50 → reset, no alert until 1:00:30 of new driving; (e) no rest time set → 10 min used,
+   Seconds to ignore not used as rest.
+
+### Acceptance checks
+1. Rule 1 h / 30 s / 10 min: a vehicle driving continuously raises Fatigue at 1 h 0 min 30 s (± the device report rate).
+2. Same with Seconds to ignore 0: at 1 h.
+3. A 10-minute engine-off stop at 50 min: no alert at 1 h; the count restarts.
+
+### Prototype reference
+- None for the engine. The fields: `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/alerts/AlertConfigModule.tsx`
+  (`RULES.FATIGUE`, P-0075).
+
+### Data / backend
+Backend only: `FatigueEvaluator.java` and its tests. No database change.
+
+---
+
+## P-0075 · Manage › Alert Configuration · Fatigue field labels: Continuous Driving Time Limit, Required Rest Time
+- **Date / by:** 17 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 83 ("Fatigue Alert – Field labels don't describe what the fields do")
+- **Status in the prototype:** Done (checked in the browser on 17 Dec 2026). **Main application: frontend fix only.**
+
+### Prompt
+Manage › Alert Configuration › Add / Edit Alert › **Fatigue** (Driver behaviour & safety):
+1. "Alert frequency" → **Continuous Driving Time Limit** (unit hours, default 3, required). Help text: "The alert fires
+   when the vehicle is driven this long without a rest, plus Seconds to ignore." Arabic: حد وقت القيادة المتواصلة ·
+   يُطلق التنبيه عند قيادة المركبة هذه المدة دون راحة، مضافًا إليها ثواني التجاهل.
+2. "Condition active duration" → **Required Rest Time** (unit minutes, default 10, required). Help text: "Engine off for
+   this long resets the driving time. It does not change when the alert fires." Arabic: وقت الراحة المطلوب ·
+   إطفاء المحرك هذه المدة يعيد ضبط وقت القيادة، ولا يغيّر موعد إطلاق التنبيه.
+3. Only the texts change: same field keys (`alertFrequency`, `activeDuration`), units, defaults, validation and saving,
+   so saved rules open with their values. The Review step uses the new labels.
+4. Labels follow the app's capitalization standard (field labels in sentence case on screen: "Continuous driving time
+   limit", "Required rest time"), like every other field label.
+
+### Acceptance checks
+1. Add Alert › Fatigue: the two fields read Continuous driving time limit (hours) and Required rest time (minutes),
+   each with its help text.
+2. Edit an existing Fatigue rule: the saved values show under the new labels; Review shows the new labels.
+3. Arabic: the Arabic labels and help texts.
+
+### Prototype reference
+- `.../screens/manage/alerts/AlertConfigModule.tsx`: `RULES.FATIGUE`; texts in `.../manage/alerts/locales/cat.ts`.
+
+### Data / backend
+None.
+
+---
+
+## P-0076 · Reports · User Activity: "Affected user" column (whose role was changed)
+- **Date / by:** 17 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 34 ("User Activity Report Does Not Display the Name of the User Whose Role
+  Was Changed")
+- **Status in the prototype:** Done (checked in the browser on 17 Dec 2026). **Main application: frontend + backend**
+  (the activity record must store the affected user).
+
+### Prompt
+Reports › **User activity report**. Before: a "User roles changed" row showed the old and new roles (Fleet Supervisor →
+Fleet Manager) and who did it (Performed by), but not **whose** roles were changed.
+
+After:
+1. New column **Affected user** (Arabic المستخدم المتأثر), 170px, right after **Action** (order: Company ID, Module
+   name, Action, Affected user, Old value, New value, Activity date & time, Performed by, Device & IP address).
+2. It shows the **name** of the user whose record the action changed, for the user actions **User roles changed**,
+   **User changed**, **User scope changed** and **Password changed** (a password change of one's own shows one's
+   own name). Other actions (Report run, Role changed, Device command, Profile changed…) leave it empty.
+3. Example row: User roles changed · Affected user **Company A fleet manager** · Old value Fleet Supervisor · New value
+   Company Admin · Performed by Company A fleet supervisor.
+4. A user deleted since: show the name stored with the activity; if none, "Deleted user" (never an id).
+5. The column takes part in search, column filter, sorting, Columns (show / hide), freeze, CSV export and print.
+
+### Acceptance checks
+1. Manage › User: change user B's role from Fleet Supervisor to Fleet Manager (signed in as A). User activity report,
+   Today: the row shows Affected user **B**, Old value Fleet Supervisor, New value Fleet Manager, Performed by **A**.
+2. Search the report for B's name: that row is found. Export CSV: the Affected user column is there.
+3. A "Report run" row: Affected user empty.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/reports/definitions.tsx`: User activity report
+  columns (`affectedUser`).
+- `.../screens/reports/demo.ts`: `USER_ACTIONS`, `affectedUser` on demo rows; `.../reports/locales/*.ts` `col.affectedUser`.
+
+### Data / backend
+**Backend:** when a user's roles, details, scope or password change, store the affected user's id **and name** in the
+activity record and return the name in the User Activity report API. No new table if the activity record has a
+details / target field; otherwise a core change request for a target-user column. The prototype's rows are demo data.
+
+---
+
+## P-0077 · Shell header · The page's "i" note opens on hover
+- **Date / by:** 17 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 35 ("Change Report Info Button Interaction from Click to Hover")
+- **Status in the prototype:** Done (checked in the browser on 17 Dec 2026). Shared shell (`packages/ui`): **needs the
+  core owner's approval**; like every shell part it behaves the same on every page and application.
+  **Main application: frontend fix only.**
+
+### Prompt
+The round **"i"** button by the page title (on Reports it shows "Fleet reports.") opened its note only on **click**.
+
+After:
+1. **Mouse over** the "i" shows the note at once; moving the mouse off the button hides it.
+2. **Keyboard:** when the "i" gets focus (Tab) the note shows; leaving it (Tab / click elsewhere) hides it.
+3. **Click / tap** still toggles the note, so touch screens (no hover) keep working.
+4. No browser tooltip on top of the note (the button's own title tooltip is removed; its accessible name "About this
+   page" stays).
+5. Same place, text and look of the note as before; still covered by the open side menu (P-0052). Every page with an
+   "i" behaves the same (the header is shared); on Reports it is the Info button the bug sheet means.
+
+### Acceptance checks
+1. Reports: move the mouse onto "i": "Fleet reports." appears without a click; move away: it disappears.
+2. Tab to "i": the note shows; Tab on: it hides.
+3. On a phone / touch screen: tap "i" shows the note, tap again hides it.
+
+### Prototype reference
+- `packages/ui/src/components/layout.tsx`: `PageHeader` (`ui-ph__info`: onMouseEnter / onMouseLeave / onFocus /
+  onBlur, click kept).
+
+### Data / backend
+None.
+
+---
+
+## P-0078 · Alert engine · Alert e-mails are never sent ("mail login not set"): set the SMTP login on QA
+- **Date / by:** 17 Dec 2026 · Jameel (dev/jameel); rewritten the same day with the bug sheet's details
+- **Source:** Bug sheet "Jameel", S.No 84 ("Alert Email notifications are never sent ("mail login not set")"),
+  severity **High**; evidence in the tester's report `BUG_alert_email_not_sent.md` (recipient and notification
+  queries with their results)
+- **Status in the prototype:** Not in the prototype (it sends no e-mails; alerts are demo data). **Main application:
+  configuration / deployment fix on the QA alert engine (no code change needed); code change recommended** (below).
+
+### Prompt
+**Scope:** every company and every alert type with an E-mail recipient (seen on companies **961** and **962**).
+
+**Steps to reproduce:**
+1. Manage › Alert Configuration: set up any alert with **Notification mode = E-mail** and add an **E-mail recipient**
+   (level 0 or an escalation level).
+2. Trigger the alert through simulation.
+3. Check the recipient's inbox and the e-mail notification records (`telemetry.alert_notifications`, channel e-mail).
+
+**Actual:** the alert fires and the e-mail recipients are saved correctly; e-mail notification rows are created, but
+**every one has status Failed** with the error **"mail login not set"**, and no e-mail is delivered.
+
+**Root cause:** the SMTP username and password in the alert engine's settings are still the placeholder
+**`REPLACE_ME`**, and the QA environment does not override them.
+
+**Fix (no code change needed):**
+1. On the **QA alert engine**, set the environment variables **`SPRING_MAIL_USERNAME`** and **`SPRING_MAIL_PASSWORD`**
+   (the QA mail account; never commit them or put them in the settings file), then **restart** the alert engine.
+2. Check the mail delivery setup: the **OCI approved sender** (the From address is an approved sender), **SPF / DKIM**
+   records for the sending domain, and **port 587** (STARTTLS) open from the alert engine to the SMTP host.
+
+**Recommended code change:** read the mail credentials **from environment variables** instead of the settings file
+(e.g. `spring.mail.username=${SPRING_MAIL_USERNAME}`, `spring.mail.password=${SPRING_MAIL_PASSWORD}`, no
+`REPLACE_ME` default), and on start-up log a clear warning (without the secret) when they are missing, so a missing
+login is noticed at once instead of on every alert.
+
+**Expected behaviour after the fix** (unchanged rules of the engine, for the tester):
+- Alert and escalation e-mails reach **every configured e-mail recipient** (level 0 at once; levels 1–5 when their
+  escalation conditions are met), only **within the rule's Notification period** (days and time slots, company time)
+  and while the rule is on and before Effective till.
+- Directory users get it at their user e-mail; external contacts at their saved address. A recipient without an
+  address is logged as Failed ("No e-mail address").
+- Every e-mail is logged in `telemetry.alert_notifications` with status **Sent** (or Failed with the mail server's
+  exact error); the Alert mail report lists them (P-0065).
+
+### Acceptance checks (verification)
+1. After setting the two variables and restarting, trigger a new alert with an e-mail recipient: the e-mail arrives.
+2. Run the tester's notification query (from `BUG_alert_email_not_sent.md`) for that alert: the new e-mail rows show
+   **Sent**.
+3. Any remaining Failed row shows an error that matches a cause listed in the report (sender not approved, SPF / DKIM,
+   port 587 blocked), not "mail login not set".
+4. Escalation: an alert that escalates sends to the level's e-mail recipients, also logged Sent.
+5. Outside the Notification period: the alert is raised, no e-mail is sent.
+
+### Prototype reference
+- None for sending. What Alert Configuration saves: `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/alerts/AlertConfigModule.tsx`
+  (`gps.alert_configs.notify_email`, `days`, `start_time` / `end_time`, `effective_till`) and `.../manage/alerts/persist.ts`
+  (recipients in `gps.notification_recipients`, source `gps.alert_configs`, `channel` 'email', `level` 0–5; slots and
+  escalation in `gps.rule_settings`).
+
+### Data / backend
+No database change. QA deployment: the two mail environment variables and a restart; optional code change to read the
+credentials from the environment.
+
+---
+
+## P-0079 · Whole application · Call sign removed; the operator's Tag ID is mandatory and shown in its place
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Developer's request, with screenshots of the Add Vehicle and Add Operator forms
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026), as corrected by P-0093.** Manage: Operator tag ID column
+  (filter, sort, chooser, export, search), Tag ID mandatory in the operator form, its "+ Add" and operator bulk upload. Other
+  screens: plate as main text and the assigned operator's Tag ID as second text on Dashboard (incl. Fuel, Temperature), Grid View
+  and its popups, Map View, Nearby, Tracking, Centralized Tracking; plate-else-call-sign fallback removed in Alerts, Reports,
+  Support Centre, Alert Configuration and Geo Association ("—" instead); Partner Portal lists and details card show "Operator tag
+  ID". Not checked in the browser: Arabic views and the Fuel / Temperature tabs.
+
+### Prompt
+Today the vehicle has a mandatory **Call sign**, and the app shows it beside or instead of the plate number on many
+screens. Remove the call sign from the whole application. Make the operator's **Tag ID** mandatory, and show the **Tag ID
+of the operator assigned to the vehicle** wherever the call sign was shown.
+
+**1. Find every place first.** The call sign is saved as the **vehicle's name** (`core.tracked_asset.name`), so most
+screens show it as "name" and a search for "call sign" finds only a few of them. Search for both: the words "call sign" /
+"callSign" / "رمز النداء", **and** every place that displays, searches, sorts or exports the vehicle's `name`. List
+the places found, then change them all. The lists in steps 4 to 6 are the minimum.
+
+**2. The rule for every place**
+- **The plate number is always the vehicle's main text.** Where the call sign was the main (bold) text, show the plate
+  there. Where the plate already stood beside it, do not show the plate twice.
+- **The Tag ID takes the second place** (the lighter text, the small line or the column where the call sign or the plate was).
+- The Tag ID is the one of the operator **currently assigned** to the vehicle (Add Vehicle › Assignment › Operator).
+- **No operator assigned, or an old operator without a Tag ID:** in a table column, a labelled field or a second line
+  show "—"; in a one-line text ("plate · Tag ID") show only the plate, with no separator left over. Never fall back to
+  the call sign.
+- Where the screen **already shows** the operator's Tag ID (for example an "Operator ID" field in the same card), only
+  remove the call sign; do not show the Tag ID twice.
+- One operator can be assigned to several vehicles, so the same Tag ID can appear on several rows. Keep using the
+  vehicle's ID for selection, links, filters and data; never look a vehicle up by Tag ID.
+- A vehicle without a plate (old data) shows "—" as its main text.
+
+**3. Forms and bulk upload**
+- **Add / Edit Vehicle › General Information:** remove the "Call sign *" field and its "required" check. The fields
+  after it move up, with no empty space: Category, Plate number, Type, Vehicle operation code, and so on. Plate number
+  stays mandatory and unique.
+- **Add / Edit Operator › Operator Details:** "Tag ID" becomes **mandatory**: label "Tag ID *" (red star), same place,
+  same example "e.g. OPR-1042".
+  - Empty, or only spaces: the form does not save and shows "Tag ID is required" on the field.
+  - Already used by another operator of the same company (ignoring capitals and spaces at the ends): keep today's error
+    "This Tag Id is already used by another operator."
+  - The same rules apply when the operator is added from inside the vehicle form (Assignment › Operator › "+ Add"), and
+    in the backend.
+  - Old operators without a Tag ID still open and are listed with "—"; a Tag ID must be entered the next time they
+    are edited.
+- **Vehicle bulk upload:** remove the "Call sign" column from the template, the checks and the preview. A file made
+  with the old template still uploads; its "Call sign" column is ignored.
+- **Operator bulk upload:** "Tag ID" becomes a required column; a row without it, or with a Tag ID repeated in the file
+  or already in use, is reported as an error on that row.
+
+**4. Manage**
+
+| Place | Now | After |
+|---|---|---|
+| Vehicle list | "Call sign" column after Plate number | Column removed; "Operator tag ID" column in the same place |
+| Vehicle list: column filter, sorting, column chooser, export | Call sign | Operator tag ID |
+| Vehicle list: search | "Search plate, call sign, operator, IMEI..." | "Search plate, tag ID, operator, IMEI..."; finds the Tag ID, not the call sign |
+| Operator list | "Tag ID" column | Unchanged |
+
+**5. Monitoring screens**
+
+| Screen | Place | Now | After |
+|---|---|---|---|
+| Dashboard | **Vehicle Activity Overview**, each row | Call sign bold, plate under it | Plate bold, Tag ID under it |
+| Dashboard | Vehicle Activity Overview, vehicle dropdown | "call sign · plate" | "plate · Tag ID" |
+| Dashboard | Tracking map: filter and search | Finds call sign and plate | Finds plate and Tag ID |
+| Dashboard › Fuel | "Vehicle name" column in the mileage / performance table and the odometer table, and in their exports | Call sign | Header "Operator tag ID", value Tag ID |
+| Dashboard › Fuel | Vehicle details: title "plate · call sign" and the "Vehicle name" field | Call sign | Title "plate · Tag ID"; field "Operator tag ID" |
+| Dashboard › Fuel | Other texts with plate and name; live fuel list ("call sign · fuel type"); live fuel tile tooltip | Call sign | Tag ID |
+| Dashboard › Temperature | Real-time tile, line under the plate ("call sign · updated …") | Call sign | Tag ID |
+| Grid View | Card title and list row | "plate · call sign" | "plate · Tag ID" |
+| Grid View | Popups: Immobilizer text "call sign (plate)"; Report's vehicle dropdown "call sign · plate" | Call sign | "plate (Tag ID)"; "plate · Tag ID" |
+| Map View | Vehicle list, selected-vehicle card | "plate · call sign" | "plate · Tag ID" |
+| Map View | Marker tooltip title | Call sign | Plate |
+| Map View | Nearby vehicles: title, map tooltips, selected vehicle, list | Call sign as title or second line | Plate as title, Tag ID as second line |
+| Tracking | Vehicle list | "plate · call sign" | "plate · Tag ID" |
+| Tracking | Page header above the map | Call sign bold, plate under it | Plate bold, Tag ID under it |
+| Tracking | Live and playback marker tooltips | Call sign | Plate |
+| Tracking | History: vehicle bar with the arrows, its tooltip, and "no trips" / "no position" messages | Call sign (with the plate) | Plate, with the Tag ID as second text in the bar; messages name the plate |
+| Centralized Tracking | Live Monitor and history headers | Call sign bold, plate under it | Plate bold, Tag ID under it |
+| Centralized Tracking | Map tooltips, tile tooltips, "no live position" / "no trips" messages, share texts | Call sign | Plate (a "plate · call sign" tooltip becomes "plate · Tag ID") |
+
+Also on these screens:
+- **Search boxes** that find the vehicle by its call sign (Grid View, Map View, Tracking, Centralized Tracking and the
+  vehicle filter panels) find it by **plate and Tag ID** instead, as well as everything else they find today. The text
+  "Search plate, name, operator…" becomes "Search plate, tag ID, operator…".
+- **Sorting:** lists sorted by call sign are sorted by plate number, in natural order (2 before 10).
+- **Screen-reader labels and tooltips** that contain the call sign follow the same rule.
+- **Vehicle picture / type:** if it is guessed from the vehicle's name when no category is set, use category, make and
+  model only, so changing the name never changes the picture.
+
+**6. Reports, alerts and the Partner Portal**
+- Reports, Alerts, Alert Configuration, Geo Association and Support Centre show the plate and use the call sign only when
+  there is no plate: remove that fallback. Check exported files, scheduled reports and alert messages (e-mail, SMS,
+  push) too. Report columns that already show "Tag ID" stay as they are.
+- **Partner Portal:** remove "Call Sign" from the vehicle form; in the fleet list and the company's vehicle list replace
+  the "Call sign" column with "Operator tag ID"; on the Vehicle details card replace the "Call sign" field with "Operator
+  tag ID", and take "call sign" out of its empty text ("No vehicle details yet (make, fuel, tracking). …"). In the
+  operator form "Tag ID" is mandatory, as in step 3.
+
+**7. Texts**
+
+| English | Arabic |
+|---|---|
+| Tag ID (unchanged) | معرّف البطاقة |
+| Operator tag ID | معرّف بطاقة المشغل |
+| Tag ID is required | معرّف البطاقة مطلوب |
+| Search plate, tag ID, operator, IMEI... | ابحث باللوحة أو معرّف البطاقة أو المشغل أو IMEI... |
+| Search plate, tag ID, operator… | ابحث باللوحة أو معرّف البطاقة أو المشغل… |
+
+Remove the call sign texts from both languages. In Arabic (right-to-left), plates and Tag IDs keep their own
+left-to-right order.
+
+**Not part of this change:** layout, colours, fonts and column widths stay as they are; only the text in each place
+changes.
+
+### Acceptance checks
+1. Add Vehicle: no Call sign field and no gap; a vehicle saves without it.
+2. Add Operator without a Tag ID: not saved, "Tag ID is required" on the field. With another operator's Tag ID: the
+   "already used" error. With a new one: saved. Repeat with "+ Add" inside the vehicle form.
+3. Assign operator OPR-1042 to a vehicle. Manage › Vehicle shows OPR-1042 under "Operator tag ID", and searching OPR-1042
+   finds the vehicle. There is no Call sign column, also in the export and the column chooser.
+4. Dashboard › Vehicle Activity Overview: the row shows the plate in bold with OPR-1042 under it, and the dropdown shows
+   "plate · OPR-1042".
+5. Open every place in steps 4 to 6 for this vehicle: the plate and OPR-1042 are shown, the old call sign nowhere.
+6. Change the vehicle's operator: every place shows the new operator's Tag ID after the screen is reopened.
+7. Remove the operator: "—" in columns and second lines, only the plate in one-line texts (no "·" left over).
+8. Assign one operator to two vehicles: both show the same Tag ID, and selecting one opens the right vehicle.
+9. Bulk upload: the vehicle template has no Call sign column and an old file still uploads; an operator row without a Tag
+   ID is rejected with its row error.
+10. Partner Portal: no Call sign in the vehicle form, lists or details card.
+11. Repeat checks 3, 4 and 7 in Arabic.
+12. Search the code and both language files for "call sign", "callSign" and "رمز النداء": nothing a user can see is left.
+
+### Prototype reference
+These show **today's** behaviour (the change was not made here). Under
+`products/tracking/fleet-transport/gps-vehicle-tracking/screens/`:
+- `manage/modules/defs.tsx`, `manage/modules/source.ts`: vehicle and operator forms, columns, checks, saving
+- `manage/bulk/BulkUpload.tsx`, `manage/locales/`: bulk upload; texts
+- `dash/Screen.tsx`, `dash/widgets.tsx`, `dash/tracking.tsx`, `dash/fuel/view.tsx`, `dash/temp/cards/RealTimeRow.tsx`
+- `grid/VehicleCard.tsx`, `grid/VehicleList.tsx`, `grid/Screen.tsx`, `grid/popups/Immob.tsx`, `grid/popups/Report.tsx`
+- `map/Screen.tsx`, `map/PickedCard.tsx`, `map/Nearby.tsx`, `map/FilterPanel.tsx`
+- `tracking/ported/tracking-page.tsx`, `history.tsx`, `live.tsx`, `vehicle-filter.tsx`
+- `central/overview.tsx`, `central/tiles.tsx`, `central/Screen.tsx`
+
+Partner Portal: `apps/partner-portal/src/pages/mvts/` (`FleetScreen.tsx`, `Panel.tsx`, `data/catalogue.json`) and
+`apps/partner-portal/src/pages/vehicle/VehicleSummary.tsx`.
+
+### Data / backend
+- **Tag ID:** `core.operators.tag_id`, reached from the vehicle through `vehicle_details.operator_id`. Every API that
+  returned the vehicle's name for display must also return the assigned operator's Tag ID.
+- **Operator API:** reject a missing or blank Tag ID, and one already used in the same company.
+- **Existing operators without a Tag ID:** do not invent values. Give the list to the companies to fill in. Make the
+  column NOT NULL, with a unique index per company, only after all are filled and duplicates are resolved.
+- **Vehicle name:** `core.tracked_asset.name` is mandatory in the database and other asset types use it, so **keep the
+  column**. For vehicles, save the plate number in it automatically on add, edit and bulk upload, and stop requiring a
+  call sign in the vehicle API.
+- **Existing call signs:** do not delete or overwrite them in bulk as part of this change; they are simply no longer
+  shown. (Editing a vehicle replaces its old value with the plate.)
+
+---
+
+> **P-0080 to P-0089** cover bug sheet "UMAR 09-12-26", S.No 34 to 42 (the sheet has two rows numbered 41). They are
+> **prompts only**: nothing was changed in the prototype. The bugs were seen in the QA application, whose code was not
+> available here, so each entry says which cause was **found in the prototype's code** (the QA application may have
+> copied it) and which is only a **likely cause** to check first. Reproduce the bug and confirm the cause before fixing.
+>
+> Suggested order: P-0085 (wrong time), P-0081 and P-0086 (history unusable), P-0084, P-0080, then the rest.
+
+## P-0080 · Tracking › Live Tracking · The map centres on the tracked vehicle and follows it
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 34 ("Map does not auto-focus while tracking a single vehicle")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Tracking › Live (`TrackMap` with `follow`), Grid View's
+  Live Tracking popup and Centralized Tracking's Live Monitor / expanded map centre on the vehicle at zoom 15, pan on every
+  position, stop following on drag, resume on Recenter. Mini maps and the multi-vehicle "1 Map" do not follow (by design).
+
+### Prompt
+**Before:** with one vehicle tracked live, the map does not go to the vehicle and does not move with it.
+
+**After** (the same rule as the Dashboard map, P-0002):
+1. When a vehicle is selected, the map centres on its latest position at **zoom 15**. Selecting another vehicle centres
+   on that one. If the position arrives after the map has opened, centre as soon as it arrives.
+2. On **every new position** the map pans (animated) so the vehicle stays in the centre. The user's zoom is kept.
+3. **Dragging** the map stops the following. Zooming (wheel, + / −) does not.
+4. The **Recenter** button centres on the vehicle and starts following again; so does selecting a vehicle.
+5. A vehicle without a position keeps today's "no live position" message. When its first position arrives, rule 1 applies.
+6. Use the same rule on every live map that shows **one** vehicle: the Tracking page, Grid View's Live Tracking popup, and
+   Centralized Tracking's single-vehicle map and expanded view. A map with several vehicles does not follow any of them.
+
+**Likely causes to check:** the map is positioned only when it is created, before the first position arrives; or new
+positions update the marker but nothing moves the map.
+
+### Acceptance checks
+1. Tracking › Live Tracking: select a running vehicle. The map centres on it at street level.
+2. Wait for several updates: the vehicle stays in the centre.
+3. Zoom out: it still follows, at the new zoom. Drag the map: it stops following. Recenter: it follows again.
+4. Select another vehicle: the map goes to that one.
+
+### Prototype reference
+- `.../screens/dash/tracking.tsx`: `MarkerMap` (the wanted behaviour, P-0002).
+- `.../screens/tracking/ported/live.tsx`, `map.tsx` (`follow`): pans only near the edge (the old behaviour).
+
+### Data / backend
+None, if the page already receives live positions.
+
+---
+
+## P-0081 · Tracking › Track History · Playback no longer crashes the screen
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 35 ("Screen crashes when playing history from the Track History menu")
+- **Status in the prototype:** **Fixed in the prototype (23 Dec 2026).** Cause found: the first animation frame's timestamp can be
+  earlier than the Play time, giving a negative step; `timeOf` (`shared/playback.ts`) then read `times[-1]` and the clock became
+  NaN ("RangeError: Invalid time value" in `formatClock`). Grid View's popup steps with `setInterval`, so only the menu crashed,
+  depending on timing. Fix: no negative step, time clamped to the window, `timeOf` clamps (unit test `shared/playback.test.ts`);
+  invalid points skipped and sorted (`cleanPoints`); `HistoryBoundary` shows an error with Retry in the history area only. Not
+  done: one shared history loader for both screens (larger refactor).
+
+### Prompt
+**Before:** playback works from Grid View's Track History popup, but pressing Play in the **Track History** menu crashes
+the screen.
+
+**Step 1: find the cause.** Reproduce it with the browser console open and note the error text, the component, the vehicle
+and the date. Then compare what the two screens pass to the player for the **same vehicle and day**. Check these first:
+- **Missing vehicle data:** Grid View passes the complete vehicle (plate, picture, operator, speed limit); the menu may
+  pass only an ID, or nothing until the list has loaded.
+- **Missing or unordered points:** an empty list, one point, points with no latitude / longitude / time, or the playback
+  position running past the last point.
+- **Changing the vehicle or day while playing:** the old timer keeps running on the new or removed route.
+- **The map:** the marker or route is used before the map is ready or after it was removed.
+- **Very long routes:** the whole page is redrawn at every playback step until the browser stops responding.
+
+**Step 2: fix the cause.** Both screens must use the **same** history loading and playback code, so they cannot differ
+again. Do not only hide the error.
+
+**Step 3: expected behaviour.**
+1. Play, Pause, Back to start, the slider and every speed work the same as in Grid View's popup (P-0015).
+2. Play is disabled until the history is loaded.
+3. No history for the day: the normal "no trips" message, not a crash. One point only: the vehicle is shown and Play is
+   disabled.
+4. Points without a valid position or time are skipped; the rest are played in time order.
+5. Changing the vehicle, day or filter, or leaving the page, stops the playback.
+6. If something unexpected still fails, only the history area shows an error with "Retry"; the rest of the application
+   keeps working.
+
+### Acceptance checks
+1. Play the same vehicle and day from Grid View and from the Track History menu: both play to the end, with the same route
+   and figures.
+2. Open the Track History menu directly (page refresh, without visiting Grid View first) and play: no crash.
+3. While playing at the highest speed, move the slider, change the day, change the vehicle, leave the page: no crash and
+   no console error.
+4. Test a day with no trips, a day with very few points, a full day of driving, and a vehicle with no operator.
+
+### Prototype reference
+- `.../screens/tracking/ported/history.tsx` (`TrackHistory`) and `.../screens/grid/popups/Live.tsx` (history mode).
+
+### Data / backend
+Both screens must use the same history request. If the cause is a wrong answer from the server (for example missing
+fields), correct it there as well.
+
+---
+
+## P-0082 · Grid View popups · Vehicle Details › Alerts: each alert type in its own colour for every login
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 36 ("Vehicle Details > Alerts shows all alerts in the same color for some
+  logins")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Vehicle Details › Alerts colours come only from the alert
+  code through the shared `alertColors` list; Geofence exit keeps the Alerts page colour; unknown codes use the fallback with a
+  console warning.
+
+### Prompt
+**Before:** in Grid View › Vehicle Details › **Alerts**, some logins see every alert in the same colour.
+
+**After:**
+1. The colour depends **only on the alert type**. It is never taken from the user, the role, the company or the company's
+   alert rules.
+2. Use the **shared alert colour list of P-0068** (the colours of Manage › Alert Configuration), with the Seatbelt colour
+   of P-0069. Do not create another list for this card. Examples: Low Battery and Overspeed #F8500E → #FE8E62, Idle
+   #0363FF → #74AAFF, Powercut #D50101 → #F90507, Seatbelt #4338CA → #818CF8.
+3. Types that Alert Configuration does not set up (Geofence entry / exit, Harsh cornering) keep the colour they have on
+   the Alerts page.
+4. Match the type by its **code**, not by its displayed name, so Arabic and renamed alerts keep their colours. Match the
+   different codes as listed in P-0068, point 4.
+5. A type missing from the list uses the Alerts page's normal fallback colour and writes a console warning with its code,
+   so it is noticed.
+6. Some types share a colour on purpose (Low Battery and Overspeed); their icon and name tell them apart.
+
+**Likely causes to check:** the colours come from the company's alert configuration or from a request the login has no
+permission for, so every type gets the fallback; or the alert codes arrive in another form for those companies.
+**Compare the alert data of a working and a failing login.**
+
+### Acceptance checks
+1. Open Vehicle Details for a vehicle with several alert types, with a login that showed the bug: the colours differ by type.
+2. Each colour is the same as on the Alerts page and in Alert Configuration.
+3. Compare an administrator, a limited user and a user of another company: the same type has the same colour.
+4. Repeat in Arabic and in the dark theme.
+
+### Prototype reference
+- `.../screens/manage/alerts/colors.ts` (`alertColors`): the shared list.
+- `.../screens/grid/popups/Details.tsx` (`ATYPES`, `TopRow`): the card, with its own colours today.
+
+### Data / backend
+None for the colours. The alert request must return the alert type's code for every login.
+
+---
+
+## P-0083 · Grid View popups · Vehicle Details › Sensors lists every configured sensor
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 37 ("Configured sensors not shown in Vehicle Details > Sensor list")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** The Sensors card is built from the vehicle's configuration
+  (`useVehicleIo`, digital outputs left out) plus the Fuel Monitoring sensor once; values from the demo live record or "No data";
+  "N installed"; loading and error states. Limits: no demo vehicle has `gps.vehicle_io` rows yet, so configured sensors were
+  checked in the code only; the input's Reverse setting is not applied to demo values.
+
+### Prompt
+**Before:** Grid View › Vehicle Details › **Sensors** does not show the sensors set up for the vehicle.
+
+**After:** the list is built from the vehicle's **configuration** (Manage › Vehicle › Tracking), and the live reading is then
+added to each sensor. A sensor is listed even if it has never sent a value.
+1. **List every sensor input set up for the vehicle:**
+   - Digital inputs: Engine, Panic Button, Door Sensor, Seatbelt, A/C
+   - Analog inputs: Fuel Level Sensor, Load / Weight Sensor
+   - 1-Wire, Bluetooth, RS232 and RS485 sensors, e.g. temperature, humidity, fuel level
+   - The sensor of Fuel Monitoring, when set up (only for companies with Fuel Monitoring). If the same sensor is also an
+     input, show it once.
+
+   Digital **outputs** are not sensors and are not listed.
+2. **Each entry shows** its icon, source and name (e.g. "Bluetooth · Temperature"), its value with the unit, and
+   "Range <min> – <max>" when a minimum and maximum are configured. Two sensors of the same type are two entries, told
+   apart by their port number.
+3. **Value:**
+   - reading received → the value (digital: On / Off, Open / Closed, Fastened / Unfastened; respect the input's "Reverse"
+     setting);
+   - set up, nothing received → "No data" (Arabic "لا توجد بيانات").
+4. The small text under the title is the number of listed sensors, "5 installed" (Arabic "المثبتة: 5").
+5. Only when **nothing** is set up: "None installed" and "No sensors are installed on this vehicle." If the configuration
+   could not be loaded, show an error, not this text.
+6. The list scrolls inside its card when long. Adding or removing a sensor in Manage shows the next time the popup opens.
+7. It must agree with the AC / Seat belt / Door icons (P-0007) and with Device & Health (P-0010).
+
+**Likely causes to check:** the list is built from the readings received instead of the configuration; or the request reads
+only one kind of input; or the sensor names in the configuration and in the readings do not match.
+
+### Acceptance checks
+1. In Manage, set up one digital, one analog and one Bluetooth sensor on a vehicle. Its Sensors card lists all three and
+   says "3 installed".
+2. A configured sensor that never sent data shows "No data".
+3. Remove one sensor in Manage and reopen the popup: "2 installed".
+4. A vehicle with two temperature sensors shows both, each with its own value.
+5. A vehicle with no sensor shows "No sensors are installed on this vehicle."
+
+### Prototype reference
+- `.../screens/grid/popups/Details.tsx` (`Sensors`): the card's look.
+- `.../screens/manage/modules/source.ts` (`saveVehicle`): what Manage saves.
+
+### Data / backend
+Configuration: `gps.vehicle_io` (`kind`, `port_no`, `signal`, `analog_type`, `reverse`, `min_value`, `max_value`). The fuel
+sensor is in the vehicle's attributes (`fuelMonitoring`). Use the QA application's own equivalents, joined to the latest
+reading of each port so that inputs **without** a reading are kept.
+
+---
+
+## P-0084 · Centralized Tracking · The expanded single vehicle keeps updating live
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 38 ("Live tracking does not update when a single vehicle is selected and
+  expanded")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** The expanded view keeps only the vehicle's ID and reads it
+  from the live rows on every update; pin, trail, speed, status colour, time and today's figures update without reloading (zoom
+  kept).
+
+### Prompt
+**Before:** select one vehicle in Centralized Tracking and expand it: its location and status stay as they were when it
+was opened.
+
+**After:**
+1. While the expanded view is open, every live update of that vehicle changes, without closing it: the pin's position and
+   direction, the status and its colour, speed, last update time, address, ignition, odometer, and today's distance and
+   running time.
+2. It shows the same values at the same time as the vehicle's small map behind it.
+3. **Fix:** keep only the **ID** of the opened vehicle and read the vehicle from the live data on every update. Do not keep a
+   copy of the vehicle in the popup.
+4. An update must not reload the popup: the zoom, map layer, opened cards and the user's place stay as they are. The map
+   follows the vehicle as in P-0080.
+5. When the connection drops and returns, updates continue by themselves. Closing the view must not stop the updates of the
+   other maps.
+6. A vehicle that stops transmitting changes to No Transmit after the company's limit, also while the view is open.
+
+**Also check:** whether the live connection is subscribed only to the vehicles of the grid and not to the expanded one, or
+is closed when the view opens.
+
+### Acceptance checks
+1. Select one running vehicle, expand it and wait for three updates: position, speed and last update change each time.
+2. Stop the vehicle (or the simulation): the status changes in the open view.
+3. Zoom the map before an update: the zoom stays.
+4. Disconnect the network for a minute and reconnect: updates continue.
+5. Repeat with six vehicles on the page and expand one; close it: all six still update.
+
+### Prototype reference
+- `.../screens/central/gridPopup.tsx` (`CentralPopups`: the `vehicles` copy depends only on `open.id`, `open.kind` and
+  `rows.length`).
+
+### Data / backend
+None, if the small maps already receive live updates: use the same source.
+
+---
+
+## P-0085 · Centralized Tracking · Live Track shows the correct local time (was 3 hours behind)
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 39 ("Live Track timestamp is 3 hours behind Saudi local time")
+- **Status in the prototype:** **Already correct in the prototype**, nothing changed: all pages use the one clock in
+  `shared/time.ts`. The 3-hour error is a backend / data-format fix in the QA application.
+
+### Prompt
+**Before:** Live Track's times are 3 hours behind Saudi time. Saudi Arabia is UTC+3 all year, so the **UTC time is most
+likely shown without being converted**.
+
+**After:**
+1. The server sends every time in UTC **with its zone**, e.g. `2026-12-18T09:15:00Z`. A time sent without the "Z" is read by
+   the browser as local time, which gives exactly this 3-hour error.
+2. The screen converts it **once**, with the one shared time function that all pages use. For a user in Saudi Arabia the
+   result is Saudi time (Asia/Riyadh).
+3. **Do not add 3 hours by hand**, in the screen, the server or the database: it would be wrong for other countries, and
+   wrong twice when one of them is corrected later.
+4. Correct every time in Centralized Tracking: the last update on each map, the expanded view, "since" texts, tooltips,
+   share texts, and the history and playback times.
+5. Check what depends on the time too: "x min ago", the No Transmit status, and "today" (today's distance and running time
+   start at local midnight, 00:00 Saudi time, not at 03:00).
+6. The same vehicle shows the same last update time in Centralized Tracking, Grid View, Map View, Tracking, the Dashboard and
+   Alerts.
+
+**First check** one position in the database, in the server's answer and on the screen, to find where the 3 hours are lost.
+If the stored time is already wrong, correct it where the device data is received, and tell the team before changing
+old records.
+
+### Acceptance checks
+1. A vehicle that transmitted just now shows the current Saudi time (± 1 minute) and "just now".
+2. Its last update is the same on all the pages of point 6.
+3. A vehicle that moved between 00:00 and 03:00 Saudi time: the trip belongs to the correct day.
+4. The pages that were already right have not moved by 3 hours.
+
+### Prototype reference
+- `.../screens/shared/time.ts`: the one clock for all pages (the time zone of the user's computer).
+- `.../screens/central/analysis.ts` (`clock12`, `clock12s`).
+
+### Data / backend
+Likely a backend or data-format correction: send times with their zone. Check that the live connection and the normal
+requests use the same format.
+
+---
+
+## P-0086 · Centralized Tracking · Track History opens and loads the selected vehicle
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 40 ("Track History not working from Centralized Tracking")
+- **Status in the prototype:** **Already correct in the prototype** (checked by reading the code, 23 Dec 2026): the History tab
+  keeps the picked vehicles, and pin / expand opens Track History for that vehicle and that map's day. Reproduce and fix in the QA
+  application.
+
+### Prompt
+**Before:** opening Track History from Centralized Tracking does not work.
+
+**First** reproduce it and note which way of opening fails: the **History** tab, or a vehicle's pin / expand button on a
+history map. Check the request that is sent: the vehicle ID, the dates, the time zone, and the answer.
+
+**After:**
+1. **History tab:** the vehicles picked in Live stay picked, and each shows its route for the selected day (today by default).
+   With no vehicle picked: "Pick vehicles to replay their history" and the button that opens the History Filter.
+2. **History Filter › Submit** loads the chosen vehicles (up to 6) and days (up to 7).
+3. **Pin or expand on a history map** opens the large Track History view for **that vehicle and that map's day**, with the
+   same route, distance and running time, and Play works. Closing it returns to the same map, with the selection and filters
+   unchanged.
+4. Loading shows the loading state. A day without trips shows "did not move on <date>" for that vehicle only. An error shows
+   its message and "Retry" for that vehicle only; the other maps keep working.
+5. The day runs from 00:00 to 23:59 **local** time (P-0085).
+6. Use the same history loading as the Track History menu and Grid View (P-0081), so the figures are equal everywhere. If this
+   bug has the same cause as P-0081, one correction may fix both; test both.
+
+**Likely causes to check:** the wrong ID is sent (device or plate instead of the vehicle); the date is missing or in another
+format; the opened view receives the live vehicle without a day.
+
+### Acceptance checks
+1. Pick two vehicles in Live and open the History tab: both routes of today are loaded.
+2. Expand one: its history opens on the same day and plays to the end. Close it: the page is as before.
+3. Pick another day: the maps and the expanded view show that day.
+4. Compare distance and running time with Grid View's Track History for the same vehicle and day: equal.
+5. Include a vehicle with no trips that day: only its map shows the message.
+
+### Prototype reference
+- `.../screens/central/Screen.tsx` (`openPopup`, `windowOf`), `.../screens/central/gridPopup.tsx`,
+  `.../screens/central/tiles.tsx`.
+
+### Data / backend
+The history request: vehicle ID, start and end with their time zone. No new table.
+
+---
+
+## P-0087 · Centralized Tracking › History · Share gives a link that opens the same history
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 41 (first of two rows with this number: "Share option not working properly in
+  Centralized History")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Share links hold the tab, vehicle and the map's fixed
+  dates, times, stop limit and statuses; opening one shows that vehicle (unknown vehicle: "You do not have access to this
+  vehicle." toast; bad values: normal page); Copied only after a successful copy (P-0012 `copyText`, failure text). Not possible
+  in the prototype: the public address, sign-in-then-return and the server access check.
+
+### Prompt
+**Before:** the link shared from a history map does not open that history.
+
+**After:**
+1. **The link describes the shared map:** the History tab, the vehicle's ID, the From and To dates, the selected day, the From
+   and To times if set, the stop limit and the status choices. If that map has its own History Filter, use its values.
+   Example: `…/centralized-tracking?tab=history&vehicle=<id>&from=2026-12-17&to=2026-12-18&day=2026-12-18`
+2. Write **fixed dates**, never "today" or "yesterday", so the link shows the same day when it is opened later.
+3. **Opening the link** shows Centralized Tracking › History with that one vehicle, its dates and filters, and loads the
+   route. It must not be replaced by the page's normal first selection of six vehicles.
+4. **Not signed in:** the sign-in page opens first, then the shared history. **No access to the vehicle:** "You do not have
+   access to this vehicle." (Arabic "ليس لديك صلاحية الوصول إلى هذه المركبة."), and no vehicle data is shown. The server
+   must check the access; the link itself gives none.
+5. Wrong or missing values in the link open the normal page, without a crash.
+6. **Copy link**, **WhatsApp**, **Email**, **SMS** and **Telegram** all send this same link, with the text
+   "EIT Track · <plate> · History playback". Special characters and Arabic plates must arrive correctly.
+7. **Copied** is shown only after the copy succeeded. Use the copy method, the fallback and the failure text of P-0012.
+8. The link uses the application's public address, never `localhost` or an internal server name.
+9. The **Live** Share button has the same fault: make its link open the Live tab with that vehicle.
+
+### Acceptance checks
+1. History: choose a vehicle and yesterday, Share › Copy link, open it in a new tab: same vehicle, day, route and distance.
+2. Open the same link the next day: still the same date.
+3. Open it signed out: sign in, then the shared history opens.
+4. Open it as a user of another company: the no-access message.
+5. Send it with WhatsApp and Email: the received link works.
+6. Share from a map that has its own History Filter: the link uses that map's dates.
+
+### Prototype reference
+- `.../screens/central/parts.tsx` (`Share`: `window.location.href`), `.../screens/central/Screen.tsx` (`View`, `START`, and
+  the first selection of six vehicles).
+
+### Data / backend
+No new table. The history and live requests must check that the signed-in user may see the vehicle. A public link that works
+without signing in is **not** part of this change.
+
+---
+
+## P-0088 · Centralized Tracking · Total Odometer is shown without an assigned operator
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 41 (second of two rows with this number: "Total Odometer not shown for vehicles
+  without an assigned operator")
+- **Status in the prototype:** **Already correct in the prototype**, plus one fix (23 Dec 2026): the expanded view showed "—" for
+  a reading of 0 and now shows "0 km".
+
+### Prompt
+**Before:** in the vehicle details strip at the bottom of a map, Total Odometer is missing when the vehicle has no operator.
+
+**After:**
+1. **Total Odometer** depends only on the vehicle. It is shown for every vehicle that has a reading, with or without an
+   operator, in Live and History and in the expanded view.
+2. With no operator, the operator part shows "Not assigned" and the ID "—"; the rest of the strip stays the same.
+3. Format: whole kilometres with " km". It is the same field and value as Grid View and Map View (P-0006).
+4. Show "—" only when the vehicle really has no reading. A reading of 0 shows "0 km".
+5. Removing or changing the operator never changes the odometer.
+
+**Likely causes to check:** the database query **joins the operator so that vehicles without one lose their data** (use a left
+join); or the screen draws the whole strip only when an operator exists.
+
+### Acceptance checks
+1. A vehicle without an operator shows its Total Odometer, equal to the one in Grid View.
+2. Assign an operator and reopen: same odometer. Remove the operator: same odometer.
+3. Check Live, History and the expanded view.
+4. A vehicle without any reading shows "—".
+
+### Prototype reference
+- `.../screens/central/tileDetails.tsx` (the strip), `.../screens/central/tiles.tsx` (`odometerKm`).
+
+### Data / backend
+Return the odometer for every vehicle, whatever its operator. Check the other fields of the same query for vehicles without
+an operator.
+
+---
+
+## P-0089 · Centralized Tracking · The Plate No list is complete after Clear
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 42 ("Plate No list not shown after using the Clear option")
+- **Status in the prototype:** **Already correct in the prototype**, nothing changed: Clear empties the selection and filters, and
+  both filters are rebuilt from the full vehicle list.
+
+### Prompt
+**Before:** after **Clear**, the Plate No list is empty.
+
+**After:**
+1. **Clear** (after its confirmation) removes the picked vehicles, the status choice, all filter fields (Fleet manager,
+   Supervisor, Operator, Vehicle type), the list's search text and the history dates. It does **not** remove the list of
+   available vehicles.
+2. Opening the filter after Clear shows **every plate number the user may see**, all unticked, in their groups, without a page
+   refresh. This applies to the Live **Vehicle Filters** and the **History Filter**.
+3. The maps show the empty "Add vehicle" places. Clicking one opens the filter with the full list.
+4. **Reset** inside the filter follows the same rule: everything is unticked and the full list stays.
+5. Keep the **available vehicles** and the **picked vehicles** as two separate things. "Nothing picked" never means "no
+   vehicles", and an empty filter means "no restriction".
+6. If the list must be loaded again, show the loading state; if that fails, an error with "Retry", never an empty list.
+
+**Likely causes to check:** Clear also empties the loaded vehicle list; or it sends an empty filter that the server answers
+with no vehicles; or the old search text or filter field is still applied although it looks empty.
+
+### Acceptance checks
+1. Note the number of plates in the list. Pick three, choose Clear and confirm, open the filter: the same number, none ticked.
+2. Pick a vehicle and submit: it is shown.
+3. Filter by an operator and search for a plate, then Clear: the full list, with empty fields and search.
+4. Repeat in the History Filter, and with Reset.
+5. Clear twice in a row, then switch between Live and History: the list is still complete.
+6. A user limited to one vehicle group sees only that group's plates, before and after Clear.
+
+### Prototype reference
+- `.../screens/central/Screen.tsx` (`clearAll`), `.../screens/central/filters.tsx` (`VehicleFilter`, `HistoryFilter`).
+
+### Data / backend
+None, unless the server returns no vehicles for an empty filter: an empty filter must return all the vehicles the user may see.
+
+---
+
+> **P-0090 to P-0092** cover bug sheet "Abdul Razack", S.No 36 to 38. They are **prompts only**: nothing was changed in the
+> prototype. S.No 34 and 35 of the same sheet are already written and done: **P-0076** (Affected user column) and **P-0077**
+> (the "i" note opens on hover).
+
+## P-0090 · Grid View popups · Vehicle Report CSV: First start shows the same time as the screen
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 36 ("Incorrect First Start Time Format in Vehicle Report CSV Export")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** The CSV starts with the UTF-8 byte order mark and each
+  cell is the text shown on screen ("—" for empty). Times use the Reports page's format, with seconds ("07:00:00 AM"); the developer chose to keep the seconds (23 Dec 2026), so rule 1 "no seconds" no longer applies.
+
+### Prompt
+Grid View › vehicle card › **Vehicle Report** › Activity summary › **Download CSV**.
+
+**Before:** the **First start** column has a wrong time format when the file is opened in Excel.
+
+**After:**
+1. **First start** is exported as the **same text as on the screen**: 12-hour time, two digits, "AM" / "PM", no seconds and no
+   date, e.g. "05:14 AM". Never a raw value such as `2026-12-18T02:14:00Z`, `314` (minutes) or `0.218` (Excel's number).
+2. It is **local** time, as on the screen, not UTC (see P-0085).
+3. A day without trips: "—" as on the screen, not empty, "00:00", "Invalid date" or "â€”".
+4. Save the file as **UTF-8 with the byte order mark** (`\uFEFF` as the first character), as the Manage and Reports exports
+   do. This corrects "—" and the Arabic text in Excel.
+5. Build the screen and the file from **one** formatted value, so they cannot differ.
+6. The same rule applies to the other columns (Day, Running, Idle, Stopped) and to the time columns of the **other report
+   types** in this popup (Start, End, Stopped at, Resumed at, Time, Idle from…).
+7. Excel may remove the leading zero by itself ("5:14 AM"); that is accepted. Do not add formulas such as `="05:14 AM"`,
+   because other programs would show them as text.
+8. In Arabic the exported time is the one shown on the screen ("05:14 ص").
+
+**First check:** open the wrong file in Notepad as well as in Excel. If Notepad already shows the wrong time, correct the
+export value; if only Excel shows it wrong, correct the file encoding or the format.
+
+### Acceptance checks
+1. Generate the Activity summary for 7 days and download the CSV. In Excel every First start is the time shown on the screen.
+2. Include a day without trips: "—" in the file.
+3. Open the file in Notepad: times are written as "05:14 AM".
+4. Repeat in Arabic: headers and times are readable in Excel.
+5. Download a Trip report and a Stop report: their times are the same as on the screen.
+
+### Prototype reference
+- `.../screens/grid/popups/DataGrid.tsx` (`csv`): the export, without the mark.
+- `.../screens/grid/popups/Report.tsx` (`build`: the `First start` value), `.../screens/grid/popups/kit.tsx` (`clock12`).
+- `.../screens/manage/grid/export.ts`, `.../screens/reports/grid/ManageGrid.tsx`: exports that write the mark.
+
+### Data / backend
+None if the file is made in the browser. If the server makes it, the server must use the same format, language and local time.
+
+---
+
+## P-0091 · Grid View popups · Vehicle Report table: no Freeze columns and no Columns button
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 37 ("Remove Freeze Column and Column Selection Options from Grid View")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Freeze columns, Columns and Hide column removed from the
+  Vehicle Report table; all columns always shown.
+
+### Prompt
+**Before:** the toolbar above the table in Grid View › **Vehicle Report** has Search, **Freeze columns**, **Columns** and
+Download CSV. The table fits its width, so the first two options are not needed.
+
+**After:**
+1. Remove the **Freeze columns** button and the **Columns** button with its list of check boxes. The toolbar keeps **Search**
+   and **Download CSV**, in their places, with no empty gap.
+2. Remove **Hide column** from each column's ⋮ menu as well. Without the Columns button a hidden column could not be shown
+   again. The menu keeps Sort ascending, Sort descending, Clear sort and Group by this column.
+3. **All columns are always shown.** If the application saved a user's hidden or frozen columns for this table, ignore those
+   saved choices.
+4. The CSV always contains all columns.
+5. Everything else stays: search, sorting, the filter row, grouping by dragging a header, rows per page and paging. On a
+   narrow window the table can still scroll sideways, so no column is cut off.
+6. This applies to every report type in the popup. If the QA application also shows these two options on Grid View's vehicle
+   list, remove them there too.
+7. **Do not change** the tables of the **Reports** page and **Manage**: they are wide and keep Freeze and Columns. If they share
+   the same table component, switch the options off only for this popup.
+
+### Acceptance checks
+1. Grid View › Vehicle Report › generate: no Freeze columns and no Columns button; Search and Download CSV work.
+2. Open a column's ⋮ menu: no "Hide column"; sorting and grouping work.
+3. With a login that had hidden a column before: all columns are shown.
+4. Download the CSV: all columns are in it.
+5. Reports and Manage: Freeze and Columns are still there.
+6. Check another report type (Trip report), Arabic and a narrow window.
+
+### Prototype reference
+- `.../screens/grid/popups/DataGrid.tsx`: `freeze`, `pop === 'cols'`, the `hide` menu item; used only by `Report.tsx`.
+
+### Data / backend
+None.
+
+---
+
+## P-0092 · Grid View popups · Vehicle Report: no Trips card in the summary
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Abdul Razack", S.No 38 ("Remove Trips Summary Card from Vehicle Report")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Trips card removed; six cards in one row, two per row
+  under 900px.
+
+### Prompt
+**Before:** Grid View › Vehicle Report shows seven summary cards: Distance, **Trips**, Running, Idle, Stopped, Max speed, Active
+days.
+
+**After:**
+1. Remove the **Trips** card. Six cards stay, in this order: **Distance, Running, Idle, Stopped, Max speed, Active days**.
+2. The six cards share the full width equally in **one row**, with no empty seventh place. On a small screen they wrap as
+   before (two per row).
+3. The values of the other cards do not change. **Active days** still counts the days with at least one trip, so keep the trip
+   figures in the data.
+4. Only the **card** is removed. The **Trips column** in the table and in the CSV stays, because the bug sheet asks only for
+   the card.
+5. In the prototype the same cards are shown for every report type of this popup; remove the card for all of them. Other pages
+   (Dashboard, Reports, Vehicle Details) do not change.
+
+### Acceptance checks
+1. Generate an Activity summary: six cards in one row, no Trips card and no gap.
+2. Distance, Running, Idle, Stopped, Max speed and Active days show the same values as before for the same vehicle and days.
+3. The table still has its Trips column.
+4. Check another report type, Arabic (right-to-left), the dark theme and a small screen.
+
+### Prototype reference
+- `.../screens/grid/popups/Report.tsx` (`build`: `pp-kpis`, `report.kpi.trips`).
+- `.../screens/grid/popups/popups.css`: `.pp-scrim .pp-out .pp-kpis` has seven columns; it must become six.
+
+### Data / backend
+None.
+
+---
+
+## P-0093 · Add / Edit Vehicle · Call sign field comes back, optional (corrects P-0079)
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Developer's correction of P-0079: the Call sign field must stay in the vehicle form, only no longer mandatory;
+  also bug sheet "UMAR 09-12-26", S.No 43 ("Call Sign field is mandatory but should be optional")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Call sign is back after Plate number, optional; an empty
+  call sign saves the plate as the vehicle name, and Edit shows the field empty when the name equals the plate; vehicle bulk
+  upload's Call sign column is optional; Partner Portal vehicle form has Call Sign optional.
+
+### Prompt
+P-0079 removed the **Call sign** field from the vehicle form. That was wrong: only its **mandatory** rule had to go. Everything
+else in P-0079 stays: Tag ID mandatory for operators, and the call sign no longer shown on other screens (the Tag ID is shown
+there).
+
+1. **Add / Edit Vehicle › General Information:** put the field back in its old place, after **Plate number**: label
+   **"Call sign"** with **no red star**, example text "e.g. SOUTH-04" (Arabic label "رمز النداء", example "مثال: SOUTH-04").
+2. It is **optional**: the vehicle saves with it empty, and no "required" message is shown. Plate number stays mandatory and unique.
+3. A typed call sign is saved and shown again in **Edit** mode. It can be changed or cleared.
+4. **Multi-Edit:** each vehicle keeps its own call sign (as before P-0079).
+5. **Vehicle bulk upload:** the "Call sign" column is back in the template as an **optional** column. An empty cell is accepted;
+   a file without the column still uploads.
+6. **Partner Portal** vehicle form: "Call Sign" is back too, optional.
+7. **Still as in P-0079:** no Call sign column in Manage › Vehicle; the call sign is not shown, searched or exported on the other
+   screens; the plate and the operator's Tag ID are shown instead.
+
+### Acceptance checks
+1. Add Vehicle: the Call sign field is after Plate number, without a star. Save with it empty: saved, no error.
+2. Add another vehicle with call sign "SOUTH-04", save, open Edit: "SOUTH-04" is shown. Clear it and save: saved empty.
+3. Bulk upload one row with a call sign and one without: both are added.
+4. The Dashboard, Grid View and Manage list still show the plate and the Tag ID, never the call sign.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/defs.tsx` (the `callSign` field: there it is
+  still mandatory) and `.../manage/modules/source.ts` (`saveVehicle`: `callSign` in the required list).
+
+### Data / backend
+- The call sign is saved in `core.tracked_asset.name` again. That column is mandatory in the database, so when the call sign is
+  **empty** save the **plate number** there (as P-0079 said); when one is typed, save it.
+- In Edit mode, show the field **empty** when the stored name is just the plate (saved automatically), so the plate does not
+  look like a call sign.
+- The vehicle API accepts an empty call sign.
+
+---
+
+> **P-0094 to P-0097** cover bug sheet "UMAR 09-12-26", S.No 44 to 47, plus the related S.No 32 in P-0095. **S.No 43** (Call
+> sign optional) is covered by **P-0093**. All are **prompts only**: nothing was changed in the prototype.
+
+## P-0094 · Manage › Device · IMEI cannot be changed in Edit mode
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 44 ("IMEI Number field is editable in Edit mode")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** New field option `lockOnEdit`: IMEI greyed and read-only
+  in Edit with the hover text; the save keeps the stored IMEI.
+
+### Prompt
+**Before:** Manage › Device › **Edit**: the **IMEI No.** field can be changed.
+
+**After:**
+1. In **Edit** mode the IMEI field is **read-only**: it shows the saved IMEI in the disabled look of the form's other locked
+   fields (grey background, no cursor, no clear button), and cannot be typed into, pasted into or cleared.
+2. Its red star and its format and "already used" checks are not shown in Edit mode, because the value cannot change.
+3. Hovering the field shows "IMEI cannot be changed after the device is added." (Arabic "لا يمكن تغيير IMEI بعد إضافة الجهاز.").
+4. **Add** mode is unchanged: the IMEI is typed, mandatory, 8–20 letters or digits, and unique.
+5. **Multi-Edit** never shows the IMEI field. **Bulk upload** never changes the IMEI of an existing device.
+6. **Backend:** the device update request must refuse a different IMEI ("IMEI cannot be changed."), so the rule holds even if the
+   screen is bypassed.
+7. A wrong IMEI is corrected by deleting the device and adding it again (deleting follows its existing rules).
+
+### Acceptance checks
+1. Edit a device: the IMEI shows the saved value, greyed, and cannot be changed or cleared.
+2. Change another field and save: saved, and the IMEI is unchanged.
+3. Add a device: the IMEI field works as before.
+4. Send an update with another IMEI straight to the API: refused.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/defs.tsx` (device `imei` field),
+  `.../manage/form/ModuleForm.tsx` (the `fixed` field option that shows a field locked).
+
+### Data / backend
+The device update API keeps the stored IMEI and rejects a change.
+
+---
+
+## P-0095 · Manage › SIM and Vehicle · Ownership is shown again in Edit mode
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 45 ("Ownership value not shown in Edit mode", SIM) and S.No 32 (the same for
+  the vehicle)
+- **Status in the prototype:** **No fix needed in the prototype** (23 Dec 2026): its SIM form has no Ownership field, and vehicle
+  Ownership shows in View and Edit. Hardened: matched ignoring capitals, an old value outside the list is kept on save.
+
+### Prompt
+**Before:** an **Ownership** chosen when adding a **SIM** (S.No 45) or a **vehicle** (S.No 32) is empty when the record is opened in
+**Edit** (and View) mode.
+
+**After:**
+1. Edit and View show the saved Ownership in the dropdown, for SIMs and for vehicles.
+2. Saving without touching the field keeps the value. Choosing another value or clearing it saves that.
+3. The list shows the value too, if it has an Ownership column.
+
+**Likely causes to check, in this order:**
+- **Not saved:** the Add request does not send the field, or the server drops it (open the record in the database).
+- **Not returned:** the record's read request does not return the field.
+- **Different spelling:** the value is saved as a code or another spelling ("OWNED", "owned") but the dropdown's options are
+  "Owned", "Leased", …; the dropdown then finds no match and shows empty. Match the option by its stored value, ignoring capitals.
+- **Value outside the list:** the saved value is not one of the dropdown's options (e.g. "Hired" when the list has only Owned,
+  Leased, Rented, Contractor). Keep one list of options for saving and showing; an old value not in the list is still shown,
+  as the selected value, so it is not lost on save.
+- **Timing:** the form fills its values before the dropdown's options have loaded, and the empty selection stays.
+
+### Acceptance checks
+1. Add a SIM with Ownership "Leased", open Edit: "Leased" is shown. Save without changes, reopen: still "Leased".
+2. Change it to "Owned" and save, reopen: "Owned".
+3. Repeat 1 and 2 for a vehicle.
+4. Check View mode, and Arabic.
+
+### Prototype reference
+- `.../manage/modules/defs.tsx` (`ownership` list and the vehicle field), `.../manage/modules/source.ts` (`getVehicle`
+  `ownership`, `saveVehicle` `OWNERSHIP`): the vehicle, working.
+
+### Data / backend
+The SIM and vehicle save and read requests must keep and return the Ownership value unchanged.
+
+---
+
+## P-0096 · Manage › Vehicle › Map & Geofence · Options open in Edit mode
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 46 ("Map & Geofence: options cannot be expanded in Edit mode")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** The section is no longer one disabled block: expand always
+  works, only tick boxes and "+ Add" are disabled with the hint; groups with ticked zones open; the record is re-read once loading
+  finishes. The "not allowed" state cannot be reached in the prototype (no role restricts it).
+
+### Prompt
+**Before:** in Manage › Vehicle › **Edit**, the options in the **Map & Geofence** step cannot be expanded, so the saved setup cannot
+be seen or changed.
+
+**After:**
+1. In Edit mode every group and option in Map & Geofence **expands and collapses** as in Add mode.
+2. The vehicle's **saved geofences are ticked** when the step opens, and the groups containing them are shown open (or show their
+   ticked count).
+3. A user **allowed** to change geofences can tick, untick, search and use "+ Add" there, and Save keeps the change.
+4. A user **not allowed** to change them can still **expand and read** everything; only the tick boxes and "+ Add" are disabled,
+   with the hint "You can view but not change the geofences." (Arabic "يمكنك العرض فقط دون تغيير السياجات الجغرافية.").
+   Expand buttons, search and scrolling are **never** disabled.
+5. View mode: expanding works, nothing can be changed.
+6. Multi-Edit adds geofences to each vehicle's own (unchanged).
+
+**Likely causes to check:** the section is disabled as a whole in Edit mode (expand buttons included); or the step is drawn before
+the vehicle's saved geofences have loaded and does not update afterwards.
+
+### Acceptance checks
+1. Edit a vehicle with two geofences: Map & Geofence opens, groups expand, both geofences are ticked.
+2. Tick a third and save, reopen: three ticked.
+3. With a login that may not change geofences: groups expand, tick boxes are disabled, the hint is shown.
+4. Check View mode and Arabic.
+
+### Prototype reference
+- `.../manage/modules/defs.tsx` (section `geofence`, `lockedUnless: 'geofences'`, `GeofencePicker`),
+  `.../manage/form/ModuleForm.tsx` (the `Fieldset disabled` around the section).
+
+### Data / backend
+None, if the vehicle's geofence links are returned when it is opened.
+
+---
+
+## P-0097 · Groups · A group with vehicles cannot be deleted
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 47 ("Delete option shown for groups that have vehicles assigned")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Delete disabled for a group with own vehicles, with the
+  hint; vehicles re-read at confirm with the "can't be deleted" message. Backend refusal still needed in the QA application.
+
+### Prompt
+**Before:** a group that still has vehicles can be deleted, leaving the vehicles without a group.
+
+**After:**
+1. A group with **one or more vehicles** shows its **Delete** button **disabled** (greyed), with the hint
+   "This group has vehicles assigned. Move them to another group first." (Arabic
+   "هذه المجموعة مرتبطة بمركبات. انقل المركبات إلى مجموعة أخرى أولاً.").
+2. Count only the group's **own** vehicles. A group whose sub-groups have vehicles is already blocked by the existing rule
+   "Sub-groups must be moved or deleted first."
+3. A group with **no** vehicles and no sub-groups can be deleted as before.
+4. **Users** linked to the group do not block the delete (unchanged: they lose the group).
+5. **Checked again when Delete is confirmed**, because vehicles may have been added meanwhile: then the popup shows
+   "<group> can't be deleted: it has <n> vehicles assigned." (Arabic "لا يمكن حذف <group>: مرتبطة بـ <n> مركبات.") and nothing
+   is deleted.
+6. **Backend:** the delete request refuses a group with vehicles, with the same message.
+7. The vehicle count includes inactive vehicles, which also point to the group.
+
+### Acceptance checks
+1. A group with vehicles: Delete is disabled, hovering shows the hint.
+2. Move its vehicles to another group (Manage › Vehicle), reopen Groups: Delete works.
+3. Open the delete popup of an empty group, add a vehicle to it in another tab, confirm: refused with the message.
+4. A group with only users: can be deleted.
+5. Check Arabic.
+
+### Prototype reference
+- `.../screens/groups/Screen.tsx` (`DeleteGroup`, `useNamedBy`), `.../screens/groups/locales/`.
+
+### Data / backend
+The group delete API counts `core.tracked_asset` rows with that `group_id` (any status) and refuses when there are any.
+
+---
+
+## P-0098 · Grid View popups · Vehicle Details › Today's Alerts: the back door alert is named "Door back"
+- **Date / by:** 18 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 85 ("Alert name in Today's Alerts reads "Door open back" instead of "Door back"")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Shared name list `manage/alerts/names.ts` ("Door back" /
+  "الباب الخلفي", unknown code → "Alert" + console warning) used by Today's Alerts, Alerts page, Alert Configuration and alert
+  reports. The saved alert type value is unchanged.
+
+### Prompt
+**Before:** Grid View › vehicle card › **Vehicle Details** › **Today's Alerts** names the back door alert "Door open back", and
+its small subtitle shows the raw code, cut off ("DOOR_OPEN_BAC…").
+
+**After:**
+1. The alert's name is **"Door back"** (Arabic "الباب الخلفي").
+2. The subtitle is the alert's **description**, as for the other alerts in the list, e.g. "Rear door was not closed after the
+   engine started." (Arabic "لم يُغلق الباب الخلفي بعد تشغيل المحرك."). **Never show the raw code** (`DOOR_OPEN_BACK`) to the user,
+   for this or any other alert; an alert with no description shows no subtitle.
+3. **Take the name from the one shared list of alert names** (keyed by the alert code), the same list that gives the alert
+   colours (P-0068), and do not build it from the code ("DOOR_OPEN_BACK" → "Door open back"). An unknown code shows a readable
+   fallback ("Alert") and writes a console warning with the code.
+4. Use the same name wherever this alert appears, so the user sees one name: Today's Alerts, the Alerts page (list, filter,
+   selected alert card), Alert Configuration (tile and settings), the Dashboard and the alert reports, e-mails and SMS.
+5. The front door alert (`DOOR_OPEN`) keeps "Door open"; only the back door alert is renamed.
+6. Colour and icon stay as they are (#FF5398 → #FF8EBB, door icon).
+
+### Acceptance checks
+1. A vehicle with a back door alert today: Vehicle Details › Today's Alerts shows "Door back" with a readable subtitle, no code.
+2. The Alerts page and Alert Configuration show "Door back" for the same alert.
+3. Arabic: "الباب الخلفي".
+4. Check the other alerts in Today's Alerts: none shows a raw code.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/alerts/alertData.ts` (`DOOR_OPEN_BACK`: label
+  "Door Open (Back)", name "Door Back"), `.../manage/alerts/locales/cat.ts` (`door_back`).
+- `.../screens/alerts/locales/en.ts`, `ar.ts` (`DOOR_OPEN_BACK`: "Door open (back)").
+- `.../screens/grid/popups/Details.tsx` (`ATYPES`, `todayAlerts`): the Today's Alerts card.
+
+### Data / backend
+None for the name if the screen uses the shared list. If alert names come from the server (alert types table or the alert
+record), change the `DOOR_OPEN_BACK` name there to "Door back".
+
+---
+
+## P-0099 · Alerts · A geofence alert keeps the zone type it had when it was raised
+- **Date / by:** 21 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Jameel's own test on the QA application (simulation through the gateway, zone "Test Zone 1 Airport", vehicle 6908).
+  **Corrects P-0001** (its rule 1 and acceptance check 3).
+- **Status in the prototype:** **Done in the prototype as far as possible (23 Dec 2026).** All prototype geofence alerts are
+  generated in the browser; `shared/alertZones.ts` saves each alert's zone name and type when first raised (browser storage, demo
+  only), used by the Alerts page and the Dashboard Geofence Monitoring card. The real fix (gateway + `telemetry.alerts` column) is
+  still needed.
+
+### Prompt
+**Before:** on the **Alerts** page, a "Geofence entry" / "Geofence exit" alert shows the zone's type as it is **now** in
+Manage › Geo Configuration. Example: the zone is Restricted, the vehicle enters and leaves it, the alerts read
+"Entered Test Zone 1 Airport (Restricted zone)". The user then changes the zone to Preferred: those **same older alerts** now
+read "(Preferred zone)", although the zone was Restricted when they happened. The alert history is wrong.
+
+**After:**
+1. Every geofence entry / exit alert **keeps the zone type the zone had at the moment the alert was raised** (Preferred,
+   Restricted or General). Changing the zone's type later does **not** change alerts that were already raised; only alerts raised
+   after the change show the new type.
+2. The **Description** column ("Entered <zone name> (<type> zone)" / "Left <zone name> (<type> zone)"), the **selected alert card's
+   pill** ("Restricted zone" red, "Preferred zone" green, "General zone" blue), the page **search** and the **column filter** all use
+   this saved type. Searching "Restricted" lists the alerts raised while their zone was Restricted.
+3. The **zone name** follows the same rule: the name the zone had when the alert was raised (the gateway already writes it in the
+   alert text). Renaming a zone later does not rename older alerts.
+4. The **Dashboard's Geofence Monitoring** card (Preferred / Restricted zone entries and exits, sheet row 9) counts each alert under
+   its saved type, not the zone's current type.
+5. **Alerts raised before this fix** have no saved type: show "Entered <zone name>" / "Left <zone name>" **without** a type and with
+   **no pill** (do not guess it from the zone's current type, which may be wrong). This is the rule P-0001 already has for a zone
+   that cannot be found.
+6. A zone that is **deleted** or made **inactive** later: its older alerts still show their saved name and type.
+7. Nothing else changes: which crossings raise an alert (On enter / On leave, Days, Valid till, the zone's time intervals in company
+   time, Asia/Riyadh by default) stays exactly as it is.
+8. No new texts (English and Arabic texts of P-0001 are reused).
+
+### Acceptance checks
+1. Set "Test Zone 1 Airport" to **Restricted** with no time interval (or one around the current Saudi time). Wait 5 minutes (the
+   alert engine reloads zones every 5 minutes), run the simulation through the zone: the entry and exit alerts read
+   "(Restricted zone)" and their pill is red.
+2. Change the zone to **Preferred** and save. Reopen Alerts: the alerts from step 1 **still** read "(Restricted zone)".
+3. Wait 5 minutes, run the simulation again: the new alerts read "(Preferred zone)" with the green pill; the step 1 alerts are
+   unchanged.
+4. Search "Restricted": only the step 1 alerts are listed. Search "Preferred": only the step 3 alerts.
+5. Dashboard › Geofence Monitoring: step 1 alerts counted under Restricted, step 3 alerts under Preferred.
+6. Rename the zone: older alerts keep the old name.
+7. An alert raised before the fix: no type in the text and no pill.
+8. Switch to Arabic: the saved type is shown translated ("منطقة محظورة" / "منطقة مفضلة" / "منطقة عامة"), the zone name is not.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/alerts/Screen.tsx`: `zoneOfAlert` and the description text
+  (reads the zone's current type; the wrong behaviour this entry fixes).
+- `.../screens/alerts/side.tsx`: the zone pill in `AlertCard`.
+- Gateway (reference only, the admin's code): `gps-gateway-service/alert-engine/.../engine/GeofenceDetector.java` (`toAlert`: saves
+  the geofence ID and text only) and `.../rules/RuleCache.java` (`GEOFENCES` query: does not select `g.zone_type`).
+
+### Data / backend
+**Backend fix needed (gateway, alert-engine):**
+- Load the zone type with the geofences: add `g.zone_type` to the `GEOFENCES` query in `RuleCache.java` and carry it in
+  `VehicleGeofence`.
+- Save it on each geofence alert when it is raised (`GeofenceDetector.toAlert`). `telemetry.alerts` has no column for it today
+  (it has `geofence_id`, `message`, `value`, `note`, but no details / zone type column), so a new column is needed, e.g.
+  `telemetry.alerts.geofence_zone_type text` (values 'Preferred', 'Restricted', 'General'; null for non-geofence alerts and for
+  alerts raised before the fix), added through a numbered migration and a core change request. Optionally also save the zone name
+  in its own column instead of reading it from the text.
+- The alerts API returns this saved type (and name); the QA application's Alerts page and Dashboard use it instead of joining the
+  zone's current `gps.geofences.zone_type`.
+
+---
+
+## P-0100 · Manage › Geo Configuration · Deleting a zone fails with "Geofence not found"
+- **Date / by:** 21 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Jameel's own test on the QA application (21 Dec 2026, zone "zone 2", Inactive, no vehicles).
+- **Status in the prototype:** Already correct, nothing changed: the prototype deletes any zone that has no vehicle association
+  (active or inactive) and shows the save error inside the delete popup.
+
+### Prompt
+**Before:** Manage › Geo Configuration › a zone's **Delete** (trash) › popup "Delete this geofence?" › **Delete**. The request
+`DELETE /api/v1/tracking/geofences/<zone id>` (here `01a2649e-296a-7e84-85fb-377d8e00eb66`) returns **404** with
+`{"code":"NOT_FOUND","message":"Geofence not found"}`, although the zone is listed on the page. Nothing is deleted, and the popup
+stays open **without any message**, so the user does not know it failed (clicking Delete again fails the same way).
+
+**After:**
+1. **Backend:** the delete finds the zone by its ID **within the signed-in user's company**, with the **same lookup the zone list
+   uses**, so every zone shown in Geo Configuration can be deleted:
+   - **Active and Inactive** zones alike (do not filter on `active` / `status` when looking the zone up for a delete);
+   - every shape (Circle, Polygon, Freeform, Roadmap, Landmark) and every type (General, Preferred, Restricted);
+   - the ID is the zone's text ID (`gps.geofences.id`, a UUID string), matched exactly as sent.
+   A real "not found" (ID of another company, or already deleted) still returns 404 "Geofence not found".
+2. **What the delete removes** (the database already does this through its links): the zone row, its vehicle associations
+   (`gps.vehicle_geofences`), its alert rules (`gps.alert_rules.geofence_id`) and assignments (`gps.geofence_assignments`); the
+   zone's old **alerts are kept** (`telemetry.alerts.geofence_id` becomes empty; P-0099: they keep their saved zone name and type).
+3. **Zone with vehicles (screen rule, unchanged from the prototype):** a zone that is associated with one or more vehicles in
+   Geo Association is **not** deleted: Delete opens the message **"Cannot delete zone"** /
+   ""<name>" is associated with vehicle(s). Please unassociate all vehicles in Geo Association before deleting this zone."
+   (Arabic "لا يمكن حذف المنطقة" / ""<name>" مرتبطة بمركبة أو أكثر. يرجى إلغاء ربط جميع المركبات في ربط المناطق الجغرافية قبل حذف هذه المنطقة.").
+   The backend checks this too when the delete arrives (an association added meanwhile) and refuses with the same message (409).
+4. **Success:** the popup closes, the zone leaves the list and the map, the KPI cards (Total / Active / Inactive / Restricted /
+   Preferred / General zones) update, and the toast says "Zone <name> deleted." (Arabic "تم حذف المنطقة <name>.").
+5. **Failure:** the popup stays open and shows the server's **exact message** in red under its text (e.g. "Geofence not found"),
+   the Delete button becomes usable again; Cancel closes the popup and clears the message.
+6. While the request runs, Delete shows as busy and cannot be clicked twice.
+
+### Acceptance checks
+1. Delete an **Inactive** zone with no vehicles (e.g. "zone 2"): it is deleted, toast "Zone zone 2 deleted.", counts update.
+2. Delete an **Active** zone with no vehicles: same result.
+3. Delete a zone associated with a vehicle (e.g. "Test Zone 1 Airport" with 6908): "Cannot delete zone" message, nothing deleted.
+   Remove the association in Geo Association, delete again: deleted.
+4. Open the delete popup of a zone, delete that zone in another tab, then click Delete: the popup shows "Geofence not found"
+   (no silent failure).
+5. After a delete, the zone's old alerts are still on the Alerts page with their zone name and type (P-0099).
+6. Check Arabic texts.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/geo/GeoConfigModule.tsx`: `remove` (deletes the
+  associations and the zone in one save), the linked-zone check (`bound`, `linkedWarning`), the `Confirm` popup showing
+  `save.error.message`.
+- `.../screens/manage/geo/locales/en.ts`, `ar.ts`: `deleteTitle`, `deleteMsg`, `cannotDelete`, `linkedMsg`, `deleted`.
+
+### Data / backend
+**Backend fix needed** in the QA application's API `DELETE /api/v1/tracking/geofences/{id}`: its zone lookup returns
+"Geofence not found" for a zone the list shows. Most likely it filters on active / status (the failing zone is Inactive) or on the
+wrong company / ID format; make it use the list's lookup (company + ID only). Add the vehicle-association check (409). No
+database change: the foreign keys on `gps.geofences` already cascade or set null.
+
+---
+
+## P-0101 · Centralized Tracking (Live) · Sensor icons follow the vehicle's live sensor data
+- **Date / by:** 21 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 48 ("Centralized Live Tracking: sensor icons don't update")
+- **Status in the prototype:** **Correct in the prototype's own views** (23 Dec 2026): demo readings are recomputed on every tick
+  (tiles, 1-Map card, expanded overview). Gap left: the Grid View popup opened from a pin still uses Grid's fixed demo sensor
+  record.
+
+### Prompt
+**Before:** on **Centralized Tracking › Live** (the mini maps, the "1 Map" layout's vehicle info card and the Live Monitor /
+expanded view), the vehicle's **sensor icons** (GPS, GSM, internal battery, external power, ignition / engine, AC, seat belt,
+front door, back door) keep the status they had when the page or card was opened. When the vehicle sends a new record with a
+changed sensor (e.g. door opened, AC switched off, external power cut) the icons do not change; they only change after a page
+refresh. The position and speed do update.
+
+**After:**
+1. Every time a **new live record** of a vehicle arrives (the same live update that moves its pin and updates its speed and
+   "last update" time), its sensor icons are worked out again from that record and redrawn **at once**, without a refresh, in
+   every place the vehicle is shown on the page: mini map tile and its details strip, the "1 Map" info card, the Live Monitor /
+   expanded view, and the Grid View popup opened from a pin (Live Tracking).
+2. Each icon uses the **same colour, icon and tooltip text rules** it already has; only the values are refreshed. Examples: front
+   door open = orange "Open", closed = grey "Closed"; AC on = blue "On", off = grey "Off"; external power connected = green
+   "Connected · 12.8 V", cut = red "Disconnected"; GSM strong / weak / no signal = green / orange / red.
+3. A sensor that is **not in the new record** keeps its last known value (a record that carries only a position must not blank
+   the icons). A sensor that is **not fitted** / not configured for the vehicle keeps showing "Not configured".
+4. A vehicle that **stops reporting** keeps its last values; when it becomes **No transmit**, the icons follow the existing
+   No transmit look (unchanged rule).
+5. All tiles update independently: with 6 maps open, a change on one vehicle redraws only that vehicle's icons.
+6. An open tooltip on an icon updates its text in place (it does not close).
+7. Nothing changes in History mode (sensor icons there show the values at the playback moment, as today).
+
+### Acceptance checks
+1. Open Centralized Tracking › Live with a simulated vehicle. Send a record with front door **open**: within one update the door
+   icon turns orange "Open" on its tile, without refreshing. Send door **closed**: it turns grey "Closed".
+2. Same for AC on / off, seat belt, ignition and external power cut / restored.
+3. Send a record with only a position (no sensor fields): the icons keep their last values.
+4. With 4 or 6 maps open, change one vehicle's sensor: only that vehicle's icons change.
+5. Open the "1 Map" info card and the expanded view of the same vehicle: both show the new status.
+6. Compare with Grid View's card for the same vehicle: same status for every sensor.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/central/demo.ts`: `telemetryOf` (demo readings), `sensorsOf`
+  (icon, colour and text per sensor and status).
+- `.../screens/central/fleet.ts` (`telemetry`), `.../central/fleetViews.tsx` (passes `telemetryOf(...)` to the cards),
+  `.../central/tileDetails.tsx`, `.../central/gridPopup.tsx`.
+
+### Data / backend
+Real data: the sensor fields of the vehicle's latest record (live state / latest position: ignition, AC, seat belt, doors,
+external power and voltage, internal battery, GSM, satellites). If the live feed (socket or polling) sends only position and
+speed, it must also send these fields (or the screen re-reads the vehicle's live state on each update). The prototype uses demo
+readings only.
+
+---
+
+## P-0102 · Centralized Tracking (History) · No white lines on the map during playback
+- **Date / by:** 21 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 49 ("White vertical and horizontal lines appear on the map during track history
+  playback")
+- **Status in the prototype:** **Partly in the prototype (23 Dec 2026).** Map background behind tiles is the street tiles' grey
+  `#F2EFE9` (`central/central.fix.css`, `tracking/tracking.fix.css`). The 257px tile overlap of rule 2 was tried and removed: with
+  Leaflet 1.9's `mix-blend-mode: plus-lighter` it causes white lines. The lines were not reproduced here; in the QA application
+  check its Leaflet CSS has that rule and no tile-enlarging CSS.
+
+### Prompt
+**Before:** on **Centralized Tracking › History**, while a track history **plays** (mini maps in 2 / 4 / 6 map layouts, the
+"1 Map" layout, and the expanded view), thin **white vertical and horizontal lines** appear across the map in a grid, along the
+edges of the map tiles. They come and go as the map follows the vehicle, and cover the route and map details.
+
+**After:**
+1. During playback (and when paused, zoomed, dragged or resized) the map shows **no white lines, gaps or seams** between tiles, on
+   every map layer (Street, Satellite, Terrain…) and in light and dark theme.
+2. **Tiles meet without gaps:** draw each tile 1px larger than its slot (e.g. `.leaflet-tile { width: 257px !important;
+   height: 257px !important; }` for 256px tiles, or an equivalent overlap such as `outline: 1px solid transparent` /
+   `margin: -0.5px`), so a half-pixel position cannot open a gap.
+3. **Whole-pixel moves:** when playback moves the map to keep the vehicle in view, pan by whole pixels (round the target, or pan
+   without animation in small steps) and keep the map's zoom a whole number (no fractional zoom).
+4. The **map background** behind the tiles is the tiles' own colour (light grey for street maps, dark for dark theme), not white,
+   so a gap that may still open for a moment while tiles load is not visible as a white line.
+5. The same fix applies to every map on the page that plays a history (mini maps, "1 Map", expanded view, and the Grid View
+   Track History popup opened from a pin), and should be used for Tracking › Track History too, which has the same kind of map.
+6. Playback speed, route, pins and following behaviour are unchanged.
+
+### Acceptance checks
+1. Centralized Tracking › History, 6 maps: play every tile at 1x, then 8x, for at least a minute each: no white lines appear.
+2. "1 Map" layout and the expanded view: play, pause, zoom in and out, drag the map: no lines.
+3. Switch the map layer to Satellite and play again: no lines.
+4. Dark theme: play: no light lines.
+5. Resize the browser window or open / close the side menu while playing: no lines.
+6. Check on a screen with display scaling 125 % / 150 % (Windows) and with browser zoom 90 % and 110 %, where tile gaps show most.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/central/map.tsx` (line with
+  `panTo([fLat, fLng], { animate: true })`, the map set-up) and `.../central/trackerMap.tsx` (same).
+- `.../screens/smart-track/shell-fit.css`: how the page frame scales the page and cancels it for Leaflet maps.
+
+### Data / backend
+None (display only).
+
+---
+
+## P-0103 · Grid View popups · Vehicle Report uses the Reports page's report APIs
+- **Date / by:** 21 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "Jameel", S.No 88 ("Vehicle Reports in Grid View does not call any report API")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Generate runs the Reports page's report
+  (`runVehicleReport`, shared `reports/reportData.ts`) with the mapping, period in company time and default conditions; one-day
+  reports limited; loading / no data / error states; Reports page demo data, labelled. Not done: audit log (backend).
+
+### Prompt
+**Before:** Grid View › a vehicle card › **Vehicle Report** (header tab or card button) › Report Filters › **Generate report**.
+No report request is sent; the popup shows "No data. The <report> is not available from the server…" for every report type,
+period and vehicle, while the same report on the **Reports** page returns data.
+
+**After:**
+1. **Generate report** calls **the same report API the Reports page calls** for that report, with:
+   - **vehicle** = the popup's Vehicle (the popup's own vehicle by default; another one if picked in Report Filters › Vehicle), sent
+     exactly as the Reports page sends one picked vehicle;
+   - **period** = the popup's Date range: Today, Yesterday, Last 7 days (today and the 6 days before), This week, Last week (week
+     starting on the same day as the Reports page), or Custom (From / To), in **company time** (Asia/Riyadh by default), from 00:00
+     of the first day to 23:59:59 of the last day (or now for today);
+   - the report's **other filters** (conditions such as speed limit, stop duration, alert types) at the **Reports page's start
+     values** (what Reset gives there), since the popup has no condition fields.
+2. **Report type mapping** (popup name → Reports page report and its API code):
+
+   | Popup | Reports page report | API code |
+   |---|---|---|
+   | Executive summary report | executive_summary_report | VEHICLE_EXECUTIVE_SUMMARY |
+   | Status summary report | status_summary_report | VEHICLE_STATUS_SUMMARY |
+   | Overspeed duration report | overspeed_duration_report | VEHICLE_OVERSPEED |
+   | Speed report | speed_report | VEHICLE_SPEED |
+   | Stop report | stop_report | VEHICLE_STOP |
+   | Alert report | alert_report | VEHICLE_ALERT |
+   | Vehicle movement report | vehicle_movement_report | VEHICLE_MOVEMENT |
+   | Vehicle activity consolidate report | vehicle_activity_consolidate_report | VEHICLE_ACTIVITY_CONSOLIDATE |
+   | No transmission report | no_transmission_report | VEHICLE_NO_TRANSMISSION |
+   | Idle violation report | idle_violation_report | VEHICLE_IDLE_VIOLATION |
+   | Fleet summary report | fleet_summary_report | VEHICLE_FLEET_SUMMARY |
+   | Consolidate summary report | consolidate_summary_report | VEHICLE_CONSOLIDATE_SUMMARY |
+   | Engine hours summary report | engine_hours_summary_report | VEHICLE_ENGINE_HOURS |
+   | Driver behaviour report | driver_behaviour_report | VEHICLE_DRIVER_BEHAVIOUR |
+   | Fence report | fence_report | VEHICLE_FENCE |
+   | Daily movement report | daily_movement_report | VEHICLE_DAILY_MOVEMENT |
+   | Trip report | trip_report | VEHICLE_TRIP |
+   | Operator report | operator_report | VEHICLE_OPERATOR |
+   | Alert mail report | alert_mail_report | VEHICLE_ALERT_MAIL |
+   | Utilization report | utilization_report | VEHICLE_UTILIZATION |
+   | Fuel report | fuel_report | VEHICLE_FUEL |
+   | Temperature report | temperature_report | VEHICLE_TEMPERATURE |
+   | Activity summary | (no report of that name on the Reports page) | use VEHICLE_ACTIVITY_CONSOLIDATE, **to be confirmed by the team** |
+
+   Fuel and Temperature reports are offered only when the company has Fuel Monitoring / Temperature Monitoring, as on the Reports
+   page.
+3. **One-day reports** (Speed report, Driver behaviour report, Fuel report: one day only on the Reports page): in the popup only
+   **Today**, **Yesterday** and **Custom** with one date can be picked (Last 7 days, This week and Last week are greyed, with the
+   tooltip "This report covers one day."); switching to such a report while a longer range is picked moves the range to Today.
+4. **Result:** the grid shows the **same columns, in the same order and with the same values** as the Reports page for the same
+   report, vehicle and period (the popup's own search, columns, CSV, grouping, filter row and paging stay). The KPI cards and
+   charts above the grid are worked out from the returned rows (Distance, Running, Idle, Stopped, Trips, Max speed, Active days)
+   where the report has those figures; for reports without them the cards show "—".
+5. **States:** while loading, the popup shows a loading line ("Loading report…") and Generate is busy; **no rows** → "No data for
+   <plate> in this period."; **server error** → the server's **exact message** in red, with Generate usable again.
+6. Each run is logged for audit like a run on the Reports page (the popup already says "Reports are logged for audit each time
+   they run.").
+7. The filter count on the popup's filter button and the "Executive Summary Report · <plate>" heading behave as today; the heading
+   shows the report actually returned.
+
+### Acceptance checks
+1. Grid View › vehicle 6908 › Vehicle Report › Executive summary report, Today › Generate: DevTools shows one request to the same
+   report endpoint the Reports page uses, with 6908 and today's period; the grid shows rows (or "No data for 6908 in this period."
+   if the vehicle did not move).
+2. Run the same report, vehicle and period on the Reports page: same columns and values.
+3. Repeat for Trip report and Stop report with Last 7 days.
+4. Speed report: only Today / Yesterday / Custom (one date) can be picked.
+5. Pick another vehicle in Report Filters › Vehicle: the request carries that vehicle.
+6. Stop the network (or force a server error): the popup shows the server's message, not "not available".
+7. Arabic: report names, column headings and messages translated; data not.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/Report.tsx`: `RLIST` (the 23 popup report types),
+  `PRESETS` (quick ranges), `build` (demo rows), `ReportPopup`.
+- `.../screens/reports/definitions.tsx`: every report's `id`, API `code`, columns, conditions and `singleDay`.
+
+### Data / backend
+None new: the Reports page's report API already serves these reports; the popup must call it. Confirm with the team which report
+backs "Activity summary" (or remove it from the popup if none should).
+
+---
+
+## P-0104 · Tracking › Track History · The history route is drawn in a dark, high-contrast colour
+- **Date / by:** 22 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 50 ("History route is plotted in a light color that is hard to see")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Track History (`tracking/it0055.css`, `TrackMap` `edge`)
+  and Grid View's Track History popup: #0363FF / #021B3A with white edge, satellite and dark variants, faded 0.6. Checked in dark
+  theme only.
+
+### Prompt
+**Before:** Tracking › **Track History** (and Grid View's Track History popup): the vehicle's route for the picked day is a thin,
+pale blue line (blue at 35 % opacity). On street maps, among roads and labels, it is hard to see; only the part already played
+becomes full blue.
+
+**After:**
+1. The **whole route** is drawn at full strength from the moment the history loads:
+   - **route not yet played:** solid **#0363FF** (the page's blue), **5px**, opacity **0.9**, round ends and joins;
+   - **part already played:** darker **#021B3A** (navy), **5px**, opacity 1, drawn on top, so the played part stands out from the
+     rest;
+   - both with a thin **white edge** (about 1.5px each side, e.g. a white line 8px wide drawn under each coloured line), so the route
+     stays visible on dark roads, satellite pictures and dark theme.
+2. **Satellite / hybrid layers:** route not yet played **#6FA2FF**, played part **#FFFFFF** with a dark edge (#021B3A), so both show
+   on the photo.
+3. **Dark theme:** route not yet played #6FA2FF, played part #FFFFFF, dark edge.
+4. **Faded parts** (outside the History Filter's time, dashed grey today) keep their dashed look but at opacity 0.6 (was 0.3).
+5. Start / end flags, stop / idle markers, fuel pins and the vehicle pin stay **above** the route and keep their look.
+6. Reset, a new date or a new vehicle redraws the route with the same colours.
+
+### Acceptance checks
+1. Track History, a day with trips, Street layer: the full route is clearly visible before pressing Play.
+2. Play: the played part turns navy, the rest stays bright blue; both clearly visible.
+3. Satellite layer: the route stays visible (light blue / white).
+4. Dark theme: the route stays visible.
+5. Grid View › vehicle › Track History popup: same colours.
+6. Markers and the vehicle pin are drawn above the route.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/tracking/tracking.css`: `.gp-route.is-route` (blue, opacity .35),
+  `.is-done`, `.is-faded`, satellite rule (`#6fa2ff`); generated file, so override in `tracking/it0055.css`.
+- `.../screens/tracking/ported/map.tsx`: `L.polyline(..., { className: 'gp-route …' })` (route and played part).
+- `.../screens/grid/popups/Live.tsx`: Track History popup route (`#0363FF`, 4px).
+
+### Data / backend
+None (display only).
+
+---
+
+## P-0105 · Manage › Vehicle › Map & Geofence · Zones show their own shape (Roadmap, Landmark), not Freeform
+- **Date / by:** 22 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", S.No 51 ("Landmark and Roadmap zones appear as Freeform type in the Vehicle Add form")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Zones grouped by saved shape (Circle, Freeform, Roadmap,
+  Landmark); Roadmap drawn as a line, Landmark as a pin; unknown shape → Freeform with a console warning.
+
+### Prompt
+**Before:** Manage › Vehicle › **Add** (and Edit) › **Map & Geofence** › Geofence list: zones created in Manage › Geo
+Configuration as **Roadmap** or **Landmark** are listed in the **Freeform** group (and drawn as freeform, or not drawn), instead
+of under their own shape.
+
+**After:**
+1. The list groups each zone under **the shape it was saved with** in Geo Configuration (`gps.geofences.shape`):
+
+   | Saved shape | Group in the vehicle form | Arabic |
+   |---|---|---|
+   | Circle | Circle | دائرة |
+   | Polygon or Freeform | Freeform | شكل حر |
+   | Roadmap | Roadmap | مسار طريق |
+   | Landmark | Landmark | معلم |
+
+   Each group shows its zone count; groups with no zones still show "0" (unchanged).
+2. **Map in the form:** a ticked zone is drawn as its own shape: Circle as a circle (centre + radius), Freeform as a polygon
+   (points), **Roadmap as a line** through its points (not closed, not filled), **Landmark as a pin** at its centre point.
+3. The same shape rule applies everywhere a zone's shape is shown or drawn from this list (vehicle View mode, Multi-Edit if it
+   shows zones).
+4. An unknown or missing shape is listed under Freeform with no map drawing, and a console warning names the zone.
+5. Ticking, saving and the vehicle–zone associations are unchanged.
+
+### Acceptance checks
+1. In Geo Configuration create one zone of each shape (Circle, Freeform, Roadmap, Landmark).
+2. Manage › Vehicle › Add › Map & Geofence: each zone is under its own group, with the right counts.
+3. Tick the Roadmap zone: a line is drawn on the form's map; tick the Landmark: a pin.
+4. Save the vehicle, open Edit: the ticked zones are still ticked and in their groups.
+5. Arabic: the group names are translated, the zone names are not.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/source.ts`: `geofences: F.map(...)` (the
+  "Circle else freeform" mapping).
+- `.../screens/manage/modules/vehicleSections.tsx`: `GeofencePicker` (groups by `SHAPES`).
+- `.../screens/manage/map.tsx`: `ZoneShape`, `SHAPES` (circle, freeform, roadmap, landmark), `zoneLayer`.
+- `.../screens/manage/geo/zones.ts`: how Geo Configuration reads each shape back (the correct mapping to copy).
+
+### Data / backend
+None: `gps.geofences.shape`, `points`, `center_lat` / `center_lng` already hold what is needed; the zone list API must return
+`shape` as saved and the Landmark's centre.
+
+---
+
+## P-0106 · Manage › SIM Card · SIM card number cannot be changed in Edit mode
+- **Date / by:** 22 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Bug sheet "UMAR 09-12-26", second S.No 51 ("SIM Number field is editable in Edit mode")
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** SIM card no greyed and read-only in Edit (`lockOnEdit`)
+  with the hover text; the save keeps the stored number.
+
+### Prompt
+**Before:** Manage › SIM Card › **Edit**: the **SIM card no** field can be changed, so an existing SIM's number can be replaced.
+
+**After:**
+1. In **Edit** mode the SIM card no field is **read-only**: it shows the saved number in the disabled look of the form's other
+   locked fields (grey background, no cursor, no clear button), and cannot be typed into, pasted into or cleared.
+2. Its red star and its format and "This SIM card number already exists." checks are not shown in Edit mode, because the value
+   cannot change.
+3. Hovering the field shows "SIM card number cannot be changed after the SIM is added." (Arabic
+   "لا يمكن تغيير رقم شريحة SIM بعد إضافتها.").
+4. **Add** mode is unchanged: the number is typed, mandatory and unique.
+5. **Multi-Edit** never shows the SIM card no field. **Bulk upload** never changes the number of an existing SIM.
+6. **Backend:** the SIM update request must refuse a different SIM card number ("SIM card number cannot be changed."), so the rule
+   holds even if the screen is bypassed.
+7. A wrong number is corrected by deleting the SIM and adding it again (deleting follows its existing rules, e.g. not while linked
+   to a device).
+8. Other fields of the SIM (operator, ownership, plan, reminders…) stay editable as today.
+
+### Acceptance checks
+1. Edit a SIM: the SIM card no shows the saved value, greyed, and cannot be changed or cleared.
+2. Change another field and save: saved, and the number is unchanged.
+3. Add a SIM: the number field works as before (required, unique).
+4. Send an update with another number straight to the API: refused.
+5. Arabic: the hover text is translated.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/defs.tsx` (SIM module, field `simNo`),
+  `.../manage/form/ModuleForm.tsx` (the `fixed` field option that shows a field locked).
+
+### Data / backend
+The SIM update API keeps the stored SIM card number and rejects a change.
+
+---
+
+## P-0107 · Tracking › Track History · Playback and the fuel panel run to the day's last record, not the last trip's end
+- **Date / by:** 22 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Jameel's own test on the QA application (22 Dec 2026, vehicle TEL 001): data was sent until about 1 PM and the API
+  response holds it, but the timeline and the Fuel Monitoring panel end at 11:19 AM.
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** `Qe` is the later of the last trip's end and the day's
+  last record; a day with records but no trip plays; the fuel panel follows (`spanHours`).
+
+### Prompt
+**Before:** Tracking › **Track History**, a day on which the vehicle drove and then stood still (stopped or idling) while still
+sending data. The header timeline runs from the first record to the **end of the last trip** (e.g. 10:30 AM → 11:19 AM), and the
+**Fuel Monitoring** panel's "Fuel level during playback" chart ends at the same time, although the history response contains
+records until about 1:00 PM. Anything after the last trip (fuel level, refuels or theft while parked, the stop / idle time itself)
+cannot be played or seen.
+
+**After:**
+1. The playback window runs from the day's **first record** to the day's **last record** in the response (for today: the last
+   record received so far), whichever is later than the last trip's end. If the vehicle has no trip that day but has records,
+   the window is the first to the last record (no "no data" message).
+2. Everything that uses the window follows it: the header timeline (start and end times, e.g. "10:30 AM … 1:02 PM"), the slider,
+   the playback (it steps through every record up to the last one, event by event as today), the info card's values at the
+   playback moment, the **Fuel Monitoring** panel's chart (x axis to the last record; level line, refuel / theft dots and the
+   threshold line to the end), "N fuel events ahead" and the next / last event.
+3. After the last trip the vehicle plays as **Stopped** or **Idle** (by the existing rule: under 5 km/h, ignition on = Idle, off =
+   Stopped) and the stop / idle time counts in the Stopped / Idle figures and the map's Stop / Idle count as today.
+4. The **History Filter's time** (Custom From / To) still trims the window: records outside it are not played.
+5. A day in the past: up to that day's last record (not to 23:59 if nothing was sent).
+6. Distance, trips and route are unchanged (no driving after the last trip, so no extra distance).
+
+### Acceptance checks
+1. Simulate a vehicle driving 10:30–11:19, then standing still and reporting until 1:00 PM. Track History, Today: the timeline ends
+   at about 1:00 PM (the last record), not 11:19.
+2. Play to the end: after 11:19 the vehicle shows Stopped or Idle; the info card's time goes up to the last record.
+3. Fuel Monitoring panel: the chart's x axis runs to about 1:00 PM; a refuel sent at 12:30 shows as a dot at 12:30.
+4. Custom From / To 10:00–12:00: the timeline ends at 12:00.
+5. Yesterday: the timeline ends at yesterday's last record.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/tracking/ported/history.tsx`: `_t` (start: first record, IT-0061)
+  and `Qe` (end: last trip's end, the cause), `usePlayback(_t, Qe, evTimes)`, `tlReady`, `fuelPct`.
+- `.../screens/tracking/fuel.tsx`: the Playback Fuel Panel (uses the same window).
+
+### Data / backend
+None if the history API already returns every record of the period (as seen in the response). The fix is in the screen.
+
+---
+
+## P-0108 · Tracking › Track History · Submit always loads the history again
+- **Date / by:** 22 Dec 2026 · Jameel (dev/jameel)
+- **Source:** Jameel's own test on the QA application (22 Dec 2026).
+- **Status in the prototype:** **Done in the prototype (23 Dec 2026).** Submit calls `reload()` and restarts playback; the loading
+  state shows again; newest request wins. While loading the page shows its full loading state (not the faded previous route).
+
+### Prompt
+**Before:** Tracking › **Track History**: picking a vehicle loads its history (one request). Then opening the **History Filter**
+and pressing **Submit**, with or without changing anything (date, stop limit, statuses…), sends **no** request: the screen keeps
+showing the data it loaded first. For **today** this means records sent since the first load never appear until the page is
+reloaded.
+
+**After:**
+1. Every **Submit** of the History Filter sends the history request again for the picked vehicle and period, **even when nothing
+   was changed**, and redraws the route, timeline, figures, Distance & Duration and Alerts panels and the Fuel Monitoring panel from
+   the new response.
+2. The same for the other filter choices that need data (a new date, a new period, Custom From / To): one request per Submit.
+   Filters that only change the display (stop limit, vehicle statuses) still send the request on Submit, so the data is always
+   fresh.
+3. While loading: the map keeps the previous route faded and shows the page's loading state; Submit is busy and cannot be pressed
+   twice; the playback stops and goes back to the start of the new window.
+4. If the request fails: the error with the server's exact message and Retry, as when the vehicle was first picked; the previous
+   data is not shown as if it were new.
+5. Picking another vehicle in the list still loads its history at once (unchanged); Reset puts the filter back to its start values
+   and also loads again.
+6. Only one request per Submit: a second Submit while one is running cancels the first (the newest wins).
+
+### Acceptance checks
+1. Track History, pick a vehicle: one history request in DevTools.
+2. Open History Filter, press Submit without changing anything: a new history request is sent.
+3. Change the stop limit, Submit: a request is sent; the stop count follows the new limit.
+4. Today: let the simulator send new records, Submit: the new records appear (timeline end moves on).
+5. Press Submit twice quickly: only the last request's data is shown.
+6. Force a server error: the error and Retry show.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/tracking/ported/history-data.ts`: `useHistoryDays`,
+  `historyQuery` (cache keyed by vehicle and period).
+- `.../screens/tracking/ported/history.tsx`: `onApply={q}` (the Submit handler), `$ = useHistoryDays(row.id, G)`.
+- `.../screens/tracking/ported/history-filter.tsx`: the Submit button (`onApply(v)`).
+
+### Data / backend
+None (the same history API is called again).
+
+## P-0109 · Merge of dev/jameel into main · How P-0052 to P-0108 fit main's newer features
+- **Date / by:** 23 Dec 2026 · admin merge of dev/jameel (main)
+- **Source:** merge of `dev/jameel` (commit 08f300b) into `main`
+- **Status in the prototype:** Done (type-checked and tested 23 Dec 2026; check in the browser)
+- **Changes:** P-0055, P-0056, P-0076, P-0068, P-0091, P-0103 (Jameel's entries, renumbered from P-0021, P-0022,
+  P-0042, P-0034, P-0057, P-0069)
+
+### Prompt
+Jameel's entries P-0052 to P-0108 (written as P-0018 to P-0074 on his branch) were made before some of main's
+features. Apply them together with these rules:
+
+1. **Reports › User activity report** reads the **recorded activity** (main, not demo rows):
+   - Rows with module **Auth** or the actions **Login success**, **Login failure**, **Logout** are not listed (P-0055);
+     the Module filter offers Manage, Profile, Reports, Tracking (no Auth) and the Action filter has no Logout.
+   - **Action** for a report run reads "Report run · <report name>" (P-0056): the report is the one recorded with the
+     activity (its report code).
+   - **Affected user** (P-0076): for a Manage › User record, that user's name; for a My Profile change (details,
+     password), the user who made it; empty for other actions.
+   - The Module name column keeps main's "Manage › <section>" text; Old value / New value keep main's wider columns.
+2. **Temperature alerts** (High temperature, Low temperature, Critical temperature, High / Low humidity, Dew risk,
+   Reefer off, Temperature sensor offline) take their Alert Configuration colour on the **Alerts page** as well
+   (P-0068: every alert type in its Alert Configuration colour).
+3. **Grid View › Vehicle Report popup** (P-0103): the vehicle reports run the Reports page's own report for the
+   vehicle and period. The **Fuel reports** keep main's look: the Reports page's fuel report for the vehicle with
+   the seven fuel KPI cards and the demo note, and they accept the popup's whole period (the one-day Fuel Summary
+   gets a Date column) instead of being limited to one day. The other one-day reports (Speed, Driver behaviour)
+   allow only Today, Yesterday or one Custom date.
+4. **Vehicle Report popup data grid** (P-0091): no Freeze columns and no Columns button; the **Excel** and **CSV**
+   buttons both stay. The CSV is UTF-8 with the byte order mark (P-0090) and keeps main's file name
+   (`<report>-<plate>-<from>-to-<to>.csv`).
+5. **Add / Edit Vehicle required fields**: Category, Plate number, Model and Tracking type only. Call sign is optional
+   (P-0079, P-0093) and the Fuel section stays optional (main, 18 Dec 2026).
+
+### Acceptance checks
+1. User activity report for Today after signing out and in: no sign-in / sign-out rows; Module filter has no Auth.
+2. Run the Speed report, then open User activity: a row "Report run · Speed report".
+3. Change a user's role in Manage › User: its row shows that user in Affected user.
+4. Alerts page: a High temperature alert shows the same colour as its tile in Alert Configuration.
+5. Vehicle Report popup: Fuel cost report over Last 7 days shows seven fuel cards and rows for each day; Speed
+   report allows only Today, Yesterday or one date.
+6. Vehicle Report popup grid: Excel and CSV buttons, no Freeze or Columns.
+7. Save a vehicle with no Call sign and no Fuel values: saved.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/reports/activity.ts` (recorded rows),
+  `reports/definitions.tsx` (MODULES, ACTIONS, columns), `reports/reportData.ts`.
+- `.../screens/manage/alerts/colors.ts` (`ALERT_COLORS` with the temperature alerts).
+- `.../screens/grid/popups/Report.tsx` (`build` / `buildFuel`, `oneDay`), `grid/popups/DataGrid.tsx`.
+- `.../screens/manage/modules/source.ts` (`saveVehicle` required list).
+
+### Data / backend
+- User activity: the API leaves out module Auth and the sign-in / sign-out actions, returns the report code for
+  report runs and the affected user (record name for user records, the acting user for profile changes).
+- Migration `db/migrations/core/053_sos_to_panic.sql` (was 040 on dev/jameel; data only) is run on each database.

@@ -449,26 +449,58 @@ export function TrackerMap({
   }, [progress, ready, map]);
 
   const points = () => fit ?? [...lines.flatMap((l) => l.points), ...pins.map((p) => p.at)];
+  // P-0080: a map that follows one vehicle (`follow`) centres on it at zoom 15 when it is picked and pans to every new
+  // position at the user's zoom; dragging stops the following (zooming does not), Recenter follows again.
+  const fLat = follow?.[0];
+  const fLng = follow?.[1];
+  const hasFollow = follow != null;
+  const followOk = Number.isFinite(fLat) && Number.isFinite(fLng);
+  const dragged = useRef(false);
+  const centredKey = useRef<unknown>(undefined);
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m || !hasFollow) return;
+    const onDrag = () => {
+      dragged.current = true;
+    };
+    m.on('dragstart', onDrag);
+    return () => {
+      m.off('dragstart', onDrag);
+    };
+  }, [ready, map, hasFollow]);
   const recenter = () => {
     const m = map.current;
     if (!m) return;
+    if (hasFollow && followOk) {
+      dragged.current = false;
+      m.setView([fLat!, fLng!], 15);
+      return;
+    }
     const pts = points();
     if (pts.length === 1) m.setView(pts[0]!, maxFitZoom);
     else if (pts.length) fitAll(m, pts, maxFitZoom);
   };
   useEffect(() => {
+    if (hasFollow) return;
     if (!ready || fitted.current === fitKey || !points().length) return;
     fitted.current = fitKey;
     recenter();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, pins, lines, ready]);
-  const fLat = follow?.[0];
-  const fLng = follow?.[1];
   useEffect(() => {
     const m = map.current;
-    if (!ready || !m || fLat == null || fLng == null) return;
-    if (!m.getBounds().pad(-0.15).contains([fLat, fLng])) m.panTo([fLat, fLng], { animate: true });
-  }, [fLat, fLng, ready, map]);
+    if (!ready || !m || !hasFollow || !followOk) return;
+    if (centredKey.current !== fitKey) {
+      centredKey.current = fitKey;
+      dragged.current = false;
+      m.invalidateSize();
+      m.setView([fLat!, fLng!], 15, { animate: false });
+      return;
+    }
+    if (dragged.current) return;
+    const c = m.getCenter();
+    if (Math.abs(c.lat - fLat!) > 1e-6 || Math.abs(c.lng - fLng!) > 1e-6) m.panTo([fLat!, fLng!], { animate: true });
+  }, [fLat, fLng, fitKey, ready, map, hasFollow, followOk]);
 
   return (
     <div className={`td-map gp-lmap ${layer.dark ? 'is-satellite' : ''} ${className}`}>

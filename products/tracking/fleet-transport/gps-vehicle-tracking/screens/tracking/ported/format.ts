@@ -676,7 +676,8 @@ export const categoryById = (e?: any) => (e ? CATEGORY_BY_ID.get(e) : undefined)
 export function categoryOf(e?: any) {
   const t = categoryById(e?.category);
   if (t) return t;
-  const n = [e?.make, e?.model, e?.name].filter(Boolean).join(' ').toLowerCase();
+  // P-0079: never guessed from the name / call sign
+  const n = [e?.make, e?.model].filter(Boolean).join(' ').toLowerCase();
   if (!n) return DEFAULT_CATEGORY;
   const r = VEHICLE_CATEGORIES.find((s?: any) => n.includes(s.label.toLowerCase()));
   if (r) return r;

@@ -34,6 +34,8 @@ export function combineHistory(e?: any) {
           n.refetch();
         }
       }),
+    // P-0108: load every day again, cached or not (History Filter Submit); the newest request wins
+    reload: () => e[0]?.refetch(),
   };
 }
 
@@ -78,7 +80,19 @@ export function bearing(e?: any, t?: any) {
 export function cleanPoints(e?: any) {
   const t: any = [];
   let n = 0;
-  for (const r of e) {
+  // P-0081: points without a valid position or time are skipped; the rest are played in time order
+  const ok = (e ?? [])
+    .filter(
+      (r?: any) =>
+        r &&
+        Number.isFinite(Date.parse(r.ts)) &&
+        Number.isFinite(r.lat) &&
+        Number.isFinite(r.lng) &&
+        Math.abs(r.lat) <= 90 &&
+        Math.abs(r.lng) <= 180,
+    )
+    .sort((a?: any, b?: any) => Date.parse(a.ts) - Date.parse(b.ts));
+  for (const r of ok) {
     if (r.flags & UNTRUSTED_FLAG) {
       n++;
       continue;

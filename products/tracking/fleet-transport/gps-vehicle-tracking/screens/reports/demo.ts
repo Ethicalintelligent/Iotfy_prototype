@@ -101,7 +101,6 @@ const ALERTS: [string, string][] = [
   ['GEOFENCE_EXIT', 'Geofence exit'],
 ];
 const ZONES = ['Head Office', 'North Depot', 'Customer Zone East'];
-const MOVEMENT = ['RUNNING', 'IDLE', 'STOP', 'RUNNING', 'STOP', 'TOWED'];
 const SUMMARY_PLACES = [...PLACES, 'Customer Zone East', 'Head Office'];
 
 /** Reports of the second generator family (per vehicle and day). */
@@ -291,24 +290,51 @@ function vehicleRows(
         }
         break;
       case 'VEHICLE_MOVEMENT': {
+        // Bug sheet "Abdul Razack" S.No 31: the periods cover the whole day, from the first ignition on to the
+        // end of the day (or now, for today), one after another with no gap, and the day always ends with its
+        // last Stop period (parked after the last ignition off). Before, only 6 fixed periods from about 6 AM
+        // were listed, ending on a Towed one. A Stop / Idle period stays in one place (begin = end
+        // location); the next period begins where the previous one ended.
+        const dayEnd = Math.min(day + DAY, end);
+        const lastOff = Math.min(at(18 + r() * 1.5), dayEnd);
         let t = at(6);
-        for (let i = 0; i < 6; i++) {
-          const seconds = 600 + Math.floor(r() * 5400);
-          const status = MOVEMENT[i]!;
+        if (t >= dayEnd) break;
+        let pos = latLng(r);
+        const push = (status: string, s: number, e: number, moved: boolean) => {
+          const from = pos;
+          if (moved) pos = latLng(r);
+          const seconds = Math.round((e - s) / 1e3);
           rows.push({
             ...base,
             vehicleType: type,
             operator: op,
             status,
-            start: iso(t),
-            end: iso(t + seconds * 1e3),
+            start: iso(s),
+            end: iso(e),
             seconds,
-            distanceKm:
-              status === 'RUNNING' || status === 'TOWED' ? round1((seconds / 3600) * 40) : 0,
-            beginCoords: latLng(r),
-            endCoords: latLng(r),
+            distanceKm: moved ? round1((seconds / 3600) * (status === 'TOWED' ? 20 : 40)) : 0,
+            beginCoords: from,
+            endCoords: pos,
           });
-          t += seconds * 1e3;
+        };
+        let towedDone = false;
+        for (let i = 0; t < lastOff - 6e5; i++) {
+          // Running after every Idle / Stop; at most one Towed a day, never the first period
+          const tow = i > 0 && i % 2 === 0 && !towedDone && r() < 0.06;
+          if (tow) towedDone = true;
+          const status = i % 2 === 0 ? (tow ? 'TOWED' : 'RUNNING') : r() < 0.4 ? 'IDLE' : 'STOP';
+          const e = Math.min(t + (600 + Math.floor(r() * 5400)) * 1e3, lastOff);
+          push(status, t, e, status === 'RUNNING' || status === 'TOWED');
+          t = e;
+        }
+        // the last Stop of the day: parked from the last ignition off to the day's end (or now)
+        // (an Idle / Stop just before it is part of that last stop, never two Stop rows in a row)
+        const prev = rows[rows.length - 1];
+        if (dayEnd > t) {
+          if (prev && prev.assetId === v.id && prev.status === 'STOP' && prev.end === iso(t)) {
+            prev.end = iso(dayEnd);
+            prev.seconds = Math.round((dayEnd - Date.parse(prev.start)) / 1e3);
+          } else push('STOP', t, dayEnd, false);
         }
         break;
       }
@@ -582,9 +608,15 @@ function summaryRows(
             const start = at(8 + i * 5);
             const seconds = 300 + Math.floor(r() * 7e3);
             if (seconds < Number(p.minMinutes || 0) * 60) continue;
+            // Bug sheet "Abdul Razack" S.No 31: every row has the vehicle type and its coordinates. An idling
+            // vehicle does not move, so the end location is the begin location.
+            const coordsAt = latLng(r);
             rows.push({
               ...base,
+              vehicleType: v.vehicleType || 'Truck',
               location: place(),
+              startCoords: coordsAt,
+              endCoords: coordsAt,
               start: iso(start),
               end: iso(start + seconds * 1e3),
               seconds,
@@ -630,15 +662,32 @@ export function runVehicleReport(
     : summaryRows(code, vehicles, from, to, params);
 }
 
+// No Auth / sign-in rows: sign-ins and sign-outs are the User Logs report's (bug sheet
+// "Abdul Razack" S.No 24, 16 Dec 2026). "User roles changed" shows role NAMES, never ids (S.No 26).
 const ACTIVITY: [string, string, string?, string?][] = [
-  ['Auth', 'LOGIN_SUCCESS'],
   ['Users', 'USER_CHANGED', 'status: ACTIVE', 'status: INACTIVE'],
+  ['Users', 'USER_ROLES_CHANGED'],
   ['Roles', 'ROLE_CHANGED', 'Fleet Viewer', 'Fleet Manager'],
   ['Reports', 'REPORT_RUN'],
   ['Tracking', 'LOCATION_HISTORY_VIEWED'],
   ['Devices', 'DEVICE_COMMAND'],
   ['Profile', 'PROFILE_CHANGED'],
 ];
+/** Actions about one user record: the report names that user (S.No 34). */
+const USER_ACTIONS = new Set(['USER_CHANGED', 'USER_ROLES_CHANGED', 'USER_SCOPE_CHANGED', 'PASSWORD_CHANGED']);
+/** Reports a "Report run" row names (S.No 25): the report's code; the grid shows its name. */
+const RUN_REPORTS = [
+  'VEHICLE_EXECUTIVE_SUMMARY',
+  'VEHICLE_SPEED',
+  'VEHICLE_STOP',
+  'VEHICLE_ALERT',
+  'VEHICLE_TRIP',
+  'VEHICLE_NO_TRANSMISSION',
+  'VEHICLE_ENGINE_HOURS',
+  'VEHICLE_UTILIZATION',
+];
+/** Role names for "User roles changed" when the company has fewer than two roles in use. */
+const ROLE_FALLBACK = ['Fleet Viewer', 'Fleet Manager'];
 const CLIENTS = [
   'Chrome 131 · Windows',
   'Safari · iPhone',
@@ -674,6 +723,8 @@ export function runUserReport(
 ): DemoRow[] {
   const end = Math.min(to, Date.now());
   const rows: DemoRow[] = [];
+  const inUse = [...new Set(users.map((u) => u.role).filter((x): x is string => !!x))];
+  const roleNames = inUse.length >= 2 ? inUse : ROLE_FALLBACK;
   const lo = toMinutes(p.fromTime);
   const hi = toMinutes(p.toTime);
   const inWindow = (ms: number) => {
@@ -690,15 +741,33 @@ export function runUserReport(
         if (t > end) continue;
         const ip = `10.0.${Math.floor(r() * 255)}.${Math.floor(r() * 255)}`;
         if (code === 'USER_ACTIVITY') {
-          const [module, action, oldValue, newValue] = pick(r, ACTIVITY);
+          const [module, action, fixedOld, fixedNew] = pick(r, ACTIVITY);
+          let oldValue = fixedOld;
+          let newValue = fixedNew;
+          let reportCode: string | null = null;
+          // S.No 34: a user action names the user it changed (another user of the company; the
+          // performer for a password change of their own)
+          const others = users.filter((x) => x.id !== u.id);
+          const affectedUser = USER_ACTIONS.has(action)
+            ? action === 'PASSWORD_CHANGED' || !others.length
+              ? u.name
+              : others[Math.floor(r() * others.length)]!.name
+            : null;
+          if (action === 'USER_ROLES_CHANGED') {
+            const a = Math.floor(r() * roleNames.length);
+            oldValue = roleNames[a];
+            newValue = roleNames[(a + 1) % roleNames.length];
+          } else if (action === 'REPORT_RUN') reportCode = pick(r, RUN_REPORTS);
           if ((p.module && p.module !== module) || (p.action && p.action !== action)) continue;
           rows.push({
             id: `${u.id}-${day}-${i}`,
             companyCode,
             module,
             action,
+            affectedUser,
             oldValue: oldValue ?? null,
             newValue: newValue ?? null,
+            reportCode,
             at: iso(t),
             performedBy: u.name,
             ip,

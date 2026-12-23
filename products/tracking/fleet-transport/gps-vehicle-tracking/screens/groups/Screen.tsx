@@ -3,9 +3,9 @@
 // and saved in Neon (core.asset_group) through @iotify/data, instead of the page's built-in demo
 // data. Vehicles point to their group by id (core.tracked_asset.group_id); users keep the group's
 // name (core.app_user.asset_group), so a rename updates users, and a delete takes the group off
-// vehicles and users, in the same transaction (IT-0040).
+// users in the same transaction (IT-0040). A group that still has vehicles cannot be deleted (P-0097).
 import { useMemo, useState, type FormEvent } from 'react';
-import { useNextIds, useSaveBatch, type Batch } from '@iotify/data';
+import { useNextIds, useSaveBatch, useTrackedAsset, type Batch } from '@iotify/data';
 import { nid, useFleetAssets, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import type { ScreenContext } from '@iotify/app-kit';
 import { useLanguage, useT } from '@iotify/ui';
@@ -63,6 +63,14 @@ export default function GroupsScreen({ companyId, readOnly }: ScreenContext) {
   const [deleting, setDeleting] = useState<Group | null>(null);
   const rows = tree(groups);
   const names = new Map(groups.map((g) => [g.id, g.name]));
+  // Own vehicles per group (core.tracked_asset.group_id, every status).
+  const assets = useFleetAssets(companyId);
+  const vehicleCount = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const a of assets.data ?? [])
+      if (a.group_id) m.set(a.group_id, (m.get(a.group_id) ?? 0) + 1);
+    return m;
+  }, [assets.data]);
   const t = useT(NS);
   const { dir } = useLanguage();
 
@@ -119,19 +127,31 @@ export default function GroupsScreen({ companyId, readOnly }: ScreenContext) {
                       key: 'actions',
                       header: '',
                       align: 'right' as const,
-                      render: ({ g }: { g: Group }) => (
-                        <button
-                          type="button"
-                          className="td-icon-btn td-icon-btn--sm tone-red"
-                          aria-label={t('deleteNamed', { name: g.name })}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleting(g);
-                          }}
-                        >
-                          <Icon name="RowDelete" size={15} />
-                        </button>
-                      ),
+                      render: ({ g }: { g: Group }) => {
+                        // P-0097: a group with its own vehicles (any status) cannot be deleted.
+                        const hasVehicles = (vehicleCount.get(g.id) ?? 0) > 0;
+                        return (
+                          <span
+                            title={hasVehicles ? t('hasVehicles') : undefined}
+                            style={{ display: 'inline-flex' }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              className="td-icon-btn td-icon-btn--sm tone-red"
+                              aria-label={t('deleteNamed', { name: g.name })}
+                              disabled={hasVehicles || !assets.data}
+                              style={hasVehicles ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleting(g);
+                              }}
+                            >
+                              <Icon name="RowDelete" size={15} />
+                            </button>
+                          </span>
+                        );
+                      },
                     },
                   ]
                 : []),
@@ -313,20 +333,29 @@ function DeleteGroup({
   const save = useSaveBatch();
   const namedBy = useNamedBy(companyId);
   const [refused, setRefused] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  // The group's own vehicles, any status (P-0097), read again from Neon when Delete is confirmed.
+  const ownVehicles = useTrackedAsset(
+    { company_id: Number(companyId), group_id: Number(group.id) },
+    { enabled: !!Number(companyId) },
+  );
   const t = useT(NS);
 
-  const remove = () => {
+  const remove = async () => {
     // Same rule as the original: sub-groups must be moved or deleted first.
     if (all.some((g) => g.parentId === group.id))
       return setRefused(t('subgroupsFirst'));
     setRefused(null);
+    // P-0097: vehicles may have been added since the list was shown, so check again now.
+    setChecking(true);
+    const fresh = await ownVehicles.refetch();
+    setChecking(false);
+    if (fresh.error) return setRefused(fresh.error.message);
+    const n = fresh.data?.length ?? 0;
+    if (n > 0) return setRefused(t('hasVehiclesNow', { name: group.name, n }));
     const linked = namedBy(group.name);
     const updates: Batch['updates'] = [];
-    if (linked.assets.length)
-      updates.push({
-        table: 'tracked_asset',
-        rows: linked.assets.map((id) => ({ id: Number(id), group_id: null })),
-      });
+    // Users keep the group's name and lose it with the group (they do not block the delete).
     if (linked.users.length)
       updates.push({
         table: 'app_user',
@@ -351,10 +380,10 @@ function DeleteGroup({
           <button
             type="button"
             className="td-btn gp-btn-danger"
-            disabled={save.isPending}
-            onClick={remove}
+            disabled={save.isPending || checking}
+            onClick={() => void remove()}
           >
-            {save.isPending ? t('deleting') : t('delete')}
+            {save.isPending || checking ? t('deleting') : t('delete')}
           </button>
         </>
       }

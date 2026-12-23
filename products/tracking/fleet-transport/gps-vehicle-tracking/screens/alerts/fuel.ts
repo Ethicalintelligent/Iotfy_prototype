@@ -220,7 +220,7 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
     const inputs: FuelInput[] = vehiclesRef.current.map((v) => {
       const d = det.get(v.id);
       const fm = obj(attrs.get(v.id)?.fuelMonitoring);
-      const type = vehicleType({ category: d?.category, make: d?.make, model: d?.model, name: v.name ?? v.plate });
+      const type = vehicleType({ category: d?.category, make: d?.make, model: d?.model });
       const st = v.status.id;
       return {
         id: v.id,

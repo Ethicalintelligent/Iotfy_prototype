@@ -432,6 +432,7 @@ export function PlaybackFuelPanel({
   plate,
   progress,
   startHour,
+  spanHours = 12,
   open,
   setOpen,
 }: {
@@ -439,12 +440,14 @@ export function PlaybackFuelPanel({
   plate: string;
   progress: number;
   startHour: number;
+  /** P-0107: the playback window's length in hours (first to last record); the 12 h series is stretched over it */
+  spanHours?: number;
   open: boolean;
   setOpen: (open: boolean) => void;
 }) {
   if (!open) return null;
   const pct = Math.min(1, Math.max(0, progress || 0));
-  const at = (t: number) => hhmm(startHour + t);
+  const at = (t: number) => hhmm(startHour + (t * (spanHours > 0 ? spanHours : 12)) / 12);
   const axis = [0, 3, 6, 9, 12].map(at);
   let panel: ReactNode;
   if (!hasData(f)) {

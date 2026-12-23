@@ -256,8 +256,11 @@ export function TintChip({ s }: { s: string }) {
 /* ================================================================ the vehicle as the popups read it */
 export interface PV {
   id: string;
+  /** P-0079: the assigned operator's Tag ID ('' when none), never the call sign */
   name: string;
   plate: string;
+  /** the vehicle's type label (category), for the type word */
+  kind?: string;
   status: Status;
   operator: string;
   speed: string;
@@ -305,6 +308,7 @@ export function toPV(v: GridVehicle): PV {
     id: v.id,
     name: v.name,
     plate: v.plate,
+    kind: v.typeLabel,
     status: v.status,
     operator: v.operator,
     speed: v.speed,
@@ -390,8 +394,9 @@ export function last7() {
   for (let i = 6; i >= 0; i--) out.push(addDays(new Date(), -i));
   return out;
 }
-export function typeOf(name: string) {
-  const n = name.split(' ')[0] ?? '';
+/** P-0079: read from the vehicle's type label (category), never from its name / call sign. */
+export function typeOf(typeLabel: string) {
+  const n = ['Bus', 'Truck', 'Pickup', 'Van'].find((w) => new RegExp(`\\b${w}`, 'i').test(typeLabel)) ?? '';
   // shown on screen: in the language shown (render time)
   return ['Bus', 'Truck', 'Pickup', 'Van'].includes(n) ? pt('kit.type.' + n) : pt('kit.type.other');
 }
@@ -737,7 +742,8 @@ export function PopupMap({
     return { c: [c.lat, c.lng], z: Math.max(2, Math.min(13, Math.round(m.getZoom()))) };
   };
   return (
-    <div className={className} style={style}>
+    // P-0104: data-sat marks a satellite / hybrid layer, so route colours can change with it (popups.css)
+    <div className={className} style={style} data-sat={LAYERS.find((x) => x.id === layer)?.dark ? '' : undefined}>
       <div ref={box} style={{ position: 'absolute', inset: 0 }}>
         <div className="pp-mctl" ref={stopMap}>
           <button type="button" title={pt('kit.zoomIn')} onClick={() => map.current?.zoomIn()}>
