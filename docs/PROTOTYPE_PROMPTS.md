@@ -2076,3 +2076,69 @@ A two-field group spans two columns. Each label fits on one line.
 
 ### Data / backend
 - None.
+
+## P-0049 · Grid View › Fuel Details popup · Widgets start on Yesterday
+- **Date / by:** 23 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 23 Dec 2026
+- **Source:** the developer's request (23 Dec 2026)
+- **Status in the prototype:** Done (23 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Grid View › a vehicle card › **Fuel Details** popup, the period dropdowns of five
+widgets.
+
+**Now:** the widgets open on **Last 7 days**. Fuel vs Odometer, Fuel Theft / Idle / High Consumption & Drain (the
+loss widget) and Fuel Consumption vs Cost offer Today, Last 7 days, Last 30 days, Last month; Fuel Expenses vs Idling
+Losses and Mileage vs Target offer Last 7 days, Last 30 days, Last month.
+
+**After the change:**
+- A new choice **Yesterday** (Arabic "أمس") comes right after Today:
+  - Fuel vs Odometer, the loss widget (Fuel Theft, Idle, High Consumption & Drain) and Fuel Consumption vs Cost:
+    **Today · Yesterday · Last 7 days · Last 30 days · Last month**.
+  - Fuel Expenses vs Idling Losses and Mileage vs Target: **Yesterday · Last 7 days · Last 30 days · Last month**
+    (no Today).
+- All five widgets **open on Yesterday** each time the popup opens.
+- Yesterday shows the one completed day before today (shown by day, like Last 7 days). In the loss widget the
+  comparison reads against the **Day before** (the day before yesterday).
+- The **Fuel History** table keeps its own choices (no Today, no Yesterday) and its default.
+
+### Acceptance checks
+1. Open Fuel Details: all five widgets show "Yesterday" selected, with yesterday's figures.
+2. Fuel vs Odometer's dropdown lists Today, Yesterday, Last 7 days, Last 30 days, Last month.
+3. Mileage vs Target's dropdown lists Yesterday, Last 7 days, Last 30 days, Last month (no Today).
+4. The loss widget on Yesterday compares with "Day before".
+5. Fuel History's dropdown has no Yesterday. Arabic shows "أمس".
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/FuelTrends.tsx` (`OPTS`, `DAY_OPTS`,
+  `HIST_OPTS`, defaults), `FuelLoss.tsx`, `FuelExpenses.tsx`, `FuelMileage.tsx`; texts `grid/popups/locales`
+  (`pYesterday`).
+
+### Data / backend
+- The widgets' data requests need a "yesterday" period (one completed day). No table change.
+
+## P-0050 · Grid View › Fuel Details popup · Fuel Activity Timeline day tabs show only the date
+- **Date / by:** 23 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 23 Dec 2026
+- **Source:** the developer's screenshot (23 Dec 2026)
+- **Status in the prototype:** Done (23 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Grid View › **Fuel Details** popup › **Fuel Activity Timeline**, the row of day
+tabs.
+
+**Now:** each tab shows a name above the date: "Today", "Yesterday", or the short weekday ("Mon") for older days;
+the hover text starts "Yesterday, 22 Dec 2026: …".
+
+**After the change:** each tab shows **only the date** (for example "23 Dec"); no Today, Yesterday or weekday. The
+hover text starts with the date ("20 Dec 2026: …"), followed by the same figures and price as before. Tab order,
+selection and the timeline itself are unchanged. Same in Arabic (the date in Arabic, no day name).
+
+### Acceptance checks
+1. The day tabs read only dates, e.g. "23 Dec", "22 Dec", …; no "Today" or "Yesterday".
+2. Hovering a tab shows "<date>: <figures>" without a day name.
+3. Clicking a tab still shows that day's timeline.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/FuelActivity.tsx`: `DayTabs`.
+
+### Data / backend
+- None.

@@ -54,17 +54,23 @@ const ODO_ICON = '<path d="M3 12h4l3 8 4-16 3 8h4"/>';
 const FUEL_ICON =
   '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/>';
 // 11 Dec 2026 (the developer's request): Today Â· Last 7 days Â· Last 30 days Â· Last month (Last 15 days removed).
+// 23 Dec 2026 (the developer's request; P-0049): Yesterday after Today, and every fuel widget starts on Yesterday.
 const OPTS: [string, string][] = [
   ['today', 'pToday'],
+  ['yesterday', 'pYesterday'],
   ['7', 'p7'],
   ['30', 'p30'],
   ['month', 'pMonth'],
 ];
-/** Fuel History's periods (the Fuel Details top row's table, 15 Dec 2026): the same choices without Today. */
-export const HIST_OPTS: [string, string][] = OPTS.slice(1);
+/** Fuel History's periods (the Fuel Details top row's table, 15 Dec 2026): the same choices without Today
+ *  (and without Yesterday, which P-0049 added only to the five chart widgets). */
+export const HIST_OPTS: [string, string][] = OPTS.slice(2);
+/** Fuel Expenses vs Idling Losses and Mileage vs Target (no Today): Yesterday, Last 7 / 30 days, Last month (P-0049). */
+export const DAY_OPTS: [string, string][] = OPTS.slice(1);
 /** A period's days from the fuel history (h90[i] is i + 1 days ago), oldest first; null for Today. */
 export function historyDays(h90: FuelHistoryDay[], p: string): FuelHistoryDay[] | null {
   if (p === 'today') return null;
+  if (p === 'yesterday') return h90.slice(0, 1);
   if (p !== 'month') return h90.slice(0, +p).reverse();
   // Last month: the whole previous calendar month.
   const now = new Date();
@@ -356,8 +362,8 @@ export function FuelTrends({
   rate?: number;
   part: 'odo' | 'cost';
 }) {
-  const [odoP, setOdoP] = useState('7');
-  const [cP, setCP] = useState('7');
+  const [odoP, setOdoP] = useState('yesterday');
+  const [cP, setCP] = useState('yesterday');
   const price = rate || 0;
   const periodText = (p: string) => pt('fuel.' + OPTS.find((o) => o[0] === p)![1]).toLowerCase();
 

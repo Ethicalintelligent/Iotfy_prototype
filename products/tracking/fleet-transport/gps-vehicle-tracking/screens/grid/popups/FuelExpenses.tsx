@@ -3,7 +3,7 @@
 // litre); Idling Losses = fuel burnt with the engine on and the vehicle not moving (idle litres × price). Both from
 // the same daily figures as Fuel Cost by Day (`useVehicleFuelDays`), so the cards agree. Demo data, as the rest of
 // the popup.
-// Since 15 Dec 2026 (the developer's requests): a period dropdown (Last 7 days by day, the default; Last 30 days and
+// Since 15 Dec 2026 (the developer's requests): a period dropdown (Last 7 days by day; since 23 Dec 2026 Yesterday first and the default, P-0049; Last 30 days and
 // Last month by calendar week, Sunday to Saturday, cut to the period), and the card is laid out like the popup's
 // other trend widgets (Fuel Consumption vs Cost, `FuelTrends.tsx`): heading with the dropdown on the right, two
 // total boxes, a stacked column chart with dashed grid lines, rounded gradient bars and the currency as the axis
@@ -15,7 +15,7 @@ import { monthShort } from '../../shared/time';
 import { CTip, type TipAt } from '../../dash/fuel/parts';
 import { gr } from '../../dash/fuel/model';
 import { useVehicleFuelDays, xDate } from './FuelCostDay';
-import { HIST_OPTS, PeriodPicker } from './FuelTrends';
+import { DAY_OPTS, PeriodPicker } from './FuelTrends';
 import { I, SectionHead, type PV } from './kit';
 import { pt } from './locales';
 import '../fuel.css';
@@ -47,6 +47,7 @@ const barPath = (x: number, w: number, base: number, h: number, r: number) =>
 /** The period's days as "days ago" (1 = yesterday), oldest first: Last 7 / 30 days end yesterday, Last month is
  *  the whole previous calendar month (as the trend widgets' `historyDays`). */
 export function periodDays(p: string): number[] {
+  if (p === 'yesterday') return [1];
   if (p !== 'month') return Array.from({ length: +p }, (_, i) => +p - i);
   const now = new Date();
   const mid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -64,9 +65,9 @@ interface Col {
 }
 
 export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
-  const [per, setPer] = useState('7');
+  const [per, setPer] = useState('yesterday');
   const span = periodDays(per);
-  const byDay = per === '7';
+  const byDay = per === '7' || per === 'yesterday';
   const days = useVehicleFuelDays(v, cost, Math.max(DAYS, span[0] ?? DAYS));
   const [tip, setTip] = useState<TipAt>(null);
   useEffect(() => {
@@ -160,7 +161,7 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
         sub={pt('fuel.expSub')}
         extra={
           <span style={{ marginInlineStart: 'auto' }}>
-            <PeriodPicker value={per} onChange={setPer} opts={HIST_OPTS} />
+            <PeriodPicker value={per} onChange={setPer} opts={DAY_OPTS} />
           </span>
         }
       />

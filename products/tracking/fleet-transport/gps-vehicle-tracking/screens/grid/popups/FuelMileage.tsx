@@ -9,7 +9,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { type FuelHistoryDay, type FuelRecord } from '../../shared/fuel';
 import { CTip, type TipAt } from '../../dash/fuel/parts';
 import { fmt, gr, r1 } from '../../dash/fuel/model';
-import { HIST_OPTS, PeriodPicker, historyDays } from './FuelTrends';
+import { DAY_OPTS, PeriodPicker, historyDays } from './FuelTrends';
 import { I, SectionHead } from './kit';
 import { pt } from './locales';
 import '../fuel.css';
@@ -36,7 +36,7 @@ const axisNum = (n: number) => (n % 1 ? +n.toFixed(1) : n).toLocaleString('en-US
 const noYear = (d: string) => d.replace(/ \d{4}$/, '').replace(/^0/, '');
 
 export function FuelMileage({ fu }: { fu: FuelRecord }) {
-  const [per, setPer] = useState('7');
+  const [per, setPer] = useState('yesterday');
   const [tip, setTip] = useState<TipAt>(null);
   useEffect(() => {
     if (!tip) return;
@@ -109,7 +109,7 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
         sub={pt('fuel.mvtSub')}
         extra={
           <span style={{ marginInlineStart: 'auto' }}>
-            <PeriodPicker value={per} onChange={setPer} opts={HIST_OPTS} />
+            <PeriodPicker value={per} onChange={setPer} opts={DAY_OPTS} />
           </span>
         }
       />
