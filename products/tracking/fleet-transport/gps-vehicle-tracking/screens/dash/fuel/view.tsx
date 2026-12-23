@@ -2881,6 +2881,12 @@ export function computeView(range: string, x: Ctx): View {
     const p = (l: number | null) => (l == null ? '—' : fmt(l));
     return ft('top10.levelDrop', { b: p(e.before), a: p(e.after), u: uL() });
   };
+  /* Where the theft happened (23 Dec 2026, the developer's request; P-0051): the place name, else the
+     coordinates ("24.77989, 46.72718"), and "Location not reported" only without either. */
+  const thPlace = (e: FEv) =>
+    (e.loc && e.loc !== ft('val.lastKnownPosition') ? e.loc : '') ||
+    (e.V.lat != null && e.V.lng != null ? `${e.V.lat.toFixed(5)}, ${e.V.lng.toFixed(5)}` : '') ||
+    ft('top10.noLoc');
   const thTop: CarouselItem[] = byVeh(byT.theft)
     .map((o) => ({ ...o, l: r1(sum(o.ev, lit)) }))
     .filter((o) => o.l > 0)
@@ -2900,14 +2906,14 @@ export function computeView(range: string, x: Ctx): View {
         },
         footer: thOneDay
           ? {
-              label: last.loc || ft('top10.noLoc'),
+              label: thPlace(last),
               value: thWhen(last),
               icon: 'MapPinned',
               className: 'is-place',
               title: evs
                 .map(
                   (e) =>
-                    `${thWhen(e)} · ${fmt(lit(e))} ${uL()} (${thDrop(e)}) · ${e.loc || ft('top10.noLoc')}`,
+                    `${thWhen(e)} · ${fmt(lit(e))} ${uL()} (${thDrop(e)}) · ${thPlace(e)}`,
                 )
                 .join('\n'),
             }

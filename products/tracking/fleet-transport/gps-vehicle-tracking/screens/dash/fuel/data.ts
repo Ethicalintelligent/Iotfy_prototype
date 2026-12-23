@@ -122,6 +122,8 @@ export function useFuelData(companyId: string, vehicles: Vehicle[], rows: LiveRo
           st === 'moving' || st === 'overspeed' ? 'Moving' : st === 'idle' ? 'Idle' : 'Stopped',
         loc,
         image: v.image,
+        lat: p?.lat,
+        lng: p?.lng,
         // Fuel High Consumption's Consumption threshold (%); empty = the default (18 Dec 2026).
         consPct: consPctOf(fm),
         // Fuel Drain's Minimum fuel level (L), 0 allowed; empty = the default (16 Dec 2026).
