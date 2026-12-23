@@ -2142,3 +2142,39 @@ selection and the timeline itself are unchanged. Same in Arabic (the date in Ara
 
 ### Data / backend
 - None.
+
+## P-0051 · Dashboard › Fuel tab · Top 10 Fuel Theft Vehicles: coordinates when there is no place name
+- **Date / by:** 23 Dec 2026 · Irfan (dev/irfan); entry written at the merge to main, 23 Dec 2026
+- **Source:** the developer's request (23 Dec 2026)
+- **Status in the prototype:** Done (23 Dec 2026; check in the browser)
+
+### Prompt
+**Where:** GPS Vehicle Tracking › Dashboard › **Fuel** tab › **Top 10 Fuel Theft Vehicles** card: the footer line
+under the bars (one-day periods) and each bar's hover text.
+
+**Now:** the place of the theft shows its place name, or "Location not reported" (Arabic "الموقع غير متوفر") when
+there is none, even when the vehicle's position is known.
+
+**After the change:** the place is chosen in this order:
+1. the theft's **place name**; "Last known position" (Arabic "آخر موقع معروف") counts as no name;
+2. else the vehicle's latest **coordinates**, latitude and longitude with 5 decimals, comma-separated (for example
+   "24.61079, 46.75818"; same format in Arabic);
+3. "Location not reported" only when there is neither a name nor coordinates.
+
+The same text is used in the footer and in the hover ("<time> · <litres> L (<drop>) · <place>"). Nothing else on
+the card changes.
+
+### Acceptance checks
+1. A theft with a place name: the name is shown.
+2. A theft without a place name on a vehicle with a known position: "24.61079, 46.75818"-style coordinates.
+3. Neither: "Location not reported".
+4. The bar hover shows the same place text as the footer.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/fuel/view.tsx`: `thPlace`.
+- `.../screens/dash/fuel/data.ts` and `model.ts`: `lat` / `lng` on the vehicle.
+
+### Data / backend
+- The card's data needs the vehicle's latest latitude / longitude (from the live state) next to the theft's place
+  name. The prototype's demo thefts always carry a demo place, so the coordinates show only with real data.
+  No table change.

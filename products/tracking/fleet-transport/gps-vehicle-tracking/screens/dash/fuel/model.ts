@@ -199,6 +199,9 @@ export interface FleetVehicle {
   loc: string;
   /** The vehicle's picture (Top vehicle cards). */
   image?: string;
+  /** The latest position (23 Dec 2026, P-0051): shown as coordinates where no place name is known. */
+  lat?: number;
+  lng?: number;
   /** Fuel High Consumption's Consumption threshold (%) (Manage › Vehicle › Fuel data configuration; empty = the default). */
   consPct?: number;
   /** Fuel Drain's Minimum fuel level (L) from Manage › Vehicle › Fuel monitoring. */
@@ -219,6 +222,9 @@ export interface FV {
   fuelType: string;
   sensed: boolean;
   loc: string;
+  /** The latest position, for coordinates where no place name is known (P-0051). */
+  lat?: number;
+  lng?: number;
   h: number;
   rate: number;
   region: string;
@@ -305,6 +311,8 @@ export function buildVehicles(
       fuelType,
       sensed,
       loc: v.loc || tx('val.lastKnownPosition'),
+      lat: v.lat,
+      lng: v.lng,
       h: hsh(v.plate),
       rate: C.rate,
       region: C.region,
