@@ -24,6 +24,8 @@ import { TrackMap, VehicleMarker } from './map';
 import { T, km, kmh } from '../locales';
 import { dateText } from '../../shared/time';
 import { FuelBadge, fuelSensor, fuelTile, useTrackFuelOn, useVehicleFuel } from '../fuel';
+import { TempTag, useFleetTemp } from '../temp';
+import { tempLine } from '../../map/temp';
 
 export const HEAD_STEPS: any = ['full', 'compact', 'notype'];
 
@@ -248,6 +250,8 @@ export function LiveTrack({
 }: any) {
   // Fuel (8 Dec 2026): the vehicle's demo fuel now (info card Fuel figure and sensor, marker badge).
   const fuelNow = useVehicleFuel(row.id);
+  // Temperature (22 Dec 2026): the reading in the marker's hover, as Map View
+  const tempNow = useFleetTemp().get(String(row.id));
   // only for companies with Fuel Monitoring (N005)
   const fuelOn = useTrackFuelOn();
   const l = useOnline(),
@@ -440,6 +444,7 @@ export function LiveTrack({
               {' · '}
               {kmh($)}
               {fuelOn && <FuelBadge f={fuelNow} />}
+              <TempTag t={tempNow} />
             </span>
           </>
         ),
@@ -497,6 +502,7 @@ export function LiveTrack({
                   location: [b.lat, b.lng],
                   fuel: fuelOn ? fuelTile(fuelNow) : undefined,
                   fuelSensor: fuelOn ? fuelSensor(fuelNow) : undefined,
+                  temp: tempLine(tempNow),
                 }
               }
             >

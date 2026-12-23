@@ -205,12 +205,13 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
       // widest stretch of tabs so the count does not change while paging
       const tab = Math.max(...ws.slice(2), 0);
       for (let i = 0; i < ws.length; i++) {
-        const w = (i < 2 ? ws[i] ?? 0 : tab) + (n ? 2 : 0);
+        const w = (i < 2 ? ws[i] ?? 0 : tab) + (n ? 4 : 0);
         if (used + w > avail) break;
         used += w;
         n++;
       }
-      const f = Math.max(MIN_WIN, Math.min(N_DATES, n));
+      // 21 Dec 2026 (the developer's request): at most 5 days, like the Overview tab's Vehicle Activity Overview
+      const f = Math.max(MIN_WIN, Math.min(5, n));
       setFit(f);
       setWin((w) => Math.min(w, N_DATES - f));
     };
@@ -233,7 +234,11 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
           return { key: 'd' + i, segs, img: null as string | null, alt: '', title: dayLabel(i), sub: on ? tt('activity.inRangePct', { p: Math.round((ok / on) * 100) }) : tt('activity.noReadings') };
         })
       : []
-    : list.map((v) => ({ key: v.id, segs: dayFor(v.id, date), img: v.img as string | null, alt: v.type, title: v.plate, sub: v.type }));
+    : list.map((v) => {
+        // 21 Dec 2026 (the developer's request): the operator's tag ID under the plate instead of the vehicle type
+        const tag = data.tagOf(v.id);
+        return { key: v.id, segs: dayFor(v.id, date), img: v.img as string | null, alt: v.type, title: v.plate, sub: tag ? tt('activity.tag', { id: tag }) : tt('activity.noTag') };
+      });
   const vehLabel = veh === 'all' ? tt('activity.allVehicles') : (vehicles.find((v) => v.id === veh)?.plate ?? veh);
   const marks = Array.from({ length: 13 }, (_, i) => ({
     label: `${pad(i * 2)}:00`,
@@ -400,14 +405,14 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
           </button>
           {/* 17 Dec 2026 (the developer's request): tabs keep their own width; as many as fit are shown. */}
           <div ref={tabsRoom} style={{ flex: 1, minWidth: 0, position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div ref={tabsMeasure} aria-hidden="true" style={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none', display: 'flex', gap: 2 }}>
+          <div ref={tabsMeasure} aria-hidden="true" style={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none', display: 'flex', gap: 4 }}>
             {dates.map((d, i) => (
-              <span key={i} style={{ minWidth: 58, padding: '0 10px', boxSizing: 'border-box', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
+              <span key={i} style={{ minWidth: 62, padding: '0 14px', boxSizing: 'border-box', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
                 {d}
               </span>
             ))}
           </div>
-          <div style={{ display: 'flex', borderRadius: 8, boxShadow: 'inset 0 0 0 1px #E3E6EA', background: '#fff', padding: 2, gap: 2 }}>
+          <div style={{ display: 'flex', borderRadius: 8, boxShadow: 'inset 0 0 0 1px #E3E6EA', background: '#fff', padding: 2, gap: 4 }}>
             {dates.slice(win, win + WIN).map((d, j) => {
               const i = win + j;
               const st = i === date ? on : off;
@@ -416,7 +421,7 @@ export function Activity({ data }: { data: TempData; onNavigate?: (key: string) 
                   type="button"
                   key={i}
                   onClick={() => pickDate(i)}
-                  style={{ height: 28, minWidth: 58, padding: '0 10px', border: 'none', borderRadius: 6, background: st.bg, boxShadow: st.ring, color: st.color, fontFamily: 'inherit', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s' }}
+                  style={{ height: 28, minWidth: 62, padding: '0 14px', border: 'none', borderRadius: 6, background: st.bg, boxShadow: st.ring, color: st.color, fontFamily: 'inherit', fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s' }}
                 >
                   {d}
                 </button>

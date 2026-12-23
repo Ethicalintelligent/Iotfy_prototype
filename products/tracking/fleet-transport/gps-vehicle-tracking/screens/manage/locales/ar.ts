@@ -147,6 +147,7 @@ export const ar: Translation<typeof en> = {
   },
   defs: {
     f: {
+      tempSensor: 'حساس الحرارة مركّب',
       deviceOwnership: 'ملكية الجهاز',
       simOwnership: 'ملكية الشريحة',
       vehicle: 'مركبة',
@@ -270,6 +271,7 @@ export const ar: Translation<typeof en> = {
       yourOperators: 'قائمة المشغلين',
     },
     section: {
+      temperature: 'مراقبة الحرارة',
       generalInformation: 'المعلومات العامة',
       generalInfo: 'معلومات عامة',
       vehicleIcon: 'أيقونة المركبة',
@@ -320,6 +322,7 @@ export const ar: Translation<typeof en> = {
       selectCategory: 'اختر الفئة...',
     },
     hint: {
+      tempSensor: 'نعم: المركبة تنقل حمولة مبرّدة. تظهر عندها في الإدارة › إعداد الحرارة لضبط النطاق والحساس ووحدة التبريد.',
       '820LettersOrDigits': 'من 8 إلى 20 حرفًا أو رقمًا',
       ownDevice: 'جهاز خاص: اشترته شركتك. مُسند من الشريك: قدّمه شريكك.',
       ownSim: 'شريحة خاصة: اشترتها شركتك. مُسندة من الشريك: قدّمها شريكك.',
@@ -578,6 +581,8 @@ export const ar: Translation<typeof en> = {
     },
   },
   choice: {
+    yes: 'نعم',
+    no: 'لا',
     engineOFFOnly: 'المحرك متوقف فقط',
     anyState: 'أي حالة',
     ownDevice: 'جهاز خاص',

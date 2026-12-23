@@ -8,6 +8,10 @@ import {
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import { fleetFuel, type Fuel, type FuelInput } from '../shared/fuel';
 import { useFuelMonitoring } from '../shared/fuelAccess';
+import type { TempRec } from '../shared/temp';
+import { useGridRecords } from '../shared/gridExtras';
+import { useTempRecords } from '../map/temp';
+import { useTempSetupSync } from '../shared/tempSetup';
 import {
   profileFor,
   statusOf,
@@ -164,6 +168,8 @@ export interface Row {
   fuel?: Fuel;
   /** Yesterday's fuel (History replays of yesterday). */
   fuelYesterday?: Fuel;
+  /** Temperature Monitoring (22 Dec 2026): today's temperature, the same record as Map View and Grid View (demo). */
+  temp?: TempRec;
 }
 
 /** Heavy vehicles get the fuel data's 300 L / 4.5 km/L defaults (as Grid View's fuel). */
@@ -206,6 +212,9 @@ export function useFleetRows(companyId: string, assetGroup: string | null) {
   const users = useFleetUsers(companyId);
   const devices = useFleetDevices(companyId);
   const groups = useFleetGroups(companyId);
+  // Temperature Monitoring (22 Dec 2026): today's temperature of each vehicle, as Map View and Tracking
+  useTempSetupSync(companyId);
+  const tempRecs = useTempRecords(useGridRecords(companyId, assetGroup).byId);
 
   const vehicles = useMemo(() => {
     const scope = groupScope(groups.data ?? [], assetGroup);
@@ -303,6 +312,7 @@ export function useFleetRows(companyId: string, assetGroup: string | null) {
     status: statuses.get(v.id)!,
     fuel: fuelOn ? fuel.get(v.id)?.today : undefined,
     fuelYesterday: fuelOn ? fuel.get(v.id)?.yesterday : undefined,
+    temp: tempRecs.get(v.id),
   }));
 
   const pending = assets.isPending || details.isPending;

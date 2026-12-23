@@ -14,6 +14,7 @@ import {
 import { historyPoints, type Profile, type Telemetry } from './demo';
 import type { Row } from './fleet';
 import { dayRecord, fuelBadge, fuelPins, fuelTitle, levelAt, progressOf, trayFuel } from './fuel';
+import { tempBadge, tempLine, tempWords } from '../map/temp';
 import { FleetMap, type MapLine, type MapPin } from './map';
 import { statusMarks } from './marks';
 import { Empty, Img, Share } from './parts';
@@ -98,13 +99,15 @@ export function LiveFleet({
       moving: r.status.id === 'moving' || r.status.id === 'overspeed' || r.status.id === 'towed',
       selected: r.id === focused?.id,
       title: name,
-      sub: [`${statusText(r.status.id, r.status.label)} · ${kmhText(Math.round(p.speed ?? 0))}`, fuelTitle(r.fuel)]
+      sub: [`${statusText(r.status.id, r.status.label)} · ${kmhText(Math.round(p.speed ?? 0))}`, fuelTitle(r.fuel), tempWords(r.temp).replace(/^ · /, '')]
         .filter(Boolean)
         .join(' · '),
       label: name,
       image: r.vehicle.image,
       // Fuel design (8 Dec 2026): the tank level badge after the plate
       fuel: fuelBadge(r.fuel),
+      // Temperature Monitoring (22 Dec 2026): the reading badge after the fuel badge
+      temp: tempBadge(r.temp),
       // IT-0082: a pin click only selects the vehicle; its card's button opens the full view
       onClick: () => {
         pick(r.id);
@@ -204,6 +207,12 @@ export function LiveFleet({
                   {r.fuel && (
                     <span className="mt-vcard__fuel" style={{ color: trayFuel(r.fuel).color }}>
                       <b>{ct('fleet.fuelLabel')}</b> {trayFuel(r.fuel).text}
+                    </span>
+                  )}
+                  {/* Temperature Monitoring (22 Dec 2026): the reading and its state, coloured by the state */}
+                  {tempLine(r.temp) && (
+                    <span className="mt-vcard__fuel" style={{ color: tempLine(r.temp)!.color }} title={tempLine(r.temp)!.title}>
+                      <b>{ct('fleet.tempLabel')}</b> <bdi>{tempLine(r.temp)!.text}</bdi>
                     </span>
                   )}
                   <span className="mt-vcard__status">{statusText(r.status.id, r.status.label)}</span>

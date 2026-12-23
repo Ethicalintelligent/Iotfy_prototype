@@ -176,7 +176,7 @@ const EVENT_TYPES: [string, string][] = [
   // Temperature Monitoring (15 Dec 2026): Alert Configuration's temperature alerts (same codes)
   ['TEMP_HIGH', 'High temperature'],
   ['TEMP_LOW', 'Low temperature'],
-  ['TEMP_CAUTION', 'Caution required'],
+  ['TEMP_CAUTION', 'Critical temperature'],
   ['HUMIDITY_HIGH', 'High humidity'],
   ['HUMIDITY_LOW', 'Low humidity'],
   ['DEW_RISK', 'Dew risk'],

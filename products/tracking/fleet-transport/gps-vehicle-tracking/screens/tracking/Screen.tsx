@@ -17,6 +17,9 @@ import { SmartTrackPage } from '../smart-track/kit';
 import { demoPositions, setDemoFleet } from './demo';
 import { fleetFuel, type FuelInput, type VehicleFuel } from '../shared/fuel';
 import { TrackFuelContext } from './fuel';
+import { TrackTempContext } from './temp';
+import { useTempRecords } from '../map/temp';
+import { useTempSetupSync } from '../shared/tempSetup';
 import { DemoProvider, operatorNameOf, type Fleet, type FleetVehicle } from './runtime';
 import { VehicleTracking } from './ported/vehicle-kind';
 import { setTimeZone } from './ported/format';
@@ -193,6 +196,9 @@ export default function TrackingScreen({ companyId, assetGroup }: ScreenContext)
   const fleet = useNeonFleet(companyId, assetGroup);
   // IT-0053: Grid View's record per vehicle, for the filter options added from Grid View
   const gridExtras = useGridRecords(companyId, assetGroup);
+  // Temperature Monitoring (22 Dec 2026): today's temperature of each vehicle, the same records as Map View
+  useTempSetupSync(companyId);
+  const tempRecs = useTempRecords(gridExtras.byId);
   useEffect(() => {
     const operatorOf = new Map(fleet.operators.map((o) => [o.id, o.name]));
     operatorNameOf.current = (id) => {
@@ -204,7 +210,9 @@ export default function TrackingScreen({ companyId, assetGroup }: ScreenContext)
     <SmartTrackPage scope="st-tracking">
       <DemoProvider value={fleet}>
         <TrackFuelContext.Provider value={fleet.fuel}>
-          <VehicleTracking gridExtras={gridExtras} />
+          <TrackTempContext.Provider value={tempRecs}>
+            <VehicleTracking gridExtras={gridExtras} />
+          </TrackTempContext.Provider>
         </TrackFuelContext.Provider>
       </DemoProvider>
     </SmartTrackPage>

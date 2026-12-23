@@ -34,6 +34,8 @@ import { Empty, Img, Pill, Share, SpeedGauge, cssVars } from './parts';
 import { TileDetails } from './tileDetails';
 import { stepEvents } from '../shared/playback';
 import { ampm, ct, kmhText, kmText, statusText } from './locales';
+import { tempBadge, tempLine } from '../map/temp';
+import type { TempRec } from '../shared/temp';
 
 /** A picked vehicle with its colour on the grid. */
 export interface Item {
@@ -420,6 +422,9 @@ export function LiveTile({
             <span className="mt-upd" title={ct('tile.lastUpdate')} aria-label={ct('tile.lastUpdate')}>
               <Icon name="Clock" size={12} />
               {updChip(ts)}
+              {/* Temperature Monitoring (22 Dec 2026): the reading now, coloured by its state, after the update time
+                  (in the header it squeezed the plate) */}
+              <TempPill t={row.temp} />
             </span>
             {/* IT-0082 (the reference): Share in the map's right-hand tool stack, under the
                 last-update chip; the vehicle details strip at the bottom */}
@@ -1000,5 +1005,22 @@ export function TrackCard(p: {
         </button>
       </div>
     </section>
+  );
+}
+
+/** The Live mini map's temperature reading (none without a sensor or a reading; 22 Dec 2026). */
+function TempPill({ t }: { t: TempRec | undefined }) {
+  const b = tempBadge(t);
+  if (!b) return null;
+  return (
+    <span
+      title={tempLine(t)?.title}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 16, padding: '0 5px', marginInlineStart: 2, borderRadius: 4, background: b.bg, color: b.fg, fontSize: 10.5, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
+    >
+      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
+        <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />
+      </svg>
+      <bdi>{b.text}</bdi>
+    </span>
   );
 }

@@ -37,6 +37,7 @@ import {
 import { VehicleFilterPanel, useCentralFilter } from './vehicle-filter';
 import { T, isRtl, kmh } from '../locales';
 import { LowFuelChip } from '../fuel';
+import { TempOutChip } from '../temp';
 import { useActivityLog } from '@iotify/auth';
 
 export const TRACK_TABS: any = [
@@ -267,6 +268,8 @@ export function TrackingPage({
     [extras, setExtras] = useState<any>(NO_EXTRAS),
     // Fuel (8 Dec 2026): the list's "Low fuel" chip (low fuel or a fuel drain only).
     [lowFuel, setLowFuel] = useState<any>(false),
+    // Temperature (22 Dec 2026): the "Out of range" chip (high, low or reefer off now)
+    [tempOut, setTempOut] = useState<any>(false),
     listRef = useRef<any>(null),
     placePanel = useCallback(() => {
       // IT-0055 (Heeba's approved prototype): the panel opens to the LEFT of the filter button,
@@ -353,6 +356,7 @@ export function TrackingPage({
               A,
             )) &&
         (!lowFuel || !kind.fuelLow || kind.fuelLow(R.id)) &&
+        (!tempOut || !kind.tempOut || kind.tempOut(R.id)) &&
         Q(R)
       );
     }),
@@ -542,17 +546,30 @@ export function TrackingPage({
                 </button>
               </span>
             </div>
-            {kind.fuelLow && (
-              <div className="td-tpage__fuelrow">
-                <LowFuelChip
-                  on={lowFuel}
-                  count={k.filter((R?: any) => kind.fuelLow(R.id)).length}
-                  onToggle={() => {
-                    setLowFuel((x?: any) => !x);
-                    const ul = listRef.current?.querySelector('.td-tpage__items');
-                    if (ul) ul.scrollTop = 0;
-                  }}
-                />
+            {(kind.fuelLow || kind.tempOut) && (
+              <div className="td-tpage__fuelrow" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {kind.fuelLow && (
+                  <LowFuelChip
+                    on={lowFuel}
+                    count={k.filter((R?: any) => kind.fuelLow(R.id)).length}
+                    onToggle={() => {
+                      setLowFuel((x?: any) => !x);
+                      const ul = listRef.current?.querySelector('.td-tpage__items');
+                      if (ul) ul.scrollTop = 0;
+                    }}
+                  />
+                )}
+                {kind.tempOut && (
+                  <TempOutChip
+                    on={tempOut}
+                    count={k.filter((R?: any) => kind.tempOut(R.id)).length}
+                    onToggle={() => {
+                      setTempOut((x?: any) => !x);
+                      const ul = listRef.current?.querySelector('.td-tpage__items');
+                      if (ul) ul.scrollTop = 0;
+                    }}
+                  />
+                )}
               </div>
             )}
             {filteredLine}

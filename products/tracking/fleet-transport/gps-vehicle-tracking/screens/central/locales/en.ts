@@ -282,6 +282,7 @@ export const en = {
     vehiclesOnMap: 'Vehicles on the map',
     speedLabel: 'Speed:',
     fuelLabel: 'Fuel:',
+    tempLabel: 'Temp:',
     hideCards: 'Hide vehicle cards',
     showCards: 'Show vehicle cards',
     noneMoved: 'None of the selected vehicles moved on {{date}}.',

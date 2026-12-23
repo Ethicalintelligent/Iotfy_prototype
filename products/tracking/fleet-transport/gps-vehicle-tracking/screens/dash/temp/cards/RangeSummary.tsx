@@ -39,9 +39,10 @@ const bandOf = (p: number | null): BandKey => (p == null ? 'none' : (BANDS.find(
 /** Bands under 80 % (the "Below 80%" tile and the "Needs attention" mark). */
 const isLow = (k: BandKey) => k !== 'none' && Number(k.slice(1)) < 80;
 /** No readings stands apart from the bands: a dashed line and room before it. */
-const SEP = { marginInlineStart: 6, borderInlineStart: '1px dashed #C4CBD4', paddingInlineStart: 10 } as const;
+/** The dashed line before No readings: drawn in the gap, so every column (and bar) keeps the same width. */
+const SEP_LINE = { position: 'absolute', insetBlock: 0, insetInlineStart: -4, borderInlineStart: '1px dashed #C4CBD4', pointerEvents: 'none' } as const;
 /** 10 bands and No readings in one grid, shared by the bars and their labels so they line up. */
-const COLS = { display: 'grid', gridTemplateColumns: 'repeat(10, minmax(0,1fr)) minmax(0,1.8fr)', columnGap: 4, padding: '0 4px' } as const;
+const COLS = { display: 'grid', gridTemplateColumns: 'repeat(11, minmax(0,1fr))', columnGap: 8, padding: '0 4px' } as const;
 const isoNum = (s: string) => String.fromCharCode(0x2066) + s + String.fromCharCode(0x2069);
 
 interface Veh {
@@ -321,13 +322,14 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
                               onClick={() => setPick(r.key)}
                               onMouseEnter={() => setHover(r.key)}
                               onMouseLeave={() => setHover(null)}
-                              style={{ minWidth: 0, ...(r.key === 'none' ? SEP : {}), height: '100%', position: 'relative', border: 'none', background: 'none', padding: 0, cursor: r.n ? 'pointer' : 'default', fontFamily: 'inherit' }}
+                              style={{ minWidth: 0, height: '100%', position: 'relative', border: 'none', background: 'none', padding: 0, cursor: r.n ? 'pointer' : 'default', fontFamily: 'inherit' }}
                             >
+                              {r.key === 'none' && <span style={SEP_LINE} />}
                               <span
                                 style={{
                                   position: 'absolute',
                                   bottom: 0,
-                                  insetInlineStart: r.key === 'none' ? SEP.paddingInlineStart + 4 : 4,
+                                  insetInlineStart: 4,
                                   insetInlineEnd: 4,
                                   height: `${hPct(r.share)}%`,
                                   minHeight: r.n ? 4 : 0,
@@ -352,8 +354,9 @@ export function RangeSummary({ data }: { data: TempData; onNavigate?: (key: stri
                     {shown.map((r) => {
                       const bad = worst?.key === r.key;
                       return (
-                        <span key={r.key} title={bad ? tt('rangeSummary.attention') : undefined} style={{ minWidth: 0, ...(r.key === 'none' ? SEP : {}), paddingTop: 6, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, textAlign: 'center' }}>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10.5, fontWeight: 700, whiteSpace: 'nowrap', color: bad ? r.color : '#0B1B2B' }}>
+                        <span key={r.key} title={bad ? tt('rangeSummary.attention') : undefined} style={{ minWidth: 0, position: 'relative', paddingTop: 6, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, textAlign: 'center' }}>
+                          {r.key === 'none' && <span style={SEP_LINE} />}
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10.5, fontWeight: 700, lineHeight: 1.2, whiteSpace: r.key === 'none' ? 'normal' : 'nowrap', color: bad ? r.color : '#0B1B2B' }}>
                             {/* 18 Dec 2026: the worst band below 80 % shows a warning sign instead of its dot ("Needs attention" on hover) */}
                             {bad ? <span style={{ display: 'inline-flex', color: r.color, flexShrink: 0 }}><Ic d={WARN} s={11} /></span> : <span style={{ width: 8, height: 8, borderRadius: 2, background: r.color, flexShrink: 0 }} />}
                             {r.key === 'none' ? tt('rangeSummary.noReadings') : isoNum(r.label)}

@@ -15,6 +15,7 @@ import React, {
 import { createPortal } from 'react-dom';
 import { Icon } from '../icon';
 import { FuelTag, fuelTile, listFuel, useFleetFuel, useTrackFuelOn } from '../fuel';
+import { TempTag, isTempAlert, tempFigure, useFleetTemp } from '../temp';
 import { api, useCan, useGroups, useOperators, useTelemetry, useVehicles } from '../runtime';
 import {
   VEHICLE_PROFILE,
@@ -788,6 +789,12 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
     fuelRef = useRef<any>(fuelAll);
   fuelRef.current = fuelAll;
   const fuelOf = useCallback((id?: any) => fuelRef.current.get(String(id))?.today, []);
+  // Temperature (22 Dec 2026): each vehicle's temperature record (Screen.tsx), for the list tag, the
+  // "Out of range" chip and the info card's Temperature figure; vehicles without a sensor show nothing
+  const tempAll = useFleetTemp(),
+    tempRef = useRef<any>(tempAll);
+  tempRef.current = tempAll;
+  const tempOf = useCallback((id?: any) => tempRef.current.get(String(id)), []);
   const c = useOperators(t),
     f = useRef<any>(c.byId);
   f.current = c.byId;
@@ -950,6 +957,15 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
                   },
                 ]
               : []),
+            ...(tempFigure(tempOf(O.id))
+              ? [
+                  {
+                    label: 'Temperature',
+                    icon: 'Thermometer',
+                    value: tempFigure(tempOf(O.id)),
+                  },
+                ]
+              : []),
             ...doorFields(l.current.get(O.id), O.position?.ignition ?? null),
           ];
         },
@@ -959,6 +975,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
             Fragment,
             null,
             fuelOn ? createElement(FuelTag, { f: fuelOf(O.id) }) : null,
+            createElement(TempTag, { t: tempOf(O.id) }),
             createElement(MiniChips, {
               t: l.current.get(O.id),
               ignition: O.position?.ignition ?? null,
@@ -967,6 +984,8 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
         },
         fuelOf,
         fuelLow: fuelOn ? (O?: any) => listFuel(fuelOf(O)).low : undefined,
+        // only when some vehicle has a temperature sensor (the chip is hidden otherwise)
+        tempOut: [...tempAll.values()].some((t: any) => t?.hasSensor) ? (O?: any) => isTempAlert(tempOf(O)) : undefined,
         info: (O?: any, C?: any) => {
           const k = O && s.get(O.id);
           return [
@@ -1052,7 +1071,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           };
         },
       }),
-      [s, E, w, x, p, fuelAll, fuelOn],
+      [s, E, w, x, p, fuelAll, fuelOn, tempAll],
     ),
     W = useCallback(
       (O?: any, C?: any) => {

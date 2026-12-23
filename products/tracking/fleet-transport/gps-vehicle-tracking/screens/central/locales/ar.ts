@@ -284,6 +284,7 @@ export const ar: Translation<typeof en> = {
     vehiclesOnMap: 'المركبات على الخريطة',
     speedLabel: 'السرعة:',
     fuelLabel: 'الوقود:',
+    tempLabel: 'الحرارة:',
     hideCards: 'إخفاء بطاقات المركبات',
     showCards: 'إظهار بطاقات المركبات',
     noneMoved: 'لم تتحرك أي من المركبات المحددة في {{date}}.',

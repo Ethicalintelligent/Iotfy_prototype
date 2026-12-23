@@ -7,9 +7,11 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   useCargoProfiles,
   useDeleteRecord,
+  useSaveBatch,
   useSaveRecord,
   useTempRules,
   useVehicleDetails,
+  useVehicleIo,
   useVehicleTempSettings,
   type CargoProfilesRow,
   type TempRulesRow,
@@ -19,6 +21,7 @@ import { fmtNum } from '@iotify/ui';
 import { useFleetAssets } from '../../fleet-rows';
 import { Icon } from '../../smart-track/kit';
 import { fmtIsoDate } from '../../shared/time';
+import { hasTempSensorAnswer, ioHasTempSensor, tempInfoOf, type TempInfo } from '../../shared/tempSensor';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { Banner, Confirm, Drawer, Fx, FormSection, Select, useToast } from '../ui';
 import { ct } from './locales';
@@ -37,6 +40,9 @@ interface Row {
   name: string;
   s: VehicleTempSettingsRow | undefined;
   profile: CargoProfilesRow | undefined;
+  /** core.tracked_asset.asset_info (kept whole when the reefer mileage is saved into it) */
+  attrs: unknown;
+  info: TempInfo;
 }
 const ownRange = (s?: VehicleTempSettingsRow) => s?.temp_min_c != null && s?.temp_max_c != null;
 function rangeOf(r: Row): string {
@@ -62,6 +68,7 @@ export function TempSetupModule({
   const assets = useFleetAssets(companyId);
   // vehicles only (assets with Manage › Vehicle details), as the Vehicle module lists them
   const details = useVehicleDetails();
+  const io = useVehicleIo();
   const settingsQ = useVehicleTempSettings({ company_id: cid });
   const profilesQ = useCargoProfiles({ company_id: cid });
   const rulesQ = useTempRules({ company_id: cid });
@@ -75,14 +82,26 @@ export function TempSetupModule({
     const byAsset = new Map((settingsQ.data ?? []).map((s) => [String(s.asset_id), s]));
     const byProfile = new Map((profilesQ.data ?? []).map((p) => [p.id, p]));
     const vehicles = new Set((details.data ?? []).map((d) => String(d.asset_id)));
+    const ioRows = io.data ?? [];
+    // 22 Dec 2026: only the vehicles whose form says "Temperature sensor installed: Yes" (vehicles saved
+    // before the question: those with a setup row or a temperature input on the tracker)
     return (assets.data ?? [])
       .filter((a) => vehicles.has(a.id))
+      .filter((a) => hasTempSensorAnswer(a.attributes, () => byAsset.has(a.id) || ioHasTempSensor(ioRows.filter((r) => String(r.asset_id) === a.id))))
       .map((a) => {
         const s = byAsset.get(a.id);
-        return { id: a.id, plate: a.plate_serial ?? a.name, name: a.name, s, profile: s?.cargo_profile_id ? byProfile.get(s.cargo_profile_id) : undefined };
+        return {
+          id: a.id,
+          plate: a.plate_serial ?? a.name,
+          name: a.name,
+          s,
+          profile: s?.cargo_profile_id ? byProfile.get(s.cargo_profile_id) : undefined,
+          attrs: a.attributes,
+          info: tempInfoOf(a.attributes),
+        };
       })
       .sort((x, y) => x.plate.localeCompare(y.plate));
-  }, [assets.data, details.data, settingsQ.data, profilesQ.data]);
+  }, [assets.data, details.data, io.data, settingsQ.data, profilesQ.data]);
 
   const columns = useMemo<GridColumn<Row>[]>(
     () => [
@@ -146,12 +165,18 @@ export function TempSetupModule({
         value: (r) => (r.s ? st('lph', { v: fmtNum(Number(r.s.reefer_fuel_lph ?? 2)) }) : '—'),
         sortValue: (r) => Number(r.s?.reefer_fuel_lph ?? 0),
       },
+      {
+        key: 'mileage',
+        label: st('col.mileage'),
+        width: 170,
+        value: (r) => (r.info.mileageOn && r.info.mileageOff ? st('kmpl', { a: fmtNum(r.info.mileageOn), b: fmtNum(r.info.mileageOff) }) : '—'),
+      },
     ],
     [],
   );
 
   const rules: TempRulesRow = { company_id: cid, ...TEMP_RULE_DEFAULTS, ...(rulesQ.data?.[0] ?? {}) };
-  const loading = assets.isLoading || details.isLoading || settingsQ.isLoading || profilesQ.isLoading;
+  const loading = assets.isLoading || details.isLoading || io.isLoading || settingsQ.isLoading || profilesQ.isLoading;
   const error = assets.error || settingsQ.error || profilesQ.error;
 
   return (
@@ -267,8 +292,10 @@ interface Draft {
   reeferInput: string;
   fuel: string;
   door: string;
+  mOn: string;
+  mOff: string;
 }
-type Errors = Partial<Record<'ownMin' | 'ownMax' | 'hMin' | 'hMax' | 'fuel' | 'calibrationDue', string>>;
+type Errors = Partial<Record<'ownMin' | 'ownMax' | 'hMin' | 'hMax' | 'fuel' | 'calibrationDue' | 'mOn' | 'mOff', string>>;
 const str = (v: unknown) => (v == null ? '' : String(Number(v)));
 
 function SetupDrawer({
@@ -290,7 +317,7 @@ function SetupDrawer({
   onEdit: () => void;
   onSaved: (msg: string) => void;
 }) {
-  const save = useSaveRecord();
+  const save = useSaveBatch();
   const view = mode === 'view';
   const s = row.s;
   const start: Draft = {
@@ -312,6 +339,8 @@ function SetupDrawer({
     reeferInput: s?.reefer_input ?? '',
     fuel: s ? String(Number(s.reefer_fuel_lph ?? 2)) : '2',
     door: s?.door_input ?? '',
+    mOn: row.info.mileageOn != null ? String(row.info.mileageOn) : '',
+    mOff: row.info.mileageOff != null ? String(row.info.mileageOff) : '',
   };
   const [v, setV] = useState<Draft>(start);
   const [err, setErr] = useState<Errors>({});
@@ -331,6 +360,9 @@ function SetupDrawer({
     const hMin = num(v.hMin.trim());
     const hMax = num(v.hMax.trim());
     const fuel = num(v.fuel.trim());
+    const mOn = num(v.mOn.trim());
+    const mOff = num(v.mOff.trim());
+    const badM = (x: number | null) => x != null && (Number.isNaN(x) || x <= 0 || x > 100);
     const inT = (x: number | null) => x == null || (x >= -50 && x <= 60);
     const inH = (x: number | null) => x == null || (x >= 0 && x <= 100);
     const next: Errors = {
@@ -340,6 +372,8 @@ function SetupDrawer({
       hMax: !inH(hMax) ? st('err.hLimits') : hMin != null && hMax != null && hMax <= hMin ? st('err.order') : undefined,
       fuel: fuel == null || Number.isNaN(fuel) || fuel < 0 || fuel > 20 ? st('err.fuel') : undefined,
       calibrationDue: v.calibratedOn && v.calibrationDue && v.calibrationDue < v.calibratedOn ? st('err.dates') : undefined,
+      mOn: badM(mOn) ? st('err.mileage') : undefined,
+      mOff: badM(mOff) ? st('err.mileage') : mOn != null && mOff != null && mOn >= mOff ? st('err.mOrder') : undefined,
     };
     setErr(next);
     if (Object.values(next).some(Boolean)) return;
@@ -367,7 +401,17 @@ function SetupDrawer({
       door_input: v.door.trim() || null,
       updated_at: new Date().toISOString(),
     };
-    save.mutate('vehicle_temp_settings', saved, { onSuccess: () => onSaved(st('saved', { plate: row.plate })) });
+    // The reefer mileage is kept in the vehicle's own settings (asset_info.temperature), with the rest of it unchanged.
+    const attrs = row.attrs && typeof row.attrs === 'object' ? (row.attrs as Record<string, unknown>) : {};
+    const temp = attrs.temperature && typeof attrs.temperature === 'object' ? (attrs.temperature as Record<string, unknown>) : {};
+    const assetInfo = { ...attrs, temperature: { ...temp, sensor: 'Yes', mileageOn: mOn, mileageOff: mOff } };
+    save.mutate(
+      {
+        upserts: [{ table: 'vehicle_temp_settings', rows: [saved as Record<string, unknown>] }],
+        updates: [{ table: 'tracked_asset', rows: [{ id: Number(row.id), asset_info: assetInfo }] }],
+      },
+      { onSuccess: () => onSaved(st('saved', { plate: row.plate })) },
+    );
   };
 
   const input = (k: Exclude<keyof Draft, 'names'>, opts: { type?: string; step?: string; ph?: string; ltr?: boolean } = {}) => (
@@ -480,6 +524,15 @@ function SetupDrawer({
             <Select value={v.source} onChange={set('source')} options={SOURCES.map((x) => ({ value: x, label: st(`source.${x}`) }))} disabled={view} />
           </Fx>
           <Fx label={st('field.reeferInput')}>{input('reeferInput', { ph: st('ph.input') })}</Fx>
+          <Fx label={st('field.door')} hint={view ? undefined : st('hint.door')}>
+            {input('door', { ph: st('ph.input') })}
+          </Fx>
+          <Fx label={st('field.mOn')} error={err.mOn} hint={view ? undefined : st('hint.mileage')}>
+            {input('mOn', { type: 'number', step: '0.1', ph: st('ph.optional'), ltr: true })}
+          </Fx>
+          <Fx label={st('field.mOff')} error={err.mOff}>
+            {input('mOff', { type: 'number', step: '0.1', ph: st('ph.optional'), ltr: true })}
+          </Fx>
           <Fx label={st('field.fuel')} required error={err.fuel} hint={view ? undefined : st('hint.fuel')}>
             {input('fuel', { type: 'number', step: '0.1', ltr: true })}
           </Fx>

@@ -29,9 +29,11 @@ import {
   useVehicleDetails,
   useVehicleGeofences,
   useVehicleIo,
+  useVehicleTempSettings,
   useVehicleLookups,
   type Batch,
 } from '@iotify/data';
+import { hasTempSensorAnswer, ioHasTempSensor } from '../../shared/tempSensor';
 import { useManageSave } from '../activity';
 import {
   FieldProblem,
@@ -120,6 +122,8 @@ function attributesOf(raw: unknown): Rec {
     ...(Array.isArray(a.trailers) ? { trailers: a.trailers } : {}),
     ...(a.dashcam ? { dashcam: obj(a.dashcam) } : {}),
     ...(a.fuelMonitoring ? { fuelMonitoring: obj(a.fuelMonitoring) } : {}),
+    // Temperature Monitoring (22 Dec 2026): the reefer mileage set in Temperature Setup rides along
+    ...(a.temperature ? { temperature: obj(a.temperature) } : {}),
   };
 }
 /** The form's values → core.tracked_asset.asset_info, by section. */
@@ -132,6 +136,11 @@ function attributesFrom(v: Values, fuelMonitoring: Rec): Rec {
     dashcam: obj(v.dashcam),
     fuelMonitoring,
     tracker: { make: str(v.trackerMake), model: str(v.trackerModel) },
+    // Temperature sensor Yes / No (vehicle form) + the reefer mileage kept from Temperature Setup
+    temperature: {
+      ...obj(v.temperature),
+      ...(str(v.tempSensor) === 'Yes' || str(v.tempSensor) === 'No' ? { sensor: str(v.tempSensor) } : {}),
+    },
   };
 }
 const names = (v: unknown) => (Array.isArray(v) ? (v as FileRef[]).map((f) => f.name) : []);
@@ -167,6 +176,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   const assets = useFleetAssets(companyId);
   const details = useVehicleDetails();
   const io = useVehicleIo();
+  // Temperature Monitoring: vehicles with a setup row count as "Temperature sensor: Yes" until answered
+  const tempSettings = useVehicleTempSettings({ company_id: company });
   const units = useFleetDevices(companyId);
   const models = useFleetModels();
   const conn = useFleetSims(companyId);
@@ -260,6 +271,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       .map((r) => ({ ...r, asset_id: String(r.asset_id) }))
       .filter((r) => assetIds.has(r.asset_id));
     const LK = lookups.data ?? [];
+    const TS = new Set((tempSettings.data ?? []).map((r) => String(r.asset_id)));
     const unitOf = new Map(U.filter((u) => u.asset_id).map((u) => [u.asset_id!, u]));
     const simOf = new Map(C.filter((c) => c.device_unit_id).map((c) => [c.device_unit_id!, c]));
     const plateOf = (assetId?: string | null) => {
@@ -469,6 +481,12 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         photo: withNames(docsOf(DOCS, ASSETS, id, 'photo'), d?.photo_name ? [d.photo_name] : []),
         documents: withNames(docsOf(DOCS, ASSETS, id, 'document'), d?.document_names ?? []),
         ...attributesOf(a?.attributes),
+        tempSensor: hasTempSensorAnswer(
+          a?.attributes,
+          () => TS.has(id) || ioHasTempSensor(IO.filter((r) => r.asset_id === id)),
+        )
+          ? 'Yes'
+          : 'No',
         fleetManager: d?.fleet_manager_id ?? '',
         supervisor: d?.supervisor_id ?? '',
         operatorId: d?.operator_id ?? '',
@@ -977,9 +995,12 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       // a company with Fuel Monitoring (dev/irfan, 11 Dec). Same transaction as the vehicle; never
       // ones the company's plan lacks.
       const hasFuel = fuelOn && type !== 'Dashcam' && hasFuelSensor(tracker);
+      // Temperature alerts of that list need a temperature sensor (22 Dec 2026, like fuel)
+      // 22 Dec 2026: the form's "Temperature sensor installed" answer decides it
+      const hasTemp = type !== 'Dashcam' && str(v.tempSensor) === 'Yes';
       let note = '';
       if (!id) {
-        const defs = await newVehicleAlerts.rowsFor(assetNo, { hasFuel });
+        const defs = await newVehicleAlerts.rowsFor(assetNo, { hasFuel, hasTemp });
         note = defs.note;
         if (defs.configs.length)
           batch.upserts!.push(
@@ -1404,6 +1425,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     assets.data,
     details.data,
     io.data,
+    tempSettings.data,
     units.data,
     models.data,
     conn.data,

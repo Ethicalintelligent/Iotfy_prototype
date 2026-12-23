@@ -1,7 +1,7 @@
 // Temperature alert wording shared by the Dashboard's Temperature Alerts card and Grid View's Temperature
 // Details popup (17 Dec 2026, the developer's request: the popup's Alerts list like the Dashboard's).
-// The reading is in the heading ("Low temperature (−2.8°C)") and the line is one short sentence against
-// the vehicle's own limit ("Vehicle KSA 4077 at −2.8°C (Allowed: 0.0°C). Check cooling/ambient drift.").
+// The reading is in the heading ("Low temperature (−2.8°C)") and the line is the Fuel tab's alert line
+// (21 Dec 2026): "KSA 4077 - Decreased to −2.8°C (min threshold 0.0°C)".
 import { register, tt } from '../locales';
 import { rtRow } from '../locales/rtRow';
 import { locTime } from '../../fuel/locales';
@@ -31,15 +31,15 @@ export function alertView(a: TempAlert, prof: Profile, hum: { min: number; max: 
     case 'High Temperature':
     case 'Low Temperature': {
       const lim = fmtT(a.type === 'High Temperature' ? prof.max : prof.min);
-      if (pk == null) return { head: name, line: plate + ' · ' + T(a.type === 'High Temperature' ? 'alerts.text.highT0' : 'alerts.text.lowT0', { lim }) };
-      return { head: head(fmtT(pk)), line: T('alerts.line.temp', { plate, v: isoT(fmtT(pk)), lim: isoT(lim) }) };
+      if (pk == null) return { head: name, line: plate + ' - ' + T(a.type === 'High Temperature' ? 'alerts.text.highT0' : 'alerts.text.lowT0', { lim }) };
+      return { head: head(fmtT(pk)), line: T(a.type === 'High Temperature' ? 'alerts.line.tHigh' : 'alerts.line.tLow', { plate, v: isoT(fmtT(pk)), lim: isoT(lim) }) };
     }
     case 'High Humidity':
     case 'Low Humidity': {
       const lim = a.type === 'High Humidity' ? hum.max : hum.min;
-      if (pk == null) return { head: name, line: plate + ' · ' + T(a.type === 'High Humidity' ? 'alerts.text.highH0' : 'alerts.text.lowH0', { lim }) };
+      if (pk == null) return { head: name, line: plate + ' - ' + T(a.type === 'High Humidity' ? 'alerts.text.highH0' : 'alerts.text.lowH0', { lim }) };
       const v = Math.round(pk);
-      return { head: head(v + '%'), line: T('alerts.line.hum', { plate, v: isoT(String(v)), lim: isoT(String(lim)) }) };
+      return { head: head(v + '%'), line: T(a.type === 'High Humidity' ? 'alerts.line.hHigh' : 'alerts.line.hLow', { plate, v: isoT(String(v)), lim: isoT(String(lim)) }) };
     }
     case 'Cooling Off':
       return { head: name, line: T('alerts.line.cool', { plate }) };

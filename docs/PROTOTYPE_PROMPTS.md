@@ -722,3 +722,89 @@ Editing an existing vehicle never creates or removes alerts.
 
 ### Data / backend
 Partner Portal default alerts (`gps.alert_rule_templates`); no new table or column.
+
+## P-0019 · Manage › Vehicle and Temperature Setup · Temperature sensor Yes / No, reefer mileage, cargo door input
+- **Date / by:** 22 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer's request: "when adding a vehicle, ask whether it has a temperature sensor; when
+  yes it shows in Temperature Setup to configure; Temperature Setup has no field for the mileage with the
+  reefer on and off; check that every Dashboard / Grid View feature has its fields".
+- **Status in the prototype:** Done (checked in the browser on 22 Dec 2026, English and Arabic)
+
+### Prompt
+GPS Vehicle Tracking (Temperature Monitoring add-on).
+
+**1. Manage › Vehicle (Add / Edit vehicle form).** A new section **"Temperature Monitoring"** (thermometer
+icon; Arabic "مراقبة الحرارة") sits between the Fuel section and Tracking Options, also in the form's step bar.
+It has one field, **"Temperature sensor installed"** (Arabic "حساس الحرارة مركّب"), two radio buttons
+**Yes** / **No** (Arabic "نعم" / "لا"), help text "Yes: the vehicle carries temperature-controlled cargo. It is
+then listed in Manage › Temperature Setup, where its range, sensor and reefer are set." (Arabic "نعم: المركبة
+تنقل حمولة مبرّدة. تظهر عندها في الإدارة › إعداد الحرارة لضبط النطاق والحساس ووحدة التبريد."). A new
+vehicle starts at **No**. The field is also in Multi-Edit. Saved with the vehicle.
+- A vehicle saved before this field existed shows **Yes** when it already has a temperature setup or a
+  temperature input on its tracker (1-Wire "Temperature Sensor" or Bluetooth "Temperature / Humidity"),
+  otherwise **No**.
+- The answer replaces the tracker-input rule for the Partner Portal default temperature alerts of a new
+  vehicle: temperature alerts from that list are added only when the answer is Yes (and Tracking type is
+  not Dashcam).
+
+**2. Every temperature screen follows the answer.** No → the vehicle has no temperature sensor on the
+Dashboard Temperature tab, Grid View, Map View, Tracking, Centralized Tracking and the temperature
+reports ("No sensor", not counted in "With sensors"); Yes → it is a sensor vehicle.
+
+**3. Manage › Temperature Setup lists only the vehicles with "Temperature sensor installed: Yes"** (with the
+same fallback as above for vehicles saved before). Empty list text: "No vehicle has a temperature sensor
+yet. In Manage › Vehicle, set “Temperature sensor installed” to Yes." (Arabic "لا توجد مركبة بحساس حرارة
+بعد. في الإدارة › المركبة اختر «نعم» في «حساس الحرارة مركّب».").
+
+**4. Temperature Setup › Edit, Reefer Unit section**, fields in this order (two columns): Reefer make / model ·
+Reefer on / off read from · Reefer input · **Cargo door input** (new on screen; text, placeholder "e.g.
+Digital input 2", help "Shows when the cargo door was opened.", Arabic "مدخل باب الحمولة" / "يُظهر وقت فتح
+باب الحمولة.") · **Mileage with reefer on (km/L)** · **Mileage with reefer off (km/L)** (new, both optional,
+placeholder "Optional"; help under the first: "Fill both to count the reefer’s fuel while driving: km ÷ mileage
+on − km ÷ mileage off.") · Reefer fuel use (L/h) (required, help now "Fuel the reefer uses per hour while
+standing (with the vehicle’s fuel price: the reefer cost).").
+- Checks: each mileage more than 0 and at most 100, else "Use more than 0 and up to 100 km/L."; when both are
+  filled, on must be lower than off, else "Mileage with the reefer on must be lower than with it off." (on the
+  "off" field).
+- Arabic labels: "المسافة لكل لتر والمبرّد يعمل (كم/لتر)", "المسافة لكل لتر والمبرّد متوقف (كم/لتر)"; errors
+  "استخدم قيمة أكبر من 0 وحتى 100 كم/لتر." and "يجب أن تكون المسافة لكل لتر بتشغيل المبرّد أقل منها بإيقافه.".
+- New list column **"Mileage reefer on / off"**: "4.5 / 5.5 km/L", or "—" unless both are set.
+- Temperature rules: "Time in range target (%)" is renamed **"Temperature in control target (%)"**, help "Days
+  under this share of time with the temperature in control are flagged." (Arabic "هدف الحرارة تحت السيطرة (%)").
+
+**5. Reefer cost with mileage.** Dashboard › Temperature › Reefer Expense Monitor (tiles and the cost-per-hour
+chart) and the Reefer Running report: for a vehicle with **both** mileages set, the reefer fuel of a day =
+km driven with the reefer on × (1 ÷ mileage on − 1 ÷ mileage off); cost = that × the vehicle's fuel price per
+litre. Without both mileages the rule stays running hours × Reefer fuel use (L/h) × fuel price. The card's
+"i" rule text adds: "· vehicles with mileage reefer on / off set in Temperature Setup: cost = (km ÷ mileage on −
+km ÷ mileage off) × fuel price per litre".
+
+Checked against the Dashboard and Grid View temperature features (range, humidity, probes, sensor and
+calibration, reefer on/off source, reefer fuel, critical margin, dew risk, offline time, in-control target,
+alarm delay on the cargo profile): each now has a field in Cargo Profile, Temperature Setup or Temperature rules.
+
+### Acceptance checks
+1. Add a vehicle: the Temperature Monitoring section shows "Temperature sensor installed" with No selected.
+   Save with No: the vehicle is not in Temperature Setup and shows "No sensor" on the Dashboard Temperature tab.
+2. Edit it, choose Yes, save: it appears in Temperature Setup and counts in "With sensors".
+3. In Temperature Setup › Edit, enter mileage on 5.5 and off 4.5: the error "Mileage with the reefer on must be
+   lower than with it off." shows and nothing saves. Enter 4.5 / 5.5 and save: toast "Temperature setup of
+   <plate> saved.", list column shows "4.5 / 5.5 km/L"; reopening shows the values.
+4. Reefer Expense Monitor: that vehicle's cost follows the km rule (compare with the formula above).
+5. Edit the vehicle in Manage › Vehicle and save: the mileage values are still there.
+6. Repeat 1–3 in Arabic.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/shared/tempSensor.ts`: answer, fallback, mileage.
+- `screens/manage/modules/defs.tsx` (section `temperature`), `screens/manage/modules/source.ts` (read / save).
+- `screens/manage/cargo/TempSetupModule.tsx`, `screens/manage/cargo/setupLocales.ts`.
+- `screens/shared/tempSetup.ts`, `screens/shared/temp.ts` (`sensor`, `mileageOn/Off`, `CoolSet.mileageOwn`).
+- `screens/dash/temp/cards/CoolingExpense.tsx`, `screens/reports/tempDemo.ts`.
+
+### Data / backend
+The prototype keeps the answer and both mileages in the vehicle's JSON settings
+(`core.tracked_asset.asset_info.temperature = { sensor: "Yes" | "No", mileageOn, mileageOff }`), because the
+app's database user cannot add columns to `gps.vehicle_temp_settings`. The QA application may store them as
+real columns instead (e.g. a boolean on the vehicle and `mileage_reefer_on_km_l` / `mileage_reefer_off_km_l` on
+the vehicle temperature settings). The cargo door input is the existing `door_input` column. Readings and the
+km driven are demo in the prototype; the QA application uses the vehicle's real readings and GPS distance.

@@ -45,9 +45,9 @@ export const common = {
       temp: 'Cargo temperature (°C)',
       hum: 'Humidity (%)',
       reeferCost: 'Reefer running cost (SAR)',
-      inRangeBand: 'Temperature maintained properly (%)',
+      inRangeBand: 'Temperature in control (%)',
       vehiclesShare: 'Vehicles (%)',
-      dayInRange: 'Temperature maintained properly (%)',
+      dayInRange: 'Temperature in control (%)',
     },
   },
   ar: {
@@ -92,9 +92,9 @@ export const common = {
       temp: 'حرارة الحمولة (°م)',
       hum: 'الرطوبة (%)',
       reeferCost: 'تكلفة تشغيل المبرّد (ر.س)',
-      inRangeBand: 'الحفاظ على الحرارة الصحيحة (%)',
+      inRangeBand: 'الحرارة تحت السيطرة (%)',
       vehiclesShare: 'المركبات (%)',
-      dayInRange: 'الحفاظ على الحرارة الصحيحة (%)',
+      dayInRange: 'الحرارة تحت السيطرة (%)',
     },
   },
 };

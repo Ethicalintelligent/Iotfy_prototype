@@ -4,7 +4,9 @@
 // Dashboard's Temperature tab, Grid View's Temperature Details and the Temperature reports measure
 // against them. A vehicle without a setup keeps its demo profile. Readings stay demo (no readings table yet).
 import { useEffect } from 'react';
-import { useCargoProfiles, useTempRules, useVehicleTempSettings, type CargoProfilesRow, type VehicleTempSettingsRow } from '@iotify/data';
+import { useCargoProfiles, useTempRules, useVehicleIo, useVehicleTempSettings, type CargoProfilesRow, type VehicleTempSettingsRow } from '@iotify/data';
+import { useFleetAssets } from '../fleet-rows';
+import { ioHasTempSensor, tempInfoOf } from './tempSensor';
 import { setTempSetup, TEMP_RULE_DEFAULTS, type Profile, type TempSetup } from './temp';
 
 const n = (v: unknown) => (v == null || v === '' ? null : Number(v));
@@ -41,8 +43,11 @@ export function useTempSetupSync(companyId: string | null | undefined) {
   const profiles = useCargoProfiles(cid != null ? { company_id: cid } : undefined, on);
   const settings = useVehicleTempSettings(cid != null ? { company_id: cid } : undefined, on);
   const rules = useTempRules(cid != null ? { company_id: cid } : undefined, on);
+  // 22 Dec 2026: Manage › Vehicle "Temperature sensor installed" and the reefer mileage (asset_info.temperature)
+  const assets = useFleetAssets(companyId);
+  const io = useVehicleIo();
   useEffect(() => {
-    if (!profiles.data || !settings.data || !rules.data) return;
+    if (!profiles.data || !settings.data || !rules.data || !assets.data || !io.data) return;
     const byId = new Map(profiles.data.map((p) => [p.id, p]));
     const setups = new Map<string, TempSetup>();
     for (const s of settings.data) {
@@ -58,6 +63,17 @@ export function useTempSetupSync(companyId: string | null | undefined) {
         fuelLph: n(s.reefer_fuel_lph),
       });
     }
+    for (const a of assets.data) {
+      const info = tempInfoOf(a.attributes);
+      // answered → that answer; not answered yet → Yes with a setup row or a temperature input, else the demo decides
+      const sensor = info.sensor
+        ? info.sensor === 'Yes'
+        : setups.has(a.id) || ioHasTempSensor(io.data.filter((r) => String(r.asset_id) === a.id))
+          ? true
+          : undefined;
+      if (sensor === undefined && info.mileageOn == null && info.mileageOff == null) continue;
+      setups.set(a.id, { ...(setups.get(a.id) ?? {}), sensor, mileageOn: info.mileageOn, mileageOff: info.mileageOff });
+    }
     const r = rules.data[0];
     setTempSetup(setups, {
       caution: n(r?.caution_margin_c) ?? TEMP_RULE_DEFAULTS.caution,
@@ -66,5 +82,5 @@ export function useTempSetupSync(companyId: string | null | undefined) {
       target: n(r?.in_range_target_pct) ?? TEMP_RULE_DEFAULTS.target,
       offlineAfter: n(r?.offline_after_min) ?? TEMP_RULE_DEFAULTS.offlineAfter,
     });
-  }, [profiles.data, settings.data, rules.data]);
+  }, [profiles.data, settings.data, rules.data, assets.data, io.data]);
 }

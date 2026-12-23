@@ -53,6 +53,9 @@ const featureOf = (code: string) => ALERT_FEATURE[code];
 
 /** Fuel alerts need a fuel sensor on the vehicle (and a company with Fuel Monitoring). */
 const needsFuel = (code: string) => code.startsWith('FUEL_');
+/** Temperature Monitoring alerts need a temperature sensor on the vehicle (22 Dec 2026, like fuel). */
+const TEMP_CODES = new Set(['TEMP_HIGH', 'TEMP_LOW', 'TEMP_CAUTION', 'HUMIDITY_HIGH', 'HUMIDITY_LOW', 'DEW_RISK', 'REEFER_OFF', 'TEMP_SENSOR_OFFLINE']);
+const needsTemp = (code: string) => TEMP_CODES.has(code);
 
 /** The alert types with their starting values (loads Alert Configuration on demand). */
 export const loadDefaultAlertTypes = (): Promise<DefaultAlertType[]> =>
@@ -68,8 +71,11 @@ export function useNewVehicleAlerts(companyId: string) {
   const picker = useDefaultAlertPicker(companyId, DEFAULT_ALERT_PRODUCT, featureOf);
   const pick = picker.pick;
   const rowsFor = useCallback(
-    async (assetNo: number, ctx: { hasFuel?: boolean; existing?: Iterable<string> } = {}) => {
-      const r = pick({ applies: (c) => !needsFuel(c) || !!ctx.hasFuel, existing: ctx.existing });
+    async (assetNo: number, ctx: { hasFuel?: boolean; hasTemp?: boolean; existing?: Iterable<string> } = {}) => {
+      const r = pick({
+        applies: (c) => (!needsFuel(c) || !!ctx.hasFuel) && (!needsTemp(c) || !!ctx.hasTemp),
+        existing: ctx.existing,
+      });
       if (!r.picks.length) return { configs: [], settings: [], note: r.note };
       const { alertConfigRows } = await import('./AlertConfigModule');
       return { ...alertConfigRows(companyId, assetNo, r.picks), note: r.note };

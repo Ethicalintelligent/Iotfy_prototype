@@ -2,9 +2,10 @@
 // (15 Dec 2026) by Top 10 Temperature Excursion Vehicles (high: red, low: blue) and Top 10 Operator
 // Performance (green). Same sizes as the design: 117px cards, rank badge, value, picture, dashed line,
 // name, bottom box; side arrows only (15 Dec 2026, Azeem: at most 10, so no "Showing … of …" pager).
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { isAr } from '../locales';
 import { Head, cardFrame } from './ProfileDistribution';
+import { RANK_IMAGES } from '../../vehicle-types';
 import './ProfileDistribution.css';
 
 export interface Look {
@@ -179,6 +180,9 @@ export function TopCarousel({
   texts,
   label,
   bar,
+  selected,
+  onSelect,
+  medals,
 }: {
   look: Look;
   icon: string;
@@ -194,6 +198,11 @@ export function TopCarousel({
   label: string;
   /** A row above the cards (Top 10 Excursion's All / High / Low / Reefer off filter). */
   bar?: ReactNode;
+  /** 18 Dec 2026: a clickable card picks a vehicle (Top 10 Excursion → Temperature Wave); the picked one is ringed. */
+  selected?: string;
+  onSelect?: (id: string) => void;
+  /** 18 Dec 2026: ranks 1–3 show the Top Performed Operators table's gold / silver / bronze medals. */
+  medals?: boolean;
 }) {
   const ar = isAr();
   const [st, setSt] = useState({ key: resetKey, start: 0 });
@@ -222,11 +231,30 @@ export function TopCarousel({
               </button>
               {items.slice(start, start + view).map((v) => {
                 const first = v.rank === 1;
+                const picked = onSelect != null && selected === v.id;
                 return (
                   <div
                     key={v.id}
                     title={v.tip}
+                    {...(onSelect
+                      ? {
+                          role: 'button',
+                          tabIndex: 0,
+                          'aria-pressed': picked,
+                          onClick: () => onSelect(v.id),
+                          onKeyDown: (e: KeyboardEvent) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onSelect(v.id);
+                            }
+                          },
+                        }
+                      : {})}
                     style={{
+                      cursor: onSelect ? 'pointer' : undefined,
+                      outline: picked ? `2px solid ${C.main}` : undefined,
+                      outlineOffset: picked ? 2 : undefined,
+                      transition: 'outline-color .15s',
                       position: 'relative',
                       flex: '1 1 0',
                       minWidth: 0,
@@ -242,6 +270,15 @@ export function TopCarousel({
                       alignItems: 'center',
                     }}
                   >
+                    {medals && v.rank <= 3 && RANK_IMAGES[v.rank - 1] ? (
+                      <img
+                        src={RANK_IMAGES[v.rank - 1]}
+                        alt={String(v.rank)}
+                        width={26}
+                        height={29}
+                        style={{ position: 'absolute', top: -16, left: '50%', transform: 'translateX(-50%)', display: 'block', filter: 'drop-shadow(0 2px 3px rgba(1,29,50,.18))' }}
+                      />
+                    ) : (
                     <span
                       style={{
                         position: 'absolute',
@@ -262,6 +299,7 @@ export function TopCarousel({
                     >
                       {v.rank}
                     </span>
+                    )}
                     <div style={{ height: 30, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ width: 30, height: 30, borderRadius: '50%', background: C.iconBg, color: C.main, display: 'grid', placeItems: 'center', flexShrink: 0 }}>{v.icon}</span>
                       <span style={{ fontSize: 9.5, lineHeight: '12px', fontWeight: 600, color: C.main, textAlign: 'center' }}>
