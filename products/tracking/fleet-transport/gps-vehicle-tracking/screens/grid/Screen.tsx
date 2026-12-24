@@ -82,7 +82,7 @@ const MESSAGE = {
 const LINK_BUTTON = {
   border: 'none',
   background: 'transparent',
-  color: 'var(--stx-fg-0e7f5e, #0E7F5E)',
+  color: 'var(--st-a-link, var(--stx-fg-0e7f5e, #0E7F5E))',
   fontFamily: 'inherit',
   fontSize: 13,
   fontWeight: 700,

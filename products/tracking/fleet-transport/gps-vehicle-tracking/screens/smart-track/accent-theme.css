@@ -1,0 +1,121 @@
+/* GPS Vehicle Tracking: the primary theme colour (Application Settings › Primary theme color; Heeba,
+   24 Dec 2026). The app sets <html data-accent="blue|purple|orange|teal"> (none = the EIT green) and
+   its brand tokens per accent, light and dark (packages/ui/src/styles/tokens.css). The design pages
+   carry their own brand variables (--eit-green, --eit-teal, --eit-mint, --eit-link, selection…), which
+   their buttons, tabs, links, toggles, check boxes, focus rings and accents use. This sheet points them
+   at the app's accent tokens while an accent is chosen, so one palette drives the shell and the pages.
+
+   Not touched (semantic colours stay): status colours and gradients (Running --vs-running-grad and the
+   status tables in the .tsx files: Running stays green), success / warning / error / critical.
+
+   The app's values are captured on the root under --st-acc-* (the design re-uses the app's names),
+   then given to every design scope. Specificity :root[data-accent] [data-st] (0,3,0) wins over the
+   design's .st-<page>[data-theme='dark'] (0,2,0) and dark-theme.css (0,2,1). With no accent (green)
+   nothing here applies, so the green look is exactly as before. */
+
+:root[data-accent] {
+  --st-acc-green: var(--eit-green);
+  --st-acc-teal: var(--eit-teal);
+  --st-acc-mint: var(--eit-mint);
+  --st-acc-link: var(--link);
+  --st-acc-link-hover: var(--link-hover);
+  --st-acc-select-bg: var(--eit-select-bg);
+  --st-acc-select-ring: var(--eit-select-ring);
+  --st-acc-select-icon: var(--eit-select-icon);
+  --st-acc-select-fg: var(--eit-select-fg);
+  --st-acc-active-bg: var(--eit-active-bg);
+  --st-acc-active-fg: var(--eit-active-fg);
+  --st-acc-hover-fg: var(--eit-hover-fg);
+  --st-acc-menu-on: var(--eit-menu-on);
+  --st-acc-hover: var(--hover-green);
+  --st-acc-glow: var(--glow-brand);
+  /* the accent-only variables live on the root too, so pop-ups and panels portaled outside a page scope
+     (Grid View's vehicle pop-ups, drawers, menus) follow the theme as well */
+  --st-a-green: var(--eit-green);
+  --st-a-teal: var(--eit-teal);
+  --st-a-mint: var(--eit-mint);
+  --st-a-link: var(--link);
+  --st-a-sel: var(--eit-select-bg);
+  --st-a-ring: var(--eit-select-ring);
+}
+
+:root[data-accent] :is([data-st], [class^='st-'], [class*=' st-']) {
+  /* brand fills: primary buttons, active tabs, toggles, ticks, badges (gradient green → teal) */
+  --eit-green: var(--st-acc-green);
+  --eit-green-strong: var(--st-acc-green);
+  --eit-teal: var(--st-acc-teal);
+  --eit-teal-deep: var(--st-acc-teal);
+  --eit-mint: var(--st-acc-mint);
+  --eit-ring-green: var(--st-acc-mint);
+  /* Running is a status, not the brand: the design chains --vs-running (and through it --green, the
+     Running / success colour) to --eit-green, so it stays the EIT green. --eit-tint-green (the Running /
+     success pill fill, via --green-bg) is not remapped either. */
+  --vs-running: #009863;
+  --brand-deep: var(--st-acc-teal);
+  --eit-grad-selected: linear-gradient(90deg, var(--st-acc-green) 0%, var(--st-acc-teal) 100%);
+  --eit-grad-brand-rev: linear-gradient(90deg, var(--st-acc-green) 0%, var(--st-acc-teal) 100%); /* one direction: light → dark */
+  /* links and interactive text */
+  --eit-link: var(--st-acc-link);
+  --eit-link-hover: var(--st-acc-link-hover);
+  /* selection, active and hover states */
+  --eit-select-bg: var(--st-acc-select-bg);
+  --eit-select-ring: var(--st-acc-select-ring);
+  --eit-select-icon: var(--st-acc-select-icon);
+  --eit-select-fg: var(--st-acc-select-fg);
+  --eit-active-bg: var(--st-acc-active-bg);
+  --eit-active-fg: var(--st-acc-active-fg);
+  --eit-hover-fg: var(--st-acc-hover-fg);
+  --eit-menu-on: var(--st-acc-menu-on);
+  --eit-hover-green: var(--st-acc-hover);
+  --menu-on: var(--st-acc-menu-on);
+  --hover-ink: var(--st-acc-select-fg);
+  /* hand-written sheets: their brand greens are var(--st-a-<role>, <original>), written by
+     tools/design-import/accent-vars.cjs, so these exist only while an accent is chosen. The app's
+     tokens carry each accent's dark tones, so light and dark both follow. */
+  --st-a-green: var(--st-acc-green);
+  --st-a-teal: var(--st-acc-teal);
+  --st-a-mint: var(--st-acc-mint);
+  --st-a-link: var(--st-acc-link);
+  --st-a-sel: var(--st-acc-select-bg);
+  --st-a-ring: var(--st-acc-select-ring);
+}
+/* dark: the design's light text tone of the brand (was #5fd0b0) */
+:root[data-accent][data-theme='dark'] :is([data-st], [class^='st-'], [class*=' st-']) {
+  --brand-deep: var(--st-acc-link);
+  --hover-tint: var(--st-acc-hover);
+}
+
+/* Grid View's generated sheet (grid/grid.css, never edited) writes its link and focus greens out */
+:root[data-accent] .st-grid a,
+:root[data-accent] .st-grid a:hover {
+  color: var(--st-acc-link);
+}
+:root[data-accent] .st-grid :where(button, a, select, input):focus-visible {
+  outline-color: var(--st-acc-mint);
+}
+:root[data-accent] .st-grid select:focus,
+:root[data-accent] .st-grid input:focus {
+  box-shadow: inset 0 0 0 1.5px var(--st-acc-mint) !important;
+}
+
+/* written-out greens in the generated page sheets (never edited): the selected vehicle card
+   (Map View / Tracking lists), the Vehicle Filters panel (open dropdown, ticked rows, primary
+   button ring) and Manage's picked tree row. Zone-type and status colours stay as they are. */
+:root[data-accent] :is([data-st], [class^='st-'], [class*=' st-']) {
+  --vh-card-ring-on: var(--st-acc-mint);
+  --vh-card-halo: color-mix(in srgb, var(--st-acc-mint) 16%, transparent);
+  --vh-card-glow: color-mix(in srgb, var(--st-acc-mint) 34%, transparent);
+}
+:root[data-accent] :is([data-st], [class^='st-'], [class*=' st-']) .td-trkf.has-sections .td-trkf__row .td-ddl.is-open,
+:root[data-accent] :is([data-st], [class^='st-'], [class*=' st-']) .td-trkf.has-sections .td-trkf__actions .td-btn--primary {
+  box-shadow: inset 0 0 0 1.5px var(--st-acc-mint);
+}
+:root[data-accent] :is([data-st], [class^='st-'], [class*=' st-']) :has(.td-trkf.has-sections) .td-msel__list .td-check:not(.td-msel__all):has(> input:checked) {
+  color: var(--st-acc-teal);
+}
+:root[data-accent][data-theme='dark'] :is([data-st], [class^='st-'], [class*=' st-']) :has(.td-trkf.has-sections) .td-msel__list .td-check:not(.td-msel__all):has(> input:checked) {
+  color: var(--st-acc-link);
+}
+:root[data-accent] :is([data-st], [class^='st-'], [class*=' st-']) .vm-pick__leaf.is-on {
+  background: color-mix(in srgb, var(--st-acc-mint) 8%, transparent);
+}

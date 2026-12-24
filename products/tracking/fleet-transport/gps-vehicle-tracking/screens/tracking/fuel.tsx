@@ -121,7 +121,7 @@ export function LowFuelChip({ on, count, onToggle }: { on: boolean; count: numbe
         height: 24,
         border: 'none',
         borderRadius: 6,
-        background: on ? 'linear-gradient(135deg,#E1181B 0%,#FF6A6A 100%)' : '#fff',
+        background: on ? 'linear-gradient(135deg,#FF6A6A 0%,#E1181B 100%)' : '#fff',
         boxShadow: on ? 'inset 0 0 0 1.5px #FF8A8A' : 'inset 0 0 0 1px #F5C2C3',
         display: 'inline-flex',
         alignItems: 'center',
@@ -292,7 +292,7 @@ const hhmm = (t: number) => {
   const m = Math.round(t * 60) % 1440;
   return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 };
-const GRAD = 'linear-gradient(90deg,#005965,#009863)';
+const GRAD = 'linear-gradient(90deg,var(--st-a-green, #009863),var(--st-a-teal, #005965))'; // follows the theme colour (24 Dec 2026, Heeba)
 const closeBtn: CSSProperties = {
   width: 28,
   height: 28,
@@ -600,7 +600,7 @@ export function PlaybackFuelPanel({
                   />
                 </g>
               ))}
-              <line x1={X(tNow)} x2={X(tNow)} y1="0" y2={H} stroke="#03AD86" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              <line x1={X(tNow)} x2={X(tNow)} y1="0" y2={H} style={{ stroke: 'var(--st-a-mint, #03AD86)' }} strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </svg>
             {evs.map((e, k) => (
               <span
@@ -629,7 +629,7 @@ export function PlaybackFuelPanel({
                 margin: '-6px 0 0 -6px',
                 borderRadius: '50%',
                 background: '#fff',
-                boxShadow: '0 0 0 3px #03AD86',
+                boxShadow: '0 0 0 3px var(--st-a-mint, #03AD86)',
               }}
             />
           </div>

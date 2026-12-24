@@ -148,7 +148,7 @@ body:has(.st-dash :is(.vs-odo, .vs-speed, .vs-dist, .vs-act, .vs-top, .vs-rank) 
   cursor: pointer;
 }
 .st-dash .dft-tabs button.is-on {
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   color: #fff;
 }
 .st-dash .dft-tabnote {

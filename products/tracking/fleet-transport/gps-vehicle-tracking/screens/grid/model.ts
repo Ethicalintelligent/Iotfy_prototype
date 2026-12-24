@@ -85,7 +85,7 @@ export const ORANGE = '#F76C09';
 export const RED = '#F90507';
 export const AMBER = '#F5A70A';
 export const NEUTRAL = '#B3B9C0';
-export const GRAD = 'linear-gradient(90deg,#009863 0%,#005965 100%)';
+export const GRAD = 'linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%)';
 
 export const gsmColor = (v: string) =>
   /^Strong/.test(v) ? GREEN : /^Weak/.test(v) ? AMBER : /^No signal/.test(v) ? RED : NEUTRAL;
@@ -112,19 +112,19 @@ export const STATUS_LOOK: Record<Status, StatusLook> = {
     dot: '#009863',
     fg: 'var(--stx-fg-009863, #009863)',
     ring: '#03AD86',
-    grad: 'linear-gradient(90deg,#005965 0%,#009863 100%)',
+    grad: 'linear-gradient(90deg,#009863 0%,#005965 100%)',
   },
   Stopped: {
     dot: '#F90507',
     fg: 'var(--stx-fg-f90507, #F90507)',
     ring: '#FF8A8A',
-    grad: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)',
+    grad: 'linear-gradient(90deg,#FF8887 0%,#F90507 100%)',
   },
   Idle: {
     dot: '#0363FF',
     fg: 'var(--stx-fg-0363ff, #0363FF)',
     ring: '#8BB8FF',
-    grad: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)',
+    grad: 'linear-gradient(90deg,#74AAFF 0%,#0363FF 100%)',
   },
   Overspeed: {
     dot: '#FF6B2C',

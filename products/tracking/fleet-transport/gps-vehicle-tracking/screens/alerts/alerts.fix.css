@@ -28,13 +28,13 @@
   white-space: nowrap;
 }
 .st-alerts .td-afilter__seg .td-seg__btn:hover:not(.is-active) {
-  background: var(--stx-bg-eaf7f1, #eaf7f1) !important;
+  background: var(--st-a-sel, var(--stx-bg-eaf7f1, #eaf7f1)) !important;
   color: var(--stx-fg-0b1b2b, #0b1b2b) !important;
 }
 .st-alerts .td-afilter__seg .td-seg__btn.is-active {
-  background: linear-gradient(90deg, #009863 0%, #005965 100%) !important;
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%) !important;
   color: #fff !important;
-  box-shadow: 0 2px 6px rgba(3, 173, 134, 0.3) !important;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--st-a-mint, #03ad86) 30%, transparent) !important;
   text-shadow: 0 1px 2px rgba(1, 21, 44, 0.32);
 }
 
@@ -52,8 +52,8 @@
   padding: 0 10px;
   border: 0;
   border-radius: 9px;
-  background: var(--stx-bg-eaf7f1, #eaf7f1);
-  box-shadow: inset 0 0 0 1px var(--stx-ln-b9e2cf, #b9e2cf);
+  background: var(--st-a-sel, var(--stx-bg-eaf7f1, #eaf7f1));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-b9e2cf, #b9e2cf));
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -64,7 +64,7 @@
   box-sizing: border-box;
 }
 .st-alerts .hf-field > svg:first-child {
-  color: var(--stx-fg-0e7f5e, #0e7f5e);
+  color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e));
 }
 .st-alerts .hf-field span {
   flex: 1;
@@ -79,7 +79,7 @@
 }
 .st-alerts .hf-field.open {
   background: var(--stx-bg-ffffff, #fff);
-  box-shadow: inset 0 0 0 1.5px #009863;
+  box-shadow: inset 0 0 0 1.5px var(--st-a-green, #009863);
 }
 .st-alerts .hf-field.open > svg:last-child {
   transform: rotate(180deg);
@@ -147,7 +147,7 @@
   color: var(--stx-fg-3d4a5c, #3d4a5c);
 }
 .st-alerts .hf-row label.on > b {
-  box-shadow: inset 0 0 0 1.5px #009863;
+  box-shadow: inset 0 0 0 1.5px var(--st-a-green, #009863);
 }
 .st-alerts .hf-sel {
   position: relative;
@@ -230,14 +230,14 @@
   background: var(--stx-bg-f2faf6, #f2faf6);
 }
 .st-alerts .hf-days button.in {
-  background: var(--stx-bg-eaf7f1, #eaf7f1);
+  background: var(--st-a-sel, var(--stx-bg-eaf7f1, #eaf7f1));
   border-radius: 0;
 }
 .st-alerts .hf-days button.now {
-  box-shadow: inset 0 0 0 1px var(--stx-ln-9ed8bf, #9ed8bf);
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-9ed8bf, #9ed8bf));
 }
 .st-alerts .hf-days button.sel {
-  background: linear-gradient(135deg, #009863 0%, #005965 100%);
+  background: linear-gradient(135deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   color: #fff;
   box-shadow: none;
 }
@@ -345,8 +345,8 @@
   border-radius: 6px;
 }
 .st-alerts .hf-days button.in {
-  background: var(--stx-bg-dff4ec, #dff4ec);
-  color: var(--stx-fg-005965, #005965);
+  background: var(--st-a-sel, var(--stx-bg-dff4ec, #dff4ec));
+  color: var(--st-a-teal, var(--stx-fg-005965, #005965));
   border-radius: 0;
 }
 .st-alerts .hf-days button.now:not(.sel) {
@@ -354,7 +354,7 @@
 }
 .st-alerts .hf-days button.sel {
   font-weight: 800;
-  box-shadow: 0 0 0 1px #0b9467;
+  box-shadow: 0 0 0 1px var(--st-a-green, #0b9467);
 }
 .st-alerts .hf-foot {
   margin-top: 6px;
@@ -454,14 +454,14 @@
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
       center / 12px no-repeat,
-    linear-gradient(90deg, #009863 0%, #005965 100%);
+    linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
 }
 .st-alerts .td-afilter .td-afilter__tree .td-check input:indeterminate {
   box-shadow: none;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E")
       center / 12px no-repeat,
-    linear-gradient(90deg, #009863 0%, #005965 100%);
+    linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
 }
 .st-alerts .td-afilter .td-afilter__tree .td-check.is-all > small {
   position: absolute;
@@ -686,18 +686,18 @@
 /* Filter button: Tracking's colours (no hover change; open = brand gradient with a mint ring and glow). */
 .st-alerts .td-alerts__filter-btn,
 .st-alerts .td-alerts__filter-btn:hover:not([aria-expanded='true'], :has(> .gvt-fcount)) {
-  background: var(--stx-bg-e8f5ef, #e8f5ef);
-  box-shadow: inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #a9d8c3);
-  color: var(--stx-fg-12955f, #12955f);
+  background: var(--st-a-sel, var(--stx-bg-e8f5ef, #e8f5ef));
+  box-shadow: inset 0 0 0 1.5px var(--st-a-ring, var(--stx-ln-a9d8c3, #a9d8c3));
+  color: var(--st-a-link, var(--stx-fg-12955f, #12955f));
 }
 .st-alerts .td-alerts__filter-btn[aria-expanded='true'],
 .st-alerts .td-alerts__filter-btn[aria-expanded='true']:hover,
 .st-alerts .td-alerts__filter-btn:has(> .gvt-fcount),
 .st-alerts .td-alerts__filter-btn:has(> .gvt-fcount):hover {
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   box-shadow:
-    0 0 0 1.5px #03ad86,
-    0 0 10px rgba(3, 173, 134, 0.45);
+    0 0 0 1.5px var(--st-a-mint, #03ad86),
+    0 0 10px color-mix(in srgb, var(--st-a-mint, #03ad86) 45%, transparent);
   color: #fff;
 }
 

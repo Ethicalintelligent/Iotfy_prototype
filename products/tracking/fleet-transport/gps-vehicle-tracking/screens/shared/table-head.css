@@ -21,9 +21,9 @@ html :is([data-st], .st-portal, .pp-scrim) table {
 }
 html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th {
   --gvt-th-surface: var(--surface, #fff);
-  --gvt-th-fill: color-mix(in srgb, var(--brand-mint, #03ad86) 26%, var(--gvt-th-surface));
-  --gvt-th-ring: color-mix(in srgb, var(--brand-mint, #03ad86) 45%, var(--gvt-th-surface));
-  --gvt-th-divider: color-mix(in srgb, var(--brand, #009863) 62%, var(--gvt-th-surface));
+  --gvt-th-fill: color-mix(in srgb, var(--brand-mint, var(--st-a-mint, #03ad86)) 26%, var(--gvt-th-surface));
+  --gvt-th-ring: color-mix(in srgb, var(--brand-mint, var(--st-a-mint, #03ad86)) 45%, var(--gvt-th-surface));
+  --gvt-th-divider: color-mix(in srgb, var(--brand, var(--st-a-green, #009863)) 62%, var(--gvt-th-surface));
   height: auto;
   padding: 10px 12px !important;
   background: var(--gvt-th-fill) !important;
@@ -118,8 +118,10 @@ html[dir='rtl'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-c
 }
 
 /* 16 Dec 2026, Heeba: lower table headings in Manage, Reports, Alerts and Support Centre (tickets):
-   28px (were 35–38px: the 10px padding above); text, colours, dividers and icons unchanged. */
-html :is(.st-manage, .st-reports, .st-alerts, .st-tickets) table > thead > tr:first-child > th {
+   28px (were 35–38px: the 10px padding above); text, colours, dividers and icons unchanged.
+   24 Dec 2026, Heeba: List View (Grid View's list table) too, as the Reports heading. */
+html :is(.st-manage, .st-reports, .st-alerts, .st-tickets) table > thead > tr:first-child > th,
+html .st-grid table.vgv-list > thead > tr:first-child > th {
   height: 28px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;

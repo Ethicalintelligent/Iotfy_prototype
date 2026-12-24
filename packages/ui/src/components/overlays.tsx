@@ -536,7 +536,8 @@ export function HeaderSearch({
             <Icon name="close" size={11} />
           </button>
         )}
-        <kbd>Ctrl K</kbd>
+        {/* 24 Dec 2026, Heeba: no "Ctrl K" badge (room for the theme button); Ctrl+K still works and the
+            box's tooltip says so */}
       </div>
       {open &&
         pos &&

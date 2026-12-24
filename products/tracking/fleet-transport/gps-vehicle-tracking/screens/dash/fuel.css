@@ -153,7 +153,7 @@
 [data-dft] .xgb{position:relative;display:flex;flex-direction:column;gap:5px}
 [data-dft] .xgb>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:600;color:var(--stx-fg-4b5563, #4B5563)}
 [data-dft] .xgt{height:8px;border-radius:5px;background:rgba(11,27,43,.08);overflow:hidden;box-shadow:inset 0 1px 2px rgba(1,29,50,.08)}
-[data-dft] .xgt i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#005965 0%,#009863 100%)}
+[data-dft] .xgt i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#009863 0%,#005965 100%)}
 [data-dft] .xm{display:flex;flex-direction:column;gap:6px}
 [data-dft] .xmr .xmp{justify-self:end}
 [data-dft] .xmc.xmr{display:grid;grid-template-columns:30px 96px minmax(0,1fr) 108px;align-items:center;gap:10px;padding:8px 11px}
@@ -225,7 +225,7 @@
 [data-dft] .lzfc>div{display:flex;flex-direction:column;min-width:0}
 [data-dft] .lzfc span{font-size:10.5px;color:var(--stx-fg-6b7685, #6B7685);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-dft] .lzfc b{font-size:13px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);white-space:nowrap}
-[data-dft] .lzfc.lzx{background:linear-gradient(135deg,var(--stx-bg-fdecec, #FDECEC) 0%,var(--stx-bg-fff5f5, #FFF5F5) 100%);box-shadow:inset 0 0 0 1px var(--stx-ln-f9d2d2, #F9D2D2)}
+[data-dft] .lzfc.lzx{background:linear-gradient(135deg,var(--stx-bg-fff5f5, #FFF5F5) 0%,var(--stx-bg-fdecec, #FDECEC) 100%);box-shadow:inset 0 0 0 1px var(--stx-ln-f9d2d2, #F9D2D2)}
 @media (max-width:700px){[data-dft] .lzf{grid-template-columns:1fr}}
 [data-dft] .pzc{flex-shrink:0;display:grid;place-items:center}
 [data-dft] .pzk{flex:1;min-width:240px;max-width:420px;display:flex;flex-direction:column;gap:10px}
@@ -398,7 +398,7 @@
 [data-dft] .xtab span{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--stx-fg-6b7685, #6B7685);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 [data-dft] .xtab b{font-size:12px;line-height:16px;font-weight:700;white-space:nowrap}
 [data-dft] .xtab em{font-style:normal;font-size:9.5px;font-weight:600;color:var(--stx-fg-4b5563, #4B5563);white-space:nowrap}
-[data-dft] .xtab.on{background:linear-gradient(135deg,#005965 0%,#009863 100%);box-shadow:0 3px 10px rgba(0,89,101,.25),inset 0 0 0 1.5px rgba(255,255,255,.3);color:#fff}
+[data-dft] .xtab.on{background:linear-gradient(135deg,#009863 0%,#005965 100%);box-shadow:0 3px 10px rgba(0,89,101,.25),inset 0 0 0 1.5px rgba(255,255,255,.3);color:#fff}
 [data-dft] .xtab.on span,[data-dft] .xtab.on em{color:rgba(255,255,255,.85)}
 [data-dft] .xhero{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,var(--stx-bg-e6eaee, #E6EAEE) 0%,var(--stx-bg-f2f4f6, #F2F4F6) 55%,var(--stx-bg-fafbfc, #FAFBFC) 100%);box-shadow:inset 0 0 0 1px var(--stx-ln-ffffffcc, rgba(255,255,255,.8)),0 1px 3px rgba(1,29,50,.06)}
 [data-dft] .xhm{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -475,8 +475,8 @@
 .dft-ddm[data-for="card-bands"] button{flex:none}
 /* Top 10 Fuel Drain / Idle Fuel Vehicles (10 Dec 2026): the Overview's Top 10 Overspeed card
    (.vs-top--over) in the orange / violet of the Fuel Drain and Idle Fuel cards */
-.st-dash .vs-top.vs-top--over.vs-ftop--drain{--vs-accent:var(--orange);--vs-badge-grad:linear-gradient(135deg,#FF5A14 0%,#FF9447 100%)}
-.st-dash .vs-top.vs-top--over.vs-ftop--idle{--vs-accent:var(--purple);--vs-badge-grad:linear-gradient(135deg,#7C4DFF 0%,#B96CE0 100%)}
+.st-dash .vs-top.vs-top--over.vs-ftop--drain{--vs-accent:var(--orange);--vs-badge-grad:linear-gradient(135deg,#FF9447 0%,#FF5A14 100%)}
+.st-dash .vs-top.vs-top--over.vs-ftop--idle{--vs-accent:var(--purple);--vs-badge-grad:linear-gradient(135deg,#B96CE0 0%,#7C4DFF 100%)}
 .st-dash .vs-top.vs-top--over:is(.vs-ftop--drain,.vs-ftop--idle) .td-card__head>.td-badge{background:var(--vs-badge-grad);box-shadow:inset 0 0 0 1.5px var(--stx-ln-ffffff59, rgba(255,255,255,.35))}
 /* Top 10 Fuel Theft / Fuel Drain Vehicles in the colour of their card's chart (10 Dec 2026, the developer's
    request: as Idle Fuel and its Top 10 card): theft #B01217, drain #C2410C (the bars' fuel colour, `FTS` in
@@ -486,8 +486,8 @@
 .st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard{--tone:#B01217}
 .st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard{--tone:#C2410C}
 /* the first card's rank badge: the bars' gradient (gr() of the fuel colour in fuel/model.ts) */
-.st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#970F14 0%,#C8595D 100%)}
-.st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#A7380A 0%,#D47A55 100%)}
+.st-dash .vs-top.vs-top--over.vs-ftop--theft .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#C8595D 0%,#970F14 100%)}
+.st-dash .vs-top.vs-top--over.vs-ftop--drain .td-pcard.is-first .td-pcard__num{background:linear-gradient(135deg,#D47A55 0%,#A7380A 100%)}
 /* Top 10 cards at a third of the row (11 Dec 2026, the developer's request "fix this ui"): the Overview's
    carousel sizes its middle column to content, which collapsed the 3 vehicle cards into thin overlapping
    strips. Here the middle column stretches and the 3 vehicle cards share it evenly. */

@@ -26,11 +26,11 @@ function stamp(v: string | number | Date) {
   };
 }
 const GRADIENT: Record<string, string> = {
-  red: 'linear-gradient(90deg,#FF1414 0%,#FF6A6A 100%)',
-  orange: 'linear-gradient(90deg,#FF5A14 0%,#FF9447 100%)',
-  yellow: 'linear-gradient(90deg,#F5A70A 0%,#FFD15C 100%)',
-  green: 'linear-gradient(90deg,#009863 0%,#03AD86 100%)',
-  grey: 'linear-gradient(90deg,#7C8798 0%,#AEB5C0 100%)',
+  red: 'linear-gradient(90deg,#FF6A6A 0%,#FF1414 100%)',
+  orange: 'linear-gradient(90deg,#FF9447 0%,#FF5A14 100%)',
+  yellow: 'linear-gradient(90deg,#FFD15C 0%,#F5A70A 100%)',
+  green: 'linear-gradient(90deg,#03AD86 0%,#009863 100%)',
+  grey: 'linear-gradient(90deg,#AEB5C0 0%,#7C8798 100%)',
 };
 const LEVEL: Record<string, string> = {
   'very high': 'green',
@@ -93,13 +93,13 @@ const DOOR_TEXT: Record<string, string> = {
   notconfigured: 'notConfigured',
 };
 const BOXES = {
-  running: { label: 'Running', bg: 'var(--eit-active-gradient)', ring: '#03AD86' },
+  running: { label: 'Running', bg: 'linear-gradient(90deg, #009863 0%, #005965 100%)', ring: '#03AD86' },
   stop: {
     label: 'Stopped',
-    bg: 'linear-gradient(90deg, #F90507 0%, #FF8887 100%)',
+    bg: 'linear-gradient(90deg, #FF8887 0%, #F90507 100%)',
     ring: '#FF8887',
   },
-  idle: { label: 'Idle', bg: 'linear-gradient(90deg, #0363FF 0%, #74AAFF 100%)', ring: '#74AAFF' },
+  idle: { label: 'Idle', bg: 'linear-gradient(90deg, #74AAFF 0%, #0363FF 100%)', ring: '#74AAFF' },
 } as const;
 const LABEL: CSSProperties = {
   fontSize: 11,

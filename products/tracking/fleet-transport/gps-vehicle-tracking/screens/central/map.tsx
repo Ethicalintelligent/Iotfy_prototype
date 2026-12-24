@@ -556,8 +556,8 @@ export const SIZES: Record<
 };
 const SHADOW = '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12)';
 const LOOK_OFF = { bg: '#FFFFFF', sh: `${SHADOW}, inset 0 0 0 1px #DCE5E1`, fg: '#021B3A' };
-const LOOK_ON = { bg: '#E6F7EF', sh: `${SHADOW}, inset 0 0 0 1px #00B368`, fg: '#00B368' };
-const LOOK_HOVER = { bg: '#E6F7EF', fg: '#007A47' };
+const LOOK_ON = { bg: 'var(--st-a-sel, #E6F7EF)', sh: `${SHADOW}, inset 0 0 0 1px var(--st-a-mint, #00B368)`, fg: 'var(--st-a-mint, #00B368)' };
+const LOOK_HOVER = { bg: 'var(--st-a-sel, #E6F7EF)', fg: 'var(--st-a-link, #007A47)' };
 
 function Svg({ size, children }: { size: number; children: ReactNode }) {
   return (

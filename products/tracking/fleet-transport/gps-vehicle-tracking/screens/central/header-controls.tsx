@@ -45,7 +45,7 @@ const headerBox = {
   zIndex: 20,
 } as const;
 
-const GRAD = 'linear-gradient(90deg,#009863 0%,#005965 100%)';
+const GRAD = 'linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%)';
 const TABS = [
   { id: 'live', label: 'header.live', icon: 'Navigation' },
   { id: 'history', label: 'header.history', icon: 'Route' },

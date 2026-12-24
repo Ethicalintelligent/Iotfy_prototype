@@ -30,7 +30,7 @@ html .pp-scrim .pp-head.pp-head--hist{gap:9px;padding-top:8px!important;padding-
 .pp-scrim .pp-head--hist .pp-hplay{flex:1;min-width:0;display:flex;margin-left:3px}
 html .pp-scrim .pp-head--hist .pp-hplay .pp-tl{flex:1;min-width:0;height:30px;gap:7px;padding:0 3px;border-radius:9px;background:var(--stx-bg-f5f7f9, #F5F7F9);box-shadow:inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)!important}
 .pp-scrim .pp-head--hist .pp-tl-back{width:22px;height:22px;border-radius:6px}
-.pp-scrim .pp-head--hist .pp-tl-play{width:24px;height:24px;box-shadow:0 0 0 2px rgba(3,173,134,.18)}
+.pp-scrim .pp-head--hist .pp-tl-play{width:24px;height:24px;box-shadow:0 0 0 2px color-mix(in srgb, var(--st-a-mint, #03ad86) 18%, transparent)}
 .pp-scrim .pp-head--hist .pp-tl-play svg{width:13px;height:13px}
 .pp-scrim .pp-head--hist .pp-tl-back svg{width:12px;height:12px}
 .pp-scrim .pp-head--hist .pp-tl-now{font-size:12px;min-width:56px}
@@ -41,9 +41,9 @@ html .pp-scrim .pp-head--hist .pp-hplay .pp-tl{flex:1;min-width:0;height:30px;ga
 .pp-scrim .pp-head--hist .pp-nav{flex:none}
 
 /* ---------------- Track History: History Filter (button top right of the map, panel to its left) */
-.pp-scrim .ph-fbtn{position:absolute;top:10px;right:10px;z-index:5001;width:32px;height:32px;border:0;border-radius:9px;background:var(--stx-bg-e8f5ef, #E8F5EF);box-shadow:inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #A9D8C3);color:var(--stx-fg-0b6e58, #0B6E58);display:grid;place-items:center;cursor:pointer;padding:0}
-.pp-scrim .ph-fbtn[aria-expanded="true"]{background:linear-gradient(135deg,#009863 0%,#005965 100%);color:#fff;box-shadow:inset 0 0 0 1.5px #03AD86}
-.pp-scrim .ph-fbtn.is-on{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff;box-shadow:0 0 0 1.5px #03AD86,0 0 10px rgba(3,173,134,.45)}
+.pp-scrim .ph-fbtn{position:absolute;top:10px;right:10px;z-index:5001;width:32px;height:32px;border:0;border-radius:9px;background:var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF));box-shadow:inset 0 0 0 1.5px var(--st-a-ring, var(--stx-ln-a9d8c3, #A9D8C3));color:var(--st-a-link, var(--stx-fg-0b6e58, #0B6E58));display:grid;place-items:center;cursor:pointer;padding:0}
+.pp-scrim .ph-fbtn[aria-expanded="true"]{background:linear-gradient(135deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%);color:#fff;box-shadow:inset 0 0 0 1.5px var(--st-a-mint, #03AD86)}
+.pp-scrim .ph-fbtn.is-on{background:linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%);color:#fff;box-shadow:0 0 0 1.5px var(--st-a-mint, #03AD86),0 0 10px color-mix(in srgb, var(--st-a-mint, #03ad86) 45%, transparent)}
 .pp-scrim .ph-fbtn:has(> .gvt-fcount){width:auto;min-width:32px;padding:0 8px}
 .pp-scrim .ph-filter{position:absolute;top:10px;right:50px;z-index:5000;width:362px;box-sizing:border-box;padding:13px 11px 12px;background:var(--stx-bg-ffffff, #fff);border-radius:14px;box-shadow:0 14px 36px rgba(1,29,50,.18),0 2px 6px rgba(1,29,50,.06),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF);display:flex;flex-direction:column;font-size:12px;color:var(--stx-fg-0b1b2b, #0B1B2B);cursor:default;animation:ppHeadIn .15s ease}
 .pp-scrim .ph-hd{height:25px;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -51,7 +51,7 @@ html .pp-scrim .pp-head--hist .pp-hplay .pp-tl{flex:1;min-width:0;height:30px;ga
 .pp-scrim .ph-x{width:26px;height:26px;border:0;border-radius:8px;background:var(--stx-bg-ffffff, #fff);box-shadow:0 2px 6px rgba(1,29,50,.16),inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2);color:var(--stx-fg-3d4a5c, #3D4A5C);display:grid;place-items:center;cursor:pointer;padding:0}
 .pp-scrim .ph-row{margin-top:9px;height:29px;display:flex;align-items:center;gap:10px}
 .pp-scrim .ph-hd + .ph-row{margin-top:10px}
-.pp-scrim .ph-ic{width:28px;height:28px;border-radius:8px;background:var(--stx-bg-e6f5ef, #E6F5EF);color:var(--stx-fg-0b9467, #0B9467);display:grid;place-items:center;flex:none}
+.pp-scrim .ph-ic{width:28px;height:28px;border-radius:8px;background:var(--st-a-sel, var(--stx-bg-e6f5ef, #E6F5EF));color:var(--st-a-link, var(--stx-fg-0b9467, #0B9467));display:grid;place-items:center;flex:none}
 .pp-scrim .ph-lb{flex:1;font-size:12px;font-weight:700;white-space:nowrap}
 .pp-scrim .ph-sel{position:relative;width:185px;height:29px;flex:none;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 10px 0 11px;border-radius:8px;background:var(--stx-bg-ffffff, #fff);box-shadow:inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA);font-size:12px;cursor:pointer}
 .pp-scrim .ph-sel > span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--stx-fg-0b1b2b, #0B1B2B)}
@@ -63,23 +63,23 @@ html .pp-scrim .pp-head--hist .pp-hplay .pp-tl{flex:1;min-width:0;height:30px;ga
 .pp-scrim .ph-stop em{font-style:normal;color:var(--stx-fg-6b7685, #6B7685)}
 .pp-scrim .ph-seg{margin-top:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:34px;padding:3px;gap:2px;border-radius:9px;background:var(--stx-bg-f5f7f9, #F5F7F9);box-shadow:inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA);box-sizing:border-box}
 .pp-scrim .ph-seg button{height:28px;border:0;border-radius:7px;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--stx-fg-4e5a6b, #4E5A6B);cursor:pointer;white-space:nowrap;padding:0 4px}
-.pp-scrim .ph-seg button:hover:not(.on){background:var(--stx-bg-eaf7f1, #EAF7F1);color:var(--stx-fg-0b1b2b, #0B1B2B)}
-.pp-scrim .ph-seg button.on{background:linear-gradient(90deg,#009863 0%,#005965 100%);color:#fff;box-shadow:0 2px 6px rgba(3,173,134,.3)}
+.pp-scrim .ph-seg button:hover:not(.on){background:var(--st-a-sel, var(--stx-bg-eaf7f1, #EAF7F1));color:var(--stx-fg-0b1b2b, #0B1B2B)}
+.pp-scrim .ph-seg button.on{background:linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%);color:#fff;box-shadow:0 2px 6px color-mix(in srgb, var(--st-a-mint, #03ad86) 30%, transparent)}
 .pp-scrim .ph-fwrap{position:relative;margin-top:6px;z-index:2}
 .pp-scrim .ph-chips{margin-top:6px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
 .pp-scrim .ph-chips button{height:30px;flex:1 1 auto;min-width:0;padding:0 8px;border:0;border-radius:8px;background:var(--stx-bg-ffffff, #fff);box-shadow:inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA);font:inherit;font-size:12px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685);cursor:pointer;white-space:nowrap}
-.pp-scrim .ph-chips button.on{background:var(--stx-bg-bfebda, #BFEBDA);box-shadow:inset 0 0 0 1.5px #8ED9BE;color:var(--stx-fg-011d32, #011D32)}
+.pp-scrim .ph-chips button.on{background:var(--st-a-ring, var(--stx-bg-bfebda, #BFEBDA));box-shadow:inset 0 0 0 1.5px var(--st-a-ring, #8ED9BE);color:var(--stx-fg-011d32, #011D32)}
 .pp-scrim .ph-foot{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pp-scrim .ph-reset,.pp-scrim .ph-submit{height:33px;border:0;border-radius:8px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .pp-scrim .ph-reset{background:var(--stx-bg-ffffff, #fff);box-shadow:inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA);color:var(--stx-fg-3d4a5c, #3D4A5C)}
-.pp-scrim .ph-submit{background:linear-gradient(90deg,#009863 0%,#005965 100%);box-shadow:inset 0 0 0 1.5px #03AD86;color:#fff;text-shadow:0 1px 2px rgba(1,29,50,.35)}
+.pp-scrim .ph-submit{background:linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%);box-shadow:inset 0 0 0 1.5px var(--st-a-mint, #03AD86);color:#fff;text-shadow:0 1px 2px rgba(1,29,50,.35)}
 
 /* the one date field (disabled unless Custom) */
-.pp-scrim .hf-field{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;border:0;border-radius:9px;background:var(--stx-bg-eaf7f1, #EAF7F1);box-shadow:inset 0 0 0 1px var(--stx-ln-b9e2cf, #B9E2CF);font:inherit;font-size:12.5px;font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B);cursor:pointer;text-align:left;margin:0}
-.pp-scrim .hf-field > svg:first-child{color:var(--stx-fg-0e7f5e, #0E7F5E)}
+.pp-scrim .hf-field{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;border:0;border-radius:9px;background:var(--st-a-sel, var(--stx-bg-eaf7f1, #EAF7F1));box-shadow:inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-b9e2cf, #B9E2CF));font:inherit;font-size:12.5px;font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B);cursor:pointer;text-align:left;margin:0}
+.pp-scrim .hf-field > svg:first-child{color:var(--st-a-link, var(--stx-fg-0e7f5e, #0E7F5E))}
 .pp-scrim .hf-field span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-scrim .hf-field > svg:last-child{color:var(--stx-fg-4e5a6b, #4E5A6B);transition:transform .15s}
-.pp-scrim .hf-field.open{background:var(--stx-bg-ffffff, #fff);box-shadow:inset 0 0 0 1.5px #009863}
+.pp-scrim .hf-field.open{background:var(--stx-bg-ffffff, #fff);box-shadow:inset 0 0 0 1.5px var(--st-a-green, #009863)}
 .pp-scrim .hf-field.open > svg:last-child{transform:rotate(180deg)}
 .pp-scrim .hf-field:disabled{cursor:default}
 .pp-scrim .hf-field:disabled > svg:last-child{opacity:.35}
@@ -91,7 +91,7 @@ html .pp-scrim .pp-head--hist .pp-hplay .pp-tl{flex:1;min-width:0;height:30px;ga
 .pp-scrim .hf-pop .hf-row label > span{font-size:10px;font-weight:700;color:var(--stx-fg-3d4a5c, #3D4A5C)}
 .pp-scrim .hf-pop .hf-row label > b,.pp-scrim .hf-pop .hf-sel{display:flex;align-items:center;height:24px;font-size:11px;padding:0 6px;gap:4px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--stx-ln-dde2e7, #DDE2E7);font-weight:600;white-space:nowrap}
 .pp-scrim .hf-pop .hf-row label > b svg{color:var(--stx-fg-3d4a5c, #3D4A5C)}
-.pp-scrim .hf-pop .hf-row label.on > b{box-shadow:inset 0 0 0 1.5px #009863}
+.pp-scrim .hf-pop .hf-row label.on > b{box-shadow:inset 0 0 0 1.5px var(--st-a-green, #009863)}
 .pp-scrim .hf-pop .hf-row svg{width:12px;height:12px}
 .pp-scrim .hf-pop .hf-sel{position:relative}
 .pp-scrim .hf-pop .hf-sel select{position:absolute;inset:0;opacity:0;cursor:pointer;font:inherit;width:100%}
@@ -106,9 +106,9 @@ html .pp-scrim .pp-head--hist .pp-hplay .pp-tl{flex:1;min-width:0;height:30px;ga
 .pp-scrim .hf-pop .hf-wk span{font-size:10px;font-weight:700;color:var(--stx-fg-6b7685, #6B7685);padding:1px 0}
 .pp-scrim .hf-pop .hf-days button{height:19px;border:0;border-radius:5px;background:none;font:inherit;font-size:11px;font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B);cursor:pointer;padding:0}
 .pp-scrim .hf-pop .hf-days button:hover:not(:disabled){background:var(--stx-bg-f2faf6, #F2FAF6)}
-.pp-scrim .hf-pop .hf-days button.in{background:var(--stx-bg-eaf7f1, #EAF7F1);border-radius:0}
-.pp-scrim .hf-pop .hf-days button.now{box-shadow:inset 0 0 0 1px var(--stx-ln-9ed8bf, #9ED8BF)}
-.pp-scrim .hf-pop .hf-days button.sel{background:linear-gradient(135deg,#009863 0%,#005965 100%);color:#fff;box-shadow:none}
+.pp-scrim .hf-pop .hf-days button.in{background:var(--st-a-sel, var(--stx-bg-eaf7f1, #EAF7F1));border-radius:0}
+.pp-scrim .hf-pop .hf-days button.now{box-shadow:inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-9ed8bf, #9ED8BF))}
+.pp-scrim .hf-pop .hf-days button.sel{background:linear-gradient(135deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%);color:#fff;box-shadow:none}
 .pp-scrim .hf-pop .hf-days button:disabled{color:var(--stx-fg-c3cad3, #C3CAD3);cursor:default}
 .pp-scrim .hf-pop .hf-foot{display:flex;align-items:center;gap:5px;border-top:1px solid var(--stx-ln-eef0f2, #EEF0F2);margin-top:4px;padding-top:5px}
 .pp-scrim .hf-pop .hf-foot small{flex:1;font-size:10.5px;color:var(--stx-fg-6b7685, #6B7685);line-height:1.3}
@@ -143,8 +143,8 @@ html .pp-scrim .rg-wrap,html .pp-scrim .st-dash.pp-dash.rg-tl + .rg-wrap{margin-
 body:has(> .pp-scrim) .st-portal:has(> .td-pop__menu--float){z-index:6000}
 /* 11 Dec 2026 (Heeba): Track History's Distance & duration and Alerts tools, under the History Filter
    button (top 46 / 82px, 4px apart, as the Centralized Tracking mini map's stack); same look, gradient while open */
-.pp-scrim .ph-dbtn{position:absolute;right:10px;z-index:4999;width:32px;height:32px;border:0;border-radius:9px;background:var(--stx-bg-e8f5ef, #E8F5EF);box-shadow:inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #A9D8C3);color:var(--stx-fg-0b6e58, #0B6E58);display:grid;place-items:center;cursor:pointer;padding:0}
-.pp-scrim .ph-dbtn[aria-pressed="true"]{background:linear-gradient(135deg,#009863 0%,#005965 100%);color:#fff;box-shadow:inset 0 0 0 1.5px #03AD86}
+.pp-scrim .ph-dbtn{position:absolute;right:10px;z-index:4999;width:32px;height:32px;border:0;border-radius:9px;background:var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF));box-shadow:inset 0 0 0 1.5px var(--st-a-ring, var(--stx-ln-a9d8c3, #A9D8C3));color:var(--st-a-link, var(--stx-fg-0b6e58, #0B6E58));display:grid;place-items:center;cursor:pointer;padding:0}
+.pp-scrim .ph-dbtn[aria-pressed="true"]{background:linear-gradient(135deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%);color:#fff;box-shadow:inset 0 0 0 1.5px var(--st-a-mint, #03AD86)}
 /* their side panels (Tracking's, in Tracking's portal) open above the popup */
 body:has(> .pp-scrim) #st-tracking-portal:has(> .td-drawerx){position:relative;z-index:6000}
 /* 11 Dec 2026 (Heeba): History Filter, Distance & duration and Alerts in the map controls' white look

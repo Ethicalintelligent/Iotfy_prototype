@@ -22,7 +22,7 @@ export const STATUSES = ['Stopped', 'Idle', 'Running', 'Overspeed', 'Towed'];
 const STOP_OPTIONS = ['0', '3', '5', '10', '15', '20', '30', '60'];
 const GRAD = 'var(--eit-active-gradient)';
 const LINE = 'inset 0 0 0 1px #E3E6EA';
-const FOCUS = 'inset 0 0 0 1.5px #03AD86';
+const FOCUS = 'inset 0 0 0 1.5px var(--st-a-mint, #03AD86)';
 const SOFT = 'inset 0 0 0 1px #D7D8DB';
 const FIELD_BG = '#F9F9FB';
 const POP_SHADOW = '0 12px 32px rgba(1,29,50,.18), inset 0 0 0 1px #E9ECEF';
@@ -115,8 +115,8 @@ const Badge = ({ children }: { children: ReactNode }) => (
       width: 28,
       height: 28,
       borderRadius: 8,
-      background: 'var(--stx-bg-e6f5ef, #E6F5EF)',
-      color: 'var(--stx-fg-0b9467, #0B9467)',
+      background: 'var(--st-a-sel, var(--stx-bg-e6f5ef, #E6F5EF))',
+      color: 'var(--st-a-link, var(--stx-fg-0b9467, #0B9467))',
       display: 'grid',
       placeItems: 'center',
       flexShrink: 0,
@@ -436,7 +436,7 @@ export function HistoryFilterForm({
         <div
           key={iso}
           style={{
-            background: band ? 'rgba(3,173,134,.12)' : 'transparent',
+            background: band ? 'color-mix(in srgb, var(--st-a-green, #03ad86) 12%, transparent)' : 'transparent',
             borderRadius: band ? `${l} ${r} ${r} ${l}` : 0,
           }}
         >
@@ -1091,7 +1091,7 @@ export function HistoryFilterForm({
                     height: 9,
                     boxSizing: 'border-box',
                     borderRadius: '50%',
-                    boxShadow: `inset 0 0 0 1.5px ${on ? '#0B9467' : '#9AA3AE'}`,
+                    boxShadow: `inset 0 0 0 1.5px ${on ? 'var(--st-a-green, #0B9467)' : '#9AA3AE'}`,
                     display: 'grid',
                     placeItems: 'center',
                   }}
@@ -1101,7 +1101,7 @@ export function HistoryFilterForm({
                       width: 4,
                       height: 4,
                       borderRadius: '50%',
-                      background: on ? '#0B9467' : 'transparent',
+                      background: on ? 'var(--st-a-green, #0B9467)' : 'transparent',
                     }}
                   />
                 </span>
@@ -1271,7 +1271,7 @@ export function HistoryFilterForm({
                         flexShrink: 0,
                         padding: '0 10px',
                         borderRadius: 6,
-                        background: on ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'transparent',
+                        background: on ? 'var(--st-a-sel, var(--stx-bg-e6f5ef, #E6F5EF))' : 'transparent',
                         color: on
                           ? 'var(--stx-fg-005965, #005965)'
                           : 'var(--stx-fg-0b1b2b, #0B1B2B)',
@@ -1283,7 +1283,7 @@ export function HistoryFilterForm({
                     >
                       <span>{o} min</span>
                       {on && (
-                        <span style={{ color: 'var(--stx-fg-0b9467, #0B9467)' }}>
+                        <span style={{ color: 'var(--st-a-link, var(--stx-fg-0b9467, #0B9467))' }}>
                           <Svg s={12} w={2.5}>
                             <path d="M20 6 9 17l-5-5" />
                           </Svg>
@@ -1325,8 +1325,8 @@ export function HistoryFilterForm({
                 padding: '0 8px',
                 border: 'none',
                 borderRadius: 8,
-                background: on ? 'var(--stx-bg-bfebda, #BFEBDA)' : 'var(--stx-bg-ffffff, #fff)',
-                boxShadow: on ? 'inset 0 0 0 1.5px #8ED9BE' : LINE,
+                background: on ? 'var(--st-a-ring, var(--stx-bg-bfebda, #BFEBDA))' : 'var(--stx-bg-ffffff, #fff)',
+                boxShadow: on ? 'inset 0 0 0 1.5px var(--st-a-ring, #8ED9BE)' : LINE,
                 fontFamily: 'inherit',
                 fontSize: 12,
                 fontWeight: on ? 600 : 400,
@@ -1507,14 +1507,14 @@ export function MapFilterButton({
   const look = lit
     ? {
         bg: 'var(--eit-active-gradient)',
-        shadow: '0 0 0 1.5px #03AD86, 0 0 10px rgba(3,173,134,.45)',
+        shadow: '0 0 0 1.5px var(--st-a-mint, #03AD86), 0 0 10px color-mix(in srgb, var(--st-a-mint, #03AD86) 45%, transparent)',
         icon: '#fff',
         gap: has ? 5 : 3,
       }
     : {
-        bg: 'var(--stx-bg-e8f5ef, #E8F5EF)',
-        shadow: 'inset 0 0 0 1.5px #A9D8C3',
-        icon: '#12955F',
+        bg: 'var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF))',
+        shadow: 'inset 0 0 0 1.5px var(--st-a-ring, #A9D8C3)',
+        icon: 'var(--st-a-link, #12955F)',
         gap: 7,
       };
   return (
@@ -1544,7 +1544,7 @@ export function MapFilterButton({
         fontFamily: 'inherit',
         fontSize: 13,
         fontWeight: 700,
-        color: lit ? '#fff' : 'var(--stx-fg-0b6e58, #0B6E58)',
+        color: lit ? '#fff' : 'var(--st-a-link, var(--stx-fg-0b6e58, #0B6E58))',
         transition: 'background .15s ease, box-shadow .15s ease',
       }}
     >

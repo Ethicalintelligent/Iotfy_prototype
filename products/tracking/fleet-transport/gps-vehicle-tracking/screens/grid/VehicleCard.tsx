@@ -66,10 +66,10 @@ const FLIP_BUTTON: CSSProperties = {
   fontFamily: 'inherit',
   fontSize: 11.5,
   fontWeight: 700,
-  color: 'var(--stx-fg-0b7a55, #0B7A55)',
+  color: 'var(--st-a-link, var(--stx-fg-0b7a55, #0B7A55))',
   whiteSpace: 'nowrap',
-  background: 'linear-gradient(180deg,var(--stx-bg-e3f6ec, #E3F6EC) 0%,var(--stx-bg-cdefdf, #CDEFDF) 100%)',
-  boxShadow: 'inset 0 0 0 1px var(--stx-ln-9ed8bf, #9ED8BF),0 1px 4px rgba(3,173,134,.16)',
+  background: 'linear-gradient(180deg,var(--st-a-sel, var(--stx-bg-e3f6ec, #E3F6EC)) 0%,var(--st-a-sel, var(--stx-bg-cdefdf, #CDEFDF)) 100%)',
+  boxShadow: 'inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-9ed8bf, #9ED8BF)),0 1px 4px color-mix(in srgb, var(--st-a-mint, #03AD86) 16%, transparent)',
 };
 
 export function StatusPill({ look, style }: { look: CardLook; style: CSSProperties }) {
@@ -178,7 +178,7 @@ function Metric({
           whiteSpace: 'nowrap',
         }}
       >
-        <span style={{ display: 'grid', placeItems: 'center', color: 'var(--stx-fg-12955f, #12955F)' }}>
+        <span style={{ display: 'grid', placeItems: 'center', color: 'var(--st-a-green, var(--stx-fg-12955f, #12955F))' }}>
           <Icon name={icon} size={12} />
         </span>
         {label}
@@ -266,7 +266,7 @@ function CardFront({
               display: 'flex',
               alignItems: 'center',
               gap: 5,
-              color: 'var(--stx-fg-12955f, #12955F)',
+              color: 'var(--st-a-green, var(--stx-fg-12955f, #12955F))',
             }}
           >
             <OperatorIcon />
@@ -646,7 +646,7 @@ export function VehicleCard({
         borderRadius: 12,
         background: 'var(--stx-bg-ffffff, #fff)',
         boxShadow: selected
-          ? '0 0 0 2px #03AD86,0 4px 14px rgba(3,173,134,.25)'
+          ? '0 0 0 2px var(--st-a-mint, #03AD86),0 4px 14px color-mix(in srgb, var(--st-a-mint, #03AD86) 25%, transparent)'
           : 'inset 0 0 0 1px var(--stx-ln-e1e5ea, #E1E5EA),0 1px 2px rgba(1,29,50,.06),0 4px 14px rgba(1,29,50,.06)',
         overflow: 'hidden',
         transition: 'transform .18s ease, filter .18s ease, box-shadow .6s ease',

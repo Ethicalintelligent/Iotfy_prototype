@@ -4,14 +4,14 @@
    (not the filter-panel containers .st-portal they leave behind); every other page keeps the standard
    header. Part of the recorded §3a header exception (this product's CLAUDE.md). The shared header
    component is not changed. */
-body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash):not(.st-portal)) .ui-hsearch {
+body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash, .st-loading):not(.st-portal)) .ui-hsearch {
   height: 26px;
 }
-body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash):not(.st-portal)) .ui-hsearch svg {
+body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash, .st-loading):not(.st-portal)) .ui-hsearch svg {
   width: 13px;
   height: 13px;
 }
-body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash):not(.st-portal)) .ui-hsearch kbd {
+body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash, .st-loading):not(.st-portal)) .ui-hsearch kbd {
   box-sizing: border-box;
   height: 14px;
   padding: 1px 4px;
@@ -23,10 +23,10 @@ body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manag
    40px with 2px top padding (shared: 44px, 4px), so the 26px search sits 8px from the top; the page's
    rows are 8px apart (shared: 10px), so the first card starts 8px under the search (42px from the top).
    Only GPS Vehicle Tracking's pages; the shared header is unchanged for every other page and app. */
-body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash):not(.st-portal)) .ui-ph {
+body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash, .st-loading):not(.st-portal)) .ui-ph {
   min-height: 40px;
   padding-top: 2px;
 }
-body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash):not(.st-portal)) .ui-page {
+body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash, .st-loading):not(.st-portal)) .ui-page {
   gap: 8px;
 }

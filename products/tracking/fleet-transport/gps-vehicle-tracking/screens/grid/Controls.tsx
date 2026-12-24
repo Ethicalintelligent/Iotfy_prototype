@@ -69,7 +69,7 @@ function Option({
         fontWeight: on ? 700 : 500,
         color: 'var(--stx-fg-0b1b2b, #0B1B2B)',
         textAlign: 'start',
-        background: on ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'transparent',
+        background: on ? 'var(--st-a-sel, var(--stx-bg-e6f5ef, #E6F5EF))' : 'transparent',
       }}
     >
       {children}
@@ -113,7 +113,7 @@ function VehicleSearch({
           placeItems: 'center',
           cursor: 'pointer',
           background: on ? GRAD : 'var(--stx-bg-ffffff, #fff)',
-          boxShadow: on ? '0 0 0 1.5px #03AD86' : 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
+          boxShadow: on ? '0 0 0 1.5px var(--st-a-mint, #03AD86)' : 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
           color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
         }}
       >
@@ -281,12 +281,12 @@ export function ViewControls({
             borderRadius: 8,
             padding: 0,
             background: filterOn
-              ? 'linear-gradient(90deg, #009863 0%, #005965 100%)'
-              : 'var(--stx-bg-e8f5ef, #E8F5EF)',
+              ? 'linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%)'
+              : 'var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF))',
             boxShadow: filterOn
-              ? '0 0 0 1.5px #03AD86, 0 0 10px rgba(3,173,134,.45)'
-              : 'inset 0 0 0 1.5px var(--stx-ln-a9d8c3, #A9D8C3)',
-            color: filterOn ? '#fff' : 'var(--stx-fg-12955f, #12955F)',
+              ? '0 0 0 1.5px var(--st-a-mint, #03AD86), 0 0 10px color-mix(in srgb, var(--st-a-mint, #03AD86) 45%, transparent)'
+              : 'inset 0 0 0 1.5px var(--st-a-ring, var(--stx-ln-a9d8c3, #A9D8C3))',
+            color: filterOn ? '#fff' : 'var(--st-a-green, var(--stx-fg-12955f, #12955F))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -335,7 +335,7 @@ export function ViewControls({
             cursor: 'pointer',
             background: sortOn ? GRAD : 'var(--stx-bg-ffffff, #fff)',
             boxShadow: sortOn
-              ? '0 0 0 1.5px #03AD86'
+              ? '0 0 0 1.5px var(--st-a-mint, #03AD86)'
               : 'inset 0 0 0 1.5px var(--stx-ln-e3e6ea, #E3E6EA)',
             color: sortOn ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
           }}
@@ -357,7 +357,7 @@ export function ViewControls({
                       style={{
                         display: 'grid',
                         placeItems: 'center',
-                        color: 'var(--stx-fg-0e7f5e, #0E7F5E)',
+                        color: 'var(--st-a-link, var(--stx-fg-0e7f5e, #0E7F5E))',
                       }}
                     >
                       {on && <Icon name="check" size={14} />}

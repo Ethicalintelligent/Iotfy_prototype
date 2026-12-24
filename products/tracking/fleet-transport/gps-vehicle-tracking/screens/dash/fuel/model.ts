@@ -79,19 +79,19 @@ export const gr = (c: string, deg?: number) => {
   const g = grPair(c);
   return g[0] === g[1]
     ? c
-    : `linear-gradient(${deg == null ? 90 : deg}deg,${g[0]} 0%,${g[1]} 100%)`;
+    : `linear-gradient(${deg == null ? 90 : deg}deg,${g[1]} 0%,${g[0]} 100%)`; // light → dark (one direction)
 };
 export const GRAD: Record<string, string> = {
-  green: 'linear-gradient(135deg,#005965 0%,#009863 100%)',
-  red: 'linear-gradient(135deg,#F90507 0%,#FF8887 100%)',
-  blue: 'linear-gradient(135deg,#0363FF 0%,#74AAFF 100%)',
-  orange: 'linear-gradient(135deg,#FF5A14 0%,#FF9447 100%)',
-  grey: 'linear-gradient(135deg,#4E5A6B 0%,#94A0AF 100%)',
-  violet: 'linear-gradient(135deg,#7C4DFF 0%,#B96CE0 100%)',
-  pink: 'linear-gradient(135deg,#BE185D 0%,#EC4899 100%)',
-  cyan: 'linear-gradient(135deg,#006F86 0%,#2BB7D4 100%)',
-  teal: 'linear-gradient(135deg,#2B98A5 0%,#86D0D6 100%)',
-  amber: 'linear-gradient(135deg,#F5A70A 0%,#FFD15C 100%)',
+  green: 'linear-gradient(135deg,#009863 0%,#005965 100%)',
+  red: 'linear-gradient(135deg,#FF8887 0%,#F90507 100%)',
+  blue: 'linear-gradient(135deg,#74AAFF 0%,#0363FF 100%)',
+  orange: 'linear-gradient(135deg,#FF9447 0%,#FF5A14 100%)',
+  grey: 'linear-gradient(135deg,#94A0AF 0%,#4E5A6B 100%)',
+  violet: 'linear-gradient(135deg,#B96CE0 0%,#7C4DFF 100%)',
+  pink: 'linear-gradient(135deg,#EC4899 0%,#BE185D 100%)',
+  cyan: 'linear-gradient(135deg,#2BB7D4 0%,#006F86 100%)',
+  teal: 'linear-gradient(135deg,#86D0D6 0%,#2B98A5 100%)',
+  amber: 'linear-gradient(135deg,#FFD15C 0%,#F5A70A 100%)',
 };
 /** KPI icon colour (the KPI's hue) → its gradient tile. */
 const KTILE: Record<string, string> = {

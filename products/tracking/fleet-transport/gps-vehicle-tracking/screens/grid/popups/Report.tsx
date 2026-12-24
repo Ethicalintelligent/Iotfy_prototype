@@ -753,7 +753,7 @@ export function ReportPopup({
   );
   const head = res && (
     <div className="pp-rhead">
-      <span style={{ color: 'var(--stx-fg-0e7f5e, #0E7F5E)' }}>
+      <span style={{ color: 'var(--st-a-link, var(--stx-fg-0e7f5e, #0E7F5E))' }}>
         <I d={RTYPES[res.type]!.ic} size={28} />
       </span>
       <div>

@@ -1,0 +1,20 @@
+/* One gradient direction (Heeba, 24 Dec 2026): every left-right gradient runs light on the left →
+   dark on the right, in English and Arabic alike. The generated page sheets (never edited) define
+   these gradients dark → light; this sheet gives the same colours the other way round.
+   Hand-written sheets and the React files were flipped in place. */
+html :is([data-st], [class^='st-'], [class*=' st-']) {
+  --eit-grad-brand-rev: linear-gradient(90deg, #009863 0%, #005965 100%);
+  --eit-grad-cyan: linear-gradient(90deg, #3ef7ff 0%, #00c5ce 100%);
+  --eit-grad-blue: linear-gradient(90deg, #74aaff 0%, #0363ff 100%);
+  --eit-grad-red: linear-gradient(90deg, #ff8e8d 0%, #f90002 100%);
+  --eit-grad-orange: linear-gradient(90deg, #ffc6ad 0%, #ff6624 100%);
+  --eit-grad-violet: linear-gradient(90deg, #b96ce0 0%, #c30db9 100%);
+  --vs-notrans-grad: linear-gradient(90deg, #696969 0%, #050505 100%);
+  --vs-ytt-grad: linear-gradient(90deg, #aeb8c7 0%, #7c8aa0 100%);
+  --vs-running-grad: linear-gradient(90deg, #009863 0%, #005965 100%);
+  --vs-stop-grad: linear-gradient(90deg, #ff8887 0%, #f90507 100%);
+  --vs-idle-grad: linear-gradient(90deg, #74aaff 0%, #0363ff 100%);
+  --vs-overspeed-grad: linear-gradient(90deg, #ff9447 0%, #ff5a14 100%);
+  --vs-towed-grad: linear-gradient(90deg, #86d0d6 0%, #2b98a5 100%);
+  --vs-all-grad: linear-gradient(135deg, #94a0af 0%, #4e5a6b 100%);
+}

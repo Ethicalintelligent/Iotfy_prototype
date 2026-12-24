@@ -33,9 +33,9 @@ const GSM_MASK = maskOf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24
 /** masked icons: red and grey keep the Tracking panel's gradients */
 const fillOf = (c: string) =>
   c === RED
-    ? 'linear-gradient(90deg, rgb(255, 20, 20) 0%, rgb(255, 106, 106) 100%)'
+    ? 'linear-gradient(90deg, rgb(255, 106, 106) 0%, rgb(255, 20, 20) 100%)'
     : c === NEUTRAL
-      ? 'linear-gradient(90deg, rgb(124, 135, 152) 0%, rgb(174, 181, 192) 100%)'
+      ? 'linear-gradient(90deg, rgb(174, 181, 192) 0%, rgb(124, 135, 152) 100%)'
       : c;
 
 function Sensors({ v }: { v: PV }) {
@@ -446,9 +446,9 @@ export function VehPanel({
           <div style={{ display: 'flex', gap: 8, width: '100%' }}>
             {(
               [
-                [pt('panel.running'), run, 'var(--eit-active-gradient)', 'rgb(3, 173, 134)'],
-                [pt('panel.stopped'), stp, 'linear-gradient(90deg, rgb(249, 5, 7) 0%, rgb(255, 136, 135) 100%)', 'rgb(255, 136, 135)'],
-                [pt('panel.idle'), idl, 'linear-gradient(90deg, rgb(3, 99, 255) 0%, rgb(116, 170, 255) 100%)', 'rgb(116, 170, 255)'],
+                [pt('panel.running'), run, 'linear-gradient(90deg, #009863 0%, #005965 100%)', 'rgb(3, 173, 134)'],
+                [pt('panel.stopped'), stp, 'linear-gradient(90deg, rgb(255, 136, 135) 0%, rgb(249, 5, 7) 100%)', 'rgb(255, 136, 135)'],
+                [pt('panel.idle'), idl, 'linear-gradient(90deg, rgb(116, 170, 255) 0%, rgb(3, 99, 255) 100%)', 'rgb(116, 170, 255)'],
               ] as const
             ).map(([n, m, bg, ring]) => (
               <div key={n} title={`${n}: ${hmText(hm(m))}`} style={{ ...TILE, background: bg, boxShadow: `${ring} 0px 0px 0px 1.5px inset` }}>

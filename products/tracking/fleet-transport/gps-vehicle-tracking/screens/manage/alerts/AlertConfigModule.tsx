@@ -1003,10 +1003,10 @@ export function AlertConfigModule({
               style={
                 {
                   '--grad': t
-                    ? `linear-gradient(135deg, ${t.colors[0]} 0%, ${t.colors[1]} 100%)`
+                    ? `linear-gradient(135deg, ${t.colors[1]} 0%, ${t.colors[0]} 100%)`
                     : 'var(--brand)',
                   // the outline in the alert's light tone (Heeba, 9 Dec 2026)
-                  '--ring': t ? t.colors[1] : '#03AD86',
+                  '--ring': t ? t.colors[1] : 'var(--st-a-green, #03AD86)',
                 } as CSSProperties
               }
             >

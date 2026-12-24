@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Avatar,
+  Button,
   IconButton,
+  Modal,
   Popover,
   PopoverHeader,
   PopoverItem,
@@ -32,6 +34,8 @@ export function UserMenu({ children }: { children?: ReactNode }) {
   const t = useT(NS);
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<'profile' | 'settings' | null>(null);
+  // Sign out asks first (24 Dec 2026, Heeba: the confirmation was missing)
+  const [askOut, setAskOut] = useState(false);
   const neon = useNeonStatus();
   useSavedTheme(auth.user?.id ?? null);
   if (!auth.user || !auth.role) return null;
@@ -79,7 +83,8 @@ export function UserMenu({ children }: { children?: ReactNode }) {
       </IconButton>
       <Popover open={open} onClose={() => setOpen(false)} label={t('menu.account')}>
         <PopoverHeader label={auth.support ? t('menu.supportSession') : t('menu.signedIn')}>
-          <Chip tone="green">{roleName}</Chip>
+          {/* the role pill in the theme colour (24 Dec 2026, Heeba): tone "blue" is the selection tint, which follows the accent */}
+          <Chip tone="blue">{roleName}</Chip>
         </PopoverHeader>
         <PopoverItem
           lead={<Avatar name={auth.user.name ?? '?'} tone={ROLE_TONE[auth.role]} />}
@@ -131,12 +136,38 @@ export function UserMenu({ children }: { children?: ReactNode }) {
               danger
               onClick={() => {
                 setOpen(false);
-                auth.signOut();
+                setAskOut(true);
               }}
             />
           </>
         )}
       </Popover>
+      <Modal
+        open={askOut}
+        onClose={() => setAskOut(false)}
+        title={t('menu.signOutTitle')}
+        maxWidth={400}
+        footer={
+          <>
+            <Button
+              variant="danger"
+              icon="out"
+              // the popup focuses Cancel, not Sign out, so Enter does not sign out by accident
+              data-skipfocus
+              onClick={() => {
+                setAskOut(false);
+                auth.signOut();
+              }}
+            >
+              {t('menu.signOut')}
+            </Button>
+            {/* Sign out left, Cancel right (24 Dec 2026, Heeba; as the delete pop-ups) */}
+            <Button onClick={() => setAskOut(false)}>{t('common.cancel')}</Button>
+          </>
+        }
+      >
+        <p style={{ margin: 0, color: 'var(--muted)', fontSize: 'var(--text-md)' }}>{t('menu.signOutText')}</p>
+      </Modal>
       {panel === 'profile' && auth.user.id != null && (
         <ProfilePanel
           userId={auth.user.id}

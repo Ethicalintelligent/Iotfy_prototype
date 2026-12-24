@@ -193,20 +193,20 @@ export function IcoDetails({ size, tone }: { size: number; tone: Tone }) {
 
 /* ================================================================ status look (same as the cards) */
 export const ST: Record<Status, { dot: string; ring: string; grad: string }> = {
-  Running: { dot: '#009863', ring: '#03AD86', grad: 'linear-gradient(90deg,#005965 0%,#009863 100%)' },
-  Stopped: { dot: '#F90507', ring: '#FF8A8A', grad: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)' },
-  Idle: { dot: '#0363FF', ring: '#8BB8FF', grad: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)' },
+  Running: { dot: '#009863', ring: '#03AD86', grad: 'linear-gradient(90deg,#009863 0%,#005965 100%)' },
+  Stopped: { dot: '#F90507', ring: '#FF8A8A', grad: 'linear-gradient(90deg,#FF8887 0%,#F90507 100%)' },
+  Idle: { dot: '#0363FF', ring: '#8BB8FF', grad: 'linear-gradient(90deg,#74AAFF 0%,#0363FF 100%)' },
   'No Transmit': {
     dot: '#1F2328',
     ring: '#6B7280',
     grad: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)',
   },
-  Overspeed: { dot: '#FF6B2C', ring: '#FFA36B', grad: 'linear-gradient(90deg,#FF5A14 0%,#FF9447 100%)' },
-  Towed: { dot: '#4BA9B5', ring: '#6FE0E0', grad: 'linear-gradient(90deg,#2B98A5 0%,#86D0D6 100%)' },
+  Overspeed: { dot: '#FF6B2C', ring: '#FFA36B', grad: 'linear-gradient(90deg,#FF9447 0%,#FF5A14 100%)' },
+  Towed: { dot: '#4BA9B5', ring: '#6FE0E0', grad: 'linear-gradient(90deg,#86D0D6 0%,#2B98A5 100%)' },
   'Yet to Transmit': {
     dot: '#9AA3B2',
     ring: '#C3C9D2',
-    grad: 'linear-gradient(90deg,#7C8798 0%,#C3C9D2 100%)',
+    grad: 'linear-gradient(90deg,#C3C9D2 0%,#7C8798 100%)',
   },
 };
 export const st = (s: string) => ST[s as Status] ?? ST['Yet to Transmit'];

@@ -72,11 +72,11 @@ export function splitDateTime(e?: any) {
 }
 
 export const LEVEL_GRADIENTS: any = {
-  red: 'linear-gradient(90deg,#FF1414 0%,#FF6A6A 100%)',
-  orange: 'linear-gradient(90deg,#FF5A14 0%,#FF9447 100%)',
-  yellow: 'linear-gradient(90deg,#F5A70A 0%,#FFD15C 100%)',
-  green: 'linear-gradient(90deg,#009863 0%,#03AD86 100%)',
-  grey: 'linear-gradient(90deg,#7C8798 0%,#AEB5C0 100%)',
+  red: 'linear-gradient(90deg,#FF6A6A 0%,#FF1414 100%)',
+  orange: 'linear-gradient(90deg,#FF9447 0%,#FF5A14 100%)',
+  yellow: 'linear-gradient(90deg,#FFD15C 0%,#F5A70A 100%)',
+  green: 'linear-gradient(90deg,#03AD86 0%,#009863 100%)',
+  grey: 'linear-gradient(90deg,#AEB5C0 0%,#7C8798 100%)',
 };
 
 export const BATTERY_LEVELS: any = {
@@ -245,21 +245,21 @@ export const STATE_TILES: any = {
     get label() {
       return T('gauge.running');
     },
-    bg: 'var(--eit-active-gradient)',
+    bg: 'linear-gradient(90deg, #009863 0%, #005965 100%)', // Running keeps the EIT green with any theme colour
     ring: '#03AD86',
   },
   stop: {
     get label() {
       return T('gauge.stop');
     },
-    bg: 'linear-gradient(90deg, #F90507 0%, #FF8887 100%)',
+    bg: 'linear-gradient(90deg, #FF8887 0%, #F90507 100%)',
     ring: '#FF8887',
   },
   idle: {
     get label() {
       return T('gauge.idle');
     },
-    bg: 'linear-gradient(90deg, #0363FF 0%, #74AAFF 100%)',
+    bg: 'linear-gradient(90deg, #74AAFF 0%, #0363FF 100%)',
     ring: '#74AAFF',
   },
 };
@@ -268,17 +268,17 @@ export const STATE_TILES: any = {
  * the speedometer's colours for the others (Overspeed, Towed, No Transmit, Yet to Transmit). */
 export const stampBackground = (k?: any) =>
   STATE_TILES[k]?.bg ??
-  `linear-gradient(90deg, ${GAUGE_COLORS[k]?.c2 ?? '#009863'} 0%, ${GAUGE_COLORS[k]?.c1 ?? '#009863'} 100%)`;
+  `linear-gradient(90deg, ${GAUGE_COLORS[k]?.c1 ?? '#009863'} 0%, ${GAUGE_COLORS[k]?.c2 ?? '#009863'} 100%)`;
 
 /** IT-0055: the date tab in the status gradients of the vehicle cards (one status colour per card). */
 export const CARD_TAB_GRADIENT: any = {
-  running: 'linear-gradient(90deg,#005965 0%,#009863 100%)',
-  stop: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)',
-  idle: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)',
+  running: 'linear-gradient(90deg,#009863 0%,#005965 100%)',
+  stop: 'linear-gradient(90deg,#FF8887 0%,#F90507 100%)',
+  idle: 'linear-gradient(90deg,#74AAFF 0%,#0363FF 100%)',
   notrans: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)',
-  overspeed: 'linear-gradient(90deg,#FF5A14 0%,#FF9447 100%)',
-  towed: 'linear-gradient(90deg,#2B98A5 0%,#86D0D6 100%)',
-  ytt: 'linear-gradient(90deg,#7C8798 0%,#C3C9D2 100%)',
+  overspeed: 'linear-gradient(90deg,#FF9447 0%,#FF5A14 100%)',
+  towed: 'linear-gradient(90deg,#86D0D6 0%,#2B98A5 100%)',
+  ytt: 'linear-gradient(90deg,#C3C9D2 0%,#7C8798 100%)',
 };
 
 /** IT-0055: the minimised card's speed colour (the cards' status dots). */
@@ -930,7 +930,7 @@ export function PlaybackPanel(e?: any) {
             >
               {e.historyDates.map((J?: any, G?: any) => {
                 const $ = !e.mergedDates && !J.noData && G === (e.activeDateIndex ?? 0),
-                  Z = $ ? '#EAF7F1' : l === G && !J.noData ? '#F4F6F8' : 'transparent';
+                  Z = $ ? 'var(--st-a-sel, #EAF7F1)' : l === G && !J.noData ? '#F4F6F8' : 'transparent';
                 return (
                   <button
                     key={G}
@@ -955,7 +955,7 @@ export function PlaybackPanel(e?: any) {
                         border: 'none',
                         borderRadius: 6,
                         background: Z,
-                        boxShadow: $ ? 'inset 0 0 0 1px var(--stx-ln-92dbcb, #92DBCB)' : 'none',
+                        boxShadow: $ ? 'inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-92dbcb, #92DBCB))' : 'none',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 4,

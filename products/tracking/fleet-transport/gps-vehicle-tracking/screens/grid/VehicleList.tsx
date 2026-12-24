@@ -75,7 +75,7 @@ export function VehicleList({ vehicles, selectedId }: { vehicles: GridVehicle[];
                 style={{
                   boxShadow:
                     v.id === selectedId
-                      ? 'inset 0 0 0 2px #03AD86'
+                      ? 'inset 0 0 0 2px var(--st-a-mint, #03AD86)'
                       : 'inset 0 -1px 0 var(--stx-ln-eef0f2, #EEF0F2)',
                   transition: 'box-shadow .6s ease',
                 }}

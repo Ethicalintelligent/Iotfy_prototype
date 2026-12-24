@@ -264,7 +264,7 @@ export function FilterPanel({
                 fontSize: 11.5,
                 fontWeight: on ? 700 : 500,
                 background: on ? GRAD : 'transparent',
-                boxShadow: on ? '0 2px 6px rgba(3,173,134,.30)' : 'none',
+                boxShadow: on ? '0 2px 6px color-mix(in srgb, var(--st-a-green, #03ad86) 30%, transparent)' : 'none',
                 color: on ? '#fff' : 'var(--stx-fg-3d4a5c, #3D4A5C)',
                 textShadow: on ? '0 1px 2px rgba(1,29,50,.30)' : 'none',
                 whiteSpace: 'nowrap',
@@ -332,7 +332,7 @@ export function FilterPanel({
             position: 'relative',
             cursor: 'pointer',
             flexShrink: 0,
-            background: on ? '#0E7F5E' : '#C3CAD3',
+            background: on ? 'var(--st-a-link, #0E7F5E)' : '#C3CAD3',
           }}
         >
           <span
@@ -381,13 +381,13 @@ export function FilterPanel({
                 fontFamily: 'inherit',
                 fontSize: 12.5,
                 fontWeight: on ? 700 : 600,
-                background: on ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'var(--stx-bg-ffffff, #fff)',
-                boxShadow: on ? 'inset 0 0 0 1.5px #12955F' : 'inset 0 0 0 1px var(--stx-ln-dce1e6, #DCE1E6)',
-                color: on ? 'var(--stx-fg-0a6b4b, #0A6B4B)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
+                background: on ? 'var(--st-a-sel, var(--stx-bg-e6f5ef, #E6F5EF))' : 'var(--stx-bg-ffffff, #fff)',
+                boxShadow: on ? 'inset 0 0 0 1.5px var(--st-a-green, #12955F)' : 'inset 0 0 0 1px var(--stx-ln-dce1e6, #DCE1E6)',
+                color: on ? 'var(--st-a-link, var(--stx-fg-0a6b4b, #0A6B4B))' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
               }}
             >
               <span
-                style={{ display: 'grid', placeItems: 'center', color: on ? 'var(--stx-fg-0b9467, #0B9467)' : 'var(--stx-fg-3d4a5c, #3D4A5C)' }}
+                style={{ display: 'grid', placeItems: 'center', color: on ? 'var(--st-a-link, var(--stx-fg-0b9467, #0B9467))' : 'var(--stx-fg-3d4a5c, #3D4A5C)' }}
               >
                 <Icon name={INSTALLED_ICON[label]} size={14} />
               </span>
@@ -451,7 +451,7 @@ export function FilterPanel({
             borderRadius: 8,
             padding: '0 10px',
             background: 'var(--stx-bg-f9f9fb, #F9F9FB)',
-            boxShadow: typeOpen ? 'inset 0 0 0 1.5px #03AD86' : 'inset 0 0 0 1px var(--stx-ln-d7d8db, #D7D8DB)',
+            boxShadow: typeOpen ? 'inset 0 0 0 1.5px var(--st-a-mint, #03AD86)' : 'inset 0 0 0 1px var(--stx-ln-d7d8db, #D7D8DB)',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -534,7 +534,7 @@ export function FilterPanel({
                   border: 'none',
                   borderRadius: 8,
                   background: GRAD,
-                  boxShadow: 'inset 0 0 0 1.5px #03AD86',
+                  boxShadow: 'inset 0 0 0 1.5px var(--st-a-mint, #03AD86)',
                   color: '#fff',
                   fontFamily: 'inherit',
                   fontSize: 12,
@@ -874,7 +874,7 @@ export function FilterPanel({
               height: 34,
               borderRadius: 10,
               background: GRAD,
-              boxShadow: '0 0 0 1.5px #03AD86,0 0 10px rgba(3,173,134,.45)',
+              boxShadow: '0 0 0 1.5px var(--st-a-mint, #03AD86),0 0 10px color-mix(in srgb, var(--st-a-mint, #03AD86) 45%, transparent)',
               color: '#fff',
               display: 'grid',
               placeItems: 'center',
@@ -955,8 +955,8 @@ export function FilterPanel({
                       width: 28,
                       height: 28,
                       borderRadius: 8,
-                      background: 'var(--stx-bg-e6f5ef, #E6F5EF)',
-                      color: 'var(--stx-fg-0b9467, #0B9467)',
+                      background: 'var(--st-a-sel, var(--stx-bg-e6f5ef, #E6F5EF))',
+                      color: 'var(--st-a-link, var(--stx-fg-0b9467, #0B9467))',
                       display: 'grid',
                       placeItems: 'center',
                       flexShrink: 0,
@@ -1065,7 +1065,7 @@ export function FilterPanel({
               border: 'none',
               borderRadius: 8,
               background: GRAD,
-              boxShadow: 'inset 0 0 0 1.5px #03AD86',
+              boxShadow: 'inset 0 0 0 1.5px var(--st-a-mint, #03AD86)',
               fontFamily: 'inherit',
               fontSize: 13,
               fontWeight: 700,

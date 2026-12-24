@@ -30,7 +30,7 @@ export const GRADIENT = 'var(--eit-active-gradient)';
 
 export const BORDER = 'inset 0 0 0 1px #E3E6EA';
 
-export const BORDER_ACTIVE = 'inset 0 0 0 1.5px #03AD86';
+export const BORDER_ACTIVE = 'inset 0 0 0 1.5px var(--st-a-mint, #03AD86)';
 
 export const BORDER_SOFT = 'inset 0 0 0 1px #D7D8DB';
 
@@ -149,8 +149,8 @@ export const RowIcon = ({ children }: any) => (
         width: 28,
         height: 28,
         borderRadius: 8,
-        background: 'var(--stx-bg-e6f5ef, #E6F5EF)',
-        color: 'var(--stx-fg-0b9467, #0B9467)',
+        background: 'var(--st-a-sel, var(--stx-bg-e6f5ef, #E6F5EF))',
+        color: 'var(--st-a-link, var(--stx-fg-0b9467, #0B9467))',
         display: 'grid',
         placeItems: 'center',
         flexShrink: 0,
@@ -603,7 +603,7 @@ export function HistoryFilter({
         setTime = (hh: number, mi: number) =>
           setRange(E.which === 'from' ? { ft: `${two(hh)}:${two(mi)}` } : { tt: `${two(hh)}:${two(mi)}` }),
         nextOff = `${E.y}-${two(E.m + 1)}-99` >= bt.slice(0, 7) + '-99',
-        LINK = '#005965',
+        LINK = 'var(--st-a-teal, #005965)',
         F: any = [];
       for (let i = 0; i < 42; i++) {
         const d = new Date(E.y, E.m, 1 - lead + i),
@@ -1579,7 +1579,7 @@ export function HistoryFilter({
                           flexShrink: 0,
                           padding: '0 10px',
                           borderRadius: 6,
-                          background: ue ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : 'transparent',
+                          background: ue ? 'var(--st-a-sel, var(--stx-bg-e6f5ef, #E6F5EF))' : 'transparent',
                           color: ue ? 'var(--stx-fg-005965, #005965)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
                           fontSize: 12,
                           fontWeight: ue ? 700 : 500,
@@ -1593,7 +1593,7 @@ export function HistoryFilter({
                         <span
                           style={
                             {
-                              color: 'var(--stx-fg-0b9467, #0B9467)',
+                              color: 'var(--st-a-link, var(--stx-fg-0b9467, #0B9467))',
                             } as any
                           }
                         >
@@ -1652,8 +1652,8 @@ export function HistoryFilter({
                   padding: compact ? '0 5px' : '0 8px',
                   border: 'none',
                   borderRadius: 8,
-                  background: ue ? 'var(--stx-bg-bfebda, #BFEBDA)' : 'var(--stx-bg-ffffff, #fff)',
-                  boxShadow: ue ? 'inset 0 0 0 1.5px #8ED9BE' : BORDER,
+                  background: ue ? 'var(--st-a-ring, var(--stx-bg-bfebda, #BFEBDA))' : 'var(--stx-bg-ffffff, #fff)',
+                  boxShadow: ue ? 'inset 0 0 0 1.5px var(--st-a-ring, #8ED9BE)' : BORDER,
                   fontFamily: 'inherit',
                   fontSize: 12,
                   fontWeight: ue ? 600 : 400,

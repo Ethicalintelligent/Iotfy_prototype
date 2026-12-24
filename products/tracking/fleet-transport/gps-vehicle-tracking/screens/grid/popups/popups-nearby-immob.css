@@ -25,7 +25,7 @@ html .pp-scrim:is(.pp--nearby,.pp--immob) .pp-head .nb-tchip{height:22px!importa
 .pp-scrim.pp--nearby .pp-head .pp-hplay{flex:1;min-width:0;display:flex;margin-left:3px}
 .pp-scrim.pp--nearby .nb-hrad .pp-tl{flex:1;min-width:0;height:30px;gap:7px;align-items:center;padding:0 3px 0 12px!important;border-radius:9px;background:var(--stx-bg-f5f7f9, #F5F7F9);box-shadow:inset 0 0 0 1px var(--stx-ln-eef0f2, #EEF0F2)!important}
 .pp-scrim.pp--nearby .nb-hrad .pp-tl-now{font-size:12px}
-.nb-hrad .nb-radic{display:grid;place-items:center;color:var(--stx-fg-0e7f5e, #0E7F5E);flex:none}
+.nb-hrad .nb-radic{display:grid;place-items:center;color:var(--st-a-link, var(--stx-fg-0e7f5e, #0E7F5E));flex:none}
 .nb-hrad .nb-radlb{font-size:12px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685);white-space:nowrap}
 .pp-scrim.pp--nearby .nb-hrad .nb-km{min-width:46px}
 /* the numbers sit along the slider, under each stop */
@@ -40,7 +40,7 @@ html .pp-scrim:is(.pp--nearby,.pp--immob) .pp-head .nb-tchip{height:22px!importa
 .pp-scrim.pp--nearby .nb-hrad .nb-steps button:first-child{transform:none}
 .pp-scrim.pp--nearby .nb-hrad .nb-steps button:last-child{transform:translateX(-100%)}
 .pp-scrim.pp--nearby .nb-hrad .nb-steps button:hover{color:var(--stx-fg-0b1b2b, #0B1B2B)}
-.pp-scrim.pp--nearby .nb-hrad .nb-steps button.on{color:var(--stx-fg-0e7f5e, #0E7F5E);font-weight:700}
+.pp-scrim.pp--nearby .nb-hrad .nb-steps button.on{color:var(--st-a-link, var(--stx-fg-0e7f5e, #0E7F5E));font-weight:700}
 
 /* ---------------------------------------------------------------- Nearby: right panel = Nearby Vehicles + toggle + list */
 html .pp-scrim.pp--nearby .pp-body{gap:8px!important}
@@ -56,7 +56,8 @@ html .pp-scrim .nb-ov .nb-card.nb-ncard{box-shadow:none!important;border:0!impor
 /* ---------------------------------------------------------------- Immobilizer (2 Dec 2026, Heeba's approved refinement)
    two columns 50/50: left = one white card (Important note as its header row, then information rows |
    vehicle picture with lock badge + Immobilization Status control); right = map + command history */
-html .pp-scrim.pp--immob .pp-head .nb-htile{background:var(--stx-bg-fdecec, #FDECEC)!important;color:var(--stx-fg-e0161b, #E0161B)!important;box-shadow:inset 0 0 0 1px var(--stx-ln-f5c9c9, #F5C9C9)!important}
+/* Immobilizer: its header tile is a red gradient fill with a white icon (Heeba, 24 Dec 2026; the other pop-ups' tiles take the theme gradient) */
+html .pp-scrim.pp--immob .pp-head .nb-htile{background:linear-gradient(135deg,#FF8887 0%,#F90507 100%)!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px #FF8A8A,0 2px 6px rgba(224,22,27,.3)!important}
 html .pp-scrim.pp--immob .pp-head .nb-htile svg{filter:none!important}
 html .pp-scrim.pp--immob .pp-body{display:block!important;overflow:hidden}
 .pp-scrim.pp--immob .im4{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-height:0}
@@ -73,7 +74,7 @@ html .pp-scrim.pp--immob .pp-body{display:block!important;overflow:hidden}
 .pp-scrim.pp--immob .im5-info{display:flex;flex-direction:column;justify-content:center;padding:6px;min-width:0}
 .pp-scrim.pp--immob .im5-row{display:flex;align-items:center;gap:14px;min-width:0;padding:14px 0;border-top:1px solid var(--stx-ln-f0f2f4, #F0F2F4)}
 .pp-scrim.pp--immob .im5-row:first-child{border-top:0}
-.pp-scrim.pp--immob .im5-ic{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--stx-fg-0e7f5e, #0E7F5E);background:linear-gradient(135deg,var(--stx-bg-f2faf6, #F2FAF6) 0%,var(--stx-bg-dcf1e6, #DCF1E6) 100%);box-shadow:inset 0 0 0 1px var(--stx-ln-cdebdd, #CDEBDD)}
+.pp-scrim.pp--immob .im5-ic{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--st-a-link, var(--stx-fg-0e7f5e, #0E7F5E));background:linear-gradient(135deg,var(--st-a-sel, var(--stx-bg-f2faf6, #F2FAF6)) 0%,var(--st-a-sel, var(--stx-bg-dcf1e6, #DCF1E6)) 100%);box-shadow:inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-cdebdd, #CDEBDD))}
 .pp-scrim.pp--immob .im5-ic svg{width:17px;height:17px}
 .pp-scrim.pp--immob .im5-row > div{display:flex;flex-direction:column;min-width:0}
 .pp-scrim.pp--immob .im5-row small{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.05em;text-transform:none;color:var(--stx-fg-8a94a6, #8A94A6);margin-bottom:2px}
@@ -91,7 +92,7 @@ html .pp-scrim.pp--immob .pp-body{display:block!important;overflow:hidden}
 .pp-scrim.pp--immob .im5-art[data-k=on] .im5-ring.r2{box-shadow:inset 0 0 0 1px var(--stx-ln-f8dcdc, #F8DCDC)}
 .pp-scrim.pp--immob .im5-art img{position:relative;width:160px;height:auto;max-height:110px;object-fit:contain;margin:30px auto 0;filter:drop-shadow(0 6px 8px rgba(1,29,50,.15))}
 .pp-scrim.pp--immob .im5-lock{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#009863 0%,#005965 100%);box-shadow:0 0 0 6px rgba(0,152,99,.14),0 4px 10px rgba(0,89,101,.25)}
-.pp-scrim.pp--immob .im5-art[data-k=on] .im5-lock{background:linear-gradient(135deg,#F90507 0%,#FF8887 100%);box-shadow:0 0 0 6px rgba(249,5,7,.14),0 4px 10px rgba(249,5,7,.25)}
+.pp-scrim.pp--immob .im5-art[data-k=on] .im5-lock{background:linear-gradient(135deg,#FF8887 0%,#F90507 100%);box-shadow:0 0 0 6px rgba(249,5,7,.14),0 4px 10px rgba(249,5,7,.25)}
 /* control: title, sub line, state pill, switch */
 .pp-scrim.pp--immob .im5-ctl{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;max-width:100%;min-width:0}
 .pp-scrim.pp--immob .im4-stt{display:flex;flex-direction:column;min-width:0}
@@ -109,13 +110,13 @@ html .pp-scrim.pp--immob .pp-body{display:block!important;overflow:hidden}
 /* the ON/OFF switch */
 .im2-sw{position:relative;display:block;flex:none;width:174px;height:40px;margin-top:12px;padding:0;border:0;border-radius:999px;background:var(--stx-bg-eef0f2, #EEF0F2);box-shadow:inset 0 0 0 1px var(--stx-ln-e0e4e9, #E0E4E9);cursor:pointer;font:inherit;overflow:hidden}
 .im2-sw:hover{filter:brightness(1.03)}
-.im2-sw:focus-visible{outline:2px solid #03AD86;outline-offset:3px}
-.im2-sw::before{content:"";position:absolute;inset:0 40% 0 0;border-radius:999px;background:linear-gradient(90deg,#009863 0%,#005965 100%);transition:inset .25s ease,background .25s ease}
+.im2-sw:focus-visible{outline:2px solid var(--st-a-mint, #03AD86);outline-offset:3px}
+.im2-sw::before{content:"";position:absolute;inset:0 40% 0 0;border-radius:999px;background:linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%);transition:inset .25s ease,background .25s ease}
 .im2-sw .knob{position:absolute;z-index:3;top:4px;left:4px;width:32px;height:32px;border-radius:50%;background:var(--stx-bg-ffffff, #fff);box-shadow:0 1px 4px rgba(1,29,50,.25);transition:left .25s ease}
 .im2-sw .lb-off,.im2-sw .lb-on{position:absolute;z-index:2;top:0;bottom:0;display:flex;align-items:center;font-size:15px;font-weight:700;letter-spacing:.02em;transition:color .2s ease,left .25s ease,right .25s ease}
 .im2-sw .lb-off{left:50px;color:#fff}
 .im2-sw .lb-on{right:24px;color:var(--stx-fg-6b7685, #6B7685)}
-.im2-sw.on::before{inset:0 0 0 40%;background:linear-gradient(90deg,#F90507 0%,#FF8887 100%)}
+.im2-sw.on::before{inset:0 0 0 40%;background:linear-gradient(90deg,#FF8887 0%,#F90507 100%)}
 .im2-sw.on .knob{left:calc(100% - 36px)}
 .im2-sw.on .lb-off{left:24px;color:var(--stx-fg-6b7685, #6B7685)}
 .im2-sw.on .lb-on{right:50px;color:#fff}
@@ -163,7 +164,7 @@ html .pp-scrim.pp--immob .im4-all{flex:none;margin-left:auto;height:28px!importa
 /* ---------------------------------------------------------------- confirm: icon tile and action button in the gradient (red = turn on, green = turn off) */
 .pp-cf-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;color:#fff}
 .pp-cf-ic svg{filter:drop-shadow(0 1px 2px rgba(1,29,50,.35))}
-.pp-cf--red{background:linear-gradient(90deg,#F90507 0%,#FF8887 100%)!important;box-shadow:inset 0 0 0 1.5px #FFB3B3!important}
-.pp-cf--green{background:linear-gradient(90deg,#009863 0%,#005965 100%)!important;box-shadow:inset 0 0 0 1.5px var(--stx-ln-83e4b2, #83E4B2)!important}
+.pp-cf--red{background:linear-gradient(90deg,#FF8887 0%,#F90507 100%)!important;box-shadow:inset 0 0 0 1.5px #FFB3B3!important}
+.pp-cf--green{background:linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%)!important;box-shadow:inset 0 0 0 1.5px var(--st-a-ring, var(--stx-ln-83e4b2, #83E4B2))!important}
 .pp-confirm .pp-cf-go{border:0!important;color:#fff!important;font-weight:700;text-shadow:0 1px 2px rgba(1,29,50,.3);padding:0 16px}
 .pp-confirm .pp-cf-go:hover{filter:brightness(1.05)}

@@ -15,6 +15,8 @@ export const en = {
     profile: 'My Profile',
     settings: 'Application Settings',
     signOut: 'Sign out',
+    signOutTitle: 'Sign Out',
+    signOutText: 'Are you sure you want to sign out?',
   },
   neon: {
     error: 'Neon not reachable: {{msg}}',
@@ -210,6 +212,8 @@ export const ar: Translation<typeof en> = {
     profile: 'ملفي الشخصي',
     settings: 'إعدادات التطبيق',
     signOut: 'تسجيل الخروج',
+    signOutTitle: 'تسجيل الخروج',
+    signOutText: 'هل أنت متأكد أنك تريد تسجيل الخروج؟',
   },
   neon: {
     error: 'تعذّر الوصول إلى Neon: {{msg}}',

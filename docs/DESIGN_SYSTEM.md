@@ -167,15 +167,17 @@ tokens (`--eit-green`, `--eit-teal`, `--eit-mint`, the selection and active toke
 `--grad-brand` and `--green-fill`). Status colours (§2.2, §2.4) never change. GPS Vehicle Tracking and
 Fleet Management keep their approved designs' brand colours.
 
-| Accent | Light: button / link · deep · focus | Dark: link · bright · chart bar | Checked |
+| Accent | Light: button → gradient end · bright / focus · link | Dark: link · chart bar | Checked (white on button · gradient end · focus · link) |
 |---|---|---|---|
 | Green (default) | §2.1 values | §2.9 values | as §2.9 |
-| Blue | `#1d4ed8` · `#1e3a8a` · `#2563eb` | `#8ab4ff` · `#3b82f6` · `#3a68bf` | white on button 6.7:1, links 6.3:1 or more, focus 5.2:1, bar 3.3:1 |
-| Purple | `#6d28d9` · `#4c1d95` · `#7c3aed` | `#c4a7ff` · `#8b5cf6` · `#7655c4` | 7.1:1 · 6.7:1 · 5.7:1 · 3.3:1 |
-| Orange | `#c2410c` · `#9a3412` · `#ea580c` | `#fdba74` · `#f97316` · `#a8582a` | 5.2:1 · 4.9:1 · 3.6:1 · 3.5:1 |
-| Teal | `#0f766e` · `#134e4a` · `#0d9488` | `#5eead4` · `#14b8a6` · `#1b7a71` | 5.5:1 · 5.2:1 · 3.7:1 · 3.5:1 |
+| Blue | `#0f62fe` → `#0121d5` · `#347bfe` · `#1d4ed8` | `#8ab4ff` · `#3a68bf` | 5.0:1 · 9.6:1 · 3.9:1 · 6.7:1 |
+| Purple | `#7c3aed` → `#580d9c` · `#925cf0` · `#6d28d9` | `#c4a7ff` · `#7655c4` | 5.7:1 · 10.8:1 · 4.2:1 · 7.1:1 |
+| Orange | `#f97316` → `#9c6204` · `#fa8938` · `#c2410c` | `#fdba74` · `#a8582a` | 2.8:1 · 5.1:1 · 2.4:1 · 5.2:1 |
+| Teal | `#0ea5a8` → `#0a5e76` · `#10c8cb` · `#0b7378` | `#6ee7e9` · `#12767a` | 3.0:1 · 7.3:1 · 2.1:1 · 5.6:1 |
 
-Light selection tints: blue `#e8f0ff`, purple `#f3edff`, orange `#fff2e8`, teal `#e7f6f4` (selected text
+24 Dec 2026 (Heeba): each accent's fills (button and gradient, bright tone, focus, glow; the dark gradients too) are exactly its Application Settings swatch (`SWATCHES` in `packages/auth/src/account/SettingsPanel.tsx`), so the colour picked is the colour shown; every accent gradient keeps a visible light → dark step (end at least 1.8:1 darker than the start, like the green's 2.2:1), so Purple and Orange end darker than first chosen (#8514db → #580d9c, #d18305 → #9c6204) and no longer look like a flat colour; links and selected text keep a darker shade of the same colour (4.5:1 or more). Orange and Teal buttons carry white text below 4.5:1, as the green button (3.7:1) does.
+
+Light selection tints: blue `#e8f0ff`, purple `#f3edff`, orange `#fff2e8`, teal `#e5f7f7` (selected text
 on them 6.6:1 or more). Dark selection tints: the bright tone at 16% (ring 45%, hover 8%).
 
 ## 3. Typography

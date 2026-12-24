@@ -24,7 +24,7 @@ export function FuelFooter({
   return (
     <div className="eit-gfoot">
       <span className="eit-gfoot__l">
-        <span style={{ color: '#12955F' }}>
+        <span style={{ color: 'var(--st-a-green, #12955F)' }}>
           <Icon name="fuel" size={15} />
         </span>
         {t('footer.avgFuelPrice')} <b style={{ color: '#0B1B2B' }}><bdi>{rateRange(rates)}</bdi></b>

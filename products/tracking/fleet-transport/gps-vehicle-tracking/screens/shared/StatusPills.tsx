@@ -24,15 +24,15 @@ export const PILL_LOOK: Record<
   PillKey,
   { label: string; dot: string; fg: string; grad: string; ring: string }
 > = {
-  all: { label: 'All', dot: '#6B7685', grad: 'linear-gradient(135deg,#3E4A5C 0%,#64748B 100%)', fg: 'var(--stx-fg-0b1b2b, #0B1B2B)', ring: 'var(--stx-ln-ffffff59, rgba(255,255,255,.35))' },
-  running: { label: 'Running', dot: '#009863', grad: 'linear-gradient(90deg,#005965 0%,#009863 100%)', fg: 'var(--stx-fg-009863, #009863)', ring: '#03AD86' },
-  stopped: { label: 'Stopped', dot: '#F90507', grad: 'linear-gradient(90deg,#F90507 0%,#FF8887 100%)', fg: 'var(--stx-fg-f90507, #F90507)', ring: '#FF8A8A' },
-  idle: { label: 'Idle', dot: '#0363FF', grad: 'linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)', fg: 'var(--stx-fg-0363ff, #0363FF)', ring: '#8BB8FF' },
+  all: { label: 'All', dot: '#6B7685', grad: 'linear-gradient(135deg,#64748B 0%,#3E4A5C 100%)', fg: 'var(--stx-fg-0b1b2b, #0B1B2B)', ring: 'var(--stx-ln-ffffff59, rgba(255,255,255,.35))' },
+  running: { label: 'Running', dot: '#009863', grad: 'linear-gradient(90deg,#009863 0%,#005965 100%)', fg: 'var(--stx-fg-009863, #009863)', ring: '#03AD86' },
+  stopped: { label: 'Stopped', dot: '#F90507', grad: 'linear-gradient(90deg,#FF8887 0%,#F90507 100%)', fg: 'var(--stx-fg-f90507, #F90507)', ring: '#FF8A8A' },
+  idle: { label: 'Idle', dot: '#0363FF', grad: 'linear-gradient(90deg,#74AAFF 0%,#0363FF 100%)', fg: 'var(--stx-fg-0363ff, #0363FF)', ring: '#8BB8FF' },
   // dot / fg: variables so the dark theme can lighten them (smart-track/dark-theme.css)
   notrans: { label: 'No trans', dot: 'var(--st-notrans-dot, #1F2328)', grad: 'linear-gradient(90deg,#1F2328 0%,#3A4048 55%,#6B7280 100%)', fg: 'var(--st-notrans-fg, #111827)', ring: '#6B7280' },
   over: { label: 'Overspeed', dot: '#FF6B2C', grad: 'linear-gradient(90deg,#FF5A14 0%,#FF6F2A 55%,#FF9447 100%)', fg: 'var(--stx-fg-ff5a1f, #FF5A1F)', ring: '#FFA36B' },
   towed: { label: 'Towed', dot: '#4BA9B5', grad: 'linear-gradient(90deg,#2B98A5 0%,#4FB3BE 55%,#86D0D6 100%)', fg: 'var(--stx-fg-11636a, #11636A)', ring: 'var(--stx-ln-6fe0e0, #6FE0E0)' },
-  ytt: { label: 'YTT', dot: '#9AA3B2', grad: 'linear-gradient(90deg,#5B6577 0%,#7E8899 100%)', fg: 'var(--stx-fg-8a94a6, #8A94A6)', ring: '#C3C9D2' },
+  ytt: { label: 'YTT', dot: '#9AA3B2', grad: 'linear-gradient(90deg,#7E8899 0%,#5B6577 100%)', fg: 'var(--stx-fg-8a94a6, #8A94A6)', ring: '#C3C9D2' },
 };
 // The labels above are the English texts; each label is read in the language on screen when it is used.
 for (const k of PILL_ORDER)

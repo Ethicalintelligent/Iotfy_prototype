@@ -71,7 +71,7 @@ export function fuelTag(f: Fuel | undefined) {
 export function lowFuelChip(on: boolean) {
   return {
     title: tr(NS, on ? 'fuel.chipOn' : 'fuel.chipOff'),
-    background: on ? 'linear-gradient(135deg,#E1181B 0%,#FF6A6A 100%)' : '#fff',
+    background: on ? 'linear-gradient(135deg,#FF6A6A 0%,#E1181B 100%)' : '#fff',
     color: on ? '#fff' : '#C21416',
     boxShadow: on ? 'inset 0 0 0 1.5px #FF8A8A' : 'inset 0 0 0 1px #F5C2C3',
     countBg: on ? 'rgba(255,255,255,.25)' : '#FDECEC',

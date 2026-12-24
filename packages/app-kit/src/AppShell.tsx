@@ -59,6 +59,8 @@ export interface AppShellProps {
   tools?: ReactNode;
   /** Language switcher (LanguageSwitch), shown before the bell. Omit where languages are not offered. */
   languageSwitch?: ReactNode;
+  /** Light / dark theme button (ThemeSwitch), shown after the language switch. Omit to hide it. */
+  themeSwitch?: ReactNode;
   /** Bell menu. Omit to hide the bell. */
   notifications?: ShellNotification[];
   /** Search results beyond the menu pages (assets, products…). */
@@ -156,6 +158,7 @@ function Shell(p: AppShellProps) {
             <HeaderSlotTarget side="right" />
             {p.tools}
             {p.languageSwitch}
+            {p.themeSwitch}
             {notes && (
               <IconButton
                 icon="bell"

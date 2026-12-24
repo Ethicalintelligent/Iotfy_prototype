@@ -29,7 +29,7 @@
 .st-alerts .ah-h {
   display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 700; color: var(--fg);
 }
-.st-alerts .ah-h > svg { color: var(--eit-link, #0e7f5e); flex: none; }
+.st-alerts .ah-h > svg { color: var(--eit-link, var(--st-a-link, #0e7f5e)); flex: none; }
 .st-alerts .ah-h > .ah-pill, .st-alerts .ah-h > .ah-demo { margin-inline-start: auto; }
 .st-alerts .ah-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 0; }
 .st-alerts .ah-grid > div { min-width: 0; }
@@ -67,7 +67,7 @@
   background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-soft);
 }
 .st-alerts .ah-tl__item.is-done .ah-tl__dot { background: #03ad86; box-shadow: none; }
-.st-alerts .ah-tl__item.is-current .ah-tl__dot { box-shadow: 0 0 0 3px var(--stx-bg-cdeee2, #cdeee2); }
+.st-alerts .ah-tl__item.is-current .ah-tl__dot { box-shadow: 0 0 0 3px var(--st-a-ring, var(--stx-bg-cdeee2, #cdeee2)); }
 .st-alerts .ah-tl__item.is-pending .ah-tl__dot { box-shadow: inset 0 0 0 2px #f59e0b; }
 .st-alerts .ah-tl__item > div { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .st-alerts .ah-tl__item b { font-size: 12px; font-weight: 700; color: var(--fg); }
@@ -93,7 +93,7 @@
   font: inherit; font-size: 12px; color: var(--fg); background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
 }
-.st-alerts .ah-comment textarea:focus-visible, .st-alerts .ah-dlg textarea:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px #03ad86; }
+.st-alerts .ah-comment textarea:focus-visible, .st-alerts .ah-dlg textarea:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--st-a-mint, #03ad86); }
 .st-alerts .ah-comment .td-btn { min-height: 34px; padding: 0 12px; font-size: 12px; flex: none; }
 .st-alerts .ah-err { margin: 0; font-size: 12px; color: #c62828; }
 
@@ -291,7 +291,7 @@
 /* #7 when the alert triggered, highlighted */
 .st-alerts .ah-when {
   display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; font-size: 12px;
-  color: #0e7f5e; background: var(--stx-bg-eef9f5, #eef9f5); box-shadow: inset 0 0 0 1px var(--stx-ln-9ad8be, #9ad8be);
+  color: var(--st-a-link, #0e7f5e); background: var(--st-a-sel, var(--stx-bg-eef9f5, #eef9f5)); box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-9ad8be, #9ad8be));
 }
 .st-alerts .ah-when span { color: var(--muted); font-weight: 500; }
 .st-alerts .ah-when b { margin-inline-start: auto; font-weight: 700; color: var(--fg); }
@@ -334,14 +334,14 @@
   flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 5px 8px; border-radius: 8px;
   background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-soft);
 }
-.st-alerts .ah-tl__item.is-current > .ah-tl__card { background: var(--stx-bg-eef9f5, #eef9f5); box-shadow: inset 0 0 0 1px var(--stx-ln-9ad8be, #9ad8be); }
+.st-alerts .ah-tl__item.is-current > .ah-tl__card { background: var(--st-a-sel, var(--stx-bg-eef9f5, #eef9f5)); box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-9ad8be, #9ad8be)); }
 .st-alerts .ah-tl__r1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .st-alerts .ah-tl__r1 b { flex: 1 1 auto; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-alerts .ah-tl__r1 time { flex: none; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .st-alerts .ah-tl__r2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 11px; color: var(--muted); }
 .st-alerts .ah-tl__chs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .st-alerts .ah-tl__ch { display: inline-flex; align-items: center; min-height: 18px; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 700; }
-.st-alerts .ah-tl__ch.is-push { color: #0e7f5e; background: var(--stx-bg-e6f6f0, #e6f6f0); }
+.st-alerts .ah-tl__ch.is-push { color: var(--st-a-link, #0e7f5e); background: var(--st-a-sel, var(--stx-bg-e6f6f0, #e6f6f0)); }
 .st-alerts .ah-tl__ch.is-email { color: #0369a1; background: var(--stx-bg-e5f7ff, #e5f7ff); }
 .st-alerts .ah-tl__ch.is-sms { color: #7c4dff; background: var(--stx-bg-f2ecff, #f2ecff); }
 .st-alerts .ah-tl__who { min-width: 0; overflow-wrap: anywhere; }
@@ -370,8 +370,8 @@
 
 /* Alert triggered tile (21 Dec 2026, Heeba): same size as Escalation status beside it, light green
    highlight, the date and time with the time since triggered as a small tag on the same line */
-.st-alerts .ah-kpis > .ah-kpis__when { background: var(--stx-bg-eef9f5, #eef9f5); box-shadow: inset 0 0 0 1px var(--stx-ln-9ad8be, #9ad8be); }
-.st-alerts .ah-kpis__when dt { display: inline-flex; align-items: center; gap: 4px; color: #0e7f5e; }
+.st-alerts .ah-kpis > .ah-kpis__when { background: var(--st-a-sel, var(--stx-bg-eef9f5, #eef9f5)); box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-9ad8be, #9ad8be)); }
+.st-alerts .ah-kpis__when dt { display: inline-flex; align-items: center; gap: 4px; color: var(--st-a-link, #0e7f5e); }
 .st-alerts .ah-kpis__when dd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .st-alerts .ah-kpis__when dd b { font-size: 12px; font-weight: 700; color: var(--fg); white-space: nowrap; }
 .st-alerts .ah-kpis__when .ah-tag { min-height: 20px; padding: 0 7px; font-size: 10.5px; }
@@ -431,16 +431,16 @@
    the ticket id in the theme green and opens it in the Service Desk */
 .st-alerts .ah-foot .ah-tkbtn { gap: 6px; }
 .st-alerts .ah-foot .ah-tkbtn.is-raised {
-  color: var(--stx-fg-0e7f5e, #0e7f5e); background: var(--stx-bg-e9f8f3, #e9f8f3);
-  box-shadow: inset 0 0 0 1px var(--stx-ln-a7e3d2, #a7e3d2);
+  color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); background: var(--st-a-sel, var(--stx-bg-e9f8f3, #e9f8f3));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-a7e3d2, #a7e3d2));
 }
 .st-alerts .ah-foot .ah-tkbtn:disabled { opacity: .5; cursor: not-allowed; }
-.st-alerts .ah-tl__item.is-ticket .ah-tl__dot { color: #0e7f5e; }
+.st-alerts .ah-tl__item.is-ticket .ah-tl__dot { color: var(--st-a-link, #0e7f5e); }
 
 /* Next step active (21 Dec 2026, Heeba): primary gradient with a send icon and a soft green glow while it
    can be used; the empty state stays the quiet disabled ghost button */
 .st-alerts .ah-comment .ah-next { gap: 6px; transition: box-shadow .15s ease, transform .15s ease; }
-.st-alerts .ah-comment .ah-next.is-ready { box-shadow: 0 0 0 3px rgba(3, 173, 134, 0.18), 0 4px 10px rgba(3, 173, 134, 0.25); }
+.st-alerts .ah-comment .ah-next.is-ready { box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-a-mint, #03ad86) 18%, transparent), 0 4px 10px color-mix(in srgb, var(--st-a-mint, #03ad86) 25%, transparent); }
 .st-alerts .ah-comment .ah-next.is-ready:hover { transform: translateY(-1px); }
 .st-alerts .ah-comment .ah-next:disabled:not(.is-ready) { opacity: .55; cursor: not-allowed; }
 /* room for the glow so the panel edge does not cut it (same spacing empty or active, no jump) */
@@ -479,11 +479,11 @@
 .st-alerts .ah-tklink {
   display: inline-flex; align-items: center; gap: 5px; flex: none; margin-inline-start: auto; padding: 0 4px;
   border: 0; background: none; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700;
-  color: var(--stx-fg-0e7f5e, #0e7f5e); text-decoration: underline; text-underline-offset: 3px;
-  text-decoration-color: var(--stx-ln-9ad8be, #9ad8be);
+  color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: var(--st-a-ring, var(--stx-ln-9ad8be, #9ad8be));
 }
 .st-alerts .ah-tklink:hover { text-decoration-color: currentColor; }
-.st-alerts .ah-tklink:focus-visible { outline: 2px solid #03ad86; outline-offset: 2px; border-radius: 4px; }
+.st-alerts .ah-tklink:focus-visible { outline: 2px solid var(--st-a-mint, #03ad86); outline-offset: 2px; border-radius: 4px; }
 
 /* Buttons always at the panel's bottom (22 Dec 2026, Heeba: "Acknowledge, Resolve and the other buttons show
    only after scrolling; keep them fixed at the end"): the handling card's box is dropped from the layout
@@ -562,11 +562,11 @@
 .st-alerts .td-alerts__tkbtn {
   display: inline-flex; align-items: center; justify-content: center; gap: 1px;
   height: 26px; padding: 0 8px; border: 0; border-radius: 8px; cursor: pointer; font: inherit;
-  background: var(--stx-bg-e9f7f0, #e9f7f0); color: var(--stx-fg-0e7f5e, #0e7f5e);
-  box-shadow: inset 0 0 0 1px var(--stx-ln-bfe6d3, #bfe6d3);
+  background: var(--st-a-sel, var(--stx-bg-e9f7f0, #e9f7f0)); color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-bfe6d3, #bfe6d3));
 }
-.st-alerts .td-alerts__tkbtn:hover { background: var(--stx-bg-d9f2e5, #d9f2e5); }
-.st-alerts .td-alerts__tkbtn:focus-visible { outline: 2px solid #03ad86; outline-offset: 2px; }
+.st-alerts .td-alerts__tkbtn:hover { background: var(--st-a-ring, var(--stx-bg-d9f2e5, #d9f2e5)); }
+.st-alerts .td-alerts__tkbtn:focus-visible { outline: 2px solid var(--st-a-mint, #03ad86); outline-offset: 2px; }
 .st-alerts .td-alerts__tknone { color: var(--stx-fg-9aa3b2, #9aa3b2); }
 
 /* 23 Dec 2026, Heeba: Acknowledge / Resolve pop-ups compact (less empty space) with attachments */
@@ -582,10 +582,10 @@
 .st-alerts .ah-dlg__files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .st-alerts .ah-attach {
   display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 7px; cursor: pointer;
-  font-size: 12px; font-weight: 600; color: #0e7f5e; background: var(--stx-bg-eefaf6, #eefaf6);
-  box-shadow: inset 0 0 0 1px var(--stx-ln-bfe8da, #bfe8da);
+  font-size: 12px; font-weight: 600; color: var(--st-a-link, #0e7f5e); background: var(--st-a-sel, var(--stx-bg-eefaf6, #eefaf6));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-bfe8da, #bfe8da));
 }
-.st-alerts .ah-attach:hover { background: var(--stx-bg-e1f6ef, #e1f6ef); }
+.st-alerts .ah-attach:hover { background: var(--st-a-sel, var(--stx-bg-e1f6ef, #e1f6ef)); }
 .st-alerts .ah-attach.is-off { opacity: .5; cursor: default; }
 .st-alerts .ah-attach__hint { font-size: 11px; color: var(--muted); }
 .st-alerts .ah-attach__err { flex-basis: 100%; font-size: 11.5px; color: #c62828; }
@@ -607,12 +607,12 @@
 .st-alerts .ah-file__x:hover { color: #c62828; background: var(--stx-bg-ffecec, #ffecec); }
 /* on the timeline: files, the edited mark and Edit / Undo while they are allowed */
 .st-alerts .ah-tktl .ah-files { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-.st-alerts .ah-tktl .ah-file:hover { box-shadow: inset 0 0 0 1px #03ad86; }
+.st-alerts .ah-tktl .ah-file:hover { box-shadow: inset 0 0 0 1px var(--st-a-mint, #03ad86); }
 .st-alerts .ah-tktl .ah-edited { display: block; margin-top: 3px; font-size: 10.5px; font-style: italic; color: var(--muted); }
 .st-alerts .ah-tktl .ah-change { display: flex; align-items: center; gap: 4px; margin-top: 5px; }
 .st-alerts .ah-tktl .ah-change button {
   display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 0; border-radius: 6px; cursor: pointer;
-  font: inherit; font-size: 11px; font-weight: 600; color: #0e7f5e; background: var(--stx-bg-eefaf6, #eefaf6);
+  font: inherit; font-size: 11px; font-weight: 600; color: var(--st-a-link, #0e7f5e); background: var(--st-a-sel, var(--stx-bg-eefaf6, #eefaf6));
 }
 .st-alerts .ah-tktl .ah-change button.is-undo { color: #c62828; background: var(--stx-bg-ffecec, #ffecec); }
 .st-alerts .ah-tktl .ah-change button:hover { filter: brightness(.96); }
@@ -648,6 +648,6 @@
   background: var(--stx-bg-ffffff, #fff);
   box-shadow: inset 0 0 0 1px var(--stx-ln-d5dbe1, #d5dbe1), 0 1px 2px rgba(1, 29, 50, 0.08);
 }
-.st-alerts .td-alerts__status .td-alerts__tkbtn { color: var(--stx-fg-0e7f5e, #0e7f5e); }
-.st-alerts .td-alerts__status .td-alerts__tkbtn:hover { background: var(--stx-bg-eefaf6, #eefaf6); box-shadow: inset 0 0 0 1px #03ad86, 0 1px 2px rgba(1, 29, 50, 0.08); }
+.st-alerts .td-alerts__status .td-alerts__tkbtn { color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); }
+.st-alerts .td-alerts__status .td-alerts__tkbtn:hover { background: var(--st-a-sel, var(--stx-bg-eefaf6, #eefaf6)); box-shadow: inset 0 0 0 1px var(--st-a-mint, #03ad86), 0 1px 2px rgba(1, 29, 50, 0.08); }
 .st-alerts .td-alerts__tkmark { color: var(--stx-fg-6b7685, #6b7685); }

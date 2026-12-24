@@ -8,7 +8,7 @@ import { T } from './locales';
 import { stTheme } from '../smart-track/kit';
 
 const SCOPE = 'st-tracking';
-const GRAD = 'linear-gradient(90deg,#009863 0%,#005965 100%)';
+const GRAD = 'linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%)';
 
 /** The page's status ids → the pill keys. */
 export const PILL_OF: Record<string, PillKey> = {

@@ -212,19 +212,19 @@ export const CONTROL_LOOK_DEFAULT: any = {
 };
 
 export const CONTROL_LOOK_SOFT: any = {
-  bg: '#E6F7EF',
-  sh: `${CONTROL_SHADOW}, inset 0 0 0 1px #00B368`,
-  fg: '#00B368',
+  bg: 'var(--st-a-sel, #E6F7EF)',
+  sh: `${CONTROL_SHADOW}, inset 0 0 0 1px var(--st-a-mint, #00B368)`,
+  fg: 'var(--st-a-mint, #00B368)',
 };
 
 export const CONTROL_LOOK_HOVER: any = {
-  bg: '#E6F7EF',
-  fg: '#007A47',
+  bg: 'var(--st-a-sel, #E6F7EF)',
+  fg: 'var(--st-a-link, #007A47)',
 };
 
 export const CONTROL_LOOK_ON: any = {
   bg: CONTROL_GRADIENT,
-  sh: '0 0 0 1.5px #03AD86, 0 0 10px rgba(3,173,134,.45)',
+  sh: '0 0 0 1.5px var(--st-a-mint, #03AD86), 0 0 10px color-mix(in srgb, var(--st-a-mint, #03AD86) 45%, transparent)',
   fg: '#FFFFFF',
 };
 
@@ -661,7 +661,7 @@ export const SHARE_LOOK: any = {
 
 export const SHARE_LOOK_ON: any = {
   bg: SHARE_GRADIENT,
-  sh: '0 0 0 1.5px #03AD86, 0 0 10px rgba(3,173,134,.45)',
+  sh: '0 0 0 1.5px var(--st-a-mint, #03AD86), 0 0 10px color-mix(in srgb, var(--st-a-mint, #03AD86) 45%, transparent)',
   fg: '#FFFFFF',
 };
 

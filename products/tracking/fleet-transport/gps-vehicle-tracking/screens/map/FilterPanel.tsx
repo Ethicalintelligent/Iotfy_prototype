@@ -91,11 +91,11 @@ export function FilterButton({
   const look = on
     ? {
         bg: 'var(--eit-active-gradient)',
-        shadow: '0 0 0 1.5px #03AD86, 0 0 10px rgba(3,173,134,.45)',
+        shadow: '0 0 0 1.5px var(--st-a-mint, #03AD86), 0 0 10px color-mix(in srgb, var(--st-a-mint, #03AD86) 45%, transparent)',
         icon: '#fff',
         gap: has && showCount ? 5 : 3,
       }
-    : { bg: 'var(--stx-bg-e8f5ef, #E8F5EF)', shadow: 'inset 0 0 0 1.5px var(--stx-bg-a9d8c3, #A9D8C3)', icon: '#12955F', gap: 7 };
+    : { bg: 'var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF))', shadow: 'inset 0 0 0 1.5px var(--st-a-ring, var(--stx-bg-a9d8c3, #A9D8C3))', icon: 'var(--st-a-green, #12955F)', gap: 7 };
   return (
     <button
       type="button"
@@ -121,7 +121,7 @@ export function FilterButton({
         fontFamily: 'inherit',
         fontSize: 13,
         fontWeight: 700,
-        color: on ? '#fff' : 'var(--stx-fg-0b6e58, #0B6E58)',
+        color: on ? '#fff' : 'var(--st-a-link, var(--stx-fg-0b6e58, #0B6E58))',
         transition: 'background .15s ease, box-shadow .15s ease',
       }}
     >

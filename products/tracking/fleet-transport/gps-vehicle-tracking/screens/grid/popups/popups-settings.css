@@ -5,6 +5,6 @@
 /* the same section shadow as the other popups' cards (Vehicle Details, Immobilizer) */
 .pp-scrim .ps2-top > .pp-card,.pp-scrim .ps2-row > .pp-card{margin:0;box-shadow:inset 0 0 0 1px var(--stx-ln-e8ebee, #E8EBEE),0 2px 6px rgba(1,29,50,.06),0 8px 24px rgba(1,29,50,.10)}
 .pp-scrim .ps2-val .pp-ch,.pp-scrim .ps2-eco .pp-ch{margin-bottom:8px}
-.pp-scrim .ps2-ic{color:var(--stx-fg-0e7f5e, #0E7F5E);display:grid;place-items:center}
+.pp-scrim .ps2-ic{color:var(--st-a-link, var(--stx-fg-0e7f5e, #0E7F5E));display:grid;place-items:center}
 .pp-scrim .ps2-eco td:last-child{padding-left:10px;white-space:nowrap}
 .pp-scrim .ps2-eco td .pp-btn{height:30px}

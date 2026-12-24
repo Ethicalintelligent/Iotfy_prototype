@@ -150,14 +150,14 @@ const SWATCHES: {
   },
   {
     name: 'Purple',
-    bg: 'linear-gradient(90deg, rgb(124, 58, 237) 0%, rgb(133, 20, 219) 100%)',
+    bg: 'linear-gradient(90deg, rgb(124, 58, 237) 0%, rgb(88, 13, 156) 100%)',
     inset: 'rgb(146, 92, 240) 0px 0px 0px 1.5px inset',
     ring: 'rgb(124,58,237)',
     soft: 'rgba(124, 58, 237, 0.25)',
   },
   {
     name: 'Orange',
-    bg: 'linear-gradient(90deg, rgb(249, 115, 22) 0%, rgb(209, 131, 5) 100%)',
+    bg: 'linear-gradient(90deg, rgb(249, 115, 22) 0%, rgb(156, 98, 4) 100%)',
     inset: 'rgb(250, 137, 56) 0px 0px 0px 1.5px inset',
     ring: 'rgb(249,115,22)',
     soft: 'rgba(249, 115, 22, 0.25)',
@@ -582,12 +582,8 @@ function SettingsForm({
   const shownError = error ?? (loadError ? explain(loadError, true) : null);
   return (
     <>
-      <div
-        style={{
-          ...S.head,
-          padding: '16px 20px',
-        }}
-      >
+      {/* 24 Dec 2026 (Heeba): the shared 56px header (S.head), as the Manage drawers' */}
+      <div style={S.head}>
         <span style={{ ...S.headTile, textShadow: undefined }}>
           <svg
             viewBox="0 0 24 24"
@@ -634,7 +630,7 @@ function SettingsForm({
         {switchable && (
           <div style={card}>
             <CardHead
-              tile="linear-gradient(90deg, rgb(124, 77, 255) 0%, rgb(185, 108, 224) 100%)"
+              tile="linear-gradient(90deg, rgb(185, 108, 224) 0%, rgb(124, 77, 255) 100%)"
               shadow="rgba(255, 255, 255, 0.35) 0px 0px 0px 1.5px inset"
               title={t('settings.appearance')}
               subtitle={t('settings.appearanceSub')}
@@ -853,7 +849,7 @@ function SettingsForm({
         </div>
       </div>
 
-      <div style={{ ...S.foot, padding: '16px 20px' }}>
+      <div style={S.foot}>
         {shownError && (
           <div
             role="alert"

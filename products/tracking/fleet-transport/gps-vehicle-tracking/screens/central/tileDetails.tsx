@@ -105,7 +105,7 @@ export function TileDetails({
             width="14"
             height="14"
             fill="none"
-            stroke="#0B9467"
+            stroke="var(--st-a-green, #0B9467)"
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -231,10 +231,10 @@ export function TileDetails({
                               border: 'none',
                               borderRadius: 6,
                               background: on
-                                ? 'var(--stx-bg-eaf7f1, #EAF7F1)'
+                                ? 'var(--st-a-sel, var(--stx-bg-eaf7f1, #EAF7F1))'
                                 : 'var(--stx-bg-ffffff, #fff)',
                               boxShadow: on
-                                ? 'inset 0 0 0 1px var(--stx-ln-92dbcb, #92DBCB)'
+                                ? 'inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-92dbcb, #92DBCB))'
                                 : 'inset 0 0 0 1px var(--stx-ln-e3e6ea, #E3E6EA)',
                               color: on
                                 ? 'var(--stx-fg-0b1b2b, #0B1B2B)'

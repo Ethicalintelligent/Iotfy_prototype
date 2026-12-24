@@ -130,9 +130,10 @@ const fieldBox = (span: number): CSSProperties => ({
   gridColumn: `span ${span}`,
   display: 'flex',
   flexDirection: 'column',
-  gap: 1,
+  gap: 0,
   minWidth: 0,
-  padding: '6px 12px',
+  // 24 Dec 2026 (Heeba): shorter field boxes and less space under the section headings, so My Profile fits without scrolling
+  padding: '4px 10px',
   borderRadius: 'var(--radius-md)',
   background: 'var(--acc-solid)',
   boxShadow: 'inset 0 0 0 1px var(--eit-border-soft)',
@@ -144,10 +145,10 @@ const fieldLabel: CSSProperties = {
   letterSpacing: '0.02em',
 };
 const fieldValue: CSSProperties = {
-  fontSize: 13.5,
+  fontSize: 13,
   fontWeight: 600,
   color: 'var(--text-primary)',
-  lineHeight: 1.45,
+  lineHeight: 1.35,
   whiteSpace: 'normal',
   overflow: 'visible',
   textOverflow: 'clip',
@@ -195,9 +196,9 @@ function SectionCard({
           display: 'flex',
           alignItems: 'center',
           gap: 10,
-          paddingBottom: edit ? 8 : 12,
+          paddingBottom: edit ? 8 : 6,
           borderBottom: '1px solid var(--eit-border-soft)',
-          marginBottom: edit ? 6 : 12,
+          marginBottom: edit ? 6 : 8,
         }}
       >
         <span style={{ color: 'var(--eit-success)', display: 'inline-flex' }}>
@@ -215,7 +216,7 @@ function SectionCard({
 const sixCols: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(6, minmax(0px, 1fr))',
-  gap: 12,
+  gap: 8,
 };
 
 function ProfileView({
@@ -247,14 +248,16 @@ function ProfileView({
         onClose={onClose}
       />
       <div style={S.body}>
-        <div style={S.card}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {/* 24 Dec 2026 (Heeba): a slimmer name card (44px photo, 10px padding; was 64px / 12px) */}
+        <div style={{ ...S.card, padding: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <RefPhoto
               photo={v.photo}
               initials={initials}
               style={{
-                width: 64,
-                height: 64,
+                width: 44,
+                height: 44,
+                fontSize: 16,
                 flexShrink: 0,
                 borderRadius: '50%',
                 boxShadow: 'inset 0 0 0 1.5px var(--eit-border-soft)',
@@ -278,10 +281,10 @@ function ProfileView({
                   height: 22,
                   padding: '0px 10px',
                   borderRadius: 999,
-                  background: 'var(--eit-tint-green)',
-                  boxShadow:
-                    'inset 0 0 0 1px color-mix(in srgb, var(--eit-success) 35%, transparent)',
-                  color: 'var(--eit-teal-deep)',
+                  // the role pill follows the theme colour (24 Dec 2026, Heeba)
+                  background: 'var(--eit-select-bg)',
+                  boxShadow: 'inset 0 0 0 1px var(--eit-select-ring)',
+                  color: 'var(--eit-select-fg)',
                   fontSize: 11,
                   fontWeight: 700,
                   whiteSpace: 'nowrap',
@@ -317,7 +320,7 @@ function ProfileView({
         <div style={S.footGrid}>
           <button
             type="button"
-            style={{ ...S.btnSecondary, boxShadow: 'inset 0 0 0 1.5px var(--eit-border-soft)' }}
+            style={{ ...S.btnSecondary, boxShadow: 'inset 0 0 0 1.5px var(--eit-border)' }}
             onClick={onClose}
           >
             {t('common.close')}

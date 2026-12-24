@@ -21,10 +21,16 @@ import { NS } from './locales';
 import './shell-fit.css';
 // one close (×) button look on every page (9 Dec 2026, Heeba's request)
 import '../shared/close-button.css';
+import '../shared/toast.css';
+import '../shared/account-menu.css';
 import '../shared/map-rtl.css';
 import '../shared/table-head.css';
 import './dark-theme.css';
 import './dark-auto.css';
+// the primary theme colour for the design pages (24 Dec 2026); after the dark sheets so it wins
+import './accent-theme.css';
+// one gradient direction, light left → dark right (24 Dec 2026)
+import './gradient-direction.css';
 
 /* ------------------------------------------------------------------ page frame */
 

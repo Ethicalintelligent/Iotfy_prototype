@@ -120,14 +120,15 @@ export const S = {
     flexShrink: 0,
     display: 'flex',
     alignItems: 'center',
-    gap: 14,
-    padding: 12,
-    borderBottom: '1px solid var(--eit-border-soft)',
+    gap: 12,
+    // 24 Dec 2026 (Heeba): 56px like the Manage drawers' header (36px tile + 10px above and below; was 67px)
+    padding: '10px 12px',
+    // no divider under the header (24 Dec 2026, Heeba)
     background: 'var(--acc-head)',
   },
   headTile: {
-    width: 42,
-    height: 42,
+    width: 36,
+    height: 36,
     borderRadius: 'var(--radius-xl)',
     background: 'var(--eit-grad-brand)',
     display: 'grid',
@@ -139,10 +140,10 @@ export const S = {
   headTitle: {
     fontFamily: 'var(--font-heading)',
     fontWeight: 600,
-    fontSize: 17,
+    fontSize: 16,
     color: 'var(--text-primary)',
   },
-  headSub: { fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' },
+  headSub: { fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)' },
   close: {
     width: 26,
     height: 26,
@@ -184,12 +185,13 @@ export const S = {
     gap: 10,
   },
   footGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
+  // 24 Dec 2026 (Heeba): footer buttons as the Manage drawers' (34px, 8px corners, 1.5px ring, no glow)
   btnPrimary: {
-    height: 38,
-    borderRadius: 'var(--radius-md)',
+    height: 34,
+    borderRadius: 'var(--radius-sm)',
     ...NO_BORDER,
     background: 'var(--eit-grad-brand)',
-    boxShadow: 'var(--border-inset-ring),var(--glow-brand)',
+    boxShadow: 'var(--border-inset-ring)',
     color: 'rgb(255, 255, 255)',
     fontFamily: 'inherit',
     fontWeight: 700,
@@ -197,14 +199,14 @@ export const S = {
     cursor: 'pointer',
   },
   btnSecondary: {
-    height: 38,
-    borderRadius: 'var(--radius-md)',
+    height: 34,
+    borderRadius: 'var(--radius-sm)',
     ...NO_BORDER,
     background: 'var(--acc-solid)',
     color: 'var(--text-primary)',
     fontFamily: 'inherit',
     fontWeight: 700,
-    fontSize: 14,
+    fontSize: 12,
     cursor: 'pointer',
   },
   label: {
@@ -374,7 +376,7 @@ export function RefHead({
   subtitle,
   onClose,
   style,
-  titleSize = 17,
+  titleSize = 16,
   closeSize,
 }: {
   icon: ReactNode;

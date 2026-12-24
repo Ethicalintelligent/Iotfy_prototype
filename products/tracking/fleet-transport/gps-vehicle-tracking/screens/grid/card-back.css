@@ -86,7 +86,7 @@
   color: var(--stx-fg-12955f, #12955f);
 }
 .st-grid .fs-ic--other {
-  color: var(--stx-fg-0e7f5e, #0e7f5e);
+  color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e));
 }
 .st-grid .fs-cat {
   font-weight: 700;

@@ -1015,7 +1015,7 @@
 /* Alert Configuration table: every alert icon's gradient tile gets an outline in the alert's light
    tone, as the Dashboard / Grid popup icon tiles (9 Dec 2026, Heeba). */
 .st-manage .vm-type .vm-type__icon {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ring, #03ad86) 55%, var(--stx-ln-ffffff, #fff));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ring, var(--st-a-mint, #03ad86)) 55%, var(--stx-ln-ffffff, #fff));
 }
 
 /* Table header 20% lower in every Manage grid (9 Dec 2026, Heeba's request; a deviation, don't flag it):

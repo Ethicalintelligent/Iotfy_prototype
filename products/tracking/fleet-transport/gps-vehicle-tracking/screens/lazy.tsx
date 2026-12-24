@@ -5,6 +5,8 @@ import { lazy, Suspense, type ComponentType } from 'react';
 import { Loading } from '@iotify/ui';
 import type { ScreenContext } from '@iotify/app-kit';
 import { useThemedTooltips } from './grid/useThemedTooltips';
+// loaded with the product (not with each page), so the slim header holds while the next page loads
+import './shared/header-26.css';
 
 // 22 Dec 2026, Heeba: Grid View's dark tooltip for every [title] on every screen of this product: the
 // page scopes (st-<key> classes), their portals, drawers and header controls (data-st).
@@ -34,12 +36,26 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType<ScreenConte
 
 const cache: Record<string, ComponentType<ScreenContext>> = {};
 
+// 24 Dec 2026, Heeba (the header search grew and shrank when moving between modules): while the next page's
+// code loads, the loading note carries st-loading, which header-26.css counts as one of the slim-header pages.
+const SLIM_HEADER = new Set(['dash', 'grid', 'table', 'map', 'tracking', 'central', 'alerts', 'manage', 'fuelpricing', 'reports', 'tickets']);
+
 /** The screen component for a menu key. */
 export function screenOf(key: string): ComponentType<ScreenContext> {
   if (cache[key]) return cache[key]!;
   const Lazy = lazy(LOADERS[key]!);
   const Screen = (ctx: ScreenContext) => (
-    <Suspense fallback={<Loading>Loading…</Loading>}>
+    <Suspense
+      fallback={
+        SLIM_HEADER.has(key) ? (
+          <div className="st-loading">
+            <Loading>Loading…</Loading>
+          </div>
+        ) : (
+          <Loading>Loading…</Loading>
+        )
+      }
+    >
       <ThemedTooltips />
       <Lazy {...ctx} />
     </Suspense>

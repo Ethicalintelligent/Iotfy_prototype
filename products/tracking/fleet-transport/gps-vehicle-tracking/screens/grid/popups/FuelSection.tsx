@@ -312,10 +312,10 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
                   borderRadius: 999,
                   background:
                     fu.tone === 'red'
-                      ? 'linear-gradient(90deg,#F90507,#FF6A6A)'
+                      ? 'linear-gradient(90deg,#FF6A6A,#F90507)'
                       : fu.tone === 'amber'
-                        ? 'linear-gradient(90deg,#FF5A14,#FF9447)'
-                        : 'linear-gradient(90deg,#005965,#009863)',
+                        ? 'linear-gradient(90deg,#FF9447,#FF5A14)'
+                        : 'linear-gradient(90deg,#009863,#005965)',
                 }}
               />
               <span

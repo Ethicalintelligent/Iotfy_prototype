@@ -1,0 +1,133 @@
+/* One toast look and place on every GPS Vehicle Tracking page (24 Dec 2026, Heeba: "toast displayed uneven and not
+   aligned properly, check all the toasts across the application"). Before, the pages' toasts (.td-toast: Support Centre,
+   Manage, Reports, Fuel pricing, Centralized Tracking) were 340px white cards 16px from the top, over the header's buttons,
+   and Grid View's popups showed a dark pill at the bottom centre (.pp-toast). Now every toast is the same compact white
+   card just under the header on the right (left in Arabic): 30px icon tile in the theme gradient (red for an error),
+   text 13px, one line where it fits, everything centred on one axis. Loaded by smart-track/kit.tsx. */
+html .td-toast,
+html .pp-toast {
+  position: fixed !important;
+  top: 56px !important;
+  right: 16px !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 240px;
+  max-width: min(380px, calc(100vw - 32px)) !important;
+  padding: 10px 14px 10px 10px !important;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 18px !important;
+  text-align: start !important;
+  box-shadow:
+    0 8px 24px rgba(1, 29, 50, 0.14),
+    0 2px 6px rgba(1, 29, 50, 0.08),
+    inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef) !important;
+  animation: gvt-toast-in 0.22s ease !important;
+}
+html[dir='rtl'] .td-toast,
+html[dir='rtl'] .pp-toast,
+[dir='rtl'] .td-toast {
+  right: auto !important;
+  left: 16px !important;
+}
+html .td-toast > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* the icon tile: 30px (16px icon), 8px corners */
+html .td-toast > svg {
+  flex: none !important;
+  box-sizing: content-box !important;
+  width: 16px !important;
+  height: 16px !important;
+  padding: 7px !important;
+  border-radius: 8px !important;
+  color: #fff !important;
+}
+html .td-toast:not([role='alert']) > svg {
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--st-a-mint, #03ad86) !important;
+}
+html .td-toast[role='alert'] > svg {
+  background: linear-gradient(90deg, #ff8887 0%, #f90507 100%) !important;
+  box-shadow: inset 0 0 0 1.5px #ff8a8a !important;
+}
+/* Grid View's popup toast: the same white card, with the check tile drawn by CSS (the toast is text only) */
+html .pp-toast {
+  z-index: 2300 !important;
+  background: var(--stx-bg-ffffff, #fff) !important;
+  color: var(--stx-fg-0b1b2b, #0b1b2b) !important;
+}
+html .pp-toast::before {
+  content: '';
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")
+      center / 16px no-repeat,
+    linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
+  box-shadow: inset 0 0 0 1.5px var(--st-a-mint, #03ad86);
+}
+@keyframes gvt-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (max-width: 639px) {
+  html .td-toast,
+  html .pp-toast {
+    left: 12px !important;
+    right: 12px !important;
+    max-width: none !important;
+  }
+}
+
+/* The shared shell's toasts (.ui-toast: Application Settings, My Profile, the header) on these pages: the same place
+   and look as above (24 Dec 2026, Heeba: "still the toast is not fixed"; they sat 16px from the top over the header,
+   icon and text top-aligned). The shared component is unchanged for other products. */
+html body:has([data-st], [class^='st-'], [class*=' st-']) .ui-toasts {
+  top: 56px !important;
+  right: 16px !important;
+  width: auto !important;
+  max-width: min(380px, calc(100vw - 32px)) !important;
+  align-items: flex-end;
+}
+html[dir='rtl'] body:has([data-st], [class^='st-'], [class*=' st-']) .ui-toasts {
+  right: auto !important;
+  left: 16px !important;
+  align-items: flex-start;
+}
+html body:has([data-st], [class^='st-'], [class*=' st-']) .ui-toast {
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 240px;
+  padding: 10px 12px 10px 10px !important;
+  border-radius: 12px !important;
+  box-shadow:
+    0 8px 24px rgba(1, 29, 50, 0.14),
+    0 2px 6px rgba(1, 29, 50, 0.08),
+    inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef) !important;
+}
+html body:has([data-st], [class^='st-'], [class*=' st-']) .ui-toast__ic {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+}
+html body:has([data-st], [class^='st-'], [class*=' st-']) .ui-toast:not(.ui-toast--error):not(.ui-toast--delete):not(.ui-toast--warning) .ui-toast__ic {
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px var(--st-a-mint, #03ad86);
+}
+html body:has([data-st], [class^='st-'], [class*=' st-']) .ui-toast__text b {
+  font-size: 13px !important;
+  line-height: 18px;
+}

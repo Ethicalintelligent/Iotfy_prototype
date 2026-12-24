@@ -158,13 +158,13 @@
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
       center/12px no-repeat,
-    var(--eit-active-gradient, linear-gradient(90deg, #009863 0%, #005965 100%)) !important;
+    var(--eit-active-gradient, linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%)) !important;
   box-shadow: none !important;
 }
 .st-map :is(.td-trkf, .td-msel) input[type='checkbox']:indeterminate {
   background:
     linear-gradient(var(--stx-bg-ffffff, #fff), var(--stx-bg-ffffff, #fff)) center/8px 2px no-repeat,
-    var(--eit-active-gradient, linear-gradient(90deg, #009863 0%, #005965 100%)) !important;
+    var(--eit-active-gradient, linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%)) !important;
   box-shadow: none !important;
 }
 /* IT-0053: the original lifts dropdown lists above the open filter panel with
@@ -399,8 +399,8 @@
   color: var(--stx-fg-8a94a3, #8a94a3);
 }
 .st-map .td-trkf.has-sections .td-trkf__row .td-badge {
-  background: var(--stx-bg-e6f5ef, #e6f5ef);
-  color: var(--stx-fg-0b9467, #0b9467);
+  background: var(--st-a-sel, var(--stx-bg-e6f5ef, #e6f5ef));
+  color: var(--st-a-link, var(--stx-fg-0b9467, #0b9467));
 }
 .st-map .td-trkf.has-sections .td-trkf__row > label {
   color: var(--stx-fg-0b1b2b, #0b1b2b);
@@ -411,7 +411,7 @@
   color: var(--stx-fg-0b1b2b, #0b1b2b);
 }
 .st-map .td-trkf.has-sections .td-trkf__row .td-ddl.is-open {
-  box-shadow: inset 0 0 0 1.5px #03ad86;
+  box-shadow: inset 0 0 0 1.5px var(--st-a-mint, #03ad86);
 }
 .st-map .td-trkf.has-sections .td-trkf__row .td-ddl.is-placeholder .td-ddl__label,
 .st-map .td-trkf.has-sections .td-trkf__row .td-ddl__chev {
@@ -423,8 +423,8 @@
     inset 0 0 0 1px var(--stx-ln-e9ecef, #e9ecef);
 }
 .st-map :has(.td-trkf.has-sections) .td-msel__list .td-check:not(.td-msel__all):has(> input:checked) {
-  background: var(--stx-bg-e6f5ef, #e6f5ef);
-  color: var(--stx-fg-005965, #005965);
+  background: var(--st-a-sel, var(--stx-bg-e6f5ef, #e6f5ef));
+  color: var(--st-a-teal, var(--stx-fg-005965, #005965));
 }
 .st-map .td-trkf__tlabel {
   color: var(--stx-fg-0b1b2b, #0b1b2b);

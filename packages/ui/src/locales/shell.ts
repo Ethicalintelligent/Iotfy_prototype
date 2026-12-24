@@ -2,6 +2,7 @@
 // in English and Arabic. Namespace 'shell' (registered by i18n.ts). English is the shell's exact text.
 export const en = {
   language: { label: 'Language', help: 'Language and direction of the application.' },
+  theme: { toDark: 'Switch to dark theme (Alt+Shift+D)', toLight: 'Switch to light theme (Alt+Shift+D)' },
   search: {
     placeholder: 'Search…',
     // customer apps: what the header search really finds (pages, the company's vehicles or assets by
@@ -50,6 +51,7 @@ export const en = {
 
 export const ar = {
   language: { label: 'اللغة', help: 'لغة التطبيق واتجاه العرض.' },
+  theme: { toDark: 'التبديل إلى المظهر الداكن (Alt+Shift+D)', toLight: 'التبديل إلى المظهر الفاتح (Alt+Shift+D)' },
   search: {
     placeholder: 'بحث…',
     phVehicles: 'ابحث عن صفحة أو مركبة…',

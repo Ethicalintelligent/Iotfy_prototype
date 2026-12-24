@@ -46,7 +46,7 @@ const SHARE_OFF = {
 };
 const SHARE_ON = {
   bg: 'var(--eit-active-gradient)',
-  sh: '0 0 0 1.5px #03AD86, 0 0 10px rgba(3,173,134,.45)',
+  sh: '0 0 0 1.5px var(--st-a-mint, #03AD86), 0 0 10px color-mix(in srgb, var(--st-a-mint, #03AD86) 45%, transparent)',
   fg: '#FFFFFF',
 };
 

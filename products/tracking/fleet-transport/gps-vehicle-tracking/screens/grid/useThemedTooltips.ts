@@ -9,10 +9,10 @@ import { useEffect } from 'react';
 const TIP_STYLE =
   'position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;max-width:260px;padding:6px 10px;border-radius:8px;' +
   'background:linear-gradient(180deg,#0A2A44 0%,#01152C 100%);color:#fff;font:600 12px/16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
-  'letter-spacing:.01em;white-space:pre-line;text-wrap:pretty;box-shadow:0 0 0 1px rgba(3,173,134,.45),0 8px 24px rgba(1,29,50,.28),0 2px 6px rgba(1,29,50,.18);' +
+  'letter-spacing:.01em;white-space:pre-line;text-wrap:pretty;box-shadow:0 0 0 1px color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent),0 8px 24px rgba(1,29,50,.28),0 2px 6px rgba(1,29,50,.18);' +
   'opacity:0;transform:translateY(2px);transition:opacity .12s ease,transform .12s ease';
 const ARROW_STYLE =
-  'position:absolute;left:50%;width:8px;height:8px;margin-left:-4px;background:#01152C;transform:rotate(45deg);box-shadow:1px 1px 0 rgba(3,173,134,.45)';
+  'position:absolute;left:50%;width:8px;height:8px;margin-left:-4px;background:#01152C;transform:rotate(45deg);box-shadow:1px 1px 0 color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent)';
 
 const scopes = new Map<string, number>();
 let uninstall: (() => void) | null = null;
@@ -79,8 +79,8 @@ function install(): () => void {
       arrow.style.top = below ? '-4px' : 'auto';
       arrow.style.bottom = below ? 'auto' : '-4px';
       arrow.style.boxShadow = below
-        ? '-1px -1px 0 rgba(3,173,134,.45)'
-        : '1px 1px 0 rgba(3,173,134,.45)';
+        ? '-1px -1px 0 color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent)'
+        : '1px 1px 0 color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent)';
       tip.style.opacity = '1';
       tip.style.transform = 'translateY(0)';
     };

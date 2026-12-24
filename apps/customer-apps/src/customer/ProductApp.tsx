@@ -6,6 +6,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Button,
   LanguageSwitch,
+  ThemeSwitch,
+  modeToSetting,
   Modal,
   PopoverItem,
   PopoverSection,
@@ -153,6 +155,16 @@ export function ProductApp({ product }: { product: NodesRow }) {
             }}
           />
         ) : undefined
+      }
+      themeSwitch={
+        <ThemeSwitch
+          onChange={(mode) => {
+            // Saved for the user (gps.user_settings.theme_mode, as Application Settings); the switch
+            // works even if it fails.
+            if (userId != null && !auth.support)
+              save.mutate('user_settings', { user_id: userId, theme_mode: modeToSetting(mode) });
+          }}
+        />
       }
       railFooter={
         apps.length > 1

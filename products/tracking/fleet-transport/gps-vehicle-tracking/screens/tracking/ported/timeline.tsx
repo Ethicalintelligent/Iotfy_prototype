@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { HeaderSlot } from '@iotify/app-kit';
 import { T, isRtl } from '../locales';
 
-const GRAD = 'linear-gradient(135deg,#009863 0%,#005965 100%)';
+const GRAD = 'linear-gradient(135deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%)';
 export const TIMELINE_SPEEDS = [1, 2, 4, 8];
 
 const Svg = ({ size, flip, children }: { size: number; flip?: boolean; children: ReactNode }) => (
@@ -120,7 +120,7 @@ export function HistoryTimeline({
             cursor: ready ? 'pointer' : 'default',
             flex: 'none',
             background: GRAD,
-            boxShadow: '0 0 0 3px rgba(3,173,134,.22),0 3px 10px rgba(3,173,134,.45)',
+            boxShadow: '0 0 0 3px color-mix(in srgb, var(--st-a-green, #03ad86) 22%, transparent),0 3px 10px color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent)',
           }}
         >
           <Svg size={17} flip={rtl && !playing}>
@@ -160,7 +160,7 @@ export function HistoryTimeline({
               insetInlineStart: 0,
               height: 4,
               borderRadius: 999,
-              background: '#009863',
+              background: 'var(--st-a-green, #009863)',
               width: `${f * 100}%`,
             }}
           />
@@ -174,7 +174,7 @@ export function HistoryTimeline({
               boxSizing: 'border-box',
               borderRadius: '50%',
               background: 'var(--stx-bg-ffffff, #fff)',
-              border: '2px solid #009863',
+              border: '2px solid var(--st-a-green, #009863)',
               boxShadow: '0 1px 3px rgba(1,29,50,.2)',
               pointerEvents: 'none',
             }}
@@ -235,7 +235,7 @@ export function HistoryTimeline({
                   fontWeight: 700,
                   color: on ? '#fff' : 'var(--stx-fg-6b7685, #6B7685)',
                   cursor: 'pointer',
-                  boxShadow: on ? '0 2px 6px rgba(3,173,134,.35)' : 'none',
+                  boxShadow: on ? '0 2px 6px color-mix(in srgb, var(--st-a-green, #03ad86) 35%, transparent)' : 'none',
                   textShadow: on ? '0 1px 2px rgba(1,21,44,.32)' : undefined,
                 }}
               >

@@ -251,8 +251,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
 }
 .st-central .vh-multitrack.is-picked .mt-tile:hover {
   box-shadow:
-    0 10px 24px -12px color-mix(in srgb, var(--st, var(--brand)) 55%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--st, var(--brand)) 30%, var(--line));
+    0 10px 24px -12px color-mix(in srgb, var(--st-a-green, #009863) 55%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--st-a-mint, #03ad86) 45%, var(--line));
 }
 .st-central .vh-multitrack.is-picked .mt-tile:hover::after {
   box-shadow: none;
@@ -268,8 +268,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   margin: 0;
   border-bottom: 0;
   border-radius: 0;
-  background: var(--stx-bg-bde4d6, #bde4d6);
-  box-shadow: inset 0 -1px 0 var(--stx-ln-92dbcb, #92dbcb);
+  background: var(--st-a-ring, var(--stx-bg-bde4d6, #bde4d6));
+  box-shadow: inset 0 -1px 0 var(--st-a-ring, var(--stx-ln-92dbcb, #92dbcb));
 }
 .st-central .vh-multitrack.is-picked .mt-tile__map {
   margin: 0;
@@ -307,9 +307,9 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
 }
 /* History tiles: this vehicle's Distance & Duration / Alerts; active while its drawer is open */
 .st-central .mt-tile__head .mt-tile__dbtn.is-on {
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   color: #fff;
-  box-shadow: 0 0 0 1.5px #03ad86;
+  box-shadow: 0 0 0 1.5px var(--st-a-mint, #03ad86);
 }
 
 /* ---- Vehicle Filters: the design file's size (EIT Track - Full Prototype (standalone) (3).html,
@@ -379,8 +379,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: var(--stx-bg-e6f5ef, #e6f5ef);
-  color: var(--stx-fg-0b9467, #0b9467);
+  background: var(--st-a-sel, var(--stx-bg-e6f5ef, #e6f5ef));
+  color: var(--st-a-link, var(--stx-fg-0b9467, #0b9467));
 }
 .st-central .mt-vf__icon svg {
   width: 15px;
@@ -432,8 +432,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   color: var(--stx-fg-3d4a5c, #3d4a5c);
 }
 .st-central .mt-vf__actions .td-btn--primary {
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
-  box-shadow: inset 0 0 0 1.5px #03ad86;
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
+  box-shadow: inset 0 0 0 1.5px var(--st-a-mint, #03ad86);
 }
 /* vehicle list: 30px search, then the list box (1px grey border, 6px padding, 10px corners), rows
    26px (Select all and groups 28px), 18px tick boxes (ticked: brand gradient with a white tick;
@@ -512,14 +512,14 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
       center / 12px no-repeat,
-    linear-gradient(90deg, #009863 0%, #005965 100%);
+    linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
 }
 .st-central .mt-vf__tree .td-check input:indeterminate {
   box-shadow: none;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E")
       center / 12px no-repeat,
-    linear-gradient(90deg, #009863 0%, #005965 100%);
+    linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
 }
 .st-central .mt-vf__tree .td-check.is-all > small {
   position: absolute;
@@ -565,7 +565,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
 .st-central .td-toast {
   z-index: 1100 !important;
   /* IT-0082: under the header (it sat 16px from the top, behind the header's Live / History switch) */
-  top: 58px;
+  top: 56px;
 }
 .st-central .mt-tile {
   isolation: isolate;
@@ -580,8 +580,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   box-sizing: border-box;
 }
 .st-central .vh-multitrack.is-picked :is(.mt-tile, .mt-tile:hover) .mt-tile__head {
-  background: var(--stx-bg-b0ddcc, #b0ddcc);
-  box-shadow: inset 0 -1px 0 #86d2c0;
+  background: var(--st-a-ring, var(--stx-bg-b0ddcc, #b0ddcc));
+  box-shadow: inset 0 -1px 0 var(--st-a-mint, #86d2c0);
 }
 /* vehicle picture: no box, proportions kept, less room around it */
 .st-central .mt-tile__head > .td-entity-media,
@@ -707,29 +707,29 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   height: 12px;
 }
 .st-central :is(.mt-tile__x, .mt-mtool, :is(.mt-tile__share, .mt-tile__tshare) .mt-share > .mt-icon-btn):hover {
-  background: var(--stx-bg-f4f8f6, #f4f8f6);
+  background: var(--st-a-sel, var(--stx-bg-f4f8f6, #f4f8f6));
 }
 .st-central :is(.mt-mtool, :is(.mt-tile__share, .mt-tile__tshare) .mt-share > .mt-icon-btn).is-on,
 .st-central :is(.mt-mtool, :is(.mt-tile__share, .mt-tile__tshare) .mt-share > .mt-icon-btn).is-on:hover {
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   color: #fff;
   box-shadow:
     0 2px 7px rgba(2, 27, 58, 0.18),
-    inset 0 0 0 1px #03ad86;
+    inset 0 0 0 1px var(--st-a-mint, #03ad86);
 }
 .st-central .mt-mtool.is-filter.is-on {
   box-shadow:
-    0 0 0 1.5px #03ad86,
-    0 0 10px rgba(0, 152, 99, 0.35);
+    0 0 0 1.5px var(--st-a-mint, #03ad86),
+    0 0 10px color-mix(in srgb, var(--st-a-green, #009863) 35%, transparent);
 }
 /* while the map has its own History Filter: the active look only, no dot or count (Heeba, 8 Dec 2026) */
 .st-central .mt-mtool.is-filter.is-set,
 .st-central .mt-mtool.is-filter.is-set:hover {
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   color: #fff;
   box-shadow:
-    0 0 0 1.5px #03ad86,
-    0 0 10px rgba(0, 152, 99, 0.35);
+    0 0 0 1.5px var(--st-a-mint, #03ad86),
+    0 0 10px color-mix(in srgb, var(--st-a-green, #009863) 35%, transparent);
 }
 /* the map's top-right stack (History: filter, Distance & Duration, Alerts) */
 .st-central .mt-mtools {
@@ -814,13 +814,13 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   box-shadow: none;
 }
 .st-central .mt-tile__bar .mt-pb__btn.is-main {
-  color: var(--stx-fg-009863, #009863);
+  color: var(--st-a-green, var(--stx-fg-009863, #009863));
 }
 .st-central .mt-tile__bar .mt-pb__btn:not(.is-main) {
   color: var(--stx-fg-3d4a5c, #3d4a5c);
 }
 .st-central .mt-tile__bar .mt-pb__btn:hover:not(:disabled) {
-  color: var(--stx-fg-005965, #005965);
+  color: var(--st-a-teal, var(--stx-fg-005965, #005965));
 }
 .st-central .mt-tile__bar .mt-pb__time {
   font-size: 11px;
@@ -846,7 +846,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   padding: 0 5px;
   border-radius: 6px;
   background: var(--stx-bg-ffffff, #fff);
-  color: var(--stx-fg-005965, #005965);
+  color: var(--st-a-teal, var(--stx-fg-005965, #005965));
   font-size: 10px;
   font-weight: 700;
   box-shadow:
@@ -854,7 +854,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
     inset 0 0 0 1px var(--stx-ln-dce5e1, #dce5e1);
 }
 .st-central .mt-tile__bar .mt-pb__rates button.is-on:hover {
-  background: var(--stx-bg-f4f8f6, #f4f8f6);
+  background: var(--st-a-sel, var(--stx-bg-f4f8f6, #f4f8f6));
 }
 .st-central .mt-tile__expand {
   flex: none;
@@ -869,7 +869,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   cursor: pointer;
 }
 .st-central .mt-tile__expand:hover {
-  color: var(--stx-fg-009863, #009863);
+  color: var(--st-a-green, var(--stx-fg-009863, #009863));
 }
 .st-central .mt-tile__expand-corner {
   position: absolute;
@@ -965,25 +965,25 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
 
 /* ---- picked-vehicle chips: one light green look, no colour dot */
 .st-central .mt-chips .mt-chip {
-  --tone: #009863;
+  --tone: var(--st-a-green, #009863);
   padding-left: 10px;
-  background: var(--stx-bg-eef8f4, #eef8f4);
-  box-shadow: inset 0 0 0 1px var(--stx-ln-b0ddcc, #b0ddcc);
+  background: var(--st-a-sel, var(--stx-bg-eef8f4, #eef8f4));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-b0ddcc, #b0ddcc));
   color: var(--stx-fg-0b1b2b, #0b1b2b);
 }
 .st-central .mt-chips .mt-chip:hover {
-  background: var(--stx-bg-e2f3ec, #e2f3ec);
-  box-shadow: inset 0 0 0 1px #86d2c0;
+  background: var(--st-a-sel, var(--stx-bg-e2f3ec, #e2f3ec));
+  box-shadow: inset 0 0 0 1px var(--st-a-mint, #86d2c0);
 }
 /* IT-0082 (7 Dec 2026, Heeba): every vehicle chip in the same look, the focused one too
    (its darker look moved to the date chip) */
 .st-central .mt-chips .mt-chip.is-focus {
-  background: var(--stx-bg-eef8f4, #eef8f4);
-  box-shadow: inset 0 0 0 1px var(--stx-ln-b0ddcc, #b0ddcc);
+  background: var(--st-a-sel, var(--stx-bg-eef8f4, #eef8f4));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-b0ddcc, #b0ddcc));
 }
 .st-central .mt-chips .mt-chip.is-focus:hover {
-  background: var(--stx-bg-e2f3ec, #e2f3ec);
-  box-shadow: inset 0 0 0 1px #86d2c0;
+  background: var(--st-a-sel, var(--stx-bg-e2f3ec, #e2f3ec));
+  box-shadow: inset 0 0 0 1px var(--st-a-mint, #86d2c0);
 }
 .st-central .mt-chips .mt-chip > button:not(.mt-chip__pick) {
   color: var(--stx-fg-3d4a5c, #3d4a5c);
@@ -999,9 +999,9 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   padding: 0 10px;
   border-radius: 8px;
   /* IT-0082: the darker chip look (was the focused vehicle chip's) */
-  background: var(--stx-bg-d9efe6, #d9efe6);
-  box-shadow: inset 0 0 0 1.5px #009863;
-  color: var(--stx-fg-005965, #005965);
+  background: var(--st-a-ring, var(--stx-bg-d9efe6, #d9efe6));
+  box-shadow: inset 0 0 0 1.5px var(--st-a-green, #009863);
+  color: var(--st-a-teal, var(--stx-fg-005965, #005965));
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -1018,7 +1018,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   cursor: pointer;
 }
 .st-central .mt-date button.is-on {
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   color: #fff;
 }
 
@@ -1050,8 +1050,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
 }
 .st-central .mt-dseg button.is-on {
   color: #fff;
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
-  box-shadow: 0 2px 6px rgba(3, 173, 134, 0.3);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--st-a-mint, #03ad86) 30%, transparent);
 }
 .st-central .mt-dseg + .hf-wrap {
   margin-top: 6px;
@@ -1093,9 +1093,9 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   cursor: pointer;
 }
 .st-central .mt-hchips button.is-on {
-  background: var(--stx-bg-c9ecdc, #c9ecdc);
+  background: var(--st-a-ring, var(--stx-bg-c9ecdc, #c9ecdc));
   color: var(--stx-fg-0b1b2b, #0b1b2b);
-  box-shadow: inset 0 0 0 1px #86d2c0;
+  box-shadow: inset 0 0 0 1px var(--st-a-mint, #86d2c0);
 }
 
 /* multi-track History Filter: the Live Vehicle Filters panel's size and place (722 × 299) */
@@ -1269,7 +1269,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
 }
 .st-central .mt-mhf__foot button.is-go {
   color: #fff;
-  background: linear-gradient(90deg, #009863 0%, #005965 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   box-shadow: none;
 }
 .st-central .mt-mhf__foot button:disabled {
@@ -1292,8 +1292,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   padding: 0 10px;
   border: 0;
   border-radius: 9px;
-  background: var(--stx-bg-eaf7f1, #eaf7f1);
-  box-shadow: inset 0 0 0 1px var(--stx-ln-b9e2cf, #b9e2cf);
+  background: var(--st-a-sel, var(--stx-bg-eaf7f1, #eaf7f1));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-b9e2cf, #b9e2cf));
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -1304,7 +1304,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   box-sizing: border-box;
 }
 .st-central .hf-field > svg:first-child {
-  color: var(--stx-fg-0e7f5e, #0e7f5e);
+  color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e));
 }
 .st-central .hf-field span {
   flex: 1;
@@ -1319,7 +1319,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
 }
 .st-central .hf-field.open {
   background: var(--stx-bg-ffffff, #fff);
-  box-shadow: inset 0 0 0 1.5px #009863;
+  box-shadow: inset 0 0 0 1.5px var(--st-a-green, #009863);
 }
 .st-central .hf-field.open > svg:last-child {
   transform: rotate(180deg);
@@ -1387,7 +1387,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   color: var(--stx-fg-3d4a5c, #3d4a5c);
 }
 .st-central .hf-row label.on > b {
-  box-shadow: inset 0 0 0 1.5px #009863;
+  box-shadow: inset 0 0 0 1.5px var(--st-a-green, #009863);
 }
 .st-central .hf-sel {
   position: relative;
@@ -1470,14 +1470,14 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   background: var(--stx-bg-f2faf6, #f2faf6);
 }
 .st-central .hf-days button.in {
-  background: var(--stx-bg-eaf7f1, #eaf7f1);
+  background: var(--st-a-sel, var(--stx-bg-eaf7f1, #eaf7f1));
   border-radius: 0;
 }
 .st-central .hf-days button.now {
-  box-shadow: inset 0 0 0 1px var(--stx-ln-9ed8bf, #9ed8bf);
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-9ed8bf, #9ed8bf));
 }
 .st-central .hf-days button.sel {
-  background: linear-gradient(135deg, #009863 0%, #005965 100%);
+  background: linear-gradient(135deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   color: #fff;
   box-shadow: none;
 }
@@ -1585,8 +1585,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
   border-radius: 6px;
 }
 .st-central .hf-days button.in {
-  background: var(--stx-bg-dff4ec, #dff4ec);
-  color: var(--stx-fg-005965, #005965);
+  background: var(--st-a-sel, var(--stx-bg-dff4ec, #dff4ec));
+  color: var(--st-a-teal, var(--stx-fg-005965, #005965));
   border-radius: 0;
 }
 .st-central .hf-days button.now:not(.sel) {
@@ -1594,7 +1594,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack) .ui-ph__lead .ui-ph__info {
 }
 .st-central .hf-days button.sel {
   font-weight: 800;
-  box-shadow: 0 0 0 1px #0b9467;
+  box-shadow: 0 0 0 1px var(--st-a-green, #0b9467);
 }
 .st-central .hf-foot {
   margin-top: 6px;
@@ -1710,17 +1710,17 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
       center / 12px no-repeat,
-    linear-gradient(90deg, #009863 0%, #005965 100%);
+    linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
 }
 .st-central .td-msel.mt-msel .td-msel__list .td-check input:indeterminate {
   box-shadow: none;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E")
       center / 12px no-repeat,
-    linear-gradient(90deg, #009863 0%, #005965 100%);
+    linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
 }
 .st-central .td-msel.mt-msel .td-msel__list .td-check:not(.td-msel__all):has(> input:checked) {
-  background: var(--stx-bg-e6f5ef, #e6f5ef);
+  background: var(--st-a-sel, var(--stx-bg-e6f5ef, #e6f5ef));
 }
 .st-central .td-msel.td-msel--tree .mt-vf__tree .td-afilter__list {
   flex: none;
@@ -1813,7 +1813,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
   cursor: pointer;
 }
 .st-central .mt-trkcard__open:hover {
-  color: var(--stx-fg-009863, #009863);
+  color: var(--st-a-green, var(--stx-fg-009863, #009863));
 }
 
 /* IT-0082 (7 Dec 2026, Heeba): History "1 Map" uses Tracking's header timeline; its header slot
@@ -1827,9 +1827,9 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
    mint, 1.5px green outline); in the 2/4/6-map layouts every vehicle chip keeps the same look */
 .st-central .vh-multitrack.is-layout-1 .mt-chips .mt-chip.is-focus,
 .st-central .vh-multitrack.is-layout-1 .mt-chips .mt-chip.is-focus:hover {
-  background: var(--stx-bg-d9efe6, #d9efe6);
-  box-shadow: inset 0 0 0 1.5px #009863;
-  color: var(--stx-fg-005965, #005965);
+  background: var(--st-a-ring, var(--stx-bg-d9efe6, #d9efe6));
+  box-shadow: inset 0 0 0 1.5px var(--st-a-green, #009863);
+  color: var(--st-a-teal, var(--stx-fg-005965, #005965));
 }
 
 /* IT-0082 (7 Dec 2026, Heeba; the reference): mini maps: Share in the right-hand tool stack (Live:
@@ -1979,8 +1979,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
     inset 0 0 0 1px var(--stx-ln-dce5e1, #dce5e1);
 }
 .st-central .mt-mtools :is(.mt-mtool, .mt-tile__tshare .mt-share > .mt-icon-btn):not(.is-on):not(.is-set):hover {
-  background: var(--stx-bg-e6f7ef, #e6f7ef);
-  color: var(--stx-fg-007a47, #007a47);
+  background: var(--st-a-sel, var(--stx-bg-e6f7ef, #e6f7ef));
+  color: var(--st-a-link, var(--stx-fg-007a47, #007a47));
 }
 .st-central .mt-mtools .mt-tile__tshare,
 .st-central .mt-mtools .mt-tile__tshare .mt-share {
@@ -2056,7 +2056,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
   transition: background 0.15s ease;
 }
 .st-central .mt-split-sw.is-on {
-  background: linear-gradient(90deg, #005965 0%, #009863 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
 }
 .st-central .mt-split-sw > i {
   position: absolute;
@@ -2073,7 +2073,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
   left: 18px;
 }
 .st-central .mt-split-sw:focus-visible {
-  outline: 2px solid #03ad86;
+  outline: 2px solid var(--st-a-mint, #03ad86);
   outline-offset: 2px;
 }
 .st-central .mt-split-sw.is-disabled {
@@ -2112,8 +2112,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
 .st-central .vh-multitrack.is-picked .mt-tile.is-split.is-selected,
 .st-central .vh-multitrack.is-picked .mt-tile.is-split.is-selected:hover {
   box-shadow:
-    0 0 0 2px #03ad86,
-    0 4px 14px rgba(3, 173, 134, 0.25);
+    0 0 0 2px var(--st-a-mint, #03ad86),
+    0 4px 14px color-mix(in srgb, var(--st-a-mint, #03ad86) 25%, transparent);
 }
 
 /* "Split · N dates" chip in the filter-result bar (the light chip look, nothing to remove) */
@@ -2144,7 +2144,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
   --tone: #b45309;
 }
 .st-central .tone-sd7 {
-  --tone: #0f766e;
+  --tone: var(--st-a-green, #0f766e);
 }
 /* the info card's "Selected History Dates": each day's colour dot, in date order (Tracking's card
    hides its own dots; the colours repeat after 8 days, as on the map) */
@@ -2178,7 +2178,7 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
   --sd: #b45309;
 }
 .st-central .mt-trkcard.is-split button[aria-pressed]:nth-child(8n) {
-  --sd: #0f766e;
+  --sd: var(--st-a-green, #0f766e);
 }
 /* 6 Maps: the plate and the date chip stay whole beside the figures box (box a little tighter on
    Split maps only: one day's figures are short) */
@@ -2269,13 +2269,13 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
   cursor: pointer;
 }
 .st-central .mt-split-mode input:checked {
-  background: linear-gradient(90deg, #005965 0%, #009863 100%);
+  background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
   box-shadow:
-    inset 0 0 0 1.5px #03ad86,
+    inset 0 0 0 1.5px var(--st-a-mint, #03ad86),
     inset 0 0 0 4px var(--stx-ln-ffffff, #fff);
 }
 .st-central .mt-split-mode input:focus-visible {
-  outline: 2px solid #03ad86;
+  outline: 2px solid var(--st-a-mint, #03ad86);
   outline-offset: 2px;
 }
 
@@ -2338,8 +2338,8 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
 .st-central .vh-multitrack.is-picked .mt-tile.is-hist.is-selected,
 .st-central .vh-multitrack.is-picked .mt-tile.is-hist.is-selected:hover {
   box-shadow:
-    0 0 0 2px #03ad86,
-    0 4px 14px rgba(3, 173, 134, 0.25);
+    0 0 0 2px var(--st-a-mint, #03ad86),
+    0 4px 14px color-mix(in srgb, var(--st-a-mint, #03ad86) 25%, transparent);
 }
 
 /* 11 Dec 2026 (Heeba): the vehicle bar's History date as a dropdown (barDates.tsx), the Distance & duration panel's
@@ -2347,14 +2347,14 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
 .st-central .mt-bdate {position:relative;flex:none;display:inline-flex;align-items:center;gap:6px}
 .st-central .mt-bdate__btn {display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 6px 0 8px;border:0;border-radius:7px;background:var(--stx-bg-f5f7f9, #F5F7F9);box-shadow:inset 0 0 0 1px var(--stx-ln-dde2e7, #DDE2E7);font:inherit;font-size:11.5px;font-weight:600;color:var(--stx-fg-0b1b2b, #0B1B2B);white-space:nowrap;cursor:pointer}
 .st-central .mt-bdate__btn > svg {color:var(--stx-fg-4e5a6b, #4E5A6B);flex:none}
-.st-central .mt-bdate__btn > svg:first-child {color:#03AD86}
-.st-central .mt-bdate__btn[aria-expanded="true"] {box-shadow:inset 0 0 0 1.5px #03AD86}
+.st-central .mt-bdate__btn > svg:first-child {color:var(--st-a-mint, #03AD86)}
+.st-central .mt-bdate__btn[aria-expanded="true"] {box-shadow:inset 0 0 0 1.5px var(--st-a-mint, #03AD86)}
 .st-central .mt-bdate__btn:disabled {cursor:default;opacity:.55}
 .st-central .mt-bdate__menu {position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:100%;max-height:236px;overflow:auto;margin:0;padding:4px;list-style:none;box-sizing:border-box;background:var(--stx-bg-ffffff, #fff);border-radius:10px;box-shadow:0 12px 32px rgba(1,29,50,.18),0 2px 6px rgba(1,29,50,.06),inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF);scrollbar-width:thin}
 .st-central .mt-bdate__menu button {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:28px;padding:0 8px;border:0;border-radius:7px;background:none;font:inherit;font-size:12px;font-weight:500;color:var(--stx-fg-0b1b2b, #0B1B2B);cursor:pointer;white-space:nowrap;text-align:start}
 .st-central .mt-bdate__menu button:hover {background:var(--stx-bg-f5f7f9, #F5F7F9)}
-.st-central .mt-bdate__menu button.is-on {background:var(--stx-bg-e8f5ef, #E8F5EF);color:var(--stx-fg-0b6e58, #0B6E58);font-weight:700}
-.st-central .mt-bdate__menu button > svg {color:#03AD86;flex:none}
+.st-central .mt-bdate__menu button.is-on {background:var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF));color:var(--st-a-link, var(--stx-fg-0b6e58, #0B6E58));font-weight:700}
+.st-central .mt-bdate__menu button > svg {color:var(--st-a-mint, #03AD86);flex:none}
 .st-central .mt-bdate__own {font-size:11px;font-weight:600;color:var(--stx-fg-6b7685, #6B7685);white-space:nowrap}
 [dir='rtl'] .st-central .mt-bdate__menu {left:auto;right:0}
 .st-central .mt-bar:has(.mt-bdate__menu) {overflow:visible!important;z-index:30}
@@ -2365,3 +2365,20 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
 .st-central .td-tmap::after {
   box-shadow: inset 0 0 0 1px var(--stx-ln-cdd3d9, #cdd3d9);
 }
+/* 24 Dec 2026 (Heeba): every mini map's hover glow and outline in the selected theme colour (was the tile's status colour) */
+.st-central .mt-tile:hover {
+  box-shadow:
+    0 10px 24px -12px color-mix(in srgb, var(--st-a-green, #009863) 55%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--st-a-mint, #03ad86) 45%, var(--line));
+}
+/* 24 Dec 2026 (Heeba: "all the mini maps outline is not visible", then "keep grey but make it a little visible"): one grey
+   card outline, #B9C1CA (darker than the earlier #E9ECEF / #CDD3D9), drawn over the header and the map. The large view's maps
+   keep their own line. */
+.st-central .vh-multitrack.is-picked .mt-tile::after {
+  box-shadow: inset 0 0 0 1px var(--stx-ln-cdd3d9-strong, #b9c1ca);
+}
+.st-central .vh-multitrack.is-picked .mt-tile .mt-tile__map::after {
+  box-shadow: none;
+}
+/* in dark the outline is the app's line colour (as the other dark map lines) */
+[data-theme='dark'] .st-central { --stx-ln-cdd3d9-strong: var(--st-app-line); }

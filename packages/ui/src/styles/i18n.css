@@ -157,3 +157,30 @@ html[dir='rtl'] .ui-ph__back svg {
     transform: none;
   }
 }
+
+/* Header light / dark theme button (ThemeSwitch, 24 Dec 2026): the language button's look, round, icon only */
+.ui-themesw {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.ui-themesw svg {
+  width: 14px;
+  height: 14px;
+}
+.ui-themesw:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+.ui-themesw:focus-visible {
+  outline: 2px solid var(--eit-green);
+  outline-offset: 2px;
+}
