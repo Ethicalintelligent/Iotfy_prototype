@@ -651,3 +651,20 @@
 .st-alerts .td-alerts__status .td-alerts__tkbtn { color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); }
 .st-alerts .td-alerts__status .td-alerts__tkbtn:hover { background: var(--st-a-sel, var(--stx-bg-eefaf6, #eefaf6)); box-shadow: inset 0 0 0 1px var(--st-a-mint, #03ad86), 0 1px 2px rgba(1, 29, 50, 0.08); }
 .st-alerts .td-alerts__tkmark { color: var(--stx-fg-6b7685, #6b7685); }
+/* 24 Dec 2026 (Heeba: "why is this in 3 lines?"): in the Escalation & Activity timeline the name, the channel pills and
+   the time share the first line, and the title takes the full width under it (one line where it fits). Before, the title
+   sat in the leftover width between the name and the pills and wrapped onto three lines. */
+.st-alerts .ah-tktl .tr-act__top {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+.st-alerts .ah-tktl .tr-act__line { display: contents; }
+.st-alerts .ah-tktl .tr-act__by { grid-column: 1; grid-row: 1; min-width: 0; }
+.st-alerts .ah-tktl .ah-tl__chs { grid-column: 2; grid-row: 1; }
+.st-alerts .ah-tktl .tr-act__when { grid-column: 3; grid-row: 1; margin-inline-start: 0; }
+.st-alerts .ah-tktl .tr-act__title { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.st-alerts .ah-tktl .tr-act__line > :not(.tr-act__by):not(.tr-act__title) { grid-column: 1 / -1; }
+.st-alerts .ah-tktl .tr-act__by .tr-act__sep { display: none; }

@@ -238,7 +238,11 @@ function AlertMap({
           <Icon name="LocateFixed" size={15} />
         </button>
         <LayersButton map={map} />
-        {has && (
+      </div>
+      {/* the expand (open in Google Maps) button on the map's bottom-right, out of the left column, so the map can be
+          shorter (24 Dec 2026, Heeba) */}
+      {has && (
+        <div className="td-map__zoom td-avd__expand">
           <button
             type="button"
             aria-label={t('card.google')}
@@ -249,8 +253,8 @@ function AlertMap({
           >
             <Icon name="Maximize2" size={15} />
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {chip}
       {!has && <p className="td-avd__nomap">{t('card.noPosition')}</p>}
     </div>

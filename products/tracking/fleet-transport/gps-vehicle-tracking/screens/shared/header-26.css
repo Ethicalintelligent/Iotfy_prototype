@@ -30,3 +30,9 @@ body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manag
 body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash, .st-loading):not(.st-portal)) .ui-page {
   gap: 8px;
 }
+
+/* 24 Dec 2026 (Heeba: "reduce all top nav headers' search field width"): the header search 200px (shared: 260px) on
+   every page of this product; the shared header is unchanged elsewhere. */
+body:has(:is(.st-grid, .st-map, .st-tracking, .st-central, .st-alerts, .st-manage, .st-reports, .st-tickets, .st-dash, .st-loading):not(.st-portal)) .ui-hsearch {
+  width: 200px;
+}

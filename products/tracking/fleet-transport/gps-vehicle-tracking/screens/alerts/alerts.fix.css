@@ -1230,3 +1230,8 @@
    the section's 10px gap plus 8px margins) */
 .st-alerts .ah-panel__body .td-avd__sec { gap: 8px; }
 .st-alerts .ah-panel__body .td-avd__opline, .st-alerts .ah-panel__body .td-avd__inmap { margin-top: 0; }
+/* 24 Dec 2026 (Heeba): the alert map's expand (open in Google Maps) button at the end of the map (bottom-right, above the credits),
+   and the map shorter to fit the four buttons left in its control column (11 + 4 × 28 + 3 × 6 + 11 = 152px; was 184px) */
+.st-alerts .td-avd--alert .td-avd__map,
+.st-alerts .td-avd__inmap .td-avd__map { height: 152px; min-height: 152px; flex: none; }
+.st-alerts .td-avd__map .td-map__zoom.td-avd__expand { top: auto; left: auto; bottom: 22px; inset-inline-end: 8px; inset-inline-start: auto; z-index: 1000; }
