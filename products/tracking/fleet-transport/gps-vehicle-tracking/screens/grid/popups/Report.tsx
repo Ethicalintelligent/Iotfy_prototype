@@ -851,11 +851,9 @@ export function ReportPopup({
             </header>
             <div className="rp-pbody">
               {/* 9 Dec 2026 (Heeba: "put them in a single section"): the groups in one card with an icon title */}
+              {/* 24 Dec 2026 (Heeba: "the 3 headers look clumsy"): no "Filters" card title (the drawer is
+                  already "Report Filters") and no "Quick range" label; each group keeps its one heading */}
               <section className="rp-card">
-                <h3 className="rp-card__t">
-                  <I d={FUNNEL} size={15} />
-                  {pt('report.filters')}
-                </h3>
               <section className="rp-sec">
                 <h3>{pt('report.vehicle')}</h3>
                 <div className="pp-dd">
@@ -882,8 +880,7 @@ export function ReportPopup({
               </section>
               <section className="rp-sec">
                 <h3>{pt('report.dateRange')}</h3>
-                <span className="pp-lbl">{pt('report.quick')}</span>
-                <div className="pp-presets rf-presets">
+                <div className="pp-presets rf-presets" role="group" aria-label={pt('report.quick')}>
                   {PRESETS.map(([k, l]) => (
                     <button key={k} type="button" data-p={k} className={k === preset ? 'on' : ''} onClick={() => pick(k)}>
                       {pt('report.preset.' + k, { defaultValue: l })}

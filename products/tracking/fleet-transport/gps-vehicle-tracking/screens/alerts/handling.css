@@ -501,3 +501,153 @@
 .st-alerts .ah-head__side { flex: none; display: flex; align-items: center; margin-inline-start: auto; }
 .st-alerts .ah-head__slot:empty { display: none; }
 .st-alerts .ah-head__side .ah-tklink { margin: 0; padding: 0 2px; font-size: 12px; }
+/* 23 Dec 2026, Heeba: the ticket link on the alert name's line (top, aligned with the name), the description
+   under both at the full width of the text column */
+.st-alerts .ah-head__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.st-alerts .ah-head__title > strong { flex: 1 1 auto; min-width: 0; }
+.st-alerts .ah-head__title > .ah-head__side { line-height: 16px; }
+
+/* Vehicle Info = Grid View's Vehicle Details card (23 Dec 2026, Heeba; `VehicleInfo` in side.tsx): the pop-up's
+   compact sizes (grid/popups/popups-details.css, the rules scoped to the Details pop-up), copied here for
+   .ah-vi; every section starts closed. The card stays inside the fixed top area: when sections are opened
+   the card grows to show an opened section in full. */
+/* 2px at the bottom (23 Dec 2026, Heeba: less space under Vehicle details; the last row keeps its own 6px) */
+.st-alerts .ah-fixed > .ah-vi { padding: 10px 12px 2px; }
+/* an opened section shows in full, never a scrollbar in the card (23 Dec 2026, Heeba); the panel below scrolls */
+.st-alerts .ah-vi .vi-card { height: auto !important; max-height: none !important; overflow: visible !important; }
+.st-alerts .ah-vi .vi-acc.open[data-k="veh"] .vi-ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
+.st-alerts .ah-vi .vi-acc[data-k="veh"] .vi-row{min-width:0}
+/* Vehicle Info at 368px: the reference card's denser type and spacing */
+/* no box of its own (23 Dec 2026, Heeba): flat in the panel like the map and Alert Status below it,
+   the same 10px 12px insets (from .ah-vi) and the fixed area's line under it */
+.st-alerts .ah-vi .vi-card{padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+.st-alerts .ah-vi .vi-head > b{font-size:13.5px;line-height:18px}
+.st-alerts .ah-vi .vi-upd{height:20px;font-size:11px;padding:0 8px 0 6px}
+.st-alerts .ah-vi .vi-veh{margin-top:8px;gap:10px}
+.st-alerts .ah-vi .vi-veh img{width:54px!important;height:32px!important}
+.st-alerts .ah-vi .vi-id b{font-size:14px;line-height:17px}
+.st-alerts .ah-vi .vi-id span{font-size:12px;line-height:15px}
+.st-alerts .ah-vi .vi-id span small{font-size:11.5px}
+.st-alerts .ah-vi .vi-loc{margin-top:8px;font-size:12px}
+.st-alerts .ah-vi .vi-odo{margin-top:3px;font-size:11.5px}
+.st-alerts .ah-vi .vi-acc:first-of-type{margin-top:8px}
+.st-alerts .ah-vi .vi-ah{padding:6px 0;gap:8px}
+.st-alerts .ah-vi .vi-ah b{font-size:13px;line-height:17px}
+.st-alerts .ah-vi .vi-tile{width:22px!important;height:22px!important;border-radius:6px!important}
+.st-alerts .ah-vi .vi-tile svg{width:13px!important;height:13px!important}
+.st-alerts .ah-vi .vi-ab{padding-bottom:6px}
+.st-alerts .ah-vi .vi-stats{padding:5px 8px;gap:8px;border-radius:10px}
+.st-alerts .ah-vi .vi-stat small{font-size:11px;line-height:13px}
+.st-alerts .ah-vi .vi-stat b{font-size:12px;line-height:15px}
+.st-alerts .ah-vi .vi-sic{width:20px!important;height:20px!important}
+.st-alerts .ah-vi .vi-sic svg{width:12px!important;height:12px!important}
+.st-alerts .ah-vi .vi-trip{margin-top:8px;gap:8px}
+.st-alerts .ah-vi .vi-chip{font-size:11px;padding:2px 6px}
+.st-alerts .ah-vi .vi-addr{margin-top:5px;font-size:11.5px;line-height:15px}
+.st-alerts .ah-vi .vi-addr span{-webkit-line-clamp:2}
+.st-alerts .ah-vi .vi-row{min-height:21px;font-size:12px}
+.st-alerts .ah-vi .vi-odo{margin-top:6px}
+/* Total odometer at the right of the vehicle row, under "Updated … ago" (23 Dec 2026, Heeba) */
+.st-alerts .ah-vi .vi-veh { align-items: center; }
+.st-alerts .ah-vi .vi-veh > .vi-odo { flex: none; margin: 0 0 0 auto; }
+[dir='rtl'] .st-alerts .ah-vi .vi-veh > .vi-odo { margin: 0 auto 0 0; }
+
+/* Ticket column (23 Dec 2026, Heeba; Screen.tsx `TicketCell`): the last column, 92px, centred: the ticket id
+   (link look, status dot: blue open / green resolved or closed) or a 26px mint ticket button with a "+" */
+.st-alerts .td-alerts__grid :is(th, td).td-alerts__tk { width: 92px; min-width: 92px; max-width: 92px; text-align: center; padding-inline: 4px; }
+.st-alerts .td-alerts__tk .ah-tklink { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 0 2px; font-size: 12px; }
+.st-alerts .td-alerts__tk .ah-tkdot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.st-alerts .td-alerts__tk .ah-tkdot.is-open { background: var(--stx-fg-1d4ed8, #1d4ed8); }
+.st-alerts .td-alerts__tk .ah-tkdot.is-done { background: var(--stx-fg-15803d, #15803d); }
+.st-alerts .td-alerts__tkbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  height: 26px; padding: 0 8px; border: 0; border-radius: 8px; cursor: pointer; font: inherit;
+  background: var(--stx-bg-e9f7f0, #e9f7f0); color: var(--stx-fg-0e7f5e, #0e7f5e);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-bfe6d3, #bfe6d3);
+}
+.st-alerts .td-alerts__tkbtn:hover { background: var(--stx-bg-d9f2e5, #d9f2e5); }
+.st-alerts .td-alerts__tkbtn:focus-visible { outline: 2px solid #03ad86; outline-offset: 2px; }
+.st-alerts .td-alerts__tknone { color: var(--stx-fg-9aa3b2, #9aa3b2); }
+
+/* 23 Dec 2026, Heeba: Acknowledge / Resolve pop-ups compact (less empty space) with attachments */
+.st-alerts .td-modal:has(.ah-dlg) .gp-modal__head { padding: 10px 14px; }
+.st-alerts .td-modal:has(.ah-dlg) .gp-modal__title { font-size: 14px; }
+.st-alerts .td-modal:has(.ah-dlg) .gp-modal__foot { padding: 8px 14px; }
+.st-alerts .td-modal:has(.ah-dlg) .gp-modal__foot .td-btn { min-height: 30px; padding: 0 14px; }
+.st-alerts .ah-dlg { gap: 8px; padding: 10px 14px; }
+.st-alerts .ah-dlg__text { font-size: 12px; line-height: 1.4; }
+.st-alerts .ah-dlg__field { gap: 4px; }
+.st-alerts .ah-dlg__field textarea { min-height: 60px; }
+.st-alerts .ah-dlg__tk { margin-top: 0; padding: 8px 10px; }
+.st-alerts .ah-dlg__files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.st-alerts .ah-attach {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 7px; cursor: pointer;
+  font-size: 12px; font-weight: 600; color: #0e7f5e; background: var(--stx-bg-eefaf6, #eefaf6);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-bfe8da, #bfe8da);
+}
+.st-alerts .ah-attach:hover { background: var(--stx-bg-e1f6ef, #e1f6ef); }
+.st-alerts .ah-attach.is-off { opacity: .5; cursor: default; }
+.st-alerts .ah-attach__hint { font-size: 11px; color: var(--muted); }
+.st-alerts .ah-attach__err { flex-basis: 100%; font-size: 11.5px; color: #c62828; }
+.st-alerts .ah-file {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 24px; padding: 0 8px; border: 0; border-radius: 12px;
+  font: inherit; font-size: 11px; color: var(--fg); background: var(--stx-bg-f3f5f7, #f3f5f7);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea); cursor: pointer;
+}
+.st-alerts .ah-file > span, .st-alerts .ah-file__name {
+  min-width: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; cursor: pointer;
+}
+.st-alerts .ah-file small { color: var(--muted); font-size: 10.5px; }
+.st-alerts .ah-file.is-pill { padding-inline-end: 3px; cursor: default; }
+.st-alerts .ah-file__x {
+  display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--muted); background: none; cursor: pointer;
+}
+.st-alerts .ah-file__x:hover { color: #c62828; background: var(--stx-bg-ffecec, #ffecec); }
+/* on the timeline: files, the edited mark and Edit / Undo while they are allowed */
+.st-alerts .ah-tktl .ah-files { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.st-alerts .ah-tktl .ah-file:hover { box-shadow: inset 0 0 0 1px #03ad86; }
+.st-alerts .ah-tktl .ah-edited { display: block; margin-top: 3px; font-size: 10.5px; font-style: italic; color: var(--muted); }
+.st-alerts .ah-tktl .ah-change { display: flex; align-items: center; gap: 4px; margin-top: 5px; }
+.st-alerts .ah-tktl .ah-change button {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 0; border-radius: 6px; cursor: pointer;
+  font: inherit; font-size: 11px; font-weight: 600; color: #0e7f5e; background: var(--stx-bg-eefaf6, #eefaf6);
+}
+.st-alerts .ah-tktl .ah-change button.is-undo { color: #c62828; background: var(--stx-bg-ffecec, #ffecec); }
+.st-alerts .ah-tktl .ah-change button:hover { filter: brightness(.96); }
+.st-alerts .ah-tktl .ah-change small { margin-inline-start: 4px; font-size: 10.5px; color: var(--muted); }
+/* the pop-up body's own padding doubled the form's: only the form's 10px remains (23 Dec 2026, Heeba: "top and bottom space is unnecessary") */
+.st-alerts .td-modal__body:has(> .ah-dlg) { padding: 0; }
+.st-alerts .td-modal:has(.ah-dlg) .ah-dlg { padding: 10px 14px; }
+
+/* 24 Dec 2026, Heeba: the ticket mark after the status pill (the Ticket column is gone). The Status column
+   takes 176px (was 142 + the 92px Ticket column), so "Acknowledged · L3 · ticket" fits on one line. */
+.st-alerts .td-alerts__grid td.td-alerts__status { width: 176px; min-width: 176px; max-width: 176px; }
+.st-alerts .td-alerts__stwrap { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.st-alerts .td-alerts__status .td-alerts__tkbtn { height: 20px; padding: 0 5px; border-radius: 6px; gap: 0; }
+.st-alerts .td-alerts__tkmark {
+  display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 5px; border-radius: 6px;
+  color: var(--stx-fg-8a94a3, #8a94a3); background: var(--stx-bg-f3f5f7, #f3f5f7);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+.st-alerts .td-alerts__tkmark .ah-tkdot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.st-alerts .td-alerts__tkmark .ah-tkdot.is-open { background: var(--stx-fg-1d4ed8, #1d4ed8); }
+.st-alerts .td-alerts__tkmark .ah-tkdot.is-done { background: var(--stx-fg-15803d, #15803d); }
+/* 24 Dec 2026, Heeba: channel pills right-aligned on their timeline line, just before the time */
+.st-alerts .ah-tktl .tr-act__top { flex-wrap: nowrap; }
+.st-alerts .ah-tktl .tr-act__line { flex: 1 1 auto; }
+.st-alerts .ah-tl__chs { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.st-alerts .ah-tl__chs .tr-act__val { padding: 1px 7px; font-size: 11px; }
+/* the alert header's text column fills the row, so the ticket link sits at its right end */
+.st-alerts .ah-panel__head > div { flex: 1 1 auto; min-width: 0; }
+/* 24 Dec 2026, Heeba: the ticket marks in the Status cell on a white fill (create: green icon; raised: grey icon
+   with the ticket's status dot), a light ring and a soft shadow, so they read as buttons / tags on the tinted rows */
+.st-alerts .td-alerts__status .td-alerts__tkbtn,
+.st-alerts .td-alerts__tkmark {
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-d5dbe1, #d5dbe1), 0 1px 2px rgba(1, 29, 50, 0.08);
+}
+.st-alerts .td-alerts__status .td-alerts__tkbtn { color: var(--stx-fg-0e7f5e, #0e7f5e); }
+.st-alerts .td-alerts__status .td-alerts__tkbtn:hover { background: var(--stx-bg-eefaf6, #eefaf6); box-shadow: inset 0 0 0 1px #03ad86, 0 1px 2px rgba(1, 29, 50, 0.08); }
+.st-alerts .td-alerts__tkmark { color: var(--stx-fg-6b7685, #6b7685); }

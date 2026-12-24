@@ -237,6 +237,7 @@ export function ListModule({
       )}
       {deleting && (
         <Confirm
+          deleteFirst
           title={
             m.blockDelete?.(deleting.row)
               ? t('list.cannotDeleteTitle', { noun: lowerNoun(m.noun) })

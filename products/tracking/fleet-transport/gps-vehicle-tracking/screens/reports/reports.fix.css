@@ -583,3 +583,39 @@
 /* 17 Dec 2026, Heeba: in the header the report's period ("Showing: …") comes first and the global
    search after it, on the right (before the language switch). Only the order changes. */
 .ui-ph__tools .gp-rpt-head--range { order: -1; margin-inline-end: 4px; }
+
+/* ── Report Filters: one heading per group (24 Dec 2026, Heeba: "the 3 headers look clumsy"). The card's
+   own "Filters" title repeated the drawer's "Report Filters" and "Quick range" repeated what its buttons
+   say, so both are hidden (the buttons keep "Quick range" as their accessible name). Each group
+   (Date range, Report conditions, Time format, vehicles) is now headed by its icon and name, with a
+   thin line between groups. ── */
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section > h3 {
+  display: none;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .gp-rpt__quick > .td-fx__label {
+  display: none;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section {
+  padding: 12px 14px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form > .td-form__section > .td-form__grid {
+  gap: 12px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section + .td-form__section {
+  padding-top: 12px;
+  border-top: 1px solid var(--stx-ln-eef0f2, #eef0f2);
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section > h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.st-reports :has(.gp-rpt) .td-drawerx:has(.td-drawerx__foot [form='gp-rpt-filters']) .td-form__section .td-form__section > h3 > svg {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--eit-success);
+}

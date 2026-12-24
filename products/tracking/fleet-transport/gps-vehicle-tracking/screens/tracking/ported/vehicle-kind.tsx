@@ -984,7 +984,7 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
               value: null,
             },
             {
-              label: 'Total odometer',
+              label: 'Total distance',
               value: null,
             },
           ];

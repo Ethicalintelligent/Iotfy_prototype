@@ -305,9 +305,7 @@ export function DeleteConfirm({
             {error}
           </p>
           <div className="td-confirm__actions">
-            <button type="button" className="td-btn td-btn--ghost" onClick={onClose}>
-              {t('common.cancel')}
-            </button>
+            {/* 23 Dec 2026, Heeba: Delete on the left, Cancel on the right (every delete pop-up) */}
             <button
               type="button"
               className="td-btn td-confirm__danger"
@@ -316,6 +314,9 @@ export function DeleteConfirm({
               onClick={remove}
             >
               {t('common.delete')}
+            </button>
+            <button type="button" className="td-btn td-btn--ghost" onClick={onClose}>
+              {t('common.cancel')}
             </button>
           </div>
         </div>

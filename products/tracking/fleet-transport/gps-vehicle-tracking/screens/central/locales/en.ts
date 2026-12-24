@@ -235,7 +235,7 @@ export const en = {
     timeRange: 'Time range:',
     dayToReplay: 'Day to replay',
     operatorId: 'Operator · ID: {{id}}',
-    totalOdometer: 'Total odometer',
+    totalOdometer: 'Total distance',
   },
   marks: {
     startTime: 'Start time',

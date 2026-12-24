@@ -15,9 +15,14 @@ import {
 import { LayersButton, useLeaflet } from './map';
 import type { FuelAlert } from './fuel';
 import { formatStamp } from './time';
-import operatorIcon from './operator-icon.png';
 import { activeLanguage, tr, useT } from '@iotify/ui';
-import { statusKey, statusLabel, vehicleTypeLabel } from '../shared/status';
+import { vehicleTypeLabel } from '../shared/status';
+// Vehicle Info = Grid View's Vehicle Details card (23 Dec 2026, Heeba); its stylesheets have their own class names
+import { VehInfoCard } from '../grid/popups/Details';
+import { rng, type PV } from '../grid/popups/kit';
+import { NOT_ASSIGNED, type Status as GridStatus } from '../grid/model';
+import '../grid/popups/popups.css';
+import '../grid/popups/popups-details.css';
 import { NS, aboutText, descText, placeText, typeText } from './locales';
 
 export interface AlertRow {
@@ -49,6 +54,8 @@ export interface VehicleRow {
   odometer: string | null;
   image?: string;
   status: Status;
+  /** the assigned operator's id (the filter's Operator, 23 Dec 2026); null when none is assigned */
+  operatorId: string | null;
   operator: { name: string; tagId: string | null; contact: string | null } | null;
 }
 
@@ -84,111 +91,83 @@ export function SeverityPill({ value }: { value: string | null }) {
   ) : null;
 }
 
-function Field({
-  label,
-  strong,
-  children,
+/** Alerts' vehicle statuses → Grid View's (the Vehicle Info card reads Grid View's names). */
+const GRID_STATUS: Record<string, GridStatus> = {
+  moving: 'Running',
+  stopped: 'Stopped',
+  idle: 'Idle',
+  overspeed: 'Overspeed',
+  towed: 'Towed',
+  offline: 'No Transmit',
+  never: 'Yet to Transmit',
+};
+/** "Last report 3 min ago" (Grid View's wording, which the card shows as "Updated 3 min ago"). */
+function lastReport(ms: number | null): string {
+  if (ms == null) return '—';
+  const min = Math.round((Date.now() - ms) / 6e4);
+  if (min < 1) return 'Last report just now';
+  if (min < 60) return `Last report ${min} min ago`;
+  const h = Math.round(min / 60);
+  return h < 48 ? `Last report ${h} h ago` : `Last report ${Math.round(h / 24)} d ago`;
+}
+
+/**
+ * Vehicle Info on the Alerts page (23 Dec 2026, Heeba): Grid View's Vehicle Details popup card, the
+ * same markup and look (`VehInfoCard`), every section (Trip summary, Operator info, Vehicle details)
+ * closed at first. The vehicle's own picture, plate, model, type, odometer, operator (ID, contact),
+ * live position and last report come from the page; the trip summary figures are the card's seeded
+ * demo, as in Grid View (the page's "Demo data" label). Replaces the earlier picture + fields + speed
+ * box layout (git history).
+ */
+export function VehicleInfo({
+  alert,
+  vehicle,
+  position,
 }: {
-  label: string;
-  strong?: boolean;
-  children: ReactNode;
+  alert: AlertRow;
+  vehicle?: VehicleRow;
+  position?: { lat: number; lng: number; ts: string } | null;
 }) {
-  return (
-    <div>
-      <dt>{tr(NS, 'info.fieldLabel', { label })}</dt>
-      <dd className={strong ? 'is-strong' : ''}>{children ?? '—'}</dd>
-    </div>
-  );
-}
-
-/** The vehicle picture, or the truck outline when there is none or it fails to load. */
-function VehiclePicture({ src }: { src?: string }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  if (!src || failed === src)
-    return (
-      <span className="td-vthumb" style={{ width: 58 * 1.4, height: 58 }}>
-        <Icon name="Truck" size={58 * 0.62} strokeWidth={1.6} />
-      </span>
-    );
-  return (
-    <img
-      className="td-img td-entity-media"
-      src={src}
-      alt=""
-      width={101}
-      height={72}
-      decoding="async"
-      onError={() => setFailed(src)}
-    />
-  );
-}
-
-export function VehicleInfo({ alert, vehicle, children }: { alert: AlertRow; vehicle?: VehicleRow; children?: ReactNode }) {
   const t = useT(NS);
+  const at = position ? Date.parse(position.ts) : null;
+  const v: PV = {
+    id: vehicle?.id ?? alert.assetId,
+    name: alert.plateNo,
+    plate: vehicle?.plate ?? alert.plateNo,
+    status: GRID_STATUS[vehicle?.status.id ?? 'never'] ?? 'Yet to Transmit',
+    operator: vehicle?.operator?.name ?? NOT_ASSIGNED,
+    speed: '—',
+    odometer: kmText(vehicle?.odometer) ?? '—',
+    location: '—',
+    last: lastReport(at),
+    alerts: 0,
+    img: vehicle?.image ?? '',
+    immob: false,
+    ind: {},
+    indColor: {},
+    updatedAt: at,
+    home: position ? [position.lat, position.lng] : undefined,
+  };
+  // the colour Grid View's Vehicle Details draws for the plate (Vehicle details › Colour, demo)
+  const colour = ['White', 'Silver', 'Blue'][Math.floor(rng(v.plate + 'col')() * 3)]!;
   return (
-    <section className="td-card td-avd" aria-label={t('info.vehicleInfo')}>
-      <div className="td-avd__sec">
-        {/* no "Vehicle Info" heading; the status sits under the picture (18 Dec 2026, Heeba) */}
-        <div className="td-avd__vehicle">
-          <span className="td-avd__media td-avd__media--status">
-            {vehicle && <VehiclePicture src={vehicle.image} />}
-            {vehicle && (
-              <span className="td-avd__now" title={`${statusLabel(vehicle.status.label)} · ${t('info.currentStatus')}`}>
-                <span className={`td-pill tone-${vehicle.status.tone} td-pill--solid`}>
-                  <i className="td-dot" />
-                  {/* short form so it fits under the picture (18 Dec 2026, Heeba); full name in the tooltip */}
-                  {statusKey(vehicle.status.label) === 'yetToTransmit' ? t('info.yttShort') : statusLabel(vehicle.status.label)}
-                </span>
-              </span>
-            )}
-          </span>
-          <dl className="td-avd__fields">
-            <Field label={t('info.plate')} strong>
-              {alert.plateNo}
-            </Field>
-            <Field label={t('info.model')}>{vehicle?.model}</Field>
-            <Field label={t('info.type')}>{vehicleTypeLabel(vehicle?.type)}</Field>
-            <Field label={t('info.odometer')}>{kmText(vehicle?.odometer)}</Field>
-          </dl>
-          <dl
-            className={`td-avd__speed tone-${vehicle?.status.tone || 'gray'}`}
-            title={t('info.atAlert', { time: formatStamp(alert.at) })}
-          >
-            <div>
-              <dt>{t('info.speed')}</dt>
-              <dd>{alert.speed != null ? t('unit.kmh', { n: Math.round(alert.speed) }) : '—'}</dd>
-            </div>
-            <div>
-              <dt>{t('info.todayDistance')}</dt>
-              <dd>—</dd>
-            </div>
-          </dl>
-        </div>
-        {/* Operator on one line inside Vehicle Info (17 Dec 2026, Heeba: lower card); only the values it has */}
-        {/* operator in two lines with their keys; a missing value stays empty (18 Dec 2026, Heeba) */}
-        <div className="td-avd__opline td-avd__opline--two" title={t('info.operatorInfo')}>
-          <span
-            className="td-mask-icon"
-            aria-hidden="true"
-            style={{ ['--mask' as string]: `url(${operatorIcon})` }}
-          />
-          <dl className="td-avd__opgrid">
-            <div className="td-avd__opwide">
-              <dt>{t('info.operatorName')}:</dt>
-              <dd className="is-strong">{vehicle?.operator?.name ?? ''}</dd>
-            </div>
-            <div>
-              <dt>{t('info.id')}:</dt>
-              <dd>{vehicle?.operator?.tagId ?? ''}</dd>
-            </div>
-            <div>
-              <dt>{t('info.contact')}:</dt>
-              <dd dir="ltr">{vehicle?.operator?.contact ?? ''}</dd>
-            </div>
-          </dl>
-        </div>
-        {children}
-      </div>
+    <section className="ah-vi" aria-label={t('info.vehicleInfo')}>
+      <VehInfoCard
+        key={v.id}
+        v={v}
+        c={v.home ?? null}
+        colour={colour}
+        defaultOpen={null}
+        noLocation
+        odoRight
+        statusPill
+        facts={{
+          model: vehicle?.model,
+          type: vehicleTypeLabel(vehicle?.type),
+          operatorId: vehicle?.operator?.tagId,
+          contact: vehicle?.operator?.contact,
+        }}
+      />
     </section>
   );
 }
@@ -289,12 +268,16 @@ export function AlertHead({ alert }: { alert: AlertRow }) {
         <Icon name={style.icon} size={16} />
       </span>
       <div>
-        <strong>{activeLanguage() === 'ar' ? name : headingCase(alert.label)}</strong>
+        {/* 23 Dec 2026, Heeba: the ticket link sits on the title's line, so the description gets the full width */}
+        <div className="ah-head__title">
+          <strong>{activeLanguage() === 'ar' ? name : headingCase(alert.label)}</strong>
+          {/* 22 Dec 2026, Heeba ("use the space near the alert name"): only the ticket link, filled by
+              AlertHandling through the slot; severity, status and level are not repeated here (the table row
+              shows them) */}
+          <span id="ah-head-ticket" className="ah-head__slot ah-head__side" />
+        </div>
         <p>{aboutText(alert.type, style.about) || descText(alert.description) || formatStamp(alert.at)}</p>
       </div>
-      {/* 22 Dec 2026, Heeba ("use the space near the alert name"): only the ticket link, filled by AlertHandling
-          through the slot; severity, status and level are not repeated here (the table row shows them) */}
-      <span id="ah-head-ticket" className="ah-head__slot ah-head__side" />
     </header>
   );
 }

@@ -450,6 +450,7 @@ export function UserModule({
       )}
       {deleting && (
         <Confirm
+          deleteFirst
           title={t('user.deleteDlg.title')}
           confirmLabel={t('user.deleteDlg.confirm')}
           busyLabel={t('user.deleteDlg.busy')}

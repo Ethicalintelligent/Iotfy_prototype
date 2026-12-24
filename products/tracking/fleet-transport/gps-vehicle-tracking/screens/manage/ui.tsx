@@ -182,9 +182,13 @@ export function Confirm({
   onConfirm,
   onCancel,
   blocked,
+  deleteFirst = false,
 }: {
   /** The action is not possible: only a Close button (the message says why). */
   blocked?: boolean;
+  /** A delete pop-up: the Delete button on the left, Cancel on the right (23 Dec 2026, Heeba). Other
+   *  confirmations (reset, discard, suspend) keep Cancel first. */
+  deleteFirst?: boolean;
   title: string;
   message: ReactNode;
   icon?: string;
@@ -226,6 +230,17 @@ export function Confirm({
             </p>
           )}
           <div className="td-confirm__actions">
+            {/* 23 Dec 2026, Heeba: in every delete pop-up Delete is on the left and Cancel on the right */}
+            {!blocked && deleteFirst && (
+              <button
+                type="button"
+                className="td-btn td-confirm__danger"
+                onClick={onConfirm}
+                disabled={busy}
+              >
+                {busy ? busyLabel : confirmLabel}
+              </button>
+            )}
             <button
               ref={cancel}
               type="button"
@@ -235,7 +250,7 @@ export function Confirm({
             >
               {blocked ? t('ui.close') : t('ui.cancel')}
             </button>
-            {!blocked && (
+            {!blocked && !deleteFirst && (
               <button
                 type="button"
                 className="td-btn td-confirm__danger"

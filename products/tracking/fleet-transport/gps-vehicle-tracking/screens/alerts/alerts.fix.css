@@ -486,6 +486,8 @@
   font-weight: 500;
 }
 .st-alerts .td-afilter .td-afilter__tree .td-afilter__group-head > small {
+  flex: none; /* 23 Dec 2026: "4 / 4" stays on one line beside a long group name */
+  white-space: nowrap;
   padding-right: 8px;
   font-size: 11px;
   font-weight: 400;
@@ -515,12 +517,39 @@
   font-family: inherit;
   cursor: pointer;
 }
-/* The calendar opens inside the pop-up, under the field (the pop-up scrolls), not floating over it. */
+/* 23 Dec 2026, Heeba: the filter never scrolls, and the Custom date calendar floats over the filter
+   (its own placement: under the date field, above it when there is no room) instead of pushing the
+   fields below down. Before, the calendar lay inside the pop-up and the pop-up scrolled. */
+.st-alerts .td-afilter {
+  max-height: none;
+  overflow: visible;
+}
 .st-alerts .td-afilter .hf-pop {
-  position: static !important;
-  top: auto !important;
-  bottom: auto !important;
-  margin-top: 6px;
+  box-shadow: 0 12px 32px rgba(1, 29, 50, 0.18), 0 0 0 1px var(--stx-ln-e3e6ea, #e3e6ea);
+}
+/* Operator in one slim row (23 Dec 2026, Heeba: "not occupying a lot of space"): the label beside a
+   30px field */
+.st-alerts .td-afilter .td-afilter__op {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.st-alerts .td-afilter .td-afilter__op > .td-afilter__label {
+  flex: none;
+  margin: 0;
+}
+.st-alerts .td-afilter .td-afilter__op > .td-ddl {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  min-height: 30px;
+  font-size: 12px;
+}
+/* Short windows: the two lists are shorter so the whole filter still fits without a scrollbar. */
+@media (max-height: 760px) {
+  .st-alerts .td-afilter .td-afilter__tree .td-afilter__list {
+    height: 150px;
+  }
 }
 .st-alerts .td-afilter__pick {
   display: flex;
@@ -624,7 +653,9 @@
 /* ================================================================ search and filter: Tracking's */
 /* The list's search and filter button match Tracking's (tracking/tracking.fix.css): 34px search with a
    1px grey outline, 12px side padding, 13px text, 14px icons, the "Demo data" badge inside the field. */
-.st-alerts .td-alerts__list .td-card__right .td-gv__search {
+/* only the list's own search (">"): the filter pop-up inside .td-card__right has search boxes too, and a 272px
+   flex basis made them 272px tall there (23 Dec 2026 fix) */
+.st-alerts .td-alerts__list .td-card__right > .td-gv__search {
   /* Tracking's list search was 222px; 272px (14 Dec 2026, Heeba) so the whole placeholder shows */
   flex: 0 1 272px;
   width: 272px;
@@ -634,7 +665,7 @@
   gap: 8px;
   box-shadow: inset 0 0 0 1px var(--stx-ln-e6e9ed, #e6e9ed);
 }
-.st-alerts .td-alerts__list .td-card__right .td-gv__search input {
+.st-alerts .td-alerts__list .td-card__right > .td-gv__search input {
   min-width: 0;
   font-size: 13px;
 }

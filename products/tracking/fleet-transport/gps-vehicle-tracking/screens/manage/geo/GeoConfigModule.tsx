@@ -688,6 +688,7 @@ export function GeoConfigModule({
       )}
       {deleting && (
         <Confirm
+          deleteFirst
           title={tg('config.deleteTitle')}
           busy={save.isPending}
           error={save.error ? save.error.message : null}

@@ -190,6 +190,7 @@ function FuelPricingPage({ readOnly }: ScreenContext) {
       )}
       {deleting && (
         <Confirm
+          deleteFirst
           title={t('confirmTitle')}
           message={t('confirmMessage', { label: `${regionLabel(deleting.region)} · ${perL(deleting.rate)}` })}
           onConfirm={() => remove(deleting)}

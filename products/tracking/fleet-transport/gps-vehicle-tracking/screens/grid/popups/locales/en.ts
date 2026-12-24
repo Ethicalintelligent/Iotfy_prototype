@@ -253,7 +253,7 @@ export const en = {
     vehicleInfo: 'Vehicle Info',
     lastUpdate: 'Last update',
     updated: 'Updated {{t}}',
-    totalOdo: 'Total odometer:',
+    totalOdo: 'Total distance:',
     tripSummary: 'Trip summary',
     todaysDistance: "Today's distance",
     km: '{{n}} km',

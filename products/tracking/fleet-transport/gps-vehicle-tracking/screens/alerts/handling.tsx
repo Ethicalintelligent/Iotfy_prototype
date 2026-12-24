@@ -11,11 +11,13 @@ import { useAuth } from '@iotify/auth';
 import { useFleetUsers } from '@iotify/app-kit';
 import {
   useAlertActivity,
+  useDocuments,
   useNotificationRecipients,
   useRuleSettings,
   useSaveBatch,
   type AlertActivityRow,
   type AlertConfigsRow,
+  type DocumentsRow,
 } from '@iotify/data';
 import { useT } from '@iotify/ui';
 import { createPortal } from 'react-dom';
@@ -69,12 +71,77 @@ export interface Handling {
   ack?: AlertActivityRow;
   res?: AlertActivityRow;
   activity: AlertActivityRow[];
+  /** Files attached to this alert's actions (23 Dec 2026, Heeba), by activity id. */
+  files: Map<string, DocumentsRow[]>;
 }
+
+/* ------------------------------------------------------------------ attachments and the change window */
+
+/** Attachments of an acknowledgement or resolution (23 Dec 2026, Heeba): core.documents rows owned by
+ *  the gps.alert_activity row, the Support Centre's limits (up to 5 files, 1 MB each). */
+export const DOC_OWNER = 'gps.alert_activity';
+const MAX_FILES = 5;
+const MAX_BYTES = 1024 * 1024;
+/** Undo / edit of an acknowledgement or resolution (23 Dec 2026, Heeba: "for a certain period of time"):
+ *  only by the person who did it, within this many minutes of doing it. */
+export const CHANGE_WINDOW_MIN = 15;
+
+interface PickedFile {
+  id?: string;
+  name: string;
+  size: number;
+  type: string;
+  content: unknown;
+}
+async function readPicked(f: File): Promise<PickedFile> {
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  let hex = '';
+  for (const b of bytes) hex += b.toString(16).padStart(2, '0');
+  return { name: f.name, size: f.size, type: f.type, content: `\\x${hex}` };
+}
+function bytesOf(content: unknown): Uint8Array | null {
+  if (content == null) return null;
+  if (content instanceof Uint8Array) return content;
+  if (typeof content === 'object') {
+    const data = (content as { data?: unknown }).data;
+    return Array.isArray(data) ? Uint8Array.from(data as number[]) : null;
+  }
+  if (typeof content !== 'string') return null;
+  if (content.startsWith('\\x')) {
+    const hex = content.slice(2);
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+  try {
+    return Uint8Array.from(atob(content), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+function openPicked(f: { name: string; type?: string | null; content: unknown }) {
+  const bytes = bytesOf(f.content);
+  if (!bytes) return;
+  const type = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : /\.png$/i.test(f.name) ? 'image/png' : /\.jpe?g$/i.test(f.name) ? 'image/jpeg' : 'application/octet-stream');
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+  if (['application/pdf', 'image/jpeg', 'image/png'].includes(type)) window.open(url, '_blank', 'noopener');
+  else {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = f.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+const sizeText = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 /** Everything the page needs for alert handling: saved actions and each rule's escalation plan. */
 export function useAlertHandling(companyId: string, configs: AlertConfigsRow[]) {
   const company = Number(companyId);
   const activity = useAlertActivity({ company_id: company });
+  const docs = useDocuments({ company_id: company, owner_table: DOC_OWNER });
   const settings = useRuleSettings({ company_id: company, source_table: ALERT_SOURCE } as never);
   const recipients = useNotificationRecipients({ company_id: company, source_table: ALERT_SOURCE } as never);
   // directory users' names for the recipients saved by user id (20 Dec 2026: names on the timeline)
@@ -144,7 +211,15 @@ export function useAlertHandling(companyId: string, configs: AlertConfigsRow[]) 
     const list = byAlert.get(alertKey(a)!) ?? [];
     const ack = list.find((x) => x.kind === 'acknowledged');
     const res = list.find((x) => x.kind === 'resolved');
-    return { state: res ? 'resolved' : ack ? 'acknowledged' : 'new', ack, res, activity: list };
+    const ids = new Set(list.map((x) => x.id));
+    const files = new Map<string, DocumentsRow[]>();
+    for (const d of docs.data ?? []) {
+      if (!ids.has(d.owner_id)) continue;
+      const l = files.get(d.owner_id) ?? [];
+      l.push(d);
+      files.set(d.owner_id, l);
+    }
+    return { state: res ? 'resolved' : ack ? 'acknowledged' : 'new', ack, res, activity: list, files };
   };
   const planOf = (a: AlertRow): Plan =>
     plans.get(`${a.assetId}|${a.type}`) ?? {
@@ -161,7 +236,10 @@ export function useAlertHandling(companyId: string, configs: AlertConfigsRow[]) 
   return {
     handlingOf,
     planOf,
-    refetch: activity.refetch,
+    refetch: () => {
+      void docs.refetch();
+      return activity.refetch();
+    },
     isPending: activity.isPending,
     error: activity.error ?? settings.error ?? recipients.error,
   };
@@ -278,6 +356,26 @@ function durationText(t: (k: string, o?: Record<string, unknown>) => string, ms:
 }
 const stamp = (iso?: string | null) => (iso ? formatStamp(localStamp(new Date(iso))) : '—');
 
+/** The ticket raised from an alert (same vehicle, alert type and alert time), if any. Shared by the
+ *  handling panel and the table's Ticket column (23 Dec 2026). */
+export function ticketForAlert(data: TicketData | undefined, alert: AlertRow) {
+  return data?.tickets.find(
+    (x) =>
+      x.source === 'Alert' &&
+      x.asset_id === alert.assetId &&
+      x.alert_type === alert.type &&
+      Date.parse(x.alert_at ?? '') === Date.parse(alert.ts),
+  );
+}
+
+/** A request from the table's Ticket column (23 Dec 2026, Heeba): open the Create ticket drawer or the
+ *  ticket for this alert; `n` makes a repeated click a new request. */
+export interface TicketRequest {
+  key: string;
+  kind: 'create' | 'view';
+  n: number;
+}
+
 export function AlertHandling({
   alert,
   companyId,
@@ -285,7 +383,10 @@ export function AlertHandling({
   handling,
   onSaved,
   tickets,
+  request,
 }: {
+  /** the table's Ticket column asked to open the drawer or the ticket (for this alert when its key matches) */
+  request?: TicketRequest | null;
   alert: AlertRow;
   companyId: string;
   plan: Plan;
@@ -311,24 +412,30 @@ export function AlertHandling({
   }, []);
   const [dlg, setDlg] = useState<'ack' | 'res' | null>(null);
   const [text, setText] = useState('');
+  // 23 Dec 2026, Heeba: attachments in the Acknowledge / Resolve pop-ups; edit and undo for a while after
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const [fileErr, setFileErr] = useState<string | null>(null);
+  const [editing, setEditing] = useState<AlertActivityRow | null>(null);
+  const [undoing, setUndoing] = useState<AlertActivityRow | null>(null);
   const [comment, setComment] = useState('');
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tkForm, setTkForm] = useState(false);
   // The ticket raised from this alert (same vehicle, alert type and alert time), if any.
-  const ticket = tickets?.data.tickets.find(
-    (x) =>
-      x.source === 'Alert' &&
-      x.asset_id === alert.assetId &&
-      x.alert_type === alert.type &&
-      Date.parse(x.alert_at ?? '') === Date.parse(alert.ts),
-  );
+  const ticket = ticketForAlert(tickets?.data, alert);
   // 22 Dec 2026, Heeba ("one Resolve for both"): resolving the alert also resolves its ticket, when the
   // ticket is still open and this user may resolve it (the Service Desk's own rule: `next` has Resolved).
   const ticketDone = !!ticket && (ticket.status === 'Resolved' || ticket.status === 'Closed');
   const resolveTicketToo = !!ticket && !ticketDone && !!ticket.next?.includes('Resolved' as never);
   // 22 Dec 2026, Heeba: the ticket opens in the Support Centre's View Ticket pop-up on this page
   const [viewTk, setViewTk] = useState(false);
+  // the table's Ticket column (23 Dec 2026): + opens the Create ticket drawer, the ticket id opens the ticket
+  useEffect(() => {
+    if (!request || request.key !== alertKey(alert)) return;
+    if (request.kind === 'view') setViewTk(true);
+    else if (tickets?.data.can.create) setTkForm(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request opens it
+  }, [request]);
   // 22 Dec 2026, Heeba ("use the space near the alert name"; status and level removed the same day as repeated
   // info): the ticket link sits in the panel header (AlertHead in side.tsx gives the slot)
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
@@ -342,9 +449,27 @@ export function AlertHandling({
   const who = (r?: AlertActivityRow) =>
     r ? (r.author_id != null && r.author_id === myId ? t('handle.you', { name: r.author_name }) : r.author_name) : '—';
 
-  const write = async (kind: AlertActivityRow['kind'], body: string) => {
+  const write = async (kind: AlertActivityRow['kind'], body: string, attach: PickedFile[] = [], prev?: AlertActivityRow | null) => {
     setError(null);
     const at = new Date().toISOString();
+    const id = prev?.id ?? `${companyId}-AA-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const had = prev ? (handling.files.get(prev.id) ?? []) : [];
+    const keep = new Set(attach.filter((x) => x.id).map((x) => x.id!));
+    const gone = had.filter((d) => !keep.has(d.id));
+    const added = attach
+      .filter((x) => !x.id)
+      .map((x) => ({
+        id: `DOC-${crypto.randomUUID()}`,
+        company_id: Number(companyId),
+        owner_table: DOC_OWNER,
+        owner_id: id,
+        kind: kind === 'resolved' ? 'resolution' : 'acknowledgement',
+        file_name: x.name,
+        mime_type: x.type || null,
+        size_bytes: x.size,
+        content: x.content,
+        uploaded_by: myId,
+      }));
     try {
       await save.mutateAsync({
         upserts: [
@@ -352,21 +477,23 @@ export function AlertHandling({
             table: 'alert_activity',
             rows: [
               {
-                id: `${companyId}-AA-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+                id,
                 company_id: Number(companyId),
                 alert_key: alertKey(alert)!,
                 asset_id: Number(alert.assetId) || null,
                 alert_type: alert.type,
                 kind,
                 body: body.trim() || null,
-                author_id: myId,
-                author_name: me,
-                created_at: at,
+                author_id: prev ? prev.author_id : myId,
+                author_name: prev ? prev.author_name : me,
+                created_at: prev?.created_at ?? at,
                 updated_at: at,
               },
             ],
           },
+          ...(added.length ? [{ table: 'documents', rows: added }] : []),
         ],
+        ...(gone.length ? { deletes: [{ table: 'documents', keys: gone.map((d) => ({ id: d.id })) }] } : {}),
       } as never);
       onSaved();
       return true;
@@ -377,6 +504,9 @@ export function AlertHandling({
   };
   const close = () => {
     setDlg(null);
+    setEditing(null);
+    setFiles([]);
+    setFileErr(null);
     setText('');
     setTried(false);
     setError(null);
@@ -384,8 +514,8 @@ export function AlertHandling({
   const confirm = async () => {
     if (dlg === 'res' && !text.trim()) return setTried(true);
     const remarks = text;
-    if (!(await write(dlg === 'ack' ? 'acknowledged' : 'resolved', remarks))) return;
-    const both = dlg === 'res' && resolveTicketToo && ticket && tickets;
+    if (!(await write(dlg === 'ack' ? 'acknowledged' : 'resolved', remarks, files, editing))) return;
+    const both = !editing && dlg === 'res' && resolveTicketToo && ticket && tickets;
     close();
     if (both) {
       try {
@@ -394,6 +524,46 @@ export function AlertHandling({
         // the alert is resolved; the ticket's own refusal (Neon's text) shows under the panel
         setError(t('handle.ticketResolveError', { id: shortId(ticket.id), msg: e instanceof Error ? e.message : String(e) }));
       }
+    }
+  };
+  const pick = async (list: FileList | null) => {
+    setFileErr(null);
+    const picked = Array.from(list ?? []);
+    if (files.length + picked.length > MAX_FILES) return setFileErr(t('handle.files.tooMany', { n: MAX_FILES }));
+    const big = picked.find((x) => x.size > MAX_BYTES);
+    if (big) return setFileErr(t('handle.files.tooBig', { name: big.name }));
+    const read = await Promise.all(picked.map(readPicked));
+    setFiles((l) => [...l, ...read]);
+  };
+  // edit and undo: only your own acknowledgement / resolution, within CHANGE_WINDOW_MIN minutes
+  const leftMin = (r?: AlertActivityRow) => {
+    if (!r || r.author_id == null || r.author_id !== myId) return 0;
+    const left = Date.parse(r.created_at ?? '') + CHANGE_WINDOW_MIN * 60_000 - now;
+    return left > 0 ? Math.min(CHANGE_WINDOW_MIN, Math.ceil(left / 60_000)) : 0;
+  };
+  const canChange = (r: AlertActivityRow) =>
+    (r.kind === 'resolved' || (r.kind === 'acknowledged' && handling.state !== 'resolved')) && leftMin(r) > 0;
+  const startEdit = (r: AlertActivityRow) => {
+    setEditing(r);
+    setText(r.body ?? '');
+    setFiles((handling.files.get(r.id) ?? []).map((d) => ({ id: d.id, name: d.file_name, size: d.size_bytes, type: d.mime_type ?? '', content: d.content })));
+    setDlg(r.kind === 'resolved' ? 'res' : 'ack');
+  };
+  const undo = async () => {
+    if (!undoing) return;
+    setError(null);
+    const docsOf = handling.files.get(undoing.id) ?? [];
+    try {
+      await save.mutateAsync({
+        deletes: [
+          ...(docsOf.length ? [{ table: 'documents', keys: docsOf.map((d) => ({ id: d.id })) }] : []),
+          { table: 'alert_activity', keys: [{ id: undoing.id }] },
+        ],
+      } as never);
+      setUndoing(null);
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     }
   };
   const addComment = async () => {
@@ -407,7 +577,7 @@ export function AlertHandling({
 
   // Activity history: the trigger (only when the timeline does not show it), the reached levels and the
   // saved actions, oldest first; a level's notification is on the level's line, not a separate event
-  type Item = { at: number; title: string; by: string; extra?: string; body?: string | null; kind: string; self?: boolean };
+  type Item = { at: number; title: string; by: string; extra?: string; body?: string | null; kind: string; self?: boolean; row?: AlertActivityRow };
   // 21 Dec 2026, Heeba ("why 2 data?"): only people's actions (acknowledge, comments, resolve); the
   // trigger and the levels reached are the Escalation timeline's and the Alert triggered tile's, not repeated
   const resolvedBy =
@@ -430,6 +600,7 @@ export function AlertHandling({
       body: r.body,
       kind: r.kind,
       self: r.author_id != null && r.author_id === myId,
+      row: r,
     })),
     // the ticket raised from this alert (21 Dec 2026)
     ...(ticket
@@ -470,7 +641,8 @@ export function AlertHandling({
       : []),
   ].sort((x, y) => x.at - y.at);
 
-  // one timeline: escalation levels (when started) + people's actions, newest first
+  // one timeline: escalation levels (when started) + people's actions; 23 Dec 2026, Heeba ("reverse the
+  // escalation and activity timeline"): oldest first, so it reads in order; a level not reached yet last
   type EscRow = { kind: 'esc'; key: string; time: number; n: number; s: Step };
   type ActRow = { kind: 'act'; key: string; time: number; n: number; x: Item };
   const escEntries = started
@@ -482,7 +654,7 @@ export function AlertHandling({
   const rows: (EscRow | ActRow)[] = [
     ...escEntries.map((e) => ({ kind: 'esc' as const, key: `l${e.n}`, time: e.at ?? e.due ?? Number.POSITIVE_INFINITY, n: e.n, s: e as Step })),
     ...items.map((x, i) => ({ kind: 'act' as const, key: `a${i}`, time: x.at, n: -1, x })),
-  ].sort((p, q) => q.time - p.time || q.n - p.n);
+  ].sort((p, q) => p.time - q.time || p.n - q.n);
 
   const condText = (c: { type: string; value: number | null }) =>
     t(`handle.cond.${c.type}`, { v: c.value ?? '—', h: plan.occurrenceHours }) +
@@ -562,7 +734,7 @@ export function AlertHandling({
         <div className="st-tickets ah-tktl">
         <ol className="tr-act__list">
           {rows.map((r) => {
-            const line = (self: boolean, name: string, title: ReactNode, at: number | null, extra?: ReactNode) => (
+            const line = (self: boolean, name: string, title: ReactNode, at: number | null, extra?: ReactNode, right?: ReactNode) => (
               <div className="tr-act__top">
                 <span className="tr-act__line">
                   <span className="tr-act__by" title={t(self ? 'handle.tl.sent' : 'handle.tl.received')}>
@@ -575,6 +747,8 @@ export function AlertHandling({
                   <b className="tr-act__title">{title}</b>
                   {extra}
                 </span>
+                {/* 24 Dec 2026, Heeba: the Push / Email / SMS pills at the right end of the line, before the time */}
+                {right && <span className="ah-tl__chs">{right}</span>}
                 {at != null && (
                   <time className="tr-act__when">
                     <Icon name="Clock" size={11} />
@@ -596,6 +770,33 @@ export function AlertHandling({
                     {x.body && (
                       <div className="tr-act__note" dir="auto">
                         {x.body}
+                      </div>
+                    )}
+                    {x.row && (handling.files.get(x.row.id)?.length ?? 0) > 0 && (
+                      <div className="ah-files">
+                        {handling.files.get(x.row.id)!.map((d) => (
+                          <button key={d.id} type="button" className="ah-file" title={t('handle.files.open', { name: d.file_name })} onClick={() => openPicked({ name: d.file_name, type: d.mime_type, content: d.content })}>
+                            <Icon name="Paperclip" size={11} />
+                            <span>{d.file_name}</span>
+                            <small>{sizeText(d.size_bytes)}</small>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {x.row && (x.row.updated_at ?? '') !== (x.row.created_at ?? '') && Date.parse(x.row.updated_at ?? '') - Date.parse(x.row.created_at ?? '') > 1000 && (
+                      <small className="ah-edited">{t('handle.change.edited', { t: stamp(x.row.updated_at) })}</small>
+                    )}
+                    {x.row && canChange(x.row) && (
+                      <div className="ah-change">
+                        <button type="button" onClick={() => startEdit(x.row!)}>
+                          <Icon name="Pencil" size={11} />
+                          {t('handle.change.edit')}
+                        </button>
+                        <button type="button" className="is-undo" onClick={() => setUndoing(x.row!)}>
+                          <Icon name="Undo2" size={11} />
+                          {t('handle.change.undo')}
+                        </button>
+                        <small>{t('handle.change.left', { n: leftMin(x.row) })}</small>
                       </div>
                     )}
                   </div>
@@ -625,10 +826,14 @@ export function AlertHandling({
                       {st.due != null && when != null && (
                         <span className="tr-act__val">{t('handle.tl.due', { t: stamp(new Date(when).toISOString()) })}</span>
                       )}
-                      {st.channels.map((c) => (
-                        <span key={c} className="tr-act__val is-to">{t(`handle.ch.${c}`)}</span>
-                      ))}
                     </>,
+                    st.channels.length ? (
+                      <>
+                        {st.channels.map((c) => (
+                          <span key={c} className="tr-act__val is-to">{t(`handle.ch.${c}`)}</span>
+                        ))}
+                      </>
+                    ) : undefined,
                   )}
                   {st.names.length > 0 && (
                     <div className="tr-act__note" dir="auto">
@@ -699,24 +904,9 @@ export function AlertHandling({
             onClick={() => setDlg('res')}
           >
             <Icon name="CircleCheck" size={14} />
-            {t('handle.resolve')}
+            {t('handle.resolvedBtn')}
           </button>
-          {/* 21 Dec 2026, Heeba: Create ticket on every alert; once raised, the ticket's id opens it in the Service Desk */}
-          {/* 22 Dec 2026, Heeba ("the flow is confusing"): no Close ticket in Alerts any more: Resolve finishes
-              the alert and its ticket; closing is automatic or in the Support Centre */}
-          {tickets &&
-            (ticket ? null : (
-              <button
-                type="button"
-                className="td-btn td-btn--ghost ah-tkbtn"
-                disabled={!tickets.data.can.create || tickets.data.loading}
-                title={tickets.data.can.create ? t('handle.createTicketTip') : undefined}
-                onClick={() => setTkForm(true)}
-              >
-                <Icon name="Ticket" size={14} />
-                {t('handle.createTicket')}
-              </button>
-            ))}
+          {/* 23 Dec 2026, Heeba: Create ticket moved to the table's Ticket column (AlertTable in Screen.tsx) */}
         </footer>
       )}
 
@@ -764,8 +954,8 @@ export function AlertHandling({
 
       {dlg && (
         <Modal
-          title={t(dlg === 'ack' ? 'handle.ackTitle' : 'handle.resTitle')}
-          width={440}
+          title={t(editing ? (dlg === 'ack' ? 'handle.change.ackTitle' : 'handle.change.resTitle') : dlg === 'ack' ? 'handle.ackTitle' : 'handle.resTitle')}
+          width={420}
           onClose={close}
           footer={
             <>
@@ -778,13 +968,13 @@ export function AlertHandling({
                 disabled={save.isPending}
                 onClick={() => void confirm()}
               >
-                {save.isPending ? t('handle.saving') : t(dlg === 'ack' ? 'handle.acknowledge' : 'handle.resolve')}
+                {save.isPending ? t('handle.saving') : editing ? t('handle.change.save') : t(dlg === 'ack' ? 'handle.acknowledge' : 'handle.resolve')}
               </button>
             </>
           }
         >
           <div className="ah-dlg">
-            <p className="ah-dlg__text">{t(dlg === 'ack' ? 'handle.ackText' : 'handle.resText')}</p>
+            {!editing && <p className="ah-dlg__text">{t(dlg === 'ack' ? 'handle.ackText' : 'handle.resText')}</p>}
             <label className="ah-dlg__field">
               <span>
                 {t(dlg === 'ack' ? 'handle.ackComment' : 'handle.resLabel')}
@@ -801,7 +991,37 @@ export function AlertHandling({
               />
               {dlg === 'res' && tried && !text.trim() && <small role="alert">{t('handle.resNeeded')}</small>}
             </label>
-            {dlg === 'res' && resolveTicketToo && ticket && (
+            {/* 23 Dec 2026, Heeba: attachments (photos, documents) with the acknowledgement / resolution */}
+            <div className="ah-dlg__files">
+              <label className={`ah-attach${files.length >= MAX_FILES ? ' is-off' : ''}`}>
+                <Icon name="Paperclip" size={13} />
+                {t('handle.files.attach')}
+                <input
+                  type="file"
+                  multiple
+                  hidden
+                  disabled={files.length >= MAX_FILES}
+                  onChange={(e) => {
+                    void pick(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              {files.length === 0 && <small className="ah-attach__hint">{t('handle.files.hint', { n: MAX_FILES })}</small>}
+              {files.map((x, i) => (
+                <span key={x.id ?? `n${i}`} className="ah-file is-pill">
+                  <button type="button" className="ah-file__name" title={x.name} onClick={() => openPicked(x)}>
+                    {x.name}
+                  </button>
+                  <small>{sizeText(x.size)}</small>
+                  <button type="button" className="ah-file__x" aria-label={t('handle.files.remove', { name: x.name })} onClick={() => setFiles((l) => l.filter((_, j) => j !== i))}>
+                    <Icon name="X" size={11} />
+                  </button>
+                </span>
+              ))}
+              {fileErr && <small className="ah-attach__err" role="alert">{fileErr}</small>}
+            </div>
+            {!editing && dlg === 'res' && resolveTicketToo && ticket && (
               <div className="ah-dlg__tk">
                 <Icon name="Ticket" size={14} />
                 <div>
@@ -810,6 +1030,36 @@ export function AlertHandling({
                 </div>
               </div>
             )}
+            {error && (
+              <p className="ah-err" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {/* 23 Dec 2026, Heeba: undo an acknowledgement / resolution (Undo left, Cancel right, as every delete) */}
+      {undoing && (
+        <Modal
+          title={t(undoing.kind === 'resolved' ? 'handle.change.undoResTitle' : 'handle.change.undoAckTitle')}
+          width={400}
+          onClose={() => setUndoing(null)}
+          footer={
+            <>
+              <button type="button" className="td-btn td-confirm__danger" disabled={save.isPending} onClick={() => void undo()}>
+                {save.isPending ? t('handle.saving') : t('handle.change.undo')}
+              </button>
+              <button type="button" className="td-btn td-btn--ghost" onClick={() => setUndoing(null)}>
+                {t('handle.cancel')}
+              </button>
+            </>
+          }
+        >
+          <div className="ah-dlg">
+            <p className="ah-dlg__text">
+              {t(undoing.kind === 'resolved' ? (ticket && ticketDone ? 'handle.change.undoResTicket' : 'handle.change.undoResText') : 'handle.change.undoAckText')}
+            </p>
             {error && (
               <p className="ah-err" role="alert">
                 {error}

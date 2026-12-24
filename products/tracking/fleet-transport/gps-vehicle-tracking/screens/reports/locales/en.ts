@@ -369,7 +369,7 @@ export const en = {
     operatorName: 'Operator name',
     operatorContact: 'Operator contact no.',
     dailyDistance: 'Daily distance (km)',
-    totalOdometer: 'Total odometer (km)',
+    totalOdometer: 'Total distance (km)',
     trip: 'Trip ID / trip name',
     tripStart: 'Trip start date & time',
     tripEnd: 'Trip end date & time',

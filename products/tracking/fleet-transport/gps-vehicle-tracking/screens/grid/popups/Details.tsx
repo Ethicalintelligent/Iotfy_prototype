@@ -398,17 +398,41 @@ export interface InfoSection {
   body: ReactNode;
 }
 
-function VehInfoCard({
+/** The vehicle's own facts, used instead of the seeded demo ones (the Alerts page has them from Neon). */
+export interface VehInfoFacts {
+  model?: string | null;
+  type?: string | null;
+  operatorId?: string | null;
+  contact?: string | null;
+}
+
+/** The Vehicle Info card. Also used on the Alerts page (23 Dec 2026, Heeba) with `defaultOpen={null}`
+ *  (every section closed) and the vehicle's own `facts`. */
+export function VehInfoCard({
   v,
   c,
   colour,
   sections,
+  defaultOpen,
+  noLocation = false,
+  odoRight = false,
+  statusPill = false,
+  facts,
 }: {
   v: PV;
   c: [number, number] | null;
   colour: string;
   /** replaces Trip summary / Operator info / Vehicle details (the Fuel Details popup's fuel sections) */
   sections?: InfoSection[];
+  /** the section open at first; null = all closed (default: the first section) */
+  defaultOpen?: string | null;
+  facts?: VehInfoFacts;
+  /** no location line (the Alerts page shows the place on its own map, 23 Dec 2026, Heeba) */
+  noLocation?: boolean;
+  /** Total distance (the odometer reading) at the right of the vehicle row, under the Updated tag (Alerts page) */
+  odoRight?: boolean;
+  /** the vehicle's status pill before the Updated tag (Alerts page, 24 Dec 2026, Heeba) */
+  statusPill?: boolean;
 }) {
   const moved = ['Running', 'Idle', 'Overspeed', 'Stopped'].includes(v.status);
   const d = useMemo(() => {
@@ -426,9 +450,17 @@ function VehInfoCard({
       : '—';
     return { first, last, km, mx, a1, a2 };
   }, [v, moved]);
-  const mk = modelOf(v);
+  const mk = facts?.model?.trim() || modelOf(v);
+  const odo = (
+    <div className="vi-odo">
+      <span className="vi-odo-pill">
+        {pt('details.totalOdo')} <b><bdi>{unitText(String(v.odometer).replace(/,/g, ''))}</bdi></b>
+      </span>
+    </div>
+  );
+  const kind = facts ? facts.type?.trim() || '—' : typeOf(v.name);
   const firstKey = sections?.[0]?.key ?? 'trip';
-  const [open, setOpen] = useState<string | null>(firstKey);
+  const [open, setOpen] = useState<string | null>(defaultOpen === undefined ? firstKey : defaultOpen);
   const card = useRef<HTMLDivElement>(null);
   // The card (and so the whole top row: Live Location and Alerts take its height) is fixed at its
   // height with only Trip Summary open, so opening another section never grows or shrinks the row.
@@ -486,6 +518,11 @@ function VehInfoCard({
           <I d={VI.truck} size={16} />
         </span>
         <b>{pt('details.vehicleInfo')}</b>
+        {statusPill && (
+          <span className="vi-hstat">
+            <TintChip s={v.status} />
+          </span>
+        )}
         <span className="vi-upd" title={pt('details.lastUpdate')}>
           <I d={IC.clock} size={13} />
           <span>{pt('details.updated', { t: lastUpdateShown(v) })}</span>
@@ -497,19 +534,19 @@ function VehInfoCard({
           <b><bdi>{v.plate}</bdi></b>
           <span>
             {mk}
-            <small> · {typeOf(v.name)}</small>
+            <small> · {kind}</small>
           </span>
         </div>
+        {/* Alerts page (23 Dec 2026, Heeba): Total distance on the right, under the Updated tag */}
+        {odoRight && odo}
       </div>
-      <div className="vi-loc">
-        <I d={IC.pin} size={15} />
-        <bdi>{v.location !== '—' ? v.location : c ? c[0].toFixed(5) + ', ' + c[1].toFixed(5) : '—'}</bdi>
-      </div>
-      <div className="vi-odo">
-        <span className="vi-odo-pill">
-          {pt('details.totalOdo')} <b><bdi>{unitText(String(v.odometer).replace(/,/g, ''))}</bdi></b>
-        </span>
-      </div>
+      {!noLocation && (
+        <div className="vi-loc">
+          <I d={IC.pin} size={15} />
+          <bdi>{v.location !== '—' ? v.location : c ? c[0].toFixed(5) + ', ' + c[1].toFixed(5) : '—'}</bdi>
+        </div>
+      )}
+      {!odoRight && odo}
       {sections ? (
         sections.map((x) => <Fragment key={x.key}>{acc(x.key, x.icon, x.title, x.body)}</Fragment>)
       ) : (
@@ -563,8 +600,8 @@ function VehInfoCard({
         pt('details.operatorInfo'),
         <>
           <ViRow l={pt('details.operator')} val={operatorText(hasDriver(v) ? v.operator : NOT_ASSIGNED)} />
-          <ViRow l={pt('details.operatorId')} val={opId(v)} />
-          <ViRow l={pt('details.contact')} val={contactOf(v)} />
+          <ViRow l={pt('details.operatorId')} val={facts ? facts.operatorId || '—' : opId(v)} />
+          <ViRow l={pt('details.contact')} val={facts ? facts.contact || '—' : contactOf(v)} />
         </>,
       )}
       {acc(

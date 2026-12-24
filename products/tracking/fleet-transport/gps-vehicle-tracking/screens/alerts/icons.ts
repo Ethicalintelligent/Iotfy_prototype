@@ -127,4 +127,12 @@ export const PAGE_ICONS: Record<string, IconNode> = {
     ['path', { d: PUMP_A }],
     ['path', { d: PUMP_B }],
   ],
+  // Acknowledge / Resolve attachments and undo (23 Dec 2026): lucide 'paperclip' and 'undo-2'
+  Paperclip: [
+    ['path', { d: 'm16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551' }],
+  ],
+  Undo2: [
+    ['path', { d: 'M9 14 4 9l5-5' }],
+    ['path', { d: 'M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11' }],
+  ],
 };

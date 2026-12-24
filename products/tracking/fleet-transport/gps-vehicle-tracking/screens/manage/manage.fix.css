@@ -1236,3 +1236,23 @@
   order: 2;
   flex: 0 1 260px;
 }
+
+/* Geo Configuration landing: slimmer map header (24 Dec 2026, Heeba: "reduce header height"):
+   22px row (was 28), 8px above it and 6px to the map (were 12 / 10) */
+.st-manage .vm-geoconfig .td-geo__map { gap: 6px; padding: 8px 12px 12px; }
+.st-manage .vm-geoconfig .td-geo__map-head { min-height: 22px; }
+.st-manage .vm-geoconfig .td-geo__map-head h2 { font-size: 13px; line-height: 18px; }
+.st-manage .vm-geoconfig .vm-zhead__btn { height: 22px; padding: 0 6px 0 8px; font-size: 11.5px; }
+.st-manage .vm-geoconfig .td-geo__map-head .vm-zhead__item { font-size: 11.5px; }
+.st-manage .vm-geoconfig .td-geo__map-head svg { width: 14px; height: 14px; }
+/* Add button glow not cut by the header strip (24 Dec 2026, Heeba: "add button shadows are hidden"):
+   the bar sat 6px under the sticky header, whose page-colour background hid the glow's top */
+.st-manage .td-manage__bar:has(.td-btn--glow) { margin-top: 6px; }
+/* Geo Configuration zone count cards slightly slimmer (24 Dec 2026, Heeba: "lightly reduce"):
+   36px icon tiles (were 40), 6px top / bottom padding (was 8), 16px numbers (were 18), 3px label gap */
+.st-manage .vm-zkpi__card { padding-block: 6px; }
+.st-manage .vm-zkpi__icon { width: 36px; height: 36px; }
+.st-manage .vm-zkpi__icon svg { width: 18px; height: 18px; }
+.st-manage .vm-zkpi__text { gap: 3px; }
+.st-manage .vm-zkpi__text strong { font-size: 16px; line-height: 16px; }
+.st-manage .vm-zkpi__sep { height: 24px; }

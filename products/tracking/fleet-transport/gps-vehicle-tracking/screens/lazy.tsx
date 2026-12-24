@@ -7,9 +7,11 @@ import type { ScreenContext } from '@iotify/app-kit';
 import { useThemedTooltips } from './grid/useThemedTooltips';
 
 // 22 Dec 2026, Heeba: Grid View's dark tooltip for every [title] on every screen of this product: the
-// page scopes (st-<key> classes), their portals, drawers and header controls (data-st). The shell's
-// sidebar and header are shared code and keep their own tooltips.
-const TIP_SCOPE = '[data-st], [class^="st-"], [class*=" st-"]';
+// page scopes (st-<key> classes), their portals, drawers and header controls (data-st).
+// 24 Dec 2026, Heeba ("the top nav has not adapted the tooltip UI"): the top bar (.ui-ph: search, EN / AR,
+// bell, profile and the page's header controls) too, while this product's pages are open; the shared shell
+// code is unchanged and other products keep the browser's tooltip. The sidebar keeps its own.
+const TIP_SCOPE = '[data-st], [class^="st-"], [class*=" st-"], .ui-ph';
 function ThemedTooltips() {
   useThemedTooltips(TIP_SCOPE);
   return null;

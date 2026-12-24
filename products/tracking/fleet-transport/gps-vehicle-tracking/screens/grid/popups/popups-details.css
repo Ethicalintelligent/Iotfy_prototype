@@ -336,3 +336,10 @@ html .pp-scrim.pp--fuel .fd-dash > .td-card{flex:1;height:auto!important;min-hei
 .pp-vlabel__speed{font-weight:400;color:var(--stx-fg-6b7685, #6B7685)}
 .pp-vlabel__fuel{display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 5px;border-radius:4px;font-weight:700}
 .pp-vlabel__fuel svg{display:block;flex-shrink:0}
+/* the status pill before the Updated tag (Alerts page, 24 Dec 2026, Heeba): Grid View's capsule, 20px like the tag */
+.vi-hstat{margin-left:auto;display:inline-flex;flex:none}
+.vi-hstat + .vi-upd{margin-left:6px}
+.vi-hstat .nb-tchip{height:20px;padding:0 9px 0 8px;border-radius:999px;gap:5px;font-size:11px}
+.vi-hstat .nb-tchip i{width:6px;height:6px}
+[dir='rtl'] .vi-hstat{margin-left:0;margin-right:auto}
+[dir='rtl'] .vi-hstat + .vi-upd{margin-left:0;margin-right:6px}

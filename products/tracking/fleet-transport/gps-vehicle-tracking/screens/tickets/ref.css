@@ -3646,7 +3646,7 @@
 
 /* "From alert" line at the top of Create ticket when raised from an alert (21 Dec 2026, Heeba) */
 .st-tickets.st-portal .tr-fromalert {
-  display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px;
+  display: flex; align-items: center; gap: 8px; margin-bottom: 0; padding: 6px 10px; border-radius: 8px; /* 23 Dec 2026, Heeba: no extra space under it (the body gap alone) */
   font-size: 12px; line-height: 1.4; color: var(--stx-fg-3d4a5c, #3d4a5c);
   background: var(--stx-bg-fff4e5, #fff4e5); box-shadow: inset 0 0 0 1px var(--stx-ln-ffd8a8, #ffd8a8);
 }

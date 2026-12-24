@@ -1177,6 +1177,7 @@ export function AlertConfigModule({
       )}
       {deleting && (
         <Confirm
+          deleteFirst
           title={ta('list.deleteTitle')}
           busy={save.isPending}
           error={save.error ? save.error.message : null}

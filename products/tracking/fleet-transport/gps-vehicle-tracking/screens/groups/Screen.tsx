@@ -345,9 +345,7 @@ function DeleteGroup({
       width={440}
       footer={
         <>
-          <button type="button" className="td-btn td-btn--ghost" onClick={onClose}>
-            {t('cancel')}
-          </button>
+          {/* 23 Dec 2026, Heeba: Delete on the left, Cancel on the right (every delete pop-up) */}
           <button
             type="button"
             className="td-btn gp-btn-danger"
@@ -355,6 +353,9 @@ function DeleteGroup({
             onClick={remove}
           >
             {save.isPending ? t('deleting') : t('delete')}
+          </button>
+          <button type="button" className="td-btn td-btn--ghost" onClick={onClose}>
+            {t('cancel')}
           </button>
         </>
       }

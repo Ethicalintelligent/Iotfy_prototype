@@ -255,7 +255,7 @@ export const ar: Translation<typeof en> = {
     vehicleInfo: 'معلومات المركبة',
     lastUpdate: 'آخر تحديث',
     updated: 'آخر تحديث {{t}}',
-    totalOdo: 'إجمالي عداد المسافات:',
+    totalOdo: 'إجمالي المسافة:',
     tripSummary: 'ملخص الرحلات',
     todaysDistance: 'مسافة اليوم',
     km: '{{n}} كم',

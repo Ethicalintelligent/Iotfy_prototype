@@ -26,6 +26,7 @@ import {
 import {
   AlertFilters,
   DEFAULT_FILTER,
+  NO_OPERATOR,
   SearchBox,
   windowOf,
   type AlertFilter,
@@ -45,7 +46,7 @@ import { defaultSeverity } from '../manage/alerts/severity';
 import { vehicleImage } from './vehicle-image';
 import { PAGE_ICONS } from './icons';
 import { fuelSeverity, useFuelAlerts, FUEL_VALUED, type FuelDemoAlert } from './fuel';
-import { FuelCard, fuelLevels, fuelLitres } from './FuelCard';
+import { FuelCard } from './FuelCard';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import { fuelCost, SAR, useFuelRates } from '../shared/fuel';
 import './alerts.css';
@@ -58,7 +59,16 @@ import './fuel.css';
 import { useT } from '@iotify/ui';
 import { NS, descText, typeText } from './locales';
 import { descShown } from './side';
-import { AlertHandling, StatusCell, autoTicketLevel, escalationSteps, useAlertHandling } from './handling';
+import {
+  AlertHandling,
+  StatusCell,
+  autoTicketLevel,
+  escalationSteps,
+  ticketForAlert,
+  useAlertHandling,
+  type TicketRequest,
+} from './handling';
+import { shortId } from '../tickets/format';
 import { OPEN_TICKET_KEY, useTicketData, type TicketAction } from '../tickets/useTicketData';
 
 registerIcons(PAGE_ICONS);
@@ -137,6 +147,8 @@ function useVehicles(companyId: string, assetGroup: string | null) {
           image: vehicleImage({ category: d.category, make: d.make, model: d.model, name: a.name }),
           limit: d.speed_limit_kmh ?? null,
           tracked: tracked.has(a.id),
+          /** the assigned operator's id (the filter's Operator, 23 Dec 2026); null when none is assigned */
+          operatorId: op ? String(op.id) : null,
           operator: op
             ? { name: op.name, tagId: op.tag_id ?? null, contact: op.contact_no ?? null }
             : null,
@@ -287,6 +299,8 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
   const handlingApi = useAlertHandling(companyId, configs.data ?? []);
   // Create ticket on every alert (21 Dec 2026, Heeba): the Service Desk's tickets and actions
   const ticketApi = useTicketData(companyId, readOnly);
+  // the table's Ticket column asks the selected alert's panel to open the drawer or the ticket (23 Dec 2026)
+  const [ticketReq, setTicketReq] = useState<TicketRequest | null>(null);
   const openTicket = (id: string) => {
     try {
       sessionStorage.setItem(OPEN_TICKET_KEY, id);
@@ -382,7 +396,10 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
         t >= w.from.getTime() &&
         t < w.to.getTime() &&
         (!filter.vins || filter.vins.has(a.assetId)) &&
-        (!filter.types || filter.types.has(a.type))
+        (!filter.types || filter.types.has(a.type)) &&
+        // Operator (23 Dec 2026, Heeba): the operator assigned to the vehicle now (no driver history yet)
+        (!filter.operator ||
+          (vehicles.get(a.assetId)?.operatorId ?? NO_OPERATOR) === filter.operator)
       );
     });
     const rows = inRange.slice(0, PAGE_SIZE).map((a): AlertRow => {
@@ -440,6 +457,20 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
     : error
       ? ''
       : t('page.loading');
+
+  // The filter's Operator choices (23 Dec 2026): the operators assigned to the company's vehicles, by name,
+  // then "Not assigned" when some vehicle has none.
+  const filterOperators = useMemo(() => {
+    const seen = new Map<string, string>();
+    let unassigned = false;
+    for (const v of fleet.rows) {
+      if (v.operatorId && v.operator) seen.set(v.operatorId, v.operator.name);
+      else unassigned = true;
+    }
+    const list = [...seen].map(([id, label]) => ({ id, label }));
+    list.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+    return unassigned ? [...list, { id: NO_OPERATOR, label: '' }] : list;
+  }, [fleet.rows]);
 
   // IT-0085: the Vehicle filter's tree, one branch per fleet group (sub-groups show their path).
   const filterVehicles = useMemo((): VehicleGroup[] => {
@@ -519,6 +550,7 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
                   <AlertFilters
                     value={filter}
                     vehicles={filterVehicles}
+                    operators={filterOperators}
                     alertNames={alertNames}
                     onApply={(f) => {
                       setFilter(f);
@@ -562,6 +594,13 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
               empty={empty}
               rates={rates}
               stateOf={stateOf}
+              ticketOf={(a) => ticketForAlert(ticketApi.data, a)}
+              canCreate={ticketApi.data.can.create && !ticketApi.data.loading}
+              onTicket={(a, kind) => {
+                // select the alert, then its panel opens the drawer or the ticket
+                setPicked(alertKey(a));
+                setTicketReq((r) => ({ key: alertKey(a)!, kind, n: (r?.n ?? 0) + 1 }));
+              }}
             />
             <Pager
               page={at}
@@ -582,7 +621,11 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
               {/* 20 Dec 2026 (Alert Management brief #1): Vehicle Details stay fixed at the top of the
                   panel (sticky); the map and everything below scroll under them */}
               <div className="ah-fixed">
-                <VehicleInfo alert={selected} vehicle={vehicles.get(selected.assetId)} />
+                <VehicleInfo
+                  alert={selected}
+                  vehicle={vehicles.get(selected.assetId)}
+                  position={fleet.positions.get(selected.assetId) ?? null}
+                />
               </div>
               <section className="td-card td-avd ah-mapsec">
                 <div className="td-avd__sec">
@@ -605,6 +648,7 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
                 handling={handlingApi.handlingOf(selected)}
                 onSaved={() => void handlingApi.refetch()}
                 tickets={{ data: ticketApi.data, apply: ticketApi.apply, onOpen: openTicket }}
+                request={ticketReq}
               />
               </div>
             </section>
@@ -629,7 +673,15 @@ function AlertTable({
   empty,
   rates,
   stateOf,
+  ticketOf,
+  canCreate,
+  onTicket,
 }: {
+  /** the ticket raised from an alert, if any (the Ticket column, 23 Dec 2026) */
+  ticketOf: (a: AlertRow) => { id: string; status?: string } | undefined;
+  /** this user may raise tickets */
+  canCreate: boolean;
+  onTicket: (a: AlertRow, kind: 'create' | 'view') => void;
   stateOf: (a: AlertRow) => { state: 'new' | 'acknowledged' | 'resolved'; level: number };
   rows: AlertRow[];
   selected: AlertRow | null;
@@ -639,7 +691,14 @@ function AlertTable({
 }) {
   const t = useT(NS);
   // The fuel design's fuel columns, shown when every listed alert is a fuel alert.
-  const fuelCols = rows.length > 0 && rows.every((a) => a.fuel);
+  // 24 Dec 2026, Heeba: one table for every list. The fuel-only Litres / Fuel value / Level columns
+  // (IT-0091, dev/irfan) made the table scroll sideways and hid Status; the litres and levels are already
+  // in the description, the fuel value is added to its end, the rest is in the "Fuel at this alert" card.
+  const descOf = (a: AlertRow) => {
+    const d = descShown(a);
+    const v = a.fuel ? fuelValueText(a as AlertRow & { fuel: NonNullable<AlertRow['fuel']> }, rates) : null;
+    return v ? (d ? `${d} · ${v}` : v) : d;
+  };
   const choose = (e: MouseEvent | KeyboardEvent, a: AlertRow) => {
     if (e.type === 'click' || ('key' in e && (e.key === 'Enter' || e.key === ' '))) {
       e.preventDefault();
@@ -648,20 +707,13 @@ function AlertTable({
   };
   return (
     <div className="td-alerts__table">
-      <table className={`td-alerts__grid ${fuelCols ? 'is-fuel' : ''}`}>
+      <table className="td-alerts__grid">
         <thead>
           <tr>
             <th>{t('table.plate')}</th>
             <th>{t('table.name')}</th>
             <th>{t('table.severity')}</th>
             <th>{t('table.description')}</th>
-            {fuelCols && (
-              <>
-                <th>{t('table.litres')}</th>
-                <th>{t('table.value')}</th>
-                <th>{t('table.levels')}</th>
-              </>
-            )}
             <th>{t('table.status')}</th>
             <th>{t('table.time')}</th>
           </tr>
@@ -698,12 +750,21 @@ function AlertTable({
                 >
                   {severityOf(a.severity) ? <SeverityPill value={a.severity} /> : '—'}
                 </td>
-                <td className="td-alerts__desc" title={descShown(a)}>
-                  {descShown(a) || '—'}
+                <td className="td-alerts__desc" title={descOf(a)}>
+                  {descOf(a) || '—'}
                 </td>
-                {fuelCols && a.fuel && <FuelCells a={a as AlertRow & { fuel: NonNullable<AlertRow['fuel']> }} rates={rates} />}
+                {/* 24 Dec 2026, Heeba: no Ticket column (it made the table scroll sideways); the ticket mark sits
+                    after the status pill: + creates a ticket, a grey ticket shows one exists (its clickable link
+                    is in the panel header, beside the alert name) */}
                 <td className="td-alerts__status">
-                  <StatusCell {...stateOf(a)} />
+                  <span className="td-alerts__stwrap">
+                    <StatusCell {...stateOf(a)} />
+                    <TicketCell
+                      ticket={ticketOf(a)}
+                      canCreate={canCreate && stateOf(a).state !== 'resolved'}
+                      onCreate={() => onTicket(a, 'create')}
+                    />
+                  </span>
                 </td>
                 <td className="td-alerts__time">{formatStamp(a.at)}</td>
               </tr>
@@ -722,34 +783,56 @@ function AlertTable({
   );
 }
 
-/** Litres, Fuel Value and Level Before → After of a fuel alert (the fuel design's columns). */
-function FuelCells({
-  a,
-  rates,
+/** The Ticket column (23 Dec 2026, Heeba; was the Create ticket button at the panel's bottom): the
+ *  ticket's id with its status dot (opens the ticket), or a ticket button that opens the Create ticket
+ *  drawer; nothing on a resolved alert without a ticket, or for users who cannot raise tickets. The
+ *  buttons do not select the row twice: the click stops here and selects it itself. */
+function TicketCell({
+  ticket,
+  canCreate,
+  onCreate,
 }: {
-  a: AlertRow & { fuel: NonNullable<AlertRow['fuel']> };
-  rates: ReturnType<typeof useFuelRates>;
+  ticket?: { id: string; status?: string };
+  canCreate: boolean;
+  onCreate: () => void;
 }) {
   const t = useT(NS);
-  const f = a.fuel;
-  const litres = fuelLitres(a.type, f);
-  const cost = fuelCost(f.vehicle, f.record.fuelType, rates);
-  const value =
-    cost.rate && f.litres != null && FUEL_VALUED.has(a.type) ? SAR(f.litres * cost.rate) : '—';
+  const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation();
+  if (ticket) {
+    // view-only hint; a click selects the row like anywhere else, and the panel header has the link
+    const done = ticket.status === 'Resolved' || ticket.status === 'Closed';
+    return (
+      <span className="td-alerts__tkmark" title={t('handle.ticketOnRow', { id: shortId(ticket.id) })}>
+        <Icon name="Ticket" size={13} />
+        <span className={`ah-tkdot ${done ? 'is-done' : 'is-open'}`} aria-hidden="true" />
+      </span>
+    );
+  }
+  if (!canCreate) return null;
   return (
-    <>
-      <td className="td-alerts__litres" style={{ color: litres.color }}>
-        {litres.text}
-      </td>
-      <td
-        className="td-alerts__value"
-        title={cost.rate ? t('table.priceTitle', { price: SAR(cost.rate), basis: cost.basis }) : t('table.noPrice')}
-      >
-        {value}
-      </td>
-      <td className="td-alerts__levels">{fuelLevels(f)}</td>
-    </>
+    <button
+      type="button"
+      className="td-alerts__tkbtn"
+      title={t('handle.createTicketTip')}
+      aria-label={t('handle.createTicket')}
+      onClick={(e) => {
+        stop(e);
+        onCreate();
+      }}
+      onKeyDown={stop}
+    >
+      <Icon name="Ticket" size={13} />
+      <Icon name="Plus" size={9} strokeWidth={3} />
+    </button>
   );
+}
+
+/** Litres, Fuel Value and Level Before → After of a fuel alert (the fuel design's columns). */
+/** The fuel value of a fuel alert ("SAR 226.80"), or null when it has none (no price, or a type without litres). */
+function fuelValueText(a: AlertRow & { fuel: NonNullable<AlertRow['fuel']> }, rates: ReturnType<typeof useFuelRates>) {
+  const f = a.fuel;
+  const cost = fuelCost(f.vehicle, f.record.fuelType, rates);
+  return cost.rate && f.litres != null && FUEL_VALUED.has(a.type) ? SAR(f.litres * cost.rate) : null;
 }
 
 /** The original's demo history starts from the browser's own midnight (not the company's). */

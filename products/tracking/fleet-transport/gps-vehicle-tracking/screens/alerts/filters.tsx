@@ -14,6 +14,8 @@ import { NS, typeText } from './locales';
 /* ------------------------------------------------------------------ filter value */
 
 export const CUSTOM = 'custom';
+/** The Operator choice for vehicles without an assigned operator (23 Dec 2026). */
+export const NO_OPERATOR = '__none__';
 export const LONGEST_DAYS = 31;
 
 export interface AlertFilter {
@@ -207,12 +209,15 @@ function DateFilter({ value, onChange }: { value: Range; onChange: (r: Range) =>
 export function AlertFilters({
   value,
   vehicles,
+  operators,
   alertNames,
   onApply,
   onClose,
 }: {
   value: AlertFilter;
   vehicles: VehicleGroup[];
+  /** The operators assigned to the company's vehicles (`NO_OPERATOR` = "Not assigned"). */
+  operators: Item[];
   alertNames: Item[];
   onApply: (f: AlertFilter) => void;
   onClose: () => void;
@@ -269,7 +274,9 @@ export function AlertFilters({
   return (
     <div ref={box} className="td-afilter" role="dialog" aria-label={t('filter.dialog')}>
       <DateFilter value={draft} onChange={patch} />
-      <div className="td-afilter__field">
+      {/* 23 Dec 2026, Heeba: Operator works (the vehicles' assigned operators, searchable) and takes one
+          slim row: the label beside a 30px field */}
+      <div className="td-afilter__field td-afilter__op">
         <span className="td-afilter__label">{t('filter.operator')}</span>
         <Dropdown
           id="td-afilter-op"
@@ -277,7 +284,16 @@ export function AlertFilters({
           aria-label={t('filter.operator')}
           value={draft.operator}
           onChange={(operator) => patch({ operator })}
-          options={[{ value: '', label: t('filter.allOperators') }]}
+          searchable={operators.length > 6}
+          fit
+          menuClassName="td-pop__menu--over"
+          options={[
+            { value: '', label: t('filter.allOperators') },
+            ...operators.map((o) => ({
+              value: o.id,
+              label: o.id === NO_OPERATOR ? t('filter.noOperator') : o.label,
+            })),
+          ]}
         />
       </div>
       <div className="td-afilter__row">

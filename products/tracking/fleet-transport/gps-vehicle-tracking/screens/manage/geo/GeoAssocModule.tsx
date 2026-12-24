@@ -400,6 +400,7 @@ export function GeoAssocModule({
       )}
       {removing && (
         <Confirm
+          deleteFirst
           title={tg('assoc.removeTitle')}
           confirmLabel={tg('assoc.remove')}
           busyLabel={tg('assoc.removing')}

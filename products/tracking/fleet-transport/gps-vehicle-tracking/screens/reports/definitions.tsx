@@ -708,7 +708,7 @@ const VEHICLE_REPORTS: Omit<Report, 'group'>[] = [
       place('endLocation', 'End location', (r) => r.endLocation),
       col.dur('runningSeconds', 'Running duration', 130, (r) => r.runningSeconds),
       km('distanceKm', 'Daily distance (km)', (r) => r.distanceKm),
-      km('odometerKm', 'Total odometer (km)', (r) => r.odometerKm),
+      km('odometerKm', 'Total distance (km)', (r) => r.odometerKm),
       group(),
     ],
   },

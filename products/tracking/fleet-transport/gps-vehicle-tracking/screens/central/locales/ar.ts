@@ -237,7 +237,7 @@ export const ar: Translation<typeof en> = {
     timeRange: 'النطاق الزمني:',
     dayToReplay: 'اليوم المراد إعادة تشغيله',
     operatorId: 'المشغل · المعرّف: {{id}}',
-    totalOdometer: 'إجمالي عداد المسافات',
+    totalOdometer: 'إجمالي المسافة',
   },
   marks: {
     startTime: 'وقت البدء',

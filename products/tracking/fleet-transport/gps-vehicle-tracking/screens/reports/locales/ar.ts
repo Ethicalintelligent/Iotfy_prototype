@@ -369,7 +369,7 @@ export const ar: Translation<typeof en> = {
     operatorName: 'اسم المشغل',
     operatorContact: 'رقم اتصال المشغل',
     dailyDistance: 'المسافة اليومية (كم)',
-    totalOdometer: 'إجمالي عداد المسافات (كم)',
+    totalOdometer: 'إجمالي المسافة (كم)',
     trip: 'معرّف الرحلة / اسم الرحلة',
     tripStart: 'تاريخ ووقت بدء الرحلة',
     tripEnd: 'تاريخ ووقت انتهاء الرحلة',
