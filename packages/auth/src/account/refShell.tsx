@@ -638,7 +638,8 @@ export function RefPhoto({
         background: 'var(--eit-grad-brand)',
         color: '#fff',
         fontWeight: 700,
-        fontSize: 22,
+        // a caller may set a smaller size (My Profile name card: 16px in the 44px circle, 24 Dec 2026)
+        fontSize: style.fontSize ?? 22,
         textShadow: 'rgba(1,29,50,.35) 0 1px 2px',
       }}
     >
