@@ -394,6 +394,25 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         ],
       },
       {
+        // Temperature Monitoring (22 Dec 2026, the developer's request): does this vehicle carry a
+        // temperature sensor? Yes → it is listed in Manage › Temperature Setup and the temperature
+        // screens treat it as a sensor vehicle; No → it is not. Saved in asset_info.temperature.sensor.
+        id: 'temperature',
+        title: t('defs.section.temperature'),
+        step: t('defs.section.temperature'),
+        icon: 'Thermometer',
+        cols: 3,
+        fields: [
+          {
+            key: 'tempSensor',
+            label: t('defs.f.tempSensor'),
+            type: 'radio',
+            options: ['Yes', 'No'],
+            hint: t('defs.hint.tempSensor'),
+          },
+        ],
+      },
+      {
         id: 'tracking',
         title: t('defs.section.trackingOptions'),
         step: t('defs.section.tracking'),
@@ -431,6 +450,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         photo: [],
         documents: [],
         assetStatus: 'Active',
+        tempSensor: 'No',
       };
     },
   };

@@ -150,6 +150,7 @@ export const en = {
   /** The four list modules (modules/defs.tsx): names, columns, sections, fields. */
   defs: {
       f: {
+        tempSensor: 'Temperature sensor installed',
         deviceOwnership: 'Device ownership',
         simOwnership: 'SIM ownership',
         vehicle: 'Vehicle',
@@ -275,6 +276,7 @@ export const en = {
         yourOperators: 'your operators',
       },
       section: {
+        temperature: 'Temperature Monitoring',
         generalInformation: 'General Information',
         generalInfo: 'General Info',
         vehicleIcon: 'Vehicle icon',
@@ -325,6 +327,7 @@ export const en = {
         selectCategory: 'Select category...',
       },
       hint: {
+        tempSensor: 'Yes: the vehicle carries temperature-controlled cargo. It is then listed in Manage › Temperature Setup, where its range, sensor and reefer are set.',
         '820LettersOrDigits': '8–20 letters or digits',
         ownDevice: 'Own device: bought by your company. Assigned by partner: supplied by your partner.',
         fuelPrice: 'Used for this vehicle only. Leave empty to use the Fuel Pricing price.',
@@ -599,6 +602,8 @@ export const en = {
   },
   /** Choice values saved as text: shown label only (the value stays). */
   choice: {
+    yes: 'Yes',
+    no: 'No',
     engineOFFOnly: 'Engine OFF only',
     anyState: 'Any state',
     ownDevice: 'Own device',

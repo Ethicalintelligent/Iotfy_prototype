@@ -9,11 +9,14 @@ import { AlertSummary } from './cards/AlertSummary';
 import { Activity } from './cards/Activity';
 import { RangeSummary } from './cards/RangeSummary';
 import { TopPerformance } from './cards/TopPerformance';
-import { TopExcursion } from './cards/TopExcursion';
+import { TopExcursion, type ExcView } from './cards/TopExcursion';
+import { ExcursionWave } from './cards/ExcursionWave';
+import { OverallPerformance } from './cards/OverallPerformance';
+import type { Period } from './cards/ProfileDistribution';
 import { TopOperators } from './cards/TopOperators';
 import { RealTimeTemp, TempExcursions, TempAlerts } from './cards/RealTimeRow';
 import { useLang } from './kit';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { DarkTips } from './cards/darkTips';
 
 const row = (last = false): React.CSSProperties => ({
@@ -26,6 +29,9 @@ const row = (last = false): React.CSSProperties => ({
 export function TempTab({ data, onNavigate }: { data: TempData; onNavigate?: (key: string) => void }) {
   useLang();
   const box = useRef<HTMLDivElement>(null);
+  // 18 Dec 2026: Top 10 Excursion and Overall Time Out of Range share the period and the filter
+  const [perf, setPerf] = useState<Period>('yesterday');
+  const [exc, setExc] = useState<ExcView>({ period: 'yesterday', mode: 'all', sel: null });
   return (
     <div ref={box} className="dtt" data-dtt="">
       {/* 15 Dec 2026 (Azeem): every tooltip on the tab in the same dark look. */}
@@ -54,11 +60,18 @@ export function TempTab({ data, onNavigate }: { data: TempData; onNavigate?: (ke
         <RangeSummary data={data} />
         <Activity data={data} />
       </div>
+      {/* 18 Dec 2026 (the developer's request): Overall Temperature Excursions | Top 10 Excursion (overall on the left, same day), then Top 10 Vehicle
+          Performance | Top Performed Operators (half width). */}
       <div style={row()}>
-        <TopExcursion data={data} />
-        <TopPerformance data={data} />
+        <ExcursionWave data={data} period={exc.period} mode={exc.mode} onPeriod={(p) => setExc({ ...exc, period: p, sel: null })} />
+        <TopExcursion data={data} view={exc} onView={setExc} />
       </div>
-      {/* 15 Dec 2026 (Azeem): Top Drivers (cargo temperature), full width. */}
+      {/* 18 Dec 2026 (the developer's request): Overall Vehicle Performance | Top 10 Vehicle Performance (one
+          date), then Top Performed Operators full width again. */}
+      <div style={row()}>
+        <OverallPerformance data={data} period={perf} onPeriod={setPerf} />
+        <TopPerformance data={data} period={perf} onPeriod={setPerf} />
+      </div>
       <div style={{ ...row(true), gridTemplateColumns: 'minmax(0,1fr)' }}>
         <TopOperators data={data} />
       </div>

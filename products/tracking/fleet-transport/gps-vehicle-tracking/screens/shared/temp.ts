@@ -376,6 +376,12 @@ export interface TempSetup {
   calibrationDue?: string | null;
   reefer?: string | null;
   fuelLph?: number | null;
+  /** Manage › Vehicle "Temperature sensor installed" (22 Dec 2026): false → no sensor on every temperature
+   *  screen, true → a sensor vehicle; undefined → the demo decides. */
+  sensor?: boolean;
+  /** km/L with the reefer on / off (Temperature Setup, 22 Dec 2026) */
+  mileageOn?: number | null;
+  mileageOff?: number | null;
 }
 /** The company's temperature rules (Manage › Temperature Setup › Temperature rules, gps.temp_rules). */
 export interface TempRules {
@@ -486,6 +492,8 @@ export interface CoolSet {
   budgetOwn: boolean;
   mOn: number;
   mOff: number;
+  /** both mileages set in Temperature Setup (on lower than off): the reefer fuel is counted from the km */
+  mileageOwn: boolean;
   use: number;
   useOwn: boolean;
 }
@@ -535,7 +543,8 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
     if (hit) return hit;
     const v = byId.get(id) ?? { id, plate: id, heavy: false };
     const sp = cases.get(id) ?? caseFor(v, -1, now);
-    if (sp.noSensor) {
+    const sens = SETUPS.get(id)?.sensor;
+    if (sens === false || (sp.noSensor && sens !== true)) {
       const rec: NoTempSensor = { hasSensor: false, id, plate: v.plate, day, state: 'none', color: STATES.none.color, text: 'No sensor', exc: [], reeferOff: [], events: [], hExc: [] };
       cache.set(key, rec);
       return rec;
@@ -804,8 +813,9 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       onBelow: onBelowOwn ?? (p ? p.max + 4 : 10),
       budget: pos('budget') ?? budget,
       budgetOwn: pos('budget') != null,
-      mOn: pos('mOn') ?? (heavy ? 4.5 : 9),
-      mOff: pos('mOff') ?? (heavy ? 5.5 : 11),
+      mOn: SETUPS.get(id)?.mileageOn ?? pos('mOn') ?? (heavy ? 4.5 : 9),
+      mOff: SETUPS.get(id)?.mileageOff ?? pos('mOff') ?? (heavy ? 5.5 : 11),
+      mileageOwn: SETUPS.get(id)?.mileageOn != null && SETUPS.get(id)?.mileageOff != null && SETUPS.get(id)!.mileageOn! < SETUPS.get(id)!.mileageOff!,
       use: useRate,
       useOwn: use != null && use > 0,
     };

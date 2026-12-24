@@ -21,12 +21,10 @@ interface Row {
   plate: string;
   model: string;
   img: string;
-  /** performance score 0–100: 70% time in range + 30% closeness to the set point */
-  score: number;
-  /** mean % of time in the allowed range */
+  /** mean % of time in the allowed range ("Temperature in control") */
   pct: number;
-  /** mean closeness to the set point, % */
-  near: number;
+  /** average distance from the ideal temperature (the set point), °C: breaks ties */
+  gap: number;
   exc: number;
   /** hours with readings in the period */
   hrs: number;
@@ -38,8 +36,8 @@ function rows(data: TempData, period: Period): Row[] {
   const out: Row[] = [];
   for (const v of T.inputs) {
     const pcts: number[] = [];
-    let nearSum = 0;
-    let nearN = 0;
+    let gapSum = 0;
+    let gapN = 0;
     let exc = 0;
     let readings = 0;
     let prof: Profile | null = null;
@@ -48,39 +46,35 @@ function rows(data: TempData, period: Period): Row[] {
       if (!rec.hasSensor) continue;
       prof = rec.profile;
       if (rec.stats.inRangePct != null) pcts.push(rec.stats.inRangePct);
-      // closeness to the set point: 100 at the set point, 0 at the range limit (or beyond)
-      const p = rec.profile;
-      const half = Math.max(p.set - p.min, p.max - p.set);
-      if (half > 0)
-        for (const t of rec.series) {
-          if (t == null) continue;
-          nearSum += Math.max(0, 1 - Math.abs(t - p.set) / half);
-          nearN++;
-        }
+      // how far the cargo was from its ideal temperature, on average
+      for (const t of rec.series) {
+        if (t == null) continue;
+        gapSum += Math.abs(t - rec.profile.set);
+        gapN++;
+      }
       readings += rec.stats.readings || 0;
       exc += rec.exc.filter((x) => x.type === 'high' || x.type === 'low').length;
     }
     if (!prof || !pcts.length) continue;
     const f = data.byId.get(v.id);
     const pct = pcts.reduce((a, b) => a + b, 0) / pcts.length;
-    const near = nearN ? (nearSum / nearN) * 100 : 0;
+
     out.push({
       id: v.id,
       plate: v.plate,
       model: f?.name || '',
       img: f?.image || (v.heavy ? truckPicture : vanPicture),
-      score: Math.round((pct * 0.7 + near * 0.3) * 10) / 10,
       pct: Math.round(pct * 10) / 10,
-      near: Math.round(near),
+      gap: gapN ? Math.round((gapSum / gapN) * 10) / 10 : 0,
       exc,
       hrs: Math.round((readings * SLOT) / 60),
       profile: prof,
     });
   }
-  // 17 Dec 2026 (the developer's request: not three vehicles on the same 100%): ranked by a performance
-  // score = 70% time in range + 30% closeness to the set point, so vehicles that all stayed in range are
-  // told apart by how steadily they held the set point. Ties: fewer alerts, more hours, then plate.
-  return out.sort((a, b) => b.score - a.score || a.exc - b.exc || b.hrs - a.hrs || a.plate.localeCompare(b.plate)).slice(0, 10);
+  // 18 Dec 2026 (the developer's request: "too hard to calculate for people"): one plain measure,
+  // Temperature in control %. Vehicles on the same % are ordered by how close they stayed to their ideal
+  // temperature (shown on the card), then fewer alerts, more hours, then plate.
+  return out.sort((a, b) => b.pct - a.pct || a.gap - b.gap || a.exc - b.exc || b.hrs - a.hrs || a.plate.localeCompare(b.plate)).slice(0, 10);
 }
 
 const THERMO = (
@@ -91,9 +85,12 @@ const THERMO = (
 const TROPHY =
   '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>';
 
-export function TopPerformance({ data }: { data: TempData }) {
+/** `period` / `onPeriod` (18 Dec 2026): shared with Overall Vehicle Performance beside it. */
+export function TopPerformance({ data, period: shared, onPeriod }: { data: TempData; period?: Period; onPeriod?: (p: Period) => void }) {
   useLang();
-  const [period, setPeriod] = useState<Period>('yesterday');
+  const [own, setOwn] = useState<Period>('yesterday');
+  const period = shared ?? own;
+  const setPeriod = onPeriod ?? setOwn;
   const K = (k: string, o?: Record<string, unknown>) => tt('topPerformance.' + k, o);
   const list = useMemo(() => rows(data, period), [data, period]);
   const items: TopItem[] = list.map((v, i) => ({
@@ -106,9 +103,8 @@ export function TopPerformance({ data }: { data: TempData }) {
       profile: tt('common.profile.' + v.profile.name, { defaultValue: v.profile.name }),
       min: fmtT(v.profile.min),
       max: fmtT(v.profile.max),
-      score: v.score,
       pct: v.pct,
-      near: v.near,
+      gap: fmtT(v.gap).replace(/^[+−]/, ''),
       n: v.exc,
       h: v.hrs,
     }),
@@ -116,12 +112,14 @@ export function TopPerformance({ data }: { data: TempData }) {
     label: [K('label1'), K('label2')],
     value: (
       <>
-        <span style={{ fontSize: 19, fontWeight: 700 }}>{v.score}</span>
-        <span style={{ fontSize: 10, fontWeight: 600, marginLeft: 2 }}>/100</span>
+        <span style={{ fontSize: 19, fontWeight: 700 }}>{v.pct}</span>
+        <span style={{ fontSize: 10, fontWeight: 600, marginLeft: 2 }}>%</span>
       </>
     ),
     media: <img src={v.img} alt={v.model} style={{ width: 72, height: 54, objectFit: 'contain', display: 'block' }} />,
     name: v.plate,
+    // only when another vehicle has the same %: why this one ranks higher
+    sub: list.some((o) => o !== v && o.pct === v.pct) ? K('fromIdeal', { g: fmtT(v.gap).replace(/^[+−]/, '') }) : undefined,
     boxLabel: K('excursions'),
     boxValue: v.exc,
   }));
@@ -138,6 +136,7 @@ export function TopPerformance({ data }: { data: TempData }) {
       empty={K('empty')}
       right={<PeriodDd value={period} onChange={setPeriod} aria={K('selectDate')} />}
       texts={{ prev: K('prevVehicle'), next: K('nextVehicle') }}
+      medals
     />
   );
 }

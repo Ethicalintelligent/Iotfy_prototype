@@ -24,7 +24,7 @@ const hrs = (min: number) => String(Math.round((min / 60) * 10) / 10);
 
 export type Mode = 'all' | 'high' | 'low' | 'reefer';
 
-interface Row {
+export interface Row {
   id: string;
   /** Rank in the All list (kept when a filter is on). */
   rank: number;
@@ -46,7 +46,7 @@ interface Row {
 
 /** The All list: top 10 by time out of range or reefer off, then occurrences. High / Low / Reefer off
  *  (16 Dec 2026, the developer's request) filter this list: same order, same rank numbers. */
-function topAll(data: TempData, period: Period): Row[] {
+export function topAll(data: TempData, period: Period): Row[] {
   const T = data.temp;
   const out: Omit<Row, 'rank'>[] = [];
   for (const v of T.inputs) {
@@ -91,7 +91,7 @@ function topAll(data: TempData, period: Period): Row[] {
 }
 
 const occOf = (r: Row, mode: Mode) => (mode === 'high' ? r.nHigh : mode === 'low' ? r.nLow : mode === 'reefer' ? r.nReefer : r.nHigh + r.nLow + r.nReefer);
-const keep = (r: Row, mode: Mode) => (mode === 'high' ? r.peakHigh != null : mode === 'low' ? r.peakLow != null : mode === 'reefer' ? r.nReefer > 0 : true);
+export const keep = (r: Row, mode: Mode) => (mode === 'high' ? r.peakHigh != null : mode === 'low' ? r.peakLow != null : mode === 'reefer' ? r.nReefer > 0 : true);
 
 const THERMO = (
   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
@@ -113,12 +113,34 @@ const CLOCK = (
 const TROPHY =
   '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>';
 
-const LOOKS: Record<Mode, Look> = { all: LOOK_ALL, high: LOOK_HIGH, low: LOOK_LOW, reefer: LOOK_REEFER };
+export const LOOKS: Record<Mode, Look> = { all: LOOK_ALL, high: LOOK_HIGH, low: LOOK_LOW, reefer: LOOK_REEFER };
 
-export function TopExcursion({ data }: { data: TempData; onNavigate?: (key: string) => void }) {
+/** The period, filter and picked vehicle, shared with the Temperature Wave card beside it (18 Dec 2026). */
+export interface ExcView {
+  period: Period;
+  mode: Mode;
+  sel: string | null;
+}
+
+export function TopExcursion({
+  data,
+  view,
+  onView,
+}: {
+  data: TempData;
+  onNavigate?: (key: string) => void;
+  /** controlled by the tab when the Temperature Wave card is shown beside it */
+  view?: ExcView;
+  onView?: (v: ExcView) => void;
+}) {
   useLang();
-  const [period, setPeriod] = useState<Period>('yesterday');
-  const [mode, setMode] = useState<Mode>('all');
+  const [own, setOwn] = useState<ExcView>({ period: 'yesterday', mode: 'all', sel: null });
+  const cur = view ?? own;
+  const set = (p: Partial<ExcView>) => (onView ?? setOwn)({ ...cur, ...p });
+  const { period, mode } = cur;
+  // a new period or filter starts again from the first vehicle of the list
+  const setPeriod = (p: Period) => set({ period: p, sel: null });
+  const setMode = (m: Mode) => set({ mode: m, sel: null });
   const K = (k: string, o?: Record<string, unknown>) => tt('topExcursion.' + k, o);
   const all = useMemo(() => topAll(data, period), [data, period]);
   const list = all.filter((r) => keep(r, mode));

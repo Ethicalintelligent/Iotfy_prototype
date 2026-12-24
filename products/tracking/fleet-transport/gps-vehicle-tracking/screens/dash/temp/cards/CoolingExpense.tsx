@@ -93,7 +93,10 @@ function computeRows(data: TempData, per: Period): Row[] {
     const t0 = data.temp.get(v.id, 0);
     if (!t0.hasSensor) continue;
     const rate = data.rateOf(v.id);
-    const use = data.temp.cool(v.id, rate).use;
+    const cs = data.temp.cool(v.id, rate);
+    const use = cs.use;
+    // 22 Dec 2026: with both mileages set (Temperature Setup) the reefer fuel is the extra fuel for the km driven
+    const perKm = cs.mileageOwn ? 1 / cs.mOn - 1 / cs.mOff : 0;
     const row: Row = { id: v.id, plate: v.plate, model: '', onH: 0, km: 0, days: 0, use, rate, L: 0, cost: 0, from: null, to: null };
     for (const n of PER[per]) {
       const t = data.temp.get(v.id, n);
@@ -101,13 +104,13 @@ function computeRows(data: TempData, per: Period): Row[] {
       const d = dayCalc(t, n);
       row.onH += d.onH;
       row.km += d.km;
+      row.L += cs.mileageOwn ? d.km * perKm : d.onH * use;
       if (d.onH > 0) row.days++;
       if (PER[per].length === 1) {
         row.from = d.from;
         row.to = d.to;
       }
     }
-    row.L = row.onH * use;
     row.cost = row.L * rate;
     const fv = data.byId.get(v.id);
     row.model = fv?.name || ''; // P-0079: the operator's tag ID, never the call sign
@@ -128,7 +131,9 @@ function costSeries(data: TempData, per: Period): { points: HeatPoint[]; slots: 
   for (const v of data.temp.inputs) {
     if (!data.temp.get(v.id, 0).hasSensor) continue;
     const rate = data.rateOf(v.id);
-    const use = data.temp.cool(v.id, rate).use;
+    const cs = data.temp.cool(v.id, rate);
+    const use = cs.use;
+    const perKm = cs.mileageOwn ? 1 / cs.mOn - 1 / cs.mOff : 0;
     days.forEach((n, di) => {
       const t = data.temp.get(v.id, n);
       if (!t.hasSensor) return;
@@ -141,7 +146,7 @@ function costSeries(data: TempData, per: Period): { points: HeatPoint[]; slots: 
         if (t.series[i] == null) continue;
         const b = acc[one ? Math.floor((i * SLOT) / 60) : days.length - 1 - di];
         if (!b) continue;
-        b.v += SLOT_H * use * rate;
+        b.v += (cs.mileageOwn ? kmPer * perKm : SLOT_H * use) * rate;
         b.h += SLOT_H;
         b.km += kmPer;
         b.vs.add(v.id);

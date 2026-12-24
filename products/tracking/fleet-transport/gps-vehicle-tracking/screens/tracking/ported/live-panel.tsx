@@ -5,6 +5,8 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { Icon } from '../icon';
 import { PumpIcon } from '../fuel';
+import { tr } from '@iotify/ui';
+import { NS as MAP_NS } from '../../map/locales';
 import { MOVING_KMH, formatLatLng, localIso } from './format';
 import { dateText } from '../../shared/time';
 import { GAUGE_COLORS, GAUGE_STATUS_LABEL, Speedometer, gaugeColor, gaugeStatus } from './speedometer';
@@ -1142,6 +1144,19 @@ export function PlaybackPanel(e?: any) {
                 <span style={{ ...(CAPTION as any), color: 'var(--stx-fg-6b7685, #6B7685)', whiteSpace: 'nowrap' }}>
                   {e.fuel.used}
                 </span>
+              </div>
+              <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, #E3E6EA)', flexShrink: 0 }} />
+            </>
+          )}
+          {e.temp && (
+            // Temperature (22 Dec 2026, Temperature Monitoring): the reading in its state colour and the state, as Map View
+            <>
+              <div title={e.temp.title} style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0, minWidth: 78 }}>
+                <span style={CAPTION as any}>{tr(MAP_NS, 'temp.label')}</span>
+                <span style={{ ...VALUE, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: e.temp.color } as any}>
+                  <bdi>{e.temp.text}</bdi>
+                </span>
+                <span style={{ ...(CAPTION as any), color: e.temp.color, whiteSpace: 'nowrap' }}>{e.temp.state}</span>
               </div>
               <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, #E3E6EA)', flexShrink: 0 }} />
             </>

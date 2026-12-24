@@ -1437,7 +1437,7 @@ const ALERT_TYPES: [string, string][] = [
   // Temperature Monitoring alerts (Alert Configuration, 15 Dec 2026)
   ['TEMP_HIGH', 'High temperature'],
   ['TEMP_LOW', 'Low temperature'],
-  ['TEMP_CAUTION', 'Caution required'],
+  ['TEMP_CAUTION', 'Critical temperature'],
   ['HUMIDITY_HIGH', 'High humidity'],
   ['HUMIDITY_LOW', 'Low humidity'],
   ['DEW_RISK', 'Dew risk'],

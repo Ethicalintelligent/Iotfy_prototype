@@ -192,8 +192,10 @@ export function runTempReport(code: string, picked: ReportVehicle[], from: numbe
         case 'REEFER_RUNNING': {
           const r = reeferDay(t, d.n);
           if (!r.onH) break;
-          const use = fleet.cool(v.id, rate).use || REEFER_USE_DEFAULT;
-          const L = r.onH * use;
+          const cs = fleet.cool(v.id, rate);
+          const use = cs.use || REEFER_USE_DEFAULT;
+          // 22 Dec 2026: both mileages set in Temperature Setup → the extra fuel for the km driven
+          const L = cs.mileageOwn ? r.km * (1 / cs.mOn - 1 / cs.mOff) : r.onH * use;
           rows.push({
             ...day,
             from: r.from == null ? null : at(r.from),

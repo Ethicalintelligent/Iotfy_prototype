@@ -38,3 +38,9 @@
 .dtt [data-dft] .lvlg{justify-content:center}
 /* 18 Dec 2026 (the developer's request): the hours and % sit in the vertical middle of each row (the icon's 2-row span from the Fuel tab added an empty 2px row under them). */
 [data-dtt] .dtt-rt .lzt > .lzi{grid-row:auto}
+/* Overall Time Out of Range in Vehicles (18 Dec 2026): the Fuel tab's card look, as tall as the Top 10 beside it, legend under the bars. */
+.dtt .dtt-ow{height:380px}
+.dtt .dtt-ow > .c{height:100%;box-sizing:border-box}
+.dtt .dtt-ow-lg{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-top:2px}
+.dtt .dtt-ow-lg span{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:500;color:var(--stx-fg-4b5563, #4B5563)}
+.dtt .dtt-ow-lg i{width:9px;height:9px;border-radius:3px}

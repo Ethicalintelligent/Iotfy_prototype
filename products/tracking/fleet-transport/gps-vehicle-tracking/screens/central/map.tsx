@@ -14,6 +14,9 @@ import L from 'leaflet';
 import { stTheme, useScope } from '../smart-track/kit';
 import type { LatLng } from './analysis';
 import { PUMP_PATHS, type FuelBadge } from './fuel';
+import type { TempBadge } from '../map/temp';
+
+const THERMO_PATH = '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>';
 import { ct } from './locales';
 
 /** A map layer's name in the language shown (the list keeps the English names). */
@@ -378,16 +381,21 @@ function labelPin(p: {
   label: string;
   image?: string;
   fuel?: FuelBadge;
+  temp?: TempBadge;
 }) {
   const img = p.image ? `<img src="${esc(p.image)}" alt="" draggable="false" />` : TRUCK_SVG;
   // Fuel design (8 Dec 2026): the tank level badge after the plate (design: Live Vehicle Marker)
   const fuel = p.fuel
     ? `<span class="mt-vpin__fuel" style="background:${esc(p.fuel.bg)};color:${esc(p.fuel.fg)}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PUMP_PATHS}</svg>${esc(p.fuel.pct)}</span>`
     : '';
+  // Temperature Monitoring (22 Dec 2026): the reading badge after the fuel badge, as Map View's marker label
+  const temp = p.temp
+    ? `<span class="mt-vpin__fuel" style="background:${esc(p.temp.bg)};color:${esc(p.temp.fg)}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${THERMO_PATH}</svg>${esc(p.temp.text)}</span>`
+    : '';
   const cls = `mt-vpin tone-${esc(p.tone)}${p.selected ? ' is-selected' : ''}${p.moving ? ' is-moving' : ''}`;
   return L.divIcon({
     className: 'mt-vpin-box',
-    html: `<span class="${cls}">${p.label ? `<span class="mt-vpin__label"><i></i>${esc(p.label)}${fuel}</span>` : ''}<span class="mt-vpin__ring">${img}</span></span>`,
+    html: `<span class="${cls}">${p.label ? `<span class="mt-vpin__label"><i></i>${esc(p.label)}${fuel}${temp}</span>` : ''}<span class="mt-vpin__ring">${img}</span></span>`,
     iconSize: [44, 44],
     iconAnchor: [22, 22],
   });
@@ -995,6 +1003,8 @@ export interface MapPin {
   image?: string;
   /** Fuel design: the tank level badge after the plate on a labelled pin. */
   fuel?: FuelBadge;
+  /** Temperature Monitoring: the reading badge after the fuel badge on a labelled pin. */
+  temp?: TempBadge;
   /** Fuel design: a fuel event pin on the History route (colour; played or still ahead). */
   fuelDrop?: { color: string; done: boolean };
 }
@@ -1014,8 +1024,9 @@ function iconFor(p: MapPin): { key: string; make: () => L.DivIcon } {
   const arrow = p.moving && p.heading != null;
   const rot = arrow ? Math.round(p.heading! / 5) * 5 : null;
   const fuel = p.fuel ? `${p.fuel.pct}|${p.fuel.bg}` : '';
+  const tmp = p.temp ? `${p.temp.text}|${p.temp.bg}` : '';
   return {
-    key: `${p.tone}|${arrow}|${rot}|${p.selected}|${p.glyph ?? ''}|${p.label ?? ''}|${p.image ?? ''}|${p.moving}|${fuel}`,
+    key: `${p.tone}|${arrow}|${rot}|${p.selected}|${p.glyph ?? ''}|${p.label ?? ''}|${p.image ?? ''}|${p.moving}|${fuel}|${tmp}`,
     make: () =>
       p.label != null
         ? labelPin({
@@ -1025,6 +1036,7 @@ function iconFor(p: MapPin): { key: string; make: () => L.DivIcon } {
             label: p.label,
             image: p.image,
             fuel: p.fuel,
+            temp: p.temp,
           })
         : p.glyph
           ? glyphIcon({ tone: p.tone!, glyph: p.glyph, size: p.size ?? 22 })
