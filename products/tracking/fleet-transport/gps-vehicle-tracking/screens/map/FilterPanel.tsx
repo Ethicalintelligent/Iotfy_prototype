@@ -95,10 +95,11 @@ export function FilterButton({
         icon: '#fff',
         gap: has && showCount ? 5 : 3,
       }
-    : { bg: 'var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF))', shadow: 'inset 0 0 0 1.5px var(--st-a-ring, var(--stx-bg-a9d8c3, #A9D8C3))', icon: 'var(--st-a-green, #12955F)', gap: 7 };
+    : { bg: 'var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF))', shadow: 'inset 0 0 0 1.5px var(--st-a-ring, var(--st-fbtn-ring, #A9D8C3))', icon: 'var(--st-a-green, var(--st-fbtn-fg, #12955F))', gap: 7 };
   return (
     <button
       type="button"
+      className={`st-fbtn${on ? ' is-on' : ''}`}
       onClick={onClick}
       title={has ? tr(NS, 'filter.applied', { title: word(title), n: count }) : word(title)}
       aria-label={word(title)}

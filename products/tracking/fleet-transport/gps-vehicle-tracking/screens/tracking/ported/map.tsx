@@ -206,20 +206,20 @@ export const CONTROL_SHADOW = '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27
 export const CONTROL_GRADIENT = 'var(--eit-active-gradient)';
 
 export const CONTROL_LOOK_DEFAULT: any = {
-  bg: '#FFFFFF',
-  sh: `${CONTROL_SHADOW}, inset 0 0 0 1px #DCE5E1`,
-  fg: '#021B3A',
+  bg: 'var(--st-mapbtn-bg, #FFFFFF)',
+  sh: `${CONTROL_SHADOW}, inset 0 0 0 1px var(--st-mapbtn-ring, #DCE5E1)`,
+  fg: 'var(--st-mapbtn-fg, #021B3A)',
 };
 
 export const CONTROL_LOOK_SOFT: any = {
-  bg: 'var(--st-a-sel, #E6F7EF)',
+  bg: 'var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF))',
   sh: `${CONTROL_SHADOW}, inset 0 0 0 1px var(--st-a-mint, #00B368)`,
   fg: 'var(--st-a-mint, #00B368)',
 };
 
 export const CONTROL_LOOK_HOVER: any = {
-  bg: 'var(--st-a-sel, #E6F7EF)',
-  fg: 'var(--st-a-link, #007A47)',
+  bg: 'var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF))',
+  fg: 'var(--st-a-link, var(--st-mapbtn-on-fg, #007A47))',
 };
 
 export const CONTROL_LOOK_ON: any = {
@@ -654,9 +654,9 @@ export const SHARE_POS_RIGHT: any = {
 export const SHARE_GRADIENT = 'var(--eit-active-gradient)';
 
 export const SHARE_LOOK: any = {
-  bg: '#FFFFFF',
-  sh: '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12), inset 0 0 0 1px #DCE5E1',
-  fg: '#021B3A',
+  bg: 'var(--st-mapbtn-bg, #FFFFFF)',
+  sh: '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12), inset 0 0 0 1px var(--st-mapbtn-ring, #DCE5E1)',
+  fg: 'var(--st-mapbtn-fg, #021B3A)',
 };
 
 export const SHARE_LOOK_ON: any = {
@@ -1411,7 +1411,7 @@ export function clusterMarkers(
     L.marker(A.getCenter(), {
       icon: clusterIcon(v),
       keyboard: true,
-      title: y,
+      alt: y, // 26 Dec 2026: no browser title over the hover card (one pop-up at a time)
       zIndexOffset: 500,
     })
       .bindTooltip(markerTooltip(y, T('map.clickZoom')), {

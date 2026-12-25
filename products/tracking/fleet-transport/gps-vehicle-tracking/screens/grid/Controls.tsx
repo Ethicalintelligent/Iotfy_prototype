@@ -269,6 +269,7 @@ export function ViewControls({
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <button
           type="button"
+          className={`st-fbtn${filterOn ? ' is-on' : ''}`}
           aria-label={t('controls.vehicleFilters')}
           aria-expanded={menu === 'filter'}
           title={filterTitle}

@@ -20,16 +20,16 @@ export const FUEL_HUE: Record<string, string> = {
   FUEL_MAX_THRESHOLD: '#0E7490',
   FUEL_SENSOR_OFFLINE: '#6B7280',
 };
-const RED = '#C21416';
+const RED = 'var(--stx-fg-c21416, #C21416)'; // text only (style colour); dark-vars' readable red in dark
 
 /** "−38 L", "+135 L" or "—", and its colour (the design's Litres column). */
 export function fuelLitres(type: string, f: FuelAlert) {
-  if (f.litres == null) return { text: '—', color: '#0B1B2B' };
+  if (f.litres == null) return { text: '—', color: 'var(--stx-fg-0b1b2b, #0B1B2B)' };
   const loss = FUEL_LOSS.has(type);
   const gain = type === 'FUEL_FILLING';
   return {
     text: `${loss ? '−' : gain ? '+' : ''}${tr(NS, 'fuel.litres', { n: f.litres })}`,
-    color: loss ? RED : gain ? '#0B7A55' : '#0B1B2B',
+    color: loss ? RED : gain ? 'var(--stx-fg-0b7a55, #0B7A55)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
   };
 }
 /** "44% → 22%", "9%" or "—" (the design's Level Before → After). */
@@ -50,9 +50,9 @@ function FuelChart({ alert }: { alert: AlertRow & { fuel: FuelAlert } }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="none">
       {[25, 50, 75].map((p) => (
-        <line key={p} x1="0" x2={W} y1={Y(p)} y2={Y(p)} stroke="#EEF0F3" vectorEffect="non-scaling-stroke" />
+        <line key={p} x1="0" x2={W} y1={Y(p)} y2={Y(p)} style={{ stroke: 'var(--st-app-line, #EEF0F3)' }} vectorEffect="non-scaling-stroke" />
       ))}
-      <rect x="0" y={Y(f.threshold)} width={W} height={H - Y(f.threshold)} fill="#FDECEC" opacity=".6" />
+      <rect x="0" y={Y(f.threshold)} width={W} height={H - Y(f.threshold)} style={{ fill: 'var(--stx-bg-fdecec, #FDECEC)' }} opacity=".6" />
       <line
         x1="0"
         x2={W}
@@ -66,7 +66,7 @@ function FuelChart({ alert }: { alert: AlertRow & { fuel: FuelAlert } }) {
       <polyline
         points={pts}
         fill="none"
-        stroke="#0B1B2B"
+        style={{ stroke: 'var(--st-app-ink, #0B1B2B)' }}
         strokeWidth="2"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
@@ -107,7 +107,7 @@ export function FuelCard({
   const loss = FUEL_LOSS.has(type);
   const stats = [
     type === 'FUEL_DRAIN'
-      ? { label: t('fuel.flatFor'), value: fu.hours != null ? t('fuel.hours', { n: fu.hours }) : '—', color: '#B45309' }
+      ? { label: t('fuel.flatFor'), value: fu.hours != null ? t('fuel.hours', { n: fu.hours }) : '—', color: 'var(--stx-fg-b45309, #B45309)' }
       : {
           label: t(
             type === 'FUEL_THEFT'
@@ -119,55 +119,51 @@ export function FuelCard({
                   : 'fuel.tank',
           ),
           value: t('fuel.litres', { n: fu.litres != null ? fu.litres : f.capacity }),
-          color: loss ? RED : type === 'FUEL_FILLING' ? '#0B7A55' : '#0B1B2B',
+          color: loss ? RED : type === 'FUEL_FILLING' ? 'var(--stx-fg-0b7a55, #0B7A55)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
         },
-    { label: t('fuel.beforeAfter'), value: fuelLevels(fu), color: '#0B1B2B' },
+    { label: t('fuel.beforeAfter'), value: fuelLevels(fu), color: 'var(--stx-fg-0b1b2b, #0B1B2B)' },
     {
       label: t(type === 'FUEL_THEFT' || type === 'FUEL_LEAKAGE' ? 'fuel.valueLost' : 'fuel.value'),
       value,
-      color: loss ? RED : '#0B1B2B',
+      color: loss ? RED : 'var(--stx-fg-0b1b2b, #0B1B2B)',
     },
     {
       label: t('fuel.levelNow'),
       value: litresText(f.levelText),
-      color: f.tone === 'red' ? RED : f.tone === 'amber' ? '#C2410C' : '#0B1B2B',
+      color: f.tone === 'red' ? RED : f.tone === 'amber' ? 'var(--stx-fg-c2410c, #C2410C)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
     },
   ];
   const hue = FUEL_HUE[type] ?? '#0B9467';
+  const tone = loss ? 'is-loss' : type === 'FUEL_FILLING' ? 'is-gain' : type === 'FUEL_DRAIN' ? 'is-drain' : '';
+  const main = stats[0]!;
+  const vals = stats.slice(1);
+  // 26 Dec 2026, Heeba ("compact like the Overspeed details"): one tile in the Alert Status block, built
+  // like the Overspeed tile (8px corners, 6px 10px padding): heading line with the litres (or hours) as a
+  // pill; one line of figures; a slim tank chart (today) with the alert line; price with Edit, sensor and
+  // place on one small line. Same facts as before, nothing removed.
   return (
-    <section className="td-card td-avd td-avd--fuel">
-      <header className="td-avd__head">
-        <span className="td-badge td-badge--sm tone-brand">
-          <Icon name="AlertFuelLow" size={13} />
-        </span>
-        <h2>{t('fuel.title')}</h2>
-        <span
-          className={`td-avd__fuel-status ${fu.status === 'Active' ? 'is-active' : ''}`}
-          title={t('fuel.statusTitle')}
-        >
+    <div className={`ah-fuel2 ${tone}`}>
+      <div className="ah-fuel2__head">
+        <Icon name="AlertFuelLow" size={12} />
+        <span>{t('fuel.title')}</span>
+        <em className={`ah-fuel2__status${fu.status === 'Active' ? ' is-active' : ''}`} title={t('fuel.statusTitle')}>
           {t(`fuel.${fu.status}`)}
+        </em>
+        <span className="ah-fuel2__pill" title={main.label}>
+          {main.value}
         </span>
-        <span className="td-avd__fuel-sensor">{`${f.sensorType} · ${f.sensorId}`}</span>
-      </header>
-      <div className="td-avd__fuel-stats">
-        {stats.map((k) => (
-          <div key={k.label}>
-            <span>{k.label}</span>
-            <strong style={{ color: k.color }}>{k.value}</strong>
-          </div>
+      </div>
+      <div className="ah-fuel2__vals">
+        {vals.map((k) => (
+          <span key={k.label}>
+            <small>{k.label}</small>
+            <b style={{ color: k.color }}>{k.value}</b>
+          </span>
         ))}
       </div>
-      <div className="td-avd__fuel-price">
-        <span>
-          {t('fuel.price')} <b>{cost.rate ? t('fuel.perL', { price: SAR(cost.rate) }) : t('fuel.notSet')}</b> · {cost.basis}
-        </span>
-        <button type="button" onClick={() => setPriceOpen(true)}>
-          {t('fuel.edit')}
-        </button>
-      </div>
       {fu.today && f.series.length > 1 && (
-        <div className="td-avd__fuel-chart">
-          <div className="td-avd__fuel-legend">
+        <div className="ah-fuel2__chartbox">
+          <div className="ah-fuel2__legend">
             <span>{t('fuel.tankToday')}</span>
             <span>
               <i style={{ borderTopColor: hue }} />
@@ -178,10 +174,10 @@ export function FuelCard({
               {t('fuel.threshold', { pct: f.threshold })}
             </span>
           </div>
-          <div className="td-avd__fuel-plot">
+          <div className="ah-fuel2__chart">
             <FuelChart alert={alert} />
           </div>
-          <div className="td-avd__fuel-hours">
+          <div className="ah-fuel2__hours">
             <span>00:00</span>
             <span>03:00</span>
             <span>06:00</span>
@@ -190,10 +186,24 @@ export function FuelCard({
           </div>
         </div>
       )}
-      <p className="td-avd__fuel-at">
-        <Icon name="MapPin" size={14} />
-        {(fu.at && placeText(fu.at)) || '—'}
-      </p>
+      <div className="ah-fuel2__meta">
+        <span>
+          {t('fuel.price')} <b>{cost.rate ? t('fuel.perL', { price: SAR(cost.rate) }) : t('fuel.notSet')}</b> · {cost.basis}
+        </span>
+        <button type="button" onClick={() => setPriceOpen(true)}>
+          {t('fuel.edit')}
+        </button>
+      </div>
+      <div className="ah-fuel2__meta">
+        <span className="ah-fuel2__sensor">
+          <Icon name="AlertFuelLow" size={11} />
+          {`${f.sensorType} · ${f.sensorId}`}
+        </span>
+        <span className="ah-fuel2__at">
+          <Icon name="MapPin" size={11} />
+          {(fu.at && placeText(fu.at)) || '—'}
+        </span>
+      </div>
       {priceOpen && (
         <FuelPriceDialog
           vehicles={vehicles}
@@ -202,6 +212,6 @@ export function FuelCard({
           onSaveOwn={onSaveOwn}
         />
       )}
-    </section>
+    </div>
   );
 }

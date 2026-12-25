@@ -331,13 +331,13 @@ export function Speedometer({
               y1={z.y1.toFixed(2)}
               x2={z.x2.toFixed(2)}
               y2={z.y2.toFixed(2)}
-              stroke={z.color}
+              style={{ stroke: z.color }}
               strokeWidth={1.6}
               strokeLinecap="round"
             />
           ))}
           <g
-            fill="#3D4A5C"
+            style={{ fill: 'var(--stx-fg-3d4a5c, #3D4A5C)' }} // readable in dark (24 Dec 2026; SVG attributes cannot read variables)
             fontSize={9}
             fontWeight={500}
             textAnchor="middle"

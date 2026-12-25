@@ -62,14 +62,15 @@ const REF_VARS = {
 const REF_DARK =
   "[data-theme='dark'] .acc-ref,[data-theme='dark'] .acc-ref-list{" +
   '--text-primary:var(--ink)!important;--text-muted:var(--muted)!important;' +
-  '--eit-muted:var(--ink-soft)!important;--eit-surface-sub:var(--input-bg)!important;' +
+  '--eit-muted:var(--ink-soft)!important;--eit-surface-sub:var(--glass-navy-field)!important;' +
   '--eit-border:var(--border)!important;--eit-border-soft:var(--border)!important;' +
   '--border-inset-control:var(--ring-control)!important;--eit-tint-green:var(--tint-green)!important;' +
   '--eit-teal-deep:var(--link)!important;' +
-  '--acc-panel:var(--glass-fill)!important;--acc-panel-edge:var(--border)!important;' +
-  '--acc-head:transparent!important;--acc-solid:var(--surface-elevated)!important;' +
-  '--acc-card:var(--surface)!important;--acc-card-edge:var(--border)!important;' +
-  '--acc-foot:var(--surface-elevated)!important;--acc-scrim:var(--scrim)!important;' +
+  // 26 Dec 2026 (Heeba): the light glass in the side menu's navy, as every GPS Vehicle Tracking popup
+  '--acc-panel:var(--glass-navy-panel)!important;--acc-panel-edge:var(--glass-navy-ring)!important;' +
+  '--acc-head:var(--glass-navy-head)!important;--acc-solid:var(--surface-elevated)!important;' +
+  '--acc-card:var(--glass-navy-card)!important;--acc-card-edge:var(--glass-navy-ring)!important;' +
+  '--acc-foot:var(--glass-navy-foot)!important;--acc-scrim:var(--glass-navy-scrim)!important;' +
   '--acc-soft-fg:var(--ink-soft)!important;--acc-ink:var(--ink)!important;' +
   '--acc-error:var(--danger)!important;--acc-ring-soft:var(--border)!important;' +
   '--acc-ring-tile:var(--border)!important;--acc-sel-bg:var(--select-bg)!important;' +

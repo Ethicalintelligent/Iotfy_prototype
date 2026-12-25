@@ -269,7 +269,7 @@ export function cardLook(v: GridVehicle): CardLook {
       const bad = outOfRange(s);
       return {
         text: `${sensorText(s.name)} ${s.value}`,
-        bg: bad ? 'var(--stx-bg-fdecec, #FDECEC)' : 'var(--stx-bg-e6f5ef, #E6F5EF)',
+        bg: bad ? 'var(--st-tint-red, #FDECEC)' : 'var(--st-tint-green, #E6F5EF)', // visible tint in dark (dark-theme.css)
         fg: bad ? 'var(--stx-fg-c70406, #C70406)' : 'var(--stx-fg-0a6b4b, #0A6B4B)',
       };
     }),

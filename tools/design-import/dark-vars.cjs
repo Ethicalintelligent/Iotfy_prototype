@@ -107,7 +107,7 @@ const customRole = (p) =>
         : 'background';
 
 // already the fallback of another (hand-made) variable: leave it, e.g. var(--fm-card, #fff)
-const ownVar = (before) => /var\(--(?!stx-)[a-zA-Z0-9-]+,\s*$/.test(before);
+const ownVar = (before) => /var\(--(?!stx-|st-a-)[a-zA-Z0-9-]+,\s*$/.test(before); // theme-colour wrappers (--st-a-*, accent-vars.cjs) keep the dark value inside
 const keyFor = (role, c) =>
   `--stx-${role}-${hex2(c[0])}${hex2(c[1])}${hex2(c[2])}${c[3] < 1 ? hex2(c[3] * 255) : ''}`;
 

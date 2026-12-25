@@ -4,7 +4,7 @@
 // vehicle and history filters, replay with playback, drawers and the vehicle overview.
 // Vehicles come from Neon (fleet.ts); positions, tracks, telemetry and alerts are the original's
 // demo generator applied to those vehicles (demo.ts), labelled "Demo data".
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ScreenContext } from '@iotify/app-kit';
 import { ErrorState, Icon, Loading, SmartTrackPage } from '../smart-track/kit';
 import './central.css';
@@ -311,8 +311,11 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
   useEffect(() => setDrawer(null), [mode]);
   // 9 Dec 2026 (Heeba): entering the module picks the first 6 vehicles and shows them in the 3 × 2
   // (6 maps) layout. Only once, on entry: Clear empties the 6 maps (CLEAR_LAYOUT).
+  // 26 Dec 2026 (Heeba: a single map flashed first): picked in a layout effect, before the first paint,
+  // and the page shows Loading until then, so the 1-map view is never drawn on entry.
   const landed = useRef(false);
-  useEffect(() => {
+  const landing = !landed.current && !fleet.isPending && fleet.rows.length > 0 && !v.ids.length;
+  useLayoutEffect(() => {
     if (landed.current || fleet.isPending || !fleet.rows.length) return;
     landed.current = true;
     setV((x) =>
@@ -322,7 +325,7 @@ export default function CentralizedTrackingScreen({ companyId, assetGroup }: Scr
     );
   }, [fleet.isPending, fleet.rows]);
 
-  if (fleet.isPending)
+  if (fleet.isPending || landing)
     return (
       <SmartTrackPage scope="st-central">
         <Loading label={ct('screen.loading')} />

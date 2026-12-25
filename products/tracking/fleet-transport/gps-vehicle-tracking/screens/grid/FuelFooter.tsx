@@ -27,7 +27,7 @@ export function FuelFooter({
         <span style={{ color: 'var(--st-a-green, #12955F)' }}>
           <Icon name="fuel" size={15} />
         </span>
-        {t('footer.avgFuelPrice')} <b style={{ color: '#0B1B2B' }}><bdi>{rateRange(rates)}</bdi></b>
+        {t('footer.avgFuelPrice')} <b style={{ color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}><bdi>{rateRange(rates)}</bdi></b>
         <span style={{ fontSize: 11 }}>{rateNote(rates)}</span>
         <button type="button" title={t('footer.editTitle')} onClick={onEdit}>
           <Icon name="edit" size={14} />

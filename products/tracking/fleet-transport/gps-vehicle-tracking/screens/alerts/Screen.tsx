@@ -632,14 +632,6 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
                   <AlertCard key={alertKey(selected)} alert={selected} inInfo />
                 </div>
               </section>
-              {selected.fuel && (
-                <FuelCard
-                  key={`fuel:${alertKey(selected)}`}
-                  alert={{ ...selected, fuel: selected.fuel }}
-                  vehicles={priceVehicles}
-                  onSaveOwn={fuel.saveOwnRate}
-                />
-              )}
               <AlertHandling
                 key={`handle:${alertKey(selected)}`}
                 alert={selected}
@@ -648,6 +640,16 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
                 handling={handlingApi.handlingOf(selected)}
                 onSaved={() => void handlingApi.refetch()}
                 tickets={{ data: ticketApi.data, apply: ticketApi.apply, onOpen: openTicket }}
+                facts={
+                  selected.fuel && (
+                    <FuelCard
+                      key={`fuel:${alertKey(selected)}`}
+                      alert={{ ...selected, fuel: selected.fuel }}
+                      vehicles={priceVehicles}
+                      onSaveOwn={fuel.saveOwnRate}
+                    />
+                  )
+                }
                 request={ticketReq}
               />
               </div>

@@ -167,25 +167,26 @@
    tiles (OpenStreetMap, HOT, CyclOSM, OpenTopoMap, Esri streets, Google roadmap / terrain) are
    inverted and their hues turned back: dark land, light roads and labels, colours kept. Imagery
    (Esri World_Imagery, its /Reference/ road and label overlays, Google satellite lyrs=s and
-   hybrid lyrs=y) is a photo and stays as it is. */
-:root[data-theme='dark'] [data-st] .leaflet-container {
+   hybrid lyrs=y) is a photo and stays as it is. Grid View's pop-ups (.pp-scrim) open on <body>, outside the page's
+   [data-st] scope, so they are named too (24 Dec 2026: their maps stayed light in dark). */
+:root[data-theme='dark'] :is([data-st], .pp-scrim) .leaflet-container {
   background: var(--st-app-sub);
 }
 :root[data-theme='dark']
-  [data-st]
+  :is([data-st], .pp-scrim)
   img.leaflet-tile:not([src*='World_Imagery']):not([src*='/Reference/']):not([src*='lyrs=s']):not(
     [src*='lyrs=y']
   ) {
-  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.7);
+  filter: invert(1) hue-rotate(180deg) brightness(1.3) contrast(0.8) saturate(0.75); /* 24 Dec 2026 (Heeba: the map was as dark as the page): brighter, was brightness(0.95) contrast(0.85) saturate(0.7) */
 }
-:root[data-theme='dark'] [data-st] .leaflet-control-attribution {
+:root[data-theme='dark'] :is([data-st], .pp-scrim) .leaflet-control-attribution {
   background: color-mix(in srgb, var(--st-app-surface) 80%, transparent);
   color: var(--st-app-muted);
 }
-:root[data-theme='dark'] [data-st] .leaflet-control-attribution a {
+:root[data-theme='dark'] :is([data-st], .pp-scrim) .leaflet-control-attribution a {
   color: var(--st-app-link);
 }
-:root[data-theme='dark'] [data-st] :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
+:root[data-theme='dark'] :is([data-st], .pp-scrim) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
   background: var(--st-app-elevated);
   color: var(--st-app-ink);
 }
@@ -215,3 +216,218 @@
 :is(div, section)[data-st][data-theme='dark'].st-grid {
   background: var(--st-app-page);
 }
+
+/* 24 Dec 2026 (Heeba: "dark theme not fully satisfied"): the small vehicle placeholder tile (no
+   picture: Manage's Category column, Alerts) kept the design's light grey gradient in dark. */
+:is(div, section)[data-st][data-theme='dark'] .td-vthumb {
+  background: var(--st-app-sub);
+  box-shadow: inset 0 0 0 1px var(--st-app-line);
+  color: var(--st-app-soft);
+}
+
+/* 24 Dec 2026 (Heeba: "the cards are not visible separate as a card in dark mode"): the card
+   surface (#121821) is close to the page (#0B0F14), their 1px ring is the faint line colour and the
+   drop shadows vanish on dark. Dark only: every main card / panel gets a clearer edge (the line
+   colour lifted 16% toward the text colour). An outline, so each card's own
+   box-shadow (selected / live rings) is untouched; selected cards keep their coloured ring only. Grid View's card area (.vgv-scroll without a table) gets no frame. */
+:root[data-theme='dark'] {
+  --st-card-edge: color-mix(in srgb, var(--st-app-line) 84%, var(--st-app-ink));
+}
+:root[data-theme='dark']
+  :is([data-st], .pp-scrim)
+  :is(.td-card:not(.mt-work), .mt-tile, .vgv-card, .vgv-scroll:has(> table), .td-mg, .sc-card, .pp-card, .vx-panel, .ah-panel):not(
+    .is-selected,
+    .is-active,
+    .is-picked,
+    .is-on
+  ) {
+  outline: 1px solid var(--st-card-edge);
+  outline-offset: -1px;
+}
+
+/* 24 Dec 2026 (Heeba: "the Grid View status pills and the List View sensor pill fills are not
+   visible"): their soft fills turned almost the card colour in dark. --st-tint-* (used by
+   grid/model.ts STATUS_PILL and the List View sensor chips in grid/cardLook.ts; light falls back to
+   the design's own soft colour) are the status hue as a clear tint on the dark card. */
+:root[data-theme='dark'] {
+  --st-tint-green: color-mix(in srgb, #009863 28%, transparent);
+  --st-tint-red: color-mix(in srgb, #f90507 26%, transparent);
+  --st-tint-blue: color-mix(in srgb, #0363ff 28%, transparent);
+  --st-tint-orange: color-mix(in srgb, #f76c09 26%, transparent);
+  --st-tint-teal: color-mix(in srgb, #07b1b4 26%, transparent);
+  --st-tint-dark: color-mix(in srgb, var(--st-app-ink) 14%, transparent);
+  --st-tint-grey: color-mix(in srgb, var(--st-app-ink) 10%, transparent);
+}
+
+/* 24 Dec 2026 (Heeba, screenshots of Tracking in dark): map controls, map figure chips, the vehicle
+   list's search, filter button and Low fuel chip.
+   - Map control / Share buttons (Leaflet files, colours in the React code: map/leaflet.tsx,
+     central/map.tsx, central/trackerMap.tsx, dash/tracking.tsx, tracking/ported/map.tsx) read
+     --st-mapbtn-*; light falls back to the design's white buttons.
+   - Low fuel chip (map/fuel.ts, tracking/fuel.tsx): a red tint instead of the white chip.
+   - Map View's filter button (map/FilterPanel.tsx) and Tracking's (.td-tpage__fbtn): a clear mint
+     ring and icon (the ring had turned almost the card colour). */
+:root[data-theme='dark'] {
+  --st-mapbtn-bg: var(--st-app-elevated);
+  --st-mapbtn-ring: var(--st-card-edge);
+  --st-mapbtn-fg: var(--st-app-ink);
+  --st-mapbtn-on-bg: var(--st-app-select-bg);
+  --st-mapbtn-on-fg: var(--st-app-select-fg);
+  --st-lowfuel-bg: color-mix(in srgb, #e1181b 16%, transparent);
+  --st-lowfuel-ring: color-mix(in srgb, #e1181b 55%, transparent);
+  --st-fbtn-ring: color-mix(in srgb, #03ad86 65%, transparent);
+  --st-fbtn-fg: #34d3a6;
+}
+:root[data-theme='dark'] :is([data-st], .pp-scrim) .td-mchips > span {
+  background: var(--st-app-elevated);
+  box-shadow:
+    inset 0 0 0 1px var(--st-card-edge),
+    0 2px 8px rgb(0 0 0 / 0.45);
+}
+:root[data-theme='dark'] [data-st] .td-tpage__list .td-gv__search.td-gv__search:not(:focus-within) {
+  box-shadow: inset 0 0 0 1px var(--st-app-edge); /* the field edge (3:1 on dark), not the faint card edge */
+}
+:root[data-theme='dark'] [data-st] .td-tpage__fbtn:not(.is-on) {
+  box-shadow: inset 0 0 0 1.5px var(--st-a-ring, var(--st-fbtn-ring));
+  color: var(--st-a-link, var(--st-fbtn-fg));
+}
+
+
+/* Alerts page: the Vehicle Info card in the right-hand panel (Grid's vi-card inside .ah-vi) has no
+   rectangle around it in dark (Heeba, 26 Dec 2026: only on Alerts; Grid View's popups keep theirs). */
+:root[data-theme='dark'] .ah-vi .pp-card.vi-card{ outline: none !important; box-shadow: none !important; }
+
+/* Map summary chips (Distance, Idle count, Stop count, Overspeed count) in dark: readable labels
+   (Heeba, 26 Dec 2026: "key text is not visible"). Grid / Centralized popup chips (.pp-mstats) get
+   Tracking's chip look; the label (em) is the ink at 78%, the value stays full ink. */
+:root[data-theme='dark'] .pp-scrim .pp-mstats span {
+  background: var(--st-app-elevated);
+  box-shadow: inset 0 0 0 1px var(--st-card-edge), 0 2px 8px rgb(0 0 0 / 0.45);
+}
+:root[data-theme='dark'] .pp-scrim .pp-mstats em,
+:root[data-theme='dark'] :is([data-st], .pp-scrim) .td-mchips > span :is(em, span, small) {
+  color: color-mix(in srgb, var(--st-app-ink) 78%, transparent) !important;
+}
+:root[data-theme='dark'] .pp-scrim .pp-mstats b { color: var(--st-app-ink) !important; }
+
+/* Filter panels in the side menu's navy in dark (Heeba, 26 Dec 2026, approved: "a separate fill so they
+   look different from the other contents"; dark mode only). Panel #01152C (the side menu), fields a
+   lighter navy. Done by re-pointing, inside the panels only, every variable that means "card surface"
+   (to the navy) or "sub / field surface" (to the lighter navy); the lists come from dark-auto.css.
+   Panels: Vehicle Filters (Grid View, Map View, Tracking: .td-trkf), Alerts' filter (.td-afilter),
+   Centralized Tracking's filters (.mt-vf) and mini-map History Filter (.mt-mhf), Track History's
+   filter (.td-hfilter-pop), Grid popups' History Filter (.ph-filter), Support Tickets' filter
+   (.tr-filter). The Report Filters drawers take the pop-up glass below. */
+:root[data-theme='dark'] {
+  --st-filter-bg: #01152C;
+  --st-filter-field: #0B2540;
+  --st-filter-line: #1F3B5A;
+}
+:root[data-theme='dark'] :is(.td-afilter, .td-trkf, .mt-vf, .mt-mhf, .td-hfilter-pop, .ph-filter, .tr-filter) {
+  --surface: var(--st-filter-bg); --glass-panel: var(--st-filter-bg); --eit-fefdfe: var(--st-filter-bg);
+  --st-app-surface: var(--st-filter-bg); --st-app-elevated: var(--st-filter-field);
+  --surface-2: var(--st-filter-field); --head-tint: var(--st-filter-field); --eit-surface-sub: var(--st-filter-field);
+  --eit-hover-surface: var(--st-filter-field); --mg-input: var(--st-filter-field); --mg-head: var(--st-filter-field);
+  --st-app-sub: var(--st-filter-field); --st-app-input: var(--st-filter-field);
+  --stx-bg-f9fefb: var(--st-filter-bg); --stx-bg-fafefe: var(--st-filter-bg); --stx-bg-fbfcff: var(--st-filter-bg); --stx-bg-fbfdfc: var(--st-filter-bg); --stx-bg-fcfcfd: var(--st-filter-bg); --stx-bg-fffbfb: var(--st-filter-bg); --stx-bg-fffcfa: var(--st-filter-bg); --stx-bg-fffdf7: var(--st-filter-bg); --stx-bg-ffffff: var(--st-filter-bg); 
+  --stx-bg-dbf7f7: var(--st-filter-field); --stx-bg-e1f6ef: var(--st-filter-field); --stx-bg-e3f6ec: var(--st-filter-field); --stx-bg-e3f6ee: var(--st-filter-field); --stx-bg-e3f6f3: var(--st-filter-field); --stx-bg-e3f7f7: var(--st-filter-field); --stx-bg-e5f4f6: var(--st-filter-field); --stx-bg-e5f5ed: var(--st-filter-field); --stx-bg-e5f5f6: var(--st-filter-field); --stx-bg-e5f6f7: var(--st-filter-field); --stx-bg-e5f7ff: var(--st-filter-field); --stx-bg-e6f5ef: var(--st-filter-field); --stx-bg-e6f6ee: var(--st-filter-field); --stx-bg-e6f6ef: var(--st-filter-field); --stx-bg-e6f6f0: var(--st-filter-field); --stx-bg-e6f7ef: var(--st-filter-field); --stx-bg-e6f7f2: var(--st-filter-field); --stx-bg-e6f7f7: var(--st-filter-field); --stx-bg-e7f8ef: var(--st-filter-field); --stx-bg-e8f5ef: var(--st-filter-field); --stx-bg-e8f6ef: var(--st-filter-field); --stx-bg-e9f6f0: var(--st-filter-field); --stx-bg-e9f7f0: var(--st-filter-field); --stx-bg-e9f8f3: var(--st-filter-field); --stx-bg-eaf2ff: var(--st-filter-field); --stx-bg-eaf7f1: var(--st-filter-field); --stx-bg-ecf8f8: var(--st-filter-field); --stx-bg-edf3ff: var(--st-filter-field); --stx-bg-eef2f5: var(--st-filter-field); --stx-bg-eef4ff: var(--st-filter-field); --stx-bg-eef7f3: var(--st-filter-field); --stx-bg-eef8f3: var(--st-filter-field); --stx-bg-eef8f4: var(--st-filter-field); --stx-bg-eef9f5: var(--st-filter-field); --stx-bg-eefaf6: var(--st-filter-field); --stx-bg-eff5ff: var(--st-filter-field); --stx-bg-eff8f3: var(--st-filter-field); --stx-bg-f1f3f5: var(--st-filter-field); --stx-bg-f1fbf7: var(--st-filter-field); --stx-bg-f2f4f6: var(--st-filter-field); --stx-bg-f2faf6: var(--st-filter-field); --stx-bg-f3f5f7: var(--st-filter-field); --stx-bg-f4f5f7: var(--st-filter-field); --stx-bg-f4f6f8: var(--st-filter-field); --stx-bg-f4f8f6: var(--st-filter-field); --stx-bg-f4fbf7: var(--st-filter-field); --stx-bg-f5f6f8: var(--st-filter-field); --stx-bg-f5f7f9: var(--st-filter-field); --stx-bg-f5fcf8: var(--st-filter-field); --stx-bg-f6f7f9: var(--st-filter-field); --stx-bg-f6f8fa: var(--st-filter-field); --stx-bg-f6fbf8: var(--st-filter-field); --stx-bg-f6fbf9: var(--st-filter-field); --stx-bg-f6fcfa: var(--st-filter-field); --stx-bg-f7f8fa: var(--st-filter-field); --stx-bg-f7f9fa: var(--st-filter-field); --stx-bg-f7faff: var(--st-filter-field); --stx-bg-f7fcfa: var(--st-filter-field); --stx-bg-f8f9fa: var(--st-filter-field); --stx-bg-f9f7ff: var(--st-filter-field); --stx-bg-f9f9fb: var(--st-filter-field); --stx-bg-f9fafb: var(--st-filter-field); --stx-bg-f9fbfa: var(--st-filter-field); --stx-bg-fafbfc: var(--st-filter-field); --stx-bg-fafcfb: var(--st-filter-field); --stx-bg-fcfaff: var(--st-filter-field); --stx-bg-fdeeee: var(--st-filter-field); --stx-bg-fff0e5: var(--st-filter-field); --stx-bg-fff0e8: var(--st-filter-field); --stx-bg-fff1e6: var(--st-filter-field); --stx-bg-fff1e7: var(--st-filter-field); --stx-bg-fff1e8: var(--st-filter-field); --stx-bg-fff4e5: var(--st-filter-field); --stx-bg-fff4f4: var(--st-filter-field); --stx-bg-fff5f5: var(--st-filter-field); --stx-bg-fff6e3: var(--st-filter-field); --stx-bg-fff6f6: var(--st-filter-field); --stx-bg-fff7f7: var(--st-filter-field); --stx-bg-fff9f2: var(--st-filter-field); --stx-bg-fff9f4: var(--st-filter-field); --stx-bg-fffaf6: var(--st-filter-field); 
+  background-color: var(--st-filter-bg) !important;
+  box-shadow: 0 0 0 1px var(--st-filter-line), 0 12px 32px rgb(0 0 0 / 0.5) !important;
+}
+/* unticked boxes and list borders readable on the navy */
+:root[data-theme='dark'] :is(.td-afilter, .td-trkf, .mt-vf, .mt-mhf, .td-hfilter-pop, .ph-filter, .tr-filter) input[type='checkbox']:not(:checked):not(:indeterminate) {
+  box-shadow: inset 0 0 0 1.5px var(--st-app-edge) !important;
+}
+:root[data-theme='dark'] :is(.td-afilter, .td-trkf, .mt-vf, .mt-mhf, .td-hfilter-pop, .ph-filter, .tr-filter) .td-afilter__list {
+  border-color: var(--st-filter-line) !important;
+}
+
+/* Map hover cards (the vehicle / cluster / event tooltip built by tip() in map/leaflet.tsx: Map View,
+   Centralized Tracking, the Grid popups' maps) in dark: raised dark surface, card edge, light text,
+   the arrow in the same colour (Heeba, 26 Dec 2026: "isn't it out of the theme?"). Plate chips and
+   other tooltips keep their own look. */
+:root[data-theme='dark'] .leaflet-container .leaflet-tooltip:has(> .gp-tip) {
+  background: var(--st-app-elevated) !important;
+  border-color: var(--st-card-edge) !important;
+  color: var(--st-app-ink) !important;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5) !important;
+}
+:root[data-theme='dark'] .leaflet-container .leaflet-tooltip-top:has(> .gp-tip)::before { border-top-color: var(--st-app-elevated) !important; }
+:root[data-theme='dark'] .leaflet-container .leaflet-tooltip-bottom:has(> .gp-tip)::before { border-bottom-color: var(--st-app-elevated) !important; }
+:root[data-theme='dark'] .leaflet-container .leaflet-tooltip-left:has(> .gp-tip)::before { border-left-color: var(--st-app-elevated) !important; }
+:root[data-theme='dark'] .leaflet-container .leaflet-tooltip-right:has(> .gp-tip)::before { border-right-color: var(--st-app-elevated) !important; }
+:root[data-theme='dark'] .leaflet-container .gp-tip > b { color: var(--st-app-ink) !important; }
+:root[data-theme='dark'] .leaflet-container .gp-tip :is(small, em, .gp-tip__row) { color: color-mix(in srgb, var(--st-app-ink) 72%, transparent) !important; }
+
+/* Every pop-up in dark: the light theme's glass, in the side menu's navy (Heeba, 26 Dec 2026: Manage
+   popups first, then "apply this fixed colour to My Profile, Settings, Report and other modules if it
+   has side popups", then "what about the centre placed small and large popups?"). Light → dark:
+   panel 0.72 white + blur → 0.80 navy + blur; header 0.4 white → 0.45 navy; cards 0.55 white with a
+   white ring → 4.5% white with an 8% white ring; footer 0.86 white → 0.88 navy; fields → a
+   translucent lighter navy; backdrop darker and blurred. Check boxes, radios and switches keep their
+   look. My Profile / Application Settings / Sign out are the shared shell (packages/auth, same values).
+   Side: every drawer (.td-drawerx__panel: Manage, Reports' Report Filters, Tracking / Centralized
+   Distance & Duration and Alerts), Support Tickets / Support Centre drawers (.tr-drawer), the Vehicle
+   Report popup's Report Filters (.rp-panel). Centre: Grid View's vehicle popups (.pp-modal, also
+   opened from Map View and Centralized Tracking), dialogs (.td-modal__panel: Nearby, ticket notes…),
+   confirm boxes (.td-confirm__box) and the + Add boxes (.td-addlink__pop). */
+:root[data-theme='dark'] {
+  --st-glass-panel: var(--glass-navy-panel); /* tokens.css */
+  --st-glass-head: var(--glass-navy-head);
+  --st-glass-foot: var(--glass-navy-foot);
+  --st-glass-card: var(--glass-navy-card);
+  --st-glass-ring: var(--glass-navy-ring);
+  --st-glass-field: var(--glass-navy-field);
+  --st-glass-btn: rgb(255 255 255 / 0.06);
+}
+:root[data-theme='dark'] :is(.td-drawerx__scrim, .td-confirm__scrim, .td-modal__scrim, .tr-drawer__scrim, .rp-scrim),
+:root[data-theme='dark'] .pp-scrim {
+  background: rgb(0 0 0 / 0.45) !important;
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+:root[data-theme='dark'] :is(.td-drawerx__panel, .tr-drawer, .rp-panel, .pp-modal, .td-modal__panel, .td-confirm__box, .td-addlink__pop) {
+  background: var(--st-glass-panel) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%) !important; backdrop-filter: blur(20px) saturate(160%) !important;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.55), inset 0 0 0 1px var(--st-glass-ring) !important;
+}
+:root[data-theme='dark'] :is(.td-drawerx__panel, .tr-drawer, .rp-panel, .pp-modal, .td-modal__panel) :is(.td-drawerx__head, .td-stepper, .tr-drawer__head, .rp-head, .pp-head, .td-modal__head, .tk-modal__head, .gp-modal__head) {
+  background-color: var(--st-glass-head) !important;
+}
+:root[data-theme='dark'] :is(.td-drawerx__panel, .tr-drawer, .rp-panel, .pp-modal, .td-modal__panel) :is(.td-drawerx__body, .tr-drawer__body, .rp-pbody, .pp-body, .td-modal__body) {
+  background: transparent !important;
+}
+:root[data-theme='dark'] :is(.td-drawerx__panel, .tr-drawer, .rp-panel, .pp-modal, .td-modal__panel) :is(.td-drawerx__foot, .tr-drawer__foot, .rp-foot, .tk-modal__foot, .gp-modal__foot) {
+  background-color: var(--st-glass-foot) !important;
+}
+:root[data-theme='dark'] :is(.td-drawerx__panel, .tr-drawer, .rp-panel, .pp-modal, .td-modal__panel) :is(.td-form__section, .vm-acx__alerts, .vm-acx__veh, .vm-acx__cfg, .vm-assoc__card, .vm-zf__card, .pp-card, .td-card, .pp-kpi, .pp-rhead, .rp-card, .tr-card) {
+  background: var(--st-glass-card) !important;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.25), inset 0 0 0 1px var(--st-glass-ring) !important;
+}
+:root[data-theme='dark'] :is(.td-drawerx__panel, .tr-drawer, .rp-panel, .pp-modal, .td-modal__panel, .td-addlink__pop) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea, .td-ddl--field, .td-fx__icon, .td-files__btn, .td-files__box) {
+  background-color: var(--st-glass-field) !important;
+}
+:root[data-theme='dark'] :is(.td-drawerx__panel, .tr-drawer, .rp-panel, .pp-modal, .td-modal__panel, .td-confirm__box, .td-addlink__pop) :is(.td-drawerx__close, .td-confirm__x, .td-addlink__close, .td-modal__close, .td-drawerx__reset, .pp-x, .rp-x) {
+  background-color: var(--st-glass-btn) !important;
+}
+
+/* Map View vehicle labels and hover cards solid in dark (26 Dec 2026, Heeba: "make dark colours solid
+   without transparency, and why are some white?"): the plate / speed / fuel label on each marker
+   (map/leaflet.tsx, HTML with var(--st-mlabel-*, light) fallbacks) is the raised dark surface with the
+   card edge; Leaflet gives tooltips 0.9 opacity, so the hover card is set fully opaque. */
+:root[data-theme='dark'] {
+  --st-mlabel-bg: var(--st-app-elevated);
+  --st-mlabel-ring: var(--st-card-edge);
+  --st-mlabel-fg: var(--st-app-ink);
+}
+:root[data-theme='dark'] .leaflet-container .leaflet-tooltip:has(> .gp-tip) { opacity: 1 !important; }
+
+/* Alerts › "Fuel at this alert" tile in dark (26 Dec 2026, Heeba: "why white?"): the green (filling) and
+   amber (drain) tints were new colours with no dark value in dark-auto.css, so they fell back to light;
+   given the red one's dark build (sub surface, coloured edge). */
+:root[data-theme='dark'] {
+  --stx-bg-effaf5: var(--st-app-sub);
+  --stx-bg-fff7ed: var(--st-app-sub);
+  --stx-ln-bfe8d6: oklch(from rgb(191 232 214) 0.42 calc(c * 1.4) h);
+  --stx-ln-fed7aa: oklch(from rgb(254 215 170) 0.42 calc(c * 1.4) h);
+}
+

@@ -156,3 +156,71 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* "Fuel at this alert" as a compact tile (26 Dec 2026, Heeba: "like the Overspeed details"): the
+   Overspeed tile's build (handling.css .ah-speed2): 8px corners, 6px 10px padding, 11px heading line with
+   the litres / hours as a pill, one line of figures (label + 13px bold value), then a 44px tank chart and
+   one 10.5px line with the price (Edit), sensor and place. Loss alerts tint red, filling green, drain amber. */
+.st-alerts .ah-fuel2 {
+  display: flex; flex-direction: column; gap: 5px; margin-top: 8px; padding: 6px 10px; border-radius: 8px;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.st-alerts .ah-fuel2.is-loss { background: var(--stx-bg-fff5f5, #fff5f5); box-shadow: inset 0 0 0 1px var(--stx-ln-f9c7c7, #f9c7c7); }
+.st-alerts .ah-fuel2.is-gain { background: var(--stx-bg-effaf5, #effaf5); box-shadow: inset 0 0 0 1px var(--stx-ln-bfe8d6, #bfe8d6); }
+.st-alerts .ah-fuel2.is-drain { background: var(--stx-bg-fff7ed, #fff7ed); box-shadow: inset 0 0 0 1px var(--stx-ln-fed7aa, #fed7aa); }
+.st-alerts .ah-fuel2__head { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 500; color: var(--muted); }
+.st-alerts .ah-fuel2.is-loss .ah-fuel2__head { color: var(--stx-fg-b91c1c, #b91c1c); }
+.st-alerts .ah-fuel2.is-gain .ah-fuel2__head { color: var(--stx-fg-0b7a55, #0b7a55); }
+.st-alerts .ah-fuel2.is-drain .ah-fuel2__head { color: var(--stx-fg-b45309, #b45309); }
+.st-alerts .ah-fuel2__status {
+  font-style: normal; font-size: 10px; font-weight: 700; padding: 0 6px; min-height: 16px; display: inline-flex; align-items: center;
+  border-radius: 999px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.st-alerts .ah-fuel2__status.is-active { color: var(--stx-fg-b91c1c, #b91c1c); box-shadow: inset 0 0 0 1px var(--stx-ln-f9c7c7, #f9c7c7); }
+.st-alerts .ah-fuel2__pill {
+  margin-inline-start: auto; display: inline-flex; align-items: center; min-height: 18px; padding: 0 7px;
+  border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; color: #fff;
+  background: linear-gradient(90deg, #5b6b80, #3d4a5c);
+}
+.st-alerts .ah-fuel2.is-loss .ah-fuel2__pill { background: linear-gradient(90deg, #e03131, #c92a2a); }
+.st-alerts .ah-fuel2.is-gain .ah-fuel2__pill { background: linear-gradient(90deg, #12b886, #0b7a55); }
+.st-alerts .ah-fuel2.is-drain .ah-fuel2__pill { background: linear-gradient(90deg, #f08c00, #c2410c); }
+.st-alerts .ah-fuel2__vals { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+.st-alerts .ah-fuel2__vals > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-alerts .ah-fuel2__vals b { margin-inline-start: 4px; font-size: 13px; font-weight: 700; }
+.st-alerts .ah-fuel2__chart { position: relative; height: 44px; border-radius: 6px; overflow: hidden; background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.st-alerts .ah-fuel2__chart svg { display: block; width: 100%; height: 100%; }
+.st-alerts .ah-fuel2__chart > i { display: none; }
+.st-alerts .ah-fuel2__meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 10.5px; color: var(--muted); }
+.st-alerts .ah-fuel2__meta > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-alerts .ah-fuel2__meta b { color: var(--fg); font-weight: 700; }
+.st-alerts .ah-fuel2__meta button {
+  flex: none; border: 0; padding: 0 7px; min-height: 18px; border-radius: 999px; font: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer;
+  color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); background: var(--st-a-sel, var(--stx-bg-e9f8f3, #e9f8f3));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-a7e3d2, #a7e3d2));
+}
+.st-alerts .ah-fuel2__sensor { margin-inline-start: auto; }
+.st-alerts .ah-fuel2__at { display: inline-flex; align-items: center; gap: 3px; }
+.st-alerts .ah-fuel2__at svg { flex: none; }
+/* 26 Dec 2026, Heeba ("now it's very compact, I want all contents fully visible in a compact manner"):
+   nothing cut off: figures as three label / value blocks, the chart 72px with its legend and hours, price
+   (with its basis) and sensor / place on their own lines, text wraps instead of "…". */
+.st-alerts .ah-fuel2 { gap: 7px; padding: 8px 10px; }
+.st-alerts .ah-fuel2__vals { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 6px; }
+.st-alerts .ah-fuel2__vals > span {
+  display: flex; flex-direction: column; gap: 1px; padding: 4px 8px; border-radius: 6px; white-space: normal; overflow: visible;
+  background: var(--stx-bg-ffffff, #fff); box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.st-alerts .ah-fuel2__vals small { font-size: 10.5px; color: var(--muted); line-height: 1.25; }
+.st-alerts .ah-fuel2__vals b { margin: 0; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.st-alerts .ah-fuel2__chartbox { display: flex; flex-direction: column; gap: 3px; }
+.st-alerts .ah-fuel2__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 10.5px; color: var(--muted); }
+.st-alerts .ah-fuel2__legend > span:first-child { margin-inline-end: auto; font-weight: 600; color: var(--fg); }
+.st-alerts .ah-fuel2__legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.st-alerts .ah-fuel2__legend i { display: inline-block; width: 12px; border-top: 2px dashed; }
+.st-alerts .ah-fuel2__chart { height: 72px; }
+.st-alerts .ah-fuel2__hours { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+.st-alerts .ah-fuel2__meta { flex-wrap: wrap; row-gap: 3px; font-size: 11px; }
+.st-alerts .ah-fuel2__meta > span { white-space: normal; overflow: visible; }
+.st-alerts .ah-fuel2__sensor { margin-inline-start: 0; display: inline-flex; align-items: center; gap: 3px; }
+.st-alerts .ah-fuel2__at { margin-inline-start: auto; }

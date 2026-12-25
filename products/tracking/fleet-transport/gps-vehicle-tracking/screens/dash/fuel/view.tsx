@@ -903,7 +903,7 @@ export function computeView(range: string, x: Ctx): View {
             fmt(r1(d.theftL)),
             uL(),
             <>
-              <b className="kcost" style={d.theftL ? { color: '#C21416' } : undefined}>
+              <b className="kcost" style={d.theftL ? { color: 'var(--stx-fg-c21416, #C21416)' } : undefined}>
                 {SAR0(d.lostC)}
               </b>
             </>,
@@ -1408,7 +1408,7 @@ export function computeView(range: string, x: Ctx): View {
           </div>
           <div
             className="hb"
-            style={{ height: 22, fontSize: 10, fontWeight: 700, color: '#6B7685' }}
+            style={{ height: 22, fontSize: 10, fontWeight: 700, color: 'var(--stx-fg-6b7685, #6B7685)' }}
           >
             <span>{CBY[s.cby]}</span>
             <span>{ft('cons.litresConsumed')}</span>
@@ -1439,7 +1439,7 @@ export function computeView(range: string, x: Ctx): View {
                   )}
                 </span>
                 <span
-                  style={{ height: 12, borderRadius: 4, background: '#F1F3F5', overflow: 'hidden' }}
+                  style={{ height: 12, borderRadius: 4, background: 'var(--stx-bg-f1f3f5, #F1F3F5)', overflow: 'hidden' }}
                 >
                   <span
                     style={{
@@ -1508,8 +1508,8 @@ export function computeView(range: string, x: Ctx): View {
         width: 24,
         height: 24,
         borderRadius: 7,
-        background: i < 3 ? bg : '#F1F3F5',
-        color: i < 3 ? fg : '#4B5563',
+        background: i < 3 ? bg : 'var(--stx-bg-f1f3f5, #F1F3F5)',
+        color: i < 3 ? fg : 'var(--stx-fg-4b5563, #4B5563)',
         fontSize: 10.5,
         fontWeight: 800,
       }}
@@ -1598,7 +1598,7 @@ export function computeView(range: string, x: Ctx): View {
             fmt(p.per100),
             <b>{fmt(p.kmpl)} {ft('unit.kmL')}</b>,
             fmt(p.V.target) + ' ' + ft('unit.kmL'),
-            <span style={{ color: p.diff >= 0 ? '#0B7A55' : '#C2410C', fontWeight: 700 }}>
+            <span style={{ color: p.diff >= 0 ? 'var(--stx-fg-0b7a55, #0B7A55)' : 'var(--stx-fg-c2410c, #C2410C)', fontWeight: 700 }}>
               {p.diff >= 0 ? '+' : ''}
               {fmt(p.diff)}
             </span>,
@@ -1665,7 +1665,7 @@ export function computeView(range: string, x: Ctx): View {
                   flex: 1,
                   height: 7,
                   borderRadius: 4,
-                  background: '#F1F3F5',
+                  background: 'var(--stx-bg-f1f3f5, #F1F3F5)',
                   overflow: 'hidden',
                 }}
               >
@@ -1850,7 +1850,7 @@ export function computeView(range: string, x: Ctx): View {
             ...evRow(e),
             e.before + ' ' + uL(),
             e.after + ' ' + uL(),
-            <b style={{ color: '#C21416' }}>−{e.litres} {uL()}</b>,
+            <b style={{ color: 'var(--stx-fg-c21416, #C21416)' }}>−{e.litres} {uL()}</b>,
             <Rate V={e.V}>{SAR(lit(e) * e.V.rate)}</Rate>,
             <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
             stSel(e),
@@ -1911,7 +1911,7 @@ export function computeView(range: string, x: Ctx): View {
             <span dir="ltr">{locTime(`${hhmm(e.t)} – ${hhmm(e.tEnd ?? e.t)}`)}</span>,
             e.before + ' ' + uL(),
             e.after + ' ' + uL(),
-            <b style={{ color: '#006F86' }}>−{e.litres} {uL()}</b>,
+            <b style={{ color: 'var(--stx-fg-006f86, #006F86)' }}>−{e.litres} {uL()}</b>,
             e.expected + ' ' + uL(),
             <Rate V={e.V}>{SAR(lit(e) * e.V.rate)}</Rate>,
             <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
@@ -1953,7 +1953,7 @@ export function computeView(range: string, x: Ctx): View {
             ...evRow(e),
             e.after + ' ' + uL(),
             Math.round((e.V.cap * MINP) / 100) + ' ' + uL() + ' / ' + MINP + '%',
-            <b style={{ color: '#C2410C' }}>
+            <b style={{ color: 'var(--stx-fg-c2410c, #C2410C)' }}>
               {e.hours} {ft('unit.h')}
             </b>,
             <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
@@ -2107,10 +2107,10 @@ export function computeView(range: string, x: Ctx): View {
                 marginTop: 10,
                 padding: '8px 10px',
                 borderRadius: 8,
-                background: '#E5F6F7',
+                background: 'var(--stx-bg-e5f6f7, #E5F6F7)',
               }}
             >
-              <span style={{ fontSize: 10, fontWeight: 500, color: '#6B7685' }}>
+              <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' }}>
                 {ft('dv.costPerLitre')}
               </span>
               <b style={{ fontSize: 12 }}>{D.rate ? SAR(D.rate) : ft('notSet')}</b>
@@ -3025,7 +3025,7 @@ export function computeView(range: string, x: Ctx): View {
             fmt(p.d) + ' ' + uKm(),
             <b>{fmt(p.c)} {uL()}</b>,
             fmt(p.exp) + ' ' + uL(),
-            <span style={{ color: p.xs > 0 ? '#C2410C' : '#0B7A55', fontWeight: 700 }}>
+            <span style={{ color: p.xs > 0 ? 'var(--stx-fg-c2410c, #C2410C)' : 'var(--stx-fg-0b7a55, #0B7A55)', fontWeight: 700 }}>
               {p.xs > 0 ? '+' : ''}
               {fmt(p.xs)} {uL()}
             </span>,

@@ -143,7 +143,9 @@ export function LiveMap({
         const marker = L.marker([k.lat, k.lng], {
           icon,
           keyboard: true,
-          title: k.title,
+          // 26 Dec 2026 (Heeba: "why so many popups at a time"): no browser title (it opened a second
+          // name pop-up over the hover card); the name is the marker's accessible name instead
+          alt: k.title,
           zIndexOffset: z,
         })
           .bindTooltip(tip(k.title, k.sub, k.indicators), { direction: 'top', offset: [0, -20] })

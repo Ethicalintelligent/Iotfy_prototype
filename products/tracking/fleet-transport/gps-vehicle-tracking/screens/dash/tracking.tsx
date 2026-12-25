@@ -490,7 +490,7 @@ function MarkerMap({
       L.marker(bounds.getCenter(), {
         icon: clusterIcon(ids.map((id) => toneRef.current(statusRef.current.get(id) ?? ''))),
         keyboard: true,
-        title,
+        alt: title, // 26 Dec 2026: no browser title over the hover card (one pop-up at a time)
         zIndexOffset: 500,
       })
         .bindTooltip(tipElement(title, dt('tracking.clickToZoom')), { direction: 'top', offset: [0, -16] })
@@ -748,9 +748,9 @@ function VehicleMarker({ status }: { status: string }) {
 
 const FONT = "'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 const SHADOW = '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12)';
-const LOOK_OFF = { bg: '#FFFFFF', sh: `${SHADOW}, inset 0 0 0 1px #DCE5E1`, fg: '#021B3A' };
-const LOOK_ON = { bg: '#E6F7EF', sh: `${SHADOW}, inset 0 0 0 1px #00B368`, fg: '#00B368' };
-const LOOK_HOVER = { bg: '#E6F7EF', fg: '#007A47' };
+const LOOK_OFF = { bg: 'var(--st-mapbtn-bg, #FFFFFF)', sh: `${SHADOW}, inset 0 0 0 1px var(--st-mapbtn-ring, #DCE5E1)`, fg: 'var(--st-mapbtn-fg, #021B3A)' };
+const LOOK_ON = { bg: 'var(--st-mapbtn-on-bg, #E6F7EF)', sh: `${SHADOW}, inset 0 0 0 1px #00B368`, fg: '#00B368' };
+const LOOK_HOVER = { bg: 'var(--st-mapbtn-on-bg, #E6F7EF)', fg: 'var(--st-mapbtn-on-fg, #007A47)' };
 
 function Svg({ children }: { children: ReactNode }) {
   return (

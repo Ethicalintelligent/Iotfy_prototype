@@ -302,6 +302,16 @@
   --surface-elevated: #1e2733;
   --input-bg: #0f151c;
   --glass-fill: rgba(18, 24, 33, 0.72);
+  /* Pop-up glass in the side menu's navy (26 Dec 2026, Heeba; dark only): panel, header, footer,
+     cards, their ring, fields, the backdrop and its blur. Used by .ui-modal and the products' pop-ups. */
+  --glass-navy-panel: rgba(1, 21, 44, 0.8);
+  --glass-navy-head: rgba(1, 21, 44, 0.45);
+  --glass-navy-foot: rgba(1, 21, 44, 0.88);
+  --glass-navy-card: rgba(255, 255, 255, 0.045);
+  --glass-navy-ring: rgba(255, 255, 255, 0.08);
+  --glass-navy-field: rgba(11, 37, 64, 0.75);
+  --glass-navy-scrim: rgba(0, 0, 0, 0.45);
+  --glass-navy-scrim-blur: blur(3px);
 
   /* text: primary E6EDF3 · secondary A3B1C2 · muted 6B7A8C */
   --eit-ink-app: #e6edf3;

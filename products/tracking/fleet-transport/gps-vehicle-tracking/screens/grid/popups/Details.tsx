@@ -750,6 +750,14 @@ export const fuelAlertRows = (v: PV): TopAlert[] =>
 
 /** Vehicle Info | Live Location | Alerts (Vehicle Details; the Fuel Details popup with its own fuel
  *  sections in Vehicle Info and fuel alerts only). */
+/** The Alerts card icon's gradient tone, from its solid colour (Heeba, 26 Dec 2026: every alert icon
+ *  uses the header tiles' gradient look). Unknown colours keep their solid fill. */
+const AIC_TONE: Record<string, string> = {
+  '#1f2328': 'dark', '#f90507': 'red', '#e1181b': 'red', '#ff5a1f': 'orange', '#e8590c': 'orange',
+  '#0363ff': 'blue', '#0b9467': 'green', '#00849e': 'teal',
+};
+const aicTone = (bg: string) => AIC_TONE[bg.toLowerCase()] ?? 'own';
+
 export function TopRow({
   v,
   colour = '—',
@@ -811,7 +819,7 @@ export function TopRow({
           {alerts.length ? (
             alerts.map((a, i) => (
               <div key={i} className="pp-alert">
-                <span className="pp-aic" style={{ background: a.bg }}>
+                <span className={`pp-aic pp-aic--${aicTone(a.bg)}`} style={{ background: a.bg }}>
                   <I d={a.icon} size={17} />
                 </span>
                 <div style={{ minWidth: 0, flex: 1 }}>

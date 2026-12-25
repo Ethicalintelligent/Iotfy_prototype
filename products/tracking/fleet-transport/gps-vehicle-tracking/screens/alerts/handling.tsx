@@ -384,7 +384,11 @@ export function AlertHandling({
   onSaved,
   tickets,
   request,
+  facts,
 }: {
+  /** 26 Dec 2026 (Heeba): an alert's own compact facts tile under Alert Status, beside where Overspeed
+   *  shows its speed tile (fuel alerts: "Fuel at this alert", FuelCard). */
+  facts?: ReactNode;
   /** the table's Ticket column asked to open the drawer or the ticket (for this alert when its key matches) */
   request?: TicketRequest | null;
   alert: AlertRow;
@@ -711,6 +715,7 @@ export function AlertHandling({
         {/* 20 Dec 2026 (brief #6): Overspeed only: the vehicle's configured speed limit (Alert
             Configuration) against the speed recorded with the alert */}
         {alert.type === 'OVERSPEED' && <OverspeedFacts speed={alert.speed} plan={plan} />}
+        {facts}
         {/* 22 Dec 2026, Heeba ("why is there duplication? keep timeline drop others"): the Acknowledged by /
             Resolved by / Resolution remarks rows are gone; the same facts are in the Escalation & Activity
             timeline below. */}

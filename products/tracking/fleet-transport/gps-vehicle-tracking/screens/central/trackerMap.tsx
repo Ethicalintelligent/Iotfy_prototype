@@ -40,9 +40,9 @@ function Ico({ s, w = 2, children }: { s: number; w?: number; children: ReactNod
   );
 }
 const SHARE_OFF = {
-  bg: '#FFFFFF',
-  sh: '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12), inset 0 0 0 1px #DCE5E1',
-  fg: '#021B3A',
+  bg: 'var(--st-mapbtn-bg, #FFFFFF)',
+  sh: '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12), inset 0 0 0 1px var(--st-mapbtn-ring, #DCE5E1)',
+  fg: 'var(--st-mapbtn-fg, #021B3A)',
 };
 const SHARE_ON = {
   bg: 'var(--eit-active-gradient)',

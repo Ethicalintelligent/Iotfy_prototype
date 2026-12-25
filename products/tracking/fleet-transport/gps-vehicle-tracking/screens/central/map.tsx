@@ -527,7 +527,7 @@ function cluster(
     L.marker(bounds.getCenter(), {
       icon: clusterIcon(tones),
       keyboard: true,
-      title,
+      alt: title, // 26 Dec 2026: no browser title over the hover card (one pop-up at a time)
       zIndexOffset: 500,
     })
       .bindTooltip(tip(title, ct('map.clickZoom')), { direction: 'top', offset: [0, -16] })
@@ -555,9 +555,9 @@ export const SIZES: Record<
   24: { b: 24, r: 7, i: 12, ti: 12, fs: 10, cg: 4, gap: 5, mt: 4 },
 };
 const SHADOW = '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12)';
-const LOOK_OFF = { bg: '#FFFFFF', sh: `${SHADOW}, inset 0 0 0 1px #DCE5E1`, fg: '#021B3A' };
-const LOOK_ON = { bg: 'var(--st-a-sel, #E6F7EF)', sh: `${SHADOW}, inset 0 0 0 1px var(--st-a-mint, #00B368)`, fg: 'var(--st-a-mint, #00B368)' };
-const LOOK_HOVER = { bg: 'var(--st-a-sel, #E6F7EF)', fg: 'var(--st-a-link, #007A47)' };
+const LOOK_OFF = { bg: 'var(--st-mapbtn-bg, #FFFFFF)', sh: `${SHADOW}, inset 0 0 0 1px var(--st-mapbtn-ring, #DCE5E1)`, fg: 'var(--st-mapbtn-fg, #021B3A)' };
+const LOOK_ON = { bg: 'var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF))', sh: `${SHADOW}, inset 0 0 0 1px var(--st-a-mint, #00B368)`, fg: 'var(--st-a-mint, #00B368)' };
+const LOOK_HOVER = { bg: 'var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF))', fg: 'var(--st-a-link, var(--st-mapbtn-on-fg, #007A47))' };
 
 function Svg({ size, children }: { size: number; children: ReactNode }) {
   return (

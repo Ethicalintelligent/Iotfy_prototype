@@ -32,7 +32,7 @@ html :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th {
     inset 0 -1px 0 var(--gvt-th-ring) !important;
   border: 0 !important;
   border-radius: 0;
-  color: var(--fg, #0b1b2b) !important;
+  color: var(--fg, var(--stx-fg-0b1b2b, #0b1b2b)) !important; /* pop-ups on <body> have no --fg: dark-vars ink (24 Dec 2026) */
   font-size: 12px !important;
   font-weight: 600 !important; /* 16 Dec 2026, Heeba: lightly thinner (was 700) */
   line-height: 15px;

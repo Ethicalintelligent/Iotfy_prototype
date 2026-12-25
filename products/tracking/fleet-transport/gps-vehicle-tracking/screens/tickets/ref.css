@@ -687,7 +687,7 @@
 }
 .st-tickets .tr-pill.is-progress {
   background: linear-gradient(90deg, #86d0d6 0%, #2b98a5 100%);
-  box-shadow: inset 0 0 0 1px #b4e4e6;
+  box-shadow: inset 0 0 0 1px var(--stx-ln-b4e4e6, #b4e4e6);
 }
 .st-tickets .tr-pill.is-hold {
   background: linear-gradient(90deg, var(--stx-bg-ffd43b, #ffd43b) 0%, #d9a300 100%);
@@ -2730,7 +2730,7 @@
    Awaiting response orange (the customer's turn), Visit scheduled violet (a booked visit). */
 .st-tickets .tr-pill.is-await {
   background: linear-gradient(90deg, #ff922b 0%, #e8590c 100%);
-  box-shadow: inset 0 0 0 1px #ffc078;
+  box-shadow: inset 0 0 0 1px var(--stx-ln-ffc078, #ffc078);
 }
 .st-tickets .tr-pill.is-visit {
   background: linear-gradient(90deg, #9775fa 0%, #6741d9 100%);
@@ -2876,7 +2876,7 @@
 .st-tickets .tr-hstep.is-done .tr-hstep__dot {
   background: var(--stx-bg-e7f8ef, #e7f8ef);
   box-shadow: inset 0 0 0 1.5px #0b8f6a;
-  color: #0b8f6a;
+  color: var(--stx-fg-0b8f6a, #0b8f6a);
 }
 .st-tickets .tr-hstep.is-cur .tr-hstep__dot {
   background: linear-gradient(90deg, var(--st-a-green, #009863) 0%, var(--st-a-teal, #005965) 100%);
@@ -3528,9 +3528,9 @@
    report bars and its history / bell icon. */
 .st-tickets .tr-bellpop__icon.tone-cyan {
   background: var(--stx-bg-e3f7f7, #e3f7f7);
-  color: #079c9f;
+  color: var(--stx-fg-079c9f, #079c9f);
 }
-.st-tickets #view-reports .tone-cyan { --g: linear-gradient(90deg, #86d0d6 0%, #2b98a5 100%); --ring: #b4e4e6; }
+.st-tickets #view-reports .tone-cyan { --g: linear-gradient(90deg, #86d0d6 0%, #2b98a5 100%); --ring: var(--stx-ln-b4e4e6, #b4e4e6); }
 [data-theme='dark'] .st-tickets .sc-qf__btn.tone-in-progress {
   --qf-fg: #5fd3d6;
 }
@@ -3650,5 +3650,5 @@
   font-size: 12px; line-height: 1.4; color: var(--stx-fg-3d4a5c, #3d4a5c);
   background: var(--stx-bg-fff4e5, #fff4e5); box-shadow: inset 0 0 0 1px var(--stx-ln-ffd8a8, #ffd8a8);
 }
-.st-tickets.st-portal .tr-fromalert svg { flex: none; margin-top: 1px; color: #c2410c; }
+.st-tickets.st-portal .tr-fromalert svg { flex: none; margin-top: 1px; color: var(--stx-fg-c2410c, #c2410c); }
 .st-tickets.st-portal .tr-fromalert b { font-weight: 700; color: var(--stx-fg-011d32, #011d32); }

@@ -124,7 +124,7 @@ Vehicle pictures are in `@iotify/illustrations`: `<VehiclePhoto category="Garbag
 
 | Component | Purpose | Key props | Example | Source |
 |---|---|---|---|---|
-| `Modal` | Dialog with title, optional ID chip, footer (Cancel / Save right, Delete left). Esc and a click outside close it; focuses the first field | `open`, `onClose`, `title`, `badge`, `footer`, `footerStart`, `maxWidth` | `<Modal open={o} onClose={close} title="New · Asset" footer={…}>…</Modal>` | iotify |
+| `Modal` | Dialog with title, optional ID chip, footer (Cancel / Save right, Delete left). Esc and a click outside close it; focuses the first field. In dark: navy glass (`--glass-navy-*`, 26 Dec 2026) | `open`, `onClose`, `title`, `badge`, `footer`, `footerStart`, `maxWidth` | `<Modal open={o} onClose={close} title="New · Asset" footer={…}>…</Modal>` | iotify |
 | `Drawer` | Right-hand panel from the approved GPS Platform design (Add Vehicle / Add Device): icon-tile header, step links that scroll to sections, footer (Reset / Add). Esc and a click outside close it | `open`, `onClose`, `title`, `subtitle`, `icon` (`plus`), `steps` `[{key,label}]`, `footer`, `notice`, `width` (710) | `<Drawer open title="Add Vehicle" steps={steps} footer={…}>…</Drawer>` | iotify |
 | `FormSection` | White section card in a Drawer: icon + title, 3-column field grid (1 on phones); `id` links it to a Drawer step | `id`, `title`, `icon` (`info`), `cols` (3), `actions` | `<FormSection id="fuel" title="Fuel" icon="fuel">…</FormSection>` | iotify |
 | `FormSubhead`, `FullRow` | A sub-heading row (with actions) / any content spanning the whole row of a FormSection | children, `actions` | `<FormSubhead actions={…}>Digital I/O</FormSubhead>` | iotify |

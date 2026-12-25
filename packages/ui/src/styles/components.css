@@ -2808,3 +2808,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---- Modal in dark: the pop-up glass in the side menu's navy (26 Dec 2026, Heeba; tokens.css
+   --glass-navy-*). Every product's pop-ups use the same look; the Sign out confirmation included. ---- */
+[data-theme='dark'] .ui-overlay {
+  background: var(--glass-navy-scrim);
+  -webkit-backdrop-filter: var(--glass-navy-scrim-blur);
+  backdrop-filter: var(--glass-navy-scrim-blur);
+}
+[data-theme='dark'] .ui-modal {
+  background: var(--glass-navy-panel);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-dialog), inset 0 0 0 1px var(--glass-navy-ring);
+}
+[data-theme='dark'] .ui-modal :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea) {
+  background-color: var(--glass-navy-field);
+}

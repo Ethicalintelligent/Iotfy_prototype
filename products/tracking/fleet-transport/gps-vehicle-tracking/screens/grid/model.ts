@@ -151,16 +151,17 @@ export const STATUS_LOOK: Record<Status, StatusLook> = {
     grad: 'linear-gradient(90deg,#7C8798 0%,#9AA3B2 55%,#C3C9D2 100%)',
   },
 };
-/** Status pill: [text colour, soft background]. */
+/** Status pill: [text colour, soft background]. Backgrounds: --st-tint-* (dark-theme.css: the status hue
+ *  as a visible tint in dark, 24 Dec 2026; the dark-vars value was almost the card colour). */
 /* dark-vars: fg, bg (tools/design-import/dark-vars.cjs) */
 export const STATUS_PILL: Record<Status, [string, string]> = {
-  Running: ['var(--stx-fg-009863, #009863)', 'var(--stx-bg-e6f5ef, #E6F5EF)'],
-  Stopped: ['var(--stx-fg-f90507, #F90507)', 'var(--stx-bg-fdecec, #FDECEC)'],
-  Idle: ['var(--stx-fg-0363ff, #0363FF)', 'var(--stx-bg-e8f0ff, #E8F0FF)'],
-  Overspeed: ['#F76C09', 'var(--stx-bg-fff1e6, #FFF1E6)'],
-  Towed: ['#07B1B4', 'var(--stx-bg-e3f7f7, #E3F7F7)'],
-  'No Transmit': ['var(--stx-fg-2b333c, #2B333C)', 'var(--stx-bg-eceef0, #ECEEF0)'],
-  'Yet to Transmit': ['var(--stx-fg-748093, #748093)', 'var(--stx-bg-f2f4f6, #F2F4F6)'],
+  Running: ['var(--stx-fg-009863, #009863)', 'var(--st-tint-green, #E6F5EF)'],
+  Stopped: ['var(--stx-fg-f90507, #F90507)', 'var(--st-tint-red, #FDECEC)'],
+  Idle: ['var(--stx-fg-0363ff, #0363FF)', 'var(--st-tint-blue, #E8F0FF)'],
+  Overspeed: ['#F76C09', 'var(--st-tint-orange, #FFF1E6)'],
+  Towed: ['#07B1B4', 'var(--st-tint-teal, #E3F7F7)'],
+  'No Transmit': ['var(--stx-fg-2b333c, #2B333C)', 'var(--st-tint-dark, #ECEEF0)'],
+  'Yet to Transmit': ['var(--stx-fg-748093, #748093)', 'var(--st-tint-grey, #F2F4F6)'],
 };
 
 export type StatusChoice = Status | 'all';

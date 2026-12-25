@@ -148,6 +148,7 @@ Turned on with `<html data-theme="dark">` (Customer Apps only, since 10 Dec 2026
 | Chart bars (the chart theme) | `--chart-bar` · `--chart-bar-on` · `--chart-value` · `--chart-label` | `#1f7a66` · `#03ad86` · `#a3b1c2` · `#8391a3`; every series colour keeps at least 3:1 against `--surface` |
 | Shadows | `--shadow-*` | `0 8px 24px rgba(0,0,0,.45)` (cards: `0 2px 10px rgba(0,0,0,.3)` + 1px `#263140` ring) |
 | Scrim | `--scrim` | `rgba(0,0,0,.6)` |
+| Pop-up glass in the side menu's navy (26 Dec 2026, Heeba): dialogs (`.ui-modal`), My Profile / Settings and the products' side and centre pop-ups | `--glass-navy-panel` · `-head` · `-foot` · `-card` · `-ring` · `-field` · `-scrim` · `-scrim-blur` (with `--glass-blur`) | `rgba(1,21,44,.8)` · `rgba(1,21,44,.45)` · `rgba(1,21,44,.88)` · `rgba(255,255,255,.045)` · `rgba(255,255,255,.08)` · `rgba(11,37,64,.75)` · `rgba(0,0,0,.45)` · `blur(3px)`; the light theme's glass, in navy |
 
 ### 2.10 Theme mode and accent colour (Customer Apps)
 

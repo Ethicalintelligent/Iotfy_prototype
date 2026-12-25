@@ -35,7 +35,12 @@ export function VehicleList({ vehicles, selectedId }: { vehicles: GridVehicle[];
     <div
       className="vgv-scroll"
       style={{
+        // 24 Dec 2026 (Heeba: no vertical scroll, only horizontal): the card scrolls sideways only; the
+        // page around it does not scroll in list view (grid/Screen.tsx)
         overflowX: 'auto',
+        overflowY: 'hidden',
+        flex: 'none',
+        boxSizing: 'border-box',
         borderRadius: 10,
         background: 'var(--stx-bg-ffffff, #fff)',
         boxShadow: 'inset 0 0 0 1px var(--stx-ln-e9ecef, #E9ECEF)',

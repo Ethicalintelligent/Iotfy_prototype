@@ -359,7 +359,7 @@ export function vehicleMarkerElement(v: VehicleMarker) {
     : '';
   // 11 Dec 2026 (Heeba): the selected vehicle's label has no status-colour outline (the same light edge as the others)
   const label = v.label
-    ? `<div style="position:absolute;left:50%;right:auto;top:auto;bottom:${labelBottom}px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;gap:5px;height:${sel ? 26 : 22}px;padding:0 8px;border-radius:6px;background:#fff;white-space:nowrap;box-shadow:0 3px 10px rgba(1,29,50,.22),inset 0 0 0 1px #E9ECEF;font-size:${sel ? 12 : 11}px;font-weight:700;color:#0B1B2B"><span style="width:7px;height:7px;border-radius:50%;background:${colour}"></span>${esc(v.plate)}${state}<span style="font-weight:400;color:#6B7685">${esc(tr(NS, 'unit.kmh', { n: speed }))}</span>${fuel}</div>`
+    ? `<div style="position:absolute;left:50%;right:auto;top:auto;bottom:${labelBottom}px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;gap:5px;height:${sel ? 26 : 22}px;padding:0 8px;border-radius:6px;background:var(--st-mlabel-bg, #fff);white-space:nowrap;box-shadow:0 3px 10px rgba(1,29,50,.22),inset 0 0 0 1px var(--st-mlabel-ring, #E9ECEF);font-size:${sel ? 12 : 11}px;font-weight:700;color:var(--st-mlabel-fg, #0B1B2B)"><span style="width:7px;height:7px;border-radius:50%;background:${colour}"></span>${esc(v.plate)}${state}<span style="font-weight:400;color:var(--st-text-soft, #6B7685)">${esc(tr(NS, 'unit.kmh', { n: speed }))}</span>${fuel}</div>`
     : '';
   // Without a vehicle image the original falls back to a truck icon in the status colour.
   const imgW = sel && !rip ? 32 : 26;
@@ -454,7 +454,7 @@ export function cluster(
     L.marker(bounds.getCenter(), {
       icon: clusterIcon(tones),
       keyboard: true,
-      title,
+      alt: title, // 26 Dec 2026: no browser title over the hover card (one pop-up at a time)
       zIndexOffset: 500,
     })
       .bindTooltip(tip(title, tr(NS, 'map.clusterHint')), { direction: 'top', offset: [0, -16] })
@@ -479,9 +479,9 @@ export function cluster(
 
 const SIZE = { b: 32, r: 9, i: 14, cg: 5, gap: 8 };
 const SHADOW = '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12)';
-const LOOK_OFF = { bg: '#FFFFFF', sh: `${SHADOW}, inset 0 0 0 1px #DCE5E1`, fg: '#021B3A' };
-const LOOK_ON = { bg: 'var(--st-a-sel, #E6F7EF)', sh: `${SHADOW}, inset 0 0 0 1px var(--st-a-mint, #00B368)`, fg: 'var(--st-a-mint, #00B368)' };
-const LOOK_HOVER = { bg: 'var(--st-a-sel, #E6F7EF)', fg: 'var(--st-a-link, #007A47)' };
+const LOOK_OFF = { bg: 'var(--st-mapbtn-bg, #FFFFFF)', sh: `${SHADOW}, inset 0 0 0 1px var(--st-mapbtn-ring, #DCE5E1)`, fg: 'var(--st-mapbtn-fg, #021B3A)' };
+const LOOK_ON = { bg: 'var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF))', sh: `${SHADOW}, inset 0 0 0 1px var(--st-a-mint, #00B368)`, fg: 'var(--st-a-mint, #00B368)' };
+const LOOK_HOVER = { bg: 'var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF))', fg: 'var(--st-a-link, var(--st-mapbtn-on-fg, #007A47))' };
 
 function Svg({ size, children }: { size: number; children: ReactNode }) {
   return (
@@ -770,9 +770,9 @@ export interface ShareInfo {
 }
 
 const SHARE_OFF = {
-  bg: '#FFFFFF',
-  sh: '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12), inset 0 0 0 1px #DCE5E1',
-  fg: '#021B3A',
+  bg: 'var(--st-mapbtn-bg, #FFFFFF)',
+  sh: '0 3px 10px rgba(2,27,58,.18), 0 1px 3px rgba(2,27,58,.12), inset 0 0 0 1px var(--st-mapbtn-ring, #DCE5E1)',
+  fg: 'var(--st-mapbtn-fg, #021B3A)',
 };
 const SHARE_ON = {
   bg: 'var(--eit-active-gradient)',

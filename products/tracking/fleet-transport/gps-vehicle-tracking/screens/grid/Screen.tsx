@@ -417,7 +417,10 @@ export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext &
                   // when taller (replaces 9 Dec's "pager right under the cards")
                   flex: '1 1 auto',
                   minHeight: 0,
-                  overflowY: 'auto',
+                  // 24 Dec 2026 (Heeba: no vertical scroll in List View, only horizontal): this area never
+                  // scrolls in list view; the table card scrolls sideways only (VehicleList.tsx)
+                  overflowY: view === 'list' ? 'hidden' : 'auto',
+                  ...(view === 'list' ? { display: 'flex', flexDirection: 'column' as const } : null),
                   // logical sides: the scrollbar's room is on the end side (the left in Arabic)
                   marginBlock: '-3px',
                   marginInline: '-3px -8px',
