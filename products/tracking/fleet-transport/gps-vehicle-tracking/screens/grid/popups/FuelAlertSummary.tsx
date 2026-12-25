@@ -44,13 +44,13 @@ const HUE: Record<Key, string> = {
 };
 /** The rows in the Dashboard Fuel tab's Fuel Alert Summary order (FA_GRAD in dash/fuel/view.tsx). */
 const CATS: { k: Key; title: string; tone: string; icon: string }[] = [
-  { k: 'fill', title: 'Fuel filling', tone: 'green', icon: PUMP },
-  { k: 'theft', title: 'Fuel theft', tone: 'red', icon: LOCK },
-  { k: 'drain', title: 'Fuel drain', tone: 'amber', icon: DROP },
-  { k: 'max', title: 'Fuel max threshold', tone: 'blue', icon: UP },
-  { k: 'min', title: 'Fuel min threshold', tone: 'blue', icon: DOWN },
-  { k: 'high', title: 'Fuel high consumption', tone: 'amber', icon: HIGH },
-  { k: 'offline', title: 'Fuel sensor offline', tone: 'teal', icon: OFF },
+  { k: 'fill', title: 'Fuel Filling', tone: 'green', icon: PUMP },
+  { k: 'theft', title: 'Fuel Theft', tone: 'red', icon: LOCK },
+  { k: 'drain', title: 'Fuel Drain', tone: 'amber', icon: DROP },
+  { k: 'max', title: 'Fuel Max Threshold', tone: 'blue', icon: UP },
+  { k: 'min', title: 'Fuel Min Threshold', tone: 'blue', icon: DOWN },
+  { k: 'high', title: 'Fuel High Consumption', tone: 'amber', icon: HIGH },
+  { k: 'offline', title: 'Fuel Sensor Disconnected', tone: 'teal', icon: OFF },
 ];
 /** The column headings, in the language shown (render time). */
 const periods = () => [pt('fuel.asum.today'), pt('fuel.p7'), pt('fuel.p30')];
@@ -88,7 +88,9 @@ function counts(f: FuelRecord, min: number | null): Record<Key, [number, number,
     const t = today[c.k];
     const extra = (days: number) =>
       c.k === 'fill' ? past(days, 'refuelled') : c.k === 'theft' ? past(days, 'theft') : c.k === 'high' ? pastHigh(days) : 0;
-    out[c.k] = [t, t + extra(6), t + extra(29)];
+    // Last 7 / Last 30 days = the 7 / 30 full days before today, today not included (bug sheet row 22,
+    // 25 Dec 2026; as the Dashboard's Fuel Alert Summary). `history30[0]` is yesterday.
+    out[c.k] = [t, extra(7), extra(30)];
   }
   return out;
 }

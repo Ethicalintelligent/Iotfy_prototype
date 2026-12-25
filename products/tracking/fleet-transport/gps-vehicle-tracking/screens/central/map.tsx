@@ -458,6 +458,9 @@ export interface VehicleMarker {
   status: string;
   speed: number;
   img?: string;
+  /** Fuel bug sheet row 26 (25 Dec 2026): the mini map pin's tank level badge, above the ring
+   *  (the same badge as the labelled pins' `.mt-vpin__fuel`); none without a sensor or a reading. */
+  fuel?: FuelBadge;
 }
 
 export function vehicleMarkerElement(m: VehicleMarker) {
@@ -468,7 +471,11 @@ export function vehicleMarkerElement(m: VehicleMarker) {
   const el = document.createElement('div');
   el.style.cssText =
     "position:relative;width:0;height:0;font-family:'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-  el.innerHTML = `<div style="position:absolute;left:-25px;top:-25px;width:50px;height:50px;border-radius:50%;background:${color}2E"></div><div style="position:absolute;left:-17px;top:-17px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2.5px ${color},0 2px 8px rgba(1,29,50,.35);display:grid;place-items:center;overflow:hidden"><img src="${esc(img)}" alt="${esc(m.plate)}" style="width:26px;height:20px;object-fit:contain;display:block;pointer-events:none" data-fallback="${esc(fallback)}" onerror="this.outerHTML=this.getAttribute('data-fallback')"></div>`;
+  el.innerHTML = `<div style="position:absolute;left:-25px;top:-25px;width:50px;height:50px;border-radius:50%;background:${color}2E"></div><div style="position:absolute;left:-17px;top:-17px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2.5px ${color},0 2px 8px rgba(1,29,50,.35);display:grid;place-items:center;overflow:hidden"><img src="${esc(img)}" alt="${esc(m.plate)}" style="width:26px;height:20px;object-fit:contain;display:block;pointer-events:none" data-fallback="${esc(fallback)}" onerror="this.outerHTML=this.getAttribute('data-fallback')"></div>${
+    m.fuel
+      ? `<span class="mt-vpin__fuel" style="position:absolute;left:0;bottom:20px;transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:16px;box-shadow:0 1px 3px rgba(1,29,50,.25);pointer-events:none;background:${esc(m.fuel.bg)};color:${esc(m.fuel.fg)}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PUMP_PATHS}</svg>${esc(m.fuel.pct)}</span>`
+      : ''
+  }`;
   return el;
 }
 const vehicleIcon = (m: VehicleMarker) =>
@@ -1013,9 +1020,9 @@ const isVehicle = (p: MapPin) => p.plate !== undefined;
 function iconFor(p: MapPin): { key: string; make: () => L.DivIcon } {
   if (isVehicle(p))
     return {
-      key: `vehicle|${p.plate}|${p.status}|${p.speed}|${p.img ?? ''}|${p.selected}`,
+      key: `vehicle|${p.plate}|${p.status}|${p.speed}|${p.img ?? ''}|${p.selected}|${p.fuel ? `${p.fuel.pct}|${p.fuel.bg}` : ''}`,
       make: () =>
-        vehicleIcon({ plate: p.plate!, status: p.status!, speed: p.speed ?? 0, img: p.img }),
+        vehicleIcon({ plate: p.plate!, status: p.status!, speed: p.speed ?? 0, img: p.img, fuel: p.fuel }),
     };
   if (p.fuelDrop) {
     const { color, done } = p.fuelDrop;

@@ -4929,3 +4929,593 @@ app's database user cannot add columns to `gps.vehicle_temp_settings`. The QA ap
 real columns instead (e.g. a boolean on the vehicle and `mileage_reefer_on_km_l` / `mileage_reefer_off_km_l` on
 the vehicle temperature settings). The cargo door input is the existing `door_input` column. Readings and the
 km driven are demo in the prototype; the QA application uses the vehicle's real readings and GPS distance.
+
+## P-0111 · Dashboard › Fuel and Grid View › Fuel Details · Day-wise Fuel Status "Vs prev" compares litres, not cost
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 3
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+GPS Vehicle Tracking, **Dashboard › Fuel tab › "Day-wise Overall Fuel Status"** and **Grid View › Fuel details pop-up ›
+the same day-wise card**. Each tile (Fuel consumed, Fuel filled, Fuel theft, Idle consumption, High fuel
+consumption, Fuel drain) has a "Vs prev" line comparing the picked day with the day before.
+
+Today: the line compares the **cost** of the two days. With no fuel price set every cost is 0, so it always reads
+"no change" (only Fuel drain, which compares hours, works).
+
+After: "Vs prev" compares the **litres** of the two days (Fuel drain keeps comparing the hours the level stayed
+flat): "▲ 12%" / "▼ 30%", whether or not a fuel price is set, the same change as the "Fuel Theft, Idle, High
+Consumption & Drain" card. The colour rule (up is bad for theft, idle and high consumption) is unchanged. The cost
+per litre under Fuel consumed shows "—" when no price is set (see P-0125).
+
+### Acceptance checks
+1. With no company fuel price, open Dashboard › Fuel › Day-wise Overall Fuel Status, pick today, then yesterday:
+   each tile's "Vs prev" shows the real % change of its litres, not "no change".
+2. Repeat in Grid View › Fuel details of one vehicle: same behaviour.
+3. Set a fuel price: the percentages do not change (they never depended on the price).
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/fuel/view.tsx` (`xChg(Z.consL, PZ.consL)` etc.)
+- `screens/grid/popups/FuelCostDay.tsx`
+
+### Data / backend
+None (the litres are already in the day totals).
+
+## P-0112 · Fuel screens · One distance format: always one decimal
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 4
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+GPS Vehicle Tracking. A short trip showed "0 km" on the Dashboard and Track History, "0.374 km" in the Fuel Details
+pop-up and "0.4 km" in the reports.
+
+After: every fuel distance is shown with **exactly one decimal**, Western digits, thousands with a comma: "0.4 km",
+"12.0 km", "1,204.5 km". Applies to:
+- Dashboard › Fuel tab: "Fuel vs Odometer" (total and "Odometer distance"), the odometer chart, the consumption and
+  vehicle tables, the drill-down "Total distance".
+- Grid View › Fuel details: "Fuel vs Odometer" (value and chart axis tips).
+- Tracking › Track History: day summary, stop / trip rows, the playback info card, the total distance.
+- Reports: the Distance column of Fuel Summary, Fuel Consumption, Idle Fuel, Fuel Cost and High Fuel Consumption.
+A missing distance stays "—".
+
+### Acceptance checks
+1. Pick a vehicle that drove less than 1 km today: Dashboard Fuel vs Odometer (Today), Fuel Details Fuel vs
+   Odometer (Today), Track History and Reports › Fuel Summary all show the same value, e.g. "0.4 km".
+2. A long trip reads with one decimal and a thousands comma ("1,204.5 km") on all of them.
+
+### Prototype reference
+- `screens/shared/distance.ts` (`km1`), used in `dash/fuel/view.tsx`, `grid/popups/FuelTrends.tsx`,
+  `tracking/ported/history.tsx`; reports column `dist1` in `reports/definitions.tsx`.
+
+### Data / backend
+None.
+
+## P-0113 · Reports › Fuel Theft Report · Severity and vehicle status as the theft alert
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 5
+- **Status in the prototype:** Done (25 Dec 2026; unit test in `reports/fuelDemo.test.ts`)
+
+### Prompt
+Reports › **Fuel Theft Report**. Today every row is severity "Medium" (the report's own rule: High only from 30 L)
+and vehicle status "Idle", while the Alerts page shows the same thefts as "High" and the alert says the fuel was
+lost "while the vehicle was stopped".
+
+After:
+- **Severity** = the severity the Alerts page shows for that alert: the Partner Portal's severity for the Fuel
+  Theft type when one is set (Critical / High / Medium / Low), otherwise the alert's own rule: **every Fuel Theft is
+  High**. The report never works out its own severity.
+- **Vehicle Status** = **"Stopped"** (Arabic as the existing "Stopped" status text), the wording of the theft
+  alert.
+- The same rule is used for the Fuel Drain Report's severity: Partner Portal severity, else **High when the level
+  stayed flat 12 hours or more, otherwise Medium**.
+
+### Acceptance checks
+1. Open Reports › Fuel Theft Report for a day with thefts: every row shows the same severity as the matching Fuel
+   Theft alert on the Alerts page (High by default) and status "Stopped".
+2. In the Partner Portal set Fuel Theft to Medium: the report rows show Medium, like the Alerts page.
+
+### Prototype reference
+- `screens/reports/fuelDemo.ts` (`fuelAlertSeverity`, `vehicleStatus: 'Stopped'`), `screens/reports/reportData.ts`.
+
+### Data / backend
+The QA application reads the alert's stored severity (`telemetry.alerts`) for each theft row instead of a rule in
+the report. Rows are demo in the prototype.
+
+## P-0114 · Reports › Fuel Drain Report · "Low Fuel Threshold" is the vehicle's Minimum fuel level
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 6
+- **Status in the prototype:** Done (25 Dec 2026; unit test in `reports/fuelDemo.test.ts`)
+
+### Prompt
+Reports › **Fuel Drain Report**, column **"Low Fuel Threshold"**. Today it is a fixed "15%" for every vehicle.
+
+After: it shows the vehicle's **Fuel Drain › Minimum fuel level (L)** from Manage › Vehicle / Fuel Configuration,
+in litres with the % of that vehicle's tank in brackets: **"1 L (1%)"**, "20 L (25%)" (Arabic unit "لتر"). A vehicle
+without the setting uses 1 L (the vehicle form's default). The drain rows themselves are found against the same
+level: a drain is the level staying **at or below** the Minimum fuel level, so no row's Level is above its
+threshold. This is the same level the Fuel Drain alert ("below the drain level of … L") and the Dashboard's "Top 10
+Fuel Drain Vehicles" ("Assigned Drain level … L") use.
+
+### Acceptance checks
+1. Set a vehicle's Minimum fuel level to 20 L (tank 80 L), generate the Fuel Drain Report: its rows show
+   "20 L (25%)"; every row's Level is at or below 20 L.
+2. A vehicle without the setting shows "1 L (…%)".
+
+### Prototype reference
+- `screens/reports/definitions.tsx` (`levelCell('threshold', …)`), `screens/reports/fuelDemo.ts`, `reports/demo.ts`
+  (`ReportVehicle.drainMinL`, `tankL`).
+
+### Data / backend
+Real field: `core.tracked_asset.asset_info.fuelMonitoring.drainMinLevel` and `gps.vehicle_details.tank_capacity_l`.
+
+## P-0115 · Reports › Fuel Drain Report · The level is the level when the drain was detected
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 7
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Reports › **Fuel Drain Report**, columns **"Level"** and **"Litres in Tank"**. Today they show the level at the end of
+the flat period, so a row can say the tank is empty while the Fuel Drain alert for the same drain shows fuel left.
+
+After: both columns show the **level when the drain was detected** (the level stays flat from "Flat Since" on), the
+same level the Fuel Drain alert writes. Format: litres with one decimal and % of the tank.
+
+### Acceptance checks
+1. Match a Fuel Drain Report row with its Fuel Drain alert (the alert comes about a minute after "Flat Since"): the
+   litres and % are the same.
+
+### Prototype reference
+- `screens/reports/fuelDemo.ts` (drain events).
+
+### Data / backend
+The QA application takes the level from the drain alert's reading (`telemetry.alerts` / the reading at detection).
+
+## P-0116 · Reports › Fuel Event Log · Drain rows show the litres in the tank
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 8
+- **Status in the prototype:** Done (25 Dec 2026; unit test in `reports/fuelDemo.test.ts`)
+
+### Prompt
+Reports › **Fuel Event Log Report**, column **"Litres"**. Today every Drain row shows 0 L.
+
+After: the Litres column means:
+- Fuel Filling / Fuel Theft: the litres added or lost (unchanged);
+- Fuel Drain, Fuel Min Threshold, Fuel Max Threshold, Fuel Sensor Disconnected: the **litres in the tank** at the
+  event, the same value as the alert.
+
+### Acceptance checks
+1. Generate the Fuel Event Log for a day with drains: Drain rows show the litres left in the tank (as the Fuel Drain
+   alert), never "0 L" unless the tank really is empty.
+
+### Prototype reference
+- `screens/reports/fuelDemo.ts` (event `litres`).
+
+### Data / backend
+None beyond the alert readings.
+
+## P-0117 · Reports › Fuel Event Log · Every fuel event type, with the alerts' names
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 9
+- **Status in the prototype:** Done (25 Dec 2026; unit tests in `reports/fuelDemo.test.ts`)
+
+### Prompt
+Reports › **Fuel Event Log Report**. Today it lists only Refuel, Theft, Drain (and "Low fuel"), so its total is lower
+than the fuel alerts.
+
+After:
+- It lists **six event types, named exactly as the alerts**: **Fuel Filling, Fuel Theft, Fuel Drain, Fuel Min
+  Threshold, Fuel Max Threshold, Fuel Sensor Disconnected** (Arabic "تعبئة الوقود", "سرقة الوقود", "استنزاف الوقود",
+  "الحد الأدنى للوقود", "الحد الأقصى للوقود", "انفصال مستشعر الوقود"). The Event filter offers the same six.
+- Event pill colours: Filling green, Theft red, Drain amber, Min amber, Max blue, Sensor Disconnected grey.
+- **Fuel Min / Max Threshold** events: one event per crossing of the vehicle's own Fuel Min / Max Threshold rule
+  (Manage › Alert Configuration, L or %; default 15 % / 95 % of the tank); a new event only after the level went back
+  over / under it and crossed again. **Fuel Sensor Disconnected**: once a day for a vehicle whose sensor is offline.
+- When the same hour has a theft and a low level, the theft comes first.
+- Subtitle: "Every fuel event in one list: fuel filling, theft, drain, min and max threshold, and fuel sensor
+  disconnected" (Arabic "كل أحداث الوقود في قائمة واحدة: تعبئة الوقود والسرقة والاستنزاف والحد الأدنى والأقصى وانفصال
+  مستشعر الوقود").
+
+### Acceptance checks
+1. Generate the Fuel Event Log for a vehicle and day with all fuel alert types: each alert on the Alerts page has one
+   row with the same name; the Event filter lists the six names.
+2. Change the vehicle's Fuel Min Threshold rule: the Min events follow the new level.
+
+### Prototype reference
+- `screens/reports/fuelDemo.ts`, `screens/reports/definitions.tsx` (filter, `FUEL_TONES`), `reports/locales/*`
+  (`feFill` … `feSensor`).
+
+### Data / backend
+The QA application builds the log from the fuel alerts (`telemetry.alerts`) and the thresholds from
+`gps.alert_configs`. Demo rows in the prototype.
+
+## P-0118 · Fuel screens · One start time per fuel event (Track History chart, Alerts, Fuel Details)
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 10
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Tracking › **Track History › Fuel Monitoring chart**: refuel and theft markers showed a time 1–2 minutes later than
+the alert and the reports (the chart used the time the event ended).
+
+After: every refuel and theft has **one time, the time it started**, shown the same on: the Track History fuel chart
+markers and their tooltips, the route pins, the playback info card, the Alerts page rows, the Dashboard's Today Fuel
+Alerts, and Grid View › Fuel details "Today Alerts" (with seconds there, "10:03:00 AM"). In Track History the chart is
+drawn over the playback window in clock time: the level is read at the playback's clock time, markers sit at their
+own start time, and events outside the window are not drawn.
+
+### Acceptance checks
+1. Pick a refuel on the Alerts page; open Track History for that vehicle and day: the chart marker's tooltip shows the
+   same time; Fuel Details "Today Alerts" shows the same time with seconds.
+2. Shorten the Track History window so an event falls outside it: its marker and route pin are not shown.
+
+### Prototype reference
+- `screens/shared/fuel.ts` (`FuelEvent.hour`), `screens/tracking/fuel.tsx` (`FuelWindow`, `clock`),
+  `screens/tracking/ported/history.tsx` (`fuelWin`), `screens/alerts/fuel.ts`, `screens/grid/popups/FuelDetails.tsx`,
+  `screens/dash/fuel/model.ts`.
+
+### Data / backend
+The QA application uses the alert's start time (`telemetry.alerts` event time) everywhere.
+
+## P-0119 · Fuel screens · The vehicle's own fuel thresholds instead of a fixed 15 % / 95 %
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 11
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Tracking › **Track History › Fuel Monitoring chart**: the dashed red "Threshold" line and legend always said
+"Threshold 15%", and the level turned red under 15 %, whatever the vehicle's setting.
+
+After: one rule on every page that shows fuel levels (Dashboard Fuel tab, Grid View, Alerts, Tracking, Centralized
+Tracking, Reports):
+- **Low fuel level** = the vehicle's **Fuel Min Threshold** rule in Manage › Alert Configuration (in L or %; a rule
+  in L is turned into % of the tank). No rule → **15 %** of the tank.
+- **High fuel level** = its **Fuel Max Threshold** rule. No rule → **95 %**.
+- **Drain level** = its Fuel Drain **Minimum fuel level (L)**. Not set → **1 L**.
+- When a vehicle has both a turned-on and a turned-off rule of the same type, the turned-on one counts.
+The Track History threshold line, its legend ("Threshold {v}%"), the red colouring, the "Threshold: {v}%" line, the
+Fuel Max Threshold alerts after a refuel and the vehicle's "Low fuel" / "Fuel drain" statuses all use these values.
+
+### Acceptance checks
+1. Set a vehicle's Fuel Min Threshold to 25 %: Track History's line and legend read "Threshold 25%"; the level is red
+   under 25 %.
+2. Set it in litres (20 L of an 80 L tank): the line is at 25 %.
+3. A vehicle without a rule still shows 15 %.
+
+### Prototype reference
+- `screens/shared/fuelLimits.ts` (`fuelLimitsOf`, `limitFields`, `useFuelLimits`), `screens/shared/fuel.ts`
+  (`DEFAULT_MIN_PCT`, `DEFAULT_MAX_PCT`, `DEFAULT_DRAIN_MIN_L`, `limitPct`, `limitLitres`), passed by
+  `dash/fuel/data.ts`, `grid/useFleetData.ts`, `alerts/fuel.ts`, `tracking/Screen.tsx`, `central/fleet.ts`.
+
+### Data / backend
+Real fields: `gps.alert_configs` (`alert_type`, `threshold`, `threshold_unit`, `enabled`) and
+`core.tracked_asset.asset_info.fuelMonitoring.drainMinLevel`.
+
+## P-0120 · Reports and Dashboard · Daily fuel balance: each drop counted once
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 12
+- **Status in the prototype:** Done (25 Dec 2026; unit tests in `reports/fuelDemo.test.ts`)
+
+### Prompt
+Reports › **Fuel Summary Report** (same totals on the Dashboard top cards and the Fuel Details pop-up): the day's
+theft was larger than the fuel available, so Begin + Refuelled − Fuel Used − Theft did not equal End, and small
+up-and-down sensor changes were counted as theft more than once.
+
+After:
+- The day is worked out in litres and **balances exactly: Begin level + Refuelled − Fuel used − Theft = End level**,
+  never below 0 L or above the tank.
+- A theft is found by the shared Fuel Theft rule: a drop while the vehicle is stopped, ignoring the sensor's small
+  changes (under 0.5 L); **each drop is counted once**, at the time it started. A drop under the vehicle's **Fuel
+  decrease threshold** (Fuel Theft setting, default 5 L) is not a theft.
+- A refuel fills at most to the brim.
+- Fuel Summary columns **Fuel Level**, **Begin Level** and **End Level** show litres and %: "120.5 L · 40%" (Arabic
+  "120.5 لتر · 40%"), so the balance can be checked; "Min / Max Threshold" shows the vehicle's own "{min}% / {max}%"
+  (P-0119).
+
+### Acceptance checks
+1. In Reports › Fuel Summary, for any row: Begin L + Refuelled − Fuel Used − Theft = End L (to 0.1 L).
+2. A vehicle with a theft shows one theft event of the full drop, not several small ones.
+
+### Prototype reference
+- `screens/reports/fuelDemo.ts` (day balance, theft via `shared/fuelTheft.ts`), `screens/reports/definitions.tsx`
+  (`levelCell`), `screens/reports/fuelDemo.test.ts`.
+
+### Data / backend
+Real sources: the fuel readings and `asset_info.fuelMonitoring.theftThreshold`; demo figures in the prototype.
+
+## P-0121 · Dashboard, Fuel Details, Alerts · One name per fuel alert
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 13
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+The same fuel alert had different names: "Fuel theft" (lower case) in the Fuel Details pop-up, "Fuel sensor offline"
+/ "Fuel Sensor Offline", and "Low Fuel" on the Dashboard tiles.
+
+After: every screen uses the names of Alert Configuration and the Alerts filter, in title case: **Fuel Filling, Fuel
+Theft, Fuel Drain, Fuel Min Threshold, Fuel Max Threshold, Fuel Sensor Disconnected, Fuel High Consumption**.
+- Dashboard › Fuel tab "Today Alerts" tiles: "Low Fuel" → **"Fuel Min Threshold"** (Arabic "الحد الأدنى للوقود"),
+  "Fuel Sensor Offline" → **"Fuel Sensor Disconnected"** (Arabic "انفصال مستشعر الوقود").
+- Grid View › Fuel details "Fuel Alert Summary" rows and "Today Alerts": the seven names above (Arabic Fuel Drain
+  "تصريف الوقود", Sensor Disconnected "انفصال مستشعر الوقود").
+- Fuel Event Log: see P-0117.
+
+### Acceptance checks
+1. Compare Dashboard Today Alerts, Fuel Details (Alert Summary and Today Alerts) and the Alerts page: each fuel alert
+   has the same name everywhere, in English and Arabic.
+
+### Prototype reference
+- `screens/dash/locales/*` (`lowFuel`, `fuelSensorOffline`), `screens/grid/popups/FuelAlertSummary.tsx`,
+  `screens/grid/popups/locales/*`, `screens/dash/fuel/locales/*`.
+
+### Data / backend
+None.
+
+## P-0122 · Alerts, Dashboard, Fuel Details · New fuel alert descriptions
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 14
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Fuel alert descriptions were short and unclear (a drain read as if that amount drained out; thresholds only in %;
+"30.6 %"). After: one wording, the same on the **Alerts page**, the **Dashboard's Today Fuel Alerts** and **Grid View ›
+Fuel details › Today Alerts**. Levels and thresholds in litres (at most one decimal) and % of the tank (whole
+numbers, no space: "31%"); thresholds are the vehicle's own (P-0119).
+
+| Alert | English | Arabic |
+|---|---|---|
+| Fuel Filling | {X} L filled · level {A} L → {B} L ({a}% → {b}%) | تمت تعبئة {X} لتر · المستوى {A} لتر ← {B} لتر ({a}% ← {b}%) |
+| Fuel Theft | {X} L lost while the vehicle was stopped · level {A} L → {B} L ({a}% → {b}%) | فُقد {X} لتر أثناء توقف المركبة · المستوى {A} لتر ← {B} لتر ({a}% ← {b}%) |
+| Fuel Drain | Fuel level {X} L ({x}%) has stayed below the drain level of {Y} L for {N} min | بقي مستوى الوقود {X} لتر ({x}%) دون مستوى الاستنزاف {Y} لتر لمدة {N} دقيقة |
+| Fuel Min Threshold | Fuel level low: {X} L ({x}%), below the minimum of {Y} L ({y}%) | مستوى الوقود منخفض: {X} لتر ({x}%)، دون الحد الأدنى {Y} لتر ({y}%) |
+| Fuel Max Threshold | Fuel level {X} L ({x}%) is above the maximum of {Y} L ({y}%) | مستوى الوقود {X} لتر ({x}%) أعلى من الحد الأقصى {Y} لتر ({y}%) |
+| Fuel Sensor Disconnected | No valid reading from the fuel sensor. Last level {X} L ({x}%). Check the sensor connection. | لا توجد قراءة صالحة من حساس الوقود. آخر مستوى {X} لتر ({x}%). تحقق من توصيل الحساس. |
+| Fuel High Consumption | Mileage {X} km/L, below the minimum of {Y} km/L · {L} L used for {D} km ({E} L more than expected) | معدل الاستهلاك {X} كم/لتر، دون الحد الأدنى {Y} كم/لتر · استُخدم {L} لتر لمسافة {D} كم ({E} لتر أكثر من المتوقع) |
+
+- Earlier days (no levels kept): short forms "{X} L filled" / "{X} L lost while the vehicle was stopped".
+- An event's litres are what the level really moved, so "{X} L" always matches "{A} L → {B} L".
+- High Consumption's minimum is rounded **up** to 0.1 km/L, so it never reads equal to the mileage.
+- The Alerts page stores the English text as the description (its search reads English) and shows it in the
+  language on screen.
+
+### Acceptance checks
+1. A theft on the Alerts page, in Dashboard Today Fuel Alerts and in Fuel Details Today Alerts reads the same text with
+   L and %, e.g. "12 L lost while the vehicle was stopped · level 40 L → 28 L (50% → 35%)".
+2. Switch to Arabic: the descriptions show in Arabic; searching the Alerts page in English still finds them.
+
+### Prototype reference
+- `screens/shared/fuelAlertText.ts` (`fuelAlertText`, `fuelAlertShown`, `fuelEventParts`, `highParts`),
+  `screens/shared/locales/*` (`fuel.alertText.*`), `screens/alerts/fuel.ts`, `screens/alerts/locales/index.ts`,
+  `screens/dash/fuel/view.tsx` (`faTxt`), `screens/grid/popups/FuelDetails.tsx`.
+
+### Data / backend
+The bug sheet notes the wording comes from the server: the QA backend must write the alert descriptions with this
+wording (and the description search must use the same text).
+
+## P-0123 · Manage › Alert Configuration · Fuel Min / Max Threshold within 100 % and the tank
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 17
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Manage › Alert Configuration › Fuel monitoring › **Fuel Max Threshold** (and **Fuel Min Threshold**): a level above
+100 % or above the tank was accepted, so the alert could never fire.
+
+After: the threshold field is refused (red message under it, Next / Submit blocked) when:
+- unit **%** and the value is over 100: **"At most 100 %"** (Arabic "100 % كحد أقصى");
+- unit **L** and the value is over the tank capacity: one vehicle ticked → **"At most {n} L (tank capacity of
+  {plate})"** (Arabic "{n} لتر كحد أقصى (سعة خزان {plate})"); several → the smallest tank of the ticked vehicles:
+  **"At most {n} L (smallest tank of the selected vehicles: {plate})"** (Arabic "{n} لتر كحد أقصى (أصغر خزان بين
+  المركبات المحددة: {plate})").
+Empty and negative values are refused as before. Vehicles without a tank capacity do not limit the litres.
+
+### Acceptance checks
+1. Fuel Max Threshold, unit %, 120 → "At most 100 %"; 100 → accepted.
+2. Unit L, one vehicle with an 80 L tank, 90 → "At most 80 L (tank capacity of <plate>)".
+3. Two vehicles (80 L and 60 L), 70 L → message names the 60 L vehicle.
+
+### Prototype reference
+- `screens/manage/alerts/AlertConfigModule.tsx` (`problems`, `TankLimit`), `screens/manage/alerts/fuelAlerts.ts`
+  (`levelLimit`), `manage/alerts/locales/*` (`errors.maxPercent`, `errors.maxTank_one/_many`).
+
+### Data / backend
+Tank capacity: `gps.vehicle_details.tank_capacity_l`. The backend should apply the same check on save.
+
+## P-0124 · Manage › Alert Configuration · Fuel Sensor Disconnected timeout at least 1 minute
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 18
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Manage › Alert Configuration › **Fuel Sensor Disconnected › Disconnect Timeout**: 0 minutes was saved (the alert
+would fire on any single missing reading).
+
+After: a value under 1 is refused with **"Minimum 1 minute"** (Arabic "الحد الأدنى دقيقة واحدة"); the plural form,
+used if the minimum is ever higher, is "Minimum {n} minutes" (Arabic "الحد الأدنى {n} دقائق"). Empty is refused as
+before.
+
+### Acceptance checks
+1. Enter 0 and Submit: "Minimum 1 minute", nothing saved. Enter 1: saved ("Alert configured.").
+
+### Prototype reference
+- `screens/manage/alerts/fuelAlerts.ts` (`atLeast: 1`), `AlertConfigModule.tsx`, `manage/alerts/locales/*`
+  (`errors.minimumMinutes_one/_other`).
+
+### Data / backend
+The backend should refuse a timeout under 1 minute too.
+
+## P-0125 · Dashboard › Fuel and Fuel Details · "No fuel price set" instead of a 0 cost
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 19
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Cost figures showed "SAR 0" (₹0) when no fuel price was set. After: when there is **no price behind a cost** (no
+vehicle price, no city price, no default price: rate 0), the cost shows **"—"** where space is tight (tiles, pills,
+table cells, chart tips) or **"No fuel price set"** (Arabic "لم يُحدد سعر للوقود") in list rows and totals. **Litre
+figures are unchanged.**
+- **Dashboard › Fuel tab:** if no vehicle in the view has a price, every fleet cost follows this rule (Idle cost,
+  Value lost in Theft / Leakage, cost per 100 km, average price per litre without the "/ L"); the red / teal tint of
+  "Value lost" is not shown then. A single vehicle's cost in tables uses that vehicle's own price ("—" when it has
+  none).
+- **Grid View › Fuel details** (per vehicle's price): Day-wise Fuel Status tiles and cost per litre, Fuel Expenses
+  (chart tip "—"; the two totals "No fuel price set"), Fuel Loss amounts "—".
+
+### Acceptance checks
+1. Remove all fuel prices: Dashboard Overall Fuel Consumption in Idle Status shows "No fuel price set" as the cost;
+   litres unchanged.
+2. One vehicle without a price, others with: in Fuel Details of that vehicle all costs are "—" / "No fuel price set";
+   the Dashboard still shows fleet costs.
+
+### Prototype reference
+- `screens/shared/fuelPriceText.ts` (`cost0`, `cost2`, `NO_PRICE_DASH`), `screens/dash/fuel/view.tsx` (`PRICED`,
+  `costRow`, `vehCost`), `screens/grid/popups/FuelCostDay.tsx`, `FuelExpenses.tsx`, `FuelLoss.tsx`.
+
+### Data / backend
+Fuel prices: vehicle price, city price, company default (existing Fuel Pricing tables).
+
+## P-0126 · Dashboard › Fuel tab · Today in the period list of 11 cards
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 20
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Dashboard › Fuel tab. These 11 cards had no "Today" period (since 10 Dec 2026): Vehicle Performance Based on Fuel,
+Overall Fuel Consumption in Vehicles, Top 10 Fuel Consumption Vehicles, Overall Fuel Refilled in Vehicles, Top 10
+Fuel Refilled Vehicles, Overall Fuel Theft Vehicles, Top 10 Fuel Theft Vehicles, Overall Fuel Drain Vehicles, Top 10
+Fuel Drain Vehicles, Overall Fuel Consumption in Idle Status, Top 10 Fuel Consumption in Idle Status.
+
+After: their period list is **Today · Yesterday · Last 7 days · Last 30 days · Last month**. Each card still **starts
+on Yesterday**. Today = midnight to now, as on the tab's other cards.
+
+### Acceptance checks
+1. Open each of the 11 cards' period menu: Today is the first option; the card opens on Yesterday.
+2. Pick Today: the card shows today's figures so far.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`periods6`), `screens/dash/fuel/FuelTab.tsx` (`S0`).
+
+### Data / backend
+None.
+
+## P-0127 · Dashboard › Real-Time Fuel Status · Theft comes before low fuel
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 21
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Dashboard › Fuel tab › Real-Time Fuel Status (list view): a vehicle with a theft today read "Low fuel", while its Grid
+View card back read "Theft detected".
+
+After: a vehicle's fuel status is picked in this order: offline sensor (as before) → **Theft detected** → Fuel drain →
+Fuel leakage → Low fuel → normal. So a vehicle with a theft today shows **"Theft detected"** even when it is low on
+fuel after it, on every screen (Real-Time Fuel Status, Grid View card back, Fuel Details). The same order is used for
+yesterday's status and in the Fuel Event Log (theft listed before low fuel in the same hour).
+
+### Acceptance checks
+1. Find a vehicle with a Fuel Theft alert today and a low level: Real-Time Fuel Status list and the Grid View card back
+   both show "Theft detected".
+
+### Prototype reference
+- `screens/shared/fuel.ts` (status order in `today` / `yesterday`).
+
+### Data / backend
+None.
+
+## P-0128 · Dashboard and Fuel Details · Fuel Alert Summary "Last 7 / 30 days" without today
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 22
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Dashboard › Fuel tab › **Fuel Alert Summary** (and Grid View › Fuel details › Fuel Alert Summary): "Last 7 days"
+counted today plus the 6 days before, unlike every other "Last 7 Days" on the tab.
+
+After: **Last 7 days = the 7 full days before today; Last 30 days = the 30 full days before today; today is not
+included** (Yesterday column unchanged; the Fuel Details pop-up keeps its own Today column).
+
+### Acceptance checks
+1. Compare Fuel Alert Summary "Last 7 days" with the Alerts page filtered to the 7 days before today: same counts.
+2. A new alert today does not change the Last 7 / 30 days counts.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`ASUM_PERIODS`), `screens/grid/popups/FuelAlertSummary.tsx` (`counts`).
+
+### Data / backend
+None.
+
+## P-0129 · Centralized Tracking · Fuel level badge on the pin and "Fuel:" line in the vehicle tray
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 26
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Centralized Tracking: pins had no fuel badge and the vehicle tray ("Show vehicle details") had no fuel line, unlike
+Map View and Live Track.
+
+After, for vehicles **with a fuel sensor and a reading**:
+- **Pin** (small map and full view): the same tank level badge as Map View / Live Track pins, above the ring (fuel %,
+  coloured by level). The pin tooltip adds the fuel after status and speed.
+- **Vehicle tray**: a line **"Fuel: {L} L · {pct}%"** (Arabic "الوقود: … لتر · …%"), coloured like the badge, with the
+  full text on hover.
+- **History tile (replay)**: the badge, the tooltip ("Fuel {l} L · {pct}%" / "الوقود {l} لتر · {pct}%") and the tray
+  line show the level **at the replay moment**. Only today and yesterday have fuel data; older days show no fuel.
+Vehicles without a fuel sensor show no badge and no line.
+
+### Acceptance checks
+1. Add a vehicle with a fuel sensor to Centralized Tracking: its pin shows the fuel % badge as in Map View; "Show
+   vehicle details" shows "Fuel: 58 L · 48%".
+2. Replay today's history: the badge and line change with the playback.
+3. A vehicle without a sensor: no badge, no Fuel line.
+
+### Prototype reference
+- `screens/central/tiles.tsx`, `screens/central/tileDetails.tsx`, `screens/central/map.tsx` (`VehicleMarker.fuel`),
+  `screens/central/fleet.ts`.
+
+### Data / backend
+Real last fuel reading of the vehicle (live state); demo fuel series in the prototype.
+
+## P-0130 · Tracking › Track History · Fuel Drain marked on the Fuel Monitoring chart
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 27
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+Tracking › Track History › **Fuel Monitoring chart**: only Refuel (green) and Theft (red) were marked.
+
+After: each Fuel Drain is marked with a **dashed orange vertical line (#E8590C) and an orange dot** on the level line,
+at the drain's start (or at the window's start when it began earlier). Hovering the dot shows "Fuel drain · {time} ·
+{the drain description of P-0122}". The legend adds **"Fuel drain"** (Arabic "استنزاف الوقود") with an orange dot.
+
+### Acceptance checks
+1. Open Track History for a vehicle and day with a Fuel Drain alert: the chart shows the orange marker and the legend
+   lists Fuel drain; the hover text matches the alert.
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`DRAIN_COLOR`, `drains`), `screens/tracking/locales/*` (`fuel.lgDrain`).
+
+### Data / backend
+Drain events from the fuel alerts (`telemetry.alerts`).
+
+## P-0131 · Fuel screens (Arabic) · Report cells, sensor values and alert texts in Arabic
+- **Date / by:** 25 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Bug sheet "New Application Bug", tab "Fuel", S.No 32
+- **Status in the prototype:** Done (25 Dec 2026)
+
+### Prompt
+In Arabic, some fuel text stayed in English. After:
+- **Fuel alert descriptions** on the Alerts page, the Dashboard and Fuel Details are in Arabic (P-0122).
+- **Reports › Fuel Summary** cells: Fuel Level / Begin / End Level read "120.5 لتر · 40%"; the **Sensor** column shows
+  the sensor type and calibration translated ("{type} · {calibration}" through the report's value texts).
+- Event names in the Fuel Event Log in Arabic (P-0117).
+
+### Acceptance checks
+1. Switch to Arabic, open Reports › Fuel Summary: no English units or sensor words in the cells.
+2. Dashboard Today Fuel Alerts and Fuel Details Today Alerts show Arabic descriptions.
+
+### Prototype reference
+- `screens/reports/definitions.tsx` (`levelCell`, Sensor column), `screens/shared/fuelAlertText.ts`.
+
+### Data / backend
+None. The bug sheet's other items for this row (fuel type values in Fuel Configuration, the "Manage module"
+breadcrumb) were not changed in this step.

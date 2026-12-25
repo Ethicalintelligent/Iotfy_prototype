@@ -40,6 +40,7 @@ export function TileDetails({
   days,
   day,
   onDay,
+  fuel,
 }: {
   operator: { name: string; tagId: string } | null;
   odometerKm: number | null;
@@ -49,6 +50,8 @@ export function TileDetails({
   days?: string[];
   day?: string;
   onDay?: (d: string) => void;
+  /** Fuel bug sheet row 26: the tank level line ("58 L · 48%") and its colour; none without a sensor. */
+  fuel?: { text: string; color: string };
 }) {
   const [open, setOpen] = useState(false);
   const name = operator?.name.trim() || ct('common.notAssigned');
@@ -303,6 +306,22 @@ export function TileDetails({
               <span style={VALUE}>{odometerKm != null ? kmText(Math.round(odometerKm)) : '—'}</span>
             </div>
           </div>
+          {/* fuel bug sheet row 26 (25 Dec 2026): the "Fuel:" line with the last reading (History: at the
+              replay moment), as the bottom vehicle cards; vehicles without a fuel sensor have none */}
+          {fuel && (
+            <span
+              title={fuel.text}
+              style={{
+                ...SMALL,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                paddingRight: 22,
+              }}
+            >
+              {ct('fleet.fuelLabel')}{' '}
+              <bdi style={{ ...VALUE, color: fuel.color }}>{fuel.text}</bdi>
+            </span>
+          )}
           <button
             type="button"
             title={ct('common.minimize')}

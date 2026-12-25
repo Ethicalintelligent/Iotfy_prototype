@@ -31,6 +31,17 @@ export interface ReportVehicle {
   /** The vehicle's own fuel price per litre (gps.vehicle_details.cost_per_l): fuel cost reports and the
    *  Temperature reports' reefer cost. */
   ownRate?: number | null;
+  /** Fuel bug sheet rows 6, 9, 12 (25 Dec 2026): the vehicle's fuel settings the fuel reports measure
+   *  against. Fuel Drain's Minimum fuel level (L) (Manage › Vehicle / Fuel Configuration,
+   *  asset_info.fuelMonitoring.drainMinLevel; empty = DRAIN_MIN_L). */
+  drainMinL?: number | null;
+  /** Fuel Tank Capacity (L) of the vehicle (gps.vehicle_details.tank_capacity_l); empty = 80 L, heavy 300 L. */
+  tankL?: number | null;
+  /** Fuel Theft's Fuel decrease threshold (L) (fuelMonitoring.theftThreshold; empty = 5 L). */
+  theftThresholdL?: number | null;
+  /** Fuel Min / Max Threshold rules of Manage › Alert Configuration (threshold and its unit, L or %). */
+  fuelMin?: { value: number; unit: string } | null;
+  fuelMax?: { value: number; unit: string } | null;
 }
 
 export interface ReportUser {

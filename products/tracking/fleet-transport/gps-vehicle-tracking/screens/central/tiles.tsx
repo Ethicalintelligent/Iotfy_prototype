@@ -32,6 +32,8 @@ import type { Row } from './fleet';
 import { FleetMap } from './map';
 import { Empty, Img, Pill, Share, SpeedGauge, cssVars } from './parts';
 import { TileDetails } from './tileDetails';
+import { dayRecord, fuelBadge, fuelTitle, levelAt, trayFuel } from './fuel';
+import { litresShown } from '../shared/fuel';
 import { stepEvents } from '../shared/playback';
 import { ampm, ct, kmhText, kmText, statusText } from './locales';
 import { tempBadge, tempLine } from '../map/temp';
@@ -415,7 +417,9 @@ export function LiveTile({
             speed: kmh,
             img: item.image,
             title: row.name,
-            sub: `${statusText(st.id, st.label)} · ${kmhText(kmh)}`,
+            sub: [`${statusText(st.id, st.label)} · ${kmhText(kmh)}`, fuelTitle(row.fuel)].filter(Boolean).join(' · '),
+            // fuel bug sheet row 26 (25 Dec 2026): the tank level badge, as Map View and Live Track
+            fuel: fuelBadge(row.fuel),
             onClick: actions.onPin ? () => actions.onPin?.(row.id, liveFigs) : undefined,
           },
         ]}
@@ -438,6 +442,8 @@ export function LiveTile({
             <TileDetails
               operator={row.vehicle.operator ?? null}
               odometerKm={row.vehicle.odometerKm ?? null}
+              // fuel bug sheet row 26: the "Fuel:" line with the last reading (vehicles with a sensor)
+              fuel={row.fuel?.hasSensor ? trayFuel(row.fuel) : undefined}
             />
           </>
         }
@@ -756,6 +762,10 @@ export function HistoryTile({
   const t = play?.t ?? day.trips[0]!.start;
   const at = positionAt(day, t);
   const status = replayStatusAt(day, at, t, profile.overspeedKmh);
+  // fuel bug sheet row 26 (25 Dec 2026): the tank level at the replay moment, as the "1 Map" replay
+  // (the shared fuel data has today and yesterday only, so older days show no fuel)
+  const fuelRec = dayRecord(row.fuel, row.fuelYesterday, dayOn ?? isoDay(new Date(day.trips[0]!.start)));
+  const fuelLevel = levelAt(fuelRec, day, t);
   const marks = statusMarks(day, {
     key,
     name,
@@ -830,7 +840,15 @@ export function HistoryTile({
             speed: at.speed,
             img: item.image,
             title: row.name,
-            sub: `${statusText(status, REPLAY_WORD[status])} · ${kmhText(at.speed)}`,
+            sub: [
+              `${statusText(status, REPLAY_WORD[status])} · ${kmhText(at.speed)}`,
+              fuelRec && fuelLevel != null
+                ? ct('fleet.fuelAt', { l: Math.round((fuelRec.capacity * fuelLevel) / 100), pct: fuelLevel })
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            fuel: fuelRec ? fuelBadge(fuelRec, fuelLevel) : undefined,
             onClick: actions.onPin ? () => actions.onPin?.(key, histFigs) : undefined,
           },
         ]}
@@ -856,6 +874,14 @@ export function HistoryTile({
               days={days}
               day={dayOn}
               onDay={onDay}
+              fuel={
+                fuelRec && fuelLevel != null
+                  ? {
+                      text: litresShown(`${Math.round((fuelRec.capacity * fuelLevel) / 100)} L · ${fuelLevel}%`),
+                      color: trayFuel(fuelRec).color,
+                    }
+                  : undefined
+              }
             />
           </>
         }

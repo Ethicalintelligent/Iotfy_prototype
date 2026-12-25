@@ -9,7 +9,8 @@
 // (theft red, idle violet, high consumption amber, drain orange; `msCol`) and its 172px pie (18 Dec 2026, the
 // developer's request "UI like the fuel dashboard"; first built in the popup's green shades). Demo data, as the popup.
 import { useState } from 'react';
-import { SAR0, type FuelCost } from '../../shared/fuel';
+import { type FuelCost } from '../../shared/fuel';
+import { cost0 } from '../../shared/fuelPriceText';
 import { fmt, gr, msCol, r1 } from '../../dash/fuel/model';
 import { Donut, Ic, type DSeg } from '../../dash/fuel/parts';
 import { ft, uL } from '../../dash/fuel/locales';
@@ -148,7 +149,8 @@ export function FuelLoss({ v, cost }: { v: PV; cost: FuelCost }) {
                 </span>
                 {/* one vehicle: the cost of that fuel (theft also its events), not "N vehicles" */}
                 <em>
-                  {SAR0(k === 'th' ? T.thC : k === 'id' ? T.idC : T.hcC)}
+                  {/* no fuel price for this vehicle: "—", not "SAR 0" (bug sheet row 19) */}
+                  {cost0(k === 'th' ? T.thC : k === 'id' ? T.idC : T.hcC, cost.rate > 0)}
                   {k === 'th' ? ' · ' + events(T.thN) : ''}
                 </em>
               </span>

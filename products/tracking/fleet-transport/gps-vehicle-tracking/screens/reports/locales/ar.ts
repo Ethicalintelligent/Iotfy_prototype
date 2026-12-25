@@ -177,7 +177,8 @@ export const ar: Translation<typeof en> = {
     },
     fuel_events_report: {
       label: 'تقرير سجل أحداث الوقود',
-      subtitle: 'كل أحداث الوقود في قائمة واحدة: التعبئة والسرقة والاستنزاف والوقود المنخفض',
+      subtitle:
+        'كل أحداث الوقود في قائمة واحدة: تعبئة الوقود والسرقة والاستنزاف والحد الأدنى والأقصى وانفصال مستشعر الوقود',
     },
     fuel_price_change_report: {
       label: 'تقرير تغييرات تسعير الوقود',
@@ -620,6 +621,13 @@ export const ar: Translation<typeof en> = {
     frO7: 'سرقة',
     frO8: 'استنزاف',
     frO9: 'وقود منخفض',
+    // Fuel Event Log events by the alerts' names (fuel bug sheet row 9, 25 Dec 2026)
+    feFill: 'تعبئة الوقود',
+    feTheft: 'سرقة الوقود',
+    feDrain: 'استنزاف الوقود',
+    feMin: 'الحد الأدنى للوقود',
+    feMax: 'الحد الأقصى للوقود',
+    feSensor: 'انفصال مستشعر الوقود',
     // Fuel Pricing Change Report (15 Dec 2026)
     fpAdded: 'أُضيف',
     fpEdited: 'عُدّل',
@@ -763,6 +771,13 @@ export const ar: Translation<typeof en> = {
     frV7: 'غير معيّن',
     frV8: 'سعوي (LLS)',
     frV9: 'فوق صوتي',
+    // Fuel Event Log events by the alerts' names (fuel bug sheet row 9, 25 Dec 2026)
+    feFill: 'تعبئة الوقود',
+    feTheft: 'سرقة الوقود',
+    feDrain: 'استنزاف الوقود',
+    feMin: 'الحد الأدنى للوقود',
+    feMax: 'الحد الأقصى للوقود',
+    feSensor: 'انفصال مستشعر الوقود',
     // Fuel Pricing Change Report (15 Dec 2026)
     fpAdded: 'أُضيف',
     fpEdited: 'عُدّل',

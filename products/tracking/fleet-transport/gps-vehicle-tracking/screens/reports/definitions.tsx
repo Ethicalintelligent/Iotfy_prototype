@@ -849,6 +849,13 @@ const FUEL_TONES: Record<string, string> = {
   Refuel: 'green',
   Theft: 'red',
   Drain: 'amber',
+  // Fuel Event Log events by the alerts' names (fuel bug sheet row 9, 25 Dec 2026)
+  'Fuel Filling': 'green',
+  'Fuel Theft': 'red',
+  'Fuel Drain': 'amber',
+  'Fuel Min Threshold': 'amber',
+  'Fuel Max Threshold': 'blue',
+  'Fuel Sensor Disconnected': 'gray',
   Online: 'green',
   Offline: 'red',
   'No sensor': 'gray',
@@ -879,6 +886,42 @@ const qty = (key: string, label: string, width: number, get: Get<number | null |
   const c = col.num(key, label, width, get, unit);
   return { ...c, value: (r: Row) => (get(r) == null ? '—' : c.value(r)) } as Column;
 };
+/** A distance with one decimal ("0.4 km"), "—" when missing: the same rounding on every fuel screen (fuel
+ *  bug sheet row 4, 25 Dec 2026). */
+const dist1 = (key: string, label: string, width: number, get: Get<number | null | undefined>, unit = ' km') => {
+  const c = col.num(key, label, width, get, unit);
+  return {
+    ...c,
+    value: (r: Row) => {
+      const v = get(r);
+      return v == null
+        ? '—'
+        : `${v.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${unitText(unit)}`;
+    },
+  } as Column;
+};
+/** A tank level as "120.5 L · 40%" in the shown language ("120.5 لتر · 40%"), "—" when missing (fuel bug
+ *  sheet rows 12 and 32). */
+const levelCell = (
+  key: string,
+  label: string,
+  width: number,
+  litres: Get<number | null | undefined>,
+  pct: Get<number | null | undefined>,
+  paren = false,
+): Column => ({
+  key,
+  label: tx('col', label),
+  width,
+  value: (r: Row) => {
+    const l = litres(r);
+    const p = pct(r);
+    if (l == null || p == null) return '—';
+    const L = `${l.toLocaleString('en-IN')}${unitText(' L')}`;
+    return paren ? `${L} (${p}%)` : `${L} · ${p}%`;
+  },
+  sortValue: (r: Row) => litres(r) ?? -1,
+});
 /** A price per litre in the company's currency ("SAR 1.66 / L"), "—" when there is none. */
 const price = (key: string, label: string, get: Get<number | null | undefined>): Column => ({
   key,
@@ -918,20 +961,20 @@ const FUEL_REPORTS: Report[] = [
       'Per vehicle: tank level at the start and end of the day, fuel used, added and stolen, mileage, and whether the level is below the Min or above the Max threshold',
     columns: (f) => [
       plateNo(f, 'Plate no'),
-      col.text('levelText', 'Fuel Level', 130, (r) => r.levelText ?? '—', {
-        sortValue: (r: Row) => (r.levelL as number | null) ?? -1,
-      }),
-      qty('beginPct', 'Begin Level', 110, (r) => r.beginPct, '%'),
-      qty('endPct', 'End Level', 110, (r) => r.endPct, '%'),
-      col.text('limits', 'Min / Max Threshold', 160, (r) => r.limits),
+      levelCell('levelText', 'Fuel Level', 140, (r) => r.levelL, (r) => r.levelPct),
+      // in litres too, so the day can be checked: Begin + Refuelled − Fuel Used − Theft = End (row 12)
+      levelCell('beginPct', 'Begin Level', 140, (r) => r.beginL, (r) => r.beginPct),
+      levelCell('endPct', 'End Level', 140, (r) => r.endL, (r) => r.endPct),
+      col.text('limits', 'Min / Max Threshold', 160, (r) => `${r.minPct}% / ${r.maxPct}%`),
       fuelPill('thresholdStatus', 'Threshold Status', 150, (r) => r.thresholdStatus),
-      qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
+      dist1('distance', 'Distance', 110, (r) => r.distance),
       qty('consumed', 'Fuel Used', 110, (r) => r.consumed, ' L'),
       qty('kmpl', 'Mileage (km/L)', 130, (r) => r.kmpl, ''),
       qty('mileageTarget', 'Mileage Target', 130, (r) => r.mileageTarget, ''),
       qty('refuel', 'Refuelled', 110, (r) => r.refuel, ' L'),
       qty('theft', 'Theft', 100, (r) => r.theft, ' L'),
-      col.text('sensor', 'Sensor', 210, (r) => r.sensor),
+      // sensor type and calibration in the shown language (row 32)
+      col.text('sensor', 'Sensor', 210, (r) => `${tx('values', r.sensorType)} · ${tx('values', r.calibration)}`),
     ],
   },
   {
@@ -944,7 +987,7 @@ const FUEL_REPORTS: Report[] = [
     columns: (f) => [
       plateNo(f),
       fuelDay(f),
-      qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
+      dist1('distance', 'Distance', 110, (r) => r.distance),
       qty('consumed', 'Fuel Used', 110, (r) => r.consumed, ' L'),
       qty('kmpl', 'Mileage (km/L)', 130, (r) => r.kmpl, ''),
       qty('mileageTarget', 'Mileage Target', 130, (r) => r.mileageTarget, ''),
@@ -1018,7 +1061,9 @@ const FUEL_REPORTS: Report[] = [
       place('location', 'Location', (r) => r.location),
       qty('level', 'Level', 90, (r) => r.level, '%'),
       qty('litres', 'Litres in Tank', 120, (r) => r.litres, ' L'),
-      qty('threshold', 'Low Fuel Threshold', 150, (r) => r.threshold, '%'),
+      // the vehicle's Fuel Drain Minimum fuel level (Fuel Configuration), as the alert and the Dashboard
+      // (fuel bug sheet row 6): "1 L (1%)", never a fixed 15 %
+      levelCell('threshold', 'Low Fuel Threshold', 150, (r) => r.thresholdL, (r) => r.thresholdPct, true),
       qty('hours', 'Flat For', 100, (r) => r.hours, ' h'),
     ],
   },
@@ -1037,7 +1082,7 @@ const FUEL_REPORTS: Report[] = [
       // column, this order, and Total loss cost = theft cost only.
       plateNo(f, 'Plate no'),
       fuelDay(f),
-      qty('distance', 'Distance (km)', 120, (r) => r.distance, ''),
+      dist1('distance', 'Distance (km)', 120, (r) => r.distance, ''),
       qty('consumed', 'Fuel consumed (L)', 140, (r) => r.consumed, ''),
       price('price', 'Price per litre', (r) => r.price),
       cost('fuelCost', 'Fuel consumed cost', (r) => r.fuelCost, 150),
@@ -1063,7 +1108,7 @@ const FUEL_REPORTS: Report[] = [
       plateNo(f, 'Plate no'),
       col.text('operator', 'Operator', 150, (r) => r.operator, words),
       fuelDay(f),
-      qty('distance', 'Distance', 110, (r) => r.distance, ' km'),
+      dist1('distance', 'Distance', 110, (r) => r.distance),
       qty('consumed', 'Fuel consumed', 120, (r) => r.consumed, ' L'),
       qty('expected', 'Expected fuel', 130, (r) => r.expected, ' L'),
       qty('excess', 'Excess fuel', 120, (r) => r.excess, ' L'),
@@ -1080,13 +1125,22 @@ const FUEL_REPORTS: Report[] = [
     label: 'Fuel Event Log Report',
     icon: 'ClipboardList',
     group: FUEL,
-    subtitle: 'Every fuel event in one list: refuels, thefts, drains and low fuel',
+    subtitle:
+      'Every fuel event in one list: fuel filling, theft, drain, min and max threshold, and fuel sensor disconnected',
     params: [
       {
         key: 'fuelEvent',
         label: 'Event',
         type: 'select',
-        options: ['Refuel', 'Theft', 'Drain', 'Low fuel'].map((x) => ({ id: x, label: x })),
+        // the alerts' names (fuel bug sheet row 9)
+        options: [
+          'Fuel Filling',
+          'Fuel Theft',
+          'Fuel Drain',
+          'Fuel Min Threshold',
+          'Fuel Max Threshold',
+          'Fuel Sensor Disconnected',
+        ].map((x) => ({ id: x, label: x })),
       },
     ],
     columns: (f) => [

@@ -401,6 +401,8 @@ export const en = {
       openGrid: 'Open in Grid View',
     },
     notSet: 'Not set',
+    // A cost when no fuel price is set (bug sheet row 19): instead of a misleading "SAR 0".
+    noPrice: 'No fuel price set',
     edit: 'Edit',
     close: 'Close',
     show: 'Show',

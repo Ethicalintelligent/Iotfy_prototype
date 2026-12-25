@@ -1,6 +1,7 @@
 // Alerts texts (namespace 'vts-alerts'), registered at module load, and helpers that translate the page's stored /
 // generated values where they are shown (alert type names, descriptions, places). Values stay English in the data.
 import { activeLanguage, addTranslations, tr } from '@iotify/ui';
+import { fuelAlertShown } from '../../shared/fuelAlertText';
 import { en } from './en';
 import { ar } from './ar';
 
@@ -69,6 +70,9 @@ const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
 /** A demo alert description in the language shown (English unchanged; unknown texts unchanged). */
 export function descText(s: string): string {
   if (!isAr() || !s) return s;
+  // fuel alert descriptions (shared/fuelAlertText.ts, fuel bug sheet row 14)
+  const fuel = fuelAlertShown(s);
+  if (fuel) return fuel;
   for (const [re, fn] of PATTERNS) {
     const m = re.exec(s);
     if (m) return fn(m);

@@ -2,11 +2,23 @@
 // "Demo data"). Ported from the approved "EIT Fuel monitoring — Full Prototype" design's shared
 // fuel data (`EIT_FUEL` / `EIT_FUEL_DAY`): one deterministic record per vehicle and completed
 // day, run on the company's real vehicles from Neon, so a report shows the same figures every
-// time. Theft = a sudden drop in the tank level while the vehicle is not moving; leakage = the level
-// falling faster than the distance driven explains while moving; drain = the level staying flat
-// after it fell below the low fuel threshold.
+// time. Theft = a sudden drop in the tank level while the vehicle is stopped; drain = the level
+// staying at or below the vehicle's Minimum fuel level after it fell there.
+//
+// Fuel bug sheet (25 Dec 2026, dev/irfan): the day is worked out in litres and balances exactly,
+// Begin level + Refuelled − Fuel used − Theft = End level (row 12, no clamps); thefts go through the
+// shared Fuel Theft rule (shared/fuelTheft.ts), so each drop is counted once whatever the sensor's small
+// up-and-down changes (row 12); the low / max levels are the vehicle's Fuel Min / Max Threshold rules and
+// the drain level its Fuel Drain Minimum fuel level (rows 6, 9); a drain's level is the level when the
+// drain was detected (row 7); the Event Log also has Fuel Min / Max Threshold and Fuel Sensor
+// Disconnected events, with the alerts' names (row 9). Leakage is no longer generated (it is not an
+// event and has no column since 10 / 14 Dec 2026).
 import type { ReportVehicle } from './demo';
 import { FUEL_TYPE, fuelCost, loadRates } from '../shared/fuel';
+import { detectFuelThefts, theftThresholdOf } from '../shared/fuelTheft';
+import type { FuelReading } from '../shared/fuelFill';
+import { DRAIN_MIN_L } from '../dash/fuel/model';
+import { alertSeverity, partnerSetSeverity } from '../manage/alerts/severity';
 
 const DAY = 864e5;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -35,15 +47,21 @@ const PLACES = [
   'Al Kharj Road, Riyadh',
 ];
 
-export type FuelEventKind = 'refuel' | 'theft' | 'leak' | 'low' | 'drain';
+/** 'low' = Fuel Min Threshold, 'max' = Fuel Max Threshold, 'sensor' = Fuel Sensor Disconnected. */
+export type FuelEventKind = 'refuel' | 'theft' | 'leak' | 'low' | 'max' | 'sensor' | 'drain';
 export interface FuelEvent {
   kind: FuelEventKind;
-  /** Hour of the day (0-24). */
+  /** Hour of the day (0-24, minutes as a fraction). */
   t: number;
   tEnd?: number;
+  /** Refuel / theft: the litres added or lost; every other event: the litres in the tank at the event. */
   litres: number | null;
+  /** Tank level (%) before and after, whole numbers. */
   before: number;
   after: number;
+  /** Tank level (L) before and after, one decimal. */
+  beforeL: number;
+  afterL: number;
   at: string;
   expected?: number;
   rate?: number;
@@ -56,12 +74,16 @@ export interface FuelDay {
   noData: boolean;
   offline: boolean;
   capacity: number;
-  /** Low fuel threshold (%), the vehicle's Fuel tab. */
+  /** Fuel Min Threshold (%) of the vehicle's tank: its Alert Configuration rule, else 15 %. */
   threshold: number;
+  /** Fuel Max Threshold (%): its Alert Configuration rule, else 95 %. */
   maxPct: number;
+  /** Fuel Drain's Minimum fuel level (L): the vehicle's, else DRAIN_MIN_L. */
+  drainMinL: number;
   mileageTarget: number;
   sensorType: string;
   calibration: string;
+  /** km, one decimal. */
   distance: number;
   consumed: number;
   kmpl: number | null;
@@ -71,12 +93,16 @@ export interface FuelDay {
   leak: number;
   /** Tank level (%) at each hour 0..24. */
   series: number[];
+  /** Tank level (L) at the start (00:00) and end (24:00) of the day, one decimal: begin + refuel −
+   *  consumed − theft = end. */
+  beginL: number;
+  endL: number;
   events: FuelEvent[];
   levelPct: number;
   levelL: number;
   status: string;
-  /** The vehicle's status at the theft (theft report's "Vehicle Status"): the app's own vehicle
-   *  statuses only, never "Parked" (the developer's request, 14 Dec 2026). */
+  /** The vehicle's status at the theft (theft report's "Vehicle Status"): the wording of the Fuel Theft
+   *  alert ("lost while the vehicle was stopped"), so always "Stopped" (fuel bug sheet row 5). */
   vehicleStatus: 'Stopped' | 'Idle' | 'Towed';
   /** The day's demo place (the design's `at`), '' without readings. */
   place: string;
@@ -94,28 +120,89 @@ function setup(v: ReportVehicle) {
     hasSensor: h % 9 !== 4,
     offline: h % 13 === 7,
     noData: h % 17 === 3,
-    capacity: heavy ? 300 : 80,
+    // the vehicle's own tank, as the Dashboard and Grid View (the thresholds in L are set against it)
+    capacity: v.tankL && v.tankL > 0 ? v.tankL : heavy ? 300 : 80,
     mileageTarget: heavy ? 4.5 : 12,
     sensorType: heavy ? 'Capacitive (LLS)' : 'Ultrasonic',
-    calibration: h % 5 === 0 ? 'Not Calibrated' : 'Calibrated',
-    /** Like the design's hand-picked vehicles, so every fuel state shows: 0 theft, 1 leakage, 2 drain. */
+    calibration: h % 5 === 0 ? 'Not calibrated' : 'Calibrated',
+    /** Like the design's hand-picked vehicles, so every fuel state shows: 0 theft-prone, 2 drain. */
     kind: (h >>> 8) % 5,
   };
+}
+
+/** A Fuel Min / Max Threshold rule as a % of the tank ("L" rules converted), or null without a rule. */
+const limitPct = (lim: ReportVehicle['fuelMin'], cap: number): number | null => {
+  if (!lim || !Number.isFinite(lim.value) || lim.value < 0) return null;
+  return /^l/i.test(lim.unit.trim()) ? (lim.value / cap) * 100 : lim.value;
+};
+
+/** The severity of a fuel alert type as the Alerts page shows it: the Partner Portal's severity for the
+ *  type, else the alert's own rule (alerts/fuel.ts `fuelSeverity`: every Fuel Theft is High, a Fuel Drain
+ *  flat 12 h or more is High). Fuel bug sheet row 5: the theft report never works out its own. */
+export function fuelAlertSeverity(code: 'FUEL_THEFT' | 'FUEL_DRAIN', hours = 0): 'High' | 'Medium' | 'Low' | 'Critical' {
+  if (partnerSetSeverity(code)) {
+    const s = String(alertSeverity(code) ?? '').toLowerCase();
+    if (s === 'critical') return 'Critical';
+    if (s === 'high') return 'High';
+    if (s === 'low') return 'Low';
+    return 'Medium';
+  }
+  if (code === 'FUEL_THEFT') return 'High';
+  return hours >= 12 ? 'High' : 'Medium';
+}
+
+/**
+ * Minute readings of a night-time theft while the vehicle is stopped, with the sensor's small up-and-down
+ * changes (under the 0.5 L tolerance), run through the shared Fuel Theft rule: the litres it finds are the
+ * day's theft, counted once (fuel bug sheet row 12). Returns null when the rule raises nothing (a drop under
+ * the vehicle's Fuel decrease threshold).
+ */
+function theftByRule(levelL: number, litres: number, startMin: number, thresholdL: number) {
+  const m0 = startMin - 4;
+  const rows: [number, number][] = [
+    [0, levelL], // first reading of the stop: ignored by the rule
+    [1, levelL], // baseline
+    [2, levelL + 0.2],
+    [3, levelL - 0.3],
+    [4, levelL - litres * 0.4], // the drop starts
+    [5, levelL - litres * 0.4 + 0.3],
+    [6, levelL - litres * 0.75],
+    [7, levelL - litres],
+    [8, levelL - litres + 0.2],
+    [9, levelL - litres - 0.2],
+    [10, levelL - litres],
+    [11, levelL - litres + 0.1],
+    [12, levelL - litres],
+    [13, levelL - litres],
+  ];
+  const readings: FuelReading[] = rows.map(([m, l]) => ({
+    t: (m0 + m) * 60_000,
+    litres: Math.max(0, r1(l)),
+    status: 'stopped',
+  }));
+  const found = detectFuelThefts(readings, thresholdL);
+  if (!found.length) return null;
+  const total = r1(found.reduce((s, f) => s + f.litres, 0));
+  return { litres: total, startH: found[0]!.start / 3_600_000 };
 }
 
 /** One completed day of a vehicle (design `EIT_FUEL_DAY`, for the day starting at `day`). */
 export function fuelDay(v: ReportVehicle, day: number): FuelDay {
   const s = setup(v);
   const fuelType = s.heavy ? 'Diesel' : 'Petrol';
-  const threshold = 15;
+  const cap = s.capacity;
+  const threshold = limitPct(v.fuelMin, cap) ?? 15;
+  const maxPct = limitPct(v.fuelMax, cap) ?? 95;
+  const drainMinL = v.drainMinL != null && v.drainMinL >= 0 ? v.drainMinL : DRAIN_MIN_L;
   const base = {
     hasSensor: s.hasSensor,
     fuelType,
     noData: s.noData,
     offline: s.offline,
-    capacity: s.capacity,
+    capacity: cap,
     threshold,
-    maxPct: 95,
+    maxPct,
+    drainMinL,
     mileageTarget: s.mileageTarget,
     sensorType: s.sensorType,
     calibration: s.calibration,
@@ -130,6 +217,8 @@ export function fuelDay(v: ReportVehicle, day: number): FuelDay {
     theft: 0,
     leak: 0,
     series: [],
+    beginL: 0,
+    endL: 0,
     events: [],
     levelPct: 0,
     levelL: 0,
@@ -142,102 +231,156 @@ export function fuelDay(v: ReportVehicle, day: number): FuelDay {
   const key = `${v.id}:${new Date(day).toISOString().slice(0, 10)}`;
   const hd = hsh(key);
   const h = hsh(`${key}y`);
-  const cap = s.capacity;
   const at = PLACES[hd % PLACES.length]!;
-  // Drain: below the low threshold and not moving since some hour of the day.
+  const pct = (litres: number) => Math.round((litres / cap) * 100);
+  // Drain day: the vehicle drives in the morning until the tank is at or below its Minimum fuel level,
+  // then stands with the level flat for the rest of the day.
   const drainSince = s.kind === 2 && hd % 3 !== 0 ? 8 + (hd % 12) : null;
   const flat = drainSince != null;
-  const distance = flat ? 0 : 60 + (hd % 260);
   const kmpl = r1(s.mileageTarget * (0.8 + (hd % 28) / 100));
-  const consumed = flat ? 0 : r1(distance / kmpl);
-  const refuel = !flat && hd % 3 === 0 ? Math.round(cap * 0.5) : 0;
-  const theft =
-    !flat && (s.kind === 0 ? hd % 3 !== 1 : hd % 4 === 1)
-      ? s.heavy
-        ? 20 + (hd % 30)
-        : 8 + (hd % 15)
-      : 0;
-  const leak = !flat && (s.kind === 1 ? hd % 2 === 1 : hd % 29 === 5) ? 6 + (hd % 15) : 0;
-  const endPct = flat ? threshold - 4 - (hd % 6) : 10 + (hd % 88);
-  const refAt = refuel ? 7 + (h % 9) : -1;
-  const thAt = theft ? 1 + (h % 4) : -1;
-  const lkAt = refAt >= 6 && refAt <= 13 ? 15 : 9;
-  const lkH = 3;
+  // one decimal, as every fuel screen shows it (row 4)
+  let distance = flat ? r1(15 + (hd % 40) + (h % 10) / 10) : r1(60 + (hd % 260) + (h % 10) / 10);
+  let consumed = r1(distance / kmpl);
+  const theftWant =
+    !flat && (s.kind === 0 ? hd % 3 !== 1 : hd % 4 === 1) ? (s.heavy ? 20 + (hd % 30) : 8 + (hd % 15)) : 0;
+  const refuelWant = !flat && hd % 3 === 0 ? Math.round(cap * 0.5) : 0;
+  const driveFrom = 6;
+  const driveTo = flat ? drainSince : 22;
+  const hoursDriving = driveTo - driveFrom;
+  // litres used before the start of hour t (spread evenly over the driving hours)
+  const usedBy = (t: number, total: number) =>
+    (total * Math.min(Math.max(t - driveFrom, 0), hoursDriving)) / hoursDriving;
 
-  let lv = Math.max(8, Math.min(100, endPct + ((consumed + theft + leak - refuel) / cap) * 100));
-  const series: number[] = [];
-  const events: FuelEvent[] = [];
-  for (let t = 0; t <= 24; t++) {
-    if (t === thAt) {
-      const b = lv;
-      lv = Math.max(2, lv - (theft / cap) * 100);
-      events.push({ kind: 'theft', t, litres: theft, before: Math.round(b), after: Math.round(lv), at });
-    }
-    if (t === refAt) {
-      const b = lv;
-      lv = Math.min(100, lv + (refuel / cap) * 100);
-      events.push({
-        kind: 'refuel',
-        t,
-        litres: refuel,
-        before: Math.round(b),
-        after: Math.round(lv),
-        at: STATIONS[h % STATIONS.length]!,
-      });
-    }
-    series.push(Math.max(0, Math.round(lv)));
-    if (t >= 6 && t < 22) lv = Math.max(2, lv - (consumed / cap) * (100 / 16));
-    if (leak && t >= lkAt && t < lkAt + lkH) lv = Math.max(2, lv - (leak / lkH / cap) * 100);
-  }
-  series[24] = endPct;
-  if (leak)
-    events.push({
-      kind: 'leak',
-      t: lkAt,
-      tEnd: lkAt + lkH,
-      hours: lkH,
-      litres: leak,
-      expected: r1((consumed / 16) * lkH),
-      rate: r1(leak / lkH),
-      before: series[lkAt]!,
-      after: series[lkAt + lkH]!,
-      at: PLACES[(hd + 1) % PLACES.length]!,
-    });
+  let theft = theftWant;
+  let refuel = refuelWant;
+  let refAt = refuel ? 7 + (h % 9) : -1;
+  let thAt = theft ? 1 + (h % 4) : -1;
+  let beginL: number;
   if (flat) {
-    for (let t = 0; t <= 24; t++)
-      series[t] = t < drainSince ? Math.round(threshold + (drainSince - t) * 2.5) : endPct;
+    // the level reaches a point at or below the Minimum fuel level and stays there
+    let drainL = r1(drainMinL * ((hd % 4) / 4));
+    if (drainL + consumed > cap) drainL = Math.max(0, r1(cap - consumed));
+    beginL = r1(drainL + consumed);
+  } else {
+    // a tank too small for the day's figures (a real tank size) scales them down, never below 0 L
+    const need = theft + consumed;
+    if (need > cap * 0.95) {
+      const k = (cap * 0.95) / need;
+      theft = Math.floor(theft * k);
+      consumed = r1(consumed * k);
+      distance = r1(consumed * kmpl);
+    }
+    const endTarget = (cap * (10 + (hd % 88))) / 100;
+    const lo = Math.max(theft + (refuel ? usedBy(refAt, consumed) : consumed), theft + consumed - refuel, 0);
+    beginL = r1(Math.min(cap, Math.max(lo, endTarget + consumed + theft - refuel)));
+    if (beginL < lo) beginL = r1(Math.ceil(lo * 10) / 10);
+    if (refuel) {
+      // the refuel fills at most to the brim
+      const before = beginL - theft - usedBy(refAt, consumed);
+      refuel = Math.max(0, Math.min(refuel, Math.floor(cap - before)));
+      if (!refuel) refAt = -1;
+    }
+  }
+  // Theft through the shared rule (the drop with the sensor's small up-and-down changes counted once).
+  let theftStart = -1;
+  if (theft) {
+    const got = theftByRule(beginL, theft, thAt * 60, theftThresholdOf(v.theftThresholdL));
+    if (got) {
+      theft = got.litres;
+      theftStart = got.startH;
+    } else {
+      theft = 0;
+      thAt = -1;
+    }
+  }
+  const endL = r1(beginL + refuel - consumed - theft);
+  /** Tank level (L) at the start of hour t, after that hour's refuel / theft. */
+  const levelAt = (t: number) =>
+    beginL - usedBy(t, consumed) - (thAt >= 0 && t >= thAt ? theft : 0) + (refAt >= 0 && t >= refAt ? refuel : 0);
+
+  const series: number[] = [];
+  for (let t = 0; t <= 24; t++) series.push(pct(t === 24 ? endL : levelAt(t)));
+  const events: FuelEvent[] = [];
+  if (theft) {
+    const b = r1(levelAt(thAt) + theft);
+    events.push({
+      kind: 'theft',
+      t: theftStart,
+      litres: theft,
+      before: pct(b),
+      after: pct(b - theft),
+      beforeL: b,
+      afterL: r1(b - theft),
+      at,
+    });
+  }
+  if (refuel) {
+    const b = r1(levelAt(refAt) - refuel);
+    events.push({
+      kind: 'refuel',
+      t: refAt,
+      litres: refuel,
+      before: pct(b),
+      after: pct(b + refuel),
+      beforeL: b,
+      afterL: r1(b + refuel),
+      at: STATIONS[h % STATIONS.length]!,
+    });
+  }
+  if (flat) {
+    const lv = endL;
     events.push({
       kind: 'drain',
       t: drainSince,
-      litres: null,
-      before: endPct,
-      after: endPct,
+      litres: lv,
+      before: pct(lv),
+      after: pct(lv),
+      beforeL: lv,
+      afterL: lv,
       hours: 24 - drainSince,
       at,
     });
   }
-  const lowT = series.findIndex((p) => p < threshold);
-  if (lowT >= 0 && !flat)
-    events.push({
-      kind: 'low',
-      t: lowT,
-      litres: Math.round((cap * series[lowT]!) / 100),
-      before: series[lowT]!,
-      after: series[lowT]!,
-      at,
-    });
+  // Fuel Min / Max Threshold: each crossing of the vehicle's threshold (one event until the level has
+  // gone back over / under it and crossed again).
+  const lvl = (t: number) => (t === 24 ? endL : levelAt(t));
+  for (let t = 1; t <= 24; t++) {
+    const was = (lvl(t - 1) / cap) * 100;
+    const now = (lvl(t) / cap) * 100;
+    const l = r1(lvl(t));
+    if (now <= threshold && was > threshold)
+      events.push({ kind: 'low', t, litres: l, before: pct(l), after: pct(l), beforeL: l, afterL: l, at });
+    if (now >= maxPct && was < maxPct)
+      events.push({
+        kind: 'max',
+        t,
+        litres: l,
+        before: pct(l),
+        after: pct(l),
+        beforeL: l,
+        afterL: l,
+        at: t === refAt ? STATIONS[h % STATIONS.length]! : at,
+      });
+  }
+  // Fuel Sensor Disconnected: a vehicle whose sensor is offline loses it once a day.
+  if (s.offline) {
+    const t = 9 + (hd % 8);
+    const l = r1(lvl(t));
+    events.push({ kind: 'sensor', t, litres: l, before: pct(l), after: pct(l), beforeL: l, afterL: l, at });
+  }
+  events.sort((a, b) => a.t - b.t);
   const idleL = r1(consumed * (0.06 + ((h >>> 5) % 10) / 100));
+  const endPct = pct(endL);
+  // theft before low fuel (fuel bug sheet row 21, as Grid View)
   const status = s.offline
     ? 'Sensor offline'
     : flat
       ? 'Fuel drain'
-      : leak
-        ? 'Fuel leakage'
-        : endPct < threshold
+      : theft
+        ? 'Theft detected'
+        : (endL / cap) * 100 <= threshold
           ? 'Low fuel'
-          : theft
-            ? 'Theft detected'
-            : 'Normal';
+          : 'Normal';
   return {
     ...base,
     distance,
@@ -246,13 +389,15 @@ export function fuelDay(v: ReportVehicle, day: number): FuelDay {
     idleL,
     refuel,
     theft,
-    leak,
+    leak: 0,
     series,
+    beginL,
+    endL,
     events,
     levelPct: endPct,
-    levelL: Math.round((cap * endPct) / 100),
+    levelL: endL,
     status,
-    vehicleStatus: h % 7 === 0 ? 'Towed' : h % 3 === 0 ? 'Idle' : 'Stopped',
+    vehicleStatus: 'Stopped',
     place: at,
   };
 }
@@ -288,7 +433,16 @@ const priceOf = (v: ReportVehicle, rates = loadRates()): number | null => {
 };
 const money = (litres: number, price: number | null) => (price == null ? null : r2(litres * price));
 const operatorOf = (v: ReportVehicle) => v.operator?.name || 'Not assigned';
-const EVENT_WORDS: Record<string, string> = { refuel: 'Refuel', theft: 'Theft', drain: 'Drain', low: 'Low fuel' };
+/** The Event Log's event names: the alerts' own names (Alerts page, Alert Configuration; fuel bug sheet
+ *  rows 9 and 13). Every fuel event type the Alerts page lists from these events. */
+export const EVENT_WORDS: Record<string, string> = {
+  refuel: 'Fuel Filling',
+  theft: 'Fuel Theft',
+  drain: 'Fuel Drain',
+  low: 'Fuel Min Threshold',
+  max: 'Fuel Max Threshold',
+  sensor: 'Fuel Sensor Disconnected',
+};
 
 /** Rows of a fuel report for [from, to): completed days only, vehicles with a fuel sensor. */
 export function runFuelReport(
@@ -312,19 +466,23 @@ export function runFuelReport(
         case 'VEHICLE_FUEL': {
           const ts = f.noData
             ? 'No data'
-            : f.levelPct < f.threshold
+            : (f.endL / f.capacity) * 100 <= f.threshold
               ? 'Below Min'
-              : f.levelPct >= f.maxPct
+              : (f.endL / f.capacity) * 100 >= f.maxPct
                 ? 'Above Max'
                 : 'Within limits';
           rows.push({
             ...base,
             noData: f.noData,
-            levelText: f.noData ? null : `${f.levelL} L · ${f.levelPct}%`,
+            // litres and % (the cell's text is put together in the shown language, definitions.tsx)
             levelL: f.noData ? null : f.levelL,
+            levelPct: f.noData ? null : f.levelPct,
+            beginL: f.noData ? null : f.beginL,
             beginPct: f.noData ? null : f.series[0],
+            endL: f.noData ? null : f.endL,
             endPct: f.noData ? null : f.levelPct,
-            limits: `${f.threshold}% / ${f.maxPct}%`,
+            minPct: Math.round(f.threshold),
+            maxPct: Math.round(f.maxPct),
             thresholdStatus: ts,
             distance: f.noData ? null : f.distance,
             consumed: f.consumed,
@@ -333,7 +491,8 @@ export function runFuelReport(
             refuel: f.refuel,
             theft: f.theft,
             leak: f.leak,
-            sensor: `${f.sensorType} · ${f.calibration}`,
+            sensorType: f.sensorType,
+            calibration: f.calibration,
             status: f.status,
           });
           break;
@@ -385,7 +544,7 @@ export function runFuelReport(
               before: e.before,
               after: e.after,
               vehicleStatus: f.vehicleStatus,
-              severity: (e.litres ?? 0) >= 30 ? 'High' : 'Medium',
+              severity: fuelAlertSeverity('FUEL_THEFT'),
             });
           break;
         case 'FUEL_LEAKAGE':
@@ -409,11 +568,14 @@ export function runFuelReport(
               ...base,
               since: hour(e.t),
               location: e.at,
+              // the level when the drain was detected (the level stays flat from Flat Since on), as the alert
               level: e.after,
-              litres: Math.round((f.capacity * e.after) / 100),
-              threshold: f.threshold,
+              litres: e.afterL,
+              // the vehicle's Fuel Drain Minimum fuel level, in litres and as % of its tank
+              thresholdL: f.drainMinL,
+              thresholdPct: Math.round((f.drainMinL / f.capacity) * 100),
               hours: e.hours,
-              severity: (e.hours ?? 0) >= 12 ? 'High' : 'Medium',
+              severity: fuelAlertSeverity('FUEL_DRAIN', e.hours ?? 0),
             });
           break;
         case 'FUEL_COST': {
@@ -462,14 +624,14 @@ export function runFuelReport(
           for (const e of f.events) {
             const word = EVENT_WORDS[e.kind];
             if (!word || (params.fuelEvent && word !== params.fuelEvent)) continue;
-            const litres = e.kind === 'refuel' || e.kind === 'theft' ? e.litres : null;
             rows.push({
               ...base,
               at: hour(e.t),
               event: word,
-              litres,
-              beforeL: Math.round((f.capacity * e.before) / 100),
-              afterL: Math.round((f.capacity * e.after) / 100),
+              // refuel / theft: litres added or lost; drain, min, max, sensor: litres in the tank (row 8)
+              litres: e.litres,
+              beforeL: e.beforeL,
+              afterL: e.afterL,
               before: e.before,
               after: e.after,
               location: e.at,

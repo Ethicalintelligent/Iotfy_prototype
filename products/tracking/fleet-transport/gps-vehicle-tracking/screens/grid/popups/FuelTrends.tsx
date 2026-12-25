@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SAR, currencyText, type FuelHistoryDay, type FuelRecord } from '../../shared/fuel';
 import { num } from '../model';
+import { km1 } from '../../shared/distance';
 import { I, SectionHead } from './kit';
 import { pt } from './locales';
 import { unitText } from '../locales';
@@ -119,7 +120,7 @@ interface Side {
 // "Fuel (L)" and "Odometer distance (km)", hover row "Consumed".
 const ODO_SIDES = (): [Side, Side] => [
   { axis: ft('odo.axisL', { u: uL() }), tip: ft('odo.consumed'), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
-  { axis: ft('odo.axisR', { u: uKm() }), tip: pt("fuel.tipOdometer"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(fmt(n) + " km") },
+  { axis: ft('odo.axisR', { u: uKm() }), tip: pt("fuel.tipOdometer"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(km1(n) + " km") },
 ];
 /** The design's odoChart: two bars per day on their own axes (Fuel vs Odometer: fuel filled, green, litres,
  *  left; odometer distance, teal, km, right). Since 14 Dec 2026 also Fuel Consumption vs Cost (litres used,
@@ -438,7 +439,8 @@ export function FuelTrends({
           <div title={pt('fuel.odoRange', { a: fmt(start), b: unitText(fmt(end) + ' km') })}>
             <span>{ft('odo.distance')}</span>
             <b>
-              {fmt(km)}
+              {/* one decimal, as the Dashboard and Track History (bug sheet row 4) */}
+              {km1(km)}
               <small>{uKm()}</small>
             </b>
           </div>

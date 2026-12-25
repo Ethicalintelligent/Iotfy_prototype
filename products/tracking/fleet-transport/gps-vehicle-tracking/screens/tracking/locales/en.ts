@@ -276,6 +276,7 @@ export const en = {
     lgLevel: 'Level',
     lgRefuel: 'Refuel',
     lgTheft: 'Theft',
+    lgDrain: 'Fuel drain',
     lgThreshold: 'Threshold {{v}}%',
     type: {
       Fuel: 'Fuel',

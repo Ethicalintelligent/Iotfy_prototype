@@ -18,6 +18,7 @@ import {
   type FuelTone,
 } from '../shared/fuel';
 import type { PriceVehicle } from '../shared/FuelPriceDialog';
+import { fuelAlertText, fuelEventParts } from '../shared/fuelAlertText';
 import type { GridVehicle } from './model';
 import type { Vehicle } from './useFleetData';
 import { gt, unitText } from './locales';
@@ -88,7 +89,17 @@ export function fuelAlerts(f: Fuel | undefined) {
   return f.events
     .slice()
     .reverse()
-    .map((e) => ({ kind: e.kind, title: fevName(e.kind), desc: fevDesc(f, e), hue: FEV[e.kind][1], time: hhmm(e.t) }));
+    .map((e) => {
+      // the one fuel alert wording and the event's own start time (25 Dec 2026, fuel bug sheet rows 10 and 14)
+      const parts = fuelEventParts(f, e);
+      return {
+        kind: e.kind,
+        title: fevName(e.kind),
+        desc: parts ? fuelAlertText(parts) : fevDesc(f, e),
+        hue: FEV[e.kind][1],
+        time: hhmm(e.hour),
+      };
+    });
 }
 
 const HEAVY = /bus|truck|tanker|heavy|lorry|trailer|mixer|dumper|tipper|loader|excavator|compactor|roller|crane|lift|sweeper/i;
@@ -108,6 +119,7 @@ function inputOf(r: GridVehicle, v: Vehicle | undefined): FuelInput {
     sensorType: v?.fuelSensor?.sensorType ?? null,
     sensorId: v?.fuelSensor?.sensorId ?? null,
     calibration: v?.fuelSensor?.calibration ?? null,
+    ...v?.fuelLimits,
   };
 }
 

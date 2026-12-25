@@ -83,6 +83,19 @@ export const en = {
       theftDetected: 'Theft detected',
       normal: 'Normal',
     },
+    // The fuel alert descriptions, one wording on the Alerts page, Dashboard and Fuel Details
+    // (25 Dec 2026, fuel bug sheet row 14; shared/fuelAlertText.ts).
+    alertText: {
+      fill: '{{x}} L filled · level {{a}} L → {{b}} L ({{ap}}% → {{bp}}%)',
+      fillShort: '{{x}} L filled',
+      theft: '{{x}} L lost while the vehicle was stopped · level {{a}} L → {{b}} L ({{ap}}% → {{bp}}%)',
+      theftShort: '{{x}} L lost while the vehicle was stopped',
+      drain: 'Fuel level {{x}} L ({{xp}}%) has stayed below the drain level of {{y}} L for {{n}} min',
+      min: 'Fuel level low: {{x}} L ({{xp}}%), below the minimum of {{y}} L ({{yp}}%)',
+      max: 'Fuel level {{x}} L ({{xp}}%) is above the maximum of {{y}} L ({{yp}}%)',
+      disc: 'No valid reading from the fuel sensor. Last level {{x}} L ({{xp}}%). Check the sensor connection.',
+      high: 'Mileage {{x}} km/L, below the minimum of {{y}} km/L · {{l}} L used for {{d}} km ({{e}} L more than expected)',
+    },
     region: {
       Riyadh: 'Riyadh',
       Dammam: 'Dammam',

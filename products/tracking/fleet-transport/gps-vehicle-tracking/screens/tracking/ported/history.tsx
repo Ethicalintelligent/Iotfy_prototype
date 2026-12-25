@@ -7,6 +7,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import { Loading } from '../../smart-track/kit';
 import { dateText, fmtIsoDate } from '../../shared/time';
+import { km1 } from '../../shared/distance';
 import { Icon } from '../icon';
 import { QueryError, useCan, useQuery } from '../runtime';
 import {
@@ -374,7 +375,7 @@ export function DaySummaryPanel({ day, clock = formatClock, ...t }: any) {
                 <Icon name="Route" size={13} />
               </span>
               <small>{T('history.distanceCovered')}</small>
-              <b>{km(n.distanceKm)}</b>
+              <b>{km(km1(n.distanceKm))}</b>
             </div>
             <div className="tone-blue">
               <span className="td-badge td-badge--sm">
@@ -422,7 +423,7 @@ export function DaySummaryPanel({ day, clock = formatClock, ...t }: any) {
                       <Icon name="Route" size={13} />
                     </span>
                     <small>{T('history.distanceCovered')}</small>
-                    <b>{km(s.distanceKm)}</b>
+                    <b>{km(km1(s.distanceKm))}</b>
                   </div>
                 )}
                 <SegmentEnds
@@ -1089,7 +1090,8 @@ export function TrackHistory({
       {
         label: 'Distance',
         value: we
-          ? km(te ? Math.round(lt.reduce((ve?: any, nt?: any) => ve + nt.distanceKm, 0) * 10) / 10 : we.distanceKm)
+          ? // one decimal, as the Dashboard and Fuel Details (bug sheet row 4): "0.4 km", "12.0 km"
+            km(km1(te ? lt.reduce((ve?: any, nt?: any) => ve + nt.distanceKm, 0) : we.distanceKm))
           : '—',
       },
       // 11 Dec 2026 (Heeba): Idle / Stop / Overspeed counts always show (the History Filter only decides the pins)
@@ -1223,6 +1225,9 @@ export function TrackHistory({
       const z = zonedParts(_t);
       return z.h + z.mi / 60;
     })(),
+    // The playback window in clock hours: the fuel chart, route pins and info card read the hourly series
+    // at the playback's clock time and show each fuel event at its own start time (fuel bug sheet row 10).
+    fuelWin = { start: fuelStart, span: Qe > _t ? (Qe - _t) / 36e5 : 12 },
     lo = lt[0],
     Er = lt[lt.length - 1],
     la = row.status.tone,
@@ -1289,7 +1294,7 @@ export function TrackHistory({
               {' – '}
               {formatClock(tr.end)}
               {' · '}
-              {km(tr.distanceKm)}
+              {km(km1(tr.distanceKm))}
             </span>
           </>
         ),
@@ -1312,7 +1317,7 @@ export function TrackHistory({
               ),
             },
           ]),
-      ...(fuelOn ? fuelPins(fuelNow, fuelPct, (fr: number) => positionAt(se, _t + fr * (Qe - _t)).at) : []),
+      ...(fuelOn ? fuelPins(fuelNow, fuelPct, (fr: number) => positionAt(se, _t + fr * (Qe - _t)).at, fuelWin) : []),
       {
         id: 'vehicle',
         at: xe.at,
@@ -1370,7 +1375,7 @@ export function TrackHistory({
           items={[
             {
               label: T('history.kpi.distance'),
-              value: km(Ne.distanceKm),
+              value: km(km1(Ne.distanceKm)),
               icon: 'Milestone',
               tone: 'blue',
             },
@@ -1453,7 +1458,7 @@ export function TrackHistory({
                 }
                 besideAlerts={
                   fuelOn && marker && !fuelOpen ? (
-                    <PlaybackFuelButton f={fuelNow} progress={fuelPct} onOpen={() => setFuelOpen(true)} />
+                    <PlaybackFuelButton f={fuelNow} progress={fuelPct} win={fuelWin} onOpen={() => setFuelOpen(true)} />
                   ) : null
                 }
                 filterButton={
@@ -1484,7 +1489,8 @@ export function TrackHistory({
                   plate={marker.plate}
                   progress={fuelPct}
                   startHour={fuelStart}
-                  spanHours={Qe > _t ? (Qe - _t) / 36e5 : 12}
+                  spanHours={fuelWin.span}
+                  clock
                   open={fuelOpen}
                   setOpen={setFuelOpen}
                 />
@@ -1516,7 +1522,7 @@ export function TrackHistory({
                     ...timesUntil(se, F.t),
                     noVehicle: !!head,
                     location: xe.at,
-                    fuel: fuelOn ? fuelTile(fuelNow, fuelPct) : undefined,
+                    fuel: fuelOn ? fuelTile(fuelNow, fuelPct, fuelWin) : undefined,
                     fuelSensor: fuelOn ? fuelSensor(fuelNow) : undefined,
                     ...(Ee
                       ? {
@@ -1538,7 +1544,7 @@ export function TrackHistory({
                   </small>
                   <small>
                     <Icon name="Milestone" size={12} />
-                    {km(Ne.distanceKm)}
+                    {km(km1(Ne.distanceKm))}
                     {' · '}
                     {T(Ne.trips === 1 ? 'history.tripN' : 'history.tripsN', { n: Ne.trips })}
                   </small>

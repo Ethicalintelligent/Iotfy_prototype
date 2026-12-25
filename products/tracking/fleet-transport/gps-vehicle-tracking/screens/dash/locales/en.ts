@@ -16,8 +16,9 @@ export const en = {
     fuelTheft: 'Fuel Theft',
     fuelDrain: 'Fuel Drain',
     fuelFilling: 'Fuel Filling',
-    lowFuel: 'Low Fuel',
-    fuelSensorOffline: 'Fuel Sensor Offline',
+    // One name per fuel alert on every screen, as Alert Configuration and the Alerts filter (bug sheet row 13).
+    lowFuel: 'Fuel Min Threshold',
+    fuelSensorOffline: 'Fuel Sensor Disconnected',
     highTemp: 'High Temperature',
     lowTemp: 'Low Temperature',
     coolingOff: 'Reefer Off',
