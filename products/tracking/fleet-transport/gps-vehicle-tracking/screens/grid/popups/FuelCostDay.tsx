@@ -16,7 +16,8 @@
 // per litre; tiles in the order filled, consumed, idle consumption, high consumption, drain, theft; no pill on the
 // drain tile; "Vs prev"; no hover texts (screen readers keep them).
 import { useMemo, useState, type ReactNode } from 'react';
-import { SAR, SAR0, dayStr, type FuelCost } from '../../shared/fuel';
+import { SAR, dayStr, type FuelCost } from '../../shared/fuel';
+import { cost0 } from '../../shared/fuelPriceText';
 import { GRAD, buildVehicles, fmt, lit, makeModel, r1, sum, type FEv } from '../../dash/fuel/model';
 import { Ic } from '../../dash/fuel/parts';
 import { dayMonth, ft, locDate, uL, weekdayLong } from '../../dash/fuel/locales';
@@ -136,6 +137,9 @@ export function FuelCostDay({ v, cost }: { v: PV; cost: FuelCost }) {
   const [xd, setXd] = useState(0);
   const [xs, setXs] = useState(1);
   const days = useVehicleFuelDays(v, cost);
+  // No fuel price for this vehicle (bug sheet row 19): costs show "—", not "SAR 0"; litres unchanged.
+  const priced = cost.rate > 0;
+  const SAR0 = (n: number) => cost0(n, priced);
 
   if (!days.length) return null;
 
@@ -145,6 +149,7 @@ export function FuelCostDay({ v, cost }: { v: PV; cost: FuelCost }) {
   const PZ = days[sel + 1] ?? ZERO;
   const xLbl = (n: number) => (n === 0 ? ft('period.today') : n === 1 ? ft('period.yesterday') : weekdayLong(xDate(n)));
   const xn = (k: number) => ft(k === 1 ? 'x.eventOne' : 'x.eventMany', { n: k });
+  // "Vs prev" compares litres (drain: hours flat), not the cost (bug sheet row 3, 25 Dec 2026).
   const xChg = (a: number, b: number, bad?: boolean) => {
     if (!b) return <span className="xtc">{a ? ft('x.new') : ft('x.noChange')}</span>;
     const p = Math.round(((a - b) / b) * 100);
@@ -192,12 +197,12 @@ export function FuelCostDay({ v, cost }: { v: PV; cost: FuelCost }) {
   // [label, icon, colour, value, unit, pill, note, change, bar %, bar text, count line under the value]
   // The Dashboard's tiles; its vehicle counts become this vehicle's event counts.
   const tiles: [string, string, string, string, string, string, string, ReactNode, number, string, string][] = [
-    [ft('col.fuelConsumed'), 'fuel', 'blue', fmt(r1(Z.consL)), uL(), SAR0(Z.cons), Z.consL ? SAR(Z.cons / Z.consL) + ' / ' + uL() : '—', xChg(Z.cons, PZ.cons), Z.consL ? 100 : 0, ft('x.barAll'), ''],
-    [ft('col.fuelFilled'), 'refuel', 'green', fmt(r1(Z.fillL)), uL(), SAR0(Z.fill), xn(Z.fillN), xChg(Z.fill, PZ.fill), pct(Z.fillL, Z.consL), '', xn(Z.fillN)],
-    [ft('loss.theft'), 'theft', 'red', fmt(r1(Z.thL)), uL(), SAR0(Z.th), xn(Z.thN), xChg(Z.th, PZ.th, true), pct(Z.thL, Z.consL), '', xn(Z.thN)],
-    [ft('x.idleCons'), 'pulse', 'violet', fmt(r1(Z.idL)), uL(), SAR0(Z.id), ft('x.engineOn'), xChg(Z.id, PZ.id, true), pct(Z.idL, Z.consL), '', ''],
+    [ft('col.fuelConsumed'), 'fuel', 'blue', fmt(r1(Z.consL)), uL(), SAR0(Z.cons), Z.consL && priced ? SAR(Z.cons / Z.consL) + ' / ' + uL() : '—', xChg(Z.consL, PZ.consL), Z.consL ? 100 : 0, ft('x.barAll'), ''],
+    [ft('col.fuelFilled'), 'refuel', 'green', fmt(r1(Z.fillL)), uL(), SAR0(Z.fill), xn(Z.fillN), xChg(Z.fillL, PZ.fillL), pct(Z.fillL, Z.consL), '', xn(Z.fillN)],
+    [ft('loss.theft'), 'theft', 'red', fmt(r1(Z.thL)), uL(), SAR0(Z.th), xn(Z.thN), xChg(Z.thL, PZ.thL, true), pct(Z.thL, Z.consL), '', xn(Z.thN)],
+    [ft('x.idleCons'), 'pulse', 'violet', fmt(r1(Z.idL)), uL(), SAR0(Z.id), ft('x.engineOn'), xChg(Z.idL, PZ.idL, true), pct(Z.idL, Z.consL), '', ''],
     [ft('dv.drain'), 'drain', 'orange', fmt(Z.drH), ft('loss.hFlatUnit'), '', '', xChg(Z.drH, PZ.drH, true), pct(Z.drH, 24), 'day', xn(Z.drN)],
-    [ft('x.highCons'), 'high', 'amber', fmt(r1(Z.hcL)), uL(), SAR0(Z.hc), pt('fuel.cbdOverTarget'), xChg(Z.hc, PZ.hc, true), pct(Z.hcL, Z.consL), '', Z.hcL ? pt('fuel.cbdOverTarget') : ''],
+    [ft('x.highCons'), 'high', 'amber', fmt(r1(Z.hcL)), uL(), SAR0(Z.hc), pt('fuel.cbdOverTarget'), xChg(Z.hcL, PZ.hcL, true), pct(Z.hcL, Z.consL), '', Z.hcL ? pt('fuel.cbdOverTarget') : ''],
   ];
   // The Dashboard's tile order (18 Dec 2026): filled, consumed, idle consumption, high consumption, drain, theft.
   const ORDER = ['refuel', 'fuel', 'pulse', 'high', 'drain', 'theft'];

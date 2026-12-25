@@ -1,7 +1,11 @@
 // IT-0089. Dashboard Fuel tab: everything on the tab, worked out for one period (the design's
 // `view(range)`), as React with the design's markup. Calculations are the design's, unchanged.
 import { Fragment, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
-import { SAR, SAR0, currencyText, dayStr, hhmm, hsh } from '../../shared/fuel';
+import { SAR, SAR0 as SAR0_, currencyText, dayStr, hhmm, hsh } from '../../shared/fuel';
+import { cost0, cost2 } from '../../shared/fuelPriceText';
+import { km1 } from '../../shared/distance';
+import { fuelAlertText, highParts } from '../../shared/fuelAlertText';
+import { minKmplOf } from './model';
 import type { FuelLimits, FuelThreshold } from './data';
 import {
   GRAD,
@@ -90,8 +94,11 @@ import {
 import { Icon } from '../../smart-track/kit';
 import { CarouselWidget, type CarouselItem, type WidgetHead } from '../widgets';
 
-/** Periods of the Fuel Theft / Drain / Idle cards and their Top 10 cards: no Today (10 Dec 2026). */
-const periods6 = () => periods().filter(([k]) => k !== 't');
+/** Periods of the Performance, Overall Consumption / Refilled / Theft / Drain / Idle cards and their Top 10
+ *  cards: Today · Yesterday · Last 7 days · Last 30 days · Last month (bug sheet row 20, 25 Dec 2026; Today
+ *  was left out since 10 Dec 2026). Each card still starts on Yesterday (FuelTab.tsx `S0`). Today = midnight
+ *  to now, as on the tab's other cards. */
+const periods6 = () => periods();
 import type { FuelCost, VehicleFuel } from '../../shared/fuel';
 
 export interface Filters {
@@ -208,6 +215,20 @@ export interface View {
   drill: ReactNode;
 }
 
+/* No fuel price set (bug sheet row 19, 25 Dec 2026): when no vehicle in the view has a price (no vehicle
+   price, no city price, no default price: every rate 0), the tab's cost figures show "—" (tiles, pills,
+   cells, chart tips) or "No fuel price set" (list rows) instead of "SAR 0"; litre figures unchanged.
+   A single vehicle's cost uses that vehicle's own price (`vehCost`). `PRICED` is set by `computeView`,
+   which runs before any of the tab's parts render. */
+let PRICED = true;
+const SAR0 = (n: number) => cost0(n, PRICED);
+/** A fleet cost in a list row: "SAR 1,234" or "No fuel price set". */
+const costRow = (n: number) => cost0(n, PRICED, ft('noPrice'));
+/** A fleet amount with 2 decimals: "SAR 1.66" or "—". */
+const SARp = (n: number) => cost2(n, PRICED);
+/** One vehicle's cost at its own price: "SAR 12.40" or "—" when the vehicle has no price. */
+const vehCost = (V: { rate: number }, litres: number) => cost2(litres * V.rate, V.rate > 0);
+
 const Vb = ({ p }: { p: string }) => <span className="vb">{p}</span>;
 const VbName = ({ V }: { V: FV }) => (
   <>
@@ -296,7 +317,7 @@ function OdoChart({ steps, xLabel }: { steps: OdoStep[]; xLabel?: string }) {
             }}
           />
         </span>
-        <b>{fmt(Math.round(b.km))} {uKm()}</b>
+        <b>{km1(b.km)} {uKm()}</b>
         <em />
       </div>
     </div>
@@ -808,6 +829,7 @@ export function computeView(range: string, x: Ctx): View {
   const { dayRec, eventsOf } = model;
   const F = s.f;
   const ALL = buildVehicles(x.fleet, x.fuel, x.costOf, range === 't');
+  PRICED = ALL.some((V) => V.rate > 0);
   const ns = periodDays(range);
   const len = ns.length;
   const rangeLabel = periodLabel(range, ns);
@@ -1444,7 +1466,7 @@ export function computeView(range: string, x: Ctx): View {
             viz,
             fmt(r.fill) + ' ' + uL(),
             fmt(r.cons) + ' ' + uL(),
-            <Rate V={r.V}>{SAR(r.cons * r.V.rate)}</Rate>,
+            <Rate V={r.V}>{vehCost(r.V, r.cons)}</Rate>,
             r.fills,
             r.last ? locDT(`${r.last.date}, ${r.last.time}`) : <Mu />,
             <LvBar V={r.V} />,
@@ -1498,7 +1520,7 @@ export function computeView(range: string, x: Ctx): View {
             fmt(r1(consL / (vehDays || 1))) + ' ' + uL(),
           ],
           [ft('cons.per100'), fmt(r1((consL / (distT || 1)) * 100)) + ' ' + uL()],
-          [ft('cons.cost100'), SAR((consC / (distT || 1)) * 100)],
+          [ft('cons.cost100'), cost2((consC / (distT || 1)) * 100, PRICED, ft('noPrice'))],
           range === 't'
             ? [
                 ft('cons.ofYesterday', { n: fmt(prevCons) }),
@@ -1757,9 +1779,9 @@ export function computeView(range: string, x: Ctx): View {
             <Vb p={p.V.plate} />,
             p.V.name || '—',
             p.V.driver,
-            fmt(p.d) + ' ' + uKm(),
+            km1(p.d) + ' ' + uKm(),
             fmt(p.c) + ' ' + uL(),
-            <Rate V={p.V}>{SAR(p.c * p.V.rate)}</Rate>,
+            <Rate V={p.V}>{vehCost(p.V, p.c)}</Rate>,
             fmt(p.per100),
             <b>{fmt(p.kmpl)} {ft('unit.kmL')}</b>,
             fmt(p.V.target) + ' ' + ft('unit.kmL'),
@@ -1805,7 +1827,7 @@ export function computeView(range: string, x: Ctx): View {
       <Stats
         list={[
           [ft('loss.idle'), fmt(idleT) + ' ' + uL(), '#F1ECFF'],
-          [ft('idle.cost'), SAR0(idleC)],
+          [ft('idle.cost'), costRow(idleC)],
           [ft('idle.share'), idleSh + '%'],
           [ft('idle.tooMuch'), idleX, idleX ? '#FDECEC' : ''],
         ]}
@@ -1850,7 +1872,7 @@ export function computeView(range: string, x: Ctx): View {
                 {r.sh}%
               </span>
             </div>,
-            SAR(r.il * r.V.rate),
+            vehCost(r.V, r.il),
             <Pill t={fv(r.sh > 12 ? 'Excessive' : 'Normal')} tone={r.sh > 12 ? 'amber' : 'green'} />,
           ],
         }))}
@@ -1997,7 +2019,7 @@ export function computeView(range: string, x: Ctx): View {
         list={[
           [ft('theft.events'), byT.theft.length, byT.theft.length ? '#FDECEC' : ''],
           [ft('theft.lost'), fmt(lossL) + ' ' + uL()],
-          [ft('valueLost'), SAR0(lossC), lossC ? '#FDECEC' : ''],
+          [ft('valueLost'), costRow(lossC), lossC && PRICED ? '#FDECEC' : ''],
           [
             ft('theft.highest'),
             hiLoss && hiLoss.l ? `${hiLoss.k} · ${fmt(hiLoss.l)} ${uL()}` : '—',
@@ -2033,7 +2055,7 @@ export function computeView(range: string, x: Ctx): View {
             e.before + ' ' + uL(),
             e.after + ' ' + uL(),
             <b style={{ color: '#C21416' }}>−{e.litres} {uL()}</b>,
-            <Rate V={e.V}>{SAR(lit(e) * e.V.rate)}</Rate>,
+            <Rate V={e.V}>{vehCost(e.V, lit(e))}</Rate>,
             <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
             stSel(e),
           ],
@@ -2057,7 +2079,7 @@ export function computeView(range: string, x: Ctx): View {
         list={[
           [ft('leak.events'), byT.leak.length, byT.leak.length ? '#E0F3F7' : ''],
           [ft('leak.lost'), fmt(leakL) + ' ' + uL()],
-          [ft('valueLost'), SAR0(leakC), leakC ? '#E0F3F7' : ''],
+          [ft('valueLost'), costRow(leakC), leakC && PRICED ? '#E0F3F7' : ''],
           [ft('affected'), lkV],
         ]}
       />
@@ -2095,7 +2117,7 @@ export function computeView(range: string, x: Ctx): View {
             e.after + ' ' + uL(),
             <b style={{ color: '#006F86' }}>−{e.litres} {uL()}</b>,
             e.expected + ' ' + uL(),
-            <Rate V={e.V}>{SAR(lit(e) * e.V.rate)}</Rate>,
+            <Rate V={e.V}>{vehCost(e.V, lit(e))}</Rate>,
             <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
             stSel(e),
           ],
@@ -2260,7 +2282,7 @@ export function computeView(range: string, x: Ctx): View {
               .map((d) => ({
                 cells: [
                   locDate(d.date),
-                  fmt(d.distance) + ' ' + uKm(),
+                  km1(d.distance) + ' ' + uKm(),
                   fmt(d.consumed) + ' ' + uL(),
                   d.refuelled ? '+' + d.refuelled + ' ' + uL() : '—',
                   d.kmpl ? d.kmpl + ' ' + ft('unit.kmL') : '—',
@@ -2345,9 +2367,9 @@ export function computeView(range: string, x: Ctx): View {
                 [ft('dv.totalFilled'), fmt(dF) + ' ' + uL()],
                 [ft('dv.totalConsumed'), fmt(dC) + ' ' + uL()],
                 [ft('dv.totalLost'), fmt(dL) + ' ' + uL()],
-                [ft('col.fuelCost'), SAR(dC * D.rate)],
-                [ft('valueLost'), SAR(dL * D.rate)],
-                [ft('dv.totalDistance'), fmt(dD) + ' ' + uKm()],
+                [ft('col.fuelCost'), cost2(dC * D.rate, D.rate > 0, ft('noPrice'))],
+                [ft('valueLost'), cost2(dL * D.rate, D.rate > 0, ft('noPrice'))],
+                [ft('dv.totalDistance'), km1(dD) + ' ' + uKm()],
                 [ft('col.actualMileage'), fmt(r1(dD / (dC || 1))) + ' ' + ft('unit.kmL')],
                 [ft('col.mileageTarget'), D.target + ' ' + ft('unit.kmL')],
               ]}
@@ -2485,7 +2507,7 @@ export function computeView(range: string, x: Ctx): View {
   const cAvg = cT('cons') ? cT('consC') / cT('cons') : 0;
   // Two lines per box (label, then value with its cost), the Fuel Consumption card's height
   // (11 Dec 2026, the developer's request); the rest of each figure is in its tooltip.
-  const cFillAt = ft('cf.filledAt', { sar: cT('fill') ? SAR(cT('fillC') / cT('fill')) : SAR(0) });
+  const cFillAt = ft('cf.filledAt', { sar: cT('fill') ? SARp(cT('fillC') / cT('fill')) : SARp(0) });
   const cStats = (
     <div className="cfs cfs2">
       <div title={ft('cf.filledTip')}>
@@ -2507,8 +2529,8 @@ export function computeView(range: string, x: Ctx): View {
       <div title={ft('cf.avgCostTip') + ' · ' + cFillAt}>
         <span>{ft('cf.avgCost')}</span>
         <b>
-          {SAR(cAvg)}
-          <small>/ {uL()}</small>
+          {SARp(cAvg)}
+          {PRICED && <small>/ {uL()}</small>}
         </b>
       </div>
       <div
@@ -3397,7 +3419,8 @@ export function computeView(range: string, x: Ctx): View {
         <div>
           <span>{ft('odo.distance')}</span>
           <b>
-            {fmt(Math.round(oKmT))}
+            {/* one decimal, as every fuel screen (bug sheet row 4): a short trip is "0.4 km", not "0 km" */}
+            {km1(oKmT)}
             <small>{uKm()}</small>
           </b>
         </div>
@@ -3441,7 +3464,7 @@ export function computeView(range: string, x: Ctx): View {
     >
       <Stats
         list={[
-          [ft('odo.distance'), fmt(oKm) + ' ' + uKm()],
+          [ft('odo.distance'), km1(oKm) + ' ' + uKm()],
           [ft('col.fuelUsed'), fmt(oL) + ' ' + uL()],
           [ft('odo.expected'), fmt(r1(oExpL)) + ' ' + uL()],
           [ft('odo.extra'), fmt(r1(Math.max(0, oL - oExpL))) + ' ' + uL(), oL > oExpL ? '#FDECEC' : ''],
@@ -3471,7 +3494,7 @@ export function computeView(range: string, x: Ctx): View {
             p.V.driver,
             fmt(p.o0) + ' ' + uKm(),
             fmt(p.o1) + ' ' + uKm(),
-            fmt(p.d) + ' ' + uKm(),
+            km1(p.d) + ' ' + uKm(),
             <b>{fmt(p.c)} {uL()}</b>,
             fmt(p.exp) + ' ' + uL(),
             <span style={{ color: p.xs > 0 ? '#C2410C' : '#0B7A55', fontWeight: 700 }}>
@@ -3930,6 +3953,8 @@ export function computeView(range: string, x: Ctx): View {
   const XMAXS = XDAYS - XVIEW;
   const xw = Math.min(xd, XMAXS);
   const xs = Math.max(xw, Math.min(xw + XVIEW - 1, s.xs ?? 0));
+  // "Vs prev" compares the litres (drain: hours flat) of the two days, never the cost: with no fuel
+  // price every cost is 0 and the change read "no change" (bug sheet row 3, 25 Dec 2026).
   const xChg = (a: number, b: number, bad?: boolean) => {
     if (!b) return <span className="xtc">{a ? ft('x.new') : ft('x.noChange')}</span>;
     const p = Math.round(((a - b) / b) * 100);
@@ -4037,8 +4062,8 @@ export function computeView(range: string, x: Ctx): View {
       fmt(r1(Z.consL)),
       uL(),
       SAR0(Z.cons),
-      Z.consL ? SAR(Z.cons / Z.consL) + ' / ' + uL() : '—',
-      xChg(Z.cons, PZ.cons),
+      Z.consL && PRICED ? SAR(Z.cons / Z.consL) + ' / ' + uL() : '—',
+      xChg(Z.consL, PZ.consL),
       'cons',
     ],
     [
@@ -4051,7 +4076,7 @@ export function computeView(range: string, x: Ctx): View {
       uL(),
       SAR0(Z.fill),
       ft(Z.fillN === 1 ? 'kpi.fuelledOne' : 'kpi.fuelledMany', { n: Z.fillN }),
-      xChg(Z.fill, PZ.fill),
+      xChg(Z.fillL, PZ.fillL),
       'fill',
       false,
       xVeh('Filled', Z.fillN),
@@ -4066,7 +4091,7 @@ export function computeView(range: string, x: Ctx): View {
       uL(),
       SAR0(Z.th),
       xn(Z.thN, 'event'),
-      xChg(Z.th, PZ.th, true),
+      xChg(Z.thL, PZ.thL, true),
       'th',
       false,
       // Only the count ("2 vehicles"; 16 Dec 2026, the developer's request: "2 vehicles with theft" was cut off)
@@ -4083,7 +4108,7 @@ export function computeView(range: string, x: Ctx): View {
       uL(),
       SAR0(Z.id),
       ft('x.engineOn'),
-      xChg(Z.id, PZ.id, true),
+      xChg(Z.idL, PZ.idL, true),
       'id',
     ],
     [
@@ -4115,7 +4140,7 @@ export function computeView(range: string, x: Ctx): View {
       uL(),
       SAR0(Z.hc),
       ft('loss.overTarget', { v: vehN(Z.hcN) }),
-      xChg(Z.hc, PZ.hc, true),
+      xChg(Z.hcL, PZ.hcL, true),
       'hc',
       false,
       // Vehicles over their mileage target that day (16 Dec 2026, the developer's request)
@@ -4490,24 +4515,37 @@ export function computeView(range: string, x: Ctx): View {
      Vs 21 KMPL" (no target word, no place), max / min "Increased to 152 L (max threshold 150 L)" /
      "Decreased to 10 L (min threshold 20 L)": the tank level against the threshold that raised the alert
      (MAXP / MINP % of the tank, the rule these demo events use). */
+  /* 25 Dec 2026 (fuel bug sheet row 14): the one fuel alert wording of the Alerts page and Fuel Details
+     (shared/fuelAlertText.ts): levels and thresholds in L and %, whole-number %, the vehicle's own Fuel Min /
+     Max Threshold rules and Fuel Drain level. */
   const faTxt = (e: FEv) => {
-    const l = (q: number | null | undefined) => fmt(q ?? 0) + ' ' + uL();
-    const thL = (p: number) => Math.round(((e.V.cap || 0) * p) / 100);
-    return e.type === 'fill'
-      ? ft('fa.refilled', { b: l(e.before), a: l(e.after) })
-      : e.type === 'theft'
-        ? ft('fa.drop', { b: l(e.before), a: l(e.after) })
-        : e.type === 'drain'
-          ? e.hours
-            ? ft('fa.drainFor', { p: e.pct ?? 0, h: fmt(e.hours) })
-            : ft('fa.drainAt', { p: e.pct ?? 0 })
-          : e.type === 'min'
-            ? ft('fa.minTxt', { v: l(e.after), m: l(thL(MINP)) })
-            : e.type === 'max'
-              ? ft('fa.maxTxt', { v: l(e.after), m: l(thL(MAXP)) })
-              : e.type === 'high'
-                ? ft('fa.highUse', { k: fmt(e.kmpl ?? 0), target: fmt(e.V.target) })
-                : ft('fa.noReading');
+    const f = e.n === 0 ? e.V.ft : e.V.fy;
+    const cap = e.V.cap || 0;
+    const pc = (l: number | null) => (cap && l != null ? (l / cap) * 100 : 0);
+    const after = e.after ?? 0;
+    const p = e.pct ?? pc(e.after);
+    if (e.type === 'fill' || e.type === 'theft')
+      return fuelAlertText({
+        kind: e.type,
+        x: e.litres ?? 0,
+        a: e.before ?? 0,
+        b: after,
+        ap: pc(e.before),
+        bp: p,
+      });
+    if (e.type === 'drain')
+      return fuelAlertText({ kind: 'drain', x: after, xp: p, y: e.V.drainMin, n: (e.hours ?? 0) * 60 });
+    if (e.type === 'min')
+      return fuelAlertText({ kind: 'min', x: after, xp: p, y: f.thresholdL, yp: f.threshold });
+    if (e.type === 'max')
+      return fuelAlertText({ kind: 'max', x: after, xp: p, y: f.maxThresholdL, yp: f.maxThreshold });
+    if (e.type === 'high') {
+      const d = dayRec(e.V, e.n);
+      return fuelAlertText(
+        highParts(e.kmpl ?? 0, minKmplOf(e.V.target, e.V.consPct), d.consumed, d.distance, e.litres ?? 0),
+      );
+    }
+    return fuelAlertText({ kind: 'disc', x: f.levelL, xp: f.levelPct });
   };
   const faNowD = new Date();
   const faNow = faNowD.getHours() + faNowD.getMinutes() / 60;
@@ -4564,12 +4602,13 @@ export function computeView(range: string, x: Ctx): View {
   /* Fuel Alert Summary (10 Dec 2026, the developer's request; not in the design): the Overview tab's
      Alert Summary table (same markup and look, `.vs-alerts .td-heat` in dash.css) with only the fuel
      alerts of the Fuel Alerts card (FA_GRAD), counted over the vehicles with a fuel sensor for
-     Yesterday, Last 7 days (today so far + the 6 days before) and Last 30 days (today so far + 29),
-     the Overview's periods. Today's events count only once their time has passed. Demo events. */
+     Yesterday, Last 7 days and Last 30 days. Since 25 Dec 2026 (bug sheet row 22) Last 7 / 30 days are the
+     7 / 30 full days before today (today not included), the days of "Last 7 Days" on the tab's other
+     cards; they included today so far + the 6 / 29 days before. Demo events. */
   const ASUM_PERIODS: [string, number, number][] = [
     [ft('period.yesterday'), 1, 1],
-    [ft('last7'), 0, 6],
-    [ft('asum.last30'), 0, 29],
+    [ft('last7'), 1, 7],
+    [ft('asum.last30'), 1, 30],
   ];
   const asumKeys = Object.keys(FA_GRAD) as TKey[];
   const asumDay = new Map<number, Partial<Record<TKey, number>>>();

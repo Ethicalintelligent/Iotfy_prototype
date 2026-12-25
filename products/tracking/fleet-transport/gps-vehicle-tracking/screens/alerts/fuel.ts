@@ -9,6 +9,15 @@ import { useSaveBatch, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets } from '../fleet-rows';
 import { vehicleType } from '../dash/vehicle-types';
 import { fleetFuel, type FuelInput, type FuelRecord } from '../shared/fuel';
+import { limitFields, useFuelLimits } from '../shared/fuelLimits';
+import {
+  discParts,
+  fuelAlertText,
+  fuelEventParts,
+  highParts,
+  maxParts,
+  type FuelAlertParts,
+} from '../shared/fuelAlertText';
 import { consPctOf, minKmplOf } from '../dash/fuel/model';
 import { CENTER, seeded, type DemoAlert } from './demo';
 
@@ -95,20 +104,20 @@ function fuelRows(
     if (!f) return;
     const mm = (v.plate.length * 7 + vi * 11) % 50;
     const ss = (vi * 13) % 60;
+    /** A row without an event time of its own: that hour plus the vehicle's minutes and seconds. */
+    const offset = (t: number) => Math.floor(t) + mm / 60 + ss / 3600;
     let k = 0;
+    /** `hour` = hours of that day (fractional): today's events pass their own start time (FuelEvent.hour), so
+     *  the row shows the same time as Fuel Details and Track History's fuel chart (fuel bug sheet row 10). */
     const add = (
       type: string,
-      t: number,
+      hour: number,
       daysAgo: number,
       fuel: Omit<FuelAlert, 't' | 'today' | 'record' | 'vehicle'>,
       message: string,
     ) => {
-      let at =
-        midnight.getTime() -
-        daysAgo * 86_400_000 +
-        Math.floor(t) * 3_600_000 +
-        mm * 60_000 +
-        ss * 1000;
+      const t = hour;
+      let at = midnight.getTime() - daysAgo * 86_400_000 + Math.round(hour * 3_600_000);
       // Today's design times run to 12:xx; early in the day they are moved to just before now.
       if (at > now) at = now - (k + 1) * 60_000;
       const r = seeded(`fuel:${v.id}:${daysAgo}:${type}:${k}`);
@@ -130,30 +139,23 @@ function fuelRows(
         },
       });
     };
+    // Descriptions: the one fuel alert wording (shared/fuelAlertText.ts, fuel bug sheet row 14), kept in
+    // English (the page's search reads it) and shown in the language on screen (`descText`). Thresholds are
+    // the vehicle's own: Fuel Min / Max Threshold rules and Fuel Drain's Minimum fuel level (row 11).
+    const en = (p: FuelAlertParts | null) => (p ? fuelAlertText(p, 'en') : '');
     for (const e of f.events) {
       const base = { litres: e.litres, before: e.before, after: e.after, at: e.at || '—', hours: e.hours ?? null };
       if (e.kind === 'refuel') {
-        add('FUEL_FILLING', e.t, 0, { ...base, status: 'Cleared' }, `+${e.litres} L filled · ${e.before}% → ${e.after}%`);
-        if (e.after >= 95)
-          add('FUEL_MAX_THRESHOLD', e.t, 0, { ...base, status: 'Cleared' }, `Level ${e.after}%, above the 95% maximum`);
+        add('FUEL_FILLING', e.hour, 0, { ...base, status: 'Cleared' }, en(fuelEventParts(f, e)));
+        // the vehicle's Fuel Max Threshold (else 95 % of the tank), no longer a fixed 95 %
+        if (e.after >= f.maxThreshold)
+          add('FUEL_MAX_THRESHOLD', e.hour, 0, { ...base, status: 'Cleared' }, en(maxParts(f, e.after)));
       } else if (e.kind === 'theft') {
-        add('FUEL_THEFT', e.t, 0, { ...base, status: 'Active' }, `−${e.litres} L sudden drop · ${e.before}% → ${e.after}%`);
+        add('FUEL_THEFT', e.hour, 0, { ...base, status: 'Active' }, en(fuelEventParts(f, e)));
       } else if (e.kind === 'drain') {
-        add(
-          'FUEL_DRAIN',
-          6,
-          0,
-          { ...base, litres: null, status: 'Active' },
-          `Level flat at ${e.after}% below the ${f.threshold}% threshold since ${e.since} (${e.hours} h)`,
-        );
+        add('FUEL_DRAIN', offset(6), 0, { ...base, litres: null, status: 'Active' }, en(fuelEventParts(f, e)));
       } else if (e.kind === 'low') {
-        add(
-          'FUEL_MIN_THRESHOLD',
-          e.t,
-          0,
-          { ...base, litres: null, status: 'Active' },
-          `Level ${e.after}% (${f.levelL} L), below the ${f.threshold}% threshold`,
-        );
+        add('FUEL_MIN_THRESHOLD', offset(e.t), 0, { ...base, litres: null, status: 'Active' }, en(fuelEventParts(f, e)));
       }
     }
     // Fuel High Consumption (16 Dec 2026; the fuel design's `hcAdd`): the day's mileage (km/L) is
@@ -173,28 +175,29 @@ function fuelRows(
       if (over > 0)
         add(
           'FUEL_HIGH_CONSUMPTION',
-          t,
+          offset(t),
           daysAgo,
           { litres: over, before: null, after: null, at: v.loc || '—', hours: null, status },
-          `${kmpl} km/L against the ${f.mileageTarget} km/L target · +${over} L over`,
+          en(highParts(kmpl, minKmpl, used, dist, over)),
         );
     };
     hcAdd(f.kmpl, f.distToday, f.consumed, 11, 0, 'Active');
     if (f.offline)
       add(
         'FUEL_SENSOR_OFFLINE',
-        9,
+        offset(9),
         0,
         { litres: null, before: null, after: null, at: v.loc || 'Last known position', hours: null, status: 'Active' },
-        `No fuel reading since 09:00 · last level ${f.levelPct}%`,
+        en(discParts(f)),
       );
+    // Earlier days: the daily totals only (no levels in the history), so the short wording.
     f.history.forEach((h, d) => {
       const old = { before: null, after: null, status: 'Cleared' as const };
       if (h.refuelled)
-        add('FUEL_FILLING', 8 + ((d * 3 + vi) % 9), d + 1, { ...old, litres: h.refuelled, at: 'Refuel station', hours: null }, `+${h.refuelled} L filled`);
+        add('FUEL_FILLING', offset(8 + ((d * 3 + vi) % 9)), d + 1, { ...old, litres: h.refuelled, at: 'Refuel station', hours: null }, en({ kind: 'fillShort', x: h.refuelled }));
       hcAdd(h.kmpl, h.distance, h.consumed, 18, d + 1, 'Cleared');
       if (h.theft)
-        add('FUEL_THEFT', 2 + ((d + vi) % 4), d + 1, { ...old, litres: h.theft, at: v.loc || '—', hours: null }, `−${h.theft} L sudden drop`);
+        add('FUEL_THEFT', offset(2 + ((d + vi) % 4)), d + 1, { ...old, litres: h.theft, at: v.loc || '—', hours: null }, en({ kind: 'theftShort', x: h.theft }));
     });
   });
   return out.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
@@ -208,6 +211,7 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
   const assets = useFleetAssets(companyId);
   // Same query as the page's vehicle rows (shared cache).
   const details = useVehicleDetails();
+  const limits = useFuelLimits(companyId);
   const save = useSaveBatch();
 
   const statusKey = vehicles.map((v) => `${v.id}:${v.status.id}`).join('|');
@@ -235,6 +239,7 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
         sensorType: str(fm.sensorType),
         sensorId: str(fm.sensorId),
         calibration: str(fm.calibration),
+        ...limitFields(v.id, limits, fm),
       };
     });
     // Each vehicle's Consumption threshold (%) for Fuel High Consumption (empty = the default).
@@ -251,7 +256,7 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
     // The design numbers its rows in the order of its vehicle list (id order, as fleetFuel).
     const ordered = [...inputs].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
     return fuelRows(ordered, records, new Date(day), Date.now(), minimums);
-  }, [details.data, assets.data, statusKey, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [details.data, assets.data, statusKey, day, limits]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveRef = useRef({ save, details });
   saveRef.current = { save, details };

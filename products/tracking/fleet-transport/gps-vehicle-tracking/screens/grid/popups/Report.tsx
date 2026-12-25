@@ -302,10 +302,13 @@ function rcCharts(days: Day[]) {
  * and demo generator (`reports/fuelDemo.ts`, completed days only, labelled demo), so the rows match Reports ›
  * Fuel Reports for the same vehicle and days. Above the table: seven fuel KPI cards for the period.
  */
-function buildFuel(v: PV, typeId: string, from: Date, to: Date): Result {
+function buildFuel(v: PV, typeId: string, from: Date, to: Date, known?: ReportVehicle): Result {
   const def = FUEL_BY_ID.get(typeId)!;
-  // the vehicle as the Reports page builds it (id, plate, type, operator, own price): same demo figures
+  // the vehicle as the Reports page builds it (id, plate, type, operator, own price): same demo figures;
+  // fuel bug sheet (25 Dec 2026): with the Reports page's own vehicle, also its tank, Fuel Drain minimum,
+  // Fuel decrease threshold and Fuel Min / Max rules, so the rows match Reports › Fuel Reports exactly
   const rv: ReportVehicle = {
+    ...known,
     id: v.id,
     name: v.plate,
     groupId: null,
@@ -407,7 +410,7 @@ function rowDay(r: Row): string | null {
 
 /** Runs the Reports page's report for one vehicle and period (P-0103) and lays the popup out from its rows. */
 function build(v: PV, typeId: string, from: Date, to: Date, src: Source): Result {
-  if (FUEL_BY_ID.has(typeId)) return buildFuel(v, typeId, from, to);
+  if (FUEL_BY_ID.has(typeId)) return buildFuel(v, typeId, from, to, src.vehicle(v));
   const base = { v, type: typeId, from, to, body: null, grid: { cols: [], rows: [] } };
   const rep = reportOf(src.reports, typeId);
   if (!rep) return { ...base, error: pt('report.notAvail') };

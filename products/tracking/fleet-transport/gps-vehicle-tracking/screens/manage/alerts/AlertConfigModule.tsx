@@ -115,6 +115,8 @@ type Field = {
   /** IT-0088: lowest / highest allowed value (fuel alerts, the design's "Minimum" / "Maximum"). */
   atLeast?: number;
   atMost?: number;
+  /** A fuel level (fuel bug sheet row 17, 25 Dec 2026): at most 100 in %, at most the tank in L. */
+  levelLimit?: boolean;
   /** Temperature Monitoring (15 Dec 2026): a temperature, may be below zero. */
   signed?: boolean;
   /** Temperature Monitoring: shown and checked only while another field has this value. */
@@ -824,7 +826,13 @@ function until(v: Values): string | null {
   if (v.effective === 'Custom Date') return v.customDate || null;
   return null;
 }
-function problems(t: AlertType, v: Values) {
+/** The smallest tank of the selected vehicles (fuel bug sheet row 17): the litre limit of a fuel level. */
+export interface TankLimit {
+  litres: number;
+  plate: string;
+  many: boolean;
+}
+function problems(t: AlertType, v: Values, tank?: TankLimit | null) {
   const e: Record<string, string> = {};
   const r = ruleOf(t);
   for (const f of r.fields) {
@@ -841,8 +849,23 @@ function problems(t: AlertType, v: Values) {
       e[f.key] = ta('errors.numberZero');
     // IT-0088: the fuel design's limits (its messages "Minimum 0.1", "Maximum 300").
     if (!e[f.key] && s !== '' && Number.isFinite(Number(s))) {
-      if (f.atLeast != null && Number(s) < f.atLeast) e[f.key] = ta('errors.minimum', { n: f.atLeast });
+      if (f.atLeast != null && Number(s) < f.atLeast)
+        // fuel bug sheet row 18: a timeout in minutes says "Minimum 1 minute".
+        e[f.key] =
+          f.unit === 'min' && t.code === 'FUEL_SENSOR_DISCONNECTED'
+            ? ta(f.atLeast === 1 ? 'errors.minimumMinutes_one' : 'errors.minimumMinutes_other', { n: f.atLeast })
+            : ta('errors.minimum', { n: f.atLeast });
       else if (f.atMost != null && Number(s) > f.atMost) e[f.key] = ta('errors.maximum', { n: f.atMost });
+    }
+    // fuel bug sheet row 17 (25 Dec 2026): a fuel level that can never be reached is refused.
+    if (!e[f.key] && f.levelLimit && s !== '' && Number.isFinite(Number(s))) {
+      const unit = f.unitChoice ? v.fields[f.unitChoice.unitKey] || f.unitChoice.def : '%';
+      if (unit === '%' && Number(s) > 100) e[f.key] = ta('errors.maxPercent');
+      else if (unit === 'L' && tank && Number(s) > tank.litres)
+        e[f.key] = ta(tank.many ? 'errors.maxTank_many' : 'errors.maxTank_one', {
+          n: tank.litres,
+          plate: tank.plate,
+        });
     }
   }
   if (!r.noInterval) {
@@ -2129,6 +2152,16 @@ function AlertForm({
     [rule, vehicles, groups, fullTree],
   );
   const plates = useMemo(() => new Map(vehicles.map((v) => [v.id, v.plate])), [vehicles]);
+  // fuel bug sheet row 17: the smallest tank of the ticked vehicles caps a fuel level in litres.
+  const tank = useMemo<TankLimit | null>(() => {
+    let best: TankLimit | null = null;
+    for (const id of chosen) {
+      const cap = fuelOf.get(id)?.capacity;
+      if (cap && (!best || cap < best.litres))
+        best = { litres: cap, plate: plates.get(id) ?? id, many: chosen.size > 1 };
+    }
+    return best;
+  }, [chosen, fuelOf, plates]);
   const text = q.trim().toLowerCase();
   const shown = TYPES.filter(
     (t) =>
@@ -2169,7 +2202,7 @@ function AlertForm({
   });
   /** Settings problems plus recipients and escalation (original `ie`). */
   const allProblems = (t: AlertType, x: Values) => {
-    const e = problems(t, x);
+    const e = problems(t, x, tank);
     const pc = peopleCheck(t, x);
     if (pc.recipients.length) e.recipients = pc.recipients[0]!;
     if (pc.escalation.problems)
@@ -2450,7 +2483,7 @@ function AlertForm({
     const lk = look(t);
     const l = { ...lk, name: catText(lk.name), desc: catText(lk.desc) };
     const r = ruleOf(t);
-    const p = problems(t, x);
+    const p = problems(t, x, tank);
     const pc = peopleCheck(t, x);
     const ctx = ctxOf(t, x);
     const hours = x.escalation.occurrenceHours ?? OCCURRENCE_HOURS;

@@ -16,6 +16,7 @@ import type { ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
 import { demoPositions, setDemoFleet } from './demo';
 import { fleetFuel, type FuelInput, type VehicleFuel } from '../shared/fuel';
+import { limitFields, useFuelLimits } from '../shared/fuelLimits';
 import { TrackFuelContext } from './fuel';
 import { TrackTempContext } from './temp';
 import { useTempRecords } from '../map/temp';
@@ -89,6 +90,8 @@ function useNeonFleet(
   const users = useFleetUsers(companyId);
   const devices = useFleetDevices(companyId);
   const groups = useFleetGroups(companyId);
+  // Fuel Min / Max Threshold rules per vehicle (the shared fuel data's low / high levels, 25 Dec 2026)
+  const limits = useFuelLimits(companyId);
 
   return useMemo(() => {
     const scope = groupScope(groups.data ?? [], assetGroup);
@@ -158,6 +161,7 @@ function useNeonFleet(
         sensorType: str(fm.sensorType),
         sensorId: str(fm.sensorId),
         calibration: str(fm.calibration),
+        ...limitFields(v.id, limits, fm),
       };
     });
     const fuel = fleetFuel(inputs);
@@ -189,6 +193,7 @@ function useNeonFleet(
     devices.data,
     groups.data,
     assetGroup,
+    limits,
     assets.isPending,
     details.isPending,
     assets.error,

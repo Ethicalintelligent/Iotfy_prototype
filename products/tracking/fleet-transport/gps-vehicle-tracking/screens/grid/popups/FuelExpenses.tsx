@@ -10,7 +10,8 @@
 // title, the legend centred under it, the Dashboard's dark hover tooltip. Theme colours only. Since 15 Dec 2026 the
 // two figures are side-by-side bars (as Fuel Consumption vs Cost), not one stacked column.
 import { useEffect, useState, type ReactNode } from 'react';
-import { SAR, currencyText, type FuelCost } from '../../shared/fuel';
+import { currencyText, type FuelCost } from '../../shared/fuel';
+import { cost2 } from '../../shared/fuelPriceText';
 import { monthShort } from '../../shared/time';
 import { CTip, type TipAt } from '../../dash/fuel/parts';
 import { gr } from '../../dash/fuel/model';
@@ -69,6 +70,10 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
   const span = periodDays(per);
   const byDay = per === '7' || per === 'yesterday';
   const days = useVehicleFuelDays(v, cost, Math.max(DAYS, span[0] ?? DAYS));
+  // No fuel price for this vehicle (bug sheet row 19): amounts show "—" (chart tip) or "No fuel price set"
+  // (the two totals) instead of "SAR 0.00".
+  const priced = cost.rate > 0;
+  const SAR = (n: number) => cost2(n, priced);
   const [tip, setTip] = useState<TipAt>(null);
   useEffect(() => {
     if (!tip) return;
@@ -166,8 +171,8 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
         }
       />
       <div className="odtt" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
-        {box(pt('fuel.expTotFuel'), SAR(totFuel))}
-        {box(pt('fuel.expTotIdle'), SAR(totIdle))}
+        {box(pt('fuel.expTotFuel'), cost2(totFuel, priced, pt('fuel.noPrice')))}
+        {box(pt('fuel.expTotIdle'), cost2(totIdle, priced, pt('fuel.noPrice')))}
       </div>
       <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', direction: 'ltr' }}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', height: 'auto' }} role="img" aria-label={pt('fuel.expTitle')}>

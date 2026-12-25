@@ -7,6 +7,7 @@ import {
 } from '@iotify/data';
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import { fleetFuel, type Fuel, type FuelInput } from '../shared/fuel';
+import { limitFields, useFuelLimits } from '../shared/fuelLimits';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import type { TempRec } from '../shared/temp';
 import { useGridRecords } from '../shared/gridExtras';
@@ -211,6 +212,7 @@ export function useFleetRows(companyId: string, assetGroup: string | null) {
   const fuelOn = useFuelMonitoring(companyId);
   const details = useVehicleDetails();
   const operators = useOperators({ company_id: Number(companyId) });
+  const limits = useFuelLimits(companyId);
   const users = useFleetUsers(companyId);
   const devices = useFleetDevices(companyId);
   const groups = useFleetGroups(companyId);
@@ -304,12 +306,14 @@ export function useFleetRows(companyId: string, assetGroup: string | null) {
         sensorType: text(fm.sensorType),
         sensorId: text(fm.sensorId),
         calibration: text(fm.calibration),
+        // the vehicle's own low / high / drain levels (25 Dec 2026, fuel bug sheet rows 11 and 14)
+        ...limitFields(a.id, limits, fm),
       };
     });
     return fleetFuel(inputs);
     // the statuses are read through fuelKey (only No Transmit / Yet to Transmit matter)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assets.data, details.data, vehicles, fuelKey]);
+  }, [assets.data, details.data, vehicles, fuelKey, limits]);
 
   const rows: Row[] = vehicles.map((v) => ({
     id: v.id,

@@ -74,6 +74,9 @@ export interface FuelField {
   /** The design's lowest and highest allowed value ("Minimum 0.1", "Maximum 300"). */
   atLeast?: number;
   atMost?: number;
+  /** A fuel level (fuel bug sheet row 17, 25 Dec 2026): at most 100 in %, and in L at most the
+   *  tank capacity of every selected vehicle (the smallest tank is named in the message). */
+  levelLimit?: boolean;
 }
 
 export interface FuelAlert {
@@ -153,6 +156,7 @@ export const FUEL_ALERTS: FuelAlert[] = [
         def: '',
         required: true,
         atLeast: 0,
+        levelLimit: true,
         unitChoice: level('fuelMax', 'L'),
       },
     ],
@@ -174,6 +178,7 @@ export const FUEL_ALERTS: FuelAlert[] = [
         def: '',
         required: true,
         atLeast: 0,
+        levelLimit: true,
         unitChoice: level('fuelMin', '%'),
       },
     ],
@@ -210,6 +215,8 @@ export const FUEL_ALERTS: FuelAlert[] = [
         unit: 'min',
         def: '10',
         required: true,
+        // fuel bug sheet row 18 (25 Dec 2026): 0 minutes would fire on any single missing reading.
+        atLeast: 1,
         help: 'How long the fuel sensor must send no reading (or a wiring fault) before the alert is raised.',
       },
       {

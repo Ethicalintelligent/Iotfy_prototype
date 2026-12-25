@@ -176,7 +176,8 @@ export const en = {
     },
     fuel_events_report: {
       label: 'Fuel Event Log Report',
-      subtitle: 'Every fuel event in one list: refuels, thefts, drains and low fuel',
+      subtitle:
+        'Every fuel event in one list: fuel filling, theft, drain, min and max threshold, and fuel sensor disconnected',
     },
     fuel_price_change_report: {
       label: 'Fuel Pricing Change Report',
@@ -619,6 +620,13 @@ export const en = {
     frO7: 'Theft',
     frO8: 'Drain',
     frO9: 'Low fuel',
+    // Fuel Event Log events by the alerts' names (fuel bug sheet row 9, 25 Dec 2026)
+    feFill: 'Fuel Filling',
+    feTheft: 'Fuel Theft',
+    feDrain: 'Fuel Drain',
+    feMin: 'Fuel Min Threshold',
+    feMax: 'Fuel Max Threshold',
+    feSensor: 'Fuel Sensor Disconnected',
     // Fuel Pricing Change Report (15 Dec 2026)
     fpAdded: 'Added',
     fpEdited: 'Edited',
@@ -767,6 +775,13 @@ export const en = {
     frV7: 'Not assigned',
     frV8: 'Capacitive (LLS)',
     frV9: 'Ultrasonic',
+    // Fuel Event Log events by the alerts' names (fuel bug sheet row 9, 25 Dec 2026)
+    feFill: 'Fuel Filling',
+    feTheft: 'Fuel Theft',
+    feDrain: 'Fuel Drain',
+    feMin: 'Fuel Min Threshold',
+    feMax: 'Fuel Max Threshold',
+    feSensor: 'Fuel Sensor Disconnected',
     // Fuel Pricing Change Report (15 Dec 2026)
     fpAdded: 'Added',
     fpEdited: 'Edited',

@@ -15,6 +15,7 @@ import {
   useFuelRates,
 } from '../../shared/fuel';
 import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
+import { fuelAlertText, fuelEventParts } from '../../shared/fuelAlertText';
 import { FEV, fevDesc, fevName, useFuelPrice, useViewAlerts } from '../fuel';
 import { unitText } from '../locales';
 import { TopRow, VI, ViAddr, ViRow, type InfoSection, type TopAlert } from './Details';
@@ -26,14 +27,13 @@ import { HIST_OPTS, PeriodPicker, historyDays } from './FuelTrends';
 import { I, TintChip, useToast, type PV } from './kit';
 import { pt } from './locales';
 
-/** Today's fuel alerts in the Dashboard's Today Fuel Alerts wording (18 Dec 2026, CP-37; the plate is the
- *  popup's own, so it is not repeated): "Refilled from 10 L to 30 L", "Drop from 18 L to 12 L", "Fuel level 9%
- *  for 22 h", "Decreased to 10 L (min threshold 12 L)"; the time with seconds ("10:03:00 AM"). Leakage keeps
- *  its own text (not an alert on the Dashboard). Newest first, as before. */
+/** Today's fuel alerts in the one fuel alert wording of the Alerts page and the Dashboard (25 Dec 2026, fuel
+ *  bug sheet row 14, shared/fuelAlertText.ts; the plate is the popup's own, so it is not repeated), at the
+ *  event's own start time with seconds ("10:03:00 AM"), the same time as the Alerts page and Track History's
+ *  fuel chart (row 10). Leakage keeps its own text (not an alert on the Dashboard). Newest first, as before. */
 function fuelTodayRows(v: PV): TopAlert[] {
   const f = v.fuel;
   if (!f?.hasSensor || f.noData) return [];
-  const L = (pct: number) => fmt(Math.round(((f.capacity || 0) * pct) / 100)) + ' ' + uL();
   const two = (n: number) => String(n).padStart(2, '0');
   const hms = (t: number) => {
     const s = Math.round(t * 3600) % 86400;
@@ -43,24 +43,16 @@ function fuelTodayRows(v: PV): TopAlert[] {
   return f.events
     .slice()
     .reverse()
-    .map((e) => ({
-      title: fevName(e.kind),
-      desc:
-        e.kind === 'refuel'
-          ? ft('fa.refilled', { b: L(e.before), a: L(e.after) })
-          : e.kind === 'theft'
-            ? ft('fa.drop', { b: L(e.before), a: L(e.after) })
-            : e.kind === 'drain'
-              ? e.hours
-                ? ft('fa.drainFor', { p: e.after, h: fmt(e.hours) })
-                : ft('fa.drainAt', { p: e.after })
-              : e.kind === 'low'
-                ? ft('fa.minTxt', { v: L(e.after), m: L(f.threshold) })
-                : fevDesc(f, e),
-      bg: FEV[e.kind][1],
-      icon: FUEL_ICON,
-      time: hms(e.t),
-    }));
+    .map((e) => {
+      const parts = fuelEventParts(f, e);
+      return {
+        title: fevName(e.kind),
+        desc: parts ? fuelAlertText(parts) : fevDesc(f, e),
+        bg: FEV[e.kind][1],
+        icon: FUEL_ICON,
+        time: hms(e.hour),
+      };
+    });
 }
 
 /** The design's small icons (Grid View `P`). */

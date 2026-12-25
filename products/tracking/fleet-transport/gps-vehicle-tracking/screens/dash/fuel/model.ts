@@ -253,6 +253,10 @@ const EMPTY: FuelRecord = {
   fuelType: '—',
   capacity: 0,
   threshold: MINP,
+  thresholdL: 0,
+  maxThreshold: MAXP,
+  maxThresholdL: 0,
+  drainMinL: DRAIN_MIN_L,
   levelPct: 0,
   levelL: 0,
   mileageTarget: 1,
@@ -505,23 +509,26 @@ export function makeModel(): Model {
       const L = (p: number) => Math.round((cap * p) / 100);
       if (n <= 1 && !f.noData) {
         f.events.forEach((e) => {
+          // refuels and thefts at their own start time (FuelEvent.hour), the time the Alerts page, Fuel
+          // Details and Track History show for them (25 Dec 2026, fuel bug sheet row 10)
           if (e.kind === 'refuel') {
-            add('fill', e.t, {
+            add('fill', e.hour, {
               litres: e.litres,
               before: L(e.before),
               after: L(e.after),
               pct: e.after,
               loc: e.at,
             });
-            if (e.after >= MAXP)
-              add('max', e.t + 0.05, {
+            // the vehicle's Fuel Max Threshold (else 95 % of the tank), as the Alerts page
+            if (e.after >= f.maxThreshold)
+              add('max', e.hour, {
                 before: L(e.after),
                 after: L(e.after),
                 pct: e.after,
                 loc: e.at,
               });
           } else if (e.kind === 'theft')
-            add('theft', e.t, {
+            add('theft', e.hour, {
               litres: e.litres,
               before: L(e.before),
               after: L(e.after),

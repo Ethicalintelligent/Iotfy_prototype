@@ -11,6 +11,8 @@ import {
 import { useFleetAssets, useFleetDevices, useFleetGroups, useFleetUsers } from '../fleet-rows';
 import { vehicleType, type VehicleType } from './vehicleTypes';
 import { consPctOf } from '../dash/fuel/model';
+import type { FuelInput } from '../shared/fuel';
+import { limitFields, useFuelLimits } from '../shared/fuelLimits';
 
 export interface Operator {
   id: string;
@@ -49,6 +51,8 @@ export interface Vehicle {
   fuelSensor: { sensorType: string | null; sensorId: string | null; calibration: string | null } | null;
   /** Fuel High Consumption's Consumption threshold (%) (Manage › Vehicle › Fuel data configuration; empty = the default); null = the default. */
   consPct: number | null;
+  /** The vehicle's Fuel Min / Max Threshold rules and Fuel Drain level for the shared fuel data (25 Dec 2026). */
+  fuelLimits?: Pick<FuelInput, 'minLimit' | 'maxLimit' | 'drainMinL'>;
 }
 
 const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : null);
@@ -112,6 +116,8 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
   const links = useVehicleGeofences();
   // UMAR sheet 09-12-26, #18: the digital inputs set up in Manage › Vehicle › Tracking (gps.vehicle_io)
   const io = useVehicleIo({ kind: 'Digital input' });
+  // Fuel Min / Max Threshold rules per vehicle (the shared fuel data's low / high levels, 25 Dec 2026)
+  const limits = useFuelLimits(companyId);
 
   const groups: Group[] = useMemo(
     () =>
@@ -177,10 +183,15 @@ export function useFleetData(companyId: string, assetGroup: string | null) {
             costPerL: d?.cost_per_l ?? null,
             fuelSensor: fuelSensorOf(a.attributes),
             consPct: vehicleConsPct(a.attributes),
+            fuelLimits: limitFields(
+              a.id,
+              limits,
+              (a.attributes as Record<string, unknown> | null | undefined)?.fuelMonitoring,
+            ),
           };
         })
     );
-  }, [assets.data, details.data, operators.data, devices.data, users.data, groups, assetGroup]);
+  }, [assets.data, details.data, operators.data, devices.data, users.data, groups, assetGroup, limits]);
 
   const fences: Fence[] = useMemo(
     () =>

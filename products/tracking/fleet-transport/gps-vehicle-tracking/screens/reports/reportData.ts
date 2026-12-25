@@ -1,7 +1,13 @@
 // The vehicles, groups and users the reports run on (Neon), shared by the Reports page and Grid View's
 // Vehicle Report popup (P-0103: the popup runs the Reports page's own reports on the same vehicles).
 import { useMemo } from 'react';
-import { useOperators, useRoles, useUserActivity, useVehicleDetails } from '@iotify/data';
+import {
+  useAlertConfigs,
+  useOperators,
+  useRoles,
+  useUserActivity,
+  useVehicleDetails,
+} from '@iotify/data';
 import {
   useFleetAssets,
   useFleetDevices,
@@ -11,8 +17,20 @@ import {
   useFleetUsers,
 } from '../fleet-rows';
 import { useTempSetupSync } from '../shared/tempSetup';
+import { usePartnerSeverities } from '../manage/alerts/severity';
 import type { ReportUser, ReportVehicle } from './demo';
 import type { Scope } from './FilterDrawer';
+
+type FuelLimit = { value: number; unit: string };
+const obj = (x: unknown): Record<string, unknown> =>
+  x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+const num = (x: unknown) => {
+  const n = Number(x);
+  return x == null || x === '' || !Number.isFinite(n) || n < 0 ? null : n;
+};
+const squash = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+/** alert_configs.alert_type of the Fuel Min / Max Threshold rules (Alert Configuration saves the label). */
+const LIMIT_TYPE: Record<string, 'min' | 'max'> = { fuelminthreshold: 'min', fuelmaxthreshold: 'max' };
 
 export function useReportData(companyId: string, assetGroup: string | null) {
   // Temperature reports measure against the company's cargo profiles, vehicle setup and rules (Manage)
@@ -32,6 +50,30 @@ export function useReportData(companyId: string, assetGroup: string | null) {
   // User Activity Report: what the company's users really did (core.user_activity, bug sheet
   // Report #3). Read again on every visit, so other users' changes show up.
   const activity = useUserActivity({ company_id: Number(companyId) });
+  // Fuel bug sheet rows 5, 6, 9 (25 Dec 2026): the fuel reports measure against the vehicle's own fuel
+  // settings and Fuel Min / Max Threshold rules, and show a theft's severity as the Alerts page does
+  // (the Partner Portal's severity for the type, else the alert's own rule).
+  const configs = useAlertConfigs({ company_id: Number(companyId) });
+  usePartnerSeverities();
+  const fuelLimits = useMemo(() => {
+    const m = new Map<string, { min?: FuelLimit; max?: FuelLimit }>();
+    const on = new Set<string>();
+    for (const c of configs.data ?? []) {
+      const k = LIMIT_TYPE[squash(c.alert_type)];
+      const value = num(c.threshold);
+      if (!k || value == null) continue;
+      const id = String(c.asset_id);
+      const key = `${id}:${k}`;
+      const enabled = c.enabled !== false;
+      const cur = m.get(id) ?? {};
+      // a turned-on rule wins over a turned-off one (as the Dashboard's Fuel tab, dash/fuel/data.ts)
+      if (cur[k] && (on.has(key) || !enabled)) continue;
+      cur[k] = { value, unit: typeof c.threshold_unit === 'string' ? c.threshold_unit : '' };
+      if (enabled) on.add(key);
+      m.set(id, cur);
+    }
+    return m;
+  }, [configs.data]);
 
   const scope = useMemo(() => {
     if (!assets.data || !groups.data || (assetIds.length && !details.data)) return undefined;
@@ -76,7 +118,10 @@ export function useReportData(companyId: string, assetGroup: string | null) {
     );
     const sim = new Map((sims.data ?? []).map((s) => [s.device_unit_id, s]));
     const model = new Map((models.data ?? []).map((m) => [m.id, m]));
+    const attrs = new Map((assets.data ?? []).map((a) => [a.id, obj(a.attributes)] as const));
     for (const a of scope.assets) {
+      const fm = obj(attrs.get(a.id)?.fuelMonitoring);
+      const lim = fuelLimits.get(a.id);
       const d = detail.get(a.id);
       const o = d?.operator_id ? op.get(d.operator_id) : undefined;
       const unit = device.get(a.id);
@@ -98,10 +143,15 @@ export function useReportData(companyId: string, assetGroup: string | null) {
         purchaseDate: unit?.purchase_date?.slice(0, 10) ?? null,
         hasTracker: !!unit,
         ownRate: d?.cost_per_l == null ? null : Number(d.cost_per_l),
+        drainMinL: num(fm.drainMinLevel),
+        tankL: num(d?.tank_capacity_l),
+        theftThresholdL: num(fm.theftThreshold),
+        fuelMin: lim?.min ?? null,
+        fuelMax: lim?.max ?? null,
       });
     }
     return out;
-  }, [scope, details.data, operators.data, devices.data, sims.data, models.data]);
+  }, [scope, assets.data, details.data, operators.data, devices.data, sims.data, models.data, fuelLimits]);
 
   const people = useMemo((): ReportUser[] | undefined => {
     if (!users.data) return undefined;

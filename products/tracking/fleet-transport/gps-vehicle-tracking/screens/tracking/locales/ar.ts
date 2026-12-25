@@ -279,6 +279,7 @@ export const ar: Translation<typeof en> = {
     lgLevel: 'المستوى',
     lgRefuel: 'تعبئة',
     lgTheft: 'سرقة',
+    lgDrain: 'استنزاف الوقود',
     lgThreshold: 'الحد {{v}}%',
     type: {
       Fuel: 'وقود',

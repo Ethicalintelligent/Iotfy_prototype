@@ -9,6 +9,7 @@
 import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import type { Fuel, FuelEvent, FuelRecord, VehicleFuel } from '../shared/fuel';
 import { litresShown } from '../shared/fuel';
+import { fuelAlertText, fuelEventParts } from '../shared/fuelAlertText';
 import { T, Tor } from './locales';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 
@@ -161,7 +162,7 @@ export interface FuelTile {
   used: string;
 }
 /** The info card's Fuel figure (design `fuel`): live = now, playback = at `progress` (0..1). */
-export function fuelTile(f: Fuel | undefined, progress: number | null = null): FuelTile {
+export function fuelTile(f: Fuel | undefined, progress: number | null = null, win?: FuelWindow): FuelTile {
   if (!f || !f.hasSensor)
     return { text: T('fuel.noSensor'), color: '#8A94A6', w: '0%', title: T('fuel.noSensorFitted'), used: '' };
   if (f.noData)
@@ -175,7 +176,12 @@ export function fuelTile(f: Fuel | undefined, progress: number | null = null): F
   const hist = progress != null;
   let pct = f.levelPct;
   let used = f.consumed;
-  if (hist && f.series.length) {
+  if (hist && win && f.series.length) {
+    // Track History: the reading at the playback's clock time (as its fuel chart)
+    const idx = win.start + progress * win.span;
+    pct = Math.round(levelAtIndex(f.series, idx));
+    used = usedUntil(f, Math.max(0, Math.min(f.series.length - 1, Math.floor(idx))));
+  } else if (hist && f.series.length) {
     const i = Math.max(0, Math.min(f.series.length - 1, Math.round(progress * (f.series.length - 1))));
     pct = f.series[i]!;
     used = usedUntil(f, i);
@@ -249,6 +255,22 @@ export function FuelBadge({ f }: { f: Fuel | undefined }) {
 /* ------------------------------------------------------------------ route fuel pins */
 
 const PIN_COLOR = (k: FuelEvent['kind']) => (k === 'refuel' ? '#0B9467' : '#E1181B');
+/** Fuel Drain's colour on the fuel chart (the Fuel Drain colour of Grid View and the Dashboard). */
+const DRAIN_COLOR = '#E8590C';
+
+/** The playback window in clock hours (Track History): where the hourly series and the event times are read. */
+export interface FuelWindow {
+  start: number;
+  span: number;
+}
+/** The level (%) at a fractional index of the hourly series (clamped to the series). */
+export function levelAtIndex(s: number[], idx: number): number {
+  if (!s.length) return 0;
+  const i = Math.max(0, Math.min(s.length - 1, idx));
+  const i0 = Math.floor(i);
+  const i1 = Math.min(s.length - 1, i0 + 1);
+  return s[i0]! + (s[i1]! - s[i0]!) * (i - i0);
+}
 /** Track History shows refuels and thefts only: leakage is never mentioned there (no pin, mark or note). */
 const routeEvents = (f: Fuel | undefined) =>
   hasData(f) ? f.events.filter((e) => e.kind === 'refuel' || e.kind === 'theft') : [];
@@ -280,11 +302,18 @@ export function fuelBadgeHtml(f: Fuel | undefined) {
  * The route's fuel pins (design Track History Route Layer): each refuel / theft at its share
  * of the playback window, reached (opacity 1) or ahead (0.55). `at(fr)` gives the route point.
  */
-export function fuelPins(f: Fuel | undefined, progress: number, at: (fr: number) => [number, number]) {
+export function fuelPins(
+  f: Fuel | undefined,
+  progress: number,
+  at: (fr: number) => [number, number],
+  /** Track History: pins at each event's own start time within the playback window (fuel bug sheet row 10). */
+  win?: FuelWindow,
+) {
   if (!hasData(f)) return [];
   const n = f.series.length - 1 || 12;
-  return routeEvents(f).map((e, i) => {
-    const fr = e.t / n;
+  const frOf = (e: FuelEvent) => (win ? (e.hour - win.start) / win.span : e.t / n);
+  return routeEvents(f).filter((e) => !win || (frOf(e) >= 0 && frOf(e) <= 1)).map((e, i) => {
+    const fr = frOf(e);
     const title = `${T(e.kind === 'refuel' ? 'fuel.pinRefuel' : 'fuel.pinTheft')}${litresShown(e.litres + ' L')} · ${e.before}% → ${e.after}%${e.at ? ' · ' + e.at : ''}`;
     return {
       id: `fuel-${i}`,
@@ -367,13 +396,11 @@ function Shell({ head, children }: { head: ReactNode; children: ReactNode }) {
 }
 
 /** "N L · N%" at the playback moment (`progress` 0..1), or "—" without a reading. */
-function playbackLevelText(f: Fuel | undefined, progress: number): string {
+function playbackLevelText(f: Fuel | undefined, progress: number, win?: FuelWindow): string {
   if (!hasData(f)) return '—';
   const s = f.series;
-  const tNow = Math.min(1, Math.max(0, progress || 0)) * (s.length - 1);
-  const i0 = Math.floor(tNow);
-  const i1 = Math.min(s.length - 1, i0 + 1);
-  const lvl = Math.round(s[i0]! + (s[i1]! - s[i0]!) * (tNow - i0));
+  const p = Math.min(1, Math.max(0, progress || 0));
+  const lvl = Math.round(levelAtIndex(s, win ? win.start + p * win.span : p * (s.length - 1)));
   return litresShown(`${Math.round((f.capacity * lvl) / 100)} L · ${lvl}%`);
 }
 
@@ -385,10 +412,13 @@ function playbackLevelText(f: Fuel | undefined, progress: number): string {
 export function PlaybackFuelButton({
   f,
   progress,
+  win,
   onOpen,
 }: {
   f: Fuel | undefined;
   progress: number;
+  /** Track History: read the level at the playback's clock time (as the chart). */
+  win?: FuelWindow;
   onOpen: () => void;
 }) {
   return (
@@ -416,7 +446,7 @@ export function PlaybackFuelButton({
       }}
     >
       <PumpIcon size={14} />
-      {T('fuel.btn', { v: playbackLevelText(f, progress) })}
+      {T('fuel.btn', { v: playbackLevelText(f, progress, win) })}
     </button>
   );
 }
@@ -433,6 +463,7 @@ export function PlaybackFuelPanel({
   progress,
   startHour,
   spanHours = 12,
+  clock = false,
   open,
   setOpen,
 }: {
@@ -442,6 +473,8 @@ export function PlaybackFuelPanel({
   startHour: number;
   /** P-0107: the playback window's length in hours (first to last record); the 12 h series is stretched over it */
   spanHours?: number;
+  /** Read the series and place events by clock time over the window (Track History; fuel bug sheet row 10). */
+  clock?: boolean;
   open: boolean;
   setOpen: (open: boolean) => void;
 }) {
@@ -489,33 +522,48 @@ export function PlaybackFuelPanel({
       </Shell>
     );
   } else {
+    // Positions are shares of the playback window (0..1). With `clock` (Track History) the hourly series is
+    // read at the clock time of each share and each event sits at its own start time (FuelEvent.hour), so a
+    // marker shows the same time as the Alerts page and Fuel Details (25 Dec 2026, fuel bug sheet row 10);
+    // without it the 12 h series is stretched over the window as before (Grid View's popup).
     const s = f.series;
     const n = s.length;
-    const tNow = pct * (n - 1);
-    const i0 = Math.floor(tNow);
-    const i1 = Math.min(n - 1, i0 + 1);
-    const lvl = Math.round(s[i0]! + (s[i1]! - s[i0]!) * (tNow - i0));
+    const win = clock ? { start: startHour, span: spanHours > 0 ? spanHours : 12 } : null;
+    const levelAtFr = (fr: number) => levelAtIndex(s, win ? win.start + fr * win.span : fr * (n - 1));
+    const frOf = (e: FuelEvent) => (win ? (e.hour - win.start) / win.span : e.t / (n - 1));
+    const timeOf = (e: FuelEvent) => (win ? hhmm(e.hour) : at(e.t));
+    const lvl = Math.round(levelAtFr(pct));
     const W = 400;
     const H = 86;
-    const X = (t: number) => 4 + (t / (n - 1)) * (W - 8);
+    const X = (fr: number) => 4 + fr * (W - 8);
     const Y = (p: number) => 4 + ((100 - p) / 100) * (H - 8);
-    const pts = s.map((p, t) => `${X(t).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
-    const donePts = s
-      .slice(0, i0 + 1)
-      .map((p, t) => `${X(t).toFixed(1)},${Y(p).toFixed(1)}`)
-      .concat([`${X(tNow).toFixed(1)},${Y(lvl).toFixed(1)}`])
+    const STEPS = 48;
+    const curve = Array.from({ length: STEPS + 1 }, (_, k) => [k / STEPS, levelAtFr(k / STEPS)] as const);
+    const pts = curve.map(([fr, p]) => `${X(fr).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
+    const donePts = curve
+      .filter(([fr]) => fr <= pct)
+      .map(([fr, p]) => `${X(fr).toFixed(1)},${Y(p).toFixed(1)}`)
+      .concat([`${X(pct).toFixed(1)},${Y(lvl).toFixed(1)}`])
       .join(' ');
-    const evs = routeEvents(f);
+    // refuels and thefts inside the window; a Fuel Drain is a state, so it is marked from its start or
+    // from the window's start when it began before (fuel bug sheet row 27)
+    const evs = routeEvents(f).filter((e) => {
+      const fr = frOf(e);
+      return fr >= 0 && fr <= 1;
+    });
+    const drains = f.events.filter((e) => e.kind === 'drain' && frOf(e) <= 1);
+    const drainFr = (e: FuelEvent) => Math.max(0, frOf(e));
     const L = Math.round((f.capacity * lvl) / 100);
-    const passed = evs.filter((e) => e.t <= tNow);
+    const passed = evs.filter((e) => frOf(e) <= pct);
     const last = passed[passed.length - 1];
     const word = (e: FuelEvent, past: boolean) =>
       T(e.kind === 'refuel' ? (past ? 'fuel.refuelled' : 'fuel.pinRefuel') : 'fuel.theft');
     const evNote = last
-      ? `${word(last, true)}${T('fuel.litresAt', { l: last.litres, t: at(last.t) })}`
+      ? `${word(last, true)}${T('fuel.litresAt', { l: last.litres, t: timeOf(last) })}`
       : evs.length
         ? T(evs.length > 1 ? 'fuel.eventsAhead' : 'fuel.eventAhead', { n: evs.length })
         : T('fuel.noEvents');
+    const tNowText = win ? hhmm(win.start + pct * win.span) : at(pct * (n - 1));
     const col = f.offline ? '#8A94A6' : lvl < f.threshold ? '#E1181B' : lvl < 30 ? '#E8590C' : '#0B9467';
     const thY = Y(f.threshold);
     const legend = (mark: ReactNode, label: string) => (
@@ -582,7 +630,7 @@ export function PlaybackFuelPanel({
                   {litresShown(`${L} L · ${lvl}%`)}
                 </bdi>
               </div>
-              <div style={{ fontSize: 10, color: '#6B7685' }}>{T('fuel.at', { t: at(tNow) })}</div>
+              <div style={{ fontSize: 10, color: '#6B7685' }}>{T('fuel.at', { t: tNowText })}</div>
             </div>
           </div>
           <div
@@ -613,8 +661,8 @@ export function PlaybackFuelPanel({
               {evs.map((e, k) => (
                 <g key={k}>
                   <line
-                    x1={X(e.t)}
-                    x2={X(e.t)}
+                    x1={X(frOf(e))}
+                    x2={X(frOf(e))}
                     y1="0"
                     y2={H}
                     stroke={PIN_COLOR(e.kind)}
@@ -624,15 +672,48 @@ export function PlaybackFuelPanel({
                   />
                 </g>
               ))}
-              <line x1={X(tNow)} x2={X(tNow)} y1="0" y2={H} stroke="#03AD86" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              {drains.map((e, k) => (
+                <line
+                  key={`d${k}`}
+                  x1={X(drainFr(e))}
+                  x2={X(drainFr(e))}
+                  y1="0"
+                  y2={H}
+                  stroke={DRAIN_COLOR}
+                  strokeWidth="1.5"
+                  strokeDasharray="3 3"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+              <line x1={X(pct)} x2={X(pct)} y1="0" y2={H} stroke="#03AD86" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </svg>
+            {drains.map((e, k) => {
+              const parts = fuelEventParts(f, e);
+              return (
+                <span
+                  key={`d${k}`}
+                  title={`${T('fuel.lgDrain')} · ${win ? hhmm(Math.max(e.hour, win.start)) : at(e.t)}${parts ? ' · ' + fuelAlertText(parts) : ''}`}
+                  style={{
+                    position: 'absolute',
+                    left: `${(X(drainFr(e)) / W) * 100}%`,
+                    top: `${(Y(e.after) / H) * 100}%`,
+                    width: 10,
+                    height: 10,
+                    margin: '-5px 0 0 -5px',
+                    borderRadius: '50%',
+                    background: DRAIN_COLOR,
+                    boxShadow: '0 0 0 2px #fff',
+                  }}
+                />
+              );
+            })}
             {evs.map((e, k) => (
               <span
                 key={k}
-                title={`${word(e, false)}${T('fuel.litresAt', { l: e.litres, t: at(e.t) })} (${e.before}% → ${e.after}%)`}
+                title={`${word(e, false)}${T('fuel.litresAt', { l: e.litres, t: timeOf(e) })} (${e.before}% → ${e.after}%)`}
                 style={{
                   position: 'absolute',
-                  left: `${(X(e.t) / W) * 100}%`,
+                  left: `${(X(frOf(e)) / W) * 100}%`,
                   top: `${(Y(e.after) / H) * 100}%`,
                   width: 10,
                   height: 10,
@@ -646,7 +727,7 @@ export function PlaybackFuelPanel({
             <span
               style={{
                 position: 'absolute',
-                left: `${(X(tNow) / W) * 100}%`,
+                left: `${(X(pct) / W) * 100}%`,
                 top: `${(Y(lvl) / H) * 100}%`,
                 width: 12,
                 height: 12,
@@ -666,6 +747,7 @@ export function PlaybackFuelPanel({
             {legend(<span style={{ width: 12, borderTop: '2px solid #0B1B2B' }} />, T('fuel.lgLevel'))}
             {legend(dot('#0B9467'), T('fuel.lgRefuel'))}
             {legend(dot('#E1181B'), T('fuel.lgTheft'))}
+            {legend(dot(DRAIN_COLOR), T('fuel.lgDrain'))}
             {legend(<span style={{ width: 12, borderTop: '2px dashed #E1181B' }} />, T('fuel.lgThreshold', { v: f.threshold }))}
           </div>
           <div
