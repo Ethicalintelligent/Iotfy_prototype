@@ -212,14 +212,14 @@ export const CONTROL_LOOK_DEFAULT: any = {
 };
 
 export const CONTROL_LOOK_SOFT: any = {
-  bg: 'var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF))',
+  bg: 'var(--st-mapbtn-soft-bg, var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF)))',
   sh: `${CONTROL_SHADOW}, inset 0 0 0 1px var(--st-a-mint, #00B368)`,
   fg: 'var(--st-a-mint, #00B368)',
 };
 
 export const CONTROL_LOOK_HOVER: any = {
-  bg: 'var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF))',
-  fg: 'var(--st-a-link, var(--st-mapbtn-on-fg, #007A47))',
+  bg: 'var(--st-mapbtn-hover-bg, var(--st-a-sel, var(--st-mapbtn-on-bg, #E6F7EF)))',
+  fg: 'var(--st-mapbtn-hover-fg, var(--st-a-link, var(--st-mapbtn-on-fg, #007A47)))',
 };
 
 export const CONTROL_LOOK_ON: any = {
@@ -816,6 +816,7 @@ export function ShareLocation({
     >
       <button
         type="button"
+        className="gvt-mapshare"
         title={T('share.share')}
         aria-label={T('share.share')}
         aria-pressed={l}

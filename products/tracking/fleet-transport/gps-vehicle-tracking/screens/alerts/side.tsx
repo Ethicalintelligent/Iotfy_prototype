@@ -151,7 +151,8 @@ export function VehicleInfo({
   // the colour Grid View's Vehicle Details draws for the plate (Vehicle details › Colour, demo)
   const colour = ['White', 'Silver', 'Blue'][Math.floor(rng(v.plate + 'col')() * 3)]!;
   return (
-    <section className="ah-vi" aria-label={t('info.vehicleInfo')}>
+    // 28 Dec 2026 (Heeba): the card takes the selected alert's colour (its tone), on the Alerts page only
+    <section className={`ah-vi tone-${alertStyle(alert.type).tone}`} aria-label={t('info.vehicleInfo')}>
       <VehInfoCard
         key={v.id}
         v={v}

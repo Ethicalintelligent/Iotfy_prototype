@@ -10,8 +10,8 @@
 import { useSyncExternalStore } from 'react';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type Accent = 'green' | 'blue' | 'purple' | 'orange' | 'teal';
-export const ACCENTS: readonly Accent[] = ['green', 'blue', 'purple', 'orange', 'teal'];
+export type Accent = 'green' | 'blue' | 'purple' | 'orange' | 'teal' | 'pink';
+export const ACCENTS: readonly Accent[] = ['green', 'blue', 'purple', 'orange', 'teal', 'pink'];
 
 /** Mode and accent when nothing is stored yet: the Customer Apps open dark, in the EIT green. */
 export const DEFAULT_THEME: { mode: ThemeMode; accent: Accent } = { mode: 'dark', accent: 'green' };
@@ -75,6 +75,9 @@ export function storedTheme(): { mode: ThemeMode; accent: Accent } {
 function paint(mode: ThemeMode, accent: Accent) {
   const theme: 'light' | 'dark' = mode === 'system' ? (systemDark() ? 'dark' : 'light') : mode;
   const root = document.documentElement;
+  // 28 Dec 2026 (Heeba): switch at once, no colour animation (buttons looked empty mid-switch)
+  root.setAttribute('data-theme-switching', '');
+  requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-theme-switching')));
   root.dataset.theme = theme;
   root.dataset.themeMode = mode;
   if (accent === 'green') delete root.dataset.accent;
@@ -140,4 +143,4 @@ export const modeToSetting = (m: ThemeMode): 'Light' | 'Dark' | 'System' =>
 export const accentFromSetting = (v: string | null | undefined): Accent =>
   isAccent(v?.toLowerCase()) ? (v!.toLowerCase() as Accent) : 'green';
 export const accentToSetting = (a: Accent) =>
-  (a[0]!.toUpperCase() + a.slice(1)) as 'Green' | 'Blue' | 'Purple' | 'Orange' | 'Teal';
+  (a[0]!.toUpperCase() + a.slice(1)) as 'Green' | 'Blue' | 'Purple' | 'Orange' | 'Teal' | 'Pink';

@@ -171,15 +171,16 @@ Fleet Management keep their approved designs' brand colours.
 | Accent | Light: button → gradient end · bright / focus · link | Dark: link · chart bar | Checked (white on button · gradient end · focus · link) |
 |---|---|---|---|
 | Green (default) | §2.1 values | §2.9 values | as §2.9 |
-| Blue | `#0f62fe` → `#0121d5` · `#347bfe` · `#1d4ed8` | `#8ab4ff` · `#3a68bf` | 5.0:1 · 9.6:1 · 3.9:1 · 6.7:1 |
-| Purple | `#7c3aed` → `#580d9c` · `#925cf0` · `#6d28d9` | `#c4a7ff` · `#7655c4` | 5.7:1 · 10.8:1 · 4.2:1 · 7.1:1 |
-| Orange | `#f97316` → `#9c6204` · `#fa8938` · `#c2410c` | `#fdba74` · `#a8582a` | 2.8:1 · 5.1:1 · 2.4:1 · 5.2:1 |
-| Teal | `#0ea5a8` → `#0a5e76` · `#10c8cb` · `#0b7378` | `#6ee7e9` · `#12767a` | 3.0:1 · 7.3:1 · 2.1:1 · 5.6:1 |
+| Blue (28 Dec 2026) | `#3f78e0` → `#12317e` · `#6b9af0` · `#1d4ed8` | `#8ab4ff` · `#3a68bf` | 4.2:1 · 11.9:1 · 2.8:1 · 6.7:1 |
+| Purple (red, 28 Dec 2026) | `#f45a3a` → `#9e1b1b` · `#f66b60` · `#b71c1c` | `#ff8a80` · `#a63a33` | 3.7:1 · 5.6:1 · 3.0:1 · 6.6:1 |
+| Orange (28 Dec 2026) | `#f97316` → `#a8380c` · `#fa8938` · `#c2410c` | `#fdba74` · `#a8582a` | 2.8:1 · 6.5:1 · 2.4:1 · 5.2:1 |
+| Teal (28 Dec 2026) | `#3f8dbd` → `#1d4157` · `#5fa8d6` · `#2b6a90` | `#8ec1e3` · `#2b5e7e` | 3.6:1 · 10.8:1 · 2.6:1 · 5.9:1 |
+| Pink (28 Dec 2026) | `#f08080` → `#b85c6a` · `#efa3a3` · `#9e3f4e` | `#f4b3b3` · `#9a5560` | 2.4:1 · 4.4:1 · 2.1:1 · 7.0:1 |
 
 24 Dec 2026 (Heeba): each accent's fills (button and gradient, bright tone, focus, glow; the dark gradients too) are exactly its Application Settings swatch (`SWATCHES` in `packages/auth/src/account/SettingsPanel.tsx`), so the colour picked is the colour shown; every accent gradient keeps a visible light → dark step (end at least 1.8:1 darker than the start, like the green's 2.2:1), so Purple and Orange end darker than first chosen (#8514db → #580d9c, #d18305 → #9c6204) and no longer look like a flat colour; links and selected text keep a darker shade of the same colour (4.5:1 or more). Orange and Teal buttons carry white text below 4.5:1, as the green button (3.7:1) does.
 
-Light selection tints: blue `#e8f0ff`, purple `#f3edff`, orange `#fff2e8`, teal `#e5f7f7` (selected text
-on them 6.6:1 or more). Dark selection tints: the bright tone at 16% (ring 45%, hover 8%).
+Light selection tints: blue `#e8f0ff`, purple `#fdecea`, orange `#fff2e8`, teal `#e5f7f7`, pink `#fdeeee` (selected text
+on them 6.6:1 or more). Dark selection tints: the bright tone at 28% (ring 60%, hover 8%; raised from 14–16% / 45% on 28 Dec 2026, Heeba: selected theme colours were too faint).
 
 ## 3. Typography
 

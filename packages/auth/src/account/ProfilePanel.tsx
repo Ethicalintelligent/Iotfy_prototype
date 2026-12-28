@@ -201,7 +201,8 @@ function SectionCard({
           marginBottom: edit ? 6 : 8,
         }}
       >
-        <span style={{ color: 'var(--eit-success)', display: 'inline-flex' }}>
+        {/* 28 Dec 2026 (Heeba): the section icon follows the theme colour (was always green) */}
+        <span style={{ color: 'var(--eit-green, #009863)', display: 'inline-flex' }}>
           <RefIcon>{icon}</RefIcon>
         </span>
         <span style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)' }}>

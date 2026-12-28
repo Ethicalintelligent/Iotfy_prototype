@@ -337,14 +337,14 @@
   /* brand: EIT green kept; lighter tones for text and icons on dark */
   --link: #2fe0b4;
   --link-hover: #03ad86;
-  --eit-select-bg: rgba(3, 173, 134, 0.14);
-  --eit-select-ring: rgba(3, 173, 134, 0.45);
+  --eit-select-bg: rgba(3, 173, 134, 0.28);
+  --eit-select-ring: rgba(3, 173, 134, 0.6);
   --eit-select-icon: #2fe0b4;
   --eit-select-fg: #2fe0b4;
-  --eit-active-bg: rgba(3, 173, 134, 0.14);
+  --eit-active-bg: rgba(3, 173, 134, 0.28);
   --eit-active-fg: #2fe0b4;
   --eit-hover-fg: #2fe0b4;
-  --eit-menu-on: rgba(3, 173, 134, 0.14);
+  --eit-menu-on: rgba(3, 173, 134, 0.28);
   --hover-green: rgba(3, 173, 134, 0.08);
 
   /* status: success 22C55E · warning F59E0B · danger EF4444 · info 38BDF8; subtle = 14% alpha */
@@ -406,12 +406,13 @@
    light set and a dark set, every pair checked: white on buttons 5.2:1 or more, links and selected
    text 4.5:1 or more, focus rings and chart bars 3:1 or more (docs/DESIGN_SYSTEM.md §2.10). */
 [data-accent='blue'] {
-  --eit-green: #0f62fe;
-  --eit-teal: #0121d5;
-  --eit-mint: #347bfe;
+  /* light #3F78E0 -> dark #12317E: a light shade of the dark blue (28 Dec 2026, Heeba: like Green, Orange, Teal) */
+  --eit-green: #3f78e0;
+  --eit-teal: #12317e;
+  --eit-mint: #6b9af0;
   --eit-select-bg: #e8f0ff;
   --eit-select-ring: #a8c4ff;
-  --eit-select-icon: #347bfe;
+  --eit-select-icon: #3f78e0;
   --eit-select-fg: #1e40af;
   --eit-active-bg: #e8f0ff;
   --eit-active-fg: #1d4ed8;
@@ -420,74 +421,116 @@
   --hover-green: #f3f7ff;
   --link: #1d4ed8;
   --link-hover: #1e3a8a;
-  --focus-ring: inset 0 0 0 1.5px #347bfe;
-  --glow-brand: 0 0 8px 0 #347bfe;
+  --focus-ring: inset 0 0 0 1.5px #6b9af0;
+  --glow-brand: 0 0 8px 0 #6b9af0;
   --chart-bar: #bfd4ff;
-  --chart-bar-on: #347bfe;
+  --chart-bar-on: #6b9af0;
   --nav-active-icon: #8ab4ff;
 }
 [data-theme='dark'][data-accent='blue'] {
-  --eit-mint: #347bfe;
-  --grad-brand: linear-gradient(90deg, #0f62fe 0%, #0121d5 100%);
-  --green-fill: #0f62fe;
+  --eit-mint: #6b9af0;
+  --grad-brand: linear-gradient(90deg, #3f78e0 0%, #12317e 100%);
+  --green-fill: #3f78e0;
   --link: #8ab4ff;
   --link-hover: #3b82f6;
-  --eit-select-bg: rgba(59, 130, 246, 0.16);
-  --eit-select-ring: rgba(59, 130, 246, 0.45);
+  --eit-select-bg: rgba(59, 130, 246, 0.28);
+  --eit-select-ring: rgba(59, 130, 246, 0.6);
   --eit-select-icon: #8ab4ff;
   --eit-select-fg: #8ab4ff;
-  --eit-active-bg: rgba(59, 130, 246, 0.16);
+  --eit-active-bg: rgba(59, 130, 246, 0.28);
   --eit-active-fg: #8ab4ff;
   --eit-hover-fg: #8ab4ff;
-  --eit-menu-on: rgba(59, 130, 246, 0.16);
+  --eit-menu-on: rgba(59, 130, 246, 0.28);
   --hover-green: rgba(59, 130, 246, 0.08);
-  --focus-ring: inset 0 0 0 1.5px #347bfe;
+  --focus-ring: inset 0 0 0 1.5px #6b9af0;
   --chart-bar: #3a68bf;
   --chart-bar-on: #8ab4ff;
 }
 [data-accent='purple'] {
-  --eit-green: #7c3aed;
-  --eit-teal: #580d9c;
-  --eit-mint: #925cf0;
-  --eit-select-bg: #f3edff;
-  --eit-select-ring: #cfbaf9;
-  --eit-select-icon: #925cf0;
-  --eit-select-fg: #5b21b6;
-  --eit-active-bg: #f3edff;
-  --eit-active-fg: #6d28d9;
-  --eit-hover-fg: #5b21b6;
-  --eit-menu-on: #f3edff;
-  --hover-green: #f8f5ff;
-  --link: #6d28d9;
-  --link-hover: #4c1d95;
-  --focus-ring: inset 0 0 0 1.5px #925cf0;
-  --glow-brand: 0 0 8px 0 #925cf0;
-  --chart-bar: #ddd0fb;
-  --chart-bar-on: #925cf0;
-  --nav-active-icon: #c4a7ff;
+  /* light #F45A3A (red with a touch of orange) -> dark #9E1B1B: deep red (28 Dec 2026, Heeba; was violet #8B5CE0 -> #3D1475) */
+  --eit-green: #f45a3a;
+  --eit-teal: #9e1b1b;
+  --eit-mint: #f66b60;
+  --eit-select-bg: #fdecea;
+  --eit-select-ring: #f8c1bc;
+  --eit-select-icon: #f45a3a;
+  --eit-select-fg: #b71c1c;
+  --eit-active-bg: #fdecea;
+  --eit-active-fg: #b71c1c;
+  --eit-hover-fg: #b71c1c;
+  --eit-menu-on: #fdecea;
+  --hover-green: #fef5f4;
+  --link: #b71c1c;
+  --link-hover: #8e1414;
+  --focus-ring: inset 0 0 0 1.5px #f66b60;
+  --glow-brand: 0 0 8px 0 #f66b60;
+  --chart-bar: #fbd0cc;
+  --chart-bar-on: #f66b60;
+  --nav-active-icon: #ff8a80;
 }
 [data-theme='dark'][data-accent='purple'] {
-  --eit-mint: #925cf0;
-  --grad-brand: linear-gradient(90deg, #7c3aed 0%, #580d9c 100%);
-  --green-fill: #7c3aed;
-  --link: #c4a7ff;
-  --link-hover: #8b5cf6;
-  --eit-select-bg: rgba(139, 92, 246, 0.16);
-  --eit-select-ring: rgba(139, 92, 246, 0.45);
-  --eit-select-icon: #c4a7ff;
-  --eit-select-fg: #c4a7ff;
-  --eit-active-bg: rgba(139, 92, 246, 0.16);
-  --eit-active-fg: #c4a7ff;
-  --eit-hover-fg: #c4a7ff;
-  --eit-menu-on: rgba(139, 92, 246, 0.16);
-  --hover-green: rgba(139, 92, 246, 0.08);
-  --focus-ring: inset 0 0 0 1.5px #925cf0;
-  --chart-bar: #7655c4;
-  --chart-bar-on: #c4a7ff;
+  --eit-mint: #f66b60;
+  --grad-brand: linear-gradient(90deg, #f45a3a 0%, #9e1b1b 100%);
+  --green-fill: #f45a3a;
+  --link: #ff8a80;
+  --link-hover: #f45a3a;
+  --eit-select-bg: rgba(244, 90, 58, 0.28);
+  --eit-select-ring: rgba(244, 90, 58, 0.6);
+  --eit-select-icon: #ff8a80;
+  --eit-select-fg: #ff8a80;
+  --eit-active-bg: rgba(244, 90, 58, 0.28);
+  --eit-active-fg: #ff8a80;
+  --eit-hover-fg: #ff8a80;
+  --eit-menu-on: rgba(244, 90, 58, 0.28);
+  --hover-green: rgba(244, 90, 58, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #f66b60;
+  --chart-bar: #a63a33;
+  --chart-bar-on: #ff8a80;
+}
+[data-accent='pink'] {
+  /* light #F08080 -> dark #B85C6A: pink (28 Dec 2026, Heeba: a sixth theme colour) */
+  --eit-green: #f08080;
+  --eit-teal: #b85c6a;
+  --eit-mint: #efa3a3;
+  --eit-select-bg: #fdeeee;
+  --eit-select-ring: #f3c4c4;
+  --eit-select-icon: #f08080;
+  --eit-select-fg: #9e3f4e;
+  --eit-active-bg: #fdeeee;
+  --eit-active-fg: #9e3f4e;
+  --eit-hover-fg: #9e3f4e;
+  --eit-menu-on: #fdeeee;
+  --hover-green: #fef6f6;
+  --link: #9e3f4e;
+  --link-hover: #7a2e3b;
+  --focus-ring: inset 0 0 0 1.5px #efa3a3;
+  --glow-brand: 0 0 8px 0 #efa3a3;
+  --chart-bar: #f7d3d3;
+  --chart-bar-on: #efa3a3;
+  --nav-active-icon: #f4b3b3;
+}
+[data-theme='dark'][data-accent='pink'] {
+  --eit-mint: #efa3a3;
+  --grad-brand: linear-gradient(90deg, #f08080 0%, #b85c6a 100%);
+  --green-fill: #f08080;
+  --link: #f4b3b3;
+  --link-hover: #f08080;
+  --eit-select-bg: rgba(240, 128, 128, 0.28);
+  --eit-select-ring: rgba(240, 128, 128, 0.6);
+  --eit-select-icon: #f4b3b3;
+  --eit-select-fg: #f4b3b3;
+  --eit-active-bg: rgba(240, 128, 128, 0.28);
+  --eit-active-fg: #f4b3b3;
+  --eit-hover-fg: #f4b3b3;
+  --eit-menu-on: rgba(240, 128, 128, 0.28);
+  --hover-green: rgba(240, 128, 128, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #efa3a3;
+  --chart-bar: #9a5560;
+  --chart-bar-on: #f4b3b3;
 }
 [data-accent='orange'] {
   --eit-green: #f97316;
-  --eit-teal: #9c6204;
+  --eit-teal: #a8380c; /* deep burnt orange, not brown (28 Dec 2026, Heeba) */
   --eit-mint: #fa8938;
   --eit-select-bg: #fff2e8;
   --eit-select-ring: #fbcaa6;
@@ -508,61 +551,70 @@
 }
 [data-theme='dark'][data-accent='orange'] {
   --eit-mint: #fa8938;
-  --grad-brand: linear-gradient(90deg, #f97316 0%, #9c6204 100%);
+  --grad-brand: linear-gradient(90deg, #f97316 0%, #a8380c 100%);
   --green-fill: #f97316;
   --link: #fdba74;
   --link-hover: #f97316;
-  --eit-select-bg: rgba(249, 115, 22, 0.16);
-  --eit-select-ring: rgba(249, 115, 22, 0.45);
+  --eit-select-bg: rgba(249, 115, 22, 0.28);
+  --eit-select-ring: rgba(249, 115, 22, 0.6);
   --eit-select-icon: #fdba74;
   --eit-select-fg: #fdba74;
-  --eit-active-bg: rgba(249, 115, 22, 0.16);
+  --eit-active-bg: rgba(249, 115, 22, 0.28);
   --eit-active-fg: #fdba74;
   --eit-hover-fg: #fdba74;
-  --eit-menu-on: rgba(249, 115, 22, 0.16);
+  --eit-menu-on: rgba(249, 115, 22, 0.28);
   --hover-green: rgba(249, 115, 22, 0.08);
   --focus-ring: inset 0 0 0 1.5px #fa8938;
   --chart-bar: #a8582a;
   --chart-bar-on: #fdba74;
 }
 [data-accent='teal'] {
-  /* the Application Settings swatches decide each accent (24 Dec 2026, Heeba) */
-  --eit-green: #0ea5a8;
-  --eit-teal: #0a5e76;
-  --eit-mint: #10c8cb;
-  --eit-select-bg: #e5f7f7;
-  --eit-select-ring: #a3e3e4;
-  --eit-select-icon: #0ea5a8;
-  --eit-select-fg: #0a6f75;
-  --eit-active-bg: #e5f7f7;
-  --eit-active-fg: #0b7378;
-  --eit-hover-fg: #0a6f75;
-  --eit-menu-on: #e5f7f7;
-  --hover-green: #f0fbfb;
-  --link: #0b7378;
-  --link-hover: #0a5e76;
-  --focus-ring: inset 0 0 0 1.5px #10c8cb;
-  --glow-brand: 0 0 8px 0 #10c8cb;
-  --chart-bar: #b2e8e9;
-  --chart-bar-on: #10c8cb;
-  --nav-active-icon: #6ee7e9;
+  /* the Application Settings swatches decide each accent (24 Dec 2026, Heeba; Teal changed to
+     #3F8DBD -> #1D4157 on 28 Dec 2026, Heeba's colours) */
+  --eit-green: #3f8dbd;
+  --eit-teal: #1d4157;
+  --eit-mint: #5fa8d6;
+  --eit-select-bg: #eaf3f9;
+  --eit-select-ring: #b5d4e8;
+  --eit-select-icon: #3f8dbd;
+  --eit-select-fg: #2b6a90;
+  --eit-active-bg: #eaf3f9;
+  --eit-active-fg: #2b6a90;
+  --eit-hover-fg: #2b6a90;
+  --eit-menu-on: #eaf3f9;
+  --hover-green: #f3f8fc;
+  --link: #2b6a90;
+  --link-hover: #1d4157;
+  --focus-ring: inset 0 0 0 1.5px #5fa8d6;
+  --glow-brand: 0 0 8px 0 #5fa8d6;
+  --chart-bar: #c7ddec;
+  --chart-bar-on: #5fa8d6;
+  --nav-active-icon: #9cc8e6;
 }
 [data-theme='dark'][data-accent='teal'] {
-  --eit-mint: #10c8cb;
-  --grad-brand: linear-gradient(90deg, #0ea5a8 0%, #0a5e76 100%);
-  --green-fill: #0ea5a8;
-  --link: #6ee7e9;
-  --link-hover: #10c8cb;
-  --eit-select-bg: rgba(16, 200, 203, 0.16);
-  --eit-select-ring: rgba(16, 200, 203, 0.45);
-  --eit-select-icon: #6ee7e9;
-  --eit-select-fg: #6ee7e9;
-  --eit-active-bg: rgba(16, 200, 203, 0.16);
-  --eit-active-fg: #6ee7e9;
-  --eit-hover-fg: #6ee7e9;
-  --eit-menu-on: rgba(16, 200, 203, 0.16);
-  --hover-green: rgba(16, 200, 203, 0.08);
-  --focus-ring: inset 0 0 0 1.5px #10c8cb;
-  --chart-bar: #12767a;
-  --chart-bar-on: #6ee7e9;
+  --eit-mint: #5fa8d6;
+  --grad-brand: linear-gradient(90deg, #3f8dbd 0%, #1d4157 100%);
+  --green-fill: #3f8dbd;
+  --link: #8ec1e3;
+  --link-hover: #5fa8d6;
+  --eit-select-bg: rgba(95, 168, 214, 0.28);
+  --eit-select-ring: rgba(95, 168, 214, 0.6);
+  --eit-select-icon: #8ec1e3;
+  --eit-select-fg: #8ec1e3;
+  --eit-active-bg: rgba(95, 168, 214, 0.28);
+  --eit-active-fg: #8ec1e3;
+  --eit-hover-fg: #8ec1e3;
+  --eit-menu-on: rgba(95, 168, 214, 0.28);
+  --hover-green: rgba(95, 168, 214, 0.08);
+  --focus-ring: inset 0 0 0 1.5px #5fa8d6;
+  --chart-bar: #2b5e7e;
+  --chart-bar-on: #8ec1e3;
+}
+
+/* 28 Dec 2026 (Heeba): while light / dark or the theme colour changes (theme.ts sets data-theme-switching for two
+   frames) nothing animates, so buttons and icons switch at once instead of fading through empty-looking states. */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
 }

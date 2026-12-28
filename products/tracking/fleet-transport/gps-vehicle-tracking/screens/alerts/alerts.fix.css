@@ -601,11 +601,11 @@
 
 /* ================================================================ right side: one wider column */
 /* Vehicle & Operator Info on top, the selected alert's map under it (Heeba, 7 Dec 2026), in one column
-   about 35% of the page from 1200px (was 440px); the table takes the rest. Narrower screens keep the
+   about 34% of the page (35% until 28 Dec 2026, Heeba: 66 : 34) from 1200px (was 440px); the table takes the rest. Narrower screens keep the
    cards under the table. */
 @media (min-width: 1200px) {
   .st-alerts .td-alerts {
-    grid-template-columns: minmax(0, 1fr) minmax(400px, 35%);
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 34%);
   }
 }
 

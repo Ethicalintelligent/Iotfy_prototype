@@ -3652,3 +3652,118 @@
 }
 .st-tickets.st-portal .tr-fromalert svg { flex: none; margin-top: 1px; color: var(--stx-fg-c2410c, #c2410c); }
 .st-tickets.st-portal .tr-fromalert b { font-weight: 700; color: var(--stx-fg-011d32, #011d32); }
+
+/* 28 Dec 2026 (Heeba: "reduce the unnecessary space after the message box and upload, it's ugly"):
+   Create Support Ticket drawer. The 0 / 2,000 counter sits inside the message box's bottom-right corner
+   (its own line under the box is gone), Attachments follows 8px under the box, and Attach files is a calm
+   28px white button with a light outline and a theme-colour clip (was a tinted pill with a coloured ring). */
+.st-tickets .tr-drawer .tr-field:has(> .rt-box, > .ef-box) { position: relative; }
+.st-tickets .tr-drawer .tr-field > .tr-field__count {
+  position: absolute;
+  right: 22px;
+  bottom: 6px;
+  margin: 0;
+  pointer-events: none;
+  line-height: 14px;
+}
+.st-tickets .tr-drawer .tr-field.is-wide:has(.tr-upfiles) { margin-top: -2px; }
+.st-tickets .tr-drawer .tr-upfiles { min-height: 28px; gap: 8px; }
+.st-tickets .tr-drawer .tr-upfiles > label.tr-upload {
+  height: 28px;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-dde1e6, #dde1e6);
+}
+.st-tickets .tr-drawer .tr-upfiles > label.tr-upload svg { color: var(--st-a-green, var(--eit-green, #03ad86)); }
+.st-tickets .tr-drawer .tr-upfiles > label.tr-upload:hover {
+  background: var(--st-a-sel, var(--stx-bg-f5f7f9, #f5f7f9));
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-cfd5dd, #cfd5dd));
+}
+.st-tickets .tr-drawer .tr-upfiles__none { font-size: 11.5px; }
+.st-tickets[data-theme='dark'] .tr-drawer .tr-upfiles > label.tr-upload {
+  color: var(--ink);
+  background: var(--surface-elevated, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* 28 Dec 2026 (Heeba): "Raised from alert" card at the top of Create ticket, as the alert on the Alerts page: its icon
+   in its gradient badge and its own colour (--al, the alert's tone), its name and meaning, its description, then
+   vehicle, time and place. Light and dark. */
+.st-tickets .tr-fromalert.tr-fromalert--card {
+  display: block; padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 1.45;
+  color: var(--stx-fg-3d4a5c, #3d4a5c);
+  background: color-mix(in srgb, var(--al) 8%, var(--surface, #fff));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--al) 35%, var(--surface, #fff));
+}
+.st-tickets .tr-fromalert__head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.st-tickets .tr-fromalert__badge {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: #fff;
+  background: linear-gradient(135deg, var(--al) 0%, color-mix(in srgb, var(--al) 55%, #fff) 100%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--al) 45%, #fff);
+}
+.st-tickets .tr-fromalert__badge svg { color: #fff; filter: drop-shadow(0 1px 2px rgba(1, 29, 50, 0.35)); }
+.st-tickets .tr-fromalert__titles { display: grid; min-width: 0; }
+.st-tickets .tr-fromalert__cap { font-size: 10.5px; font-weight: 600; color: var(--stx-fg-6b7685, #6b7685); }
+.st-tickets .tr-fromalert__name { font-size: 14px; font-weight: 700; line-height: 18px; color: color-mix(in srgb, var(--al) 85%, #000); }
+.st-tickets .tr-fromalert__about { font-size: 12px; color: var(--stx-fg-4e5a6b, #4e5a6b); }
+.st-tickets .tr-fromalert__grid { display: grid; gap: 4px; margin: 0; }
+.st-tickets .tr-fromalert__grid > div:not(.tr-fromalert__meta) {
+  display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; padding: 6px 8px; border-radius: 8px;
+  background: color-mix(in srgb, var(--al) 10%, var(--surface, #fff));
+}
+.st-tickets .tr-fromalert__grid dt { font-size: 11px; font-weight: 600; color: color-mix(in srgb, var(--al) 80%, #000); }
+.st-tickets .tr-fromalert__grid dd { margin: 0; color: var(--stx-fg-011d32, #011d32); }
+.st-tickets .tr-fromalert__grid dd.is-strong { font-weight: 700; }
+.st-tickets .tr-fromalert__meta {
+  display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 11px; color: var(--stx-fg-6b7685, #6b7685);
+}
+.st-tickets .tr-fromalert__meta b { font-weight: 700; color: var(--stx-fg-011d32, #011d32); }
+/* dark */
+:is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) .tr-fromalert.tr-fromalert--card {
+  color: var(--ink-soft, #c3cbd6);
+  background: color-mix(in srgb, var(--al) 14%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--al) 45%, var(--surface));
+}
+:is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) .tr-fromalert__name { color: color-mix(in srgb, var(--al) 65%, #fff); }
+:is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) :is(.tr-fromalert__cap, .tr-fromalert__about, .tr-fromalert__meta) { color: var(--muted, #8391a3); }
+:is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) .tr-fromalert__grid > div:not(.tr-fromalert__meta) { background: color-mix(in srgb, var(--al) 18%, var(--surface)); }
+:is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) .tr-fromalert__grid dt { color: color-mix(in srgb, var(--al) 60%, #fff); }
+:is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) :is(.tr-fromalert__grid dd, .tr-fromalert__meta b) { color: #ffffff; }
+
+/* 28 Dec 2026 (Heeba: "follow the Manage forms' field styles"): Create / Edit ticket drawer fields as Manage's
+   reduced form fields (9 Dec 2026): 28px fields (text boxes and dropdowns), 11px labels. Fill, outline, corners
+   and the 12px text already matched. The message editor and its toolbar keep their size. */
+.st-tickets .tr-drawer .tr-field > input,
+.st-tickets .tr-drawer .tr-field .tr-dd__btn {
+  height: 28px !important;
+  min-height: 28px;
+}
+.st-tickets .tr-drawer .tr-field > .tr-field__label { font-size: 11px; margin-bottom: 5px; }
+.st-tickets .tr-drawer .tr-field > .tr-field__label .tr-field__note { font-size: 9.5px; }
+/* the badge's icon stays white (an older rule coloured every icon in the card orange) */
+html .st-tickets .tr-fromalert .tr-fromalert__badge svg { color: #ffffff !important; }
+
+/* 28 Dec 2026 (Heeba): the "Raised from alert" card has the drawer's normal section look (as Ticket Details);
+   only the Description row is filled with the alert's colour (the badge keeps the alert's gradient). */
+html .st-tickets .tr-fromalert.tr-fromalert--card,
+html :is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) .tr-fromalert.tr-fromalert--card {
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--stx-bg-ffffff8c, rgba(255, 255, 255, 0.55));
+  box-shadow: 0 4px 18px rgba(1, 29, 50, 0.08), inset 0 0 0 1px var(--stx-ln-ffffffcc, rgba(255, 255, 255, 0.8));
+}
+html .st-tickets .tr-fromalert--card .tr-fromalert__name { color: var(--stx-fg-011d32, #011d32); }
+html :is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) .tr-fromalert--card .tr-fromalert__name { color: var(--ink, #e6edf3); }
+html .st-tickets .tr-fromalert--card .tr-fromalert__grid > div:not(.tr-fromalert__meta) {
+  background: color-mix(in srgb, var(--al) 14%, var(--surface, #fff));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--al) 35%, var(--surface, #fff));
+}
+html :is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) .tr-fromalert--card .tr-fromalert__grid > div:not(.tr-fromalert__meta) {
+  background: color-mix(in srgb, var(--al) 24%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--al) 50%, var(--surface));
+}

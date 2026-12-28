@@ -42,6 +42,9 @@ const REF_VARS = {
   '--acc-panel': 'rgba(255, 255, 255, 0.72)',
   '--acc-panel-edge': 'rgba(255, 255, 255, 0.6)',
   '--acc-head': 'rgba(255, 255, 255, 0.4)',
+  // dark only (28 Dec 2026, Heeba): the Manage drawers' header glow and divider; none in light
+  '--acc-head-img': 'none',
+  '--acc-head-line': 'transparent',
   '--acc-solid': 'rgb(255, 255, 255)',
   '--acc-card': 'rgba(255, 255, 255, 0.55)',
   '--acc-card-edge': 'rgba(255, 255, 255, 0.8)',
@@ -68,7 +71,10 @@ const REF_DARK =
   '--eit-teal-deep:var(--link)!important;' +
   // 26 Dec 2026 (Heeba): the light glass in the side menu's navy, as every GPS Vehicle Tracking popup
   '--acc-panel:var(--glass-navy-panel)!important;--acc-panel-edge:var(--glass-navy-ring)!important;' +
-  '--acc-head:var(--glass-navy-head)!important;--acc-solid:var(--surface-elevated)!important;' +
+  '--acc-head:var(--glass-navy-head)!important;' +
+  // 28 Dec 2026 (Heeba): the header as Manage's Add Vehicle drawer in dark: top-right glow and a 1px divider
+  '--acc-head-img:radial-gradient(120% 140% at 100% 0,rgba(0,152,99,.14),transparent 55%)!important;' +
+  '--acc-head-line:var(--border)!important;--acc-solid:var(--surface-elevated)!important;' +
   '--acc-card:var(--glass-navy-card)!important;--acc-card-edge:var(--glass-navy-ring)!important;' +
   '--acc-foot:var(--glass-navy-foot)!important;--acc-scrim:var(--glass-navy-scrim)!important;' +
   '--acc-soft-fg:var(--ink-soft)!important;--acc-ink:var(--ink)!important;' +
@@ -124,8 +130,9 @@ export const S = {
     gap: 12,
     // 24 Dec 2026 (Heeba): 56px like the Manage drawers' header (36px tile + 10px above and below; was 67px)
     padding: '10px 12px',
-    // no divider under the header (24 Dec 2026, Heeba)
-    background: 'var(--acc-head)',
+    // no divider under the header in light (24 Dec 2026, Heeba); dark has Manage's divider and glow (28 Dec)
+    background: 'var(--acc-head-img), var(--acc-head)',
+    boxShadow: 'inset 0 -1px 0 var(--acc-head-line)',
   },
   headTile: {
     width: 36,

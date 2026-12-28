@@ -13,7 +13,9 @@ import './shared/header-26.css';
 // 24 Dec 2026, Heeba ("the top nav has not adapted the tooltip UI"): the top bar (.ui-ph: search, EN / AR,
 // bell, profile and the page's header controls) too, while this product's pages are open; the shared shell
 // code is unchanged and other products keep the browser's tooltip. The sidebar keeps its own.
-const TIP_SCOPE = '[data-st], [class^="st-"], [class*=" st-"], .ui-ph';
+// 28 Dec 2026 (Heeba): also My Profile and Application Settings (.acc-ref, the account panels), so their
+// titles show the same tooltip as the pages.
+const TIP_SCOPE = '[data-st], [class^="st-"], [class*=" st-"], .ui-ph, .acc-ref';
 function ThemedTooltips() {
   useThemedTooltips(TIP_SCOPE);
   return null;

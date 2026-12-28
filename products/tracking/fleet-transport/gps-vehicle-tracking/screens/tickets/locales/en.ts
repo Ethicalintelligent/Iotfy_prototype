@@ -270,6 +270,12 @@ export const en = {
   },
   drawer: {
     fromAlert: 'From alert:',
+    raisedFromAlert: 'Raised from alert',
+    alertMeans: 'Alert',
+    alertHappened: 'Description',
+    alertVehicle: 'Vehicle',
+    alertWhen: 'When',
+    alertWhere: 'Where',
     create: 'Create Support Ticket',
     createSub: 'Tell us about the issue and our team will get back to you',
     details: 'Ticket Details',

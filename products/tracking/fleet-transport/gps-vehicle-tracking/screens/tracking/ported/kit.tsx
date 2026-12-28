@@ -473,7 +473,7 @@ export function FilterButton({
           gap: a ? 5 : 3,
         }
       : {
-          bg: 'var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF))',
+          bg: 'var(--st-mapbtn-soft-bg, var(--st-a-sel, var(--stx-bg-e8f5ef, #E8F5EF)))',
           shadow: 'inset 0 0 0 1.5px var(--st-a-ring, #A9D8C3)',
           icon: 'var(--st-a-green, #12955F)',
           gap: 7,

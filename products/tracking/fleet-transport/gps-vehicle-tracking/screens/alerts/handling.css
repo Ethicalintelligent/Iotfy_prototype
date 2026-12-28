@@ -668,3 +668,121 @@
 .st-alerts .ah-tktl .tr-act__title { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
 .st-alerts .ah-tktl .tr-act__line > :not(.tr-act__by):not(.tr-act__title) { grid-column: 1 / -1; }
 .st-alerts .ah-tktl .tr-act__by .tr-act__sep { display: none; }
+/* 28 Dec 2026, Heeba: Status shows only the status pill; the ticket icons (View = grey ticket with its status dot,
+   Create = green ticket with "+") have their own last column, Actions, centred. Status back to 142px. */
+.st-alerts .td-alerts__grid td.td-alerts__status { width: 142px; min-width: 142px; max-width: 142px; }
+.st-alerts .td-alerts__grid :is(th, td).td-alerts__acts { width: 76px; min-width: 76px; max-width: 76px; text-align: center; padding-inline: 4px; }
+.st-alerts .td-alerts__acts .td-alerts__tkbtn { height: 22px; padding: 0 6px; border-radius: 6px; gap: 0; color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); }
+.st-alerts .td-alerts__acts .td-alerts__tkbtn,
+.st-alerts .td-alerts__acts .td-alerts__tkmark {
+  height: 22px; border: 0; font: inherit; cursor: pointer;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-d5dbe1, #d5dbe1), 0 1px 2px rgba(1, 29, 50, 0.08);
+}
+.st-alerts .td-alerts__acts :is(.td-alerts__tkbtn, .td-alerts__tkmark):hover {
+  background: var(--st-a-sel, var(--stx-bg-eefaf6, #eefaf6));
+  box-shadow: inset 0 0 0 1px var(--st-a-mint, #03ad86), 0 1px 2px rgba(1, 29, 50, 0.08);
+}
+.st-alerts .td-alerts__acts .td-alerts__tkmark:focus-visible { outline: 2px solid var(--st-a-mint, #03ad86); outline-offset: 2px; }
+/* 28 Dec 2026, Heeba: no sideways scroll in the Alert List at any window size. Description takes only the room the
+   other columns leave (long text cut with "…", full text on hover), so the table always fits its card. */
+.st-alerts .td-alerts__grid { min-width: 0; }
+.st-alerts .td-alerts__grid td.td-alerts__desc { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Status keeps ONE width whatever the rows show (28 Dec 2026, Heeba: Description changed size when an
+   "Acknowledged" row came in): 144px fits the longest, "Acknowledged" + "L5", on one line. To keep the table free of
+   sideways scroll from a 1280px window, the cells' side padding is 8px (was 10px). Description takes the rest. */
+.st-alerts .td-alerts__grid :is(th, td) { padding-inline: 8px; }
+.st-alerts .td-alerts__grid :is(th, td).td-alerts__status { width: 144px; min-width: 144px; max-width: 144px; padding-inline: 6px; white-space: nowrap; }
+/* Narrow tables (window 1200–1279px, where the side cards take 34%): the fixed columns plus a full Alert name need
+   about 793px, so when the table is narrower than 800px Alert name and Description share what is left (70 / 30: Alert name first, Heeba),
+   both cut with "…" (full text on hover). Wider tables are unchanged. No sideways scroll at any width. */
+.st-alerts .td-alerts__table { container-type: inline-size; }
+.st-alerts .td-alerts__tname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 800px) {
+  .st-alerts .td-alerts__grid :is(th, td):nth-child(2) { width: 70%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .st-alerts .td-alerts__grid :is(th, td):nth-child(4) { width: 30%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .st-alerts .td-alerts__grid td:nth-child(2) .td-alerts__type { display: flex; min-width: 0; max-width: 100%; }
+}
+/* Actions column narrower (28 Dec 2026, Heeba): 62px (was 76), just the "Actions" heading and the ticket icon;
+   the room goes to Description */
+.st-alerts .td-alerts__grid :is(th, td).td-alerts__acts { width: 62px; min-width: 62px; max-width: 62px; padding-inline: 4px; }
+/* the columns always fit (above); a 2px invisible overhang (row ring) made a sideways scrollbar at some widths */
+.st-alerts .td-alerts__table { overflow-x: hidden; }
+/* 28 Dec 2026, Heeba: your own acknowledgement / resolution with Edit and Undo, beside the status at the top of the
+   panel while the 15 minutes last (moved from the timeline entry); the same small buttons as before */
+.st-alerts .ah-mine {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; padding: 6px 8px 6px 10px; border-radius: 8px;
+  font-size: 12px; font-weight: 600; color: var(--fg);
+  background: var(--st-a-sel, var(--stx-bg-eefaf6, #eefaf6)); box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-bfe8da, #bfe8da));
+}
+.st-alerts .ah-mine > svg { flex: none; color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); }
+.st-alerts .ah-mine__text { flex: 1 1 auto; min-width: 0; }
+.st-alerts .ah-mine__acts { display: inline-flex; align-items: center; gap: 4px; }
+.st-alerts .ah-mine__acts button {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 0; border-radius: 6px; cursor: pointer;
+  font: inherit; font-size: 11px; font-weight: 600; color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); background: var(--stx-bg-ffffff, #fff);
+  box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-bfe8da, #bfe8da));
+}
+.st-alerts .ah-mine__acts button.is-undo { color: var(--stx-fg-c62828, #c62828); box-shadow: inset 0 0 0 1px var(--stx-ln-f3c2c2, #f3c2c2); }
+.st-alerts .ah-mine__acts button:hover { filter: brightness(.96); }
+.st-alerts .ah-mine__acts small { margin-inline-start: 2px; font-size: 10.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+/* the toast after Acknowledge / Resolve: message, then Undo at its right end */
+.st-alerts .ah-toast .ah-toast__text { flex: 1 1 auto; min-width: 0; }
+.st-alerts .ah-toast .ah-toast__undo {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 700; color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e));
+  background: var(--st-a-sel, var(--stx-bg-eefaf6, #eefaf6)); box-shadow: inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-bfe8da, #bfe8da));
+}
+.st-alerts .ah-toast .ah-toast__undo:hover { filter: brightness(.96); }
+.st-alerts .ah-toast .ah-toast__undo:disabled { opacity: .6; cursor: default; }
+/* Dark mode (28 Dec 2026, Heeba: "check this escalation bg"): the Escalation & Activity timeline borrows the Support
+   Centre's timeline, whose wrapper kept its light #F7F8FA background and whose dots kept a white fill and white ring,
+   so a light strip showed around the cards. In dark they take the app's dark surface (--st-app-surface: inside the
+   borrowed timeline --surface is redefined light); light mode is unchanged. */
+.st-alerts[data-theme='dark'] .ah-tktl { background: transparent; }
+/* the Support Centre's own dark dot rules lose to its light ones (an extra html in the selector), so they are restated here */
+html .st-alerts[data-theme='dark'] .ah-tktl .tr-act__item.is-other:not(.is-created):not(.is-resolved) .tr-act__dot {
+  color: #7aa7ff; background: var(--st-app-surface); box-shadow: 0 0 0 3px var(--st-app-surface), inset 0 0 0 1.5px #7aa7ff;
+}
+html .st-alerts[data-theme='dark'] .ah-tktl .tr-act__item.is-self:not(.is-created):not(.is-resolved) .tr-act__dot {
+  color: #34d399; background: var(--st-app-surface); box-shadow: 0 0 0 3px var(--st-app-surface), inset 0 0 0 1.5px #03ad86;
+}
+html .st-alerts[data-theme='dark'] .ah-tktl .tr-act__item:is(.is-created, .is-resolved) .tr-act__dot {
+  box-shadow: 0 0 0 3px var(--st-app-surface);
+}
+
+/* 28 Dec 2026 (Heeba): dark: the status pills' outline as subtle as the level chip's (L1, L2…): a thin line in the
+   pill's own colour at low strength instead of the bright orange / blue / green ring. Light is unchanged. */
+.st-alerts[data-theme='dark'] .td-alerts__grid .ah-pill:is(.is-new, .is-acknowledged, .is-resolved) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent);
+}
+/* 28 Dec 2026 (Heeba): the time / duration pill ("4 h 34 min") gets the same subtle dark outline */
+.st-alerts[data-theme='dark'] .ah-tag--time:is(.is-new, .is-acknowledged, .is-resolved) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent);
+}
+
+/* 28 Dec 2026 (Heeba): Vehicle Info follows the selected alert's colour (Alerts page only; Grid View keeps the theme):
+   its icon tiles, heading lines, arrows and Total distance pill use the alert's tone instead of the theme colour. */
+.st-alerts .ah-vi[class*='tone-'] {
+  --eit-green: var(--tone);
+  --st-a-sel: color-mix(in srgb, var(--tone) 12%, var(--surface, #fff));
+  --st-a-ring: color-mix(in srgb, var(--tone) 38%, var(--surface, #fff));
+  --st-a-link: color-mix(in srgb, var(--tone) 82%, #000);
+}
+.st-alerts[data-theme='dark'] .ah-vi[class*='tone-'] {
+  --st-a-sel: color-mix(in srgb, var(--tone) 24%, var(--surface));
+  --st-a-ring: color-mix(in srgb, var(--tone) 50%, var(--surface));
+  --st-a-link: color-mix(in srgb, var(--tone) 70%, #fff);
+}
+/* the Total distance pill's text in the alert's colour (dark: light tone; light: dark tone), so it reads clearly */
+.st-alerts .ah-vi[class*='tone-'] .vi-odo-pill,
+.st-alerts .ah-vi[class*='tone-'] .vi-odo-pill b { color: var(--st-a-link); }
+.st-alerts[data-theme='dark'] .ah-vi[class*='tone-'] .vi-odo-pill b { color: #ffffff; }
+/* 28 Dec 2026 (Heeba: "updated time is dull"): the Updated pill in the alert's colour too, readable in dark */
+.st-alerts .ah-vi[class*='tone-'] .vi-upd {
+  background: var(--st-a-sel);
+  box-shadow: inset 0 0 0 1px var(--st-a-ring);
+  color: var(--st-a-link);
+}
+.st-alerts .ah-vi[class*='tone-'] .vi-upd svg { color: var(--st-a-link); }
+.st-alerts[data-theme='dark'] .ah-vi[class*='tone-'] .vi-upd { color: #ffffff; }

@@ -354,3 +354,58 @@ html .pp-scrim.pp--fuel .fd-dash > .td-card{flex:1;height:auto!important;min-hei
 .pp-scrim .pp-aic--blue{background:linear-gradient(90deg,#74AAFF 0%,#0363FF 100%)!important;box-shadow:inset 0 0 0 1.5px #8EB9FF}
 .pp-scrim .pp-aic--green{background:linear-gradient(90deg,var(--st-a-green, #009863) 0%,var(--st-a-teal, #005965) 100%)!important;box-shadow:inset 0 0 0 1.5px var(--st-a-mint, #03AD86)}
 .pp-scrim .pp-aic--teal{background:linear-gradient(90deg,#86D0D6 0%,#2B98A5 100%)!important;box-shadow:inset 0 0 0 1.5px #6FE0E0}
+
+/* Trip summary changes of 28 Dec 2026 (pills, one-line stats and their size, right half, dividers) apply on the Alerts page
+   only: Heeba asked to keep Grid View's Trip summary as it was, with only the medium text weight (rule further down) */
+/* Vehicle Info card: First start / Last stop pills slightly taller with larger text (28 Dec 2026, Heeba) */
+html .st-alerts .ah-vi .vi-card .vi-chip{font-size:13px;padding:4px 9px}
+/* Today's distance / Max speed: label and value on one line (28 Dec 2026, Heeba; sizes unchanged) */
+html .st-alerts .ah-vi .vi-card .vi-stat > span:last-child{flex-direction:row;align-items:baseline;gap:6px}
+/* Operator info: Operator ID and Contact no. side by side on one row, the operator's name above them
+   (28 Dec 2026, Heeba) */
+html .vi-card .vi-acc.open[data-k="op"] .vi-ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
+html .vi-card .vi-acc[data-k="op"] .vi-row{min-width:0}
+html .vi-card .vi-acc[data-k="op"] .vi-row:first-child{grid-column:1 / -1}
+html .vi-card .vi-acc[data-k="op"] .vi-row:nth-child(3){border-top:1px solid var(--stx-ln-f3f4f6, #F3F4F6)}
+/* Vehicle Info card: everything under the section headings in normal weight (28 Dec 2026, Heeba: "unbold all contents
+   under heading"): Today's distance / Max speed values, First start / Last stop pills, places, Operator info and
+   Vehicle details rows. The section headings (Trip summary, Operator info, Vehicle details) stay bold. */
+html .vi-card .vi-ab,html .vi-card .vi-ab :is(b,strong,small,span,bdi,.vi-chip){font-weight:400}
+/* Today's distance / Max speed text larger (28 Dec 2026, Heeba): label 12.5px (was 11), value 13.5px (was 12), Alerts page and popups */
+html .st-alerts .ah-vi .vi-card .vi-stat small{font-size:12.5px;line-height:15px}
+html .st-alerts .ah-vi .vi-card .vi-stat b{font-size:13.5px;line-height:17px}
+/* Right half of Trip summary centred in its half (28 Dec 2026, Heeba: moved to the right edge, then "half way back"):
+   Max speed, the Last stop pill and its place; the left half (Today's distance, First start) stays left */
+html .st-alerts .ah-vi .vi-card .vi-stats > .vi-stat:last-child{justify-content:center}
+html .st-alerts .ah-vi .vi-card .vi-trip > div:last-child{display:flex;flex-direction:column;align-items:center;text-align:center}
+html .st-alerts .ah-vi .vi-card .vi-trip > div:last-child .vi-addr{justify-content:center}
+/* Divider between Today's distance and Max speed moves with the figures (28 Dec 2026, Heeba): each half is at least as
+   wide as its label + value, so a 3-digit distance ("146.5 km") never runs over the divider; spare room is still shared */
+html .st-alerts .ah-vi .vi-card .vi-stats{grid-template-columns:minmax(max-content,1fr) 1px minmax(max-content,1fr)}
+/* Both Trip summary dividers moved right (28 Dec 2026, Heeba): the left half takes 1.3 parts, the right 1 part
+   (still never narrower than their contents) */
+html .st-alerts .ah-vi .vi-card .vi-stats{grid-template-columns:minmax(max-content,1.3fr) 1px minmax(max-content,1fr)}
+html .st-alerts .ah-vi .vi-card .vi-trip{grid-template-columns:minmax(0,1.3fr) 1px minmax(0,1fr)}
+/* Last stop pill and its place left-aligned in their half again, with data or without ("—") (28 Dec 2026, Heeba);
+   Max speed stays centred */
+html .st-alerts .ah-vi .vi-card .vi-trip > div:last-child{align-items:flex-start;text-align:start}
+html .st-alerts .ah-vi .vi-card .vi-trip > div:last-child .vi-addr{justify-content:flex-start}
+/* Contents under the section headings a little thicker (28 Dec 2026, Heeba: regular 400 looked too light): medium 500
+   for Trip summary, Operator info and Vehicle details contents; the headings stay bold */
+html .vi-card .vi-ab,html .vi-card .vi-ab :is(b,strong,small,span,bdi,.vi-chip){font-weight:500}
+/* Operator info and Vehicle details: each value right after its label (28 Dec 2026, Heeba), not pushed to the row's end */
+html .vi-card .vi-acc:is([data-k="op"],[data-k="veh"]) .vi-row{justify-content:flex-start;gap:6px}
+html .vi-card .vi-acc:is([data-k="op"],[data-k="veh"]) .vi-row b{min-width:0}
+/* Dashboard cards in the popups (Speedometer Summary, Alert Summary, Operator Performance; Fuel Details' Dashboard cards
+   too): the line under the heading had no space above it (it touched the subtitle) and none below; now the same as every
+   other popup card: 8px under the text, the line edge to edge, 10px to the content (28 Dec 2026, Heeba: "horrible") */
+html body .pp-scrim:not(.pp--nearby) .td-card > .td-card__head{padding-bottom:8px!important;margin-bottom:10px!important}
+/* Tables inside these charts: header row 32px, the new table-header height of Manage, Reports and Alerts (28 Dec 2026,
+   Heeba). Alert Summary / Fuel Alert Summary were 36.5px, Operator Performance 38px (+4px gap row, kept) */
+html body .pp-scrim :is(.td-heat,.td-rank-table) > thead > tr:first-child > th{height:32px!important;padding-top:0!important;padding-bottom:0!important;line-height:14px!important}
+/* Vehicle Info section headings (Trip summary, Operator info, Vehicle details): a thin theme-colour line on the left,
+   3 × 18px with round ends, 8px before the icon, so they read as headings (28 Dec 2026, Heeba; a light fill was tried
+   and removed). Only these three sections (Heeba: not anywhere else, so not Fuel Details' Fuel summary / info / sensor).
+   Nothing moves; Alerts page and Grid View popups; follows the theme colour */
+html .vi-card .vi-acc:is([data-k="trip"],[data-k="op"],[data-k="veh"]) > .vi-ah{position:relative}
+html .vi-card .vi-acc:is([data-k="trip"],[data-k="op"],[data-k="veh"]) > .vi-ah::before{content:'';position:absolute;inset-inline-start:-8px;top:50%;width:3px;height:18px;margin-top:-9px;border-radius:2px;background:var(--eit-green,#03ad86)}

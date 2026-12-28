@@ -162,6 +162,8 @@ function Shell(p: AppShellProps) {
             {notes && (
               <IconButton
                 icon="bell"
+                // 28 Dec 2026 (Heeba): the same round outlined button as the language and light / dark buttons
+                className="ui-hdrbell"
                 label={t('notifications.title')}
                 badge={notes.length}
                 active={menu === 'notif'}

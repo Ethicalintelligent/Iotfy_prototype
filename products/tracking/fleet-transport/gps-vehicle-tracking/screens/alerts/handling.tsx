@@ -35,8 +35,9 @@ import '../tickets/support.css';
 import { configType } from './demo';
 import { ALERT_SOURCE, type AlertSettings } from '../manage/alerts/persist';
 import { formatStamp, localStamp } from './time';
-import { NS } from './locales';
-import { alertKey, type AlertRow } from './side';
+import { NS, aboutText, typeText } from './locales';
+import { alertStyle } from './demo';
+import { alertKey, descShown, type AlertRow } from './side';
 import './handling.css';
 
 const CHANNELS = ['PUSH', 'EMAIL', 'SMS'] as const;
@@ -421,6 +422,20 @@ export function AlertHandling({
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<AlertActivityRow | null>(null);
   const [undoing, setUndoing] = useState<AlertActivityRow | null>(null);
+  // 28 Dec 2026, Heeba: after Acknowledge / Resolve a toast with Undo (8 s); Edit / Undo also beside the status
+  const [done, setDone] = useState<{ id: string; docs: string[]; kind: 'acknowledged' | 'resolved'; n: number } | null>(null);
+  const [undone, setUndone] = useState(0);
+  const portal = usePortalRoot();
+  useEffect(() => {
+    if (!done) return;
+    const h = window.setTimeout(() => setDone(null), 8000);
+    return () => window.clearTimeout(h);
+  }, [done]);
+  useEffect(() => {
+    if (!undone) return;
+    const h = window.setTimeout(() => setUndone(0), 3000);
+    return () => window.clearTimeout(h);
+  }, [undone]);
   const [comment, setComment] = useState('');
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -500,10 +515,10 @@ export function AlertHandling({
         ...(gone.length ? { deletes: [{ table: 'documents', keys: gone.map((d) => ({ id: d.id })) }] } : {}),
       } as never);
       onSaved();
-      return true;
+      return { id, docs: added.map((d) => d.id) };
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-      return false;
+      return null;
     }
   };
   const close = () => {
@@ -518,8 +533,12 @@ export function AlertHandling({
   const confirm = async () => {
     if (dlg === 'res' && !text.trim()) return setTried(true);
     const remarks = text;
-    if (!(await write(dlg === 'ack' ? 'acknowledged' : 'resolved', remarks, files, editing))) return;
+    const kind = dlg === 'ack' ? 'acknowledged' : 'resolved';
+    const saved = await write(kind, remarks, files, editing);
+    if (!saved) return;
     const both = !editing && dlg === 'res' && resolveTicketToo && ticket && tickets;
+    // a new acknowledgement / resolution (not an edit) shows the toast with Undo
+    if (!editing) setDone((d) => ({ id: saved.id, docs: saved.docs, kind, n: (d?.n ?? 0) + 1 }));
     close();
     if (both) {
       try {
@@ -570,6 +589,33 @@ export function AlertHandling({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
+  // the toast's Undo: removes the action just saved (and its files) at once, no confirm (it was saved seconds ago);
+  // a resolution that also resolved the ticket asks first, because the ticket stays resolved
+  const undoJustDone = async () => {
+    if (!done) return;
+    const row = handling.activity.find((r) => r.id === done.id);
+    if (done.kind === 'resolved' && ticket && ticketDone && row) {
+      setDone(null);
+      return setUndoing(row);
+    }
+    setError(null);
+    const docs = [...new Set([...done.docs, ...(handling.files.get(done.id) ?? []).map((d) => d.id)])];
+    try {
+      await save.mutateAsync({
+        deletes: [
+          ...(docs.length ? [{ table: 'documents', keys: docs.map((id) => ({ id })) }] : []),
+          { table: 'alert_activity', keys: [{ id: done.id }] },
+        ],
+      } as never);
+      setDone(null);
+      setUndone((n) => n + 1);
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  // Edit / Undo beside the status: your latest acknowledgement or resolution while it can still be changed
+  const mine = handling.res && canChange(handling.res) ? handling.res : handling.ack && canChange(handling.ack) ? handling.ack : null;
   const addComment = async () => {
     if (!comment.trim() || save.isPending) return;
     if (await write('comment', comment)) setComment('');
@@ -716,6 +762,25 @@ export function AlertHandling({
             Configuration) against the speed recorded with the alert */}
         {alert.type === 'OVERSPEED' && <OverspeedFacts speed={alert.speed} plan={plan} />}
         {facts}
+        {/* 28 Dec 2026, Heeba: Edit / Undo of your own acknowledgement or resolution sit here, beside the status, while
+            the 15 minutes last (they were under the entry in the timeline) */}
+        {mine && (
+          <div className={`ah-mine is-${mine.kind}`}>
+            <Icon name={mine.kind === 'resolved' ? 'CircleCheck' : 'CheckCheck'} size={13} />
+            <span className="ah-mine__text">{t(mine.kind === 'resolved' ? 'handle.change.mineRes' : 'handle.change.mineAck')}</span>
+            <span className="ah-mine__acts">
+              <button type="button" onClick={() => startEdit(mine)}>
+                <Icon name="Pencil" size={11} />
+                {t('handle.change.edit')}
+              </button>
+              <button type="button" className="is-undo" onClick={() => setUndoing(mine)}>
+                <Icon name="Undo2" size={11} />
+                {t('handle.change.undo')}
+              </button>
+              <small>{t('handle.change.left', { n: leftMin(mine) })}</small>
+            </span>
+          </div>
+        )}
         {/* 22 Dec 2026, Heeba ("why is there duplication? keep timeline drop others"): the Acknowledged by /
             Resolved by / Resolution remarks rows are gone; the same facts are in the Escalation & Activity
             timeline below. */}
@@ -790,19 +855,6 @@ export function AlertHandling({
                     )}
                     {x.row && (x.row.updated_at ?? '') !== (x.row.created_at ?? '') && Date.parse(x.row.updated_at ?? '') - Date.parse(x.row.created_at ?? '') > 1000 && (
                       <small className="ah-edited">{t('handle.change.edited', { t: stamp(x.row.updated_at) })}</small>
-                    )}
-                    {x.row && canChange(x.row) && (
-                      <div className="ah-change">
-                        <button type="button" onClick={() => startEdit(x.row!)}>
-                          <Icon name="Pencil" size={11} />
-                          {t('handle.change.edit')}
-                        </button>
-                        <button type="button" className="is-undo" onClick={() => setUndoing(x.row!)}>
-                          <Icon name="Undo2" size={11} />
-                          {t('handle.change.undo')}
-                        </button>
-                        <small>{t('handle.change.left', { n: leftMin(x.row) })}</small>
-                      </div>
                     )}
                   </div>
                 </li>
@@ -938,7 +990,7 @@ export function AlertHandling({
             data={tickets.data}
             apply={tickets.apply}
             toast={(msg, bad) => bad && setError(msg)}
-            alert={{ type: alert.type, at: alert.ts, location: alert.location ?? (alert.lat != null ? `${alert.lat}, ${alert.lng}` : null), text: alertText }}
+            alert={{ type: alert.type, at: alert.ts, location: alert.location ?? (alert.lat != null ? `${alert.lat}, ${alert.lng}` : null), text: alertText, name: typeText(alert.type, alert.label), about: aboutText(alert.type, alertStyle(alert.type).about), detail: descShown(alert), plate: alert.plateNo, when: formatStamp(alert.at), tone: alertStyle(alert.type).tone, icon: <Icon name={alertStyle(alert.type).icon} size={16} /> }}
             preset={{
               asset_id: alert.assetId,
               feature: alert.fuel ? 'N005' : 'N004',
@@ -1073,6 +1125,24 @@ export function AlertHandling({
           </div>
         </Modal>
       )}
+      {/* 28 Dec 2026, Heeba: success toast with Undo after Acknowledge / Resolve (the page's own toast look) */}
+      {portal &&
+        (done || undone > 0) &&
+        createPortal(
+          <div className="td-toast ah-toast" role="status" key={done ? `d${done.n}` : `u${undone}`}>
+            <Icon name={done ? (done.kind === 'resolved' ? 'CircleCheck' : 'CheckCheck') : 'Undo2'} size={16} />
+            <span className="ah-toast__text">
+              {done ? t(done.kind === 'resolved' ? 'handle.change.toastRes' : 'handle.change.toastAck') : t('handle.change.toastUndone')}
+            </span>
+            {done && (
+              <button type="button" className="ah-toast__undo" onClick={undoJustDone} disabled={save.isPending}>
+                <Icon name="Undo2" size={12} />
+                {t('handle.change.undo')}
+              </button>
+            )}
+          </div>,
+          portal,
+        )}
     </section>
   );
 }

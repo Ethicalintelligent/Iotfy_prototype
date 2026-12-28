@@ -100,7 +100,7 @@ export const en = {
     systemHint: 'Follow this computer’s light or dark setting',
     modeHelp: 'Choose light, dark, or follow your system setting.',
     primaryColor: 'Primary theme color',
-    colors: { green: 'Green', blue: 'Blue', purple: 'Purple', orange: 'Orange', teal: 'Teal' },
+    colors: { green: 'Green', blue: 'Blue', purple: 'Purple', orange: 'Orange', teal: 'Teal', pink: 'Pink' },
     colorHelp: 'Accent color used for actions and highlights.',
     unsynced:
       'Saved in this browser, not yet synced. Save Changes keeps it for your account on every device.',
@@ -297,7 +297,7 @@ export const ar: Translation<typeof en> = {
     systemHint: 'اتّباع إعداد الوضع الفاتح أو الداكن في هذا الجهاز',
     modeHelp: 'اختر الوضع الفاتح أو الداكن، أو اتّبع إعداد النظام.',
     primaryColor: 'اللون الرئيسي للسمة',
-    colors: { green: 'أخضر', blue: 'أزرق', purple: 'بنفسجي', orange: 'برتقالي', teal: 'أزرق مخضر' },
+    colors: { green: 'أخضر', blue: 'أزرق', purple: 'بنفسجي', orange: 'برتقالي', teal: 'أزرق مخضر', pink: 'وردي' },
     colorHelp: 'لون التمييز المستخدم للإجراءات والعناصر البارزة.',
     unsynced:
       'محفوظ في هذا المتصفح ولم تتم مزامنته بعد. يحفظه زر «حفظ التغييرات» لحسابك على جميع الأجهزة.',

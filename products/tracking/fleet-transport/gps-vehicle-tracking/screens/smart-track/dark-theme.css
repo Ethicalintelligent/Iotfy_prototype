@@ -431,3 +431,51 @@
   --stx-ln-fed7aa: oklch(from rgb(254 215 170) 0.42 calc(c * 1.4) h);
 }
 
+/* Map buttons' hover in dark (28 Dec 2026, Heeba): the hover fill is the theme colour at ~15% (see-through), so the
+   street map showed through the button and it looked washed out in every theme colour. The same tint now sits on the
+   button's solid surface, on every page's maps (zoom, locate, layers, expand); light mode is unchanged. */
+/* 28 Dec 2026 (Heeba: hovering in dark should not be dark): every map button's hover in dark is a clearly
+   LIGHTER, solid fill of the theme colour (60 % over the surface) with a white icon, never a see-through or dark
+   tint. One variable pair, read first by the hover looks in the .tsx files (central/map.tsx, map/leaflet.tsx,
+   dash/tracking.tsx, tracking/ported/map.tsx); undefined in light, so light mode is unchanged. On the root too,
+   for pop-ups portaled outside a page scope. */
+:root[data-theme='dark'],
+html :is(div, section)[data-st][data-theme='dark'] {
+  --st-mapbtn-hover-bg: color-mix(in srgb, var(--eit-green) 60%, var(--st-app-surface, #1e2733));
+  --st-mapbtn-hover-fg: #ffffff;
+  /* a map button that is on (e.g. History filter applied): solid, softer than the hover */
+  --st-mapbtn-soft-bg: color-mix(in srgb, var(--eit-green) 22%, var(--st-app-surface, #1e2733));
+}
+html :is(div, section)[data-st][data-theme='dark'] .td-map__zoom button:hover:not(:disabled),
+html[data-theme='dark'] .pp-scrim .pp-mctl button:hover:not(:disabled),
+html[data-theme='dark'] [data-dft] .lvzc button:hover:not(:disabled),
+html :is(div, section)[data-st][data-theme='dark'] .mt-share .mt-icon-btn:not(.is-on):hover,
+html :is(div, section)[data-st][data-theme='dark'] .gvt-mapshare:not([aria-pressed='true']):hover {
+  background: var(--st-mapbtn-hover-bg) !important;
+  color: var(--st-mapbtn-hover-fg) !important;
+}
+
+/* 28 Dec 2026 (Heeba): the hover tooltip (grid/useThemedTooltips.ts, every GPS Vehicle Tracking page) is slate
+   grey in dark so it stands out from the dark page and maps; same in every theme colour. Light keeps the navy. */
+:root[data-theme='dark'] {
+  --st-tip-bg: linear-gradient(180deg, #4b5768 0%, #3a4453 100%);
+  --st-tip-arrow: #3a4453;
+  --st-tip-ring: rgba(255, 255, 255, 0.14);
+}
+
+/* 28 Dec 2026 (Heeba: "alert icon and table header not visible"): in dark, with any theme colour.
+   - Table headers: the theme fill at 40 % (was 26 %, dull brown / grey in Red, Orange, Blue…), ring 62 %.
+   - Alerts › Live Alerts bell: white (it used the theme's dark gradient end, invisible on the dark card). */
+html[data-theme='dark'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th {
+  --gvt-th-fill: color-mix(in srgb, var(--brand-mint, var(--st-a-mint, #03ad86)) 40%, var(--gvt-th-surface));
+  --gvt-th-ring: color-mix(in srgb, var(--brand-mint, var(--st-a-mint, #03ad86)) 62%, var(--gvt-th-surface));
+}
+html .st-alerts[data-theme='dark'] .td-alerts__list .td-card__head > .td-badge { color: #ffffff; }
+
+/* 28 Dec 2026 (Heeba: "status pill fills in dark mode invisible"): the tinted status chips (Running, Stopped, Idle,
+   Overspeed, Towed… : TintChip in grid/popups/kit.tsx; Alerts' Vehicle Info, Grid View's popups, Map View's card)
+   get a visible fill of their own status colour (22 %) and the subtle outline in the same colour. */
+html[data-theme='dark'] .nb-tchip {
+  background: color-mix(in srgb, currentColor 22%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent);
+}

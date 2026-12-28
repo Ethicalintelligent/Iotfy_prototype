@@ -5,6 +5,7 @@
 // only creates: Ticket Details edits one field at a time. Files picked here are attached right after
 // the ticket is created (1 MB each, the live attachment rule).
 import { useEffect, useState } from 'react';
+import type React from 'react';
 import { Portal } from './dialogs';
 import { PRIORITIES, categoriesOf, featureName, sentence, size } from './format';
 import { Dropdown, MultiSelect, RIcon } from './ref-ui';
@@ -52,7 +53,21 @@ export function TicketDrawer({
 }: {
   data: TicketData;
   /** Raised from an alert (21 Dec 2026, Heeba): shown at the top and saved with the ticket. */
-  alert?: { type: string; at: string; location?: string | null; text: string };
+  alert?: {
+    type: string;
+    at: string;
+    location?: string | null;
+    text: string;
+    /** 28 Dec 2026 (Heeba): what and why: the alert's name, what that alert means, what actually happened */
+    name?: string;
+    about?: string;
+    detail?: string;
+    plate?: string;
+    when?: string;
+    /** the alert's colour (page tone name: orange, red, teal…) and its icon, as on the Alerts page */
+    tone?: string;
+    icon?: React.ReactNode;
+  };
   /** Starting values for a follow-up ticket. */
   preset?: Partial<Draft>;
   apply: Apply;
@@ -194,14 +209,42 @@ export function TicketDrawer({
           </button>
         </div>
         <div className="tr-drawer__body">
-          {alert && (
+          {alert && alert.name ? (
+            // 28 Dec 2026 (Heeba): the alert as on the Alerts page: its icon in its gradient badge, its colour,
+            // name and meaning, then what happened (its description), vehicle, time and place
+            <div
+              className="tr-fromalert tr-fromalert--card"
+              role="note"
+              style={{ ['--al' as string]: `var(--${alert.tone ?? 'orange'}, #f97316)` } as React.CSSProperties}
+            >
+              <div className="tr-fromalert__head">
+                <span className="tr-fromalert__badge">{alert.icon ?? <RIcon name="siren" size={16} />}</span>
+                <div className="tr-fromalert__titles">
+                  <span className="tr-fromalert__cap">{tx('drawer.raisedFromAlert')}</span>
+                  <b className="tr-fromalert__name">{alert.name}</b>
+                  {alert.about && <span className="tr-fromalert__about">{alert.about}</span>}
+                </div>
+              </div>
+              <dl className="tr-fromalert__grid">
+                <div>
+                  <dt>{tx('drawer.alertHappened')}</dt>
+                  <dd className="is-strong">{alert.detail || alert.about || alert.text}</dd>
+                </div>
+                <div className="tr-fromalert__meta">
+                  {alert.plate && <span>{tx('drawer.alertVehicle')} <b>{alert.plate}</b></span>}
+                  {alert.when && <span>{tx('drawer.alertWhen')} <b>{alert.when}</b></span>}
+                  {alert.location && <span>{tx('drawer.alertWhere')} <b>{alert.location}</b></span>}
+                </div>
+              </dl>
+            </div>
+          ) : alert ? (
             <div className="tr-fromalert">
               <RIcon name="siren" size={14} />
               <span>
                 <b>{tx('drawer.fromAlert')}</b> {alert.text}
               </span>
             </div>
-          )}
+          ) : null}
           {shownError && (
             <div className="tr-banner" role="alert">
               {shownError}

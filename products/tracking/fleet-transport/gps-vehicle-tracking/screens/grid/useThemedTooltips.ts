@@ -1,6 +1,7 @@
 // Grid View: the approved design's themed tooltips (its tooltip script) for every [title] element
 // of this page, including the controls it places in the shell header. The browser's own title
 // bubble is replaced by the design's dark tooltip; everything is removed when the page closes.
+// 28 Dec 2026, Heeba: in dark the tooltip is slate grey (--st-tip-* in smart-track/dark-theme.css); light keeps the navy.
 // 22 Dec 2026, Heeba: used on every GPS Vehicle Tracking screen (ThemedTooltips in screens/lazy.tsx).
 // One tooltip and one set of listeners serve every caller: callers only add their scope, so pages
 // that also ask for it (Grid, Map View, Tracking, Grid's popups) never get a second tooltip.
@@ -8,11 +9,11 @@ import { useEffect } from 'react';
 
 const TIP_STYLE =
   'position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;max-width:260px;padding:6px 10px;border-radius:8px;' +
-  'background:linear-gradient(180deg,#0A2A44 0%,#01152C 100%);color:#fff;font:600 12px/16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
-  'letter-spacing:.01em;white-space:pre-line;text-wrap:pretty;box-shadow:0 0 0 1px color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent),0 8px 24px rgba(1,29,50,.28),0 2px 6px rgba(1,29,50,.18);' +
+  'background:var(--st-tip-bg, linear-gradient(180deg,#0A2A44 0%,#01152C 100%));color:#fff;font:600 12px/16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
+  'letter-spacing:.01em;white-space:pre-line;text-wrap:pretty;box-shadow:0 0 0 1px var(--st-tip-ring, color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent)),0 8px 24px rgba(1,29,50,.28),0 2px 6px rgba(1,29,50,.18);' +
   'opacity:0;transform:translateY(2px);transition:opacity .12s ease,transform .12s ease';
 const ARROW_STYLE =
-  'position:absolute;left:50%;width:8px;height:8px;margin-left:-4px;background:#01152C;transform:rotate(45deg);box-shadow:1px 1px 0 color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent)';
+  'position:absolute;left:50%;width:8px;height:8px;margin-left:-4px;background:var(--st-tip-arrow, #01152C);transform:rotate(45deg);box-shadow:1px 1px 0 var(--st-tip-ring, color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent))';
 
 const scopes = new Map<string, number>();
 let uninstall: (() => void) | null = null;
@@ -79,8 +80,8 @@ function install(): () => void {
       arrow.style.top = below ? '-4px' : 'auto';
       arrow.style.bottom = below ? 'auto' : '-4px';
       arrow.style.boxShadow = below
-        ? '-1px -1px 0 color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent)'
-        : '1px 1px 0 color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent)';
+        ? '-1px -1px 0 var(--st-tip-ring, color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent))'
+        : '1px 1px 0 var(--st-tip-ring, color-mix(in srgb, var(--st-a-green, #03ad86) 45%, transparent))';
       tip.style.opacity = '1';
       tip.style.transform = 'translateY(0)';
     };

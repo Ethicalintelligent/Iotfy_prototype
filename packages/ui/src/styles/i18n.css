@@ -184,3 +184,30 @@ html[dir='rtl'] .ui-ph__back svg {
   outline: 2px solid var(--eit-green);
   outline-offset: 2px;
 }
+
+/* 28 Dec 2026 (Heeba): the header bell in the light / dark button's look (round, 1px outline, surface fill,
+   14px icon), so the header's tools match; the unread badge stays on its corner. */
+.ui-iconbtn.ui-hdrbell {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+.ui-iconbtn.ui-hdrbell svg {
+  width: 14px;
+  height: 14px;
+}
+.ui-iconbtn.ui-hdrbell:hover,
+.ui-iconbtn.ui-hdrbell.ui-iconbtn--active {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+.ui-iconbtn.ui-hdrbell:focus-visible {
+  outline: 2px solid var(--eit-green);
+  outline-offset: 2px;
+}

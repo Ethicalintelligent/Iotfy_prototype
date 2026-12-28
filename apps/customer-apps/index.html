@@ -16,7 +16,7 @@
           var m = localStorage.getItem('app-theme'),
             a = localStorage.getItem('app-primary');
           if (m === 'light' || m === 'dark' || m === 'system') mode = m;
-          if (/^(green|blue|purple|orange|teal)$/.test(a || '')) accent = a;
+          if (/^(green|blue|purple|orange|teal|pink)$/.test(a || '')) accent = a;
         } catch (e) {}
         var dark =
           mode === 'dark' ||

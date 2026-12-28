@@ -269,6 +269,12 @@ export const ar: Translation<typeof en> = {
   },
   drawer: {
     fromAlert: 'من التنبيه:',
+    raisedFromAlert: 'أُنشئت من تنبيه',
+    alertMeans: 'التنبيه',
+    alertHappened: 'الوصف',
+    alertVehicle: 'المركبة',
+    alertWhen: 'الوقت',
+    alertWhere: 'المكان',
     create: 'إنشاء تذكرة دعم',
     createSub: 'أخبرنا بالمشكلة وسيتواصل معك فريقنا',
     details: 'تفاصيل التذكرة',

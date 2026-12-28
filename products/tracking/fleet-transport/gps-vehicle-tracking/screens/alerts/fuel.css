@@ -224,3 +224,58 @@
 .st-alerts .ah-fuel2__meta > span { white-space: normal; overflow: visible; }
 .st-alerts .ah-fuel2__sensor { margin-inline-start: 0; display: inline-flex; align-items: center; gap: 3px; }
 .st-alerts .ah-fuel2__at { margin-inline-start: auto; }
+/* "Fuel at this alert", data only (28 Dec 2026, Heeba: "remove the charts and info, crisp data only"): the same tile
+   (tint per alert, heading line with status and an "N over / below" pill), then a grid of figures in 3 columns:
+   set limit (tooltip: the vehicle's Alert Configuration value or the default) · at the alert · over / below the limit,
+   then before → after · level now · fuel value, and the location on its own row. Label 10.5px grey, value 12.5px bold. */
+.st-alerts .ah-fuel3 {
+  display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 7px 10px 8px; border-radius: 8px;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.st-alerts .ah-fuel3.is-loss { background: var(--stx-bg-fff5f5, #fff5f5); box-shadow: inset 0 0 0 1px var(--stx-ln-f9c7c7, #f9c7c7); }
+.st-alerts .ah-fuel3.is-gain { background: var(--stx-bg-effaf5, #effaf5); box-shadow: inset 0 0 0 1px var(--stx-ln-bfe8d6, #bfe8d6); }
+.st-alerts .ah-fuel3.is-drain { background: var(--stx-bg-fff7ed, #fff7ed); box-shadow: inset 0 0 0 1px var(--stx-ln-fed7aa, #fed7aa); }
+.st-alerts .ah-fuel3__head { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 500; color: var(--muted); }
+.st-alerts .ah-fuel3.is-loss .ah-fuel3__head { color: var(--stx-fg-b91c1c, #b91c1c); }
+.st-alerts .ah-fuel3.is-gain .ah-fuel3__head { color: var(--stx-fg-0b7a55, #0b7a55); }
+.st-alerts .ah-fuel3.is-drain .ah-fuel3__head { color: var(--stx-fg-b45309, #b45309); }
+.st-alerts .ah-fuel3__status {
+  font-style: normal; font-size: 10px; font-weight: 700; padding: 0 6px; min-height: 16px; display: inline-flex; align-items: center;
+  border-radius: 999px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.st-alerts .ah-fuel3__status.is-active { color: var(--stx-fg-b91c1c, #b91c1c); box-shadow: inset 0 0 0 1px var(--stx-ln-f9c7c7, #f9c7c7); }
+.st-alerts .ah-fuel3__pill {
+  margin-inline-start: auto; display: inline-flex; align-items: center; min-height: 18px; padding: 0 7px;
+  border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; color: #fff;
+  background: linear-gradient(90deg, #5b6b80, #3d4a5c);
+}
+.st-alerts .ah-fuel3.is-loss .ah-fuel3__pill { background: linear-gradient(90deg, #e03131, #c92a2a); }
+.st-alerts .ah-fuel3.is-gain .ah-fuel3__pill { background: linear-gradient(90deg, #12b886, #0b7a55); }
+.st-alerts .ah-fuel3.is-drain .ah-fuel3__pill { background: linear-gradient(90deg, #f08c00, #c2410c); }
+.st-alerts .ah-fuel3__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; margin: 0; }
+.st-alerts .ah-fuel3__grid > div { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.st-alerts .ah-fuel3__grid > div.is-wide { grid-column: 1 / -1; }
+.st-alerts .ah-fuel3__grid dt { font-size: 10.5px; line-height: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-alerts .ah-fuel3__grid dd { margin: 0; font-size: 12.5px; line-height: 16px; font-weight: 700; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-alerts .ah-fuel3__grid > div.is-wide dd { white-space: normal; font-weight: 600; }
+.st-alerts .ah-fuel3__grid > div.is-set { cursor: help; }
+.st-alerts .ah-fuel3__grid > div.is-excess dd,
+.st-alerts .ah-fuel3__grid > div.is-red dd { color: var(--stx-fg-c21416, #c21416); }
+.st-alerts .ah-fuel3.is-gain .ah-fuel3__grid > div.is-excess dd { color: var(--stx-fg-0b7a55, #0b7a55); }
+.st-alerts .ah-fuel3__grid > div.is-amber dd { color: var(--stx-fg-c2410c, #c2410c); }
+/* Calm look for every fuel alert (28 Dec 2026, Heeba: the tinted card was "visually horrible"): a heading line
+   with the fuel icon in the alert's colour, the status and the "N over" pill, then the overspeed figures' strip
+   (.ah-speed): one neutral box, three equal cells with thin dividers. Colour only on the icon, pill and change. */
+.st-alerts .ah-fuel3[class*='tone-'] { gap: 6px; padding: 0; background: none; box-shadow: none; }
+.st-alerts .ah-fuel3[class*='tone-'] .ah-fuel3__head { color: var(--fg); font-size: 11.5px; font-weight: 600; }
+.st-alerts .ah-fuel3[class*='tone-'] .ah-fuel3__head svg { color: var(--tone); }
+.st-alerts .ah-fuel3[class*='tone-'] .ah-fuel3__pill { background: var(--tone); }
+.st-alerts .ah-fuel3[class*='tone-'] .ah-fuel3__grid {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0;
+  border-radius: 8px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.st-alerts .ah-fuel3[class*='tone-'] .ah-fuel3__grid > div { padding: 6px 10px; gap: 2px; }
+.st-alerts .ah-fuel3[class*='tone-'] .ah-fuel3__grid > div + div { box-shadow: inset 1px 0 0 var(--line-soft); }
+[dir='rtl'] .st-alerts .ah-fuel3[class*='tone-'] .ah-fuel3__grid > div + div { box-shadow: inset -1px 0 0 var(--line-soft); }
+.st-alerts .ah-fuel3[class*='tone-'] .ah-fuel3__grid > div.is-excess dd { color: color-mix(in srgb, var(--tone) 82%, #000); }
+.st-alerts[data-theme='dark'] .ah-fuel3[class*='tone-'] .ah-fuel3__grid > div.is-excess dd { color: color-mix(in srgb, var(--tone) 60%, #fff); }

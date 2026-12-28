@@ -645,6 +645,7 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
                     <FuelCard
                       key={`fuel:${alertKey(selected)}`}
                       alert={{ ...selected, fuel: selected.fuel }}
+                      plan={handlingApi.planOf(selected)}
                       vehicles={priceVehicles}
                       onSaveOwn={fuel.saveOwnRate}
                     />
@@ -718,6 +719,7 @@ function AlertTable({
             <th>{t('table.description')}</th>
             <th>{t('table.status')}</th>
             <th>{t('table.time')}</th>
+            <th className="td-alerts__acts">{t('table.actions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -739,7 +741,7 @@ function AlertTable({
                     <span className="td-badge td-badge--solid td-alerts__icon">
                       <Icon name={style.icon} size={13} />
                     </span>
-                    {typeText(a.type, a.label)}
+                    <span className="td-alerts__tname">{typeText(a.type, a.label)}</span>
                   </span>
                 </td>
                 <td
@@ -755,26 +757,26 @@ function AlertTable({
                 <td className="td-alerts__desc" title={descOf(a)}>
                   {descOf(a) || '—'}
                 </td>
-                {/* 24 Dec 2026, Heeba: no Ticket column (it made the table scroll sideways); the ticket mark sits
-                    after the status pill: + creates a ticket, a grey ticket shows one exists (its clickable link
-                    is in the panel header, beside the alert name) */}
+                {/* 28 Dec 2026, Heeba: Status shows only the status; the ticket icons (view / create) have
+                    their own last column, Actions */}
                 <td className="td-alerts__status">
-                  <span className="td-alerts__stwrap">
-                    <StatusCell {...stateOf(a)} />
-                    <TicketCell
-                      ticket={ticketOf(a)}
-                      canCreate={canCreate && stateOf(a).state !== 'resolved'}
-                      onCreate={() => onTicket(a, 'create')}
-                    />
-                  </span>
+                  <StatusCell {...stateOf(a)} />
                 </td>
                 <td className="td-alerts__time">{formatStamp(a.at)}</td>
+                <td className="td-alerts__acts">
+                  <TicketCell
+                    ticket={ticketOf(a)}
+                    canCreate={canCreate && stateOf(a).state !== 'resolved'}
+                    onCreate={() => onTicket(a, 'create')}
+                    onView={() => onTicket(a, 'view')}
+                  />
+                </td>
               </tr>
             );
           })}
           {!rows.length && empty && (
             <tr>
-              <td colSpan={6} className="td-empty">
+              <td colSpan={7} className="td-empty">
                 {empty}
               </td>
             </tr>
@@ -793,21 +795,33 @@ function TicketCell({
   ticket,
   canCreate,
   onCreate,
+  onView,
 }: {
   ticket?: { id: string; status?: string };
   canCreate: boolean;
   onCreate: () => void;
+  onView: () => void;
 }) {
   const t = useT(NS);
   const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation();
   if (ticket) {
-    // view-only hint; a click selects the row like anywhere else, and the panel header has the link
+    // 28 Dec 2026 (Actions column): the grey ticket is the View button, it opens the alert's ticket
     const done = ticket.status === 'Resolved' || ticket.status === 'Closed';
     return (
-      <span className="td-alerts__tkmark" title={t('handle.ticketOnRow', { id: shortId(ticket.id) })}>
+      <button
+        type="button"
+        className="td-alerts__tkmark"
+        title={`${shortId(ticket.id)} · ${t('handle.viewTicketHere')}`}
+        aria-label={t('handle.viewTicketHere')}
+        onClick={(e) => {
+          stop(e);
+          onView();
+        }}
+        onKeyDown={stop}
+      >
         <Icon name="Ticket" size={13} />
         <span className={`ah-tkdot ${done ? 'is-done' : 'is-open'}`} aria-hidden="true" />
-      </span>
+      </button>
     );
   }
   if (!canCreate) return null;

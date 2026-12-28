@@ -123,6 +123,7 @@ const COLOR_KEYS: Record<string, string> = {
   Purple: 'purple',
   Orange: 'orange',
   Teal: 'teal',
+  Pink: 'pink',
 };
 
 /** Primary theme colour swatches: fill, inner ring, selected ring, soft ring (reference values). */
@@ -143,31 +144,38 @@ const SWATCHES: {
   },
   {
     name: 'Blue',
-    bg: 'linear-gradient(90deg, rgb(15, 98, 254) 0%, rgb(1, 33, 213) 100%)',
-    inset: 'rgb(52, 123, 254) 0px 0px 0px 1.5px inset',
-    ring: 'rgb(15,98,254)',
-    soft: 'rgba(15, 98, 254, 0.25)',
-  },
-  {
-    name: 'Purple',
-    bg: 'linear-gradient(90deg, rgb(124, 58, 237) 0%, rgb(88, 13, 156) 100%)',
-    inset: 'rgb(146, 92, 240) 0px 0px 0px 1.5px inset',
-    ring: 'rgb(124,58,237)',
-    soft: 'rgba(124, 58, 237, 0.25)',
+    bg: 'linear-gradient(90deg, #3F78E0 0%, #12317E 100%)',
+    inset: '#6B9AF0 0px 0px 0px 1.5px inset',
+    ring: '#3F78E0',
+    soft: 'rgba(63, 120, 224, 0.25)',
   },
   {
     name: 'Orange',
-    bg: 'linear-gradient(90deg, rgb(249, 115, 22) 0%, rgb(156, 98, 4) 100%)',
+    bg: 'linear-gradient(90deg, rgb(249, 115, 22) 0%, #A8380C 100%)',
     inset: 'rgb(250, 137, 56) 0px 0px 0px 1.5px inset',
     ring: 'rgb(249,115,22)',
     soft: 'rgba(249, 115, 22, 0.25)',
   },
   {
+    name: 'Purple',
+    bg: 'linear-gradient(90deg, #F45A3A 0%, #9E1B1B 100%)',
+    inset: '#F66B60 0px 0px 0px 1.5px inset',
+    ring: '#F45A3A',
+    soft: 'rgba(244, 90, 58, 0.25)',
+  },
+  {
     name: 'Teal',
-    bg: 'linear-gradient(90deg, rgb(14, 165, 168) 0%, rgb(10, 94, 118) 100%)',
-    inset: 'rgb(16, 200, 203) 0px 0px 0px 1.5px inset',
-    ring: 'rgb(14,165,168)',
-    soft: 'rgba(14, 165, 168, 0.25)',
+    bg: 'linear-gradient(90deg, #3F8DBD 0%, #1D4157 100%)',
+    inset: '#5FA8D6 0px 0px 0px 1.5px inset',
+    ring: '#3F8DBD',
+    soft: 'rgba(63, 141, 189, 0.25)',
+  },
+  {
+    name: 'Pink',
+    bg: 'linear-gradient(90deg, #F08080 0%, #B85C6A 100%)',
+    inset: '#EFA3A3 0px 0px 0px 1.5px inset',
+    ring: '#F08080',
+    soft: 'rgba(240, 128, 128, 0.25)',
   },
 ];
 
