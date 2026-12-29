@@ -280,33 +280,24 @@ export const TANK_SHAPES = [
   'Horizontal Cylinder',
   'Horizontal Capsule',
 ];
-const FUEL_SENSORS: Record<string, string[]> = {
-  Teltonika: ['Capacitive Fuel Probe (Analog)', 'Capacitive Fuel Probe (RS-485)'],
-  Mechatronics: ['Eurosens Dominator', 'Eurosens Dominator BT', 'Eurosens Dominator Mini'],
-};
-// The Fuel Monitoring block: these fields plus Device Manufacturer / Model (after Fuel Sensor
-// Type) and Calibrate Fuel (switch and calibration matrix). The thresholds and the reporting
-// interval were removed on 8 Dec 2026 and put back on 10 Dec 2026 (the developer's requests).
+// The Fuel Monitoring block: these fields plus Calibrate Fuel (switch and calibration matrix).
+// Device model ID, Device manufacturer, Device model and Fuel level reporting interval removed on
+// 29 Dec 2026 (the developer's request; prompt P-0140): stored values stay in
+// asset_info.fuelMonitoring; the sensor itself is chosen under Tracking (Hardware Catalogue).
 // Fuel level threshold (%) removed again on 11 Dec 2026 (the developer's request); a stored
 // value stays in asset_info.fuelMonitoring. The theft / refuelling thresholds moved into the
 // Fuel Theft / Fuel Filled detection groups below on 14 Dec 2026 (same stored keys).
-const FUEL_FIELDS: { key: string; label: string; options?: string[]; unit?: string }[] = [
+const FUEL_FIELDS: { key: string; label: string; options: string[] }[] = [
   {
     key: 'sensorType',
     label: 'Fuel sensor type',
     options: ['Ultrasonic', 'Capacitive', 'Float', 'OEM Sensor'],
   },
-  { key: 'sensorId', label: 'Device model ID' },
   { key: 'tankShape', label: 'Fuel tank shape / type', options: TANK_SHAPES },
   {
     key: 'consumptionSource',
     label: 'Fuel consumption source',
     options: ['Fuel Sensor', 'ECU / CAN Bus', 'Calculated from Mileage'],
-  },
-  {
-    key: 'reportInterval',
-    label: 'Fuel level reporting interval',
-    options: ['30 sec', '1 min', '5 min', '10 min', '30 min'],
   },
   {
     key: 'calibration',
@@ -1038,7 +1029,6 @@ function TrackerPane({
             <FuelMonitoring
               value={cfg.fuelMonitoring}
               unit={r.unit}
-              sensor={r.sensorId ? { make: r.make, model: r.model } : undefined}
               capacity={tankCapacity ?? null}
               target={mileageTarget ?? null}
               tankShapes={tankShapes}
@@ -1349,12 +1339,9 @@ export function FuelMonitoring({
   target,
   tankShapes,
   multi = false,
-  sensor,
   onChange,
 }: {
   value: Record<string, unknown>;
-  /** The vehicle's fuel sensor from the Hardware Catalogue: its make and model are shown, not typed. */
-  sensor?: { make: string; model: string };
   unit: string;
   capacity: number | null;
   target: number | null;
@@ -1366,9 +1353,6 @@ export function FuelMonitoring({
   const rows = matrixOf(value.matrix);
   const on = value.calibrate === true;
   const up = (p: Record<string, unknown>) => onChange({ ...value, ...p });
-  const make = sensor?.make ?? str(value.sensorMake);
-  const model = sensor?.model ?? str(value.sensorModel);
-  const models = make ? (FUEL_SENSORS[make] ?? []) : [];
   const calErr = calibrationError(value, capacity);
   const field = (f: (typeof FUEL_FIELDS)[number]) => {
     const v = str(value[f.key]);
@@ -1391,23 +1375,12 @@ export function FuelMonitoring({
           )
         }
       >
-        {f.options ? (
-          <Select
-            value={v}
-            onChange={(x) => up({ [f.key]: x })}
-            options={opts(f.key === 'tankShape' ? tankShapes : f.options, v)}
-            placeholder={t('veh.select')}
-          />
-        ) : (
-          <input
-            type={f.unit ? 'number' : 'text'}
-            step="any"
-            min={f.unit ? 0 : undefined}
-            value={v}
-            placeholder={f.unit ? choice(f.unit) : t('veh.fuel.sensorIdPh')}
-            onChange={(e) => up({ [f.key]: e.target.value })}
-          />
-        )}
+        <Select
+          value={v}
+          onChange={(x) => up({ [f.key]: x })}
+          options={opts(f.key === 'tankShape' ? tankShapes : f.options, v)}
+          placeholder={t('veh.select')}
+        />
       </Fx>
     );
   };
@@ -1419,41 +1392,11 @@ export function FuelMonitoring({
         {t('veh.fuel.title')}
       </h4>
       <FormCols cols={3}>
-        {/* Order (18 Dec 2026, the developer's request; prompt P-0022): row 1 tank shape, sensor
-            type, Model ID; row 2 manufacturer, model, consumption source; row 3 unchanged. */}
+        {/* Row 1: tank shape, sensor type, consumption source; row 2: calibration status, Calibrate
+            fuel (29 Dec 2026, prompt P-0140). */}
         {byKey('tankShape')}
         {byKey('sensorType')}
-        {byKey('sensorId')}
-        <Fx
-          label={t('veh.deviceManufacturer')}
-          id="vt-fuel-make"
-          hint={sensor && t('veh.hw.fromSensor')}
-        >
-          <Select
-            value={make}
-            disabled={!!sensor}
-            options={opts(Object.keys(FUEL_SENSORS), make)}
-            placeholder={t('veh.selectDeviceManufacturer')}
-            onChange={(x) =>
-              up({ sensorMake: x, sensorModel: FUEL_SENSORS[x]?.includes(model) ? model : '' })
-            }
-          />
-        </Fx>
-        <Fx
-          label={t('veh.deviceModel')}
-          id="vt-fuel-model"
-          hint={sensor && t('veh.hw.fromSensor')}
-        >
-          <Select
-            value={model}
-            options={opts(models, model)}
-            disabled={!make || !!sensor}
-            placeholder={make ? t('veh.selectDeviceModel') : t('veh.selectManufacturerFirst')}
-            onChange={(x) => up({ sensorModel: x })}
-          />
-        </Fx>
         {byKey('consumptionSource')}
-        {byKey('reportInterval')}
         {byKey('calibration')}
         <Fx label={t('veh.fuel.calibrate')} group>
           <span className="vt-cal__sum">
