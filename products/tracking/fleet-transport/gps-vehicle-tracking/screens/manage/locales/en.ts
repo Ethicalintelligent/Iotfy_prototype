@@ -461,7 +461,6 @@ export const en = {
       savedEarlierHint: 'Saved before this change, without a make or model. It is kept as it is.',
       keptGone:
         'No longer in the Hardware Catalogue for this device. It stays on this vehicle until you remove it.',
-      fromSensor: 'From the sensor above',
       sharedFuel: 'Uses the fuel monitoring settings of the first fuel sensor.',
       kind: {
         Digitalinput: 'Digital input',
@@ -547,11 +546,9 @@ export const en = {
       theftThreshold: 'Fuel theft detection threshold (L)',
       refuelThreshold: 'Refuelling detection threshold (L)',
       consumptionSource: 'Fuel consumption source',
-      reportInterval: 'Fuel level reporting interval',
       calibration: 'Fuel sensor calibration status',
       tankShapeName: 'Fuel Tank Shape / Type',
       enterTankShape: 'Enter a fuel tank shape / type.',
-      sensorIdPh: 'e.g. FS-10234',
       title: 'Fuel monitoring',
       calibrate: 'Calibrate fuel',
     },

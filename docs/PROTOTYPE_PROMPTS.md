@@ -5955,3 +5955,44 @@ Use the application's existing tables where they fit. What has to be stored:
 - **Before going live** the owner must fill in interfaces and compatible sensors for every device model in use. A model without them offers no sensors.
 - **New record numbers:** check that a new vehicle, device or SIM card can never get an ID already in use. In the prototype database the ID counters were behind, and saving a new vehicle overwrote an existing one. Adding a record must create a new one or fail, never replace.
 - In the prototype, starter data and the ID counters are in migration 054 (core change request 038).
+
+## P-0140 · Manage › Vehicle and Manage › Fuel Configuration · Four fields removed from Fuel monitoring
+- **Date / by:** 29 Dec 2026 · Aravinth (dev/aravind)
+- **Source:** the developer's request with a screenshot (29 Dec 2026)
+- **Status in the prototype:** Done (29 Dec 2026)
+
+### Prompt
+In the **Fuel monitoring** block, remove these four fields:
+
+1. Device model ID
+2. Device manufacturer
+3. Device model
+4. Fuel level reporting interval
+
+Remove them in both places that show the block: Add / Edit Vehicle (Tracking, under the fuel sensor, also for a trailer and in Multi-Edit) and Add / Edit Fuel Configuration (also in Multi-Edit).
+
+The remaining fields, three per row on a wide screen:
+- Row 1: Fuel tank shape / type (with + Add), Fuel sensor type, Fuel consumption source.
+- Row 2: Fuel sensor calibration status, Calibrate fuel.
+- Below, unchanged: Fuel data configuration.
+
+**Rules:**
+- The Device manufacturer and Device model of the **tracker**, at the top of Tracking, stay.
+- The make and model of the fuel sensor are chosen only in the sensor row above the block. This replaces the read-only make and model of P-0139 (section on the Fuel monitoring block and acceptance check 7), and the field order of P-0022.
+- Values already saved in the four fields are kept when a vehicle is saved. They are only no longer shown in the forms.
+- The grid column "Device model ID" of Vehicle and of Fuel Configuration stays as it is, and shows the saved values.
+
+No new text, in English or Arabic.
+
+### Acceptance checks
+1. Add Vehicle, choose a tracker and a fuel sensor: the Fuel monitoring block opens without the four fields. The tracker's own Device manufacturer and Device model are still there.
+2. Add and Edit Fuel Configuration: the four fields are not shown.
+3. Edit a vehicle that has a saved Device model ID and save it: the grid still shows that ID.
+4. Calibrate fuel, + Add for the tank shape and Fuel data configuration work as before.
+5. Arabic and phone width: nothing is cut off.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/`: `vehicleSections.tsx` (`FUEL_FIELDS`, `FuelMonitoring`), `fuelConfig.tsx`.
+
+### Data / backend
+No table change. Do not delete the saved values.
