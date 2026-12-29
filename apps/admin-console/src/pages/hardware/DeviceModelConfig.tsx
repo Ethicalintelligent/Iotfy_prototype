@@ -217,7 +217,7 @@ export function DeviceModelConfigView({
         { key: 'assets', label: `Supported Asset Types (${c.assetTypes.length})` },
         { key: 'connectivity', label: `Supported Networks (${c.networks.length})` },
         { key: 'interfaces', label: `Interfaces & I/O (${c.supported.length})` },
-        { key: 'sensors', label: `Compatible Sensors (${c.compat.length})` },
+        { key: 'sensors', label: `Compatible Sensors (${c.compatSensors.length})` },
         {
           key: 'datapoints',
           label: `Data Point Mapping (${c.builtIn.length + c.mappings.length})`,

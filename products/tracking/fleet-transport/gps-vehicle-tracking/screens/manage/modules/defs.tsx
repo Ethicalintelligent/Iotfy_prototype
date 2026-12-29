@@ -15,6 +15,7 @@ import {
   type Catalogue,
   type ZoneItem,
 } from './vehicleSections';
+import { isFilled, type SensorRow } from './deviceCatalogue';
 import { fuelMarket } from '../../shared/fuelMarket';
 
 const text = (v: unknown) => (v == null ? undefined : String(v));
@@ -124,7 +125,11 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
     mergeOnMulti: ['photo', 'documents', 'geofences'],
     // Multi-Edit does not show the Fuel data configuration (18 Dec 2026), so a changed Fuel
     // monitoring block keeps each vehicle's own Fuel Filled / Theft / Drain / High Consumption values.
-    mergeMulti: (current, patch) => {
+    mergeMulti: (current, given) => {
+      // Sensors left empty in Multi-Edit (e.g. only the device was changed): each vehicle keeps its own.
+      const { sensors, ...others } = given;
+      const patch =
+        Array.isArray(sensors) && (sensors as SensorRow[]).some(isFilled) ? given : others;
       if (!('fuelMonitoring' in patch)) return patch;
       const mine = (current.fuelMonitoring ?? {}) as Record<string, unknown>;
       const keep = Object.fromEntries(
@@ -428,7 +433,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
             placeholder: t('defs.ph.selectTrackingType'),
           },
         ],
-        lockedUnless: 'digitalInputs',
+        lockedUnless: 'sensors',
         render: (ctx) => (
           <TrackingOptions {...ctx} catalogue={s.catalogue} />
         ),
@@ -437,13 +442,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
     empty: () => {
       const t = emptyTracker();
       return {
-        digitalInputs: t.digitalInputs,
-        digitalOutputs: t.digitalOutputs,
-        analog: t.analog,
-        oneWire: t.oneWire,
-        bluetooth: t.bluetooth,
-        rs232: t.rs232,
-        rs485: t.rs485,
+        sensors: t.sensors,
         fuelMonitoring: t.fuelMonitoring,
         trailers: [],
         geofences: [],
@@ -919,23 +918,8 @@ export function recordChecks(
       if (!t('trackerMake')) out.trackerMake = 'Device Manufacturer is required';
       if (!t('trackerModel')) out.trackerModel = 'Device Model is required';
     }
-    // Min must be lower than Max in every input row (bug sheet #45).
-    const rows = (k: string) =>
-      Array.isArray(v[k]) ? (v[k] as { min?: string; max?: string }[]) : [];
-    for (const [k, label] of [
-      ['analog', 'Analog I/O'],
-      ['oneWire', '1-Wire'],
-      ['bluetooth', 'Bluetooth'],
-    ] as const)
-      if (
-        rows(k).some(
-          (x) =>
-            String(x.min ?? '') !== '' &&
-            String(x.max ?? '') !== '' &&
-            Number(x.min) >= Number(x.max),
-        )
-      )
-        out[k] = `Tracking › ${label}: Min must be lower than Max.`;
+    // The sensors' own checks (Min below Max, bug sheet #45; what the device can take) are the
+    // Hardware Catalogue's: sensorErrors in source.ts.
     // Dashcam details (bug sheet #46).
     if (type === 'Dashcam' || type === 'Tracking + Dashcam') {
       const d = (v.dashcam ?? {}) as Record<string, unknown>;

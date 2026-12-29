@@ -38,6 +38,7 @@ import { nextId, useCoreRules } from '@iotify/app-kit';
 import { useActivity, type Entry } from '../product-tree/activity';
 import { useHardware } from './data';
 import { DeviceModelConfigView } from './DeviceModelConfig';
+import { VehiclesUsing } from './vehicleUse';
 import { BulkUnlinkDialog, SelectionBar } from './bulkUnlink';
 
 /** The last product chosen on this page (so the page opens on it next time). */
@@ -487,7 +488,7 @@ export function ProductHardware() {
               {
                 header: 'Sensor Compatibility',
                 cell: (r) => {
-                  const n = hw.config(r.device_model_id).compat.length;
+                  const n = hw.config(r.device_model_id).compatSensors.length;
                   return (
                     <button
                       type="button"
@@ -701,8 +702,10 @@ export function ProductHardware() {
       >
         <p style={{ margin: 0 }}>
           {unlinking && hw.modelName(unlinking.row.device_model_id)} is removed from {product.name}{' '}
-          only. The model stays in the Hardware Catalogue and on other products.
+          only. The model stays in the Hardware Catalogue and on other products. Customers with{' '}
+          {product.name} can no longer choose it unless another of their products has it.
         </p>
+        {unlinking && <VehiclesUsing hw={hw} modelId={hw.sid(unlinking.row.device_model_id)} />}
         {error && (
           <Note tone="red" role="alert">
             <b>Not unlinked.</b> {error}

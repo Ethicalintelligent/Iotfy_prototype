@@ -18,7 +18,29 @@ import {
   type ZoneShape,
 } from '../map';
 import { str, type FormContext, type ListItem } from '../form/types';
-import { portsHint, portsOf, type PortCounts } from './deviceCatalogue';
+import {
+  blankRow,
+  changeRow,
+  findModel,
+  isBus,
+  isEarlier,
+  isFilled,
+  isFuelRow,
+  isKept,
+  kindName,
+  modelKey,
+  offeredList,
+  rowProblem,
+  rowsFromStored,
+  sensorsFor,
+  usedOn,
+  withEngine,
+  withPorts,
+  type HwIface,
+  type HwModel,
+  type IoKind,
+  type SensorRow,
+} from './deviceCatalogue';
 import { choice, keyOf, t } from '../locales';
 import { CONS_LIMIT, DRAIN_WINDOW_MIN } from '../../dash/fuel/model';
 import { DEFAULT_THEFT_THRESHOLD_L, THEFT_STABLE_MIN } from '../../shared/fuelTheft';
@@ -244,23 +266,8 @@ export function GeofencePicker({
 
 /* ------------------------------------------------------------------ tracking options */
 
-const DIGITAL_IN = ['Engine', 'Panic Button', 'Door Sensor', 'Seatbelt', 'A/C'];
-const DIGITAL_OUT = ['Immobilizer / Engine Cut-off', 'Buzzer', 'LED Indicator'];
-export const FUEL_ANALOG = 'Fuel Level Sensor (analog)';
-const ANALOG_TYPES = [FUEL_ANALOG, 'Load / Weight Sensor (analog)'];
 const ANALOG_UNITS = ['V', 'mA', 'Ω', 'L', '°C', 'Kg', '%'];
-const ONE_WIRE = ['Temperature Sensor', 'iButton (Driver ID)', 'RFID Reader'];
-const BLUETOOTH = ['Fuel Level Sensor', 'Temperature / Humidity'];
-const SERIAL: Record<'rs232' | 'rs485', string[]> = {
-  rs232: ['RFID Reader (serial)', 'Camera'],
-  rs485: ['Fuel Level Sensor (LLS)'],
-};
 const DEBUG = ['Enabled', 'Disabled'];
-const DASHCAMS: Record<string, string[]> = {
-  Streamax: ['C6 Lite'],
-  Howen: ['Hero-ME31'],
-  Jimi: ['JC400'],
-};
 const CHANNELS = ['2', '4', '8'];
 /** Fuel tank shapes offered in the vehicle form (more can be added with "+ Add"). */
 export const TANK_SHAPES = [
@@ -420,118 +427,44 @@ export function detectionError(fuel: Record<string, unknown>, required = false) 
   return null;
 }
 
-export interface IoRow {
-  sensor: string;
-  reverse: boolean;
-}
-export interface AnalogRow {
-  type: string;
-  unit: string;
-  min: string;
-  max: string;
-}
-export interface RangeRow {
-  input: string;
-  min: string;
-  max: string;
-}
 export interface TrackerConfig {
   make: string;
   model: string;
+  /** The device saved on the vehicle (`make|model`): its saved sensors stay whatever the catalogue says. */
+  savedModel: string;
   debugMode: string;
   imei: string;
-  digitalInputs: IoRow[];
-  digitalOutputs: IoRow[];
-  analog: AnalogRow[];
+  /** The inputs and outputs in use, each with its sensor from the Hardware Catalogue. */
+  sensors: SensorRow[];
   fuelMonitoring: Record<string, unknown>;
-  oneWire: RangeRow[];
-  bluetooth: RangeRow[];
-  rs232: string[];
-  rs485: string[];
 }
-const io = (sensor = ''): IoRow => ({ sensor, reverse: false });
-const analog = (): AnalogRow => ({ type: '', unit: '', min: '', max: '' });
-const range = (): RangeRow => ({ input: '', min: '', max: '' });
 export const emptyTracker = (): TrackerConfig => ({
   make: '',
   model: '',
+  savedModel: '',
   debugMode: '',
   imei: '',
-  digitalInputs: [io('Engine')],
-  digitalOutputs: [io()],
-  analog: [analog()],
+  sensors: [],
   fuelMonitoring: {},
-  oneWire: [range()],
-  bluetooth: [range()],
-  rs232: [''],
-  rs485: [''],
 });
-/**
- * Whether the tracker has a fuel sensor configured: Analog type "Fuel Level Sensor (analog)",
- * a Bluetooth "Fuel Level Sensor" or an RS485 "Fuel Level Sensor (LLS)".
- */
-export const hasFuelSensor = (t: TrackerConfig) =>
-  t.analog.some((r) => r.type === FUEL_ANALOG) ||
-  t.bluetooth.some((r) => r.input === BLUETOOTH[0]) ||
-  t.rs485.includes(SERIAL.rs485[0]!);
-/** The same rule on a vehicle's saved gps.vehicle_io rows (Alert Configuration, 14 Dec 2026). */
-export const ioHasFuelSensor = (
-  rows: readonly { kind?: string | null; analog_type?: string | null; signal?: string | null }[],
-) =>
-  rows.some(
-    (r) =>
-      (r.kind === 'Analog' && r.analog_type === FUEL_ANALOG) ||
-      (r.kind === 'Bluetooth' && r.signal === BLUETOOTH[0]) ||
-      (r.kind === 'RS485' && r.signal === SERIAL.rs485[0]),
-  );
-/** Temperature Monitoring (15 Dec 2026): a 1-Wire "Temperature Sensor" or a Bluetooth "Temperature / Humidity" input. */
-export const hasTempSensor = (t: TrackerConfig) =>
-  t.oneWire.some((r) => r.input === ONE_WIRE[0]) || t.bluetooth.some((r) => r.input === BLUETOOTH[1]);
+/** Whether the tracker has a fuel sensor set up, on any interface. */
+export const hasFuelSensor = (t: TrackerConfig) => t.sensors.some(isFuelRow);
+export { ioHasFuelSensor } from './deviceCatalogue';
 const listOf = <T,>(v: unknown, f: (x: Record<string, unknown>) => T): T[] =>
   Array.isArray(v) ? v.map((x) => f((x ?? {}) as Record<string, unknown>)) : [];
 /** A tracker configuration from stored values (original `SA`). */
 export function trackerFrom(v: Record<string, unknown>): TrackerConfig {
-  const d = emptyTracker();
-  const pick = <T,>(k: string, f: (x: Record<string, unknown>) => T, fb: T[]) => {
-    const l = listOf(v[k], f);
-    return l.length ? l : fb;
-  };
   return {
     make: str(v.make),
     model: str(v.model),
+    savedModel: str(v.savedModel),
     debugMode: str(v.debugMode),
     imei: str(v.imei),
-    digitalInputs: pick(
-      'digitalInputs',
-      (x) => ({ sensor: str(x.sensor), reverse: !!x.reverse }),
-      d.digitalInputs,
-    ),
-    digitalOutputs: pick(
-      'digitalOutputs',
-      (x) => ({ sensor: str(x.sensor), reverse: !!x.reverse }),
-      d.digitalOutputs,
-    ),
-    analog: pick(
-      'analog',
-      (x) => ({ type: str(x.type), unit: str(x.unit), min: str(x.min), max: str(x.max) }),
-      d.analog,
-    ),
+    sensors: rowsFromStored(v),
     fuelMonitoring:
       v.fuelMonitoring && typeof v.fuelMonitoring === 'object'
         ? (v.fuelMonitoring as Record<string, unknown>)
         : {},
-    oneWire: pick(
-      'oneWire',
-      (x) => ({ input: str(x.input), min: str(x.min), max: str(x.max) }),
-      d.oneWire,
-    ),
-    bluetooth: pick(
-      'bluetooth',
-      (x) => ({ input: str(x.input), min: str(x.min), max: str(x.max) }),
-      d.bluetooth,
-    ),
-    rs232: Array.isArray(v.rs232) && v.rs232.length ? v.rs232.map(str) : d.rs232,
-    rs485: Array.isArray(v.rs485) && v.rs485.length ? v.rs485.map(str) : d.rs485,
   };
 }
 /** Choices saved as text: the value stays, the shown label is translated (unknown ones as they are). */
@@ -634,39 +567,8 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
     </Fx>
   );
 }
-/** Row counts: the model's ports, else what is filled in (at least one) (original OD). */
-function sizes(spec: PortCounts | undefined, cfg: TrackerConfig) {
-  const n = (x: number) => Math.max(1, x);
-  return {
-    din: spec ? spec.din : n(cfg.digitalInputs.length),
-    dout: spec ? spec.dout : n(cfg.digitalOutputs.length),
-    ain: spec ? spec.ain : n(cfg.analog.length),
-    oneWire: spec ? spec.oneWire : true,
-    rs232: spec ? spec.rs232 : n(cfg.rs232.length),
-    rs485: spec ? spec.rs485 : n(cfg.rs485.length),
-  };
-}
-function resized(
-  model: string,
-  cfg: TrackerConfig,
-  spec: PortCounts | undefined,
-): Partial<TrackerConfig> {
-  const s = sizes(spec, cfg);
-  return {
-    model,
-    digitalInputs: fit(cfg.digitalInputs, s.din, () => io()),
-    digitalOutputs: fit(cfg.digitalOutputs, s.dout, () => io()),
-    analog: fit(cfg.analog, s.ain, analog),
-    rs232: fit(cfg.rs232, s.rs232, () => ''),
-    rs485: fit(cfg.rs485, s.rs485, () => ''),
-    ...(s.oneWire ? {} : { oneWire: [range()] }),
-  };
-}
-const fit = <T,>(rows: T[], n: number, make: () => T) =>
-  rows.length >= n ? rows.slice(0, n) : [...rows, ...Array.from({ length: n - rows.length }, make)];
-
-/** The device's model catalogue: makes and their models (from Neon device_models). */
-export type Catalogue = Record<string, string[]>;
+/** The Hardware Catalogue for this company (deviceCatalogue.ts). */
+export type Catalogue = readonly HwModel[];
 
 export function TrackingOptions(
   ctx: FormContext & { catalogue: Catalogue },
@@ -681,23 +583,34 @@ export function TrackingOptions(
     imei: '',
     ...(values.dashcam as Record<string, string> | undefined),
   };
+  /** Adding a vehicle: a chosen device starts with Engine on Digital input 1. */
+  const isNew = !str(values.vehicleId) && !multi;
   const tracking = type !== 'Dashcam';
   const dashcam = type === 'Dashcam' || type === 'Tracking + Dashcam';
   const [tab, setTab] = useState('tracking');
   // A save error on the device fields opens the Tracking tab so the field can be seen.
-  const deviceErr = !!(ctx.errors?.trackerMake || ctx.errors?.trackerModel);
+  const deviceErr = !!(
+    ctx.errors?.trackerMake ||
+    ctx.errors?.trackerModel ||
+    ctx.errors?.sensors
+  );
+  const badTrailer = Object.keys(ctx.errors ?? {}).find(
+    (k) => k.startsWith('trailers.') && !!ctx.errors?.[k],
+  );
   const dashErr = Object.entries(ctx.errors ?? {}).some(
     ([k, e]) => k.startsWith('dashcam.') && !!e,
   );
   useEffect(() => {
     if (deviceErr) setTab('tracking');
     else if (dashErr) setTab('dashcam');
-  }, [deviceErr, dashErr]);
+    else if (badTrailer) setTab(`trailer-${badTrailer.slice(9)}`);
+  }, [deviceErr, dashErr, badTrailer]);
   const cfg = trackerFrom({
     ...values,
     make: values.trackerMake,
     model: values.trackerModel,
     imei: values.deviceImei,
+    savedModel: values.trackerSaved,
   });
   const setCfg = (patch: Partial<TrackerConfig>) =>
     Object.entries(patch).forEach(([k, v]) =>
@@ -708,19 +621,12 @@ export function TrackingOptions(
       'trailers',
       trailers.map((t, j) => (j === i ? { ...t, ...patch } : t)),
     );
-  // A trailer's device fills its make / model and sizes its rows (original X / rT).
+  // A trailer's device fills its make / model (original X / rT).
   const pickTrailerDevice = (i: number, id: string) => {
     const spec = id ? (lists.deviceSpecs ?? []).find((x) => x.id === id) : undefined;
-    const t = trailers[i]!;
     setTrailer(
       i,
-      spec
-        ? {
-            imei: id,
-            make: spec.parent ?? '',
-            ...resized(spec.label, t, portsOf(spec.parent ?? '', spec.label)),
-          }
-        : { imei: id },
+      spec ? { imei: id, make: spec.parent ?? '', model: spec.label } : { imei: id },
     );
   };
   const addTrailer = () => {
@@ -747,7 +653,10 @@ export function TrackingOptions(
     if (spec)
       setCfg({
         make: spec.parent ?? '',
-        ...resized(spec.label, cfg, portsOf(spec.parent ?? '', spec.label)),
+        model: spec.label,
+        sensors: isNew
+          ? withEngine(findModel(catalogue, spec.parent ?? '', spec.label), cfg.sensors)
+          : cfg.sensors.filter(isFilled),
       });
   }, [imei, specs]); // eslint-disable-line react-hooks/exhaustive-deps
   // Bug sheet #7 / #24 (the developer's rule): the IMEI lists offer only devices that are free:
@@ -829,11 +738,15 @@ export function TrackingOptions(
             mileageTarget={positive(values.mileage)}
             imei={multi ? undefined : imeiPick}
             multi={multi}
+            isNew={isNew}
+            field="sensors"
+            tried={!!ctx.errors?.sensors}
             errors={{ make: ctx.errors?.trackerMake, model: ctx.errors?.trackerModel }}
           />
         )}
         {active === 'dashcam' && (
           <DashcamPane
+            catalogue={catalogue}
             value={dash}
             onChange={(p) => set('dashcam', { ...dash, ...p })}
             devices={multi ? undefined : deviceOpts(dash.imei)}
@@ -849,6 +762,8 @@ export function TrackingOptions(
           <TrackerPane
             key={trailerAt}
             cfg={trailers[trailerAt]!}
+            field={`trailers.${trailerAt}`}
+            tried={!!ctx.errors?.[`trailers.${trailerAt}`]}
             catalogue={catalogue}
             onChange={(p) => setTrailer(trailerAt, p)}
             tankShapes={shapes}
@@ -878,20 +793,28 @@ export function TrackingOptions(
 }
 
 function DashcamPane({
+  catalogue,
   value,
   onChange,
   devices,
   errors,
 }: {
+  catalogue: Catalogue;
   /** Errors by part (make / model / channels / imei): bug sheet #46. */
   errors?: Record<string, string | null | undefined>;
   value: { make: string; model: string; channels: string; imei: string };
   onChange: (p: Partial<{ make: string; model: string; channels: string; imei: string }>) => void;
   devices?: { value: string; label: string; disabled?: boolean }[];
 }) {
-  const models = value.make ? (DASHCAMS[value.make] ?? []) : Object.values(DASHCAMS).flat();
+  const list = offeredList(catalogue, true);
+  const models = value.make ? (list[value.make] ?? []) : Object.values(list).flat();
+  const none = !Object.keys(list).length;
   return (
     <Sub title={t('veh.dashcamDevice')} icon="Camera">
+      {none && <HwNote>{t('veh.hw.noDashcams')}</HwNote>}
+      {!none && !!value.model && !models.includes(value.model) && (
+        <HwNote tone="amber">{t('veh.hw.notOffered')}</HwNote>
+      )}
       <FormCols cols={3}>
         <Fx
           label={t('veh.deviceManufacturer')}
@@ -903,9 +826,9 @@ function DashcamPane({
           <Select
             value={value.make}
             onChange={(v) =>
-              onChange({ make: v, model: DASHCAMS[v]?.includes(value.model) ? value.model : '' })
+              onChange({ make: v, model: list[v]?.includes(value.model) ? value.model : '' })
             }
-            options={opts(Object.keys(DASHCAMS), value.make)}
+            options={opts(Object.keys(list), value.make)}
             placeholder={t('veh.selectManufacturer')}
           />
         </Fx>
@@ -958,6 +881,21 @@ function DashcamPane({
   );
 }
 
+/** A line of plain information in the tracking panes. */
+function HwNote({ tone, children }: { tone?: 'amber' | 'red'; children: ReactNode }) {
+  return <p className={tone ? `vt-note vt-note--${tone}` : 'vt-note'}>{children}</p>;
+}
+
+/** The form's sections, each with the interfaces it shows. */
+const IO_SECTIONS: { title: string; icon: string; kinds: IoKind[] }[] = [
+  { title: 'veh.digitalIo', icon: 'CircleDot', kinds: ['Digital input', 'Digital output'] },
+  { title: 'veh.analogIo', icon: 'SlidersVertical', kinds: ['Analog'] },
+  { title: 'veh.oneWire', icon: 'CircleDot', kinds: ['1-Wire'] },
+  { title: 'veh.bluetoothSensor', icon: 'Satellite', kinds: ['Bluetooth'] },
+  { title: '', icon: 'Cpu', kinds: ['RS232'] },
+  { title: '', icon: 'Cpu', kinds: ['RS485'] },
+];
+
 function TrackerPane({
   cfg,
   catalogue,
@@ -968,9 +906,17 @@ function TrackerPane({
   tankShapes = TANK_SHAPES,
   imei,
   errors,
+  field,
+  tried = false,
+  isNew = false,
   multi = false,
 }: {
   errors?: { make?: string | null; model?: string | null };
+  /** The error key of the sensors (a failed Save scrolls to it). */
+  field: string;
+  /** Save was refused: missing choices are marked too. */
+  tried?: boolean;
+  isNew?: boolean;
   /** Multi-Edit: the Fuel data configuration is not shown (it belongs to each vehicle). */
   multi?: boolean;
   cfg: TrackerConfig;
@@ -989,23 +935,27 @@ function TrackerPane({
     onAdd?: () => void;
   };
 }) {
-  const spec = portsOf(cfg.make, cfg.model);
-  const size = sizes(spec, cfg);
-  const din = fit(cfg.digitalInputs, size.din, () => io());
-  const dout = fit(cfg.digitalOutputs, size.dout, () => io());
-  const ain = fit(cfg.analog, size.ain, analog);
-  const rs232 = fit(cfg.rs232, size.rs232, () => '');
-  const rs485 = fit(cfg.rs485, size.rs485, () => '');
-  // Picking a model sizes the rows to its ports (original v0).
-  const pickModel = (model: string) => onChange(resized(model, cfg, portsOf(cfg.make, model)));
-  const models = cfg.make
-    ? (catalogue[cfg.make] ?? [])
-    : [...new Set(Object.values(catalogue).flat())];
-  const badRange = ain.some((a) => a.min !== '' && a.max !== '' && Number(a.min) >= Number(a.max));
+  // One interface at a time, or all of them; only a view, nothing is saved.
+  const [only, setOnly] = useState('all');
+  const list = offeredList(catalogue, false);
+  const makes = Object.keys(list);
+  const models = cfg.make ? (list[cfg.make] ?? []) : [...new Set(Object.values(list).flat())];
+  const hw = findModel(catalogue, cfg.make, cfg.model);
+  const kinds = hw && !hw.noSensors ? hw.ifaces.map((i) => i.kind) : [];
+  const shown = (kinds as string[]).includes(only) ? only : 'all';
+  const pick = (make: string, model: string) => {
+    const next = findModel(catalogue, make, model);
+    onChange({
+      make: next?.make ?? make,
+      model,
+      sensors: isNew ? withEngine(next, cfg.sensors) : cfg.sensors.filter(isFilled),
+    });
+  };
   return (
     <div className="vt-pane">
       {head}
       <Sub title={t('veh.device')} icon="Cpu">
+        {!makes.length && <HwNote>{t('veh.hw.noDevices')}</HwNote>}
         <FormCols cols={3}>
           <Fx
             label={t('veh.deviceManufacturer')}
@@ -1016,14 +966,8 @@ function TrackerPane({
           >
             <Select
               value={cfg.make}
-              onChange={(v) =>
-                onChange(
-                  catalogue[v]?.includes(cfg.model)
-                    ? { make: v }
-                    : { make: v, ...resized('', cfg, undefined) },
-                )
-              }
-              options={opts(Object.keys(catalogue), cfg.make)}
+              onChange={(v) => pick(v, list[v]?.includes(cfg.model) ? cfg.model : '')}
+              options={opts(makes, cfg.make)}
               placeholder={t('veh.selectDeviceManufacturer')}
             />
           </Fx>
@@ -1031,13 +975,12 @@ function TrackerPane({
             label={t('veh.deviceModel')}
             id="vt-model"
             required
-            hint={portsHint(spec)}
             error={errors?.model}
             field={errors ? 'trackerModel' : undefined}
           >
             <Select
               value={cfg.model}
-              onChange={pickModel}
+              onChange={(v) => pick(cfg.make, v)}
               options={opts(models, cfg.model)}
               placeholder={t('veh.selectDeviceModel')}
             />
@@ -1065,275 +1008,328 @@ function TrackerPane({
               placeholder={t('veh.selectDebuggingMode')}
             />
           </Fx>
+          {kinds.length > 0 && (
+            <Fx
+              label={t('veh.hw.interface')}
+              id="vt-iface"
+              hint={shown === 'all' ? undefined : t('veh.hw.onlyThis')}
+            >
+              <Select
+                value={shown}
+                onChange={setOnly}
+                options={[
+                  { value: 'all', label: t('veh.hw.allInterfaces') },
+                  ...kinds.map((k) => ({ value: k, label: kindName(k) })),
+                ]}
+              />
+            </Fx>
+          )}
         </FormCols>
+        {!!hw && !hw.offered && <HwNote tone="amber">{t('veh.hw.notOffered')}</HwNote>}
       </Sub>
-      <Sub title={t('veh.digitalIo')} icon="CircleDot">
-        <DigitalRows
-          kind="input"
-          rows={din}
-          list={DIGITAL_IN}
-          exclusive
-          onChange={(r) => onChange({ digitalInputs: r })}
+      <div data-field={field}>
+        <Sensors
+          cfg={cfg}
+          hw={hw}
+          only={shown}
+          tried={tried}
+          onChange={(sensors) => onChange({ sensors })}
+          fuel={(r) => (
+            <FuelMonitoring
+              value={cfg.fuelMonitoring}
+              unit={r.unit}
+              sensor={r.sensorId ? { make: r.make, model: r.model } : undefined}
+              capacity={tankCapacity ?? null}
+              target={mileageTarget ?? null}
+              tankShapes={tankShapes}
+              multi={multi}
+              onChange={(f) => onChange({ fuelMonitoring: f })}
+            />
+          )}
         />
-        <DigitalRows
-          kind="output"
-          rows={dout}
-          list={DIGITAL_OUT}
-          onChange={(r) => onChange({ digitalOutputs: r })}
-        />
-      </Sub>
-      <Sub title={t('veh.analogIo')} icon="SlidersVertical">
-        {ain.length === 0 && <p className="gp-hint">{t('veh.noAnalog')}</p>}
-        {ain.map((a, i) => {
-          const up = (p: Partial<AnalogRow>) =>
-            onChange({ analog: ain.map((x, j) => (j === i ? { ...x, ...p } : x)) });
-          return (
-            <div key={i}>
-              <div className="vt-row vt-row--analog">
-                <ReadOnly label={t('veh.analogNo')} value={t('veh.analogN', { n: i + 1 })} />
-                <Fx label={t('veh.analogType')} id={`vt-an${i}-type`}>
-                  <Select
-                    value={a.type}
-                    onChange={(v) => up({ type: v })}
-                    options={opts(ANALOG_TYPES, a.type)}
-                    placeholder={t('veh.selectAnalogType')}
-                  />
-                </Fx>
-                <Fx label={t('veh.analogInput')} id={`vt-an${i}-unit`}>
-                  <Select
-                    value={a.unit}
-                    onChange={(v) => up({ unit: v })}
-                    options={opts(ANALOG_UNITS, a.unit)}
-                    placeholder={t('veh.selectAnalogInput')}
-                  />
-                </Fx>
-                <Fx label={t('veh.minAct')} id={`vt-an${i}-min`}>
-                  <input
-                    type="number"
-                    step="any"
-                    value={a.min}
-                    onChange={(e) => up({ min: e.target.value })}
-                  />
-                </Fx>
-                <Fx label={t('veh.maxAct')} id={`vt-an${i}-max`}>
-                  <input
-                    type="number"
-                    step="any"
-                    value={a.max}
-                    onChange={(e) => up({ max: e.target.value })}
-                  />
-                </Fx>
-              </div>
-              {a.type === FUEL_ANALOG && (
-                <FuelMonitoring
-                  value={cfg.fuelMonitoring}
-                  unit={a.unit}
-                  capacity={tankCapacity ?? null}
-                  target={mileageTarget ?? null}
-                  tankShapes={tankShapes}
-                  multi={multi}
-                  onChange={(f) => onChange({ fuelMonitoring: f })}
-                />
-              )}
-            </div>
-          );
-        })}
-        {badRange && <p className="td-fx__err">{t('veh.minLower')}</p>}
-      </Sub>
-      {size.oneWire && (
-        <Sub title={t('veh.oneWire')} icon="CircleDot">
-          <RangeRows
-            rows={cfg.oneWire}
-            list={ONE_WIRE}
-            id="1-Wire input"
-            labels={[t('veh.oneWireInput'), t('veh.minC'), t('veh.maxC')]}
-            onChange={(r) => onChange({ oneWire: r })}
-          />
-        </Sub>
-      )}
-      <Sub title={t('veh.bluetoothSensor')} icon="Satellite">
-        <RangeRows
-          rows={cfg.bluetooth}
-          list={BLUETOOTH}
-          id="Input"
-          labels={[t('veh.input'), t('veh.min'), t('veh.max')]}
-          onChange={(r) => onChange({ bluetooth: r })}
-        />
-      </Sub>
-      {rs232.length > 0 && (
-        <SerialRows
-          name="RS232"
-          rows={rs232}
-          list={SERIAL.rs232}
-          onChange={(r) => onChange({ rs232: r })}
-        />
-      )}
-      {rs485.length > 0 && (
-        <SerialRows
-          name="RS485"
-          rows={rs485}
-          list={SERIAL.rs485}
-          onChange={(r) => onChange({ rs485: r })}
-        />
-      )}
+      </div>
     </div>
   );
 }
 
-function DigitalRows({
-  kind,
-  rows,
-  list,
-  exclusive,
+/** The tracker's inputs and outputs, from the chosen device's interfaces in the Hardware Catalogue. */
+function Sensors({
+  cfg,
+  hw,
+  only,
+  tried,
   onChange,
+  fuel,
 }: {
-  kind: 'input' | 'output';
-  rows: IoRow[];
-  list: string[];
-  exclusive?: boolean;
-  onChange: (r: IoRow[]) => void;
+  cfg: TrackerConfig;
+  hw: HwModel | undefined;
+  only: string;
+  tried: boolean;
+  onChange: (r: SensorRow[]) => void;
+  fuel: (r: SensorRow) => ReactNode;
 }) {
-  // (the English word stays in element ids)
-  const label = kind === 'input' ? 'Input' : 'Output';
+  const rows = withPorts(hw, cfg.sensors);
+  const same = modelKey(cfg.make, cfg.model) === cfg.savedModel;
+  const patch = (r: SensorRow, next: SensorRow) => onChange(rows.map((x) => (x === r ? next : x)));
+  const remove = (r: SensorRow) => onChange(rows.filter((x) => x !== r));
+  const problems = new Map(rows.map((r) => [r, rowProblem(hw, rows, r)]));
+  // Sensors the form's rows cannot show: saved without make / model, or not offered on this device.
+  const apart = rows.filter((r) => isEarlier(r) || problems.get(r)?.gone);
+  const fuelRow = rows.find(isFuelRow);
+  const fuelPart = (r: SensorRow) =>
+    !isFuelRow(r) ? null : r === fuelRow ? (
+      fuel(r)
+    ) : (
+      <p className="gp-hint">{t('veh.hw.sharedFuel')}</p>
+    );
+  const device = `${cfg.make} ${cfg.model}`.trim();
+  const live = hw && !hw.noSensors ? hw.ifaces : [];
   return (
     <>
-      <p className="vt-cap">{t(`veh.digital.${kind}`)}</p>
-      {rows.map((r, i) => {
-        const others = exclusive ? rows.filter((_, j) => j !== i).map((x) => x.sensor) : [];
-        const up = (p: Partial<IoRow>) =>
-          onChange(rows.map((x, j) => (j === i ? { ...x, ...p } : x)));
+      {apart.map((r, i) => {
+        const kept = isKept(r, same) || isEarlier(r);
+        const p = problems.get(r);
         return (
-          <div key={i} className="vt-row vt-row--io">
-            <ReadOnly label={t(`veh.digital.${kind}No`)} value={t(`veh.digital.${kind}N`, { n: i + 1 })} />
-            <Fx label={t(`veh.digital.${kind}`)} id={`vt-d${label}${i}`}>
-              <Select
-                value={r.sensor}
-                onChange={(v) => up({ sensor: v })}
-                options={opts(
-                  list.filter((x) => !others.includes(x)),
-                  r.sensor,
-                )}
-                placeholder={t(`veh.digital.${kind}Select`)}
-              />
-            </Fx>
-            <Fx label={t('veh.reverse')} group>
-              <span className={exclusive && r.sensor === 'Engine' ? 'vt-rev is-hidden' : 'vt-rev'}>
-                <Check checked={r.reverse} onChange={(v) => up({ reverse: v })}>
-                  <span className="vt-sr">{t(`veh.digital.${kind}Reverse`, { n: i + 1 })}</span>
-                </Check>
+          <div key={`apart-${i}`}>
+            <div className={kept ? 'vt-saved' : 'vt-saved is-bad'}>
+              <span>
+                <b>
+                  {kindName(r.kind)} {r.port}:{' '}
+                  {r.model ? `${r.make} ${r.model}` : choice(r.signal || r.category) || r.unit}
+                </b>{' '}
+                {isEarlier(r) && <Pill tone="gray">{t('veh.hw.savedEarlier')}</Pill>}
+                <small>
+                  {isEarlier(r)
+                    ? (p?.text ?? t('veh.hw.savedEarlierHint'))
+                    : kept
+                      ? t('veh.hw.keptGone')
+                      : p?.text}
+                </small>
               </span>
-            </Fx>
+              <button
+                type="button"
+                className="vt-rm"
+                onClick={() => remove(r)}
+                aria-label={t('veh.deleteRow', { label: kindName(r.kind), n: r.port })}
+              >
+                <Icon name="Trash" size={14} />
+              </button>
+            </div>
+            {fuelPart(r)}
           </div>
+        );
+      })}
+      {hw?.noSensors && <HwNote>{t('veh.hw.noneNeeded', { device })}</HwNote>}
+      {hw && !hw.noSensors && !live.length && (
+        <HwNote tone="amber">{t('veh.hw.noInterfaces', { device })}</HwNote>
+      )}
+      {!hw && <HwNote>{t('veh.hw.chooseModel')}</HwNote>}
+      {IO_SECTIONS.map((sec) => {
+        const on = sec.kinds.flatMap((k) =>
+          only === 'all' || only === k ? live.filter((i) => i.kind === k) : [],
+        );
+        if (!on.length) return null;
+        return (
+          <Sub key={sec.kinds[0]} title={sec.title ? t(sec.title) : sec.kinds[0]!} icon={sec.icon}>
+            {on.map((i) => {
+              const mine = rows
+                .filter((r) => r.kind === i.kind && !apart.includes(r))
+                .sort((a, b) => a.port - b.port);
+              const total = i.ports * i.perPort;
+              const count = rows.filter((r) => r.kind === i.kind).length;
+              const free = Array.from({ length: i.ports }, (_, n) => n + 1).find(
+                (port) => usedOn(rows, { kind: i.kind, port }) < i.perPort,
+              );
+              return (
+                <div key={i.kind}>
+                  {sec.kinds.length > 1 && <p className="vt-cap">{kindName(i.kind)}</p>}
+                  {!i.sensors.length && (
+                    <HwNote>{t('veh.hw.noSensors', { iface: kindName(i.kind) })}</HwNote>
+                  )}
+                  {mine.map((r, n) => {
+                    const p = problems.get(r);
+                    return (
+                      <div key={n}>
+                        <SensorFields
+                          row={r}
+                          rows={rows}
+                          iface={i}
+                          at={n}
+                          error={p && (!p.soft || tried) && !(p.full && isKept(r, same)) ? p.text : null}
+                          onChange={(x) => patch(r, x)}
+                          onRemove={isBus(i.kind) && mine.length > 1 ? () => remove(r) : undefined}
+                        />
+                        {fuelPart(r)}
+                      </div>
+                    );
+                  })}
+                  {isBus(i.kind) && !!i.sensors.length && (
+                    <div className="vt-more">
+                      <span className="gp-hint">
+                        {count >= total
+                          ? t('veh.hw.busFull', { iface: kindName(i.kind), n: total })
+                          : ''}
+                      </span>
+                      <button
+                        type="button"
+                        className="td-btn td-btn--primary"
+                        disabled={count >= total || !free}
+                        onClick={() => onChange([...rows, blankRow(i.kind, free)])}
+                      >
+                        {t('veh.addMore')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </Sub>
         );
       })}
     </>
   );
 }
 
-function RangeRows({
+/** One port: sensor category, make and model, then the settings that input needs. */
+function SensorFields({
+  row: r,
   rows,
-  list,
-  id,
-  labels,
+  iface: i,
+  at,
+  error,
   onChange,
+  onRemove,
 }: {
-  rows: RangeRow[];
-  list: string[];
-  /** The English name, used in element ids (unchanged in every language). */
-  id: string;
-  labels: [string, string, string];
-  onChange: (r: RangeRow[]) => void;
+  row: SensorRow;
+  rows: readonly SensorRow[];
+  iface: HwIface;
+  at: number;
+  error: string | null;
+  onChange: (r: SensorRow) => void;
+  onRemove?: () => void;
 }) {
-  const [, b, c] = labels;
-  const a = labels[0];
+  const id = `vt-${r.kind.replace(/\W/g, '')}${at}`;
+  const all = sensorsFor(i, r.port);
+  const cats = [...new Set(all.map((x) => x.category))];
+  const inCat = all.filter((x) => x.category === r.category);
+  const makes = [...new Set(inCat.map((x) => x.make))];
+  const models = inCat
+    .filter((x) => x.make === r.make)
+    .map((x) => ({ value: x.id, label: x.model }));
+  const up = (p: Partial<SensorRow>) => onChange(changeRow(i, r, p));
+  const digital = r.kind === 'Digital input' || r.kind === 'Digital output';
+  const portName = (n: number) =>
+    r.kind === 'Digital input'
+      ? t('veh.digital.inputN', { n })
+      : r.kind === 'Digital output'
+        ? t('veh.digital.outputN', { n })
+        : r.kind === 'Analog'
+          ? t('veh.analogN', { n })
+          : `${kindName(r.kind)} ${n}`;
+  const portLabel =
+    r.kind === 'Digital input'
+      ? t('veh.digital.inputNo')
+      : r.kind === 'Digital output'
+        ? t('veh.digital.outputNo')
+        : r.kind === 'Analog'
+          ? t('veh.analogNo')
+          : t('veh.serialNo', { name: kindName(r.kind) });
+  const range = r.kind === '1-Wire' ? ['minC', 'maxC'] : r.kind === 'Analog' ? ['minAct', 'maxAct'] : ['min', 'max'];
+  const hasRange = r.kind === 'Analog' || r.kind === '1-Wire' || r.kind === 'Bluetooth';
   return (
-    <div className="vt-range">
-      <div className="vt-range__rows">
-        {rows.map((r, i) => {
-          const up = (p: Partial<RangeRow>) =>
-            onChange(rows.map((x, j) => (j === i ? { ...x, ...p } : x)));
-          return (
-            <div key={i} className="vt-row vt-row--range">
-              <Fx label={a} id={`vt-${id}-${i}`}>
-                <Select
-                  value={r.input}
-                  onChange={(v) => up({ input: v })}
-                  options={opts(list, r.input)}
-                  placeholder={t('veh.selectX', { x: a.toLowerCase() })}
-                />
-              </Fx>
-              <Fx label={b} id={`vt-${id}-${i}-min`}>
-                <input
-                  type="number"
-                  step="any"
-                  value={r.min}
-                  placeholder="-20"
-                  onChange={(e) => up({ min: e.target.value })}
-                />
-              </Fx>
-              <Fx label={c} id={`vt-${id}-${i}-max`}>
-                <input
-                  type="number"
-                  step="any"
-                  value={r.max}
-                  placeholder="40"
-                  onChange={(e) => up({ max: e.target.value })}
-                />
-              </Fx>
-              {i > 0 ? (
-                <button
-                  type="button"
-                  className="vt-rm"
-                  onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                  aria-label={t('veh.deleteRow', { label: a, n: i + 1 })}
-                >
-                  <Icon name="Trash" size={14} />
-                </button>
-              ) : (
-                <span />
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <button
-        type="button"
-        className="td-btn td-btn--primary vt-addmore"
-        onClick={() => onChange([...rows, range()])}
-      >
-        {t('veh.addMore')}
-      </button>
-    </div>
-  );
-}
-
-function SerialRows({
-  name,
-  rows,
-  list,
-  onChange,
-}: {
-  name: string;
-  rows: string[];
-  list: string[];
-  onChange: (r: string[]) => void;
-}) {
-  return (
-    <Sub title={name} icon="Cpu">
-      {rows.map((r, i) => (
-        <div key={i} className="vt-row vt-row--serial">
-          <ReadOnly label={t('veh.serialNo', { name })} value={`${name} ${i + 1}`} />
-          <Fx label={t('veh.serialInput', { name })} id={`vt-${name}-${i}`}>
+    <div className={error ? 'vt-sensor is-bad' : 'vt-sensor'}>
+      <div className="vt-row vt-row--sensor">
+        {isBus(r.kind) && i.ports > 1 ? (
+          <Fx label={portLabel} id={`${id}-port`}>
             <Select
-              value={r}
-              onChange={(v) => onChange(rows.map((x, j) => (j === i ? v : x)))}
-              options={opts(list, r)}
-              placeholder={t('veh.selectSerialInput', { name })}
+              value={String(r.port)}
+              onChange={(v) => up({ port: Number(v) })}
+              options={Array.from({ length: i.ports }, (_, n) => ({
+                value: String(n + 1),
+                label: portName(n + 1),
+                disabled: n + 1 !== r.port && usedOn(rows, { kind: r.kind, port: n + 1 }) >= i.perPort,
+              }))}
             />
           </Fx>
+        ) : (
+          <ReadOnly label={portLabel} value={portName(r.port)} />
+        )}
+        <Fx label={t('veh.hw.category')} id={`${id}-cat`}>
+          <Select
+            value={r.category}
+            onChange={(v) => up({ category: v })}
+            options={opts(cats, r.category)}
+            placeholder={t('veh.hw.selectCategory')}
+          />
+        </Fx>
+        <Fx label={t('veh.hw.make')} id={`${id}-make`}>
+          <Select
+            value={r.make}
+            onChange={(v) => up({ make: v })}
+            options={opts(makes, r.make)}
+            disabled={!r.category}
+            placeholder={t('veh.hw.selectMake')}
+          />
+        </Fx>
+        <Fx label={t('veh.hw.model')} id={`${id}-model`}>
+          <Select
+            value={r.sensorId}
+            onChange={(v) => up({ sensorId: v })}
+            options={models}
+            disabled={!r.make}
+            placeholder={t('veh.hw.selectModel')}
+          />
+        </Fx>
+        {digital ? (
+          <Fx label={t('veh.reverse')} group>
+            <span className={r.signal === 'Engine' ? 'vt-rev is-hidden' : 'vt-rev'}>
+              <Check checked={r.reverse} onChange={(v) => up({ reverse: v })}>
+                <span className="vt-sr">
+                  {t(`veh.digital.${r.kind === 'Digital input' ? 'input' : 'output'}Reverse`, { n: r.port })}
+                </span>
+              </Check>
+            </span>
+          </Fx>
+        ) : onRemove ? (
+          <button
+            type="button"
+            className="vt-rm"
+            onClick={onRemove}
+            aria-label={t('veh.deleteRow', { label: kindName(r.kind), n: at + 1 })}
+          >
+            <Icon name="Trash" size={14} />
+          </button>
+        ) : (
+          <span />
+        )}
+      </div>
+      {hasRange && !!r.category && (
+        <div className="vt-row vt-row--limits">
+          {r.kind === 'Analog' && (
+            <Fx label={t('veh.analogInput')} id={`${id}-unit`}>
+              <Select
+                value={r.unit}
+                onChange={(v) => up({ unit: v })}
+                options={opts(ANALOG_UNITS, r.unit)}
+                placeholder={t('veh.selectAnalogInput')}
+              />
+            </Fx>
+          )}
+          {(['min', 'max'] as const).map((k, n) => (
+            <Fx key={k} label={t(`veh.${range[n]}`)} id={`${id}-${k}`}>
+              <input
+                type="number"
+                step="any"
+                value={r[k]}
+                placeholder={r.kind === 'Analog' ? undefined : n ? '40' : '-20'}
+                onChange={(e) => up({ [k]: e.target.value })}
+              />
+            </Fx>
+          ))}
         </div>
-      ))}
-    </Sub>
+      )}
+      {error && <p className="td-fx__err">{error}</p>}
+    </div>
   );
 }
 
@@ -1353,9 +1349,12 @@ export function FuelMonitoring({
   target,
   tankShapes,
   multi = false,
+  sensor,
   onChange,
 }: {
   value: Record<string, unknown>;
+  /** The vehicle's fuel sensor from the Hardware Catalogue: its make and model are shown, not typed. */
+  sensor?: { make: string; model: string };
   unit: string;
   capacity: number | null;
   target: number | null;
@@ -1367,8 +1366,8 @@ export function FuelMonitoring({
   const rows = matrixOf(value.matrix);
   const on = value.calibrate === true;
   const up = (p: Record<string, unknown>) => onChange({ ...value, ...p });
-  const make = str(value.sensorMake);
-  const model = str(value.sensorModel);
+  const make = sensor?.make ?? str(value.sensorMake);
+  const model = sensor?.model ?? str(value.sensorModel);
   const models = make ? (FUEL_SENSORS[make] ?? []) : [];
   const calErr = calibrationError(value, capacity);
   const field = (f: (typeof FUEL_FIELDS)[number]) => {
@@ -1425,9 +1424,14 @@ export function FuelMonitoring({
         {byKey('tankShape')}
         {byKey('sensorType')}
         {byKey('sensorId')}
-        <Fx label={t('veh.deviceManufacturer')} id="vt-fuel-make">
+        <Fx
+          label={t('veh.deviceManufacturer')}
+          id="vt-fuel-make"
+          hint={sensor && t('veh.hw.fromSensor')}
+        >
           <Select
             value={make}
+            disabled={!!sensor}
             options={opts(Object.keys(FUEL_SENSORS), make)}
             placeholder={t('veh.selectDeviceManufacturer')}
             onChange={(x) =>
@@ -1435,11 +1439,15 @@ export function FuelMonitoring({
             }
           />
         </Fx>
-        <Fx label={t('veh.deviceModel')} id="vt-fuel-model">
+        <Fx
+          label={t('veh.deviceModel')}
+          id="vt-fuel-model"
+          hint={sensor && t('veh.hw.fromSensor')}
+        >
           <Select
             value={model}
             options={opts(models, model)}
-            disabled={!make}
+            disabled={!make || !!sensor}
             placeholder={make ? t('veh.selectDeviceModel') : t('veh.selectManufacturerFirst')}
             onChange={(x) => up({ sensorModel: x })}
           />

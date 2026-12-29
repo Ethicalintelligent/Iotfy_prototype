@@ -29,11 +29,12 @@ export function tempInfoOf(attributes: unknown): TempInfo {
   };
 }
 
-/** The tracker inputs that are a temperature sensor (as hasTempSensor in manage/modules/vehicleSections). */
+/** The tracker inputs that are a temperature sensor. */
 export const ioHasTempSensor = (rows: readonly { kind?: string | null; signal?: string | null }[]) =>
   rows.some(
     (r) =>
-      (r.kind === '1-Wire' && r.signal === 'Temperature Sensor') ||
+      // on 1-Wire, or since 29 Dec 2026 a catalogue temperature sensor on a serial port
+      (r.kind !== 'Analog' && r.signal === 'Temperature Sensor') ||
       (r.kind === 'Bluetooth' && r.signal === 'Temperature / Humidity'),
   );
 
