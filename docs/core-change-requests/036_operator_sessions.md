@@ -7,7 +7,7 @@
 
 The database stores only the operator **assigned to a vehicle now**. Today that is `gps.vehicle_details.operator_id` → `core.operators`, set in Manage › Vehicle. Nothing records who actually drove the vehicle at a given time. So:
 
-- **Alerts:** there is no way to say who was driving when an alert was triggered. The Alerts page's Vehicle Info › Operator info and its Operator filter use today's assigned operator.
+- **Alerts:** there is no way to record who was driving when an alert was triggered. Since 29 Dec 2026 the Alerts page's Vehicle Info › Operator info shows the **driver at the alert's time** (name, signed-in time range, Operator ID, contact; "No driver signed in" or "Not assigned" otherwise), but from the same **demo** operator log as Track History below (`alerts/side.tsx`), not recorded data. The Operator filter still uses today's assigned operator.
 - **Support tickets** raised from an alert can't name the driver at the time. Today's operator would be wrong for older alerts, and a ticket keeps its text for good.
 - **Tracking › Track History** and **Centralized Tracking** show "the operator at the playback time" from a **demo** operator log (`demoOperatorLog` in `screens/tracking/demo.ts`; `central/overview.tsx`). That log is made up from the current operator, not recorded.
 - **Reports** (Operator Performance, trips by driver) and the **Unauthorized Operator** alert (IT-0067) need the same history.
@@ -42,7 +42,7 @@ A new table with one row per period an operator was driving (signed in to) a veh
 
 ## What it changes on the screens (after it exists)
 
-- **Alerts page:** Vehicle Info › Operator info and the Operator filter use the **driver at the alert's time**. The table could then get a "Driver" column, and the "Raised from alert" ticket card a "Driver at the time" row (Heeba's question, 29 Dec 2026: left out until this exists, because today's operator would be misleading).
+- **Alerts page:** Vehicle Info › Operator info reads the driver at the alert's time from these rows instead of the demo log (the screen stays as it is), and the Operator filter uses it too. The table could then get a "Driver" column, and the "Raised from alert" ticket card a "Driver at the time" row (Heeba's question, 29 Dec 2026: left out until this exists, because today's operator would be misleading).
 - **Tracking / Centralized Tracking:** the demo operator log is replaced by these rows.
 - **Grid View › Vehicle Details › Operator info:** unchanged. It shows the vehicle's current operator, which is right there, because Grid View shows the vehicle now. It may show "Driving since …" from the open session.
 - **Reports:** Operator Performance and per-driver figures read from the sessions.
