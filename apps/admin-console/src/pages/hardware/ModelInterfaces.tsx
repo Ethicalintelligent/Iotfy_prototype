@@ -22,6 +22,7 @@ import {
 import { useSaveBatch, type Batch, type DeviceChannelsRow, type InterfacesRow } from '@iotify/data';
 import { nextId } from '@iotify/app-kit';
 import { ifaceKind, type Hardware, type IfaceKind } from './data';
+import { NoSensorsSwitch, VehiclesUsing } from './vehicleUse';
 
 type Settings = Record<string, string | number | null | undefined>;
 interface Draft {
@@ -65,6 +66,9 @@ const SETTINGS: Record<string, [string, string, string?][]> = {
     ['max_connections', 'Max connections'],
   ],
 };
+/** Buses that take several sensors on one port, and the limit the vehicle form uses until one is set. */
+const SHARED_PORT = ['RS485', '1-WIRE'];
+const DEFAULT_PER_PORT = 4;
 const settingsFor = (i: InterfacesRow | undefined) => SETTINGS[(i?.name ?? '').toUpperCase()] ?? [];
 
 export function ModelInterfaces({ hw, id }: { hw: Hardware; id: string }) {
@@ -77,6 +81,7 @@ export function ModelInterfaces({ hw, id }: { hw: Hardware; id: string }) {
   const [error, setError] = useState<string | null>(null);
   /** The channel-count box while it is being typed in (null = shows the current count). */
   const [countText, setCountText] = useState<string | null>(null);
+  const [perPortText, setPerPortText] = useState<string | null>(null);
 
   const iface = hw.interfaces.find((i) => i.id === selected);
   const kind = ifaceKind(iface);
@@ -101,6 +106,29 @@ export function ModelInterfaces({ hw, id }: { hw: Hardware; id: string }) {
     const s = supportRow(ifaceId);
     return s ? [{ table: 'device_interfaces', rows: [{ id: s.id, count }] }] : [];
   };
+  /** Sensors per port set for a bus (kept the same on all its ports), or undefined. */
+  const perPortOf = (i: InterfacesRow | undefined) =>
+    i && SHARED_PORT.includes((i.name ?? '').toUpperCase())
+      ? Number((channelsOf(i.id)[0]?.settings as Settings | null)?.max_devices) || undefined
+      : undefined;
+  const setPerPort = (i: InterfacesRow, n: number) => {
+    if (!Number.isInteger(n) || n < 1 || n > 64)
+      return setError('Sensors per port: enter a whole number from 1 to 64.');
+    run(
+      {
+        updates: [
+          {
+            table: 'device_channels',
+            rows: channelsOf(i.id).map((ch) => ({
+              id: ch.id,
+              settings: { ...((ch.settings ?? {}) as Settings), max_devices: n },
+            })),
+          },
+        ],
+      },
+      `${i.name}: ${n} ${n === 1 ? 'sensor' : 'sensors'} per port`,
+    );
+  };
   const channelRow = (i: InterfacesRow, n: number): Partial<DeviceChannelsRow> => ({
     id: `CH${id}-${i.id}-${n}`,
     device_model_id: Number(id),
@@ -108,7 +136,12 @@ export function ModelInterfaces({ hw, id }: { hw: Hardware; id: string }) {
     channel_no: n,
     label: ifaceKind(i) === 'wireless' ? (i.name ?? '') : `${i.name} ${n}`,
     direction: i.direction ?? null,
-    settings: ifaceKind(i) === 'wireless' ? { max_connections: 1 } : {},
+    settings:
+      ifaceKind(i) === 'wireless'
+        ? { max_connections: 1 }
+        : perPortOf(i)
+          ? { max_devices: perPortOf(i) }
+          : {},
   });
 
   const turnOn = (i: InterfacesRow) =>
@@ -132,21 +165,21 @@ export function ModelInterfaces({ hw, id }: { hw: Hardware; id: string }) {
       `${i.name} supported`,
       () => setSelected(i.id),
     );
+  /** Compatible sensors that connect to this device through this interface only. */
+  const onlyThrough = (i: InterfacesRow) =>
+    c.compatSensors.filter(
+      (x) =>
+        hw.sensorFits(x.sensor_model_id, i.id) &&
+        !c.supported.some(
+          (s) => s.interface_id !== i.id && hw.sensorFits(x.sensor_model_id, s.interface_id),
+        ),
+    ).length;
   const turnOff = (i: InterfacesRow) => {
     const s = supportRow(i.id);
     const chs = channelsOf(i.id);
-    const compat = c.compat.filter((x) => x.interface_id === i.id);
     run(
       {
         deletes: [
-          ...(compat.length
-            ? [
-                {
-                  table: 'device_sensor_compatibility' as const,
-                  keys: compat.map((x) => ({ id: x.id })),
-                },
-              ]
-            : []),
           ...(chs.length
             ? [{ table: 'device_channels' as const, keys: chs.map((x) => ({ id: x.id })) }]
             : []),
@@ -347,238 +380,279 @@ export function ModelInterfaces({ hw, id }: { hw: Hardware; id: string }) {
   const dk = draft ? kind : null;
   const setCh = (patch: Partial<DeviceChannelsRow>) =>
     draft && setDraft({ ...draft, ch: { ...draft.ch, ...patch } });
+  const shared = !!iface && SHARED_PORT.includes((iface.name ?? '').toUpperCase());
+  const perPort = perPortOf(iface) ?? DEFAULT_PER_PORT;
   return (
-    <div className="ak-ifaces">
-      <div className="ak-ifaces__list" role="list" aria-label="Interfaces">
-        {hw.interfaces.map((i) => {
-          const on = !!supportRow(i.id);
-          return (
-            <div
-              key={i.id}
-              role="listitem"
-              className={`ak-ifaces__item ${selected === i.id ? 'is-on' : ''}`}
-            >
-              <button
-                type="button"
-                className="ak-ifaces__name"
-                disabled={!on}
-                onClick={() => {
-                  setSelected(i.id);
-                  setCountText(null);
-                }}
+    <>
+      <NoSensorsSwitch hw={hw} id={id} />
+      <div className="ak-ifaces">
+        <div className="ak-ifaces__list" role="list" aria-label="Interfaces">
+          {hw.interfaces.map((i) => {
+            const on = !!supportRow(i.id);
+            return (
+              <div
+                key={i.id}
+                role="listitem"
+                className={`ak-ifaces__item ${selected === i.id ? 'is-on' : ''}`}
               >
-                <b>{i.name}</b>
-                <span className="ui-muted ak-hint">
-                  {on
-                    ? ifaceKind(i) === 'wireless'
-                      ? `${supportRow(i.id)?.count ?? 1} connections`
-                      : `${channelsOf(i.id).length} ${channelsOf(i.id).length === 1 ? 'channel' : 'channels'}`
-                    : 'Not supported'}
-                </span>
-              </button>
-              <Switch
-                label={`${i.name} supported`}
-                checked={on}
-                disabled={batch.isPending}
-                onChange={(v) => (v ? turnOn(i) : setTurningOff(i))}
-              />
-            </div>
-          );
-        })}
-      </div>
-      <div className="ak-ifaces__panel">
-        {iface && supportRow(iface.id) ? (
-          <>
-            <div className="ak-sechead-row">
-              <h3 className="ak-sechead ak-sechead--icon">
-                {iface.name} <span className="ui-muted ak-hint">{KIND_LABEL[kind]}</span>
-              </h3>
-              {kind !== 'wireless' && (
+                <button
+                  type="button"
+                  className="ak-ifaces__name"
+                  disabled={!on}
+                  onClick={() => {
+                    setSelected(i.id);
+                    setCountText(null);
+                    setPerPortText(null);
+                  }}
+                >
+                  <b>{i.name}</b>
+                  <span className="ui-muted ak-hint">
+                    {on
+                      ? ifaceKind(i) === 'wireless'
+                        ? `${supportRow(i.id)?.count ?? 1} connections`
+                        : `${channelsOf(i.id).length} ${channelsOf(i.id).length === 1 ? 'channel' : 'channels'}`
+                      : 'Not supported'}
+                  </span>
+                </button>
+                <Switch
+                  label={`${i.name} supported`}
+                  checked={on}
+                  disabled={batch.isPending}
+                  onChange={(v) => (v ? turnOn(i) : setTurningOff(i))}
+                />
+              </div>
+            );
+          })}
+        </div>
+        <div className="ak-ifaces__panel">
+          {iface && supportRow(iface.id) ? (
+            <>
+              <div className="ak-sechead-row">
+                <h3 className="ak-sechead ak-sechead--icon">
+                  {iface.name} <span className="ui-muted ak-hint">{KIND_LABEL[kind]}</span>
+                </h3>
+                {kind !== 'wireless' && (
+                  <span className="ak-toolrow">
+                    <TextField
+                      label={kind === 'bus' ? 'Number of ports' : 'Number of channels'}
+                      type="number"
+                      value={countText ?? chs.length}
+                      onChange={(x) => setCountText(x)}
+                    />
+                    <Button
+                      size="sm"
+                      disabled={
+                        countText == null || Number(countText) === chs.length || batch.isPending
+                      }
+                      onClick={() => {
+                        setCount(iface, Number(countText));
+                        setCountText(null);
+                      }}
+                    >
+                      Apply
+                    </Button>
+                    <Button size="sm" icon="plus" onClick={() => addChannel(iface)}>
+                      Add {kind === 'bus' ? 'port' : 'channel'}
+                    </Button>
+                  </span>
+                )}
+              </div>
+              {shared && (
                 <span className="ak-toolrow">
                   <TextField
-                    label={kind === 'bus' ? 'Number of ports' : 'Number of channels'}
+                    label="Sensors per port"
                     type="number"
-                    value={countText ?? chs.length}
-                    onChange={(x) => setCountText(x)}
+                    hint="How many sensors a customer can add on one port."
+                    value={perPortText ?? perPort}
+                    onChange={(x) => setPerPortText(x)}
                   />
                   <Button
                     size="sm"
                     disabled={
-                      countText == null || Number(countText) === chs.length || batch.isPending
+                      perPortText == null || Number(perPortText) === perPort || batch.isPending
                     }
                     onClick={() => {
-                      setCount(iface, Number(countText));
-                      setCountText(null);
+                      setPerPort(iface, Number(perPortText));
+                      setPerPortText(null);
                     }}
                   >
                     Apply
                   </Button>
-                  <Button size="sm" icon="plus" onClick={() => addChannel(iface)}>
-                    Add {kind === 'bus' ? 'port' : 'channel'}
-                  </Button>
                 </span>
               )}
-            </div>
-            <Table<DeviceChannelsRow>
-              bare
-              label={`${iface.name} channels`}
-              rows={chs}
-              columns={columns}
-            />
-            {error && !draft && (
-              <Note tone="red" role="alert">
-                <b>Not saved.</b> {error}
-              </Note>
-            )}
-          </>
-        ) : (
-          <EmptyState title="Choose a supported interface">
-            Switch an interface on to configure its channels.
-          </EmptyState>
-        )}
-      </div>
+              <Table<DeviceChannelsRow>
+                bare
+                label={`${iface.name} channels`}
+                rows={chs}
+                columns={columns}
+              />
+              {error && !draft && (
+                <Note tone="red" role="alert">
+                  <b>Not saved.</b> {error}
+                </Note>
+              )}
+            </>
+          ) : (
+            <EmptyState title="Choose a supported interface">
+              Switch an interface on to configure its channels.
+            </EmptyState>
+          )}
+        </div>
 
-      <Modal
-        open={!!draft}
-        onClose={() => setDraft(null)}
-        title={`Edit ${draft?.ch.label ?? 'channel'}`}
-        maxWidth={560}
-        footer={
-          <>
-            <Button onClick={() => setDraft(null)}>Cancel</Button>
-            <Button variant="primary" disabled={batch.isPending} onClick={saveDraft}>
-              Save
-            </Button>
-          </>
-        }
-      >
-        {draft && (
-          <div className="ak-section">
-            <div className="ak-grid3">
-              <TextField
-                label="Label"
-                value={draft.ch.label ?? ''}
-                onChange={(x) => setCh({ label: x })}
-              />
-              <SelectField
-                label="Direction"
-                value={draft.ch.direction ?? ''}
-                placeholder="—"
-                options={['In', 'Out', 'Both'].map((x) => ({ value: x, label: x }))}
-                onChange={(x) =>
-                  setCh({ direction: (x || null) as DeviceChannelsRow['direction'] })
-                }
-              />
-              {(dk === 'digital' || dk === 'analog') && (
-                <>
+        <Modal
+          open={!!draft}
+          onClose={() => setDraft(null)}
+          title={`Edit ${draft?.ch.label ?? 'channel'}`}
+          maxWidth={560}
+          footer={
+            <>
+              <Button onClick={() => setDraft(null)}>Cancel</Button>
+              <Button variant="primary" disabled={batch.isPending} onClick={saveDraft}>
+                Save
+              </Button>
+            </>
+          }
+        >
+          {draft && (
+            <div className="ak-section">
+              <div className="ak-grid3">
+                <TextField
+                  label="Label"
+                  value={draft.ch.label ?? ''}
+                  onChange={(x) => setCh({ label: x })}
+                />
+                <SelectField
+                  label="Direction"
+                  value={draft.ch.direction ?? ''}
+                  placeholder="—"
+                  options={['In', 'Out', 'Both'].map((x) => ({ value: x, label: x }))}
+                  onChange={(x) =>
+                    setCh({ direction: (x || null) as DeviceChannelsRow['direction'] })
+                  }
+                />
+                {(dk === 'digital' || dk === 'analog') && (
+                  <>
+                    <TextField
+                      label={dk === 'digital' ? 'Input / output type' : 'Signal type'}
+                      placeholder={
+                        dk === 'digital' ? 'e.g. Dry contact, 12–24 V wet' : 'e.g. Voltage, 4–20 mA'
+                      }
+                      value={draft.ch.signal_type ?? ''}
+                      onChange={(x) => setCh({ signal_type: x })}
+                    />
+                    <TextField
+                      label="Electrical specification"
+                      placeholder="e.g. 0–30 V"
+                      value={draft.ch.electrical_range ?? ''}
+                      onChange={(x) => setCh({ electrical_range: x })}
+                    />
+                  </>
+                )}
+                {dk === 'analog' && (
+                  <>
+                    <TextField
+                      label="Minimum value"
+                      type="number"
+                      value={draft.ch.min_value ?? null}
+                      onChange={(x) => setCh({ min_value: x === '' ? null : Number(x) })}
+                    />
+                    <TextField
+                      label="Maximum value"
+                      type="number"
+                      value={draft.ch.max_value ?? null}
+                      onChange={(x) => setCh({ max_value: x === '' ? null : Number(x) })}
+                    />
+                    <TextField
+                      label="Measurement unit"
+                      placeholder="e.g. V, °C, L"
+                      value={draft.ch.unit ?? ''}
+                      onChange={(x) => setCh({ unit: x })}
+                    />
+                  </>
+                )}
+                {(dk === 'bus' || dk === 'wireless') && (
                   <TextField
-                    label={dk === 'digital' ? 'Input / output type' : 'Signal type'}
-                    placeholder={
-                      dk === 'digital' ? 'e.g. Dry contact, 12–24 V wet' : 'e.g. Voltage, 4–20 mA'
+                    label="Communication protocol"
+                    placeholder="e.g. Modbus RTU, LLS, J1939"
+                    value={draft.ch.protocol ?? ''}
+                    onChange={(x) => setCh({ protocol: x })}
+                  />
+                )}
+                {settingsFor(iface).map(([k, label, ph]) => (
+                  <TextField
+                    key={k}
+                    label={label}
+                    placeholder={ph}
+                    value={String(draft.settings[k] ?? '')}
+                    onChange={(x) =>
+                      setDraft({ ...draft, settings: { ...draft.settings, [k]: x } })
                     }
-                    value={draft.ch.signal_type ?? ''}
-                    onChange={(x) => setCh({ signal_type: x })}
                   />
-                  <TextField
-                    label="Electrical specification"
-                    placeholder="e.g. 0–30 V"
-                    value={draft.ch.electrical_range ?? ''}
-                    onChange={(x) => setCh({ electrical_range: x })}
-                  />
-                </>
+                ))}
+              </div>
+              <MultiSelectField
+                label={
+                  dk === 'analog'
+                    ? 'Supported measurement types'
+                    : dk === 'digital'
+                      ? 'Supported functions'
+                      : 'Supported inputs / data types'
+                }
+                value={draft.functions}
+                placeholder="Choose from Data Points"
+                options={fnOptions(draft.ch)}
+                onChange={(x) => setDraft({ ...draft, functions: x })}
+              />
+              <TextField
+                label="Configuration details"
+                value={String(draft.settings.notes ?? '')}
+                onChange={(x) => setDraft({ ...draft, settings: { ...draft.settings, notes: x } })}
+              />
+              {error && (
+                <Note tone="red" role="alert">
+                  <b>Not saved.</b> {error}
+                </Note>
               )}
-              {dk === 'analog' && (
-                <>
-                  <TextField
-                    label="Minimum value"
-                    type="number"
-                    value={draft.ch.min_value ?? null}
-                    onChange={(x) => setCh({ min_value: x === '' ? null : Number(x) })}
-                  />
-                  <TextField
-                    label="Maximum value"
-                    type="number"
-                    value={draft.ch.max_value ?? null}
-                    onChange={(x) => setCh({ max_value: x === '' ? null : Number(x) })}
-                  />
-                  <TextField
-                    label="Measurement unit"
-                    placeholder="e.g. V, °C, L"
-                    value={draft.ch.unit ?? ''}
-                    onChange={(x) => setCh({ unit: x })}
-                  />
-                </>
-              )}
-              {(dk === 'bus' || dk === 'wireless') && (
-                <TextField
-                  label="Communication protocol"
-                  placeholder="e.g. Modbus RTU, LLS, J1939"
-                  value={draft.ch.protocol ?? ''}
-                  onChange={(x) => setCh({ protocol: x })}
-                />
-              )}
-              {settingsFor(iface).map(([k, label, ph]) => (
-                <TextField
-                  key={k}
-                  label={label}
-                  placeholder={ph}
-                  value={String(draft.settings[k] ?? '')}
-                  onChange={(x) => setDraft({ ...draft, settings: { ...draft.settings, [k]: x } })}
-                />
-              ))}
             </div>
-            <MultiSelectField
-              label={
-                dk === 'analog'
-                  ? 'Supported measurement types'
-                  : dk === 'digital'
-                    ? 'Supported functions'
-                    : 'Supported inputs / data types'
-              }
-              value={draft.functions}
-              placeholder="Choose from Data Points"
-              options={fnOptions(draft.ch)}
-              onChange={(x) => setDraft({ ...draft, functions: x })}
-            />
-            <TextField
-              label="Configuration details"
-              value={String(draft.settings.notes ?? '')}
-              onChange={(x) => setDraft({ ...draft, settings: { ...draft.settings, notes: x } })}
-            />
-            {error && (
-              <Note tone="red" role="alert">
-                <b>Not saved.</b> {error}
-              </Note>
-            )}
-          </div>
-        )}
-      </Modal>
+          )}
+        </Modal>
 
-      <Modal
-        open={!!turningOff}
-        onClose={() => setTurningOff(null)}
-        title={`Stop supporting ${turningOff?.name}?`}
-        maxWidth={460}
-        footer={
-          <>
-            <Button onClick={() => setTurningOff(null)}>Cancel</Button>
-            <Button
-              variant="danger"
-              disabled={batch.isPending}
-              onClick={() => turningOff && turnOff(turningOff)}
-            >
-              Not supported
-            </Button>
-          </>
-        }
-      >
-        <p style={{ margin: 0 }}>
-          Removes its {turningOff ? channelsOf(turningOff.id).length : 0} channel(s), their allowed
-          functions and{' '}
-          {turningOff ? c.compat.filter((x) => x.interface_id === turningOff.id).length : 0} sensor
-          link(s) through it from this device model. The Interfaces master is not changed.
-        </p>
-      </Modal>
-    </div>
+        <Modal
+          open={!!turningOff}
+          onClose={() => setTurningOff(null)}
+          title={`Stop supporting ${turningOff?.name}?`}
+          maxWidth={460}
+          footer={
+            <>
+              <Button onClick={() => setTurningOff(null)}>Cancel</Button>
+              <Button
+                variant="danger"
+                disabled={batch.isPending}
+                onClick={() => turningOff && turnOff(turningOff)}
+              >
+                Not supported
+              </Button>
+            </>
+          }
+        >
+          <p style={{ margin: 0 }}>
+            Removes its {turningOff ? channelsOf(turningOff.id).length : 0} channel(s) and their
+            allowed functions from this device model. Its compatible sensors stay in the list. The
+            Interfaces master is not changed.
+          </p>
+          {turningOff && onlyThrough(turningOff) > 0 && (
+            <Note tone="amber">
+              {onlyThrough(turningOff)}{' '}
+              {onlyThrough(turningOff) === 1
+                ? 'compatible sensor connects'
+                : 'compatible sensors connect'}{' '}
+              only through {turningOff.name}: customers can no longer choose{' '}
+              {onlyThrough(turningOff) === 1 ? 'it' : 'them'} on this device.
+            </Note>
+          )}
+          {turningOff && <VehiclesUsing hw={hw} modelId={id} interfaceId={turningOff.id} />}
+        </Modal>
+      </div>
+    </>
   );
 }

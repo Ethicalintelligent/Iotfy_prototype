@@ -93,6 +93,15 @@ export function useHardware() {
   };
   const sensorIfacesOf = (sensorId: unknown) =>
     d.sensorIfaces.filter((x) => x.sensor_model_id === sensorId);
+  /**
+   * How a sensor can connect to a device (29 Dec 2026, prompt P-0139): the platform does not ask for the
+   * interface, the customer chooses it. A sensor model with interfaces in the master fits those only; one
+   * without any fits every interface. The interface kept on device_sensor_compatibility decides nothing.
+   */
+  const sensorFits = (sensorId: unknown, interfaceId: unknown) => {
+    const known = sensorIfacesOf(sensorId);
+    return !known.length || known.some((x) => x.interface_id === interfaceId);
+  };
 
   /** Everything configured for one device model. */
   function config(modelId: unknown) {
@@ -112,6 +121,7 @@ export function useHardware() {
     const io = channels.filter((c) =>
       ['digital', 'analog'].includes(ifaceKind(d.interfaces.find((i) => i.id === c.interface_id))),
     );
+    const compatRows = d.compat.filter((x) => sid(x.device_model_id) === id);
     const c = {
       model,
       details: d.details.find((x) => sid(x.device_model_id) === id),
@@ -120,7 +130,11 @@ export function useHardware() {
       supported,
       channels,
       fnOf,
-      compat: d.compat.filter((x) => sid(x.device_model_id) === id),
+      compat: compatRows,
+      /** Its compatible sensors, one row each (older data has one row per interface). */
+      compatSensors: compatRows.filter(
+        (x, n) => compatRows.findIndex((y) => y.sensor_model_id === x.sensor_model_id) === n,
+      ),
       specs: d.specs.filter((x) => sid(x.device_model_id) === id),
       mappings: d.mappings.filter((x) => x.model_id === id),
       builtIn: d.builtIn.filter((x) => sid(x.device_model_id) === id),
@@ -167,7 +181,8 @@ export function useHardware() {
           : (i?.name ?? '');
       })
       .filter(Boolean);
-    if (c.compat.length) parts.push(`${c.compat.length} sensor${c.compat.length === 1 ? '' : 's'}`);
+    if (c.compatSensors.length)
+      parts.push(`${c.compatSensors.length} sensor${c.compatSensors.length === 1 ? '' : 's'}`);
     return parts.join(' · ') || 'Not configured';
   }
 
@@ -184,6 +199,7 @@ export function useHardware() {
     netName,
     sensorPoints,
     sensorIfacesOf,
+    sensorFits,
     config,
   };
 }

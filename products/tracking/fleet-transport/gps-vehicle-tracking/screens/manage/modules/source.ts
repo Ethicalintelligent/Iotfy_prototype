@@ -19,11 +19,19 @@
 import { useMemo } from 'react';
 import {
   useCompany,
+  useDeviceChannels,
+  useDeviceInterfaces,
+  useDeviceModelSpecs,
+  useDeviceSensorCompatibility,
   useDocuments,
+  useInterfaces,
   useLookups,
   useGeofences,
   useNextIds,
   useOperators,
+  useProductDevices,
+  useSensorInterfaces,
+  useSensorModels,
   useSimCard,
   useSubscriptions,
   useVehicleDetails,
@@ -33,6 +41,7 @@ import {
   useVehicleLookups,
   type Batch,
 } from '@iotify/data';
+import { useAuth } from '@iotify/auth';
 import { hasTempSensorAnswer, ioHasTempSensor } from '../../shared/tempSensor';
 import { useManageSave } from '../activity';
 import {
@@ -67,14 +76,27 @@ import {
   extrasOf,
   trackerFrom,
   hasFuelSensor,
-  FUEL_ANALOG,
   CATEGORY_DETAIL_KEYS,
   calibrationError,
   detectionError,
   TANK_SHAPES,
   type Catalogue,
+  type TrackerConfig,
   type ZoneItem,
 } from './vehicleSections';
+import {
+  buildHardware,
+  findModel,
+  ioFromRows,
+  isFilled,
+  isFuelRow,
+  modelKey,
+  offeredList,
+  rowsFromIo,
+  sensorsProblem,
+  withEngine,
+  type SensorMap,
+} from './deviceCatalogue';
 import { useNewVehicleAlerts } from '../alerts/vehicleDefaults';
 import { choice, t } from '../locales';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
@@ -121,23 +143,56 @@ function attributesOf(raw: unknown): Rec {
   const a = obj(raw);
   return {
     ...obj(a.categoryDetails),
-    ...(Array.isArray(a.trailers) ? { trailers: a.trailers } : {}),
+    ...(Array.isArray(a.trailers)
+      ? {
+          trailers: a.trailers.map((x) => {
+            const t = trackerFrom(obj(x));
+            return {
+              ...obj(x),
+              ...t,
+              savedModel: modelKey(t.make, t.model),
+              sensors: t.sensors.map((r) => ({ ...r, saved: true })),
+            };
+          }),
+        }
+      : {}),
     ...(a.dashcam ? { dashcam: obj(a.dashcam) } : {}),
     ...(a.fuelMonitoring ? { fuelMonitoring: obj(a.fuelMonitoring) } : {}),
     // Temperature Monitoring (22 Dec 2026): the reefer mileage set in Temperature Setup rides along
     ...(a.temperature ? { temperature: obj(a.temperature) } : {}),
   };
 }
+/** Fuel monitoring with the make and model of the tracker's fuel sensor (Hardware Catalogue), if any. */
+function withSensor(t: Pick<TrackerConfig, 'sensors' | 'fuelMonitoring'>): Rec {
+  const r = t.sensors.find((x) => isFuelRow(x) && x.sensorId);
+  return r ? { ...t.fuelMonitoring, sensorMake: r.make, sensorModel: r.model } : t.fuelMonitoring;
+}
 /** The form's values → core.tracked_asset.asset_info, by section. */
-function attributesFrom(v: Values, fuelMonitoring: Rec): Rec {
+function attributesFrom(v: Values, fuelMonitoring: Rec, trackerSensors: SensorMap): Rec {
   return {
     categoryDetails: Object.fromEntries(
       CATEGORY_DETAIL_KEYS.filter((k) => str(v[k]) !== '').map((k) => [k, str(v[k])]),
     ),
-    trailers: Array.isArray(v.trailers) ? v.trailers : [],
+    trailers: Array.isArray(v.trailers)
+      ? v.trailers.map((x) => {
+          const t = trackerFrom(obj(x));
+          return {
+            plate: str(obj(x).plate),
+            make: t.make,
+            model: t.model,
+            imei: t.imei,
+            debugMode: t.debugMode,
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars -- a form-only mark
+            sensors: t.sensors.filter(isFilled).map(({ saved, ...r }) => r),
+            fuelMonitoring: withSensor(t),
+          };
+        })
+      : [],
     dashcam: obj(v.dashcam),
     fuelMonitoring,
     tracker: { make: str(v.trackerMake), model: str(v.trackerModel) },
+    // Which catalogue sensor each gps.vehicle_io input is (29 Dec 2026, prompt P-0139)
+    trackerSensors,
     // Temperature sensor Yes / No (vehicle form) + the reefer mileage kept from Temperature Setup
     temperature: {
       ...obj(v.temperature),
@@ -169,6 +224,8 @@ const vehicleOwnershipOf = (v: unknown) => {
 /** Zones with an unknown shape already named in the console (P-0105), so it is said once. */
 const WARNED_SHAPES = new Set<string>();
 const TRACKING_TYPES = ['Tracking', 'Tracking + Dashcam', 'Tracking + Waste', 'Dashcam', 'Trailer'];
+/** core.asset_types: vehicles. */
+const VEHICLE_TYPE = 'AT1';
 /** documents.owner_table of vehicles (the name it had before IT-0040; owner_id is the gps id as text). */
 const ASSETS = 'core.assets';
 const OPERATORS = 'core.operators';
@@ -189,6 +246,16 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   const tempSettings = useVehicleTempSettings({ company_id: company });
   const units = useFleetDevices(companyId);
   const models = useFleetModels();
+  // The Admin Console's Hardware Catalogue (read only here): deviceCatalogue.ts
+  const hwIfaces = useInterfaces();
+  const hwDevIfaces = useDeviceInterfaces();
+  const hwChannels = useDeviceChannels();
+  const hwCompat = useDeviceSensorCompatibility();
+  const hwSensors = useSensorModels();
+  const hwSensorIfaces = useSensorInterfaces();
+  const hwSpecs = useDeviceModelSpecs();
+  const hwProducts = useProductDevices();
+  const rules = useAuth().rules;
   const conn = useFleetSims(companyId);
   const operators = useOperators({ company_id: company });
   const users = useFleetUsers(companyId);
@@ -227,12 +294,54 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     ownSims,
     subs,
     companyRow,
+    hwIfaces,
+    hwDevIfaces,
+    hwChannels,
+    hwCompat,
+    hwSensors,
+    hwSensorIfaces,
+    hwSpecs,
+    hwProducts,
   ];
   const loading = all.some((q) => q.isPending);
   const error = all.find((q) => q.error)?.error ?? null;
   // Fuel Monitoring (N005): the whole Fuel section is mandatory and new vehicles with a fuel sensor get
   // the default fuel alerts; Vehicle Solution only: just Type of Fuel and Fuel Tank Capacity are mandatory.
   const fuelOn = useFuelMonitoring(companyId);
+
+  // Devices come through the vehicle products the company has (directly, in a package or an add-on).
+  const catalogue: Catalogue = useMemo(
+    () =>
+      buildHardware({
+        models: models.data ?? [],
+        interfaces: hwIfaces.data ?? [],
+        deviceInterfaces: hwDevIfaces.data ?? [],
+        channels: hwChannels.data ?? [],
+        compatibility: hwCompat.data ?? [],
+        sensors: hwSensors.data ?? [],
+        sensorInterfaces: hwSensorIfaces.data ?? [],
+        specs: hwSpecs.data ?? [],
+        productDevices: hwProducts.data ?? [],
+        products: new Set(
+          rules
+            ? [...rules.companyProducts(companyId)].filter((p) => rules.typesFor(p).has(VEHICLE_TYPE))
+            : [],
+        ),
+      }),
+    [
+      models.data,
+      hwIfaces.data,
+      hwDevIfaces.data,
+      hwChannels.data,
+      hwCompat.data,
+      hwSensors.data,
+      hwSensorIfaces.data,
+      hwSpecs.data,
+      hwProducts.data,
+      rules,
+      companyId,
+    ],
+  );
 
   return useMemo(() => {
     const DOCS = documents.data;
@@ -421,41 +530,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const rows = IO.filter((r) => r.asset_id === assetId).sort(
         (a, b) => (a.port_no ?? 0) - (b.port_no ?? 0),
       );
-      const of = (k: string) => rows.filter((r) => r.kind === k);
-      const n = (v?: number | null) => (v == null ? '' : String(v));
-      const cfg: Rec = {};
-      if (of('Digital input').length)
-        cfg.digitalInputs = of('Digital input').map((r) => ({
-          sensor: r.signal ?? '',
-          reverse: !!r.reverse,
-        }));
-      if (of('Digital output').length)
-        cfg.digitalOutputs = of('Digital output').map((r) => ({
-          sensor: r.signal ?? '',
-          reverse: !!r.reverse,
-        }));
-      if (of('Analog').length)
-        cfg.analog = of('Analog').map((r) => ({
-          type: r.analog_type ?? '',
-          unit: r.signal ?? '',
-          min: n(r.min_value),
-          max: n(r.max_value),
-        }));
-      if (of('1-Wire').length)
-        cfg.oneWire = of('1-Wire').map((r) => ({
-          input: r.signal ?? '',
-          min: n(r.min_value),
-          max: n(r.max_value),
-        }));
-      if (of('Bluetooth').length)
-        cfg.bluetooth = of('Bluetooth').map((r) => ({
-          input: r.signal ?? '',
-          min: n(r.min_value),
-          max: n(r.max_value),
-        }));
-      if (of('RS232').length) cfg.rs232 = of('RS232').map((r) => r.signal ?? '');
-      if (of('RS485').length) cfg.rs485 = of('RS485').map((r) => r.signal ?? '');
-      return { rows, cfg };
+      return { rows };
     };
     const reminderId = (label: string | null | undefined, list: readonly string[]) => {
       const i = list.indexOf(label ?? '');
@@ -467,8 +542,12 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const unit = unitOf.get(id);
       const spec = modelLabel(unit);
       return {
-        ...ioOf(id).cfg,
         vehicleId: id,
+        sensors: rowsFromIo(ioOf(id).rows, obj(a?.attributes).trackerSensors),
+        trackerSaved: modelKey(
+          spec?.maker ?? str(obj(obj(a?.attributes).tracker).make),
+          spec?.model ?? str(obj(obj(a?.attributes).tracker).model),
+        ),
         category: categoryOf(d?.category)?.id ?? d?.category ?? '',
         plateNo: a?.plate_serial ?? '',
         // P-0093: empty when the stored name is just the plate (saved automatically).
@@ -627,17 +706,19 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     };
 
     /* ---------------------------------------------------------------- choice lists */
-    const catalogue: Catalogue = {};
-    for (const m of models.data ?? []) {
-      if (!m.maker || !m.model) continue;
-      const l = (catalogue[m.maker] ??= []);
+    // The Device form: models the company can choose, plus those of the devices it already has.
+    const deviceList = offeredList(catalogue);
+    for (const u of U) {
+      const m = modelLabel(u);
+      if (!m?.maker || !m.model) continue;
+      const l = (deviceList[m.maker] ??= []);
       if (!l.includes(m.model)) l.push(m.model);
     }
     const simLabel = (c: (typeof C)[number]) =>
       `${c.number ?? c.identifier ?? c.id}${c.provider ? ` · ${c.provider}` : ''}`;
     const deviceOptions = (): Lists => ({
-      manufacturers: Object.keys(catalogue).map((m) => ({ id: m, label: m })),
-      deviceModels: Object.entries(catalogue).flatMap(([mk, ms]) =>
+      manufacturers: Object.keys(deviceList).sort().map((m) => ({ id: m, label: m })),
+      deviceModels: Object.entries(deviceList).flatMap(([mk, ms]) =>
         ms.map((m) => ({ id: m, label: m, parent: mk })),
       ),
       sims: C.map((c) => ({ id: c.id, label: simLabel(c), usedBy: c.device_unit_id ?? undefined })),
@@ -819,6 +900,22 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       primary_unit_id: null,
       device_type: 'Primary Device',
     });
+    /** Sensors the chosen device cannot take, by form key (the tracker, and each trailer). */
+    const sensorErrors = (v: Values): Record<string, string> => {
+      const out: Record<string, string> = {};
+      if (str(v.trackingType) !== 'Dashcam') {
+        const e = sensorsProblem(
+          catalogue,
+          trackerFrom({ ...v, make: v.trackerMake, model: v.trackerModel, savedModel: v.trackerSaved }),
+        );
+        if (e) out.sensors = t('src.tracking', { msg: e });
+      }
+      (Array.isArray(v.trailers) ? v.trailers : []).forEach((x, i) => {
+        const e = sensorsProblem(catalogue, trackerFrom(obj(x)));
+        if (e) out[`trailers.${i}`] = `${t('veh.trailerN', { n: i + 1 })} › ${e}`;
+      });
+      return out;
+    };
     const saveVehicle = async (id: string | null, v: Values, touched?: string[]) => {
       // Multi-Edit checks only the fields it changes (bug sheet #12).
       const need = (k: string) => !touched || touched.includes(k);
@@ -838,7 +935,15 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         errs.push(PLATE_TAKEN());
       }
       const tracker = trackerFrom({ ...v, make: v.trackerMake, model: v.trackerModel });
+      // A new vehicle without a sensor list (Bulk Upload): Engine on Digital input 1, as in the form.
+      if (!id && !Array.isArray(v.sensors))
+        tracker.sensors = withEngine(findModel(catalogue, tracker.make, tracker.model), []);
       const type = str(v.trackingType);
+      if (['sensors', 'trailers', 'trackerModel', 'deviceImei'].some(need))
+        for (const [k, e] of Object.entries(sensorErrors(v))) {
+          onField[k] = e;
+          errs.push(e);
+        }
       const trackerTouched = ['trackingType', 'trackerMake', 'trackerModel'].some(need);
       if (type && type !== 'Dashcam' && trackerTouched) {
         if (!tracker.make) onField.trackerMake = t('src.trackerMakeRequired');
@@ -853,10 +958,10 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           : null;
       if (cal) errs.push(t('src.tracking', { msg: cal }));
       // Fuel alert detection values (Fuel Filled / Theft / Drain, 14 Dec 2026). Mandatory since 22 Dec 2026
-      // (prompt P-0046) on a vehicle that shows them: Fuel monitoring bought, not a Dashcam, an Analog
-      // row "Fuel Level Sensor (analog)" (the block's condition in the form).
+      // (prompt P-0046) on a vehicle that shows them: Fuel monitoring bought, not a Dashcam, a fuel
+      // sensor on any interface (the block's condition in the form).
       const detRequired =
-        fuelOn && type !== 'Dashcam' && tracker.analog.some((a) => a.type === FUEL_ANALOG);
+        fuelOn && type !== 'Dashcam' && hasFuelSensor(tracker);
       const det = need('fuelMonitoring')
         ? detectionError(tracker.fuelMonitoring, detRequired)
         : null;
@@ -878,7 +983,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const st = str(v.assetStatus);
       if (st === 'Active' || st === 'Inactive' || st === 'Maintenance')
         asset.status = assetStatusCode(st);
-      asset.asset_info = attributesFrom(v, tracker.fuelMonitoring);
+      const { io: ioRows, map } = ioFromRows(assetId, tracker.sensors);
+      asset.asset_info = attributesFrom(v, withSensor(tracker), map);
       const detail: Rec = {
         asset_id: assetNo,
         category: orNull(v.category),
@@ -933,47 +1039,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           ],
         });
       batch.upserts!.push({ table: 'vehicle_details', rows: [detail] });
-      // Tracker inputs and outputs: one vehicle_io row per port.
-      const ioRows: Rec[] = [];
-      const add = (kind: string, i: number, r: Rec) =>
-        ioRows.push({
-          id: `${assetId}-${kind.replace(/\W/g, '')}-${i + 1}`,
-          asset_id: assetNo,
-          kind,
-          port_no: i + 1,
-          ...r,
-        });
-      tracker.digitalInputs.forEach((r, i) =>
-        add('Digital input', i, { signal: orNull(r.sensor), reverse: r.reverse }),
-      );
-      tracker.digitalOutputs.forEach((r, i) =>
-        add('Digital output', i, { signal: orNull(r.sensor), reverse: r.reverse }),
-      );
-      tracker.analog.forEach((r, i) =>
-        add('Analog', i, {
-          signal: orNull(r.unit),
-          analog_type: orNull(r.type),
-          min_value: numOrNull(r.min),
-          max_value: numOrNull(r.max),
-        }),
-      );
-      tracker.oneWire.forEach((r, i) =>
-        add('1-Wire', i, {
-          signal: orNull(r.input),
-          min_value: numOrNull(r.min),
-          max_value: numOrNull(r.max),
-        }),
-      );
-      tracker.bluetooth.forEach((r, i) =>
-        add('Bluetooth', i, {
-          signal: orNull(r.input),
-          min_value: numOrNull(r.min),
-          max_value: numOrNull(r.max),
-        }),
-      );
-      tracker.rs232.forEach((r, i) => add('RS232', i, { signal: orNull(r) }));
-      tracker.rs485.forEach((r, i) => add('RS485', i, { signal: orNull(r) }));
-      batch.upserts!.push({ table: 'vehicle_io', rows: ioRows });
+      // Tracker inputs and outputs: one vehicle_io row per sensor.
+      if (ioRows.length) batch.upserts!.push({ table: 'vehicle_io', rows: ioRows });
       const keep = new Set(ioRows.map((r) => r.id));
       const stale = ioOf(assetId).rows.filter((r) => !keep.has(r.id));
       if (stale.length)
@@ -1449,7 +1516,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       addOption,
       check: (m, id, v) => {
         const digits = (x: unknown) => norm(x).replace(/^\+/, '');
-        return recordChecks(m, id, v, {
+        const checks = recordChecks(m, id, v, {
           plateTaken: (x) => plateTaken(id, x),
           imeiTaken: (x) => !!norm(x) && U.some((u) => u.id !== id && norm(u.imei) === norm(x)),
           simTaken: (x) =>
@@ -1460,6 +1527,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           extrasOf: (deviceId) =>
             U.filter((u) => u.primary_unit_id === deviceId).map((u) => u.imei ?? u.id),
         });
+        return m === 'vehicle' ? { ...checks, ...sensorErrors(v) } : checks;
       },
       canEdit: () => !readOnly,
       refresh: refreshAll,
@@ -1486,6 +1554,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     subs.data,
     companyRow.data,
     newVehicleAlerts.rowsFor,
+    catalogue,
     loading,
     error,
     companyId,

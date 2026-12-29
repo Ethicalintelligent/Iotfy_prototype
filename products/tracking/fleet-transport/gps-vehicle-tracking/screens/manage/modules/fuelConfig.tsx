@@ -16,10 +16,11 @@ import { DEFAULT_THEFT_THRESHOLD_L, THEFT_STABLE_MIN } from '../../shared/fuelTh
 import { litres2 } from '../../shared/fuel';
 import { CONS_LIMIT, DRAIN_MIN_L, DRAIN_WINDOW_MIN } from '../../dash/fuel/model';
 import { fuelMarket } from '../../shared/fuelMarket';
-import type { ListItem, ModuleDef, ModuleSource, Row, SectionDef, Values } from '../form/types';
+import type { ListItem, Lists, ModuleDef, ModuleSource, Row, SectionDef, Values } from '../form/types';
 import { str, strList } from '../form/types';
 import { choice, t } from '../locales';
-import { FUEL_ANALOG, FuelMonitoring } from './vehicleSections';
+import { FuelMonitoring } from './vehicleSections';
+import { isFuelRow, type SensorRow } from './deviceCatalogue';
 
 export const FUEL_CONFIG = 'fuelconfig';
 /** The Vehicle form's Fuel section fields saved from here (Type of fuel is always Diesel). */
@@ -41,13 +42,15 @@ function fuelValues(v: Values): Values {
     fuelMonitoring: { ...obj(v.fuelMonitoring) },
   };
 }
-/** The analog input unit of the vehicle's fuel sensor (the calibration matrix's reading unit). */
-const fuelUnitOf = (v: Values) =>
-  str(
-    (Array.isArray(v.analog) ? (v.analog as Record<string, unknown>[]) : []).find(
-      (a) => str(a.type) === FUEL_ANALOG,
-    )?.unit,
-  );
+/** The vehicle's fuel sensor: its input unit (the calibration matrix's reading unit), make and model. */
+const fuelSensorOf = (v: Values) =>
+  (Array.isArray(v.sensors) ? (v.sensors as SensorRow[]) : []).find(isFuelRow);
+
+/** One vehicle picked: the catalogue sensor chosen in its Tracking options (shown read-only). */
+function sensorOf(lists: Lists, ids: string[]) {
+  const s = ids.length === 1 ? (lists.fuelSensors ?? []).find((o) => o.id === ids[0]) : undefined;
+  return s ? { make: s.parent ?? '', model: s.label } : undefined;
+}
 
 /** The module: the Vehicle form's Fuel section plus its Fuel monitoring block, and a Vehicles pick. */
 export function fuelConfigModule(vehicle: ModuleDef): ModuleDef {
@@ -113,6 +116,7 @@ export function fuelConfigModule(vehicle: ModuleDef): ModuleDef {
           unit={
             (lists.fuelUnits ?? []).find((o) => o.id === strList(values.vehicles)[0])?.label ?? ''
           }
+          sensor={sensorOf(lists, strList(values.vehicles))}
           capacity={num(values.fuelCapacity)}
           target={num(values.mileage)}
           tankShapes={(lists.tankShapes ?? []).map((x) => x.label)}
@@ -281,7 +285,11 @@ export function withFuelConfig(base: ModuleSource): ModuleSource {
             ...base.options('vehicle'),
             vehicles: vehicleList(),
             // The calibration matrix reads in the first picked vehicle's fuel sensor unit.
-            fuelUnits: vehicleIds().map((id) => ({ id, label: fuelUnitOf(base.get('vehicle', id)) })),
+            fuelUnits: vehicleIds().map((id) => ({ id, label: fuelSensorOf(base.get('vehicle', id))?.unit ?? '' })),
+            fuelSensors: vehicleIds().flatMap((id) => {
+              const r = fuelSensorOf(base.get('vehicle', id));
+              return r?.sensorId ? [{ id, label: r.model, parent: r.make }] : [];
+            }),
           },
     save: (m, id, v, opts) => (m !== FUEL_CONFIG ? base.save(m, id, v, opts) : save(id, v)),
     check: (m, id, v) => {

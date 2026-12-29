@@ -358,13 +358,13 @@ const sensorKind = (n: string) =>
               ? 'Tyre pressure'
               : 'Temperature';
 /** P-0083: the vehicle_io rows already hold a fuel sensor (the rule of `ioHasFuelSensor` in
- *  manage/modules/vehicleSections.tsx, written out here so the popup does not load the Manage forms). */
+ *  manage/modules/deviceCatalogue.ts, written out here so the popup does not load the Manage forms). */
 const ioHasFuelSensor = (rows: readonly VehicleIoRow[]) =>
   rows.some(
     (r) =>
-      (r.kind === 'Analog' && r.analog_type === 'Fuel Level Sensor (analog)') ||
-      (r.kind === 'Bluetooth' && r.signal === 'Fuel Level Sensor') ||
-      (r.kind === 'RS485' && r.signal === 'Fuel Level Sensor (LLS)'),
+      r.kind !== 'Digital input' &&
+      r.kind !== 'Digital output' &&
+      ((r.kind === 'Analog' ? r.analog_type : r.signal) ?? '').startsWith('Fuel Level Sensor'),
   );
 /** P-0083: the order of the configured input kinds in the list (digital outputs are not sensors). */
 const IO_ORDER = ['Digital input', 'Analog', '1-Wire', 'Bluetooth', 'RS232', 'RS485'];

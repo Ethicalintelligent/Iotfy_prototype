@@ -5700,3 +5700,258 @@ fits without being cut.
 
 ### Data / backend
 None.
+
+## P-0138 · Admin Console › Hardware Catalogue · Garbled characters, and a reason when the Interface list is empty
+- **Date / by:** 29 Dec 2026 · Aravinth (dev/aravind)
+- **Source:** the developer's request (screenshot): the Interface field of Add Sensor Model shows "Chooseâ€¦" and no interfaces
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026)
+
+### Prompt
+**Point 2 was replaced the same day by P-0139**, which removes the Interface field. Apply only point 1 if you apply both.
+
+Admin Console › Hardware Catalogue › a device model.
+
+**1. Garbled characters (prototype only, probably nothing to do).** One prototype source file was saved with the
+wrong text encoding, so "…", "—", "·", "’" and "–" showed as "â€¦", "â€”" and similar in the device model's
+sections. The developer's QA screenshot shows "Choose…" correctly. Only check that no such characters appear.
+
+**2. Sensor Compatibility › Add Sensor Model › Create new model › Interface.** The list offers only the
+interfaces switched on for this device model (Interfaces & I/O tab). Keep that rule. When the model has none
+switched on, the list holds only "Choose…" with no reason given. Now show this help text under the field:
+"This device model has no interfaces yet. Switch one on in the Interfaces & I/O tab first."
+With at least one interface switched on, no help text shows. Saving without an interface is still refused.
+No Arabic text was added.
+
+### Acceptance checks
+1. Open a device model with no interfaces (e.g. a new one) › Add Sensor Model › Create new model: Interface shows
+   "Choose…" and the help text above.
+2. Open a model with interfaces (e.g. FMC130 with DI, DO, AI, 1-Wire, BLE): all of them are listed, no help text.
+3. Open every tab of the device model: empty values show "—", never "â€”".
+
+### Prototype reference
+- `apps/admin-console/src/pages/hardware/ModelSections.tsx`: `ModelSensors` (help text); characters repaired in the whole file.
+
+### Data / backend
+None.
+
+## P-0139 · Admin Console › Hardware Catalogue and Customer app › Manage › Vehicle · Devices and sensors come from the Hardware Catalogue
+- **Date / by:** 29 Dec 2026 · Aravinth (dev/aravind)
+- **Source:** the developer's written specification and approved mockup (29 Dec 2026), and the later decision that the customer, not the platform, chooses the interface
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026 with saves held back, see Data / backend)
+
+### Prompt
+You are working on the GPS platform application: the Admin Console, the Customer app and the backend.
+
+Connect the Admin Console's **Hardware Catalogue** to the Customer app's **Manage › Vehicle** form, end to end. Hardware is set up once in the Admin Console. Customers then choose from it, with no hardware lists in the code and no copies per customer.
+
+- Keep every other screen, flow, permission and business rule. Do not change unrelated modules.
+- Vehicles already saved must keep opening and saving exactly as they are.
+- First compare this prompt with the application's current code and tables, and report the differences. Confirm with the owner before any database migration.
+- Add the texts in English and Arabic (section 6). Follow the application's own workflow and design system.
+
+#### 1. The flow
+
+1. The Platform Admin adds a device model, switches on its interfaces and adds its compatible sensor models.
+2. The Platform Admin links the device model to one or more products.
+3. Every customer who has one of those products can choose the device in Manage › Vehicle at once.
+4. The customer chooses, each choice narrowing the next: **Device manufacturer → Device model → Interface and port → Sensor category → Sensor make → Sensor model**.
+
+| Question | Rule |
+|---|---|
+| Which devices does a customer see? | Models linked to a **vehicle** product the customer has: bought directly, in a package or as an add-on. Nothing from products they do not have. The backend must apply this too, not only the screen. |
+| Which statuses are offered? | All except Inactive and Deferred, for device models and sensor models. Draft is offered. |
+| Does a sensor need its own add-on? | No. A customer who can use the device sees all its compatible sensors. |
+| What if hardware is unlinked or removed later? | Vehicles that have it keep it, with a notice. Other vehicles cannot choose it. |
+
+#### 2. Admin Console › Hardware Catalogue › device model
+
+##### 2.1 Interfaces & I/O
+- **Switch at the top:** "This device needs no external sensors", with the text "For plug-and-play trackers and dashcams. The vehicle form then hides the sensor section." It saves at once. Messages: "No external sensors needed" (on), "Sensors can be added" (off).
+- **Sensors per port**, for RS485 and 1-Wire only: a number with **Apply**. Help text: "How many sensors a customer can add on one port."
+  - Whole number from 1 to 64. Otherwise: "Sensors per port: enter a whole number from 1 to 64."
+  - It applies to all ports of that interface, and a port added later gets the same value. **4** is used until one is set.
+- **Bluetooth** counts as one port. Its number of connections is the number of sensors it can take.
+- Digital input, Digital output, Analog input and RS232 take one sensor per port.
+- Interfaces and ports stay in the Admin Console: the vehicle form needs them to show the right rows.
+
+##### 2.2 Sensor Compatibility › Add Sensor Model
+- **Remove the Interface field** from both "Existing model" and "Create new model". Do not ask for a port or channel here either.
+- **Create new model** has Sensor category, Maker and Model, all required. If one is empty: "Fill in Sensor category, Maker and Model."
+- **Sensor category** is a list: the Sensor Category master list plus categories already used by sensor models, in alphabetical order. The last entry, "New category…", opens a "New category" box.
+  - A new category joins the master list.
+  - A category typed again in different capitals uses the existing one.
+- **Existing model:** if the chosen sensor has no category, ask for it before saving ("Choose the sensor category.").
+- The same sensor can be added to a device only once: "This sensor is already added to this device."
+- **Line above the table**, by number of linked products:
+  - None: "Not linked to a product yet, so no customer can choose this device. Link it under By Product."
+  - One: "Customers with the linked vehicle product can choose this device and its compatible sensors in Manage › Vehicle. Changes here show there at once."
+  - More: the same sentence with "any of the N linked products (vehicle products)".
+- **Table:** add a **Category** column. Remove the **Interface** and **Port / Channel** columns. A sensor that older data lists once per interface shows as one row.
+
+##### 2.3 Which interfaces a sensor appears under
+The platform no longer says how a new sensor connects, so:
+- **Sensor with a known interface** (existing catalogue data): the customer sees it only under that interface. Keep this data.
+- **Sensor without a known interface** (every new one): the customer sees it under **every interface the device has**, and chooses the right one.
+
+Known effect, please keep it in mind: for a new sensor the system cannot warn about a wrong interface. A new fuel sensor also appears in the Digital input list.
+
+##### 2.4 Confirmations before removing
+- **Remove a sensor:** title "Remove <sensor>?". Text: "It is no longer compatible with this device. The sensor model stays in the catalogue."
+- **Unlink a device model from a product:** say which customers can no longer choose it.
+- **Switch an interface off:** the sensors stay in the device's list. If some of them can connect only through this interface, say how many customers can no longer choose.
+- All three show the number of vehicles: "1 vehicle uses it. It keeps it; other vehicles can no longer choose it.", "N vehicles use it. They keep it; other vehicles can no longer choose it." or "No vehicle uses it." Cancel changes nothing.
+
+#### 3. Customer app › Manage › Vehicle › Tracking Options
+
+All other parts of the form stay as they are: General, Assignment, Map & Geofence, Fuel, Temperature Monitoring, trailers and Dashcam fields.
+
+##### 3.1 Device
+- **Device manufacturer** and **Device model** list only what the customer may use (section 1). Trackers and dashcams have separate lists.
+- Choosing a manufacturer narrows the models. Choosing an IMEI fills in its manufacturer and model.
+- **Interface** (new list): "All supported interfaces" or one of the device's interfaces. It only filters what is shown below and is not saved. When one is chosen: "Shows only this interface below."
+
+##### 3.2 Sensor rows
+Sections in this order, only for interfaces the device has: Digital I/O (inputs, then outputs), Analog I/O, 1-Wire, Bluetooth sensor, RS232, RS485.
+
+- **Each row:** port, Sensor category, Sensor make, Sensor model.
+  - Make is locked until a category is chosen, and model until a make is chosen.
+  - A new category clears make and model. A new make clears the model.
+  - When only one make or model is left, it is filled in.
+- **Digital input / output, Analog, RS232:** one row per port. An empty row is allowed and is not saved.
+- **1-Wire, Bluetooth, RS485:** start with one row. **+ Add More** adds a sensor up to ports × sensors per port, then it is disabled with "<interface> is full: N sensors at most."
+  - With more than one port the customer chooses the port. Full ports cannot be chosen.
+  - A row can be removed when there is more than one.
+- **Extra fields:** Reverse for digital rows (hidden for Engine). Analog input unit, Min and Max for Analog. Min and Max for 1-Wire and Bluetooth.
+- **New vehicle:** Digital input 1 starts as **Engine** when the device has a compatible engine / ignition sensor. Bulk Upload does the same.
+
+##### 3.3 Fuel monitoring
+- The Fuel monitoring block opens for a fuel sensor on **any** interface, for example RS485. Before, it opened only for some of them.
+- Its Device manufacturer and Device model come from the chosen sensor and are read-only, with "From the sensor above".
+- With two fuel sensors the block shows once, under the first. The second shows "Uses the fuel monitoring settings of the first fuel sensor."
+- The existing rule for mandatory fuel detection fields (customers with Fuel Monitoring) now applies to a fuel sensor on any interface.
+
+##### 3.4 Messages when there is nothing to choose
+
+| Situation | Text |
+|---|---|
+| No device linked to the customer's products | "No device model is linked to your products yet. Contact your provider." |
+| No dashcam linked | "No dashcam model is linked to your products yet. Contact your provider." |
+| No model chosen yet | "Choose a device model. Its interfaces and compatible sensors appear here." |
+| Device needs no sensors | "<device> works without external sensors. Nothing to set up here." |
+| Device has no interfaces | "No interfaces are set up for <device> yet. You can save the vehicle now and add sensors later." |
+| Interface has no compatible sensors | "No compatible sensors are set up for <interface> on this device yet." |
+
+##### 3.5 Checks when saving
+The save is refused, the form scrolls to the problem and the row shows the reason. The backend makes the same checks.
+
+- "Choose a device model first, or remove this sensor."
+- "<device> does not support <interface>. Remove this sensor or choose another device."
+- "<device> has no <interface> <port>. Remove this sensor or choose another device."
+- "<sensor> is not compatible with <device> through <interface>. Remove this sensor or choose another device."
+- "<interface> <port> is full (N at most)."
+- "Choose a sensor make." and "Choose a sensor model." (shown only after Save is pressed)
+- Min must be lower than Max (existing text).
+
+When the customer changes the device, sensors that no longer fit are **not deleted silently**. They are listed above the rows in red with the reason and a remove button.
+
+#### 4. Vehicles already saved
+
+- **Sensors saved before this change** have no make or model. Show them above the rows with the label "Saved earlier" and "Saved before this change, without a make or model. It is kept as it is." The vehicle saves without changing them.
+- **A saved sensor no longer in the catalogue** stays: "No longer in the Hardware Catalogue for this device. It stays on this vehicle until you remove it." This applies only while the vehicle keeps the same device.
+- **A saved device no longer offered** stays: "This device is no longer offered with your products. The vehicle keeps it, but other vehicles cannot choose it."
+- Trailers follow the same rules, including trailers saved in the old format.
+
+#### 5. Other screens to keep in step
+
+- **Multi-Edit:** when no sensor is chosen, each vehicle keeps its own sensors.
+- **Fuel Configuration:** with one vehicle picked, its sensor make and model are read-only from the vehicle's sensor.
+- **Manage › Device form:** manufacturer and model lists offer the customer's models, plus the models of devices the customer already has.
+- **Alerts, Grid, Map, Tracking and vehicle Details** must keep recognising ignition, fuel, temperature and the other inputs. Check every place that recognises a sensor by its saved name:
+  - a fuel sensor counts on any interface except digital;
+  - a temperature sensor also counts on the serial ports.
+
+#### 6. Arabic texts
+
+| English | Arabic |
+|---|---|
+| Interface | الواجهة |
+| All supported interfaces | جميع الواجهات المدعومة |
+| Shows only this interface below. | تُعرض أدناه هذه الواجهة فقط. |
+| Sensor category | فئة الحساس |
+| Select category... | اختر الفئة... |
+| Sensor make | الشركة المصنّعة للحساس |
+| Select make... | اختر الشركة المصنّعة... |
+| Sensor model | طراز الحساس |
+| Select model... | اختر الطراز... |
+| No device model is linked to your products yet. Contact your provider. | لا يوجد طراز جهاز مرتبط بمنتجاتك بعد. تواصل مع مزوّد الخدمة. |
+| No dashcam model is linked to your products yet. Contact your provider. | لا يوجد طراز كاميرا مرتبط بمنتجاتك بعد. تواصل مع مزوّد الخدمة. |
+| This device is no longer offered with your products. The vehicle keeps it, but other vehicles cannot choose it. | لم يعد هذا الجهاز متاحًا مع منتجاتك. تحتفظ به المركبة، لكن لا يمكن اختياره لمركبات أخرى. |
+| Choose a device model. Its interfaces and compatible sensors appear here. | اختر طراز الجهاز لتظهر هنا واجهاته والحساسات المتوافقة معه. |
+| {{device}} works without external sensors. Nothing to set up here. | يعمل {{device}} دون حساسات خارجية. لا يوجد ما يلزم إعداده هنا. |
+| No interfaces are set up for {{device}} yet. You can save the vehicle now and add sensors later. | لم يتم إعداد واجهات لجهاز {{device}} بعد. يمكنك حفظ المركبة الآن وإضافة الحساسات لاحقًا. |
+| No compatible sensors are set up for {{iface}} on this device yet. | لم يتم إعداد حساسات متوافقة مع {{iface}} على هذا الجهاز بعد. |
+| {{iface}} is full: {{n}} sensors at most. | اكتمل عدد حساسات {{iface}}: {{n}} كحد أقصى. |
+| Saved earlier | محفوظ سابقًا |
+| Saved before this change, without a make or model. It is kept as it is. | حُفظ قبل هذا التغيير دون شركة مصنّعة أو طراز، ويبقى كما هو. |
+| No longer in the Hardware Catalogue for this device. It stays on this vehicle until you remove it. | لم يعد في دليل الأجهزة لهذا الجهاز. يبقى على هذه المركبة حتى تزيله. |
+| From the sensor above | من الحساس أعلاه |
+| Uses the fuel monitoring settings of the first fuel sensor. | يستخدم إعدادات مراقبة الوقود لأول حساس وقود. |
+| Digital input | المدخل الرقمي |
+| Digital output | المخرج الرقمي |
+| Analog input | المدخل التناظري |
+| Choose a device model first, or remove this sensor. | اختر طراز الجهاز أولًا أو أزل هذا الحساس. |
+| {{device}} does not support {{iface}}. Remove this sensor or choose another device. | لا يدعم {{device}} واجهة {{iface}}. أزل هذا الحساس أو اختر جهازًا آخر. |
+| {{device}} has no {{iface}} {{n}}. Remove this sensor or choose another device. | لا يحتوي {{device}} على {{iface}} {{n}}. أزل هذا الحساس أو اختر جهازًا آخر. |
+| {{sensor}} is not compatible with {{device}} through {{iface}}. Remove this sensor or choose another device. | الحساس {{sensor}} غير متوافق مع {{device}} عبر {{iface}}. أزل هذا الحساس أو اختر جهازًا آخر. |
+| {{iface}} is full ({{n}} at most). | اكتمل {{iface}} ({{n}} كحد أقصى). |
+| Choose a sensor make. | اختر الشركة المصنّعة للحساس. |
+| Choose a sensor model. | اختر طراز الحساس. |
+
+Names in double braces are filled in by the application. The Admin Console texts are in English, as the rest of the Admin Console in the prototype.
+
+### Acceptance checks
+Run the project's lint, type check and tests, add tests for the rules in sections 1 to 4, then check in the browser with test records made for this purpose:
+
+1. **Admin:** Add Sensor Model has no Interface field on either tab, and the table has no Interface column.
+2. **Admin:** create a sensor without a category: refused. With a new category: saved, and the category is in the list next time.
+3. **Admin:** add the same sensor twice to one device: refused.
+4. **Admin:** remove a sensor that one vehicle uses: the confirmation says "1 vehicle uses it…".
+5. **Customer with the product:** the newly linked device is in the list. **Customer without the product:** it is not, and a direct call to the backend does not return it either.
+6. **Customer:** a new sensor without a known interface appears under each of the device's interfaces. A sensor known as RS485 appears only under RS485.
+7. **Customer:** choose a fuel sensor on RS485: the Fuel monitoring block opens with its make and model read-only.
+8. **Customer:** set RS485 to 1 port with 2 sensors: after two sensors, + Add More is disabled.
+9. **Customer:** save, reopen: device, sensors, ports and limits are the same.
+10. **Customer:** change to a device without RS485: the sensor is shown in red with the reason, and Save is refused until it is removed.
+11. **Existing vehicle:** open and save one from before the change: nothing in it changes, and its alerts and live screens still work.
+12. **Existing vehicle:** remove its sensor from the catalogue: the vehicle keeps it and still saves.
+13. A device that needs no external sensors shows no sensor rows and saves.
+14. Trailer, Dashcam, Multi-Edit, Bulk Upload, Fuel Configuration and the Device form still work (section 5).
+15. Add a vehicle and a device: the number of records goes up by one and no existing record changes.
+16. The form in Arabic (right to left) and at phone width: nothing is cut off, no sideways scrolling.
+
+When you finish, list what you changed, what you could not check, and every difference from this prompt.
+
+### Prototype reference
+- Admin Console, `apps/admin-console/src/pages/hardware/`: `ModelInterfaces.tsx`, `ModelSections.tsx`, `ProductHardware.tsx`, `vehicleUse.tsx`.
+- Vehicle form, `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/`: `deviceCatalogue.ts` (all rules, with tests), `vehicleSections.tsx`, `source.ts`, `defs.tsx`, `fuelConfig.tsx`.
+- Starter data: `db/migrations/core/054_vehicle_sensor_catalogue.sql`.
+
+**Interface in the prototype:** its database requires an interface on every row of `device_sensor_compatibility`, so the prototype stores the first one that fits and ignores it. What decides is the sensor model's own list (`sensor_interfaces`): empty means every interface. A real application can simply make the column optional.
+
+### Data / backend
+Use the application's existing tables where they fit. What has to be stored:
+
+| Information | Where the prototype stores it |
+|---|---|
+| Ports of an interface | `device_interfaces.count` |
+| Sensors per port | `device_channels.settings.max_devices` |
+| "Needs no external sensors" | A row in `device_model_specs`: "External sensors" = "Not needed". A yes/no column on the device model is cleaner. |
+| Compatible sensors of a device | `device_sensor_compatibility`. **The interface becomes optional**; empty means every interface of the device. |
+| Sensor category | `sensor_models.category`, with the "Sensor Category" master list |
+| Sensor on each vehicle input | The prototype keeps it in the vehicle's `asset_info`. In the real application add the sensor model to `vehicle_io` and allow several sensors on one port. |
+
+- Keep saving the existing input name (for example "Engine", "Fuel Level Sensor (LLS)", "Temperature Sensor") next to the sensor model, so alerts and live screens keep working.
+- **Starter data:** the master list needs Fuel Level Sensor, Temperature Sensor, Engine, Door Sensor, A/C, Seatbelt, Panic Button, Relay / Immobilizer, Load / Weight Sensor, Driver Identification and Vibration / Shock Sensor. Give every sensor model a category, and add an "Ignition wire" sensor if there is none.
+- **Before going live** the owner must fill in interfaces and compatible sensors for every device model in use. A model without them offers no sensors.
+- **New record numbers:** check that a new vehicle, device or SIM card can never get an ID already in use. In the prototype database the ID counters were behind, and saving a new vehicle overwrote an existing one. Adding a record must create a new one or fail, never replace.
+- In the prototype, starter data and the ID counters are in migration 054 (core change request 038).

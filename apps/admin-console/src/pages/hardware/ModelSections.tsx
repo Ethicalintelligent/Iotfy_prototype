@@ -21,6 +21,7 @@ import {
 } from '@iotify/ui';
 import {
   useDataPointMappings,
+  useLookups,
   useSaveBatch,
   type Batch,
   type DataPointMappingsRow,
@@ -28,6 +29,7 @@ import {
 } from '@iotify/data';
 import { ChildGrid, enumOptions, nextId, type ChildConfig } from '@iotify/app-kit';
 import { ifaceKind, type Hardware } from './data';
+import { CustomerReach, VehiclesUsing } from './vehicleUse';
 
 /** Saves a batch with a toast; returns the runner and its state. */
 function useRun() {
@@ -71,23 +73,23 @@ export function ModelSummary({
     'At least one data point (built-in or mapped)': 'datapoints',
   };
   const rows: [string, string][] = [
-    ['Manufacturer', hw.maker(c.model) || 'â€”'],
-    ['Model', c.model?.name ?? 'â€”'],
-    ['Device Type', c.model?.device_type ?? 'â€”'],
+    ['Manufacturer', hw.maker(c.model) || '—'],
+    ['Model', c.model?.name ?? '—'],
+    ['Device Type', c.model?.device_type ?? '—'],
     [
       'Purchase Price',
-      d?.purchase_price != null ? `${d.purchase_currency ?? ''} ${d.purchase_price}`.trim() : 'â€”',
+      d?.purchase_price != null ? `${d.purchase_currency ?? ''} ${d.purchase_price}`.trim() : '—',
     ],
     [
       'Supported Asset Types',
       c.assetTypes
         .map((a) => hw.assetTypes.find((t) => t.id === a.asset_type_id)?.name ?? a.asset_type_id)
-        .join(', ') || 'â€”',
+        .join(', ') || '—',
     ],
-    ['Connectivity', c.networks.map((n) => hw.netName(n.network_id)).join(', ') || 'â€”'],
+    ['Connectivity', c.networks.map((n) => hw.netName(n.network_id)).join(', ') || '—'],
     [
       'Supported Interfaces',
-      c.supported.map((s) => hw.ifaceName(s.interface_id)).join(', ') || 'â€”',
+      c.supported.map((s) => hw.ifaceName(s.interface_id)).join(', ') || '—',
     ],
   ];
   return (
@@ -97,7 +99,7 @@ export function ModelSummary({
         <KpiTile label="Digital Out" value={String(c.do)} />
         <KpiTile label="Analog In" value={String(c.ai)} />
         <KpiTile label="Analog Out" value={String(c.ao)} />
-        <KpiTile label="Sensors" value={String(c.compat.length)} />
+        <KpiTile label="Sensors" value={String(c.compatSensors.length)} />
         <KpiTile label="Data Points" value={String(c.builtIn.length + c.mappings.length)} />
       </AutoGrid>
       <div className="ak-cols2 ak-cols2--wide">
@@ -244,18 +246,16 @@ export function ModelNetworks({ hw, id }: { hw: Hardware; id: string }) {
           { header: 'Network', cell: (n) => <b>{hw.netName(n.network_id)}</b> },
           {
             header: 'Category',
-            cell: (n) => hw.networks.find((x) => x.id === n.network_id)?.category ?? 'â€”',
+            cell: (n) => hw.networks.find((x) => x.id === n.network_id)?.category ?? '—',
           },
           {
             header: 'Downlink (commands)',
-            cell: (n) => hw.networks.find((x) => x.id === n.network_id)?.downlink ?? 'â€”',
+            cell: (n) => hw.networks.find((x) => x.id === n.network_id)?.downlink ?? '—',
           },
           {
             header: 'Network status',
             cell: (n) => (
-              <StatusChip
-                status={hw.networks.find((x) => x.id === n.network_id)?.status ?? 'â€”'}
-              />
+              <StatusChip status={hw.networks.find((x) => x.id === n.network_id)?.status ?? '—'} />
             ),
           },
           {
@@ -355,43 +355,117 @@ export function ModelNetworks({ hw, id }: { hw: Hardware; id: string }) {
 
 // ------------------------------------------------------------------ Sensors
 
+/** The Sensor category choice that opens a box for a new one. */
+const NEW_CATEGORY = '__new__';
+
 export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
   const { run, pending, error, setError } = useRun();
   const c = hw.config(id);
+  const lookups = useLookups();
+  // The Sensor Category list plus any category already used by a sensor model.
+  const listed = (lookups.data ?? []).filter((l) => l.list === 'Sensor Category' && l.value);
+  const categories = [
+    ...new Set([
+      ...listed.filter((l) => l.active !== false).map((l) => l.value!),
+      ...hw.sensors.flatMap((s) => (s.category?.trim() ? [s.category.trim()] : [])),
+    ]),
+  ].sort((a, b) => a.localeCompare(b));
+  const categoryOf = (sensorId: string) =>
+    hw.sensors.find((s) => s.id === sensorId)?.category?.trim() ?? '';
+  const [removing, setRemoving] = useState<DeviceSensorCompatibilityRow | null>(null);
   const [draft, setDraft] = useState<{
     /** existing: pick from the Sensor Models master; new: create one here. */
     mode: 'existing' | 'new';
     sensor: string;
+    category: string;
+    newCategory: string;
     maker: string;
     model: string;
-    iface: string;
-    channel: string;
-    protocol: string;
   } | null>(null);
   const blank = {
     mode: 'existing' as const,
     sensor: '',
+    category: '',
+    newCategory: '',
     maker: '',
     model: '',
-    iface: '',
-    channel: '',
-    protocol: '',
   };
-  const supportedIfaces = new Set(c.supported.map((s) => s.interface_id));
-  const viaOptions = (sensor: string) =>
-    hw.sensorIfacesOf(sensor).filter((x) => supportedIfaces.has(x.interface_id));
-  /** A sensor model not in the catalogue yet: created, with its interface, and made compatible. */
+  /** The device's interfaces a sensor can connect through. */
+  const fitting = (sensor: string) =>
+    c.supported.filter((x) => hw.sensorFits(sensor, x.interface_id));
+  /**
+   * The link sensor ↔ device. The platform does not say how the sensor connects (the customer does, in
+   * Manage › Vehicle); the table needs an interface, so it holds the first one that fits.
+   */
+  const compatRow = (sensor: string, interfaceId: string) => ({
+    table: 'device_sensor_compatibility' as const,
+    rows: [
+      {
+        id: nextId('DSC', hw.compat),
+        device_model_id: Number(id),
+        sensor_model_id: sensor,
+        interface_id: interfaceId,
+        protocol:
+          hw.sensorIfacesOf(sensor).find((x) => x.interface_id === interfaceId)?.protocol ?? null,
+      },
+    ],
+  });
+  const pickedCategory = (d: { category: string; newCategory: string }) => {
+    const x = d.category === NEW_CATEGORY ? d.newCategory.trim() : d.category;
+    // An existing category typed again in other capitals stays one category.
+    return categories.find((k) => k.toLowerCase() === x.toLowerCase()) ?? x;
+  };
+  /** A category typed as new joins the Sensor Category list. */
+  const categoryLookup = (category: string): NonNullable<Batch['upserts']> =>
+    listed.some((l) => l.value === category)
+      ? []
+      : [
+          {
+            table: 'lookups',
+            rows: [
+              {
+                id: `LK-SC-${category.toUpperCase().replace(/[^A-Z0-9]+/g, '-')}`,
+                list: 'Sensor Category',
+                value: category,
+                sort: listed.length + 1,
+                active: true,
+              },
+            ],
+          },
+        ];
+  const categoryFields = draft && (
+    <>
+      <SelectField
+        label="Sensor category"
+        required
+        value={draft.category}
+        placeholder="Choose…"
+        options={[
+          ...categories.map((x) => ({ value: x, label: x })),
+          { value: NEW_CATEGORY, label: 'New category…' },
+        ]}
+        onChange={(v) => setDraft({ ...draft, category: v })}
+      />
+      {draft.category === NEW_CATEGORY && (
+        <TextField
+          label="New category"
+          required
+          value={draft.newCategory}
+          placeholder="e.g. Fuel Level Sensor"
+          onChange={(v) => setDraft({ ...draft, newCategory: v })}
+        />
+      )}
+    </>
+  );
+  /** A sensor model not in the catalogue yet: created and made compatible. */
   const saveNew = () => {
     if (!draft) return;
     const maker = draft.maker.trim();
     const model = draft.model.trim();
-    if (!maker || !model) return setError('Fill in Maker and Model.');
-    if (!draft.iface)
-      return setError(
-        c.supported.length
-          ? 'Choose the interface it connects through.'
-          : 'Switch on an interface under Interfaces & I/O first.',
-      );
+    const category = pickedCategory(draft);
+    if (!category || !maker || !model) return setError('Fill in Sensor category, Maker and Model.');
+    const first = c.supported[0]?.interface_id;
+    if (!first) return setError('Switch on an interface under Interfaces & I/O first.');
     const dup = hw.sensors.find(
       (x) =>
         (x.maker ?? '').trim().toLowerCase() === maker.toLowerCase() &&
@@ -403,6 +477,7 @@ export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
     run(
       {
         upserts: [
+          ...categoryLookup(category),
           {
             table: 'sensor_models',
             rows: [
@@ -410,35 +485,13 @@ export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
                 id: sensorId,
                 maker,
                 model,
+                category,
                 status: 'Active',
                 sensor_type_id: Math.max(0, ...hw.sensors.map((x) => x.sensor_type_id ?? 0)) + 1,
               },
             ],
           },
-          {
-            table: 'sensor_interfaces',
-            rows: [
-              {
-                id: nextId('SI', hw.sensorIfaces),
-                sensor_model_id: sensorId,
-                interface_id: draft.iface,
-                protocol: draft.protocol || null,
-              },
-            ],
-          },
-          {
-            table: 'device_sensor_compatibility',
-            rows: [
-              {
-                id: nextId('DSC', hw.compat),
-                device_model_id: Number(id),
-                sensor_model_id: sensorId,
-                interface_id: draft.iface,
-                channel_id: draft.channel || null,
-                protocol: draft.protocol || null,
-              },
-            ],
-          },
+          compatRow(sensorId, first),
         ],
       },
       `${maker} ${model} created and added`,
@@ -449,48 +502,38 @@ export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
     if (!draft) return;
     if (draft.mode === 'new') return saveNew();
     if (!draft.sensor) return setError('Choose a sensor model.');
-    const via = viaOptions(draft.sensor);
-    if (!via.length) {
-      const plugs = hw.sensorIfacesOf(draft.sensor).map((x) => hw.ifaceName(x.interface_id));
+    if (c.compat.some((x) => x.sensor_model_id === draft.sensor))
+      return setError('This sensor is already added to this device.');
+    if (!c.supported.length)
+      return setError('Switch on an interface under Interfaces & I/O first.');
+    const via = fitting(draft.sensor)[0]?.interface_id;
+    if (!via)
       return setError(
-        plugs.length
-          ? `${hw.sensorName(draft.sensor)} connects via ${plugs.join(', ')}, which this device model does not support.`
-          : `${hw.sensorName(draft.sensor)} has no interface in the Sensor Models master.`,
+        `${hw.sensorName(draft.sensor)} connects via ${hw
+          .sensorIfacesOf(draft.sensor)
+          .map((x) => hw.ifaceName(x.interface_id))
+          .join(', ')}, which this device model does not support.`,
       );
-    }
-    if (!draft.iface) return setError('Choose the interface it connects through.');
-    if (c.compat.some((x) => x.sensor_model_id === draft.sensor && x.interface_id === draft.iface))
-      return setError('This sensor is already compatible through that interface.');
+    // An older sensor model without a category gets one here: customers choose by category first.
+    const category = categoryOf(draft.sensor) ? '' : pickedCategory(draft);
+    if (!categoryOf(draft.sensor) && !category) return setError('Choose the sensor category.');
     run(
       {
-        upserts: [
-          {
-            table: 'device_sensor_compatibility',
-            rows: [
-              {
-                id: nextId('DSC', hw.compat),
-                device_model_id: Number(id),
-                sensor_model_id: draft.sensor,
-                interface_id: draft.iface,
-                channel_id: draft.channel || null,
-                protocol: draft.protocol || null,
-              },
-            ],
-          },
-        ],
+        updates: category
+          ? [{ table: 'sensor_models', rows: [{ id: draft.sensor, category }] }]
+          : [],
+        upserts: [...(category ? categoryLookup(category) : []), compatRow(draft.sensor, via)],
       },
       'Compatible sensor added',
       () => setDraft(null),
     );
   };
-  const valid = (r: DeviceSensorCompatibilityRow) =>
-    supportedIfaces.has(r.interface_id) &&
-    hw.sensorIfacesOf(r.sensor_model_id).some((x) => x.interface_id === r.interface_id);
+  const valid = (r: DeviceSensorCompatibilityRow) => fitting(r.sensor_model_id).length > 0;
   return (
     <section className="ak-section">
       <div className="ak-sechead-row">
         <h3 className="ak-sechead ak-sechead--icon">
-          Compatible Sensor Models <span className="ak-count">{c.compat.length}</span>
+          Compatible Sensor Models <span className="ak-count">{c.compatSensors.length}</span>
         </h3>
         <Button
           size="sm"
@@ -504,32 +547,39 @@ export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
           Add Sensor Model
         </Button>
       </div>
+      <CustomerReach hw={hw} id={id} />
       <Table<DeviceSensorCompatibilityRow>
         bare
         label="Compatible sensor models"
-        rows={c.compat}
+        rows={c.compatSensors}
         empty="No compatible sensors yet."
         columns={[
           { header: 'Sensor Model', cell: (r) => <b>{hw.sensorName(r.sensor_model_id)}</b> },
+          { header: 'Category', cell: (r) => categoryOf(r.sensor_model_id) || '—' },
           {
             header: 'Measures',
             cell: (r) =>
               hw
                 .sensorPoints(r.sensor_model_id)
                 .map((x) => hw.dpName(x.data_point_id))
-                .join(', ') || 'â€”',
+                .join(', ') || '—',
           },
-          { header: 'Interface', cell: (r) => hw.ifaceName(r.interface_id) },
           {
-            header: 'Port / Channel',
-            cell: (r) => c.channels.find((ch) => ch.id === r.channel_id)?.label ?? 'Any',
+            header: 'Protocol',
+            cell: (r) =>
+              [
+                ...new Set(
+                  c.compat.flatMap((x) =>
+                    x.sensor_model_id === r.sensor_model_id && x.protocol ? [x.protocol] : [],
+                  ),
+                ),
+              ].join(', ') || '—',
           },
-          { header: 'Protocol', cell: (r) => r.protocol ?? 'â€”' },
           {
             header: 'Status',
             cell: (r) => (
               <Chip tone={valid(r) ? 'green' : 'amber'}>
-                {valid(r) ? 'Compatible' : 'Check interface'}
+                {valid(r) ? 'Compatible' : 'No matching interface'}
               </Chip>
             ),
           },
@@ -541,17 +591,63 @@ export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
               <IconButton
                 icon="trash"
                 label={`Remove ${hw.sensorName(r.sensor_model_id)}`}
-                onClick={() =>
-                  run(
-                    { deletes: [{ table: 'device_sensor_compatibility', keys: [{ id: r.id }] }] },
-                    'Sensor removed',
-                  )
-                }
+                onClick={() => {
+                  setError(null);
+                  setRemoving(r);
+                }}
               />
             ),
           },
         ]}
       />
+      <Modal
+        open={!!removing}
+        onClose={() => setRemoving(null)}
+        title={`Remove ${hw.sensorName(removing?.sensor_model_id)}?`}
+        maxWidth={460}
+        footer={
+          <>
+            <Button onClick={() => setRemoving(null)}>Cancel</Button>
+            <Button
+              variant="danger"
+              disabled={pending}
+              onClick={() =>
+                removing &&
+                run(
+                  {
+                    deletes: [
+                      {
+                        table: 'device_sensor_compatibility',
+                        keys: c.compat
+                          .filter((x) => x.sensor_model_id === removing.sensor_model_id)
+                          .map((x) => ({ id: x.id })),
+                      },
+                    ],
+                  },
+                  'Sensor removed',
+                  () => setRemoving(null),
+                )
+              }
+            >
+              Remove
+            </Button>
+          </>
+        }
+      >
+        {removing && (
+          <div className="ak-section">
+            <p style={{ margin: 0 }}>
+              It is no longer compatible with this device. The sensor model stays in the catalogue.
+            </p>
+            <VehiclesUsing hw={hw} modelId={id} sensorId={removing.sensor_model_id} />
+            {error && (
+              <Note tone="red" role="alert">
+                <b>Not removed.</b> {error}
+              </Note>
+            )}
+          </div>
+        )}
+      </Modal>
       <Modal
         open={!!draft}
         onClose={() => setDraft(null)}
@@ -582,6 +678,7 @@ export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
             />
             {draft.mode === 'new' && (
               <div className="ak-grid3">
+                {categoryFields}
                 <TextField
                   label="Maker"
                   required
@@ -596,31 +693,6 @@ export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
                   placeholder="e.g. Door Sensor"
                   onChange={(v) => setDraft({ ...draft, model: v })}
                 />
-                <SelectField
-                  label="Interface"
-                  required
-                  value={draft.iface}
-                  placeholder="Chooseâ€¦"
-                  options={c.supported.map((x) => ({
-                    value: x.interface_id ?? '',
-                    label: hw.ifaceName(x.interface_id),
-                  }))}
-                  onChange={(v) => setDraft({ ...draft, iface: v, channel: '' })}
-                />
-                <SelectField
-                  label="Port / Channel"
-                  value={draft.channel}
-                  placeholder="Any"
-                  options={c.channels
-                    .filter((ch) => ch.interface_id === draft.iface)
-                    .map((ch) => ({ value: ch.id, label: ch.label ?? `#${ch.channel_no}` }))}
-                  onChange={(v) => setDraft({ ...draft, channel: v })}
-                />
-                <TextField
-                  label="Communication protocol"
-                  value={draft.protocol}
-                  onChange={(v) => setDraft({ ...draft, protocol: v })}
-                />
               </div>
             )}
             {draft.mode === 'existing' && (
@@ -631,60 +703,20 @@ export function ModelSensors({ hw, id }: { hw: Hardware; id: string }) {
                 options={hw.sensors.map((s) => ({
                   value: s.id,
                   label: hw.sensorName(s.id),
-                  detail:
-                    hw
-                      .sensorIfacesOf(s.id)
-                      .map((x) => hw.ifaceName(x.interface_id))
-                      .join(', ') || undefined,
+                  detail: categoryOf(s.id) || undefined,
                 }))}
                 onChange={(v) => {
                   setError(null);
-                  const via = viaOptions(v);
-                  setDraft({
-                    ...blank,
-                    sensor: v,
-                    iface: via[0]?.interface_id ?? '',
-                    channel: '',
-                    protocol: via[0]?.protocol ?? '',
-                  });
+                  setDraft({ ...blank, sensor: v });
                 }}
               />
             )}
-            {draft.mode === 'existing' && draft.sensor && viaOptions(draft.sensor).length > 0 && (
-              <div className="ak-grid3">
-                <SelectField
-                  label="Interface"
-                  value={draft.iface}
-                  options={viaOptions(draft.sensor).map((x) => ({
-                    value: x.interface_id ?? '',
-                    label: hw.ifaceName(x.interface_id),
-                  }))}
-                  onChange={(v) =>
-                    setDraft({
-                      ...draft,
-                      iface: v,
-                      channel: '',
-                      protocol:
-                        viaOptions(draft.sensor).find((x) => x.interface_id === v)?.protocol ?? '',
-                    })
-                  }
-                />
-                <SelectField
-                  label="Port / Channel"
-                  value={draft.channel}
-                  placeholder="Any"
-                  options={c.channels
-                    .filter((ch) => ch.interface_id === draft.iface)
-                    .map((ch) => ({ value: ch.id, label: ch.label ?? `#${ch.channel_no}` }))}
-                  onChange={(v) => setDraft({ ...draft, channel: v })}
-                />
-                <TextField
-                  label="Communication protocol"
-                  value={draft.protocol}
-                  onChange={(v) => setDraft({ ...draft, protocol: v })}
-                />
-              </div>
+            {draft.mode === 'existing' && draft.sensor && !categoryOf(draft.sensor) && (
+              <div className="ak-grid3">{categoryFields}</div>
             )}
+            <p className="ui-muted ak-hint">
+              The customer chooses the interface when adding the sensor to a vehicle.
+            </p>
             {error && (
               <Note tone="red" role="alert">
                 <b>Not saved.</b> {error}
@@ -744,20 +776,39 @@ export function ModelDataPoints({ hw, id }: { hw: Hardware; id: string }) {
         channel_id: ch.id,
         sensor_model_id: null,
       })),
-    ...c.compat
+    ...c.compatSensors
       .filter((s) => hw.sensorPoints(s.sensor_model_id).some((x) => x.data_point_id === dp))
-      .map((s) => ({
-        key: `s:${s.sensor_model_id}:${s.interface_id}`,
-        label: `Sensor ${hw.sensorName(s.sensor_model_id)} via ${hw.ifaceName(s.interface_id)}`,
-        interface_id: s.interface_id,
-        channel_id: s.channel_id ?? null,
-        sensor_model_id: s.sensor_model_id,
-      })),
+      .flatMap((s): Source[] => {
+        const name = hw.sensorName(s.sensor_model_id);
+        // Any interface: the customer's choice decides, so the mapping names none.
+        if (!hw.sensorIfacesOf(s.sensor_model_id).length)
+          return [
+            {
+              key: `s:${s.sensor_model_id}:`,
+              label: `Sensor ${name}`,
+              interface_id: null,
+              channel_id: null,
+              sensor_model_id: s.sensor_model_id,
+            },
+          ];
+        return c.supported
+          .filter((i) => hw.sensorFits(s.sensor_model_id, i.interface_id))
+          .map((i) => ({
+            key: `s:${s.sensor_model_id}:${i.interface_id}`,
+            label: `Sensor ${name} via ${hw.ifaceName(i.interface_id)}`,
+            interface_id: i.interface_id ?? null,
+            channel_id:
+              c.compat.find(
+                (x) => x.sensor_model_id === s.sensor_model_id && x.interface_id === i.interface_id,
+              )?.channel_id ?? null,
+            sensor_model_id: s.sensor_model_id,
+          }));
+      }),
   ];
   const supportedDps = hw.dataPoints.filter((dp) => sourcesOf(dp.id).length > 0);
   const sourceKey = (m: DataPointMappingsRow) =>
     m.sensor_model_id
-      ? `s:${m.sensor_model_id}:${m.interface_id}`
+      ? `s:${m.sensor_model_id}:${m.interface_id ?? ''}`
       : m.channel_id
         ? `ch:${m.channel_id}`
         : 'builtin';
@@ -891,7 +942,7 @@ export function ModelDataPoints({ hw, id }: { hw: Hardware; id: string }) {
           </Button>
         </div>
         <p className="ui-muted ak-hint">
-          What the device gives by itself (GPS, ignitionâ€¦). The product compatibility check uses
+          What the device gives by itself (GPS, ignition…). The product compatibility check uses
           this list.
         </p>
       </section>
@@ -945,11 +996,11 @@ export function ModelDataPoints({ hw, id }: { hw: Hardware; id: string }) {
             { header: 'Data Point', cell: (m) => <b>{hw.dpName(m.data_point_id)}</b> },
             {
               header: 'Unit',
-              cell: (m) => hw.dataPoints.find((x) => x.id === m.data_point_id)?.unit ?? 'â€”',
+              cell: (m) => hw.dataPoints.find((x) => x.id === m.data_point_id)?.unit ?? '—',
             },
             {
               header: 'Direction',
-              cell: (m) => hw.dataPoints.find((x) => x.id === m.data_point_id)?.direction ?? 'â€”',
+              cell: (m) => hw.dataPoints.find((x) => x.id === m.data_point_id)?.direction ?? '—',
             },
             {
               header: 'Source',
@@ -960,13 +1011,13 @@ export function ModelDataPoints({ hw, id }: { hw: Hardware; id: string }) {
               header: 'Interface / Channel / Sensor',
               cell: (m) =>
                 m.sensor_model_id
-                  ? `${hw.sensorName(m.sensor_model_id)} via ${hw.ifaceName(m.interface_id)}`
+                  ? `${hw.sensorName(m.sensor_model_id)}${m.interface_id ? ` via ${hw.ifaceName(m.interface_id)}` : ''}`
                   : m.channel_id
                     ? (c.channels.find((ch) => ch.id === m.channel_id)?.label ??
                       hw.ifaceName(m.interface_id))
-                    : 'â€”',
+                    : '—',
             },
-            { header: 'Access', cell: (m) => m.access ?? 'â€”' },
+            { header: 'Access', cell: (m) => m.access ?? '—' },
             {
               header: 'Compatibility',
               cell: (m) => (
@@ -1059,21 +1110,21 @@ export function ModelDataPoints({ hw, id }: { hw: Hardware; id: string }) {
                 <SelectField
                   label="Data type"
                   value={draft.data_type}
-                  placeholder="â€”"
+                  placeholder="—"
                   options={enumOptions('data_point_mappings', 'data_type')}
                   onChange={(v) => setDraft({ ...draft, data_type: v })}
                 />
                 <SelectField
                   label="Read / Write"
                   value={draft.access}
-                  placeholder="â€”"
+                  placeholder="—"
                   options={enumOptions('data_point_mappings', 'access')}
                   onChange={(v) => setDraft({ ...draft, access: v })}
                 />
                 <SelectField
                   label="Protocol"
                   value={draft.protocol}
-                  placeholder="â€”"
+                  placeholder="—"
                   options={enumOptions('data_point_mappings', 'protocol')}
                   onChange={(v) => setDraft({ ...draft, protocol: v })}
                 />
@@ -1123,8 +1174,8 @@ export function ModelSpecs({ id }: { id: string }) {
     <section className="ak-section">
       <ChildGrid config={SPECS} parentId={id} />
       <p className="ui-muted ak-hint">
-        Only verified values from the manufacturerâ€™s datasheet (e.g. Operating voltage 10â€“30 V,
-        IP rating IP67).
+        Only verified values from the manufacturer’s datasheet (e.g. Operating voltage 10–30 V, IP
+        rating IP67).
       </p>
     </section>
   );
@@ -1169,9 +1220,9 @@ export function ModelOverview({
         <div className="ak-hwov__device">
           <b className="ak-hwov__model">{c.model?.name}</b>
           <span>
-            {hw.maker(c.model) || 'â€”'} Â· {c.model?.device_type ?? 'â€”'}
+            {hw.maker(c.model) || '—'} · {c.model?.device_type ?? '—'}
           </span>
-          <span className="ui-muted">{c.model?.placement ?? 'â€”'}</span>
+          <span className="ui-muted">{c.model?.placement ?? '—'}</span>
           <span className="ak-nodehead__chips">
             <StatusChip status={c.status} />
             {c.details?.model_code && <Chip>{c.details.model_code}</Chip>}

@@ -13,7 +13,6 @@ import { buildModules } from './modules/defs';
 import { ListModule } from './modules/ListModule';
 import { FUEL_CONFIG, fuelConfigModule, withFuelConfig } from './modules/fuelConfig';
 import { useManageSource } from './modules/source';
-import { trackerCatalogue } from './modules/deviceCatalogue';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import { BulkUploadButton } from './bulk/BulkUpload';
 import { UserModule } from './user/UserModule';
@@ -47,11 +46,10 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
   const { source: baseSource, catalogue } = useManageSource(companyId, !!readOnly, refresh);
   // Fuel Configuration (P-0027) reads and saves the vehicles through the vehicle module.
   const source = useMemo(() => withFuelConfig(baseSource), [baseSource]);
-  // The tracker pane lists Neon's device models plus the original catalogue (with its ports).
   // Fuel Monitoring (N005) decides which Fuel fields of the vehicle form are mandatory
   const fuelOn = useFuelMonitoring(companyId);
   const modules = useMemo(() => {
-    const list = buildModules({ catalogue: trackerCatalogue(catalogue), fuelMonitoring: fuelOn });
+    const list = buildModules({ catalogue, fuelMonitoring: fuelOn });
     // Fuel Configuration (18 Dec 2026, P-0027): only with Fuel Monitoring (N005); shown last in the
     // module picker (the developer's request, same day; `choices` below).
     const vehicle = list.find((m) => m.id === 'vehicle');
