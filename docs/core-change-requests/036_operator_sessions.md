@@ -40,6 +40,14 @@ A new table with one row per period an operator was driving (signed in to) a veh
 - An alert, trip or ticket reads the driver from the session that covers its time. Nothing is copied into those tables, so a corrected session corrects them all.
 - A ticket raised from an alert may also store the driver's name as it was at creation (ticket text stays as written).
 
+## Until it exists: the live application (rule, Heeba, 29 Dec 2026)
+
+The prototype's "Driver at the alert" uses the **demo** operator log: the name is the vehicle's operator assigned today, but the "Signed in" time range and the "No driver signed in" days are made up. On real data that would be misleading. So, when the Alerts page is merged into the main application (`docs/MERGE_TO_MAIN_APP.md`) before this table exists:
+
+- Vehicle Info › Operator info shows **only the assigned operator** (name, Operator ID, contact) under the label **"Assigned operator"**, as Grid View does; "Not assigned" when the vehicle has none.
+- **No** "Signed in" row and **no** "No driver signed in": nothing about who drove at the alert's time is shown.
+- Once `operator_sessions` exists, it switches to "Driver at the alert" with the real session (below).
+
 ## What it changes on the screens (after it exists)
 
 - **Alerts page:** Vehicle Info › Operator info reads the driver at the alert's time from these rows instead of the demo log (the screen stays as it is), and the Operator filter uses it too. The table could then get a "Driver" column, and the "Raised from alert" ticket card a "Driver at the time" row (Heeba's question, 29 Dec 2026: left out until this exists, because today's operator would be misleading).
