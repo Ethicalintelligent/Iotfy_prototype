@@ -166,3 +166,15 @@ html .st-alerts .td-card__body:has(> .td-mg__pager) { padding-bottom: 6px !impor
   padding-left: 8px !important;
   padding-right: 8px !important;
 }
+
+/* Pink theme (29 Dec 2026, Heeba: "make the headers a little darker, it's not standing out"): the pink mint
+   (#efa3a3) at 26 % is almost white, so the fill takes the pink itself (#f08080) a step deeper. */
+html[data-accent='pink'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th {
+  --gvt-th-fill: color-mix(in srgb, #f08080 32%, var(--gvt-th-surface));
+  --gvt-th-ring: color-mix(in srgb, #f08080 55%, var(--gvt-th-surface));
+  --gvt-th-divider: color-mix(in srgb, #b85c6a 70%, var(--gvt-th-surface));
+}
+html[data-theme='dark'][data-accent='pink'] :is([data-st], .st-portal, .pp-scrim) table > thead > tr:first-child > th {
+  --gvt-th-fill: color-mix(in srgb, #f08080 46%, var(--gvt-th-surface));
+  --gvt-th-ring: color-mix(in srgb, #f08080 66%, var(--gvt-th-surface));
+}

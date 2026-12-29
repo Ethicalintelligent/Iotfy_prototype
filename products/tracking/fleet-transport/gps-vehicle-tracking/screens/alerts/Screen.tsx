@@ -41,12 +41,13 @@ import {
   type AlertRow,
   type VehicleRow,
 } from './side';
-import { localStamp, today, formatStamp } from './time';
+import { ZONE, localStamp, today, formatStamp } from './time';
 import { defaultSeverity } from '../manage/alerts/severity';
 import { vehicleImage } from './vehicle-image';
 import { PAGE_ICONS } from './icons';
 import { fuelSeverity, useFuelAlerts, FUEL_VALUED, type FuelDemoAlert } from './fuel';
 import { FuelCard } from './FuelCard';
+import { ALERTS_OPEN_KEY, type AlertsRequest } from '../grid/popups/viewAlerts';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import { fuelCost, SAR, useFuelRates } from '../shared/fuel';
 import './alerts.css';
@@ -200,7 +201,29 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
   const fleet = useVehicles(companyId, assetGroup);
   const configs = useAlertConfigs({ company_id: Number(companyId) });
   const fences = useGeofences({ company_id: Number(companyId) });
-  const [filter, setFilter] = useState<AlertFilter>(DEFAULT_FILTER);
+  // 29 Dec 2026 (Heeba): Grid View's vehicle popup "View all" opens this page filtered to that vehicle (today's
+  // alerts, as the popup's Alerts card shows); read once, then forgotten so a later visit opens unfiltered.
+  const [opened] = useState<AlertsRequest | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(ALERTS_OPEN_KEY);
+      return raw ? (JSON.parse(raw) as AlertsRequest) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [filter, setFilter] = useState<AlertFilter>(() =>
+    opened
+      ? { ...DEFAULT_FILTER, vins: new Set([opened.vehicleId]), types: opened.types?.length ? new Set(opened.types) : null }
+      : DEFAULT_FILTER,
+  );
+  // forgotten after the first render (not inside the initializer, which React may run twice)
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(ALERTS_OPEN_KEY);
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -443,6 +466,25 @@ export default function AlertsScreen({ companyId, assetGroup, readOnly, onNaviga
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const at = Math.min(page, pages - 1);
   const pageRows = rows.slice(at * size, at * size + size);
+  // A clicked alert in Grid View's popup (29 Dec 2026): once the alerts are in, select the vehicle's alert of that
+  // id (the popup lists the page's own alerts), else the alert of that type nearest the clicked time of day (fuel
+  // alerts; company time); none found = the newest stays selected.
+  const pickDone = useRef(false);
+  useEffect(() => {
+    const want = opened?.pick;
+    if (!want || pickDone.current || !rows.length) return;
+    pickDone.current = true;
+    const mins = (at: string) => {
+      const p = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date(at));
+      return Number(p.find((x) => x.type === 'hour')?.value) * 60 + Number(p.find((x) => x.type === 'minute')?.value);
+    };
+    const exact = want.id ? rows.find((a) => a.id === want.id) : undefined;
+    const best = exact ?? rows
+      .filter((a) => a.assetId === opened.vehicleId && a.type === want.type)
+      .sort((x, y) => Math.abs(mins(x.at) - want.minutes) - Math.abs(mins(y.at) - want.minutes))[0];
+    if (best) setPicked(alertKey(best));
+  }, [rows, opened]);
   const selected = rows.find((a) => alertKey(a) === picked) || pageRows[0] || null;
   const active = [
     filter.range !== DEFAULT_FILTER.range,

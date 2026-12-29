@@ -1,6 +1,6 @@
 // Right column of the Alerts page: Vehicle Info + Operator Info card, and the selected alert with
 // its map. Same markup as the original.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import { Icon } from '../smart-track/kit';
@@ -14,7 +14,8 @@ import {
 } from './demo';
 import { LayersButton, useLeaflet } from './map';
 import type { FuelAlert } from './fuel';
-import { formatStamp } from './time';
+import { ZONE, dayOf, formatStamp, startOfDay } from './time';
+import { demoOperatorLog } from '../tracking/demo';
 import { activeLanguage, tr, useT } from '@iotify/ui';
 import { vehicleTypeLabel } from '../shared/status';
 // Vehicle Info = Grid View's Vehicle Details card (23 Dec 2026, Heeba); its stylesheets have their own class names
@@ -67,6 +68,15 @@ const headingCase = (s: string) =>
   );
 
 /** An alert's description as shown: the type's meaning (when it is that) or the demo text, in the language shown. */
+/** This alert's own description for the Details line in Alert Status (29 Dec 2026, Heeba): the header shows
+ *  what the type means; this is the table's description (e.g. "Entered Dammam Depot"). Empty for fuel alerts
+ *  (Fuel at This Alert shows their figures) and when it only repeats the type's meaning. */
+export function ownDetail(a: AlertRow): string {
+  if (a.fuel) return '';
+  const own = descShown(a);
+  return own && own !== aboutText(a.type, alertStyle(a.type).about) ? own : '';
+}
+
 export function descShown(a: Pick<AlertRow, 'type' | 'description'>): string {
   const d = a.description || '';
   return d && d === alertStyle(a.type).about ? aboutText(a.type, d) : descText(d);
@@ -130,6 +140,22 @@ export function VehicleInfo({
 }) {
   const t = useT(NS);
   const at = position ? Date.parse(position.ts) : null;
+  // 29 Dec 2026 (Heeba): the driver at the alert, not today's assigned operator. No sign-ins are recorded yet
+  // (change request 036), so this reads Track History's demo sign-in log (the same rows Tracking shows for that
+  // vehicle and day): the operator signed in when the alert was triggered, or nobody.
+  const driverAt = useMemo(() => {
+    const op = vehicle?.operator?.name?.trim();
+    const t = Date.parse(alert.at);
+    if (!vehicle || !op || !Number.isFinite(t)) return { name: null };
+    const from = startOfDay(dayOf(new Date(t))).getTime();
+    const s = demoOperatorLog(String(vehicle.id), op, from, from + 864e5).find(
+      (r) => Date.parse(r.signIn) <= t && t < Date.parse(r.signOut),
+    );
+    if (!s) return { name: null, off: true };
+    const hm = (iso: string) =>
+      new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(iso));
+    return { name: op, signedIn: `${hm(s.signIn)} – ${hm(s.signOut)}` };
+  }, [vehicle, alert.at]);
   const v: PV = {
     id: vehicle?.id ?? alert.assetId,
     name: alert.plateNo,
@@ -167,6 +193,7 @@ export function VehicleInfo({
           type: vehicleTypeLabel(vehicle?.type),
           operatorId: vehicle?.operator?.tagId,
           contact: vehicle?.operator?.contact,
+          driverAt,
         }}
       />
     </section>
@@ -317,6 +344,7 @@ export function AlertCard({ alert, inInfo = false }: { alert: AlertRow; inInfo?:
     </AlertMap>
   );
   if (inInfo) return <div className={`td-avd__inmap tone-${style.tone}`}>{map}</div>;
+
   return (
     <section className={`td-card td-avd td-avd--alert tone-${style.tone}`}>
       <header className="td-avd__alert-head">

@@ -108,16 +108,20 @@ export function FuelCard({
   });
   return (
     <div className={`ah-fuel3 ${tone}`}>
-      <div className="ah-fuel3__head">
-        <Icon name="AlertFuelLow" size={12} />
-        <span>{t('fuel.title')}</span>
+      <h3 className="ah-h ah-fuel3__head">
+        <Icon name="AlertFuelLow" size={15} />
+        {t('fuel.title')}
         <em className={`ah-fuel3__status${fu.status === 'Active' ? ' is-active' : ''}`} title={t('fuel.statusTitle')}>
           {t(`fuel.${fu.status}`)}
         </em>
         {lim && excess != null && (
-          <span className="ah-fuel3__pill">{t(lim.below ? 'fuel.underPill' : 'fuel.overPill', { v: fmt(excess, lim.kind) })}</span>
+          <span className="ah-fuel3__pill">
+            {type === 'FUEL_FILLING'
+              ? `+${fmt(excess, lim.kind)}`
+              : t(lim.below ? 'fuel.underPill' : 'fuel.overPill', { v: fmt(excess, lim.kind) })}
+          </span>
         )}
-      </div>
+      </h3>
       <dl className="ah-fuel3__grid">
         {rows.map((r) => (
           <div key={r.label} className={r.cls} title={r.title}>

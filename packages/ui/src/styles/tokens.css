@@ -488,25 +488,25 @@
   --chart-bar-on: #ff8a80;
 }
 [data-accent='pink'] {
-  /* light #F08080 -> dark #B85C6A: pink (28 Dec 2026, Heeba: a sixth theme colour) */
+  /* light #F08080 -> dark #B85C6A: pink (28 Dec 2026, Heeba: a sixth theme colour; 29 Dec: tints a step deeper so headers and selections stand out) */
   --eit-green: #f08080;
   --eit-teal: #b85c6a;
-  --eit-mint: #efa3a3;
-  --eit-select-bg: #fdeeee;
-  --eit-select-ring: #f3c4c4;
+  --eit-mint: #e98c8c;
+  --eit-select-bg: #fbdede;
+  --eit-select-ring: #eca7a7;
   --eit-select-icon: #f08080;
   --eit-select-fg: #9e3f4e;
-  --eit-active-bg: #fdeeee;
+  --eit-active-bg: #fbdede;
   --eit-active-fg: #9e3f4e;
   --eit-hover-fg: #9e3f4e;
-  --eit-menu-on: #fdeeee;
-  --hover-green: #fef6f6;
+  --eit-menu-on: #fbdede;
+  --hover-green: #fdecec;
   --link: #9e3f4e;
   --link-hover: #7a2e3b;
-  --focus-ring: inset 0 0 0 1.5px #efa3a3;
-  --glow-brand: 0 0 8px 0 #efa3a3;
-  --chart-bar: #f7d3d3;
-  --chart-bar-on: #efa3a3;
+  --focus-ring: inset 0 0 0 1.5px #e98c8c;
+  --glow-brand: 0 0 8px 0 #e98c8c;
+  --chart-bar: #f2bcbc;
+  --chart-bar-on: #e98c8c;
   --nav-active-icon: #f4b3b3;
 }
 [data-theme='dark'][data-accent='pink'] {

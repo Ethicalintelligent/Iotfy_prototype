@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
 import { useT } from '@iotify/ui';
 import { NS } from './locales';
-import { useSaveBatch } from '@iotify/data';
+import { useGeofences, useSaveBatch } from '@iotify/data';
 import { ViewControls, type Menu } from './Controls';
 import { StatusPills, type PillKey } from '../shared/StatusPills';
 import { withDemoActivity } from './demo';
@@ -91,12 +91,15 @@ const LINK_BUTTON = {
 } as const;
 
 /** tableOnly: the List View menu item (11 Dec 2026, Aravind's request): Grid View's list section on its own page. */
-export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext & { tableOnly?: boolean }) {
+export function GridScreen({ companyId, assetGroup, tableOnly, onNavigate }: ScreenContext & { tableOnly?: boolean }) {
   const t = useT(NS);
   const data = useFleetData(companyId, assetGroup);
   const [now] = useState(() => Date.now());
   // Fuel Monitoring (N005): a Vehicle Solution company gets no fuel on cards, list, filter, sort or footer
   const fuelOn = useFuelMonitoring(companyId);
+  // the company's geofence names: the vehicle popups list the Alerts page's own alerts (29 Dec 2026)
+  const fenceRows = useGeofences({ company_id: Number(companyId) });
+  const fenceNames = useMemo(() => (fenceRows.data ?? []).map((f) => f.name).filter(Boolean) as string[], [fenceRows.data]);
   // Fuel design (8 Dec 2026): each vehicle's fuel for today (shared/fuel.ts, demo), from the whole company list
   const vehicles = useMemo(() => {
     const recs = withDemoActivity(data.vehicles, data.fencesOf, now);
@@ -480,7 +483,7 @@ export function GridScreen({ companyId, assetGroup, tableOnly }: ScreenContext &
         </div>
       </div>
       <FuelPriceContext.Provider value={fuelPrice}>
-        <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={closePopup} step={popupStep} />
+        <VehiclePopups open={popup} vehicles={list} fleet={vehicles} onOpen={setPopup} onClose={closePopup} step={popupStep} onNavigate={onNavigate} fences={fenceNames} />
       </FuelPriceContext.Provider>
       {priceOpen && (
         <FuelPriceDialog

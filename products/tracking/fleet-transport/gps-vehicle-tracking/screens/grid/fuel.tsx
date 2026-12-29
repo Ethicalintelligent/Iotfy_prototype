@@ -88,7 +88,7 @@ export function fuelAlerts(f: Fuel | undefined) {
   return f.events
     .slice()
     .reverse()
-    .map((e) => ({ title: fevName(e.kind), desc: fevDesc(f, e), hue: FEV[e.kind][1], time: hhmm(e.t) }));
+    .map((e) => ({ title: fevName(e.kind), desc: fevDesc(f, e), hue: FEV[e.kind][1], time: hhmm(e.t), kind: e.kind, minutes: Math.round(e.t * 60) }));
 }
 
 const HEAVY = /bus|truck|tanker|heavy|lorry|trailer|mixer|dumper|tipper|loader|excavator|compactor|roller|crane|lift|sweeper/i;

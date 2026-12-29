@@ -254,19 +254,29 @@ export function Chat({
         <div className="tr-foot">
           <div className="tr-warn" role="note">
             <RIcon name="clock" size={14} />
+            {/* Short (29 Dec 2026, Heeba): title + info icon (full explanation on hover) + auto-close date on the right,
+                then a short ask. The paragraph under the box was dropped. */}
             <div>
-              <b>{tx('chat.awaiting')}</b>
-              <span>
-                {tx('chat.closesAfter', { days: data.settings.auto_close_days })}{' '}
-                <b>
-                  {tx('chat.autoCloseDate', {
+              <b className="tr-warn__title">
+                {tx('chat.awaiting')}
+                <span
+                  className="tr-warn__info"
+                  tabIndex={0}
+                  role="img"
+                  aria-label={`${tx('chat.resolvedMsg')} ${tx('chat.closesAfter', { days: data.settings.auto_close_days })}`}
+                  title={`${tx('chat.resolvedMsg')} ${tx('chat.closesAfter', { days: data.settings.auto_close_days })}`}
+                >
+                  <RIcon name="info" size={13} />
+                </span>
+                <span className="tr-warn__date">
+                  {tx('chat.autoClosesOn', {
                     date: autoClose(t, data.settings.auto_close_days),
                   })}
-                </b>
-              </span>
+                </span>
+              </b>
+              <span>{tx('chat.awaitingAsk')}</span>
             </div>
           </div>
-          <span className="tr-foot__msg">{tx('chat.resolvedMsg')}</span>
           <div className="tr-foot__btns">
             {t.can.reopen && (
               <button type="button" className="tr-btn tr-btn--ghost" onClick={() => onReopen(t)}>

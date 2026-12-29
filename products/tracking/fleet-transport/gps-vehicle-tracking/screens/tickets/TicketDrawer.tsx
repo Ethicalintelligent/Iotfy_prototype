@@ -217,10 +217,11 @@ export function TicketDrawer({
               role="note"
               style={{ ['--al' as string]: `var(--${alert.tone ?? 'orange'}, #f97316)` } as React.CSSProperties}
             >
+              {/* 29 Dec 2026 (Heeba): "Raised from alert" as a corner tab like the Grid View cards' date tab */}
+              <span className="tr-fromalert__tab">{tx('drawer.raisedFromAlert')}</span>
               <div className="tr-fromalert__head">
                 <span className="tr-fromalert__badge">{alert.icon ?? <RIcon name="siren" size={16} />}</span>
                 <div className="tr-fromalert__titles">
-                  <span className="tr-fromalert__cap">{tx('drawer.raisedFromAlert')}</span>
                   <b className="tr-fromalert__name">{alert.name}</b>
                   {alert.about && <span className="tr-fromalert__about">{alert.about}</span>}
                 </div>
@@ -232,8 +233,16 @@ export function TicketDrawer({
                 </div>
                 <div className="tr-fromalert__meta">
                   {alert.plate && <span>{tx('drawer.alertVehicle')} <b>{alert.plate}</b></span>}
-                  {alert.when && <span>{tx('drawer.alertWhen')} <b>{alert.when}</b></span>}
-                  {alert.location && <span>{tx('drawer.alertWhere')} <b>{alert.location}</b></span>}
+                  {alert.when && (
+                    <span title={tx('drawer.alertWhen')}>
+                      <RIcon name="clock" size={13} /> <b>{alert.when}</b>
+                    </span>
+                  )}
+                  {alert.location && (
+                    <span title={tx('drawer.alertWhere')}>
+                      <RIcon name="pin" size={13} /> <b>{alert.location}</b>
+                    </span>
+                  )}
                 </div>
               </dl>
             </div>

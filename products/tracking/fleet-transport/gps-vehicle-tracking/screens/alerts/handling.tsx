@@ -37,7 +37,7 @@ import { ALERT_SOURCE, type AlertSettings } from '../manage/alerts/persist';
 import { formatStamp, localStamp } from './time';
 import { NS, aboutText, typeText } from './locales';
 import { alertStyle } from './demo';
-import { alertKey, descShown, type AlertRow } from './side';
+import { alertKey, descShown, ownDetail, type AlertRow } from './side';
 import './handling.css';
 
 const CHANNELS = ['PUSH', 'EMAIL', 'SMS'] as const;
@@ -721,6 +721,11 @@ export function AlertHandling({
         <h3 className="ah-h">
           <Icon name="ShieldCheck" size={15} />
           {t('handle.statusTitle')}
+          {ownDetail(alert) && (
+            <span className="ah-detail" title={ownDetail(alert)}>
+              ({ownDetail(alert)})
+            </span>
+          )}
         </h3>
         {/* duration and escalation level side by side on one line (17 Dec 2026, Heeba) */}
         <dl className="ah-kpis">
@@ -761,7 +766,6 @@ export function AlertHandling({
         {/* 20 Dec 2026 (brief #6): Overspeed only: the vehicle's configured speed limit (Alert
             Configuration) against the speed recorded with the alert */}
         {alert.type === 'OVERSPEED' && <OverspeedFacts speed={alert.speed} plan={plan} />}
-        {facts}
         {/* 28 Dec 2026, Heeba: Edit / Undo of your own acknowledgement or resolution sit here, beside the status, while
             the 15 minutes last (they were under the entry in the timeline) */}
         {mine && (
@@ -785,6 +789,10 @@ export function AlertHandling({
             Resolved by / Resolution remarks rows are gone; the same facts are in the Escalation & Activity
             timeline below. */}
       </div>
+
+      {/* 29 Dec 2026, Heeba: the alert's own facts (fuel alerts: Fuel at This Alert) are a section of their own,
+          between Alert Status and Escalation & Activity */}
+      {facts && <div className="ah-sec ah-sec--facts">{facts}</div>}
 
       {/* 21 Dec 2026, Heeba ("why 2 headings, can it be one?"): Escalation and Activity History are one
           section: the escalation levels (only when the vehicle's rule has escalation) and people's actions

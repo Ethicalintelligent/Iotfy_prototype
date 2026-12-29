@@ -409,3 +409,26 @@ html body .pp-scrim :is(.td-heat,.td-rank-table) > thead > tr:first-child > th{h
    Nothing moves; Alerts page and Grid View popups; follows the theme colour */
 html .vi-card .vi-acc:is([data-k="trip"],[data-k="op"],[data-k="veh"]) > .vi-ah{position:relative}
 html .vi-card .vi-acc:is([data-k="trip"],[data-k="op"],[data-k="veh"]) > .vi-ah::before{content:'';position:absolute;inset-inline-start:-8px;top:50%;width:3px;height:18px;margin-top:-9px;border-radius:2px;background:var(--eit-green,#03ad86)}
+/* "View all" on the Alerts card (29 Dec 2026, Heeba): opens the Alerts page for this vehicle; a small link-style
+   button after the count badge (right edge when there is no badge) */
+.pp-ch .pp-viewall{margin-left:8px;flex:none;height:22px;padding:0 9px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;white-space:nowrap;color:var(--st-a-link, var(--eit-link, #0E7F5E));background:var(--st-a-sel, var(--stx-bg-e9f7f0, #E9F7F0));box-shadow:inset 0 0 0 1px var(--st-a-ring, var(--stx-ln-bfe6d3, #BFE6D3))}
+.pp-ch .pp-viewall:hover{filter:brightness(.97)}
+.pp-ch > div + .pp-viewall{margin-left:auto}
+[dir='rtl'] .pp-ch .pp-viewall{margin-left:0;margin-right:8px}
+[dir='rtl'] .pp-ch > div + .pp-viewall{margin-right:auto}
+/* an alert row that opens the Alerts page (29 Dec 2026, Heeba) */
+.pp-alert.is-link{cursor:pointer;transition:background .15s}
+.pp-alert.is-link:hover{background:var(--st-a-sel, var(--stx-bg-e9f7f0, #E9F7F0))}
+.pp-alert.is-link:focus-visible{outline:2px solid var(--st-a-ring, #BFE6D3);outline-offset:1px}
+
+/* Alerts card rows in their alert's colour (29 Dec 2026, Heeba: the rows felt blank and flat): a soft tint
+   of the icon's colour as a gradient, light at the top to deeper at the bottom (Heeba, same day; was left to right), with a thin 1px outline in the same colour; no thick start edge (Heeba).
+   Vehicle Details and Fuel Details. Hover / focus keep the tint a little deeper. Dimmed the same day (Heeba): 2 → 9 % (dark 6 → 16 %). */
+.pp-alert[style*='--ac']{
+  background:linear-gradient(180deg, color-mix(in srgb, var(--ac) 2%, var(--stx-bg-ffffff, #fff)) 0%, color-mix(in srgb, var(--ac) 9%, var(--stx-bg-ffffff, #fff)) 100%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ac) 22%, transparent);
+}
+.pp-alert.is-link[style*='--ac']:hover{background:linear-gradient(180deg, color-mix(in srgb, var(--ac) 5%, var(--stx-bg-ffffff, #fff)) 0%, color-mix(in srgb, var(--ac) 14%, var(--stx-bg-ffffff, #fff)) 100%)}
+.pp-alert[style*='--ac'] small{color:color-mix(in srgb, var(--stx-fg-4e5a6b, #4E5A6B) 85%, var(--ac))}
+html[data-theme='dark'] .pp-alert[style*='--ac']{background:linear-gradient(180deg, color-mix(in srgb, var(--ac) 6%, var(--surface, #1b2533)) 0%, color-mix(in srgb, var(--ac) 16%, var(--surface, #1b2533)) 100%)}
+html[data-theme='dark'] .pp-alert.is-link[style*='--ac']:hover{background:linear-gradient(180deg, color-mix(in srgb, var(--ac) 9%, var(--surface, #1b2533)) 0%, color-mix(in srgb, var(--ac) 22%, var(--surface, #1b2533)) 100%)}

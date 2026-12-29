@@ -23,6 +23,9 @@ import { ReportPopup } from './Report';
 import { SettingsPopup } from './Settings';
 import { ToastHost, toPV, type PV } from './kit';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
+import { ALERTS_OPEN_KEY, AlertFencesContext, ViewAlertsContext, type AlertsRequest } from './viewAlerts';
+
+const EMPTY: string[] = [];
 
 export type { PopupKind } from './Frame';
 export { NAV as POPUP_ACTIONS, ActionIcon as PopupActionIcon } from './Frame';
@@ -56,8 +59,12 @@ export function VehiclePopups({
   onClose,
   bare = false,
   step,
+  onNavigate,
+  fences,
 }: {
   open: OpenPopup | null;
+  /** Grid View's page switch: the Alerts card's "View all" opens the Alerts page (29 Dec 2026) */
+  onNavigate?: (key: string) => void;
   /** IT-0082: only the opened view, without the header tabs (Centralized Tracking's pin) */
   bare?: boolean;
   /** the vehicles the popups can switch between (the Grid View's list) */
@@ -71,6 +78,8 @@ export function VehiclePopups({
   onClose: () => void;
   /** 11 Dec 2026: previous / next vehicle in Track History (Centralized Tracking) */
   step?: PopupStep;
+  /** the company's geofence names (the Alerts page's alert texts, 29 Dec 2026) */
+  fences?: string[];
 }) {
   // Fuel Details only for companies with Fuel Monitoring (N005); otherwise it opens Vehicle details
   const fuelOn = useFuelMonitoring();
@@ -80,6 +89,18 @@ export function VehiclePopups({
     (kind: PopupKind, v: PV, mode?: LiveMode) =>
       onOpen({ kind: kind === 'live' && mode === 'history' ? 'history' : kind, id: v.id }),
     [onOpen],
+  );
+  const viewAlerts = useCallback(
+    (req: AlertsRequest) => {
+      try {
+        sessionStorage.setItem(ALERTS_OPEN_KEY, JSON.stringify(req));
+      } catch {
+        /* storage blocked: Alerts opens without the vehicle filter */
+      }
+      onClose();
+      onNavigate?.('alerts');
+    },
+    [onClose, onNavigate],
   );
   if (!open) return null;
   const v = all.find((x) => x.id === open.id) ?? everyone.find((x) => x.id === open.id);
@@ -114,10 +135,14 @@ export function VehiclePopups({
       break;
   }
   return (
-    <ToastHost>
-      <PopupShell tab={tab} tabKey={key} onClose={onClose} bare={bare}>
-        {popup}
-      </PopupShell>
-    </ToastHost>
+    <ViewAlertsContext.Provider value={onNavigate ? viewAlerts : null}>
+      <AlertFencesContext.Provider value={fences ?? EMPTY}>
+      <ToastHost>
+        <PopupShell tab={tab} tabKey={key} onClose={onClose} bare={bare}>
+          {popup}
+        </PopupShell>
+      </ToastHost>
+      </AlertFencesContext.Provider>
+    </ViewAlertsContext.Provider>
   );
 }

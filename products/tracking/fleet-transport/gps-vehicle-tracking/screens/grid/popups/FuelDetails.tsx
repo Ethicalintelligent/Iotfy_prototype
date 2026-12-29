@@ -19,6 +19,7 @@ import {
 import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
 import { useFuelPrice } from '../fuel';
 import { unitText } from '../locales';
+import { FUEL_ALERT_TYPES } from './viewAlerts';
 import { TopRow, VI, ViAddr, ViRow, fuelAlertRows, type InfoSection } from './Details';
 import { Frame, type PopupKind } from './Frame';
 import { FUEL_ICON, FuelSection } from './FuelSection';
@@ -235,6 +236,7 @@ export function FuelDetailsPopup({
         alertsSub={pt('fuel.alertsSub')}
         emptyText={pt('fuel.noAlerts')}
         label
+        alertTypes={FUEL_ALERT_TYPES}
       />
       {fu ? (
         <FuelSection v={v} rates={rates} />

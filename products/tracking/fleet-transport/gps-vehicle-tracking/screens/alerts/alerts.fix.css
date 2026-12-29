@@ -1235,3 +1235,11 @@
 .st-alerts .td-avd--alert .td-avd__map,
 .st-alerts .td-avd__inmap .td-avd__map { height: 152px; min-height: 152px; flex: none; }
 .st-alerts .td-avd__map .td-map__zoom.td-avd__expand { top: auto; left: auto; bottom: 22px; inset-inline-end: 8px; inset-inline-start: auto; z-index: 1000; }
+
+/* This alert's own description in Alert Status (29 Dec 2026, Heeba; tried under the map, as a grey strip and as a
+   subtitle): in brackets after the heading, on the same line, plain grey text; a long one ends in "…" with the
+   full text on hover. Not for fuel alerts. */
+.st-alerts .ah .ah-h > .ah-detail {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11.5px; font-weight: 500; color: var(--stx-fg-4b5563, #4b5563);
+}

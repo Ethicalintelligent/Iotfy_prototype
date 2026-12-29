@@ -786,3 +786,15 @@ html .st-alerts[data-theme='dark'] .ah-tktl .tr-act__item:is(.is-created, .is-re
 }
 .st-alerts .ah-vi[class*='tone-'] .vi-upd svg { color: var(--st-a-link); }
 .st-alerts[data-theme='dark'] .ah-vi[class*='tone-'] .vi-upd { color: #ffffff; }
+/* Total distance as a two-line box on the Alerts page (29 Dec 2026, Heeba): label on the first line, value on
+   the second, so the model · type beside it has room and every vehicle shows two lines under the plate */
+.st-alerts .ah-vi .vi-veh > .vi-odo .vi-odo-pill {
+  flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
+  height: auto; padding: 4px 10px; border-radius: 8px; line-height: 14px; font-size: 11px;
+}
+.st-alerts .ah-vi .vi-veh > .vi-odo .vi-odo-pill b { font-size: 13px; line-height: 16px; }
+.st-alerts .ah-vi .vi-id > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-alerts .ah-vi .vi-id { min-width: 0; }
+/* Type on its own line under the model (29 Dec 2026, Heeba): plate, model, type; same three lines for every vehicle */
+.st-alerts .ah-vi .vi-id > span small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.st-alerts .ah-vi .vi-id > span small .vi-dot { display: none; }

@@ -446,20 +446,6 @@ export default function TicketsScreen({ companyId, readOnly }: ScreenContext) {
             options={[{ value: '', label: t('bar.allPriorities') }, ...[...PRIORITIES].reverse().map((p) => ({ value: p, label: sentence(p) }))]}
             onChange={setPrioSel}
           />
-          {(statusSel || prioSel || sc !== 'all') && (
-            <button
-              type="button"
-              className="tr-bar__clear"
-              title={t('bar.clearTitle')}
-              onClick={() => {
-                setStatusSel('');
-                setPrioSel('');
-                setScope('all');
-              }}
-            >
-              {t('bar.clear')}
-            </button>
-          )}
           <label className="tr-search">
             <RIcon name="search" size={14} />
             <input

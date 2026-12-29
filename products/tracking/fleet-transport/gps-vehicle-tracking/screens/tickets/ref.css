@@ -3767,3 +3767,16 @@ html :is(.st-tickets[data-theme='dark'], [data-theme='dark'] .st-tickets) .tr-fr
   background: color-mix(in srgb, var(--al) 24%, var(--surface));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--al) 50%, var(--surface));
 }
+/* "Raised from alert" as a corner tab (29 Dec 2026, Heeba: "like the date on the Grid View cards"): top-right
+   corner, the alert's gradient, white 11px text with the cards' text shadow, the inner corner rounded 8px.
+   When and Where show a clock and a pin instead of their words (tooltips "Date and time" and "Location"). */
+html .st-tickets .tr-fromalert.tr-fromalert--card { position: relative; overflow: hidden; flex: none; min-height: max-content; }
+html .st-tickets .tr-fromalert--card .tr-fromalert__tab {
+  position: absolute; top: 0; inset-inline-end: 0; height: 18px; display: inline-flex; align-items: center;
+  padding-inline: 12px 13px; border-end-start-radius: 8px; font-size: 11px; font-weight: 700; color: #ffffff;
+  white-space: nowrap; text-shadow: 0 1px 2px rgba(1, 29, 50, 0.35);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--al) 78%, #ffffff) 0%, color-mix(in srgb, var(--al) 88%, #000000) 100%);
+}
+html .st-tickets .tr-fromalert--card .tr-fromalert__head { padding-inline-end: 120px; }
+html .st-tickets .tr-fromalert--card .tr-fromalert__meta > span { display: inline-flex; align-items: center; gap: 4px; }
+html .st-tickets .tr-fromalert--card .tr-fromalert__meta svg { flex: none; color: var(--al); }

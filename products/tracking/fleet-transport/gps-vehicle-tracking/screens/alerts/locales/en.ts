@@ -111,7 +111,7 @@ export const en = {
     apply: 'Apply filters',
   },
   fuel: {
-    title: 'Fuel at this alert',
+    title: 'Fuel at This Alert',
     statusTitle: 'Alert status',
     Active: 'Active',
     Cleared: 'Cleared',

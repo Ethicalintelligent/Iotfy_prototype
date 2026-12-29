@@ -5,7 +5,12 @@
 // Name, plate, status, operator, odometer, location and picture are the vehicle's; the rest is seeded
 // demo data (labelled).
 import L from 'leaflet';
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { AlertFencesContext, ViewAlertsContext } from './viewAlerts';
+import { alertHistory, alertStyle } from '../../alerts/demo';
+import { descText, typeText } from '../../alerts/locales';
+import { ZONE } from '../../alerts/time';
+const FUEL_TYPE_OF: Record<string, string> = { refuel: 'FUEL_FILLING', theft: 'FUEL_THEFT', drain: 'FUEL_DRAIN' };
 import { Indicator, type IndicatorIcon } from '../icons';
 import { ActivityTimeline, DriversCard, OdoOverview, dashAlerts, dashSpeed, vtKm } from './dash';
 import { Frame, type PopupKind } from './Frame';
@@ -41,22 +46,53 @@ import { PUMP_PATHS, fuelBadge } from '../../central/fuel';
 import './popups-details.css';
 import { stTheme } from '../../smart-track/kit';
 
-const ATYPES = [
-  // k: the texts' key (`details.at.<k>` and `<k>D`, shown in the language on screen)
-  { k: 'offline', n: 'Device offline', ic: IC.offline, bg: '#1F2328', d: 'No data for 30 min (limit 30 min)' },
-  { k: 'over', n: 'Overspeed', ic: IC.gauge, bg: '#F90507', d: '132 km/h in a 120 km/h limit' },
-  { k: 'brake', n: 'Harsh braking', ic: IC.warn, bg: '#FF5A1F', d: 'Speed dropped 42 km/h in 2 s' },
-  { k: 'fence', n: 'Geofence exit', ic: IC.pin, bg: '#0363FF', d: 'Left Riyadh Depot' },
-];
-function todayAlerts(v: PV) {
-  const r = rng(v.plate + 'ta');
-  const out: { ty: (typeof ATYPES)[number]; t: number }[] = [];
-  let t = 9 * 60;
-  for (let i = 0; i < v.alerts; i++) {
-    t -= 40 + Math.floor(r() * 120);
-    out.push({ ty: v.status === 'No Transmit' ? ATYPES[0]! : ATYPES[Math.floor(r() * ATYPES.length)]!, t });
-  }
-  return out;
+// The vehicle's alerts today are the Alerts page's own (29 Dec 2026, Heeba: a click must select the same alert
+// there): its demo generator for this vehicle, the same day (the page's local midnight) and geofence names, so ids,
+// types, times and texts match. No Transmission alerts follow the live positions there and are not repeated here.
+const TONE_HEX: Record<string, string> = {
+  red: '#F90507',
+  orange: '#FF5A1F',
+  amber: '#E8A100',
+  blue: '#0363FF',
+  teal: '#0E9F9A',
+  purple: '#7C4DFF',
+  green: '#0B9467',
+  gray: '#6B7280',
+  dark: '#1F2328',
+  pink: '#E0457B',
+};
+const TYPE_ICON: Record<string, string> = {
+  OVERSPEED: IC.gauge,
+  HARSH_BRAKING: IC.warn,
+  HARSH_ACCELERATION: IC.warn,
+  IDLE: IC.clock,
+  GEOFENCE_ENTER: IC.pin,
+  GEOFENCE_EXIT: IC.pin,
+  POWER_CUT: IC.offline,
+  TOWED: IC.truck,
+  SOS: IC.bell,
+};
+function todayAlerts(v: PV, fences: string[]) {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const clock = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: true });
+  const mins = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  return alertHistory([v.id], fences, midnight)
+    .filter((a) => Date.parse(a.ts) >= midnight.getTime())
+    .map((a) => {
+      const st = alertStyle(a.type);
+      const p = mins.formatToParts(new Date(a.ts));
+      return {
+        id: a.id,
+        type: a.type,
+        title: typeText(a.type, st.label),
+        desc: a.message ? descText(a.message) : '',
+        bg: TONE_HEX[st.tone] ?? '#3D4A5C',
+        icon: TYPE_ICON[a.type] ?? IC.bell,
+        time: clock.format(new Date(a.ts)),
+        minutes: Number(p.find((x) => x.type === 'hour')?.value) * 60 + Number(p.find((x) => x.type === 'minute')?.value),
+      };
+    });
 }
 
 /* ================================================================ Device & Health */
@@ -404,6 +440,9 @@ export interface VehInfoFacts {
   type?: string | null;
   operatorId?: string | null;
   contact?: string | null;
+  /** Alerts page (29 Dec 2026, Heeba): the driver signed in to the vehicle when the alert was triggered (demo
+   *  sign-in log until operator sessions are recorded, change request 036); name null = nobody signed in */
+  driverAt?: { name: string | null; signedIn?: string; off?: boolean };
 }
 
 /** The Vehicle Info card. Also used on the Alerts page (23 Dec 2026, Heeba) with `defaultOpen={null}`
@@ -534,7 +573,7 @@ export function VehInfoCard({
           <b><bdi>{v.plate}</bdi></b>
           <span>
             {mk}
-            <small> · {kind}</small>
+            <small><span className="vi-dot"> · </span>{kind}</small>
           </span>
         </div>
         {/* Alerts page (23 Dec 2026, Heeba): Total distance on the right, under the Updated tag */}
@@ -599,9 +638,24 @@ export function VehInfoCard({
         VI.shield,
         pt('details.operatorInfo'),
         <>
-          <ViRow l={pt('details.operator')} val={operatorText(hasDriver(v) ? v.operator : NOT_ASSIGNED)} />
-          <ViRow l={pt('details.operatorId')} val={facts ? facts.operatorId || '—' : opId(v)} />
-          <ViRow l={pt('details.contact')} val={facts ? facts.contact || '—' : contactOf(v)} />
+          {facts?.driverAt ? (
+            <>
+              <ViRow l={pt('details.driverAtAlert')} val={facts.driverAt.name ?? (facts.driverAt.off ? pt('details.noDriver') : operatorText(NOT_ASSIGNED))} />
+              {facts.driverAt.name && (
+                <>
+                  <ViRow l={pt('details.signedIn')} val={facts.driverAt.signedIn ?? '—'} />
+                  <ViRow l={pt('details.operatorId')} val={facts.operatorId || '—'} />
+                  <ViRow l={pt('details.contact')} val={facts.contact || '—'} />
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <ViRow l={pt('details.operator')} val={operatorText(hasDriver(v) ? v.operator : NOT_ASSIGNED)} />
+              <ViRow l={pt('details.operatorId')} val={facts ? facts.operatorId || '—' : opId(v)} />
+              <ViRow l={pt('details.contact')} val={facts ? facts.contact || '—' : contactOf(v)} />
+            </>
+          )}
         </>,
       )}
       {acc(
@@ -706,15 +760,10 @@ export function DetailsPopup({
   // fuel design: today's fuel events first in the alerts list, then the other alerts
   // (only for companies with Fuel Monitoring, N005)
   const fuelOn = useFuelMonitoring();
+  const fences = useContext(AlertFencesContext);
   const alerts: TopAlert[] = [
     ...(fuelOn ? fuelAlertRows(v) : []),
-    ...todayAlerts(v).map((a) => ({
-      title: pt('details.at.' + a.ty.k),
-      desc: pt('details.at.' + a.ty.k + 'D'),
-      bg: a.ty.bg,
-      icon: a.ty.ic,
-      time: clock12(a.t),
-    })),
+    ...todayAlerts(v, fences),
   ];
   return (
     <Frame
@@ -743,10 +792,23 @@ export interface TopAlert {
   bg: string;
   icon: string;
   time: string;
+  /** the Alerts page's type and the time of day (minutes), for the click that opens it there (29 Dec 2026) */
+  type?: string;
+  minutes?: number;
+  /** the Alerts page's own alert id (selects exactly that alert) */
+  id?: string;
 }
 /** Today's fuel events as Alerts rows (newest first). */
 export const fuelAlertRows = (v: PV): TopAlert[] =>
-  fuelAlerts(v.fuel).map((a) => ({ title: a.title, desc: a.desc, bg: a.hue, icon: FUEL_ICON, time: a.time }));
+  fuelAlerts(v.fuel).map((a) => ({
+    title: a.title,
+    desc: a.desc,
+    bg: a.hue,
+    icon: FUEL_ICON,
+    time: a.time,
+    type: FUEL_TYPE_OF[a.kind],
+    minutes: a.minutes,
+  }));
 
 /** Vehicle Info | Live Location | Alerts (Vehicle Details; the Fuel Details popup with its own fuel
  *  sections in Vehicle Info and fuel alerts only). */
@@ -766,6 +828,7 @@ export function TopRow({
   alertsSub = pt('details.today'),
   emptyText = pt('details.noAlerts'),
   label = false,
+  alertTypes,
 }: {
   v: PV;
   colour?: string;
@@ -775,8 +838,11 @@ export function TopRow({
   emptyText?: string;
   /** the live plate / speed / fuel label above the pin (Fuel Details) */
   label?: boolean;
+  /** "View all" limits the Alerts page to these types (Fuel Details: the fuel alerts) */
+  alertTypes?: string[];
 }) {
   const c = home(v);
+  const viewAlerts = useContext(ViewAlertsContext);
   return (
       <div className="dt-top">
         <VehInfoCard v={v} c={c} colour={colour} sections={sections} />
@@ -815,10 +881,36 @@ export function TopRow({
               <small>{alertsSub}</small>
             </div>
             {alerts.length > 0 && <span className="pp-badge">{alerts.length}</span>}
+            {viewAlerts && (
+              <button type="button" className="pp-viewall" onClick={() => viewAlerts({ vehicleId: v.id, types: alertTypes })}>
+                {pt('details.viewAll')}
+              </button>
+            )}
           </div>
           {alerts.length ? (
             alerts.map((a, i) => (
-              <div key={i} className="pp-alert">
+              <div
+                key={i}
+                className={`pp-alert${viewAlerts ? ' is-link' : ''}`}
+                style={{ ['--ac' as string]: a.bg }}
+                {...(viewAlerts && {
+                  role: 'button',
+                  tabIndex: 0,
+                  title: pt('details.openAlert'),
+                  onClick: () =>
+                    viewAlerts({
+                      vehicleId: v.id,
+                      types: alertTypes,
+                      pick: a.type && a.minutes != null ? { type: a.type, minutes: a.minutes, id: a.id } : undefined,
+                    }),
+                  onKeyDown: (e: KeyboardEvent) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      (e.currentTarget as HTMLElement).click();
+                    }
+                  },
+                })}
+              >
                 <span className={`pp-aic pp-aic--${aicTone(a.bg)}`} style={{ background: a.bg }}>
                   <I d={a.icon} size={17} />
                 </span>

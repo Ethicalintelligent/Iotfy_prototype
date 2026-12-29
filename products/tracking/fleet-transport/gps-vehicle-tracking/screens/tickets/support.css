@@ -3628,11 +3628,6 @@ html .st-tickets .tr-hstep.is-skip + .tr-hstep::before {
 }
 .st-tickets .tr-dd--bar .tr-dd__opt { min-height: 32px; padding: 0 10px; white-space: nowrap; font-weight: 500; }
 .st-tickets .tr-dd--bar .tr-dd__opt.is-on { font-weight: 700; }
-.st-tickets .tr-bar__clear {
-  flex: none; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; font: inherit;
-  font-size: 12.5px; font-weight: 700; color: var(--st-a-link, var(--stx-fg-0e7f5e, #0e7f5e)); background: none;
-}
-.st-tickets .tr-bar__clear:hover { background: color-mix(in srgb, var(--brand-mint, var(--st-a-mint, #03ad86)) 12%, var(--surface, #fff)); }
 .st-tickets .tr-bar--inline .tr-dd--scope:not(.sc-qf-dd) { width: 124px; }
 .st-tickets .tr-dd--bar { width: 112px; }
 .st-tickets .tr-bar--inline .tr-search { flex: 1 1 160px; min-width: 150px; }
@@ -4885,4 +4880,58 @@ html .st-tickets .tr-act__item.is-other:is(.is-created, .is-resolved) .tr-act__d
 }
 .st-tickets #view-reports .tk-rfbtn:not(.is-on):hover {
   background: var(--st-a-ring, var(--stx-bg-d6eee3, #d6eee3));
+}
+/* A long status in the view ticket pop-up's Ticket Activity History heading (29 Dec 2026, Heeba): the heading stays
+   one line; only the pill's text breaks into two lines ("Awaiting / response"), the pill growing taller inside the
+   30px row, so the heading height and the other items do not move. Short statuses stay one line. */
+html .st-tickets .tr-act__head > .tr-act__tools > .tr-pill {
+  white-space: normal; max-width: 92px; min-height: 22px; height: auto; padding-block: 2px; line-height: 11px;
+  border-radius: 9px; text-align: center; justify-content: center; width: min-content; min-width: 0;
+}
+html .st-tickets .tr-act__head > .tr-act__tools > .tr-pill > span { white-space: normal; }
+
+/* Awaiting confirmation (29 Dec 2026, Heeba): title with an info icon (full explanation on hover)
+   and the auto-close date at the title row's right end, then the short ask. Nothing under the box. */
+.st-tickets .tr-foot > .tr-warn .tr-warn__title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.st-tickets .tr-foot > .tr-warn .tr-warn__info {
+  display: inline-flex;
+  color: var(--stx-fg-b26a00, #b26a00);
+  cursor: help;
+  border-radius: 50%;
+}
+.st-tickets .tr-foot > .tr-warn .tr-warn__info:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.st-tickets .tr-foot > .tr-warn .tr-warn__title > .tr-warn__date {
+  margin-inline-start: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--stx-fg-b26a00, #b26a00);
+  white-space: nowrap;
+}
+
+/* No empty gap above the Awaiting confirmation box (29 Dec 2026, Heeba): in the view ticket pop-up the
+   activity list takes only its own height while the box is shown, so the box and its buttons follow the
+   last entry; a long history still scrolls inside the list. */
+.st-tickets .tr-chat--act:has(> .tr-foot > .tr-warn) > .tr-thread {
+  flex: 0 1 auto;
+}
+/* …and no extra space between the list's end and the box (was 30px: the list's 12px bottom margin plus
+   the footer's 12px top padding); now about 11px, like the gaps between entries. */
+.st-tickets .tr-chat--act:has(> .tr-foot > .tr-warn) .tr-act__scroll {
+  margin-bottom: 0;
+}
+.st-tickets .tr-chat--act > .tr-foot:has(> .tr-warn) {
+  padding-top: 4px;
+}
+
+/* Less space under Add Comment (29 Dec 2026, Heeba): the box's own 12px bottom margin came on top of the
+   list's 10px gap (22px); now only the 10px gap, the same as between the activity entries. */
+.st-tickets .tr-act__scroll > .tr-act__add {
+  margin-bottom: 0;
 }

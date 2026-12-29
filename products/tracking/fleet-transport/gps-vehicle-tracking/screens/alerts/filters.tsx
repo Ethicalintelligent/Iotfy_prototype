@@ -330,7 +330,8 @@ export function AlertFilters({
         <button
           type="button"
           className="td-btn td-btn--ghost"
-          onClick={() => onApply(DEFAULT_FILTER)}
+          // 29 Dec 2026 (Heeba): Reset only clears the form; the list changes after Submit
+          onClick={() => setDraft(DEFAULT_FILTER)}
         >
           {t('filter.reset')}
         </button>
