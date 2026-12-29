@@ -716,6 +716,7 @@ export const ar: Translation<typeof en> = {
     petrol: 'بنزين',
   },
   src: {
+    tempSetup: 'مراقبة الحرارة: راجع حقول الحرارة المعلّمة.',
     plateTaken: 'رقم اللوحة هذا موجود مسبقًا.',
     subscribed: 'لهذه المركبة اشتراك نشط، لذلك لا يمكن حذفها.',
     primaryNeeded: 'اختر الجهاز الأساسي لهذا الجهاز الثانوي.',

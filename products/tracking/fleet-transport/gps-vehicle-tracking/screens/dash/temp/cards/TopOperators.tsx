@@ -4,7 +4,7 @@
 // badge). Operators (each vehicle's assigned operator, Manage › Operator) are ranked by how long their cargo
 // stayed at its allowed temperature in the period: share of readings in range, then the least time out of
 // range. Top 10. Figures are the tab's demo temperature data (labelled in the tab row).
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { TempData } from '../data';
 import { durText, useLang } from '../kit';
 import { register, tt } from '../locales';
@@ -14,6 +14,7 @@ import { dt } from '../../locales';
 import { RankTableWidget, Unavailable, type RankRow, type WidgetHead } from '../../widgets';
 import { PERIOD_DAYS, type Period } from './ProfileDistribution';
 import { PERIODS } from './PeriodDd';
+import './TopOperators.css';
 
 register('topOperators', topOperators);
 
@@ -34,6 +35,8 @@ interface Op {
 }
 
 const isNone = (d: string | null | undefined) => !d || d.toLowerCase() === 'not assigned' || d.toLowerCase() === tt('common.notAssigned').toLowerCase();
+/** The operator a vehicle's readings count for (lower-case name), or null without one (also Overall Operator Performance). */
+export const operatorKey = (d: string | null | undefined) => (isNone(d) ? null : (d as string).trim().toLowerCase());
 
 function operators(data: TempData, period: Period): (Op & { pct: number })[] {
   const by = new Map<string, Op>();
@@ -71,9 +74,10 @@ function operators(data: TempData, period: Period): (Op & { pct: number })[] {
 // The Overview's safety-score words, for time in range.
 const rating = (s: number) => dt(s >= 95 ? 'rating.excellent' : s >= 90 ? 'rating.veryGood' : s >= 80 ? 'rating.good' : 'rating.needsReview');
 
-export function TopOperators({ data }: { data: TempData }) {
+// 28 Dec 2026: the date is shared with Overall Operator Performance beside it (TempTab).
+export function TopOperators({ data, period, onPeriod }: { data: TempData; period: Period; onPeriod: (p: Period) => void }) {
   useLang();
-  const [period, setPeriod] = useState<Period>('yesterday');
+  const setPeriod = onPeriod;
   const K = (k: string, o?: Record<string, unknown>) => tt('topOperators.' + k, o);
   const rows: RankRow[] = useMemo(
     () =>
@@ -105,7 +109,7 @@ export function TopOperators({ data }: { data: TempData }) {
   );
   const w: WidgetHead = {
     id: 'temp-top-operators',
-    className: 'vs-rank',
+    className: 'vs-rank dtt-ops',
     tone: 'green',
     icon: 'Trophy',
     title: K('title'),
@@ -120,14 +124,14 @@ export function TopOperators({ data }: { data: TempData }) {
       columns={[
         { key: 'rank', label: K('col.rank'), type: 'rank' },
         { key: 'op', label: K('col.op'), type: 'entity' },
-        { key: 'hours', label: K('col.hours') },
+        // 28 Dec 2026 (half width): Hours monitored and Out of range left out (the same 24 h for every
+        // operator / the reverse of Temperature in control) so every column fits.
         // 16 Dec 2026 (the developer's request): the tab's own words High range / Low range, plus Humidity and Dew risk.
         { key: 'high', label: tt('common.state.high') },
         { key: 'low', label: tt('common.state.low') },
         { key: 'hum', label: K('col.hum') },
         { key: 'dew', label: K('col.dew') },
         { key: 'reefer', label: K('col.reefer') },
-        { key: 'out', label: K('col.out') },
         { key: 'score', label: K('col.score'), type: 'score' },
       ]}
       rows={rows}

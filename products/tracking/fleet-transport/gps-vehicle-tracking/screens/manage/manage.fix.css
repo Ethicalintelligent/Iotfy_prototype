@@ -1253,3 +1253,10 @@
   order: 2;
   flex: 0 1 260px;
 }
+
+/* 29 Dec 2026 (P-0027): the vehicle's Temperature Setup under Tracking's 1-Wire / Bluetooth inputs:
+   a heading like the Tracking pane's sub-headings, then the four blocks in the Fuel monitoring look */
+.st-manage .vt-temp { margin-top: 4px; }
+.st-manage .vt-temp__title { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; font-size: var(--fs-lg); font-weight: 700; color: var(--fg); }
+.st-manage .vt-temp__title svg { color: var(--eit-success, var(--brand)); }
+.st-manage .vt-temp__note { margin: 0 0 10px; }

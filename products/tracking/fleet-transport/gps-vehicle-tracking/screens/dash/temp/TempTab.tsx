@@ -14,6 +14,7 @@ import { ExcursionWave } from './cards/ExcursionWave';
 import { OverallPerformance } from './cards/OverallPerformance';
 import type { Period } from './cards/ProfileDistribution';
 import { TopOperators } from './cards/TopOperators';
+import { OverallOperators } from './cards/OverallOperators';
 import { RealTimeTemp, TempExcursions, TempAlerts } from './cards/RealTimeRow';
 import { useLang } from './kit';
 import { useRef, useState } from 'react';
@@ -29,8 +30,13 @@ const row = (last = false): React.CSSProperties => ({
 export function TempTab({ data, onNavigate }: { data: TempData; onNavigate?: (key: string) => void }) {
   useLang();
   const box = useRef<HTMLDivElement>(null);
-  // 18 Dec 2026: Top 10 Excursion and Overall Time Out of Range share the period and the filter
+  // 28 Dec 2026 (the developer's request): every card has its own date; the Overall and Top 10 cards
+  // no longer share it. Top 10 Excursion's High / Low filter still sets Overall Excursions' filter.
+  const [excP, setExcP] = useState<Period>('yesterday');
+  const [perfO, setPerfO] = useState<Period>('yesterday');
   const [perf, setPerf] = useState<Period>('yesterday');
+  const [opsO, setOpsO] = useState<Period>('yesterday');
+  const [ops, setOps] = useState<Period>('yesterday');
   const [exc, setExc] = useState<ExcView>({ period: 'yesterday', mode: 'all', sel: null });
   return (
     <div ref={box} className="dtt" data-dtt="">
@@ -63,17 +69,20 @@ export function TempTab({ data, onNavigate }: { data: TempData; onNavigate?: (ke
       {/* 18 Dec 2026 (the developer's request): Overall Temperature Excursions | Top 10 Excursion (overall on the left, same day), then Top 10 Vehicle
           Performance | Top Performed Operators (half width). */}
       <div style={row()}>
-        <ExcursionWave data={data} period={exc.period} mode={exc.mode} onPeriod={(p) => setExc({ ...exc, period: p, sel: null })} />
+        <ExcursionWave data={data} period={excP} mode={exc.mode} onPeriod={setExcP} />
         <TopExcursion data={data} view={exc} onView={setExc} />
       </div>
       {/* 18 Dec 2026 (the developer's request): Overall Vehicle Performance | Top 10 Vehicle Performance (one
           date), then Top Performed Operators full width again. */}
       <div style={row()}>
-        <OverallPerformance data={data} period={perf} onPeriod={setPerf} />
+        <OverallPerformance data={data} period={perfO} onPeriod={setPerfO} />
         <TopPerformance data={data} period={perf} onPeriod={setPerf} />
       </div>
-      <div style={{ ...row(true), gridTemplateColumns: 'minmax(0,1fr)' }}>
-        <TopOperators data={data} />
+      {/* 28 Dec 2026 (the developer's request): Overall Operator Performance | Top 10 Operator Performance
+          (one date), like the two rows above. */}
+      <div className="dtt-ops-row" style={row(true)}>
+        <OverallOperators data={data} period={opsO} onPeriod={setOpsO} />
+        <TopOperators data={data} period={ops} onPeriod={setOps} />
       </div>
     </div>
   );

@@ -59,7 +59,9 @@ import {
   VEHICLE_DETECTED,
 } from './fuelAlerts';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
-import { DEFAULT_TEMP_ALERTS, TEMP_ALERTS, TEMP_CATEGORY, TEMP_CODES } from './tempAlerts';
+import { DEFAULT_TEMP_ALERTS, TEMP_ALERTS, TEMP_CATEGORY, TEMP_CODES, tempAlertOf } from './tempAlerts';
+import { TEMP_RULES as TEMP_SETUP_RULES, useTempSettingsVersion } from '../../shared/temp';
+import { useTempSetupSync } from '../../shared/tempSetup';
 /** The Fuel Monitoring category's title and codes (shown only to companies with Fuel Monitoring, N005). */
 const FUEL_CATEGORY = 'Fuel Monitoring';
 const FUEL_CODE_SET = new Set<string>(FUEL_CODES);
@@ -402,6 +404,11 @@ function ruleOf(t: AlertType): Rule {
 }
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const typeByLabel = new Map(TYPES.map((t) => [squash(t.label), t]));
+// 28 Dec 2026: Critical Temperature was saved as "Caution Required" before
+{
+  const crit = TYPES.find((t) => t.code === 'TEMP_CAUTION');
+  if (crit) typeByLabel.set(squash('Caution Required'), crit);
+}
 const typeOf = (stored: string) =>
   TYPES.find((t) => t.code === stored) ??
   typeByLabel.get(squash(stored)) ??
@@ -934,6 +941,9 @@ export function AlertConfigModule({
   onLayout?: (l: GridLayout) => void;
 }) {
   const canEdit = !readOnly;
+  // 28 Dec 2026: the company's Temperature rules, shown on Critical Temperature, Dew Risk and Sensor Offline
+  useTempSetupSync(companyId);
+  useTempSettingsVersion();
   // Fuel Monitoring (N005) only: a Vehicle Solution company sees no fuel alerts or Fuel Monitoring category
   const fuelOn = useFuelMonitoring(companyId);
   const configs = useAlertConfigs({ company_id: Number(companyId) });
@@ -1755,6 +1765,19 @@ function Settings({
         <p className="vm-acx__desc" title={l.desc}>
           {l.desc}
         </p>
+      )}
+      {tempAlertOf(t.code)?.rule && (
+        <div className="vm-acx__fuelnote">
+          <Icon name="Info" size={14} />
+          <span>
+            {ta('form.tempRule.' + tempAlertOf(t.code)!.rule, {
+              m: TEMP_SETUP_RULES.caution,
+              g: TEMP_SETUP_RULES.dewGap,
+              d: TEMP_SETUP_RULES.dewMin,
+              o: TEMP_SETUP_RULES.offlineAfter,
+            })}
+          </span>
+        </div>
       )}
       {VEHICLE_DETECTED.has(t.code) && (
         <div className="vm-acx__fuelnote">

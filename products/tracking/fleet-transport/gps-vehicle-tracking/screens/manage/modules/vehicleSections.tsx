@@ -21,6 +21,8 @@ import { str, type FormContext, type ListItem } from '../form/types';
 import { portsHint, portsOf, type PortCounts } from './deviceCatalogue';
 import { choice, keyOf, t } from '../locales';
 import { minKmplOf } from '../../dash/fuel/model';
+import type { CargoProfilesRow } from '@iotify/data';
+import { VehicleTempSetup } from '../cargo/tempSetupForm';
 
 /* ------------------------------------------------------------------ category details */
 
@@ -612,7 +614,7 @@ const fit = <T,>(rows: T[], n: number, make: () => T) =>
 export type Catalogue = Record<string, string[]>;
 
 export function TrackingOptions(
-  ctx: FormContext & { catalogue: Catalogue },
+  ctx: FormContext & { catalogue: Catalogue; cargoProfiles?: CargoProfilesRow[] },
 ) {
   const { values, set, lists, multi, catalogue } = ctx;
   const type = str(values.trackingType);
@@ -773,6 +775,15 @@ export function TrackingOptions(
             imei={multi ? undefined : imeiPick}
             multi={multi}
             errors={{ make: ctx.errors?.trackerMake, model: ctx.errors?.trackerModel }}
+            temp={
+              <VehicleTempSetup
+                values={values}
+                set={set}
+                multi={multi}
+                errors={ctx.errors}
+                profiles={ctx.cargoProfiles ?? []}
+              />
+            }
           />
         )}
         {active === 'dashcam' && (
@@ -912,8 +923,11 @@ function TrackerPane({
   imei,
   errors,
   multi = false,
+  temp,
 }: {
   errors?: { make?: string | null; model?: string | null };
+  /** The vehicle's Temperature Setup, shown once a temperature input is chosen (29 Dec 2026). */
+  temp?: ReactNode;
   /** Multi-Edit: the Fuel data configuration is not shown (it belongs to each vehicle). */
   multi?: boolean;
   cfg: TrackerConfig;
@@ -1103,6 +1117,9 @@ function TrackerPane({
           onChange={(r) => onChange({ bluetooth: r })}
         />
       </Sub>
+      {/* 29 Dec 2026: a 1-Wire "Temperature Sensor" or Bluetooth "Temperature / Humidity" input opens the
+          vehicle's Temperature Setup here (the main tracker only), as Fuel Level Sensor opens Fuel monitoring */}
+      {temp && hasTempSensor({ ...cfg, oneWire: size.oneWire ? cfg.oneWire : [] }) && temp}
       {rs232.length > 0 && (
         <SerialRows
           name="RS232"

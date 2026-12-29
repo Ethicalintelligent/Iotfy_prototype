@@ -30,10 +30,12 @@ import {
   useVehicleGeofences,
   useVehicleIo,
   useVehicleTempSettings,
+  useCargoProfiles,
   useVehicleLookups,
   type Batch,
 } from '@iotify/data';
-import { hasTempSensorAnswer, ioHasTempSensor } from '../../shared/tempSensor';
+import { hasTempSensorAnswer, ioHasTempSensor, tempInfoOf } from '../../shared/tempSensor';
+import { tempDraftErrors, tempDraftOf, tempSaveOf, type TempDraft } from '../cargo/tempSetupForm';
 import { useManageSave } from '../activity';
 import {
   FieldProblem,
@@ -67,6 +69,7 @@ import {
   extrasOf,
   trackerFrom,
   hasFuelSensor,
+  hasTempSensor,
   CATEGORY_DETAIL_KEYS,
   calibrationError,
   detectionError,
@@ -139,7 +142,7 @@ function attributesFrom(v: Values, fuelMonitoring: Rec): Rec {
     // Temperature sensor Yes / No (vehicle form) + the reefer mileage kept from Temperature Setup
     temperature: {
       ...obj(v.temperature),
-      ...(str(v.tempSensor) === 'Yes' || str(v.tempSensor) === 'No' ? { sensor: str(v.tempSensor) } : {}),
+      ...(v.tempSensor === 'Yes' || v.tempSensor === 'No' ? { sensor: v.tempSensor } : {}),
     },
   };
 }
@@ -178,6 +181,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
   const io = useVehicleIo();
   // Temperature Monitoring: vehicles with a setup row count as "Temperature sensor: Yes" until answered
   const tempSettings = useVehicleTempSettings({ company_id: company });
+  // the vehicle form's Temperature setup opens with its cargo profile's range filled in (29 Dec 2026)
+  const cargoProfiles = useCargoProfiles({ company_id: company });
   const units = useFleetDevices(companyId);
   const models = useFleetModels();
   const conn = useFleetSims(companyId);
@@ -271,7 +276,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       .map((r) => ({ ...r, asset_id: String(r.asset_id) }))
       .filter((r) => assetIds.has(r.asset_id));
     const LK = lookups.data ?? [];
-    const TS = new Set((tempSettings.data ?? []).map((r) => String(r.asset_id)));
+    const TSR = new Map((tempSettings.data ?? []).map((r) => [String(r.asset_id), r]));
+    const TS = new Set(TSR.keys());
     const unitOf = new Map(U.filter((u) => u.asset_id).map((u) => [u.asset_id!, u]));
     const simOf = new Map(C.filter((c) => c.device_unit_id).map((c) => [c.device_unit_id!, c]));
     const plateOf = (assetId?: string | null) => {
@@ -487,6 +493,12 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         )
           ? 'Yes'
           : 'No',
+        // Temperature Setup shown in the form when the sensor is Yes (29 Dec 2026)
+        tempSetup: tempDraftOf(
+          TSR.get(id),
+          tempInfoOf(a?.attributes),
+          (cargoProfiles.data ?? []).find((p) => p.id === TSR.get(id)?.cargo_profile_id),
+        ),
         fleetManager: d?.fleet_manager_id ?? '',
         supervisor: d?.supervisor_id ?? '',
         operatorId: d?.operator_id ?? '',
@@ -830,6 +842,17 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       // Fuel alert detection values (Fuel Filled / Theft / Drain, 14 Dec 2026)
       const det = need('fuelMonitoring') ? detectionError(tracker.fuelMonitoring) : null;
       if (det) errs.push(t('src.tracking', { msg: det }));
+      // Temperature Setup in the form (29 Dec 2026): the same checks as Manage › Temperature Setup
+      // 29 Dec 2026: the tracker's temperature input decides it (no Yes / No question any more)
+      const tempYes = type !== 'Dashcam' && hasTempSensor(tracker);
+      // (Multi-Edit that does not touch the tracker keeps each vehicle's own answer)
+      if (!touched || ['trackingType', 'oneWire', 'bluetooth'].some(need)) v = { ...v, tempSensor: tempYes ? 'Yes' : 'No' };
+      const tempDraft = tempYes && need('tempSetup') && v.tempSetup ? (v.tempSetup as TempDraft) : null;
+      if (tempDraft) {
+        const te = tempDraftErrors(tempDraft);
+        for (const [k, m] of Object.entries(te)) onField['tempSetup.' + k] = m!;
+        if (Object.keys(te).length) errs.push(t('src.tempSetup'));
+      }
       if (errs.length) throw new FieldProblem(errs.join(' '), onField);
       // New vehicles get their id from core.tracked_asset's sequence.
       const assetNo = id ? Number(id) : (await nextIds('tracked_asset'))[0]!;
@@ -847,6 +870,11 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       if (st === 'Active' || st === 'Inactive' || st === 'Maintenance')
         asset.status = assetStatusCode(st);
       asset.asset_info = attributesFrom(v, tracker.fuelMonitoring);
+      const tempSave = tempDraft ? tempSaveOf(tempDraft, assetNo, company) : null;
+      if (tempSave) {
+        const info = asset.asset_info as Rec;
+        info.temperature = { ...obj(info.temperature), mileageOn: tempSave.mileageOn, mileageOff: tempSave.mileageOff };
+      }
       const detail: Rec = {
         asset_id: assetNo,
         category: orNull(v.category),
@@ -901,6 +929,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
           ],
         });
       batch.upserts!.push({ table: 'vehicle_details', rows: [detail] });
+      if (tempSave) batch.upserts!.push({ table: 'vehicle_temp_settings', rows: [tempSave.row as Rec] });
       // Tracker inputs and outputs: one vehicle_io row per port.
       const ioRows: Rec[] = [];
       const add = (kind: string, i: number, r: Rec) =>
@@ -997,7 +1026,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const hasFuel = fuelOn && type !== 'Dashcam' && hasFuelSensor(tracker);
       // Temperature alerts of that list need a temperature sensor (22 Dec 2026, like fuel)
       // 22 Dec 2026: the form's "Temperature sensor installed" answer decides it
-      const hasTemp = type !== 'Dashcam' && str(v.tempSensor) === 'Yes';
+      const hasTemp = tempYes;
       let note = '';
       if (!id) {
         const defs = await newVehicleAlerts.rowsFor(assetNo, { hasFuel, hasTemp });
@@ -1426,6 +1455,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
     details.data,
     io.data,
     tempSettings.data,
+    cargoProfiles.data,
     units.data,
     models.data,
     conn.data,

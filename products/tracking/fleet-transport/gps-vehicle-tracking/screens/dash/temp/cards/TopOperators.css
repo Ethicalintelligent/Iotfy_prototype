@@ -1,0 +1,21 @@
+/* Top 10 Operator Performance at half width (28 Dec 2026), beside Overall Operator Performance: a tighter
+   table so every column shows, and the overall card as tall as the table card.
+   !important: the shared table-head rule (shared/table-head.css) is more specific. */
+html .st-dash .vs-rank.dtt-ops .td-rank-table th,
+html .st-dash .vs-rank.dtt-ops .td-rank-table td {
+  padding: 8px 4px !important;
+}
+html .st-dash .vs-rank.dtt-ops .td-rank-table th {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+}
+html .st-dash .vs-rank.dtt-ops .td-rank-table td {
+  font-size: 12px !important;
+}
+html .st-dash .vs-rank.dtt-ops .td-rank-table td .td-muted-text {
+  font-size: 11px !important;
+}
+
+/* The table never needs its own scroll area: let the mouse wheel scroll the page. */
+html .st-dash .vs-rank.dtt-ops .td-rank-scroll { overflow: visible !important; overscroll-behavior: auto !important; }

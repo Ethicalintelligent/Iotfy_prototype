@@ -357,6 +357,8 @@ function ProfileDrawer({
         ) : undefined
       }
     >
+      {/* 28 Dec 2026: scrolls inside the drawer like the other Manage forms (the bottom fields were cut off) */}
+      <div className="td-form__scroll">
       <form id="cp-form" className="td-form" onSubmit={submit} noValidate>
         {save.error && <Banner>{save.error.message}</Banner>}
         <FormSection title={ct('section.details')} icon="Info" cols={2}>
@@ -415,6 +417,7 @@ function ProfileDrawer({
           </Fx>
         </FormSection>
       </form>
+      </div>
     </Drawer>
   );
 }

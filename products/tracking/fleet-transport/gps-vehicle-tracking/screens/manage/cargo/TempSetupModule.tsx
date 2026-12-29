@@ -23,13 +23,12 @@ import { Icon } from '../../smart-track/kit';
 import { fmtIsoDate } from '../../shared/time';
 import { hasTempSensorAnswer, ioHasTempSensor, tempInfoOf, type TempInfo } from '../../shared/tempSensor';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
-import { Banner, Confirm, Drawer, Fx, FormSection, Select, useToast } from '../ui';
+import { Banner, Confirm, Drawer, Fx, FormSection, useToast } from '../ui';
+import { TempSetupFields, tempDraftErrors, tempDraftOf, tempSaveOf, type TempDraft, type TempErrors } from './tempSetupForm';
 import { ct } from './locales';
 import { st } from './setupLocales';
 
 export const TEMP_RULE_DEFAULTS = { caution_margin_c: 5, dew_gap_c: 2, dew_min_minutes: 30, in_range_target_pct: 80, offline_after_min: 30 };
-const SOURCES = ['Digital input', 'CAN bus', 'Assume on'] as const;
-const INTERVALS = [1, 2, 5, 10, 15, 30];
 const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
 const t1 = (v: number) => fmtNum(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -45,6 +44,10 @@ interface Row {
   info: TempInfo;
 }
 const ownRange = (s?: VehicleTempSettingsRow) => s?.temp_min_c != null && s?.temp_max_c != null;
+// 29 Dec 2026: the range is now always saved (filled from the profile), so "Own range" marks only a range
+// that differs from the cargo profile's
+const ownDiffers = (r: Row) =>
+  ownRange(r.s) && (!r.profile || Number(r.s!.temp_min_c) !== Number(r.profile.min_temp_c) || Number(r.s!.temp_max_c) !== Number(r.profile.max_temp_c));
 function rangeOf(r: Row): string {
   if (ownRange(r.s)) return ct('rangeText', { a: t1(Number(r.s!.temp_min_c)), b: t1(Number(r.s!.temp_max_c)) });
   if (r.profile) return ct('rangeText', { a: t1(Number(r.profile.min_temp_c)), b: t1(Number(r.profile.max_temp_c)) });
@@ -130,7 +133,7 @@ export function TempSetupModule({
         render: (r) => (
           <span dir="auto">
             <b>{rangeOf(r)}</b>
-            {ownRange(r.s) && <span style={{ marginInlineStart: 6, fontSize: 11, color: '#7C4DFF', fontWeight: 600 }}>{st('own')}</span>}
+            {ownDiffers(r) && <span style={{ marginInlineStart: 6, fontSize: 11, color: '#7C4DFF', fontWeight: 600 }}>{st('own')}</span>}
           </span>
         ),
       },
@@ -273,31 +276,6 @@ export function TempSetupModule({
   );
 }
 
-interface Draft {
-  profile: string;
-  ownMin: string;
-  ownMax: string;
-  hMin: string;
-  hMax: string;
-  probes: string;
-  names: string[];
-  main: string;
-  model: string;
-  sensorId: string;
-  calibratedOn: string;
-  calibrationDue: string;
-  interval: string;
-  reeferModel: string;
-  source: string;
-  reeferInput: string;
-  fuel: string;
-  door: string;
-  mOn: string;
-  mOff: string;
-}
-type Errors = Partial<Record<'ownMin' | 'ownMax' | 'hMin' | 'hMax' | 'fuel' | 'calibrationDue' | 'mOn' | 'mOff', string>>;
-const str = (v: unknown) => (v == null ? '' : String(Number(v)));
-
 function SetupDrawer({
   mode,
   row,
@@ -320,87 +298,15 @@ function SetupDrawer({
   const save = useSaveBatch();
   const view = mode === 'view';
   const s = row.s;
-  const start: Draft = {
-    profile: s?.cargo_profile_id ?? '',
-    ownMin: str(s?.temp_min_c),
-    ownMax: str(s?.temp_max_c),
-    hMin: str(s?.humidity_min_pct),
-    hMax: str(s?.humidity_max_pct),
-    probes: String(s?.probes ?? 1),
-    names: [0, 1, 2, 3].map((i) => s?.probe_names?.[i] ?? ''),
-    main: String(s?.main_probe ?? 1),
-    model: s?.sensor_model ?? '',
-    sensorId: s?.sensor_id ?? '',
-    calibratedOn: s?.calibrated_on?.slice(0, 10) ?? '',
-    calibrationDue: s?.calibration_due?.slice(0, 10) ?? '',
-    interval: String(s?.reading_interval_min ?? 5),
-    reeferModel: s?.reefer_model ?? '',
-    source: s?.reefer_source ?? 'Digital input',
-    reeferInput: s?.reefer_input ?? '',
-    fuel: s ? String(Number(s.reefer_fuel_lph ?? 2)) : '2',
-    door: s?.door_input ?? '',
-    mOn: row.info.mileageOn != null ? String(row.info.mileageOn) : '',
-    mOff: row.info.mileageOff != null ? String(row.info.mileageOff) : '',
-  };
-  const [v, setV] = useState<Draft>(start);
-  const [err, setErr] = useState<Errors>({});
-  const set = (k: Exclude<keyof Draft, 'names'>) => (val: string) => {
-    setV((d) => ({ ...d, [k]: val }));
-    setErr((e) => ({ ...e, [k]: undefined }));
-    save.reset();
-  };
-  const probes = Number(v.probes);
-  const activeProfiles = profiles.filter((p) => p.active !== false || p.id === start.profile);
-  const chosen = profiles.find((p) => p.id === v.profile);
-
+  const start: TempDraft = tempDraftOf(s, row.info, row.profile);
+  const [v, setV] = useState<TempDraft>(start);
+  const [err, setErr] = useState<TempErrors>({});
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const oMin = num(v.ownMin.trim());
-    const oMax = num(v.ownMax.trim());
-    const hMin = num(v.hMin.trim());
-    const hMax = num(v.hMax.trim());
-    const fuel = num(v.fuel.trim());
-    const mOn = num(v.mOn.trim());
-    const mOff = num(v.mOff.trim());
-    const badM = (x: number | null) => x != null && (Number.isNaN(x) || x <= 0 || x > 100);
-    const inT = (x: number | null) => x == null || (x >= -50 && x <= 60);
-    const inH = (x: number | null) => x == null || (x >= 0 && x <= 100);
-    const next: Errors = {
-      ownMin: (oMin == null) !== (oMax == null) ? st('err.pair') : !inT(oMin) ? st('err.limits') : undefined,
-      ownMax: !inT(oMax) ? st('err.limits') : oMin != null && oMax != null && oMax <= oMin ? st('err.order') : undefined,
-      hMin: !inH(hMin) ? st('err.hLimits') : undefined,
-      hMax: !inH(hMax) ? st('err.hLimits') : hMin != null && hMax != null && hMax <= hMin ? st('err.order') : undefined,
-      fuel: fuel == null || Number.isNaN(fuel) || fuel < 0 || fuel > 20 ? st('err.fuel') : undefined,
-      calibrationDue: v.calibratedOn && v.calibrationDue && v.calibrationDue < v.calibratedOn ? st('err.dates') : undefined,
-      mOn: badM(mOn) ? st('err.mileage') : undefined,
-      mOff: badM(mOff) ? st('err.mileage') : mOn != null && mOff != null && mOn >= mOff ? st('err.mOrder') : undefined,
-    };
+    const next = tempDraftErrors(v);
     setErr(next);
-    if (Object.values(next).some(Boolean)) return;
-    const names = v.names.slice(0, probes).map((n) => n.trim());
-    const saved: Partial<VehicleTempSettingsRow> = {
-      asset_id: Number(row.id),
-      company_id: companyId,
-      cargo_profile_id: v.profile || null,
-      probes,
-      probe_names: names.some(Boolean) ? names : null,
-      main_probe: Math.min(Number(v.main), probes),
-      temp_min_c: oMin,
-      temp_max_c: oMax,
-      humidity_min_pct: hMin,
-      humidity_max_pct: hMax,
-      sensor_model: v.model.trim() || null,
-      sensor_id: v.sensorId.trim() || null,
-      calibrated_on: v.calibratedOn || null,
-      calibration_due: v.calibrationDue || null,
-      reading_interval_min: Number(v.interval),
-      reefer_model: v.reeferModel.trim() || null,
-      reefer_source: v.source as VehicleTempSettingsRow['reefer_source'],
-      reefer_input: v.reeferInput.trim() || null,
-      reefer_fuel_lph: fuel!,
-      door_input: v.door.trim() || null,
-      updated_at: new Date().toISOString(),
-    };
+    if (Object.keys(next).length) return;
+    const { row: saved, mileageOn: mOn, mileageOff: mOff } = tempSaveOf(v, Number(row.id), companyId);
     // The reefer mileage is kept in the vehicle's own settings (asset_info.temperature), with the rest of it unchanged.
     const attrs = row.attrs && typeof row.attrs === 'object' ? (row.attrs as Record<string, unknown>) : {};
     const temp = attrs.temperature && typeof attrs.temperature === 'object' ? (attrs.temperature as Record<string, unknown>) : {};
@@ -413,21 +319,6 @@ function SetupDrawer({
       { onSuccess: () => onSaved(st('saved', { plate: row.plate })) },
     );
   };
-
-  const input = (k: Exclude<keyof Draft, 'names'>, opts: { type?: string; step?: string; ph?: string; ltr?: boolean } = {}) => (
-    <input
-      type={opts.type ?? 'text'}
-      step={opts.step}
-      value={v[k]}
-      placeholder={view ? '' : (opts.ph ?? '')}
-      onChange={(e) => set(k)(e.target.value)}
-      disabled={view}
-      dir={opts.ltr ? 'ltr' : undefined}
-    />
-  );
-  const profileHint = chosen
-    ? `${ct('rangeText', { a: t1(Number(chosen.min_temp_c)), b: t1(Number(chosen.max_temp_c)) })}${chosen.cargo ? ' · ' + chosen.cargo : ''}`
-    : undefined;
 
   return (
     <Drawer
@@ -460,84 +351,24 @@ function SetupDrawer({
         ) : undefined
       }
     >
+      {/* 28 Dec 2026: scrolls inside the drawer like the other Manage forms (the bottom fields were cut off) */}
+      <div className="td-form__scroll">
       <form id="ts-form" className="td-form" onSubmit={submit} noValidate>
         {save.error && <Banner>{save.error.message}</Banner>}
-        <FormSection title={st('section.cargo')} icon="Thermometer" cols={2}>
-          <Fx label={st('field.profile')} hint={profileHint} style={{ gridColumn: '1 / -1' }}>
-            <Select
-              value={v.profile}
-              onChange={set('profile')}
-              options={[{ value: '', label: st('notSet') }, ...activeProfiles.map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))]}
-              disabled={view}
-            />
-          </Fx>
-          <Fx label={st('field.ownMin')} error={err.ownMin} hint={view ? undefined : st('hint.own')}>
-            {input('ownMin', { type: 'number', step: '0.1', ph: st('ph.optional'), ltr: true })}
-          </Fx>
-          <Fx label={st('field.ownMax')} error={err.ownMax}>
-            {input('ownMax', { type: 'number', step: '0.1', ph: st('ph.optional'), ltr: true })}
-          </Fx>
-          <Fx label={st('field.hMin')} error={err.hMin}>
-            {input('hMin', { type: 'number', step: '1', ph: st('ph.optional'), ltr: true })}
-          </Fx>
-          <Fx label={st('field.hMax')} error={err.hMax}>
-            {input('hMax', { type: 'number', step: '1', ph: st('ph.optional'), ltr: true })}
-          </Fx>
-        </FormSection>
-        <FormSection title={st('section.probes')} icon="CircleDot" cols={2}>
-          <Fx label={st('field.probes')}>
-            <Select value={v.probes} onChange={set('probes')} options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))} disabled={view} />
-          </Fx>
-          <Fx label={st('field.mainProbe')}>
-            <Select
-              value={String(Math.min(Number(v.main), probes))}
-              onChange={set('main')}
-              options={Array.from({ length: probes }, (_, i) => ({ value: String(i + 1), label: v.names[i]?.trim() || st('probeN', { n: i + 1 }) }))}
-              disabled={view}
-            />
-          </Fx>
-          {Array.from({ length: probes }, (_, i) => (
-            <Fx key={i} label={st('field.probeName', { n: i + 1 })}>
-              <input
-                value={v.names[i]}
-                placeholder={view ? '' : st('ph.probe')}
-                onChange={(e) => setV((d) => ({ ...d, names: d.names.map((n, k) => (k === i ? e.target.value : n)) }))}
-                disabled={view}
-              />
-            </Fx>
-          ))}
-        </FormSection>
-        <FormSection title={st('section.sensor')} icon="Satellite" cols={2}>
-          <Fx label={st('field.model')}>{input('model', { ph: st('ph.optional') })}</Fx>
-          <Fx label={st('field.sensorId')}>{input('sensorId', { ph: st('ph.optional'), ltr: true })}</Fx>
-          <Fx label={st('field.calibratedOn')}>{input('calibratedOn', { type: 'date' })}</Fx>
-          <Fx label={st('field.calibrationDue')} error={err.calibrationDue}>
-            {input('calibrationDue', { type: 'date' })}
-          </Fx>
-          <Fx label={st('field.interval')}>
-            <Select value={v.interval} onChange={set('interval')} options={INTERVALS.map((n) => ({ value: String(n), label: st('interval', { n }) }))} disabled={view} />
-          </Fx>
-        </FormSection>
-        <FormSection title={st('section.reefer')} icon="Snowflake" cols={2}>
-          <Fx label={st('field.reeferModel')}>{input('reeferModel', { ph: st('ph.optional') })}</Fx>
-          <Fx label={st('field.reeferSource')}>
-            <Select value={v.source} onChange={set('source')} options={SOURCES.map((x) => ({ value: x, label: st(`source.${x}`) }))} disabled={view} />
-          </Fx>
-          <Fx label={st('field.reeferInput')}>{input('reeferInput', { ph: st('ph.input') })}</Fx>
-          <Fx label={st('field.door')} hint={view ? undefined : st('hint.door')}>
-            {input('door', { ph: st('ph.input') })}
-          </Fx>
-          <Fx label={st('field.mOn')} error={err.mOn} hint={view ? undefined : st('hint.mileage')}>
-            {input('mOn', { type: 'number', step: '0.1', ph: st('ph.optional'), ltr: true })}
-          </Fx>
-          <Fx label={st('field.mOff')} error={err.mOff}>
-            {input('mOff', { type: 'number', step: '0.1', ph: st('ph.optional'), ltr: true })}
-          </Fx>
-          <Fx label={st('field.fuel')} required error={err.fuel} hint={view ? undefined : st('hint.fuel')}>
-            {input('fuel', { type: 'number', step: '0.1', ltr: true })}
-          </Fx>
-        </FormSection>
+        <TempSetupFields
+          value={v}
+          view={view}
+          errors={err}
+          profiles={profiles}
+          keepProfile={start.profile}
+          onChange={(next, k) => {
+            setV(next);
+            setErr((e) => (k === 'profile' ? {} : { ...e, [k]: undefined }));
+            save.reset();
+          }}
+        />
       </form>
+      </div>
     </Drawer>
   );
 }
@@ -599,6 +430,8 @@ function RulesDrawer({ rules, readOnly, onClose, onSaved }: { rules: TempRulesRo
       submitLabel={st('saveChanges')}
       footer={readOnly ? null : undefined}
     >
+      {/* 28 Dec 2026: scrolls inside the drawer like the other Manage forms (the bottom fields were cut off) */}
+      <div className="td-form__scroll">
       <form id="tr-form" className="td-form" onSubmit={submit} noValidate>
         {save.error && <Banner>{save.error.message}</Banner>}
         <FormSection title={st('rules.section')} icon="SlidersHorizontal" cols={2}>
@@ -619,6 +452,7 @@ function RulesDrawer({ rules, readOnly, onClose, onSaved }: { rules: TempRulesRo
           ))}
         </FormSection>
       </form>
+      </div>
     </Drawer>
   );
 }

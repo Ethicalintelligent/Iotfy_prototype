@@ -4,7 +4,7 @@
 // texts and behaviour. Data is read and saved in Neon through @iotify/data (see modules/source.ts
 // and each module's file), instead of the page's built-in demo API.
 import { useMemo, useState } from 'react';
-import { useReloadData } from '@iotify/data';
+import { useCargoProfiles, useReloadData } from '@iotify/data';
 import type { ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
 import { EMPTY_LAYOUT, type GridLayout } from './grid/DataGrid';
@@ -47,9 +47,12 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
   // The tracker pane lists Neon's device models plus the original catalogue (with its ports).
   // Fuel Monitoring (N005) decides which Fuel fields of the vehicle form are mandatory
   const fuelOn = useFuelMonitoring(companyId);
+  // Cargo profiles for the vehicle form's Temperature Setup (29 Dec 2026)
+  const cargoProfiles = useCargoProfiles({ company_id: Number(companyId) }).data;
   const modules = useMemo(
-    () => buildModules({ catalogue: trackerCatalogue(catalogue), fuelMonitoring: fuelOn }),
-    [catalogue, fuelOn],
+    () =>
+      buildModules({ catalogue: trackerCatalogue(catalogue), fuelMonitoring: fuelOn, cargoProfiles: cargoProfiles ?? [] }),
+    [catalogue, fuelOn, cargoProfiles],
   );
   // The chosen menu survives a page refresh (bug sheet, Manage #53): kept for this browser tab.
   const memo = `iotify.manage.module.${companyId}`;
