@@ -35,7 +35,7 @@ import { stTheme } from '../../smart-track/kit';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
 // 15 Dec 2026: the Reports page's Fuel Reports, run for this one vehicle (same definitions and demo generator)
 import { fuelDay, runFuelReport } from '../../reports/fuelDemo';
-import { FUEL_TYPE, fuelCost, loadRates, SAR } from '../../shared/fuel';
+import { FUEL_TYPE, fuelCost, litres2, loadRates, SAR } from '../../shared/fuel';
 
 /** The report type icons (prototype RI). */
 const RI = {
@@ -314,7 +314,8 @@ function buildFuel(v: PV, typeId: string, from: Date, to: Date, known?: ReportVe
     groupId: null,
     group: null,
     vehicleType: v.reportType ?? null,
-    operator: hasDriver(v) ? { name: v.operator } : null,
+    // the contact no. from the Reports page's own vehicle (Fuel Reports Format 1, 28 Dec 2026)
+    operator: hasDriver(v) ? { name: v.operator, contact: known?.operator?.contact ?? null } : null,
     ownRate: v.fuelOwnRate ?? null,
   };
   const end = +addDays(to, 1);
@@ -361,7 +362,7 @@ function buildFuel(v: PV, typeId: string, from: Date, to: Date, known?: ReportVe
     idle += f.idleL;
   }
   const rate = fuelCost({ id: rv.id, plate: rv.name, ownRate: rv.ownRate }, FUEL_TYPE, loadRates()).rate;
-  const L = (n: number) => unitText(n.toFixed(1) + ' L');
+  const L = (n: number) => unitText(litres2(n) + ' L');
   const dash = !sensor || !nDays;
   const kpi = (l: string, val: string) => (
     <div key={l} className="pp-kpi">

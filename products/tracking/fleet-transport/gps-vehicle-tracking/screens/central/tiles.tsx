@@ -33,7 +33,7 @@ import { FleetMap } from './map';
 import { Empty, Img, Pill, Share, SpeedGauge, cssVars } from './parts';
 import { TileDetails } from './tileDetails';
 import { dayRecord, fuelBadge, fuelTitle, levelAt, trayFuel } from './fuel';
-import { litresShown } from '../shared/fuel';
+import { litres2, litresShown } from '../shared/fuel';
 import { stepEvents } from '../shared/playback';
 import { ampm, ct, kmhText, kmText, statusText } from './locales';
 import { tempBadge, tempLine } from '../map/temp';
@@ -843,7 +843,7 @@ export function HistoryTile({
             sub: [
               `${statusText(status, REPLAY_WORD[status])} · ${kmhText(at.speed)}`,
               fuelRec && fuelLevel != null
-                ? ct('fleet.fuelAt', { l: Math.round((fuelRec.capacity * fuelLevel) / 100), pct: fuelLevel })
+                ? ct('fleet.fuelAt', { l: litres2((fuelRec.capacity * fuelLevel) / 100), pct: fuelLevel })
                 : '',
             ]
               .filter(Boolean)
@@ -877,7 +877,7 @@ export function HistoryTile({
               fuel={
                 fuelRec && fuelLevel != null
                   ? {
-                      text: litresShown(`${Math.round((fuelRec.capacity * fuelLevel) / 100)} L · ${fuelLevel}%`),
+                      text: litresShown(`${litres2((fuelRec.capacity * fuelLevel) / 100)} L · ${fuelLevel}%`),
                       color: trayFuel(fuelRec).color,
                     }
                   : undefined

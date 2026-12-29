@@ -8,10 +8,9 @@
 // (shared/fuel.ts) are spread over the hours with the Dashboard's driving pattern; refuels are today's fuel
 // events at their hour, and on earlier days at the Fuel Activity Timeline's demo time, so both widgets agree.
 import { useMemo, useState } from 'react';
-import { SAR0, currencyText, hsh, type FuelRecord } from '../../shared/fuel';
+import { SAR0, currencyText, hsh, litres2, type FuelRecord } from '../../shared/fuel';
 import { FlowChart, type FlowPal, type FlowPt } from '../../dash/fuel/view';
 import { Seg } from '../../dash/fuel/parts';
-import { fmt, r1 } from '../../dash/fuel/model';
 import { ft, uL } from '../../dash/fuel/locales';
 import { OptionPick } from './dash';
 import { I, SectionHead, fmtDay, rng } from './kit';
@@ -163,8 +162,8 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
               18 Dec 2026 (as the Dashboard): separate one-line boxes, "Fuel consumed" / "Fuel refilled" (no "Total"),
               "-" between litres and cost; no vehicle count box (one vehicle). */}
           <div className="h24sts h24s3 h24s2">
-            {st(ft('col.fuelConsumed'), fmt(r1(data.tot)), uL(), rate ? '- ' + SAR0(data.tot * rate) : '')}
-            {st(ft('h24.legRefilled'), fmt(r1(data.fill)), uL(), rate ? '- ' + SAR0(data.fill * rate) : '')}
+            {st(ft('col.fuelConsumed'), litres2(data.tot), uL(), rate ? '- ' + SAR0(data.tot * rate) : '')}
+            {st(ft('h24.legRefilled'), litres2(data.fill), uL(), rate ? '- ' + SAR0(data.fill * rate) : '')}
           </div>
           <FlowChart
             pts={data.pts}

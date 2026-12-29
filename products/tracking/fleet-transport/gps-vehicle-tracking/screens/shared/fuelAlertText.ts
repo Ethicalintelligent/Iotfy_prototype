@@ -15,7 +15,7 @@
 // the language on screen through `fuelAlertShown`.
 import { tr, type Language } from '@iotify/ui';
 import { NS } from './locales';
-import type { FuelEvent, FuelRecord } from './fuel';
+import { litres2, r2, type FuelEvent, type FuelRecord } from './fuel';
 
 export type FuelAlertKind = 'fill' | 'fillShort' | 'theft' | 'theftShort' | 'drain' | 'min' | 'max' | 'disc' | 'high';
 /** The values of one description (litres, %, km/L, km, minutes), already worked out. */
@@ -48,14 +48,16 @@ const known = new Map<string, FuelAlertParts>();
 
 /** The description in the language on screen, or in `lng` ('en' for a stored, searchable description). */
 export function fuelAlertText(p: FuelAlertParts, lng?: Language): string {
+  // Litres with exactly 2 decimals (28 Dec 2026); High Consumption's x / y are km/L and d is km (one decimal).
+  const kmL = p.kind === 'high';
   const opts = {
-    x: num1(p.x),
-    a: num1(p.a),
-    b: num1(p.b),
-    y: num1(p.y),
-    l: num1(p.l),
+    x: kmL ? num1(p.x) : litres2(p.x),
+    a: litres2(p.a),
+    b: litres2(p.b),
+    y: kmL ? num1(p.y) : litres2(p.y),
+    l: litres2(p.l),
     d: num1(p.d),
-    e: num1(p.e),
+    e: litres2(p.e),
     n: String(Math.round(p.n ?? 0)),
     xp: pct(p.xp),
     ap: pct(p.ap),
@@ -73,8 +75,8 @@ export function fuelAlertShown(english: string): string | null {
   return p ? fuelAlertText(p) : null;
 }
 
-/** Litres of `p` % of the tank, rounded. */
-const litresOf = (f: Pick<FuelRecord, 'capacity'>, p: number) => Math.round(((f.capacity || 0) * p) / 100);
+/** Litres of `p` % of the tank, rounded to 0.01 L. */
+const litresOf = (f: Pick<FuelRecord, 'capacity'>, p: number) => r2(((f.capacity || 0) * p) / 100);
 
 /** The parts of a refuel, theft, drain or low-fuel event of the shared fuel data; null for leakage. */
 export function fuelEventParts(f: FuelRecord, e: FuelEvent): FuelAlertParts | null {

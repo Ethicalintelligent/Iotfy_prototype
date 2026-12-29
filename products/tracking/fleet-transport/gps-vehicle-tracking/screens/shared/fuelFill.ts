@@ -72,7 +72,7 @@ export function detectFuelFills(readings: FuelReading[], waitMin: number): FuelF
     after: number,
     at: number,
   ) => {
-    const litres = Math.round((after - w.before) * 10) / 10;
+    const litres = Math.round((after - w.before) * 100) / 100; // to 0.01 L (28 Dec 2026)
     if (litres > RISE_TOLERANCE_L)
       out.push({ start: w.start, end: w.peakT, confirmedAt: at, before: w.before, after, litres });
   };

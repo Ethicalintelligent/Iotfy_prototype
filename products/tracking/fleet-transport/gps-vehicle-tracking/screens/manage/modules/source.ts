@@ -78,6 +78,7 @@ import {
 import { useNewVehicleAlerts } from '../alerts/vehicleDefaults';
 import { choice, t } from '../locales';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
+import { litres2 } from '../../shared/fuel';
 
 type Rec = Record<string, unknown>;
 // The app's own messages, in the shown language when the save is checked.
@@ -329,7 +330,8 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         odometer: d?.odometer_km == null ? '' : Math.round(Number(d.odometer_km)),
         status: a.status ?? '',
         fuelType: d?.fuel_type ?? '',
-        fuelCapacity: d?.tank_capacity_l == null ? '' : String(d.tank_capacity_l),
+        // litres with exactly 2 decimals in the grid (28 Dec 2026); the form (below) keeps the saved value
+        fuelCapacity: d?.tank_capacity_l == null ? '' : litres2(Number(d.tank_capacity_l)),
         // Saved in Tracking › Fuel Monitoring (bug sheet #21).
         fuelSensorId: str(fuel.sensorId),
         calibrationStatus: str(fuel.calibration),

@@ -13,6 +13,7 @@
 import { Icon } from '../../smart-track/kit';
 import { DEFAULT_FILL_CONFIRM_WAIT_MIN } from '../../shared/fuelFill';
 import { DEFAULT_THEFT_THRESHOLD_L, THEFT_STABLE_MIN } from '../../shared/fuelTheft';
+import { litres2 } from '../../shared/fuel';
 import { CONS_LIMIT, DRAIN_MIN_L, DRAIN_WINDOW_MIN } from '../../dash/fuel/model';
 import { fuelMarket } from '../../shared/fuelMarket';
 import type { ListItem, ModuleDef, ModuleSource, Row, SectionDef, Values } from '../form/types';
@@ -180,11 +181,16 @@ export function withFuelConfig(base: ModuleSource): ModuleSource {
     const v = base.get('vehicle', r.id);
     const fm = obj(v.fuelMonitoring);
     const or = (x: unknown, def: string | number) => (str(x) === '' ? String(def) : str(x));
+    /** Litres in the grid with exactly 2 decimals ("80.00", 28 Dec 2026); the form keeps the saved value. */
+    const L2 = (x: unknown) => {
+      const s = str(x);
+      return s !== '' && Number.isFinite(Number(s)) ? litres2(Number(s)) : s;
+    };
     return {
       id: r.id,
       plateNo: v.plateNo,
       fuelType: choice(str(v.fuelType) || 'Diesel'),
-      fuelCapacity: v.fuelCapacity,
+      fuelCapacity: L2(v.fuelCapacity),
       mileage: v.mileage,
       oilTankCapacity: v.oilTankCapacity,
       costPerLiter: v.costPerLiter,
@@ -194,9 +200,9 @@ export function withFuelConfig(base: ModuleSource): ModuleSource {
       calibration: choice(str(fm.calibration)),
       // Detection values as used: the vehicle's own, else the default the form shows greyed.
       fillConfirmWait: or(fm.fillConfirmWait, DEFAULT_FILL_CONFIRM_WAIT_MIN),
-      theftThreshold: or(fm.theftThreshold, DEFAULT_THEFT_THRESHOLD_L),
+      theftThreshold: L2(or(fm.theftThreshold, DEFAULT_THEFT_THRESHOLD_L)),
       theftSettleTime: or(fm.theftSettleTime, THEFT_STABLE_MIN),
-      drainMinLevel: or(fm.drainMinLevel, DRAIN_MIN_L),
+      drainMinLevel: L2(or(fm.drainMinLevel, DRAIN_MIN_L)),
       drainDetectWindow: or(fm.drainDetectWindow, DRAIN_WINDOW_MIN),
       consumptionLimit: or(fm.consumptionLimit, CONS_LIMIT),
     };

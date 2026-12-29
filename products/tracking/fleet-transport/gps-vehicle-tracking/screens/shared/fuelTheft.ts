@@ -81,7 +81,7 @@ export function detectFuelThefts(
   let open: { start: number; lowest: number; lowT: number } | null = null;
   const confirm = (at: number) => {
     if (!base || !open) return;
-    const litres = Math.round((base.litres - open.lowest) * 10) / 10;
+    const litres = Math.round((base.litres - open.lowest) * 100) / 100; // to 0.01 L (28 Dec 2026)
     if (litres > DROP_TOLERANCE_L && litres >= thresholdL)
       out.push({
         baselineAt: base.t,

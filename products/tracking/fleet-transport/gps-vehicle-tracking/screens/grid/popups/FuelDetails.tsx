@@ -12,6 +12,7 @@ import {
   SAR,
   fuelCost,
   fuelTypeLabel,
+  litres2,
   useFuelRates,
 } from '../../shared/fuel';
 import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
@@ -137,7 +138,7 @@ export function FuelDetailsPopup({
   const editPrice = price ? () => setPriceOpen(true) : null;
   /** Litres with their cost at the vehicle's fuel price ("5 L · SAR 8.30"; litres only without a price). */
   const litresCost = (l: number) =>
-    unitText(`${l || 0} L`) + (c.rate ? ` · ${SAR((l || 0) * c.rate)}` : '');
+    unitText(`${litres2(l)} L`) + (c.rate ? ` · ${SAR((l || 0) * c.rate)}` : '');
   const statusFg = rec ? (TONE_FG[rec.tone] ?? TONE_FG.grey) : TONE_FG.grey;
   const sensorState = !rec
     ? pt('fuel.noSensor')
@@ -165,7 +166,7 @@ export function FuelDetailsPopup({
                   <bdi>
                     {rec && !nd
                       ? // 15 Dec 2026 (the developer's request): the fuel in the tank with its value ("5 L · 40% · SAR 8.30")
-                        unitText(`${rec.levelL} L`) +
+                        unitText(`${litres2(rec.levelL)} L`) +
                         ` · ${rec.levelPct}%` +
                         (c.rate ? ` · ${SAR(rec.levelL * c.rate)}` : '')
                       : rec
@@ -238,7 +239,7 @@ export function FuelDetailsPopup({
           />
           <ViRow
             l={pt('fuel.tank')}
-            val={rec?.capacity ? unitText(rec.capacity + ' L') : '—'}
+            val={rec?.capacity ? unitText(litres2(rec.capacity) + ' L') : '—'}
           />
           <ViRow
             l={pt('fuel.mileageTarget')}

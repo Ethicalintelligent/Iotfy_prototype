@@ -9,7 +9,7 @@
 // (theft red, idle violet, high consumption amber, drain orange; `msCol`) and its 172px pie (18 Dec 2026, the
 // developer's request "UI like the fuel dashboard"; first built in the popup's green shades). Demo data, as the popup.
 import { useState } from 'react';
-import { type FuelCost } from '../../shared/fuel';
+import { litres2, type FuelCost } from '../../shared/fuel';
 import { cost0 } from '../../shared/fuelPriceText';
 import { fmt, gr, msCol, r1 } from '../../dash/fuel/model';
 import { Donut, Ic, type DSeg } from '../../dash/fuel/parts';
@@ -90,8 +90,8 @@ export function FuelLoss({ v, cost }: { v: PV; cost: FuelCost }) {
   const pct = (x: number) => (tot ? Math.round((x / tot) * 100) : 0);
   const prevName = ft('loss.prev.' + (per === 'today' ? 't' : per === 'yesterday' ? 'y' : per === 'month' ? 'm' : per));
   // The Dashboard's change chip: more fuel lost is bad (▲ red), less is good (▼ green).
-  const chg = (cur: number, b: number, unit: string) => {
-    const tip = `${prevName}: ${fmt(r1(b))} ${unit}`;
+  const chg = (cur: number, b: number, unit: string, show: (n: number) => string = (n) => fmt(r1(n))) => {
+    const tip = `${prevName}: ${show(b)} ${unit}`;
     if (!b)
       return (
         <span className="lzc" title={tip}>
@@ -110,7 +110,7 @@ export function FuelLoss({ v, cost }: { v: PV; cost: FuelCost }) {
     l: ft(l),
     v: T[k],
     c: col(k),
-    t: `${ft(l)}: ${fmt(r1(T[k]))} ${uL()} (${pct(T[k])}%)`,
+    t: `${ft(l)}: ${litres2(T[k])} ${uL()} (${pct(T[k])}%)`,
   }));
   const events = (n: number) => pt(n === 1 ? 'fuel.lossEvOne' : 'fuel.lossEvMany', { n: fmt(n) });
   const tile = (k: string) => ({ background: gr(col(k), 135) });
@@ -131,7 +131,7 @@ export function FuelLoss({ v, cost }: { v: PV; cost: FuelCost }) {
       <div className="pz">
         <div className="pzc">
           {tot ? (
-            <Donut segs={segs} big={fmt(Math.round(tot))} small={ft('loss.litresLost')} px={172} lab />
+            <Donut segs={segs} big={litres2(tot)} small={ft('loss.litresLost')} px={172} lab />
           ) : (
             <div className="empty">{pt('fuel.lossNone')}</div>
           )}
@@ -145,7 +145,7 @@ export function FuelLoss({ v, cost }: { v: PV; cost: FuelCost }) {
               <span className="lzn">
                 <span className="lznh">
                   <b>{ft(l)}</b>
-                  {chg(r1(T[k]), P[k], uL())}
+                  {chg(r1(T[k]), P[k], uL(), litres2)}
                 </span>
                 {/* one vehicle: the cost of that fuel (theft also its events), not "N vehicles" */}
                 <em>
@@ -156,7 +156,7 @@ export function FuelLoss({ v, cost }: { v: PV; cost: FuelCost }) {
               </span>
               <span className="lzv">
                 <span>
-                  {fmt(r1(T[k]))}
+                  {litres2(T[k])}
                   <small>{uL()}</small>
                 </span>
                 <span className="lzp">{pct(T[k])}%</span>

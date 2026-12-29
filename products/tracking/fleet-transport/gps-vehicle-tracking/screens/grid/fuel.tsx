@@ -10,6 +10,7 @@ import {
   FUEL_TYPE,
   fleetFuel,
   hhmm,
+  litres2,
   type Fuel,
   type FuelEvent,
   type FuelEventKind,
@@ -78,10 +79,10 @@ export function fevDesc(f: FuelRecord, e: FuelEvent, short = false): string {
   if (e.kind === 'low')
     return gt(short ? 'fuel.descLowShort' : 'fuel.descLow', { after: e.after, threshold: f.threshold });
   if (e.kind === 'leak')
-    return gt('fuel.descLeak', { litres: e.litres, hours: e.hours, expected: e.expected, before: e.before, after: e.after, at });
+    return gt('fuel.descLeak', { litres: litres2(e.litres), hours: e.hours, expected: litres2(e.expected), before: e.before, after: e.after, at });
   if (e.kind === 'drain')
     return gt('fuel.descDrain', { after: e.after, threshold: f.threshold, since: e.since, hours: e.hours, at });
-  return gt('fuel.descMove', { sign: e.kind === 'refuel' ? '+' : '−', litres: e.litres, before: e.before, after: e.after, at });
+  return gt('fuel.descMove', { sign: e.kind === 'refuel' ? '+' : '−', litres: litres2(e.litres), before: e.before, after: e.after, at });
 }
 /** Today's fuel events as alerts, newest first (prepended to the Vehicle Details alerts). */
 export function fuelAlerts(f: Fuel | undefined) {
@@ -291,7 +292,7 @@ export function FuelChart({ f, y, period = 'today' }: { f: FuelRecord; y?: FuelR
                 strokeDasharray="6 3"
               />
               <text x={(x(e.t) + x(end)) / 2} y={T + 12} fontSize={12} fontWeight={700} textAnchor="middle" fill="#00849E">
-                {gt('fuel.leakage', { litres: e.litres })}
+                {gt('fuel.leakage', { litres: litres2(e.litres) })}
               </text>
             </g>
           );
@@ -315,7 +316,7 @@ export function FuelChart({ f, y, period = 'today' }: { f: FuelRecord; y?: FuelR
                   fill={c}
                 >
                   {e.kind === 'refuel' ? '+' : '−'}
-                  {gt('fuel.litres', { n: e.litres })}
+                  {gt('fuel.litres', { n: litres2(e.litres) })}
                 </text>
             </g>
           );

@@ -11,7 +11,7 @@
 // - Overview: litres used today so far, then one fuel-drop card per day for the last six days.
 // Demo data, labelled under the popup ("Fuel readings, events and history: demo data").
 import { useId, useMemo, useState } from 'react';
-import { SAR, SAR0, type FuelRecord } from '../../shared/fuel';
+import { SAR, SAR0, litres2, r2, type FuelRecord } from '../../shared/fuel';
 import { unitText as U } from '../locales';
 import { CLOCK, INFO, vtDay, vtDur, vtDur2, vtPct, type VtKey } from './dash';
 import { I, IC, clock12, fmtDay, pad, rng, type PV } from './kit';
@@ -51,7 +51,7 @@ const pctOf = (a: number, b: number) => {
   const p = Math.round((a / b) * 1000) / 10;
   return (p % 1 ? p.toFixed(1) : p.toFixed(0)) + '%';
 };
-const lit = (n: number) => U(r1(n) + ' L');
+const lit = (n: number) => U(litres2(n) + ' L');
 
 /** One day's fuel activity (`back` days ago) for a vehicle with a fuel sensor. */
 function fuelDay(v: PV, f: FuelRecord, back: number, markW = MARK_W) {
@@ -83,8 +83,8 @@ function fuelDay(v: PV, f: FuelRecord, back: number, markW = MARK_W) {
   const dMin = mins('drive');
   const iMin = mins('idle');
   // Idle burns about a quarter of the driving rate per minute (earlier days have no idle figure stored).
-  const idleL = back ? (dMin + iMin ? r1((consumed * iMin * 0.25) / (dMin + iMin * 0.25)) : 0) : f.idleL;
-  const driveL = Math.max(0, r1(consumed - idleL));
+  const idleL = back ? (dMin + iMin ? r2((consumed * iMin * 0.25) / (dMin + iMin * 0.25)) : 0) : f.idleL;
+  const driveL = Math.max(0, r2(consumed - idleL));
   base.forEach((s) => {
     if (s.k === 'drive' && dMin) s.litres = (driveL * (s.b - s.a)) / dMin;
     if (s.k === 'idle' && iMin) s.litres = (idleL * (s.b - s.a)) / iMin;
@@ -166,11 +166,11 @@ function fuelPeriod(v: PV, f: FuelRecord, backs: number[]) {
   segs.sort((x, y) => Number(x.at != null) - Number(y.at != null));
   return {
     ...sum,
-    consumed: r1(sum.consumed),
-    driveL: r1(sum.driveL),
-    idleL: r1(sum.idleL),
-    refuelL: r1(sum.refuelL),
-    theftL: r1(sum.theftL),
+    consumed: r2(sum.consumed),
+    driveL: r2(sum.driveL),
+    idleL: r2(sum.idleL),
+    refuelL: r2(sum.refuelL),
+    theftL: r2(sum.theftL),
     kmpl: sum.consumed ? r1(sum.distance / sum.consumed) : null,
     threshold: f.threshold,
     segs,
@@ -211,11 +211,11 @@ function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
     drive: [lit(dd.driveL), ofUsed(dd.driveL)],
     idle: [lit(dd.idleL), ofUsed(dd.idleL)],
     refuel: [
-      dd.refuelL ? U('+' + dd.refuelL + ' L') : U('0 L'),
+      dd.refuelL ? U('+' + litres2(dd.refuelL) + ' L') : U(litres2(0) + ' L'),
       dd.refuels ? pt(dd.refuels === 1 ? 'fuel.fat.refuel1' : 'fuel.fat.refuelN', { n: dd.refuels }) : pt('fuel.fat.noRefuel'),
     ],
     theft: [
-      dd.theftL ? U('−' + dd.theftL + ' L') : U('0 L'),
+      dd.theftL ? U('−' + litres2(dd.theftL) + ' L') : U(litres2(0) + ' L'),
       dd.thefts ? pt(dd.thefts === 1 ? 'fuel.fat.event1' : 'fuel.fat.eventN', { n: dd.thefts }) : pt('fuel.fat.none'),
     ],
     drain: [vtDur(dd.drainMin), dd.drainMin ? pt('fuel.fat.below', { p: dd.threshold }) : pt('fuel.fat.none')],
@@ -231,9 +231,9 @@ function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
   const tip = tipAt != null ? dd.segs[tipAt] : undefined;
   const tipValue = (s: Seg) =>
     s.k === 'refuel'
-      ? U('+' + s.litres + ' L')
+      ? U('+' + litres2(s.litres) + ' L')
       : s.k === 'theft'
-        ? U('−' + s.litres + ' L')
+        ? U('−' + litres2(s.litres) + ' L')
         : s.litres != null
           ? lit(s.litres)
           : vtDur(s.b - s.a);
