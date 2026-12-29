@@ -8,7 +8,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useSaveBatch, useVehicleDetails } from '@iotify/data';
 import { useFleetAssets } from '../fleet-rows';
 import { vehicleType } from '../dash/vehicle-types';
-import { fleetFuel, type FuelInput, type FuelRecord } from '../shared/fuel';
+import { fleetFuel, r2, type FuelInput, type FuelRecord } from '../shared/fuel';
 import { limitFields, useFuelLimits } from '../shared/fuelLimits';
 import {
   discParts,
@@ -171,7 +171,7 @@ function fuelRows(
       status: FuelAlert['status'],
     ) => {
       if (!kmpl || kmpl >= minKmpl) return;
-      const over = Math.round((used - dist / f.mileageTarget) * 10) / 10;
+      const over = r2(used - dist / f.mileageTarget);
       if (over > 0)
         add(
           'FUEL_HIGH_CONSUMPTION',

@@ -39,26 +39,26 @@ const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^External power disconnected$/, () => tr(NS, 'desc.powerCut')],
   [/^No report for (\d+) h$/, (m) => tr(NS, 'desc.noReport', { n: m[1] })],
   [
-    /^\+([\d.]+) L filled · (\d+)% → (\d+)%$/,
+    /^\+([\d.,]+) L filled · (\d+)% → (\d+)%$/,
     (m) => tr(NS, 'desc.filledLevels', { l: m[1], b: m[2], a: m[3] }),
   ],
-  [/^\+([\d.]+) L filled$/, (m) => tr(NS, 'desc.filled', { l: m[1] })],
+  [/^\+([\d.,]+) L filled$/, (m) => tr(NS, 'desc.filled', { l: m[1] })],
   [/^Level (\d+)%, above the 95% maximum$/, (m) => tr(NS, 'desc.aboveMax', { a: m[1] })],
   [
-    /^−([\d.]+) L sudden drop · (\d+)% → (\d+)%$/,
+    /^−([\d.,]+) L sudden drop · (\d+)% → (\d+)%$/,
     (m) => tr(NS, 'desc.dropLevels', { l: m[1], b: m[2], a: m[3] }),
   ],
-  [/^−([\d.]+) L sudden drop$/, (m) => tr(NS, 'desc.drop', { l: m[1] })],
+  [/^−([\d.,]+) L sudden drop$/, (m) => tr(NS, 'desc.drop', { l: m[1] })],
   [
     /^Level flat at (\d+)% below the (\d+)% threshold since (.+) \(([\d.]+) h\)$/,
     (m) => tr(NS, 'desc.flat', { a: m[1], t: m[2], since: m[3], h: m[4] }),
   ],
   [
-    /^Level (\d+)% \(([\d.]+) L\), below the (\d+)% threshold$/,
+    /^Level (\d+)% \(([\d.,]+) L\), below the (\d+)% threshold$/,
     (m) => tr(NS, 'desc.low', { a: m[1], l: m[2], t: m[3] }),
   ],
   [
-    /^([\d.]+) km\/L against the ([\d.]+) km\/L target · \+([\d.]+) L over$/,
+    /^([\d.]+) km\/L against the ([\d.]+) km\/L target · \+([\d.,]+) L over$/,
     (m) => tr(NS, 'desc.highUse', { k: m[1], target: m[2], l: m[3] }),
   ],
   [

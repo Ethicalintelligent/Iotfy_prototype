@@ -22,6 +22,7 @@ import { portsHint, portsOf, type PortCounts } from './deviceCatalogue';
 import { choice, keyOf, t } from '../locales';
 import { CONS_LIMIT, DRAIN_WINDOW_MIN } from '../../dash/fuel/model';
 import { DEFAULT_THEFT_THRESHOLD_L, THEFT_STABLE_MIN } from '../../shared/fuelTheft';
+import { litres2 } from '../../shared/fuel';
 
 /* ------------------------------------------------------------------ category details */
 
@@ -568,7 +569,7 @@ function checkMatrix(rows: string[][], capacity: number | null) {
     }
     if (capacity && p.y > capacity) {
       bad.add(`${p.i}:1`);
-      errors.push(t('veh.cal.overCapacity', { n: p.i + 1, y: p.y, capacity }));
+      errors.push(t('veh.cal.overCapacity', { n: p.i + 1, y: litres2(p.y), capacity: litres2(capacity) }));
     }
   });
   return { ok: errors.length === 0, points: pts.length, errors: errors.slice(0, 4), bad };

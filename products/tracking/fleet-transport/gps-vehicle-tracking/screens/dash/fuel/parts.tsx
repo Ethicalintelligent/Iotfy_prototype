@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { hhmm, hsh, type FuelRecord } from '../../shared/fuel';
+import { hhmm, hsh, litres2, type FuelRecord } from '../../shared/fuel';
 import {
   BAND,
   GRAD,
@@ -25,7 +25,6 @@ import {
   fmt,
   gr,
   grPair,
-  r1,
   sum,
   type Band,
   type FV,
@@ -1139,7 +1138,7 @@ export function FtLegend({
             <span key={t} className="lsi">
               <span className="lsd" style={{ background: gr(msCol(m, t)) }} />
               {fv(t)}
-              <b>{fmtV ? fmtV(v) : fmt(r1(v)) + ' ' + uL()}</b>
+              <b>{fmtV ? fmtV(v) : litres2(v) + ' ' + uL()}</b>
             </span>
           ))}
         </span>
@@ -1193,7 +1192,7 @@ export function Spark({ f }: { f: FuelRecord }) {
             vectorEffect="non-scaling-stroke"
             {...tipOn(
               setTip,
-              tipHtml(ft(e.kind === 'refuel' ? 'spark.filling' : 'spark.loss', { l: e.litres, t: locTime(hhmm(e.t)) })),
+              tipHtml(ft(e.kind === 'refuel' ? 'spark.filling' : 'spark.loss', { l: litres2(e.litres), t: locTime(hhmm(e.t)) })),
             )}
           />
         ))}

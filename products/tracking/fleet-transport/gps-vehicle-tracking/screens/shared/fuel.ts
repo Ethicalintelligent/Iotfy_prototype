@@ -24,6 +24,12 @@ export const hsh = (s: string) => {
 };
 /** Litres as shown: "58 L" in English, "58 لتر" in Arabic (also inside "58 L · 48%"). Call at render time. */
 export const litresShown = (s: string) => (activeLanguage() === 'ar' ? s.replace(/(\d) L\b/g, '$1 لتر') : s);
+/** Litres rounded to 0.01 L (keep the second decimal in calculations). */
+export const r2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+/** 28 Dec 2026 (the developer's request): fuel litres are always shown with exactly 2 decimals, Western
+ *  digits, thousands with a comma: "100.24", "92.00", "1,250.50" (the unit is added by the caller). */
+export const litres2 = (n: number | null | undefined, locale = 'en-US') =>
+  r2(Number(n) || 0).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Hour of day → "07:30 AM" (the design's EIT_FUEL_HHMM). */
 export const hhmm = (h: number) => {
   const H = Math.floor(h) % 24;
@@ -95,11 +101,11 @@ export function limitPct(th: FuelLimitValue | null | undefined, capacity: number
   if (th.unit === 'L') return capacity > 0 ? Math.round((th.value / capacity) * 100) : null;
   return null;
 }
-/** A threshold in litres of the tank (rounded to 0.1 L); null for a missing rule or another unit. */
+/** A threshold in litres of the tank (rounded to 0.01 L); null for a missing rule or another unit. */
 export function limitLitres(th: FuelLimitValue | null | undefined, capacity: number): number | null {
   if (!th || !Number.isFinite(th.value)) return null;
   if (th.unit === 'L') return th.value;
-  if (th.unit === '%') return capacity > 0 ? r1((capacity * th.value) / 100) : null;
+  if (th.unit === '%') return capacity > 0 ? r2((capacity * th.value) / 100) : null;
   return null;
 }
 
@@ -237,9 +243,9 @@ function today(v: FuelInput, sp: Special): Fuel {
   const capacity = v.capacity && v.capacity > 0 ? v.capacity : heavy ? 300 : 80;
   // The vehicle's own Fuel Min / Max Threshold and drain level (25 Dec 2026, fuel bug sheet rows 11 and 14).
   const threshold = limitPct(v.minLimit, capacity) ?? DEFAULT_MIN_PCT;
-  const thresholdL = limitLitres(v.minLimit, capacity) ?? r1((capacity * threshold) / 100);
+  const thresholdL = limitLitres(v.minLimit, capacity) ?? r2((capacity * threshold) / 100);
   const maxThreshold = limitPct(v.maxLimit, capacity) ?? DEFAULT_MAX_PCT;
-  const maxThresholdL = limitLitres(v.maxLimit, capacity) ?? r1((capacity * maxThreshold) / 100);
+  const maxThresholdL = limitLitres(v.maxLimit, capacity) ?? r2((capacity * maxThreshold) / 100);
   const drainMinL = v.drainMinL != null && v.drainMinL >= 0 ? v.drainMinL : DEFAULT_DRAIN_MIN_L;
   const mileageTarget = v.mileage && v.mileage > 0 ? v.mileage : heavy ? 4.5 : 12;
   const offline = v.status === 'notrans';
@@ -248,17 +254,17 @@ function today(v: FuelInput, sp: Special): Fuel {
   // A Fuel Drain means the level stays at or below the vehicle's drain level (Minimum fuel level, L), so a
   // drain vehicle's flat level is never above it (it was the design's 9–11 % whatever the drain level).
   let levelPct = sp.level != null ? sp.level : 25 + (h % 70);
-  let levelL = Math.round((capacity * levelPct) / 100);
+  let levelL = r2((capacity * levelPct) / 100);
   if (flat && levelL > drainMinL) {
-    levelL = Math.floor(drainMinL);
+    levelL = Math.floor(drainMinL * 100) / 100;
     levelPct = Math.round((levelL / capacity) * 100);
   }
   /** When an event seen in hourly reading `t` started: 5–54 minutes before that reading (per vehicle). */
   const startHour = (t: number, k: string) => Math.max(0, t - (5 + (hsh(v.plate + k + t) % 50)) / 60);
   const distToday = noData || flat ? 0 : 20 + (h % 90);
   const kmpl = noData ? null : r1(mileageTarget * (0.78 + ((h >>> 3) % 30) / 100));
-  const consumed = noData || flat ? 0 : r1(distToday / (kmpl || 1));
-  const idleL = noData ? 0 : r1(consumed * (0.06 + ((h >>> 5) % 10) / 100));
+  const consumed = noData || flat ? 0 : r2(distToday / (kmpl || 1));
+  const idleL = noData ? 0 : r2(consumed * (0.06 + ((h >>> 5) % 10) / 100));
   // A vehicle in fuel drain sits flat below the low threshold: no refuel (the design's drain cases).
   const refuel =
     noData || flat
@@ -266,7 +272,7 @@ function today(v: FuelInput, sp: Special): Fuel {
       : sp.refuel != null
         ? sp.refuel
         : h % 4 === 0
-          ? Math.round(capacity * 0.45)
+          ? r2(capacity * 0.45)
           : 0;
   // Vehicles past the hand-picked cases: about one in three has a theft today (demo).
   const theft = noData
@@ -274,7 +280,7 @@ function today(v: FuelInput, sp: Special): Fuel {
     : sp.theft != null
       ? sp.theft
       : Object.keys(sp).length === 0 && h % 3 === 1
-        ? Math.round(capacity * (0.08 + ((h >>> 6) % 10) / 100))
+        ? r2(capacity * (0.08 + ((h >>> 6) % 10) / 100))
         : 0;
   const leak = noData ? 0 : sp.leak || 0;
   const leakAt = sp.lkAt != null ? sp.lkAt : 3;
@@ -287,7 +293,7 @@ function today(v: FuelInput, sp: Special): Fuel {
   let lv = Math.min(100, levelPct + ((consumed + theft + leak - refuel) / capacity) * 100);
   // An event's litres are what the tank level really moved (a demo case's litres can be more than a small
   // tank holds), so "N L" always matches "level A L → B L" (25 Dec 2026, with fuel bug sheet row 14).
-  const moved = (from: number, to: number) => Math.round((Math.abs(to - from) / 100) * capacity);
+  const moved = (from: number, to: number) => r2((Math.abs(to - from) / 100) * capacity);
   let refuelGot = refuel;
   let theftGot = theft;
   for (let t = 0; t <= 12; t++) {
@@ -336,8 +342,8 @@ function today(v: FuelInput, sp: Special): Fuel {
       tEnd: leakAt + leakH,
       hours: leakH,
       litres: leak,
-      expected: r1((consumed / 12) * leakH),
-      rate: r1(leak / leakH),
+      expected: r2((consumed / 12) * leakH),
+      rate: r2(leak / leakH),
       before: series[leakAt]!,
       after: series[leakAt + leakH]!,
       at: loc || 'Eastern Ring Road',
@@ -374,15 +380,15 @@ function today(v: FuelInput, sp: Special): Fuel {
     return {
       date: ds,
       distance: dist,
-      consumed: r1(dist / k),
-      refuelled: hh % 3 === 0 ? Math.round(capacity * 0.5) : 0,
+      consumed: r2(dist / k),
+      refuelled: hh % 3 === 0 ? r2(capacity * 0.5) : 0,
       kmpl: k,
       // A theft on about one day in six (demo), plus today's amount repeated on day 4.
       theft:
         i === 3 && theft
           ? theft
           : hh % 6 === 2
-            ? Math.round(capacity * (0.06 + ((hh >>> 4) % 9) / 100))
+            ? r2(capacity * (0.06 + ((hh >>> 4) % 9) / 100))
             : 0,
       leak: i === 4 && leak ? leak - 4 : 0,
     };
@@ -453,7 +459,7 @@ function today(v: FuelInput, sp: Special): Fuel {
       ? { time: hhmm(refuelAt), litres: refuelGot, at: STATIONS[h % STATIONS.length]! }
       : {
           time: tr(NS, 'fuel.daysAgo', { n: 1 + (h % 4) }),
-          litres: Math.round(capacity * 0.5),
+          litres: r2(capacity * 0.5),
           at: STATIONS[(h + 1) % STATIONS.length]!,
         },
     series,
@@ -463,7 +469,7 @@ function today(v: FuelInput, sp: Special): Fuel {
     history90,
     status,
     tone,
-    levelText: noData ? '—' : `${levelL} L · ${levelPct}%`,
+    levelText: noData ? '—' : `${litres2(levelL)} L · ${levelPct}%`,
   };
 }
 
@@ -498,7 +504,7 @@ function yesterday(v: FuelInput, sp: Special, f: Fuel): Fuel {
         t,
         hour: startHour(t, 'theft'),
         // what the level really moved (as today's events)
-        litres: Math.round(((b - lv) / 100) * cap),
+        litres: r2(((b - lv) / 100) * cap),
         before: Math.round(b),
         after: Math.round(lv),
         at: loc || 'Depot 3, Al Sulay',
@@ -511,7 +517,7 @@ function yesterday(v: FuelInput, sp: Special, f: Fuel): Fuel {
         kind: 'refuel',
         t,
         hour: startHour(t, 'refuel'),
-        litres: Math.round(((lv - b) / 100) * cap),
+        litres: r2(((lv - b) / 100) * cap),
         before: Math.round(b),
         after: Math.round(lv),
         at: STATIONS[h % STATIONS.length]!,
@@ -530,8 +536,8 @@ function yesterday(v: FuelInput, sp: Special, f: Fuel): Fuel {
       tEnd: lkAt + lkH,
       hours: lkH,
       litres: leak,
-      expected: r1((consumed / 16) * lkH),
-      rate: r1(leak / lkH),
+      expected: r2((consumed / 16) * lkH),
+      rate: r2(leak / lkH),
       before: series[lkAt]!,
       after: series[lkAt + lkH]!,
       at: loc || 'Eastern Ring Road',
@@ -547,7 +553,7 @@ function yesterday(v: FuelInput, sp: Special, f: Fuel): Fuel {
       kind: 'low',
       t: lowT,
       hour: lowT,
-      litres: Math.round((cap * series[lowT]!) / 100),
+      litres: r2((cap * series[lowT]!) / 100),
       before: series[lowT]!,
       after: series[lowT]!,
       at: loc,
@@ -564,8 +570,8 @@ function yesterday(v: FuelInput, sp: Special, f: Fuel): Fuel {
       since: hhmm(f.drainFlat.sinceT),
       at: loc || 'Depot 3, Al Sulay',
     });
-  const idleL = r1(consumed * (0.06 + ((h >>> 5) % 10) / 100));
-  const levelL = Math.round((cap * endPct) / 100);
+  const idleL = r2(consumed * (0.06 + ((h >>> 5) % 10) / 100));
+  const levelL = r2((cap * endPct) / 100);
   // A theft comes first (fuel bug sheet row 21), as today's status.
   const status: FuelStatus = f.offline
     ? 'Sensor offline'
@@ -599,7 +605,7 @@ function yesterday(v: FuelInput, sp: Special, f: Fuel): Fuel {
     idleL,
     levelPct: endPct,
     levelL,
-    levelText: `${levelL} L · ${endPct}%`,
+    levelText: `${litres2(levelL)} L · ${endPct}%`,
     status,
     tone,
     history: f.history30.slice(1, 7),
@@ -780,12 +786,14 @@ export interface FuelCost {
   basis: string;
   row?: number;
 }
-/** A vehicle's fuel price per litre: its own price, else its region's price. */
+/** A vehicle's fuel price per litre: its own price, else its region's price. `when` (ms): the price in
+ *  force at that moment (Reports: each row's own day, 29 Dec 2026); default now. */
 export function fuelCost(
   v: Pick<FuelInput, 'id' | 'plate' | 'ownRate'>,
   fuelType: string,
   rates: FuelRate[],
   tableOnly = false,
+  when = Date.now(),
 ): FuelCost {
   const region = regionOf(v);
   const fuel = fuelType || FUEL_TYPE;
@@ -799,7 +807,7 @@ export function fuelCost(
     };
   // 18 Dec 2026 (the developer's Fuel Pricing screenshots): a city can have several prices; each
   // is used from its date and time until the next one starts, so the latest started one applies.
-  const now = Date.now();
+  const now = Math.min(when, Date.now());
   let row = -1;
   let best = -Infinity;
   rates.forEach((r, i) => {

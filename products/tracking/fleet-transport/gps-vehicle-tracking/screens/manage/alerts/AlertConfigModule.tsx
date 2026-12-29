@@ -62,6 +62,7 @@ import {
   VEHICLE_DETECTED,
 } from './fuelAlerts';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
+import { litres2 } from '../../shared/fuel';
 import { DEFAULT_TEMP_ALERTS, TEMP_ALERTS, TEMP_CATEGORY, TEMP_CODES } from './tempAlerts';
 /** The Fuel Monitoring category's title and codes (shown only to companies with Fuel Monitoring, N005). */
 const FUEL_CATEGORY = 'Fuel Monitoring';
@@ -79,6 +80,7 @@ import {
   keyOf,
   nameOf,
   recipientProblems,
+  shownValue,
   thresholdOf,
   type AlertCtx,
   type Contact,
@@ -863,7 +865,7 @@ function problems(t: AlertType, v: Values, tank?: TankLimit | null) {
       if (unit === '%' && Number(s) > 100) e[f.key] = ta('errors.maxPercent');
       else if (unit === 'L' && tank && Number(s) > tank.litres)
         e[f.key] = ta(tank.many ? 'errors.maxTank_many' : 'errors.maxTank_one', {
-          n: tank.litres,
+          n: litres2(tank.litres),
           plate: tank.plate,
         });
     }
@@ -2222,7 +2224,7 @@ function AlertForm({
         : ta('drawer.firesWhen', {
             label: activeLanguage() === 'ar' ? catText(th.label) : th.label.toLowerCase(),
             op: th.up ? '>' : '<',
-            value: `${c.base}${c.unit ? ` ${catText(c.unit)}` : ''}`,
+            value: `${shownValue(c.base, c.unit)}${c.unit ? ` ${catText(c.unit)}` : ''}`,
           });
     const kind = LOOK[t.code]?.kind;
     return kind
@@ -2510,7 +2512,7 @@ function AlertForm({
           ? f.text
             ? f.text()
             : catText(f.def ?? '')
-          : `${(f.kind === 'sel' ? catText(x.fields[fieldKey(f, x.fields)]) : x.fields[fieldKey(f, x.fields)]) || '—'}${fieldUnit(f, x.fields) ? ` ${catText(fieldUnit(f, x.fields))}` : ''}`,
+          : `${(f.kind === 'sel' ? catText(x.fields[fieldKey(f, x.fields)]) : shownValue(x.fields[fieldKey(f, x.fields)], fieldUnit(f, x.fields))) || '—'}${fieldUnit(f, x.fields) ? ` ${catText(fieldUnit(f, x.fields))}` : ''}`,
       ]),
       ...(r.noIgnore
         ? []

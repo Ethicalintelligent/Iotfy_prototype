@@ -14,6 +14,7 @@ import {
 import { historyPoints, type Profile, type Telemetry } from './demo';
 import type { Row } from './fleet';
 import { dayRecord, fuelBadge, fuelPins, fuelTitle, levelAt, progressOf, trayFuel } from './fuel';
+import { litres2 } from '../shared/fuel';
 import { tempBadge, tempLine, tempWords } from '../map/temp';
 import { FleetMap, type MapLine, type MapPin } from './map';
 import { statusMarks } from './marks';
@@ -409,7 +410,7 @@ export function HistoryFleet({
       title: name,
       sub: [
         at.moving ? kmhText(at.speed) : statusText('stopped'),
-        rec && level != null ? ct('fleet.fuelAt', { l: Math.round((rec.capacity * level) / 100), pct: level }) : '',
+        rec && level != null ? ct('fleet.fuelAt', { l: litres2((rec.capacity * level) / 100), pct: level }) : '',
       ]
         .filter(Boolean)
         .join(' · '),

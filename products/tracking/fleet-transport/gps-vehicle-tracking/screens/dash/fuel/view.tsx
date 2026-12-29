@@ -1,7 +1,7 @@
 // IT-0089. Dashboard Fuel tab: everything on the tab, worked out for one period (the design's
 // `view(range)`), as React with the design's markup. Calculations are the design's, unchanged.
 import { Fragment, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
-import { SAR, currencyText, dayStr, hhmm, hsh } from '../../shared/fuel';
+import { SAR, currencyText, dayStr, hhmm, hsh, litres2, r2 } from '../../shared/fuel';
 import { cost0, cost2 } from '../../shared/fuelPriceText';
 import { km1 } from '../../shared/distance';
 import { fuelAlertText, highParts } from '../../shared/fuelAlertText';
@@ -304,7 +304,7 @@ function OdoChart({ steps, xLabel }: { steps: OdoStep[]; xLabel?: string }) {
             }}
           />
         </span>
-        <b>{fmt(r1(b.fl))} {uL()}</b>
+        <b>{litres2(b.fl)} {uL()}</b>
         <em>{SAR0(b.flC)}</em>
       </div>
       <div className="ctt">
@@ -566,7 +566,7 @@ export function FlowChart({
   const grid: number[] = [];
   for (let v = 0; v <= top + 1e-9; v += step) grid.push(v);
   const money = (l: number, c: number) =>
-    cost ? SAR0(c) : `${fmt(l >= 100 ? Math.round(l) : r1(l))} ${uL()}`;
+    cost ? SAR0(c) : `${litres2(l)} ${uL()}`;
   // Refuel pins: one per point with fuel filled; a pin that would overlap the one before moves right
   // (a grey dashed guide joins each pin to its refuel step, 16 Dec 2026).
   let lastRight = -Infinity;
@@ -782,7 +782,7 @@ export function FlowChart({
                 <div className="ct1r ctx">
                   <span>{ft(day ? 'h24.usedDay' : 'h24.usedHour')}</span>
                   <b>
-                    {fmt(r1(p.used ?? 0))} {uL()}
+                    {litres2(p.used ?? 0)} {uL()}
                   </b>
                   <em className="h24tu">{SAR0(p.usedC)}</em>
                 </div>
@@ -793,7 +793,7 @@ export function FlowChart({
                       {p.who.length === 1 ? p.who[0] : ft('h24.nVeh', { n: p.who.length })}
                     </span>
                     <b>
-                      +{fmt(r1(p.fill))} {uL()}
+                      +{litres2(p.fill)} {uL()}
                     </b>
                     <em className="h24tf">{SAR0(p.fillC)}</em>
                   </div>
@@ -860,7 +860,7 @@ export function computeView(range: string, x: Ctx): View {
     byT[k] = EV.filter((e) => e.type === k);
   });
   const tot = (V: FV, key: DayKey, days?: number[]) => sum(days || ns, (n) => dayRec(V, n)[key]);
-  const consL = r1(sum(LIVE, (V) => tot(V, 'consumed')));
+  const consL = r2(sum(LIVE, (V) => tot(V, 'consumed')));
   const distT = sum(LIVE, (V) => tot(V, 'distance'));
   const lossL = sum(byT.theft, lit);
   const leakL = sum(byT.leak, lit);
@@ -879,7 +879,7 @@ export function computeView(range: string, x: Ctx): View {
   const kFl = byT.fill.filter(inK);
   const kTh = byT.theft.filter(inK);
   // Yesterday: the full day's records.
-  const yC = r1(sum(kLIVE, (V) => tot(V, 'consumed')));
+  const yC = r2(sum(kLIVE, (V) => tot(V, 'consumed')));
   interface KD {
     consL: number;
     fillL: number;
@@ -900,7 +900,7 @@ export function computeView(range: string, x: Ctx): View {
   // Today so far: the live records Grid View uses.
   const TL = kLIVE.map((V) => ({ V, t: V.ft }));
   const td = (fn: (q: (typeof TL)[number]) => number) => sum(TL, fn);
-  const tdCons = r1(td((q) => q.t.consumed));
+  const tdCons = r2(td((q) => q.t.consumed));
   const kToday: KD = {
     consL: tdCons,
     fillL: td((q) => q.t.refuel),
@@ -998,7 +998,7 @@ export function computeView(range: string, x: Ctx): View {
           'fuel',
           '#0363FF',
           (d) => [
-            fmt(d.consL),
+            litres2(d.consL),
             uL(),
             <>
               <b className="kcost">{SAR0(d.consC)}</b>
@@ -1010,7 +1010,7 @@ export function computeView(range: string, x: Ctx): View {
           'refuel',
           '#0B9467',
           (d) => [
-            fmt(d.fillL),
+            litres2(d.fillL),
             uL(),
             <>
               <b className="kcost">{SAR0(d.fillC)}</b>
@@ -1024,7 +1024,7 @@ export function computeView(range: string, x: Ctx): View {
           // 10 Dec 2026: the value line already gives the litres; the line under it is the cost only,
           // as on the other cards (red while fuel was stolen)
           (d) => [
-            fmt(r1(d.theftL)),
+            litres2(d.theftL),
             uL(),
             <>
               <b className="kcost" style={d.theftL ? { color: '#C21416' } : undefined}>
@@ -1046,7 +1046,7 @@ export function computeView(range: string, x: Ctx): View {
     const f = n === 0 ? V.ft : V.fy;
     const d = dayRec(V, n);
     if (f.noData || !d.kmpl || d.kmpl >= V.target * 0.82) return null;
-    return { t: n === 0 ? 11.5 : 18.5, n, l: r1(d.consumed - d.distance / V.target) };
+    return { t: n === 0 ? 11.5 : 18.5, n, l: r2(d.consumed - d.distance / V.target) };
   };
   const lft = kTypes.includes(s.lft) ? s.lft : '';
   const lTypes = lft ? [lft] : kTypes;
@@ -1109,10 +1109,10 @@ export function computeView(range: string, x: Ctx): View {
     return {
       ...b,
       by,
-      th: r1(sum(thE, lit)),
+      th: r2(sum(thE, lit)),
       thC: sum(thE, (e) => lit(e) * e.V.rate),
-      id: r1(sum(idV, (q) => q.l)),
-      hc: r1(sum(hcE, (e) => e.l)),
+      id: r2(sum(idV, (q) => q.l)),
+      hc: r2(sum(hcE, (e) => e.l)),
       cost:
         sum(thE, (e) => lit(e) * e.V.rate) +
         sum(hcE, (e) => e.l * e.V.rate) +
@@ -1129,14 +1129,14 @@ export function computeView(range: string, x: Ctx): View {
       hc: sum(lsBk, (b) => b.by[t]!.hc),
       id: sum(
         lLIVE.filter((V) => V.fuelType === t),
-        (V) => r1(tot(V, 'consumed') * lsIdle(V)),
+        (V) => r2(tot(V, 'consumed') * lsIdle(V)),
       ),
     };
   });
   const lsT = {
-    th: r1(sum(lsBk, (b) => b.th)),
-    id: r1(sum(lLIVE, (V) => r1(tot(V, 'consumed') * lsIdle(V)))),
-    hc: r1(sum(lsBk, (b) => b.hc)),
+    th: r2(sum(lsBk, (b) => b.th)),
+    id: r2(sum(lLIVE, (V) => r2(tot(V, 'consumed') * lsIdle(V)))),
+    hc: r2(sum(lsBk, (b) => b.hc)),
     drH: r1(sum(lsBk, (b) => b.drH)),
     cost: sum(lsBk, (b) => b.cost),
   };
@@ -1149,9 +1149,9 @@ export function computeView(range: string, x: Ctx): View {
         const pe: FEv[] = [];
         lSV.forEach((V) => prevNs.forEach((n) => eventsOf(V, n, saved).forEach((e) => pe.push(e))));
         return {
-          th: r1(sum(pe.filter((e) => e.type === 'theft'), lit)),
-          id: r1(sum(lLIVE, (V) => r1(tot(V, 'consumed', prevNs) * lsIdle(V)))),
-          hc: r1(
+          th: r2(sum(pe.filter((e) => e.type === 'theft'), lit)),
+          id: r2(sum(lLIVE, (V) => r2(tot(V, 'consumed', prevNs) * lsIdle(V)))),
+          hc: r2(
             sum(lSV, (V) =>
               sum(prevNs, (n) => {
                 const h = hcOf(V, n);
@@ -1175,7 +1175,7 @@ export function computeView(range: string, x: Ctx): View {
   const lsChg = (k: 'th' | 'id' | 'hc' | 'drH', cur: number, unit: string) => {
     if (!lsPrev) return null;
     const b = lsPrev[k];
-    const tip = `${lsPrevName}: ${fmt(b)} ${unit}`;
+    const tip = `${lsPrevName}: ${k === 'drH' ? fmt(b) : litres2(b)} ${unit}`;
     if (!b)
       return (
         <span className="lzc" title={tip}>
@@ -1206,11 +1206,11 @@ export function computeView(range: string, x: Ctx): View {
       l: `${l} · ${fv(t)}`,
       v: lsBy[t]![k],
       c: lsCol(m, t),
-      t: `${l} · ${fv(t)}: ${fmt(r1(lsBy[t]![k]))} ${uL()} (${pct(lsBy[t]![k])}%)`,
+      t: `${l} · ${fv(t)}: ${litres2(lsBy[t]![k])} ${uL()} (${pct(lsBy[t]![k])}%)`,
     })),
   );
   const lsPie = lsTot ? (
-    <Donut segs={lsSegs} big={fmt(Math.round(lsTot))} small={ft('loss.litresLost')} px={172} lab />
+    <Donut segs={lsSegs} big={litres2(lsTot)} small={ft('loss.litresLost')} px={172} lab />
   ) : (
     <div className="empty">{ft('loss.none')}</div>
   );
@@ -1233,13 +1233,13 @@ export function computeView(range: string, x: Ctx): View {
         <span className="lzn">
           <span className="lznh">
             <b title={l}>{l}</b>
-            {lsChg(k, r1(tv), uL())}
+            {lsChg(k, tv, uL())}
           </span>
           <em>{vs(lsVehN[k] ?? 0)}</em>
         </span>
         <span className="lzv">
           <span>
-            {fmt(r1(tv))}
+            {litres2(tv)}
             <small>{uL()}</small>
           </span>
           <span className="lzp">{pct(tv)}%</span>
@@ -1248,7 +1248,7 @@ export function computeView(range: string, x: Ctx): View {
           <div className="lzb">
             <div
               className="lzbt"
-              title={`${l}: ${lTypes.map((t) => fv(t) + ' ' + fmt(r1(lsBy[t]![k])) + ' ' + uL()).join(' · ')}`}
+              title={`${l}: ${lTypes.map((t) => fv(t) + ' ' + litres2(lsBy[t]![k]) + ' ' + uL()).join(' · ')}`}
             >
               {lTypes.map((t) => (
                 <i
@@ -1261,7 +1261,7 @@ export function computeView(range: string, x: Ctx): View {
               {lTypes.map((t) => (
                 <span key={t}>
                   <span className="lsd" style={{ background: gr(lsCol(m, t)) }} />
-                  {fv(t)} <b>{fmt(r1(lsBy[t]![k]))} {uL()}</b>
+                  {fv(t)} <b>{litres2(lsBy[t]![k])} {uL()}</b>
                 </span>
               ))}
             </div>
@@ -1358,9 +1358,9 @@ export function computeView(range: string, x: Ctx): View {
   const ftBarC = (b: (typeof bkvT)[number], k: 'fill' | 'cons', m: string, label: string, col?: string): Bar => ({
     v: b[k],
     tip:
-      `${b.name || b.label} · ${label}: ${fmt(r1(b[k]))} ${uL()}` +
+      `${b.name || b.label} · ${label}: ${litres2(b[k])} ${uL()}` +
       (kTypes.length > 1
-        ? ` (${kTypes.map((t) => fv(t) + ' ' + fmt(r1(b.by[t]![k])) + ' ' + uL()).join(' · ')})`
+        ? ` (${kTypes.map((t) => fv(t) + ' ' + litres2(b.by[t]![k]) + ' ' + uL()).join(' · ')})`
         : ''),
     segs: kTypes.map((t) => {
       const c = ftCol(m, t);
@@ -1387,7 +1387,7 @@ export function computeView(range: string, x: Ctx): View {
     return {
       V,
       fill: tot(V, 'refuelled'),
-      cons: r1(tot(V, 'consumed')),
+      cons: r2(tot(V, 'consumed')),
       leak: sum(
         ev.filter((e) => e.type === 'leak'),
         lit,
@@ -1464,8 +1464,8 @@ export function computeView(range: string, x: Ctx): View {
           cells: [
             <VbName V={r.V} />,
             viz,
-            fmt(r.fill) + ' ' + uL(),
-            fmt(r.cons) + ' ' + uL(),
+            litres2(r.fill) + ' ' + uL(),
+            litres2(r.cons) + ' ' + uL(),
             <Rate V={r.V}>{vehCost(r.V, r.cons)}</Rate>,
             r.fills,
             r.last ? locDT(`${r.last.date}, ${r.last.time}`) : <Mu />,
@@ -1478,7 +1478,7 @@ export function computeView(range: string, x: Ctx): View {
   );
 
   /* 5. Fuel consumption analysis (View all of Fuel Filled vs Consumed) */
-  const prevCons = r1(sum(LIVE, (V) => tot(V, 'consumed', prevNs)));
+  const prevCons = r2(sum(LIVE, (V) => tot(V, 'consumed', prevNs)));
   const chg = prevCons ? Math.round(((consL - prevCons) / prevCons) * 100) : 0;
   const vehDays = LIVE.length * len;
   const dims: Record<string, (V: FV) => string> = {
@@ -1517,21 +1517,21 @@ export function computeView(range: string, x: Ctx): View {
         list={[
           [
             range === 't' ? ft('cons.avgSoFar') : ft('cons.avgPerDay'),
-            fmt(r1(consL / (vehDays || 1))) + ' ' + uL(),
+            litres2(consL / (vehDays || 1)) + ' ' + uL(),
           ],
-          [ft('cons.per100'), fmt(r1((consL / (distT || 1)) * 100)) + ' ' + uL()],
+          [ft('cons.per100'), litres2((consL / (distT || 1)) * 100) + ' ' + uL()],
           [ft('cons.cost100'), cost2((consC / (distT || 1)) * 100, PRICED, ft('noPrice'))],
           range === 't'
             ? [
-                ft('cons.ofYesterday', { n: fmt(prevCons) }),
+                ft('cons.ofYesterday', { n: litres2(prevCons) }),
                 Math.round((consL / (prevCons || 1)) * 100) + '%',
                 '',
               ]
             : [
                 prevNs.length
                   ? range === 'm'
-                    ? ft('cons.vsPrevMonth', { n: fmt(prevCons) })
-                    : ft(len === 1 ? 'cons.vsPrevDay' : 'cons.vsPrevDays', { d: len, n: fmt(prevCons) })
+                    ? ft('cons.vsPrevMonth', { n: litres2(prevCons) })
+                    : ft(len === 1 ? 'cons.vsPrevDay' : 'cons.vsPrevDays', { d: len, n: litres2(prevCons) })
                   : ft('cons.vsPrevPeriod'),
                 prevNs.length ? (chg > 0 ? '+' : '') + chg + '%' : '—',
                 chg > 5 ? '#FDECEC' : chg < -5 ? '#E6F5EF' : '',
@@ -1650,9 +1650,9 @@ export function computeView(range: string, x: Ctx): View {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {fmt(r1(a.c))} {uL()}{' '}
+                  {litres2(a.c)} {uL()}{' '}
                   <span className="mu" style={{ fontWeight: 500 }}>
-                    · {fmt(r1((a.c / (a.d || 1)) * 100))} · {SAR0(a.m)}
+                    · {litres2((a.c / (a.d || 1)) * 100)} · {SAR0(a.m)}
                   </span>
                 </span>
               </div>
@@ -1687,10 +1687,10 @@ export function computeView(range: string, x: Ctx): View {
 
   /* 6–7. Vehicle fuel performance */
   const perf = LIVE.map((V) => {
-    const c = r1(tot(V, 'consumed'));
+    const c = r2(tot(V, 'consumed'));
     const d = tot(V, 'distance');
-    return { V, c, d, per100: r1((c / (d || 1)) * 100), kmpl: r1(d / (c || 1)) };
-  }).filter((p) => p.c > 0);
+    return { V, c, d, per100: r2((c / (d || 1)) * 100), kmpl: r1(d / (c || 1)) };
+  }).filter((p) => r1(p.c) > 0);
   const rank = (i: number, bg: string, fg: string) => (
     <span
       style={{
@@ -1780,9 +1780,9 @@ export function computeView(range: string, x: Ctx): View {
             p.V.name || '—',
             p.V.driver,
             km1(p.d) + ' ' + uKm(),
-            fmt(p.c) + ' ' + uL(),
+            litres2(p.c) + ' ' + uL(),
             <Rate V={p.V}>{vehCost(p.V, p.c)}</Rate>,
-            fmt(p.per100),
+            litres2(p.per100),
             <b>{fmt(p.kmpl)} {ft('unit.kmL')}</b>,
             fmt(p.V.target) + ' ' + ft('unit.kmL'),
             <span style={{ color: p.diff >= 0 ? '#0B7A55' : '#C2410C', fontWeight: 700 }}>
@@ -1803,17 +1803,17 @@ export function computeView(range: string, x: Ctx): View {
     const sh = f.consumed
       ? Math.min(0.3, (f.idleL || 0) / f.consumed)
       : 0.06 + (hsh(V.plate) % 8) / 100;
-    const c = r1(tot(V, 'consumed'));
-    const il = r1(c * (sh || 0.08));
+    const c = r2(tot(V, 'consumed'));
+    const il = r2(c * (sh || 0.08));
     return { V, c, il, sh: Math.round((c ? il / c : 0) * 100) };
   })
-    .filter((r) => r.c > 0)
+    .filter((r) => r1(r.c) > 0)
     .sort((a, b) => b.il - a.il);
-  const idleT = r1(sum(idleRows, (r) => r.il));
+  const idleT = r2(sum(idleRows, (r) => r.il));
   const idleC = sum(idleRows, (r) => r.il * r.V.rate);
   const idleSh = Math.round((idleT / (sum(idleRows, (r) => r.c) || 1)) * 100);
   const idleX = idleRows.filter((r) => r.sh > 12).length;
-  const idleN = idleRows.filter((r) => r.il > 0).length;
+  const idleN = idleRows.filter((r) => r1(r.il) > 0).length;
   // Total idle hours (demo estimate: each vehicle's idle litres / its idle burn rate, `idleLph`)
   const idleH = r1(sum(idleRows, (r) => r.il / idleLph(r.V)));
   const idleMax = idleRows.length ? idleRows[0]!.il : 1;
@@ -1826,7 +1826,7 @@ export function computeView(range: string, x: Ctx): View {
     >
       <Stats
         list={[
-          [ft('loss.idle'), fmt(idleT) + ' ' + uL(), '#F1ECFF'],
+          [ft('loss.idle'), litres2(idleT) + ' ' + uL(), '#F1ECFF'],
           [ft('idle.cost'), costRow(idleC)],
           [ft('idle.share'), idleSh + '%'],
           [ft('idle.tooMuch'), idleX, idleX ? '#FDECEC' : ''],
@@ -1847,8 +1847,8 @@ export function computeView(range: string, x: Ctx): View {
           cells: [
             <VbName V={r.V} />,
             r.V.driver,
-            fmt(r.c) + ' ' + uL(),
-            <b>{fmt(r.il)} {uL()}</b>,
+            litres2(r.c) + ' ' + uL(),
+            <b>{litres2(r.il)} {uL()}</b>,
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 160 }}>
               <span
                 style={{
@@ -1926,10 +1926,10 @@ export function computeView(range: string, x: Ctx): View {
       });
       SV.forEach((V) => {
         const o = by[V.fuelType];
-        if (o) o.id += sum(b.days, (n) => r1(dayRec(V, n).consumed * lsIdle(V))) * shareOfUse(b);
+        if (o) o.id += sum(b.days, (n) => r2(dayRec(V, n).consumed * lsIdle(V))) * shareOfUse(b);
       });
       kTypes.forEach((t) => {
-        by[t]!.id = r1(by[t]!.id);
+        by[t]!.id = r2(by[t]!.id);
         by[t]!.dr = r1(by[t]!.dr);
       });
       const drs = inB.filter((e) => e.type === 'drain' && inStep(e, b));
@@ -1941,7 +1941,7 @@ export function computeView(range: string, x: Ctx): View {
       return {
         ...b,
         by,
-        id: r1(sum(kTypes, (t) => by[t]!.id)),
+        id: r2(sum(kTypes, (t) => by[t]!.id)),
         dr: r1(sum(kTypes, (t) => by[t]!.dr)),
         drV: new Set(drs.map((e) => e.V.plate)).size,
         drN: new Set(drOn.map((e) => e.V.plate)).size,
@@ -1951,7 +1951,7 @@ export function computeView(range: string, x: Ctx): View {
         ),
         // Vehicles with a theft in the step (16 Dec 2026, the developer's request: shown in the bar's hover)
         thV: new Set(inB.filter((e) => e.type === 'theft' && inStep(e, b)).map((e) => e.V.plate)).size,
-        lk: r1(
+        lk: r2(
           sum(
             inB.filter((e) => e.type === 'leak'),
             (e) => lit(e) * leakShare(e, b),
@@ -1966,10 +1966,10 @@ export function computeView(range: string, x: Ctx): View {
   const ftBar = (b: LB, k: 'th' | 'lk' | 'id', m: string, label: string, extra = ''): Bar => ({
     v: b[k],
     tip:
-      `${b.name || b.label} · ${label}: ${fmt(r1(b[k]))} ${uL()}` +
+      `${b.name || b.label} · ${label}: ${litres2(b[k])} ${uL()}` +
       extra +
       (kTypes.length > 1
-        ? ` (${kTypes.map((t) => fv(t) + ' ' + fmt(r1(b.by[t]![k])) + ' ' + uL()).join(' · ')})`
+        ? ` (${kTypes.map((t) => fv(t) + ' ' + litres2(b.by[t]![k]) + ' ' + uL()).join(' · ')})`
         : ''),
     segs: kTypes.map((t) => ({ v: b.by[t]![k], c: msCol(m, t) })),
   });
@@ -2018,11 +2018,11 @@ export function computeView(range: string, x: Ctx): View {
       <Stats
         list={[
           [ft('theft.events'), byT.theft.length, byT.theft.length ? '#FDECEC' : ''],
-          [ft('theft.lost'), fmt(lossL) + ' ' + uL()],
+          [ft('theft.lost'), litres2(lossL) + ' ' + uL()],
           [ft('valueLost'), costRow(lossC), lossC && PRICED ? '#FDECEC' : ''],
           [
             ft('theft.highest'),
-            hiLoss && hiLoss.l ? `${hiLoss.k} · ${fmt(hiLoss.l)} ${uL()}` : '—',
+            hiLoss && hiLoss.l ? `${hiLoss.k} · ${litres2(hiLoss.l)} ${uL()}` : '—',
           ],
           [ft('theft.repeated'), repList(repT, 't')],
         ]}
@@ -2052,9 +2052,9 @@ export function computeView(range: string, x: Ctx): View {
         rows={byT.theft.map((e) => ({
           cells: [
             ...evRow(e),
-            e.before + ' ' + uL(),
-            e.after + ' ' + uL(),
-            <b style={{ color: '#C21416' }}>−{e.litres} {uL()}</b>,
+            litres2(e.before) + ' ' + uL(),
+            litres2(e.after) + ' ' + uL(),
+            <b style={{ color: '#C21416' }}>−{litres2(e.litres)} {uL()}</b>,
             <Rate V={e.V}>{vehCost(e.V, lit(e))}</Rate>,
             <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
             stSel(e),
@@ -2078,7 +2078,7 @@ export function computeView(range: string, x: Ctx): View {
       <Stats
         list={[
           [ft('leak.events'), byT.leak.length, byT.leak.length ? '#E0F3F7' : ''],
-          [ft('leak.lost'), fmt(leakL) + ' ' + uL()],
+          [ft('leak.lost'), litres2(leakL) + ' ' + uL()],
           [ft('valueLost'), costRow(leakC), leakC && PRICED ? '#E0F3F7' : ''],
           [ft('affected'), lkV],
         ]}
@@ -2113,10 +2113,10 @@ export function computeView(range: string, x: Ctx): View {
             vLink(e),
             <Trunc w={240}>{e.loc}</Trunc>,
             <span dir="ltr">{locTime(`${hhmm(e.t)} – ${hhmm(e.tEnd ?? e.t)}`)}</span>,
-            e.before + ' ' + uL(),
-            e.after + ' ' + uL(),
-            <b style={{ color: '#006F86' }}>−{e.litres} {uL()}</b>,
-            e.expected + ' ' + uL(),
+            litres2(e.before) + ' ' + uL(),
+            litres2(e.after) + ' ' + uL(),
+            <b style={{ color: '#006F86' }}>−{litres2(e.litres)} {uL()}</b>,
+            litres2(e.expected) + ' ' + uL(),
             <Rate V={e.V}>{vehCost(e.V, lit(e))}</Rate>,
             <Pill t={fv(e.sev)} tone={sevTone(e.sev)} />,
             stSel(e),
@@ -2155,8 +2155,8 @@ export function computeView(range: string, x: Ctx): View {
         rows={byT.drain.map((e) => ({
           cells: [
             ...evRow(e),
-            e.after + ' ' + uL(),
-            Math.round((e.V.cap * MINP) / 100) + ' ' + uL() + ' / ' + MINP + '%',
+            litres2(e.after) + ' ' + uL(),
+            litres2((e.V.cap * MINP) / 100) + ' ' + uL() + ' / ' + MINP + '%',
             <b style={{ color: '#C2410C' }}>
               {e.hours} {ft('unit.h')}
             </b>,
@@ -2217,7 +2217,7 @@ export function computeView(range: string, x: Ctx): View {
       dev.sort((a, b) => a.n - b.n || b.t - a.t);
       const of = (...k: TKey[]) => dev.filter((e) => k.includes(e.type));
       const dF = sum(of('fill'), lit);
-      const dC = r1(tot(D, 'consumed'));
+      const dC = r2(tot(D, 'consumed'));
       const dL = sum(of('theft', 'leak'), lit);
       const dD = tot(D, 'distance');
       const lastAt = (k: TKey) => {
@@ -2250,9 +2250,9 @@ export function computeView(range: string, x: Ctx): View {
               locDate(e.date),
               locTime(e.time),
               <TPill k={e.type} />,
-              e.before == null ? '—' : e.before + ' ' + uL(),
-              e.after == null ? '—' : e.after + ' ' + uL(),
-              e.litres == null ? '—' : (e.type === 'fill' ? '+' : '−') + e.litres + ' ' + uL(),
+              e.before == null ? '—' : litres2(e.before) + ' ' + uL(),
+              e.after == null ? '—' : litres2(e.after) + ' ' + uL(),
+              e.litres == null ? '—' : (e.type === 'fill' ? '+' : '−') + litres2(e.litres) + ' ' + uL(),
               <Trunc w={170}>{e.loc}</Trunc>,
               <Pill t={fv(e.status)} tone={stTone(e.status)} />,
             ],
@@ -2283,8 +2283,8 @@ export function computeView(range: string, x: Ctx): View {
                 cells: [
                   locDate(d.date),
                   km1(d.distance) + ' ' + uKm(),
-                  fmt(d.consumed) + ' ' + uL(),
-                  d.refuelled ? '+' + d.refuelled + ' ' + uL() : '—',
+                  litres2(d.consumed) + ' ' + uL(),
+                  d.refuelled ? '+' + litres2(d.refuelled) + ' ' + uL() : '—',
                   d.kmpl ? d.kmpl + ' ' + ft('unit.kmL') : '—',
                   d.kmpl ? (
                     <Pill
@@ -2302,7 +2302,7 @@ export function computeView(range: string, x: Ctx): View {
       inner = (
         <>
           <Sec title={ft('dv.info')}>
-            <Kv list={[...info, [ft('dv.tankCapacity'), D.cap + ' ' + uL()], [ft('col.region'), D.region]]} />
+            <Kv list={[...info, [ft('dv.tankCapacity'), litres2(D.cap) + ' ' + uL()], [ft('col.region'), D.region]]} />
             <div
               style={{
                 display: 'flex',
@@ -2343,11 +2343,11 @@ export function computeView(range: string, x: Ctx): View {
           >
             <Kv
               list={[
-                [ft('dv.levelL'), D.disc ? '—' : D.f.levelL + ' ' + uL()],
+                [ft('dv.levelL'), D.disc ? '—' : litres2(D.f.levelL) + ' ' + uL()],
                 [ft('dv.levelPct'), D.disc ? '—' : D.f.levelPct + '%'],
                 [ft('dv.levelStatus'), <BandPill b={D.band} />],
-                [ft('dv.minThreshold'), `${Math.round((D.cap * MINP) / 100)} ${uL()} / ${MINP}%`],
-                [ft('dv.maxThreshold'), `${Math.round((D.cap * MAXP) / 100)} ${uL()} / ${MAXP}%`],
+                [ft('dv.minThreshold'), `${litres2((D.cap * MINP) / 100)} ${uL()} / ${MINP}%`],
+                [ft('dv.maxThreshold'), `${litres2((D.cap * MAXP) / 100)} ${uL()} / ${MAXP}%`],
                 [ft('dv.lastUpdated'), D.lastUpd],
               ]}
             />
@@ -2364,9 +2364,9 @@ export function computeView(range: string, x: Ctx): View {
           >
             <Kv
               list={[
-                [ft('dv.totalFilled'), fmt(dF) + ' ' + uL()],
-                [ft('dv.totalConsumed'), fmt(dC) + ' ' + uL()],
-                [ft('dv.totalLost'), fmt(dL) + ' ' + uL()],
+                [ft('dv.totalFilled'), litres2(dF) + ' ' + uL()],
+                [ft('dv.totalConsumed'), litres2(dC) + ' ' + uL()],
+                [ft('dv.totalLost'), litres2(dL) + ' ' + uL()],
                 [ft('col.fuelCost'), cost2(dC * D.rate, D.rate > 0, ft('noPrice'))],
                 [ft('valueLost'), cost2(dL * D.rate, D.rate > 0, ft('noPrice'))],
                 [ft('dv.totalDistance'), km1(dD) + ' ' + uKm()],
@@ -2486,11 +2486,11 @@ export function computeView(range: string, x: Ctx): View {
   const cK = (k: 'fill' | 'cons') => (cm === 'c' ? (`${k}C` as const) : k);
   const cT = (k: 'fill' | 'cons' | 'fillC' | 'consC') => sum(cbk, (b) => b[k]);
   const cTip = (b: CB, k: 'fill' | 'cons') =>
-    `${fmt(r1(b[k]))} ${uL()}, ${SAR0(b[`${k}C`])}` +
+    `${litres2(b[k])} ${uL()}, ${SAR0(b[`${k}C`])}` +
     (cTypes.length > 1
       ? ' (' +
         cTypes
-          .map((t) => `${fv(t)} ${fmt(r1(b.by[t]![k]))} ${uL()}, ${SAR0(b.by[t]![`${k}C`])}`)
+          .map((t) => `${fv(t)} ${litres2(b.by[t]![k])} ${uL()}, ${SAR0(b.by[t]![`${k}C`])}`)
           .join(' · ') +
         ')'
       : '');
@@ -2498,7 +2498,7 @@ export function computeView(range: string, x: Ctx): View {
   const cHtml = (b: CB, k: 'fill' | 'cons') => (
     <div className="ct1r">
       <span>{k === 'fill' ? ft('col.fuelFilled') : ft('col.fuelConsumed')}</span>
-      <b>{fmt(r1(b[k] || 0))} {uL()}</b>
+      <b>{litres2(b[k] || 0)} {uL()}</b>
       <em>{SAR0(b[`${k}C`])}</em>
     </div>
   );
@@ -2513,7 +2513,7 @@ export function computeView(range: string, x: Ctx): View {
       <div title={ft('cf.filledTip')}>
         <span>{ft('dv.totalFilled')}</span>
         <b>
-          {fmt(r1(cT('fill')))}
+          {litres2(cT('fill'))}
           <small>{uL()}</small>
           <em>· {SAR0(cT('fillC'))}</em>
         </b>
@@ -2521,7 +2521,7 @@ export function computeView(range: string, x: Ctx): View {
       <div title={ft('cf.consumedTip')}>
         <span>{ft('dv.totalConsumed')}</span>
         <b>
-          {fmt(r1(cT('cons')))}
+          {litres2(cT('cons'))}
           <small>{uL()}</small>
           <em>· {SAR0(cT('consC'))}</em>
         </b>
@@ -2544,7 +2544,7 @@ export function computeView(range: string, x: Ctx): View {
       >
         <span>{ft('cf.perDay')}</span>
         <b>
-          {fmt(r1(cT('cons') / cDays))}
+          {litres2(cT('cons') / cDays)}
           <small>{uL()}</small>
           <em>· {SAR0(cT('consC') / cDays)}</em>
         </b>
@@ -2610,11 +2610,11 @@ export function computeView(range: string, x: Ctx): View {
               tip:
                 `${b.name || b.label} · ${k === 'fill' ? ft('col.fuelFilled') : ft('col.fuelConsumed')}: ` +
                 (cm === 'c'
-                  ? `${SAR0(b[`${k}C`])}, ${fmt(r1(b[k]))} ${uL()}` +
+                  ? `${SAR0(b[`${k}C`])}, ${litres2(b[k])} ${uL()}` +
                     (cTypes.length > 1
                       ? ' (' +
                         cTypes
-                          .map((t) => `${fv(t)} ${SAR0(b.by[t]![`${k}C`])}, ${fmt(r1(b.by[t]![k]))} ${uL()}`)
+                          .map((t) => `${fv(t)} ${SAR0(b.by[t]![`${k}C`])}, ${litres2(b.by[t]![k])} ${uL()}`)
                           .join(' · ') +
                         ')'
                       : '')
@@ -2720,7 +2720,7 @@ export function computeView(range: string, x: Ctx): View {
       <Mini
         box
         list={[
-          [ft('idle.usedLabel'), fmt(idleT) + ' ' + uL()],
+          [ft('idle.usedLabel'), litres2(idleT) + ' ' + uL()],
           // 16 Dec 2026 (the developer's request): total vehicles that idled in the period, instead of the
           // Excess idling (over 12%) count; the View all pop-up keeps that count
           [ft('idle.vehTotal'), idleN],
@@ -2763,7 +2763,7 @@ export function computeView(range: string, x: Ctx): View {
       <Mini
         box
         list={[
-          [ft('theft.stolen'), fmt(lossL) + ' ' + uL(), lossL ? '#C21416' : ''],
+          [ft('theft.stolen'), litres2(lossL) + ' ' + uL(), lossL ? '#C21416' : ''],
           [ft('col.valueLost'), SAR0(lossC)],
           [ft('theft.vehicles'), new Set(byT.theft.map((e) => e.V.plate)).size],
         ]}
@@ -2900,7 +2900,7 @@ export function computeView(range: string, x: Ctx): View {
      vehicle's price, "SAR 63") in every period, like Top 10 Fuel Consumption in Idle Status; it was the
      drop (Today / Yesterday) or "Fuel stolen", with "SAR … lost" under the litres. */
   const thDrop = (e: FEv) => {
-    const p = (l: number | null) => (l == null ? '—' : fmt(l));
+    const p = (l: number | null) => (l == null ? '—' : litres2(l));
     return ft('top10.levelDrop', { b: p(e.before), a: p(e.after), u: uL() });
   };
   /* Where the theft happened (23 Dec 2026, the developer's request; P-0051): the place name, else the
@@ -2910,7 +2910,7 @@ export function computeView(range: string, x: Ctx): View {
     (e.V.lat != null && e.V.lng != null ? `${e.V.lat.toFixed(5)}, ${e.V.lng.toFixed(5)}` : '') ||
     ft('top10.noLoc');
   const thTop: CarouselItem[] = byVeh(byT.theft)
-    .map((o) => ({ ...o, l: r1(sum(o.ev, lit)) }))
+    .map((o) => ({ ...o, l: r2(sum(o.ev, lit)) }))
     .filter((o) => o.l > 0)
     .sort((a, b) => b.l - a.l || b.ev.length - a.ev.length)
     .slice(0, 10)
@@ -2923,7 +2923,7 @@ export function computeView(range: string, x: Ctx): View {
         highlight: {
           label: SAR0(o.l * o.V.rate),
           icon: 'FuelTheft',
-          value: fmt(o.l),
+          value: litres2(o.l),
           unit: uL(),
         },
         footer: thOneDay
@@ -2935,7 +2935,7 @@ export function computeView(range: string, x: Ctx): View {
               title: evs
                 .map(
                   (e) =>
-                    `${thWhen(e)} · ${fmt(lit(e))} ${uL()} (${thDrop(e)}) · ${thPlace(e)}`,
+                    `${thWhen(e)} · ${litres2(lit(e))} ${uL()} (${thDrop(e)}) · ${thPlace(e)}`,
                 )
                 .join('\n'),
             }
@@ -2966,7 +2966,7 @@ export function computeView(range: string, x: Ctx): View {
         name: o.V.plate,
         image: imgOf.get(o.V.id),
         highlight: {
-          label: ft('top10.minLevel', { v: fmt(o.V.drainMin), u: uL() }),
+          label: ft('top10.minLevel', { v: litres2(o.V.drainMin), u: uL() }),
           icon: 'FuelDrain',
           value: fmt(n),
           unit: ft(n === 1 ? 'top10.evOne' : 'top10.evMany'),
@@ -2994,7 +2994,7 @@ export function computeView(range: string, x: Ctx): View {
         // footer, like Top 10 Fuel Filled Vehicles
         label: SAR0(r.il * r.V.rate),
         icon: 'FuelIdle',
-        value: fmt(r.il),
+        value: litres2(r.il),
         unit: uL(),
         caption: ft('top10.ofUsed', { p: r.sh }),
       },
@@ -3010,7 +3010,7 @@ export function computeView(range: string, x: Ctx): View {
      caption is the cost, the footer the mileage (km driven ÷ litres). Demo fuel data. */
   const csTop: CarouselItem[] = LIVE.map((V) => ({
     V,
-    l: r1(tot(V, 'consumed')),
+    l: r2(tot(V, 'consumed')),
     d: tot(V, 'distance'),
   }))
     .filter((o) => o.l > 0)
@@ -3027,7 +3027,7 @@ export function computeView(range: string, x: Ctx): View {
           // cost as a caption under the litres), like Top 10 Fuel Consumption in Idle Status
           label: SAR0(o.l * o.V.rate),
           icon: 'FuelUsed',
-          value: fmt(o.l),
+          value: litres2(o.l),
           unit: uL(),
         },
         // 16 Dec 2026 (the developer's request): assigned (the vehicle's Mileage target) and actual mileage.
@@ -3060,7 +3060,7 @@ export function computeView(range: string, x: Ctx): View {
      a fuel sensor that reported, after the tab's filters. Demo fuel data. */
   const flTop: CarouselItem[] = LIVE.map((V) => ({
     V,
-    l: r1(tot(V, 'refuelled')),
+    l: r2(tot(V, 'refuelled')),
     n: sum(ns, (n) => ((dayRec(V, n).refuelled || 0) > 0 ? 1 : 0)),
   }))
     .filter((o) => o.l > 0)
@@ -3073,7 +3073,7 @@ export function computeView(range: string, x: Ctx): View {
       highlight: {
         label: SAR0(o.l * o.V.rate),
         icon: 'FuelFill',
-        value: fmt(o.l),
+        value: litres2(o.l),
         unit: uL(),
       },
       footer: { label: ft('top10.refuels'), value: fmt(o.n), icon: 'ChartColumn' },
@@ -3167,7 +3167,7 @@ export function computeView(range: string, x: Ctx): View {
      the card's own period (tcp), the same steps as Fuel Theft (a single day in 2-hour steps, longer
      periods one bar per day), figure boxes above and the legend below, as the Fuel Theft card.
      Vehicles with a fuel sensor that reported, after the tab's filters (demo fuel data). */
-  const csL = r1(sum(bkvT, (b) => b.cons));
+  const csL = r2(sum(bkvT, (b) => b.cons));
   const csC = sum(aggL, (a) => a.m);
   const csDays = bkvT.map((b) =>
     b.bold && !b.hours ? { ...b, name: b.name || b.label, label: dayLabel(b.days[0]!), bold: false } : b,
@@ -3183,7 +3183,7 @@ export function computeView(range: string, x: Ctx): View {
       <Mini
         box
         list={[
-          [ft('col.fuelConsumed'), fmt(csL) + ' ' + uL()],
+          [ft('col.fuelConsumed'), litres2(csL) + ' ' + uL()],
           [ft('col.fuelCost'), SAR0(csC)],
         ]}
       />
@@ -3209,7 +3209,7 @@ export function computeView(range: string, x: Ctx): View {
      as Overall Fuel Consumption (a single day in 2-hour steps, longer periods one bar per day), the
      filling green. Boxes: litres filled, what it cost (litres × each vehicle's price), vehicles that
      refuelled. Vehicles with a fuel sensor that reported, after the tab's filters (demo fuel data). */
-  const flL = r1(sum(bkvT, (b) => b.fill));
+  const flL = r2(sum(bkvT, (b) => b.fill));
   const flC = sum(LIVE, (V) => tot(V, 'refuelled') * V.rate);
   const flN = LIVE.filter((V) => tot(V, 'refuelled') > 0).length;
   const vFill = (
@@ -3224,7 +3224,7 @@ export function computeView(range: string, x: Ctx): View {
         <Mini
           box
           list={[
-            [ft('col.fuelFilled'), fmt(flL) + ' ' + uL()],
+            [ft('col.fuelFilled'), litres2(flL) + ' ' + uL()],
             [ft('col.fuelCost'), SAR0(flC)],
             [ft('fill.vehicles'), flN],
           ]}
@@ -3278,7 +3278,7 @@ export function computeView(range: string, x: Ctx): View {
     const p0 = pctOn(V, lvDay);
     if (p0 == null) return [];
     const p = Math.max(0, Math.min(100, Math.round(p0)));
-    return [{ V, p, l: Math.round((V.cap * p) / 100) }];
+    return [{ V, p, l: r2((V.cap * p) / 100) }];
   });
   const bands = BANDS.map(([label, lo, hi, c], i) => {
     const vs = lvList.filter((u) => u.p >= lo && u.p <= hi).sort((a, b) => b.p - a.p);
@@ -3324,7 +3324,7 @@ export function computeView(range: string, x: Ctx): View {
             <ul aria-label={ft('lv.aria')}>
               {bands.map((b) => {
                 const who = b.vs
-                  .map((u) => `${u.V.plate} · ${u.p}% · ${fmt(u.l)} ${uL()}`)
+                  .map((u) => `${u.V.plate} · ${u.p}% · ${litres2(u.l)} ${uL()}`)
                   .join('\n');
                 const lab = b.label + ' %';
                 return (
@@ -3360,9 +3360,9 @@ export function computeView(range: string, x: Ctx): View {
   type OSt = 'ok' | 'mid' | 'bad';
   const oRows = effL.map((p) => {
     const o1 = Math.round(18000 + (p.V.h % 160000) - tot(p.V, 'distance', oAfter));
-    const exp = r1(p.d / p.V.target);
+    const exp = r2(p.d / p.V.target);
     const st: OSt = p.ach >= 100 ? 'ok' : p.ach >= 90 ? 'mid' : 'bad';
-    return { ...p, o1, o0: o1 - Math.round(p.d), exp, xs: r1(p.c - exp), st };
+    return { ...p, o1, o0: o1 - Math.round(p.d), exp, xs: r2(p.c - exp), st };
   });
   const OST: Record<OSt, [string, string, string]> = {
     ok: ['#0B9467', 'Meets target', 'green'],
@@ -3370,7 +3370,7 @@ export function computeView(range: string, x: Ctx): View {
     bad: ['#E1181B', 'Over 10% more fuel', 'red'],
   };
   const oKm = sum(oRows, (p) => p.d);
-  const oL = r1(sum(oRows, (p) => p.c));
+  const oL = r2(sum(oRows, (p) => p.c));
   const oExpL = sum(oRows, (p) => p.exp);
   const oList = oRows.slice().sort((a, b) => b.xs - a.xs);
   /* Fuel vs Odometer (design 9 Dec 16:01): only the fuel filled and the odometer distance in the
@@ -3412,7 +3412,7 @@ export function computeView(range: string, x: Ctx): View {
         <div>
           <span>{ft('col.fuelConsumed')}</span>
           <b>
-            {fmt(r1(oFill))}
+            {litres2(oFill)}
             <small>{uL()}</small>
           </b>
         </div>
@@ -3465,9 +3465,9 @@ export function computeView(range: string, x: Ctx): View {
       <Stats
         list={[
           [ft('odo.distance'), km1(oKm) + ' ' + uKm()],
-          [ft('col.fuelUsed'), fmt(oL) + ' ' + uL()],
-          [ft('odo.expected'), fmt(r1(oExpL)) + ' ' + uL()],
-          [ft('odo.extra'), fmt(r1(Math.max(0, oL - oExpL))) + ' ' + uL(), oL > oExpL ? '#FDECEC' : ''],
+          [ft('col.fuelUsed'), litres2(oL) + ' ' + uL()],
+          [ft('odo.expected'), litres2(oExpL) + ' ' + uL()],
+          [ft('odo.extra'), litres2(Math.max(0, oL - oExpL)) + ' ' + uL(), oL > oExpL ? '#FDECEC' : ''],
           [ft('odo.over10'), oRows.filter((p) => p.st === 'bad').length],
         ]}
       />
@@ -3495,11 +3495,11 @@ export function computeView(range: string, x: Ctx): View {
             fmt(p.o0) + ' ' + uKm(),
             fmt(p.o1) + ' ' + uKm(),
             km1(p.d) + ' ' + uKm(),
-            <b>{fmt(p.c)} {uL()}</b>,
-            fmt(p.exp) + ' ' + uL(),
+            <b>{litres2(p.c)} {uL()}</b>,
+            litres2(p.exp) + ' ' + uL(),
             <span style={{ color: p.xs > 0 ? '#C2410C' : '#0B7A55', fontWeight: 700 }}>
               {p.xs > 0 ? '+' : ''}
-              {fmt(p.xs)} {uL()}
+              {litres2(p.xs)} {uL()}
             </span>,
             fmt(p.kmpl) + ' ' + ft('unit.kmL'),
             fmt(p.V.target) + ' ' + ft('unit.kmL'),
@@ -3596,7 +3596,7 @@ export function computeView(range: string, x: Ctx): View {
           <i style={{ width: `${p}%`, background: gr(c) }} />
         </span>
         <span className="lvp">
-          {p}% · {fmt(r.t.levelL)} {uL()}
+          {p}% · {litres2(r.t.levelL)} {uL()}
         </span>
       </>
     );
@@ -3644,7 +3644,7 @@ export function computeView(range: string, x: Ctx): View {
     .flatMap((r) => {
       const at = x.positions.get(r.V.id);
       if (!at) return [];
-      const lvl = !r.V.sensed || r.t.noData ? '' : ` · ${r.t.levelPct}% · ${fmt(r.t.levelL)} ${uL()}`;
+      const lvl = !r.V.sensed || r.t.noData ? '' : ` · ${r.t.levelPct}% · ${litres2(r.t.levelL)} ${uL()}`;
       return [
         {
           plate: r.V.plate,
@@ -3673,10 +3673,10 @@ export function computeView(range: string, x: Ctx): View {
       const v = th.value;
       if (th.unit === 'L') {
         const pc = cap ? Math.round((v / cap) * 100) : null;
-        return { text: `${fmt(v)} ${uL()}` + (pc != null ? ` · ${pc}%` : ''), pct: pc };
+        return { text: `${litres2(v)} ${uL()}` + (pc != null ? ` · ${pc}%` : ''), pct: pc };
       }
       if (th.unit === '%')
-        return { text: (cap ? `${fmt(Math.round((cap * v) / 100))} ${uL()} · ` : '') + `${fmt(v)}%`, pct: v };
+        return { text: (cap ? `${litres2((cap * v) / 100)} ${uL()} · ` : '') + `${fmt(v)}%`, pct: v };
       return { text: `${fmt(v)} ${th.unit}`.trim(), pct: null };
     };
     const mn = thr(lim?.min);
@@ -3704,10 +3704,10 @@ export function computeView(range: string, x: Ctx): View {
           <span>{ft('live.liveFuel')}</span>
           {has ? (
             <b>
-              {fmt(t.levelL)} {uL()}
+              {litres2(t.levelL)} {uL()}
               {cap > 0 && (
                 <small className="lvpcap" title={ft('dv.tankCapacity')}>
-                  / {fmt(cap)} {uL()}
+                  / {litres2(cap)} {uL()}
                 </small>
               )}{' '}
               <small>{p}%</small>
@@ -3743,7 +3743,7 @@ export function computeView(range: string, x: Ctx): View {
           <span>{ft('live.refuelToday')}</span>
           <b>
             {has && t.refuel > 0
-              ? `+${fmt(t.refuel)} ${uL()}` +
+              ? `+${litres2(t.refuel)} ${uL()}` +
                 (t.lastRefuel.time ? ` · ${locTime(t.lastRefuel.time)}` : '')
               : has
                 ? ft('live.noRefuel')
@@ -3896,7 +3896,7 @@ export function computeView(range: string, x: Ctx): View {
     else {
       live.forEach((V) => {
         const c = dayRec(V, n).consumed || 0;
-        const il = r1(c * lsIdle(V));
+        const il = r2(c * lsIdle(V));
         z.consL += c;
         z.cons += c * V.rate;
         z.idL += il;
@@ -3922,7 +3922,7 @@ export function computeView(range: string, x: Ctx): View {
     const pr = prL ? prC / prL : priced.length ? sum(priced, (V) => V.rate) / priced.length : 0;
     const r: XZ = {
       ...z,
-      hcL: r1(sum(hcV, (q) => q.h!.l)),
+      hcL: r2(sum(hcV, (q) => q.h!.l)),
       hc: sum(hcV, (q) => q.h!.l * q.V.rate),
       hcN: hcV.length,
       liveN: live.length,
@@ -3992,7 +3992,7 @@ export function computeView(range: string, x: Ctx): View {
         data-dfa="xsel"
         data-v={n}
         aria-pressed={n === xs}
-        aria-label={`${xLbl(n)}, ${locDate(dayStr(n))}${n === 0 ? ' ' + ft('x.soFar') : ''}: ${SAR0(z.cons)} · ${fmt(r1(z.consL))} ${uL()}${z.pr ? ' · ' + ft('x.price', { p: SAR(z.pr), u: uL() }) : ''}`}
+        aria-label={`${xLbl(n)}, ${locDate(dayStr(n))}${n === 0 ? ' ' + ft('x.soFar') : ''}: ${SAR0(z.cons)} · ${litres2(z.consL)} ${uL()}${z.pr ? ' · ' + ft('x.price', { p: SAR(z.pr), u: uL() }) : ''}`}
         onClick={() => set({ xs: n })}
       >
         {/* Two rows (18 Dec 2026, the developer's request): only the date ("18 Dec"; no day word, no price),
@@ -4059,7 +4059,7 @@ export function computeView(range: string, x: Ctx): View {
       'blue',
       '#EAF2FF',
       '#CFE0FF',
-      fmt(r1(Z.consL)),
+      litres2(Z.consL),
       uL(),
       SAR0(Z.cons),
       Z.consL && PRICED ? SAR(Z.cons / Z.consL) + ' / ' + uL() : '—',
@@ -4072,7 +4072,7 @@ export function computeView(range: string, x: Ctx): View {
       'green',
       '#E6F5EF',
       '#CDEBDD',
-      fmt(r1(Z.fillL)),
+      litres2(Z.fillL),
       uL(),
       SAR0(Z.fill),
       ft(Z.fillN === 1 ? 'kpi.fuelledOne' : 'kpi.fuelledMany', { n: Z.fillN }),
@@ -4087,7 +4087,7 @@ export function computeView(range: string, x: Ctx): View {
       'red',
       '#FDECEC',
       '#F9D2D2',
-      fmt(r1(Z.thL)),
+      litres2(Z.thL),
       uL(),
       SAR0(Z.th),
       xn(Z.thN, 'event'),
@@ -4104,7 +4104,7 @@ export function computeView(range: string, x: Ctx): View {
       'violet',
       '#F1ECFF',
       '#E1D7FF',
-      fmt(r1(Z.idL)),
+      litres2(Z.idL),
       uL(),
       SAR0(Z.id),
       ft('x.engineOn'),
@@ -4136,7 +4136,7 @@ export function computeView(range: string, x: Ctx): View {
       'amber',
       '#FFF6E0',
       '#FCE3A6',
-      fmt(r1(Z.hcL)),
+      litres2(Z.hcL),
       uL(),
       SAR0(Z.hc),
       ft('loss.overTarget', { v: vehN(Z.hcN) }),
@@ -4452,8 +4452,8 @@ export function computeView(range: string, x: Ctx): View {
             removed on 16 Dec 2026. */}
         <div className="h24sts h24s3">
           {/* 18 Dec 2026 (the developer's request): no "Total" in the names, and "-" between litres and cost (was "·") */}
-          {h24St(ft('col.fuelConsumed'), fmt(r1(h24Tot)), uL(), '(' + SAR0(h24Cost) + ')')}
-          {h24St(ft('h24.legRefilled'), fmt(r1(flowFill)), uL(), '(' + SAR0(flowFillC) + ')')}
+          {h24St(ft('col.fuelConsumed'), litres2(h24Tot), uL(), '(' + SAR0(h24Cost) + ')')}
+          {h24St(ft('h24.legRefilled'), litres2(flowFill), uL(), '(' + SAR0(flowFillC) + ')')}
           <div className="h24st h24veh">
             <span>
               {ft('h24.vehAll')} <b>{LIVE.length}</b>

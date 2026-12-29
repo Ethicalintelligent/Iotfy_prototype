@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Icon } from '../smart-track/kit';
 import { FuelPriceDialog, type PriceVehicle } from '../shared/FuelPriceDialog';
-import { fuelCost, SAR, useFuelRates } from '../shared/fuel';
+import { fuelCost, litres2, SAR, useFuelRates } from '../shared/fuel';
 import { FUEL_LOSS, FUEL_VALUED, type FuelAlert } from './fuel';
 import type { AlertRow } from './side';
 import { tr, useT } from '@iotify/ui';
@@ -30,7 +30,7 @@ export function fuelLitres(type: string, f: FuelAlert) {
   const gain = type === 'FUEL_FILLING';
   const over = type === 'FUEL_HIGH_CONSUMPTION';
   return {
-    text: `${loss ? '−' : gain || over ? '+' : ''}${tr(NS, 'fuel.litres', { n: f.litres })}`,
+    text: `${loss ? '−' : gain || over ? '+' : ''}${tr(NS, 'fuel.litres', { n: litres2(f.litres) })}`,
     color: loss ? RED : gain ? '#0B7A55' : over ? '#B45309' : '#0B1B2B',
   };
 }
@@ -122,7 +122,7 @@ export function FuelCard({
                     ? 'fuel.overTarget'
                     : 'fuel.tank',
           ),
-          value: t('fuel.litres', { n: fu.litres != null ? fu.litres : f.capacity }),
+          value: t('fuel.litres', { n: litres2(fu.litres != null ? fu.litres : f.capacity) }),
           color: loss
             ? RED
             : type === 'FUEL_FILLING'

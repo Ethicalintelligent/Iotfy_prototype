@@ -6,6 +6,7 @@ import {
   dayStr,
   hhmm,
   hsh,
+  r2,
   type Fuel,
   type FuelCost,
   type FuelRecord,
@@ -506,7 +507,7 @@ export function makeModel(): Model {
           time: '',
           ...o,
         });
-      const L = (p: number) => Math.round((cap * p) / 100);
+      const L = (p: number) => r2((cap * p) / 100);
       if (n <= 1 && !f.noData) {
         f.events.forEach((e) => {
           // refuels and thefts at their own start time (FuelEvent.hour), the time the Alerts page, Fuel
@@ -594,8 +595,8 @@ export function makeModel(): Model {
             pct: a,
             loc: V.loc,
             hours: hrs,
-            expected: r1((d.consumed / 16) * hrs),
-            rate: r1(d.leak / hrs),
+            expected: r2((d.consumed / 16) * hrs),
+            rate: r2(d.leak / hrs),
             tEnd: t + hrs,
           });
         }
@@ -629,8 +630,8 @@ export function makeModel(): Model {
       // the vehicle's Mileage less its Consumption threshold % (`minKmplOf`); litres = fuel used over what
       // the target allows for the distance (the loss pie's "High consumption" uses the same day).
       if (!f.noData && d.kmpl && d.kmpl < minKmplOf(V.target, V.consPct)) {
-        const over = r1(d.consumed - d.distance / V.target);
-        if (over > 0) add('high', n === 0 ? 11 : 18, { litres: over, kmpl: d.kmpl, loc: V.loc });
+        const over = r2(d.consumed - d.distance / V.target);
+        if (r1(over) > 0) add('high', n === 0 ? 11 : 18, { litres: over, kmpl: d.kmpl, loc: V.loc });
       }
       out.forEach((e) => {
         const old = e.n > 7;

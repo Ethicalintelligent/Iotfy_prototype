@@ -37,6 +37,7 @@ import {
 import { fuelAlerts } from '../fuel';
 import { FUEL_ICON } from './FuelSection';
 import { useFuelMonitoring } from '../../shared/fuelAccess';
+import { litres2 } from '../../shared/fuel';
 import { PUMP_PATHS, fuelBadge } from '../../central/fuel';
 import './popups-details.css';
 import { stTheme } from '../../smart-track/kit';
@@ -405,7 +406,7 @@ function sensorEntries(v: PV, rows: readonly VehicleIoRow[], fuelOn: boolean): S
   };
   const fuelNow = () => {
     const f = v.fuel as { hasSensor?: boolean; noData?: boolean; levelL?: number; levelPct?: number } | undefined;
-    return f?.hasSensor && !f.noData && f.levelL != null ? unitText(`${f.levelL} L`) + ` · ${f.levelPct}%` : null;
+    return f?.hasSensor && !f.noData && f.levelL != null ? unitText(`${litres2(f.levelL)} L`) + ` · ${f.levelPct}%` : null;
   };
   const out: SensorEntry[] = rows
     .filter((r) => r.kind !== 'Digital output' && (r.kind === 'Analog' ? r.analog_type : r.signal))
@@ -781,7 +782,7 @@ const esc = (s: string) =>
 function pinLabel(v: PV, col: string) {
   const b = fuelBadge(v.fuel);
   // litres and percentage ("5 L · 40%"; 14 Dec 2026, dev/irfan, the developer's request: it showed the % only)
-  const level = b && v.fuel?.hasSensor ? unitText(`${v.fuel.levelL} L`) + ' · ' + b.pct : b?.pct;
+  const level = b && v.fuel?.hasSensor ? unitText(`${litres2(v.fuel.levelL)} L`) + ' · ' + b.pct : b?.pct;
   const fuel = b
     ? `<span class="pp-vlabel__fuel" style="background:${b.bg};color:${b.fg}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PUMP_PATHS}</svg><bdi>${esc(level ?? '')}</bdi></span>`
     : '';

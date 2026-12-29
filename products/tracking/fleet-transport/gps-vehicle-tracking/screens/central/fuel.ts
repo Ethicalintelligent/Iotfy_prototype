@@ -3,7 +3,7 @@
 // parts). Each vehicle's fuel for today comes from the shared fuel data (screens/shared/fuel.ts, the
 // design's demo cases run on the Neon vehicles, demo activity), read through `Row.fuel` (fleet.ts).
 import type { Fuel, FuelRecord } from '../shared/fuel';
-import { litresShown } from '../shared/fuel';
+import { litres2, litresShown } from '../shared/fuel';
 import type { Day, LatLng } from './analysis';
 import { ct } from './locales';
 
@@ -101,7 +101,7 @@ export function fuelPins(
         at,
         color: e.kind === 'refuel' ? '#0B9467' : e.kind === 'leak' ? '#BE185D' : '#E1181B',
         done: fr <= pct,
-        title: `${what}${litresShown(e.litres + ' L')} · ${e.before}% → ${e.after}%${e.at ? ` · ${e.at}` : ''}`,
+        title: `${what}${litresShown(litres2(e.litres) + ' L')} · ${e.before}% → ${e.after}%${e.at ? ` · ${e.at}` : ''}`,
       };
     });
 }

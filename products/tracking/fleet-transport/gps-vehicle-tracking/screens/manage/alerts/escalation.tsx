@@ -7,6 +7,7 @@ import { Check, Select } from '../ui';
 import { FUEL_ALERTS } from './fuelAlerts';
 import { activeLanguage } from '@iotify/ui';
 import { catText, ta } from './locales';
+import { litres2 } from '../../shared/fuel';
 
 export const CHANNELS = ['PUSH', 'EMAIL', 'SMS'] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -187,12 +188,16 @@ export function defaultLevels(severity: string, c: AlertCtx): Level[] {
     level([step(3) ?? { type: 'UNRESOLVED', value: 120 }, active(60)], [...CHANNELS]),
   ];
 }
+/** A threshold value as shown: fuel litres with exactly 2 decimals ("50.00", 28 Dec 2026, the developer's
+ *  request); any other unit as typed. Display only (the saved value is unchanged). */
+export const shownValue = (v: number | string | null | undefined, unit: string | undefined) =>
+  unit === 'L' && v != null && String(v).trim() !== '' && Number.isFinite(Number(v)) ? litres2(Number(v)) : v;
 /** A condition in words (original `nw`). */
 export function describe(x: Condition, c: AlertCtx, hours = OCCURRENCE_HOURS) {
   const th = THRESHOLDS[c.code];
   switch (x.type) {
     case 'THRESHOLD':
-      return `${th?.up === false ? '≤' : '≥'} ${x.value ?? '—'}${c.unit ? ` ${catText(c.unit)}` : ''}`;
+      return `${th?.up === false ? '≤' : '≥'} ${shownValue(x.value, c.unit) ?? '—'}${c.unit ? ` ${catText(c.unit)}` : ''}`;
     case 'ACTIVE_FOR':
       return ta('esc.dActive', { v: x.value ?? '—' });
     case 'OCCURS':
@@ -284,7 +289,7 @@ export function checkEscalation(e: Escalation, first: Recipient[], c: AlertCtx):
           });
         else if (th?.up === false ? !(v < c.base) : !(v > c.base))
           m = ta(th?.up === false ? 'esc.mustBeBelow' : 'esc.mustBeAbove', {
-            value: `${c.base}${c.unit ? ` ${catText(c.unit)}` : ''}`,
+            value: `${shownValue(c.base, c.unit)}${c.unit ? ` ${catText(c.unit)}` : ''}`,
           });
       } else if (x.type === 'OCCURS') {
         if (!(v >= 2) || v % 1)

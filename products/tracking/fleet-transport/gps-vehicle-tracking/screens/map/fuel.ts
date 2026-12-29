@@ -5,7 +5,7 @@
 // Each vehicle's fuel is today's record of its Grid View record (grid/fuel.tsx withFuel on the shared demo fuel data,
 // screens/shared/fuel.ts), so Map View shows the same numbers as Grid View and the Dashboard. Demo, labelled.
 import { useMemo } from 'react';
-import type { Fuel } from '../shared/fuel';
+import { litres2, type Fuel } from '../shared/fuel';
 import { useFleetData } from '../grid/useFleetData';
 import { withFuel } from '../grid/fuel';
 import type { GridVehicle } from '../grid/model';
@@ -109,12 +109,12 @@ export function fuelTile(f: Fuel | undefined) {
   if (f.noData)
     return { text: '—', color: '#8A94A6', w: 0, used: tr(NS, 'fuel.usedNone'), title: tr(NS, 'fuel.noReading') };
   const pct = f.levelPct;
-  const litres = Math.round((f.capacity * pct) / 100);
+  const litres = litres2((f.capacity * pct) / 100);
   return {
     text: tr(NS, 'fuel.level', { l: litres, pct }),
     color: f.offline ? '#8A94A6' : pct < f.threshold ? '#E1181B' : pct < 30 ? '#E8590C' : '#0B9467',
     w: pct,
-    used: tr(NS, 'fuel.used', { l: f.consumed }),
-    title: `${tr(NS, 'fuel.title', { l: litres, cap: f.capacity, pct })}${f.offline ? tr(NS, 'fuel.titleOffline') : ''}\n${tr(NS, 'fuel.threshold', { pct: f.threshold, type: fuelStatusText(f.fuelType) })}`,
+    used: tr(NS, 'fuel.used', { l: litres2(f.consumed) }),
+    title: `${tr(NS, 'fuel.title', { l: litres, cap: litres2(f.capacity), pct })}${f.offline ? tr(NS, 'fuel.titleOffline') : ''}\n${tr(NS, 'fuel.threshold', { pct: f.threshold, type: fuelStatusText(f.fuelType) })}`,
   };
 }

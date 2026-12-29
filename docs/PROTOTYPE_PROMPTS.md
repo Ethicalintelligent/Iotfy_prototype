@@ -5519,3 +5519,184 @@ In Arabic, some fuel text stayed in English. After:
 ### Data / backend
 None. The bug sheet's other items for this row (fuel type values in Fuel Configuration, the "Manage module"
 breadcrumb) were not changed in this step.
+
+## P-0132 · Fuel screens · Fuel litres always with exactly 2 decimals
+- **Date / by:** 28 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (28 Dec 2026)
+- **Status in the prototype:** Done (28 Dec 2026)
+
+### Prompt
+GPS Vehicle Tracking. Fuel quantities in litres were shown as whole numbers or with one decimal ("92 L", "100.2 L").
+
+After: **every fuel quantity in litres is shown with exactly 2 decimals**, Western digits, thousands with a comma:
+"100.24 L", "92.00 L", "1,250.50 L" (Arabic unit "لتر"). Calculations keep the second decimal (litres are rounded to
+0.01 L, not to whole litres). Applies to:
+- Dashboard › Fuel tab (all cards, tables, tooltips) and Grid View › Fuel details pop-up (Day-wise status, Fuel Flow,
+  Fuel Activity, Fuel Loss, Fuel Trends, Fuel Section) and the vehicle card back;
+- the fuel alert descriptions of P-0122 (all litre values; **this replaces P-0122's "at most one decimal" for
+  litres**; km/L and km keep one decimal);
+- Alerts page fuel card, Map View / Centralized Tracking fuel tooltips ("{l} L of {cap} L"), Track History fuel chart
+  tooltips;
+- Manage › Fuel Configuration grid (Tank capacity, Fuel decrease threshold, Minimum fuel level) and Manage › Alert
+  Configuration fuel thresholds in L (Review, list, escalation lines; e.g. "≥ 50.00 L") and the tank message of
+  P-0123 ("At most 80.00 L …");
+- every litre column of the Fuel Reports (P-0133).
+Display only: saved values and the edit forms keep the value as typed. Percentages stay whole numbers.
+
+### Acceptance checks
+1. Open Dashboard › Fuel, Fuel Details, Alerts, Map View, Track History and the Fuel Reports: every litre value has two
+   decimals ("45.00 L", not "45 L").
+2. Manage › Fuel Configuration shows "80.00" for an 80 L tank; editing it still shows the saved "80".
+3. A km/L value in a High Consumption alert still has one decimal.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/shared/fuel.ts` (`r2`, `litres2`),
+  `screens/shared/fuelAlertText.ts`, `screens/manage/alerts/escalation.tsx` (`shownValue`),
+  `screens/manage/modules/fuelConfig.tsx` (`L2`), `screens/map/fuel.ts`, `screens/dash/fuel/view.tsx`.
+
+### Data / backend
+None (display rule; the backend should keep litres to at least 2 decimals).
+
+## P-0133 · Reports › Fuel Reports · Columns of "Fuel Reports Format 1"
+- **Date / by:** 28 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's sheet "Fuel Reports Format 1" (its Final column, in order, sentence case, spelling fixed)
+- **Status in the prototype:** Done (28 Dec 2026)
+
+### Prompt
+Reports › Fuel. The ten fuel reports get these columns, **in this order** (litre columns per P-0132; costs in the
+company currency; "—" when missing). Every vehicle report starts with **Plate no · Operator name · Operator contact no**
+(Arabic as the report's column texts); "Tank capacity" is the vehicle's Fuel Tank Capacity (L).
+
+1. **Fuel Summary Report** (one day): Plate no, Operator name, Operator contact no, Tank capacity, Begin level, End
+   level, Fuel refilled, Refilled cost, Fuel consumed, Consumed cost, Distance, Min / max threshold (**litres only**,
+   "12.00 L / 76.00 L"; replaces the "{min}% / {max}%" of P-0120), Threshold status, Avg KMPL, Theft, Theft cost, Drain,
+   High consumption, High consumption cost, Idle consumption, Idle consumption cost, Date. Levels in litres only;
+   Begin + Fuel refilled − Fuel consumed − Theft = End level.
+2. **Fuel Consumption Report:** Plate no, Operator name, Operator contact no, Tank capacity, Yesterday fuel cost (P-0136),
+   Fuel consumed, Consumed cost, Distance, Avg KMPL, Theft, Theft cost, High consumption, High consumption cost, Idle
+   consumption, Idle consumption cost, Date.
+3. **Refuel Report:** Plate no, Operator name, Operator contact no, Tank capacity, Begin level (the day's), Level before,
+   Refilled litres, Refilled cost, Level after, End level (the day's), Date & time (no Location column).
+4. **Idle Fuel Report:** Plate no, Operator name, Operator contact no, Date, Begin level, Idle fuel consumed, Idle fuel
+   consumed cost, End level.
+5. **Fuel Theft Report:** Plate no, Operator name, Operator contact no, Date & time, Begin level, Level before, Level
+   after, Theft litres, Theft cost, End level, Vehicle status (P-0113).
+6. **Fuel Drain Report:** Plate no, Operator name, Operator contact no, Tank capacity, Assigned drain threshold
+   ("1.00 L (1%)", P-0114), Actual drained level (litres left in the tank when the drain was detected, P-0115),
+   Drained from, Drained until (the level stays flat to the end of the completed day), Drained duration (h), Date &
+   time.
+7. **Fuel Cost Report:** Plate no, Operator name, Operator contact no, Tank capacity, Date, Company fuel price (Manage ›
+   Fuel Pricing: the city's price, else the default price, without the vehicle's own price), Fuel refilled cost, Fuel
+   consumed cost, Idle fuel consumed cost, Theft cost, High consumption cost, Total spent litres, Total spent cost.
+   **Total spent = fuel consumed + theft** (idle and high consumption are already part of the fuel consumed). The costs
+   use the vehicle's own price when it has one.
+8. **High Fuel Consumption Report:** Plate no, Operator name, Operator contact no, Tank capacity, Date, Yesterday fuel
+   cost per litre, Distance, Avg KMPL, High consumption (litres over the Mileage target for the distance; the former
+   "Excess fuel"), High consumption cost. Filter "Excess at least (%)" unchanged.
+9. **Fuel Event Log Report:** Plate no, Operator, Event, Litres, Level before (L), Level after (L), Level before (%),
+   Level after (%), Location, **Date & time moved to the end**.
+10. **Fuel Pricing Change Report:** Region name (a vehicle's own price shows "Vehicle {plate}"; a region change shows
+    "old → new"), Price per litre ("old → new"; Added shows the new price, Deleted "old → —"), Modified by, Modified
+    time, Effective from ("old → new"). The Action and Changed in filters stay.
+
+New English column texts: Begin level, End level, Fuel refilled, Refilled cost, Consumed cost, Min / max threshold,
+Threshold status, Avg KMPL, Drain, High consumption, High consumption cost, Idle consumption, Idle consumption cost,
+Yesterday fuel cost, Yesterday fuel cost per litre, Level before, Level after, Refilled litres, Theft litres, Vehicle
+status, Assigned drain threshold, Actual drained level, Drained from, Drained until, Drained duration, Company fuel
+price, Fuel refilled cost, Total spent litres, Total spent cost, Region name, Modified by, Modified time, Tank
+capacity, Effective from (Arabic texts in `reports/locales/ar.ts`, keys `f1*`).
+
+### Acceptance checks
+1. Generate each of the ten reports: the columns appear in the order above with these names.
+2. Fuel Summary: Begin level + Fuel refilled − Fuel consumed − Theft = End level for every row.
+3. Fuel Cost: Total spent cost = Fuel consumed cost + Theft cost.
+4. Change a city's fuel price and open the Fuel Pricing Change Report: "Region name", "old → new" price, who and when,
+   Effective from.
+
+### Prototype reference
+- `screens/reports/definitions.tsx` (`FUEL_REPORTS`, helpers `plateNo`, `opName`, `opContact`, `tankCap`, `levelL`,
+  `litreQty`, `cost`, `price`), `screens/reports/fuelDemo.ts`, `screens/reports/locales/*`.
+
+### Data / backend
+Operator name and contact from the vehicle's operator; tank capacity `gps.vehicle_details.tank_capacity_l`; prices from
+Manage › Fuel Pricing; the fuel figures are demo in the prototype and come from real readings / alerts in the QA
+application.
+
+## P-0134 · Reports · "KMPL" instead of "km/L" in column names
+- **Date / by:** 28 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (Fuel Reports Format 1)
+- **Status in the prototype:** Done (28 Dec 2026)
+
+### Prompt
+Report column names use **"KMPL"**: "Mileage (km/L)" → **"Mileage (KMPL)"**, "Mileage target (km/L)" → **"Mileage
+target (KMPL)"**, "Difference (km/L)" → **"Difference (KMPL)"**, and the new **"Avg KMPL"** (P-0133). Values and other
+screens are unchanged.
+
+### Acceptance checks
+1. No report column name contains "km/L".
+
+### Prototype reference
+- `screens/reports/locales/en.ts` (`mileage`, `frC9`, `frC10`).
+
+### Data / backend
+None.
+
+## P-0135 · Reports · No dot after "no" in column names
+- **Date / by:** 28 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (Fuel Reports Format 1)
+- **Status in the prototype:** Done (28 Dec 2026)
+
+### Prompt
+Report column names: "Vehicle no." → **"Vehicle no"**, "IMEI no." → **"IMEI no"**, "SIM no." → **"SIM no"**, "Operator
+contact no." → **"Operator contact no"**, "Contact no." → **"Contact no"**. Arabic unchanged.
+
+### Acceptance checks
+1. No report column name ends with "no.".
+
+### Prototype reference
+- `screens/reports/locales/en.ts`.
+
+### Data / backend
+None.
+
+## P-0136 · Reports › Fuel Reports · Each day priced with that day's fuel price; "Yesterday fuel cost"
+- **Date / by:** 29 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (29 Dec 2026)
+- **Status in the prototype:** Done (29 Dec 2026; unit tests in `shared/fuelPrice.test.ts`)
+
+### Prompt
+Reports › Fuel. Every cost in a report row was worked out with **today's** fuel price.
+
+After: each row is priced with the **fuel price in force on that row's day** (the price whose date and time had started
+by the end of that day; Manage › Fuel Pricing prices by date and time). A price that starts later is never used for an
+earlier day; a price dated in the future is never used. A vehicle's own price applies on every day. The price column is
+named **"Yesterday fuel cost"** (Fuel Consumption Report) and **"Yesterday fuel cost per litre"** (High Fuel
+Consumption Report) (Arabic in `reports/locales/ar.ts`, `f1PricePerL`, `f1PricePerLDay`).
+
+### Acceptance checks
+1. Add a price of 1.50 from 1 Dec and 1.80 from 20 Dec: a report row for 10 Dec uses 1.50, one for 21 Dec uses 1.80.
+2. A vehicle with its own price 2.25 uses 2.25 on every day.
+
+### Prototype reference
+- `screens/shared/fuel.ts` (`fuelCost(…, when)`), `screens/reports/fuelDemo.ts`, `screens/shared/fuelPrice.test.ts`.
+
+### Data / backend
+Price history from the fuel pricing table (rate, from date and time); the QA backend picks the price per row's day.
+
+## P-0137 · Reports › Fuel Event Log · Wider Event column
+- **Date / by:** 29 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (29 Dec 2026)
+- **Status in the prototype:** Done (29 Dec 2026)
+
+### Prompt
+Reports › Fuel Event Log Report: the **Event** column is 220px wide so the longest pill, "Fuel Sensor Disconnected",
+fits without being cut.
+
+### Acceptance checks
+1. A Fuel Sensor Disconnected row shows the whole pill text in English and Arabic.
+
+### Prototype reference
+- `screens/reports/definitions.tsx` (`fuelPill('event', 'Event', 220, …)`).
+
+### Data / backend
+None.

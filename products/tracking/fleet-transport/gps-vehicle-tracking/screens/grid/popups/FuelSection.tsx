@@ -4,7 +4,7 @@
 // the sensor (9 Dec 17:03 design layout: level card + six figure cards, chart | events, history | sensor). Figures are the shared fuel demo data (screens/shared/fuel.ts), labelled demo below the popup.
 // The heading uses the popup's own section heading (IT-0055 "one heading style"); the body is the design's.
 import { type CSSProperties } from 'react';
-import { fuelCost, fuelTypeLabel, type FuelHistoryDay, type FuelRate, type FuelRecord } from '../../shared/fuel';
+import { fuelCost, fuelTypeLabel, litres2, type FuelHistoryDay, type FuelRate, type FuelRecord } from '../../shared/fuel';
 import { unitText } from '../locales';
 import { pt } from './locales';
 import { FuelAlertSummary } from './FuelAlertSummary';
@@ -59,9 +59,9 @@ export function FuelHistoryTable({ fu, days }: { fu: FuelRecord; days?: FuelHist
                 {h.date.replace(/ \d{4}$/, '')}
               </td>
               <td style={num}>{U(h.distance + ' km')}</td>
-              <td style={num}>{U(h.consumed + ' L')}</td>
+              <td style={num}>{U(litres2(h.consumed) + ' L')}</td>
               <td style={{ ...num, color: 'var(--stx-fg-0b9467, #0B9467)', fontWeight: 600 }}>
-                {h.refuelled ? U('+' + h.refuelled + ' L') : '—'}
+                {h.refuelled ? U('+' + litres2(h.refuelled) + ' L') : '—'}
               </td>
               <td
                 style={{ ...num, fontWeight: 700, color: h.kmpl >= fu.mileageTarget ? 'var(--stx-fg-0b9467, #0B9467)' : 'var(--stx-fg-e8590c, #E8590C)' }}

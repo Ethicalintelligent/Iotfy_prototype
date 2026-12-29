@@ -4,7 +4,7 @@
 // "Average Fleet Mileage"), "Fuel Consumption vs Cost" (litres used and their cost at the vehicle's fuel price
 // per day, the same chart). Both read the vehicle's shared fuel history (screens/shared/fuel.ts `history90`, demo).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { SAR, currencyText, type FuelHistoryDay, type FuelRecord } from '../../shared/fuel';
+import { SAR, currencyText, litres2, r2, type FuelHistoryDay, type FuelRecord } from '../../shared/fuel';
 import { num } from '../model';
 import { km1 } from '../../shared/distance';
 import { I, SectionHead } from './kit';
@@ -119,7 +119,7 @@ interface Side {
 // 18 Dec 2026 (as the Dashboard's Fuel vs Odometer, CP-27): fuel consumed (was filled), the axis titles
 // "Fuel (L)" and "Odometer distance (km)", hover row "Consumed".
 const ODO_SIDES = (): [Side, Side] => [
-  { axis: ft('odo.axisL', { u: uL() }), tip: ft('odo.consumed'), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
+  { axis: ft('odo.axisL', { u: uL() }), tip: ft('odo.consumed'), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(litres2(n) + " L") },
   { axis: ft('odo.axisR', { u: uKm() }), tip: pt("fuel.tipOdometer"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(km1(n) + " km") },
 ];
 /** The design's odoChart: two bars per day on their own axes (Fuel vs Odometer: fuel filled, green, litres,
@@ -380,7 +380,7 @@ export function FuelTrends({
         full: d.date,
       }))
     : [{ fl: fu.noData ? 0 : fu.consumed || 0, km: fu.distToday || 0, lab: pt('fuel.pToday'), full: todayText() }];
-  const fl = Math.round(days.reduce((x, d) => x + d.fl, 0) * 10) / 10;
+  const fl = r2(days.reduce((x, d) => x + d.fl, 0));
   const km = days.reduce((x, d) => x + d.km, 0);
   // The period as dates only, as the Dashboard's subtitle ("11 Dec 2026 – 17 Dec 2026"; Today: "Today, 18 Dec 2026").
   const d1 = (s: string) => s.replace(/^0/, '');
@@ -402,12 +402,12 @@ export function FuelTrends({
         full: d.date,
       }))
     : [{ fl: fu.consumed || 0, km: Math.round((fu.consumed || 0) * price * 100) / 100, lab: pt("fuel.pToday"), full: todayText() }];
-  const cL = Math.round(cDays.reduce((x, d) => x + d.fl, 0) * 10) / 10;
+  const cL = r2(cDays.reduce((x, d) => x + d.fl, 0));
   const cCost = cDays.reduce((x, d) => x + d.km, 0);
   const cur = currencyText();
   const cSides: [Side, Side] = [
     // axis titles written upwards as Fuel vs Odometer's (18 Dec 2026): "Fuel (L)", "Fuel cost (SAR)"
-    { axis: ft('odo.axisL', { u: uL() }), tip: pt("fuel.tipUsed"), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(fmt(n) + " L") },
+    { axis: ft('odo.axisL', { u: uL() }), tip: pt("fuel.tipUsed"), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(litres2(n) + " L") },
     { axis: pt("fuel.costCur", { c: cur }), tip: pt("fuel.tipCost"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => SAR(n) },
   ];
 
@@ -432,7 +432,7 @@ export function FuelTrends({
           <div>
             <span>{ft('col.fuelConsumed')}</span>
             <b>
-              {fmt(fl)}
+              {litres2(fl)}
               <small>{uL()}</small>
             </b>
           </div>
@@ -487,7 +487,7 @@ export function FuelTrends({
           <div>
             <span>{pt("fuel.totalUsed")}</span>
             <b>
-              {fmt(cL)}
+              {litres2(cL)}
               <small>{uL()}</small>
             </b>
           </div>

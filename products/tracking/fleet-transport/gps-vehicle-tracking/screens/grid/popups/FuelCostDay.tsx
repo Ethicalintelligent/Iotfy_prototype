@@ -16,7 +16,7 @@
 // per litre; tiles in the order filled, consumed, idle consumption, high consumption, drain, theft; no pill on the
 // drain tile; "Vs prev"; no hover texts (screen readers keep them).
 import { useMemo, useState, type ReactNode } from 'react';
-import { SAR, dayStr, type FuelCost } from '../../shared/fuel';
+import { SAR, dayStr, litres2, r2, type FuelCost } from '../../shared/fuel';
 import { cost0 } from '../../shared/fuelPriceText';
 import { GRAD, buildVehicles, fmt, lit, makeModel, r1, sum, type FEv } from '../../dash/fuel/model';
 import { Ic } from '../../dash/fuel/parts';
@@ -102,13 +102,13 @@ export function useVehicleFuelDays(v: PV, cost: FuelCost, count: number = XDAYS)
         z.idL = V.ft.idleL || 0;
       } else {
         z.consL = dayRec(V, n).consumed || 0;
-        z.idL = r1(z.consL * idleShare);
+        z.idL = r2(z.consL * idleShare);
         z.fillL = L(of('fill'));
         z.thL = L(of('theft'));
       }
       const fd = n === 0 ? V.ft : V.fy;
       const d = dayRec(V, n);
-      const hcL = fd.noData || !d.kmpl || d.kmpl >= V.target * 0.82 ? 0 : Math.max(0, r1(d.consumed - d.distance / V.target));
+      const hcL = fd.noData || !d.kmpl || d.kmpl >= V.target * 0.82 ? 0 : Math.max(0, r2(d.consumed - d.distance / V.target));
       const dr = of('drain');
       return {
         consL: z.consL,
@@ -181,7 +181,7 @@ export function FuelCostDay({ v, cost }: { v: PV; cost: FuelCost }) {
         type="button"
         className={n === sel ? 'xtab on' : 'xtab'}
         aria-pressed={n === sel}
-        aria-label={`${xLbl(n)}, ${locDate(dayStr(n))}${n === 0 ? ' ' + ft('x.soFar') : ''}: ${SAR0(z.cons)} · ${fmt(r1(z.consL))} ${uL()}${z.pr ? ' · ' + ft('x.price', { p: SAR(z.pr), u: uL() }) : ''}`}
+        aria-label={`${xLbl(n)}, ${locDate(dayStr(n))}${n === 0 ? ' ' + ft('x.soFar') : ''}: ${SAR0(z.cons)} · ${litres2(z.consL)} ${uL()}${z.pr ? ' · ' + ft('x.price', { p: SAR(z.pr), u: uL() }) : ''}`}
         onClick={() => setXs(n)}
       >
         {/* Two rows as the Dashboard (18 Dec 2026): only the date, then only the day's fuel price per litre. */}
@@ -197,12 +197,12 @@ export function FuelCostDay({ v, cost }: { v: PV; cost: FuelCost }) {
   // [label, icon, colour, value, unit, pill, note, change, bar %, bar text, count line under the value]
   // The Dashboard's tiles; its vehicle counts become this vehicle's event counts.
   const tiles: [string, string, string, string, string, string, string, ReactNode, number, string, string][] = [
-    [ft('col.fuelConsumed'), 'fuel', 'blue', fmt(r1(Z.consL)), uL(), SAR0(Z.cons), Z.consL && priced ? SAR(Z.cons / Z.consL) + ' / ' + uL() : '—', xChg(Z.consL, PZ.consL), Z.consL ? 100 : 0, ft('x.barAll'), ''],
-    [ft('col.fuelFilled'), 'refuel', 'green', fmt(r1(Z.fillL)), uL(), SAR0(Z.fill), xn(Z.fillN), xChg(Z.fillL, PZ.fillL), pct(Z.fillL, Z.consL), '', xn(Z.fillN)],
-    [ft('loss.theft'), 'theft', 'red', fmt(r1(Z.thL)), uL(), SAR0(Z.th), xn(Z.thN), xChg(Z.thL, PZ.thL, true), pct(Z.thL, Z.consL), '', xn(Z.thN)],
-    [ft('x.idleCons'), 'pulse', 'violet', fmt(r1(Z.idL)), uL(), SAR0(Z.id), ft('x.engineOn'), xChg(Z.idL, PZ.idL, true), pct(Z.idL, Z.consL), '', ''],
+    [ft('col.fuelConsumed'), 'fuel', 'blue', litres2(Z.consL), uL(), SAR0(Z.cons), Z.consL && priced ? SAR(Z.cons / Z.consL) + ' / ' + uL() : '—', xChg(Z.consL, PZ.consL), Z.consL ? 100 : 0, ft('x.barAll'), ''],
+    [ft('col.fuelFilled'), 'refuel', 'green', litres2(Z.fillL), uL(), SAR0(Z.fill), xn(Z.fillN), xChg(Z.fillL, PZ.fillL), pct(Z.fillL, Z.consL), '', xn(Z.fillN)],
+    [ft('loss.theft'), 'theft', 'red', litres2(Z.thL), uL(), SAR0(Z.th), xn(Z.thN), xChg(Z.thL, PZ.thL, true), pct(Z.thL, Z.consL), '', xn(Z.thN)],
+    [ft('x.idleCons'), 'pulse', 'violet', litres2(Z.idL), uL(), SAR0(Z.id), ft('x.engineOn'), xChg(Z.idL, PZ.idL, true), pct(Z.idL, Z.consL), '', ''],
     [ft('dv.drain'), 'drain', 'orange', fmt(Z.drH), ft('loss.hFlatUnit'), '', '', xChg(Z.drH, PZ.drH, true), pct(Z.drH, 24), 'day', xn(Z.drN)],
-    [ft('x.highCons'), 'high', 'amber', fmt(r1(Z.hcL)), uL(), SAR0(Z.hc), pt('fuel.cbdOverTarget'), xChg(Z.hcL, PZ.hcL, true), pct(Z.hcL, Z.consL), '', Z.hcL ? pt('fuel.cbdOverTarget') : ''],
+    [ft('x.highCons'), 'high', 'amber', litres2(Z.hcL), uL(), SAR0(Z.hc), pt('fuel.cbdOverTarget'), xChg(Z.hcL, PZ.hcL, true), pct(Z.hcL, Z.consL), '', Z.hcL ? pt('fuel.cbdOverTarget') : ''],
   ];
   // The Dashboard's tile order (18 Dec 2026): filled, consumed, idle consumption, high consumption, drain, theft.
   const ORDER = ['refuel', 'fuel', 'pulse', 'high', 'drain', 'theft'];
