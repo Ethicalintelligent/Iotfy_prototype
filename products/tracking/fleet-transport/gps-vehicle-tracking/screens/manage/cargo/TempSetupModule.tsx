@@ -24,7 +24,19 @@ import { fmtIsoDate } from '../../shared/time';
 import { hasTempSensorAnswer, ioHasTempSensor, tempInfoOf, type TempInfo } from '../../shared/tempSensor';
 import { DataGrid, type GridColumn, type GridLayout } from '../grid/DataGrid';
 import { Banner, Confirm, Drawer, Fx, FormSection, useToast } from '../ui';
-import { TempSetupFields, tempDraftErrors, tempDraftOf, tempSaveOf, type TempDraft, type TempErrors } from './tempSetupForm';
+import { rowsFromIo } from '../modules/deviceCatalogue';
+import {
+  TempSetupFields,
+  clearTempErrors,
+  tempDraftErrors,
+  tempDraftOf,
+  tempInfoSaved,
+  tempSaveOf,
+  tempSourcesOf,
+  type ProbeSource,
+  type TempDraft,
+  type TempErrors,
+} from './tempSetupForm';
 import { ct } from './locales';
 import { st } from './setupLocales';
 
@@ -42,6 +54,8 @@ interface Row {
   /** core.tracked_asset.asset_info (kept whole when the reefer mileage is saved into it) */
   attrs: unknown;
   info: TempInfo;
+  /** the tracker's temperature sensors, each one a probe (30 Dec 2026, P-0154) */
+  sources: ProbeSource[];
 }
 const ownRange = (s?: VehicleTempSettingsRow) => s?.temp_min_c != null && s?.temp_max_c != null;
 // 29 Dec 2026: the range is now always saved (filled from the profile), so "Own range" marks only a range
@@ -101,6 +115,12 @@ export function TempSetupModule({
           profile: s?.cargo_profile_id ? byProfile.get(s.cargo_profile_id) : undefined,
           attrs: a.attributes,
           info: tempInfoOf(a.attributes),
+          sources: tempSourcesOf(
+            rowsFromIo(
+              ioRows.filter((r) => String(r.asset_id) === a.id),
+              (a.attributes as Record<string, unknown> | null)?.trackerSensors,
+            ),
+          ),
         };
       })
       .sort((x, y) => x.plate.localeCompare(y.plate));
@@ -120,6 +140,7 @@ export function TempSetupModule({
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
               <span style={{ width: 9, height: 9, borderRadius: '50%', background: r.profile.color || '#5B6572' }} />
               {r.profile.name}
+              {(r.info.compartments?.length ?? 0) > 1 && <span style={{ color: '#748093', fontSize: 11 }}>{st('moreComps', { n: r.info.compartments!.length - 1 })}</span>}
             </span>
           ) : (
             <span style={{ color: '#94A0AF' }}>{st('notSet')}</span>
@@ -303,17 +324,17 @@ function SetupDrawer({
   const [err, setErr] = useState<TempErrors>({});
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const next = tempDraftErrors(v);
+    const next = tempDraftErrors(v, row.sources);
     setErr(next);
     if (Object.keys(next).length) return;
-    const { row: saved, mileageOn: mOn, mileageOff: mOff, probeRanges } = tempSaveOf(v, Number(row.id), companyId);
+    const out = tempSaveOf(v, Number(row.id), companyId, row.sources);
     // The reefer mileage is kept in the vehicle's own settings (asset_info.temperature), with the rest of it unchanged.
     const attrs = row.attrs && typeof row.attrs === 'object' ? (row.attrs as Record<string, unknown>) : {};
     const temp = attrs.temperature && typeof attrs.temperature === 'object' ? (attrs.temperature as Record<string, unknown>) : {};
-    const assetInfo = { ...attrs, temperature: { ...temp, sensor: 'Yes', mileageOn: mOn, mileageOff: mOff, probeRanges } };
+    const assetInfo = { ...attrs, temperature: { ...tempInfoSaved(temp, out), sensor: 'Yes' } };
     save.mutate(
       {
-        upserts: [{ table: 'vehicle_temp_settings', rows: [saved as Record<string, unknown>] }],
+        upserts: [{ table: 'vehicle_temp_settings', rows: [out.row as Record<string, unknown>] }],
         updates: [{ table: 'tracked_asset', rows: [{ id: Number(row.id), asset_info: assetInfo }] }],
       },
       { onSuccess: () => onSaved(st('saved', { plate: row.plate })) },
@@ -360,12 +381,11 @@ function SetupDrawer({
           view={view}
           errors={err}
           profiles={profiles}
-          keepProfile={start.profile}
+          keepProfile={start.comps[0]?.profile}
+          sources={row.sources}
           onChange={(next, k) => {
             setV(next);
-            setErr((e) =>
-              k === 'profile' ? {} : k === 'ranges' ? Object.fromEntries(Object.entries(e).filter(([x]) => !/^r\d/.test(x))) : { ...e, [k]: undefined },
-            );
+            setErr((e) => clearTempErrors(e, k));
             save.reset();
           }}
         />

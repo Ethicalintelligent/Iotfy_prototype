@@ -145,6 +145,30 @@ export function TempDetailsPopup({
               </span>
             </div>
           </div>
+          {/* 30 Dec 2026 (P-0153): with 2–4 probes, each probe's reading and own range right in the summary */}
+          {rec.probeList.length > 1 && (
+            <div className="vi-probes">
+              {rec.probeList.map((pr) => (
+                <div key={pr.n} className="vi-probe" title={tt('common.state.' + pr.state)}>
+                  <small>
+                    <span>
+                      {pt('temp.probeN', { n: pr.n })}
+                      {pr.name ? ' · ' + pr.name : ''}
+                    </span>
+                    {pr.main && <em>{pt('temp.main')}</em>}
+                  </small>
+                  <b style={{ color: STATES[pr.state].fg }}>
+                    <bdi>{pr.now != null ? fmtT(pr.now) : '—'}</bdi>
+                  </b>
+                  <span>
+                    <bdi>
+                      {fmtT(pr.profile.min)} – {fmtT(pr.profile.max)}
+                    </bdi>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="vi-trip">
             <div>
               <span className="vi-chip">

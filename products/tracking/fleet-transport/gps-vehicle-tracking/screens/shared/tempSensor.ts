@@ -14,6 +14,22 @@ export interface ProbeRange {
   min: number;
   max: number;
 }
+/** A cargo compartment (30 Dec 2026, P-0154): one vehicle carrying several cargos, each in its own
+ *  compartment with its own profile and range; its probes are assigned to it. Compartment 1 is also the
+ *  vehicle's range in gps.vehicle_temp_settings (cargo profile, min / max, humidity). */
+export interface TempCompartment {
+  name: string;
+  profile: string | null;
+  min: number | null;
+  max: number | null;
+  hMin: number | null;
+  hMax: number | null;
+}
+/** A probe's details (30 Dec 2026, P-0154): the compartment it measures (index) and its sensor ID. */
+export interface TempProbe {
+  comp: number;
+  sensorId: string;
+}
 export interface TempInfo {
   sensor?: 'Yes' | 'No';
   /** km/L while the reefer is running */
@@ -23,10 +39,14 @@ export interface TempInfo {
   /** Per probe (index 0 = probe 1): its own range, or null = the vehicle's range (Cargo). Kept in
    *  asset_info.temperature.probeRanges (29 Dec 2026), so no new column was needed. */
   probeRanges?: (ProbeRange | null)[];
+  /** asset_info.temperature.compartments / probes (30 Dec 2026, P-0154) */
+  compartments?: TempCompartment[];
+  probes?: TempProbe[];
 }
 
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+const nOrNull = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const pos = (v: unknown) => (v == null || v === '' || !(Number(v) > 0) ? null : Number(v));
 
 /** asset_info → the vehicle's temperature info. */
@@ -44,6 +64,25 @@ export function tempInfoOf(attributes: unknown): TempInfo {
           return r.min != null && r.max != null && Number.isFinite(min) && Number.isFinite(max) && min < max
             ? { profile: typeof r.profile === 'string' && r.profile ? r.profile : null, min, max }
             : null;
+        })
+      : undefined,
+    compartments: Array.isArray(t.compartments)
+      ? t.compartments.map((x) => {
+          const c = obj(x);
+          return {
+            name: typeof c.name === 'string' ? c.name : '',
+            profile: typeof c.profile === 'string' && c.profile ? c.profile : null,
+            min: nOrNull(c.min),
+            max: nOrNull(c.max),
+            hMin: nOrNull(c.hMin),
+            hMax: nOrNull(c.hMax),
+          };
+        })
+      : undefined,
+    probes: Array.isArray(t.probes)
+      ? t.probes.map((x) => {
+          const p = obj(x);
+          return { comp: Math.max(0, Math.min(3, Number(p.comp) || 0)), sensorId: typeof p.sensorId === 'string' ? p.sensorId : '' };
         })
       : undefined,
   };
