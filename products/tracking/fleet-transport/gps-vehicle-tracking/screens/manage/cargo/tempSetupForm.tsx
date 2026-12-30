@@ -7,17 +7,14 @@
 // Both write gps.vehicle_temp_settings plus the reefer mileage in tracked_asset.asset_info.temperature.
 import type { ReactNode } from 'react';
 import type { CargoProfilesRow, VehicleTempSettingsRow } from '@iotify/data';
-import { fmtNum } from '@iotify/ui';
 import type { TempInfo } from '../../shared/tempSensor';
 import { Icon } from '../../smart-track/kit';
 import { FormCols, Fx, FormSection, Select } from '../ui';
-import { ct } from './locales';
 import { st } from './setupLocales';
 
 export const SOURCES = ['Digital input', 'CAN bus', 'Assume on'] as const;
 export const INTERVALS = [1, 2, 5, 10, 15, 30];
 const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
-const t1 = (v: number) => fmtNum(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const str = (v: unknown) => (v == null ? '' : String(Number(v)));
 
 export interface TempDraft {
@@ -28,6 +25,8 @@ export interface TempDraft {
   hMax: string;
   probes: string;
   names: string[];
+  /** Per probe (29 Dec 2026, P-0031): profile '' = same as the Cargo range, OWN = typed by hand, else a cargo profile id */
+  ranges: ProbeDraft[];
   main: string;
   model: string;
   sensorId: string;
@@ -42,8 +41,15 @@ export interface TempDraft {
   mOn: string;
   mOff: string;
 }
-export type TempErrorKey = 'ownMin' | 'ownMax' | 'hMin' | 'hMax' | 'fuel' | 'calibrationDue' | 'mOn' | 'mOff';
-export type TempErrors = Partial<Record<TempErrorKey, string>>;
+export interface ProbeDraft {
+  profile: string;
+  min: string;
+  max: string;
+}
+export const OWN = '_own';
+/** Field errors by key: the TempDraft field, or r<probe index>min / r<probe index>max for a probe's range */
+export type TempErrors = Partial<Record<string, string>>;
+type Scalar = Exclude<keyof TempDraft, 'names' | 'ranges'>;
 
 /** The form's starting values from the saved setup row and the vehicle's temperature info. */
 // 29 Dec 2026 (the developer's request): picking a cargo profile fills the minimum / maximum temperature
@@ -60,6 +66,10 @@ export function tempDraftOf(s: VehicleTempSettingsRow | undefined, info: TempInf
     hMax: str(ownH ? s?.humidity_max_pct : profile?.humidity_max_pct),
     probes: String(s?.probes ?? 1),
     names: [0, 1, 2, 3].map((i) => s?.probe_names?.[i] ?? ''),
+    ranges: [0, 1, 2, 3].map((i) => {
+      const r = info.probeRanges?.[i];
+      return r ? { profile: r.profile ?? OWN, min: str(r.min), max: str(r.max) } : { profile: '', min: '', max: '' };
+    }),
     main: String(s?.main_probe ?? 1),
     model: s?.sensor_model ?? '',
     sensorId: s?.sensor_id ?? '',
@@ -98,6 +108,16 @@ export function tempDraftErrors(v: TempDraft): TempErrors {
     mOn: badM(mOn) ? st('err.mileage') : undefined,
     mOff: badM(mOff) ? st('err.mileage') : mOn != null && mOff != null && mOn >= mOff ? st('err.mOrder') : undefined,
   };
+  // each probe with its own range: both limits required, −50 to 60 °C, max above min
+  const probes = Number(v.probes);
+  if (probes > 1)
+    v.ranges.slice(0, probes).forEach((r, i) => {
+      if (!r.profile) return;
+      const a = num(r.min.trim());
+      const b = num(r.max.trim());
+      all['r' + i + 'min'] = a == null ? st('err.required') : !inT(a) ? st('err.limits') : undefined;
+      all['r' + i + 'max'] = b == null ? st('err.required') : !inT(b) ? st('err.limits') : a != null && b <= a ? st('err.order') : undefined;
+    });
   return Object.fromEntries(Object.entries(all).filter(([, m]) => m)) as TempErrors;
 }
 
@@ -128,7 +148,14 @@ export function tempSaveOf(v: TempDraft, assetId: number, companyId: number) {
     door_input: v.door.trim() || null,
     updated_at: new Date().toISOString(),
   };
-  return { row, mileageOn: num(v.mOn.trim()), mileageOff: num(v.mOff.trim()) };
+  // per-probe ranges (asset_info.temperature.probeRanges); one probe = the Cargo range only
+  const probeRanges =
+    probes > 1
+      ? v.ranges.slice(0, probes).map((r) =>
+          r.profile ? { profile: r.profile === OWN ? null : r.profile, min: num(r.min.trim())!, max: num(r.max.trim())! } : null,
+        )
+      : [];
+  return { row, mileageOn: num(v.mOn.trim()), mileageOff: num(v.mOff.trim()), probeRanges };
 }
 
 /** The four sections (Cargo, Probes, Temperature Sensor, Reefer Unit), the same in both places. */
@@ -153,11 +180,10 @@ export function TempSetupFields({
   /** Temperature Setup draws each part as a form section; the vehicle form as a sub-block */
   wrap?: (title: string, icon: string, body: ReactNode) => ReactNode;
 }) {
-  const set = (k: Exclude<keyof TempDraft, 'names'>) => (val: string) => onChange({ ...v, [k]: val }, k);
+  const set = (k: Scalar) => (val: string) => onChange({ ...v, [k]: val }, k);
   const probes = Number(v.probes);
   const activeProfiles = profiles.filter((p) => p.active !== false || p.id === keepProfile || p.id === v.profile);
-  const chosen = profiles.find((p) => p.id === v.profile);
-  const input = (k: Exclude<keyof TempDraft, 'names'>, opts: { type?: string; step?: string; ph?: string; ltr?: boolean } = {}) => (
+  const input = (k: Scalar, opts: { type?: string; step?: string; ph?: string; ltr?: boolean } = {}) => (
     <input
       id={`${idPrefix}-${k}`}
       type={opts.type ?? 'text'}
@@ -169,9 +195,6 @@ export function TempSetupFields({
       dir={opts.ltr ? 'ltr' : undefined}
     />
   );
-  const profileHint = chosen
-    ? `${ct('rangeText', { a: t1(Number(chosen.min_temp_c)), b: t1(Number(chosen.max_temp_c)) })}${chosen.cargo ? ' · ' + chosen.cargo : ''}`
-    : undefined;
   const part = wrap ?? ((title: string, icon: string, body: ReactNode) => (
     <FormSection title={title} icon={icon} cols={2}>
       {body}
@@ -183,7 +206,7 @@ export function TempSetupFields({
         st('section.cargo'),
         'Thermometer',
         <>
-          <Fx label={st('field.profile')} hint={profileHint} style={{ gridColumn: '1 / -1' }}>
+          <Fx label={st('field.profile')} style={{ gridColumn: '1 / -1' }}>
             <Select
               value={v.profile}
               onChange={(id) => {
@@ -200,7 +223,7 @@ export function TempSetupFields({
               disabled={view}
             />
           </Fx>
-          <Fx label={st('field.ownMin')} required error={err.ownMin} hint={view ? undefined : st('hint.own')}>
+          <Fx label={st('field.ownMin')} required error={err.ownMin}>
             {input('ownMin', { type: 'number', step: '0.1', ph: st('ph.temp'), ltr: true })}
           </Fx>
           <Fx label={st('field.ownMax')} required error={err.ownMax}>
@@ -229,16 +252,60 @@ export function TempSetupFields({
               disabled={view}
             />
           </Fx>
-          {Array.from({ length: probes }, (_, i) => (
-            <Fx key={i} label={st('field.probeName', { n: i + 1 })}>
+          {probes === 1 ? (
+            <Fx label={st('field.probeName', { n: 1 })}>
               <input
-                value={v.names[i]}
+                value={v.names[0]}
                 placeholder={view ? '' : st('ph.probe')}
-                onChange={(e) => onChange({ ...v, names: v.names.map((n, k) => (k === i ? e.target.value : n)) }, 'names')}
+                onChange={(e) => onChange({ ...v, names: v.names.map((n, k) => (k === 0 ? e.target.value : n)) }, 'names')}
                 disabled={view}
               />
             </Fx>
-          ))}
+          ) : (
+            // 29 Dec 2026 (P-0031): with 2–4 probes each probe has its own range (multi-compartment
+            // reefer): the Cargo range above, a cargo profile (fills min / max, editable) or its own range
+            Array.from({ length: probes }, (_, i) => {
+              const r = v.ranges[i]!;
+              const same = !r.profile;
+              const setR = (p: Partial<ProbeDraft>) =>
+                onChange({ ...v, ranges: v.ranges.map((x, k) => (k === i ? { ...x, ...p } : x)) }, 'ranges');
+              return (
+                <div key={i} className="ts-probe">
+                  <Fx label={st('field.probeName', { n: i + 1 })}>
+                    <input
+                      value={v.names[i]}
+                      placeholder={view ? '' : st('ph.probe')}
+                      onChange={(e) => onChange({ ...v, names: v.names.map((n, k) => (k === i ? e.target.value : n)) }, 'names')}
+                      disabled={view}
+                    />
+                  </Fx>
+                  <Fx label={st('field.probeRange')}>
+                    <Select
+                      value={r.profile}
+                      onChange={(id) => {
+                        const p = profiles.find((x) => x.id === id);
+                        if (p) setR({ profile: id, min: str(p.min_temp_c), max: str(p.max_temp_c) });
+                        else if (id === OWN) setR({ profile: OWN, min: r.min || v.ownMin, max: r.max || v.ownMax });
+                        else setR({ profile: '', min: '', max: '' });
+                      }}
+                      options={[
+                        { value: '', label: st('range.same') },
+                        { value: OWN, label: st('range.own') },
+                        ...activeProfiles.map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` })),
+                      ]}
+                      disabled={view}
+                    />
+                  </Fx>
+                  <Fx label={st('field.probeMin')} required={!same} error={err['r' + i + 'min']}>
+                    <input type="number" step="0.1" dir="ltr" value={same ? v.ownMin : r.min} disabled={view || same} onChange={(e) => setR({ min: e.target.value })} />
+                  </Fx>
+                  <Fx label={st('field.probeMax')} required={!same} error={err['r' + i + 'max']}>
+                    <input type="number" step="0.1" dir="ltr" value={same ? v.ownMax : r.max} disabled={view || same} onChange={(e) => setR({ max: e.target.value })} />
+                  </Fx>
+                </div>
+              );
+            })
+          )}
         </>,
       )}
       {part(
@@ -285,7 +352,7 @@ export function TempSetupFields({
 
 /**
  * Manage › Vehicle › Temperature Monitoring: under "Temperature sensor installed", when it is Yes, the
- * whole Temperature Setup in the Fuel monitoring block's look (one sub-block per part). The value is
+ * whole Temperature Setup as Tracking's own sub-sections (1-Wire, Bluetooth sensor look; 29 Dec 2026). The value is
  * the form's `tempSetup`; saveVehicle checks it with tempDraftErrors and saves it with the vehicle.
  * Not in Multi-Edit (each vehicle has its own probes, sensor and reefer), like the Fuel data configuration.
  */
@@ -315,7 +382,6 @@ export function VehicleTempSetup({
         <Icon name="Thermometer" size={14} />
         {st('vehicleTitle')}
       </h4>
-      <p className="gp-hint vt-temp__note">{st('vehicleNote')}</p>
       <TempSetupFields
         value={v}
         errors={err}
@@ -323,7 +389,7 @@ export function VehicleTempSetup({
         idPrefix="vt-temp"
         onChange={(next) => set('tempSetup', next)}
         wrap={(title, icon, body) => (
-          <div className="vt-fuel">
+          <div className="vt-sub">
             <h4>
               <Icon name={icon} size={14} />
               {title}

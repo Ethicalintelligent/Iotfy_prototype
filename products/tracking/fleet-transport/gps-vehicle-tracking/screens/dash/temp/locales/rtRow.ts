@@ -119,6 +119,8 @@ export const rtRow = {
       },
       // 16 Dec 2026 (the developer's request): the value in the header, a short sentence under it.
       head: '{{name}} ({{v}})',
+      probe: 'Probe {{n}}',
+      probeNamed: 'Probe {{n}} ({{name}})',
       // 17 Dec 2026 (the developer's request): a formal message only; no guess at the cause (doors, seals).
       line: {
         // 21 Dec 2026 (the developer's request): the Fuel tab's alert line, "plate - what happened"
@@ -248,6 +250,8 @@ export const rtRow = {
         still: 'لا يزال مستمرًا، {{d}} حتى الآن',
       },
       head: '{{name}} ({{v}})',
+      probe: 'المجس {{n}}',
+      probeNamed: 'المجس {{n}} ({{name}})',
       line: {
         tHigh: '{{plate}} - ارتفعت إلى {{v}} (الحد الأعلى {{lim}})',
         tLow: '{{plate}} - انخفضت إلى {{v}} (الحد الأدنى {{lim}})',

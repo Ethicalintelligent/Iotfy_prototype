@@ -175,6 +175,10 @@ export const ar: Translation<typeof en> = {
     na: 'غ/م',
   },
   sensor: {
+    probe1: 'المجس 1',
+    probe2: 'المجس 2',
+    probe3: 'المجس 3',
+    probe4: 'المجس 4',
     temperature: 'درجة الحرارة',
     bluetoothTemp: 'حرارة بلوتوث',
     humidity: 'الرطوبة',

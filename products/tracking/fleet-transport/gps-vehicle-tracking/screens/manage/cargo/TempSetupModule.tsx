@@ -306,11 +306,11 @@ function SetupDrawer({
     const next = tempDraftErrors(v);
     setErr(next);
     if (Object.keys(next).length) return;
-    const { row: saved, mileageOn: mOn, mileageOff: mOff } = tempSaveOf(v, Number(row.id), companyId);
+    const { row: saved, mileageOn: mOn, mileageOff: mOff, probeRanges } = tempSaveOf(v, Number(row.id), companyId);
     // The reefer mileage is kept in the vehicle's own settings (asset_info.temperature), with the rest of it unchanged.
     const attrs = row.attrs && typeof row.attrs === 'object' ? (row.attrs as Record<string, unknown>) : {};
     const temp = attrs.temperature && typeof attrs.temperature === 'object' ? (attrs.temperature as Record<string, unknown>) : {};
-    const assetInfo = { ...attrs, temperature: { ...temp, sensor: 'Yes', mileageOn: mOn, mileageOff: mOff } };
+    const assetInfo = { ...attrs, temperature: { ...temp, sensor: 'Yes', mileageOn: mOn, mileageOff: mOff, probeRanges } };
     save.mutate(
       {
         upserts: [{ table: 'vehicle_temp_settings', rows: [saved as Record<string, unknown>] }],
@@ -363,7 +363,9 @@ function SetupDrawer({
           keepProfile={start.profile}
           onChange={(next, k) => {
             setV(next);
-            setErr((e) => (k === 'profile' ? {} : { ...e, [k]: undefined }));
+            setErr((e) =>
+              k === 'profile' ? {} : k === 'ranges' ? Object.fromEntries(Object.entries(e).filter(([x]) => !/^r\d/.test(x))) : { ...e, [k]: undefined },
+            );
             save.reset();
           }}
         />

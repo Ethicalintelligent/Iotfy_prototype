@@ -1158,3 +1158,106 @@ GPS Vehicle Tracking › Manage › Temperature Setup › Edit, and Manage › V
 ### Data / backend
 No database change: `gps.vehicle_temp_settings.temp_min_c` / `temp_max_c` (and humidity) are now always filled.
 The QA application must require them when saving a temperature setup.
+
+## P-0029 · Manage › Temperature setup · No range hints; vehicle-form blocks in the normal form look
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "-25.0 to -15.0 °C · Frozen food, ice cream, Filled from the cargo profile. Change it if this vehicle needs its own range. remove this; and temp setup cards alone are in a different UI, like the thick left border; the form should be the same as other forms".
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026)
+- **Changes:** P-0026, P-0027 (vehicle-form look, heading and note), P-0028 (hint text).
+
+### Prompt
+Temperature setup form (Manage › Temperature Setup › Edit, and Manage › Vehicle › Tracking):
+- **Removed:** the grey line under Cargo profile with the profile's range and cargo ("−25.0 to −15.0 °C · Frozen food,
+  ice cream") and the hint under Minimum temperature ("Filled from the cargo profile. Change it if this vehicle needs
+  its own range."). The filling from the profile (P-0028) is unchanged.
+- **Vehicle form (Tracking):** Cargo, Probes, Temperature Sensor and Reefer Unit now look like the Tracking pane's other
+  sub-sections (1-Wire, Bluetooth sensor): green icon heading, three-column fields, a thin divider line between parts.
+  No tinted card and no thick coloured left border. The extra heading "Temperature setup" and the note "The same settings as
+  Manage › Temperature Setup…" are removed too. Fields, rules and saving are unchanged.
+
+### Acceptance checks
+1. Choose a cargo profile: no range / cargo line under it; the min / max fields fill as in P-0028; no hint under Minimum temperature.
+2. Vehicle form › Tracking › 1-Wire "Temperature Sensor": the four parts follow straight after Bluetooth sensor in the same style, with no coloured left border.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/cargo/tempSetupForm.tsx` (`VehicleTempSetup` uses `vt-sub`), `cargo/setupLocales.ts`, `manage.fix.css` (`.vt-temp` rules removed)
+
+### Data / backend
+None.
+
+## P-0030 · Manage › Vehicle › Tracking · Temperature setup under the input that chose it, heading back
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "temperature setup label don't remove; when I choose Temperature Sensor in the 1-Wire dropdown the setup should come below that, but it comes under Bluetooth sensor, why?"
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026)
+- **Changes:** P-0027 (position of the block), P-0029 (heading removed).
+
+### Prompt
+Manage › Vehicle › Add / Edit Vehicle › Tracking, the vehicle's tracker pane.
+- **Position:** the Temperature setup block opens **directly under the input that chose the sensor**:
+  under the **1-Wire** rows when a 1-Wire input is "Temperature Sensor" (Bluetooth sensor then follows below it);
+  under the **Bluetooth sensor** rows when only a Bluetooth input is "Temperature / Humidity". When both are chosen it
+  is shown once, under 1-Wire. (Before, it always came after Bluetooth sensor.)
+- **Heading back:** the block starts with the heading **"Temperature setup"** (thermometer icon, Arabic «إعداد الحرارة»),
+  separated from the rows above by the same thin line as the other parts, then Cargo, Probes, Temperature Sensor and
+  Reefer Unit in the normal sub-section look (P-0029). The note line stays removed.
+
+### Acceptance checks
+1. 1-Wire input → "Temperature Sensor": "Temperature setup" and its four parts appear between 1-Wire and Bluetooth sensor.
+2. Only Bluetooth input → "Temperature / Humidity": the block appears after Bluetooth sensor.
+3. Both chosen: one block, under 1-Wire.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/vehicleSections.tsx` (`tempOn1Wire` / `tempOnBt` in `TrackerPane`), `cargo/tempSetupForm.tsx` (heading), `cargo/setupLocales.ts` (`vehicleTitle`), `manage.fix.css` (`.vt-temp`)
+
+### Data / backend
+None.
+
+## P-0031 · Temperature · Each probe its own range (Temperature Setup), every probe on Grid View, alerts per probe
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: a vehicle with 4 probes where 2 probes must alert above 5 °C and the other 2 below 5 °C (multi-compartment reefer); "Grid View should show every probe's value"; "with Any probe every probe is checked". Order agreed: Temperature Setup, then Grid View, then alerts.
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026, English and Arabic; the demo vehicle KSA 4077 was set to 4 probes: Front / Middle 0–5 °C, Rear / Door 5–12 °C)
+- **Changes:** P-0026 / P-0028 (the Probes part of the Temperature setup form).
+
+### Prompt
+**1. Manage › Temperature Setup › Edit (and Manage › Vehicle › Tracking › Temperature setup, the same form), Probes part.**
+With **Number of probes** 2, 3 or 4, each probe has one row: **Probe n name / place** | **Range** | **Min (°C)** | **Max (°C)**
+(Arabic «النطاق», «الأدنى (°م)», «الأعلى (°م)»). Range choices:
+- **Same as cargo** (default, «مثل الحمولة»): the probe uses the Cargo part's minimum / maximum; Min / Max show them greyed.
+- **Own range** («نطاق خاص»): Min / Max editable (starting from the Cargo values), both required.
+- **A cargo profile** ("TP-02 · Chilled"…): fills Min / Max from the profile, still editable, both required.
+Checks per probe: required, −50 to 60 °C, max above min (same messages as the Cargo fields). With 1 probe the row is only
+the name, and the Cargo range applies (as before). Saved with the rest of the setup.
+
+**2. Which range counts for the vehicle.** The vehicle's own figures (cargo temperature, Temp in control %, excursions,
+reports) follow the **main probe** against that probe's range. The vehicle's state is **out of range when any probe is out
+of its own range** (High / Low of that probe), so it appears in the out-of-range lists.
+
+**3. Grid View** (vehicles with 2–4 probes; one-probe vehicles unchanged):
+- Card back (sensors & device): one **Temperature** tile per probe (max 4), labelled with the probe name ("Front") or
+  "Probe n", its reading and **In range / Out of range** against its own range (range in the hover).
+- Temperature details popup: a **Probes** section (collapsible, like the others) with one row per probe: "Probe 1 · Front ·
+  Main" and "+2.3°C (0.0°C – +5.0°C)" coloured by its state (green in range, red high, blue low, grey offline).
+
+**4. Alerts ("Any probe")**: every probe is checked against **its own range**. A High / Low Temperature of a probe that is
+not the main probe names it after the plate: "KSA 4077 · Probe 3 (Rear) - Increased to +19.5°C (max threshold +12.0°C)"
+(Arabic «المجس 3 (Rear)»; "Probe 3" when it has no name). The threshold shown is that probe's limit. These alerts show
+in Grid View's Temperature details, the Dashboard's Temperature alerts and counts.
+
+### Acceptance checks
+1. Temperature Setup › 4 probes: four rows; probes 1–2 "Same as cargo" (greyed 0 / 5), probes 3–4 "Own range" 5 / 12; Save works and reopening shows them.
+2. Own range with an empty Min: "This field is required." on that probe.
+3. Grid View › KSA 4077 › Sensors & device: four Temperature tiles (Front, Middle, Rear, Door) each with its own In range / Out of range.
+4. Temperature details › Probes: four rows with value and own range; the main probe marked "Main".
+5. A probe 3 reading above 12 °C raises "High temperature" with "KSA 4077 · Probe 3 (Rear)" and "max threshold +12.0°C".
+6. Back to 1 probe: the card and popup look as before (one Temperature reading, no Probes section).
+
+### Prototype reference
+- Form: `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/cargo/tempSetupForm.tsx` (`ranges`, `ProbeDraft`, `OWN`), `cargo/setupLocales.ts`, `manage.fix.css` (`.ts-probe`), `cargo/TempSetupModule.tsx`, `modules/source.ts`
+- Storage / data: `shared/tempSensor.ts` (`ProbeRange`, `probeRanges`), `shared/tempSetup.ts`, `shared/temp.ts` (`ProbeInfo`, `probeList`, per-probe series, state, alerts `probe`)
+- Grid View: `grid/temp.ts` (`probeSensors`), `grid/popups/TempPopup.tsx` (Probes section), `grid/locales/*`, `grid/popups/locales/*`; alert text `dash/temp/cards/alertText.ts`, `dash/temp/locales/rtRow.ts`
+
+### Data / backend
+No new table or column: each probe's range is kept in `core.tracked_asset.asset_info.temperature.probeRanges`
+(`[{ profile, min, max } | null]`, index 0 = probe 1, null = same as cargo), saved with the setup. Readings are demo
+(each probe follows the vehicle's demo events around its own set point). The real backend needs per-probe readings
+(probe number on each reading) and must check each probe against its own range when raising High / Low Temperature.

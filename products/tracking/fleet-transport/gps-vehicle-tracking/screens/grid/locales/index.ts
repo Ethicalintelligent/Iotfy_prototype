@@ -86,6 +86,11 @@ const SENSOR_KEY: Record<string, string> = {
   'Load sensor': 'loadSensor',
   Load: 'load',
   'Load weight': 'loadWeight',
+  // 29 Dec 2026 (P-0031): the probes of a multi-probe vehicle
+  'Probe 1': 'probe1',
+  'Probe 2': 'probe2',
+  'Probe 3': 'probe3',
+  'Probe 4': 'probe4',
 };
 /** A sensor name / source from the demo records (Temp 1, BT 1… stay as they are). */
 export const sensorText = (s: string) => (SENSOR_KEY[s] ? gt('sensor.' + SENSOR_KEY[s]) : s);

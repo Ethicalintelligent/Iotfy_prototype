@@ -176,6 +176,10 @@ export const en = {
     na: 'N/A',
   },
   sensor: {
+    probe1: 'Probe 1',
+    probe2: 'Probe 2',
+    probe3: 'Probe 3',
+    probe4: 'Probe 4',
     temperature: 'Temperature',
     bluetoothTemp: 'Bluetooth temp.',
     humidity: 'Humidity',

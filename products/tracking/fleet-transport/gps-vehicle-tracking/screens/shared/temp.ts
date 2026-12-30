@@ -278,6 +278,21 @@ export interface TempRecord {
    *  least 30 min long. `peak` = smallest gap; `type` 'wet' when it reached 0, else 'risk'. */
   dewRisk: Run[];
   humStats: HumStats;
+  /** Every probe (only when the vehicle has 2–4), main probe included. */
+  probeList: ProbeInfo[];
+}
+/** One probe of a vehicle with 2–4 probes (29 Dec 2026, P-0031): its own range, readings and excursions. */
+export interface ProbeInfo {
+  n: number;
+  name: string;
+  main: boolean;
+  /** its own range (a cargo profile or typed), false = the vehicle's range */
+  own: boolean;
+  profile: Profile;
+  series: (number | null)[];
+  now: number | null;
+  state: TempState;
+  exc: Run[];
 }
 export interface NoTempSensor {
   hasSensor: false;
@@ -382,6 +397,11 @@ export interface TempSetup {
   /** km/L with the reefer on / off (Temperature Setup, 22 Dec 2026) */
   mileageOn?: number | null;
   mileageOff?: number | null;
+  /** 29 Dec 2026 (P-0031): per probe (index 0 = probe 1) its own range, null = the vehicle's profile */
+  probeRanges?: (Profile | null)[];
+  probeNames?: string[];
+  /** 1-based; the probe whose reading is "the cargo temperature" */
+  mainProbe?: number;
 }
 /** The company's temperature rules (Manage › Temperature Setup › Temperature rules, gps.temp_rules). */
 export interface TempRules {
@@ -474,6 +494,8 @@ export interface TempAlert {
   loc: string;
   sev: 'High' | 'Medium';
   profile: Profile;
+  /** P-0031: a High / Low Temperature of a probe that is not the main one (number and name) */
+  probe?: { n: number; name: string };
 }
 export const ALERT_META: Record<TempAlertType, { sev: 'High' | 'Medium'; color: string; tint: string; icon: string }> = {
   'High Temperature': { sev: 'High', color: '#C3161A', tint: '#FDECEC', icon: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/><path d="M19 10V4M16 7l3-3 3 3"/>' },
@@ -550,8 +572,13 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       return rec;
     }
     const su = SETUPS.get(id);
-    const p = su?.profile ?? PROFILES[sp.p ?? 'chilled'];
     const probes = su?.probes ?? (DEMO_ONE_PROBE || sp.one ? 1 : 2);
+    // 29 Dec 2026 (P-0031): the vehicle's figures follow its main probe, measured against that probe's own
+    // range when it has one (else the vehicle's profile)
+    const mainIdx = Math.min(Math.max(su?.mainProbe ?? 1, 1), probes) - 1;
+    const vehProfile = su?.profile ?? PROFILES[sp.p ?? 'chilled'];
+    const rangeOf = (k: number) => (probes > 1 ? su?.probeRanges?.[k] : null) ?? vehProfile;
+    const p = rangeOf(mainIdx);
     const h = hsh(v.id + v.plate);
     const seed = v.plate + ':' + day;
     const r = rng(hsh(seed + p.id));
@@ -564,6 +591,8 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
     const T2: (number | null)[] = [];
     const H: (number | null)[] = [];
     const REEF: (number | null)[] = [];
+    /** the events' warming / cooling per slot, shared by every probe of the vehicle (P-0031) */
+    const OFF: (number | null)[] = [];
     let drift = 0;
     let hdrift = 0;
     // 15 Dec 2026 (Azeem: the fleet graphs were a straight line): each past day the whole fleet runs a
@@ -575,7 +604,7 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
     const rh = rng(hsh(seed + 'hum'));
     for (let i = 0; i <= last; i++) {
       if (noData || (ndFrom != null && i >= ndFrom)) {
-        T1.push(null); T2.push(null); H.push(null); REEF.push(null);
+        T1.push(null); T2.push(null); H.push(null); REEF.push(null); OFF.push(null);
         continue;
       }
       drift = drift * 0.92 + (r() - 0.5) * 0.22;
@@ -591,6 +620,7 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       }
       const t1 = p.set + wxT + drift + (r() - 0.5) * 0.45 + off;
       T1.push(r1(t1));
+      OFF.push(wxT + off);
       // the second probe's value is still drawn (keeps the random stream), but the demo shows one probe only
       const t2v = sp.one ? null : r1(t1 + 0.5 + (r() - 0.5) * 0.4 + off * 0.12);
       T2.push(probes < 2 ? null : (t2v ?? r1(t1 + 0.5 + off * 0.12)));
@@ -605,6 +635,39 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       }
       H.push(Math.round(Math.max(5, Math.min(99, p.hBase + wxH + 2.2 * Math.sin(i / 23 + (h % 7)) + hdrift + (rh() - 0.5) * 1.2 + hoff + (reef === 0 ? 3 : 0)))));
       REEF.push(reef);
+    }
+    // Every probe of a vehicle with 2–4 probes (P-0031): the main probe is T1; the others follow the same
+    // events around their own range's set point, with their own drift (their own random stream, so T1 and
+    // the vehicle's figures stay as before)
+    const probeExc = (series: (number | null)[], pr: Profile) => {
+      const list = runs(series, (t) => t != null && (t > pr.max || t < pr.min));
+      list.forEach((x) => {
+        const seg = series.slice(x.s, x.e + 1) as number[];
+        x.type = (series[x.s] as number) > pr.max ? 'high' : 'low';
+        x.peak = x.type === 'high' ? Math.max(...seg) : Math.min(...seg);
+        x.before = series[Math.max(0, x.s - 1)];
+        x.limit = x.type === 'high' ? pr.max : pr.min;
+        x.ongoing = !!x.ongoing && x.e === last;
+      });
+      return list;
+    };
+    const probeSeries = (k: number): (number | null)[] => {
+      if (k === mainIdx) return T1;
+      const pr = rangeOf(k);
+      const q = rng(hsh(seed + 'probe' + k));
+      const bias = (q() - 0.5) * 0.6;
+      let dr = 0;
+      return OFF.map((o) => {
+        if (o == null) return null;
+        dr = dr * 0.9 + (q() - 0.5) * 0.25;
+        return r1(pr.set + bias + dr + (q() - 0.5) * 0.4 + o * 0.85);
+      });
+    };
+    const pSeries = probes > 1 ? Array.from({ length: probes }, (_, k) => probeSeries(k)) : [];
+    if (probes > 1) {
+      // the graphs' second line: the first probe that is not the main one
+      const second = pSeries[mainIdx === 0 ? 1 : 0]!;
+      T2.splice(0, T2.length, ...second);
     }
     const exc = runs(T1, (t) => t != null && (t > p.max || t < p.min));
     exc.forEach((x) => {
@@ -671,7 +734,24 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
     const offline = !noData && day === 0 && ndFrom != null;
     const t1 = offline || noData ? null : T1[last] ?? null;
     const t2 = offline || noData ? null : T2[last] ?? null;
-    const state: TempState = noData || offline ? 'off' : (t1 as number) > p.max ? 'high' : (t1 as number) < p.min ? 'low' : 'ok';
+    const probeList: ProbeInfo[] = pSeries.map((series, k) => {
+      const pr = rangeOf(k);
+      const now = offline || noData ? null : series[last] ?? null;
+      return {
+        n: k + 1,
+        name: su?.probeNames?.[k]?.trim() || '',
+        main: k === mainIdx,
+        own: !!su?.probeRanges?.[k],
+        profile: pr,
+        series,
+        now,
+        state: now == null ? 'off' : now > pr.max ? 'high' : now < pr.min ? 'low' : 'ok',
+        exc: k === mainIdx ? [] : probeExc(series, pr),
+      };
+    });
+    const mainState: TempState = noData || offline ? 'off' : (t1 as number) > p.max ? 'high' : (t1 as number) < p.min ? 'low' : 'ok';
+    // P-0031: one probe out of its range puts the vehicle out of range too
+    const state: TempState = mainState === 'ok' ? probeList.find((x) => x.state === 'high' || x.state === 'low')?.state ?? 'ok' : mainState;
     const inR = vals.filter((t) => t >= p.min && t <= p.max).length;
     const mkt = vals.length
       ? (() => {
@@ -761,6 +841,7 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
         return t1 != null && d != null ? r1(t1 - d) : null;
       })(),
       dewRisk,
+      probeList,
       humStats: {
         min: hv.length ? Math.min(...hv) : null,
         max: hv.length ? Math.max(...hv) : null,
@@ -784,6 +865,13 @@ export function fleetTemp(inputs: TempInput[], now: number = nowSlot(), version 
       const add = (type: TempAlertType, i: number, ev: Run | TempEvent) =>
         out.push({ id: v.id, plate: v.plate, type, i, time: hhmm(i) + ':' + sec(i), ev, loc: v.loc || '', sev: ALERT_META[type].sev, profile: t.profile });
       t.exc.forEach((x) => add(x.type === 'high' ? 'High Temperature' : 'Low Temperature', x.s, x));
+      // P-0031 ("Any probe"): every other probe against its own range
+      for (const pi of t.probeList)
+        pi.exc.forEach((x) => {
+          add(x.type === 'high' ? 'High Temperature' : 'Low Temperature', x.s, x);
+          out[out.length - 1]!.probe = { n: pi.n, name: pi.name };
+          out[out.length - 1]!.profile = pi.profile;
+        });
       t.reeferOff.forEach((x) => add('Cooling Off', x.s, x));
       t.hExc.forEach((x) => add(x.type === 'hhigh' ? 'High Humidity' : 'Low Humidity', x.s + 2, x));
       t.dewRisk.forEach((x) => add('Condensation Risk', x.s + 1, x));

@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { useCargoProfiles, useTempRules, useVehicleIo, useVehicleTempSettings, type CargoProfilesRow, type VehicleTempSettingsRow } from '@iotify/data';
 import { useFleetAssets } from '../fleet-rows';
 import { ioHasTempSensor, tempInfoOf } from './tempSensor';
-import { setTempSetup, TEMP_RULE_DEFAULTS, type Profile, type TempSetup } from './temp';
+import { PROFILES, setTempSetup, TEMP_RULE_DEFAULTS, type Profile, type TempSetup } from './temp';
 
 const n = (v: unknown) => (v == null || v === '' ? null : Number(v));
 
@@ -61,6 +61,8 @@ export function useTempSetupSync(companyId: string | null | undefined) {
         calibrationDue: s.calibration_due?.slice(0, 10) ?? null,
         reefer: s.reefer_model,
         fuelLph: n(s.reefer_fuel_lph),
+        probeNames: (s.probe_names ?? []).map((x) => x ?? ''),
+        mainProbe: s.main_probe ?? 1,
       });
     }
     for (const a of assets.data) {
@@ -72,7 +74,25 @@ export function useTempSetupSync(companyId: string | null | undefined) {
           ? true
           : undefined;
       if (sensor === undefined && info.mileageOn == null && info.mileageOff == null) continue;
-      setups.set(a.id, { ...(setups.get(a.id) ?? {}), sensor, mileageOn: info.mileageOn, mileageOff: info.mileageOff });
+      // 29 Dec 2026 (P-0031): each probe's own range (asset_info.temperature.probeRanges) as a generator profile
+      const base = setups.get(a.id)?.profile;
+      const probeRanges = (info.probeRanges ?? []).map((r) => {
+        if (!r) return null;
+        const cp = r.profile ? byId.get(r.profile) : undefined;
+        const set = n(cp?.setpoint_c);
+        return {
+          ...(base ?? PROFILES.chilled),
+          key: cp?.id ?? 'probe-own',
+          id: cp?.code ?? '—',
+          name: cp?.name ?? 'Own range',
+          cargo: cp?.cargo ?? '',
+          color: cp?.color || base?.color || '#5B6572',
+          min: r.min,
+          max: r.max,
+          set: set != null && set >= r.min && set <= r.max ? set : Math.round(((r.min + r.max) / 2) * 10) / 10,
+        } satisfies Profile;
+      });
+      setups.set(a.id, { ...(setups.get(a.id) ?? {}), sensor, mileageOn: info.mileageOn, mileageOff: info.mileageOff, probeRanges });
     }
     const r = rules.data[0];
     setTempSetup(setups, {

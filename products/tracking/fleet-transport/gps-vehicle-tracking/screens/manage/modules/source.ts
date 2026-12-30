@@ -873,7 +873,7 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       const tempSave = tempDraft ? tempSaveOf(tempDraft, assetNo, company) : null;
       if (tempSave) {
         const info = asset.asset_info as Rec;
-        info.temperature = { ...obj(info.temperature), mileageOn: tempSave.mileageOn, mileageOff: tempSave.mileageOff };
+        info.temperature = { ...obj(info.temperature), mileageOn: tempSave.mileageOn, mileageOff: tempSave.mileageOff, probeRanges: tempSave.probeRanges };
       }
       const detail: Rec = {
         asset_id: assetNo,

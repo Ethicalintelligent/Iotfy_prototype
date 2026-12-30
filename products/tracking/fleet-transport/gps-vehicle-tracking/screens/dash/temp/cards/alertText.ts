@@ -25,12 +25,15 @@ export function alertView(a: TempAlert, prof: Profile, hum: { min: number; max: 
   const ev = a.ev;
   const pk = ev.peak;
   const name = tt('common.alert.' + a.type);
-  const plate = isoT(a.plate);
+  // P-0031: a probe's alert names the probe after the plate ("KSA 4077 · Probe 3 (Rear)")
+  const plate = a.probe
+    ? isoT(a.plate) + ' · ' + T(a.probe.name ? 'alerts.probeNamed' : 'alerts.probe', { n: a.probe.n, name: a.probe.name })
+    : isoT(a.plate);
   const head = (v: string | null) => (v == null ? name : T('alerts.head', { name, v: isoT(v) }));
   switch (a.type) {
     case 'High Temperature':
     case 'Low Temperature': {
-      const lim = fmtT(a.type === 'High Temperature' ? prof.max : prof.min);
+      const lim = fmtT(ev.limit ?? (a.type === 'High Temperature' ? prof.max : prof.min));
       if (pk == null) return { head: name, line: plate + ' - ' + T(a.type === 'High Temperature' ? 'alerts.text.highT0' : 'alerts.text.lowT0', { lim }) };
       return { head: head(fmtT(pk)), line: T(a.type === 'High Temperature' ? 'alerts.line.tHigh' : 'alerts.line.tLow', { plate, v: isoT(fmtT(pk)), lim: isoT(lim) }) };
     }

@@ -952,6 +952,8 @@ function TrackerPane({
   const dout = fit(cfg.digitalOutputs, size.dout, () => io());
   const ain = fit(cfg.analog, size.ain, analog);
   const rs232 = fit(cfg.rs232, size.rs232, () => '');
+  const tempOn1Wire = !!size.oneWire && cfg.oneWire.some((r) => r.input === ONE_WIRE[0]);
+  const tempOnBt = cfg.bluetooth.some((r) => r.input === BLUETOOTH[1]);
   const rs485 = fit(cfg.rs485, size.rs485, () => '');
   // Picking a model sizes the rows to its ports (original v0).
   const pickModel = (model: string) => onChange(resized(model, cfg, portsOf(cfg.make, model)));
@@ -1108,6 +1110,9 @@ function TrackerPane({
           />
         </Sub>
       )}
+      {/* 29 Dec 2026: the Temperature setup opens right under the input that chose the sensor:
+          under 1-Wire for a 1-Wire "Temperature Sensor" (first when both are chosen), else under Bluetooth */}
+      {temp && tempOn1Wire && temp}
       <Sub title={t('veh.bluetoothSensor')} icon="Satellite">
         <RangeRows
           rows={cfg.bluetooth}
@@ -1119,7 +1124,7 @@ function TrackerPane({
       </Sub>
       {/* 29 Dec 2026: a 1-Wire "Temperature Sensor" or Bluetooth "Temperature / Humidity" input opens the
           vehicle's Temperature Setup here (the main tracker only), as Fuel Level Sensor opens Fuel monitoring */}
-      {temp && hasTempSensor({ ...cfg, oneWire: size.oneWire ? cfg.oneWire : [] }) && temp}
+      {temp && !tempOn1Wire && tempOnBt && temp}
       {rs232.length > 0 && (
         <SerialRows
           name="RS232"
