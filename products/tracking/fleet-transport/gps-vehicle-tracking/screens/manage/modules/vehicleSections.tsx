@@ -45,6 +45,9 @@ import { choice, keyOf, t } from '../locales';
 import { CONS_LIMIT, DRAIN_WINDOW_MIN } from '../../dash/fuel/model';
 import { DEFAULT_THEFT_THRESHOLD_L, THEFT_STABLE_MIN } from '../../shared/fuelTheft';
 import { litres2 } from '../../shared/fuel';
+import type { CargoProfilesRow } from '@iotify/data';
+import { VehicleTempSetup } from '../cargo/tempSetupForm';
+import { ioHasTempSensor } from '../../shared/tempSensor';
 
 /* ------------------------------------------------------------------ category details */
 
@@ -441,6 +444,12 @@ export const emptyTracker = (): TrackerConfig => ({
 /** Whether the tracker has a fuel sensor set up, on any interface. */
 export const hasFuelSensor = (t: TrackerConfig) => t.sensors.some(isFuelRow);
 export { ioHasFuelSensor } from './deviceCatalogue';
+/** Whether the tracker has a temperature sensor (merge of dev/azeem with the Hardware Catalogue sensors,
+    30 Dec 2026): a sensor of a temperature category, or a saved 1-Wire "Temperature Sensor" / Bluetooth
+    "Temperature / Humidity" input. It opens the vehicle's Temperature setup, as a fuel sensor opens Fuel monitoring. */
+export const hasTempSensor = (t: TrackerConfig) =>
+  t.sensors.some((r) => /temp/i.test(r.category) && r.kind !== 'Digital input' && r.kind !== 'Digital output') ||
+  ioHasTempSensor(t.sensors.map((r) => ({ kind: r.kind, signal: r.signal })));
 const listOf = <T,>(v: unknown, f: (x: Record<string, unknown>) => T): T[] =>
   Array.isArray(v) ? v.map((x) => f((x ?? {}) as Record<string, unknown>)) : [];
 /** A tracker configuration from stored values (original `SA`). */
@@ -562,7 +571,7 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
 export type Catalogue = readonly HwModel[];
 
 export function TrackingOptions(
-  ctx: FormContext & { catalogue: Catalogue },
+  ctx: FormContext & { catalogue: Catalogue; cargoProfiles?: CargoProfilesRow[] },
 ) {
   const { values, set, lists, multi, catalogue } = ctx;
   const type = str(values.trackingType);
@@ -733,6 +742,15 @@ export function TrackingOptions(
             field="sensors"
             tried={!!ctx.errors?.sensors}
             errors={{ make: ctx.errors?.trackerMake, model: ctx.errors?.trackerModel }}
+            temp={
+              <VehicleTempSetup
+                values={values}
+                set={set}
+                multi={multi}
+                errors={ctx.errors}
+                profiles={ctx.cargoProfiles ?? []}
+              />
+            }
           />
         )}
         {active === 'dashcam' && (
@@ -901,6 +919,7 @@ function TrackerPane({
   tried = false,
   isNew = false,
   multi = false,
+  temp,
 }: {
   errors?: { make?: string | null; model?: string | null };
   /** The error key of the sensors (a failed Save scrolls to it). */
@@ -908,6 +927,8 @@ function TrackerPane({
   /** Save was refused: missing choices are marked too. */
   tried?: boolean;
   isNew?: boolean;
+  /** The vehicle's Temperature Setup, shown once a temperature input is chosen (29 Dec 2026). */
+  temp?: ReactNode;
   /** Multi-Edit: the Fuel data configuration is not shown (it belongs to each vehicle). */
   multi?: boolean;
   cfg: TrackerConfig;
@@ -1038,6 +1059,9 @@ function TrackerPane({
           )}
         />
       </div>
+      {/* 29 Dec 2026 (dev/azeem): a temperature sensor opens the vehicle's Temperature setup under the
+          sensors (the main tracker only), as a fuel sensor opens Fuel monitoring */}
+      {temp && hasTempSensor(cfg) && temp}
     </div>
   );
 }

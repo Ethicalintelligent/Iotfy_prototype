@@ -1314,3 +1314,19 @@
 .st-manage .vt-saved .vt-rm {flex:none}
 .st-manage .vt-more {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .st-manage .vt-more .td-btn {min-height:34px}
+
+
+/* 29 Dec 2026 (P-0151): the "Temperature setup" heading over the vehicle's temperature parts in Tracking */
+.st-manage .vt-temp { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line); }
+.st-manage .vt-temp > .vt-sub:nth-child(2) { border-top: 0; margin-top: 0; padding-top: 6px; }
+.st-manage .vt-temp__title { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; font-size: var(--fs-lg); font-weight: 700; color: var(--fg); }
+.st-manage .vt-temp__title svg { color: var(--eit-success, var(--brand)); }
+
+/* 29 Dec 2026 (P-0152): one row per probe in the Temperature setup's Probes part (2–4 probes):
+   name / place | range (same as cargo, own, a cargo profile) | min | max, the form's own gaps */
+.st-manage .ts-probe {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+  gap: 0 14px;
+}

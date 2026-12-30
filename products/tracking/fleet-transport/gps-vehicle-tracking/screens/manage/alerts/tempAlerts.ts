@@ -69,6 +69,9 @@ export interface TempAlert {
   colors: readonly [string, string];
   desc: string;
   fields: TempField[];
+  /** 28 Dec 2026: detected with the company's Temperature rules (Manage › Temperature Setup), the same
+   *  numbers the Dashboard, Grid View and Alerts use; the form shows them instead of its own fields. */
+  rule?: 'caution' | 'dew' | 'offline';
 }
 
 export const YES = 'Yes';
@@ -173,26 +176,16 @@ export const TEMP_ALERTS: TempAlert[] = [
   },
   {
     code: 'TEMP_CAUTION',
-    name: 'Caution Required',
+    // 28 Dec 2026 (the developer's request): "Critical Temperature" as on every other page (was
+    // "Caution Required"), severity Critical; the margin is the company's Critical margin (Temperature rules).
+    name: 'Critical Temperature',
     kind: 'Measured threshold',
-    severity: 'HIGH',
+    severity: 'CRITICAL',
     icon: 'TempCaution',
     colors: PAL.crit,
     desc: 'Triggered when the cargo temperature goes far outside its range (a severe excursion).',
-    fields: [
-      probe('cautionProbe'),
-      {
-        key: 'cautionMargin',
-        label: 'Margin Beyond the Limit',
-        kind: 'num',
-        unit: '°C',
-        def: '5',
-        required: true,
-        atLeast: 0.1,
-        atMost: 30,
-        help: 'How far above the maximum or below the minimum counts as severe (range 10–15 °C and 5 °C: above 20 °C or below 5 °C).',
-      },
-    ],
+    rule: 'caution',
+    fields: [probe('cautionProbe')],
   },
   {
     code: 'HUMIDITY_HIGH',
@@ -252,28 +245,9 @@ export const TEMP_ALERTS: TempAlert[] = [
     icon: 'DewRisk',
     colors: PAL.amber,
     desc: 'Triggered when the cargo stays close to its dew point, so water may form on it.',
-    fields: [
-      {
-        key: 'dewGap',
-        label: 'Gap to Dew Point',
-        kind: 'num',
-        unit: '°C',
-        def: '2',
-        required: true,
-        atLeast: 0.1,
-        atMost: 10,
-        help: 'The alert counts while the cargo temperature is within this many degrees of the dew point.',
-      },
-      {
-        key: 'dewDuration',
-        label: 'Minimum Duration',
-        kind: 'dur',
-        unit: 'min',
-        def: '30',
-        required: true,
-        atMost: 240,
-      },
-    ],
+    // 28 Dec 2026: gap and duration are the company's Dew risk gap / minimum (Temperature rules).
+    rule: 'dew',
+    fields: [],
   },
   {
     code: 'REEFER_OFF',
@@ -310,17 +284,9 @@ export const TEMP_ALERTS: TempAlert[] = [
     icon: 'TempSensorOff',
     colors: PAL.grey,
     desc: 'Triggered when the temperature sensor sends no reading for longer than the timeout.',
+    // 28 Dec 2026: the timeout is the company's "Sensor offline after" (Temperature rules).
+    rule: 'offline',
     fields: [
-      {
-        key: 'tempSensorTimeout',
-        label: 'No Reading For',
-        kind: 'dur',
-        unit: 'min',
-        def: '30',
-        required: true,
-        atLeast: 1,
-        atMost: 1440,
-      },
       {
         key: 'tempSensorApplyWhen',
         label: 'Apply When',

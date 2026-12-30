@@ -125,7 +125,7 @@ export function ExcursionWave({ data, period, mode, onPeriod }: { data: TempData
         <BarChart
           groups={groups}
           barW={steps.length > 12 ? 10 : 18}
-          h={214}
+          h={kinds.length > 1 ? 248 : 256}
           deg={180}
           axisFont={12}
           yLabel={K('axisY')}

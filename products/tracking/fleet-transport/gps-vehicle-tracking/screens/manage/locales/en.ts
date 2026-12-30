@@ -782,6 +782,7 @@ export const en = {
   },
   /** Save checks written by the app (source.ts); Neon's own errors are shown as they come. */
   src: {
+    tempSetup: 'Temperature Monitoring: check the marked temperature fields.',
     plateTaken: 'This plate number already exists.',
     subscribed: 'This vehicle has an active subscription, so it cannot be deleted.',
     primaryNeeded: 'Pick the primary device of this secondary device.',

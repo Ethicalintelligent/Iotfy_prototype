@@ -4,7 +4,7 @@
 // texts and behaviour. Data is read and saved in Neon through @iotify/data (see modules/source.ts
 // and each module's file), instead of the page's built-in demo API.
 import { useMemo, useState } from 'react';
-import { useReloadData } from '@iotify/data';
+import { useCargoProfiles, useReloadData } from '@iotify/data';
 import type { ScreenContext } from '@iotify/app-kit';
 import { SmartTrackPage } from '../smart-track/kit';
 import { EMPTY_LAYOUT, type GridLayout } from './grid/DataGrid';
@@ -48,13 +48,15 @@ export default function ManageScreen({ companyId, readOnly }: ScreenContext) {
   const source = useMemo(() => withFuelConfig(baseSource), [baseSource]);
   // Fuel Monitoring (N005) decides which Fuel fields of the vehicle form are mandatory
   const fuelOn = useFuelMonitoring(companyId);
+  // Cargo profiles for the vehicle form's Temperature Setup (29 Dec 2026)
+  const cargoProfiles = useCargoProfiles({ company_id: Number(companyId) }).data;
   const modules = useMemo(() => {
-    const list = buildModules({ catalogue, fuelMonitoring: fuelOn });
+    const list = buildModules({ catalogue, fuelMonitoring: fuelOn, cargoProfiles: cargoProfiles ?? [] });
     // Fuel Configuration (18 Dec 2026, P-0027): only with Fuel Monitoring (N005); shown last in the
     // module picker (the developer's request, same day; `choices` below).
     const vehicle = list.find((m) => m.id === 'vehicle');
     return fuelOn && vehicle ? [...list, fuelConfigModule(vehicle)] : list;
-  }, [catalogue, fuelOn]);
+  }, [catalogue, fuelOn, cargoProfiles]);
   // The chosen menu survives a page refresh (bug sheet, Manage #53): kept for this browser tab.
   const memo = `iotify.manage.module.${companyId}`;
   const [moduleId, setModuleIdRaw] = useState(() => {

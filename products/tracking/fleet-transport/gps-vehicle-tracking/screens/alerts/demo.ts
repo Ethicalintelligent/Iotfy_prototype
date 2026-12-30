@@ -266,6 +266,8 @@ export function tidyDescription(text: string | null | undefined): string {
 /** Neon alert_configs names that mean one of the page's alert types (other names match by label). */
 const CONFIG_ALIASES: Record<string, string> = {
   powercut: 'POWER_CUT',
+  // 28 Dec 2026: Critical Temperature was saved as "Caution Required" before
+  cautionrequired: 'TEMP_CAUTION',
   notransmission: 'DEVICE_OFFLINE',
   harshacceleration: 'HARSH_ACCELERATION',
   optime: 'OPERATION_TIME',

@@ -1,8 +1,8 @@
 // Top Operators card texts ("Top Drivers" until later on 15 Dec 2026) (Dashboard › Temperature, 15 Dec 2026; first "Top 10 Operator Performance"; table like the Overview's Top Drivers).
 export const topOperators = {
   en: {
-    title: 'Top Performed Operators',
-    sub: 'Top 10 ranked by time the cargo stayed at the allowed temperature',
+    title: 'Top 10 Operator Performance',
+    sub: 'Operators who kept the cargo temperature in control the longest',
     id: 'ID: {{id}}',
     col: {
       rank: 'Rank',
@@ -12,13 +12,13 @@ export const topOperators = {
       dew: 'Dew risk',
       reefer: 'Reefer off',
       out: 'Out of range',
-      score: 'Time in range',
+      score: 'Temp. in control',
     },
     empty: 'No operator with temperature readings in this period.',
   },
   ar: {
-    title: 'المشغلون الأفضل أداءً',
-    sub: 'أفضل 10 حسب وقت بقاء الحمولة ضمن الحرارة المسموحة',
+    title: 'أفضل 10 مشغلين أداءً',
+    sub: 'المشغلون الذين أبقوا حرارة الحمولة تحت السيطرة أطول وقت',
     id: 'المعرّف: {{id}}',
     col: {
       rank: 'الترتيب',
@@ -28,7 +28,7 @@ export const topOperators = {
       dew: 'خطر الندى',
       reefer: 'توقف المبرّد',
       out: 'خارج النطاق',
-      score: 'الوقت ضمن النطاق',
+      score: 'الحرارة تحت السيطرة',
     },
     empty: 'لا يوجد مشغل لديه قراءات حرارة في هذه الفترة.',
   },

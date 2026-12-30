@@ -25,6 +25,8 @@ interface Row {
   pct: number;
   /** average distance from the ideal temperature (the set point), °C: breaks ties */
   gap: number;
+  /** average cargo temperature in the period, °C (shown beside the ideal on the card, 28 Dec 2026) */
+  avg: number;
   exc: number;
   /** hours with readings in the period */
   hrs: number;
@@ -38,6 +40,7 @@ function rows(data: TempData, period: Period): Row[] {
     const pcts: number[] = [];
     let gapSum = 0;
     let gapN = 0;
+    let tSum = 0;
     let exc = 0;
     let readings = 0;
     let prof: Profile | null = null;
@@ -50,6 +53,7 @@ function rows(data: TempData, period: Period): Row[] {
       for (const t of rec.series) {
         if (t == null) continue;
         gapSum += Math.abs(t - rec.profile.set);
+        tSum += t;
         gapN++;
       }
       readings += rec.stats.readings || 0;
@@ -66,6 +70,7 @@ function rows(data: TempData, period: Period): Row[] {
       img: f?.image || (v.heavy ? truckPicture : vanPicture),
       pct: Math.round(pct * 10) / 10,
       gap: gapN ? Math.round((gapSum / gapN) * 10) / 10 : 0,
+      avg: gapN ? Math.round((tSum / gapN) * 10) / 10 : prof.set,
       exc,
       hrs: Math.round((readings * SLOT) / 60),
       profile: prof,
@@ -109,7 +114,10 @@ export function TopPerformance({ data, period: shared, onPeriod }: { data: TempD
       h: v.hrs,
     }),
     icon: THERMO,
-    label: [K('label1'), K('label2')],
+    // 28 Dec 2026: an information line instead of the repeated caption (like the Fuel tab's Top 10)
+    // 28 Dec 2026 (the developer: "Ideal ±1.3°C" / "Avg. 1.3°C from ideal" not understandable): two plain
+    // numbers to compare, the cargo's ideal temperature and its average temperature in the period.
+    label: [K('idealT', { t: fmtT(v.profile.set) }), K('avgT', { t: fmtT(v.avg) })],
     value: (
       <>
         <span style={{ fontSize: 19, fontWeight: 700 }}>{v.pct}</span>
@@ -119,7 +127,6 @@ export function TopPerformance({ data, period: shared, onPeriod }: { data: TempD
     media: <img src={v.img} alt={v.model} style={{ width: 72, height: 54, objectFit: 'contain', display: 'block' }} />,
     name: v.plate,
     // only when another vehicle has the same %: why this one ranks higher
-    sub: list.some((o) => o !== v && o.pct === v.pct) ? K('fromIdeal', { g: fmtT(v.gap).replace(/^[+−]/, '') }) : undefined,
     boxLabel: K('excursions'),
     boxValue: v.exc,
   }));

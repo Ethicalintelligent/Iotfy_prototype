@@ -7,12 +7,22 @@
 // row (gps.vehicle_temp_settings) or a temperature input on its tracker (1-Wire "Temperature Sensor" or
 // Bluetooth "Temperature / Humidity").
 
+/** A probe's own range (29 Dec 2026, P-0152): multi-compartment reefers, each probe its own cargo. */
+export interface ProbeRange {
+  /** gps.cargo_profiles id the range was taken from (null: typed by hand) */
+  profile: string | null;
+  min: number;
+  max: number;
+}
 export interface TempInfo {
   sensor?: 'Yes' | 'No';
   /** km/L while the reefer is running */
   mileageOn?: number | null;
   /** km/L while the reefer is off */
   mileageOff?: number | null;
+  /** Per probe (index 0 = probe 1): its own range, or null = the vehicle's range (Cargo). Kept in
+   *  asset_info.temperature.probeRanges (29 Dec 2026), so no new column was needed. */
+  probeRanges?: (ProbeRange | null)[];
 }
 
 const obj = (v: unknown): Record<string, unknown> =>
@@ -26,6 +36,16 @@ export function tempInfoOf(attributes: unknown): TempInfo {
     sensor: t.sensor === 'Yes' || t.sensor === 'No' ? t.sensor : undefined,
     mileageOn: pos(t.mileageOn),
     mileageOff: pos(t.mileageOff),
+    probeRanges: Array.isArray(t.probeRanges)
+      ? t.probeRanges.map((x) => {
+          const r = obj(x);
+          const min = Number(r.min);
+          const max = Number(r.max);
+          return r.min != null && r.max != null && Number.isFinite(min) && Number.isFinite(max) && min < max
+            ? { profile: typeof r.profile === 'string' && r.profile ? r.profile : null, min, max }
+            : null;
+        })
+      : undefined,
   };
 }
 

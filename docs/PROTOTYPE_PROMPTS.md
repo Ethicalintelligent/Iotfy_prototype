@@ -5996,3 +5996,458 @@ No new text, in English or Arabic.
 
 ### Data / backend
 No table change. Do not delete the saved values.
+
+## P-0141 · Dashboard › Temperature · Top 10 Operator Performance with an Overall Operator Performance card
+- **Date / by:** 28 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer's request: "Top Performed Operators is a top 10, label it like the Top 10 cards above;
+  the Top 10 vehicle performance and Top 10 excursion cards have an overall view beside them, the same for operators".
+- **Status in the prototype:** Done (checked in the browser on 28 Dec 2026, English and Arabic)
+
+### Prompt
+GPS Vehicle Tracking › Dashboard › Temperature tab, last row. Before: one full-width card "Top Performed Operators"
+(subtitle "Top 10 ranked by time the cargo stayed at the allowed temperature"). After: two equal half-width cards of
+the same height, sharing one date dropdown (Today / Yesterday / Last 7 days / Last 30 days, default Yesterday;
+changing it in either card changes both), the same layout as the rows "Overall Temperature Excursions in Vehicles |
+Top 10 Temperature Excursion Vehicles" and "Overall Vehicle Performance | Top 10 Vehicle Performance".
+
+**Left: "Overall Operator Performance"** (Arabic "الأداء العام للمشغلين"), built exactly like Overall Vehicle
+Performance: subtitle "Share of time the cargo of operated vehicles stayed in its allowed range · every 2 hours"
+(one day) or "… · per day" (7 / 30 days); two boxes **Temperature in control** ("79.9%": readings inside the allowed
+range ÷ all readings, only of vehicles with an assigned operator and a temperature sensor) and **Operators always in
+control** ("1 / 5": operators none of whose vehicles' readings left the range ÷ operators with readings); green bar
+chart, one bar per 2 hours (00:00 … 22:00) or per day, Y axis "Temperature in control (%)", X axis "Time (hours)" /
+"Day", hover "<step> · Temperature in control: 93.4%" or "<step> · No readings". No operator with readings → the boxes
+show "—" / "0 / 0" and the chart area says "No vehicle with an operator has temperature readings in this period."
+
+**Right: "Top 10 Operator Performance"** (Arabic "أفضل 10 مشغلين أداءً"), subtitle "Operators who kept the cargo
+temperature in control the longest" (Arabic "المشغلون الذين أبقوا حرارة الحمولة تحت السيطرة أطول وقت"). Same ranking,
+medals and rows as before. Columns now: Rank · Operator details · High range · Low range · Humidity risk · Dew risk ·
+Reefer off · **Temperature in control** (was "Time in range"; Arabic "الحرارة تحت السيطرة"). **Hours monitored** and
+**Out of range** are removed so every column fits at half width. Smaller cells (11px headings that may wrap, 12px values).
+
+Arabic texts of the left card: boxes "الحرارة تحت السيطرة", "مشغلون تحت السيطرة دائماً"; subtitles "نسبة الوقت الذي
+بقيت فيه حمولة المركبات المُشغَّلة ضمن نطاقها المسموح · كل ساعتين" / "· يومياً"; empty "لا توجد مركبة لها مشغل وقراءات
+حرارة في هذه الفترة.".
+
+### Acceptance checks
+1. The last row shows Overall Operator Performance on the left and Top 10 Operator Performance on the right, same height.
+2. Change the date in one card: the other follows.
+3. The table shows all 8 columns without a horizontal cut at 1440 px, in English and Arabic.
+4. "Operators always in control" counts operators, not vehicles (an operator with two vehicles counts once).
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/temp/cards/OverallOperators.tsx`, `locales/overallOperators.ts`
+- `screens/dash/temp/cards/OverallPerformance.tsx` (`stepsOf` with `unitOf`), `cards/TopOperators.tsx`, `cards/TopOperators.css`, `locales/topOperators.ts`, `TempTab.tsx`
+
+### Data / backend
+The prototype uses demo temperature readings; the QA application uses the real readings of each vehicle and its
+assigned operator. No new table or column.
+
+## P-0142 · Dashboard › Temperature · Six Overall / Top 10 cards: same height, own date each, info line instead of captions, scroll fix
+- **Date / by:** 28 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer's request: "these six cards need to be the same height; Overall Operator Performance's
+  chart has too much blank space; 'Temp in control' / 'Time out of range' is repeated in every single card, show
+  information there like the Fuel tab cards; with the mouse on Top 10 Operator Performance the page can't scroll;
+  shorten the label to 'Temp. in control'", then "when I change the date in an Overall or Top 10 card, the card
+  beside it changes too; every card needs its own date".
+- **Status in the prototype:** Done (checked in the browser on 28 Dec 2026, English and Arabic)
+- **Changes:** P-0141 (shared date per row, column label "Temperature in control", 380 px / stretched cards).
+
+### Prompt
+GPS Vehicle Tracking › Dashboard › Temperature tab, the three rows "Overall Temperature Excursions in Vehicles |
+Top 10 Temperature Excursion Vehicles", "Overall Vehicle Performance | Top 10 Vehicle Performance" and "Overall
+Operator Performance | Top 10 Operator Performance".
+
+1. **Same height:** all six cards are exactly **416 px** tall (before: 380 px, the operator row taller). The bar charts
+   of the three Overall cards grow to fill their card (chart 256 px tall; Overall Excursions 248 px when its legend
+   has more than one entry), so there is no empty band under the chart (Overall Operator Performance had one).
+2. **Own date per card:** each of the six cards has its own date dropdown (Today / Yesterday / Last 7 days / Last 30
+   days, default Yesterday). Changing one card's date changes **only that card** (before: the Overall and Top 10 cards
+   of a row shared one date). Top 10 Excursion's **All / High / Low / Reefer off** filter still also sets the Overall
+   Excursions chart's filter (unchanged); only the dates are separate.
+3. **Information line instead of the repeated caption (Top 10 carousels):** each vehicle card in Top 10 Temperature
+   Excursion Vehicles and Top 10 Vehicle Performance no longer shows the same caption above its big figure ("Time out
+   of range", "Temp in control"). It shows one line of information about that vehicle (icon + text, bold 10.5 px, one
+   line, like the Fuel tab's Top 10 cards show "SAR 120"):
+   - Top 10 Excursion, **All:** the excursion count by kind, e.g. "High 2 · Low 1" (Arabic "أعلى ⁦2⁩ · أدنى ⁦1⁩").
+   - Top 10 Excursion, **High** / **Low:** the vehicle's limit, "Max 8°C" / "Min 2°C" (Arabic "الحد الأعلى ⁦8°C⁩" /
+     "الحد الأدنى ⁦2°C⁩").
+   - Top 10 Excursion, **Reefer off:** the vehicle's temperature profile name.
+   - Top 10 Vehicle Performance: the ideal band, "Ideal ±1.3°C" (Arabic "المثالي ±⁦1.3°C⁩").
+   The big figure, picture, plate and the footer box (Occurrences / Temp alerts) are unchanged.
+4. **Scrolling:** with the mouse over Top 10 Operator Performance the mouse wheel scrolls the page (before: nothing
+   moved, because the table sat in a box that blocked scrolling although it had nothing to scroll). The table never
+   scrolls on its own (at most 10 rows, the card grows with them).
+5. **Column label:** Top 10 Operator Performance's last column reads **"Temp. in control"** (was "Temperature in
+   control"); Arabic unchanged "الحرارة تحت السيطرة".
+
+### Acceptance checks
+1. Measure the six cards: all 416 px tall, English and Arabic, at 1440 px wide.
+2. Change the date of Overall Vehicle Performance to Last 7 days: Top 10 Vehicle Performance stays on Yesterday.
+   Repeat for the excursion and operator rows, and the other way round (Top 10 first).
+3. In Top 10 Excursion, pick High: the Overall Excursions chart shows only high-range bars, the date is unchanged.
+4. No Top 10 vehicle card shows "Time out of range" or "Temp in control" above its figure; each info line fits on one line.
+5. Put the mouse over the operator table and scroll up and down: the page scrolls.
+6. Overall Operator Performance's bars reach close to the chart's bottom edge, no large empty space under the chart.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/temp/TempTab.tsx` (one date state per card)
+- `screens/dash/temp/cards/TopCarousel.tsx` (416 px, string info line), `TopExcursion.tsx`, `TopPerformance.tsx`,
+  `locales/topExcursion.ts`, `locales/topPerformance.ts`, `ExcursionWave.tsx`, `OverallPerformance.tsx`,
+  `OverallOperators.tsx`, `RealTimeRow.css` (`.dtt-ow` 416 px), `TopOperators.css` (scroll fix), `locales/topOperators.ts`
+
+### Data / backend
+None: layout and texts only. The prototype's readings are demo data; the QA application uses the real readings.
+
+## P-0143 · Manage › Alert Configuration · Critical Temperature name, and temperature alerts use the company's Temperature Rules
+- **Date / by:** 28 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer's request: "in Add Alert please check that the alert configuration is correct, there is still Caution required".
+- **Status in the prototype:** Done (checked in the browser on 28 Dec 2026)
+
+### Prompt
+GPS Vehicle Tracking › Manage › Alert Configuration › Add Alert / Edit Alert, category **Temperature monitoring**.
+
+1. **Name:** the alert "Caution required" is now **"Critical temperature"** (heading "Critical Temperature"; Arabic
+   "حرارة حرجة"), the name the Dashboard, Alerts page and Reports already use. Default severity **Critical** (was High).
+   Rules saved earlier under "Caution Required" keep working: Alert Configuration and the Alerts page read that old
+   name as Critical Temperature. New saves store "Critical Temperature".
+2. **One set of numbers:** Critical Temperature, Dew Risk and Temperature Sensor Offline are detected with the
+   company's **Temperature Rules** (Manage › Temperature Setup › Temperature Rules), the same numbers the Dashboard,
+   Grid View, Map View and Alerts page use. Before, the alert form had its own boxes for them (Margin beyond the limit,
+   Gap to dew point, Minimum duration, No reading for), which nothing used. Those boxes are removed; each of the three
+   alerts shows a note with the current value instead:
+   - Critical Temperature: "Raised when a reading is more than 5 °C outside the allowed range. The margin is set in
+     Manage › Temperature Setup › Temperature Rules (Critical margin)." Probe stays.
+   - Dew Risk: "Raised when the cargo stays within 2 °C of its dew point for 30 min or more. Both are set in Manage ›
+     Temperature Setup › Temperature Rules."
+   - Temperature Sensor Offline: "Raised when the temperature sensor sends no reading for 30 min. The time is set in
+     Manage › Temperature Setup › Temperature Rules (Sensor offline after)." Apply when stays.
+   The numbers are the company's saved rules (defaults 5 °C, 2 °C, 30 min, 30 min). Arabic: "يُطلق عندما تكون القراءة
+   خارج النطاق المسموح بأكثر من ⁦5⁩ °م. يُضبط الهامش في الإدارة › إعداد الحرارة › قواعد الحرارة (الهامش الحرج)." and the
+   matching texts for Dew Risk and Sensor Offline.
+   Interval, Effective till, Notification period / mode and Escalation are unchanged on all three.
+
+### Acceptance checks
+1. Add Alert › Temperature monitoring lists "Critical temperature", not "Caution required"; its severity is Critical.
+2. Change Temperature Rules › Critical margin to 7, open Add Alert › Critical temperature: the note says 7 °C.
+3. A rule saved before as "Caution Required" shows as Critical Temperature in the grid and is counted on the Alerts page.
+4. Dew Risk and Temperature Sensor Offline show no own gap / duration / timeout boxes, only the note.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/alerts/tempAlerts.ts` (`rule`), `AlertConfigModule.tsx`,
+  `manage/alerts/locales/en.ts`, `ar.ts`, `cat.ts`, `alerts/demo.ts` (`CONFIG_ALIASES`)
+
+### Data / backend
+No new table or column. The backend's temperature alert detection uses the company's Temperature Rules
+(`gps.temp_rules`: caution_margin_c, dew_gap_c, dew_min_minutes, offline_after_min) for these three alerts, and
+treats an `alert_configs.alert_type` of "Caution Required" as Critical Temperature.
+
+## P-0144 · Manage › Temperature Setup and Cargo Profile · Forms scroll inside the drawer
+- **Date / by:** 28 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer's screenshot: the Temperature Setup form ends at "Last calibrated" and cannot be scrolled, so the Reefer Unit fields (reefer fuel use, mileage with reefer on / off) cannot be reached.
+- **Status in the prototype:** Done (checked in the browser on 28 Dec 2026, window 1440 × 860)
+
+### Prompt
+GPS Vehicle Tracking › Manage › Temperature Setup › edit a vehicle (also Temperature Rules) and Manage › Cargo
+Profile › Add / Edit / View. Before: on a screen shorter than the form, the fields below the window edge were cut off
+and the mouse wheel did nothing. After: the form area between the drawer header and the footer (Reset / Save changes)
+scrolls with the mouse wheel, touch or scrollbar, as in every other Manage form (Vehicle, Device…). Header and footer
+stay in place. Nothing else changes.
+
+### Acceptance checks
+1. In a window about 860 px high, open Temperature Setup for any vehicle and scroll down: the Reefer Unit section is
+   reachable, with Reefer make / model, Reefer on / off read from, Reefer input, Cargo door input, Mileage with reefer
+   on / off (km/L) and Reefer fuel use (L/h).
+2. The same for Temperature Rules and Cargo Profile's form.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/cargo/TempSetupModule.tsx`, `CargoProfileModule.tsx` (form wrapped in `td-form__scroll`)
+
+### Data / backend
+None.
+
+## P-0145 · Dashboard › Temperature · Real-Time Temperature Status legend colours back
+- **Date / by:** 28 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "In range 6 High range 1 Low range 1 Sensor offline 4: here no colour sign, why?"
+- **Status in the prototype:** Done (checked in the browser on 28 Dec 2026, English and Arabic)
+
+### Prompt
+GPS Vehicle Tracking › Dashboard › Temperature tab › Real-Time Temperature Status card (map view), the legend under
+the map. Before: the items ran together as plain text ("In range 6High range 1Low range 1Sensor offline 4") with no
+colour marks. After: each item is a 9 px round colour dot in its status colour (In range green, High range red, Low
+range blue, Sensor offline grey, No sensor as on the map pins), then the label in 10.5 px grey and the count in bold,
+6 px between dot and text, 12 px between items, wrapping onto a second line when needed, centred. Only statuses with
+at least one vehicle are listed (unchanged).
+
+### Acceptance checks
+1. The legend shows a coloured dot before every status, matching the map pin colours.
+2. Items are separated, also in Arabic (right to left).
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/temp/cards/RealTimeRow.css` (`.lvlg` rules), `RealTimeRow.tsx`
+
+### Data / backend
+None.
+
+## P-0146 · Dashboard › Temperature · Top 10 Vehicle Performance info line in plain words
+- **Date / by:** 28 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "Ideal ±1.3°C is not understandable", then "Avg. 1.3°C / from ideal": "still can't understand".
+- **Status in the prototype:** Done (checked in the browser on 28 Dec 2026, English and Arabic)
+- **Changes:** P-0142 (item 3, the Top 10 Vehicle Performance line "Ideal ±1.3°C").
+
+### Prompt
+GPS Vehicle Tracking › Dashboard › Temperature tab › Top 10 Vehicle Performance, each vehicle card's information line
+beside the thermometer icon. Before: "Ideal ±1.3°C" (the average distance from the ideal). After: two plain
+numbers to compare, on two lines:
+- **"Ideal +5.0°C"**: the temperature the cargo should be at (the cargo profile's set point).
+- **"Avg. +6.4°C"**: the cargo's average temperature over the selected period (all its temperature readings).
+Arabic "المثالية ⁦+5.0°C⁩" / "المتوسط ⁦+6.4°C⁩". Temperatures use the tab's format (sign, one decimal: "−18.0°C"). Each
+line stays on one line. The ranking is unchanged (Temp. in control %, ties: closer to the ideal on average first).
+Card height stays 416 px.
+
+### Acceptance checks
+1. Each Top 10 Vehicle Performance card shows "Ideal <set point>" over "Avg. <average>", no "±".
+2. Card heights unchanged; text fits inside the card in English and Arabic.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/dash/temp/cards/TopPerformance.tsx`, `locales/topPerformance.ts` (`idealT`, `avgT`, `Row.avg`), `cards/TopCarousel.tsx` (two-line label without wrapping)
+
+### Data / backend
+None.
+
+## P-0147 · Manage › Vehicle · Temperature Setup inside the vehicle form
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "for temperature sensor in vehicle adding, when temperature sensor clicks there itself all temperature sensor configuration should be get, in separate also it can have, refer the fuel monitoring".
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026, English and Arabic; the save itself could not be run on the developer's database because migration 045 `core.user_activity` is missing there, which makes every vehicle save fail)
+- **Changes:** extends the "Temperature sensor installed" question (P-0110).
+
+### Prompt
+GPS Vehicle Tracking › Manage › Vehicle › Add / Edit Vehicle › **Temperature Monitoring** section. Before: only the
+question "Temperature sensor installed" (Yes / No); the sensor itself was set up later in Manage › Temperature Setup.
+After: like Tracking › Analog › "Fuel Level Sensor (analog)" opens the Fuel monitoring block, choosing **Yes** shows
+the whole Temperature Setup right under the question, with the note "The same settings as Manage › Temperature
+Setup: a change here shows there, and the other way round." (Arabic "هي نفس إعدادات الإدارة › إعداد الحرارة: أي تغيير
+هنا يظهر هناك والعكس."). Four sub-blocks in the Fuel monitoring block's look (icon heading, three columns), with
+exactly the fields, texts, defaults and checks of the Temperature Setup drawer:
+- **Cargo:** Cargo profile (Not set or an active profile; an inactive one the vehicle uses stays pickable; its
+  range shown under it), Own minimum / maximum (°C), Own minimum / maximum humidity (%).
+- **Probes:** Number of probes (1–4), Main probe, Probe n name / place.
+- **Temperature Sensor:** Sensor model, Sensor ID, Last calibrated, Next calibration due, Reading interval (default 5 min).
+- **Reefer Unit:** Reefer make / model, Reefer on / off read from (Digital input / CAN bus / Assume always on),
+  Reefer input, Cargo door input, Mileage with reefer on / off (km/L), Reefer fuel use (L/h)* (default 2).
+Rules:
+- **No** hides the block. Values already saved are kept (not deleted). Temperature Setup lists only Yes vehicles, as before.
+- **Save changes** saves the vehicle and its temperature setup together in one transaction (the setup row
+  and the reefer mileage). If one fails, nothing is saved, and the database's exact error text is shown.
+- Checks (same as Temperature Setup): own min / max both or neither; max above min; −50 to 60 °C; humidity 0–100 %
+  with max above min; reefer fuel 0–20 L/h; mileage above 0 and up to 100 km/L, "on" lower than "off"; next
+  calibration after the last one. A failed check shows its message on the field and the banner
+  "Temperature Monitoring: check the marked temperature fields." (Arabic "مراقبة الحرارة: راجع حقول الحرارة المعلّمة.").
+- A new vehicle with Yes gets the default setup (1 probe, 5 min, Digital input, 2 L/h) even if no field is touched.
+- Not shown in **Multi-Edit** (each vehicle has its own probes, sensor and reefer), like the Fuel data configuration;
+  Multi-Edit can still change the Yes / No answer.
+- View Vehicle shows the block read-only.
+- **Manage › Temperature Setup stays** as its own page with the same drawer (unchanged for the user); both edit the
+  same saved settings.
+
+### Acceptance checks
+1. Add Vehicle › Temperature Monitoring › Yes: Cargo, Probes, Temperature Sensor and Reefer Unit appear under the question; No hides them.
+2. Edit a vehicle, set Sensor ID and a cargo profile, Save: Manage › Temperature Setup › View for that vehicle shows the same values.
+3. Change a value in Temperature Setup, then Edit Vehicle: the vehicle form shows the new value.
+4. Fill only Own minimum and Save: the field shows "Fill both the minimum and the maximum, or neither." and nothing is saved.
+5. Multi-Edit of several vehicles shows the Yes / No question without the four sub-blocks.
+6. Arabic: all labels translated, layout right-to-left.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/cargo/tempSetupForm.tsx` (shared fields, checks, saved row; `VehicleTempSetup`), `cargo/TempSetupModule.tsx` (drawer now uses it), `modules/defs.tsx` (Temperature Monitoring section `render`, `tempSetup` default), `modules/source.ts` (`tempSetup` read from `gps.vehicle_temp_settings`, checked and saved in `saveVehicle`), `Screen.tsx` (cargo profiles), `cargo/setupLocales.ts` (`vehicleNote`), `locales/en.ts` / `ar.ts` (`src.tempSetup`)
+
+### Data / backend
+No new table or column: the vehicle save also upserts `gps.vehicle_temp_settings` (one row per vehicle) and writes
+`mileageOn` / `mileageOff` in `core.tracked_asset.asset_info.temperature`, in the same transaction as the vehicle.
+The QA application's vehicle save API must accept the temperature setup with the vehicle (or call the Temperature
+Setup save right after it, in one transaction).
+
+## P-0148 · Manage › Vehicle · Temperature sensor decided by the Tracking input (Yes / No question removed)
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "temp installed yes or no option itself not needed, because in 1-Wire or Bluetooth if it's selected temperature then there itself can configure … how will the temperature-sensor-only vehicles show in the Temperature Setup manage module?"
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026, English and Arabic; saving could not be run on the developer's database, see P-0147)
+- **Changes:** P-0110 (the "Temperature sensor installed" Yes / No question) and P-0147 (where the setup is shown).
+- **At merge with P-0139 (30 Dec 2026):** P-0139 replaced the fixed 1-Wire and Bluetooth rows with sensor rows from the Hardware Catalogue. A vehicle now has a temperature sensor when one of its tracker sensor rows is a temperature sensor: a sensor of a category containing "Temperature" on any interface except Digital input / output, or a saved 1-Wire "Temperature Sensor" / Bluetooth "Temperature / Humidity" input. Everything else in this entry is unchanged. Open point for the developer: the empty text below still names the old 1-Wire / Bluetooth inputs.
+
+### Prompt
+GPS Vehicle Tracking › Manage › Vehicle › Add / Edit Vehicle.
+- **Removed:** the **Temperature Monitoring** section with "Temperature sensor installed" (Yes / No). The form's step bar no longer has it.
+- **New place of the Temperature Setup:** in the **Tracking** section's tracker pane, the same way the Fuel monitoring
+  block opens under Analog I/O when "Fuel Level Sensor (analog)" is chosen. As soon as one row has **1-Wire input =
+  "Temperature Sensor"** (Arabic «حساس الحرارة») or **Bluetooth sensor input = "Temperature / Humidity"** («الحرارة /
+  الرطوبة»), a block appears right after the Bluetooth sensor rows: heading **"Temperature setup"** (Arabic «إعداد
+  الحرارة»), the note from P-0147, then Cargo, Probes, Temperature Sensor and Reefer Unit (same fields, defaults
+  and checks as P-0147). If neither input is chosen, the block is hidden. It appears once even when both inputs are chosen.
+  It is shown only on the vehicle's own tracker, not on a trailer's tracker tab, and not in Multi-Edit.
+- **Which vehicles have a temperature sensor (answer to the developer's question):** a vehicle has one when its tracker has a 1-Wire
+  "Temperature Sensor" or a Bluetooth "Temperature / Humidity" input. On **Save changes** the app stores that answer
+  with the vehicle (`asset_info.temperature.sensor` = "Yes" / "No", worked out from the inputs) and, when Yes, the
+  temperature setup (P-0147), in one transaction. **Manage › Temperature Setup lists exactly the vehicles whose answer is
+  Yes**, and so do the Temperature screens (Dashboard, Grid View, Map View, Alerts, Reports) and the default temperature
+  alerts for a new vehicle. Removing the temperature input and saving takes the vehicle off Temperature Setup (its saved
+  settings are kept, so adding the input again brings them back). A Multi-Edit that does not change the tracker keeps each vehicle's own answer.
+- **Vehicles saved before this change** keep their earlier answer until they are next saved.
+- Temperature Setup's empty text: "No vehicle has a temperature sensor yet. In Manage › Vehicle › Tracking, choose
+  “Temperature Sensor” in a 1-Wire input or “Temperature / Humidity” in a Bluetooth input." (Arabic «لا توجد مركبة بحساس
+  حرارة بعد. في الإدارة › المركبة › التتبع اختر «حساس الحرارة» في مدخل 1-Wire أو «الحرارة / الرطوبة» في حساس Bluetooth.»)
+
+### Acceptance checks
+1. Add / Edit Vehicle has no "Temperature sensor installed" question and no Temperature Monitoring step.
+2. Tracking › 1-Wire input → "Temperature Sensor": the Temperature setup block appears under the Bluetooth rows; set the input back to empty: it disappears.
+3. Same with Bluetooth input → "Temperature / Humidity".
+4. Save a vehicle with a temperature input: it is listed in Manage › Temperature Setup with the values entered in the vehicle form.
+5. Remove the input and save: the vehicle is no longer listed in Temperature Setup or on the Temperature screens.
+6. Trailer tracker tabs and Multi-Edit show no Temperature setup block.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/defs.tsx` (section removed, profiles passed to `TrackingOptions`), `modules/vehicleSections.tsx` (`TrackerPane` `temp`, shown when `hasTempSensor`), `modules/source.ts` (`saveVehicle`: answer from `hasTempSensor(tracker)`), `cargo/tempSetupForm.tsx` (`VehicleTempSetup` heading), `cargo/setupLocales.ts` (`vehicleTitle`, `empty`), `manage.fix.css` (`.vt-temp`)
+
+### Data / backend
+No database change. The backend works out the vehicle's temperature-sensor answer from its tracker inputs (1-Wire
+"Temperature Sensor" or Bluetooth "Temperature / Humidity") when saving, and Temperature Setup / the Temperature
+screens list vehicles by that answer.
+
+## P-0149 · Manage › Temperature setup · Cargo profile fills the minimum / maximum (required, editable)
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "when cargo selected the having value should fetch in the max and minimum fields, its required field, if user need to modify he can make it".
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026, English and Arabic)
+- **Changes:** P-0147 / P-0148 (the Temperature setup's Cargo part, in Manage › Temperature Setup and in the vehicle form).
+
+### Prompt
+GPS Vehicle Tracking › Manage › Temperature Setup › Edit, and Manage › Vehicle › Tracking › Temperature setup
+(the same form), **Cargo** part.
+- Fields renamed: "Own minimum (°C)" → **"Minimum temperature (°C)"** *, "Own maximum (°C)" → **"Maximum temperature (°C)"** *,
+  "Own minimum / maximum humidity (%)" → **"Minimum humidity (%)" / "Maximum humidity (%)"**. Arabic «أدنى حرارة (°م)»,
+  «أعلى حرارة (°م)», «أدنى رطوبة (%)», «أعلى رطوبة (%)».
+- **Choosing a cargo profile fills** the minimum and maximum temperature with the profile's range and the humidity
+  fields with the profile's humidity (empty if the profile has none). Choosing another profile fills them again with
+  that profile's values. The user can then change any of them for this vehicle.
+- Minimum and maximum temperature are **required** ("This field is required." / «هذا الحقل مطلوب.»); the other checks
+  stay (−50 to 60 °C, maximum above minimum; humidity 0–100 %, maximum above minimum). Humidity stays optional.
+- Hint under Minimum temperature: "Filled from the cargo profile. Change it if this vehicle needs its own range."
+  (Arabic «تُملأ من ملف الحمولة. غيّرها إذا احتاجت هذه المركبة نطاقًا خاصًا.»). Placeholder "e.g. 2.0".
+- A vehicle saved earlier without its own range opens with its profile's values already filled in.
+- Temperature Setup list: the range is now always saved with the vehicle; the purple **"Own range"** tag shows only
+  when the saved range differs from the cargo profile's range (or the vehicle has no profile).
+
+### Acceptance checks
+1. Edit a vehicle's Temperature Setup, choose "TP-02 · Chilled" (2.0 to 8.0 °C, humidity 80–95 %): the fields show 2, 8, 80, 95.
+2. Change the maximum to 6 and save: the list shows 2.0 to 6.0 °C with "Own range".
+3. Clear the minimum and save: "This field is required." under it, nothing saved.
+4. Choose a profile and save without changes: the list shows the profile's range without "Own range".
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/cargo/tempSetupForm.tsx` (`tempDraftOf` with the profile, profile `onChange`, `required`), `cargo/TempSetupModule.tsx` (`ownDiffers`), `modules/source.ts` (cargo profiles for the vehicle form), `cargo/setupLocales.ts`
+
+### Data / backend
+No database change: `gps.vehicle_temp_settings.temp_min_c` / `temp_max_c` (and humidity) are now always filled.
+The QA application must require them when saving a temperature setup.
+
+## P-0150 · Manage › Temperature setup · No range hints; vehicle-form blocks in the normal form look
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "-25.0 to -15.0 °C · Frozen food, ice cream, Filled from the cargo profile. Change it if this vehicle needs its own range. remove this; and temp setup cards alone are in a different UI, like the thick left border; the form should be the same as other forms".
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026)
+- **Changes:** P-0147, P-0148 (vehicle-form look, heading and note), P-0149 (hint text).
+
+### Prompt
+Temperature setup form (Manage › Temperature Setup › Edit, and Manage › Vehicle › Tracking):
+- **Removed:** the grey line under Cargo profile with the profile's range and cargo ("−25.0 to −15.0 °C · Frozen food,
+  ice cream") and the hint under Minimum temperature ("Filled from the cargo profile. Change it if this vehicle needs
+  its own range."). The filling from the profile (P-0149) is unchanged.
+- **Vehicle form (Tracking):** Cargo, Probes, Temperature Sensor and Reefer Unit now look like the Tracking pane's other
+  sub-sections (1-Wire, Bluetooth sensor): green icon heading, three-column fields, a thin divider line between parts.
+  No tinted card and no thick coloured left border. The extra heading "Temperature setup" and the note "The same settings as
+  Manage › Temperature Setup…" are removed too. Fields, rules and saving are unchanged.
+
+### Acceptance checks
+1. Choose a cargo profile: no range / cargo line under it; the min / max fields fill as in P-0149; no hint under Minimum temperature.
+2. Vehicle form › Tracking › 1-Wire "Temperature Sensor": the four parts follow straight after Bluetooth sensor in the same style, with no coloured left border.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/cargo/tempSetupForm.tsx` (`VehicleTempSetup` uses `vt-sub`), `cargo/setupLocales.ts`, `manage.fix.css` (`.vt-temp` rules removed)
+
+### Data / backend
+None.
+
+## P-0151 · Manage › Vehicle › Tracking · Temperature setup under the input that chose it, heading back
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "temperature setup label don't remove; when I choose Temperature Sensor in the 1-Wire dropdown the setup should come below that, but it comes under Bluetooth sensor, why?"
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026)
+- **Changes:** P-0148 (position of the block), P-0150 (heading removed).
+- **At merge with P-0139 (30 Dec 2026):** the tracker pane no longer has separate 1-Wire and Bluetooth sections (P-0139). The Temperature setup block opens **once, directly under the tracker’s sensor rows**, when any sensor row is a temperature sensor (rule in P-0148), and hides when none is. Acceptance checks 1–3 below then read: choose a temperature sensor in a sensor row → the block appears under the sensor rows; remove it → the block is hidden.
+
+### Prompt
+Manage › Vehicle › Add / Edit Vehicle › Tracking, the vehicle's tracker pane.
+- **Position:** the Temperature setup block opens **directly under the input that chose the sensor**:
+  under the **1-Wire** rows when a 1-Wire input is "Temperature Sensor" (Bluetooth sensor then follows below it);
+  under the **Bluetooth sensor** rows when only a Bluetooth input is "Temperature / Humidity". When both are chosen it
+  is shown once, under 1-Wire. (Before, it always came after Bluetooth sensor.)
+- **Heading back:** the block starts with the heading **"Temperature setup"** (thermometer icon, Arabic «إعداد الحرارة»),
+  separated from the rows above by the same thin line as the other parts, then Cargo, Probes, Temperature Sensor and
+  Reefer Unit in the normal sub-section look (P-0150). The note line stays removed.
+
+### Acceptance checks
+1. 1-Wire input → "Temperature Sensor": "Temperature setup" and its four parts appear between 1-Wire and Bluetooth sensor.
+2. Only Bluetooth input → "Temperature / Humidity": the block appears after Bluetooth sensor.
+3. Both chosen: one block, under 1-Wire.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/modules/vehicleSections.tsx` (`tempOn1Wire` / `tempOnBt` in `TrackerPane`), `cargo/tempSetupForm.tsx` (heading), `cargo/setupLocales.ts` (`vehicleTitle`), `manage.fix.css` (`.vt-temp`)
+
+### Data / backend
+None.
+
+## P-0152 · Temperature · Each probe its own range (Temperature Setup), every probe on Grid View, alerts per probe
+- **Date / by:** 29 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: a vehicle with 4 probes where 2 probes must alert above 5 °C and the other 2 below 5 °C (multi-compartment reefer); "Grid View should show every probe's value"; "with Any probe every probe is checked". Order agreed: Temperature Setup, then Grid View, then alerts.
+- **Status in the prototype:** Done (checked in the browser on 29 Dec 2026, English and Arabic; the demo vehicle KSA 4077 was set to 4 probes: Front / Middle 0–5 °C, Rear / Door 5–12 °C)
+- **Changes:** P-0147 / P-0149 (the Probes part of the Temperature setup form).
+
+### Prompt
+**1. Manage › Temperature Setup › Edit (and Manage › Vehicle › Tracking › Temperature setup, the same form), Probes part.**
+With **Number of probes** 2, 3 or 4, each probe has one row: **Probe n name / place** | **Range** | **Min (°C)** | **Max (°C)**
+(Arabic «النطاق», «الأدنى (°م)», «الأعلى (°م)»). Range choices:
+- **Same as cargo** (default, «مثل الحمولة»): the probe uses the Cargo part's minimum / maximum; Min / Max show them greyed.
+- **Own range** («نطاق خاص»): Min / Max editable (starting from the Cargo values), both required.
+- **A cargo profile** ("TP-02 · Chilled"…): fills Min / Max from the profile, still editable, both required.
+Checks per probe: required, −50 to 60 °C, max above min (same messages as the Cargo fields). With 1 probe the row is only
+the name, and the Cargo range applies (as before). Saved with the rest of the setup.
+
+**2. Which range counts for the vehicle.** The vehicle's own figures (cargo temperature, Temp in control %, excursions,
+reports) follow the **main probe** against that probe's range. The vehicle's state is **out of range when any probe is out
+of its own range** (High / Low of that probe), so it appears in the out-of-range lists.
+
+**3. Grid View** (vehicles with 2–4 probes; one-probe vehicles unchanged):
+- Card back (sensors & device): one **Temperature** tile per probe (max 4), labelled with the probe name ("Front") or
+  "Probe n", its reading and **In range / Out of range** against its own range (range in the hover).
+- Temperature details popup: a **Probes** section (collapsible, like the others) with one row per probe: "Probe 1 · Front ·
+  Main" and "+2.3°C (0.0°C – +5.0°C)" coloured by its state (green in range, red high, blue low, grey offline).
+
+**4. Alerts ("Any probe")**: every probe is checked against **its own range**. A High / Low Temperature of a probe that is
+not the main probe names it after the plate: "KSA 4077 · Probe 3 (Rear) - Increased to +19.5°C (max threshold +12.0°C)"
+(Arabic «المجس 3 (Rear)»; "Probe 3" when it has no name). The threshold shown is that probe's limit. These alerts show
+in Grid View's Temperature details, the Dashboard's Temperature alerts and counts.
+
+### Acceptance checks
+1. Temperature Setup › 4 probes: four rows; probes 1–2 "Same as cargo" (greyed 0 / 5), probes 3–4 "Own range" 5 / 12; Save works and reopening shows them.
+2. Own range with an empty Min: "This field is required." on that probe.
+3. Grid View › KSA 4077 › Sensors & device: four Temperature tiles (Front, Middle, Rear, Door) each with its own In range / Out of range.
+4. Temperature details › Probes: four rows with value and own range; the main probe marked "Main".
+5. A probe 3 reading above 12 °C raises "High temperature" with "KSA 4077 · Probe 3 (Rear)" and "max threshold +12.0°C".
+6. Back to 1 probe: the card and popup look as before (one Temperature reading, no Probes section).
+
+### Prototype reference
+- Form: `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/cargo/tempSetupForm.tsx` (`ranges`, `ProbeDraft`, `OWN`), `cargo/setupLocales.ts`, `manage.fix.css` (`.ts-probe`), `cargo/TempSetupModule.tsx`, `modules/source.ts`
+- Storage / data: `shared/tempSensor.ts` (`ProbeRange`, `probeRanges`), `shared/tempSetup.ts`, `shared/temp.ts` (`ProbeInfo`, `probeList`, per-probe series, state, alerts `probe`)
+- Grid View: `grid/temp.ts` (`probeSensors`), `grid/popups/TempPopup.tsx` (Probes section), `grid/locales/*`, `grid/popups/locales/*`; alert text `dash/temp/cards/alertText.ts`, `dash/temp/locales/rtRow.ts`
+
+### Data / backend
+No new table or column: each probe's range is kept in `core.tracked_asset.asset_info.temperature.probeRanges`
+(`[{ profile, min, max } | null]`, index 0 = probe 1, null = same as cargo), saved with the setup. Readings are demo
+(each probe follows the vehicle's demo events around its own set point). The real backend needs per-probe readings
+(probe number on each reading) and must check each probe against its own range when raising High / Low Temperature.

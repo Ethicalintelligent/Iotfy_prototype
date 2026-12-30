@@ -91,7 +91,8 @@ export interface TopItem {
   rank: number;
   tip: string;
   icon: ReactNode;
-  label: [string, string];
+  /** Two lines (a caption), or one information line like the Fuel tab's Top 10 cards (28 Dec 2026). */
+  label: [string, string] | string;
   value: ReactNode;
   media: ReactNode;
   name: string;
@@ -216,7 +217,8 @@ export function TopCarousel({
   const C = look;
 
   return (
-    <div data-screen-label={label} style={{ ...cardFrame, width: '100%' }}>
+    // 28 Dec 2026: 416px, the height of the Overall cards beside it and of the operators row
+    <div data-screen-label={label} style={{ ...cardFrame, height: 416, width: '100%' }}>
       <Head tile={C.tile} ring={C.ring} icon={icon} title={title} sub={sub} right={right} />
 
       <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: bar ? '10px 0 12px' : '12px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: bar ? 'flex-start' : 'center' }}>
@@ -303,9 +305,16 @@ export function TopCarousel({
                     <div style={{ height: 30, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ width: 30, height: 30, borderRadius: '50%', background: C.iconBg, color: C.main, display: 'grid', placeItems: 'center', flexShrink: 0 }}>{v.icon}</span>
                       <span style={{ fontSize: 9.5, lineHeight: '12px', fontWeight: 600, color: C.main, textAlign: 'center' }}>
-                        {v.label[0]}
-                        <br />
-                        {v.label[1]}
+                        {typeof v.label === 'string' ? (
+                          <span style={{ fontSize: 10.5, fontWeight: 700, whiteSpace: 'nowrap', letterSpacing: '-.01em' }} dir="auto">{v.label}</span>
+                        ) : (
+                          <>
+                            {/* 28 Dec 2026: each line stays on one line (Arabic "المثالية ⁦−18.0°C⁩" wrapped into two) */}
+                            <span style={{ whiteSpace: 'nowrap' }} dir="auto">{v.label[0]}</span>
+                            <br />
+                            <span style={{ whiteSpace: 'nowrap' }} dir="auto">{v.label[1]}</span>
+                          </>
+                        )}
                       </span>
                     </div>
                     <span style={{ marginTop: 6, whiteSpace: 'nowrap', color: C.main, lineHeight: '24px' }} dir="ltr">

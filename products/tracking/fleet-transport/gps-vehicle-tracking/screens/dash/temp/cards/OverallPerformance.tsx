@@ -29,9 +29,11 @@ interface Acc {
   n: number;
   inR: number;
 }
-const inPct = (a: Acc) => (a.n ? r1((a.inR / a.n) * 100) : 0);
+export const inPct = (a: Acc) => (a.n ? r1((a.inR / a.n) * 100) : 0);
 
-function stepsOf(data: TempData, period: Period) {
+/** Per step of the period. `unitOf` groups the vehicles for the "always in control" count (default: each
+ *  vehicle; Overall Operator Performance: each operator) and leaves out vehicles it returns null for. */
+export function stepsOf(data: TempData, period: Period, unitOf: (vehicleId: string) => string | null = (id) => id) {
   const days = [...PERIOD_DAYS[period]].sort((a, b) => b - a);
   const one = days.length === 1;
   const perStep = one ? 24 : SLOTS; // 2 hours, or a whole day
@@ -53,6 +55,8 @@ function stepsOf(data: TempData, period: Period) {
   const left = new Set<string>();
   days.forEach((d, di) => {
     for (const v of data.temp.inputs) {
+      const unit = unitOf(v.id);
+      if (unit == null) continue;
       const rec = data.temp.get(v.id, d);
       if (!rec.hasSensor) continue;
       const p = rec.profile;
@@ -64,8 +68,8 @@ function stepsOf(data: TempData, period: Period) {
         a.inR += ok;
         all.n++;
         all.inR += ok;
-        seen.add(v.id);
-        if (!ok) left.add(v.id);
+        seen.add(unit);
+        if (!ok) left.add(unit);
       });
     }
   });
@@ -101,7 +105,7 @@ export function OverallPerformance({ data, period, onPeriod }: { data: TempData;
             [K('always'), iso(always + ' / ' + total)],
           ]}
         />
-        <BarChart groups={groups} barW={steps.length > 12 ? 10 : 18} h={214} deg={180} axisFont={12} yLabel={K('axisY')} xLabel={K(one ? 'axisTime' : 'axisDay')} />
+        <BarChart groups={groups} barW={steps.length > 12 ? 10 : 18} h={256} deg={180} axisFont={12} yLabel={K('axisY')} xLabel={K(one ? 'axisTime' : 'axisDay')} />
       </VCard>
     </div>
   );

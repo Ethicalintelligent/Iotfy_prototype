@@ -1,6 +1,8 @@
 // IT-0036. The four list modules of Manage (Vehicle, Device, SIM Card, Operator) exactly as the
 // original page defines them: columns, form sections, fields, choice lists and empty values.
+import type { CargoProfilesRow } from '@iotify/data';
 import type { ModuleDef, Values } from '../form/types';
+import { tempDraftOf } from '../cargo/tempSetupForm';
 import { t } from '../locales';
 import {
   AdditionalDevices,
@@ -106,6 +108,8 @@ export interface ModuleServices {
    * only): only Type of Fuel and Fuel Tank Capacity are mandatory, the other Fuel fields optional.
    */
   fuelMonitoring?: boolean;
+  /** The company's cargo profiles, for the vehicle form's Temperature Setup (29 Dec 2026). */
+  cargoProfiles?: CargoProfilesRow[];
 }
 
 export function buildModules(s: ModuleServices): ModuleDef[] {
@@ -398,25 +402,9 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
           // writes them back unchanged.
         ],
       },
-      {
-        // Temperature Monitoring (22 Dec 2026, the developer's request): does this vehicle carry a
-        // temperature sensor? Yes → it is listed in Manage › Temperature Setup and the temperature
-        // screens treat it as a sensor vehicle; No → it is not. Saved in asset_info.temperature.sensor.
-        id: 'temperature',
-        title: t('defs.section.temperature'),
-        step: t('defs.section.temperature'),
-        icon: 'Thermometer',
-        cols: 3,
-        fields: [
-          {
-            key: 'tempSensor',
-            label: t('defs.f.tempSensor'),
-            type: 'radio',
-            options: ['Yes', 'No'],
-            hint: t('defs.hint.tempSensor'),
-          },
-        ],
-      },
+      // The "Temperature sensor installed" Yes / No section was removed (29 Dec 2026, the developer's
+      // request): a 1-Wire "Temperature Sensor" or Bluetooth "Temperature / Humidity" input in Tracking
+      // decides it, and the Temperature Setup opens there (TrackerPane), like the Fuel monitoring block.
       {
         id: 'tracking',
         title: t('defs.section.trackingOptions'),
@@ -435,7 +423,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         ],
         lockedUnless: 'sensors',
         render: (ctx) => (
-          <TrackingOptions {...ctx} catalogue={s.catalogue} />
+          <TrackingOptions {...ctx} catalogue={s.catalogue} cargoProfiles={s.cargoProfiles ?? []} />
         ),
       },
     ],
@@ -449,7 +437,7 @@ export function buildModules(s: ModuleServices): ModuleDef[] {
         photo: [],
         documents: [],
         assetStatus: 'Active',
-        tempSensor: 'No',
+        tempSetup: tempDraftOf(undefined, {}),
       };
     },
   };

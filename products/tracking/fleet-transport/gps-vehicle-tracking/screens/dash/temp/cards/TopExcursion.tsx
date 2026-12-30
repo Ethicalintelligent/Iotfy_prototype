@@ -173,7 +173,8 @@ export function TopExcursion({
           demo: K('demo'),
         }),
         icon: THERMO,
-        label: [K(hi ? 'max' : 'min'), K('temp')],
+        // 28 Dec 2026: an information line (the allowed limit) instead of the repeated caption
+        label: K(hi ? 'limitMax' : 'limitMin', { v: fmtT(hi ? v.prof.max : v.prof.min) }),
         value: (
           <>
             <span style={{ fontSize: 19, fontWeight: 700 }}>{tteNum(peak)}</span>
@@ -187,17 +188,16 @@ export function TopExcursion({
         ...base,
         tip: K('tipReefer', { rank: i + 1, plate: v.plate, model: v.model, profile, h: hrs(v.reeferMin), n: occ, demo: K('demo') }),
         icon: POWER,
-        label: [K('reefer1'), K('reefer2')],
+        label: profile,
         value: hoursValue(v.reeferMin),
       };
     return {
       ...base,
       tip: K('tipAll', { rank: i + 1, plate: v.plate, model: v.model, profile, h: hrs(v.min), hi: v.nHigh, lo: v.nLow, off: v.nReefer, demo: K('demo') }),
       icon: CLOCK,
-      label: [K('all1'), K('all2')],
       value: hoursValue(v.min),
-      // only the kinds that happened ("High 2 · Low 1"), so the line fits the card
-      sub: [v.nHigh && K('splitHi', { n: v.nHigh }), v.nLow && K('splitLo', { n: v.nLow }), v.nReefer && K('splitOff', { n: v.nReefer })].filter(Boolean).join(' · '),
+      // only the kinds that happened ("High 2 · Low 1"), as the information line (28 Dec 2026)
+      label: [v.nHigh && K('splitHi', { n: v.nHigh }), v.nLow && K('splitLo', { n: v.nLow }), v.nReefer && K('splitOff', { n: v.nReefer })].filter(Boolean).join(' · '),
     };
   });
 

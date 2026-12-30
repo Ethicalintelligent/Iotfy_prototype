@@ -142,6 +142,14 @@ export const en = {
     useSuggested: 'Use suggested value',
     fuelOnVehicle:
       'Detection settings for this alert are set on each vehicle: Manage › Vehicle › Tracking › Fuel monitoring.',
+    // 28 Dec 2026: temperature alerts detected with the company's Temperature rules
+    tempRule: {
+      caution:
+        'Raised when a reading is more than {{m}} °C outside the allowed range. The margin is set in Manage › Temperature Setup › Temperature Rules (Critical margin).',
+      dew: 'Raised when the cargo stays within {{g}} °C of its dew point for {{d}} min or more. Both are set in Manage › Temperature Setup › Temperature Rules.',
+      offline:
+        'Raised when the temperature sensor sends no reading for {{o}} min. The time is set in Manage › Temperature Setup › Temperature Rules (Sensor offline after).',
+    },
     minutesToIgnore: 'Minutes to ignore',
     ntHours: '{{h}} hours ({{m}} minutes)',
     ntMinutes: '{{m}} minutes',

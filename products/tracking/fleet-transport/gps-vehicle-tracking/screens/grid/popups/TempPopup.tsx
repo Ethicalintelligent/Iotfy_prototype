@@ -171,6 +171,37 @@ export function TempDetailsPopup({
         </>
       ),
     },
+    // 29 Dec 2026 (P-0152): every probe of a 2–4 probe vehicle: its reading, its own range and its state
+    ...(rec.probeList.length > 1
+      ? [
+          {
+            key: 'tprobes',
+            icon: P.therm,
+            title: pt('temp.probesSec'),
+            body: (
+              <>
+                {rec.probeList.map((pr) => (
+                  <div key={pr.n} className="vi-row">
+                    <span>
+                      {pt('temp.probeN', { n: pr.n })}
+                      {pr.name ? ' · ' + pr.name : ''}
+                      {pr.main ? ' · ' + pt('temp.main') : ''}
+                    </span>
+                    <b
+                      style={{ color: STATES[pr.state].fg }}
+                      title={tt('common.state.' + pr.state)}
+                    >
+                      <bdi>
+                        {pr.now != null ? fmtT(pr.now) : '—'} ({fmtT(pr.profile.min)} – {fmtT(pr.profile.max)})
+                      </bdi>
+                    </b>
+                  </div>
+                ))}
+              </>
+            ),
+          } satisfies InfoSection,
+        ]
+      : []),
     {
       key: 'tprof',
       icon: P.box,
