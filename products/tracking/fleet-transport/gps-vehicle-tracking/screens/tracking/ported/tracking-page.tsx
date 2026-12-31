@@ -36,8 +36,15 @@ import {
 } from './rows';
 import { VehicleFilterPanel, useCentralFilter } from './vehicle-filter';
 import { T, isRtl, kmh } from '../locales';
-import { LowFuelChip } from '../fuel';
+import {
+  NO_FUEL_FILTER,
+  fuelFilterCount,
+  fuelFilterValues,
+  passesFuel,
+  type FuelFilter,
+} from '../fuel-filter';
 import { TempOutChip } from '../temp';
+import { OperatorPhone } from './operator-phone';
 import { useActivityLog } from '@iotify/auth';
 
 export const TRACK_TABS: any = [
@@ -81,13 +88,11 @@ export const subtitleOf = (e?: any, t?: any) => {
   return e.driverOf ? driverLabel(e.driverOf(t.id)) : e.code?.(t);
 };
 
-/** The vehicle's name after its plate, lighter (as Grid View's cards). */
-const NAME_LOOK: any = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
-
 export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: any) {
-  // The plate first, then the name (bug sheet 4 Dec 2026, #3: the list showed only the name, the details card the plate).
-  // P-0079: the row name is the plate, kind.code the assigned operator's Tag ID (no "·" without one).
-  const tag = kind.code?.(row);
+  // The plate first (bug sheet 4 Dec 2026, #3); since P-0161 only the plate, without the operator's Tag ID after it.
+  // 30 Dec 2026 (the developer's requests; prompts P-0158 to P-0162): the operator's phone icon right after the
+  // operator's name. The fuel level word under the status (P-0158) was removed again in P-0173.
+  const drv = kind.driverOf?.(row.id);
   const a = subtitleOf(kind, row),
     l = row.position,
     c =
@@ -102,16 +107,19 @@ export function VehicleItem({ kind, row, active, onSelect, renderMedia, now }: a
     >
       {rowMedia(kind, row, 30, renderMedia)}
       <span className="td-gv-card__who">
-        <strong title={tag ? `${row.name} · ${tag}` : row.name}>
-          {tag ? (
-            <>
-              {row.name} <span style={NAME_LOOK}>· {tag}</span>
-            </>
-          ) : (
-            row.name
-          )}
-        </strong>
-        <small title={a}>{a}</small>
+        {/* P-0161 (30 Dec 2026, the developer's request): only the plate; the grey "· IB-…" after it (the operator's
+            Tag ID) is gone, the ID line under the operator's name shows it. */}
+        <strong title={row.name}>{row.name}</strong>
+        {drv?.name ? (
+          // P-0159: the operator's name in full (was one cut-off line with the ID). P-0162: the phone icon right after
+          // the name; a long name wraps onto a second line. P-0164: no operator ID line.
+          <small className="td-tpage__op">
+            <span title={drv.name}>{drv.name}</span>
+            {drv.phone?.trim() && <OperatorPhone phone={drv.phone.trim()} />}
+          </small>
+        ) : (
+          <small title={a}>{a}</small>
+        )}
       </span>
       <span className="td-tpage__state" title={c || undefined}>
         <i className="td-dot" />
@@ -270,8 +278,8 @@ export function TrackingPage({
   // options (applied with the panel's Submit; part of the filter key above).
   const [pill, setPill] = useState<any>('all'),
     [extras, setExtras] = useState<any>(NO_EXTRAS),
-    // Fuel (8 Dec 2026): the list's "Low fuel" chip (low fuel or a fuel drain only).
-    [lowFuel, setLowFuel] = useState<any>(false),
+    // Fuel (30 Dec 2026, prompt P-0163): the Vehicle Filters' Fuel section (replaces the list's "Low fuel" chip).
+    [fuelF, setFuelF] = useState<FuelFilter>(NO_FUEL_FILTER),
     // Temperature (22 Dec 2026): the "Out of range" chip (high, low or reefer off now)
     [tempOut, setTempOut] = useState<any>(false),
     listRef = useRef<any>(null),
@@ -305,10 +313,10 @@ export function TrackingPage({
       };
     }, []);
   const shownRef = useRef<any>({ list: [], open: null }),
-    filterKey = centralFilter ? JSON.stringify([S.applied, S.status, extras]) : '';
+    filterKey = centralFilter ? JSON.stringify([S.applied, S.status, extras, fuelF]) : '';
   useEffect(() => {
     const { list, open } = shownRef.current;
-    if (!centralFilter || !(S.count + extrasCount(extras)) || !list.length || (open && list.includes(open))) return;
+    if (!centralFilter || !(S.count + extrasCount(extras) + fuelFilterCount(fuelF)) || !list.length || (open && list.includes(open))) return;
     C({
       asset: list[0].id,
       date: null,
@@ -359,7 +367,7 @@ export function TrackingPage({
               },
               A,
             )) &&
-        (!lowFuel || !kind.fuelLow || kind.fuelLow(R.id)) &&
+        (!kind.fuelLevelOf || passesFuel(kind.fuelOf(R.id), fuelF)) &&
         (!tempOut || !kind.tempOut || kind.tempOut(R.id)) &&
         Q(R)
       );
@@ -385,11 +393,11 @@ export function TrackingPage({
     const key = PILL_OF[R.status.id];
     if (key) pillCounts[key] = (pillCounts[key] ?? 0) + 1;
   });
-  const xCount = headerControls ? extrasCount(extras) : 0,
+  const xCount = (headerControls ? extrasCount(extras) : 0) + (kind.fuelLevelOf ? fuelFilterCount(fuelF) : 0),
     shown = P.filter(inPill),
     values = headerControls
-      ? [...S.values, ...extrasValues(extras, gridExtras?.geofences ?? [])]
-      : S.values;
+      ? [...S.values, ...extrasValues(extras, gridExtras?.geofences ?? []), ...fuelFilterValues(fuelF)]
+      : [...S.values, ...fuelFilterValues(fuelF)];
   const Y = centralFilter && S.count + xCount > 0,
     te = centralFilter && !P.includes(z) && Q(z) && inPill(z) ? z : null,
     j = kind.filters?.title ?? T('common.filters'),
@@ -550,19 +558,8 @@ export function TrackingPage({
                 </button>
               </span>
             </div>
-            {(kind.fuelLow || kind.tempOut) && (
+            {kind.tempOut && (
               <div className="td-tpage__fuelrow" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {kind.fuelLow && (
-                  <LowFuelChip
-                    on={lowFuel}
-                    count={k.filter((R?: any) => kind.fuelLow(R.id)).length}
-                    onToggle={() => {
-                      setLowFuel((x?: any) => !x);
-                      const ul = listRef.current?.querySelector('.td-tpage__items');
-                      if (ul) ul.scrollTop = 0;
-                    }}
-                  />
-                )}
                 {kind.tempOut && (
                   <TempOutChip
                     on={tempOut}
@@ -594,12 +591,15 @@ export function TrackingPage({
               section={() => listRef.current}
               place={placePanel}
               extras={{ applied: extras, geofences: gridExtras?.geofences ?? [] }}
-              onApply={(fl?: any, st?: any, xv?: any) => {
+              fuel={kind.fuelLevelOf ? fuelF : undefined}
+              onApply={(fl?: any, st?: any, xv?: any, fv?: FuelFilter) => {
                 setExtras(xv ?? NO_EXTRAS);
+                setFuelF(fv ?? NO_FUEL_FILTER);
                 S.apply(fl, st);
               }}
               onReset={() => {
                 setExtras(NO_EXTRAS);
+                setFuelF(NO_FUEL_FILTER);
                 S.reset();
               }}
               onClose={() => S.setOpen(false)}

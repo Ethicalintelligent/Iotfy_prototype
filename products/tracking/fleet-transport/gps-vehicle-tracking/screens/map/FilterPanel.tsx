@@ -18,6 +18,12 @@ import { DeviceLocationExtras, PeopleExtras, SensorExtras } from './FilterExtras
 import { fmt } from './model';
 import { activeLanguage, tr, useT } from '@iotify/ui';
 import { NS, word } from './locales';
+import {
+  FuelFilterSection,
+  NO_FUEL_FILTER,
+  type FuelFilter,
+  type FuelSelectProps,
+} from '../tracking/fuel-filter';
 
 export const STATUS_FIELD = 'status';
 export const VEHICLES_FIELD = 'vehicles';
@@ -203,6 +209,9 @@ export function SearchBox({
 }
 
 const FLOAT = 'td-pop__menu--float';
+
+/** The Fuel section's dropdowns in this panel's own multi-select (P-0176). */
+const FuelSelect = ({ label, ...p }: FuelSelectProps) => <MultiSelect {...p} ariaLabel={label} />;
 
 /** Multi-select dropdown (button + floating checklist with search and Done). */
 function MultiSelect({
@@ -682,6 +691,7 @@ export function FilterPanel({
   section,
   placeAt,
   extras,
+  fuel,
   onApply,
   onReset,
   onClose,
@@ -706,7 +716,10 @@ export function FilterPanel({
     /** Grid View (fuel design): also the Fuel installed sensor and the "Fuel level" chips. */
     fuel?: boolean;
   };
-  onApply: (f: Applied, status: string, extras: Extras) => void;
+  /** P-0176 (30 Dec 2026): Map View's Fuel section (Tracking's: Fuel level, Percentage, Fuel sensor), applied
+   *  value; not given = no Fuel section (Grid View keeps its own fuel options). */
+  fuel?: FuelFilter;
+  onApply: (f: Applied, status: string, extras: Extras, fuel?: FuelFilter) => void;
   onReset: () => void;
   onClose: () => void;
 }) {
@@ -722,6 +735,8 @@ export function FilterPanel({
   const [values, setValues] = useState<Record<string, string[]>>(applied.fields);
   // draft of the added options while the panel is open (closing discards it)
   const [x, setX] = useState<Extras>(extras?.applied ?? NO_EXTRAS);
+  // draft of the Fuel section (P-0176)
+  const [fv, setFv] = useState<FuelFilter>(fuel ?? NO_FUEL_FILTER);
   const [chosenStatuses, setChosenStatuses] = useState<string[]>(
     applied.statuses?.length ? applied.statuses : status === 'all' ? [] : [status],
   );
@@ -764,6 +779,7 @@ export function FilterPanel({
     setChosenStatuses([]);
     setPicked(null);
     setX(NO_EXTRAS);
+    setFv(NO_FUEL_FILTER);
     onReset();
   };
   const pickTree = (s: Set<string>) => setPicked(allIds.every((x) => s.has(x)) ? null : s);
@@ -888,6 +904,7 @@ export function FilterPanel({
             },
             many ? 'all' : (chosenStatuses[0] ?? 'all'),
             x,
+            fuel ? fv : undefined,
           );
         }}
       >
@@ -927,6 +944,7 @@ export function FilterPanel({
               geofences={extras.geofences}
             />
           )}
+          {fuel && <FuelFilterSection id={id} value={fv} set={setFv} Select={FuelSelect} />}
           {fields.filter((f) => !inSections.has(f.id)).map(fieldRow)}
           {!inSections.has(STATUS_FIELD) && statusRow}
         </div>
@@ -944,7 +962,11 @@ export function FilterPanel({
           <button type="button" className="td-btn td-btn--ghost" onClick={reset}>
             {t('filter.reset')}
           </button>
-          <button type="submit" className="td-btn td-btn--primary" disabled={noneChosen}>
+          <button
+            type="submit"
+            className="td-btn td-btn--primary"
+            disabled={noneChosen}
+          >
             {t('filter.submit')}
           </button>
         </div>

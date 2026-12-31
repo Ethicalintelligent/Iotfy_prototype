@@ -2378,3 +2378,38 @@ body:has(.st-central:not(.st-portal) .vh-multitrack):has(#st-tracking-portal .td
 .pp-map.leaflet-container {
   background: var(--stx-bg-f2efe9, #F2EFE9);
 }
+
+/* 30 Dec 2026 (prompt P-0156): "1 Map" fuel used chip, top centre of the map, Tracking's map chip look
+   (.td-mchips in tracking/it0055.css) */
+.st-central .mt-fuelchip {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.st-central .mt-fuelchip > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--stx-bg-ffffff, #fff);
+  box-shadow: 0 1px 4px rgba(1, 29, 50, 0.18);
+  font-size: 12px;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+}
+.st-central .mt-fuelchip em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--stx-fg-6b7685, #6b7685);
+}
+.st-central .mt-fuelchip b {
+  font-weight: 700;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+}

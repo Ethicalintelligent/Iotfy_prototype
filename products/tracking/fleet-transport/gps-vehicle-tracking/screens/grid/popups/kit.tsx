@@ -336,6 +336,12 @@ export function toPV(v: GridVehicle): PV {
 }
 
 /* ================================================================ demo helpers (seeded per vehicle) */
+/** P-0197 (30 Dec 2026, the developer's rule): in the Fuel Details popup **Fuel consumed = actual driving + idle
+ *  consumption + high consumption + theft**. The sensor's `consumed` figure already holds driving, idle and high
+ *  consumption (the engine's fuel), so the popup adds the day's theft to it. */
+export const usedL = (d: { consumed?: number | null; theft?: number | null } | null | undefined) =>
+  (d?.consumed || 0) + (d?.theft || 0);
+
 export function rng(seed: string) {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) {

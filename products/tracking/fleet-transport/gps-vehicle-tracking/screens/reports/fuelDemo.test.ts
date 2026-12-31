@@ -42,7 +42,8 @@ describe('fuel report demo day', () => {
     for (const d of days.slice(0, 5))
       for (const r of runFuelReport('VEHICLE_FUEL', vehicles, d, d + DAY)) {
         if (r.noData) continue;
-        expect(Math.abs(r.beginL + r.refuel - r.consumed - r.theft - r.endL)).toBeLessThan(0.051);
+        // P-0198: Fuel consumed shown already holds the theft (driving + idle + high consumption + theft)
+        expect(Math.abs(r.beginL + r.refuel - r.consumed - r.endL)).toBeLessThan(0.051);
       }
   });
 

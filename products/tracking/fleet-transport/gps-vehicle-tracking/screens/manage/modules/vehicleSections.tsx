@@ -300,7 +300,9 @@ const FUEL_FIELDS: { key: string; label: string; options: string[] }[] = [
   {
     key: 'consumptionSource',
     label: 'Fuel consumption source',
-    options: ['Fuel Sensor', 'ECU / CAN Bus', 'Calculated from Mileage'],
+    // "Calculated from Mileage" removed (29 Dec 2026, the developer's request; prompt P-0155). A vehicle
+    // that saved it still shows its value (`opts` adds the current value), its text stays in the locales.
+    options: ['Fuel Sensor', 'ECU / CAN Bus'],
   },
   {
     key: 'calibration',

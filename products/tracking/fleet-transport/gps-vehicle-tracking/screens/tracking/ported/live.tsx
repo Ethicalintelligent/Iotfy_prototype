@@ -23,7 +23,7 @@ import { EmptyState, Kpis, LivePanel, panelStatus } from './live-panel';
 import { TrackMap, VehicleMarker } from './map';
 import { T, km, kmh } from '../locales';
 import { dateText } from '../../shared/time';
-import { FuelBadge, fuelSensor, fuelTile, useTrackFuelOn, useVehicleFuel } from '../fuel';
+import { FuelBadge, cardFuel, fuelSensor, fuelTile, useTrackFuelOn, useVehicleFuel, withFuelChips } from '../fuel';
 import { TempTag, useFleetTemp } from '../temp';
 import { tempLine } from '../../map/temp';
 
@@ -478,8 +478,8 @@ export function LiveTrack({
                 <span>{T(G ? 'live.lastKnown' : l ? 'live.liveChip' : 'live.reconnecting')}</span>
               </div>
             </div>
-            {head && !head.bare && <MapStats stats={W} />}
-            {head?.bare && <MapChips stats={W} />}
+            {head && !head.bare && <MapStats stats={withFuelChips(W, fuelOn && fuelNow)} />}
+            {head?.bare && <MapChips stats={withFuelChips(W, fuelOn && fuelNow)} />}
             <LivePanel
               tone={C.tone}
               speed={$}
@@ -500,7 +500,7 @@ export function LiveTrack({
                   idleMin: Z.idleMin,
                   noVehicle: !!head,
                   location: [b.lat, b.lng],
-                  fuel: fuelOn ? fuelTile(fuelNow) : undefined,
+                  fuel: fuelOn ? cardFuel(fuelTile(fuelNow)) : undefined,
                   fuelSensor: fuelOn ? fuelSensor(fuelNow) : undefined,
                   temp: tempLine(tempNow),
                 }

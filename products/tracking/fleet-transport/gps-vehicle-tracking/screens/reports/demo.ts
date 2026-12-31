@@ -39,6 +39,8 @@ export interface ReportVehicle {
   tankL?: number | null;
   /** Fuel Theft's Fuel decrease threshold (L) (fuelMonitoring.theftThreshold; empty = 5 L). */
   theftThresholdL?: number | null;
+  /** P-0217: Fuel High Consumption's Consumption threshold (%) (fuelMonitoring.consumptionLimit; empty = 18 %). */
+  consPct?: number | null;
   /** Fuel Min / Max Threshold rules of Manage › Alert Configuration (threshold and its unit, L or %). */
   fuelMin?: { value: number; unit: string } | null;
   fuelMax?: { value: number; unit: string } | null;

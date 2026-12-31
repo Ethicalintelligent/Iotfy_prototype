@@ -13,6 +13,7 @@ import { activeLanguage, tr } from '@iotify/ui';
 import { NS, fuelStatusText } from './locales';
 
 /** The level text ("58 L · 48%") in the language on screen; English is the shared data's own text. */
+const arL = (s: string) => (activeLanguage() === 'ar' ? s.replace(/ L\b/g, ' لتر') : s);
 const levelOf = (f: Fuel) =>
   !f.hasSensor ? '' : activeLanguage() === 'ar' ? f.levelText.replace(/ L\b/g, ' لتر') : f.levelText;
 
@@ -60,10 +61,22 @@ export function fuelTag(f: Fuel | undefined) {
   const c = cardFuel(f);
   const grey = !f?.hasSensor || f.noData || f.offline;
   return {
-    text: !f?.hasSensor ? tr(NS, 'fuel.noSensor') : f.noData ? tr(NS, 'fuel.noData') : levelOf(f),
+    // P-0176 (30 Dec 2026, as Tracking's list since P-0173): the tank capacity after the litres, the percentage in
+    // brackets ("41.60 / 80.00 L (52%)"); without a capacity "41.60 L (52%)"
+    text: !f?.hasSensor
+      ? tr(NS, 'fuel.noSensor')
+      : f.noData
+        ? tr(NS, 'fuel.noData')
+        : f.capacity > 0
+          ? arL(`${litres2(f.levelL)} / ${litres2(f.capacity)} L (${f.levelPct}%)`)
+          : levelOf(f).replace(/ · (\d+%)/, ' ($1)'),
     bg: TAG_BG[c.color] ?? '#F1F3F5',
     fg: grey ? '#6B7685' : c.color === '#12955F' ? '#0B7A55' : c.color,
-    tip: c.tip,
+    tip:
+      c.tip.replace(/ · (\d+%)/, ' ($1)') +
+      (f?.hasSensor && !f.noData && f.capacity > 0
+        ? ' · ' + tr(NS, 'fuel.tankCap', { v: arL(`${litres2(f.capacity)} L`) })
+        : ''),
   };
 }
 
@@ -114,7 +127,7 @@ export function fuelTile(f: Fuel | undefined) {
     text: tr(NS, 'fuel.level', { l: litres, pct }),
     color: f.offline ? '#8A94A6' : pct < f.threshold ? '#E1181B' : pct < 30 ? '#E8590C' : '#0B9467',
     w: pct,
-    used: tr(NS, 'fuel.used', { l: litres2(f.consumed) }),
+    used: tr(NS, 'fuel.used', { l: litres2(f.consumed + f.theft) }), // P-0198: consumed = driving + idle + high + theft
     title: `${tr(NS, 'fuel.title', { l: litres, cap: litres2(f.capacity), pct })}${f.offline ? tr(NS, 'fuel.titleOffline') : ''}\n${tr(NS, 'fuel.threshold', { pct: f.threshold, type: fuelStatusText(f.fuelType) })}`,
   };
 }

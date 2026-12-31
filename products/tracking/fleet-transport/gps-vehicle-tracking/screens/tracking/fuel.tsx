@@ -22,7 +22,22 @@ const statusText = (s: string) => Tor('fuel.status.' + s.replace(/\s+/g, ''), s)
 /** Each company vehicle's fuel (today and yesterday), set by Screen.tsx. */
 export const TrackFuelContext = createContext<Map<string, VehicleFuel>>(new Map());
 export const useFleetFuel = () => useContext(TrackFuelContext);
-/** A vehicle's fuel today (live and playback views use today's record, as the design). */
+/**
+ * P-0216: the fuel record of a played History day: today's or yesterday's (the shared demo data has those two days),
+ * nothing for an older day (as Centralized Tracking, `dayRecord`). `day` and `todayKey` are "yyyy-mm-dd".
+ */
+export function fuelOfDay(
+  vf: { today?: Fuel; yesterday?: Fuel } | undefined,
+  day: string,
+  todayKey: string,
+): Fuel | undefined {
+  if (!vf) return undefined;
+  if (day === todayKey) return vf.today;
+  const d = new Date(todayKey + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - 1);
+  return day === d.toISOString().slice(0, 10) ? vf.yesterday : undefined;
+}
+/** A vehicle's fuel today (live views use today's record, as the design; Track History: `fuelOfDay`). */
 export const useVehicleFuel = (id: string | number | null | undefined): Fuel | undefined => {
   const all = useContext(TrackFuelContext);
   return id == null ? undefined : all.get(String(id))?.today;
@@ -80,15 +95,30 @@ export function listFuel(f: Fuel | undefined) {
   };
 }
 
+/** "37.60 L · 47%" → "37.60 L (47%)" (the list tag's form since 30 Dec 2026, prompt P-0158). */
+// the first " · N%" (also when a fuel status follows it in the hover text, "… · 47% · Fuel leakage")
+const bracketed = (s: string) => s.replace(/ · (\d+%)/, ' ($1)');
+
 const TAG_BG: Record<string, string> = { '#12955F': '#E6F5EF', '#E8590C': '#FFF1E6', '#E1181B': '#FDECEC' };
 
-/** The list card's fuel tag ("186 L · 62%", "No sensor", "No data"). */
+/**
+ * The list card's fuel tag. 30 Dec 2026 (the developer's requests): P-0158 made it plain bold text; since prompt
+ * P-0173 it is the earlier coloured pill again (background and text in the fuel state's colour), with the
+ * percentage in brackets and the tank capacity after the litres: "37.60 / 80.00 L (47%)"; the hover adds
+ * "Tank capacity 80.00 L". "No sensor" / "No data" / offline stay grey.
+ */
 export function FuelTag({ f }: { f: Fuel | undefined }) {
   const c = listFuel(f);
   const plain = !f || !f.hasSensor || f.noData || f.offline;
+  const rec = f && f.hasSensor && !f.noData && f.capacity > 0 ? f : null;
+  const cap = rec ? rec.capacity : 0;
+  const text = rec
+    ? litresShown(`${litres2(rec.levelL)} / ${litres2(cap)} L (${rec.levelPct}%)`)
+    : bracketed(c.short);
+  const tip = bracketed(c.tip) + (cap ? ' · ' + T('fuel.tankCapV', { v: T('fuel.litresV', { v: litres2(cap) }) }) : '');
   return (
     <span
-      title={c.tip}
+      title={tip}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -105,9 +135,27 @@ export function FuelTag({ f }: { f: Fuel | undefined }) {
       }}
     >
       <PumpIcon />
-      <bdi>{c.short}</bdi>
+      <bdi>{text}</bdi>
     </span>
   );
+}
+
+/**
+ * The fuel level word: Vehicle Filters' Fuel level (P-0163). It was also shown under the status on the list card
+ * (P-0158) until prompt P-0173 removed it there. Since prompt P-0170 (same day, the developer: "this filter is confusing, give
+ * a basic level") fixed bands of the tank %, the same for every vehicle (saved Fuel Min / Max alerts no longer
+ * count): Low below 15 %, Normal 15 % to under 95 %, Full 95 % and above. Nothing without a sensor, without a
+ * reading or with the sensor offline.
+ */
+export const FUEL_LOW_BELOW_PCT = 15;
+export const FUEL_FULL_FROM_PCT = 95;
+export type FuelLevelKey = 'low' | 'normal' | 'full';
+export function fuelLevelWord(f: Fuel | undefined): { key: FuelLevelKey; text: string; color: string } | null {
+  if (!hasData(f) || f.offline) return null;
+  const p = f.levelPct;
+  if (p < FUEL_LOW_BELOW_PCT) return { key: 'low', text: T('fuel.levelLow'), color: '#E1181B' };
+  if (p >= FUEL_FULL_FROM_PCT) return { key: 'full', text: T('fuel.levelFull'), color: '#E8590C' };
+  return { key: 'normal', text: T('fuel.levelNormal'), color: '#0B9467' };
 }
 
 /** The list's "Low fuel" toggle chip with its count. */
@@ -144,14 +192,20 @@ export function LowFuelChip({ on, count, onToggle }: { on: boolean; count: numbe
 
 /* ------------------------------------------------------------------ info card */
 
-/** The level and litres used up to series index `i` (drops at refuel / theft / leak points left out). */
-function usedUntil(f: FuelRecord, i: number) {
-  const s = f.series;
-  let used = 0;
-  for (let k = 1; k <= i; k++)
-    if (!f.events.some((e) => e.t === k && e.kind !== 'low'))
-      used += Math.max(0, ((s[k - 1]! - s[k]!) / 100) * f.capacity);
-  return r2(used);
+/** Litres stolen up to series index `i` (the theft events at or before it). */
+const theftUntil = (f: FuelRecord, i: number) =>
+  r2(f.events.filter((e) => e.kind === 'theft' && e.t <= i).reduce((s, e) => s + (e.litres ?? 0), 0));
+/**
+ * P-0205: the share (0..1) of the day's engine fuel (driving + idle + high consumption) used by the fractional
+ * series index `x`, spread over the hours shared/fuel.ts spreads it: today's readings 0–12 (one twelfth per hour),
+ * a full past day (25 readings) 06:00–22:00 (one sixteenth per hour). Worked out from the day's figures, not from
+ * the tank level drops (P-0198 read the drops, so a leakage was counted as consumed and the day's end did not
+ * match the day's consumed); at the end of the readings it is the whole day.
+ */
+function shareUntil(f: FuelRecord, x: number) {
+  const n = f.series.length - 1;
+  if (n <= 0) return 1;
+  return n > 12 ? Math.min(Math.max(x - 6, 0), 16) / 16 : Math.min(Math.max(x, 0), n) / n;
 }
 
 export interface FuelTile {
@@ -160,11 +214,23 @@ export interface FuelTile {
   w: string;
   title: string;
   used: string;
+  /** The litres used, for the map chip (30 Dec 2026, prompt P-0156): label "Used today" (live) / "Fuel used"
+   * (playback; not "so far", the developer's choice), value "12.34 L" or "—"; empty without a sensor. */
+  usedLabel: string;
+  usedValue: string;
 }
 /** The info card's Fuel figure (design `fuel`): live = now, playback = at `progress` (0..1). */
 export function fuelTile(f: Fuel | undefined, progress: number | null = null, win?: FuelWindow): FuelTile {
   if (!f || !f.hasSensor)
-    return { text: T('fuel.noSensor'), color: '#8A94A6', w: '0%', title: T('fuel.noSensorFitted'), used: '' };
+    return {
+      text: T('fuel.noSensor'),
+      color: '#8A94A6',
+      w: '0%',
+      title: T('fuel.noSensorFitted'),
+      used: '',
+      usedLabel: '',
+      usedValue: '',
+    };
   if (f.noData)
     return {
       text: '—',
@@ -172,19 +238,23 @@ export function fuelTile(f: Fuel | undefined, progress: number | null = null, wi
       w: '0%',
       title: T('fuel.notReportedYet'),
       used: T('fuel.usedTodayNone'),
+      usedLabel: T(progress != null ? 'fuel.usedSoFarLabel' : 'fuel.usedTodayLabel'),
+      usedValue: '—',
     };
   const hist = progress != null;
   let pct = f.levelPct;
-  let used = f.consumed;
+  // P-0198: used (Fuel consumed) = driving + idle + high consumption + theft
+  let used = f.consumed + f.theft;
   if (hist && win && f.series.length) {
     // Track History: the reading at the playback's clock time (as its fuel chart)
     const idx = win.start + progress * win.span;
     pct = Math.round(levelAtIndex(f.series, idx));
-    used = usedUntil(f, Math.max(0, Math.min(f.series.length - 1, Math.floor(idx))));
+    const at = Math.max(0, Math.min(f.series.length - 1, Math.floor(idx)));
+    used = r2(f.consumed * shareUntil(f, idx) + theftUntil(f, at)); // P-0205: engine fuel so far + thefts reached
   } else if (hist && f.series.length) {
     const i = Math.max(0, Math.min(f.series.length - 1, Math.round(progress * (f.series.length - 1))));
     pct = f.series[i]!;
-    used = usedUntil(f, i);
+    used = r2(f.consumed * shareUntil(f, progress * (f.series.length - 1)) + theftUntil(f, i));
   }
   const L = litres2((f.capacity * pct) / 100);
   const color = f.offline ? '#8A94A6' : pct < f.threshold ? '#E1181B' : pct < 30 ? '#E8590C' : '#0B9467';
@@ -193,6 +263,8 @@ export function fuelTile(f: Fuel | undefined, progress: number | null = null, wi
     color,
     w: pct + '%',
     used: T(hist ? 'fuel.usedSoFar' : 'fuel.usedToday', { v: litres2(used) }),
+    usedLabel: T(hist ? 'fuel.usedSoFarLabel' : 'fuel.usedTodayLabel'),
+    usedValue: T('fuel.litresV', { v: litres2(used) }),
     title:
       T('fuel.tileTitle', { l: L, cap: litres2(f.capacity), pct }) +
       (f.offline ? T('fuel.offlineLastReading') : '') +
@@ -200,6 +272,55 @@ export function fuelTile(f: Fuel | undefined, progress: number | null = null, wi
       T('fuel.threshold', { v: f.threshold, type: Tor('fuel.type.' + f.fuelType, f.fuelType) }),
   };
 }
+
+/**
+ * Tracking › Live Track / Track History (30 Dec 2026, the developer's request; prompt P-0156): the litres used
+ * show as one more map chip after Distance, Idle count, Stop count and Overspeed count, instead of the line under
+ * the info card's Fuel figure. No chip without a fuel sensor (or with Fuel monitoring off).
+ */
+export function withFuelUsed<S extends { label: string; value: unknown }>(stats: S[], tile: FuelTile | false | undefined) {
+  return tile && tile.usedLabel ? [...stats, { label: tile.usedLabel, value: tile.usedValue } as S] : stats;
+}
+/**
+ * Tracking › Live Track / Track History map chips (30 Dec 2026, the developer's request; prompt P-0166): three fuel
+ * chips after Distance, Idle count, Stop count and Overspeed count, replacing the single "Used today" / "Fuel used"
+ * chip of P-0156: **Consumed** (litres used by driving), **Idle consumption** (litres burnt while idling) and
+ * **Theft** (litres lost to theft), each "12.34 L". Live: today so far. Track History: up to the playback moment
+ * (P-0205: the day's engine fuel and idle by the share of the day played, `shareUntil`, plus the thefts reached;
+ * leakage is never in Consumed; demo).
+ * No chips without a sensor; "—" while the sensor has not reported. Since P-0167 also Grid View's Live / Track
+ * History popup (`MapStats`) and Centralized Tracking's "1 Map" chip (`FuelUsedChip`).
+ */
+export function withFuelChips<S extends { label: string; value: unknown }>(
+  stats: S[],
+  f: Fuel | false | undefined,
+  progress: number | null = null,
+  win?: FuelWindow,
+): S[] {
+  if (!f || !f.hasSensor) return stats;
+  const chip = (key: string, v: number | null) =>
+    ({ label: T(key), value: v == null ? '—' : T('fuel.litresV', { v: litres2(v) }) }) as S;
+  if (f.noData) return [...stats, chip('fuel.consumedLabel', null), chip('fuel.idleLabel', null), chip('fuel.theftLabel', null)];
+  let idle = f.idleL;
+  let theft = f.theft;
+  // P-0198: the Consumed chip = driving + idle + high consumption + theft
+  let consumed = f.consumed + theft;
+  if (progress != null && f.series.length) {
+    const n = f.series.length - 1;
+    const at = win ? win.start + progress * win.span : progress * n;
+    const i = Math.max(0, Math.min(n, Math.floor(at)));
+    // P-0205: engine fuel and idle (a part of it) by the same share of the day, so Idle never exceeds Consumed
+    // and leakage is never counted; plus the thefts reached by the playback moment.
+    const share = shareUntil(f, at);
+    theft = theftUntil(f, i);
+    consumed = r2(f.consumed * share + theft);
+    idle = r2(f.idleL * share);
+  }
+  return [...stats, chip('fuel.consumedLabel', consumed), chip('fuel.idleLabel', idle), chip('fuel.theftLabel', theft)];
+}
+
+/** The info card's Fuel figure without its "Used today" line (the map chip shows it, `withFuelUsed`). */
+export const cardFuel = (tile: FuelTile | undefined) => tile && { ...tile, used: '' };
 
 /** The info card's fuel sensor icon colour and tooltip (design `sensors.fuel`). */
 export function fuelSensor(f: Fuel | undefined) {
@@ -221,6 +342,8 @@ export function fuelBadge(f: Fuel | undefined) {
   const off = f.offline;
   return {
     pct: f.levelPct + '%',
+    /** litres with the % in brackets ("37.60 L (47%)"; 30 Dec 2026, prompt P-0179: Tracking's pin hover tip) */
+    litres: litresShown(`${litres2(f.levelL)} L (${f.levelPct}%)`),
     bg: off ? '#EEF0F3' : low ? '#E1181B' : f.tone === 'amber' ? '#FFF0E8' : '#E6F5EF',
     fg: off ? '#6B7685' : low ? '#fff' : f.tone === 'amber' ? '#C2410C' : '#0B7A55',
     text: T('fuel.badge', { v: litresShown(f.levelText) }) + (f.status !== 'Normal' ? ' (' + statusText(f.status) + ')' : ''),
@@ -247,16 +370,17 @@ export function FuelBadge({ f }: { f: Fuel | undefined }) {
       }}
     >
       <PumpIcon size={10} width={2.5} />
-      {b.pct}
+      {b.litres}
     </span>
   );
 }
 
 /* ------------------------------------------------------------------ route fuel pins */
 
-const PIN_COLOR = (k: FuelEvent['kind']) => (k === 'refuel' ? '#0B9467' : '#E1181B');
+// P-0204: refuel green, theft red, drain orange of the Day-wise Overall Fuel Status
+const PIN_COLOR = (k: FuelEvent['kind']) => (k === 'refuel' ? '#009863' : '#F90507');
 /** Fuel Drain's colour on the fuel chart (the Fuel Drain colour of Grid View and the Dashboard). */
-const DRAIN_COLOR = '#E8590C';
+const DRAIN_COLOR = '#FF5A14';
 
 /** The playback window in clock hours (Track History): where the hourly series and the event times are read. */
 export interface FuelWindow {
@@ -745,8 +869,8 @@ export function PlaybackFuelPanel({
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 10, color: '#4B5563', marginTop: 6 }}>
             {legend(<span style={{ width: 12, borderTop: '2px solid #0B1B2B' }} />, T('fuel.lgLevel'))}
-            {legend(dot('#0B9467'), T('fuel.lgRefuel'))}
-            {legend(dot('#E1181B'), T('fuel.lgTheft'))}
+            {legend(dot('#009863'), T('fuel.lgRefuel'))}
+            {legend(dot('#F90507'), T('fuel.lgTheft'))}
             {legend(dot(DRAIN_COLOR), T('fuel.lgDrain'))}
             {legend(<span style={{ width: 12, borderTop: '2px dashed #E1181B' }} />, T('fuel.lgThreshold', { v: f.threshold }))}
           </div>

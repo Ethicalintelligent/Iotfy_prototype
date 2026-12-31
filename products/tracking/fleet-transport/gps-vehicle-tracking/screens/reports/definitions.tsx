@@ -993,6 +993,9 @@ const FUEL_REPORTS: Report[] = [
       cost('refuelCost', 'Refilled cost', (r) => r.refuelCost),
       litreQty('consumed', 'Fuel consumed', 120, (r) => r.consumed, ' L'),
       cost('consumedCost', 'Consumed cost', (r) => r.consumedCost),
+      // P-0211 / P-0213: Standard consumed = Fuel consumed − theft − idle − high consumption
+      litreQty('stdCons', 'Standard consumed', 150, (r) => r.stdCons, ' L'),
+      cost('stdConsCost', 'Standard consumed cost', (r) => r.stdConsCost, 180),
       dist1('distance', 'Distance', 110, (r) => r.distance),
       col.text('limits', 'Min / max threshold', 190, (r) => {
         const L = (n: number) => `${litres2(n, 'en-IN')}${unitText(' L')}`;
@@ -1027,6 +1030,8 @@ const FUEL_REPORTS: Report[] = [
       price('price', 'Yesterday fuel cost', (r) => r.price),
       litreQty('consumed', 'Fuel consumed', 120, (r) => r.consumed, ' L'),
       cost('consumedCost', 'Consumed cost', (r) => r.consumedCost),
+      litreQty('stdCons', 'Standard consumed', 150, (r) => r.stdCons, ' L'), // P-0211
+      cost('stdConsCost', 'Standard consumed cost', (r) => r.stdConsCost, 180),
       dist1('distance', 'Distance', 110, (r) => r.distance),
       qty('kmpl', 'Avg KMPL', 110, (r) => r.kmpl, ''),
       litreQty('theft', 'Theft', 100, (r) => r.theft, ' L'),
@@ -1141,7 +1146,8 @@ const FUEL_REPORTS: Report[] = [
       // column, this order, and Total loss cost = theft cost only.
       // Fuel Reports Format 1 (28 Dec 2026): the sheet's Final column, in its order. Company fuel price
       // = Manage › Fuel Pricing's price (the costs use the vehicle's own price when it has one, as
-      // everywhere); Total spent = fuel consumed + theft.
+      // everywhere); Total spent = fuel consumed + theft. P-0199 (30 Dec 2026): no Total spent columns: Fuel consumed
+      // holds the theft since P-0198, so they only repeated the Fuel consumed figures.
       plateNo(f),
       opName(),
       opContact(),
@@ -1149,11 +1155,10 @@ const FUEL_REPORTS: Report[] = [
       price('companyPrice', 'Company fuel price', (r) => r.companyPrice),
       cost('refuelCost', 'Fuel refilled cost', (r) => r.refuelCost, 150),
       cost('fuelCost', 'Fuel consumed cost', (r) => r.fuelCost, 150),
+      cost('stdConsCost', 'Standard consumed cost', (r) => r.stdConsCost, 180), // P-0211
       cost('idleCost', 'Idle fuel consumed cost', (r) => r.idleCost, 180),
       cost('theftCost', 'Theft cost', (r) => r.theftCost),
       cost('highConsCost', 'High consumption cost', (r) => r.highConsCost, 180),
-      litreQty('spentL', 'Total spent litres', 150, (r) => r.spentL, ' L'),
-      cost('spentCost', 'Total spent cost', (r) => r.spentCost, 150),
       fuelDay(f),
     ],
   },

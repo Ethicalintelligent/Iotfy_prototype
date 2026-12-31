@@ -20,7 +20,7 @@ import { FleetMap, type MapLine, type MapPin } from './map';
 import { statusMarks } from './marks';
 import { Empty, Img, Share } from './parts';
 import { keyOf, liveChip, type Item, type Play } from './tiles';
-import { TrackingCard } from './trackingCard';
+import { FuelUsedChip, TrackingCard } from './trackingCard';
 import { fmtLocalDate } from '../shared/time';
 import { ampm, ct, kmhText, kmText, statusText } from './locales';
 
@@ -229,6 +229,7 @@ export function LiveFleet({
           })}
         </div>
       )}
+      {focused && <FuelUsedChip fuel={focused.fuel} day={day} />}
       {showCard && focused && (
         // IT-0082: Tracking's own vehicle info card
         <TrackingCard
@@ -484,6 +485,14 @@ export function HistoryFleet({
           </>
         }
       />
+      {focused && fday && at && (
+        <FuelUsedChip
+          fuel={dayRecord(focused.row.fuel, focused.row.fuelYesterday, focused.day ?? date)}
+          progress={progressOf(fday, t)}
+          day={fday}
+          stopLimit={stopLimit}
+        />
+      )}
       {/* IT-0082: the playback is in the page header (after the title), as on Tracking */}
       {focused &&
         fday &&

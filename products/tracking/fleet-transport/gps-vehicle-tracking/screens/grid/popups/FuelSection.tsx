@@ -3,7 +3,7 @@
 // cost from the vehicle's own or its region's price), today's level chart, last 6 days, today's fuel events and
 // the sensor (9 Dec 17:03 design layout: level card + six figure cards, chart | events, history | sensor). Figures are the shared fuel demo data (screens/shared/fuel.ts), labelled demo below the popup.
 // The heading uses the popup's own section heading (IT-0055 "one heading style"); the body is the design's.
-import { type CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { fuelCost, fuelTypeLabel, litres2, type FuelHistoryDay, type FuelRate, type FuelRecord } from '../../shared/fuel';
 import { unitText } from '../locales';
 import { pt } from './locales';
@@ -12,10 +12,11 @@ import { FuelActivityTimeline } from './FuelActivity';
 import { stTheme } from '../../smart-track/kit';
 import { FuelTrends } from './FuelTrends';
 import { FuelFlow } from './FuelFlow';
-import { FuelCostDay } from './FuelCostDay';
+import { FuelCostDay, useVehicleFuelDays, type XZ } from './FuelCostDay';
 import { FuelExpenses } from './FuelExpenses';
 import { FuelLoss } from './FuelLoss';
 import { FuelMileage } from './FuelMileage';
+import { FuelDaily } from './FuelDaily';
 import { I, SectionHead, type PV } from './kit';
 
 export const FUEL_ICON =
@@ -26,20 +27,37 @@ const U = unitText;
 /** Fuel History as a table: since 14 Dec 2026 (the developer's request) the table view of the Fuel Details
  *  top row's map card (map / table switch), no longer its own card. Since 15 Dec 2026 (the developer's
  *  request) it shows the days of the period picked in the card header (Last 7 days, Last 30 days, Last month;
- *  newest first); the card scrolls the rows and the header row stays on top. */
-export function FuelHistoryTable({ fu, days }: { fu: FuelRecord; days?: FuelHistoryDay[] }) {
-  const num: CSSProperties = { padding: '8px 12px', textAlign: 'end' };
+ *  newest first); the card scrolls the rows and the header row stays on top.
+ *  Since 30 Dec 2026 (prompt P-0180, the developer's screenshot): 12px text, lighter weights, the date with its
+ *  year ("29 Dec 2026"), no Mileage column, and Theft and High consumption columns (Idle consumption was tried and removed the same day): each day's
+ *  litres from `loss` (index = days ago, `useVehicleFuelDays`, the same figures as the Fuel Theft, Idle, High
+ *  Consumption & Drain card); "—" for none. */
+export function FuelHistoryTable({ fu, days, loss }: { fu: FuelRecord; days?: FuelHistoryDay[]; loss?: XZ[] }) {
+  const num: CSSProperties = { padding: '7px 8px', textAlign: 'end', whiteSpace: 'nowrap' };
   const rows = days ?? fu.history;
+  const now = new Date();
+  const mid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  /** the row's day as days ago (its index in `loss`) */
+  const ago = (date: string) => {
+    const t = Date.parse(date);
+    return Number.isFinite(t) ? Math.round((mid - t) / 86_400_000) : -1;
+  };
+  const lit = (l: number | undefined, color?: string) =>
+    l && l > 0 ? <span style={color ? { color, fontWeight: 600 } : undefined}>{U(litres2(l) + ' L')}</span> : '—';
   return (
     <div style={{ borderRadius: 10, boxShadow: 'inset 0 0 0 1px var(--stx-ln-e3e7ec, #E3E7EC)' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, fontWeight: 400, color: 'var(--stx-fg-0b1b2b, #0B1B2B)' }}>
         <thead>
           <tr style={{ textAlign: 'start' }}>
-            {['Date', 'Distance', 'Consumed', 'Refuelled', 'Mileage'].map((h, i) => (
+            {['Date', 'Distance', 'Consumed', 'Refuelled', 'Theft', 'High'].map((h, i) => (
               <th
                 key={h}
                 style={{
-                  padding: '9px 12px',
+                  padding: '6px 8px',
+                  fontWeight: 600,
+                  lineHeight: 1.25,
+                  whiteSpace: 'normal',
+                  verticalAlign: 'middle',
                   textAlign: i ? 'end' : 'start',
                   position: 'sticky',
                   top: 0,
@@ -47,29 +65,28 @@ export function FuelHistoryTable({ fu, days }: { fu: FuelRecord; days?: FuelHist
                   background: 'var(--stx-bg-bfe8da, #BFE8DA)',
                 }}
               >
-                {pt('fuel.hcol.' + h)}
+                <span style={{ whiteSpace: 'normal', display: 'block' }}>{pt('fuel.hcol.' + h)}</span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((h) => (
-            <tr key={h.date} style={{ borderTop: '1px solid var(--stx-ln-eef0f3, #EEF0F3)' }}>
-              <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontWeight: 600 }}>
-                {h.date.replace(/ \d{4}$/, '')}
-              </td>
-              <td style={num}>{U(h.distance + ' km')}</td>
-              <td style={num}>{U(litres2(h.consumed) + ' L')}</td>
-              <td style={{ ...num, color: 'var(--stx-fg-0b9467, #0B9467)', fontWeight: 600 }}>
-                {h.refuelled ? U('+' + litres2(h.refuelled) + ' L') : '—'}
-              </td>
-              <td
-                style={{ ...num, fontWeight: 700, color: h.kmpl >= fu.mileageTarget ? 'var(--stx-fg-0b9467, #0B9467)' : 'var(--stx-fg-e8590c, #E8590C)' }}
-              >
-                {U(h.kmpl + ' km/L')}
-              </td>
-            </tr>
-          ))}
+          {rows.map((h) => {
+            const z = loss?.[ago(h.date)];
+            return (
+              <tr key={h.date} style={{ borderTop: '1px solid var(--stx-ln-eef0f3, #EEF0F3)' }}>
+                <td style={{ padding: '7px 8px', whiteSpace: 'nowrap', fontWeight: 500 }}>{h.date}</td>
+                <td style={num}>{U(h.distance + ' km')}</td>
+                {/* P-0197: consumed = driving + idle + high consumption + theft (the Theft column's figure) */}
+                <td style={num}>{U(litres2((h.consumed || 0) + (z ? z.thL : h.theft || 0)) + ' L')}</td>
+                <td style={{ ...num, color: 'var(--stx-fg-009863, #009863)' }}>
+                  {h.refuelled ? U('+' + litres2(h.refuelled) + ' L') : '—'}
+                </td>
+                <td style={num}>{lit(z ? z.thL : h.theft, '#F90507')}</td>
+                <td style={num}>{lit(z?.hcL)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -98,6 +115,24 @@ function Pill({ bg, fg, text }: { bg: string; fg: string; text: string }) {
       {text}
     </span>
   );
+}
+
+/** P-0197: the day's theft from the Dashboard's daily model (`useVehicleFuelDays`, the figure the Day-wise Overall Fuel
+ *  Status, Fuel Theft / Idle / High Consumption & Drain and the Fuel History table already show) written into each
+ *  history day, so every widget's Fuel consumed (driving + idle + high consumption + theft, `usedL`) and theft agree.
+ *  The history record's own theft could differ (another demo source). Today keeps the live record's theft. */
+function withModelTheft(fu: FuelRecord, loss: XZ[]): FuelRecord {
+  if (!loss.length) return fu;
+  const now = new Date();
+  const mid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const fix = (arr: FuelHistoryDay[]) =>
+    arr.map((h) => {
+      const t = Date.parse(h.date);
+      const n = Number.isFinite(t) ? Math.round((mid - t) / 86_400_000) : -1;
+      const z = n > 0 ? loss[n] : undefined;
+      return z ? { ...h, theft: z.thL } : h;
+    });
+  return { ...fu, history: fix(fu.history), history30: fix(fu.history30), history90: fix(fu.history90) };
 }
 
 export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
@@ -133,7 +168,17 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
       </section>
     );
 
-  const c = fuelCost({ id: v.id, plate: v.plate, ownRate: v.fuelOwnRate }, fu.fuelType, rates);
+  return <FuelWidgets v={v} fu={fu} rates={rates} />;
+}
+
+/** The sensor widgets (own component so the daily model hook runs after FuelSection's early returns). */
+function FuelWidgets({ v, fu: fu0, rates }: { v: PV; fu: FuelRecord; rates: FuelRate[] }) {
+  const c = useMemo(
+    () => fuelCost({ id: v.id, plate: v.plate, ownRate: v.fuelOwnRate }, fu0.fuelType, rates),
+    [v.id, v.plate, v.fuelOwnRate, fu0.fuelType, rates],
+  );
+  const loss = useVehicleFuelDays(v, c, 95);
+  const fu = useMemo(() => withModelTheft(fu0, loss), [fu0, loss]);
   // 10 Dec 2026 (the developer's request): Vehicle Details' widget layout, each part its own card with the
   // popup's section heading: Fuel Alert Summary | Fuel History, Fuel Status | Fuel Sensor, Fuel Level
   // Today (full width), Fuel vs Odometer | Average Fleet Mileage.
@@ -146,7 +191,7 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
           vs Cost; Fuel Expenses vs Idling Losses (half width) */}
       <div className="st-dash pp-dash fd-vt" data-st="" data-theme={stTheme()}>
         <div className="pp-dash-grid fd-vt__rows">
-          <FuelActivityTimeline v={v} f={fu} rate={c.rate} />
+          <FuelActivityTimeline v={v} f={fu} rate={c.rate} days={loss} />
         </div>
       </div>
       <div className="fd-row fd-row--two">
@@ -173,6 +218,10 @@ export function FuelSection({ v, rates }: { v: PV; rates: FuelRate[] }) {
       <div className="fd-row fd-row--two">
         <FuelExpenses v={v} cost={c} />
         <FuelMileage fu={fu} />
+      </div>
+      {/* 30 Dec 2026 (prompt P-0186): Daily Consumption & Refuelling, full width, last (FuelDaily.tsx) */}
+      <div className="fd-row">
+        <FuelDaily fu={fu} plate={v.plate} rate={c.rate} />
       </div>
     </>
   );

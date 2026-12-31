@@ -3,10 +3,13 @@
 // picture + Plate Number, Operator, location, speedometer, Odometer, Vehicle Sensors, Running /
 // Stopped / Idle), fed with Centralized Tracking's row, telemetry and day summary.
 import type { Fuel } from '../shared/fuel';
-import { fuelSensor, fuelTile } from '../tracking/fuel';
+import { cardFuel, fuelSensor, fuelTile, withFuelChips } from '../tracking/fuel';
 import { LivePanel, PANEL_STATUS } from '../tracking/ported/live-panel';
 import { doorState } from '../tracking/ported/vehicle-kind';
-import type { Summary } from './analysis';
+import type { Day, Summary } from './analysis';
+import { dayCounts } from './marks';
+import { T as TT } from '../tracking/locales';
+import { kmText } from './locales';
 import type { StatusId, Telemetry } from './demo';
 import type { Row } from './fleet';
 import { ct } from './locales';
@@ -82,6 +85,8 @@ export function TrackingCard({
           img: row.vehicle.image,
           operator: op?.name.trim() || ct('common.notAssigned'),
           operatorId: op?.tagId || undefined,
+          // the info card shows the vehicle type instead of the operator (P-0175)
+          vehicleType: row.vehicle.typeLabel || undefined,
           date: at ?? undefined,
           status: PANEL_STATUS[status],
           speed: speed,
@@ -104,7 +109,7 @@ export function TrackingCard({
               : { historyDates: dates, activeDateIndex: activeDate ?? 0, onSelectDate: onDate }
             : {}),
           fuelPct,
-          fuel: fuel ? fuelTile(fuel, fuelProgress) : undefined,
+          fuel: fuel ? cardFuel(fuelTile(fuel, fuelProgress)) : undefined,
           fuelSensor: fuel ? fuelSensor(fuel) : undefined,
         }}
       />
@@ -135,6 +140,49 @@ export function TrackingCard({
           </svg>
         </button>
       )}
+    </div>
+  );
+}
+
+/**
+ * "1 Map" layout (30 Dec 2026, the developer's request; prompt P-0156): the selected vehicle's fuel used as a chip
+ * at the top centre of the map, in Tracking's map chip look, instead of the line under the info card's Fuel figure:
+ * since P-0167 Consumed / Idle consumption / Theft in litres (Live: today; History: at the replay moment). None
+ * without a sensor.
+ */
+export function FuelUsedChip({
+  fuel,
+  progress = null,
+  day = null,
+  stopLimit = 0,
+}: {
+  fuel?: Fuel;
+  progress?: number | null;
+  /** the vehicle's analysed day: Distance, Idle count, Stop count and Overspeed count come first (P-0169) */
+  day?: Day | null;
+  stopLimit?: number;
+}) {
+  // 30 Dec 2026 (prompt P-0169): Tracking's whole chip row (Distance, Idle count, Stop count, Overspeed count),
+  // then the three fuel chips of P-0167 (Consumed, Idle consumption, Theft)
+  const n = day ? dayCounts(day, stopLimit) : null;
+  const stats =
+    day && n
+      ? [
+          { label: TT('live.distance'), value: kmText(day.summary.distanceKm) },
+          { label: TT('live.idleCount'), value: String(n.idle) },
+          { label: TT('live.stopCount'), value: String(n.stop) },
+          { label: TT('live.overCount'), value: String(n.overspeed) },
+        ]
+      : [];
+  const chips = fuel ? withFuelChips<{ label: string; value: string }>(stats, fuel, progress) : stats;
+  if (!chips.length) return null;
+  return (
+    <div className="mt-fuelchip" role="group" aria-label={chips.map((c) => c.label).join(', ')}>
+      {chips.map((c) => (
+        <span key={c.label} title={`${c.label}: ${c.value}`}>
+          <em>{c.label}:</em> <b>{c.value}</b>
+        </span>
+      ))}
     </div>
   );
 }

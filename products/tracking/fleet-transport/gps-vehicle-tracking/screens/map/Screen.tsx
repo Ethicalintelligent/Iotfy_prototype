@@ -8,7 +8,7 @@
 // status tiles, map left and vehicle list right, the list's heading row replaced by a search row
 // with the filter button, Tracking-style AC / Belt tags on the cards, and Grid View's extra filter
 // options in the filter panel.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HeaderSlot, type ScreenContext } from '@iotify/app-kit';
 import { ErrorState, Icon, Loading, SmartTrackPage, stTheme } from '../smart-track/kit';
 import './map.css';
@@ -59,7 +59,15 @@ import { indicatorsOf } from '../grid/cardLook';
 import { useThemedTooltips } from '../grid/useThemedTooltips';
 import type { DemoRecord } from '../grid/model';
 import { PickedCard, type PickedInfo } from './PickedCard';
-import { fuelBadge, fuelTag, fuelTile, fuelWords, isLowFuel, lowFuelChip, useFuelRecords } from './fuel';
+import { fuelBadge, fuelTag, fuelTile, fuelWords, useFuelRecords } from './fuel';
+import {
+  NO_FUEL_FILTER,
+  fuelFilterCount,
+  fuelFilterValues,
+  passesFuel,
+  type FuelFilter,
+} from '../tracking/fuel-filter';
+import { OperatorPhone } from '../tracking/ported/operator-phone';
 import type { Fuel } from '../shared/fuel';
 import { useFuelMonitoring } from '../shared/fuelAccess';
 import { hasTempSensor, isTempAlert, tempBadge, tempChip, tempLine, tempTag, tempWords, useTempRecords } from './temp';
@@ -310,8 +318,9 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     return rec ? ((fuelOn ? fuelRecs.get(String(rec.id)) : undefined) ?? rec) : undefined;
   };
   const fuelOf = (r: Row): Fuel | undefined => (fuelOn ? gridRecord(r.id, r.name)?.fuel : undefined);
-  // The design's "Low fuel" chip in the Vehicle List: only vehicles with low fuel or a fuel drain.
-  const [lowFuel, setLowFuel] = useState(false);
+  // P-0176 (30 Dec 2026, the developer: "map view vehicle list same as Tracking"): the "Low fuel" chip is gone; the
+  // Vehicle Filters' Fuel section (Tracking's: Fuel level, Percentage, Fuel sensor) filters the list instead.
+  const [fuelF, setFuelF] = useState<FuelFilter>(NO_FUEL_FILTER);
   // Temperature Monitoring (16 Dec 2026): today's temperature of each vehicle (Grid View's withTemp, same readings)
   // and the "Out of range" chip (high, low or reefer off now). Vehicles without a temperature sensor show nothing.
   useTempSetupSync(companyId);
@@ -442,7 +451,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
   const statusFilter = status === 'all' ? null : status;
   const shown = matching
     .filter((r) => !statusFilter || r.status.id === statusFilter)
-    .filter((r) => !fuelOn || !lowFuel || isLowFuel(fuelOf(r)))
+    .filter((r) => !fuelOn || passesFuel(fuelOf(r), fuelF))
     .filter((r) => !tempOnly || isTempAlert(tempOf(r)))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   // The picked vehicle (bug sheet 4 Dec 2026, #38): clicking it again, × on its chip, a click on the map or Escape
@@ -492,9 +501,14 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
     (status !== 'all' || applied.statuses?.length ? 1 : 0) +
     Object.values(applied.fields).filter((v) => v.length > 0).length +
     (applied.picked !== null ? 1 : 0) +
-    extrasCount(extras);
+    extrasCount(extras) +
+    (fuelOn ? fuelFilterCount(fuelF) : 0);
   const filtered = filterCount > 0;
-  const words = [...filterWords(fields, applied, status), ...extrasWords(extras, grid.geofences)];
+  const words = [
+    ...filterWords(fields, applied, status),
+    ...extrasWords(extras, grid.geofences),
+    ...(fuelOn ? fuelFilterValues(fuelF) : []),
+  ];
   // Bug sheet 5 Dec 2026: no geofence is drawn by default; only the one picked in the applied Geofence filter.
   const pickedFence = extras.geofence;
   const shownZones = useMemo(
@@ -721,31 +735,27 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                       section={() => filterAnchor.current?.closest('.td-tpage__list')}
                       placeAt={placePanel}
                       extras={{ applied: extras, geofences: grid.geofences }}
-                      onApply={(f, s, x) => {
+                      fuel={fuelOn ? fuelF : undefined}
+                      onApply={(f, s, x, fv) => {
                         setApplied(f);
                         setStatus(s);
                         setExtras(x);
+                        setFuelF(fv ?? NO_FUEL_FILTER);
                         setFilterOpen(false);
                       }}
                       onReset={() => {
                         setApplied(NO_FILTER);
                         setStatus('all');
                         setExtras(NO_EXTRAS);
+                        setFuelF(NO_FUEL_FILTER);
                         setFilterOpen(false);
                       }}
                       onClose={() => setFilterOpen(false)}
                     />
                   )}
                 </div>
-                {(fuelOn || rows.some((r) => hasTempSensor(tempOf(r)))) && (
+                {rows.some((r) => hasTempSensor(tempOf(r))) && (
                   <div className="vt-map-fuelrow">
-                    {fuelOn && (
-                      <LowFuelChip
-                        on={lowFuel}
-                        count={rows.filter((r) => isLowFuel(fuelOf(r))).length}
-                        onToggle={() => setLowFuel((x) => !x)}
-                      />
-                    )}
                     {rows.some((r) => hasTempSensor(tempOf(r))) && (
                       <TempChip
                         on={tempOnly}
@@ -772,6 +782,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                         row={r}
                         vehicle={byId.get(r.id)}
                         driver={driverText(driverOf(r.id))}
+                        operator={driverOf(r.id)}
                         record={live.records.get(r.id)}
                         fuel={fuelOf(r)}
                         fuelOn={fuelOn}
@@ -786,9 +797,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
                     <li className="td-trk__none">
                       {!rows.length
                         ? t('page.noVehicles')
-                        : lowFuel
-                          ? t('page.noLowFuel')
-                          : tempOnly
+                        : tempOnly
                             ? t('page.noTempAlert')
                             : t('page.noMatch')}
                     </li>
@@ -800,7 +809,7 @@ export default function MapViewScreen({ companyId, assetGroup }: ScreenContext) 
               <LiveMap
                 markers={markers}
                 // UMAR sheet 09-12-26, #16: re-focus when the search, filters, status pill or low-fuel chip change
-                fitKey={JSON.stringify([q, status, applied, extras, lowFuel])}
+                fitKey={JSON.stringify([q, status, applied, extras, fuelF])}
                 selectedId={selected}
                 onSelect={pickFromMap}
                 onMapClick={() => setSelected(null)}
@@ -868,14 +877,13 @@ function deviceIndicators(r: DemoRecord | undefined) {
   return r ? indicatorsOf(r).filter((i) => i.key !== 'alert') : [];
 }
 
-/** The vehicle's name after its plate, lighter (as Grid View's cards). */
-const NAME_LOOK: CSSProperties = { fontWeight: 500, color: 'var(--stx-fg-6b7685, #6B7685)' };
 
 /** One vehicle in the list: picture, plate and name, operator, state and the AC / belt tags. */
 function VehicleItem({
   row,
   vehicle,
   driver,
+  operator,
   record,
   fuel,
   fuelOn,
@@ -887,6 +895,8 @@ function VehicleItem({
   row: Row;
   vehicle: Vehicle | undefined;
   driver: string;
+  /** the assigned operator (name, Tag ID, phone): the name with Tracking's phone icon (P-0176) */
+  operator?: { name?: string; id?: string; phone?: string };
   record: DemoRecord | undefined;
   fuel: Fuel | undefined;
   /** the company has Fuel Monitoring (N005): show the fuel tag */
@@ -929,17 +939,17 @@ function VehicleItem({
         fallback
       )}
       <span className="td-gv-card__who">
-        {/* P-0079: the plate (row name) first, then the operator's Tag ID, as Grid View's cards; never the call sign. */}
-        <strong title={tag ? `${row.name} · ${tag}` : row.name}>
-          {tag ? (
-            <>
-              {row.name} <span style={NAME_LOOK}>· {tag}</span>
-            </>
-          ) : (
-            row.name
-          )}
-        </strong>
-        <small title={driver}>{driver}</small>
+        {/* P-0176 (30 Dec 2026, as Tracking's list since P-0161 / P-0162 / P-0164): only the plate, then the operator's
+            name (up to two lines, no ID) with the phone icon (hover shows the number, click copies it). */}
+        <strong title={tag ? `${row.name} · ${tag}` : row.name}>{row.name}</strong>
+        {operator?.name ? (
+          <small className="td-tpage__op">
+            <span title={operator.name}>{operator.name}</span>
+            {operator.phone && <OperatorPhone phone={operator.phone} />}
+          </small>
+        ) : (
+          <small title={driver}>{driver}</small>
+        )}
       </span>
       <span className="td-tpage__state" title={last || (p ? undefined : t('page.noLocation'))}>
         <i className="td-dot" />
@@ -972,24 +982,6 @@ function VehicleItem({
           </span>
         ))}
       </span>
-    </button>
-  );
-}
-
-/** The fuel design's "Low fuel" chip (Vehicle List, side layout): toggles the list to low fuel and fuel drain vehicles. */
-function LowFuelChip({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
-  const look = lowFuelChip(on);
-  return (
-    <button
-      type="button"
-      className="vt-map-lowfuel"
-      aria-pressed={on}
-      title={look.title}
-      onClick={onToggle}
-      style={{ background: look.background, color: look.color, boxShadow: look.boxShadow }}
-    >
-      <Icon name="FuelPump" size={12} />
-      {tr(NS, 'page.lowFuel', { n: fmt(count) })}
     </button>
   );
 }

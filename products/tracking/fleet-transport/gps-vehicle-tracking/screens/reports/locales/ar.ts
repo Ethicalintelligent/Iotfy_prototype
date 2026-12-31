@@ -531,6 +531,8 @@ export const ar: Translation<typeof en> = {
     f1Refilled: 'الوقود المُعبّأ',
     f1RefilledCost: 'تكلفة التعبئة',
     f1ConsumedCost: 'تكلفة الاستهلاك',
+    f1StdCons: 'الاستهلاك القياسي', // P-0211
+    f1StdConsCost: 'تكلفة الاستهلاك القياسي',
     f1Limits: 'الحد الأدنى / الأقصى',
     f1ThresholdStatus: 'حالة الحد',
     f1AvgKmpl: 'متوسط كم/لتر',

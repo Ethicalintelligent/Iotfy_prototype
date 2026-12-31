@@ -14,7 +14,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../icon';
-import { FuelTag, fuelTile, listFuel, useFleetFuel, useTrackFuelOn } from '../fuel';
+import { FuelTag, fuelLevelWord, fuelTile, listFuel, useFleetFuel, useTrackFuelOn } from '../fuel';
 import { TempTag, isTempAlert, tempFigure, useFleetTemp } from '../temp';
 import { api, useCan, useGroups, useOperators, useTelemetry, useVehicles } from '../runtime';
 import {
@@ -984,6 +984,8 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
           );
         },
         fuelOf,
+        // P-0158: the fuel level word under the list card's status
+        fuelLevelOf: fuelOn ? (O?: any) => fuelLevelWord(fuelOf(O.id)) : undefined,
         fuelLow: fuelOn ? (O?: any) => listFuel(fuelOf(O)).low : undefined,
         // only when some vehicle has a temperature sensor (the chip is hidden otherwise)
         tempOut: [...tempAll.values()].some((t: any) => t?.hasSensor) ? (O?: any) => isTempAlert(tempOf(O)) : undefined,
@@ -1062,6 +1064,8 @@ export function useVehicleKind({ telemetry = false }: any = {}) {
             model: [C?.make, C?.model].filter(Boolean).join(' ') || undefined,
             operator: B?.name ?? (typeof z == 'string' && z ? '—' : T('common.notAssigned')),
             operatorId: B?.tagId || undefined,
+            // the info card shows the vehicle type instead of the operator (30 Dec 2026, prompt P-0175)
+            vehicleType: categoryById(C?.category)?.label || undefined,
             odometerKm: odometerOf(k, C?.odometerKm) ?? undefined,
             gpsSatellites: k?.gps === false ? 0 : (k?.satellites ?? undefined),
             batteryLevel: k?.internalBattery ?? undefined,

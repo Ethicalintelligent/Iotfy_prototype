@@ -466,7 +466,8 @@ export function VehPanel({
                   <span style={{ display: 'block', height: 4, borderRadius: 3, background: 'var(--stx-bg-eef0f3, #EEF0F3)', overflow: 'hidden' }}>
                     <span style={{ display: 'block', height: '100%', width: fuel.tile.w, background: fuel.tile.color, borderRadius: 3 }} />
                   </span>
-                  <span style={{ ...LAB, fontWeight: 400, whiteSpace: 'nowrap' }}>{fuel.tile.used}</span>
+                  {/* 30 Dec 2026 (prompt P-0156): the litres used are a map chip now (empty here) */}
+                  {fuel.tile.used && <span style={{ ...LAB, fontWeight: 400, whiteSpace: 'nowrap' }}>{fuel.tile.used}</span>}
                 </div>
                 <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, rgb(227, 230, 234))', flexShrink: 0 }} />
               </>

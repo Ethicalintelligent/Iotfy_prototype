@@ -90,7 +90,8 @@ export function fuelPins(
   const n = Math.max(1, f.series.length - 1);
   const pct = progressOf(day, t);
   return f.events
-    .filter((e) => e.kind !== 'low' && e.kind !== 'drain')
+    // P-0216: no leakage pins (as Tracking › Track History): only refuel and theft
+    .filter((e) => e.kind === 'refuel' || e.kind === 'theft')
     .map((e, i) => {
       const fr = Math.min(1, e.t / n);
       const at = day.points[Math.round(fr * (day.points.length - 1))]!.at;

@@ -3,7 +3,7 @@
 // internal / external battery or power, AC and the doors are never shown here (they stay on the front).
 // Readings come from the vehicle's record (the same one the front and the Sensors popup use); Engine
 // and Seatbelt come from the card's own inputs.
-import { fuelStatusLabel, litres2, type Fuel } from '../shared/fuel';
+import { fuelStatusLabel, type Fuel } from '../shared/fuel';
 import type { GridVehicle } from './model';
 import { gt, sensorText, valueText } from './locales';
 
@@ -59,12 +59,9 @@ function categoryOf(name: string, source: string): BackCategory {
   return 'other';
 }
 
-const calibrationText = (c: string) =>
-  c === 'Calibrated' ? gt('back.calibrated') : c === 'Not Calibrated' ? gt('back.notCalibrated') : c;
-
 /** The back's tiles in display order (texts in the language shown: call at render time). */
 /**
- * The fuel design's FUEL section (8 Dec 2026) as tiles: Fuel Level, Used Today, Fuel Sensor, Last Refuel, or one
+ * The fuel design's FUEL section (8 Dec 2026) as tiles: Fuel Level only (P-0215), or one
  * "No sensor" tile. A vehicle that is not transmitting, or a sensor without a reading, shows No data (the design's rule).
  */
 function fuelTiles(f: Fuel | undefined, live: boolean): BackTile[] {
@@ -95,15 +92,7 @@ function fuelTiles(f: Fuel | undefined, live: boolean): BackTile[] {
   const level = f.noData || f.offline ? 'nodata' : f.tone !== 'red';
   return [
     tile(gt('back.fuelLevel'), level, valueText(f.levelText), fuelStatusLabel(f.status), fuelStatusLabel(f.status)),
-    tile(gt('back.usedToday'), f.noData ? 'nodata' : true, gt('fuel.litres', { n: litres2(f.consumed) }), gt('back.today'), gt('back.today')),
-    tile(
-      gt('back.fuelSensor'),
-      f.offline ? false : f.noData ? 'nodata' : f.calibration === 'Calibrated',
-      f.offline ? gt('back.offline') : calibrationText(f.calibration),
-      gt('back.ok'),
-      f.offline ? gt('back.offline') : gt('back.check'),
-    ),
-    tile(gt('back.lastRefuel'), f.noData ? 'nodata' : true, f.lastRefuel.time, '+' + gt('fuel.litres', { n: litres2(f.lastRefuel.litres) }), ''),
+    // P-0215 (31 Dec 2026, the developer's requests): no Used Today, Fuel Sensor or Last Refuel tiles on the card back
   ];
 }
 

@@ -448,7 +448,8 @@ export function PlaybackPanel(e?: any) {
       stop: e.stoppedMin,
       idle: e.idleMin,
     },
-    S = e.operator && e.operator.trim() ? e.operator : T('common.notAssigned'),
+    // the vehicle type shown in place of the operator (30 Dec 2026, the developer's request; prompt P-0175)
+    VT = e.vehicleType && String(e.vehicleType).trim() ? e.vehicleType : '—',
     W = e.location ? formatLatLng(e.location[0], e.location[1]) : null,
     O = (J?: any) => (
       <div
@@ -497,7 +498,8 @@ export function PlaybackPanel(e?: any) {
           } as any
         }
       >
-        <span style={CAPTION as any}>{T('panel.operator')}</span>
+        {/* 30 Dec 2026 (prompt P-0175): the vehicle type instead of the operator's name and ID */}
+        <span style={CAPTION as any}>{T('kind.vehicleType')}</span>
         <span
           style={
             {
@@ -508,28 +510,9 @@ export function PlaybackPanel(e?: any) {
               textOverflow: 'ellipsis',
             } as any
           }
-          title={S}
+          title={VT}
         >
-          {S}
-        </span>
-        <span
-          style={
-            {
-              ...CAPTION,
-              whiteSpace: 'nowrap',
-            } as any
-          }
-        >
-          <span
-            style={
-              {
-                fontWeight: 700,
-              } as any
-            }
-          >
-            {T('common.id')}
-          </span>{' '}
-          {e.operatorId || '—'}
+          {VT}
         </span>
       </div>
     ),
@@ -651,7 +634,8 @@ export function PlaybackPanel(e?: any) {
               {e.plate}
             </span>
           </div>
-          {/* IT-0055: operator and ID a little higher, a clear gap above the location (dark). */}
+          {/* IT-0055: operator and ID a little higher, a clear gap above the location (dark). Since P-0175 (30 Dec
+              2026) the vehicle type in their place (no operator name or ID). */}
           <div
             style={
               {
@@ -678,10 +662,10 @@ export function PlaybackPanel(e?: any) {
                 } as any
               }
             >
-              {T('panel.operator')}
+              {T('kind.vehicleType')}
             </span>
             <span
-              title={S}
+              title={VT}
               style={
                 {
                   ...k,
@@ -692,25 +676,7 @@ export function PlaybackPanel(e?: any) {
                 } as any
               }
             >
-              {S}
-            </span>
-            <span
-              style={
-                {
-                  ...k,
-                  fontSize: 11,
-                  lineHeight: '14px',
-                  color: 'var(--stx-fg-3d4a5c, #3D4A5C)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                } as any
-              }
-            >
-              <span>
-                <b style={{ fontWeight: 700, color: 'var(--stx-fg-3d4a5c, #3D4A5C)' } as any}>{T('common.id')}</b>{' '}
-                {e.operatorId?.trim() || '—'}
-              </span>
+              {VT}
             </span>
             {W && e.location && (
               <a
@@ -1141,9 +1107,12 @@ export function PlaybackPanel(e?: any) {
                     }}
                   />
                 </span>
-                <span style={{ ...(CAPTION as any), color: 'var(--stx-fg-6b7685, #6B7685)', whiteSpace: 'nowrap' }}>
-                  {e.fuel.used}
-                </span>
+                {/* Empty on Tracking since 30 Dec 2026 (prompt P-0156): the map chip shows it there. */}
+                {e.fuel.used && (
+                  <span style={{ ...(CAPTION as any), color: 'var(--stx-fg-6b7685, #6B7685)', whiteSpace: 'nowrap' }}>
+                    {e.fuel.used}
+                  </span>
+                )}
               </div>
               <div style={{ width: 1, background: 'var(--stx-bg-e3e6ea, #E3E6EA)', flexShrink: 0 }} />
             </>

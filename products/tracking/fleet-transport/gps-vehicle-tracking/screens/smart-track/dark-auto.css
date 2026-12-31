@@ -158,6 +158,7 @@
   --stx-bg-fdececf2: color-mix(in srgb, var(--st-app-surface) 95%, transparent);
   --stx-bg-fdeeee: var(--st-app-sub);
   --stx-bg-ffc24d: oklch(from rgb(255 194 77) 0.27 calc(c * 1.6) h);
+  --stx-bg-ffd15c: oklch(from rgb(255 209 92) 0.27 calc(c * 1.6) h);
   --stx-bg-ffd27a: oklch(from rgb(255 210 122) 0.27 calc(c * 1.6) h);
   --stx-bg-ffd43b: oklch(from rgb(255 212 59) 0.27 calc(c * 1.6) h);
   --stx-bg-ffe1e1: var(--st-app-line);

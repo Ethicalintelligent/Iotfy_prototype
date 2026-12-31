@@ -6451,3 +6451,1736 @@ No new table or column: each probe's range is kept in `core.tracked_asset.asset_
 (`[{ profile, min, max } | null]`, index 0 = probe 1, null = same as cargo), saved with the setup. Readings are demo
 (each probe follows the vehicle's demo events around its own set point). The real backend needs per-probe readings
 (probe number on each reading) and must check each probe against its own range when raising High / Low Temperature.
+
+## P-0155 · Manage › Vehicle and Manage › Fuel Configuration · "Calculated from Mileage" removed from Fuel consumption source
+- **Date / by:** 29 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (29 Dec 2026)
+- **Status in the prototype:** Done (29 Dec 2026)
+
+### Prompt
+In the **Fuel monitoring** block, the dropdown **Fuel consumption source** offered three choices: "Fuel Sensor",
+"ECU / CAN Bus" and "Calculated from Mileage".
+
+After: it offers only **"Fuel Sensor"** and **"ECU / CAN Bus"**. Change it in both places that show the block:
+Add / Edit Vehicle (Tracking, under the fuel sensor, also Multi-Edit) and Add / Edit Fuel Configuration.
+
+**Rules:**
+- A vehicle that already saved "Calculated from Mileage" keeps it: when its form opens, the dropdown shows the saved
+  value as its current choice (added to the list for that vehicle only), and saving without touching it keeps it.
+- Keep the text "Calculated from Mileage" (and its Arabic) in the translations, so a saved value still shows in the
+  language chosen.
+
+No new text, in English or Arabic.
+
+### Acceptance checks
+1. Add Vehicle, choose a fuel sensor, open Fuel consumption source: only "Fuel Sensor" and "ECU / CAN Bus".
+2. Add Fuel Configuration: the same two choices.
+3. Edit a vehicle whose saved source is "Calculated from Mileage": the field shows it; save without changes and it is
+   still saved.
+4. Arabic: the two choices and an old saved value show in Arabic.
+
+### Prototype reference
+- `screens/manage/modules/vehicleSections.tsx` (`FUEL_FIELDS`, key `consumptionSource`; `FuelMonitoring`, also used
+  by `fuelConfig.tsx`).
+
+### Data / backend
+No table change. Do not change or delete saved values (`asset_info.fuelMonitoring.consumptionSource`).
+
+## P-0156 · Tracking, Grid View popup, Centralized Tracking · Fuel used moves from the info card to a map chip
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Companies with Fuel Monitoring. The vehicle info card at the bottom of the map shows a **Fuel** figure with a bar and,
+under it, a grey line "Used today 3.21 L" (live) or "Used so far 10.40 L" (Track History, at the playback moment).
+
+After: the grey line under the Fuel figure is gone (the figure and bar stay). The litres used show as a **map chip**
+instead:
+- **Tracking › Live Track and Track History**, and **Grid View's vehicle popup › Live Tracking and Track History**
+  (also when opened from a Centralized Tracking mini map): one more chip, the **last** one, after Distance, Idle count,
+  Stop count and Overspeed count, in the same chip look.
+- **Centralized Tracking, "1 Map" layout** (it has no chip row): one chip at the **top centre of the map** for the
+  selected vehicle (white chip, 24px high, radius 7px, light shadow, grey label, bold dark value), Live and History.
+- Chip text: **"Used today: 3.21 L"** (live) / at the playback moment in Track History (label see P-0157); value
+  "—" while the sensor has not reported yet.
+- No chip for a vehicle without a fuel sensor, or for a company without Fuel Monitoring.
+
+New texts: "Used today" (Arabic "المستهلك اليوم"), "{{v}} L" ("{{v}} لتر").
+
+Replaced the same day by P-0166 / P-0167 (three chips: Consumed, Idle consumption, Theft).
+
+### Acceptance checks
+1. Tracking › Live Track, a vehicle with a fuel sensor: the info card's Fuel figure has no "Used today" line; the last
+   map chip reads "Used today: … L".
+2. Track History: the chip changes while the playback runs.
+3. Grid View › vehicle › Live Tracking and Track History: the same chip, last in the row.
+4. Centralized Tracking › 1 Map: the chip at the top centre for the selected vehicle.
+5. A vehicle without a fuel sensor: no chip. A sensor that has not reported: "—".
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`fuelTile` `usedLabel` / `usedValue`, `withFuelUsed`, `cardFuel`),
+  `screens/grid/popups/Live.tsx` (`MapStats` `fuel`), `screens/central/trackingCard.tsx` (`FuelUsedChip`),
+  `screens/central/central.fix.css` (`.mt-fuelchip`), `screens/tracking/ported/live-panel.tsx`, `grid/popups/VehPanel.tsx`.
+
+### Data / backend
+The prototype uses demo fuel readings. The QA application uses the vehicle's real litres used today (or up to the
+playback time) from its fuel sensor data.
+
+## P-0157 · Tracking, Grid View popup, Centralized Tracking › Track History · Fuel used chip says "Fuel used", not "so far"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: no "so far")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The fuel used map chip of P-0156 in **Track History** (Tracking, Grid View's popup, Centralized Tracking "1 Map")
+was labelled with "so far" ("Used so far").
+
+After: the Track History chip reads **"Fuel used: 10.40 L"**: the litres used from the start of the played day up to
+the playback moment, without the words "so far". Live views keep **"Used today: 3.21 L"**. "—" while the sensor has
+not reported.
+
+New text: "Fuel used" (Arabic "الوقود المستهلك").
+
+Replaced the same day by P-0166 / P-0167 (the single chip became Consumed, Idle consumption and Theft).
+
+### Acceptance checks
+1. Tracking › Track History, play a day: the chip reads "Fuel used: … L" and grows as the playback moves on.
+2. Live Track: "Used today: … L".
+3. Arabic: "الوقود المستهلك" in Track History.
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`fuelTile`, `usedLabel`; locale key `fuel.usedSoFarLabel`), `screens/tracking/locales/`.
+
+### Data / backend
+As P-0156 (demo litres in the prototype; real fuel used up to the playback time in the QA application).
+
+## P-0158 · Tracking › vehicle list · Vehicle type, operator phone icon, plain fuel tag, fuel level word
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Tracking's vehicle list cards show: the plate with the operator's Tag ID in grey after it ("ABC 1234 · IB-…"), one
+cut-off line "Operator name (ID: …)", a coloured fuel pill "37.60 L · 47%" and the status pill.
+
+After (first version of the developer's list card requests; later entries change parts of it):
+1. **Under the plate: the vehicle type** in place of the operator line (undone by P-0159, the operator's name comes back).
+2. **Operator phone icon** after that line: an 18px round icon, light green background (#E6F5EF), green phone (#0E7F5E).
+   Shown only when an operator is assigned and has a contact number. Hover (or keyboard focus): a dark bubble
+   (#0B1B2B, white 11px text) above the icon with the number (P-0160 keeps only the number). Click (or Enter /
+   Space): copies the number, the icon turns into a tick and the bubble reads "Copied +966…" for 1.6 s ("Could not
+   copy …" if copying fails). The click does **not** select the vehicle.
+3. **Fuel tag** as plain bold text, no background, one dark colour, percentage in brackets: **"37.60 L (47%)"**;
+   grey for "No sensor", "No data" and an offline sensor (P-0173 brings back the coloured pill).
+4. **Fuel level word** under the status pill (10.5px bold): **Low** (red #E1181B) below the vehicle's Fuel Min
+   threshold, **Max** at or above its Fuel Max threshold, **Normal** (green #0B9467) between. Nothing without a sensor,
+   without a reading or with the sensor offline. (P-0170 changes the bands and renames Max to Full; P-0173 removes
+   the word from the card.)
+
+New texts: "Low" ("منخفض"), "Normal" ("طبيعي"); "Operator contact: {{v}} · click to copy" (screen-reader label;
+"رقم المشغل: {{v}} · انقر للنسخ"), "Copied {{v}}" ("تم نسخ {{v}}"), "Could not copy {{v}}" ("تعذّر نسخ {{v}}").
+
+### Acceptance checks
+1. Tracking list, a vehicle whose operator has a phone number: the phone icon shows; hover shows the number; click
+   copies it, shows the tick and "Copied …" for about 1.6 s, and the selected vehicle does not change.
+2. An operator without a number, or no operator: no phone icon.
+3. A vehicle at 47 % fuel: the tag reads "37.60 L (47%)" in bold, no background.
+4. The level word under the status matches the vehicle's thresholds; no word without a sensor or reading.
+5. Arabic: the bubble and the words in Arabic, the number not reversed.
+
+### Prototype reference
+- `screens/tracking/ported/operator-phone.tsx` (`OperatorPhone`), `screens/tracking/ported/tracking-page.tsx`
+  (`VehicleItem`), `screens/tracking/fuel.tsx` (`FuelTag`, `fuelLevelWord`), `screens/tracking/fuel.css`
+  (`.td-tpage__fuellvl`), `screens/tracking/ported/vehicle-kind.tsx` (`fuelLevelOf`).
+
+### Data / backend
+Operator contact number from the operator's record; vehicle type from the vehicle's category; fuel level and the
+vehicle's Fuel Min / Max thresholds from real data (the prototype uses demo fuel readings).
+
+## P-0159 · Tracking › vehicle list · Operator's name back under the plate, in full
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Undoes point 1 of P-0158: the line under the plate showed the vehicle type.
+
+After: under the plate the **operator's name** again, but **in full**: it wraps onto a **second line** when long and
+is cut with "…" only after two lines (before P-0158 it was one cut-off line "Name (ID: …)"). The hover shows the full
+name. A vehicle without an operator shows "Not assigned" on one line. (The operator's ID was still shown on its own
+line at this point; P-0164 removes it.)
+
+No new text.
+
+### Acceptance checks
+1. A vehicle whose operator has a long name: the name uses up to two lines, then "…"; hover shows it whole.
+2. A vehicle without an operator: "Not assigned".
+3. No vehicle type under the plate any more.
+
+### Prototype reference
+- `screens/tracking/ported/tracking-page.tsx` (`VehicleItem`, `drv`), `screens/tracking/fuel.css` (`.td-tpage__op`).
+
+### Data / backend
+Operator name from the vehicle's assigned operator. None else.
+
+## P-0160 · Tracking › vehicle list · Phone bubble shows only the number
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The hover bubble of the operator phone icon (P-0158) showed more than the number.
+
+After: the dark bubble shows **only the contact number** (no operator name, no other words), e.g. "+966 5x xxx xxxx".
+After a click it still reads "Copied {{v}}" / "Could not copy {{v}}" for 1.6 s.
+
+No new text.
+
+### Acceptance checks
+1. Hover the phone icon: the bubble shows the number only.
+2. Click: "Copied <number>", then the bubble closes when the mouse leaves.
+
+### Prototype reference
+- `screens/tracking/ported/operator-phone.tsx` (`tip`).
+
+### Data / backend
+None.
+
+## P-0161 · Tracking › vehicle list · Only the plate on the first line
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The card's first line was the plate followed by the operator's Tag ID in lighter grey: "ABC 1234 · IB-0012".
+
+After: the first line is **the plate only**; the grey "· <Tag ID>" is gone (the hover shows the plate only). At this
+point the ID line under the operator's name still showed the ID; P-0164 removes that line too.
+
+No new text.
+
+### Acceptance checks
+1. Tracking list: each card's first line is just the plate, also for vehicles with an assigned operator.
+2. Arabic: the plate alone, no stray "·".
+
+### Prototype reference
+- `screens/tracking/ported/tracking-page.tsx` (`VehicleItem`).
+
+### Data / backend
+None.
+
+## P-0162 · Tracking › vehicle list · Phone icon right after the operator's name
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The operator phone icon (P-0158) did not sit next to the operator's name.
+
+After: the phone icon sits **right after the operator's name**, on the name's first line, 5px from it. A long name
+wraps onto a second line (two lines, then "…") and the icon stays beside the name, never pushed out of the card.
+Right-to-left: the icon follows the name on its left.
+
+No new text.
+
+### Acceptance checks
+1. Short name: name, then the icon on the same line.
+2. Long name: the name wraps to two lines, the icon stays at its first line and is fully visible.
+3. Arabic: the icon after the name in reading order.
+
+### Prototype reference
+- `screens/tracking/ported/tracking-page.tsx` (`td-tpage__op`), `screens/tracking/fuel.css` (`.td-tpage__op`).
+
+### Data / backend
+None.
+
+## P-0163 · Tracking › Vehicle Filters · Fuel section replaces the list's "Low fuel" chip
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Tracking's vehicle list has a **"Low fuel N"** toggle chip above the list (low fuel or a fuel drain only).
+
+After: the **Low fuel chip is gone** (the "Out of range" temperature chip stays). Vehicle Filters gets a **Fuel**
+section after **Sensors** (companies with Fuel Monitoring only):
+- **Fuel level**: All · Low · Normal · Max (the level word of P-0158).
+- **Litres (L)**: two number boxes, Min – Max (the litres in the tank now).
+- **Percentage (%)**: two number boxes, Min – Max.
+- When a Min is more than its Max, that box gets a red outline, the line "Min must not be more than Max." shows and
+  **Submit** is disabled.
+- Applied with the panel's **Submit**, cleared by **Reset**; closing the panel discards the draft. Each set option
+  adds 1 to the filter button's count and shows in the list's "Filtered:" line ("Fuel …").
+- Any set option keeps only vehicles with a fuel sensor that has a reading (an offline sensor uses its last reading).
+
+New texts (Arabic): "Fuel" ("الوقود"), "Fuel level" ("مستوى الوقود"), "Litres (L)" ("اللترات (لتر)"), "Percentage (%)"
+("النسبة (%)"), "Min" ("الأدنى"), "Max" ("الأعلى"), "L" ("لتر"), "Min must not be more than Max." ("يجب ألا يكون الأدنى
+أكبر من الأعلى."), "Fuel {{v}}" ("الوقود {{v}}").
+
+Changed the same day: P-0170 (fixed level bands, Max renamed Full), P-0171 (no Litres row, Fuel sensor added),
+P-0174 (dropdowns), P-0177 (no Percentage row).
+
+### Acceptance checks
+1. Tracking list: no Low fuel chip.
+2. Vehicle Filters: a Fuel section after Sensors. Choose Low, Submit: only low-fuel vehicles; the count goes up by 1.
+3. Percentage Min 60, Max 40: red outline, the message, Submit disabled.
+4. Reset: all vehicles back.
+5. Company without Fuel Monitoring: no Fuel section.
+
+### Prototype reference
+- `screens/tracking/fuel-filter.tsx` (`FuelFilterSection`, `passesFuel`, `fuelFilterCount`, `fuelFilterValues`),
+  `screens/tracking/ported/vehicle-filter.tsx` (`fuel` prop), `screens/tracking/ported/tracking-page.tsx` (`fuelF`),
+  `screens/tracking/fuel.css` (`.td-trkf__range`).
+
+### Data / backend
+Current fuel litres / percentage and the sensor state per vehicle from real fuel data (demo in the prototype).
+
+## P-0164 · Tracking › vehicle list · No operator ID line
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The card showed the operator's ID on its own line under the operator's name.
+
+After: **no operator ID line**. A card shows: the plate (P-0161), the operator's name (up to two lines) with the phone
+icon after it (P-0159, P-0162), or "Not assigned" without an operator. The operator's ID is not shown anywhere on the
+list card.
+
+No new text.
+
+### Acceptance checks
+1. Tracking list: no "ID …" line on any card.
+2. The card height for a one-line name is the same as before the ID line was added.
+
+### Prototype reference
+- `screens/tracking/ported/tracking-page.tsx` (`VehicleItem`).
+
+### Data / backend
+None.
+
+## P-0165 · Tracking and Grid View popup › Track History · No Fuel Monitoring panel or "Fuel ·" button
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Track History (Tracking, and Grid View's vehicle popup › Track History, also opened from a Centralized Tracking mini
+map) shows a **Fuel Monitoring** panel at the top right of the map (fuel chart for the playback); when closed, a
+**"Fuel · …"** button beside the Alerts button opens it again.
+
+After: **no Fuel Monitoring panel and no "Fuel · …" button** in Track History. What stays: the fuel map chips
+(P-0157, later P-0166), the refuel / theft pins on the route and the info card's Fuel figure.
+
+No new text.
+
+### Acceptance checks
+1. Tracking › Track History, a vehicle with a fuel sensor: no Fuel Monitoring panel, no "Fuel ·" button.
+2. Grid View › vehicle › Track History: the same.
+3. Route fuel pins and the card's Fuel figure still show and follow the playback.
+
+### Prototype reference
+- `screens/tracking/ported/history.tsx`, `screens/grid/popups/Live.tsx` (`PlaybackFuelPanel` / `PlaybackFuelButton`
+  stay in `screens/tracking/fuel.tsx`, unused).
+
+### Data / backend
+None.
+
+## P-0166 · Tracking › Live Track / Track History · Three fuel chips: Consumed, Idle consumption, Theft
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Replaces the single "Used today" / "Fuel used" chip of P-0156 / P-0157 on **Tracking › Live Track and Track History**.
+
+After: three map chips, last in the row after Distance, Idle count, Stop count and Overspeed count:
+- **Consumed: 12.34 L** (litres consumed),
+- **Idle consumption: 1.20 L** (litres burnt while idling),
+- **Theft: 0.00 L** (litres lost to theft).
+Live: today so far. Track History: up to the playback moment. Litres with 2 decimals. "—" in all three while the
+sensor has not reported. No chips without a fuel sensor or without Fuel Monitoring.
+
+Later rules for the figures: P-0198 (Consumed includes theft) and P-0205 (playback share of the day's figures).
+
+New texts: "Consumed" ("المستهلك"), "Idle consumption" ("استهلاك التوقف"), "Theft" ("السرقة").
+
+### Acceptance checks
+1. Live Track, a vehicle with a fuel sensor: the last three chips are Consumed, Idle consumption, Theft in litres.
+2. Track History: the three values grow as the playback moves; a theft shows in Theft once the playback passes it.
+3. No sensor: no fuel chips. Sensor not reported: "—".
+4. Arabic: the three labels in Arabic, litres "لتر".
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`withFuelChips`), `screens/tracking/ported/live.tsx`, `screens/tracking/ported/history.tsx`.
+
+### Data / backend
+The prototype uses demo daily fuel figures (consumed, idle, theft events). The QA application needs per-vehicle
+consumed, idle consumption and theft litres for today and per time of day (for playback).
+
+## P-0167 · Grid View popup and Centralized Tracking "1 Map" · Same three fuel chips
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View's vehicle popup (Live Tracking, Track History; also opened from a Centralized Tracking mini map) and
+Centralized Tracking's "1 Map" chip still show the single "Used today" / "Fuel used" chip of P-0156.
+
+After: both show the three chips of P-0166, **Consumed**, **Idle consumption**, **Theft** (litres, 2 decimals):
+- Grid View popup: last in the map's chip row, after Distance, Idle count, Stop count, Overspeed count. Live = today;
+  Track History = the played day up to the playback moment.
+- Centralized Tracking "1 Map": the three chips side by side (6px gap) at the top centre of the map for the selected
+  vehicle; Live = today, History = at the replay moment (P-0169 adds the other chips).
+- "—" while the sensor has not reported; no fuel chips without a sensor or without Fuel Monitoring.
+
+No new text (texts of P-0166).
+
+### Acceptance checks
+1. Grid View › vehicle › Live Tracking: Consumed, Idle consumption, Theft after Overspeed count.
+2. Track History in the popup: the values follow the playback.
+3. Centralized Tracking › 1 Map, select a vehicle with a fuel sensor: the three chips at the top centre.
+4. A vehicle without a sensor: no fuel chips.
+
+### Prototype reference
+- `screens/grid/popups/Live.tsx` (`MapStats` `fuel`), `screens/central/trackingCard.tsx` (`FuelUsedChip`),
+  `screens/central/fleetViews.tsx`.
+
+### Data / backend
+As P-0166.
+
+## P-0168 · Grid View › Fuel details popup · Fuel summary as plain rows; no fuel cost per litre in Fuel info
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's screenshots (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › vehicle › Fuel details popup. The **Fuel summary** accordion shows boxes with icons and colours: Current
+fuel level "5 L · 40% · SAR 8.30" (in the fuel state's colour), Refuelled today (N), Consumed today, and a "Last
+refuel" chip with the place below. The **Fuel Info** accordion has a "Fuel cost/litre" row with an Edit button.
+
+After: Fuel summary uses the same plain **label | value rows** as Fuel Info (no boxes, icons or colours), in this order:
+1. **Current fuel level**: "41.60 L (SAR 70.30)" (litres only without a fuel price; "—" without a reading; "No sensor"
+   without a sensor).
+2. **Fuel level (%)**: "52%" ("—" without a reading).
+3. **Refuelled today (N)**: N = today's refuels; value "0.00 L (SAR 0.00)" ("—" without a reading).
+4. **Last refuel**: "2 days ago (place)" on one line, label without a colon ("—" when none).
+Brackets instead of " · ". **No Consumed today** row.
+
+Fuel Info: **no Fuel cost/litre row** and no edit button there (the price is edited from Grid View's footer and
+Manage › Fuel Pricing).
+
+New text: "Fuel level (%)" (Arabic "مستوى الوقود (%)").
+
+### Acceptance checks
+1. Open Fuel details: Fuel summary shows the four rows above, plain, in that order.
+2. A vehicle without a fuel price: "41.60 L" without the SAR part.
+3. No sensor: Current fuel level "No sensor", the others "—".
+4. Fuel Info has no Fuel cost/litre row.
+5. Arabic: rows in Arabic, nothing cut off.
+
+### Prototype reference
+- `screens/grid/popups/FuelDetails.tsx` (`fsum` section, `ViRow`), `screens/grid/popups/locales/` (`fuel.levelPctRow`).
+
+### Data / backend
+Current level, today's refuels, last refuel time and place and the vehicle's fuel price from real data (demo in the
+prototype).
+
+## P-0169 · Centralized Tracking › "1 Map" · Tracking's whole chip row
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Centralized Tracking's "1 Map" layout shows only the three fuel chips (P-0167) at the top centre of the map.
+
+After: the chip row is Tracking's whole row, in this order: **Distance**, **Idle count**, **Stop count**, **Overspeed
+count** (the selected vehicle's day totals), then **Consumed**, **Idle consumption**, **Theft**. Rules for the counts:
+- Idle count: stops whose idle part is more than 0 and at least the Stop limit.
+- Stop count: stops whose stopped part (duration minus idle) is more than 0 and at least the Stop limit.
+- Overspeed count: one per overspeed event.
+- History uses the History filter's Stop limit; Live uses no limit.
+A vehicle without a fuel sensor shows the four counts without the fuel chips.
+
+No new text (existing "Distance", "Idle count", "Stop count", "Overspeed count").
+
+### Acceptance checks
+1. Centralized Tracking › 1 Map, Live: seven chips in the order above for a vehicle with a fuel sensor.
+2. History with a Stop limit of 10 min: stops shorter than 10 min are not counted.
+3. A vehicle without a fuel sensor: four chips only.
+
+### Prototype reference
+- `screens/central/trackingCard.tsx` (`FuelUsedChip`), `screens/central/marks.ts` (`dayCounts`),
+  `screens/central/fleetViews.tsx`.
+
+### Data / backend
+Day distance, stops and overspeed events from the vehicle's trips (demo in the prototype).
+
+## P-0170 · Tracking › Vehicle Filters and list · Fixed fuel level bands; "Max" renamed "Full"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "this filter is confusing, give a basic level")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The fuel level word (list card, P-0158) and the Fuel level filter (P-0163) used each vehicle's saved Fuel Min / Max
+thresholds, with Low · Normal · Max.
+
+After: fixed bands of the tank percentage, the same for **every** vehicle (saved Fuel Min / Max no longer count):
+- **Low**: below 15 % (red #E1181B)
+- **Normal**: 15 % to under 95 % (green #0B9467)
+- **Full**: 95 % and above (orange #E8590C); "Max" is renamed **Full**.
+Nothing without a sensor, without a reading or with the sensor offline (such vehicles never match a level). Each level
+button in the filter shows its band on hover: "below 15 %", "15–94 %", "95 % and above".
+
+New texts: "Full" ("ممتلئ"), "below {{low}} %" ("أقل من {{low}}٪"), "{{low}}–{{normalTo}} %" ("{{low}}–{{normalTo}}٪"),
+"{{full}} % and above" ("{{full}}٪ فأكثر").
+
+### Acceptance checks
+1. A vehicle at 14 %: Low; at 15 %: Normal; at 94 %: Normal; at 95 %: Full.
+2. Two vehicles at 50 % with different saved thresholds: both Normal.
+3. Hover each level button: its band shows.
+4. An offline sensor: no level word, not kept by a level filter.
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`fuelLevelWord`, `FUEL_LOW_BELOW_PCT`, `FUEL_FULL_FROM_PCT`),
+  `screens/tracking/fuel-filter.tsx` (`levelHint`).
+
+### Data / backend
+The current tank percentage per vehicle (demo in the prototype).
+
+## P-0171 · Tracking › Vehicle Filters › Fuel · No Litres row; Fuel sensor option
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "remove the litres option, show only percentage")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The Fuel section (P-0163) has Fuel level, Litres (min – max) and Percentage (min – max).
+
+After: **no Litres row**. A new **Fuel sensor** option: All · Online · Offline · No data · No sensor.
+- No sensor = no fuel sensor fitted; Offline = the sensor is offline; No data = fitted but not reported; Online = the
+  rest.
+- Fuel sensor is the **only** option that can keep vehicles without a sensor or without a reading; Fuel level and
+  Percentage still need a reading.
+- It counts 1 on the filter button and shows "Fuel sensor <state>" in the "Filtered:" line.
+
+New texts: "Fuel sensor" ("مستشعر الوقود"), "Online" ("متصل"), "Offline" ("غير متصل"), "No data" ("لا توجد بيانات"),
+"No sensor" ("لا يوجد مستشعر"), "Fuel sensor {{v}}" ("مستشعر الوقود {{v}}").
+
+### Acceptance checks
+1. Fuel section: no Litres boxes.
+2. Fuel sensor = No sensor, Submit: only vehicles without a fuel sensor.
+3. Fuel sensor = Offline and Fuel level = Low: only offline-sensor vehicles that are low (none, as offline has no level).
+4. Reset clears the option.
+
+### Prototype reference
+- `screens/tracking/fuel-filter.tsx` (`fuelSensorKey`, `passesFuel`).
+
+### Data / backend
+Per-vehicle fuel sensor fitted / online / reported state (demo in the prototype).
+
+## P-0172 · Grid View · Card Fuel tile and list Fuel column with the percentage in brackets
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "in grid view vehicle card show percentage in bracket")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View's vehicle card Fuel tile and the list view's Fuel column read "41.60 L · 52%".
+
+After: **"41.60 L (52%)"**. "No sensor" and "—" (no reading) stay as they were; the colours do not change.
+
+No new text.
+
+### Acceptance checks
+1. Grid View card: Fuel "41.60 L (52%)"; hover shows the same text.
+2. Grid View list: the Fuel column in the same form.
+3. Arabic: the same form, litres before the bracket.
+
+### Prototype reference
+- `screens/grid/fuel.tsx` (`fuelText`), used by `grid/VehicleCard.tsx` and `grid/VehicleList.tsx`.
+
+### Data / backend
+None.
+
+## P-0173 · Tracking › vehicle list · Coloured fuel pill with tank capacity; no level word on the card
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Undoes points 3 and 4 of P-0158 on the list card: the fuel tag is plain bold text "37.60 L (47%)" and the level word
+shows under the status pill.
+
+After:
+- The fuel tag is the **earlier coloured pill** again (pump icon, 17px high, fully rounded, 10px semi-bold): background
+  and text in the fuel state's colour (normal: #E6F5EF / #0B7A55; warning: #FFF1E6 / #E8590C; low: #FDECEC / #E1181B).
+- Text: litres / tank capacity with the percentage in brackets: **"37.60 / 80.00 L (47%)"**. Hover: the tag's tooltip
+  plus " · Tank capacity 80.00 L".
+- "No sensor", "No data" and an offline sensor stay grey (#6B7685 on #F1F3F5). Without a known capacity: "37.60 L (47%)".
+- **No Low / Normal / Full word** under the status on the card (the Fuel level filter keeps the word).
+
+New text: "Tank capacity {{v}}" (Arabic "سعة الخزان {{v}}").
+
+### Acceptance checks
+1. A vehicle with an 80 L tank at 47 %: pill "37.60 / 80.00 L (47%)" in green; hover adds "Tank capacity 80.00 L".
+2. A low vehicle: the pill in red.
+3. No sensor / No data / offline: grey pill.
+4. No level word under the status pill.
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`FuelTag`, `TAG_BG`), `screens/tracking/ported/tracking-page.tsx`.
+
+### Data / backend
+Tank capacity from the vehicle's fuel configuration; level from real fuel data (demo in the prototype).
+
+## P-0174 · Tracking › Vehicle Filters › Fuel · Fuel level and Fuel sensor as multi-select dropdowns
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's screenshot (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The Fuel section's Fuel level (P-0163, P-0170) and Fuel sensor (P-0171) are single-choice button rows.
+
+After: both are the panel's own **multi-select dropdowns**, in the same row look as People / Vehicle (Fleet manager,
+Vehicle status): a small icon badge (pump for Fuel level, radio tower for Fuel sensor), the label, then the dropdown.
+- Order: **Fuel level**, **Percentage**, **Fuel sensor**.
+- Fuel level options: "Low (below 15 %)", "Normal (15–94 %)", "Full (95 % and above)". Fuel sensor: Online, Offline,
+  No data, No sensor. Several can be ticked; nothing ticked = all.
+- A vehicle passes when its level / sensor state is one of the ticked ones; each dropdown with a tick counts 1 on the
+  filter button; the "Filtered:" line lists the ticked names ("Fuel Low, Normal", "Fuel sensor Online, Offline").
+
+New texts: "Select fuel level" ("اختر مستوى الوقود"), "Search fuel level" ("ابحث عن مستوى الوقود"), "Select fuel sensor"
+("اختر مستشعر الوقود"), "Search fuel sensor" ("ابحث عن مستشعر الوقود").
+
+P-0177 later removes the Percentage row.
+
+### Acceptance checks
+1. Tick Low and Full, Submit: low and full vehicles only; the count goes up by 1.
+2. Tick Online and No sensor: both kinds of vehicles.
+3. The dropdown search finds "Normal".
+4. Arabic: placeholders and options in Arabic.
+
+### Prototype reference
+- `screens/tracking/fuel-filter.tsx` (`FuelFilterSection`, `FuelFilter`), `screens/tracking/ported/kit` (`MultiSelect`).
+
+### Data / backend
+As P-0171.
+
+## P-0175 · Tracking and Centralized Tracking › info card · Vehicle type instead of the operator
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The vehicle info card at the bottom of the map (Tracking › Live Track and Track History; Centralized Tracking "1 Map")
+shows the caption **Operator** with the operator's name (or "Not assigned") and a line "ID <operator ID>".
+
+After: the caption is **Vehicle type** and the value is the vehicle's type (its category, e.g. "Truck"); "—" when the
+vehicle has none. No operator name and no ID line on the card. Both card layouts (full and compact) change. Grid View's
+popup card is not part of this change.
+
+No new text (existing "Vehicle type", Arabic "نوع المركبة").
+
+### Acceptance checks
+1. Tracking › Live Track, select a vehicle: the card shows "Vehicle type" and its type, no operator or ID.
+2. Track History and Centralized Tracking › 1 Map: the same.
+3. A vehicle without a type: "—".
+4. Arabic: "نوع المركبة".
+
+### Prototype reference
+- `screens/tracking/ported/live-panel.tsx` (`VT`), `screens/tracking/ported/vehicle-kind.tsx` (`vehicleType`),
+  `screens/tracking/ported/history.tsx`, `screens/central/trackingCard.tsx`.
+
+### Data / backend
+The vehicle's type / category from the vehicle record.
+
+## P-0176 · Map View · Vehicle list as Tracking's; Fuel section in Vehicle Filters
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "map view vehicle list same as Tracking")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+GPS Vehicle Tracking › Map View, the vehicle list on the left and its Vehicle Filters panel. Before: each card's first
+line was "plate · <operator Tag ID>" (Tag ID grey), the second line "<operator name> (<ID>)" or "Not assigned"; the fuel
+tag read "41.60 L · 52%"; above the list a **"Low fuel {n}"** chip filtered to low-fuel / drain vehicles.
+
+After (same as the Tracking list cards of P-0161, P-0162, P-0164 and P-0173):
+- First line: the **plate only** (hover still shows "plate · Tag ID").
+- Second line: the operator's **name** (up to two lines, then "…"), no ID, with the operator's **phone icon** right
+  after it when the operator has a contact number (hover: dark bubble with the number only; click: copies the number,
+  shows a tick and "Copied {number}" ("تم نسخ {number}") for 1.6 s and does **not** select the vehicle). Without an
+  operator the line stays "Not assigned".
+- Fuel tag (companies with Fuel Monitoring): **"41.60 / 80.00 L (52%)"** (level / tank capacity, % in brackets; without
+  a capacity "41.60 L (52%)"), coloured pill in the fuel state's colour; "No sensor" / "No data" grey. Its hover adds
+  "· Tank capacity 80.00 L" (new text "Tank capacity {v}", Arabic "سعة الخزان {v}"). Arabic unit "لتر".
+- The **Low fuel chip is removed**. Vehicle Filters gets Tracking's **Fuel** section (only for companies with Fuel
+  Monitoring), after the other sections: **Fuel level** (multi-select: Low (below 15 %), Normal (15–94 %), Full (95 % and
+  above)), **Percentage** (min – max; removed the same day by P-0177) and **Fuel sensor** (multi-select: Online, Offline,
+  No data, No sensor). Nothing ticked = all. Applied with Submit, cleared by Reset; each set option adds 1 to the filter
+  button's count and a word to the "Filtered:" line ("Fuel Low, Normal", "Fuel sensor Online"). Only the Fuel sensor
+  option can keep vehicles without a sensor or a reading; a Fuel level needs a reading. Grid View's filter panel does
+  not get this section.
+Texts are Tracking's (Arabic: "الوقود", "مستوى الوقود", "مستشعر الوقود", "منخفض", "طبيعي", "ممتلئ", "متصل", "غير متصل",
+"لا توجد بيانات", "لا يوجد مستشعر").
+
+### Acceptance checks
+1. Map View list: each card shows the plate alone, then the operator name with a phone icon; no "Low fuel" chip.
+2. Hover the phone icon: the number; click it: "Copied …" for about 1.6 s and the vehicle is not selected.
+3. A vehicle with an 80 L tank at 41.6 L shows "41.60 / 80.00 L (52%)".
+4. Vehicle Filters › Fuel › Fuel level = Low, Submit: only vehicles below 15 % stay; the filter count goes up by 1.
+5. Fuel sensor = No sensor: only vehicles without a fuel sensor stay. Reset clears both.
+
+### Prototype reference
+- `screens/map/Screen.tsx` (list card, `fuelF` state), `screens/map/FilterPanel.tsx` (`fuel` prop, `FuelSelect`),
+  `screens/map/fuel.ts` (`fuelTag`), `screens/map/map.fix.css`, `screens/tracking/fuel-filter.tsx`
+  (`FuelFilterSection`), `screens/tracking/ported/operator-phone.tsx`.
+
+### Data / backend
+Operator name and contact number from the assigned operator; tank capacity from the vehicle's fuel setup; fuel level
+and sensor state from the live fuel reading (demo in the prototype).
+
+## P-0177 · Tracking / Map View · No Percentage row in the Fuel filter
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "remove percentage option in filter")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Vehicle Filters › **Fuel** section on Tracking and on Map View (P-0176). Before: Fuel level, **Percentage (%)** (Min –
+Max boxes, Submit disabled when Min > Max) and Fuel sensor.
+
+After: the Percentage row is removed. The section has **Fuel level** and **Fuel sensor** only, in that order. The
+filter button's count and the "Filtered:" line no longer include a percentage. Everything else of the section is
+unchanged.
+
+### Acceptance checks
+1. Open Vehicle Filters on Tracking and on Map View: the Fuel section shows only Fuel level and Fuel sensor.
+2. Set both and Submit: the count goes up by 2 and the list is filtered by both.
+
+### Prototype reference
+- `screens/tracking/fuel-filter.tsx` (`FuelFilter` is `{ level, sensor }`).
+
+### Data / backend
+None.
+
+## P-0178 · Tracking · Vehicle pin hover tip on one line
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "this ui put in single")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Tracking › Live Track and Track History, the hover tip of the vehicle pin on the map. Before: the tip stacked its parts
+(plate, then status · speed, with the fuel badge at a line end).
+
+After: the tip is **one line**, left to right: **plate** (bold) · **status · speed** · **fuel badge** (P-0179) ·
+**temperature tag** (only with a temperature sensor), items vertically centred with 6px between them. Without Fuel
+Monitoring, a fuel sensor or a reading there is no fuel badge; the line simply ends earlier. In Arabic the line runs
+right to left in the same order.
+
+### Acceptance checks
+1. Live Track: hover the vehicle pin; plate, status and speed, fuel badge and temperature sit on one line.
+2. Track History: the same during playback.
+3. A vehicle without a fuel sensor shows plate and status · speed only.
+
+### Prototype reference
+- `screens/tracking/fuel.css` (`.td-marker--vehicle .td-marker__tip`), `screens/tracking/ported/live.tsx`,
+  `screens/tracking/ported/history.tsx`.
+
+### Data / backend
+None.
+
+## P-0179 · Tracking · Pin fuel badge with litres and percentage
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Tracking › Live Track and Track History, the fuel badge in the vehicle pin's hover tip (P-0178). Before: the badge
+showed the percentage only ("47%").
+
+After: it reads **"37.60 L (47%)"**: litres with 2 decimals (P-0132), the percentage in brackets (Arabic unit "لتر").
+Look unchanged: pump icon, 16px high pill, 10px bold text; colours by state (normal green #E6F5EF / #0B7A55, low red
+#E1181B / white, amber #FFF0E8 / #C2410C, offline grey #EEF0F3 / #6B7685). No badge without a sensor or a reading.
+Grid View's popup pin tooltip keeps the percentage only (its Live Location pin label is P-0182).
+
+### Acceptance checks
+1. Hover a vehicle pin with 37.6 L in the tank at 47 %: the badge reads "37.60 L (47%)".
+2. An offline sensor shows its last reading in grey.
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`fuelBadge().litres`, `FuelBadge`).
+
+### Data / backend
+Live fuel level (litres and %) from the fuel sensor reading (demo in the prototype).
+
+## P-0180 · Grid View › Fuel Details › Fuel History · Lighter table with Theft and High consumption
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with screenshots (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › Fuel Details popup, the top row's map card switched to its **table** view ("Fuel History", period dropdown
+Last 7 days · Last 30 days · Last month, newest day first). Before: 14px text, bold dates without the year
+("29 Dec"), columns Date · Distance · Consumed · Refuelled · Mileage (km/L in green / orange); the whole card scrolled.
+
+After:
+- Text **12px**, regular weight (headers semi-bold, dates medium); compact cell padding.
+- Dates **with the year**: "29 Dec 2026".
+- Columns: **Date · Distance · Consumed · Refuelled · Theft · High consumption**; **no Mileage**. (An "Idle
+  consumption" column was tried and removed the same day.) Refuelled stays green with "+" ("+40.00 L"); Theft in red,
+  semi-bold; "—" when a day has none.
+- Theft and High consumption per day come from the same daily figures as the popup's "Fuel Theft, Idle, High
+  Consumption & Drain" card, so the two agree. (P-0197 later adds the day's theft to Consumed.)
+- The card's title row stays in place; only the table scrolls, and its header row (light green #BFE8DA) stays on top.
+New texts: "Theft" ("السرقة"), "High consumption" ("استهلاك مرتفع").
+
+### Acceptance checks
+1. Open Fuel Details, switch the map card to the table: columns as above, no Mileage, dates like "29 Dec 2026".
+2. Pick Last 30 days and scroll: the title row and the table header stay visible.
+3. A day with a theft on the loss card shows the same litres in the Theft column; a day without shows "—".
+
+### Prototype reference
+- `screens/grid/popups/FuelSection.tsx` (`FuelHistoryTable`), `screens/grid/popups/FuelDetails.tsx` (`histLoss`),
+  `screens/grid/popups/Details.tsx` (table view), `screens/grid/popups/popups-details.css` (end).
+
+### Data / backend
+Daily distance, consumed, refuelled, theft and high-consumption litres per vehicle (demo in the prototype; the QA
+application uses its daily fuel summaries / alerts).
+
+## P-0181 · Grid View › Fuel Details · Period dropdowns as the Dashboard's
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "same UI like the dashboard")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › Fuel Details popup. Every period filter in the popup (Fuel History, Fuel Consumed vs Odometer, Fuel
+Consumption vs Cost, Fuel Theft, Idle, High Consumption & Drain, Fuel Expenses vs Idling Losses, Mileage vs Target)
+used its own small dropdown.
+
+After: each is the **Dashboard Fuel tab's period dropdown**: calendar icon, 31px-high white box, green chevron, the
+same menu look. Its menu opens above the popup (it sits on the page body, above the popup's dark backdrop). Pressing
+Esc with the menu open closes only the menu, not the popup. **Same choices and defaults as before** per card (e.g.
+Fuel History: Last 7 days, Last 30 days, Last month; the trend cards: Today, Yesterday, Last 7 days, Last 30 days,
+Last month). Each card keeps its own choice. Aria label "Select period" ("اختر الفترة").
+
+### Acceptance checks
+1. Each period dropdown in Fuel Details looks like the Dashboard Fuel tab's dropdown.
+2. Its menu shows fully above the popup, not cut by the card.
+3. Open a menu and press Esc: the menu closes, the popup stays open.
+
+### Prototype reference
+- `screens/grid/popups/FuelTrends.tsx` (`PeriodPicker` uses the Dashboard's `Dd`), `screens/grid/fuel.css`
+  (`.dft-ddm` above the scrim), `screens/grid/popups/Frame.tsx` (Esc).
+
+### Data / backend
+None.
+
+## P-0182 · Grid View › Fuel Details · Live Location pin label "41.60 L (52%)"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › Fuel Details popup › Live Location map: the label above the vehicle pin (status dot, plate, speed, fuel
+badge). Before: the fuel badge read "41.60 L · 52%".
+
+After: **"41.60 L (52%)"**, the percentage in brackets (Arabic unit "لتر"). Without a fuel sensor or a reading there is
+no badge, as before.
+
+### Acceptance checks
+1. Open Fuel Details for a vehicle with a reading: the pin label's fuel badge reads "41.60 L (52%)" style, no dot.
+
+### Prototype reference
+- `screens/grid/popups/Details.tsx` (`pinLabel`).
+
+### Data / backend
+None.
+
+## P-0183 · Grid View › Fuel Details › Fuel Activity Timeline · Colour legend, "Hours so far"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request with a screenshot (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › Fuel Details popup › Fuel Activity Timeline (24-hour bar of the picked day). Before: only the summary line
+under the bar ("Fuel used so far: … | Mileage: … | Day so far: …"), no legend.
+
+After:
+- The summary line is **centred** and a **colour legend** sits at the **bottom right** of the card, on the same row:
+  Driving, Idle, Refuel, Theft, Drain, No reading, each with a 10×10px rounded swatch in that part's bar colour.
+  Below 1100px width the legend goes under the summary. Legend texts (Arabic): القيادة، الخمول، التعبئة، السرقة،
+  الاستنزاف، لا توجد قراءة; its screen-reader label "Legend" ("مفتاح الألوان").
+- The summary's last item reads **"Hours so far: {d}"** for today and **"Hours: {d}"** for an earlier day (Arabic
+  "الساعات حتى الآن: {d}" / "الساعات: {d}"), instead of "Day so far" / "Day". Multi-day keeps "Period: {d}".
+  Vehicle Details' Activity Timeline keeps "Day so far".
+See P-0184 and P-0185 for the same day's follow-ups.
+
+### Acceptance checks
+1. Fuel Activity Timeline: legend at the bottom right with six items in the bar colours.
+2. Today shows "Hours so far: …"; pick an earlier day tab: "Hours: …".
+3. Vehicle Details (not Fuel Details) still shows "Day so far".
+
+### Prototype reference
+- `screens/grid/popups/FuelActivity.tsx` (`fd-fat__bottom`, `fd-fat__legend`), `screens/grid/popups/popups-details.css`.
+
+### Data / backend
+None.
+
+## P-0184 · Grid View › Fuel Details › Fuel Activity Timeline · Driving left out of the legend (undone)
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026); undone the same day by P-0185
+
+### Prompt
+Fuel Activity Timeline legend (P-0183): the **Driving** item was left out of the legend. **Undone the same day by
+P-0185**, which puts Driving back in its own colour. The QA application applies P-0185's result only (do not remove
+Driving).
+
+### Acceptance checks
+1. After P-0185: the legend shows Driving.
+
+### Prototype reference
+- `screens/grid/popups/FuelActivity.tsx` (`ORDER`).
+
+### Data / backend
+None.
+
+## P-0185 · Grid View › Fuel Details › Fuel Activity Timeline · Driving in violet; "Fuel consumed (so far)"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Fuel Activity Timeline (P-0183). Undoes P-0184: the legend shows **Driving** again (first item).
+- Driving parts of the bar, their hover dot and the legend swatch use their **own violet #7C4DFF**, apart from the
+  teal / green of the other parts. (Later replaced by P-0204: driving teal #2B98A5, idle violet.)
+- The summary line's first item reads **"Fuel consumed so far: {l}"** for today and **"Fuel consumed: {l}"** for an
+  earlier day or a period, instead of "Fuel used so far: {l}" / "Fuel used: {l}". Arabic unchanged ("الوقود المستهلك حتى
+  الآن: {l}" / "الوقود المستهلك: {l}").
+
+### Acceptance checks
+1. The legend lists Driving, Idle, Refuel, Theft, Drain, No reading; driving parts of the bar are violet.
+2. Today's summary starts "Fuel consumed so far: …"; an earlier day "Fuel consumed: …".
+
+### Prototype reference
+- `screens/grid/popups/FuelActivity.tsx` (`TONE`, `fuel.fat.used*`), `screens/grid/popups/popups-details.css` (`.is-drive`).
+
+### Data / backend
+None.
+
+## P-0186 · Grid View › Fuel Details · New card "Daily Consumption & Refuelling"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026); its bar chart replaced the same day by P-0189
+
+### Prompt
+Grid View › Fuel Details popup (vehicles with a fuel sensor). A new **full-width card at the bottom** of the popup,
+below Fuel Expenses vs Idling Losses | Mileage vs Target: **"Daily Consumption & Refuelling"** (Arabic "الاستهلاك
+والتعبئة اليومية"), with the popup's section heading and the Dashboard period dropdown (Yesterday, **Last 7 days**
+(default), Last 30 days, Last month). First version: three boxes (total consumed, total refuelled, average per day) and
+a pair of bars per date (consumed blue, refuelled green).
+
+**Replaced the same day by P-0189** (one date as a tank-level line); the QA application builds P-0189's version and
+keeps only the card's name and position from this entry. Dark theme: the chart's colours are fixed hex values in the
+prototype (not yet converted for the dark theme).
+
+### Acceptance checks
+1. Fuel Details: the last card, full width, is "Daily Consumption & Refuelling" (content per P-0189).
+
+### Prototype reference
+- `screens/grid/popups/FuelDaily.tsx`, `screens/grid/popups/FuelSection.tsx` (last row).
+
+### Data / backend
+Daily consumed and refuelled litres per vehicle (demo in the prototype).
+
+## P-0187 · Dashboard › Fuel tab / Fuel Details · "Fuel Consumed vs Odometer", red and green bars
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The card "Fuel vs Odometer" on the Dashboard › Fuel tab and in Grid View's Fuel Details popup (left bars: fuel
+consumed; right bars: odometer distance). Before: consumed bars green and odometer bars teal / light green.
+
+After: the card is titled **"Fuel Consumed vs Odometer"** (Arabic "الوقود المستهلك مقابل عداد المسافات") in both
+places, with **consumed bars red (#DC2626)** and **odometer bars green (#0B9467)** in both. Axes, hover and data
+unchanged. (Later: P-0200 makes both bars gradients, and P-0204 turns the consumed bars blue.)
+
+### Acceptance checks
+1. Dashboard › Fuel and Fuel Details: the card title reads "Fuel Consumed vs Odometer".
+2. Consumed bars are red, odometer bars green, in both places.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (odometer card colours), `screens/grid/popups/FuelTrends.tsx` (`ODO_SIDES`),
+  `dash/fuel/locales/*` (`title`), `grid/popups/locales/*` (`fvo`).
+
+### Data / backend
+None.
+
+## P-0188 · Grid View › Fuel Details · "Idle fuel consumption" in the loss card
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › Fuel Details popup › card "Fuel Theft, Idle, High Consumption & Drain": the idle row was labelled "Idle
+fuel". After: **"Idle fuel consumption"** (Arabic "استهلاك الوقود أثناء الخمول"). The Dashboard's card keeps "Idle
+fuel" ("وقود الخمول").
+
+### Acceptance checks
+1. Fuel Details loss card: the idle row reads "Idle fuel consumption"; the Dashboard's card still reads "Idle fuel".
+
+### Prototype reference
+- `screens/grid/popups/FuelLoss.tsx` (`loss.idleFull`), `dash/fuel/locales/*`.
+
+### Data / backend
+None.
+
+## P-0189 · Grid View › Fuel Details · Daily Consumption & Refuelling as one day's tank-level line
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "one line: that day the vehicle starts with e.g. 200 L, while running it slowly goes down, then a refill makes the line go up")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Replaces P-0186's bars. The card "Daily Consumption & Refuelling" shows **one date**, chosen in a date dropdown (the
+Dashboard's dropdown look, label "Date" / "التاريخ").
+- **Dates offered:** only applicable ones: "Today" when the sensor reports, then each of the last **30** days (7 since
+  P-0192) with fuel consumed or refuelled; shown as "Yesterday · 30 Dec 2026", then "28 Dec 2026" etc. Default:
+  Yesterday when offered, else the first date. A long list scrolls inside the menu (max 320px). No dates = no card.
+- **Line:** the tank level in litres through the day. Start level = end level + consumed + theft − refuelled (end
+  level: today the level now, earlier days the day's last reading). The level goes down with the consumption spread
+  over the hours by the driving pattern, **jumps up at each refuel** and **drops at each theft** (times: today the fuel
+  events; earlier days the Fuel Activity Timeline's times, so both cards agree); today stops at now. The line **never
+  goes above the tank capacity** (the start is lowered just enough when the day's figures would overflow it).
+- **Chart:** blue line (#4D8EFF → #0350CC) with a light area under it; dashed grey line "Tank capacity {v}"; y-axis
+  "Litres (L)"; x-axis 00:00 to 24:00 every 3 h; refuel marks green with "+40.00 L", theft marks red with "−12.00 L";
+  a dot at the end point. Hover (every 30 min): "date · time", "Fuel level 41.60 L (52%)", and any refuel / theft
+  within 15 min. Legend: Fuel level, Refuel, Theft.
+- **Boxes** (4): **Start of day**, **Fuel consumed**, **Fuel refuelled** (both with money at the vehicle's fuel price
+  when it has one), **End of day** (today: **Level now**). (P-0197 later adds the day's theft to Fuel consumed.)
+- Subtitle: "Tank level through the day: down while the fuel is used, up at each refill (litres)".
+New texts (Arabic): Today "اليوم", Fuel level "مستوى الوقود", Refuel "تعبئة", Theft "سرقة", Start of day "بداية اليوم",
+End of day "نهاية اليوم", Level now "المستوى الآن", Tank capacity {v} "سعة الخزان {v}", Fuel consumed "الوقود المستهلك",
+Fuel refuelled "الوقود المعبأ", Litres (L) "لتر (L)", subtitle "مستوى الخزان خلال اليوم: ينخفض مع الاستهلاك ويرتفع عند
+كل تعبئة (لتر)". The chart stays left-to-right in Arabic. Dark theme: fixed hex colours (not converted yet).
+
+### Acceptance checks
+1. The dropdown lists only Today (with a reading) and days with fuel use or refuels; Yesterday is picked first.
+2. Start of day + Fuel refuelled − consumed − theft = End of day.
+3. A refuel day: the line jumps up at the refuel time with a green "+… L" mark; it never crosses the tank capacity line.
+4. Today ends at the current time and the last box reads "Level now".
+
+### Prototype reference
+- `screens/grid/popups/FuelDaily.tsx`, `screens/grid/fuel.css` (menu scroll).
+
+### Data / backend
+Per day: end level, consumed, refuelled, theft and the refuel / theft event times; today's live level (demo in the
+prototype; the QA application uses its fuel readings and events).
+
+## P-0190 · Grid View › Fuel Details · "Actual KM vs Standard KM"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › Fuel Details popup: the card "Mileage vs Target" (daily km/L against the vehicle's mileage target) is
+titled **"Actual KM vs Standard KM"** (Arabic "الكيلومترات الفعلية مقابل القياسية"). Subtitle, chart and figures
+unchanged.
+
+### Acceptance checks
+1. Fuel Details: the card next to Fuel Expenses vs Idling Losses is titled "Actual KM vs Standard KM".
+
+### Prototype reference
+- `screens/grid/popups/locales/*` (`fuel.mvtTitle`), `screens/grid/popups/FuelMileage.tsx`.
+
+### Data / backend
+None.
+
+## P-0191 · Grid View › Fuel Details · Fuel Expenses vs Idling Losses: one total bar per category
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "not only fuel expenses and idle losses: show filled, consumed, idle, theft; for Last 7 days, Last 30 days or Last month show one figure, not per date, accumulated")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › Fuel Details popup › "Fuel Expenses vs Idling Losses" (title kept here; renamed by P-0194). Before:
+per-day (Last 7 days) or per-week (Last 30 days, Last month) column pairs of fuel expenses and idling losses.
+
+After: **four categories, one bar each with the whole period's total** (Yesterday, Last 7 days, Last 30 days and Last
+month alike): **Fuel filled** (green), **Fuel consumed** (blue), **Idle fuel** (violet), **Fuel theft** (red). Bars in
+money (company currency as the axis title); a vehicle without a fuel price shows litres (axis "Litres (L)"). The value
+sits above each bar, the name under it, a legend below the chart. Hover: the period's dates, the category's litres and
+"Cost". Four boxes above the chart showed litres and money (removed by P-0193). Period dropdown unchanged (Yesterday
+default, Last 7 days, Last 30 days, Last month). Figures are the same daily figures as Day-wise Overall Fuel Status.
+New texts (Arabic): Fuel filled "الوقود المعبأ", Fuel consumed "الوقود المستهلك", Idle fuel "وقود الخمول", Fuel theft
+"سرقة الوقود", Cost "التكلفة". (Final colours: P-0204.)
+
+### Acceptance checks
+1. Each period shows four bars, one per category, not one column per day or week.
+2. Last 7 days: the Fuel filled bar equals the sum of the 7 days' filled cost on Day-wise Overall Fuel Status.
+3. A vehicle without a fuel price shows the bars in litres.
+
+### Prototype reference
+- `screens/grid/popups/FuelExpenses.tsx` (`cats`, `CAT_COL`).
+
+### Data / backend
+Daily filled, consumed, idle and theft litres and their cost per vehicle (demo in the prototype).
+
+## P-0192 · Grid View › Fuel Details · Daily Consumption & Refuelling: only the last 7 days
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "show only last 7 days")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Daily Consumption & Refuelling (P-0189): the date dropdown offered Today and up to 30 earlier days. After: **Today**
+(when the sensor reports) and **yesterday back to 7 days ago** only, still only the days with fuel consumed or
+refuelled. Everything else unchanged.
+
+### Acceptance checks
+1. The dropdown never lists a date older than 7 days ago.
+
+### Prototype reference
+- `screens/grid/popups/FuelDaily.tsx` (`DAYS = 7`).
+
+### Data / backend
+None.
+
+## P-0193 · Grid View › Fuel Details · High consumption bar; no figure boxes
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026: "high consumption missing and remove that 4 card")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The card of P-0191. After:
+- A fifth bar, **High consumption** (amber; litres over the mileage target, and its cost), placed **fourth**: Fuel
+  filled, Fuel consumed, Idle fuel, High consumption, Fuel theft (legend in the same order).
+- The four figure boxes are removed; the bars carry the values.
+- Subtitle: **"One total per category for the whole period"** (Arabic "إجمالي واحد لكل فئة للفترة كاملة"), was "Money
+  spent on refuelling compared with the cost of fuel lost while idling".
+New text: "High consumption" ("الاستهلاك العالي").
+
+### Acceptance checks
+1. Five bars in the order above; no boxes above the chart; the new subtitle.
+2. The High consumption bar equals the period's High consumption on Day-wise Overall Fuel Status.
+
+### Prototype reference
+- `screens/grid/popups/FuelExpenses.tsx`, `screens/grid/popups/locales/*` (`expSub`, `expCat.high`).
+
+### Data / backend
+Daily high-consumption litres per vehicle (demo in the prototype).
+
+## P-0194 · Grid View › Fuel Details · "Fuel Cost Breakdown"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The card of P-0191 / P-0193 is titled **"Fuel Cost Breakdown"** (Arabic "تفصيل تكلفة الوقود"), was "Fuel Expenses vs
+Idling Losses" ("مصروفات الوقود مقابل خسائر التباطؤ"). Nothing else changes.
+
+### Acceptance checks
+1. Fuel Details: the five-bar card is titled "Fuel Cost Breakdown".
+
+### Prototype reference
+- `screens/grid/popups/locales/*` (`fuel.expTitle`).
+
+### Data / backend
+None.
+
+## P-0195 · Grid View › Fuel Details › Day-wise Overall Fuel Status · Drain chip, standard consumed tile, total consumed
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › Fuel Details popup › "Day-wise Overall Fuel Status" (day tabs, one tile per measure for the picked day).
+Before: tiles Fuel filled, Fuel consumed, Idle consumption, High fuel consumption, **Fuel drain**, Fuel theft.
+
+After:
+- **No Fuel drain tile.** The day's drain is a small orange chip in the card heading's top-right corner: drain icon,
+  "Fuel drain", "{hours} h flat", "· {n} events" (light orange #FFF1EA, text #C2410C).
+- New tile **"Fuel standard consumed"** (teal, gauge icon; renamed by P-0196) = Fuel consumed − Idle consumption − High
+  consumption, never below 0, in litres and money.
+- **Fuel consumed** is now the day's **total** = standard consumed + theft + idle + high consumption (litres and money),
+  so theft counts in it; its bar is full ("Bar shows all fuel consumed"), every other tile's bar is its share of it.
+- Tile order: Fuel filled, Fuel consumed, Fuel standard consumed, Idle consumption, High fuel consumption, Fuel theft.
+  "Vs prev" compares with the day before, as before.
+The Dashboard's Day-wise card is unchanged here (matched later by P-0201). New Arabic texts: see P-0196.
+
+### Acceptance checks
+1. No Fuel drain tile; the drain chip shows in the heading's right corner with hours and events.
+2. Fuel consumed = standard + idle + high + theft (litres) for any day tab.
+3. A day with idle 3 L, high 2 L and engine consumed 20 L shows standard 15 L.
+
+### Prototype reference
+- `screens/grid/popups/FuelCostDay.tsx` (`split`, `ORDER`, `drain`).
+
+### Data / backend
+Per day: consumed, idle, high consumption, theft, drain hours and events (demo in the prototype).
+
+## P-0196 · Grid View › Fuel Details › Day-wise Overall Fuel Status · "Actual consumed"
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (30 Dec 2026)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+The new tile of P-0195 is labelled **"Actual consumed"** (Arabic "الاستهلاك الفعلي"), was "Fuel standard consumed".
+Figure, colour and position unchanged.
+
+### Acceptance checks
+1. Day-wise Overall Fuel Status in Fuel Details: the third tile reads "Actual consumed".
+
+### Prototype reference
+- `screens/grid/popups/locales/*` (`fuel.cbdStd`).
+
+### Data / backend
+None.
+
+## P-0197 · Grid View › Fuel Details popup · Fuel consumed = driving + idle + high consumption + theft
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (the developer's rule for the Fuel Details popup)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Grid View › a vehicle's **Fuel Details** popup. Before, "Fuel consumed" figures were the sensor's consumed
+litres only, which do not include fuel stolen.
+
+After, everywhere in the Fuel Details popup: **Fuel consumed = actual driving + idle consumption + high consumption +
+theft**. The day's consumed figure from the sensor already holds driving, idle and high consumption (the engine's fuel),
+so the popup adds that day's theft to it. This applies to: the Fuel History table's Consumed column (consumed + the
+Theft column's figure), the Daily Consumption & Refuelling "Fuel consumed" box (litres and money), the Fuel Cost
+Breakdown "Fuel consumed" bar, the Fuel Consumption & Refuelling chart's fuel used line, and the Fuel Activity Timeline's
+"Fuel consumed" line and day-tab litres.
+
+One theft figure for every widget: for every earlier day the popup uses the theft of the Dashboard's daily model (the
+figure the Day-wise Overall Fuel Status, the loss card and the Fuel History table show), not the history record's own
+theft (another demo source that could differ). Today keeps the live record's theft.
+
+At this step Actual KM vs Standard KM also divided the distance by this total; **P-0199 replaces that** (mileage uses
+the engine's fuel only). Pages outside the popup are changed by **P-0198**.
+
+### Acceptance checks
+1. Pick a vehicle with a theft yesterday: in Fuel History, yesterday's Consumed = engine consumed + the Theft column.
+2. The Daily Consumption & Refuelling "Fuel consumed" box, the Fuel Cost Breakdown consumed bar and the Activity
+   Timeline "Fuel consumed" all show the same total for the same day.
+3. A day without theft shows the same consumed as before.
+
+### Prototype reference
+- `screens/grid/popups/kit.tsx` (`usedL`), `FuelSection.tsx` (`withModelTheft`), `FuelDaily.tsx`, `FuelExpenses.tsx`,
+  `FuelFlow.tsx`, `FuelActivity.tsx`.
+
+### Data / backend
+The prototype uses demo daily records. The QA application needs, per vehicle and day, the engine's consumed litres and
+the litres of the day's theft events from one source, so every widget shows the same theft.
+
+## P-0198 · All fuel pages · Fuel consumed shown includes theft everywhere
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (the same rule for all fuel modules)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+P-0197's rule now applies on every fuel page: **Fuel consumed shown = driving + idle + high consumption + theft** (the
+day's engine consumed + the day's theft).
+- **Dashboard › Fuel tab:** every consumed figure (KPI Total Fuel Consumed, charts, Top 10 / Vehicle Fuel Performance
+  litres, Fuel Cost by Day, the vehicle drill-down's Total fuel consumed); the Day-wise Overall Fuel Status adds the
+  day's theft to Fuel consumed.
+- **Tracking** Live Track / Track History, **Grid View's** Live Tracking / Track History popup and **Centralized
+  Tracking** "1 Map": the **Consumed** chip and the info card's used figure = consumed + theft.
+- **Grid View** card back (its Used Today tile, later removed by P-0215), **Map View** ("Used today 12.34 L"), the Grid
+  **Vehicle Report** popup.
+- **Reports page** (all fuel reports and the Executive Summary's Fuel Used): Fuel consumed and Consumed cost / Fuel
+  consumed cost = (consumed + theft) × price. The Fuel Summary Report now balances **Begin + Fuel refilled − Fuel
+  consumed = End level** (theft is inside consumed). The High Fuel Consumption Report's "Fuel consumed" column shows the
+  total, but its excess stays the engine's fuel over the expected litres.
+
+Idle share, high consumption, leakage and alert rules keep the engine's figure (consumed without theft). At this step
+km/L was also distance ÷ the total; **P-0199 replaces that**.
+
+### Acceptance checks
+1. A vehicle with 20 L consumed and a 5 L theft today shows 25.00 L consumed on the Dashboard, the Tracking Consumed
+   chip, Map View and the Vehicle Report popup.
+2. Fuel Summary Report row: Begin + Fuel refilled − Fuel consumed = End level (to 0.05 L).
+3. Without theft every figure is unchanged.
+
+### Prototype reference
+- `screens/dash/fuel/model.ts` (`DayRec.used`), `dash/fuel/view.tsx`, `tracking/fuel.tsx` (`fuelTile`,
+  `withFuelChips`), `map/fuel.ts`, `grid/popups/Report.tsx`, `reports/fuelDemo.ts` (`usedOf`), `reports/fuelDemo.test.ts`.
+
+### Data / backend
+Demo fuel data in the prototype. The QA backend must add the day's theft litres to the engine's consumed litres wherever
+"Fuel consumed" is returned, and keep the engine figure for mileage, idle share and alert rules.
+
+## P-0199 · All fuel pages · Mileage from the engine's fuel only; no Total spent columns
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** Claude's suggestion, accepted by the developer
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Replaces the mileage part of P-0197 and P-0198. Only the litres shown as **consumed** include theft. **Mileage (km/L),
+L/100 km, % of target and excess over expected** use the engine's fuel only (driving + idle + high consumption, theft
+left out): mileage = distance ÷ engine consumed. This applies on the Dashboard Fuel tab (Vehicle Fuel Performance,
+Top Fuel Consumption L/100 km, footers; the drill-down's Actual mileage follows in P-0216), Grid View's Fuel Details (Actual KM vs Standard
+KM), the Grid Vehicle Report popup and the reports' Avg KMPL.
+
+Reports › **Fuel Cost Report**: the columns **"Total spent litres"** and **"Total spent cost"** are removed (Fuel
+consumed already holds the theft, so they repeated it).
+
+### Acceptance checks
+1. A vehicle that drove 100 km on 10 L with a 5 L theft shows 15.00 L consumed but 10.0 km/L.
+2. Actual KM vs Standard KM uses distance ÷ engine fuel.
+3. The Fuel Cost Report has no Total spent columns.
+
+### Prototype reference
+- `screens/dash/fuel/model.ts`, `dash/fuel/view.tsx` (`perf.e`), `grid/popups/FuelMileage.tsx`, `grid/popups/Report.tsx`,
+  `reports/definitions.tsx`, `reports/fuelDemo.ts`.
+
+### Data / backend
+Mileage must be computed from the engine's consumed litres (without theft).
+
+## P-0200 · Dashboard › Fuel and Fuel Details popup · Fuel Consumed vs Odometer bars in gradients
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (screenshot of Vehicle Fuel Performance's bars)
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Fuel Consumed vs Odometer (Dashboard Fuel tab and Grid View's Fuel Details popup). Before (P-0187): consumed bars a
+near-solid red #DC2626, odometer bars green #0B9467.
+
+After: both bars are vertical gradients: **consumed #FF8887 (top) → #F90507 (bottom)**, **odometer #34D399 (top) →
+#0B9467 (bottom)**; the legend swatches use the same gradients. **The consumed colour is replaced by P-0204** (blue).
+
+### Acceptance checks
+1. Both cards show gradient bars; the odometer bars go from light green at the top to #0B9467 at the bottom.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`oFG`, `oKG`), `screens/grid/popups/FuelTrends.tsx` (`ODO_SIDES`).
+
+### Data / backend
+None.
+
+## P-0201 · Dashboard › Fuel · Day-wise Overall Fuel Status as the popup's card (Actual consumed, drain chip)
+- **Date / by:** 30 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request ("same as Grid View's fuel popup")
+- **Status in the prototype:** Done (30 Dec 2026)
+
+### Prompt
+Dashboard Fuel tab › **Day-wise Overall Fuel Status**, made like Grid View's Fuel Details card (P-0195 / P-0196):
+- No **Fuel drain** tile. The day's drain is a chip in the card's top-right corner (light orange, drain icon): "Fuel
+  drain <hours> h flat · <n> vehicles".
+- A new tile **"Actual consumed"** (Arabic "الاستهلاك الفعلي"), teal (#2B98A5) with the gauge icon, no caption:
+  **Actual consumed = Fuel consumed − theft − idle − high consumption**, never below 0 (litres and money; money the same
+  way from the costs). Fuel consumed already holds the theft (P-0198).
+- Tile order: Fuel filled, Fuel consumed, Actual consumed, Idle, High consumption, Fuel theft. "Vs prev" change as on
+  the other tiles.
+
+### Acceptance checks
+1. The card has six tiles in that order and a drain chip top-right.
+2. Actual consumed + idle + high consumption + theft = Fuel consumed for the selected day.
+3. A day with more losses than consumed shows Actual consumed 0.00 L.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`XZ.stdL`, `xDrain`, `XT_ORDER`), `dash/fuel/locales/en.ts` / `ar.ts` (`x.actualCons`).
+
+### Data / backend
+Idle and high consumption per day per vehicle (demo in the prototype).
+
+## P-0202 · Dashboard › Fuel · KPI cards change (tried, undone by P-0203)
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Undone by P-0203 (31 Dec 2026)
+
+### Prompt
+A change to the Dashboard Fuel tab's KPI cards was made with the status-colour work and then undone the same day by
+P-0203 ("KPI cards stay as they were"). Most likely it gave the KPI cards the Day-wise status colours that P-0204
+then applied to the other widgets. **Nothing to apply in the QA application**: the KPI cards keep their colours (see
+P-0209 for their final content).
+
+### Acceptance checks
+1. No change visible compared with P-0201 (the KPI cards look as before).
+
+### Prototype reference
+- None (no code remains).
+
+### Data / backend
+None.
+
+## P-0203 · Dashboard › Fuel · KPI cards back as they were (undoes P-0202)
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+Undoes **P-0202**: the Dashboard Fuel tab's KPI cards keep their earlier look and colours. Skip P-0202 in the QA
+application.
+
+### Acceptance checks
+1. The KPI card icon tiles keep their colours (filled green, consumed blue, theft red).
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`kpis`).
+
+### Data / backend
+None.
+
+## P-0204 · All fuel pages · One status colour per fuel measure
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request ("this widget's status colours are correct, use them in all widgets")
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+The Day-wise Overall Fuel Status tile colours become the one colour of each fuel measure on every fuel page (charts,
+legends, pins, timeline), as gradients:
+- Fuel filled / refuel **green #009863** (#005965 → #009863); Fuel consumed **blue #0363FF** (#0363FF → #74AAFF);
+  Actual consumed / driving **teal #2B98A5** (#2B98A5 → #86D0D6); Idle **violet #7C4DFF** (#7C4DFF → #B96CE0);
+  High consumption **amber #F5A70A** (#F5A70A → #FFD15C); Theft **red #F90507** (#F90507 → #FF8887); Drain **orange
+  #FF5A14** (#FF5A14 → #FF9447).
+
+Where: the Dashboard Fuel tab's per-measure charts; Fuel Filled vs Consumed (filled green, consumed blue and still
+striped; the fuel-type swatch in its legend is removed); Fuel Consumption & Refuelling (used blue, filled green; also in
+the popup with its legend); **Fuel Consumed vs Odometer** consumed blue #74AAFF → #0363FF (replaces P-0200's red) and the
+popup's Fuel Consumption vs Cost (litres blue, cost light blue #CFE0FF → #8DB6FF); Fuel Cost Breakdown bars; Daily
+Consumption & Refuelling refuel green / theft red; Fuel Activity Timeline driving teal, idle violet (replaces P-0184's
+violet driving); Tracking route pins refuel #009863, theft #F90507, drain #FF5A14. Replaces the popup's green-teal-only
+charts rule (15 Dec 2026). **The KPI cards stay as they were** (P-0202 undone by P-0203). Dark theme: same colours.
+
+### Acceptance checks
+1. Theft is the same red on the Dashboard, the Fuel Details popup and the Tracking map pins.
+2. In the Fuel Activity Timeline, driving is teal and idle violet; refuel green, theft red.
+3. Fuel Consumed vs Odometer: consumed blue, odometer green.
+
+### Prototype reference
+- `screens/dash/fuel/model.ts` (`GR`, `FTS`), `dash/fuel/view.tsx`, `grid/popups/FuelFlow.tsx`, `FuelExpenses.tsx`,
+  `FuelDaily.tsx`, `FuelTrends.tsx`, `popups-details.css`, `tracking/fuel.tsx` (`PIN_COLOR`, `DRAIN_COLOR`).
+
+### Data / backend
+None.
+
+## P-0205 · Tracking, Grid View popup, Centralized Tracking · Track History Consumed / Idle chips from the day's figures
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+Track History playback (Tracking, Grid View's Track History popup, Centralized Tracking "1 Map"). Before (P-0198), the
+**Consumed** chip and the info card's used figure were worked out from the tank level drops, so a leakage counted as
+consumed and the end of the day did not match the day's consumed.
+
+After: worked out from the **day's figures** by the share of the day played:
+- share = today's readings: position ÷ last reading (one twelfth per reading hour, 0–12); a full past day (25
+  readings): (hour − 6) ÷ 16, between 0 and 1 (06:00–22:00).
+- **Consumed** = engine consumed × share + the litres of the theft events reached by the playback moment.
+- **Idle consumption** = the day's idle litres × the same share, so Idle never exceeds Consumed.
+- **Theft** = thefts reached. Leakage is never counted. At the end of the readings Consumed = the day's consumed + theft.
+Live views are unchanged (today so far). "—" while the sensor has not reported; no chips without a sensor.
+
+### Acceptance checks
+1. Play a day: Consumed rises smoothly and jumps by the theft litres when a theft is passed.
+2. At the end of playback Consumed = the day's consumed + theft; Idle ≤ Consumed at every moment.
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`useShareUntil`, `theftUntil`, `fuelTile`, `withFuelChips`).
+
+### Data / backend
+The day's engine consumed, idle litres and theft events with their times (demo in the prototype). A real backend may
+return consumed up to a time directly.
+
+## P-0206 · Dashboard › Fuel · Total Fuel Lost = theft + idle + high consumption (replaced by P-0209)
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Replaced by P-0209 (31 Dec 2026)
+
+### Prompt
+Dashboard Fuel tab KPI card **Total Fuel Lost** (Today | Yesterday). Before: theft only. This step made it theft + idle
+consumption + high consumption (litres and money at each vehicle's own price), using the Day-wise tiles' idle and high
+consumption figures. **P-0209 replaces it**: the card becomes **Fuel Theft** (theft only), because idle and high
+consumption get their own cards (P-0207). Apply P-0209 instead.
+
+### Acceptance checks
+1. See P-0209.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`hcOf`, `lsIdle` above the KPI cards).
+
+### Data / backend
+None.
+
+## P-0207 · Dashboard › Fuel · Idle and High Fuel Consumption KPI cards
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Done (31 Dec 2026; titles and order final in P-0209)
+
+### Prompt
+Dashboard Fuel tab KPI row: two new cards, each with Today | Yesterday columns, litres and money (each vehicle at its own
+price):
+- **Idle consumption:** today = each vehicle's idle litres so far; yesterday = consumed × the vehicle's idle share (the
+  Day-wise Overall Fuel Status's idle figure).
+- **High fuel consumption:** litres over the Mileage target on a high consumption day (consumed − distance ÷ Mileage
+  target, never below 0), the Day-wise tile's figure (rule in P-0217).
+Final titles, icons and order are set by P-0209 ("Idle Consumption", "High Fuel Consumption").
+
+### Acceptance checks
+1. The Idle and High cards match the Day-wise Overall Fuel Status idle and high consumption tiles for Today and Yesterday.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`KD.idleL`, `KD.highL`).
+
+### Data / backend
+Per vehicle and day: idle litres and high consumption litres (demo in the prototype).
+
+## P-0208 · Dashboard › Fuel · KPI cards on one line, SAR under the litres
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Done (31 Dec 2026; sizes changed by P-0209)
+
+### Prompt
+With more KPI cards, they sit on one line: on every card the SAR amount is always on its own line under the litres
+(same on all cards), titles smaller (11px, icon tile 20px) and on one line from a 1280px window. **P-0209** sets the
+final sizes and grid (seven cards).
+
+### Acceptance checks
+1. Every KPI card shows litres on one line and the SAR amount under it.
+
+### Prototype reference
+- `screens/dash/fuel.css` (`.kps` rules near the end).
+
+### Data / backend
+None.
+
+## P-0209 · Dashboard › Fuel · Seven KPI cards: order, titles and sizes
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (order and labels)
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+The KPI row has **seven cards** in this order (Today | Yesterday columns, except the first):
+1. **Vehicles with Fuel Sensors** (Total vehicles | With sensor).
+2. **Total Fuel Filled** (green).
+3. **Total Fuel Consumed** (blue; consumed + theft, P-0198).
+4. **Standard Consumption** — Arabic "الاستهلاك القياسي" (teal #0E7490, gauge icon; formula P-0213).
+5. **Idle Consumption** — "استهلاك الخمول" (violet #6D3FE0, pulse icon).
+6. **High Fuel Consumption** — "استهلاك الوقود المرتفع" (amber #F59E0B, trend icon).
+7. **Fuel Theft** — "سرقة الوقود" (red, theft only; replaces P-0206's Total Fuel Lost; SAR red when theft > 0).
+So Total Fuel Consumed = Standard + Idle + High + Theft. Litres and money each at the vehicle's own price.
+
+Layout: one line from a 1366px window (columns 1.1fr, five × 1fr, 0.9fr); four per row below 1360px; two below 720px.
+Titles 11.5px on one line (cut with "…", full title on hover), icon tiles 18px, litres 14px, SAR 11px always under the
+litres, card padding 10px at the sides.
+
+### Acceptance checks
+1. At 1366px all seven cards are on one line with the titles above, in this order.
+2. Today: Standard + Idle + High + Theft = Total Fuel Consumed.
+3. Below 1360px the cards wrap four per row; hovering a cut title shows it in full.
+4. Arabic shows the four new titles above.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`kpis`, `KD`), `dash/fuel.css` (`.kps`), `dash/fuel/locales/en.ts` / `ar.ts` (`kpi.*`).
+
+### Data / backend
+Per vehicle and day: refuelled, consumed, idle, high consumption and theft litres and the price (demo in the prototype).
+
+## P-0210 · Dashboard › Fuel · Standard Consumption = Actual consumed + high (replaced by P-0213)
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Replaced by P-0213 (31 Dec 2026)
+
+### Prompt
+The Standard Consumption KPI card was first worked out as Actual consumed + high consumption. **P-0213 replaces this**:
+Standard Consumption = Fuel consumed − theft − idle − high consumption. Apply P-0213 instead.
+
+### Acceptance checks
+1. See P-0213.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`KD.stdL` comment).
+
+### Data / backend
+None.
+
+## P-0211 · Reports › Fuel Reports · Standard consumed columns
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Done (31 Dec 2026; formula changed by P-0213)
+
+### Prompt
+New columns:
+- **Fuel Summary Report** and **Fuel Consumption Report**: **"Standard consumed"** (L; Arabic "الاستهلاك القياسي") and
+  **"Standard consumed cost"** ("تكلفة الاستهلاك القياسي") right after **Consumed cost**.
+- **Fuel Cost Report**: **"Standard consumed cost"** right after **Fuel consumed cost**.
+Cost = litres × the day's price. "—" on No data rows. At this step the formula was consumed − theft − idle;
+**P-0213 replaces it** with consumed − theft − idle − high consumption.
+
+### Acceptance checks
+1. The three reports show the new columns in those places, in English and Arabic.
+2. A No data row shows "—".
+
+### Prototype reference
+- `screens/reports/definitions.tsx`, `reports/fuelDemo.ts` (`stdOf`), `reports/locales/en.ts` / `ar.ts` (`f1StdCons`,
+  `f1StdConsCost`).
+
+### Data / backend
+Idle and high consumption litres per vehicle and day in the report data.
+
+## P-0212 · Reports › Fuel Reports · High consumption only below 82 % of the target (replaced by P-0217)
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Replaced by P-0217 (31 Dec 2026)
+
+### Prompt
+Before, the reports' High consumption (columns on every fuel report and the High Fuel Consumption Report's rows) counted
+any litres over the Mileage target. This step counted only days whose mileage was below 82 % of the Mileage target (the
+Dashboard's rule then). **P-0217 replaces the fixed 82 %** with the vehicle's own Consumption threshold. Apply P-0217.
+
+### Acceptance checks
+1. See P-0217.
+
+### Prototype reference
+- `screens/reports/fuelDemo.ts` (`isHighDay`).
+
+### Data / backend
+None.
+
+## P-0213 · Dashboard › Fuel and Reports · Standard consumed = consumed − theft − idle − high
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's rule
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+Replaces P-0210 and the formula of P-0211. On the Dashboard's **Standard Consumption** KPI card and in the reports'
+**Standard consumed** columns:
+
+**Standard consumed = Fuel consumed − theft − idle − high consumption, never below 0** (= the engine's fuel − idle − high
+= the Day-wise "Actual consumed"). Money: the same with each figure's cost at the vehicle's price, never below 0. So
+Standard + Idle + High + Theft = Fuel consumed on the KPI cards and on every report row.
+
+### Acceptance checks
+1. Report row with consumed 30 L (incl. 4 L theft), idle 3 L, high 2 L: Standard consumed = 21.00 L.
+2. The KPI card's Standard Consumption equals the Day-wise Actual consumed for Today / Yesterday.
+3. Losses larger than consumed show 0.00 L.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`KD.stdL`), `reports/fuelDemo.ts` (`stdOf`).
+
+### Data / backend
+None beyond P-0211.
+
+## P-0214 · Dashboard › Fuel and Fuel Details popup · Fuel Alert Summary with four periods
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+Fuel Alert Summary table. Before: Dashboard Yesterday · Last 7 days · Last 30 days; Grid View's Fuel Details popup
+Today · Last 7 days · Last 30 days.
+
+After, both: **Today · Yesterday · Last 7 days · Last 30 days** (existing texts). Dashboard: Today added first (alerts up
+to now). Popup: Yesterday added after Today (yesterday's record). Last 7 / 30 days stay the full days before today.
+The alert name column is narrower (Dashboard 31 %, popup 35 %) and the headings have 2px side padding so every heading
+and alert name shows in full, also in Arabic.
+
+### Acceptance checks
+1. Both tables show four columns in that order; nothing is cut off at 1366px.
+2. Today counts only alerts up to now; Yesterday ≤ Last 7 days ≤ Last 30 days.
+
+### Prototype reference
+- `screens/dash/fuel/view.tsx` (`ASUM_PERIODS`), `grid/popups/FuelAlertSummary.tsx`, `dash/fuel.css` (end).
+
+### Data / backend
+Fuel alert counts per type for today and yesterday (demo events in the prototype).
+
+## P-0215 · Grid View · Card back shows only Fuel Level
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+Grid View vehicle card back, Fuel section. Before: tiles Fuel Level, Used Today, Fuel Sensor, Last Refuel. After: only
+**Fuel Level**. Without a fuel sensor the single "No sensor" tile stays; a vehicle not transmitting, or without a reading,
+shows No data.
+
+### Acceptance checks
+1. A vehicle with a fuel sensor shows only the Fuel Level tile in the card back's Fuel section.
+2. A vehicle without a sensor still shows "No sensor".
+
+### Prototype reference
+- `screens/grid/cardBack.ts` (`fuelTiles`).
+
+### Data / backend
+None.
+
+## P-0216 · All fuel pages · Fuel logic check fixes
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request (fuel logic check)
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+1. **Track History** (Tracking and Grid View's popup) uses the **played day's** fuel record: today's for today,
+   yesterday's for yesterday, none (no fuel chips) for older days. Before it always showed today's.
+2. **Yesterday's theft and refuel** = the litres its events really moved (the tank floor / brim can cut the planned
+   litres), so every widget agrees with the events.
+3. Dashboard vehicle drill-down: **Total fuel lost = theft only** (was theft + leakage); Actual mileage = distance ÷ the
+   engine's fuel.
+4. **Alerts page**: earlier days' Fuel Theft rows use the Dashboard's theft (yesterday = yesterday's record).
+5. **Fuel Activity Timeline** (Fuel Details popup): Driving = Actual consumed (engine consumed − idle − high); idle =
+   the Dashboard's daily figure; a new legend item and card **"High consumption"** (Arabic "الاستهلاك المرتفع") in amber
+   (not a part of the bar; its litres show in the driving parts' hover). Driving + Idle + High + Theft = Fuel consumed.
+   The amber colour is changed by P-0218.
+6. Popup Fuel Alert Summary: **Fuel Max Threshold** counts refuels ending at or above the vehicle's Fuel Max Threshold
+   (else 95 %), not a fixed 95 %.
+7. **Centralized Tracking History**: no leakage pins, only refuel and theft.
+
+### Acceptance checks
+1. Track History for yesterday shows yesterday's consumed / theft; for 3 days ago no fuel chips.
+2. Yesterday's theft is the same on the Dashboard, Alerts page and Fuel Details.
+3. The Activity Timeline legend lists High consumption; its card litres + driving + idle + theft = Fuel consumed.
+4. A vehicle with Max Threshold 90 % counts a refuel to 92 % as Fuel Max Threshold.
+
+### Prototype reference
+- `screens/tracking/fuel.tsx` (`fuelOfDay`), `tracking/ported/history.tsx`, `grid/popups/Live.tsx`, `shared/fuel.ts`,
+  `dash/fuel/model.ts` (`historyTheft`), `dash/fuel/view.tsx`, `alerts/fuel.ts`, `grid/popups/FuelActivity.tsx`,
+  `FuelAlertSummary.tsx`, `central/fuel.ts`.
+
+### Data / backend
+Real data: per-day fuel records (not only today), theft / refuel event litres, the vehicle's Fuel Max Threshold.
+
+## P-0217 · All fuel pages · One high consumption rule with the vehicle's Consumption threshold
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's rule
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+Replaces P-0212 and every fixed 82 %. Every module counts a day as **high consumption** when the vehicle's mileage
+(km/L, engine fuel) is **below Mileage target × (1 − Consumption threshold % ÷ 100)**. Consumption threshold = the
+vehicle's Fuel data configuration value (0–100); **empty = 18 %**. Example: 10 km/L and 10 % → high below 9 km/L.
+High consumption litres = engine consumed − distance ÷ Mileage target, never below 0 (only on such a day).
+
+Applies to the Dashboard Fuel tab (loss pie, Day-wise Overall Fuel Status, High Fuel Consumption KPI card), Grid View's
+Fuel Details (all widgets using the daily figures), the Grid Vehicle Report popup and the Reports (High consumption
+columns, High Fuel Consumption Report rows) — the same rule as the Fuel High Consumption alerts.
+
+### Acceptance checks
+1. Vehicle with target 10 km/L, threshold 10 %: 9.5 km/L is not high, 8.5 km/L is.
+2. Same vehicle with the threshold empty: high below 8.2 km/L.
+3. Dashboard, popup and reports flag the same days.
+
+### Prototype reference
+- `screens/dash/fuel/model.ts` (`minKmplOf`, `CONS_LIMIT`), `dash/fuel/view.tsx` (`hcOf`), `grid/popups/FuelCostDay.tsx`,
+  `reports/fuelDemo.ts` (`isHighDay`), `reports/demo.ts`, `reports/reportData.ts`, `grid/popups/Report.tsx`.
+
+### Data / backend
+The vehicle's Mileage target and Consumption threshold (`fuelMonitoring.consumptionLimit`) in every fuel query.
+
+## P-0218 · Grid View › Fuel Details popup · Activity Timeline High consumption in the status amber
+- **Date / by:** 31 Dec 2026 · Irfan (dev/irfan)
+- **Source:** the developer's request
+- **Status in the prototype:** Done (31 Dec 2026)
+
+### Prompt
+Fuel Activity Timeline: the **High consumption** legend mark and card (P-0216) use the status amber of P-0204, gradient
+**#F5A70A → #FFD15C**, instead of P-0216's darker #D98E04.
+
+### Acceptance checks
+1. The High consumption legend dot is the same amber as the Day-wise High consumption tile.
+
+### Prototype reference
+- `screens/grid/popups/popups-details.css` (`.is-fhigh`).
+
+### Data / backend
+None.

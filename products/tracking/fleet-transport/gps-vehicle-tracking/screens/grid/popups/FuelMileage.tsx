@@ -50,9 +50,11 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
   const target = fu.mileageTarget;
   if (!src.length || !target) return null;
 
+  /** P-0199: a day's mileage = distance ÷ the engine's fuel (driving + idle + high consumption; theft left out). */
+  const kOf = (d: FuelHistoryDay) => d.kmpl || 0;
   // The period's mileage as the Dashboard works it out: distance driven ÷ fuel used.
   const dist = src.reduce((s, d) => s + (d.distance || 0), 0);
-  const used = src.reduce((s, d) => s + (d.consumed || 0), 0);
+  const used = src.reduce((s, d) => s + (d.consumed || 0), 0); // P-0199: engine fuel (theft left out)
   const actual = used > 0 ? r1(dist / used) : 0;
   const ach = Math.round((actual / target) * 100);
 
@@ -66,7 +68,7 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
   const iw = W - L - R;
   const ih = H - T - B;
   const base = T + ih;
-  const top = niceTop(Math.max(target * 1.15, ...src.map((d) => d.kmpl || 0)));
+  const top = niceTop(Math.max(target * 1.15, ...src.map((d) => kOf(d))));
   const n = src.length;
   const slot = iw / n;
   const bw = Math.max(4, Math.min(26, slot * 0.5));
@@ -75,7 +77,7 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
   const kmpl = (v: number) => pt('fuel.mvtKmpl', { v: fmt(v) });
 
   const tipBody = (d: FuelHistoryDay): ReactNode => {
-    const p = Math.round(((d.kmpl || 0) / target) * 100);
+    const p = Math.round(((kOf(d)) / target) * 100);
     const row = (label: string, value: string, share: number, color: string) => (
       <div className="ctt">
         <span>{label}</span>
@@ -91,7 +93,7 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
           <span>{d.date.replace(/^0/, '')}</span>
         </div>
         <div className="ct2">
-          {row(pt('fuel.mvtActual'), kmpl(d.kmpl || 0) + ' (' + p + '%)', (d.kmpl || 0) / top, d.kmpl >= target ? ON.bottom : BELOW.bottom)}
+          {row(pt('fuel.mvtActual'), kmpl(kOf(d)) + ' (' + p + '%)', (kOf(d)) / top, kOf(d) >= target ? ON.bottom : BELOW.bottom)}
           {row(pt('fuel.mvtAssigned'), kmpl(target), target / top, '#0B1B2B')}
         </div>
       </>
@@ -167,11 +169,11 @@ export function FuelMileage({ fu }: { fu: FuelRecord }) {
           </text>
           {src.map((d, i) => {
             const cx = L + slot * i + slot / 2;
-            const h = Math.max(0, base - yOf(d.kmpl || 0));
+            const h = Math.max(0, base - yOf(kOf(d)));
             return (
               <g key={d.date}>
                 {h > 0 && (
-                  <path d={barPath(cx - bw / 2, bw, base, h, Math.min(4, bw / 2, h))} fill={d.kmpl >= target ? 'url(#gvmo)' : 'url(#gvmb)'} />
+                  <path d={barPath(cx - bw / 2, bw, base, h, Math.min(4, bw / 2, h))} fill={kOf(d) >= target ? 'url(#gvmo)' : 'url(#gvmb)'} />
                 )}
                 {(n - 1 - i) % step === 0 && (
                   <text x={cx} y={H - 10} textAnchor="middle" style={{ fill: muted, fontSize: 11, fontWeight: 500 }}>

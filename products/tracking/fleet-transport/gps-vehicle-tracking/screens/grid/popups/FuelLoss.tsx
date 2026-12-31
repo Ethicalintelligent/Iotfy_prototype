@@ -30,7 +30,8 @@ const MEASURE: Record<string, string> = { th: 'theft', id: 'idle', hc: 'high', d
 const col = (k: string) => msCol(MEASURE[k]!, 'Fuel');
 const ROWS: ['th' | 'id' | 'hc', string, string][] = [
   ['th', 'theft', 'loss.theft'],
-  ['id', 'pulse', 'loss.idle'],
+  // the full name "Idle fuel consumption" in the popup (30 Dec 2026, prompt P-0188); the Dashboard keeps "Idle fuel"
+  ['id', 'pulse', 'loss.idleFull'],
   ['hc', 'high', 'loss.high'],
 ];
 

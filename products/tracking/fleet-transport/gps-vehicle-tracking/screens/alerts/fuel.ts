@@ -18,7 +18,7 @@ import {
   maxParts,
   type FuelAlertParts,
 } from '../shared/fuelAlertText';
-import { consPctOf, minKmplOf } from '../dash/fuel/model';
+import { consPctOf, historyTheft, minKmplOf } from '../dash/fuel/model';
 import { CENTER, seeded, type DemoAlert } from './demo';
 
 /** What a fuel alert row carries for the table's fuel columns and the "Fuel at this alert" card. */
@@ -97,6 +97,8 @@ function fuelRows(
   now: number,
   /** Each vehicle's Consumption threshold (%) from Manage › Vehicle › Fuel data configuration. */
   minimums: Map<string, number>,
+  /** P-0216: each vehicle's yesterday record (its theft = what its theft events moved, as the Dashboard). */
+  yRecords: Map<string, FuelRecord> = new Map(),
 ): FuelDemoAlert[] {
   const out: FuelDemoAlert[] = [];
   inputs.forEach((v, vi) => {
@@ -196,8 +198,11 @@ function fuelRows(
       if (h.refuelled)
         add('FUEL_FILLING', offset(8 + ((d * 3 + vi) % 9)), d + 1, { ...old, litres: h.refuelled, at: 'Refuel station', hours: null }, en({ kind: 'fillShort', x: h.refuelled }));
       hcAdd(h.kmpl, h.distance, h.consumed, 18, d + 1, 'Cleared');
-      if (h.theft)
-        add('FUEL_THEFT', offset(2 + ((d + vi) % 4)), d + 1, { ...old, litres: h.theft, at: v.loc || '—', hours: null }, en({ kind: 'theftShort', x: h.theft }));
+      // P-0216: the same theft as the Dashboard and Grid View's Fuel Details: yesterday = the yesterday record's
+      // theft, older days = `historyTheft` (the history's own theft or the Dashboard's extra demo theft)
+      const th = d === 0 ? (yRecords.get(v.id)?.theft ?? h.theft) : historyTheft(v.plate, f.capacity, h);
+      if (th)
+        add('FUEL_THEFT', offset(2 + ((d + vi) % 4)), d + 1, { ...old, litres: th, at: v.loc || '—', hours: null }, en({ kind: 'theftShort', x: th }));
     });
   });
   return out.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
@@ -249,13 +254,15 @@ export function useFuelAlerts(companyId: string, vehicles: LiveVehicle[], midnig
       if (pct != null) minimums.set(v.id, pct);
     }
     const records = new Map<string, FuelRecord>();
+    const yRecords = new Map<string, FuelRecord>();
     for (const [id, f] of fleetFuel(inputs)) {
       const t = f.today;
       if (t.hasSensor && !t.noData) records.set(id, t);
+      if (f.yesterday.hasSensor && !f.yesterday.noData) yRecords.set(id, f.yesterday);
     }
     // The design numbers its rows in the order of its vehicle list (id order, as fleetFuel).
     const ordered = [...inputs].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
-    return fuelRows(ordered, records, new Date(day), Date.now(), minimums);
+    return fuelRows(ordered, records, new Date(day), Date.now(), minimums, yRecords);
   }, [details.data, assets.data, statusKey, day, limits]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveRef = useRef({ save, details });
