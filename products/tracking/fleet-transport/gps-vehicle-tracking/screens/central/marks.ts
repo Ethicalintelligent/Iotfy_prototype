@@ -27,6 +27,17 @@ function overspeedEnd(day: Day, t: number, limit: number): number | null {
   return after ? after.t : null;
 }
 
+/** The day's Idle / Stop / Overspeed counts for the map chips (30 Dec 2026, prompt P-0155), with the marks'
+ *  own rules: a stop counts when its stopped part (idle part for Idle) is at least the Stop limit and more
+ *  than 0; an overspeed per overspeed event. */
+export function dayCounts(day: Day, stopLimit = 0): { idle: number; stop: number; overspeed: number } {
+  return {
+    idle: day.stops.filter((s) => s.idleMin > 0 && s.idleMin >= stopLimit).length,
+    stop: day.stops.filter((s) => s.durationMin - s.idleMin > 0 && s.durationMin - s.idleMin >= stopLimit).length,
+    overspeed: day.events.filter((e) => e.icon === 'Gauge').length,
+  };
+}
+
 export function statusMarks(
   day: Day,
   o: {

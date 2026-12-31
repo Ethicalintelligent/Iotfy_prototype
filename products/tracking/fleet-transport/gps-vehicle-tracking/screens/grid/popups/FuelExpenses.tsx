@@ -8,24 +8,22 @@
 // other trend widgets (Fuel Consumption vs Cost, `FuelTrends.tsx`): heading with the dropdown on the right, two
 // total boxes, a stacked column chart with dashed grid lines, rounded gradient bars and the currency as the axis
 // title, the legend centred under it, the Dashboard's dark hover tooltip. Theme colours only. Since 15 Dec 2026 the
-// two figures are side-by-side bars (as Fuel Consumption vs Cost), not one stacked column.
+// two figures are side-by-side bars (as Fuel Consumption vs Cost), not one stacked column. Since 30 Dec 2026 (P-0176)
+// four categories, one accumulated bar each for the whole period (see FuelExpenses below).
 import { useEffect, useState, type ReactNode } from 'react';
-import { currencyText, type FuelCost } from '../../shared/fuel';
+import { currencyText, litres2, type FuelCost } from '../../shared/fuel';
 import { cost2 } from '../../shared/fuelPriceText';
 import { monthShort } from '../../shared/time';
 import { CTip, type TipAt } from '../../dash/fuel/parts';
-import { gr } from '../../dash/fuel/model';
 import { useVehicleFuelDays, xDate } from './FuelCostDay';
 import { DAY_OPTS, PeriodPicker } from './FuelTrends';
 import { I, SectionHead, type PV } from './kit';
 import { pt } from './locales';
+import { unitText } from '../locales';
 import '../fuel.css';
 import '../../dash/fuel.css';
 
 const ICON = '<path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="7"/><rect x="14" y="6" width="3" height="12"/>';
-/** Theme colours (as Fuel Consumption vs Cost): Fuel Expenses deep teal, Idling Losses mint. */
-const FUEL = { top: '#1FA97A', bottom: '#005965', fg: 'var(--stx-fg-0b6e58, #0B6E58)' };
-const IDLE = { top: '#9BE3C3', bottom: '#3FBF8C', fg: 'var(--stx-fg-0b9467, #0B9467)' };
 const DAYS = 30;
 
 /** "8 Dec" (month in the language shown) */
@@ -58,22 +56,38 @@ export function periodDays(p: string): number[] {
   return Array.from({ length: first - last + 1 }, (_, i) => first - i);
 }
 
-interface Col {
-  from: Date;
-  to: Date;
-  fuel: number;
-  idle: number;
+type CatKey = 'fill' | 'cons' | 'idle' | 'high' | 'theft';
+interface Cat {
+  k: CatKey;
+  litres: number;
+  money: number;
+  /** bar gradient, light top to dark bottom */
+  top: string;
+  bottom: string;
 }
+/** P-0177: one colour per category (the Fuel tab's tones): filled green, consumed blue, idle violet, high
+ *  consumption amber (P-0179), theft red. */
+const CAT_COL: Record<CatKey, { top: string; bottom: string }> = {
+  // P-0190: the Day-wise Overall Fuel Status tile gradients
+  fill: { top: '#009863', bottom: '#005965' },
+  cons: { top: '#74AAFF', bottom: '#0363FF' },
+  idle: { top: '#B96CE0', bottom: '#7C4DFF' },
+  high: { top: '#FFD15C', bottom: '#F5A70A' },
+  theft: { top: '#FF8887', bottom: '#F90507' },
+};
 
+// P-0176 (30 Dec 2026, the developer's request: "not only fuel expenses and idle losses: show filled, consumed, idle,
+// theft; for Last 7 days, Last 30 days or Last month show one figure, not per date, accumulated"): ONE bar per
+// category with the period's total (Yesterday, Last 7 days, Last 30 days and Last month alike), in money (litres
+// when the vehicle has no fuel price), the litres and money in the hover and in four boxes. Replaces the per-day /
+// per-week Fuel expenses vs Idling losses columns. P-0179 (the developer: "high consumption missing and remove that 4
+// card"): a fifth bar, High consumption (litres over the mileage target), and no figure boxes (the bars carry the values).
 export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
   const [per, setPer] = useState('yesterday');
   const span = periodDays(per);
-  const byDay = per === '7' || per === 'yesterday';
   const days = useVehicleFuelDays(v, cost, Math.max(DAYS, span[0] ?? DAYS));
-  // No fuel price for this vehicle (bug sheet row 19): amounts show "—" (chart tip) or "No fuel price set"
-  // (the two totals) instead of "SAR 0.00".
+  // No fuel price for this vehicle (bug sheet row 19): money shows "—" / "No fuel price set" and the bars use litres.
   const priced = cost.rate > 0;
-  const SAR = (n: number) => cost2(n, priced);
   const [tip, setTip] = useState<TipAt>(null);
   useEffect(() => {
     if (!tip) return;
@@ -83,76 +97,60 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
   }, [tip]);
   if (!days.length) return null;
 
-  // Oldest first; Last 7 days has a column per day, the longer periods a column per week (starting on Sunday).
-  const cols: Col[] = [];
-  for (const n of span) {
-    const d = xDate(n);
-    const z = days[n];
-    let c = cols[cols.length - 1];
-    if (!c || byDay || d.getDay() === 0) {
-      c = { from: d, to: d, fuel: 0, idle: 0 };
-      cols.push(c);
-    }
-    c.to = d;
-    c.fuel += z?.fill ?? 0;
-    c.idle += z?.id ?? 0;
-  }
-  const totFuel = cols.reduce((s, c) => s + c.fuel, 0);
-  const totIdle = cols.reduce((s, c) => s + c.idle, 0);
-  const full = (c: Col) => (byDay ? dFull(c.from) : dFull(c.from) + ' – ' + dFull(c.to));
+  const sum = (f: (z: (typeof days)[number]) => number) => span.reduce((s, n) => s + (days[n] ? f(days[n]!) : 0), 0);
+  const cats: Cat[] = [
+    { k: 'fill', litres: sum((z) => z.fillL), money: sum((z) => z.fill), ...CAT_COL.fill },
+    // P-0183: Fuel consumed = driving + idle + high consumption + theft
+    { k: 'cons', litres: sum((z) => z.consL + z.thL), money: sum((z) => z.cons + z.th), ...CAT_COL.cons },
+    { k: 'idle', litres: sum((z) => z.idL), money: sum((z) => z.id), ...CAT_COL.idle },
+    { k: 'high', litres: sum((z) => z.hcL), money: sum((z) => z.hc), ...CAT_COL.high },
+    { k: 'theft', litres: sum((z) => z.thL), money: sum((z) => z.th), ...CAT_COL.theft },
+  ];
+  const valOf = (c: Cat) => (priced ? c.money : c.litres);
+  const first = xDate(span[0] ?? 1);
+  const last = xDate(span[span.length - 1] ?? 1);
+  const period = span.length > 1 ? dFull(first) + ' – ' + dFull(last) : dFull(first);
+  const L_ = (n: number) => unitText(litres2(n) + ' L');
+  const short = (c: Cat) => (priced ? cost2(c.money, true) : L_(c.litres));
 
-  // The chart, in the trend widgets' drawing size (560 × 250, scaled to the card).
+  // The chart, in the trend widgets' drawing size (560 wide, scaled to the card).
   const W = 560;
   const H = 200;
   const L = 46;
   const R = 12;
   const T = 26;
-  const B = byDay ? 28 : 38;
+  const B = 28;
   const iw = W - L - R;
   const ih = H - T - B;
   const base = T + ih;
-  // Two bars side by side per day / week on one money axis (15 Dec 2026, the developer's request: "double bar
-  // chart like Fuel Consumption vs Cost"; was one stacked column), the trend widgets' bar width and gap.
-  const top = niceTop(Math.max(0, ...cols.map((c) => Math.max(c.fuel, c.idle))));
-  const slot = iw / cols.length;
-  const bw = Math.max(4, Math.min(22, slot * 0.3));
-  const gap = Math.min(3, slot * 0.06);
+  const top = niceTop(Math.max(0, ...cats.map(valOf)));
+  const slot = iw / cats.length;
+  const bw = Math.min(56, slot * 0.46);
   const hOf = (val: number) => (val / top) * ih;
   const muted = 'var(--stx-fg-4b5563, #4B5563)';
+  const name = (c: Cat) => pt('fuel.expCat.' + c.k);
 
-  const tipBody = (c: Col): ReactNode => {
-    const t = c.fuel + c.idle;
-    const row = (label: string, val: number, color: string) => (
-      <div className="ctt">
-        <span>{label}</span>
-        <span className="ctb">
-          <i style={{ width: `${val > 0 && t ? Math.max(3, (val / t) * 100) : 0}%`, background: gr(color, 0) }} />
-        </span>
-        <b>{SAR(val)}</b>
+  const tipBody = (c: Cat): ReactNode => (
+    <>
+      <div className="ct1">
+        <span>{period}</span>
       </div>
-    );
-    return (
-      <>
-        <div className="ct1">
-          <span>{full(c)}</span>
+      <div className="ct2">
+        <div className="ctt">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <i style={{ width: 8, height: 8, borderRadius: 2, background: c.bottom, display: 'inline-block' }} />
+            {name(c)}
+          </span>
+          <span />
+          <b>{L_(c.litres)}</b>
         </div>
-        <div className="ct2">
-          {row(pt('fuel.expFuel'), c.fuel, FUEL.bottom)}
-          {row(pt('fuel.expIdle'), c.idle, IDLE.bottom)}
-          {row(pt('fuel.expTotal'), t, '#009863')}
+        <div className="ctt">
+          <span>{pt('fuel.expCost')}</span>
+          <span />
+          <b>{cost2(c.money, priced)}</b>
         </div>
-      </>
-    );
-  };
-  // 18 Dec 2026 (the developer's request): the Fuel popup's one figure-box look, the Dashboard's `.odtt` box (one
-  // line, label left 10.5px grey, value right bold 14px dark, mint fill); was two lines with 15px coloured values.
-  const box = (label: string, value: string) => (
-    <div>
-      <span>{label}</span>
-      <b>
-        <bdi>{value}</bdi>
-      </b>
-    </div>
+      </div>
+    </>
   );
   const swatch = (bg: string) => <span style={{ width: 10, height: 10, borderRadius: 3, background: bg }} />;
 
@@ -170,60 +168,42 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
           </span>
         }
       />
-      <div className="odtt" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
-        {box(pt('fuel.expTotFuel'), cost2(totFuel, priced, pt('fuel.noPrice')))}
-        {box(pt('fuel.expTotIdle'), cost2(totIdle, priced, pt('fuel.noPrice')))}
-      </div>
       <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', direction: 'ltr' }}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', height: 'auto' }} role="img" aria-label={pt('fuel.expTitle')}>
           <defs>
-            <linearGradient id="gvef" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={FUEL.top} />
-              <stop offset="1" stopColor={FUEL.bottom} />
-            </linearGradient>
-            <linearGradient id="gvei" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={IDLE.top} />
-              <stop offset="1" stopColor={IDLE.bottom} />
-            </linearGradient>
+            {cats.map((c) => (
+              <linearGradient key={c.k} id={'gvec-' + c.k} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={c.top} />
+                <stop offset="1" stopColor={c.bottom} />
+              </linearGradient>
+            ))}
           </defs>
           {[0, 1, 2, 3, 4].map((i) => {
             const y = base - (ih * i) / 4;
             return (
               <g key={'g' + i}>
                 <line x1={L} x2={W - R} y1={y} y2={y} style={{ stroke: 'var(--stx-ln-e3e7ec, #E3E7EC)' }} strokeWidth={1} strokeDasharray={i ? '3 3' : undefined} />
-                <text x={L - 7} y={y + 4} textAnchor="end" style={{ fill: FUEL.fg, fontSize: 11, fontWeight: 600 }}>
+                <text x={L - 7} y={y + 4} textAnchor="end" style={{ fill: muted, fontSize: 11, fontWeight: 600 }}>
                   {axisNum((top * i) / 4)}
                 </text>
               </g>
             );
           })}
-          <text x={4} y={T - 12} style={{ fill: FUEL.fg, fontSize: 11, fontWeight: 700 }}>
-            {currencyText()}
+          <text x={4} y={T - 12} style={{ fill: muted, fontSize: 11, fontWeight: 700 }}>
+            {priced ? currencyText() : pt('fuel.dcrAxis')}
           </text>
-          {cols.map((c, i) => {
+          {cats.map((c, i) => {
             const cx = L + slot * i + slot / 2;
-            const hi = hOf(c.idle);
-            const hf = hOf(c.fuel);
+            const h = hOf(valOf(c));
             return (
-              // Keyed by calendar day, not `toISOString()`: `xDate` carries the current time, so an ISO key changed on
-              // every render, the bars were re-created on hover and the tooltip measured a removed element (it showed
-              // in the window's top-left corner instead of over the bar).
-              <g key={c.from.toDateString()}>
-                {/* Fuel Expenses on the left, Idling Losses on the right, each with rounded top corners */}
-                {hf > 0 && <path d={barPath(cx - gap / 2 - bw, bw, base, hf, Math.min(4, bw / 2, hf))} fill="url(#gvef)" />}
-                {hi > 0 && <path d={barPath(cx + gap / 2, bw, base, hi, Math.min(4, bw / 2, hi))} fill="url(#gvei)" />}
-                {byDay ? (
-                  <text x={cx} y={H - 10} textAnchor="middle" style={{ fill: muted, fontSize: 11, fontWeight: 500 }}>
-                    {dShort(c.from)}
-                  </text>
-                ) : (
-                  <text x={cx} y={H - 21} textAnchor="middle" style={{ fill: muted, fontSize: 11, fontWeight: 500 }}>
-                    <tspan x={cx}>{dShort(c.from) + ' –'}</tspan>
-                    <tspan x={cx} dy={12}>
-                      {dShort(c.to)}
-                    </tspan>
-                  </text>
-                )}
+              <g key={c.k}>
+                {h > 0 && <path d={barPath(cx - bw / 2, bw, base, h, Math.min(6, bw / 2, h))} fill={`url(#gvec-${c.k})`} />}
+                <text x={cx} y={base - h - 6} textAnchor="middle" style={{ fill: 'var(--stx-fg-011d32, #011D32)', fontSize: 11, fontWeight: 700 }}>
+                  {short(c)}
+                </text>
+                <text x={cx} y={H - 10} textAnchor="middle" style={{ fill: muted, fontSize: 11, fontWeight: 500 }}>
+                  {name(c)}
+                </text>
                 <rect
                   x={L + slot * i}
                   y={T}
@@ -239,14 +219,12 @@ export function FuelExpenses({ v, cost }: { v: PV; cost: FuelCost }) {
         </svg>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 14, fontSize: 12, fontWeight: 500, color: muted }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          {swatch(FUEL.bottom)}
-          {pt('fuel.expLegFuel')}
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          {swatch(IDLE.bottom)}
-          {pt('fuel.expLegIdle')}
-        </span>
+        {cats.map((c) => (
+          <span key={c.k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            {swatch(c.bottom)}
+            {name(c)}
+          </span>
+        ))}
       </div>
       <CTip at={tip} className="ftr-ctip" />
     </section>

@@ -782,7 +782,8 @@ const esc = (s: string) =>
 function pinLabel(v: PV, col: string) {
   const b = fuelBadge(v.fuel);
   // litres and percentage ("5 L · 40%"; 14 Dec 2026, dev/irfan, the developer's request: it showed the % only)
-  const level = b && v.fuel?.hasSensor ? unitText(`${litres2(v.fuel.levelL)} L`) + ' · ' + b.pct : b?.pct;
+  // 30 Dec 2026 (prompt P-0168): the percentage in brackets ("41.60 L (52%)")
+  const level = b && v.fuel?.hasSensor ? unitText(`${litres2(v.fuel.levelL)} L`) + ' (' + b.pct + ')' : b?.pct;
   const fuel = b
     ? `<span class="pp-vlabel__fuel" style="background:${b.bg};color:${b.fg}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PUMP_PATHS}</svg><bdi>${esc(level ?? '')}</bdi></span>`
     : '';
@@ -917,8 +918,9 @@ export function TopRow({
   return (
       <div className="dt-top">
         <VehInfoCard v={v} c={c} colour={colour} sections={sections} />
+        {/* the table view keeps its header in place and scrolls only the table (30 Dec 2026, prompt P-0166) */}
         <div className="pp-card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="pp-ch">
+          <div className="pp-ch" style={showTable ? { flex: 'none' } : undefined}>
             <span className="pp-ctile green">
               <I d={showTable ? TABLE_ICON : IC.pin} size={16} />
             </span>
@@ -952,7 +954,7 @@ export function TopRow({
             )}
           </div>
           {showTable ? (
-            <div className="dt-tbl">{table.body}</div>
+            <div className="dt-tbl" style={{ minHeight: 0 }}>{table.body}</div>
           ) : (
           <PopupMap
             center={c}

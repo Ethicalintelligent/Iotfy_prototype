@@ -15,16 +15,16 @@ import {
   litres2,
   useFuelRates,
 } from '../../shared/fuel';
-import { FuelPriceDialog } from '../../shared/FuelPriceDialog';
 import { fuelAlertText, fuelEventParts } from '../../shared/fuelAlertText';
-import { FEV, fevDesc, fevName, useFuelPrice, useViewAlerts } from '../fuel';
+import { FEV, fevDesc, fevName, useViewAlerts } from '../fuel';
 import { unitText } from '../locales';
-import { TopRow, VI, ViAddr, ViRow, type InfoSection, type TopAlert } from './Details';
+import { TopRow, ViRow, type InfoSection, type TopAlert } from './Details';
 import { locTime } from '../../dash/fuel/locales';
 import { Frame, type PopupKind } from './Frame';
 import { FUEL_ICON, FuelHistoryTable, FuelSection } from './FuelSection';
+import { useVehicleFuelDays } from './FuelCostDay';
 import { HIST_OPTS, PeriodPicker, historyDays } from './FuelTrends';
-import { I, TintChip, useToast, type PV } from './kit';
+import { I, TintChip, type PV } from './kit';
 import { pt } from './locales';
 
 /** Today's fuel alerts in the one fuel alert wording of the Alerts page and the Dashboard (25 Dec 2026, fuel
@@ -57,56 +57,9 @@ function fuelTodayRows(v: PV): TopAlert[] {
 
 /** The design's small icons (Grid View `P`). */
 const P = {
-  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   sensor: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>',
   drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
 };
-/** The fuel status colour (the Fuel section's pill tones). */
-const TONE_FG: Record<string, string> = {
-  red: '#E1181B',
-  amber: '#E8590C',
-  green: 'var(--stx-fg-0b9467, #0B9467)',
-  grey: 'var(--stx-fg-4b5563, #4B5563)',
-};
-
-/** Fuel cost per litre with the design's Edit button (Vehicle Info row look). */
-function CostRow({ value, warn, onEdit }: { value: string; warn: boolean; onEdit: (() => void) | null }) {
-  return (
-    <div className="vi-row">
-      <span>{pt('fuel.costL')}</span>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-        <b title={value} style={warn ? { color: TONE_FG.amber } : undefined}>
-          {value}
-        </b>
-        {onEdit && (
-          <button
-            type="button"
-            onClick={onEdit}
-            title={pt('fuel.editTitle')}
-            aria-label={pt('fuel.editAria')}
-            style={{
-              width: 20,
-              height: 20,
-              border: 'none',
-              borderRadius: 6,
-              background: 'var(--stx-bg-e6f5ef, #E6F5EF)',
-              boxShadow: 'inset 0 0 0 1px var(--stx-ln-a9d8c3, #A9D8C3)',
-              color: 'var(--stx-fg-0b6e58, #0B6E58)',
-              display: 'grid',
-              placeItems: 'center',
-              cursor: 'pointer',
-              padding: 0,
-              flexShrink: 0,
-            }}
-          >
-            <I d={P.edit} size={11} />
-          </button>
-        )}
-      </span>
-    </div>
-  );
-}
-
 export function FuelDetailsPopup({
   v,
   onNav,
@@ -117,10 +70,7 @@ export function FuelDetailsPopup({
   onClose: () => void;
 }) {
   const rates = useFuelRates();
-  const price = useFuelPrice();
-  const toast = useToast();
   const viewAlerts = useViewAlerts();
-  const [priceOpen, setPriceOpen] = useState(false);
   // Fuel History's period (15 Dec 2026, the developer's request: more than 6 days, with a filter)
   const [histP, setHistP] = useState('7');
   const fu = v.fuel;
@@ -135,11 +85,11 @@ export function FuelDetailsPopup({
     fu?.fuelType || FUEL_TYPE,
     rates,
   );
-  const editPrice = price ? () => setPriceOpen(true) : null;
-  /** Litres with their cost at the vehicle's fuel price ("5 L · SAR 8.30"; litres only without a price). */
+  // Fuel History's Theft and High consumption per day (P-0166): index = days ago, enough for Last month
+  const histLoss = useVehicleFuelDays(v, c, 95);
+  /** Litres with their cost at the vehicle's fuel price ("5 L (SAR 8.30)"; litres only without a price). */
   const litresCost = (l: number) =>
-    unitText(`${litres2(l)} L`) + (c.rate ? ` · ${SAR((l || 0) * c.rate)}` : '');
-  const statusFg = rec ? (TONE_FG[rec.tone] ?? TONE_FG.grey) : TONE_FG.grey;
+    unitText(`${litres2(l)} L`) + (c.rate ? ` (${SAR((l || 0) * c.rate)})` : '');
   const sensorState = !rec
     ? pt('fuel.noSensor')
     : rec.offline
@@ -153,71 +103,34 @@ export function FuelDetailsPopup({
       key: 'fsum',
       icon: FUEL_ICON,
       title: pt('fuel.summary'),
+      // 30 Dec 2026 (the developer's request, P-0154): the same plain label | value rows as Fuel info, no boxes or
+      // icons; the current level as "41.60 L (SAR 70.30)" with the percentage on its own row; last refuel and its
+      // place on one row; brackets instead of dots and no Consumed today (same day).
       body: (
         <>
-          <div className="vi-stats" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
-            <div className="vi-stat vi-stat--row">
-              <span className="vi-sic vi-sic--g">
-                <I d={FUEL_ICON} size={15} />
-              </span>
-              <span>
-                <small>{pt('fuel.current')}</small>
-                <b style={rec && !nd ? { color: statusFg } : undefined}>
-                  <bdi>
-                    {rec && !nd
-                      ? // 15 Dec 2026 (the developer's request): the fuel in the tank with its value ("5 L · 40% · SAR 8.30")
-                        unitText(`${litres2(rec.levelL)} L`) +
-                        ` · ${rec.levelPct}%` +
-                        (c.rate ? ` · ${SAR(rec.levelL * c.rate)}` : '')
-                      : rec
-                        ? '—'
-                        : pt('fuel.noSensor')}
-                  </bdi>
-                </b>
-              </span>
-            </div>
-          </div>
-          {/* 15 Dec 2026 (the developer's request): Refuelled today and Consumed today each on its own line, with
-              their cost (they were side by side) */}
-          <div className="vi-stats" style={{ gridTemplateColumns: 'minmax(0,1fr)', marginTop: 6 }}>
-            <div className="vi-stat vi-stat--row">
-              <span className="vi-sic vi-sic--g">
-                <I d={P.drop} size={15} />
-              </span>
-              <span>
-                {/* 15 Dec 2026 (the developer's request): today's number of refuels in brackets ("Refuelled today (1)"),
-                    the same refuel events as the Fuel Activity Timeline's marks */}
-                <small>
-                  {pt('fuel.refuelled')}
-                  {rec && !nd ? ` (${rec.events.filter((e) => e.kind === 'refuel' && e.litres).length})` : ''}
-                </small>
-                <b>
-                  <bdi>{rec && !nd ? litresCost(rec.refuel) : '—'}</bdi>
-                </b>
-              </span>
-            </div>
-          </div>
-          <div className="vi-stats" style={{ gridTemplateColumns: 'minmax(0,1fr)', marginTop: 6 }}>
-            <div className="vi-stat vi-stat--row">
-              <span className="vi-sic vi-sic--o">
-                <I d={VI.gauge} size={15} />
-              </span>
-              <span>
-                <small>{pt('fuel.consumed')}</small>
-                <b>
-                  <bdi>{rec && !nd ? litresCost(rec.consumed) : '—'}</bdi>
-                </b>
-              </span>
-            </div>
-          </div>
-          <div className="vi-trip" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
-            <div>
-              <span className="vi-chip">
-                <b>{pt('fuel.lastRefuel')}</b> <bdi>{rec ? rec.lastRefuel.time : '—'}</bdi>
-              </span>
-              <ViAddr t={rec?.lastRefuel.at || '—'} />
-            </div>
-          </div>
+          <ViRow
+            l={pt('fuel.current')}
+            val={
+              rec && !nd
+                ? unitText(`${litres2(rec.levelL)} L`) + (c.rate ? ` (${SAR(rec.levelL * c.rate)})` : '')
+                : rec
+                  ? '—'
+                  : pt('fuel.noSensor')
+            }
+          />
+          <ViRow l={pt('fuel.levelPctRow')} val={rec && !nd ? `${rec.levelPct}%` : '—'} />
+          {/* today's number of refuels in brackets (15 Dec 2026), the Fuel Activity Timeline's refuel marks */}
+          <ViRow
+            l={
+              pt('fuel.refuelled') +
+              (rec && !nd ? ` (${rec.events.filter((e) => e.kind === 'refuel' && e.litres).length})` : '')
+            }
+            val={rec && !nd ? litresCost(rec.refuel) : '—'}
+          />
+          <ViRow
+            l={pt('fuel.lastRefuel').replace(/[:：]\s*$/, '')}
+            val={rec ? (rec.lastRefuel.time || '—') + (rec.lastRefuel.at ? ` (${rec.lastRefuel.at})` : '') : '—'}
+          />
         </>
       ),
     },
@@ -228,15 +141,6 @@ export function FuelDetailsPopup({
       body: (
         <>
           <ViRow l={pt('fuel.fuelType')} val={fuelTypeLabel(fu?.fuelType || FUEL_TYPE)} />
-          <CostRow
-            value={
-              c.rate
-                ? SAR(c.rate) + (c.source === 'vehicle' ? pt('fuel.ownRate') : '')
-                : pt('fuel.notSet')
-            }
-            warn={!c.rate}
-            onEdit={editPrice}
-          />
           <ViRow
             l={pt('fuel.tank')}
             val={rec?.capacity ? unitText(litres2(rec.capacity) + ' L') : '—'}
@@ -290,7 +194,7 @@ export function FuelDetailsPopup({
             ? {
                 title: pt('fuel.histTitle'),
                 sub: histLabel,
-                body: <FuelHistoryTable fu={fu} days={histDays} />,
+                body: <FuelHistoryTable fu={fu} days={histDays} loss={histLoss} />,
                 extra: <PeriodPicker value={histP} onChange={setHistP} opts={HIST_OPTS} />,
               }
             : undefined
@@ -304,15 +208,6 @@ export function FuelDetailsPopup({
         </div>
       )}
       <div className="dt-demo">{pt('fuel.demo')}</div>
-      {priceOpen && price && (
-        <FuelPriceDialog
-          vehicles={price.vehicles}
-          plate={v.plate}
-          onClose={() => setPriceOpen(false)}
-          onSaveOwn={price.saveOwn}
-          onSaved={() => toast(pt('fuel.saved'))}
-        />
-      )}
     </Frame>
   );
 }

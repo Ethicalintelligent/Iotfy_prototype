@@ -59,3 +59,14 @@
 /* Fuel Details › Fuel vs Odometer and Average Fleet Mileage hover boxes: no SAR column, so narrower (14 Dec 2026, the developer's request). The Dashboard's .dft-ctip is unchanged. */
 .dft-ctip.ftr-ctip{min-width:0;max-width:240px;padding:7px 10px 8px}
 .dft-ctip.ftr-ctip .ctt{grid-template-columns:auto 44px auto;gap:7px}
+
+/* Fuel Details popup period filters as the Dashboard's dropdown (30 Dec 2026, prompt P-0167): its menu sits on the page
+   body, so it goes above the popup scrim (z-index 2000) while a popup is open. */
+body:has(.pp-scrim) .dft-ddm {
+  z-index: 6000;
+}
+/* a long list (Daily Consumption & Refuelling date picker, up to 31 dates; P-0175) scrolls inside the menu */
+body:has(.pp-scrim) .dft-ddm {
+  max-height: 320px;
+  overflow-y: auto;
+}

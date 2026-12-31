@@ -420,9 +420,10 @@ html .pp-scrim.pp--fuel .vi-stat--row b{flex:none}
    the Dashboard keep their colours. Shades: #005965 deep teal, #0B6E58, #0E7F5E, #009863 brand, #0B9467, #1FA97A,
    #03AD86 mint, #3FBF8C, #9BE3C3, #A9D8C3, #BFE8DA, #E6F5EF. */
 /* Fuel Consumption & Refuelling: legend marks and end labels as the chart's theme colours (FuelFlow THEME_PAL) */
-html .pp-scrim.pp--fuel .fd-flow{--h24-end-u:#005965;--h24-end-f:#0B9467}
-html .pp-scrim.pp--fuel .fd-flow .h24lg .h24lu{background:linear-gradient(90deg,#009863,#005965)}
-html .pp-scrim.pp--fuel .fd-flow .h24lg .h24lf{background:#03AD86}
+html .pp-scrim.pp--fuel .fd-flow{--h24-end-u:#0363FF;--h24-end-f:#009863}
+/* P-0190: legend in the Day-wise colours, consumed blue, refilled green */
+html .pp-scrim.pp--fuel .fd-flow .h24lg .h24lu{background:linear-gradient(90deg,#74AAFF,#0363FF)}
+html .pp-scrim.pp--fuel .fd-flow .h24lg .h24lf{background:#009863}
 /* Fuel Details › Today Fuel Alerts (18 Dec 2026, as the Dashboard's card, CP-37): the time on the alert name's line,
    the description across the full row under them; the icon stays on the left, centred on both lines */
 .dt-ftop .pp-alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:2px}
@@ -445,3 +446,21 @@ html .pp-scrim.pp--fuel .fd-flow .h24lg .h24lf{background:#03AD86}
 .pp-scrim.pp--temp .dt-top .pp-alert b{white-space:normal;line-height:17px}
 /* 17 Dec 2026 (the developer's request): a narrower map so the Alerts sentences read better (Temperature only). */
 html .pp-scrim.pp--temp .dt-top{grid-template-columns:302px minmax(0,1fr) 380px}
+
+/* Fuel History table (30 Dec 2026, prompt P-0166): the card's header stays in place, only the table scrolls. */
+.pp-scrim:is(.pp--details,.pp--fuel,.pp--temp) .dt-top > .pp-card:has(> .dt-tbl){overflow:hidden!important}
+
+/* Fuel Activity Timeline (30 Dec 2026, prompt P-0169): the summary line centred, the colour legend at the bottom right. */
+.pp-vt .fd-fat__bottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.pp-vt .fd-fat__bottom>.vd-act__foot{grid-column:2}
+.pp-vt .fd-fat__legend{grid-column:3;justify-self:end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 12px;margin:0;padding:0;list-style:none;font-size:var(--fs-3xs);font-weight:var(--fw-semibold);color:var(--muted);white-space:nowrap}
+.pp-vt .fd-fat__legend li{display:inline-flex;align-items:center;gap:5px}
+.pp-vt .fd-fat__legend i{flex:none;width:10px;height:10px;border-radius:3px;background:var(--act-grad);box-shadow:inset 0 0 0 1px var(--act)}
+@media (max-width:1100px){.pp-vt .fd-fat__bottom{grid-template-columns:1fr}.pp-vt .fd-fat__bottom>.vd-act__foot,.pp-vt .fd-fat__legend{grid-column:1}}
+/* Fuel Activity Timeline: driving in its own violet (30 Dec 2026, prompt P-0170). */
+/* P-0190: Fuel Activity Timeline in the Day-wise Overall Fuel Status colours: driving teal (Actual consumed), idle violet */
+.pp-vt.vd-act .is-drive{--act:#2B98A5;--act-grad:linear-gradient(90deg,#2B98A5 0%,#86D0D6 100%)}
+.pp-vt.vd-act .is-fidle{--act:#7C4DFF;--act-grad:linear-gradient(90deg,#7C4DFF 0%,#B96CE0 100%)}
+/* P-0202: high consumption in the Day-wise "High consumption" amber (legend and card only) */
+/* P-0204: High consumption in the standard status amber (P-0190), #F5A70A → #FFD15C */
+.pp-vt.vd-act .is-fhigh{--act:#F5A70A;--act-grad:linear-gradient(90deg,#F5A70A 0%,#FFD15C 100%)}

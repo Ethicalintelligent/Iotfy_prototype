@@ -153,6 +153,7 @@ export const ar: Translation<typeof en> = {
     tip: 'الوقود: {{level}}',
     tipStatus: 'الوقود: {{level}} · {{status}}',
     noSensor: 'لا يوجد حساس',
+    tankCap: 'سعة الخزان {{v}}',
     noData: 'لا توجد بيانات',
     chipOn: 'عرض مركبات الوقود المنخفض وتصريف الوقود فقط',
     chipOff: 'عرض المركبات ذات الوقود المنخفض أو تصريف الوقود فقط',

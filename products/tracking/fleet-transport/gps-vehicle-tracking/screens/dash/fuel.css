@@ -39,8 +39,10 @@
 [data-dft] .ks{font-size:10px;font-weight:500;color:var(--stx-fg-6b7685, #6B7685)}
 [data-dft] .w2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;overflow-wrap:anywhere}
 [data-dft] .k .ks.w2{min-height:2.6em}
-[data-dft] .kps .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media (max-width:1240px){[data-dft] .kps .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* P-0194 / P-0195: the seven KPI cards on one line from a 1366px window (Vehicles with Fuel Sensors a little wider, Fuel
+   Theft a little narrower: their titles); four per row below 1360px */
+[data-dft] .kps .kpis{grid-template-columns:minmax(0,1.1fr) repeat(5,minmax(0,1fr)) minmax(0,.9fr)}
+@media (max-width:1359px){[data-dft] .kps .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* design 10 Dec: the SAR of consumed / filled above the KPI's sub-line */
 [data-dft] .kcost{display:block;font-size:12px;font-weight:700;color:var(--stx-fg-0b1b2b, #0B1B2B);margin-bottom:1px}
 @media (max-width:720px){[data-dft] .kps .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -602,7 +604,7 @@
 [data-dft] .h24lg>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px}
 [data-dft] .h24lg span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--stx-fg-4b5563, #4B5563)}
 [data-dft] .h24lg i{flex-shrink:0}
-[data-dft] .h24lg .h24lu{width:16px;height:3px;border-radius:2px;background:linear-gradient(90deg,#4D8EFF,#0350CC)}
+[data-dft] .h24lg .h24lu{width:16px;height:3px;border-radius:2px;background:linear-gradient(90deg,#74AAFF,#0363FF)}
 [data-dft] .h24lg .h24lf{width:16px;height:3px;border-radius:2px;background:#0B9467}
 [data-dft] .h24lg .h24lp{width:22px;height:12px;border-radius:999px;background:var(--stx-bg-e6f5ef, #E6F5EF);box-shadow:inset 0 0 0 1px var(--stx-ln-cdebdd, #CDEBDD)}
 [data-dft] .h24lg em{font-style:normal;font-size:11.5px;color:var(--stx-fg-4b5563, #4B5563)}
@@ -796,3 +798,24 @@
 [data-dft] .vs-speed.fcl .td-hbars__axis i{border-left-color:color-mix(in srgb,var(--stx-fg-6b7685,#6B7685) 45%,transparent)}
 [data-dft] .vs-speed.fcl .td-hbars__axis i:before{background:#E1181B}
 [data-dft] .vs-speed.fcl .td-hbars__axis i:after{background:#0B9467}
+/* P-0194: with six cards on one line, the SAR amount always sits under the litres (same on every card), and the
+   card titles are smaller (11px, icon tile 20px) so each stays on one line from a 1280px window */
+[data-dft] .kps .kdv{flex-wrap:wrap;column-gap:0}
+[data-dft] .kps .kdv .kd3{flex-basis:100%;margin-inline-start:0;max-width:100%}
+[data-dft] .kps .kh{gap:5px}
+[data-dft] .kps .kic{width:18px;height:18px;border-radius:5px}
+[data-dft] .kps .kic svg{width:12px;height:12px}
+[data-dft] .kps .kl{font-size:11.5px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* P-0195 (the developer: smaller litres and SAR, slightly larger titles): litres 14px, SAR 11px, titles 11.5px; card
+   padding 10px at the sides so seven fit on one line */
+[data-dft] .kps .k{padding-left:10px;padding-right:10px}
+[data-dft] .kps .kd .kv{font-size:14px;line-height:18px}
+[data-dft] .kps .kdv .kd3{line-height:15px}
+[data-dft] .kps .kdv .kd3 .kcost{font-size:11px}
+/* P-0200 (31 Dec 2026): Fuel Alert Summary with four periods (Today, Yesterday, Last 7 / 30 days): a narrower
+   alert column and tighter headings (the shared table heading's 12px side padding, table-head.css, is !important)
+   so every heading and alert name shows in full; Dashboard and Grid View's Fuel details popup */
+.st-dash [data-dft] .fas .td-heat :is(th,td):first-child{width:31%}
+.st-dash .fd-alerts .td-heat :is(th,td):first-child{width:35%;padding-right:4px}
+html .st-dash :is([data-dft] .fas,.fd-alerts) .td-heat thead th.num{padding:10px 2px !important;text-overflow:clip}
+.st-dash :is([data-dft] .fas,.fd-alerts) .td-heat .th-icon{gap:4px;white-space:nowrap}

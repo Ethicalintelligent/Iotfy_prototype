@@ -30,13 +30,14 @@ import {
 } from './format';
 import {
   FuelBadge,
-  PlaybackFuelButton,
-  PlaybackFuelPanel,
   fuelPins,
   fuelSensor,
+  cardFuel,
   fuelTile,
   useTrackFuelOn,
-  useVehicleFuel,
+  useFleetFuel,
+  fuelOfDay,
+  withFuelChips,
 } from '../fuel';
 import {
   analyzeTrack,
@@ -863,10 +864,10 @@ export function TrackHistory({
 }: any) {
   var vl: any;
   // Fuel (8 Dec 2026): the vehicle's demo fuel (route fuel pins, info card Fuel figure, Fuel Monitoring panel).
-  const fuelNow = useVehicleFuel(row.id);
+  // P-0202: the record of the played day (today / yesterday), not always today's
+  const fuelVF = useFleetFuel().get(String(row.id));
   // only for companies with Fuel Monitoring (N005)
   const fuelOn = useTrackFuelOn();
-  const [fuelOpen, setFuelOpen] = useState(true);
   const h = dayKey(new Date()),
     [A, v] = useState<any>(() => {
       const ve = initialDate && initialDate <= h ? initialDate : h;
@@ -945,6 +946,7 @@ export function TrackHistory({
     ze = Math.min(G.length - 1, y ?? Math.max(0, Ge.indexOf(true))),
     se = Z[ze] ?? null,
     R = G[ze].day,
+    fuelNow = fuelOfDay(fuelVF, R, h),
     ue = G[ze],
     Ce = !!((vl = $.data[ze]) != null && vl.truncated),
     bt = (ve?: any) => {
@@ -1456,11 +1458,6 @@ export function TrackHistory({
                 onAlerts={
                   J ? () => x((ve?: any) => (ve === 'alerts' ? null : 'alerts')) : undefined
                 }
-                besideAlerts={
-                  fuelOn && marker && !fuelOpen ? (
-                    <PlaybackFuelButton f={fuelNow} progress={fuelPct} win={fuelWin} onOpen={() => setFuelOpen(true)} />
-                  ) : null
-                }
                 filterButton={
                   <span
                     ref={B}
@@ -1481,20 +1478,10 @@ export function TrackHistory({
                 }
               />
               {re}
-              {head && !head.bare && <MapStats stats={Pe} />}
-              {head?.bare && <MapChips stats={Pe} />}
-              {fuelOn && marker && (
-                <PlaybackFuelPanel
-                  f={fuelNow}
-                  plate={marker.plate}
-                  progress={fuelPct}
-                  startHour={fuelStart}
-                  spanHours={fuelWin.span}
-                  clock
-                  open={fuelOpen}
-                  setOpen={setFuelOpen}
-                />
-              )}
+              {head && !head.bare && <MapStats stats={withFuelChips(Pe, fuelOn && fuelNow, fuelPct, fuelWin)} />}
+              {head?.bare && <MapChips stats={withFuelChips(Pe, fuelOn && fuelNow, fuelPct, fuelWin)} />}
+              {/* 30 Dec 2026 (the developer's request; prompt P-0151): no Fuel Monitoring panel or "Fuel · …" button
+                  (the fuel chips, the route pins and the card's Fuel figure stay). */}
               <LivePanel
                 tone={xe.speed > profile.overspeedKmh ? 'red' : xe.moving ? 'green' : 'gray'}
                 speed={xe.speed}
@@ -1505,6 +1492,7 @@ export function TrackHistory({
                     plate: marker.plate,
                     img: marker.img,
                     model: info?.model,
+                    vehicleType: info?.vehicleType,
                     operator: H.data ? (opAt ?? T('common.notAssigned')) : info?.operator,
                     operatorId: H.data
                       ? opAt && opAt === info?.operator
@@ -1522,7 +1510,7 @@ export function TrackHistory({
                     ...timesUntil(se, F.t),
                     noVehicle: !!head,
                     location: xe.at,
-                    fuel: fuelOn ? fuelTile(fuelNow, fuelPct, fuelWin) : undefined,
+                    fuel: fuelOn ? cardFuel(fuelTile(fuelNow, fuelPct, fuelWin)) : undefined,
                     fuelSensor: fuelOn ? fuelSensor(fuelNow) : undefined,
                     ...(Ee
                       ? {

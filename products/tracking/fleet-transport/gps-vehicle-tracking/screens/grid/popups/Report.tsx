@@ -317,6 +317,7 @@ function buildFuel(v: PV, typeId: string, from: Date, to: Date, known?: ReportVe
     // the contact no. from the Reports page's own vehicle (Fuel Reports Format 1, 28 Dec 2026)
     operator: hasDriver(v) ? { name: v.operator, contact: known?.operator?.contact ?? null } : null,
     ownRate: v.fuelOwnRate ?? null,
+    consPct: known?.consPct ?? v.fuelConsPct ?? null, // P-0203
   };
   const end = +addDays(to, 1);
   // the grid's row shape (a key per row), as the Reports page gives its rows
@@ -348,6 +349,7 @@ function buildFuel(v: PV, typeId: string, from: Date, to: Date, known?: ReportVe
   let refuel = 0;
   let theft = 0;
   let idle = 0;
+  let engine = 0;
   let nDays = 0;
   let sensor = true;
   for (let d = +from; d + 864e5 <= Math.min(end, now) + 1; d += 864e5) {
@@ -356,7 +358,8 @@ function buildFuel(v: PV, typeId: string, from: Date, to: Date, known?: ReportVe
     if (!f.hasSensor || f.noData) continue;
     nDays++;
     km += f.distance;
-    used += f.consumed;
+    used += f.consumed + f.theft; // P-0184: consumed = driving + idle + high consumption + theft
+    engine += f.consumed; // P-0185: mileage from the engine's fuel only
     refuel += f.refuel;
     theft += f.theft;
     idle += f.idleL;
@@ -383,7 +386,7 @@ function buildFuel(v: PV, typeId: string, from: Date, to: Date, known?: ReportVe
       <div className="pp-kpis">
         {kpi(pt('report.fkpi.distance'), unitText(km.toFixed(1) + ' km'))}
         {kpi(pt('report.fkpi.used'), L(used))}
-        {kpi(pt('report.fkpi.mileage'), used > 0 ? unitText((km / used).toFixed(1) + ' km/L') : '—')}
+        {kpi(pt('report.fkpi.mileage'), engine > 0 ? unitText((km / engine).toFixed(1) + ' km/L') : '—')}
         {kpi(pt('report.fkpi.refuel'), L(refuel))}
         {kpi(pt('report.fkpi.theft'), L(theft))}
         {kpi(pt('report.fkpi.idle'), L(idle))}

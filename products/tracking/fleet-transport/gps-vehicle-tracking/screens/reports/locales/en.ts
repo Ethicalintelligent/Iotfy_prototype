@@ -530,6 +530,8 @@ export const en = {
     f1Refilled: 'Fuel refilled',
     f1RefilledCost: 'Refilled cost',
     f1ConsumedCost: 'Consumed cost',
+    f1StdCons: 'Standard consumed', // P-0197
+    f1StdConsCost: 'Standard consumed cost',
     f1Limits: 'Min / max threshold',
     f1ThresholdStatus: 'Threshold status',
     f1AvgKmpl: 'Avg KMPL',

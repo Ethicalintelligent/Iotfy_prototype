@@ -44,10 +44,95 @@
   margin-left: 6px;
   vertical-align: middle;
 }
+/* 30 Dec 2026 (prompt P-0164, the developer: "this ui put in single"): the vehicle pin's hover tip on one line:
+   plate, status and speed, fuel badge, temperature tag (Live Track and Track History). */
+.st-tracking .td-marker--vehicle .td-marker__tip {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.st-tracking .td-marker--vehicle .td-marker__tip .td-fuelbadge {
+  margin-left: 0;
+}
 
 /* The vehicle list's "Low fuel" chip row (under the search). */
 .st-tracking .td-tpage__fuelrow {
   flex: none;
   display: flex;
   justify-content: flex-end;
+}
+
+/* Vehicle list card (30 Dec 2026, prompts P-0144 to P-0148): the fuel level word (Low / Normal / Max) under the
+   status pill; the operator's name (up to two lines) with the phone icon right after it. */
+.st-tracking .td-tpage__item:has(> .td-tpage__fuellvl) {
+  position: relative;
+}
+.st-tracking .td-tpage__fuellvl {
+  position: absolute;
+  top: 32px;
+  inset-inline-end: 10px;
+  font-size: 10.5px;
+  line-height: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.st-tracking .td-gv-card__who small.td-tpage__op {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+}
+.st-tracking .td-tpage__op > span:first-child {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.st-tracking .td-tpage__op > span + span {
+  margin-top: -1px;
+}
+
+/* Vehicle Filters › Fuel (30 Dec 2026, prompt P-0149): two number boxes (min – max) in the panel's field look. */
+.st-tracking .td-trkf__range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #6b7685;
+  font-size: 12px;
+}
+.st-tracking .td-trkf__range input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--stx-bg-f3f5f7, #f3f5f7);
+  box-shadow: inset 0 0 0 1px var(--stx-ln-dce1e6, #dce1e6);
+  font: inherit;
+  font-size: 12px;
+  color: var(--stx-fg-0b1b2b, #0b1b2b);
+}
+.st-tracking .td-trkf__range input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px #03ad86;
+}
+.st-tracking .td-trkf__range input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1.5px #e1181b;
+}
+.st-tracking .td-trkf__pct {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.st-tracking .td-trkf__fuelerr {
+  margin: 0;
+  font-size: 11px;
+  color: #e1181b;
 }

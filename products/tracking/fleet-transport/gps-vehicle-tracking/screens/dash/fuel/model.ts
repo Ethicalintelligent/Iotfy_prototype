@@ -38,6 +38,12 @@ const GR: Record<string, [string, string]> = {
   '#E8590C': ['#FF5A14', '#FF9447'],
   '#F59E0B': ['#F5A70A', '#FFD15C'],
   '#6D3FE0': ['#7C4DFF', '#B96CE0'],
+  '#7C4DFF': ['#7C4DFF', '#B96CE0'],
+  '#009863': ['#005965', '#009863'],
+  '#F90507': ['#F90507', '#FF8887'],
+  '#FF5A14': ['#FF5A14', '#FF9447'],
+  '#F5A70A': ['#F5A70A', '#FFD15C'],
+  '#2B98A5': ['#2B98A5', '#86D0D6'],
   '#006F86': ['#006F86', '#EC4899'],
   '#8A94A6': ['#7C8798', '#C3C9D2'],
   '#0077A8': ['#005A80', '#2C9FCC'],
@@ -45,14 +51,19 @@ const GR: Record<string, [string, string]> = {
 };
 /** Fuel type shades for split bars. Since the design of 10 Dec there is one fuel type ("Fuel"), which
  *  takes the darker shade; any other type grey. */
+// P-0190 (31 Dec 2026, the developer: "this widget's status colours are correct, use them in all widgets"):
+// the fuel type's shade of each measure is the Day-wise Overall Fuel Status tile colour, through GR its
+// gradient: filled green (#005965 → #009863), consumed blue (#0363FF → #74AAFF), theft red (#F90507 →
+// #FF8887), idle violet (#7C4DFF → #B96CE0), high consumption amber (#F5A70A → #FFD15C), drain orange
+// (#FF5A14 → #FF9447)
 const FTS: Record<string, [string, string]> = {
-  fill: ['#00704A', '#14A774'],
-  cons: ['#0350CC', '#4D8EFF'],
-  theft: ['#B01217', '#F05A5C'],
-  idle: ['#5326C0', '#9071F0'],
+  fill: ['#0B9467', '#14A774'],
+  cons: ['#0363FF', '#4D8EFF'],
+  theft: ['#E1181B', '#F05A5C'],
+  idle: ['#6D3FE0', '#9071F0'],
   leak: ['#00849E', '#2BB7D4'],
-  drain: ['#C2410C', '#F7894A'],
-  high: ['#B45309', '#F5A70A'],
+  drain: ['#E8590C', '#F7894A'],
+  high: ['#F59E0B', '#F5A70A'],
 };
 const FT_ORDER = ['Fuel'];
 /** Fuel Filled vs Consumed: colour = fuel type, solid = filled, striped = consumed. */
@@ -376,8 +387,12 @@ export interface DayRec {
   theft: number;
   leak: number;
   kmpl: number | null;
+  /** P-0184 (the developer's rule for every fuel module): **Fuel consumed shown = driving + idle + high consumption
+   *  + theft** = `consumed` (the engine's fuel: driving, idle and high consumption) + `theft`. `consumed` stays the
+   *  engine's figure for the idle share, high consumption, leak and alert rules. */
+  used: number;
 }
-export type DayKey = 'distance' | 'consumed' | 'refuelled' | 'theft' | 'leak';
+export type DayKey = 'distance' | 'consumed' | 'refuelled' | 'theft' | 'leak' | 'used';
 
 export interface FEv {
   type: TKey;
@@ -409,6 +424,14 @@ export interface Model {
   eventsOf: (V: FV, n: number, saved: Record<string, string>) => FEv[];
 }
 
+/** P-0202: the theft of an older day (2+ days ago) of the 90-day history: its own theft, else the Dashboard's extra
+ *  demo theft on some days. One rule for the Dashboard, Grid View's Fuel Details (through the Dashboard's model) and
+ *  the Alerts page's earlier-day Fuel Theft rows. */
+export function historyTheft(plate: string, cap: number, h: { date: string; theft: number }): number {
+  const hh = hsh(plate + h.date);
+  return h.theft || (hh % 11 === 0 ? 8 + ((hh >>> 3) % 18) + (cap > 100 ? 12 : 0) : 0);
+}
+
 export function makeModel(): Model {
   const dayCache = new Map<string, DayRec>();
   const evCache = new Map<string, FEv[]>();
@@ -420,7 +443,7 @@ export function makeModel(): Model {
     if (hit) return hit;
     const f = V.fy;
     const ft = V.ft;
-    let d: DayRec;
+    let d: Omit<DayRec, 'used'>;
     if (f.noData)
       d = {
         n,
@@ -472,13 +495,16 @@ export function makeModel(): Model {
         distance: h.distance,
         consumed: h.consumed,
         refuelled: h.refuelled,
-        theft: h.theft || (hh % 11 === 0 ? 8 + ((hh >>> 3) % 18) + (V.cap > 100 ? 12 : 0) : 0),
+        theft: historyTheft(V.plate, V.cap, h),
         leak: h.leak || (hh % 17 === 0 ? 6 + ((hh >>> 4) % 10) : 0),
         kmpl: h.kmpl,
       };
     }
-    dayCache.set(key, d);
-    return d;
+    const used = r2(d.consumed + d.theft);
+    // P-0185: mileage (`kmpl`) stays distance ÷ the engine's fuel (`consumed`), never with theft
+    const out: DayRec = { ...d, used };
+    dayCache.set(key, out);
+    return out;
   }
 
   function eventsOf(V: FV, n: number, saved: Record<string, string>): FEv[] {

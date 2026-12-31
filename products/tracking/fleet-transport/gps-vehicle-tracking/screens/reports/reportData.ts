@@ -18,6 +18,7 @@ import {
 } from '../fleet-rows';
 import { useTempSetupSync } from '../shared/tempSetup';
 import { usePartnerSeverities } from '../manage/alerts/severity';
+import { consPctOf } from '../dash/fuel/model';
 import type { ReportUser, ReportVehicle } from './demo';
 import type { Scope } from './FilterDrawer';
 
@@ -146,6 +147,7 @@ export function useReportData(companyId: string, assetGroup: string | null) {
         drainMinL: num(fm.drainMinLevel),
         tankL: num(d?.tank_capacity_l),
         theftThresholdL: num(fm.theftThreshold),
+        consPct: consPctOf(fm) ?? null, // P-0203
         fuelMin: lim?.min ?? null,
         fuelMax: lim?.max ?? null,
       });

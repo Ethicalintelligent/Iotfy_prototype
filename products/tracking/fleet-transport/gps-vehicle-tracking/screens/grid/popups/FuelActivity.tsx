@@ -14,28 +14,36 @@ import { useId, useMemo, useState } from 'react';
 import { SAR, SAR0, litres2, r2, type FuelRecord } from '../../shared/fuel';
 import { unitText as U } from '../locales';
 import { CLOCK, INFO, vtDay, vtDur, vtDur2, vtPct, type VtKey } from './dash';
-import { I, IC, clock12, fmtDay, pad, rng, type PV } from './kit';
+import { I, IC, clock12, fmtDay, pad, rng, usedL, type PV } from './kit';
+import type { XZ } from './FuelCostDay';
 import { isArabic, pt } from './locales';
 
 const FUEL_ICON = IC.fuel;
 
-type Kind = 'drive' | 'idle' | 'refuel' | 'theft' | 'drain' | 'noread';
-/** Each fuel kind takes one of the Activity Timeline's colour classes, so no new colours are needed. */
-const TONE: Record<Kind, VtKey> = {
-  drive: 'towed',
-  idle: 'idle',
+type Kind = 'drive' | 'idle' | 'high' | 'refuel' | 'theft' | 'drain' | 'noread';
+/** Each fuel kind takes one of the Activity Timeline's colour classes; driving has its own violet (`is-drive`,
+ *  30 Dec 2026, prompt P-0170: the developer wanted it apart from the teal / green of the other parts). */
+// P-0190: driving = the Day-wise "Actual consumed" teal, idle = its "Idle consumption" violet (`is-drive`,
+// `is-fidle` in popups-details.css); refuel green, theft red, drain orange as before
+const TONE: Record<Kind, VtKey | 'drive' | 'fidle' | 'fhigh'> = {
+  drive: 'drive',
+  idle: 'fidle',
+  // P-0202: high consumption in the Day-wise "High consumption" amber (litres only, no part of the bar)
+  high: 'fhigh',
   refuel: 'running',
   theft: 'stopped',
   drain: 'overspeed',
   noread: 'notrans',
 };
-const ORDER: Kind[] = ['drive', 'idle', 'refuel', 'theft', 'drain', 'noread'];
+const ORDER: Kind[] = ['drive', 'idle', 'high', 'refuel', 'theft', 'drain', 'noread'];
 /** A part of the bar: [start, end] in minutes from midnight; marks are refuels / thefts at one time. */
 interface Seg {
   a: number;
   b: number;
   k: Kind;
   litres?: number;
+  /** P-0202: a driving part's share of the day's high consumption (litres; shown in its tooltip). */
+  high?: number;
   at?: number;
   /** Days ago of the part (periods of several days). */
   day?: number;
@@ -54,7 +62,7 @@ const pctOf = (a: number, b: number) => {
 const lit = (n: number) => U(litres2(n) + ' L');
 
 /** One day's fuel activity (`back` days ago) for a vehicle with a fuel sensor. */
-function fuelDay(v: PV, f: FuelRecord, back: number, markW = MARK_W) {
+function fuelDay(v: PV, f: FuelRecord, back: number, markW = MARK_W, days: XZ[] = []) {
   if (f.noData) return null;
   const dd = vtDay(v, back);
   const hist = back ? f.history30[back - 1] : undefined;
@@ -82,11 +90,24 @@ function fuelDay(v: PV, f: FuelRecord, back: number, markW = MARK_W) {
   const mins = (k: Kind) => base.reduce((t, s) => t + (s.k === k ? s.b - s.a : 0), 0);
   const dMin = mins('drive');
   const iMin = mins('idle');
-  // Idle burns about a quarter of the driving rate per minute (earlier days have no idle figure stored).
-  const idleL = back ? (dMin + iMin ? r2((consumed * iMin * 0.25) / (dMin + iMin * 0.25)) : 0) : f.idleL;
-  const driveL = Math.max(0, r2(consumed - idleL));
+  // P-0202: idle and high consumption are the Dashboard's daily figures (Fuel Cost by Day, `useVehicleFuelDays`):
+  // today the record's idle, earlier days the Dashboard's idle share; high consumption only below 82 % of the target.
+  // Driving = Actual consumed (engine fuel − idle − high), so Driving + Idle + High + Theft = the day's Fuel consumed.
+  const z = days[back];
+  const idleL = back
+    ? z
+      ? r2(z.idL)
+      : dMin + iMin
+        ? r2((consumed * iMin * 0.25) / (dMin + iMin * 0.25))
+        : 0
+    : f.idleL;
+  const highL = r2(z?.hcL ?? 0);
+  const driveL = Math.max(0, r2(consumed - idleL - highL));
   base.forEach((s) => {
-    if (s.k === 'drive' && dMin) s.litres = (driveL * (s.b - s.a)) / dMin;
+    if (s.k === 'drive' && dMin) {
+      s.litres = (driveL * (s.b - s.a)) / dMin;
+      if (highL) s.high = (highL * (s.b - s.a)) / dMin;
+    }
     if (s.k === 'idle' && iMin) s.litres = (idleL * (s.b - s.a)) / iMin;
   });
   // Refuel and theft marks: today at the fuel events' hours (moved to just before now if still ahead),
@@ -107,29 +128,33 @@ function fuelDay(v: PV, f: FuelRecord, back: number, markW = MARK_W) {
     if (theftL) mark('theft', (1 + Math.floor(r() * 3)) * 60 + Math.floor(r() * 60), theftL);
   }
   const count = (k: Kind) => marks.filter((m) => m.k === k).length;
+  // P-0183: the day's Fuel consumed = driving (with high consumption) + idle + theft (mileage stays engine, P-0185).
+  const total = r2(consumed + (theftL || 0));
+  const dist = back ? hist!.distance : f.distToday;
   return {
     L: dd.L,
     segs: [...base, ...marks],
-    consumed,
+    consumed: total,
     driveL,
     idleL,
+    highL,
     refuelL,
     theftL,
     refuels: count('refuel'),
     thefts: count('theft'),
     drainMin: mins('drain'),
     noreadMin: mins('noread'),
-    kmpl,
-    distance: back ? hist!.distance : f.distToday,
+    kmpl, // P-0185: mileage from the engine's fuel (theft left out)
+    distance: dist,
     threshold: f.threshold,
   };
 }
 type DayFuel = NonNullable<ReturnType<typeof fuelDay>>;
 
 /** A period's fuel activity: one day as it is, several days added up and laid side by side (1440 min each). */
-function fuelPeriod(v: PV, f: FuelRecord, backs: number[]) {
+function fuelPeriod(v: PV, f: FuelRecord, backs: number[], zs: XZ[] = []) {
   if (backs.length === 1) {
-    const d = fuelDay(v, f, backs[0]!);
+    const d = fuelDay(v, f, backs[0]!, MARK_W, zs);
     return d && { ...d, span: 1440, elapsed: d.L, days: [{ back: backs[0]!, off: 0 }] };
   }
   const markW = MARK_W * backs.length; // marks stay visible on the longer bar
@@ -139,6 +164,7 @@ function fuelPeriod(v: PV, f: FuelRecord, backs: number[]) {
     consumed: 0,
     driveL: 0,
     idleL: 0,
+    highL: 0,
     refuelL: 0,
     theftL: 0,
     refuels: 0,
@@ -152,7 +178,7 @@ function fuelPeriod(v: PV, f: FuelRecord, backs: number[]) {
   backs.forEach((b, i) => {
     const off = i * 1440;
     days.push({ back: b, off });
-    const d: DayFuel | null = fuelDay(v, f, b, markW);
+    const d: DayFuel | null = fuelDay(v, f, b, markW, zs);
     elapsed += d ? d.L : b ? 1440 : 0;
     if (!d) return;
     any = true;
@@ -169,9 +195,11 @@ function fuelPeriod(v: PV, f: FuelRecord, backs: number[]) {
     consumed: r2(sum.consumed),
     driveL: r2(sum.driveL),
     idleL: r2(sum.idleL),
+    highL: r2(sum.highL),
     refuelL: r2(sum.refuelL),
     theftL: r2(sum.theftL),
-    kmpl: sum.consumed ? r1(sum.distance / sum.consumed) : null,
+    // P-0185: engine fuel = consumed (with theft, P-0183) − theft
+    kmpl: sum.consumed - sum.theftL > 0 ? r1(sum.distance / (sum.consumed - sum.theftL)) : null,
     threshold: f.threshold,
     segs,
     L: elapsed,
@@ -187,11 +215,11 @@ const dateOf = (back: number) => {
   return d;
 };
 
-function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
+function FatBody({ v, f, back, days }: { v: PV; f: FuelRecord; back: number; days: XZ[] }) {
   const backs = useMemo(() => [back], [back]);
   const multi = backs.length > 1;
   const dayText = fmtDay(dateOf(back));
-  const dd = useMemo(() => fuelPeriod(v, f, backs), [v, f, backs]);
+  const dd = useMemo(() => fuelPeriod(v, f, backs, days), [v, f, backs, days]);
   const [hover, setHover] = useState<number | null>(null);
   const [on, setOn] = useState<number | null>(null);
   if (!dd)
@@ -210,6 +238,7 @@ function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
   const card: Record<Kind, [string, string]> = {
     drive: [lit(dd.driveL), ofUsed(dd.driveL)],
     idle: [lit(dd.idleL), ofUsed(dd.idleL)],
+    high: [lit(dd.highL), ofUsed(dd.highL)],
     refuel: [
       dd.refuelL ? U('+' + litres2(dd.refuelL) + ' L') : U(litres2(0) + ' L'),
       dd.refuels ? pt(dd.refuels === 1 ? 'fuel.fat.refuel1' : 'fuel.fat.refuelN', { n: dd.refuels }) : pt('fuel.fat.noRefuel'),
@@ -235,7 +264,7 @@ function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
       : s.k === 'theft'
         ? U('−' + litres2(s.litres) + ' L')
         : s.litres != null
-          ? lit(s.litres)
+          ? lit(s.litres) + (s.high ? ' · ' + label('high') + ' ' + lit(s.high) : '')
           : vtDur(s.b - s.a);
   // Several days: the part's date first, times within its own day.
   const tipTime = (s: Seg) => {
@@ -250,7 +279,7 @@ function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
   const every = backs.length > 7 ? 5 : 1;
   const lines = multi ? backs.length + 1 : 13;
   const listed = ORDER.filter((k) =>
-    k === 'drive' ? dd.driveL : k === 'idle' ? dd.idleL : k === 'refuel' ? dd.refuelL : k === 'theft' ? dd.theftL : k === 'drain' ? dd.drainMin : dd.noreadMin,
+    k === 'drive' ? dd.driveL : k === 'idle' ? dd.idleL : k === 'high' ? dd.highL : k === 'refuel' ? dd.refuelL : k === 'theft' ? dd.theftL : k === 'drain' ? dd.drainMin : dd.noreadMin,
   );
   return (
     <>
@@ -329,6 +358,9 @@ function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
             </div>
           )}
         </div>
+        {/* 30 Dec 2026 (prompt P-0169, the developer's screenshot): the summary line with a colour legend at its
+            right (each fuel kind in the bar's colour: idle blue, theft red …); "Hours so far" instead of "Day so far" */}
+        <div className="fd-fat__bottom">
         <div className="vd-act__foot">
           <span>
             {pt(back || multi ? 'fuel.fat.used' : 'fuel.fat.usedSoFar', { l: lit(dd.consumed) })}
@@ -339,8 +371,17 @@ function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
           <span>
             {multi
               ? pt('fuel.fat.period', { d: dayText })
-              : pt(back ? 'dash.day' : 'dash.daySoFar', { d: vtDur2(dd.L) })}
+              : pt(back ? 'fuel.fat.hours' : 'fuel.fat.hoursSoFar', { d: vtDur2(dd.L) })}
           </span>
+        </div>
+        <ul className="fd-fat__legend" aria-label={pt('fuel.fat.legend')}>
+          {ORDER.map((k) => (
+            <li key={k}>
+              <i className={'is-' + TONE[k]} aria-hidden="true" />
+              {pt('fuel.fat.lg.' + k)}
+            </li>
+          ))}
+        </ul>
         </div>
       </div>
     </>
@@ -348,8 +389,9 @@ function FatBody({ v, f, back }: { v: PV; f: FuelRecord; back: number }) {
 }
 
 /** Litres the vehicle used `back` days ago (today: so far), null without a reading. */
+// P-0183: the tab's litres = Fuel consumed (driving + idle + high consumption + theft)
 const usedOn = (f: FuelRecord, back: number) =>
-  back ? (f.history30[back - 1]?.consumed ?? null) : f.noData ? null : f.consumed;
+  back ? (f.history30[back - 1] ? usedL(f.history30[back - 1]) : null) : f.noData ? null : usedL(f);
 const ARROW = { newer: 'm15 18-6-6 6-6', older: 'm9 18 6-6-6-6' };
 
 /** Day tabs as the Dashboard Fuel tab's Fuel Cost by Day: seven days at a time, arrows for the last 30 days;
@@ -429,7 +471,7 @@ function DayTabs({
 /** Fuel Activity Timeline: day tabs (last 30 days) and the fuel bar of the picked day (14 Dec 2026, dev/irfan,
  *  the developer's request: the six fuel cards and the period dropdown removed, days picked as on the
  *  Dashboard Fuel tab's Fuel Cost by Day). */
-export function FuelActivityTimeline({ v, f, rate }: { v: PV; f: FuelRecord; rate: number }) {
+export function FuelActivityTimeline({ v, f, rate, days = [] }: { v: PV; f: FuelRecord; rate: number; days?: XZ[] }) {
   const [back, setBack] = useState(0);
   return (
     <section className="pp-vt vx-panel vd-act" aria-label={pt('fuel.fat.title')} data-plate={v.plate}>
@@ -445,7 +487,7 @@ export function FuelActivityTimeline({ v, f, rate }: { v: PV; f: FuelRecord; rat
       <div className="vd-act__body">
         <DayTabs f={f} rate={rate} back={back} onPick={setBack} />
         {/* keyed by day: a new day starts without a pinned part */}
-        <FatBody key={back} v={v} f={f} back={back} />
+        <FatBody key={back} v={v} f={f} back={back} days={days} />
       </div>
     </section>
   );

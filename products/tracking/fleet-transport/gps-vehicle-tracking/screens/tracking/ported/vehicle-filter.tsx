@@ -19,6 +19,7 @@ import {
 } from './kit';
 import { positionAttrs } from './rows';
 import { T, isRtl, val } from '../locales';
+import { FuelFilterSection, NO_FUEL_FILTER, type FuelFilter } from '../fuel-filter';
 
 export const NO_QUERY = '';
 
@@ -181,6 +182,7 @@ export function VehicleFilterPanel({
   section,
   extras,
   place,
+  fuel,
 }: any) {
   var ze: any;
   const E = !!anchor,
@@ -203,6 +205,8 @@ export function VehicleFilterPanel({
     // IT-0053: draft of the added Grid View options (Submit applies, closing discards)
     [xv, xs] = useState<any>(extras?.applied ?? NO_EXTRAS),
     xd = extras && { value: xv, set: xs, geofences: extras.geofences },
+    // P-0149: draft of the Fuel section (only when `fuel`, the applied value, is given)
+    [fv, fs] = useState<FuelFilter>(fuel ?? NO_FUEL_FILTER),
     // IT-0053: own placement (`place()` gives top / right / height in window px)
     [pl, setPl] = useState<any>(null),
     k = `${entity.toLowerCase()}s`,
@@ -242,6 +246,7 @@ export function VehicleFilterPanel({
       W([]);
       C(null);
       xs(NO_EXTRAS);
+      fs(NO_FUEL_FILTER);
       onReset();
     },
     Q = (
@@ -414,6 +419,7 @@ export function VehicleFilterPanel({
               },
               ue ? 'all' : (S[0] ?? 'all'),
               xv,
+              fv,
             );
           }}
         >
@@ -454,6 +460,7 @@ export function VehicleFilterPanel({
                 })}
                 {fields.filter((se?: any) => !fe.has(se.id)).map(P)}
                 {!fe.has(STATUS_FIELD) && Q}
+                {fuel && <FuelFilterSection id={e} value={fv} set={fs} />}
               </>
             ) : (
               <>

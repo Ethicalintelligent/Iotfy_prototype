@@ -53,7 +53,8 @@ const CATS: { k: Key; title: string; tone: string; icon: string }[] = [
   { k: 'offline', title: 'Fuel Sensor Disconnected', tone: 'teal', icon: OFF },
 ];
 /** The column headings, in the language shown (render time). */
-const periods = () => [pt('fuel.asum.today'), pt('fuel.p7'), pt('fuel.p30')];
+// P-0200 (31 Dec 2026, the developer's request): a Yesterday column after Today
+const periods = () => [pt('fuel.asum.today'), pt('fuel.yesterday'), pt('fuel.p7'), pt('fuel.p30')];
 /** A row's alert name in the language shown (`title` is the English). */
 const catName = (c: { k: Key; title: string }) => pt('fuel.asum.' + c.k, { defaultValue: c.title });
 
@@ -61,13 +62,14 @@ const catName = (c: { k: Key; title: string }) => pt('fuel.asum.' + c.k, { defau
 const isHigh = (kmpl: number | null | undefined, dist: number, used: number, target: number, min: number | null) =>
   !!kmpl && target > 0 && kmpl < minKmplOf(target, min) && Math.round((used - dist / target) * 10) / 10 > 0;
 
-function counts(f: FuelRecord, min: number | null): Record<Key, [number, number, number]> {
+function counts(f: FuelRecord, min: number | null): Record<Key, [number, number, number, number]> {
   const today: Record<Key, number> = { fill: 0, theft: 0, drain: 0, min: 0, max: 0, high: 0, offline: 0 };
   if (!f.noData) {
     for (const e of f.events) {
       if (e.kind === 'refuel') {
         today.fill++;
-        if (e.after >= 95) today.max++;
+        // P-0202: the vehicle's Fuel Max Threshold (else 95 %), as the Alerts page and the Dashboard
+        if (e.after >= f.maxThreshold) today.max++;
       } else if (e.kind === 'theft') today.theft++;
       else if (e.kind === 'drain') today.drain++;
       else if (e.kind === 'low') today.min++;
@@ -83,14 +85,14 @@ function counts(f: FuelRecord, min: number | null): Record<Key, [number, number,
       : (f.history30 ?? [])
           .slice(0, days)
           .filter((h) => isHigh(h.kmpl, h.distance, h.consumed, f.mileageTarget, min)).length;
-  const out = {} as Record<Key, [number, number, number]>;
+  const out = {} as Record<Key, [number, number, number, number]>;
   for (const c of CATS) {
     const t = today[c.k];
     const extra = (days: number) =>
       c.k === 'fill' ? past(days, 'refuelled') : c.k === 'theft' ? past(days, 'theft') : c.k === 'high' ? pastHigh(days) : 0;
     // Last 7 / Last 30 days = the 7 / 30 full days before today, today not included (bug sheet row 22,
-    // 25 Dec 2026; as the Dashboard's Fuel Alert Summary). `history30[0]` is yesterday.
-    out[c.k] = [t, extra(7), extra(30)];
+    // 25 Dec 2026; as the Dashboard's Fuel Alert Summary). `history30[0]` is yesterday, so Yesterday = extra(1).
+    out[c.k] = [t, extra(1), extra(7), extra(30)];
   }
   return out;
 }
@@ -98,9 +100,9 @@ function counts(f: FuelRecord, min: number | null): Record<Key, [number, number,
 /** `consPct`: the vehicle's Consumption threshold (%) (Manage › Vehicle › Fuel data configuration; empty = the default). */
 export function FuelAlertSummary({ f, consPct }: { f: FuelRecord; consPct?: number | null }) {
   const vals = counts(f, consPct ?? null);
-  const max = [0, 1, 2].map((i) => Math.max(...CATS.map((c) => vals[c.k][i]!)));
-  const tot = [0, 1, 2].map((i) => CATS.reduce((s, c) => s + vals[c.k][i]!, 0));
-  const tt = ['green', 'blue', 'purple'];
+  const max = [0, 1, 2, 3].map((i) => Math.max(...CATS.map((c) => vals[c.k][i]!)));
+  const tot = [0, 1, 2, 3].map((i) => CATS.reduce((s, c) => s + vals[c.k][i]!, 0));
+  const tt = ['green', 'blue', 'teal', 'purple'];
   return (
     <div className="st-dash pp-dash fd-dash" data-st="" data-theme={stTheme()}>
       <section className="td-card td-card--fixed vs-alerts fd-alerts">
@@ -113,7 +115,7 @@ export function FuelAlertSummary({ f, consPct }: { f: FuelRecord; consPct?: numb
                   <th>{pt('fuel.asum.type')}</th>
                   {periods().map((p, i) => (
                     <th key={p} className="num">
-                      <span className="th-icon" dangerouslySetInnerHTML={html(DASH.th[i]! + p)} />
+                      <span className="th-icon" dangerouslySetInnerHTML={html(DASH.th[0]! + p)} />
                     </th>
                   ))}
                 </tr>

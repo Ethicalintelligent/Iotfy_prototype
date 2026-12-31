@@ -151,6 +151,7 @@ export const en = {
     tip: 'Fuel: {{level}}',
     tipStatus: 'Fuel: {{level}} · {{status}}',
     noSensor: 'No sensor',
+    tankCap: 'Tank capacity {{v}}',
     noData: 'No data',
     chipOn: 'Showing low fuel and fuel drain vehicles only',
     chipOff: 'Show only vehicles with low fuel or a fuel drain',

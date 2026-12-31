@@ -3,15 +3,15 @@
 // per day, two bars per day on their own axes) and, since 14 Dec 2026 (the developer's request, replacing
 // "Average Fleet Mileage"), "Fuel Consumption vs Cost" (litres used and their cost at the vehicle's fuel price
 // per day, the same chart). Both read the vehicle's shared fuel history (screens/shared/fuel.ts `history90`, demo).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { SAR, currencyText, litres2, r2, type FuelHistoryDay, type FuelRecord } from '../../shared/fuel';
 import { num } from '../model';
 import { km1 } from '../../shared/distance';
-import { I, SectionHead } from './kit';
+import { I, SectionHead, usedL } from './kit';
 import { pt } from './locales';
 import { unitText } from '../locales';
 // The Dashboard Fuel tab's dark chart tooltip (11 Dec 2026, the developer's request: "hover like dashboard").
-import { CTip, type TipAt } from '../../dash/fuel/parts';
+import { CTip, Dd, type TipAt } from '../../dash/fuel/parts';
 import { gr } from '../../dash/fuel/model';
 import { ft, uKm, uL } from '../../dash/fuel/locales';
 // The period dropdown's styles; imported here too because Map View and Centralized Tracking open these popups.
@@ -118,9 +118,10 @@ interface Side {
 }
 // 18 Dec 2026 (as the Dashboard's Fuel vs Odometer, CP-27): fuel consumed (was filled), the axis titles
 // "Fuel (L)" and "Odometer distance (km)", hover row "Consumed".
+// 30 Dec 2026 (prompt P-0173, the developer's request): consumed red, odometer green (as the Dashboard's card).
 const ODO_SIDES = (): [Side, Side] => [
-  { axis: ft('odo.axisL', { u: uL() }), tip: ft('odo.consumed'), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(litres2(n) + " L") },
-  { axis: ft('odo.axisR', { u: uKm() }), tip: pt("fuel.tipOdometer"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => unitText(km1(n) + " km") },
+  { axis: ft('odo.axisL', { u: uL() }), tip: ft('odo.consumed'), top: "#74AAFF", bottom: "#0363FF", /* P-0190: the Day-wise Fuel consumed blue (was P-0186's red) */ fg: "var(--stx-fg-0363ff, #0363FF)", value: (n) => unitText(litres2(n) + " L") },
+  { axis: ft('odo.axisR', { u: uKm() }), tip: pt("fuel.tipOdometer"), top: "#34D399", bottom: "#0B9467", fg: "var(--stx-fg-0b7a55, #0B7A55)", value: (n) => unitText(km1(n) + " km") },
 ];
 /** The design's odoChart: two bars per day on their own axes (Fuel vs Odometer: fuel filled, green, litres,
  *  left; odometer distance, teal, km, right). Since 14 Dec 2026 also Fuel Consumption vs Cost (litres used,
@@ -247,8 +248,10 @@ const Head = ({ icon, tone, title, sub, right }: { icon: string; tone: string; t
   />
 );
 
-/** The period dropdown of both trend widgets and of Fuel History (its own `opts`, 15 Dec 2026); each
- *  widget keeps its own choice. */
+/** The period dropdown of the Fuel Details widgets and of Fuel History (its own `opts`, 15 Dec 2026); each
+ *  widget keeps its own choice. Since 30 Dec 2026 (prompt P-0167, the developer: "same UI like the dashboard") it is
+ *  the Dashboard Fuel tab's own dropdown (`Dd`, calendar icon, 31px white box, green chevron, menu on the page body);
+ *  the wrapper's `data-dft` gives it the Dashboard's styles. Same values and choices as before. */
 export function PeriodPicker({
   value,
   onChange,
@@ -258,94 +261,11 @@ export function PeriodPicker({
   onChange: (v: string) => void;
   opts?: [string, string][];
 }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', away, true);
-    document.addEventListener('keydown', esc, true);
-    return () => {
-      document.removeEventListener('pointerdown', away, true);
-      document.removeEventListener('keydown', esc, true);
-    };
-  }, [open]);
-  const label = pt('fuel.' + opts.find((o) => o[0] === value)![1]);
+  const id = useId();
   return (
-    <div ref={box} style={{ position: 'relative' }}>
-      <button
-        type="button"
-        className="gvf-odo-btn"
-        aria-label={pt('fuel.period')}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="15"
-          height="15"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{ display: 'block', flexShrink: 0 }}
-          aria-hidden="true"
-        >
-          <rect x="3" y="4" width="18" height="18" rx="2" />
-          <path d="M16 2v4M8 2v4M3 10h18" />
-        </svg>
-        <span style={{ flex: 1, minWidth: 0, textAlign: 'start', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
-          {label}
-        </span>
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="#0E7F5E"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{ display: 'block', flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      {open && (
-        <div className="gvf-odo-menu" role="listbox" aria-label={pt('fuel.periodList')}>
-          {opts.map(([k, l]) => (
-            <button
-              key={k}
-              type="button"
-              role="option"
-              aria-selected={k === value}
-              className="gvf-odo-opt"
-              style={{
-                background: k === value ? 'var(--stx-bg-e6f5ef, #E6F5EF)' : undefined,
-                color: k === value ? 'var(--stx-fg-0e7f5e, #0E7F5E)' : 'var(--stx-fg-0b1b2b, #0B1B2B)',
-              }}
-              onClick={() => {
-                onChange(k);
-                setOpen(false);
-              }}
-            >
-              {pt('fuel.' + l)}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <span data-dft="" style={{ display: 'inline-flex' }}>
+      <Dd id={id} cur={value} label={pt('fuel.period')} opts={opts.map(([k, t]) => [k, pt('fuel.' + t)])} onPick={onChange} />
+    </span>
   );
 }
 
@@ -374,12 +294,12 @@ export function FuelTrends({
   // 18 Dec 2026 (as the Dashboard): litres consumed per day (were litres filled).
   const days: OdoDay[] = src
     ? src.map((d, i) => ({
-        fl: d.consumed || 0,
+        fl: usedL(d), // P-0183: + theft
         km: d.distance || 0,
         lab: i === src.length - 1 && odoP !== 'month' ? pt('fuel.yesterday') : noYear(d.date).replace(/^0/, ''),
         full: d.date,
       }))
-    : [{ fl: fu.noData ? 0 : fu.consumed || 0, km: fu.distToday || 0, lab: pt('fuel.pToday'), full: todayText() }];
+    : [{ fl: fu.noData ? 0 : usedL(fu), km: fu.distToday || 0, lab: pt('fuel.pToday'), full: todayText() }];
   const fl = r2(days.reduce((x, d) => x + d.fl, 0));
   const km = days.reduce((x, d) => x + d.km, 0);
   // The period as dates only, as the Dashboard's subtitle ("11 Dec 2026 – 17 Dec 2026"; Today: "Today, 18 Dec 2026").
@@ -396,19 +316,19 @@ export function FuelTrends({
   const cSrc = historyDays(h90, cP);
   const cDays: OdoDay[] = cSrc
     ? cSrc.map((d, i) => ({
-        fl: d.consumed || 0,
-        km: Math.round((d.consumed || 0) * price * 100) / 100,
+        fl: usedL(d), // P-0183: + theft
+        km: Math.round(usedL(d) * price * 100) / 100,
         lab: i === cSrc.length - 1 && cP !== "month" ? pt("fuel.yesterday") : noYear(d.date).replace(/^0/, ""),
         full: d.date,
       }))
-    : [{ fl: fu.consumed || 0, km: Math.round((fu.consumed || 0) * price * 100) / 100, lab: pt("fuel.pToday"), full: todayText() }];
+    : [{ fl: usedL(fu), km: Math.round(usedL(fu) * price * 100) / 100, lab: pt("fuel.pToday"), full: todayText() }];
   const cL = r2(cDays.reduce((x, d) => x + d.fl, 0));
   const cCost = cDays.reduce((x, d) => x + d.km, 0);
   const cur = currencyText();
   const cSides: [Side, Side] = [
     // axis titles written upwards as Fuel vs Odometer's (18 Dec 2026): "Fuel (L)", "Fuel cost (SAR)"
-    { axis: ft('odo.axisL', { u: uL() }), tip: pt("fuel.tipUsed"), top: "#1FA97A", bottom: "#005965", fg: "var(--stx-fg-0b6e58, #0B6E58)", value: (n) => unitText(litres2(n) + " L") },
-    { axis: pt("fuel.costCur", { c: cur }), tip: pt("fuel.tipCost"), top: "#9BE3C3", bottom: "#3FBF8C", fg: "var(--stx-fg-0b9467, #0B9467)", value: (n) => SAR(n) },
+    { axis: ft('odo.axisL', { u: uL() }), tip: pt("fuel.tipUsed"), top: "#74AAFF", bottom: "#0363FF", fg: "var(--stx-fg-0363ff, #0363FF)", value: (n) => unitText(litres2(n) + " L") },
+    { axis: pt("fuel.costCur", { c: cur }), tip: pt("fuel.tipCost"), top: "#CFE0FF", bottom: "#8DB6FF", fg: "var(--stx-fg-0350cc, #0350CC)", value: (n) => SAR(n) },
   ];
 
   const swatch = (bg: string) => <span style={{ width: 10, height: 10, borderRadius: 3, background: bg }} />;
@@ -461,11 +381,11 @@ export function FuelTrends({
         >
           {/* 18 Dec 2026 (as the Dashboard): "Fuel consumed (L) · left axis", "Odometer distance (km) · right axis" */}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {swatch('#005965')}
+            {swatch('linear-gradient(90deg,#0363FF 0%,#74AAFF 100%)')}
             {ft('odo.legFill')}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {swatch('#3FBF8C')}
+            {swatch('linear-gradient(90deg,#0B9467 0%,#34D399 100%)')}
             {ft('odo.legKm')}
           </span>
         </div>
@@ -511,11 +431,11 @@ export function FuelTrends({
           }}
         >
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            {swatch("#005965")}
+            {swatch("#0363FF")}
             {pt("fuel.usedL")}
           </span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            {swatch("#3FBF8C")}
+            {swatch("#8DB6FF")}
             {pt("fuel.costCur", { c: cur })}
           </span>
         </div>

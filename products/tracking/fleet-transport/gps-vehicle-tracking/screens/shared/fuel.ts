@@ -572,6 +572,11 @@ function yesterday(v: FuelInput, sp: Special, f: Fuel): Fuel {
     });
   const idleL = r2(consumed * (0.06 + ((h >>> 5) % 10) / 100));
   const levelL = r2((cap * endPct) / 100);
+  // P-0202: the day's theft and refuel are what its events really moved (the tank floor / brim can cut the planned
+  // litres), as today's `theftGot` / `refuelGot`, so every widget reading yesterday's theft / refuel agrees with its events.
+  const evL = (k: FuelEvent['kind']) => r2(events.filter((e) => e.kind === k).reduce((a, e) => a + (e.litres ?? 0), 0));
+  const theftGot = evL('theft');
+  const refuelGot = evL('refuel');
   // A theft comes first (fuel bug sheet row 21), as today's status.
   const status: FuelStatus = f.offline
     ? 'Sensor offline'
@@ -597,8 +602,8 @@ function yesterday(v: FuelInput, sp: Special, f: Fuel): Fuel {
     series,
     events,
     consumed,
-    refuel,
-    theft,
+    refuel: refuelGot,
+    theft: theftGot,
     leak,
     distToday: hd.distance,
     kmpl: hd.kmpl,

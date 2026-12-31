@@ -129,7 +129,7 @@ function useEscClose(onClose: () => void, on = true) {
       // layer marked [data-pp-esc] (Vehicle Report's filter drawer: calendar, type menu, then drawer)
       if (document.querySelector('.pp-confirm, .pp-scrim [data-pp-esc]')) return;
       // an open themed dropdown menu closes itself first (9 Dec 2026: Esc closes only the menu)
-      if (document.querySelector('.td-pop__menu--float')) return;
+      if (document.querySelector('.td-pop__menu--float, .dft-ddm')) return; // also the Dashboard dropdown's menu (Fuel Details, P-0167)
       // 11 Dec 2026: an open Distance & duration / Alerts side panel (Tracking's) closes itself first
       if (document.querySelector('#st-tracking-portal .td-drawerx')) return;
       // UMAR sheet 09-12-26 (#20 / #25): an open Map layers menu closes itself first (PopupMap)

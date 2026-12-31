@@ -37,9 +37,10 @@ export const FUEL_OFF = '#B3B9C0';
 /** The filter's "Fuel level" chips: key, label, dot colour (labels in English; `fuelBandText` shows them). */
 export const FUEL_BANDS: [string, string, string][] = [
   ['low', 'Low fuel', '#E1181B'],
-  ['theft', 'Theft detected', '#B42318'],
+  // P-0190: theft and drain in the Day-wise Overall Fuel Status colours
+  ['theft', 'Theft detected', '#F90507'],
   ['leak', 'Fuel leakage', '#00849E'],
-  ['drain', 'Fuel drain', '#E8590C'],
+  ['drain', 'Fuel drain', '#FF5A14'],
   ['0-25', '0–25%', '#E8590C'],
   ['25-50', '25–50%', '#F59E0B'],
   ['50-75', '50–75%', '#3AA7B5'],
@@ -60,16 +61,19 @@ export function fuelBand(f: Fuel | undefined, b: string): boolean {
   return p >= lo && p < (hi === 100 ? 101 : hi);
 }
 
-/** "25 L · 31%" or "No sensor" (card, list). */
-export const fuelText = (f: Fuel | undefined) => (f?.hasSensor ? unitText(f.levelText) : gt('fuel.noSensor'));
+/** "25.00 L (31%)" or "No sensor" (card, list). The percentage in brackets since prompt P-0158 (30 Dec 2026, the
+ *  developer: "in grid view vehicle card show percentage in bracket"; it was "25.00 L · 31%"). */
+export const fuelText = (f: Fuel | undefined) =>
+  f?.hasSensor ? unitText(f.levelText.replace(/ · (\d+%)$/, ' ($1)')) : gt('fuel.noSensor');
 export const fuelFg = (f: Fuel | undefined) => (f?.hasSensor && !f.noData ? TONE[f.tone] : '#4B5563');
 
 /** Fuel event names and colours (alerts list, events today); names in English, `fevName` shows them. */
 export const FEV: Record<FuelEventKind, [string, string]> = {
-  refuel: ['Fuel Filling', '#0B9467'],
-  theft: ['Fuel Theft', '#E1181B'],
+  // P-0190: filling green, theft red, drain orange of the Day-wise Overall Fuel Status
+  refuel: ['Fuel Filling', '#009863'],
+  theft: ['Fuel Theft', '#F90507'],
   leak: ['Fuel Leakage', '#00849E'],
-  drain: ['Fuel Drain', '#E8590C'],
+  drain: ['Fuel Drain', '#FF5A14'],
   low: ['Fuel Min Threshold', '#E8590C'],
 };
 /** A fuel event's name in the language shown (render time). */
@@ -298,7 +302,7 @@ export function FuelChart({ f, y, period = 'today' }: { f: FuelRecord; y?: FuelR
           );
         })}
       {view.marks.map((e, i) => {
-          const c = e.kind === 'refuel' ? '#0B9467' : '#E1181B';
+          const c = e.kind === 'refuel' ? '#009863' : '#F90507'; // P-0190
           // a theft on a day that also has a refuel (7 / 30 days) puts its label under the point
           const below = e.kind === 'theft' && view.marks.some((m) => m.i === e.i && m.kind === 'refuel');
           const big = view.series.length <= 25;

@@ -13,13 +13,14 @@ import { FlowChart, type FlowPal, type FlowPt } from '../../dash/fuel/view';
 import { Seg } from '../../dash/fuel/parts';
 import { ft, uL } from '../../dash/fuel/locales';
 import { OptionPick } from './dash';
-import { I, SectionHead, fmtDay, rng } from './kit';
+import { I, SectionHead, fmtDay, rng, usedL } from './kit';
 import { pt } from './locales';
 // The Dashboard Fuel tab's styles (every rule is under `[data-dft]`, so only this card takes them).
 import '../../dash/fuel.css';
 /** The popup's charts use only the theme green-teal gradient (15 Dec 2026, the developer's request): fuel used
  *  deep teal along the brand gradient, fuel filled mint. */
-const THEME_PAL: FlowPal = { used: '#005965', usedA: '#009863', usedB: '#005965', fill: '#03AD86' };
+// P-0190: fuel used blue, fuel filled green (the Day-wise tiles)
+const THEME_PAL: FlowPal = { used: '#0363FF', usedA: '#74AAFF', usedB: '#0363FF', fill: '#009863' };
 
 const TREND = '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>';
 /** The Dashboard's hourly driving pattern (dash/fuel/view.tsx `H24P`). */
@@ -44,7 +45,8 @@ export function FuelFlow({ f, plate, rate }: { f: FuelRecord; plate: string; rat
   const data = useMemo(() => {
     const w = (hd: number) => H24P[hd]! * (0.75 + ((hsh(plate + ':' + hd) >>> 3) % 50) / 100);
     /** litres used `back` days ago (today: so far) and filled that day */
-    const used = (back: number) => (back ? (f.history30[back - 1]?.consumed ?? 0) : f.noData ? 0 : f.consumed);
+    // P-0183: consumed = driving + idle + high consumption + theft (`usedL`)
+    const used = (back: number) => (back ? usedL(f.history30[back - 1]) : f.noData ? 0 : usedL(f));
     const filled = (back: number) => (back ? (f.history30[back - 1]?.refuelled ?? 0) : f.refuel || 0);
     /** litres used in hour hd of the day `back` days ago (today: null after the current hour) */
     const hourLit = (back: number, hd: number) => {

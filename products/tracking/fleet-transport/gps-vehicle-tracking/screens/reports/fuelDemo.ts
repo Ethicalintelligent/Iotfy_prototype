@@ -17,7 +17,7 @@ import type { ReportVehicle } from './demo';
 import { FUEL_TYPE, fuelCost, litres2, loadRates } from '../shared/fuel';
 import { detectFuelThefts, theftThresholdOf } from '../shared/fuelTheft';
 import type { FuelReading } from '../shared/fuelFill';
-import { DRAIN_MIN_L } from '../dash/fuel/model';
+import { DRAIN_MIN_L, minKmplOf } from '../dash/fuel/model';
 import { alertSeverity, partnerSetSeverity } from '../manage/alerts/severity';
 
 const DAY = 864e5;
@@ -89,6 +89,8 @@ export interface FuelDay {
   distance: number;
   consumed: number;
   kmpl: number | null;
+  /** P-0203: the vehicle's Consumption threshold (%) (empty = 18 %). */
+  consPct: number | null;
   idleL: number;
   refuel: number;
   theft: number;
@@ -206,6 +208,7 @@ export function fuelDay(v: ReportVehicle, day: number): FuelDay {
     maxPct,
     drainMinL,
     mileageTarget: s.mileageTarget,
+    consPct: v.consPct ?? null,
     sensorType: s.sensorType,
     calibration: s.calibration,
   } as const;
@@ -441,10 +444,14 @@ const companyPriceOf = (v: ReportVehicle, rates = loadRates(), when?: number): n
   const c = fuelCost({ id: v.id, plate: v.name, ownRate: null }, FUEL_TYPE, rates, false, when);
   return c.rate > 0 ? c.rate : null;
 };
-/** Litres burnt over the vehicle's Mileage target for the distance driven (0 when on or under it): the
- *  High Fuel Consumption Report's excess, also its "High consumption" column on every fuel report. */
-const highConsOf = (f: FuelDay) =>
-  f.noData || !f.distance || !f.mileageTarget ? 0 : Math.max(0, r2(f.consumed - f.distance / f.mileageTarget));
+/** P-0203 (the developer's rule; replaces P-0198's fixed 82 %): a day counts as high consumption only when the vehicle's
+ *  mileage fell below its Mileage target less its Consumption threshold (%) (Manage › Fuel data configuration; empty =
+ *  18 %), the rule of its Fuel High Consumption alerts, the Dashboard and Grid View (`minKmplOf`). */
+const isHighDay = (f: FuelDay) =>
+  !f.noData && !!f.distance && !!f.mileageTarget && !!f.kmpl && f.kmpl < minKmplOf(f.mileageTarget, f.consPct);
+/** Litres burnt over the vehicle's Mileage target for the distance driven, only on a high consumption day (else 0):
+ *  the High Fuel Consumption Report's excess, also its "High consumption" column on every fuel report. */
+const highConsOf = (f: FuelDay) => (isHighDay(f) ? Math.max(0, r2(f.consumed - f.distance / f.mileageTarget)) : 0);
 /** The Event Log's event names: the alerts' own names (Alerts page, Alert Configuration; fuel bug sheet
  *  rows 9 and 13). Every fuel event type the Alerts page lists from these events. */
 export const EVENT_WORDS: Record<string, string> = {
@@ -486,6 +493,8 @@ export function runFuelReport(
         capacity: f.capacity,
       };
       const hc = highConsOf(f);
+      // P-0199: Standard consumed = Fuel consumed − theft − idle − high consumption (= Actual consumed)
+      const std = stdOf(f, hc);
       const hour = (t: number) => iso(day + t * 36e5);
       switch (code) {
         case 'VEHICLE_FUEL': {
@@ -513,8 +522,10 @@ export function runFuelReport(
             maxL: r2((f.capacity * f.maxPct) / 100),
             thresholdStatus: ts,
             distance: f.noData ? null : f.distance,
-            consumed: f.consumed,
-            consumedCost: money(f.consumed, price),
+            consumed: usedOf(f),
+            consumedCost: money(usedOf(f), price),
+            stdCons: f.noData ? null : std,
+            stdConsCost: f.noData ? null : money(std, price),
             kmpl: f.noData || !f.kmpl ? null : f.kmpl,
             mileageTarget: f.mileageTarget,
             refuel: f.refuel,
@@ -542,8 +553,10 @@ export function runFuelReport(
             fuelType: f.fuelType,
             price,
             distance: f.distance,
-            consumed: f.consumed,
-            consumedCost: money(f.consumed, price),
+            consumed: usedOf(f),
+            consumedCost: money(usedOf(f), price),
+            stdCons: std,
+            stdConsCost: money(std, price),
             kmpl: f.kmpl,
             mileageTarget: f.mileageTarget,
             vsTarget: (f.kmpl ?? 0) >= f.mileageTarget ? 'On target' : 'Below target',
@@ -575,14 +588,14 @@ export function runFuelReport(
           break;
         case 'FUEL_IDLE': {
           if (f.noData) break;
-          const pc = Math.round((f.idleL / (f.consumed || 1)) * 100);
+          const pc = Math.round((f.idleL / (usedOf(f) || 1)) * 100);
           rows.push({
             ...base,
             idleL: f.idleL,
             idleCost: money(f.idleL, price),
             beginL: f.beginL,
             endL: f.endL,
-            consumed: f.consumed,
+            consumed: usedOf(f),
             share: pc,
             status: pc > 12 ? 'Excessive' : 'Normal',
           });
@@ -649,29 +662,29 @@ export function runFuelReport(
           // Fuel Reports Format 1 (28 Dec 2026): Total spent = fuel consumed + theft (idle and high
           // consumption are already part of the fuel consumed, so they are not added again; the
           // developer's choice)
-          const spentL = r2(f.consumed + f.theft);
+          // P-0184: Fuel consumed already holds the theft; P-0185: no Total spent columns (they repeated it)
           rows.push({
             ...base,
             distance: f.distance,
-            consumed: f.consumed,
+            consumed: usedOf(f),
             price,
             companyPrice,
             refuelCost: money(f.refuel, price),
-            fuelCost: money(f.consumed, price),
+            fuelCost: money(usedOf(f), price),
+            stdCons: std,
+            stdConsCost: money(std, price),
             idleL: f.idleL,
             idleCost,
             theft: f.theft,
             theftCost,
             highCons: hc,
             highConsCost: money(hc, price),
-            spentL,
-            spentCost: money(spentL, price),
             lossCost: theftCost,
           });
           break;
         }
         case 'FUEL_HIGH_CONSUMPTION': {
-          if (f.noData || !f.distance) break;
+          if (!isHighDay(f)) break; // P-0198: below 82 % of the Mileage target only
           const expected = r2(f.distance / f.mileageTarget);
           const excess = r2(f.consumed - expected);
           if (excess <= 0) break;
@@ -682,7 +695,7 @@ export function runFuelReport(
             price,
             distance: f.distance,
             kmpl: f.kmpl,
-            consumed: f.consumed,
+            consumed: usedOf(f), // P-0184; the excess stays the engine's fuel over the expected
             expected,
             excess,
             excessPct: pct,
@@ -718,10 +731,19 @@ export function runFuelReport(
   return rows;
 }
 
+/** P-0184 (the developer's rule for every fuel module): Fuel consumed shown = driving + idle + high consumption +
+ *  theft (the day's `consumed` is the engine's fuel: driving, idle and high consumption). Mileage (`f.kmpl`), high
+ *  consumption and the idle share stay worked out from the engine's fuel (P-0185). */
+const usedOf = (f: { consumed: number; theft: number }) => r2(f.consumed + f.theft);
+/** P-0199 (the developer's rule; replaces P-0197's consumed − theft − idle): Standard consumed = Fuel consumed − theft −
+ *  idle − high consumption = the engine's fuel − idle − high (the Dashboard's "Actual consumed"), never below 0, so
+ *  Standard + Idle + High + Theft = Fuel consumed on every row. */
+const stdOf = (f: { consumed: number; idleL: number }, high: number) => Math.max(0, r2(f.consumed - f.idleL - high));
+
 /** Fuel Used and km/L for the Executive Summary (design: "No sensor" when none is fitted). */
 export function fuelOfDay(v: ReportVehicle, day: number) {
   const f = fuelDay(v, day);
   if (!f.hasSensor) return { fuelUsed: 'No sensor', kmpl: '—' };
   if (f.noData) return { fuelUsed: '—', kmpl: '—' };
-  return { fuelUsed: `${litres2(f.consumed, 'en-IN')} L`, kmpl: String(f.kmpl) };
+  return { fuelUsed: `${litres2(usedOf(f), 'en-IN')} L`, kmpl: String(f.kmpl) };
 }

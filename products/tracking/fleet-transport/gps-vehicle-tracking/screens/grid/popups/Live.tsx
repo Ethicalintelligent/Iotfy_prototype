@@ -21,14 +21,15 @@ import { VehPanel, type DateItem } from './VehPanel';
 import { HistoryDrawer, dayEvents, type HistoryDrawerKind, type PopupEvent } from './HistoryDrawers';
 // 15 Dec 2026: Tracking's fuel parts in both tabs (Fuel Monitoring companies only)
 import {
-  PlaybackFuelButton,
-  PlaybackFuelPanel,
   fuelBadgeHtml,
   fuelPinPoints,
   fuelPinSvg,
+  cardFuel,
   fuelSensor,
   fuelTile,
   useTrackFuelOn,
+  withFuelChips,
+  fuelOfDay,
 } from '../../tracking/fuel';
 import {
   I,
@@ -53,6 +54,8 @@ import {
   useToast,
   type PV,
 } from './kit';
+/** One fuel map chip (Consumed, Idle consumption, Theft; P-0153). */
+type FuelChip = { label: string; value: string };
 
 export type LiveMode = 'live' | 'history';
 let MINI_CARD = false;
@@ -98,7 +101,8 @@ const EV_POPUP: L.PopupOptions = { className: 'pp-evpop', offset: [0, -8], autoP
  * The map's figure chips. 10 Dec 2026 (Heeba): opened from a Centralized Tracking mini map (`only` given) there is
  * no Distance chip (it is in the header) and Idle / Stop / Overspeed counts show only for the statuses ticked in the
  * filter; Grid View keeps Distance, Idle count and Stop count. 11 Dec 2026 (Heeba): Overspeed count after Stop count
- * everywhere (Grid View too, Live and Track History).
+ * everywhere (Grid View too, Live and Track History). 30 Dec 2026 (prompt P-0142): the fuel used ("Used today" /
+ * "Fuel used") is the last chip, moved from the info card's Fuel column (`fuel`, Tracking's tile).
  */
 function MapStats({
   d,
@@ -107,6 +111,7 @@ function MapStats({
   over,
   only,
   dist = !only,
+  fuel,
 }: {
   d: string | number;
   idle: number;
@@ -115,9 +120,12 @@ function MapStats({
   only?: string[];
   /** the Distance chip (default: when no `only`); Grid View's Track History keeps it with `only` */
   dist?: boolean;
+  /** Tracking's fuel chips (Consumed, Idle consumption, Theft; P-0153), last (none without a sensor) */
+  fuel?: { label: string; value: string }[];
 }) {
   const show = (s: string) => !only || only.includes(s);
-  if (!dist && only && !['Idle', 'Stopped', 'Overspeed'].some((s) => only.includes(s) && (s !== 'Overspeed' || over != null)))
+  const fuelChips = fuel ?? [];
+  if (!dist && !fuelChips.length && only && !['Idle', 'Stopped', 'Overspeed'].some((s) => only.includes(s) && (s !== 'Overspeed' || over != null)))
     return null;
   return (
     <div className="pp-mstats" ref={stopMap}>
@@ -141,6 +149,11 @@ function MapStats({
           <em>{pt('live.overCount')}</em> <b>{over}</b>
         </span>
       )}
+      {fuelChips.map((c) => (
+        <span key={c.label}>
+          <em>{c.label}:</em> <b>{c.value}</b>
+        </span>
+      ))}
       {/* 10 Dec 2026 (Heeba): no Max speed chip on the map */}
     </div>
   );
@@ -631,7 +644,6 @@ export function LivePopup({
   // Fuel Panel / "Fuel ·" button. Today's shared demo fuel of the vehicle (as Tracking), Fuel Monitoring only.
   const fuelOn = useTrackFuelOn();
   const fuelNow = fuelOn ? v.fuel : undefined;
-  const [fuelOpen, setFuelOpen] = useState(true);
   /** the pin's hover: plate and the fuel badge (Tracking's marker tooltip shows the badge) */
   const fuelTip = (m: L.Marker) => {
     const b = fuelBadgeHtml(fuelNow);
@@ -830,6 +842,8 @@ export function LivePopup({
     return out;
   }, [hFrom, hTo]);
   const day = hDay && days.includes(hDay) ? hDay : days[0]!;
+  // P-0202: Track History reads the played day's fuel record (today / yesterday; none for older days), as Tracking
+  const fuelHist = fuelOn ? fuelOfDay({ today: v.fuel, yesterday: v.fuelYesterday }, day, iso(today0())) : undefined;
   const plan = useMemo(() => {
     const p = dayPlan(v, base, day);
     const { hr, pts } = p;
@@ -973,7 +987,7 @@ export function LivePopup({
   useEffect(() => {
     if (!map || mode !== 'history' || !fuelOn) return;
     const n = plan.pts.length - 1;
-    const marks = fuelPinPoints(fuelNow).map((p) => ({
+    const marks = fuelPinPoints(fuelHist).map((p) => ({
       fr: p.fr,
       m: L.marker(plan.pts[Math.round(Math.min(1, Math.max(0, p.fr)) * n)]!, {
         icon: L.divIcon({ className: 'pp-fuelpin', iconSize: [26, 32], iconAnchor: [13, 32], html: fuelPinSvg(p.kind) }),
@@ -988,7 +1002,7 @@ export function LivePopup({
       fuelMarks.current = [];
       marks.forEach((k) => map.removeLayer(k.m));
     };
-  }, [map, mode, plan, fuelOn, fuelNow]);
+  }, [map, mode, plan, fuelOn, fuelHist]);
   /** Moving the slider while paused keeps the vehicle on screen (pans only when it would leave the view). */
   const scrubTo = (i: number) => {
     setIdx(i);
@@ -1015,12 +1029,11 @@ export function LivePopup({
   };
   const last = plan.pts.length - 1;
   const fill = (idx / last) * 100;
-  // fuel at the playback moment: the 12 h fuel series laid over the day's playback window, from its start (as Tracking)
+  // fuel at the playback moment (the 12 h fuel series laid over the day's playback window, as Tracking)
   const fuelPct = last > 0 ? idx / last : 0;
-  const fuelStart = plan.t0 / 60;
   useEffect(() => {
     fuelMarks.current.forEach((k) => k.m.setOpacity(k.fr <= fuelPct ? 1 : 0.55));
-  }, [fuelPct, plan, fuelOn, fuelNow]);
+  }, [fuelPct, plan, fuelOn, fuelHist]);
   const hs = plan.hsp[idx]!;
   const hStatus = hs > OVERSPEED_KMH ? 'Overspeed' : hs > 0 ? 'Running' : 'Stopped';
   const dateItems: DateItem[] = days.map((dy) => {
@@ -1124,7 +1137,14 @@ export function LivePopup({
       >
         {!hist ? (
           <>
-            <MapStats d={live.tKm} idle={live.tIdle} stops={live.tStops} over={live.tOver} dist={!figures} />
+            <MapStats
+              d={live.tKm}
+              idle={live.tIdle}
+              stops={live.tStops}
+              over={live.tOver}
+              dist={!figures}
+              fuel={fuelOn ? withFuelChips<FuelChip>([], fuelNow) : undefined}
+            />
             <span className="pp-lkp">
               {noTx ? (
                 <>
@@ -1148,7 +1168,7 @@ export function LivePopup({
               loc={livePos}
               mini={mini}
               onMini={toggleMini}
-              fuel={fuelOn ? { tile: fuelTile(fuelNow), sensor: fuelSensor(fuelNow) } : undefined}
+              fuel={fuelOn ? { tile: cardFuel(fuelTile(fuelNow))!, sensor: fuelSensor(fuelNow) } : undefined}
             />
           </>
         ) : (
@@ -1160,6 +1180,7 @@ export function LivePopup({
               over={plan.hOver}
               // 11 Dec 2026 (Heeba): the counts always show (the filter only decides the pins); Distance only in Grid View
               dist={!figures}
+              fuel={fuelOn ? withFuelChips<FuelChip>([], fuelHist, fuelPct) : undefined}
             />
             <VehPanel
               v={v}
@@ -1169,7 +1190,7 @@ export function LivePopup({
               loc={plan.pts[idx]!}
               mini={mini}
               onMini={toggleMini}
-              fuel={fuelOn ? { tile: fuelTile(fuelNow, fuelPct), sensor: fuelSensor(fuelNow) } : undefined}
+              fuel={fuelOn ? { tile: cardFuel(fuelTile(fuelHist, fuelPct))!, sensor: fuelSensor(fuelHist) } : undefined}
               dates={dateItems}
               onPickDate={(i) => setHDay(days[i]!)}
               onPlayDate={(i) => {
@@ -1193,25 +1214,8 @@ export function LivePopup({
                 <Icon name={k === 'distance' ? 'Timer' : 'Bell'} size={15} />
               </button>
             ))}
-            {fuelOn && !fuelOpen && (
-              // Tracking's closed-panel button, left of the Alerts button and top-aligned with it
-              <div className="pp-fuelbtn" ref={stopMap}>
-                <PlaybackFuelButton f={fuelNow} progress={fuelPct} onOpen={() => setFuelOpen(true)} />
-              </div>
-            )}
-            {fuelOn && (
-              // Tracking's Playback Fuel Panel, top-right beside the tool column (level with Distance & duration)
-              <div className="pp-fuelwrap" ref={stopMap}>
-                <PlaybackFuelPanel
-                  f={fuelNow}
-                  plate={v.plate}
-                  progress={fuelPct}
-                  startHour={fuelStart}
-                  open={fuelOpen}
-                  setOpen={setFuelOpen}
-                />
-              </div>
-            )}
+            {/* 30 Dec 2026 (the developer's request; prompt P-0151): no Fuel Monitoring panel or "Fuel · …" button
+                on Track History (the fuel chip, the pins and the card's Fuel figure stay). */}
             {drawer && (
               <HistoryDrawer
                 kind={drawer}
