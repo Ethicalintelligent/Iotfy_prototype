@@ -44,7 +44,7 @@ import {
 } from '@iotify/data';
 import { useAuth } from '@iotify/auth';
 import { hasTempSensorAnswer, ioHasTempSensor, tempInfoOf } from '../../shared/tempSensor';
-import { tempDraftErrors, tempDraftOf, tempSaveOf, type TempDraft } from '../cargo/tempSetupForm';
+import { tempDraftErrors, tempDraftOf, tempInfoSaved, tempSaveOf, tempSourcesOf, type TempDraft } from '../cargo/tempSetupForm';
 import { useManageSave } from '../activity';
 import {
   FieldProblem,
@@ -984,8 +984,10 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
       // (Multi-Edit that does not touch the tracker keeps each vehicle's own answer)
       if (!touched || ['trackingType', 'sensors', 'trackerModel'].some(need)) v = { ...v, tempSensor: tempYes ? 'Yes' : 'No' };
       const tempDraft = tempYes && need('tempSetup') && v.tempSetup ? (v.tempSetup as TempDraft) : null;
+      // each temperature sensor row is a probe (30 Dec 2026, P-0154)
+      const tempSources = tempSourcesOf(tracker.sensors);
       if (tempDraft) {
-        const te = tempDraftErrors(tempDraft);
+        const te = tempDraftErrors(tempDraft, tempSources);
         for (const [k, m] of Object.entries(te)) onField['tempSetup.' + k] = m!;
         if (Object.keys(te).length) errs.push(t('src.tempSetup'));
       }
@@ -1008,10 +1010,10 @@ export function useManageSource(companyId: string, readOnly: boolean, refreshAll
         asset.status = assetStatusCode(st);
       const { io: ioRows, map } = ioFromRows(assetId, tracker.sensors);
       asset.asset_info = attributesFrom(v, withSensor(tracker), map);
-      const tempSave = tempDraft ? tempSaveOf(tempDraft, assetNo, company) : null;
+      const tempSave = tempDraft ? tempSaveOf(tempDraft, assetNo, company, tempSources) : null;
       if (tempSave) {
         const info = asset.asset_info as Rec;
-        info.temperature = { ...obj(info.temperature), mileageOn: tempSave.mileageOn, mileageOff: tempSave.mileageOff, probeRanges: tempSave.probeRanges };
+        info.temperature = tempInfoSaved(obj(info.temperature), tempSave);
       }
       const detail: Rec = {
         asset_id: assetNo,

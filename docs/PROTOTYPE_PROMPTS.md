@@ -6452,6 +6452,78 @@ No new table or column: each probe's range is kept in `core.tracked_asset.asset_
 (each probe follows the vehicle's demo events around its own set point). The real backend needs per-probe readings
 (probe number on each reading) and must check each probe against its own range when raising High / Low Temperature.
 
+## P-0153 · Grid View › Temperature details · Probes in the Temperature summary card
+- **Date / by:** 30 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "in temp details card also can show the probe details".
+- **Status in the prototype:** Done (checked in the browser on 30 Dec 2026, English and Arabic, on KSA 4077)
+- **Changes:** P-0152 (Grid View probes).
+
+### Prompt
+Grid View › a vehicle card › Temperature details popup › **Temperature summary** card (open by default). For a vehicle
+with 2–4 probes, under the Cargo temperature / Humidity box, one small box per probe in two columns:
+- first line: "Probe 1 · Front" (the probe's name / place when set) and, for the main probe, a green **"Main"** tag
+  (Arabic «المجس 1 · …», «الرئيسي»); a long name is cut with "…", the Main tag always shows in full;
+- second line: the probe's current reading, coloured by its state against its own range (green in range, red high,
+  blue low, grey offline / "—" without a reading); the state in the hover;
+- third line: the probe's own range ("0.0°C – +5.0°C").
+One-probe vehicles show the summary as before. The Probes section below (P-0152) stays.
+
+### Acceptance checks
+1. KSA 4077 (4 probes) › Temperature details: the summary shows four boxes (Front Main, Middle, Rear, Door) with readings and ranges.
+2. A probe above its range shows its reading in red; the vehicle's own Status follows P-0152.
+3. A one-probe vehicle: no probe boxes.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/grid/popups/TempPopup.tsx` (`vi-probes`), `grid/popups/popups-details.css`
+
+### Data / backend
+None beyond P-0152 (per-probe readings and ranges).
+
+## P-0154 · Manage › Temperature setup · Cargo compartments, and one probe per temperature sensor
+- **Date / by:** 30 Dec 2026 · Azeem (dev/azeem)
+- **Source:** the developer: "1 vehicle ku 4 probe waenum, adhula 1 mattum with humidity, other 3 without humidity … indha probe indha sensor type apdindradhu epi pandradhu, aprm orae vehicle la cargo multiple irukku apdinaa epdi configure pandradhu" (one vehicle, 4 probes, only one with humidity: how is a probe tied to its sensor type, and how is a vehicle with several cargos set up?). The developer chose compartments.
+- **Status in the prototype:** Done (unit tests; checked in the browser on 30 Dec 2026, English and Arabic, on KSA 4077 in Manage › Temperature Setup. The Vehicle form uses the same form, but its sensor rows could not be added on the developer's database because the sensor catalogue migration 054 has not been run there)
+- **Changes:** P-0152 (its per-probe "Range" choice is replaced by compartments; saved setups are converted when opened), P-0147 / P-0151 (same form in the Vehicle form).
+
+### Prompt
+The Temperature setup form (Manage › Vehicle › Tracking under the sensors, and Manage › Temperature Setup › Edit / View) changes in two ways.
+
+**1. Probes come from the tracker's sensors.** Every temperature sensor of the vehicle's tracker (Manage › Vehicle › Tracking: a 1-Wire or Bluetooth sensor of the "Temperature Sensor" category, or an older 1-Wire "Temperature Sensor" / Bluetooth "Temperature / Humidity" input) is one probe, in the order of the sensor rows, at most 4.
+- **Probes** section: "Number of probes" is greyed and shows the number of temperature sensors, with the help text "One probe for each temperature sensor in Tracking." (Arabic «مجس واحد لكل مستشعر حرارة في التتبع.»). A vehicle with no temperature sensor row keeps the 1–4 dropdown.
+- One block per probe: a title line "Probe 1" + the sensor ("1-Wire · Port 1 · Maxim DS18B20": interface, port, make and model) + a tag **"Temperature only"** (grey) or **"Temperature + humidity"** (blue outline) (Arabic «حرارة فقط» / «حرارة + رطوبة»). The tag comes from the sensor model: a model whose name or category contains "humid" (e.g. "BLE temperature/humidity sensor") measures humidity; an older Bluetooth "Temperature / Humidity" input without a model counts as one with humidity.
+- Under the title: **Name / place** (e.g. Front), **Compartment** (dropdown, only with 2+ compartments), **Sensor ID** (optional, per probe). The vehicle-level "Sensor ID" field is gone; the vehicle-level "Sensor model" field shows only for a vehicle without temperature sensor rows (with rows, the models are taken from them).
+- Main probe dropdown stays.
+
+**2. Cargo compartments.** The first section is renamed **"Cargo Compartments"** (Arabic «مقصورات الحمولة»).
+- **Number of compartments** (1 up to the number of probes; help text "More than one when the vehicle carries different cargos at the same time." / «أكثر من واحدة عندما تنقل المركبة حمولات مختلفة في الوقت نفسه.»).
+- One block per compartment. With 1 compartment: Cargo profile, Minimum / Maximum temperature (°C, required) and, when shown, Minimum / Maximum humidity (%) — as before. With 2+: a title ("Compartment 2", or its name when typed), **Compartment name** (placeholder "e.g. Front, chilled" / «مثال: الأمام، مبرّد»), Cargo profile (fills that compartment's min / max / humidity, editable), Minimum / Maximum temperature (required), humidity.
+- The humidity fields of a compartment show **only when one of its probes measures humidity** (a vehicle without sensor rows always shows them). Hidden humidity is saved empty.
+- Each probe's Compartment dropdown lists the compartments by name ("Compartment 1" when unnamed).
+
+**Checks** (field errors, the save is refused): every compartment's minimum and maximum required, −50 to 60 °C, maximum above minimum; humidity 0–100 %, maximum above minimum; with 2+ compartments each compartment needs at least one probe, else under its Cargo profile: "No probe is in this compartment. Choose it for a probe below." (Arabic «لا يوجد مجس في هذه المقصورة. اخترها لأحد المجسات أدناه.»). Other checks unchanged.
+
+**Saving:** compartment 1 is the vehicle's range (cargo profile, min / max, humidity in the temperature settings row, as before). All compartments (name, profile, min, max, humidity min / max) and each probe's compartment and sensor ID are kept with the vehicle; probe names stay in the probe names list; sensor ID of the row = probe 1's; sensor model of the row = the probes' sensor models (distinct, comma-separated). Each probe's range for the Temperature screens and alerts = its compartment's range (P-0152's rules: a probe is out of range against its own compartment).
+
+**Opening a setup saved under P-0152:** each distinct per-probe range becomes a compartment (e.g. probes 3–4 with "Own range 5–12 °C" open as Compartment 2, 5–12 °C, with probes 3 and 4 in it).
+
+**Temperature Setup list:** the Cargo profile column adds " +1 more" (Arabic " +1 أخرى") when the vehicle has more compartments.
+
+### Acceptance checks
+1. Vehicle with three 1-Wire temperature sensors and one Bluetooth temperature/humidity sensor: Temperature setup shows 4 probes (greyed number 4), probes 1–3 "Temperature only", probe 4 "Temperature + humidity", each with its port and model.
+2. Number of compartments 2: two compartment blocks; put probes 1–2 in Compartment 1 and 3–4 in Compartment 2: humidity fields show only in Compartment 2.
+3. Move every probe to Compartment 1 and Save: "No probe is in this compartment…" under Compartment 2's Cargo profile.
+4. Empty a compartment's maximum: "This field is required."; save refused.
+5. Save, reopen: compartments, names, ranges, probe compartments and sensor IDs come back; the list shows "+1 more".
+6. KSA 4077 (saved with P-0152 per-probe ranges): opens with 2 compartments (0–5 °C; 5–12 °C), Front / Middle in 1, Rear / Door in 2.
+7. Grid View: a probe in Compartment 2 is judged against Compartment 2's range (alerts name the probe, as P-0152).
+8. Arabic: all new texts translated, rows right to left.
+
+### Prototype reference
+- `products/tracking/fleet-transport/gps-vehicle-tracking/screens/manage/cargo/tempSetupForm.tsx` (`tempSourcesOf`, `tempDraftOf`, `tempDraftErrors`, `tempSaveOf`, `tempInfoSaved`, `TempSetupFields`), `tempSetupForm.test.ts`, `TempSetupModule.tsx`, `setupLocales.ts`, `manage/modules/source.ts` (`saveVehicle`), `shared/tempSensor.ts` (`TempCompartment`, `TempProbe`), `manage/manage.fix.css` (`.ts-comp`, `.ts-probe`, `.ts-tag`)
+
+### Data / backend
+The prototype keeps the compartments and the probes' compartment / sensor ID in the vehicle's settings JSON (`asset_info.temperature.compartments`, `.probes`; no new column). The QA application needs the same storage (or a compartments table, schema to be decided) and the tracker's sensor list (Hardware Catalogue sensor rows with their category and model) to build the probes; real probe readings per sensor replace the demo series.
+
 ## P-0155 · Manage › Vehicle and Manage › Fuel Configuration · "Calculated from Mileage" removed from Fuel consumption source
 - **Date / by:** 29 Dec 2026 · Irfan (dev/irfan)
 - **Source:** the developer's request (29 Dec 2026)

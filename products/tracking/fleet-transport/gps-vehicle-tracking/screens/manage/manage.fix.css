@@ -1322,11 +1322,40 @@
 .st-manage .vt-temp__title { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; font-size: var(--fs-lg); font-weight: 700; color: var(--fg); }
 .st-manage .vt-temp__title svg { color: var(--eit-success, var(--brand)); }
 
-/* 29 Dec 2026 (P-0152): one row per probe in the Temperature setup's Probes part (2–4 probes):
-   name / place | range (same as cargo, own, a cargo profile) | min | max, the form's own gaps */
+/* 30 Dec 2026 (P-0154): Temperature setup compartments and probes.
+   A compartment row: name | cargo profile (one compartment: no name), then min | max temperature and,
+   when one of its probes measures humidity, min | max humidity.
+   A probe row: its sensor (interface · port · model, humidity tag) over name | compartment | sensor ID. */
+.st-manage .ts-comp,
 .st-manage .ts-probe {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0 14px;
 }
+.st-manage .ts-probe { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-manage .ts-probe--one { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.st-manage .ts-comp + .ts-comp,
+.st-manage .ts-probe + .ts-probe { border-top: 1px dashed var(--line); padding-top: 10px; }
+.st-manage .ts-comp__title,
+.st-manage .ts-probe__head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.st-manage .ts-probe__src { font-weight: 500; color: var(--muted); }
+.st-manage .ts-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.st-manage .ts-tag--hum { color: var(--blue, #0284C7); border-color: currentColor; }
